@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import {
   bundleDrinkFieldsFromPrintedName,
   listingBundleDrinkFields,
+  listingServingFields,
   operatorBundleDrinkFields,
 } from "@/lib/bundleDrinkFields";
 import {
@@ -608,7 +609,7 @@ export function addListingSiteRows(
         observedAt: row.observedAt,
         basis: null,
         sampleSize: null,
-        ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
+        ...listingServingFields(row, category),
         ...pubWatchMenuFields(row), ...listingBundleDrinkFields(row, category, subtypeCache),
       };
       if (isMenuOnlyDirectoryDrink(bundleRow, row.additional)) bundleRow.menuOnly = true;

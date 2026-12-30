@@ -119,6 +119,7 @@ function reviewedGuinnessPint(row: UkPriceBundleRow): boolean {
     isValidObservedAt(row.observedAt, Date.parse(pack.readAt)) &&
     row.category === "beer" && row.drinkLabel === GUINNDEX_DRINK_LABEL && fact.drinkLabel === row.drinkLabel &&
     row.servingSize === GUINNDEX_SERVING && fact.servingSize === row.servingSize &&
+    row.assumedPint === ("assumedPint" in fact && fact.assumedPint === true ? true : undefined) &&
     listingBundleDrinkFields(fact, "beer").drinkSubtype === row.drinkSubtype;
 }
 
