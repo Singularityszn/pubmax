@@ -145,13 +145,15 @@ function DrinkChooser({ currentCatalogue, currentCatalogueError, order, onAdd }:
           {currentCatalogue.drinks.map((drink) => <option key={drink.key} value={drink.key}>{drinkOption(drink)}</option>)}
         </DrinkSelect>
         <label htmlFor="comparison-quantity">Number in your order</label>
-        <input id="comparison-quantity" type="number" min={1} max={PUB_COMPARISON_MAX_QUANTITY} step={1} value={quantity}
-          onChange={(event) => setQuantity(Number(event.target.value))} />
-        <Button variant="secondary" type="button" disabled={!chosenDrink || Boolean(alreadyAdded) || order.length >= PUB_COMPARISON_MAX_LINES
-          || !Number.isInteger(quantity) || quantity < 1 || quantity > PUB_COMPARISON_MAX_QUANTITY}
-          onClick={() => { if (chosenDrink) onAdd({
-            category: chosenDrink.category, drinkLabel: chosenDrink.drinkLabel, serving: chosenDrink.serving, quantity,
-          }); }}>Add to order</Button>
+        <div className="pubComparisonQuantity">
+          <input id="comparison-quantity" type="number" min={1} max={PUB_COMPARISON_MAX_QUANTITY} step={1} value={quantity}
+            onChange={(event) => setQuantity(Number(event.target.value))} />
+          <Button variant="secondary" type="button" disabled={!chosenDrink || Boolean(alreadyAdded) || order.length >= PUB_COMPARISON_MAX_LINES
+            || !Number.isInteger(quantity) || quantity < 1 || quantity > PUB_COMPARISON_MAX_QUANTITY}
+            onClick={() => { if (chosenDrink) onAdd({
+              category: chosenDrink.category, drinkLabel: chosenDrink.drinkLabel, serving: chosenDrink.serving, quantity,
+            }); }}>Add to order</Button>
+        </div>
       </>}
   </>;
 }
