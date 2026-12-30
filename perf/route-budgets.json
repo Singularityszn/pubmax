@@ -52,6 +52,7 @@
     "/add-a-pub",
     "/add/[handle]",
     "/admin",
+    "/auth/email-link",
     "/auth/forgot-password",
     "/auth/reset-password",
     "/borough/[slug]/drink/[brand]",
