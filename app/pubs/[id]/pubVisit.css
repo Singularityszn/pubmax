@@ -9,33 +9,37 @@
 
 .pubCover__frame {
   display: grid;
-  align-items: end;
   position: relative;
-  isolation: isolate;
-  min-height: clamp(10rem, 54vw, 15rem);
-  padding-top: var(--space-12);
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-inverse);
 }
 
-.pubCover__frame:has(.venueImage--empty) {
-  min-height: 0;
-  padding-top: 0;
-  background: var(--panel);
-}
+@media (width < 44rem) {
+  .pubCover__frame {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: center;
+  }
 
-.pubCover__frame:has(.venueImage--empty) .pubCover__caption {
-  padding-top: var(--space-3);
-  background: none;
-  color: var(--ink);
-}
+  .pubCover .pubCover__frame > .venueImage.venueImage--header {
+    position: relative;
+    grid-area: 1 / 2;
+    width: 72px;
+    height: 72px;
+    min-height: 0;
+    padding: 0;
+  }
 
-.pubCover__caption {
-  position: relative;
-  padding: var(--space-8) var(--space-5) var(--space-5);
-  color: var(--color-on-photo);
-  background: linear-gradient(transparent, color-mix(in srgb, var(--ink-deep) 72%, transparent) var(--space-8), var(--ink-deep));
+  .pubCover__frame .pubSign__tag {
+    display: none;
+  }
+
+  .pubCover__frame .venueImage--empty > span {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .pubCover__caption {
+    grid-area: 1 / 1;
+  }
 }
 
 .pubCover__caption .kicker {
@@ -107,8 +111,30 @@
     align-self: start;
   }
 
-  .pubVisit .pubCover__frame:has(.venueImage--coverFrame) {
+  .pubCover__frame {
+    align-items: end;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+  }
+
+  .pubCover__caption {
+    position: relative;
+    padding: var(--space-3) var(--space-5) var(--space-5);
+    color: var(--ink);
+  }
+
+  .pubCover__frame:has(.venueImage--coverFrame) {
     min-height: clamp(15rem, 30vw, 24rem);
+    padding-top: var(--space-12);
+    background: var(--color-surface-inverse);
+  }
+
+  .pubCover__frame:has(.venueImage--coverFrame) .pubCover__caption {
+    padding-top: var(--space-8);
+    color: var(--color-on-photo);
+    background: linear-gradient(transparent, color-mix(in srgb, var(--ink-deep) 72%, transparent) var(--space-8), var(--ink-deep));
   }
 }
 
