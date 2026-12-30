@@ -29,7 +29,7 @@ function Tariff({ sheet }: { sheet: ExtraMenu }) {
               <small>{measure(item) ?? "Size not listed"}</small>
             </th>
             <td>{euro(item.minor)}</td>
-            <td>{item.night !== undefined ? euro(item.night) : <small>No late price</small>}</td>
+            <td>{"night" in item && item.night !== undefined ? euro(item.night) : <small>No late price</small>}</td>
           </tr>
         ))}
       </tbody>
@@ -42,7 +42,7 @@ function Choices({ items, bundle = false }: { items: Item[]; bundle?: boolean })
     <ul className={styles.choices}>
       {items.map((item) => {
         const size = measure(item) ?? (bundle ? null : "Size not listed");
-        const note = item.terms === size ? null : item.terms;
+        const note = "terms" in item && item.terms !== size ? item.terms : null;
         return (
           <li key={JSON.stringify([item.label, item.serving, item.category])}>
             <div>{item.label}{size && <small>{size}</small>}</div>
@@ -122,7 +122,7 @@ export function IrishMenuExtras({ id }: { id: string }) {
       {nearby.length > 0 && (
         <nav className={styles.related} aria-label="More Dublin brunch menus">
           <span>More Dublin brunches</span>
-          {nearby.map((item) => <Link<string> key={item.id} href={`/pubs/${item.id}`} prefetch={false}>{item.name}</Link>)}
+          {nearby.map((item) => <Link key={item.id} href={`/pubs/${encodeURIComponent(item.id)}`} prefetch={false}>{item.name}</Link>)}
         </nav>
       )}
     </section>
