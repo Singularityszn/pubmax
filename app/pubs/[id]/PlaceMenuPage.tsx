@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
-import RestaurantDrinks from "@/components/map/RestaurantDrinks";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
 import type { LondonMenuPlace } from "@/lib/londonMenuPlaces";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
+import PlaceDrinks from "./PlaceDrinks";
 
 export function placeMenuMetadata(place: LondonMenuPlace): Metadata {
   const title = `${place.name} drinks menu`;
@@ -36,7 +36,7 @@ export default function PlaceMenuPage({ place }: { place: LondonMenuPlace }) {
             target="_blank" rel="noopener noreferrer">Directions</a>}
           primaryShape="pill"
         />
-        <RestaurantDrinks key={place.id} id={place.id} standalone />
+        <PlaceDrinks key={place.id} id={place.id} standalone />
         <p className="pubPage__note">
           Location from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
             OpenStreetMap contributors
