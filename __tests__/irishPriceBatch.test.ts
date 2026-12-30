@@ -21,11 +21,13 @@ it("rejects disputed servings and offers before updating the public Irish price 
     });
     const unmeasured = { ...sourcePint, originalServing: null, servingSize: undefined };
     const pintGlass = { ...sourcePint, sourceSection: "Draught", originalServing: "Pint", package: "Glass" };
-    const outlets = ["No surcharge", "No supplement", "Main bar (no surcharge)", "Terrace (no surcharge)", "Bar - no supplement"];
+    const outlets = ["No surcharge", "No supplement", "Main bar (no surcharge)", "Terrace (no surcharge)", "Bar - no supplement", "Main Bar + Terrace"];
+    const bottles = ["Btl", "Btls", "Long Neck Bottle", "Long Neck Btl", "Stubby Bottle"];
     const volumes = ["568ml", "20 fl oz", "56.8 cl", "0.568 L", "568 millilitres", "Pint", "1 pt"];
     const names = [
       "Banana Split Stout", "Banana Split (Stout)", "Banana Split - Stout", "Banana Split (5.2% ABV) Stout",
       "Stout (Banana Split)", "Split Decision IPA", "Glass Half Full IPA", "Nip and Tuck IPA",
+      "Nip & Tuck IPA", "Add Water IPA",
     ];
     const controls = [
       sourcePint,
@@ -44,7 +46,7 @@ it("rejects disputed servings and offers before updating the public Irish price 
       { ...sourcePint, category: "wine", drinkLabel: "Merlot", sourceSection: "Wine by the Glass & Bottle",
         originalServing: "175ml", servingSize: "175ml", package: "Glass" },
       { ...sourcePint, sourceSection: "Bottled Beers", originalServing: "330ml", servingSize: "Glass" },
-      ...["Btl", "Btls"].map((unit) => ({ ...sourcePint, drinkLabel: `Guinness 568ml ${unit}`,
+      ...bottles.map((unit) => ({ ...sourcePint, drinkLabel: `Guinness 568ml ${unit}`,
         originalServing: "568ml", servingSize: "568ml" })),
     ];
     writeFileSync(path.join(input, "2026-12-25.jsonl"), controls.map((row) => JSON.stringify(row)).join("\n"));
@@ -64,7 +66,7 @@ it("rejects disputed servings and offers before updating the public Irish price 
       { servingSize: "bottle" }, { drinkLabel: "Banana Split", category: "cocktail" },
       { drinkLabel: "Banana Split", category: "alcohol-free" }, { servingSize: "Glass" },
       { servingSize: "175ml (Glass)" }, { servingSize: "330ml (Glass)" },
-      { servingSize: "568ml" }, { servingSize: "568ml" },
+      ...bottles.map(() => ({ servingSize: "568ml" })),
     ]);
     const source = path.join(input, "2026-12-26.jsonl");
     for (const fields of [
@@ -73,7 +75,12 @@ it("rejects disputed servings and offers before updating the public Irish price 
       { servingSize: "2 pints" }, { servingSize: "2 cans" }, { originalServing: "3 bottles" },
       { sourceOutlet: "Members only", sourceSection: "Draught" },
       { sourceOutlet: "Add a pint for €3" }, { sourceOutlet: "Add Guinness for 3.50" },
-      ...["Add a pint", "Add a pint +3.50", "Add a pint + 3,50", "Add Guinness +3.50", "Add Guinness",
+      ...["Add Guinness", "Upgrade to Guinness", "Upgrade to Guinness +€3.50", "Guinness +€3.50", "Guinness +3.50"]
+        .flatMap((text) => [{ sourceOutlet: text, priceEur: 3.5 }, { drinkLabel: text, priceEur: 3.5 }]),
+      { drinkLabel: "Add Water IPA +€3.50" }, { drinkLabel: "Add Water IPA (upgrade to Guinness)" },
+      { drinkLabel: "Nip & Tuck IPA (Nip)" },
+      { drinkLabel: "Guinness 568ml Long Neck Bottle", servingSize: "568ml", sourceOutlet: "Upgrade to Guinness" },
+      ...["Add a pint", "Add a pint +3.50", "Add a pint + 3,50", "Add Guinness +3.50",
         "No surcharge (members only)", "Terrace (no surcharge) members only", "Bar - no supplement, €2 surcharge"]
         .map((sourceOutlet) => ({ sourceOutlet, priceEur: 3.5 })),
       { drinkLabel: "Guinness (add a pint for 3 euro)" },

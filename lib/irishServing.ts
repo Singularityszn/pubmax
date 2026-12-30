@@ -150,6 +150,8 @@ export function conflictingIrishPint(row: Record<string, unknown>) {
   const packagedItem = packaged || PACKAGED.test(label) || BOTTLE_ALIAS.test(label) ||
     namesServingVessel(vesselText, /\b(?:splits?|nips?)\b/gi);
   if (!packagedItem && !namesServingVessel(label, /\bglass(?:es)?\b/gi)) return false;
+  // If the label already rules out a pint, retain its price on the menu.
+  if (!isComparablePintServing({ cheapestPint: label })) return false;
   const serving = irishServing(row, true);
   if (!isPrintedPintSize(serving.servingSize)) return isPintServingField(serving.servingSize);
   return packagedItem || ("assumedPint" in serving && !labelStatesPint(label));
