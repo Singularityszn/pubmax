@@ -292,6 +292,8 @@ async function ukPricesFirst(ctx: AskToolContext, turns: readonly AskTurn[], sai
   if (allergy) return allergy;
   const fresh = whole ? await ukAreaPriceAnswer("cheapest_pint_near", { ...ctx, query: whole }) : null;
   if (fresh) return fresh;
+  // "Guinness at The Harp" is whole on its own, whatever came before it.
+  if (asksNamedPubDrinks(said)) return ukNamedPubPriceAnswer("venue_drinks", { ...ctx, query: said });
   if (asksNamedPubDrinks(ctx.query)) return ukNamedPubPriceAnswer("venue_drinks", ctx);
   return await ukAreaPriceAnswer("cheapest_pint_near", ctx) ?? (unsupported ? null : sharedPubNameAnswer("venue_prices", ctx));
 }

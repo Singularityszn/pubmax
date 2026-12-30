@@ -140,9 +140,10 @@ function allergyMentioned(query: string, said: readonly SaidTurn[]): boolean {
   return ALLERGY_RE.test(query) || said.some((turn) => turn.role === "user" && ALLERGY_RE.test(turn.content));
 }
 
-/** Whatever tool found it, no price is given to someone with an allergy without this warning. */
+/** Whatever tool found it, no price is given to someone with an allergy without this warning. An estimate is only in the words. */
 export function withAllergyWarning(answer: string, cards: readonly AskCard[], query: string, said: readonly SaidTurn[]): string {
-  return cards.some((card) => card.price !== null) && allergyMentioned(query, said) ? `${ALLERGY_WARNING} ${answer}` : answer;
+  const priced = /£\s?\d/.test(answer) || cards.some((card) => card.price !== null || /£\s?\d/.test(card.note ?? ""));
+  return priced && allergyMentioned(query, said) && !answer.includes(ALLERGY_WARNING) ? `${ALLERGY_WARNING} ${answer}` : answer;
 }
 
 /** An allergy is never matched by a drink's kind. A named pub's menu search checks its own labels, so it keeps those asks. */
