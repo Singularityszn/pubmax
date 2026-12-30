@@ -7,6 +7,7 @@ import { AskForCall } from "@/components/business/BusinessTalk";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
+import { RETURNING_GUESTS_MIN } from "@/lib/businessSummary";
 import { CONTACT_EMAIL } from "@/lib/siteContact";
 
 import "./businessWelcome.css";
@@ -48,6 +49,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
       "Everything in Free",
       "Rewards for your regulars",
       "How many plans include your pub, and how many visits you confirmed",
+      `How many guests visited in both of the last two full weeks (minimum ${RETURNING_GUESTS_MIN})`,
       "Table requests from groups, coming soon",
     ],
   },
@@ -55,7 +57,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
     name: "Max",
     monthly: 19,
     note: "Coming later.",
-    gets: ["Everything in Pro", "How many people come back", "How you compare with pubs near you", "All your pubs added up"],
+    gets: ["Everything in Pro", "How you compare with pubs near you", "All your pubs added up"],
   },
 ];
 
