@@ -116,6 +116,20 @@ it("distinguishes equal volumes and prices when the original strengths differ", 
   ]));
 });
 
+it("keeps the printed wine strengths separate in the price changes and the offer", async () => {
+  const id = "venue-mcr-1i5dod4";
+  const path = "?menu=2026-12-26&q=coldwater+chardonnay";
+  const changed = (await (await read(id, path + "&view=changes")).json()).items;
+  for (const strength of ["12.0%", "12.5%"]) {
+    expect(changed).toContainEqual(expect.objectContaining({
+      measure: `125ml glass · ${strength} ABV`, pence: 225, later: { date: "2026-12-27", pence: 250 },
+    }));
+  }
+  expect((await (await read(id, path + "&view=offers")).json()).items).toMatchObject([
+    { measure: "125ml glass · 12.0% ABV", offer: "Any 2 for £6.60", separatePence: 450 },
+  ]);
+});
+
 it("applies the public price read budget before reading a history", async () => {
   const limited = new Response(null, { status: 429 });
   vi.mocked(publicPriceReadLimit).mockReturnValueOnce(limited);
