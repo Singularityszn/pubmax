@@ -57,7 +57,6 @@ export default function UpcomingPlanHead({ planId, title, stopCount, hostName, c
     <Screen
       as="section"
       className="planDetailScreen"
-      kicker="The plan"
       title={title}
       titleId="plan-title"
       lede={reader === "crew" ? `${pubs} and one link.`

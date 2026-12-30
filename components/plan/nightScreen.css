@@ -214,6 +214,12 @@
   cursor: pointer;
 }
 
+.nightAction--cancel {
+  color: var(--tint-ink-negative);
+  border-top: 1px solid var(--color-border);
+  margin-top: var(--space-2);
+}
+
 .nightAction:disabled {
   opacity: 0.45;
 }
@@ -396,10 +402,7 @@
 .nightSheet__card {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-raised);
+  padding-block: var(--space-2);
 }
 
 .nightSheet__card strong {

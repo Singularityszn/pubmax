@@ -9,6 +9,8 @@ import type { OperatorOuting } from "@/lib/outingTables.server";
 import GuestCode from "@/components/business/GuestCode";
 import PubTabs, { type TabsHandle } from "@/components/business/PubTabs";
 import TableRequests, { DidTheyCome, useTableAnswers } from "@/components/business/TableRequests";
+import TableService from "@/components/business/TableService";
+import { WALK_IN_STAY } from "@/lib/tableService";
 import TonightAreas from "@/components/business/TonightAreas";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import type { TableInbox } from "@/components/business/useTableInbox";
@@ -45,23 +47,28 @@ export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes
     else if (need.kind === "tabs-left-open") tabs.current?.go(need.id);
     else requestsHeading.current?.focus();
   };
-  const answers = useTableAnswers(pub, inbox);
   const areas = useBusinessRead<VenueAreasRead & { hosted?: OperatorOuting[] }>(`/api/business/areas?venueId=${encodeURIComponent(pub.venueId)}`, AREAS_REFRESH_MS);
   const ready = !inbox.failed && inbox.data?.status === "ready";
   const named = ready ? areas.data?.areas ?? [] : [];
   // A hold ends by the clock alone. Each read of the requests works it out again.
   const end = Date.parse(londonServiceDay(inbox.at).end);
   const hosted = areas.data?.hosted ?? [];
-  const holds = areaHolds(inbox.requests, inbox.at, end);
+  const holds = areaHolds(inbox.requests, inbox.at, Infinity);
   for (const row of hosted) {
-    if (row.area && row.from < end && row.until > inbox.at) {
+    if (row.area && row.until > inbox.at) {
       holds.push({
         requestId: row.id, areaId: row.area, from: row.from, until: row.until,
         name: "Hosted group", partySize: row.size, confirmedOuting: row.status === "accepted",
       });
     }
   }
+  for (const party of inbox.data?.floor?.parties ?? []) {
+    if (!party.areaId || !party.seatedAt) continue;
+    const from = Date.parse(party.seatedAt);
+    if (from + WALK_IN_STAY > inbox.at) holds.push({ requestId: party.id, areaId: party.areaId, from, until: from + WALK_IN_STAY, name: "Walk-in", partySize: party.size });
+  }
   holds.sort((a, b) => a.from - b.from);
+  const answers = useTableAnswers(pub, inbox, holds);
   return (
     <div className="businessTonight">
       <DayBook read={day} onGo={go} />
@@ -71,11 +78,11 @@ export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes
         <ComingTonight venueId={pub.venueId} inbox={inbox} areas={named} />
       </div>
       <div>
-        {ready ? <TonightAreas venueId={pub.venueId} read={areas} holds={holds} now={inbox.at} /> :
+        {ready ? <TonightAreas venueId={pub.venueId} read={areas} holds={holds.filter(row => row.from < end)} now={inbox.at} /> :
           <p role="status">{inbox.failed || inbox.data ? "We could not check which areas are held. Try the table requests again." : "Checking area holds…"}</p>}
+        <TableService venueId={pub.venueId} inbox={inbox} areas={named} holds={holds} />
         {ready && areas.data?.hosted && <HostedTables venueId={pub.venueId} rows={hosted} refresh={areas.refresh} />}
-        {(!areas.data?.hosted || !ready || inbox.requests.some(row => !row.due))
-          && <TableRequests pub={pub} inbox={inbox} answers={answers} areas={named} heading={requestsHeading} />}
+        <TableRequests pub={pub} inbox={inbox} answers={answers} areas={named} heading={requestsHeading} />
         {/* The tabs come last: they show only once their own read answers, and nothing sits under them to move. */}
         <PubTabs venueId={pub.venueId} shown={shown} onPrices={onPrices} handle={tabs} onChanged={day.soon} />
       </div>

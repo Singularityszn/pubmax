@@ -32,10 +32,6 @@
   padding-inline: 0;
 }
 
-/* The form-screen head (no painted primary) is a plain header: kicker,
-   heading, lede, spaced the way the Screen head spaces them. */
-header.loginPageHead > .kicker { margin: 0; }
-
 header.loginPageHead {
   display: grid;
   gap: var(--space-3);

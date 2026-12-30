@@ -144,12 +144,20 @@ export function servingCostPence(packCostPence: number, pack: Pack, serving: Ser
  * give the pour.
  */
 export function packShare(packWords: string, pour: Serving | number): number | null {
+  return packPortion(packWords, pour)?.packs ?? null;
+}
+
+/** Thirtieths of a millilitre represent both tenths of a ml and thirds of
+ * a pint exactly. Keep the two integers for totals before penny rounding. */
+export function packPortion(packWords: string, pour: Serving | number) {
   const text = packText(packWords);
   const sized = sizedPack(text);
   if (!sized) return null;
   const box = BAG_IN_BOX.test(text);
   const pack = box ? { ...sized, draught: false } : sized;
-  if (typeof pour === "number") return ingredientCostPence(1, pack, pour, 0);
-  if (box && pour.kind !== "volume") return null;
-  return servingCostPence(1, pack, pour, 0);
+  if (box && typeof pour !== "number" && pour.kind !== "volume") return null;
+  const packs = typeof pour === "number" ? ingredientCostPence(1, pack, pour, 0) : servingCostPence(1, pack, pour, 0);
+  if (packs === null) return null;
+  const ml = typeof pour === "number" ? pour : pour.kind === "unit" ? pack.unitMl : pour.ml;
+  return { packs, poured: Math.round(ml * 30), capacity: pack.units * pack.unitMl * 30 };
 }

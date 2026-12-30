@@ -89,7 +89,7 @@ export default function NightShareSheet({ title, heading, when, line, text, link
       actions={problem && !link ? <Button size="large" shape="pill" disabled={busy} onClick={onRetry}>Try again</Button> : <>
         <Button size="large" shape="pill" disabled={disabled} onClick={() => void share("whatsapp")}><MessageCircle size={ICON_SIZE.inline} aria-hidden="true" />Share on WhatsApp</Button>
         <button type="button" className="nightAction" disabled={disabled} onClick={() => void share("copy")}>Copy invite link</button>
-        {onCancel && <button type="button" className="nightAction" disabled={disabled} onClick={onCancel}>Cancel this plan</button>}
+        {onCancel && <button type="button" className="nightAction nightAction--cancel" disabled={disabled} onClick={onCancel}>Cancel this plan</button>}
       </>}>
       <div className="nightSheet__card">
         <strong>{heading}</strong>

@@ -14,3 +14,7 @@
 @import "../components/a11y/skipLink.css";
 @import "../components/splash/splashAperture.css";
 @import "./face-hold.css";
+
+.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner a {
+  text-decoration: underline;
+}

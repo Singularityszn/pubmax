@@ -87,6 +87,7 @@ vi.mock("@/lib/supabase", async () => {
   };
 });
 
+import { memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
 import type { TableRequestFields } from "@/lib/tableRequests";
 import {
   __resetTableRequests,
@@ -268,4 +269,20 @@ describe("the Supabase table requests store on a bad day", () => {
     expect(read).toEqual({ status: "degraded", requests: [] });
     db.rows = original;
   });
+});
+
+it("keeps unassigned private notes in a busy inbox", async () => {
+  const venueId = "busy-inbox";
+  const store = memoryTableRequestsStore;
+  const claim = await memoryVenueOperatorStore.claim({ accountId: "keeper", venueId, evidenceKind: "phone", evidenceNote: "Call" });
+  await memoryVenueOperatorStore.setState(claim.id, "verified", claim.createdAt);
+  const add = async (at: number) => {
+    const row = await store.create(fields({ venueId, date: "2099-01-01" }), at);
+    await store.markEmailed(row.id, at + 1);
+    return row.id;
+  };
+  const id = await add(NOW);
+  expect(await store.answer(id, venueId, "keeper", null, "accepted")).not.toBeNull();
+  for (let i = 1; i <= 50; i++) await store.answer(await add(NOW + i), venueId, "keeper", null, "declined");
+  expect((await store.listEmailedForVenue(venueId)).requests.filter(r => r.id === id)).toHaveLength(1);
 });

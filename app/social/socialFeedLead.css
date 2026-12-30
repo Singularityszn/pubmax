@@ -360,6 +360,27 @@
   height: 50px;
 }
 
+/* The retry must work even when the Stories stylesheet could not load. */
+.socialFeedLead > [role="alert"],
+.socialStories__failed {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.socialFeedLead > [role="alert"] button,
+.socialStories__failed button {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .socialFirstStop:empty {
   display: none;
 }
@@ -422,13 +443,13 @@
   grid-column: 1;
 }
 
-.socialFeedLead[data-network] .socialStories:has(.socialStories__rings > li:only-child) + .socialAskRow {
+.socialFeedLead[data-network] .socialStories:has(.socialStories__rings > li:only-child) ~ .socialAskRow {
   grid-column: 2 / -1;
   padding: 0;
   border: 0;
 }
 
-.socialFeedLead[data-network] .socialStories:has(.socialStories__rings > li:only-child) + .socialAskRow .socialAskAvatar {
+.socialFeedLead[data-network] .socialStories:has(.socialStories__rings > li:only-child) ~ .socialAskRow .socialAskAvatar {
   display: none;
 }
 

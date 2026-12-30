@@ -5,7 +5,16 @@ import type { ReactNode } from "react";
 /** One sideways-scrolling row of map chips (#3913). */
 export function MapChipRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="mapChipRow" role="group" aria-label={label}>
+    <div
+      className="mapChipRow"
+      role="group"
+      aria-label={label}
+      onFocus={event => {
+        if (event.target.matches(":focus-visible")) {
+          event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+      }}
+    >
       {children}
     </div>
   );

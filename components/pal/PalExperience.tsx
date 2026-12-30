@@ -10,7 +10,6 @@ import {
   EyeOff,
   MapPinned,
   ShieldCheck,
-  Sparkles,
   Trash2,
   UsersRound,
   Volume2,
@@ -129,7 +128,6 @@ function PalTasteToggle({
 }) {
   return (
     <button type="button" disabled={disabled} onClick={() => onToggle(!on)} aria-pressed={on}>
-      <Sparkles size={ICON_SIZE.inline} />
       <span>
         <strong>Taste read {on ? "on" : "off"}</strong>
         <small>{on ? "Your favourite drink, diary, drops and saves shape picks" : "Pal won't read your favourite drink, diary, drops or saves"}</small>
@@ -170,7 +168,6 @@ function PalMeetingScreen({
       <Screen
         as="section"
         className="palMeetingStage"
-        kicker="Your Pub Pal"
         title="Plan your night with Pub Pal"
         titleId="pal-meeting-title"
         lede={yearDoor

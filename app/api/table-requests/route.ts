@@ -3,6 +3,7 @@
 //   POST delivery and retry contract:
 //   docs/rules/lib-shared-seams-stores-http-freshness-brand.md
 //   #a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent
+//   GET ?venueId=<id>&guest=1 -> opening status and the caller’s own replies
 //   GET  ?venueId=<id>
 //        -> 200 { status, requests, brief }      the pub's verified operator alone
 //   PATCH { venueId, id, from, to }
@@ -16,8 +17,7 @@
 // the account's hourly budget fails CLOSED, and one pub has a budget of its
 // own.
 //
-// WHAT IT NEVER DOES. It never charges anything and takes no booking: a fee per seated group is a later decision under ADR 0011 and
-// nothing here is built for it. It never echoes a contact: the answer names an
+// Sending a request takes no money and reserves no seats. It never echoes a contact: the answer names an
 // outcome and nothing else, so neither the operator's address nor the
 // person's own contact comes back. And it changes no rank, pin colour, price
 // band or order.
@@ -33,7 +33,7 @@ import {
 import { londonDayKey } from "@/lib/londonHour";
 import { operatorBrief } from "@/lib/operatorBrief";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
-import { matchAtTable, matchesShown } from "@/lib/tableHolds";
+import { earliestHoldDay, matchAtTable, matchesShown, tableHold } from "@/lib/tableHolds";
 import { visitReportsStore } from "@/lib/visitReportsStore";
 import { log } from "@/lib/log";
 import { isLimited } from "@/lib/pintDrops";
@@ -41,7 +41,8 @@ import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { deliverTableRequest } from "@/lib/tableRequestDelivery.server";
 import { TABLE_REQUEST_OUTCOMES, TABLE_REQUESTS_LIVE, tableRequestKey, toOperatorTableRequest, validateTableRequest } from "@/lib/tableRequests";
-import { tableRequestsStore } from "@/lib/tableRequestsStore";
+import { guestCancellationClosed, readFloorChange, tableRevision, type GuestTable } from "@/lib/tableService";
+import { tableFloor, tableRequestsStore } from "@/lib/tableRequestsStore";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { comparisonPubs, isBusinessVenue } from "@/lib/comparisonPubs.server";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
@@ -120,9 +121,6 @@ async function requestedPub(
 }
 
 export async function POST(request: Request): Promise<Response> {
-  // A form left open from before the switch still posts: keep nothing it sent, and say so.
-  if (!TABLE_REQUESTS_LIVE) return jsonNoStore({ outcome: "not_sent" });
-
   const requester = await resolveContributionIdentity(request);
   if (!requester.ok) return gateRefusal(requester);
 
@@ -169,8 +167,6 @@ export async function POST(request: Request): Promise<Response> {
   const delivery = await deliverTableRequest(
     { ...validation.fields, venueId: pub.venueId },
     pub.name,
-    undefined,
-    undefined,
     tableRequestKey(body.requestKey),
   );
   log("info", "table_request.answered", {
@@ -178,6 +174,12 @@ export async function POST(request: Request): Promise<Response> {
     outcome: delivery.outcome,
     ...(delivery.outcome === "not_sent" ? { reason: delivery.reason } : {}),
   });
+  if (delivery.outcome === "uncertain") {
+    return publicApiError("Check with the pub before asking again.", "TABLE_DELIVERY_UNCERTAIN", 409, { retryable: false });
+  }
+  if (delivery.outcome === "changed") {
+    return publicApiError("This request has changed. Start a new request.", "TABLE_REQUEST_CHANGED", 409);
+  }
   if (delivery.outcome === "retryable") {
     return publicApiError("We could not confirm delivery. Try again.", "DELIVERY_UNAVAILABLE", 503, {
       retryable: true,
@@ -193,17 +195,63 @@ export async function POST(request: Request): Promise<Response> {
 async function operatedPub(accountId: string, rawVenue: string): ReturnType<typeof requestedPub> {
   const pub = await requestedPub(rawVenue);
   if (!pub.ok || await venueOperatorsStore().isVerifiedOperator(accountId, pub.venueId)) return pub;
-  return {
-    ok: false,
-    response: publicApiError(
-      "Only an approved operator of this pub can see its table requests.",
-      "NOT_VERIFIED_OPERATOR",
-      403,
-    ),
-  };
+  return { ok: false, response: notOperator() };
+}
+
+function notOperator() {
+  return publicApiError("Only an approved operator of this pub can see its table requests.", "NOT_VERIFIED_OPERATOR", 403);
+}
+
+// Revocation can race a queue read or a saved reply. Both contain guest details.
+async function operatorReply(accountId: string, venueId: string, response: Response) {
+  return await venueOperatorsStore().isVerifiedOperator(accountId, venueId) ? response : notOperator();
+}
+
+function tableUnavailable() {
+  return publicApiError("We could not check the tables. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+}
+
+async function forGuest(request: Request, rawVenue: string, mineOnly: boolean) {
+  const key = `table-guest:${hashIp(clientIp(request))}`;
+  if (await isLimited(key, key, READ_LIMIT, READ_WINDOW_MS, { read: true })) return rateLimited();
+  if (!rawVenue || rawVenue.length > VENUE_ID_MAX) return publicApiError("Ask for a pub.", "INVALID_REQUEST", 400);
+  const pub = await requestedPub(rawVenue);
+  if (!pub.ok) return pub.response;
+  try {
+    const identity = await callerAuthIdentity(request);
+    if (mineOnly && !identity) return publicApiError("Sign in to check your tables.", "UNAUTHENTICATED", 401);
+    const since = earliestHoldDay(Date.now());
+    const [floor, visible] = await Promise.all([
+      tableFloor.read(pub.venueId).catch(() => null),
+      identity ? tableRequestsStore().listForGuest(identity.id, pub.venueId, since) : [],
+    ]);
+    if (floor === undefined && !visible.some(row => row.reservationRevision !== undefined)) return jsonNoStore({ open: false, requests: [] });
+    const open = Boolean(TABLE_REQUESTS_LIVE && floor?.open);
+    const now = Date.now();
+    // Only the extra hour of a screening can outlast guest cancellation.
+    const screeningHour = visible.some(({ date, time, reservationUntil }) => !reservationUntil && guestCancellationClosed(date, time, now)
+      && (tableHold(date, time, true)?.until ?? 0) > now);
+    const matches = screeningHour
+      ? await operatorProposalsStore().listAcceptedForVenue(pub.venueId, londonDayKey(now - 86_400_000)).then(matchesShown).catch(() => null)
+      : [];
+    const requests = visible.map((row): GuestTable => {
+      const { id, date, time, partySize, outcome } = row;
+      const confirmed = outcome === "accepted" && row.confirmed === true && Boolean(row.areaId);
+      const closed = guestCancellationClosed(date, time, now);
+      const screening = matches === null || matchAtTable(date, time, matches) !== null;
+      const ended = closed && (tableHold(date, time, screening, row.reservationUntil)?.until ?? 0) <= now;
+      return { id, date, time, partySize, ...(ended ? { ended: true } : closed ? { cancellationClosed: true } : {}),
+        outcome: outcome === "accepted" && !confirmed ? null : outcome, confirmed };
+    });
+    return jsonNoStore({ open, requests });
+  } catch {
+    return tableUnavailable();
+  }
 }
 
 export async function GET(request: Request): Promise<Response> {
+  const query = new URL(request.url).searchParams;
+  if (query.get("guest") === "1") return forGuest(request, query.get("venueId")?.trim() ?? "", query.get("mine") === "1");
   const identity = await callerAuthIdentity(request);
   if (!identity) {
     return publicApiError("Sign in to see your pub's table requests.", "UNAUTHENTICATED", 401);
@@ -218,23 +266,27 @@ export async function GET(request: Request): Promise<Response> {
   const pub = await operatedPub(identity.id, rawVenue);
   if (!pub.ok) return pub.response;
 
-  const [read, visits, published] = await Promise.all([
+  const [read, visits, published, floor] = await Promise.all([
     tableRequestsStore().listEmailedForVenue(pub.venueId),
     visitReportsStore().readForVenue(pub.venueId).catch(() => null),
     operatorProposalsStore().listAcceptedForVenue(pub.venueId, londonDayKey(Date.now() - 86_400_000)).catch(() => null),
+    tableFloor.read(pub.venueId).catch(() => null),
   ]);
-  if (!published && read.requests.some(row => row.areaId !== undefined)) {
+  if (floor === null || (floor === undefined && read.requests.some(row => row.reservationRevision !== undefined)) || (!published && read.requests.some(row => row.areaId !== undefined))) {
     return jsonNoStore({ status: "degraded", requests: [], brief: null });
   }
   const matches = matchesShown(published ?? []);
   const requests = read.status === "ready"
-    ? read.requests.map((request) => toOperatorTableRequest(request, matchAtTable(request.date, request.time, matches))) : [];
+    ? read.requests.map((request) => {
+      const shown = toOperatorTableRequest(request, matchAtTable(request.date, request.time, matches));
+      return floor === undefined ? { ...shown, privateOnly: true } : shown;
+    }) : [];
   const brief = operatorBrief(
     read.status === "ready" ? requests : null,
     visits?.status === "ready" ? visits.reports : null,
     Date.now(),
   );
-  return jsonNoStore({ status: read.status, requests, brief });
+  return operatorReply(identity.id, pub.venueId, jsonNoStore({ status: read.status, requests, brief, floor }));
 }
 
 export async function PATCH(request: Request): Promise<Response> {
@@ -245,22 +297,45 @@ export async function PATCH(request: Request): Promise<Response> {
 
   let body: Record<string, unknown>;
   try {
-    body = (await boundedJson(request, JSON_BODY_MAX_BYTES) ?? {}) as Record<string, unknown>;
+    const parsed = await boundedJson(request, JSON_BODY_MAX_BYTES);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
+    }
+    body = parsed as Record<string, unknown>;
   } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
   const { venueId, id } = body;
+  if ("withdraw" in body || "floor" in body) {
+    if (typeof venueId !== "string" || !venueId || venueId.length > VENUE_ID_MAX) return publicApiError("Ask for a pub.", "INVALID_REQUEST", 400);
+    const withdrawing = "withdraw" in body;
+    const action = withdrawing
+      ? typeof body.withdraw === "string" && REQUEST_ID.test(body.withdraw)
+        ? { type: "withdraw" as const, id: body.withdraw, requester: identity.id } : null
+      : readFloorChange(body.floor);
+    if (!action) return publicApiError("Check the table details.", "INVALID_REQUEST", 400);
+    const pub = withdrawing ? await requestedPub(venueId) : await operatedPub(identity.id, venueId);
+    if (!pub.ok) return pub.response;
+    try {
+      const command = action.type === "withdraw" ? action : { ...action, operator: identity.id };
+      return await tableFloor.change(pub.venueId, command) ? jsonNoStore({ saved: true })
+        : publicApiError("Check the latest request and the seats available.", "TABLE_REQUEST_CHANGED", 409);
+    } catch {
+      return tableUnavailable();
+    }
+  }
+  const revision = tableRevision(body.revision);
   const to = TABLE_REQUEST_OUTCOMES.find((outcome) => outcome === body.to);
   const from = body.from === null ? null : TABLE_REQUEST_OUTCOMES.find((outcome) => outcome === body.from);
-  if (typeof venueId !== "string" || !venueId || venueId.length > VENUE_ID_MAX || typeof id !== "string" || !REQUEST_ID.test(id) || !to || from === undefined) {
+  if (typeof venueId !== "string" || !venueId || venueId.length > VENUE_ID_MAX || typeof id !== "string" || !REQUEST_ID.test(id) || !to || from === undefined || revision === null) {
     return publicApiError("Choose a table request.", "INVALID_REQUEST", 400);
   }
   const pub = await operatedPub(identity.id, venueId);
   if (!pub.ok) return pub.response;
   try {
-    const answered = await tableRequestsStore().answer(id, pub.venueId, from, to);
+    const answered = await tableRequestsStore().answer(id, pub.venueId, identity.id, from, to, revision);
     return answered
-      ? jsonNoStore({ request: toOperatorTableRequest(answered) })
+      ? await operatorReply(identity.id, pub.venueId, jsonNoStore({ request: toOperatorTableRequest(answered) }))
       : publicApiError("This request has changed. Look again.", "TABLE_REQUEST_CHANGED", 409);
   } catch (error) {
     log("error", "table_request.answer_failed", { error: error instanceof Error ? error.message : String(error) });

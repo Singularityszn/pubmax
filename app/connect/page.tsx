@@ -17,7 +17,6 @@ export default function ConnectPage() {
       <SiteNav />
       <Screen
         title={title}
-        kicker="Connect"
         lede="Ask “Where’s the cheapest Guinness near London Bridge?” or “Plan a £40 crawl in Camden.”"
         answer={<><strong>Connector URL</strong><code className="connectCode">{endpoint}</code></>}
         primary={<CopyConnector url={endpoint} />}

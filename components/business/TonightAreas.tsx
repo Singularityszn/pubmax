@@ -68,6 +68,9 @@ export default function TonightAreas({ venueId, read, holds, now }: {
         discardBody(response);
       } else if (!response.ok) {
         setError(errorMessageFrom(await response.json().catch(() => ({})), FAILED));
+      } else if (method === "DELETE") {
+        const body = await response.json().catch(() => null) as { removed?: boolean } | null;
+        if (!body?.removed) setError("Check for booked tables and walk-ins before you remove an area.");
       } else if (method !== "PATCH") {
         discardBody(response);
       }

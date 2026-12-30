@@ -3,7 +3,6 @@ import Link from "next/link";
 
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
-import Kicker from "@/components/ui/kicker";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import { calculateCrawlCost, parsePriceToPence } from "@/lib/crawlCostCalculator";
 import { formatPence } from "@/lib/formatGbp";
@@ -79,11 +78,9 @@ export default async function PubCrawlCostPage() {
     <SiteNav />
     <main id="main" className="legalPage">
       <header className="legalHead">
-        <Kicker>Free tool</Kicker>
         <h1 className="legalTitle">Pub crawl cost calculator</h1>
         <p className="legalLede">
-          Enter your group, your pubs and the price of a drink. See the cost for
-          each person and the difference between taking turns and splitting the bill.
+          Compare buying rounds with splitting the bill.
         </p>
       </header>
 

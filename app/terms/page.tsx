@@ -1,7 +1,6 @@
 import { LEGAL_REVISION_DATES, legalRevisionLabel } from "@/lib/legalRevisionDates";
 import Link from "next/link";
 
-import Kicker from "@/components/ui/kicker";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/siteContact";
 import SiteNav from "@/components/nav/SiteNav";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
@@ -30,7 +29,6 @@ export default function TermsPage() {
       {/* A legal page has no primary action (docs/design/LAUNCH_SCREENS.md),
           so the head is a kicker and the heading, never a Screen. */}
       <header className="legalHead">
-        <Kicker>Small print</Kicker>
         <h1 className="legalTitle">The deal in plain English</h1>
         <p className="legalLede">
           PUBMAXX is free, carries no ads, and nobody can pay to rank. In return
