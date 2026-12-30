@@ -3,24 +3,20 @@ import type { Metadata } from "next";
 import LandingPage from "@/components/landing/LandingPage";
 import AppEntryRoute from "@/components/native/AppEntryRoute";
 import { readUkPriceTotals } from "@/lib/ukPriceTotals.server";
-import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
 import { landingBudgets } from "@/lib/landingBudgetPubs";
 import { loadLandingPourLanes } from "@/lib/landingPourSnapshot.server";
 import { loadLondonPintPool } from "@/lib/londonPintPool.server";
 import { CENTRAL_PATCH } from "@/lib/nightPatches";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
-import { homeProductDescription } from "@/lib/siteProductCopy";
+import { HOME_PRODUCT_DESCRIPTION, SITE_HEADLINE } from "@/lib/siteProductCopy";
 import { appPageTitle, BRAND_NAME } from "@/lib/brandNaming";
 import JsonLd from "@/components/seo/JsonLd";
 import { homeJsonLd } from "@/lib/siteJsonLd";
 
 // The words a forwarded link shows beside the card. They say the same thing the
 // page itself says, because a referral link (/r/<code>) lands on /#referral=…
-// and so previews this head. The description also appears on the share card
-// and keeps its heritage count derived from the cited records.
-const HOME_CARD_URL = "/api/home-card?v=uk-20261227";
-const HOME_TITLE = "Find the cheapest drink in the UK";
-const HOME_DESCRIPTION = homeProductDescription(HISTORIC_PUB_COUNT);
+// and so previews this head. The description also appears on the share card.
+const HOME_CARD_URL = "/api/home-card?v=uk-ie-20261230";
 
 // The homepage owns its title, description, canonical URL and share card.
 //
@@ -33,12 +29,12 @@ const HOME_DESCRIPTION = homeProductDescription(HISTORIC_PUB_COUNT);
 // merging it, so the homepage restates the fields it keeps.
 export const metadata: Metadata = {
   // A layout's title template does not apply to its own root page segment.
-  title: { absolute: `${BRAND_NAME} | ${HOME_TITLE}` },
-  description: HOME_DESCRIPTION,
+  title: { absolute: `${BRAND_NAME} | ${SITE_HEADLINE}` },
+  description: HOME_PRODUCT_DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: {
-    title: appPageTitle(HOME_TITLE),
-    description: HOME_DESCRIPTION,
+    title: appPageTitle(SITE_HEADLINE),
+    description: HOME_PRODUCT_DESCRIPTION,
     url: "https://pubmaxxing.com",
     siteName: BRAND_NAME,
     type: "website",
@@ -49,14 +45,14 @@ export const metadata: Metadata = {
         height: 630,
         // No count here: this string is static metadata, so a figure typed in
         // would rot while the card's own figures are derived per render.
-        alt: "PUBMAXX. UK pub map with prices for pints, coffee, tea and soft drinks",
+        alt: "PUBMAXX. Find the cheapest drink in the UK and Ireland",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: appPageTitle(HOME_TITLE),
-    description: HOME_DESCRIPTION,
+    title: appPageTitle(SITE_HEADLINE),
+    description: HOME_PRODUCT_DESCRIPTION,
     images: [HOME_CARD_URL],
   },
 };

@@ -380,7 +380,7 @@ export const landmarks: Landmark[] = [
     coordinates: [-0.0836, 51.5128],
     icon: "market",
     history:
-      "Leadenhall Market occupies a site that has hosted trading since Roman times, on the spot of London's ancient basilica and forum. Its ornate wrought-iron and glass roof, designed by Sir Horace Jones, dates from 1881 and covers a covered arcade of shops in the heart of the City.",
+      "Leadenhall Market stands on the site of London's Roman basilica and forum. Its wrought-iron and glass roof, designed by Sir Horace Jones, dates from 1881 and covers an arcade of shops.",
     source: {
       label: "City of London",
       url: "https://www.cityoflondon.gov.uk/things-to-do/leadenhall-market",
@@ -445,7 +445,7 @@ export const landmarks: Landmark[] = [
     coordinates: [-0.0053, 51.4834],
     icon: "dome",
     history:
-      "The Old Royal Naval College is Sir Christopher Wren's baroque riverside masterpiece at Greenwich, begun in 1696 as a hospital for retired sailors on the site of a former royal palace. Its twin domed halls frame a view to the Queen's House, and the Painted Hall is celebrated for James Thornhill's ceiling.",
+      "The Old Royal Naval College is Sir Christopher Wren's baroque building by the river at Greenwich, begun in 1696 as a hospital for retired sailors on the site of a former royal palace. You can see the Queen's House between its twin domed halls, and the Painted Hall has a ceiling by James Thornhill.",
     source: {
       label: "Old Royal Naval College",
       url: "https://ornc.org/about-us/history/",

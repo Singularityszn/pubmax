@@ -47,8 +47,8 @@ export default function StepVisual({ step, phone, best, appearance, companion, b
         />
         <p aria-live="polite">
           {companion
-            ? `${companion.label} will be in your corner for the first night.`
-            : "Pick the Pal you want in your corner for the first night."}
+            ? `${companion.label} will help you plan your first night.`
+            : "Pick a Pal to help plan your first night."}
         </p>
       </div>
     ) : step === "budget" ? (

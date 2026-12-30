@@ -222,3 +222,16 @@ it("saves a named pub as its canonical ID in a private Moment", async () => {
   await act(async () => submit!.click());
   await vi.waitFor(() => expect(savedVenue).toBe("venue-123"));
 });
+
+it("offers a working reload, not an empty shelf, when Memories fail to load", async () => {
+  readMemories = async () => Response.json({ error: "down" }, { status: 503 });
+  await render();
+  const reload = () => [...host.querySelectorAll("button")].find((item) => item.textContent === "Try again");
+  await vi.waitFor(() => expect(reload()).toBeDefined());
+  expect(host.textContent).not.toContain("No memories yet");
+  readMemories = async () => Response.json({ memories: [first] });
+  await act(async () => reload()!.click());
+  await vi.waitFor(() => expect(host.querySelector('[aria-label="Your private Memories"]')?.textContent).toContain(first.title));
+  expect(reload()).toBeUndefined();
+  expect(host.textContent).not.toContain("could not be loaded");
+});

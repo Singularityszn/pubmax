@@ -1,0 +1,78 @@
+/* Small transitions shared by many screens. Each one shows a change that has
+   just happened. Under reduced motion the change is instant. */
+
+.iconSwap {
+  display: inline-grid;
+  place-items: center;
+}
+
+.iconSwap > span {
+  display: grid;
+  grid-area: 1 / 1;
+}
+
+.iconSwap[data-swapped] > :first-child,
+.iconSwap:not([data-swapped]) > :last-child {
+  opacity: 0;
+}
+
+.ringTick {
+  flex: none;
+}
+
+.ringTick:not([data-done]) circle {
+  stroke-dasharray: 70 30;
+}
+
+.countTurn {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .countTurn {
+    animation: countTurn var(--duration-base) var(--ease-out-strong);
+  }
+
+  .iconSwap:not([data-still]) > span {
+    transition:
+      opacity var(--duration-base) var(--ease-out),
+      scale var(--duration-base) var(--ease-out-strong);
+  }
+
+  .iconSwap[data-swapped] > :first-child,
+  .iconSwap:not([data-swapped]) > :last-child {
+    scale: 0.5;
+  }
+
+  .ringTick:not([data-done]) {
+    animation: ringTurn 0.8s linear infinite;
+  }
+
+  .ringTick[data-done] circle {
+    animation: ringClose var(--duration-base) var(--ease-out-strong) both;
+  }
+
+  .ringTick[data-done] path {
+    stroke-dasharray: 100;
+    animation: tickDraw var(--duration-base) 0.08s var(--ease-out-strong) both;
+  }
+}
+
+@keyframes ringTurn {
+  to { rotate: 360deg; }
+}
+
+@keyframes ringClose {
+  from { stroke-dasharray: 70 30; }
+  to { stroke-dasharray: 100 0; }
+}
+
+@keyframes tickDraw {
+  from { stroke-dashoffset: 100; opacity: 0; }
+  1% { opacity: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes countTurn {
+  from { transform: translateY(var(--count-from, 0)); }
+}

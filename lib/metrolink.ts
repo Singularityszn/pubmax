@@ -8,7 +8,7 @@ export const metrolink = createStaticLastRide({
   provider: "metrolink",
   modeLabel: "tram",
   provenance:
-    "Typical Metrolink last service (static), not a live TfGM feed. Check boards before you leave.",
+    "Usual last Metrolink times, not live ones. Check the boards before you leave.",
   lineColour: "#6B2D5B",
   fallbackLineName: "Metrolink",
   unknownStationName: "Nearest tram stop",

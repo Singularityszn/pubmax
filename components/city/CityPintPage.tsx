@@ -72,7 +72,7 @@ export async function cityPintMetadata(props: CityPintParams): Promise<Metadata>
   };
 }
 
-/** A UK city or town's cheapest listed pints, or one beer there: prerendered, one copy for every visitor. */
+/** A city or town's cheapest listed pints, or one beer there: prerendered, one copy for every visitor. */
 export default async function CityPintPage(props: CityPintParams) {
   const page = await landingFor(props);
   if (!page) notFound();

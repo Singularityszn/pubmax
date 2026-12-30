@@ -899,13 +899,6 @@ function NearMeIdleIntro({
   const patches = (
     <div className="nmnQuickPatches">
       <p className="nmnQuickPatchesLabel">Or choose a London area</p>
-      {/* What a patch answers, said once and only on the page: the map's
-          sheet is a tighter host with its own title. */}
-      {titledByHost ? null : (
-        <p className="nmnQuickPatchesNote">
-          Browse prices without sharing your location.
-        </p>
-      )}
       <ul className="nmnAreaChips" aria-label="Pick an area">
         {NIGHT_PATCHES.map((entry) => (
           <li key={entry.id}>

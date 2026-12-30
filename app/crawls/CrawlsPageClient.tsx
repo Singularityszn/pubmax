@@ -303,9 +303,6 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
 
             <RoundStarter />
 
-            <p className="crawlEmptyBody crawlOwnLead">
-              Or build your own. Pick the pubs, pass the round on.
-            </p>
             <Link prefetch={false} href="/map" className="crawlSecondaryBtn">
               <MapPin size={16} aria-hidden="true" /> Build your own crawl on the map
             </Link>
@@ -327,13 +324,12 @@ function CrawlPriceEvidence({ range, status }: {
 }) {
   if (!range) return status === "loading" ? null : (
     <p className="crawlPriceCoverage">
-      {status === "error" ? "Price evidence unavailable." : "No comparable listed pint prices recorded for these stops."}
+      {status === "error" ? "We couldn't load the prices." : "No comparable listed pint prices recorded for these stops."}
     </p>
   );
   const endpoints = range.minGbp === range.maxGbp ? [range.min] : [range.min, range.max];
   return (
     <div className="crawlPriceEvidence">
-      <p className="crawlPriceCoverage">Listed pint prices for {range.pricedStops} of {range.totalStops} stops.</p>
       <ul className="crawlPriceEndpoints" aria-label="Price range endpoints">
         {endpoints.map((point) => (
           <li key={point.venueId}>
@@ -348,7 +344,7 @@ function CrawlPriceEvidence({ range, status }: {
         ))}
       </ul>
       {range.pricedStops < range.totalStops ? (
-        <p className="crawlPriceCoverage">Other stops have no comparable listed pint price in this view.</p>
+        <p className="crawlPriceCoverage">Listed pint prices for {range.pricedStops} of {range.totalStops} stops.</p>
       ) : null}
     </div>
   );

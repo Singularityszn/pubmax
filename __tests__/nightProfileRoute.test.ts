@@ -27,7 +27,7 @@ describe("GET/PUT /api/me/night-profile", () => {
     const response = await GET(new Request(URL));
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({
-      error: "Sign in to manage your Night Profile.",
+      error: "Sign in to manage your night preferences.",
       code: "AUTH_REQUIRED",
       retryable: false,
     });

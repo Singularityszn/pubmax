@@ -1,6 +1,6 @@
 import CityPintPage, { cityPintMetadata, cityPintStaticParams, type CityPintParams } from "@/components/city/CityPintPage";
 
-// The cheapest listed pints in one UK city or town outside London. Prerendered with no
+// The cheapest listed pints in one UK or Irish city or town outside London. Prerendered with no
 // per-request read (proxy.ts CDN_CACHED_DOCUMENT_ROUTES). Only a place above
 // the floor renders.
 export const dynamic = "force-static";

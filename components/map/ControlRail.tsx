@@ -260,7 +260,7 @@ export default function ControlRail({
           <MapPinned size={16} />
           <span>Featured routes</span>
         </div>
-        <p className="featuredHint">Hand-picked crawls. One generation&rsquo;s pubs, handed to the next.</p>
+        <p className="featuredHint">Ready-made crawls. Pick one to see it on the map.</p>
         <div className="featuredList">
           {discoveredCuratedCrawls(curatedCrawls).map((crawl) => (
             <button
@@ -401,7 +401,7 @@ export default function ControlRail({
               onFiltersChange({ ...filters, requireHeritage: event.target.checked })
             }
           />
-          Heritage note
+          History note
         </label>
         <label>
           <input
@@ -566,7 +566,7 @@ export default function ControlRail({
           <strong>{waterCount}</strong>
         </div>
         <div>
-          <span>Heritage</span>
+          <span>History</span>
           <strong>{heritageCount}</strong>
         </div>
         <div>

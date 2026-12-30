@@ -124,7 +124,7 @@ export default function DiaryList(): React.JSX.Element | null {
         Your diary
       </h2>
       <p className="diaryPanel__lede">
-        Every visit you log, newest first. Only you can see it. Log one from a pub or restaurant on the map.
+        Every visit you log. Only you can see it.
       </p>
       {current?.status === "ready" && <DiaryVisitStreak entries={current.entries} />}
       {current === null ? (

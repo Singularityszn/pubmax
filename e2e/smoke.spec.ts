@@ -26,7 +26,7 @@ test("landing / serves, shows the hero and a direct map link without uncaught er
   // Hero headline (stable id in components/landing/LandingPage.tsx). Assert the
   // current product promise rather than retired campaign copy.
   await expect(page.locator("#hero-title")).toContainText(
-    "Find the cheapest drink in the UK",
+    "Find the cheapest drink in the UK and Ireland",
   );
 
   const hero = page.locator("#dp-hero-title, #hero-title").filter({ visible: true }).first();

@@ -13,11 +13,11 @@ function collaborationError(error: PlanCollaborationError): { body: PublicApiErr
           : error === "error" ? 503
             : 400;
   const message = error === "start_changed" ? "The Plan changed. Review the new start before accepting this proposal."
-    : error === "constraints_unresolved" ? "Required crew constraints remain unresolved."
-    : error === "replayed" ? "That capability has already been used."
-      : error === "expired" ? "That capability has expired."
-        : error === "revoked" ? "That capability was revoked."
-          : error === "forbidden" ? "That member capability cannot perform this action."
+    : error === "constraints_unresolved" ? "Some of the crew's must-haves still need checking."
+    : error === "replayed" ? "That has already been used."
+      : error === "expired" ? "That has expired. Open the plan again."
+        : error === "revoked" ? "That access was removed."
+          : error === "forbidden" ? "You can't do that on this plan."
             : error === "not_found" ? "That collaboration item does not exist."
               : error === "account_conflict" ? "This account is already in the Plan."
                 : error === "conflict" ? "The Plan changed before this action could be applied."

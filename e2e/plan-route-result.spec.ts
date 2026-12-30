@@ -96,7 +96,7 @@ test.describe("the stop cards under a thumb", () => {
     await expect(page.locator(".planStop__name")).toHaveText(order);
     await expect(page.getByRole("button", { name: "Create & get invite link", exact: true })).toBeEnabled();
     await expect(page.locator(".planComposer__routeStale")).toHaveCount(0);
-    await expect(page.getByText("Recovered a route that needs refreshing before it can be locked.")).toHaveCount(0);
+    await expect(page.getByText("We kept your route, but it's out of date. Refresh it before you lock it in.")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "You", exact: true }).first()).toBeVisible();
     const created = page.waitForResponse((response) =>
       new URL(response.url()).pathname === "/api/plans" && response.request().method() === "POST");

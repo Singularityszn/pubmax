@@ -1,5 +1,6 @@
 import type { Ref } from "react";
 
+import RingTick from "@/components/motion/RingTick";
 import { drinkLaneNoun } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
 import { currencySymbol, type PriceCurrency } from "@/lib/formatGbp";
@@ -53,6 +54,7 @@ export default function VenuePriceField({ category, venueName, value, onChange, 
     <div className="vpsubEntry">
       {field}
       <button type="button" className="vpsubLog" onClick={submit.log} disabled={submit.disabled || submit.checking || submit.logging}>
+        {submit.checking || submit.logging ? <RingTick done={false} size={16} /> : null}
         {submit.checking ? "Checking..." : submit.logging ? "Logging…" : "Log it"}
       </button>
     </div>

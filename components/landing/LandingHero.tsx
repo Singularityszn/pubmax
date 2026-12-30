@@ -21,6 +21,7 @@ import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoice
 import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
 
 import { formatPence } from "@/lib/formatGbp";
+import { SITE_HEADLINE } from "@/lib/siteProductCopy";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import { Button } from "@/components/ui/button";
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -107,7 +108,7 @@ export default function LandingHero({
       <div ref={mobile} className="lpMobileHeroFallback">
         <Screen
           className="lpHero"
-          title="Find the cheapest drink in the UK"
+          title={SITE_HEADLINE}
           titleId="hero-title"
           answer={shared ? (
             <div className="lpBudget">

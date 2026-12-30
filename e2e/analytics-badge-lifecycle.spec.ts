@@ -135,6 +135,8 @@ for (const width of [390, 1280]) {
     // The account hub mounts only after the document is complete (ProfilePageClient).
     await page.waitForLoadState("load");
     const settings = page.locator("#analytics-settings");
+    const openPrivacy = () => page.locator("#privacy-settings > summary").click();
+    await openPrivacy();
     // Cookieless usage counts are on until the person turns them off (#4191, ADR 0009).
     const toggle = settings.getByRole("switch", { name: "Usage analytics", exact: true });
     await expect(toggle).toHaveAttribute("aria-checked", "true");
@@ -195,6 +197,7 @@ for (const width of [390, 1280]) {
     });
     await page.goBack();
     await expect(page).toHaveURL(/\/u\/you$/);
+    if (!(await toggle.isVisible())) await openPrivacy();
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-checked", "false");
     expect(await measurement()).toEqual({ analytics: null, speed: null });

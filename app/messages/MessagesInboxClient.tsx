@@ -246,7 +246,7 @@ export default function MessagesInboxClient({
       ) : handleNotOwned ? (
         <EmptyState
           title={`@${handle} isn\u2019t linked to your account.`}
-          action={<Link href="/u/you#account-settings">Claim a handle</Link>}
+          action={<Link href="/u/you#your-details">Claim a handle</Link>}
         >
           Messages open once your account claims this handle.
         </EmptyState>

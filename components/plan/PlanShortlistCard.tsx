@@ -51,7 +51,7 @@ export function ConfirmedShortlist({ view, priceReporting = false }: { view: Sho
       {view.screeningScheduleChange ? <p role="status">
         {view.screeningScheduleChange.kickoff ? <>{view.screeningChanged ? "Time changed - check with the pub." : "Time changed - the pub re-confirmed."} New kick-off <time dateTime={view.screeningScheduleChange.kickoff}>
           {londonMeetingTime.format(new Date(view.screeningScheduleChange.kickoff))}
-        </time> London time.</> : <>Kick-off unverified - check with the pub.</>}
+        </time> London time.</> : <>Kick-off time not confirmed. Check with the pub.</>}
       </p> : view.screeningChanged ? <p>The pub no longer has a confirmation for this kick-off. Check with the pub before you travel.</p> : null}
       <a href={venueDirectionsUrl(option, null, { mode: "walking" })} target="_blank" rel="noopener noreferrer">
         Open directions

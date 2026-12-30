@@ -10,6 +10,7 @@ import {
   subscribeWebShare,
 } from "@/lib/webShareAvailable";
 
+import IconSwap from "@/components/motion/IconSwap";
 import { trackEvent } from "@/lib/analytics";
 import type { ContentShareSurface } from "@/lib/analyticsEvents";
 import { safePlanInvitePath } from "@/lib/planCrewInviteUrl";
@@ -256,7 +257,7 @@ export default function ShareBar({ url, title, text, compact = false, onShare }:
             aria-label={copied ? "Link copied" : "Copy link"}
             title={copied ? "Copied" : "Copy link"}
           >
-            {copied ? <CheckMark /> : <LinkMark />}
+            <IconSwap swapped={copied} from={<LinkMark />} to={<CheckMark />} />
           </button>
         </>
       ) : null}

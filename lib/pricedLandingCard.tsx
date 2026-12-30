@@ -1,6 +1,7 @@
 import "server-only";
 
-import { OG_CACHE_HEADERS, priceStamp } from "@/lib/ogBrand";
+import { currencyForVenueId, formatPinPriceLabel } from "@/lib/formatGbp";
+import { OG_CACHE_HEADERS } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 import type { PricedLandingRow } from "@/lib/pricedLanding";
 import { CardHeading, CardKicker, CardWords, NIGHT, shareCard } from "@/lib/shareCard";
@@ -29,7 +30,7 @@ export function pricedLandingCard(title: string, { totalPricedVenues, rows }: Ca
               <CardWords size={31}>{clampOgText(row.venueName, 32, "")}</CardWords>
             </div>
             <div style={{ display: "flex", color: NIGHT.mint, fontSize: index ? 48 : 64, fontWeight: 700, letterSpacing: -2.5 }}>
-              {priceStamp(row.priceGbp)}
+              {formatPinPriceLabel(row.priceGbp, currencyForVenueId(row.venueId))}
             </div>
           </div>
         ))}

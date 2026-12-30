@@ -82,7 +82,7 @@ function Editor({ current, save, account, partners = [] }: {
       {!edit && <>
         <label>Optional yes or no question<input name="question" maxLength={120} /></label>
         <label>Voluntary group pot (£)<input name="target" inputMode="decimal" type="number" step=".01" min={0} max={10000} /></label>
-        <p>Leave blank for no pot. Guests can share costs outside PubMax. Joining is always free.</p>
+        <p>Leave blank for no pot. Guests can share costs outside PUBMAXX. Joining is always free.</p>
         {!account && <label><input name="table" type="checkbox" /> Try a table request for 6 or more. Guests see the place an hour before.</label>}
       </>}
     </div></details>

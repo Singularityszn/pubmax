@@ -472,7 +472,7 @@ describe("message sign-in doors", () => {
       await render(createElement(MessagesInboxClient));
 
       expect(host.textContent).toContain("@demo_drinker isn’t linked to your account.");
-      expect(host.querySelector('a[href="/u/you#account-settings"]')?.textContent).toBe(
+      expect(host.querySelector('a[href="/u/you#your-details"]')?.textContent).toBe(
         "Claim a handle",
       );
       expect(host.textContent).not.toContain("Couldn’t load your conversations.");

@@ -53,7 +53,7 @@ const DEFAULT_ROUTE_ENDINGS = [
   {
     id: "get_home",
     title: "Get home",
-    description: "Check the way back while the night is still easy.",
+    description: "Check your way back before it gets late.",
     actionLabel: "Plan the trip",
     recommended: true,
   },
@@ -120,7 +120,7 @@ export function RouteEndingCard({
   recommendedId,
   onChoose,
   title = "How do you want to finish?",
-  description = "Choose the next move for the crawl. Your route stays yours.",
+  description = "Pick what comes next. Your route won't change.",
   className,
 }: RouteEndingCardProps): React.JSX.Element {
   const recommendedIdForCard = recommendedEndingId(options, recommendedId);

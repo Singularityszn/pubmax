@@ -95,15 +95,13 @@ export default async function Image({ params }: PageProps) {
         <div
           style={{
             display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-end",
+            justifyContent: "flex-end",
             borderTop: `1px solid ${CREAM_DIM}`,
             paddingTop: 28,
             fontSize: 24,
             color: CREAM_DIM,
           }}
         >
-          <span>Every pint stamps a page.</span>
           <span style={{ color: BRASS }}>pubmaxxing.com</span>
         </div>
       </div>

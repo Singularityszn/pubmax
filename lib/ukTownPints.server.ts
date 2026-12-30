@@ -65,7 +65,7 @@ function townPage({ slug, name, lat, lng, nearby, pubs }: TownPints, now: number
 
 let held: { day: string; pages: Promise<ReadonlyMap<string, TownPage>> } | null = null;
 
-/** Every UK town page above the floor today, by its address segment. A failed read throws and is asked again. */
+/** Every UK and Irish town page above the floor today, by its address segment. A failed read throws and is asked again. */
 export function loadTownPages(now: number = Date.now()): Promise<ReadonlyMap<string, TownPage>> {
   const day = londonDayKey(now);
   if (held?.day === day) return held.pages;

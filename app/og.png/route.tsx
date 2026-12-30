@@ -125,7 +125,7 @@ export async function GET() {
               letterSpacing: 2,
             }}
           >
-            London is live
+            UK and Ireland
           </div>
         </div>
 
@@ -141,7 +141,7 @@ export async function GET() {
               marginBottom: 22,
             }}
           >
-            Real prices · Live plans · Proper nights
+            Drink prices · Pub crawls · Last trains
           </div>
           <div
             style={{
@@ -152,7 +152,7 @@ export async function GET() {
               fontWeight: 700,
             }}
           >
-            Make tonight worth remembering.
+            See what a drink costs before you go.
           </div>
           <div
             style={{
@@ -164,8 +164,8 @@ export async function GET() {
               marginTop: 26,
             }}
           >
-            Find the right place for your mood, meet your Pub Pal, and turn a
-            spontaneous night into a story worth keeping.
+            Compare listed prices at pubs near you, plan a crawl and send it to
+            your mates.
           </div>
         </div>
 
@@ -183,7 +183,7 @@ export async function GET() {
               fontSize: 30,
             }}
           >
-            Your night. Your people. Your story.
+            Nobody pays to rank.
           </div>
           <div
             style={{

@@ -66,7 +66,7 @@ export default function AccountDeletePage() {
         <ol className="legalList">
           <li>Sign in, then open your avatar on Nearby.</li>
           <li>
-            Go to Account settings and choose <strong>Delete account</strong>.
+            Go to Settings, open Your data and choose <strong>Delete account</strong>.
           </li>
           <li>
             Read what leaves and what stays, then choose{" "}
@@ -96,8 +96,8 @@ export default function AccountDeletePage() {
           ))}
         </ul>
         <p className="legalBody">
-          A price is an observation other drinkers rely on, so it stays when its
-          author goes. Only the name leaves it.
+          Other drinkers rely on the prices you logged, so they stay when you go.
+          Only your name comes off them.
         </p>
       </section>
 

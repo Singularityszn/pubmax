@@ -350,7 +350,7 @@ export function cleanPalDraft(value: unknown): PubPalDraft | null {
 }
 
 const PAL_UNLOCKS: PalUnlock[] = [
-  { id: "signal-ring", pointsRequired: 40, category: "accessory", label: "Signal ring" },
+  { id: "signal-ring", pointsRequired: 40, category: "accessory", label: "Ring" },
   { id: "gin-glass", pointsRequired: 90, category: "material", label: "Gin crystal" },
   { id: "victorian-lore", pointsRequired: 140, category: "lore", label: "Victorian London chapter" },
 ];

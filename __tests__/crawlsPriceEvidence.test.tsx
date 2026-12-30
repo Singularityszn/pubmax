@@ -131,7 +131,7 @@ describe("crawl catalogue price evidence", () => {
     priceReadFails = true;
     await act(async () => root.render(createElement(CrawlsPageClient, { pack: "quiet-table" })));
     const featured = host.querySelector("#pint-park-view");
-    expect(featured?.textContent).toContain("Price evidence unavailable.");
+    expect(featured?.textContent).toContain("We couldn't load the prices.");
     expect(featured?.textContent).not.toContain("No comparable listed pint prices recorded");
     expect(featured?.textContent).not.toMatch(/£\d/);
   });
@@ -146,9 +146,8 @@ describe("crawl catalogue price evidence", () => {
     const cards = host.querySelectorAll(".curatedFeaturedCard, .crawlCompactRow");
     expect(cards.length).toBeGreaterThan(1);
     for (const card of cards) {
-      expect(card.textContent).toContain("Price evidence unavailable.");
+      expect(card.textContent).toContain("We couldn't load the prices.");
       expect(card.textContent).not.toContain("No comparable listed pint prices recorded");
-      expect(card.textContent).not.toContain("Other stops have no comparable listed pint price");
       expect(card.textContent).not.toContain("Listed pint prices for");
       expect(card.textContent).not.toMatch(/£\d/);
       expect(card.querySelector('ul[aria-label="Price range endpoints"]')).toBeNull();

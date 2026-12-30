@@ -217,7 +217,7 @@ export async function POST(request: Request): Promise<Response> {
   const items = cleanPlanRecapClaimItems(body.items);
   if (!items) {
     return publicApiError(
-      "Add the private Plan recaps from this device and their Plan member capability.",
+      "We couldn't read the recaps saved on this device.",
       "INVALID_RECAP_CLAIM",
       400,
     );
@@ -251,7 +251,7 @@ export async function POST(request: Request): Promise<Response> {
       }
       if (result.error === "member_forbidden") {
         return publicApiError(
-          "That Plan member capability cannot bring this recap.",
+          "This device can't move that recap into your account.",
           "MEMBER_FORBIDDEN",
           403,
         );

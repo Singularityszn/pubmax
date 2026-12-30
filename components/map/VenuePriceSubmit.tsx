@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, Tag } from "lucide-react";
+import { Tag } from "lucide-react";
 
 import {
   COMMUNITY_PRICE_MAX_GBP,
@@ -37,6 +37,7 @@ import ContributionLink from "@/components/social/ContributionLink";
 import { readProviderAccountRevision } from "@/lib/authProviderRevision";
 import { formatPrice } from "@/lib/venues";
 import { submittedMeasureFor, submittedReachNote, stampReach } from "./venuePriceSubmitLogic";
+import RingTick from "@/components/motion/RingTick";
 import VenuePriceField from "./VenuePriceField";
 import VenuePriceFarAsk, { refocusPrice } from "./VenuePriceFarAsk";
 
@@ -562,7 +563,7 @@ export default function VenuePriceSubmit({
     return (
       <div className="vpsubStampBlock">
         <p className="vpsubStamp" role="status">
-          <Check size={14} aria-hidden="true" className="vpsubStampTick" />
+          <span className="vpsubStampTick"><RingTick done size={18} /></span>
           {logged.missionReceipt ? (
             <strong className="vpsubStampPrice">{logged.missionReceipt.line}</strong>
           ) : logged.nonPint ? (

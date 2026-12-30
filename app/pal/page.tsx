@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     description,
     type: "website",
     url: "/pal",
-    images: [{ url: image, width: 512, height: 512, alt: "Your Pub Pal, the Circuit Robin" }],
+    images: [{ url: image, width: 512, height: 512, alt: "Your Pub Pal, the robin" }],
   },
   twitter: {
     card: "summary_large_image",

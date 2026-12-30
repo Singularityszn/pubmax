@@ -42,7 +42,7 @@ const PAGE_TITLE = PLAN_HEADING;
 const PAGE_DESCRIPTION =
   "Put the pubs in order, pick a time, and send one link to the crew.";
 /** The site card. There is no per-plan card until a plan exists. */
-const SITE_CARD = "/og.png?v=20260715-coral";
+const SITE_CARD = "/og.png?v=20261230-uk-ireland";
 
 // WHAT A CRAWLER AND AN UNFURLER GET FROM THE BLANK COMPOSER.
 //

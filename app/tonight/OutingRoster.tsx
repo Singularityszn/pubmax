@@ -15,7 +15,7 @@ function websiteLink(url: string, title: string) {
   const link = document.createElement("a");
   link.href = url;
   link.rel = "noreferrer";
-  link.textContent = "Register for " + title + " on PubMax";
+  link.textContent = "Register for " + title + " on PUBMAXX";
   return link.outerHTML;
 }
 
@@ -155,7 +155,7 @@ export function HostTools({ event, send, account }: Props & { account: boolean }
         </Button>
         {event.integration && <>
           <CopyLink path={link + "&registration=1#registration=" + event.integration.key} label="Copy registration link" />
-          <p>Paste this HTML into your website. Guests register on PubMax. Your site receives no guest details.</p>
+          <p>Paste this HTML into your website. Guests register on PUBMAXX. Your site receives no guest details.</p>
           <CopyLink path={link + "&registration=1#registration=" + event.integration.key} label="Copy website link code" websiteTitle={date.title} />
           {event.integration.delivery && <>
             <p>Latest reply · {event.integration.delivery.status} · party of {event.integration.delivery.size}</p>

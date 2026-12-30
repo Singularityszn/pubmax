@@ -56,7 +56,7 @@ const HEADLINE: Record<VenueLens, Record<DaySlot, string>> = {
   "beer-garden": {
     morning: "Garden weather today.",
     afternoon: "Proper garden weather out there.",
-    evening: "Golden evening for a beer garden.",
+    evening: "Good evening for a beer garden.",
     night: "Warm enough for the garden still.",
   },
   fireplace: {
@@ -96,7 +96,7 @@ const FIREPLACE_HEADLINE: Record<FireplaceRuleId, Record<DaySlot, string>> = {
   },
   "winter-porter": {
     morning: "Winter day. One for somewhere warm.",
-    afternoon: "Winter out. Find somewhere cosy.",
+    afternoon: "Winter out. Find somewhere warm.",
     evening: "Winter evening. Find somewhere with a fire.",
     night: "Winter night. Find somewhere with a fire.",
   },
@@ -123,7 +123,7 @@ const HEADLINE_NO_WEATHER: Record<DaySlot, string> = {
   night: "Still time for one.",
 };
 
-const SUPPORT_NO_WEATHER = "Tonight's best, how you'll get home, and one to remember.";
+const SUPPORT_NO_WEATHER = "What's on tonight, and how you'll get home.";
 
 // ── Time-band copy used by the cards under the greeting ───────────────────
 // These live here, next to `daySlot`, because they are the same vocabulary: a

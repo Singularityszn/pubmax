@@ -293,7 +293,7 @@ Declare the following. Everything else: Not Collected.
 
 **What a deletion keeps, and both stores are told plainly:** we keep the prices, and we remember these accounts and what they logged, so a departed account's contributions stay up with the handle taken off them while a private archive only we can read (`public.deleted_account_records`, migration `0306`) records which deleted account logged which of them, and keeps a copy of the rest of the deleted account. Answer Play's "Can users request data deletion?" and Apple's account-deletion review question with that sentence, because a reviewer who reads `/privacy` and then finds a public price still on a pub's sheet is owed the reason in advance.
 
-**Where the in-app door is:** The [You and sign-in guide](../README.md#features) owns account access. In **Account settings**, choose **Delete account**, then **Delete my account**. `components/profile/DeleteAccountCard.tsx` calls `DELETE /api/account`. See [`lib/accountDeletion.server.ts`](../lib/accountDeletion.server.ts) for deletion order and failure handling. The confirmation and public page share the retention statements in `lib/accountDeletion.ts`.
+**Where the in-app door is:** The [You and sign-in guide](../README.md#features) owns account access. In **Settings**, open **Your data** and choose **Delete account**, then **Delete my account**. `components/profile/DeleteAccountCard.tsx` calls `DELETE /api/account`. See [`lib/accountDeletion.server.ts`](../lib/accountDeletion.server.ts) for deletion order and failure handling. The confirmation and public page share the retention statements in `lib/accountDeletion.ts`.
 
 ---
 

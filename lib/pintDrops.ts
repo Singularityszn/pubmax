@@ -163,7 +163,7 @@ export function validatePintDrop(input: unknown): ValidationResult {
   }
 
   if (priceGbp === null && !note) {
-    return { ok: false, error: "Add a price or a passed-down note." };
+    return { ok: false, error: "Add a price or a note." };
   }
 
   // WHAT SERVING THE PRICE IS ABOUT (battle test D04). The pint lane, the pin

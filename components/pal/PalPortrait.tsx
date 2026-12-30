@@ -31,11 +31,11 @@ const legacySpeciesIcons = {
 type LegacyIconSpecies = keyof typeof legacySpeciesIcons;
 
 const legacySpeciesDescriptions: Record<LegacyIconSpecies, string> = {
-  raven: "an observant signal raven with a long profile and lore lens",
-  rabbit: "an alert neon rabbit ready for a detour on the way home",
-  turtle: "a steady chrome turtle who never rushes a good night",
-  squirrel: "a bright holographic squirrel collecting stories instead of acorns",
-  bot: "a pocket-sized Night Bot with an expressive screen face",
+  raven: "a raven",
+  rabbit: "a neon rabbit",
+  turtle: "a chrome turtle",
+  squirrel: "a holographic squirrel",
+  bot: "a small robot with a screen for a face",
 };
 
 function legacyIconFor(species: PubPalSpecies): { Icon: LucideIcon; description: string } | null {
@@ -93,7 +93,7 @@ export default function PalPortrait({ appearance, name, compact = false, state =
       {...(legacy
         ? {
             role: "img" as const,
-            "aria-label": `${name}, ${legacy.description}. ${appearance.material} material with ${appearance.signalAffinity} affinity. ${state} state.`,
+            "aria-label": `${name}, ${legacy.description}.`,
           }
         : {})}
     >

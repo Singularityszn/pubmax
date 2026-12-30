@@ -9,7 +9,6 @@ import "./NightMemoryStudio.css";
 
 import StoryMomentControls from "@/components/profile/StoryMomentControls";
 import NightAlbumDoor from "@/components/memories/NightAlbumDoor";
-import MapDoorLink from "@/components/nav/MapDoorLink";
 import { trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
@@ -60,6 +59,10 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
   const [draft, setDraft] = useState<MemoryStudioDraft>(() => readMemoryStudioDraft(userId));
   const [memories, setMemories] = useState<Memory[]>([]);
   const [memoryReload, setMemoryReload] = useState(0);
+  const [memoriesFailed, setMemoriesFailed] = useState(false);
+  const [storyReload, setStoryReload] = useState(0);
+  const [storiesFailed, setStoriesFailed] = useState(false);
+  const loadFailed = memoriesFailed || storiesFailed;
   const memoryReadRevisionRef = useRef(0);
   const [moments, setMoments] = useState<Moment[]>([]);
   const [stories, setStories] = useState<Story[]>([]);
@@ -101,6 +104,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       const nextMemories = ((await response.json()) as { memories?: Memory[] }).memories ?? [];
       if (!isCurrentRead()) return;
       setMemories(nextMemories);
+      setMemoriesFailed(false);
       setMemoriesLoaded(true);
       setDraft((current) => ({
         ...current,
@@ -110,7 +114,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       }));
     }).catch(() => {
       if (isCurrentRead()) {
-        setMessage("Your memories could not be loaded. Try again.");
+        setMemoriesFailed(true);
         setMemoriesLoaded(true);
       }
     });
@@ -120,11 +124,11 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
   useEffect(() => {
     const controller = new AbortController();
     void authedActionFetch("/api/night-stories", { signal: controller.signal }, { requiresIdentity: true }).then(async (response) => {
-      const nextStories = response.ok
-        ? ((await response.json()) as { stories?: Story[] }).stories ?? []
-        : [];
+      if (!response.ok) throw new Error("Story read failed");
+      const nextStories = ((await response.json()) as { stories?: Story[] }).stories ?? [];
       if (controller.signal.aborted) return;
       setStories(nextStories);
+      setStoriesFailed(false);
       setStoriesLoaded(true);
       const current = selectedStoryIdRef.current;
       const nextStoryId = nextStories.some((story) => story.id === current && story.membership?.status !== "invited")
@@ -136,12 +140,12 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       setSelectedStoryId(nextStoryId);
     }).catch(() => {
       if (!controller.signal.aborted) {
-        setMessage("Your memories could not be loaded. Try again.");
+        setStoriesFailed(true);
         setStoriesLoaded(true);
       }
     });
     return () => controller.abort();
-  }, [userId]);
+  }, [userId, storyReload]);
 
   useEffect(() => {
     writeMemoryStudioDraft(userId, draft);
@@ -243,7 +247,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
     refreshMemoriesAfterMutation();
     setMemories((current) => [body.memory!, ...current]);
     update({ memoryTitle: "", selectedMemoryId: body.memory.id, storyTitle: body.memory.title });
-    setMessage("Private Memory created. Add the parts worth keeping.");
+    setMessage("Memory saved. Only you can see it. Add some Moments next.");
   }
 
   async function addMoment(event: FormEvent) {
@@ -492,7 +496,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       setInviteHandle("");
       if (!await refreshWorkspace(workspace.story.id)) return;
       setConfirmation(null);
-      setMessage("Contributor invited. Their Moments still need their explicit publication consent.");
+      setMessage("Invite sent. Their Moments stay private until they agree to share them.");
     } catch (caught) {
       setMessage(caught instanceof Error ? caught.message : "That contributor could not be invited.");
     } finally {
@@ -525,7 +529,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         momentCount: chosenIds.length,
         revision,
       });
-      setMessage("Publication proposal is ready. Review the exact audience and confirm separately.");
+      setMessage("Ready to share. Check who will see it, then confirm.");
     } catch (caught) {
       setMessage(caught instanceof Error ? caught.message : "That publication proposal could not be created.");
     } finally {
@@ -566,23 +570,18 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
     <section className="memoryStudio" id="night-memories" aria-labelledby="memory-studio-title">
       <div className="memoryStudioHeader">
         <div>
-          <p className="profileSectionKicker">Your memories</p>
-          <h3 id="memory-studio-title">Keep the parts you will tell people about.</h3>
+          <h3 id="memory-studio-title">Your saved nights out</h3>
         </div>
-        <p>Everything starts private. A Story is a separate draft, never an automatic post.</p>
+        <p>Everything starts private.</p>
         <Link className="memoryCaptureLink" href="/moment">Save a Moment</Link>
       </div>
 
-      {shouldShowFirstRun(studioLoaded, memories, stories) ? (
+      {!loadFailed && shouldShowFirstRun(studioLoaded, memories, stories) ? (
         <div className="memoryStudioFirstRun" role="status">
           <p className="memoryStudioFirstRunTitle">No memories yet.</p>
           <p className="memoryStudioFirstRunBody">
-            A Memory is a private night out in your words. Add the Moments worth keeping, then shape a Story you decide whether to share. Start below, or save tonight from the map.
+            A Memory is your private record of a night out. Name one to start.
           </p>
-          <div className="memoryStudioFirstRunActions">
-            <Link href="/moment" className="memoryStudioFirstRunPrimary">Save a Moment now</Link>
-            <MapDoorLink door="/map?log=1" className="memoryStudioFirstRunSecondary">Log a pint first</MapDoorLink>
-          </div>
         </div>
       ) : null}
 
@@ -594,7 +593,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
           <Button variant="secondary" type="submit" disabled={saving}>Create private Memory</Button>
         </form>
 
-        <form onSubmit={addMoment}>
+        {memories.length ? <form onSubmit={addMoment}>
           <span className="memoryStudioStep">2</span>
           <h4>Add a Moment</h4>
           <label><span>Memory</span><select value={draft.selectedMemoryId} onChange={(event) => update({ selectedMemoryId: event.target.value })} required><option value="">Choose a Memory</option>{memories.map((memory) => <option value={memory.id} key={memory.id}>{memory.title}</option>)}</select></label>
@@ -602,22 +601,22 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
           <label><span>What happened?</span><textarea value={draft.momentCaption} onChange={(event) => update({ momentCaption: event.target.value })} maxLength={500} rows={3} placeholder="We followed the music and found a tiny basement set." required /></label>
           <OptionalVenueField venueId={draft.venueId} venueName={draft.venueName} disabled={saving} onChange={(venue) => update({ venueId: venue?.id ?? "", venueName: venue?.name ?? "" })} />
           <Button variant="secondary" type="submit" disabled={saving || !draft.selectedMemoryId || Boolean(draft.venueId && !draft.venueName)}>Save private Moment</Button>
-        </form>
+        </form> : null}
 
-        <form onSubmit={createStory}>
+        {memories.length ? <form onSubmit={createStory}>
           <span className="memoryStudioStep">3</span>
-          <h4>Shape the Story</h4>
+          <h4>Make a Story</h4>
           <label><span>Story title</span><input value={draft.storyTitle} onChange={(event) => update({ storyTitle: event.target.value })} maxLength={120} placeholder="The night we missed the last train" required /></label>
           <label><span>Opening line <small>optional</small></span><textarea value={draft.storySummary} onChange={(event) => update({ storySummary: event.target.value })} maxLength={500} rows={3} placeholder="A plan for two turned into a table of eight." /></label>
           <Button variant="secondary" type="submit" disabled={saving || !draft.selectedMemoryId}>Create private Story draft</Button>
-        </form>
+        </form> : null}
       </div>
 
-      <div className="memoryStudioShelf">
+      {memories.length || stories.length ? <div className="memoryStudioShelf">
         <div><strong>{memories.length}</strong><span>Memories</span></div>
         <div><strong>{moments.length}</strong><span>Moments in this Memory</span></div>
         <div><strong>{stories.length}</strong><span>Stories</span></div>
-      </div>
+      </div> : null}
       {memories.length ? (
         <section className="memoryKeepShelf" aria-labelledby="memory-keep-title">
           <h4 id="memory-keep-title">What you are keeping</h4>
@@ -817,6 +816,21 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         </section>
       ) : null}
       {message ? <p role="status" className="accountHubMessage">{message}</p> : null}
+      {loadFailed ? (
+        <div role="status">
+          <p className="accountHubMessage">Your memories could not be loaded.</p>
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => {
+              if (memoriesFailed) setMemoryReload((current) => current + 1);
+              if (storiesFailed) setStoryReload((current) => current + 1);
+            }}
+          >
+            Try again
+          </Button>
+        </div>
+      ) : null}
     </section>
   );
 }

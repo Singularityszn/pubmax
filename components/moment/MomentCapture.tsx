@@ -682,7 +682,7 @@ function MomentCaptureSession({
         {savedMemoryId ? (
           <section className="momentSaved" aria-labelledby="moment-saved-title">
             <h2 id="moment-saved-title">Saved. Still yours.</h2>
-            <p>Add more Moments, choose which to include, and shape a Story when you&apos;re ready.</p>
+            <p>Add more Moments, then pick the ones you want in your Story.</p>
             <div className="momentSavedActions">
               <Link href="/u/you#night-memories" className="momentSavedPrimary">Build your Story</Link>
               <Link href="/tonight" className="momentSavedSecondary">Back to Vibes</Link>

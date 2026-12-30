@@ -432,7 +432,7 @@ function binaryBadges(list: readonly ProfileDrop[], stats: ProfileStats): Binary
     {
       id: "heritage-walker",
       label: "Heritage Walker",
-      description: "Logged a pint tied to an era or a passed-down memory.",
+      description: "Logged a pint with an era or a story about the pub.",
       earned: heritageWalker,
     },
   ];
@@ -482,7 +482,7 @@ export function nextBadgeProgress(
     "heritage-walker": {
       current: 0, // unearned means no era / passed-down memory yet
       target: 1,
-      label: "Log an era or passed-down memory for Heritage Walker",
+      label: "Log a pint with an era or a story for Heritage Walker",
     },
   };
 

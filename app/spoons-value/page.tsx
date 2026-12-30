@@ -39,11 +39,11 @@ export const metadata: Metadata = {
       "Every UK Wetherspoon ranked by what a tenner actually buys, with the round beside each pub.",
     type: "website",
     url: SPOONS_VALUE_ROUTE,
-    images: [{ url: "/og.png?v=20260715-coral", width: 1200, height: 630, alt: "PUBMAXX nightlife map and planner" }],
+    images: [{ url: "/og.png?v=20261230-uk-ireland", width: 1200, height: 630, alt: "PUBMAXX nightlife map and planner" }],
   },
   twitter: {
     card: "summary_large_image",
-    images: ["/og.png?v=20260715-coral"],
+    images: ["/og.png?v=20261230-uk-ireland"],
     title: SPOONS_VALUE_PAGE_TITLE,
     description: "Every UK Wetherspoon ranked by what a tenner actually buys.",
   },
@@ -97,7 +97,7 @@ export default async function SpoonsValuePage({ searchParams }: { searchParams?:
     },
     publisher: { "@id": SITE_ORGANIZATION_ID },
     isBasedOn: pack.provenance.sourceUrl,
-    variableMeasured: "Alcohol units purchasable for £10, by pub",
+    variableMeasured: "Alcohol units £10 buys, by pub",
     measurementTechnique:
       "The cheapest qualifying round under £10 read off each pub's own menu, costed and totalled in units. Every basket re-costed and re-totalled here before publication.",
   };

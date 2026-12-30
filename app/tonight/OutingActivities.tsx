@@ -172,7 +172,7 @@ function GroupPot({ event, act }: { event: OutingView; act: Send }) {
     <p aria-live="polite">{formatMoneyPence(totals.confirmedPence)} confirmed of {formatMoneyPence(pot.targetPence)}.{" "}
       {totals.excessPence ? formatMoneyPence(totals.excessPence) + " over the target."
         : totals.remainingPence ? formatMoneyPence(totals.remainingPence) + " left." : "Target reached."}</p>
-    <p>Your place is free. PubMax doesn’t take payments.</p>
+    <p>Your place is free. PUBMAXX doesn’t take payments.</p>
     {host ? host.payments.map(p => <Button key={p.id} variant="secondary"
       onClick={() => act({ type: "confirmPayment", id: p.id, amountPence: p.amountPence })}>
       Confirm {formatMoneyPence(p.amountPence)} from {event.roster?.parties.find(r => r.id === p.member)?.names?.[0]}

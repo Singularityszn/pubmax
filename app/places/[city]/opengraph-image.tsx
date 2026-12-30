@@ -7,7 +7,7 @@ import { pricedLandingCard } from "@/lib/pricedLandingCard";
 import { loadTownPages } from "@/lib/ukTownPints.server";
 
 export const runtime = "nodejs";
-export const alt = "The cheapest pint in this UK city or town. PUBMAXX";
+export const alt = "The cheapest pint in this city or town. PUBMAXX";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 

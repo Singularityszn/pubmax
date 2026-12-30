@@ -74,7 +74,7 @@ async function render(value = venue) {
 
 it.each(["degraded", "http", "network", "invalid-json", "invalid-payload"])("does not claim absence after a %s read failure", async (failure) => {
   await render();
-  expect(host.textContent).not.toContain("No heritage note");
+  expect(host.textContent).not.toContain("No history note");
   await act(async () => {
     if (failure === "network") reads[0]!.reject(new Error("Test network failure"));
     else reads[0]!.resolve(failure === "http" ? new Response(null, { status: 503 })
@@ -83,7 +83,7 @@ it.each(["degraded", "http", "network", "invalid-json", "invalid-payload"])("doe
           : Response.json({ status: "degraded", facts: [] }));
   });
   expect(host.querySelector('[role="status"]')?.textContent).toContain("couldn't check");
-  expect(host.textContent).not.toContain("No heritage note");
+  expect(host.textContent).not.toContain("No history note");
 });
 
 it("keeps a cited fact visible when another heritage source fails", async () => {
@@ -92,7 +92,7 @@ it("keeps a cited fact visible when another heritage source fails", async () => 
   expect(host.querySelector(".heritageFactText")?.textContent).toBe(fact.fact);
   expect(host.querySelector<HTMLAnchorElement>(".heritageFactCite")?.href).toBe(fact.sourceRef);
   expect(host.querySelector('[role="status"]')?.textContent).toContain("couldn't check");
-  expect(host.textContent).not.toContain("No heritage note");
+  expect(host.textContent).not.toContain("No history note");
 });
 
 it("does not attach an old venue's late failure or facts to the new venue", async () => {
@@ -103,5 +103,5 @@ it("does not attach an old venue's late failure or facts to the new venue", asyn
   await act(async () => reads[0]!.resolve(Response.json({ status: "degraded", facts: [fact] })));
   expect(host.querySelector(".heritageFactText")).toBeNull();
   expect(host.querySelector('[role="status"]')).toBeNull();
-  expect(host.textContent).toContain("No heritage note for Other test pub");
+  expect(host.textContent).toContain("No history note for Other test pub");
 });

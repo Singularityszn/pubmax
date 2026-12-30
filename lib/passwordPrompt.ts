@@ -42,11 +42,10 @@ export const PASSWORD_PROMPT_EVENT = "pubmax:create-password-prompt";
 const ANSWERED_KEY_PREFIX = "pubmax:create-password-prompt:answered:v1:";
 
 /**
- * Where the ask sends someone. The account hub already renders the create form
- * with a brass `accountHubPasswordOwed` border when a password is owed, so the
- * settings heading is a real destination rather than a dead drop.
+ * Where the ask sends someone. The link opens the Your details row in Settings,
+ * which holds the create form with its `accountHubPasswordOwed` border.
  */
-export const PASSWORD_PROMPT_DESTINATION = "/u/you#account-settings-title";
+export const PASSWORD_PROMPT_DESTINATION = "/u/you#your-details";
 
 export const PASSWORD_PROMPT_TITLE = "Add a password?";
 export const PASSWORD_PROMPT_BODY =

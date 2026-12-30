@@ -15,10 +15,8 @@ vi.mock("next/og", () => ({
 import { metadata as homeMetadata } from "@/app/page";
 import { GET as referralGet } from "@/app/r/[code]/route";
 import { loadHomeCardFigures } from "@/lib/homeCardFigures.server";
-import {
-  HOME_CARD_HERO_ACCENT,
-  renderHomeOgCard,
-} from "@/lib/homeOgCard";
+import { renderHomeOgCard } from "@/lib/homeOgCard";
+import { SITE_HEADLINE } from "@/lib/siteProductCopy";
 
 // A referral link (/r/<code>) 307s to /#referral=…, whose head is the homepage's,
 // so an invite preview IS this image. One derived source for the numbers, and the
@@ -33,7 +31,7 @@ describe("home card figures are derived, never typed in", () => {
     const response = await renderHomeOgCard();
     const markup = await response.text();
     expect(markup).not.toMatch(/pint price|UK drink prices|cities/);
-    expect(markup).toContain(HOME_CARD_HERO_ACCENT);
+    expect(markup).toContain(SITE_HEADLINE);
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 });
@@ -53,9 +51,9 @@ describe("the invite path needs no card of its own", () => {
       expect(new URLSearchParams(destination.hash.slice(1)).get("referral")).toBe(code);
       expect(response.headers.get("cache-control")).toBe("no-store");
       expect(homeMetadata.openGraph?.images).toEqual([
-        expect.objectContaining({ url: "/api/home-card?v=uk-20261227", width: 1200, height: 630 }),
+        expect.objectContaining({ url: "/api/home-card?v=uk-ie-20261230", width: 1200, height: 630 }),
       ]);
-      expect(homeMetadata.twitter?.images).toEqual(["/api/home-card?v=uk-20261227"]);
+      expect(homeMetadata.twitter?.images).toEqual(["/api/home-card?v=uk-ie-20261230"]);
     },
   );
 });

@@ -1,0 +1,58 @@
+.settingsRow {
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settingsRow > summary {
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .6rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.settingsRow > summary::-webkit-details-marker { display: none; }
+
+.settingsRow > summary::after {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin-right: 4px;
+  border-right: 2px solid var(--color-text-muted);
+  border-bottom: 2px solid var(--color-text-muted);
+  content: "";
+  transform: rotate(45deg);
+}
+
+.settingsRow[open] > summary::after { transform: translateY(4px) rotate(-135deg); }
+
+.settingsRow > summary:focus-visible {
+  border-radius: var(--radius);
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.settingsRowText { display: grid; min-width: 0; gap: 2px; }
+.settingsRowTitle { margin: 0; color: var(--ink); font: inherit; font-weight: 700; }
+
+.settingsRowDetail {
+  overflow-wrap: anywhere;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.settingsRowBody { padding: .25rem 0 1rem; }
+.settingsRowBody :is(h3, h4, p) { margin: 0; }
+
+/* A row with one card already says its name. */
+.settingsRowBody > .accountHubGrid > :only-child h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -97,7 +97,7 @@ function SlidingDoorsContent({ planState, memberToken, onProposalCreated }: Prop
     const controller = new AbortController();
     request.current = controller;
     const payload = JSON.stringify({
-      reason: choice.kind === "shorter-walk" ? "A shorter walk between these pubs, based on straight-line estimates." : "Plot twist: try a route with more pub history.",
+      reason: choice.kind === "shorter-walk" ? "A shorter walk between these pubs, based on straight-line estimates." : "A route with more pub history.",
       expectedRouteRevision: Number(revision), stops: choice.stops, resolvedConstraintIds: [],
       groundingProof: choice.groundingProof, operationKey: choice.operationKey,
     });

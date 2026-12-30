@@ -137,8 +137,8 @@ function ContributionLanesCardContent({ state, impact }: ContentProps) {
             <span className="contribStatLabel">
               {measureLabel(
                 impact.stats.observationsLogged ?? 0,
-                "observation logged",
-                "observations logged",
+                "price logged",
+                "prices logged",
               )}
             </span>
           </div>
@@ -157,8 +157,8 @@ function ContributionLanesCardContent({ state, impact }: ContentProps) {
             <span className="contribStatLabel">
               {measureLabel(
                 impact.stats.lifetimeTrustUnlocks ?? 0,
-                "lifetime trust unlock",
-                "lifetime trust unlocks",
+                "time your price was trusted",
+                "times your prices were trusted",
               )}
             </span>
           </div>
