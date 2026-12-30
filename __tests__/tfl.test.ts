@@ -18,6 +18,8 @@ describe("matchesDayType", () => {
     expect(matchesDayType("Friday", "fri")).toBe(true);
     expect(matchesDayType("Saturday", "sat")).toBe(true);
     expect(matchesDayType("Saturday (also Good Friday)", "sat")).toBe(true);
+    expect(matchesDayType("Saturday (also Good Friday)", "fri")).toBe(false);
+    expect(matchesDayType("Friday (except Good Friday)", "fri")).toBe(true);
     expect(matchesDayType("Sunday", "sun")).toBe(true);
     expect(matchesDayType("MONDAY - THURSDAY", "mon-thu")).toBe(true);
   });

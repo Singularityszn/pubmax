@@ -109,7 +109,7 @@ export function matchesDayType(scheduleName: string, dt: DayType): boolean {
   if (isDailyScheduleName(name)) return true;
   switch (dt) {
     case "fri":
-      return name.includes("friday");
+      return name.replace(/\bgood\s+friday\b/g, "").includes("friday");
     case "sat":
       return name.includes("saturday");
     case "sun":
