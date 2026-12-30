@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DrinkPricesSection } from "@/app/pubs/[id]/DrinkPricesSection";
+import { branchMenuWithPints, DrinkPricesSection } from "@/app/pubs/[id]/DrinkPricesSection";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
 import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
@@ -34,6 +34,23 @@ describe("a branch menu and a rotating tap board", () => {
     expect(menu.split("<summary>Guest ales (")[0]).not.toContain("Exmoor - Beast");
     expect(show(rows.map(row => ({ ...row, sourceUrl: board.sourceUrl })))).not.toContain("Guest ales (");
     expect(show(rows.map(row => ({ ...row, venueId: board.venueId })))).not.toContain("Exmoor - Beast");
+  });
+
+  it("shows only the extra guest measures when the pub already lists the pint", async () => {
+    const { rows } = await ukPriceBundleRowsFor("venue-1dyrfr0");
+    const combined = branchMenuWithPints(rows, [
+      { name: "Exmoor - Beast", price: 3.19, receipt: { publisher: null, observedOn: "2026-12-27" } },
+    ]);
+    expect(combined).not.toBeNull();
+    const menu = renderToStaticMarkup(createElement(DrinkPricesSection, {
+      prices: { status: "ready", rows }, branchMenu: combined!,
+    }));
+    const [regular, guest] = menu.split("<summary>Guest ales (");
+    expect(regular).toContain("Exmoor - Beast");
+    const line = guest?.split("Exmoor - Beast")[1]?.split("</li>")[0];
+    expect(line).toContain("£1.06");
+    expect(line).toContain("£1.60");
+    expect(line).not.toContain("£3.19");
   });
 
   it("does not repeat an identical drink and measure from the pub’s main menu", async () => {

@@ -6,7 +6,7 @@ import { formatPence } from "@/lib/formatGbp";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 const branches = new Map(Object.entries(pack.branches));
-type MenuLine = { name: string; serving: string | null; price: string };
+type MenuLine = { name: string; serving: string | null; price: string; fromPintList?: true };
 
 // Only the pub's own dated menu can unlock its rotating taps. These rates
 // stay here on the page, outside price comparisons and the ordinary menu.
@@ -18,7 +18,10 @@ export function GuestAles({ prices, menu }: { prices: readonly UkPriceBundleRow[
   });
   if (!receipt) return null;
   const { rates, observedAt } = branches.get(receipt.venueId)!;
-  const listed = new Set(menu.map(row => JSON.stringify([row.name, row.serving?.toLowerCase(), row.price])));
+  // The separate pint list omits the measure in its visible label and existing anchors.
+  const listed = new Set(menu.map(row => JSON.stringify([
+    row.name, row.fromPintList ? "pint" : row.serving?.toLowerCase(), row.price,
+  ])));
   const ales = rates.flatMap(([product, ...amounts]) => {
     const [name, strength] = pack.products[product!]!;
     const measures = amounts.flatMap((pence, index) => {

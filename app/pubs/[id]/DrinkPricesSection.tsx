@@ -31,6 +31,7 @@ type Line = {
   price: string;
   category: DrinkCategory;
   pintPrice: number | null;
+  fromPintList?: true;
   abv?: number;
   observedAt?: string;
   id?: string;
@@ -109,7 +110,7 @@ export function branchMenuWithPints(prices: readonly UkPriceBundleRow[], pints: 
     const held = listed.some((row) => key(row.drinkLabel!) === name && (
       row.priceGbp === pint.price || (pint.receipt.observedOn && londonDayKey(Date.parse(row.observedAt)) >= pint.receipt.observedOn)
     ));
-    if (!held) rows.push({ name: pint.name, serving: null, price: formatPrice(pint.price), category: "beer", pintPrice: null });
+    if (!held) rows.push({ name: pint.name, serving: null, price: formatPrice(pint.price), category: "beer", pintPrice: null, fromPintList: true });
   }
   return rows;
 }
