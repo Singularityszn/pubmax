@@ -72,8 +72,13 @@ function listedMenuPints(listedRows: readonly UkPriceBundleRow[]) {
 
 /** The one price a pub has for a beer: its newest reading, then the cheapest pour of that beer in it. */
 export function beerPintFor(pints: readonly BeerPint[], brand: DrinkBrand): BeerPint | null {
+  const matches = pints.filter((pint) => beerForPrice(pint.comparisonName ?? pint.name)?.id === brand.id);
+  // Irish menus can sell both beers. Use Coors Light for a Coors search only when
+  // the pub has no eligible Coors pint of its own.
+  const exact = brand.id === "coors" && matches.some((pint) => pint.comparisonName === "Coors")
+    ? matches.filter((pint) => beerForPrice(pint.name)?.id === brand.id) : [];
   return cheapestDrinkOfNewestReading(
-    pints.filter((pint) => beerForPrice(pint.comparisonName ?? pint.name)?.id === brand.id),
+    exact.length ? exact : matches,
     (pint) => (pint.comparisonName ?? pint.name).toLowerCase(),
     (pint) => pint,
   ) ?? null;

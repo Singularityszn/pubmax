@@ -451,7 +451,7 @@ it("keeps distinct Coors and Coors Light pints when one operator menu lists both
   const official = iePriceRow({
     venueId: "venue-ie-n10926065352", host: "www.clanardcourt.ie", category: "beer", drinkLabel: "Coors",
     sourceUrl: "https://www.clanardcourt.ie/wp-content/uploads/2026/10/Baileys-Bar-Drinks-Menu-2026.pdf",
-    sourceType: "official_menu", servingSize: "Pint", priceEur: 6.9, observedAt: "2026-12-29",
+    sourceType: "official_menu", servingSize: "Pint", priceEur: 6.8, observedAt: "2026-12-29",
   })!;
   const directory = iePriceRow({
     venueId: official.venueId, host: "www.getpint.ie", category: "beer", drinkLabel: "Coors",
@@ -463,6 +463,11 @@ it("keeps distinct Coors and Coors Light pints when one operator menu lists both
   for (const pair of [[coors, light], [light, coors]]) {
     const drinks = basePubMenu(official.venueId, pair);
     expect(drinks.map((item) => item.name)).toEqual(pair.map((row) => row.drinkLabel));
+    const requested = { id: "coors", label: "Coors" };
+    expect(localMenuPint(official.venueId, pair, requested)).toMatchObject({ name: "Coors", priceGbp: 6.8 });
+    expect(localMenuPint(official.venueId, [light], requested)?.name).toBe("Coors Light");
+    const dearerLight = { ...light, priceGbp: 7.8 };
+    expect(localMenuPint(official.venueId, [dearerLight, coors], requested)?.priceGbp).toBe(6.8);
   }
   expect(basePubMenu(official.venueId, [light, { ...directory, drinkLabel: "Coors" }])).toHaveLength(1);
 });
