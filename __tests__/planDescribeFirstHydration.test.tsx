@@ -1,9 +1,11 @@
 /** @vitest-environment jsdom */
 
 import { act, createElement } from "react";
-import { hydrateRoot, type Root } from "react-dom/client";
+import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+
+import { PLAN_STREAM_PENDING_ID, useDeferredFirstChange } from "@/components/plan/useDeferredFirstChange";
 
 const signedIn = vi.hoisted(() => ({ current: false, accountId: "account-a", resolved: false, unavailable: false }));
 
@@ -109,6 +111,23 @@ function runScript(script: HTMLScriptElement) {
 function runEarlyProbe() {
   runScript(host!.querySelector<HTMLScriptElement>("button[popovertarget] + script")!);
 }
+
+it("replaces a signed-in account immediately even while the Plan stream is pending", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const marker = document.createElement("span");
+  marker.id = PLAN_STREAM_PENDING_ID;
+  host = document.createElement("div");
+  document.body.append(marker, host);
+  onTestFinished(() => marker.remove());
+  const mounted = createRoot(host);
+  root = mounted;
+  function Account({ user }: { user: string }) {
+    return useDeferredFirstChange({ user }, "/plan").user;
+  }
+  await act(async () => mounted.render(createElement(Account, { user: "first" })));
+  await act(async () => mounted.render(createElement(Account, { user: "second" })));
+  expect(host.textContent).toBe("second");
+});
 
 describe("the describe-first field on the form PlanComposer replaces", () => {
   it("keeps suggestions opened and words typed before hydration", async () => {

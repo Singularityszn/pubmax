@@ -1,7 +1,10 @@
 "use client";
 
-import { lazy, Suspense, type ComponentProps } from "react";
+import { usePathname } from "next/navigation";
+import { lazy, Suspense, type ComponentProps, type ReactNode } from "react";
 
+import { AuthContext, useAuth } from "@/components/auth/authContext";
+import { PLAN_STREAM_PENDING_ID, useDeferredFirstChange } from "@/components/plan/useDeferredFirstChange";
 import { loadPlanComposer } from "@/components/plan/loadPlanComposer";
 import { PlanOpening, PlanPaintedHold } from "@/components/plan/PlanPubReturn";
 import { useClientReady } from "@/lib/useClientReady";
@@ -29,13 +32,28 @@ const Composer = lazy(async () => {
 
 /** The document paints this just before the form it carries, so a clean visit sees no opening line there. */
 function ComposerWait() {
-  return useClientReady() ? <PlanOpening /> : <PlanPaintedHold />;
+  return useClientReady() ? <PlanOpening /> : (
+    <>
+      <span id={PLAN_STREAM_PENDING_ID} hidden />
+      <PlanPaintedHold />
+    </>
+  );
+}
+
+// Keep the streamed subtree stable without delaying account changes elsewhere.
+function PlanStream({ children }: { children: ReactNode }) {
+  const auth = useAuth();
+  const pathname = usePathname();
+  const published = useDeferredFirstChange(auth, pathname);
+  return <AuthContext.Provider value={published}>{children}</AuthContext.Provider>;
 }
 
 export default function PlanComposerEntry(props: ComponentProps<typeof Composer>) {
   return (
-    <Suspense fallback={<ComposerWait />}>
-      <Composer {...props} />
-    </Suspense>
+    <PlanStream>
+      <Suspense fallback={<ComposerWait />}>
+        <Composer {...props} />
+      </Suspense>
+    </PlanStream>
   );
 }
