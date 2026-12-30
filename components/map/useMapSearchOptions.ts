@@ -23,7 +23,7 @@ import { includeExactClubs, mapResultOrder, useNationalPubFallback, type Nationa
 
 // A style such as IPA must not offer a pub such as the Municipal Club on Enter.
 const NO_PLACES = {
-  menuPlaces: [], indexedCities: [], currentCityVenueItems: [], crossCityIndexedVenues: [], mergedUkBasePubs: [],
+  menuFirst: false, menuPlaces: [], indexedCities: [], currentCityVenueItems: [], crossCityIndexedVenues: [], mergedUkBasePubs: [],
   suggestions: { areas: [], pubs: [], places: [], hasResults: false, exactArea: false, origin: "map-centre" as const },
   pubGroupLabel: "", indexedVenueCount: 0,
 };
@@ -56,12 +56,12 @@ function useQueryMatches({
   const newMenuPlaces = useMemo(() => cityId === "london" && includeLocalResults && querySettled &&
     !heading && !drinks.length && !priceResults ? londonMenuMatches(trimmed) : [],
   [cityId, includeLocalResults, querySettled, heading, drinks.length, priceResults, trimmed]);
-  // A complete menu name has a destination. A prefix can still describe a pub elsewhere.
-  const localMiss = !newMenuPlaces.some((place) => isExactMenuName(place, trimmed)) &&
-    panelEnabled && querySettled && !localLoading && canSelectBase &&
+  const localMiss = panelEnabled && querySettled && !localLoading && canSelectBase &&
     !nearby && !heading && priceResults === null && !newSuggestions.hasResults && indexedCount === 0;
   const national = useNationalPubFallback(localMiss ? trimmed : "");
-  const searchIndexLoading = localLoading || national.loading;
+  // Continue looking for pubs. A later reply must not delay or displace a full menu match.
+  const menuFirst = localMiss && newMenuPlaces.some((place) => isExactMenuName(place, trimmed));
+  const searchIndexLoading = localLoading || (national.loading && !menuFirst);
   const clubQuery = canSelectBase && newSuggestions.places.length ? deferredTrimmed : "";
   const newMergedUkBasePubs = useMemo(
     () => national.rows.length ? national.rows : includeExactClubs(newSuggestions.ukBasePubs, clubQuery),
@@ -70,7 +70,7 @@ function useQueryMatches({
 
   return {
     trimmed, deferredTrimmed, querySettled, pints, drinks, heading, nearby,
-    newMenuPlaces, national, searchIndexLoading, newMergedUkBasePubs,
+    newMenuPlaces, national, menuFirst, searchIndexLoading, newMergedUkBasePubs,
   };
 }
 
@@ -169,14 +169,14 @@ export function useMapSearchOptions({
 
   const {
     trimmed, deferredTrimmed, querySettled, pints, drinks, heading, nearby,
-    newMenuPlaces, national, searchIndexLoading, newMergedUkBasePubs,
+    newMenuPlaces, national, menuFirst, searchIndexLoading, newMergedUkBasePubs,
   } = useQueryMatches({
     cityId, query, deferredQuery, includeLocalResults, drinkCategory, allowPints, priceResults,
     panelEnabled, localLoading, canSelectBase: Boolean(onSelectUkBasePub), newSuggestions, indexedCount: indexedResults.length,
   });
 
   const { rows, onPointerDown } = usePressedMapResults(query, heading ? NO_PLACES : {
-    menuPlaces: newMenuPlaces, indexedCities: newIndexedCities, suggestions: newSuggestions, currentCityVenueItems: newCurrentCityVenueItems,
+    menuFirst, menuPlaces: newMenuPlaces, indexedCities: newIndexedCities, suggestions: newSuggestions, currentCityVenueItems: newCurrentCityVenueItems,
     crossCityIndexedVenues: newCrossCityIndexedVenues, mergedUkBasePubs: newMergedUkBasePubs,
     pubGroupLabel: newMergedUkBasePubs.some((row) => reviewedBaseClub(row.id))
       ? "Places on the map" : national.rows.length ? "Pub results" : UK_BASE_SEARCH_GROUP_LABEL,
@@ -191,7 +191,9 @@ export function useMapSearchOptions({
 
   const topVenueName = currentCityVenueItems[0]?.item.name ?? crossCityIndexedVenues[0]?.name;
   const placesLead = !suggestions.exactArea && exactPlaceLeads(deferredQuery, suggestions.places, topVenueName);
-  const groupOrder = mapResultOrder(placesLead, deferredQuery, mergedUkBasePubs[0]);
+  const pubOrder = mapResultOrder(placesLead, deferredQuery, mergedUkBasePubs[0]);
+  const groupOrder = useMemo(() => rows.menuFirst ? ["menus", ...pubOrder] as const : [...pubOrder, "menus"] as const,
+    [rows.menuFirst, pubOrder]);
   const venuesLead = mapSearchVenuesLeadAreas({
     query: deferredQuery,
     pubCount: suggestions.pubs.length,
@@ -212,9 +214,9 @@ export function useMapSearchOptions({
     const ukBase = mergedUkBasePubs.map((item) => ({ type: "ukBase" as const, item }));
     const pubs = [...currentCityVenueItems, ...indexed];
     const local = venuesLead ? [...pubs, ...areas] : [...areas, ...pubs];
-    const groups = { local, places, base: ukBase };
     const menus = menuPlaces.map((item) => ({ type: "menu" as const, item }));
-    return [...beers, ...cities, ...groupOrder.flatMap<FlatItem>((key) => groups[key]), ...menus];
+    const groups = { local, places, base: ukBase, menus };
+    return [...beers, ...cities, ...groupOrder.flatMap<FlatItem>((key) => groups[key])];
   }, [groupOrder, menuPlaces, drinks, crossCityIndexedVenues, currentCityVenueItems, indexedCities, mergedUkBasePubs, suggestions, venuesLead]);
 
   const stationGuide = querySettled ? suggestions.areas.find(area => area.stationGuide)?.stationGuide : undefined;

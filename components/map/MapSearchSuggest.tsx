@@ -443,7 +443,12 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
     </div>
   ) : null;
   const localGroups = venuesLead ? <>{pubGroup}{indexedVenueGroup}{areaGroup}</> : <>{areaGroup}{pubGroup}{indexedVenueGroup}</>;
-  const groups = { local: localGroups, places: placeGroup, base: ukBaseGroup };
+  const menuGroup = (
+    <PlaceMenuSuggestions places={menuPlaces} start={items.findIndex((entry) => entry.type === "menu")}
+      active={safeActive} highlight={chooseActiveIndex} optionId={optionId}
+      onPick={(item) => activate({ type: "menu", item })} />
+  );
+  const groups = { local: localGroups, places: placeGroup, base: ukBaseGroup, menus: menuGroup };
   const field: SearchFieldBinding["input"] = {
     role: "combobox",
     "aria-expanded": showPanel,
@@ -516,9 +521,6 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
               ) : null}
 
               {groupOrder.map((key) => <Fragment key={key}>{groups[key]}</Fragment>)}
-              <PlaceMenuSuggestions places={menuPlaces} start={items.length - menuPlaces.length}
-                active={safeActive} highlight={chooseActiveIndex} optionId={optionId}
-                onPick={(item) => activate({ type: "menu", item })} />
 
               {/* Empty state lives inside the listbox so the combobox panel keeps a
                   non-zero accessible surface on a miss (Enter must not collapse it). */}

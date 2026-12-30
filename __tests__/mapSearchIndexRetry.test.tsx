@@ -113,11 +113,12 @@ describe("Map search index retry", () => {
   });
 });
 
-it("still offers a UK pub for a prefix shared with a London café, but resolves a full menu name locally", async () => {
+it("keeps UK pubs beside a café and lets Enter follow the exact local menu first", async () => {
   loadMapSearchIndex.mockResolvedValue(COMPLETE_INDEX);
-  const request = vi.fn().mockResolvedValueOnce(Response.json({
+  const leaveMap = vi.fn(() => false);
+  const request = vi.fn(async () => Response.json({
     nationalStatus: "ready",
-    nationalPubs: [{ id: "venue-uk-n429269516", name: "Feathers Inn", address: "Market Place", lat: 53.91, lng: -0.17 }],
+    nationalPubs: [{ id: "venue-uk-n429269516", name: "Feather and Heart Inn", address: "Market Place", lat: 53.91, lng: -0.17 }],
   }));
   vi.stubGlobal("fetch", request);
   container = document.body.appendChild(document.createElement("div"));
@@ -126,7 +127,7 @@ it("still offers a UK pub for a prefix shared with a London café, but resolves 
     await act(async () => root?.render(createElement(MapSearchSuggest, {
       id: "map-search", cityId: "london", query, onQueryChange: vi.fn(),
       venues: [], localities: [], userLocation: null, mapCenter: [-0.1276, 51.5072],
-      placeholder: "Search", onSelectVenue: vi.fn(), onFlyToArea: vi.fn(), onSelectUkBasePub: vi.fn(),
+      placeholder: "Search", onSelectVenue: vi.fn(), onFlyToArea: vi.fn(), onSelectUkBasePub: vi.fn(), leaveMap,
     })));
     await settle();
     await act(async () => vi.advanceTimersByTimeAsync(500).then(() => undefined));
@@ -135,11 +136,26 @@ it("still offers a UK pub for a prefix shared with a London café, but resolves 
     vi.useFakeTimers();
     await show("Feath");
     expect(container.textContent).toContain("Feather & Heart");
-    expect(container.textContent).toContain("Feathers Inn");
+    expect(container.textContent).toContain("Feather and Heart Inn");
     await show("Feather and Heart");
     expect(container.textContent).toContain("Feather & Heart");
-    expect(container.textContent).not.toContain("Feathers Inn");
-    expect(request).toHaveBeenCalledOnce();
+    expect(container.textContent).toContain("Feather and Heart Inn");
+    expect(request).toHaveBeenCalledTimes(2);
+    const options = [...container.querySelectorAll<HTMLElement>('[role="option"]')];
+    expect(options.map((el) => el.dataset.placeMenu ?? el.dataset.venueId)).toEqual([
+      "venue-osm-n10687837316", "venue-uk-n429269516",
+    ]);
+    const input = container.querySelector<HTMLInputElement>('[role="combobox"]')!;
+    const press = (key: string) => act(() => {
+      input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    });
+    press("Enter");
+    expect(leaveMap).toHaveBeenLastCalledWith("Feather & Heart", expect.any(Function));
+    press("ArrowDown");
+    press("ArrowDown");
+    expect(input.getAttribute("aria-activedescendant")).toBe(options[1]!.id);
+    press("Enter");
+    expect(leaveMap).toHaveBeenLastCalledWith("UK and Ireland", expect.any(Function));
   } finally {
     vi.useRealTimers();
     vi.unstubAllGlobals();
