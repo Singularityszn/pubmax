@@ -61,6 +61,7 @@ const printedStyles = new Map([
   ["WHITE", "wine-white"], ["RED", "wine-red"], ["ROSÉ", "wine-rose"], ["SPARKLING", "wine-sparkling"],
   // “Hazy” alone suggests IPA. The full descriptor names a pale ale.
   ["Hazy pale", "beer-pale-ale"], ["Lager", "beer-lager"],
+  ["Single Pot Still", "whisky-irish"], ["Single Malt", "whisky-single-malt"],
 ]);
 
 /** A menu section can distinguish a rosé Pinot Grigio from a white one.

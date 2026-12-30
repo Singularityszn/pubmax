@@ -356,6 +356,14 @@ it("keeps all 31 Lant Street wine list prices and compares only the 12 Clapham b
 
 it("limits an operator's printed details to the corresponding wine or pour", () => {
   const cache = new Map<string, string | null>();
+  const whiskey = { drinkLabel: "Redbreast 12 Cask Strength", printedStyle: "Single Pot Still" };
+  expect(operatorBundleDrinkFields(whiskey, "whisky", cache)).toMatchObject({
+    drinkSubtype: "whisky-irish", printedStyle: "Single Pot Still",
+  });
+  expect(operatorBundleDrinkFields({ drinkLabel: "Rioja Blanco", printedStyle: "WHITE" }, "wine", cache))
+    .toMatchObject({ drinkSubtype: "wine-white" });
+  expect(operatorBundleDrinkFields({ drinkLabel: "Rioja", printedStyle: "Single Pot Still" }, "wine", cache))
+    .toEqual({ drinkLabel: "Rioja", drinkSubtype: "wine-red" });
   const rosé = { drinkLabel: "Pinot Grigio", printedStyle: "ROSÉ", printedAbv: 11 };
   expect(operatorBundleDrinkFields(rosé, "wine", cache)).toEqual({
     drinkLabel: "Pinot Grigio", drinkSubtype: "wine-rose", printedStyle: "ROSÉ", abv: 11,
