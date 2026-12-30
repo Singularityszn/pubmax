@@ -4,7 +4,7 @@
 // the generated copy the app reads. Every row remains EUR.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { needsIrishPriceReview } from "../lib/priceRowEligibility.mjs";
+import { needsIrishPriceReview } from "../lib/irishPriceReview.mjs";
 
 const ROOT = process.cwd();
 const BATCH_DIR = path.join(ROOT, "data/ie_prices/batches");

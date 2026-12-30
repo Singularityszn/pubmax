@@ -1,5 +1,6 @@
 import { UK_PRICE_BUNDLE_DRINK_LABEL_MAX } from "@/lib/bundleDrinkFields";
-import { isPrintedPintSize, needsIrishPriceReview } from "@/lib/priceRowEligibility.mjs";
+import { needsIrishPriceReview } from "@/lib/irishPriceReview.mjs";
+import { isPrintedPintSize } from "@/lib/priceRowEligibility.mjs";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { isBeerPintBundleRow, isCiderLabel, listedBeerPintRow } from "@/lib/beerPintServing";
 import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";

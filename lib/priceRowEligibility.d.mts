@@ -40,7 +40,8 @@ type PublishedPintRow = {
 };
 export function isPrintedPintSize(size: unknown): boolean;
 export function hasIrishPintSize(row: PublishedPintRow | null | undefined): boolean;
-export function needsIrishPriceReview(row: Record<string, unknown>): boolean;
+export function hasOfferTerms(value: unknown): boolean;
+export function irishProductText(label: unknown): unknown;
 export function namesSinglePint(label: unknown): boolean;
 export function meetsPublishedPintBand(row: PublishedPintRow): boolean;
 export function isLivePintBundleRow(row: PublishedPintRow | null | undefined): boolean;
