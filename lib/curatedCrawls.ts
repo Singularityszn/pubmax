@@ -62,7 +62,7 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "victorian-soho",
     name: "Victorian Soho",
     blurb:
-      "Five Dean Street–era snugs the old Soho hands drank in. Pass the round on to whoever's next.",
+      "Five old Soho pubs around Dean Street, never more than 200 metres to the next one.",
     crawlStyle: "heritage",
     // Tight cluster around Dean St / Greek St, W1D — every leg under 200m.
     venueIds: [
@@ -79,7 +79,7 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "fleet-street-writers",
     name: "Fleet Street & the Writers",
     blurb:
-      "The old press strip, Strand to Fleet Street, where a generation of hacks filed copy, then drank it back.",
+      "Strand to Fleet Street, through the pubs where newspaper reporters used to drink.",
     crawlStyle: "writerTrail",
     // Walkable west→east along the Strand and Fleet St, WC2/EC4.
     venueIds: [
@@ -97,7 +97,7 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "bloomsbury-literary",
     name: "Bloomsbury Literary",
     blurb:
-      "From the Museum Tavern down Lamb's Conduit Street, the reading-room-and-a-pint round handed down since the British Museum days.",
+      "From the Museum Tavern, opposite the British Museum, to the pubs around Lamb's Conduit Street.",
     crawlStyle: "writerTrail",
     // British Museum → Lamb's Conduit St spine, WC1.
     venueIds: [
@@ -113,7 +113,7 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "riverside-heritage",
     name: "Riverside Heritage",
     blurb:
-      "St Katharine Docks east to Limehouse, the Thames-side taverns watermen and their grandkids still drink in at the turn of the tide.",
+      "Four Thames-side pubs, from St Katharine Docks east to Limehouse.",
     crawlStyle: "heritage",
     // Along the river west→east, Wapping to Limehouse — a proper riverside walk.
     venueIds: [
@@ -147,7 +147,7 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "borough-market-crawl",
     name: "Borough Market crawl",
     blurb:
-      "A tight loop through the stalls and railway arches of Borough Market, London's oldest food market, trading since at least the 13th century, threaded between five pubs.",
+      "Five pubs around Borough Market, all a few minutes apart. There has been a market here since at least the 13th century.",
     crawlStyle: "balanced",
     // Southwark St / Borough High St, SE1 — every leg under 250m.
     venueIds: [
@@ -264,7 +264,7 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "eating-europe-london-pubs",
     name: "Historic pubs (Eating Europe guide)",
     blurb:
-      "Seven stops from Eating Europe's London pubs guide. Heritage notes and stories only, never prices. A city-wide greatest-hits loop, not one tight walk.",
+      "Seven historic pubs from Eating Europe's London guide. They're spread across the city, so don't try to walk it in one go.",
     crawlStyle: "heritage",
     venueIds: [
       "venue-1lcgpd9", // The Mayflower — Rotherhithe
@@ -280,7 +280,7 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "youngs-beer-gardens",
     name: "Young's beer gardens",
     blurb:
-      "Garden pubs from Young's own regional guides that match our London map. Official microsite links, beer-garden story, no invented prices.",
+      "Ten Young's pubs from the brewery's own beer garden guides. They're spread across London, so pick the ones near you.",
     crawlStyle: "beerGarden",
     // Guide-derived set across London (not one tight walk). Prefer garden-flagged
     // matches; Lamb / Castle stay as Young's hits even when the garden flag is soft.
@@ -301,7 +301,7 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "nicholsons-west-end",
     name: "Nicholson's West End",
     blurb:
-      "A walkable Mayfair–Soho–Strand loop through Nicholson's historic pubs. Official menu and book links, no invented prices.",
+      "Eight historic Nicholson's pubs, walking from Mayfair through Soho to the Strand.",
     crawlStyle: "heritage",
     // West → east: Mayfair / Oxford Circus → Soho → Strand.
     venueIds: [

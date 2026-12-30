@@ -46,7 +46,7 @@ export const manchesterLandmarks: Landmark[] = [
     coordinates: [-2.2338462, 53.4837138],
     icon: "civic",
     history:
-      "The Castle Hotel on Oldham Street is a Northern Quarter landmark pub and live-music room, long associated with Manchester's indie and alternative scenes. It sits on the Tib Street / Oldham Street spine that stitches the creative quarter together between Piccadilly and the former Smithfield markets.",
+      "The Castle Hotel on Oldham Street is a Northern Quarter landmark pub and live-music room, long associated with Manchester's indie and alternative scenes. It's between Piccadilly and the old Smithfield markets.",
     source: {
       label: "Wikipedia: Castle Hotel, Manchester",
       url: "https://en.wikipedia.org/wiki/Castle_Hotel,_Manchester",
@@ -58,7 +58,7 @@ export const manchesterLandmarks: Landmark[] = [
     coordinates: [-2.2486, 53.4803],
     icon: "civic",
     history:
-      "The John Rylands Library on Deansgate was founded by Enriqueta Rylands in memory of her husband and opened to readers in 1900. Basil Champneys' neo-Gothic building is Grade I listed and now forms part of the University of Manchester Library, anchoring the Deansgate heritage strip.",
+      "The John Rylands Library on Deansgate was founded by Enriqueta Rylands in memory of her husband and opened to readers in 1900. Basil Champneys' neo-Gothic building is Grade I listed and now forms part of the University of Manchester Library.",
     source: {
       label: "University of Manchester: John Rylands Library",
       url: "https://www.library.manchester.ac.uk/rylands/",
@@ -82,7 +82,7 @@ export const manchesterLandmarks: Landmark[] = [
     coordinates: [-2.2535, 53.4748],
     icon: "canal",
     history:
-      "Castlefield is where the Bridgewater Canal met the River Irwell and later the Rochdale Canal, forming one of Britain's earliest industrial canal basins. Roman Mamucium once stood nearby; today the listed warehouses, viaducts, and towpaths frame a waterside quarter of pubs and museums.",
+      "Castlefield is where the Bridgewater Canal met the River Irwell and later the Rochdale Canal, forming one of Britain's earliest industrial canal basins. Roman Mamucium once stood nearby; today there are pubs and museums among the listed warehouses, viaducts, and towpaths.",
     source: {
       label: "Wikipedia: Castlefield",
       url: "https://en.wikipedia.org/wiki/Castlefield",
@@ -130,7 +130,7 @@ export const manchesterLandmarks: Landmark[] = [
     coordinates: [-2.2365, 53.4808],
     icon: "civic",
     history:
-      "Piccadilly Gardens is the civic square at the heart of Manchester's transport hub, rebuilt several times since the Victorian Infirmary gardens. Metrolink trams, buses, and the walk into the Northern Quarter all radiate from here. A natural orientation point for a first night out.",
+      "Piccadilly Gardens is the civic square at the heart of Manchester's transport hub, rebuilt several times since the Victorian Infirmary gardens. Trams and buses stop here, and the Northern Quarter is a short walk away.",
     source: {
       label: "Wikipedia: Piccadilly Gardens",
       url: "https://en.wikipedia.org/wiki/Piccadilly_Gardens",

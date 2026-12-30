@@ -9,7 +9,7 @@ export const oxfordCuratedCrawls: CuratedCrawl[] = [
     id: "freshers-first-night",
     name: "Freshers first night",
     blurb:
-      "The cult first-night loop: Turf Tavern down the alley, King's Arms by the Bodleian, White Horse on Broad Street, then St Giles' for the Lamb & Flag, with the Bear as a city-centre snug if you still have legs. Drink responsibly; this is folklore, not a challenge.",
+      "The classic Oxford first night: Turf Tavern down the alley, King's Arms by the Bodleian, White Horse on Broad Street, then St Giles' for the Lamb & Flag, with the Bear to finish if you fancy one more.",
     crawlStyle: "balanced",
     venueIds: [
       "venue-oxf-16404bl", // Turf Tavern
@@ -25,7 +25,7 @@ export const oxfordCuratedCrawls: CuratedCrawl[] = [
     id: "jericho-wander",
     name: "Jericho wander",
     blurb:
-      "A walkable Jericho night: Jericho Tavern, Jude the Obscure, Rickety Press, Old Bookbinders, and the Victoria. Canal-side pubs west of St Giles' without inventing a stop that isn't on the map.",
+      "A walkable Jericho night: Jericho Tavern, Jude the Obscure, Rickety Press, Old Bookbinders, and the Victoria. Pubs near the canal, west of St Giles'.",
     crawlStyle: "balanced",
     venueIds: [
       "venue-oxf-z97rrk", // Jericho Tavern

@@ -22,7 +22,7 @@ export const bristolLandmarks: Landmark[] = [
     coordinates: [-2.5946134, 51.451612],
     icon: "civic",
     history:
-      "The Famous Royal Navy Volunteer on King Street is a long-running craft and cider room on the same historic lane as the Llandoger Trow and Old Duke. A natural mid-strip stop on a King Street classic crawl.",
+      "The Famous Royal Navy Volunteer on King Street is a long-running craft and cider room on the same historic lane as the Llandoger Trow and Old Duke. It's about halfway along a King Street crawl.",
     source: {
       label: "Wikipedia: King Street, Bristol",
       url: "https://en.wikipedia.org/wiki/King_Street,_Bristol",
@@ -34,7 +34,7 @@ export const bristolLandmarks: Landmark[] = [
     coordinates: [-2.5929108, 51.4521668],
     icon: "civic",
     history:
-      "King Street Brew House sits on Welsh Back at the harbour edge of King Street. A brewpub orientation stop between the historic timber pubs and the floating harbour pontoons toward No.1 Harbourside.",
+      "King Street Brew House sits on Welsh Back at the harbour edge of King Street. It brews its own beer, and it's between the old timber pubs and the harbour.",
     source: {
       label: "Wikipedia: King Street, Bristol",
       url: "https://en.wikipedia.org/wiki/King_Street,_Bristol",
@@ -46,7 +46,7 @@ export const bristolLandmarks: Landmark[] = [
     coordinates: [-2.6179176, 51.4550335],
     icon: "civic",
     history:
-      "The Albion on Boyces Avenue is a Clifton village pub in the OSM slim index. A useful hillside orientation stop near the Coronation Tap when you leave the harbour for a Clifton night.",
+      "The Albion on Boyces Avenue is a Clifton village pub near the Coronation Tap. Try it if you're heading up from the harbour.",
     source: {
       label: "Wikipedia: Clifton, Bristol",
       url: "https://en.wikipedia.org/wiki/Clifton,_Bristol",
@@ -58,7 +58,7 @@ export const bristolLandmarks: Landmark[] = [
     coordinates: [-2.598, 51.4505],
     icon: "ship",
     history:
-      "Bristol Harbourside is the regenerated floating harbour waterfront. Watershed, M Shed, and pubs such as No.1 Harbourside and the Ostrich frame a first-night walk from King Street along the water.",
+      "Bristol Harbourside is the regenerated floating harbour waterfront. Walk along the water from King Street and you pass Watershed, M Shed, and pubs such as No.1 Harbourside and the Ostrich.",
     source: {
       label: "Wikipedia: Bristol Harbour",
       url: "https://en.wikipedia.org/wiki/Bristol_Harbour",
@@ -82,7 +82,7 @@ export const bristolLandmarks: Landmark[] = [
     coordinates: [-2.5896016, 51.4646134],
     icon: "civic",
     history:
-      "The Pipe & Slippers on Cheltenham Road sits at the north end of the Stokes Croft strip. A useful indie-room orientation stop beside The Croft when the harbour pubs feel too touristy.",
+      "The Pipe & Slippers on Cheltenham Road sits at the north end of the Stokes Croft strip. It's near The Croft, and a good shout if the harbour pubs are full of tourists.",
     source: {
       label: "Wikipedia: Stokes Croft",
       url: "https://en.wikipedia.org/wiki/Stokes_Croft",
@@ -118,7 +118,7 @@ export const bristolLandmarks: Landmark[] = [
     coordinates: [-2.6278, 51.4549],
     icon: "civic",
     history:
-      "Brunel's Clifton Suspension Bridge spans the Avon Gorge west of Clifton village. The usual hillside orientation landmark when a harbour first night continues up to the Albion and Coronation Tap.",
+      "Brunel's Clifton Suspension Bridge spans the Avon Gorge west of Clifton village. The Albion and the Coronation Tap are both nearby.",
     source: {
       label: "Wikipedia: Clifton Suspension Bridge",
       url: "https://en.wikipedia.org/wiki/Clifton_Suspension_Bridge",

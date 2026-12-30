@@ -10,7 +10,7 @@ export const oxfordStoryBands: StoryBand[] = [
     id: "freshers-first-night",
     title: "Freshers first night",
     copy:
-      "The cult Oxford Freshers loop threads the medieval lanes behind the Bodleian. Turf Tavern down St Helen's Passage, then out toward St Giles' for the Lamb & Flag and the Eagle & Child orientation pair. It is student folklore, not a sanctioned challenge; drink responsibly and know when to call it.",
+      "The Oxford freshers' crawl starts in the medieval lanes behind the Bodleian. Begin at the Turf Tavern, down St Helen's Passage, then head to St Giles' for the Lamb & Flag.",
     kind: "modern",
     anchorLandmarkIds: [
       "turf-tavern",
@@ -56,7 +56,7 @@ export const oxfordStoryBands: StoryBand[] = [
     id: "cowley-road",
     title: "Cowley Road",
     copy:
-      "Cowley Road is East Oxford's student nightlife strip. Bars, late food, and music rooms from The Plain out toward Cowley. It is the classic second-night corridor when the city-centre snugs feel too touristy.",
+      "Cowley Road is East Oxford's student nightlife strip. Bars, late food, and music rooms from The Plain out toward Cowley. Good for a second night, when the city centre is full of tourists.",
     kind: "modern",
     anchorLandmarkIds: ["cowley-road", "the-plain"],
     colourToken: "brass",

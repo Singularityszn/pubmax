@@ -10,7 +10,7 @@ export const cambridgeLandmarks: Landmark[] = [
     coordinates: [0.1266612, 52.2076333],
     icon: "civic",
     history:
-      "St Radegund on King Street is the usual eastern anchor of Cambridge's King Street Run folklore, a short, dense strip of pubs students have long treated as a timed crawl. Treat it as orientation and local lore, not a sanctioned challenge; drink responsibly.",
+      "St Radegund is at the eastern end of King Street. It's the usual start of the King Street Run, a pub crawl that students have long raced against the clock. Nobody will mind if you take your time.",
     source: {
       label: "Wikipedia: King Street Run",
       url: "https://en.wikipedia.org/wiki/King_Street_Run",
@@ -22,7 +22,7 @@ export const cambridgeLandmarks: Landmark[] = [
     coordinates: [0.1252435, 52.2072285],
     icon: "civic",
     history:
-      "The King Street Run pub sits mid-strip on King Street and shares its name with the student folklore crawl that threads this lane. It is a useful mid-run orientation stop between St Radegund and the Cambridge Brew House end of the street.",
+      "The King Street Run pub is halfway along King Street, between St Radegund and the Cambridge Brew House. It shares its name with the student crawl that runs down the street.",
     source: {
       label: "Wikipedia: King Street Run",
       url: "https://en.wikipedia.org/wiki/King_Street_Run",
@@ -34,7 +34,7 @@ export const cambridgeLandmarks: Landmark[] = [
     coordinates: [0.1244397, 52.2073062],
     icon: "civic",
     history:
-      "The Champion of the Thames is a compact King Street pub long folded into the same student folklore strip as St Radegund and the Cambridge Brew House. It is one of the densest mid-street rooms on the classic King Street Run orientation.",
+      "The Champion of the Thames is a small pub on King Street. It's on the King Street Run, the student crawl that also takes in St Radegund and the Cambridge Brew House.",
     source: {
       label: "Wikipedia: King Street Run",
       url: "https://en.wikipedia.org/wiki/King_Street_Run",
@@ -58,7 +58,7 @@ export const cambridgeLandmarks: Landmark[] = [
     coordinates: [0.139, 52.199],
     icon: "civic",
     history:
-      "Mill Road is Cambridge's independent nightlife and food spine east of the station. Devonshire Arms, Live & Let Live, and the Empress sit in the terraces off the main road. It is the classic alternative corridor when King Street feels too student-touristy.",
+      "Mill Road is where Cambridge goes for independent food and pubs, east of the station. Devonshire Arms, Live & Let Live, and the Empress sit in the terraces off the main road. Go here if King Street is too full of students.",
     source: {
       label: "Wikipedia: Mill Road, Cambridge",
       url: "https://en.wikipedia.org/wiki/Mill_Road,_Cambridge",
@@ -82,7 +82,7 @@ export const cambridgeLandmarks: Landmark[] = [
     coordinates: [0.1145, 52.2045],
     icon: "canal",
     history:
-      "The Backs are the college lawns and river meadows west of King's, Clare, and Trinity, the classic Cambridge orientation for punts, bridges, and riverside pubs such as the Anchor, the Mill, and the Pickerel on Magdalene Street.",
+      "The Backs are the college lawns and river meadows west of King's, Clare, and Trinity, with punts, bridges, and riverside pubs such as the Anchor, the Mill, and the Pickerel on Magdalene Street.",
     source: {
       label: "Wikipedia: The Backs",
       url: "https://en.wikipedia.org/wiki/The_Backs",
@@ -94,7 +94,7 @@ export const cambridgeLandmarks: Landmark[] = [
     coordinates: [0.1165, 52.2095],
     icon: "civic",
     history:
-      "Quayside by Magdalene Bridge is the northern river landing where the Cam meets the tourist punt fleet. The Pickerel on Magdalene Street anchors the same stretch as a walkable riverside first stop before heading into the centre.",
+      "Quayside by Magdalene Bridge is where many of the punt tours leave from. The Pickerel on Magdalene Street is close by, so have one there before you head into the centre.",
     source: {
       label: "Wikipedia: River Cam",
       url: "https://en.wikipedia.org/wiki/River_Cam",

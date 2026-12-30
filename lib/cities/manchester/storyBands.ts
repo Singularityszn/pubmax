@@ -7,7 +7,7 @@ import type { StoryBand } from "@/lib/storyBands";
 export const manchesterStoryBands: StoryBand[] = [
   {
     id: "northern-quarter",
-    title: "Northern Quarter crawl corridor",
+    title: "Northern Quarter crawl",
     copy:
       "The Northern Quarter grew from the old Smithfield markets and warehouse streets into Manchester's creative nightlife strip. Oldham Street, Tib Street, and the Afflecks block still thread indie pubs, music rooms, and late bars between Piccadilly and Ancoats.",
     kind: "modern",
@@ -50,7 +50,7 @@ export const manchesterStoryBands: StoryBand[] = [
     id: "oxford-road-strip",
     title: "Oxford Road student strip",
     copy:
-      "Oxford Road is Manchester's university spine. From the city-centre stations south toward the campuses, lined with student pubs, music venues, and late bars. The Lass O'Gowrie, Sandbar, and the Salutation have long poured for students walking the corridor between lectures and the last tram.",
+      "Oxford Road runs south from the city-centre stations to the universities, with student pubs, music venues, and late bars along the way. The Lass O'Gowrie, Sandbar, and the Salutation have been student pubs for years.",
     kind: "modern",
     anchorLandmarkIds: ["peveril-of-the-peak", "circus-tavern", "piccadilly-gardens"],
     colourToken: "brass",

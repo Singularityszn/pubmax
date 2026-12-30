@@ -10,7 +10,7 @@ export const durhamLandmarks: Landmark[] = [
     coordinates: [-1.5750058, 54.7759822],
     icon: "civic",
     history:
-      "The Shakespeare on Saddler Street sits on the Bailey approach below the cathedral peninsula, a compact city-centre room long used as a first stop on student Bailey nights. It anchors the medieval street that climbs toward Palace Green.",
+      "The Shakespeare on Saddler Street is a small city-centre pub on the way up to the cathedral. Students have long started a night on the Bailey here.",
     source: {
       label: "Wikipedia: The Bailey, Durham",
       url: "https://en.wikipedia.org/wiki/The_Bailey",
@@ -22,7 +22,7 @@ export const durhamLandmarks: Landmark[] = [
     coordinates: [-1.5685586, 54.7750948],
     icon: "civic",
     history:
-      "The Dun Cow on Old Elvet is a classic Elvet-side pub across the river from the peninsula, a natural pair with the Half Moon and Swan & Three Cygnets for an Elvet wander after a Bailey night.",
+      "The Dun Cow on Old Elvet is across the river from the cathedral. The Half Moon and the Swan & Three Cygnets are close by, so you can do all three.",
     source: {
       label: "Wikipedia: Elvet",
       url: "https://en.wikipedia.org/wiki/Elvet",
@@ -34,7 +34,7 @@ export const durhamLandmarks: Landmark[] = [
     coordinates: [-1.5853309, 54.7759356],
     icon: "civic",
     history:
-      "Colpitts Hotel on Colpitts Terrace is a Samuel Smiths house west of the station approach, a useful orientation stop between Durham railway station and the Crossgate / Bailey climb into the peninsula pubs.",
+      "Colpitts Hotel on Colpitts Terrace is a Samuel Smith's pub near the railway station. Stop here on the way into town.",
     source: {
       label: "Wikipedia: Durham, England",
       url: "https://en.wikipedia.org/wiki/Durham,_England",
@@ -58,7 +58,7 @@ export const durhamLandmarks: Landmark[] = [
     coordinates: [-1.5761, 54.7734],
     icon: "dome",
     history:
-      "Durham Cathedral and the Bailey form the UNESCO peninsula above the Wear, the usual orientation landmark for the compact student pub loop along Saddler Street, the Market Place, and down toward Elvet Bridge.",
+      "Durham Cathedral and the Bailey form the UNESCO peninsula above the Wear, and the student pub crawl runs below them, along Saddler Street, the Market Place, and down to Elvet Bridge.",
     source: {
       label: "UNESCO: Durham Castle and Cathedral",
       url: "https://whc.unesco.org/en/list/370/",
@@ -94,7 +94,7 @@ export const durhamLandmarks: Landmark[] = [
     coordinates: [-1.5755, 54.7768],
     icon: "market",
     history:
-      "Durham's Market Place sits at the foot of the Bailey between Saddler Street and the river bridges, the natural daytime orientation point before a compact peninsula crawl toward the Shakespeare, Library, and Elvet Bridge pubs.",
+      "Durham's Market Place sits at the foot of the Bailey between Saddler Street and the river bridges, a short walk from the Shakespeare, the Library, and the pubs by Elvet Bridge.",
     source: {
       label: "Wikipedia: Durham, England",
       url: "https://en.wikipedia.org/wiki/Durham,_England",

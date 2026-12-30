@@ -41,7 +41,7 @@ export const manchesterCuratedCrawls: CuratedCrawl[] = [
     id: "oxford-road-student-stagger",
     name: "Oxford Road student stagger",
     blurb:
-      "The student spine south of the stations: Lass O'Gowrie, Sandbar, Salutation, and Salisbury. A walkable stagger along Oxford Road without inventing a stop that isn't in the map.",
+      "Student pubs around Oxford Road: Lass O'Gowrie, Sandbar, Salutation, and Salisbury. You can walk between all four.",
     crawlStyle: "balanced",
     venueIds: [
       "venue-mcr-xwczi4", // The Lass O'Gowrie
