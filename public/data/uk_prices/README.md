@@ -210,8 +210,12 @@ Regression coverage lives in
 **One row per pub, category, printed drink name, serving, price column and lane.**
 Names and servings are trimmed and case-normalised for the collect key.
 Different explicit servings, an absent serving and `"unknown"` stay distinct.
-A beer row with no serving field may set the pint figure, and a `"unknown"`
-row may not, so a `"unknown"` reading never replaces a row with no serving field.
+For an otherwise eligible UK beer without a printed measure, the app assumes a pint.
+This applies to both missing and `"unknown"` servings. These readings can set the pint
+figure within the ordinary price band. The menu marks the pint as assumed.
+An explicit half, a packaged drink, a menu-only price or a separate price column
+cannot use this default. A published price below £2 needs full-pint evidence.
+The two unmeasured forms still have separate collection keys.
 Unmeasured amounts with different `priceColumn` values also stay distinct.
 For each key, the newest observation at or before the
 [build time](../../../docs/UK_PRICE_HARVEST.md) wins. Later observations

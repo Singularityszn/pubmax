@@ -512,7 +512,7 @@ const menuNotes = new Map<string, string>([
   ["venue-uk-n14170132810", "Bondi Green lists seasonal drinks and a £9.80 Cordon Cut without a serving size. It mentions an optional £1 donation per person from 19 to 31 December. Marshmallows cost £1 extra."],
   ["venue-uk-n14486188067", "Two Drops lists winter specials on its December 2026 menu. Card only. The 13.5% service charge is optional."],
   ["venue-uk-w127099420", "Classic cocktails cost £12.75 each. Two for one on Fridays. Closed on 1 January. The menu gives no size for some beers and ciders, so we assume a pint."],
-  ["venue-uk-n1122370186", "The Chequer Inn gives no size for several draught drinks, so we assume a pint. The menu also lists half serves of soft drinks without a volume."],
+  ["venue-uk-n1122370186", "The Chequer Inn gives no size for several draught drinks, so we assume a pint. The menu gives no volume for half serves of Bitburger Drive or soft drinks."],
   ["venue-uk-n5869015353", "The single malt of the moment changes at Biblos. Ask which whisky is available."],
   [duckAndTipple, "Duck and Tipple lists small and medium wines without volumes. Ask what’s on the £4.60 Tipple Tap before ordering."],
   ["venue-uk-w1504147535", "The Three Horseshoes adds a discretionary 12.5% service charge. The guest ale changes. Ask which ale is on tap."],

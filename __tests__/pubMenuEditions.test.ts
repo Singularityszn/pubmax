@@ -66,7 +66,11 @@ it("keeps the Chequer Inn coffee and half serves on the right menu", () => {
   expect(menu).toHaveLength(94);
   expect(venueDisplayMenuUpdates(menu).some((row) => row.drinkName === "Lungo Barista")).toBe(true);
   const halves = menu.filter((row) => row.servingSize === "Half (unit not stated)");
-  expect(halves.map((row) => row.priceGbp)).toEqual([1.5, 1.5, 1.85]);
+  expect(halves.map((row) => row.priceGbp)).toEqual([2, 1.5, 1.5, 1.85]);
+  expect(halves[0]).toMatchObject({ drinkLabel: "Bitburger Drive Draught 0.0%", menuOnly: true });
+  const defaults = menu.filter((row) => row.category === "beer" && row.servingSize === "unknown");
+  expect(defaults).toHaveLength(3);
+  expect(defaults.every(listedBeerPintRow)).toBe(true);
   expect(namedBundleMenuUpdates(halves)).toEqual([]);
   expect(parseUkPriceBundleRows([{ ...halves[0]!, venueId: lion }])).toEqual([]);
   expect(parseUkPriceBundleRows([{ ...halves[0]!, drinkLabel: "Whisky" }])).toEqual([]);
