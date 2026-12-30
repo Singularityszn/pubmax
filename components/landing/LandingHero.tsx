@@ -57,20 +57,29 @@ export default function LandingHero({
     : LANDING_PRIMARY_HREF;
   const mobile = useRef<HTMLDivElement>(null);
   const restoring = useRef(false);
+  useLayoutEffect(() => {
+    function rememberFocus() {
+      const group = mobile.current?.querySelector(".lpBudget");
+      restoring.current = !!group?.contains(document.activeElement);
+    }
+    window.addEventListener("popstate", rememberFocus, true);
+    return () => window.removeEventListener("popstate", rememberFocus, true);
+  }, []);
   function showBudgets() {
     restoring.current = true;
     setLandingFilters({ drink: null, maxPence: null });
   }
   useLayoutEffect(() => {
-    if (shared || !restoring.current) return;
+    if (!restoring.current) return;
     restoring.current = false;
     const root = mobile.current;
-    const target = root?.querySelector<HTMLElement>('.lpBudgetChips [aria-pressed="true"]')
+    const selector = shared ? ".lpBudget button" : '.lpBudgetChips [aria-pressed="true"]';
+    const target = root?.querySelector<HTMLElement>(selector)
       ?? root?.querySelector<HTMLElement>("[data-primary-action] a");
     target?.focus();
   }, [shared]);
   function setPicked(price: number) {
-    setLandingFilters({ maxPence: String(price * 100), drink: null });
+    setLandingFilters(picked === price * 100 ? {} : { maxPence: String(price * 100), drink: null });
   }
   const primary = (
     <Link<string>

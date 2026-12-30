@@ -399,6 +399,7 @@ function useTonightFilters() {
   const tag = offers ? null : OPEN_CRAWL_TAGS.find(key => key === search?.get("vibe")) ?? null;
   const joinable = !offers && search?.get("joinable") === "1";
   function update(next: Category | null, vibe: OpenCrawlTag | null, canJoin: boolean) {
+    if (next === selected && vibe === tag && canJoin === joinable) return;
     const url = new URL(window.location.href);
     const params = url.searchParams;
     for (const key of ["category", "vibe", "joinable"]) params.delete(key);

@@ -254,7 +254,7 @@ export default function DesktopPourHero({
                   type="button"
                   aria-pressed={active}
                   className={active ? "dpDrinkTab isSelected" : "dpDrinkTab"}
-                  onClick={() => setLandingFilters({ drink: item.id === "beer" ? null : item.id })}
+                  onClick={() => setLandingFilters(active ? {} : { drink: item.id === "beer" ? null : item.id })}
                 >
                   <span className="dpDrinkTabLabel">{item.label}</span>
                   <span className="dpDrinkTabSub">{sub}</span>
