@@ -27,7 +27,7 @@ it("rejects disputed servings and offers before updating the public Irish price 
     const names = [
       "Banana Split Stout", "Banana Split (Stout)", "Banana Split - Stout", "Banana Split (5.2% ABV) Stout",
       "Stout (Banana Split)", "Split Decision IPA", "Glass Half Full IPA", "Nip and Tuck IPA",
-      "Nip & Tuck IPA", "Add Water IPA",
+      "Nip & Tuck IPA", "After Hours Pale Ale", "Addison IPA",
     ];
     const controls = [
       sourcePint,
@@ -77,7 +77,10 @@ it("rejects disputed servings and offers before updating the public Irish price 
       { sourceOutlet: "Add a pint for €3" }, { sourceOutlet: "Add Guinness for 3.50" },
       ...["Add Guinness", "Upgrade to Guinness", "Upgrade to Guinness +€3.50", "Guinness +€3.50", "Guinness +3.50"]
         .flatMap((text) => [{ sourceOutlet: text, priceEur: 3.5 }, { drinkLabel: text, priceEur: 3.5 }]),
-      { drinkLabel: "Add Water IPA +€3.50" }, { drinkLabel: "Add Water IPA (upgrade to Guinness)" },
+      ...["Add Guinness Stout", "Add Guinness Stout to any main", "Guinness Stout to any main",
+        "Add Water IPA", "Add Water (IPA)", "Brewery - Add Water IPA", "Add Water IPA (Pint €7)",
+        "After Hours Pale Ale +€3.50", "After Hours Pale Ale add-on", "After Hours Pale Ale to any main"]
+        .map((drinkLabel) => ({ drinkLabel, priceEur: 3.5 })),
       { drinkLabel: "Nip & Tuck IPA (Nip)" },
       { drinkLabel: "Guinness 568ml Long Neck Bottle", servingSize: "568ml", sourceOutlet: "Upgrade to Guinness" },
       ...["Add a pint", "Add a pint +3.50", "Add a pint + 3,50", "Add Guinness +3.50",
