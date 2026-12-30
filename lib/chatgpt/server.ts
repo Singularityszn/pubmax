@@ -1,7 +1,7 @@
 import { NightArchitectError } from "./error";
 export { NightArchitectError } from "./error";
 import { areaPicker, registerPubTools } from "./tools.server";
-import { listingPage, selectedListing } from "./listing.server";
+import { listingPage, menuUnavailable, publicPrice, selectedPub } from "./listing.server";
 import { menuExamples } from "./priceExamples";
 import { needsNearbyArea } from "./placeQuery";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -19,7 +19,7 @@ import { estimateStraightLinePlanWalking } from "@/lib/walkRouteLegs";
 
 export type PublicPub = {
   id: string; name: string; area: string; latitude: number; longitude: number; href: string;
-  prices: Array<{ listingId?: string; drink: string; category?: string; measure?: string | null; priceGbp: number; observedAt: string | null; computedAt?: string; status: "recorded" | "estimate"; basis?: string; publisher: { label: string; url: string | null } | null }>;
+  prices: Array<{ evidence?: "city-map"; mapUrl?: string; listingId?: string; drink: string; category?: string; measure?: string | null; priceGbp: number; observedAt: string | null; computedAt?: string; status: "recorded" | "estimate"; basis?: string; publisher: { label: string; url: string | null } | null }>;
   priceScope?: "comparison";
   priceReads?: { bundle: "ready" | "empty" | "unavailable"; updates: "ready" | "unavailable" };
   history: Array<{ fact: string; sourceRef: string; observedAt?: string }>;
@@ -50,6 +50,8 @@ const NOTICE = "Prices are in pounds sterling.";
 function priceNotice(venues: PublicPub[]) {
   const prices = venues.flatMap(pub => pub.prices);
   if (!venues.length) return "No results matched this search.";
+  if (prices.some(price => price.evidence === "city-map")) return NOTICE + " These pints come from the city map ranking.";
+  if (venues.some(menuUnavailable)) return NOTICE + " Some menu prices are temporarily unavailable.";
   if (!prices.length) return "No matching prices available.";
   if (prices.every(price => price.status === "estimate")) return NOTICE + " Only estimates are available.";
   return NOTICE + " These are examples. Check the pub page for details.";
@@ -66,11 +68,6 @@ function result(data: Record<string, unknown>) {
     return value.replace(/https?:\/\/[^\s]+/gi, url => url.startsWith("https://pubmaxxing.com/") ? url : "");
   });
   return { structuredContent: JSON.parse(text) as Record<string, unknown>, content: [{ type: "text" as const, text }] };
-}
-function publicPrice(price: PublicPub["prices"][number] | null | undefined) {
-  if (!price) return null;
-  const { listingId, drink, category, priceGbp, observedAt, status, computedAt, basis } = price;
-  return { listingId, drink, category, measure: price.measure ?? null, priceGbp, observedAt, status, computedAt, basis };
 }
 function publicVenue(pub: PublicPub) {
   const href = PRODUCTION_SITE_ORIGIN + "/pubs/" + encodeURIComponent(pub.id);
@@ -237,9 +234,7 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
     const selection = listingPage.exec(id);
     const [record] = await data.details([selection?.[1] ?? id], includeHistory, "menu");
     if (!record) throw new NightArchitectError("That pub record is unavailable. Search for another pub.");
-    const pub: PublicPub = selection ? { ...record, prices: [{
-      ...await selectedListing(record.id, record.prices, id), listingId: id, status: "recorded", publisher: null,
-    }] } : record;
+    const pub = await selectedPub(record, selection ? id : undefined);
     return result({ area: pub.area, venues: [publicVenue(pub)], priceNotice: priceNotice([pub]), contentTrust: "untrusted_external_evidence" });
   }));
   registerAppTool(server, "pubmaxx_plan_evening", {

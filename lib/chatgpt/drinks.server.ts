@@ -58,7 +58,7 @@ export function listedMenu(pub: Venue, updates: readonly DrinkPriceUpdate[], row
 
 // Only IDs from the shipped catalogue enter this cache. Never cache a location or a failed read.
 const menus = new WeakMap<Venue, ReturnType<typeof menu>>();
-export function pricesFor(pub: Venue) {
+function pricesFor(pub: Venue) {
   const cached = menus.get(pub);
   if (cached) return cached;
   const read = menu(pub).catch(error => { menus.delete(pub); throw error; });
@@ -87,6 +87,7 @@ function zeroAlcoholMatch(q: string, pint: boolean) {
   };
 }
 
+const teaName = /^(?:(?:green|black|iced|herbal|mint|english breakfast) )?teas?$/i;
 const softDrink = /^(?:milk|milkshake|water|tonic|ginger ale|elderflower|cordial|cream soda)$/;
 
 function matches(query: string, serving: "any" | "pint" | undefined) {
@@ -96,7 +97,7 @@ function matches(query: string, serving: "any" | "pint" | undefined) {
   const category = DRINK_CATEGORIES.find(c => q === normal(c) || q === normal(c) + "s");
   const subtype = DRINK_SUBTYPES.find(s => key(s.label) === q);
   const americano = americanoColour(q);
-  const tea = /^(?:(?:green|black|iced|herbal|mint|english breakfast) )?teas?$/.test(q);
+  const tea = teaName.test(q);
   const requested = softDrink.test(q) ? "soft-drink" : category ?? subtype?.category ?? drinkCategoryFromText(query);
   const pint = serving === "pint" || (!serving && requested === "beer" && q !== "cider");
   const nonBeer = requested === "soft-drink" || requested === "alcohol-free" || requested === "coffee";
@@ -334,7 +335,7 @@ export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyF
 function knownDrink(drink: string) {
   const query = drinkKey(drink);
   const item = measuredDrink.exec(query)?.[3] ?? query.replace(/^(?:cups?|pot|(?:full )?pints?) of /, "");
-  return Boolean(groupedRequest(item)) || wineByTheGlass.test(item) || /^(?:teas?|hot chocolate|water)$/.test(item)
+  return Boolean(groupedRequest(item)) || wineByTheGlass.test(item) || teaName.test(item) || /^(?:hot chocolate|water)$/.test(item)
     || /^(?:single|double) espresso$/.test(item)
     || drinkKeywordSpans(item).some(span => span.start === 0 && span.end === item.length);
 }
@@ -342,6 +343,13 @@ function knownDrink(drink: string) {
 export function drinkConstraint(subject: string) {
   return knownDrink(subject) || /\b(?:pints?|cups?|pots?|\d+\s*ml)\b/i.test(subject)
     || drinkKeywordSpans(subject).length > 0;
+}
+
+export function drinkSubject(subject: string) {
+  return subject.trim().replace(/^(?:what|how much) does (.+) cost$/i, "$1")
+    .replace(/^(?:the )?prices? of /i, "")
+    .replace(/^(?:a|an|the) /i, "")
+    .replace(/ prices?$/i, "");
 }
 
 function priceSearchParts(subject: string, hasBudget: boolean) {
@@ -354,7 +362,7 @@ function priceSearchParts(subject: string, hasBudget: boolean) {
   for (let end = rest.lastIndexOf(" "); end > 0; end = rest.lastIndexOf(" ", end - 1)) {
     const itemName = rest.slice(0, end);
     if (!cheap && !hasBudget && !/ prices?$/i.test(itemName)) continue;
-    if (knownDrink(itemName.replace(/ prices?$/i, ""))) {
+    if (knownDrink(drinkSubject(itemName))) {
       return { cheap, itemName, location: rest.slice(end + 1) };
     }
   }
@@ -412,7 +420,7 @@ export function searchOffers(query: string, limit: number) {
   const noAlcohol = / without alcohol$/i;
   const nonAlcoholic = (noAlcohol.test(itemName) || noAlcohol.test(location))
     && /^(?:drinks?|beverages?)$/i.test(itemName.replace(noAlcohol, ""));
-  const drink = nonAlcoholic ? "non-alcoholic drinks" : itemName.replace(/ prices?$/i, "");
+  const drink = nonAlcoholic ? "non-alcoholic drinks" : drinkSubject(itemName);
   const place = nonAlcoholic ? location.replace(noAlcohol, "") : location;
   if (!cheap && maxPriceGbp === undefined && !knownDrink(drink)) return null;
   return offers({ place, drink, maxPriceGbp, exactPrice, limit });

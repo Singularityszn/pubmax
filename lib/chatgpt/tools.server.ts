@@ -21,11 +21,11 @@ import { buildCrawlRoute, initialFilters, type Venue } from "@/lib/venues";
 import { namedBranches, publicPubDetails, searchDrinkPrices, searchMcpPubs } from "./data.server";
 import { locate, nearby, resolvePubs, regionalStations } from "./places.server";
 import { loadCityCrawlGroups } from "@/lib/cityCrawlDirectory.server";
-import { identity, offers, pricedOffers, pricesFor, site } from "./drinks.server";
+import { identity, offers, pricedOffers, site } from "./drinks.server";
 import { NightArchitectError } from "./error";
 import { asksForLondonIndex, drinkIndex, londonPintPage, londonPintReport, pintIndex } from "./indices.server";
 import { asksForPintGuides, pintGuides } from "./pintGuides.server";
-import { listingPage, selectedListing, type Listing } from "./listing.server";
+import { listingPage, menuUnavailable, publicPrice, selectedPub, type Listing } from "./listing.server";
 import { menuExamples } from "./priceExamples";
 import { needsNearbyArea } from "./placeQuery";
 
@@ -49,15 +49,20 @@ const map = site + "/map";
 export const areaPicker = { id: "nearby-pub-prices", title: "Nearby UK pub prices by town or area", url: site + "/near" };
 
 async function details(pub: Venue, full: boolean, selection?: string) {
-  const menu = selection && listingPage.exec(selection)?.[2] ? [] : await pricesFor(pub);
-  const prices = selection ? [await selectedListing(pub.id, menu, selection)] : menuExamples(menu);
-  const basic = { ...identity(pub), prices, message: selection ? "The selected listing on the pub page."
+  const branch = await publicPubDetails(pub.id, full, "listed-menu");
+  if (!branch) throw new NightArchitectError("That pub record is unavailable. Search for another pub.");
+  const data = await selectedPub(branch, selection);
+  const prices = menuExamples(data.prices).map(publicPrice);
+  const message = prices[0]?.evidence === "city-map" ? "The selected pint comes from the city map ranking."
+    : menuUnavailable(data) ? "Menu prices are temporarily unavailable."
+    : selection ? "The selected menu listing."
     : prices.length ? "Price examples. Open the pub page or search by drink and branch."
-    : "No listed menu prices available." };
+    : "No listed menu prices available.";
+  const basic = { ...identity(pub), prices, message, priceReads: data.priceReads };
   if (!full) return basic;
-  const [record, data, history] = await Promise.all([getVenueDetail(pub.id), publicPubDetails(pub.id, true), loadHistoricPubs()]);
+  const [record, history] = await Promise.all([getVenueDetail(pub.id), loadHistoricPubs()]);
   const historic = history.find(h => h.venueId === pub.id && !h.venueStatus);
-  return { ...basic, openingHoursSundayZero: record?.openingHours ?? null, history: data?.history.map(f => ({fact:f.fact, url:basic.url})) ?? [],
+  return { ...basic, openingHoursSundayZero: record?.openingHours ?? null, history: data.history.map(f => ({fact:f.fact, url:basic.url})),
     heritage: historic ? { listed: historic.listed, date: historic.dateLabel, url: site + "/historic/" + historic.slug } : null };
 }
 
@@ -187,7 +192,12 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
     const { found, qualified, venues } = await searchMcpPubs(query, 10);
     if (qualified && !found.length) return { results: [] };
     const hits = found.length ? await resolvePubs(found.map(p => p.id)) : (await nearby({place: query})).map(p => p.pub);
-    return { results: hits.slice(0,10).map(pub => page(pub, undefined, venues?.find(v => v.id === pub.id)?.prices[0])) };
+    return { results: hits.slice(0,10).map(pub => {
+      const branch = venues?.find(v => v.id === pub.id);
+      const result = page(pub, undefined, branch?.prices[0]);
+      if (branch && menuUnavailable(branch)) result.title += " (menu prices temporarily unavailable)";
+      return result;
+    }) };
   });
   add("fetch", "Fetch", "Returns the text, title and canonical URL of a pub page, area picker, city pint guide or London Pint Index for an ID from search.", {id: text}, async ({id}) => {
     if (id === areaPicker.id) {

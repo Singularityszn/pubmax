@@ -1,5 +1,10 @@
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { __resetPintDrops } from "@/lib/pintDrops";
+import * as bundleReader from "@/lib/ukPriceBundle.server";
 import { POST, GET, OPTIONS } from "@/app/api/mcp/route";
+
+// Independent scenarios have separate rate windows. All calls within a scenario share one.
+beforeEach(__resetPintDrops);
 
 function request(body: unknown, headers: Record<string, string> = {}) {
   return new Request("http://localhost:38761/api/mcp", { method: "POST", headers: {
@@ -121,6 +126,8 @@ it("links to the public pub page and limits menu examples across cards, lookups 
 it.each([
   ["Half a pint of lemonade", /lemonade/i, "1/2 Pint"],
   ["Flat white", /flat white/i, "Cup"],
+  ["Cup of English breakfast tea price", /english breakfast tea/i, "Cup"],
+  ["Half a pint of lemonade prices", /lemonade/i, "1/2 Pint"],
 ] as const)("keeps the selected %s through separate search and fetch requests", async (item, drink, measure) => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-19T12:00:00Z") });
   onTestFinished(() => { vi.useRealTimers(); });
@@ -150,6 +157,31 @@ it.each([
   const { result } = await response.json();
   expect(result.isError).toBe(true);
   expect(JSON.stringify(result)).not.toContain("priceGbp");
+});
+
+it("keeps the branch link and the unavailable state without substituting a price", async () => {
+  const query = "Flat white at The Salisbury in Haringey";
+  const { results: [selected] } = await callPageTool("search", { query });
+  const unavailable = vi.spyOn(bundleReader, "ukPriceBundleRowsFor").mockResolvedValue({ status: "unavailable", rows: [] });
+  onTestFinished(() => { unavailable.mockRestore(); });
+  const { results } = await callPageTool("search", { query });
+  expect(results).toMatchObject([{ id: "venue-19svw63", url: selected.url, title: expect.stringMatching(/unavailable/i) }]);
+  const expected = { id: "venue-19svw63", priceReads: { bundle: "unavailable" }, prices: [] };
+  const cards = await callPageTool("pubmaxx_search_venues", { query });
+  expect(cards).toMatchObject({ venues: [{ ...expected, href: selected.url }], priceNotice: expect.stringMatching(/unavailable/i) });
+  for (const id of [selected.id, results[0].id]) {
+    const fetched = await callPageTool("fetch", { id });
+    expect(JSON.parse(fetched.text)).toMatchObject({ ...expected, url: selected.url, message: expect.stringMatching(/unavailable/i) });
+    const detail = await callPageTool("pubmaxx_venue_details", { venueId: id });
+    expect(detail.venues).toMatchObject([{ ...expected, href: selected.url }]);
+  }
+  for (const tool of ["pub_details", "pub_prices"]) {
+    const result = await callPageTool(tool, { name: "The Salisbury", area: "Haringey" });
+    expect(result.pubs).toMatchObject([{ ...expected, url: selected.url }]);
+  }
+  const bound = { query: query + " under £5" };
+  expect((await callPageTool("search", bound)).results).toEqual([]);
+  expect((await callPageTool("pubmaxx_search_venues", bound)).venues).toEqual([]);
 });
 
 it("returns a citable London pint comparison with separate pint and borough highs", async () => {
@@ -246,6 +278,7 @@ it("finds the same named pub by area and keeps a named drink tied to the cited m
 
 async function call(name: string, args: Record<string, unknown>) {
   const response = await POST(request({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name, arguments: args } }));
+  expect(response.status).toBe(200);
   const { result } = await response.json();
   expect(result.isError).not.toBe(true);
   return result.structuredContent;
@@ -297,11 +330,19 @@ it.each(["pints in Lambeth borough for £5", "cheap drinks in London without alc
     expect(card.prices[0].listingId).toBe(page.id);
     if (query.includes("£5")) expect(priceGbp).toBe(5);
     if (query.includes("without alcohol")) expect(category).not.toBe("beer");
-    const price = { drink, category, measure, priceGbp, observedAt };
+    const fromMap = query === "cheap pints in London";
+    const price = { drink, category, measure, priceGbp, observedAt,
+      ...(fromMap && { evidence: "city-map", mapUrl: expect.stringMatching(/^https:\/\/pubmaxxing\.com\/map/) }),
+    };
+    expect(card.prices[0]).toMatchObject(price);
     const fetched = await callPageTool("fetch", { id: page.id });
     expect(JSON.parse(fetched.text)).toMatchObject({ id: card.id, url: card.href, prices: [price] });
     const reopened = await callPageTool("pubmaxx_venue_details", { venueId: page.id });
     expect(reopened.venues).toMatchObject([{ id: card.id, href: card.href, prices: [price] }]);
+    if (fromMap) {
+      expect(JSON.parse(fetched.text).message).toMatch(/city map/i);
+      expect(reopened.priceNotice).toMatch(/city map/i);
+    }
   });
 
 it.each([
@@ -316,6 +357,8 @@ it.each([
   ["soft drink prices London", "soft drink", "London"],
   ["pub prices in Glasgow", "drinks", "Glasgow"],
   ["coffee prices in Haringey", "coffee", "Haringey"],
+  ["Cup of English breakfast tea price in Haringey", "Cup of English breakfast tea", "Haringey"],
+  ["Half a pint of lemonade prices in Haringey", "Half a pint of lemonade", "Haringey"],
   ["cheap drinks in London without alcohol", "non-alcoholic drinks", "London"],
   ["drinks without alcohol near King's Cross station", "non-alcoholic drinks", "King's Cross station"],
 ])("compares the requested drink groups for %s", async (query, drink, place) => {

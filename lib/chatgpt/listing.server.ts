@@ -2,7 +2,8 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { loadRecentCityPintsOrNull } from "@/lib/cheapestHunt.server";
 import { parseCityId, type CityId } from "@/lib/cities";
-import type { TonightCheapPint } from "@/lib/tonightCheapPints";
+import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
+import { tonightCheapPintHref, type TonightCheapPint } from "@/lib/tonightCheapPints";
 import { NightArchitectError } from "./error";
 import type { PublicPub } from "./server";
 
@@ -19,22 +20,37 @@ export function listingId(pubId: string, row: Listing, city?: CityId) {
 // City rankings are a separate source. Never substitute a menu pint from the same pub.
 export function rankedPint(row: TonightCheapPint) {
   return {
+    evidence: "city-map" as const, mapUrl: PRODUCTION_SITE_ORIGIN + tonightCheapPintHref(row),
     drink: row.drinkLabel ?? "Pint", category: "beer", priceGbp: row.priceGbp,
     measure: row.servingSize ?? null, observedAt: row.observedAt?.slice(0, 10) ?? null,
   };
 }
 
-export async function selectedListing(pubId: string, menu: Listing[], id: string): Promise<Listing> {
+export function menuUnavailable(pub: PublicPub) {
+  return pub.priceReads?.bundle === "unavailable" || pub.priceReads?.updates === "unavailable";
+}
+
+export async function selectedPub(pub: PublicPub, id?: string): Promise<PublicPub> {
+  if (!id) return pub;
   const cityName = listingPage.exec(id)?.[2];
   if (cityName) {
     const city = parseCityId(cityName);
     if (city) {
-      const row = (await loadRecentCityPintsOrNull(city))?.find(pint => pint.venueId === pubId);
-      if (row && listingId(pubId, rankedPint(row), city) === id) return rankedPint(row);
+      const row = (await loadRecentCityPintsOrNull(city))?.find(pint => pint.venueId === pub.id);
+      if (row && listingId(pub.id, rankedPint(row), city) === id) {
+        return { ...pub, prices: [{ ...rankedPint(row), listingId: id, status: "recorded", publisher: null }] };
+      }
     }
   } else {
-    const match = menu.find(row => listingId(pubId, row) === id);
-    if (match) return match;
+    if (menuUnavailable(pub)) return { ...pub, prices: [] };
+    const match = pub.prices.find(row => row.status === "recorded" && listingId(pub.id, row) === id);
+    if (match) return { ...pub, prices: [{ ...match, listingId: id }] };
   }
   throw new NightArchitectError("That listing is unavailable. Search again.");
+}
+
+export function publicPrice(price: PublicPub["prices"][number] | null | undefined) {
+  if (!price) return null;
+  const { evidence, mapUrl, listingId, drink, category, priceGbp, observedAt, status, computedAt, basis } = price;
+  return { evidence, mapUrl, listingId, drink, category, measure: price.measure ?? null, priceGbp, observedAt, status, computedAt, basis };
 }

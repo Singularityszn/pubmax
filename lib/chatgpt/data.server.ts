@@ -5,7 +5,7 @@ import { londonBoroughAt } from "@/lib/londonBasePubs.server";
 import { enabledCityContainingPoint } from "@/lib/cities";
 import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
 import { locate, londonMenus, nearby, nearbyFrom, resolvePubs } from "./places.server";
-import { byName, drinkConstraint, drinkSearchTerms, identity, listedMenu, namedMenuPrices, searchOffers } from "./drinks.server";
+import { byName, drinkConstraint, drinkSearchTerms, drinkSubject, identity, listedMenu, namedMenuPrices, searchOffers } from "./drinks.server";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { reportedPintEvidence } from "@/lib/reportedPintEvidence.server";
 import type { Venue } from "@/lib/venues";
@@ -19,7 +19,7 @@ import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { retrieveHeritageWithStatus } from "@/lib/heritage";
 import { sanitizeHeritageFacts } from "@/lib/heritageFacts";
 import type { PublicPub } from "./server";
-import { listingId } from "./listing.server";
+import { listingId, menuUnavailable } from "./listing.server";
 import { PRICE_EXAMPLE_LIMIT } from "./priceExamples";
 import { NightArchitectError } from "./error";
 
@@ -31,7 +31,7 @@ function httpsUrl(value: unknown): string | null {
   } catch { return null; }
 }
 
-type PubView = "pints" | "menu" | Parameters<typeof namedMenuPrices>[1];
+type PubView = "pints" | "menu" | "listed-menu" | Parameters<typeof namedMenuPrices>[1];
 
 export async function namedBranches(name: string, place: string, origin: Awaited<ReturnType<typeof locate>>,
   found: Awaited<ReturnType<typeof searchComparisonPubs>> = []) {
@@ -85,14 +85,13 @@ export async function searchMcpPubs(query: string, limit: number) {
   const branches = whole ?? (item ? await namedBranches(item[2]!, branch[2]!, origin, found) : null);
   if (!branches) return { found };
   const matches = branches.slice(0, limit);
-  const drink = item?.[1]?.replace(/^(?:what|how much) does (.+) cost$/i, "$1")
-    .replace(/^(?:the )?price of /i, "")
-    .replace(/^(?:a|an|the) /i, "").replace(/^(?:menu|prices?)$/i, "");
+  const drink = item ? drinkSubject(item[1]!).replace(/^(?:menu|prices?)$/i, "") : "";
   const view: PubView = drink ? { drink, maxPriceGbp, exactPrice } : item ? "menu" : "pints";
   if (drink || maxPriceGbp !== undefined) {
     if (!drink) return { found: [], qualified: true };
     const cards = await publicPubsById(matches.map(pub => pub.id), false, view);
-    const venues = cards.filter((pub): pub is PublicPub => !!pub?.prices.length);
+    const venues = cards.filter((pub): pub is PublicPub => !!pub &&
+      (pub.prices.length > 0 || (maxPriceGbp === undefined && menuUnavailable(pub))));
     if (!venues.length && maxPriceGbp === undefined && !drinkConstraint(drink)) {
       return { found: matches, qualified: true };
     }
@@ -174,18 +173,19 @@ async function readPublicPub(
   }
   const filtered = typeof request === "object";
   const view = filtered ? "menu" : request;
-  const menu = view === "menu" && updates && bundle.status !== "unavailable"
-    ? listedMenu(matched, updates.drink, bundle.rows) : [];
+  const readable = updates !== null && bundle.status !== "unavailable";
+  const menu = view !== "pints" && readable ? listedMenu(matched, updates.drink, bundle.rows) : [];
   const menuPrices = filtered ? namedMenuPrices(menu, request).slice(0, PRICE_EXAMPLE_LIMIT) : menu;
+  const showPints = view === "pints" || (request === "menu" && readable && !menuPrices.length);
   return {
     id: pub.id, name: pub.name.slice(0, 160),
     area: isNationalBaseVenueId(id)
       ? londonBoroughAt(pub.latitude, pub.longitude) ?? pub.primaryBorough : pub.primaryBorough,
     latitude: pub.latitude, longitude: pub.longitude,
     href: `https://pubmaxxing.com/pubs/${encodeURIComponent(pub.id)}`,
-    prices: filtered || menuPrices.length ? menuPrices.map(price => ({
+    prices: showPints ? prices.slice(0, PRICE_EXAMPLE_LIMIT) : menuPrices.map(price => ({
       ...price, ...(filtered && { listingId: listingId(pub.id, price) }), status: "recorded", publisher: null,
-    })) : prices.slice(0, 3),
+    })),
     history,
     priceReads: { bundle: bundle.status, updates: updates === null ? "unavailable" : "ready" },
   };
@@ -198,9 +198,11 @@ export async function searchDrinkPrices(query: string, limit: number) {
   const { pubs } = result;
   const venues = await resolvePubs([...new Set(pubs.map(row => row.id))]);
   // Keep the ranking order and each selected group. A pub can win more than one group.
-  return pubs.flatMap(({ id, borough, drink, category, priceGbp, measure, observedAt, listingId }) => {
+  return pubs.flatMap(row => {
+    const { id, borough, drink, category, priceGbp, measure, observedAt, listingId } = row;
     const pub = venues.find(venue => venue.id === id);
-    const price = { drink, category, priceGbp, measure, observedAt, listingId };
+    const price = { drink, category, priceGbp, measure, observedAt, listingId,
+      ...("mapUrl" in row && { evidence: row.evidence, mapUrl: row.mapUrl }) };
     return pub ? [{ pub, area: borough, price }] : [];
   });
 }
