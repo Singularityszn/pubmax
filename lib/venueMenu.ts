@@ -66,7 +66,7 @@ function withEarlierCanScores(venueKey: string, menu: Drink[]): Drink[] {
     const { name, category, servingSize, provenance } = drink;
     if (category !== "cocktail" || !earlierCans.has(name) || servingSize !== "200ml can" ||
         provenance.sourceUrl !== "https://pintchecker.co.uk/venue/1473" ||
-        provenance.observedAt !== "2026-12-27" || drink.priceGbp !== 6 || drink.previousRatings) return drink;
+        provenance.lane !== "drink-price-update" || drink.previousRatings) return drink;
     const id = reviewedDrinkItemId({ venueKey, drinkName: name, category, servingSize: "Not stated" });
     return active.has(id) ? drink : { ...drink, previousRatings: [{ id, name }] };
   });

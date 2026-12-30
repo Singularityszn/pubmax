@@ -438,6 +438,7 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ["venue-uk-n291304778", "The Gary Cooper lists two Greene King IPAs. The regular IPA is 3.4%. The guest IPA, including the third of a pint, is 3.6%. Check availability at the bar."],
   ["venue-uk-n1436288414", "The Bournemouth menu file dates from July 2026. Two for one excludes sharing serves. The Lip Sharer includes six Tequila Rose shots."],
   ["venue-uk-n261743426", "Some prices come from the October 2021 and December 2022 tariffs. The £5.80 Guinness is from the April 2026 menu. Check current prices at the bar."],
   ["venue-uk-n28345948", "The Woolly Sheep prices include a 2025 menu and a separate undated list. Regular soft drinks have no printed volume. Ask which flavours and prices apply today."],

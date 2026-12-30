@@ -14,6 +14,16 @@ it("recognises the printed £1.99 Greene King IPA pint without pricing the pin a
   expect(half).toEqual([expect.objectContaining({ priceGbp: 1 })]);
   expect(currentBaseListedPint(half)).toBeNull();
   expect(currentBaseListedPint(ipa)).toMatchObject({ servingSize: "Pint", priceGbp: 1.99 });
+  const guest = rows.filter((r) => r.drinkLabel === "Greene King - IPA (3.6%)");
+  expect(guest).toHaveLength(2);
+  expect(guest).toEqual(expect.arrayContaining([
+    expect.objectContaining({ servingSize: "Half pint", priceGbp: 1.2 }),
+    expect.objectContaining({ servingSize: "Pint", priceGbp: 2.4 }),
+  ]));
+  expect(currentBaseListedPint([...guest, ...ipa])?.priceGbp).toBe(1.99);
+  expect(rows).toContainEqual(expect.objectContaining({
+    drinkLabel: "Greene King - IPA", servingSize: "Third pint", priceGbp: 0.8,
+  }));
 });
 
 it("uses the newer quote for each of three 200ml cans at The Bishop Blaize", async () => {
@@ -80,6 +90,10 @@ it("keeps the former unspecified scores separate and readable only on the matchi
   }
   expect(menu.filter((item) => item.previousRatings?.length)).toHaveLength(3);
   const can = updates.find((item) => item.drinkName === previous[0][0])!;
+  const later = { ...can, priceGbp: 6.1, observedAt: "2026-12-30" };
+  expect(venueMenuForInspector(venue, [later])[0]?.previousRatings).toEqual([
+    { id: previous[0][1], name: can.drinkName },
+  ]);
   const old = { ...can, servingSize: "Not stated", itemId: previous[0][1] };
   const both = venueMenuForInspector(venue, [can, old]);
   expect(both).toHaveLength(2);
