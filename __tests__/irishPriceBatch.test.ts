@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, it } from "vitest";
+import { venueMenuNote } from "@/lib/menuTerms";
 import { drinkMenuKey } from "@/lib/drinkMenuIdentity";
 import { basePubMenu } from "@/lib/harvestOverlayPrices.server";
 import { iePriceBundleRowsFor } from "@/lib/iePriceBundle.server";
@@ -145,6 +146,88 @@ it("rejects disputed servings and offers before updating the public Irish price 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+it("shows all fifteen Simpson’s drinks and labels the four older prices at Fitzgerald’s", async () => {
+  const id = "venue-ie-n13840435843";
+  const { rows } = await iePriceBundleRowsFor(id);
+  const menu = basePubMenu(id, rows);
+  expect(menu).toHaveLength(15);
+  const choices = menuBasketItems(id, [], menu);
+  expect(choices).toHaveLength(15);
+  for (const [name, kind, unitPence] of [["Baileys Coffee", "other", 725], ["Hot Chocolate", "soft-drink", 340]]) {
+    const drink = menu.find((item) => item.name === name);
+    expect(drink?.category).toBe(kind);
+    expect(drink?.servingSize).toBeUndefined();
+    expect(choices).toContainEqual(expect.objectContaining({ name, unitPence }));
+  }
+  const bar = "venue-ie-n4710373867";
+  const previous = (await iePriceBundleRowsFor(bar)).rows.filter((row) => row.sourceUrl?.endsWith("Menu-2025.pdf"));
+  const note = venueMenuNote(bar);
+  expect(previous).toHaveLength(4);
+  expect(note).toContain("2025");
+  for (const row of previous) expect(note).toContain(row.drinkLabel);
+});
+
+it("keeps older Fitzgerald’s scores separate and does not guess the Old Fashioned recipe", async () => {
+  const id = "venue-ie-n4710373867";
+  const { rows } = await iePriceBundleRowsFor(id);
+  const history = readFileSync("data/ie_prices/superseded/2026-12-29-fitzgeralds.jsonl", "utf8").trim()
+    .split("\n").map((line) => JSON.parse(line));
+  const prior = irishPricesByVenue(history).get(id) ?? [];
+  expect(prior).toHaveLength(6);
+  expect(prior.every((row) => row.observedAt === "2026-12-25")).toBe(true);
+  const original = basePubMenu(id, prior);
+  const menu = basePubMenu(id, rows);
+  for (const [oldId, label] of [
+    ["drink-item-0089e7f544f0dfd5", "APEROL SPRITZ"], ["drink-item-27979fca1e3a56aa", "GREEN SPOT"],
+    ["drink-item-f9b8f6a453f41604", "HENDRICKS"], ["drink-item-f3e40989a56e6369", "POWERS GOLD LABEL"],
+  ]) {
+    expect(original.some((item) => item.id === oldId)).toBe(true);
+    const links = menu.filter((item) => item.previousRatings?.some((ref) => ref.id === oldId));
+    expect(links.map((item) => item.name)).toEqual([label]);
+    expect(menu.some((item) => item.id === oldId)).toBe(false);
+  }
+  expect(menu.filter((item) => item.previousRatings?.length)).toHaveLength(4);
+  expect(menu.some((item) => item.previousRatings?.some((ref) => ref.id === "drink-item-717ffc9cd356ab7c"))).toBe(false);
+});
+
+it("keeps the October Fitzgerald’s menu prices without old glass sizes", async () => {
+  const { rows } = await iePriceBundleRowsFor("venue-ie-n4710373867");
+  const updated = rows.filter((row) => /^(aperol spritz|green spot)$/i.test(row.drinkLabel ?? ""));
+  expect(updated).toHaveLength(2);
+  expect(updated.map((row) => row.priceGbp).sort((a, b) => a - b)).toEqual([12.2, 15]);
+  expect(updated.every((row) => !row.servingSize && row.sourceUrl?.endsWith("October-2026.pdf"))).toBe(true);
+});
+
+it("keeps both hot drinks lists complete, with the boozy chocolate separate", async () => {
+  for (const [id, url, count, cents] of [
+    ["venue-ie-w1532670313", "https://bunkers.ie/menus/breakfast/", 16, 420],
+    ["venue-ie-n1431043154", "https://www.fitzsimonsbar.ie/menus/dessert-menu/", 12, 430],
+  ] as const) {
+    const { rows } = await iePriceBundleRowsFor(id);
+    const menu = basePubMenu(id, rows.filter((row) => row.sourceUrl === url && row.observedAt === "2026-12-29"));
+    const drinks = menuBasketItems(id, [], menu);
+    expect(drinks).toHaveLength(count);
+    expect(drinks).toContainEqual(expect.objectContaining({ name: "Hot Chocolate", unitPence: cents }));
+    if (count === 12) {
+      expect(drinks).toContainEqual(expect.objectContaining({ name: "Over 18's Hot Chocolate", unitPence: 1180 }));
+    }
+  }
+});
+
+it("keeps the Capel Street menu off the other Slattery’s and a dessert out of pint prices", async () => {
+  const capel = await iePriceBundleRowsFor("venue-ie-w229061164");
+  const canal = await iePriceBundleRowsFor("venue-ie-w96255051");
+  expect(canal.status).not.toBe("unavailable");
+  expect(canal.rows.filter((row) => row.sourceUrl?.includes("slatterys.bar/"))).toEqual([]);
+  const menu = capel.rows.filter((row) => row.sourceUrl === "https://slatterys.bar/menu-page/");
+  expect(menu).toEqual(expect.arrayContaining([
+    expect.objectContaining({ drinkLabel: "Prosecco", servingSize: "Glass", priceGbp: 9.6 }),
+    expect.objectContaining({ drinkLabel: "Mimosa", servingSize: "Glass", priceGbp: 8.5 }),
+  ]));
+  expect(capel.rows.some((row) => row.category === "beer" && row.sourceUrl?.includes("food-menu-2026.pdf"))).toBe(false);
+  expect(capel.rows.some((row) => row.lane === "listing-site" && row.drinkLabel === "Guinness")).toBe(true);
 });
 
 it("keeps the old Dublin pint scores separate after the menu replaces their printed names", async () => {
