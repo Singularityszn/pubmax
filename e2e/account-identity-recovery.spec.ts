@@ -130,10 +130,8 @@ test("switching accounts rejects the previous account's late identity", async ({
 test("a failed check after leaving the page keeps the open password form and what was typed", async ({ page }) => {
   await prepare(page);
   let down = false;
-  let refused = 0;
   await page.route("**/api/identity/handle/current", (route) => {
     if (!down) return route.fulfill({ json: { handle: ACCOUNTS.A.handle, hasPassword: false } });
-    refused += 1;
     return route.fulfill({ status: 503, json: { error: "Unavailable", code: "UNAVAILABLE" } });
   });
   await page.goto("/u/you#your-details");
@@ -141,6 +139,8 @@ test("a failed check after leaving the page keeps the open password form and wha
   await password.fill("Pubmaxx1!");
   await capturePage(page, { path: `${process.env.PW_SHOTS ?? test.info().outputDir}/password-typed.png` });
 
+  const refused = page.waitForResponse((response) =>
+    response.url().endsWith("/api/identity/handle/current") && response.request().method() === "GET" && response.status() === 503);
   down = true;
   await page.evaluate(() => {
     for (const state of ["hidden", "visible"]) {
@@ -148,7 +148,8 @@ test("a failed check after leaving the page keeps the open password form and wha
       document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
     }
   });
-  await expect.poll(() => refused).toBeGreaterThan(0);
+  await (await refused).finished();
+  await page.evaluate(() => new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted))));
   await expect(page.getByText("Your profile could not load")).toHaveCount(0);
   await expect(password).toHaveValue("Pubmaxx1!");
   await capturePage(page, { path: `${process.env.PW_SHOTS ?? test.info().outputDir}/password-back.png` });

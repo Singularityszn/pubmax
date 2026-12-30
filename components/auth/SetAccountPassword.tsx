@@ -38,8 +38,15 @@ import { Button } from "@/components/ui/button";
  *
  * `hasPassword` is TRI-STATE (`/api/identity/handle/current`): null means the
  * read could not answer, and then no password surface renders.
+ *
+ * The form is keyed by account, so a typed password never reaches another one.
  */
-export default function SetAccountPassword(): React.JSX.Element | null {
+export default function SetAccountPassword(): React.JSX.Element {
+  const { user } = useAuth();
+  return <AccountPasswordForm key={user?.id} />;
+}
+
+function AccountPasswordForm(): React.JSX.Element | null {
   const { configured, user, identityResolved } = useAuth();
   const [hasHandle, setHasHandle] = useState(false);
   const [hasPassword, setHasPassword] = useState<boolean | null>(null);
