@@ -119,6 +119,18 @@ it("confines the festive prices to their menu with no implied opening dates", ()
   expect(glasses.every((r) => r.servingSize === "Glass" && r.restaurantSection?.includes("1pm to 4pm"))).toBe(true);
 });
 
+it("keeps the magnum sections and joins a wine name that wraps onto the priced line", () => {
+  const park = menuRows().filter((row) => row.venueId === "venue-osm-n12786260255");
+  const magnums = park.filter((row) => row.servingSize === "1.5L Magnum");
+  const prices = (section: string) => magnums.filter((r) => r.restaurantSection === section)
+    .map((r) => r.priceGbp).sort((a, b) => a - b);
+  expect(prices("White wine magnums")).toEqual([180, 450]);
+  expect(prices("Red wine magnums")).toEqual([250, 275, 310]);
+  const line = park.find((r) => r.drinkLabel?.startsWith("Le Bon Climat ‘Second Coming’"));
+  expect(line?.drinkLabel).toContain("Clendenen Family Vineyards, Santa Barbara, California, 2017");
+  expect(line).toMatchObject({ priceGbp: 135, servingSize: "750ml", menuOnly: true });
+});
+
 it("cannot promote an OSM restaurant to a priced pub by losing its menu flag", () => {
   const row = menuRows().find((r) => r.category === "beer" && r.servingSize === "Pint")!;
   expect(row).toBeDefined();
