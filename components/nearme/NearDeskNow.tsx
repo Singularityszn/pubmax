@@ -118,7 +118,11 @@ function DeskControls({
 }
 
 // The list of verified café menus is only needed for café results in Desk mode.
-const CafeMenuLink = dynamic(() => import("./DeskMenuLink"));
+// A missing optional chunk must not take the location or its directions down with it.
+const CafeMenuLink = dynamic<{ card: DeskCard }>(
+  () => import("./DeskMenuLink").catch(() => () => null),
+  { loading: () => null },
+);
 
 function DeskMenuLink({ card }: { card: DeskCard }) {
   return card.kind === "cafe" ? <CafeMenuLink card={card} /> : null;
