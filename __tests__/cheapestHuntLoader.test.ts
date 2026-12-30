@@ -112,8 +112,8 @@ describe("Tonight's public London hunt loader", () => {
     ]);
     setBundle([
       row({ drinkLabel: "Older beer", sourceUrl: "https://old.example/menu", publisher: "Old", observedAt: "2026-09-01T10:00:00.000Z" }),
+      row({ drinkLabel: "Winter ale", sourceUrl: "https://other.example/menu", publisher: "Other" }),
       row(),
-      row({ drinkLabel: "Other equal-price beer", sourceUrl: "https://other.example/menu", publisher: "Other" }),
       row({ venueId: "venue-uk-manchester", priceGbp: 1 }),
       row({ venueId: "venue-half", priceGbp: 0.5, servingSize: "half" }),
       row({ venueId: "venue-estimate", priceGbp: 0.5, standing: "estimate", lane: "estimate", basis: "test", sampleSize: 40 }),

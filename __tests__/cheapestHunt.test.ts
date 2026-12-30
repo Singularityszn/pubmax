@@ -112,8 +112,8 @@ function bundle(rows: UkPriceBundleRow[]): HuntPint[] {
 it("carries the bundle's selected equal-price row with its own source and serving", () => {
   const pints = bundle([
     row({ drinkLabel: "Older beer", sourceUrl: "https://old.example/menu", publisher: "Old", observedAt: "2026-09-01T10:00:00.000Z" }),
+    row({ drinkLabel: "Winter ale", sourceUrl: "https://other.example/menu", publisher: "Other", observedAt: "2026-10-02T10:00:00.000Z" }),
     row({ drinkLabel: "Selected lager", servingSize: "568ml", sourceUrl: "https://winner.example/menu", publisher: "Winner", observedAt: "2026-10-02T10:00:00.000Z" }),
-    row({ drinkLabel: "Other beer", sourceUrl: "https://other.example/menu", publisher: "Other", observedAt: "2026-10-02T10:00:00.000Z" }),
   ]);
   expect(pints[0]).toMatchObject({ drinkLabel: "Selected lager", servingSize: "568ml", publisher: { label: "Winner", url: "https://winner.example/menu" }, observedOn: "2026-10-02" });
 });

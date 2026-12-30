@@ -606,6 +606,17 @@ describe("which price a reader is handed for one pub and one drink", () => {
     expect(bundlePricesForCategory([cheapDuplicate, dear], "beer").listed?.priceGbp).toBe(6.2);
   });
 
+  it("names the same pint whichever order the equally cheap beers arrive in", () => {
+    const row = listedRow("2026-09-01T00:00:00.000Z", 4.8);
+    const ale = { ...row, drinkLabel: "Bitter", sourceUrl: "https://example.org/bitter" };
+    const lager = { ...row, drinkLabel: "Lager", sourceUrl: "https://example.org/lager" };
+    for (const rows of [[ale, lager], [lager, ale], [row, ale], [ale, row]]) {
+      expect(bundlePricesForCategory(rows, "beer").listed).toMatchObject({
+        drinkLabel: ale.drinkLabel, sourceUrl: ale.sourceUrl, priceGbp: ale.priceGbp,
+      });
+    }
+  });
+
   it("agrees with the build side row for row", () => {
     const rows = [
       listedRow("2026-06-01T00:00:00.000Z", 4.8),

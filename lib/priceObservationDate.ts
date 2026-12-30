@@ -10,7 +10,7 @@ export function observationOrderOf(value: string | null | undefined, now: number
   return observationOrder(typeof value === "string" ? Date.parse(value) : Number.NaN, now);
 }
 
-type PriceObservation = { observedAt: string | null | undefined; priceGbp: number };
+type PriceObservation = { observedAt: string | null | undefined; priceGbp: number; drinkLabel?: string | null };
 
 /**
  * Whether one price for a drink replaces another for the SAME drink. The newest
@@ -33,6 +33,7 @@ export function priceObservationSupersedes(
  * one drink never sets the figure. A full menu starts a reading. Later checks
  * of individual drinks update that reading until the next menu replaces it.
  * Without a full menu marker the latest observation time still wins.
+ * A tie favours a named drink, then the first normalised drink key.
  */
 export function cheapestDrinkOfNewestReading<T>(
   rows: Iterable<T>,
@@ -52,7 +53,7 @@ export function cheapestDrinkOfNewestReading<T>(
   // Compare the actual dates above before grouping the current menu and its updates.
   const newest = Number.isFinite(menuTime) ? menuTime : Number.POSITIVE_INFINITY;
   let best: T | undefined;
-  for (const row of perDrink.values()) {
+  for (const [key, row] of perDrink) {
     if (best === undefined) {
       best = row;
       continue;
@@ -61,7 +62,15 @@ export function cheapestDrinkOfNewestReading<T>(
     const held = observation(best);
     const candidateOrder = Math.min(newest, observationOrderOf(candidate.observedAt, now));
     const heldOrder = Math.min(newest, observationOrderOf(held.observedAt, now));
-    if (candidateOrder > heldOrder || (candidateOrder === heldOrder && candidate.priceGbp < held.priceGbp)) best = row;
+    if (candidateOrder !== heldOrder) {
+      if (candidateOrder > heldOrder) best = row;
+    } else if (candidate.priceGbp !== held.priceGbp) {
+      if (candidate.priceGbp < held.priceGbp) best = row;
+    } else {
+      const named = Boolean(candidate.drinkLabel?.trim());
+      const heldNamed = Boolean(held.drinkLabel?.trim());
+      if (named !== heldNamed ? named : key < drinkKey(best)) best = row;
+    }
   }
   return best;
 }

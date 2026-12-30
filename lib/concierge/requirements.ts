@@ -24,6 +24,7 @@ import {
   haystackMatchesBrand,
   haystackMatchesCategory,
   normalizeDrinkHaystack,
+  withoutOperatorInitials,
   type DrinkBrand,
 } from "@/lib/drinkBrands";
 import {
@@ -202,7 +203,7 @@ const AMBIGUOUS_STYLE_TOKENS = new Set(["hazy"]);
  */
 function drinkRequirements(text: string): { found: VenueRequirement[]; rest: string } {
   const places = new Set(placePhrases());
-  let padded = ` ${wordsOnly(text)} `;
+  let padded = ` ${withoutOperatorInitials(wordsOnly(text))} `;
   const found: VenueRequirement[] = [];
   const brands = [...BEERS, ...[...BRAND_CATEGORIES].flatMap((category) => DRINK_BRANDS[category])];
   const seenBrands = new Set<string>();
