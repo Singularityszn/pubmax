@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import VenueImage from "@/components/media/VenueImage";
 import NightShareSheet from "@/components/plan/NightShareSheet";
@@ -21,7 +21,7 @@ import { defaultLondonStartInput, londonDateTimeInputFromIso, londonDateTimeInpu
 import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
 import { refreshRepeatInvite } from "@/lib/planInviteTokenClient";
 import { planNewYearHoursNote } from "@/lib/planPresentation";
-import { planDayChoices, planStartLabel } from "@/lib/planWhen";
+import { nextPlanDayChange, planDayChoices, planStartLabel } from "@/lib/planWhen";
 import { nightWhen, repeatNightInviteText, repeatNightPlanBody } from "@/lib/repeatNight";
 
 import "./meetHereSheet.css";
@@ -88,8 +88,8 @@ function meetingDays(input: string, now: number, max: string, hours?: WeeklyOpen
   });
 }
 
-function MeetingTimeFields({ days, input, edit, min, max, offerPhoto, savedTime, pending, busy, shut, valid, warning }: {
-  days: ReturnType<typeof meetingDays>; input: string; edit: (value: string) => void; min: string; max: string; offerPhoto: boolean;
+function MeetingTimeFields({ timeField, days, input, edit, min, max, offerPhoto, savedTime, pending, busy, shut, valid, warning }: {
+  timeField: React.Ref<HTMLInputElement>; days: ReturnType<typeof meetingDays>; input: string; edit: (value: string) => void; min: string; max: string; offerPhoto: boolean;
   savedTime: string | null; pending: boolean; busy: boolean; shut: boolean; valid: boolean; warning: string | null;
 }) {
   return (
@@ -105,7 +105,7 @@ function MeetingTimeFields({ days, input, edit, min, max, offerPhoto, savedTime,
           </div>
         )}
         <label className="nightSheet__field">When (London time)
-          <input type="datetime-local" required min={min + "T00:00"} max={max}
+          <input ref={timeField} type="datetime-local" required min={min + "T00:00"} max={max}
             value={input} disabled={busy || pending} onChange={event => edit(event.target.value)} />
         </label>
         {offerPhoto && input !== PHOTO_TIME && !pending && <button type="button" className="nightAction" disabled={busy} onClick={() => edit(PHOTO_TIME)}>
@@ -159,13 +159,29 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   const { shut, valid } = meetingAvailability(start, input, max, openingHours);
   const warning = planNewYearHoursNote(start);
   const days = meetingDays(input, now, max, openingHours);
+  const timeField = useRef<HTMLInputElement>(null);
+  const focusedChoice = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    const choice = focusedChoice.current;
+    focusedChoice.current = null;
+    if (choice && (!choice.isConnected || choice.disabled) && document.activeElement === document.body) {
+      timeField.current?.focus();
+    }
+  }, [now]);
   const nextStart = Math.min(...days.map(day => day.start ?? Infinity));
   // A tab can stay open through midnight. Retire the shortcut and any elapsed start without polling.
   useEffect(() => {
-    const lastMinute = londonDateTimeInputToIso(`${bounds.min}T23:59`);
-    const midnight = lastMinute ? Date.parse(lastMinute) + 60_000 : Infinity;
-    const expiry = Math.min(midnight, nextStart, start ? Date.parse(start) : Infinity, offerPhoto ? PHOTO_AT : Infinity);
-    const refresh = () => setNow(Date.now());
+    const expiry = Math.min(
+      nextPlanDayChange(new Date(now)), nextStart,
+      start ? Date.parse(start) : Infinity, offerPhoto ? PHOTO_AT : Infinity,
+    );
+    const refresh = () => {
+      const focus = document.activeElement;
+      if (focus instanceof HTMLButtonElement && timeField.current?.closest("dialog")?.contains(focus)) {
+        focusedChoice.current = focus;
+      }
+      setNow(Date.now());
+    };
     const delay = Math.max(0, expiry - Date.now());
     const timer = Number.isFinite(delay) ? window.setTimeout(refresh, Math.min(delay, 2_147_483_647)) : undefined;
     document.addEventListener("visibilitychange", refresh);
@@ -173,7 +189,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [bounds.min, nextStart, now, offerPhoto, start]);
+  }, [nextStart, now, offerPhoto, start]);
   const text = repeatNightInviteText(pub.name, start ?? draft.startTime, line, pub.address);
 
   function edit(value: string) {
@@ -299,7 +315,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
     }>
       {previous}
       <MeetHerePub pub={pub} />
-      <MeetingTimeFields days={days} input={input} edit={edit} min={bounds.min} max={max} offerPhoto={offerPhoto}
+      <MeetingTimeFields timeField={timeField} days={days} input={input} edit={edit} min={bounds.min} max={max} offerPhoto={offerPhoto}
         savedTime={draft.planId ? draft.startTime : null} pending={!!draft.request} busy={busy}
         shut={shut} valid={valid} warning={warning} />
       <label className="nightSheet__field">Group message

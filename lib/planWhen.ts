@@ -3,7 +3,10 @@
 import { NIGHT_AREAS } from "@/lib/nightAreas";
 import { NIGHT_SERVICE_END_HOUR, NIGHT_SERVICE_START_HOUR } from "@/lib/nightServiceHours";
 import type { StoredPlanDraft } from "@/lib/planDraft";
-import { londonDateTimeInputFromIso, londonDateTimeInputToIso, londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
+import {
+  LATE_DEFAULT_START_CUTOFF_MINUTES, LONDON_NIGHT_ENDS_HOUR, londonDateTimeInputFromIso,
+  londonDateTimeInputToIso, londonNightsAhead, parseLondonInput, tonightLondonStartInput,
+} from "@/lib/planIntake";
 import { MINUTES_AT_EACH_PUB, scheduleForStops, lastStopFinish } from "@/lib/planEventSchedule";
 
 const DAY_CHOICES = 4;
@@ -128,6 +131,26 @@ export function palPlanStartInput(query: string, now = new Date()): string | nul
   const date = calendarDay(today, day[0].toLowerCase() === "tomorrow" ? 1 : 0);
   const value = date.toISOString().slice(0, 10) + "T" + String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
   return londonNightsAhead(value, now)?.past === false ? value : null;
+}
+
+/** Refresh an open picker when the London day, label or suggested start changes. */
+export function nextPlanDayChange(now: Date): number {
+  const today = londonToday(now);
+  if (!today) return Infinity;
+  const date = calendarDay(today, 0).toISOString().slice(0, 10);
+  const midnight = calendarDay(today, 1).toISOString().slice(0, 10);
+  const times = [NIGHT_SERVICE_END_HOUR * 60, LONDON_NIGHT_ENDS_HOUR * 60, LATE_DEFAULT_START_CUTOFF_MINUTES];
+  const changes = times.map(minutes => {
+    const hour = String(Math.floor(minutes / 60)).padStart(2, "0");
+    return `${date}T${hour}:${String(minutes % 60).padStart(2, "0")}`;
+  });
+  changes.push(`${midnight}T00:00`);
+  const next = changes.map(value => londonDateTimeInputToIso(value, now)).find(Boolean);
+  if (!tonightLondonStartInput(now)) return next ? Date.parse(next) : Infinity;
+  // The next quarter at least 15 minutes away advances one minute after each quarter.
+  const minute = Math.floor(now.getTime() / 60_000);
+  const advance = (minute + 15 - ((minute - 1) % 15)) * 60_000;
+  return Math.min(advance, next ? Date.parse(next) : Infinity);
 }
 
 /** A late shortcut replaces today's evening only before London midnight. */
