@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Minus, Plus, X } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
-import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
+import PourPrice from "./PourPrice";
 import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { Button } from "@/components/ui/button";
@@ -33,12 +33,11 @@ import { BUBBLE_COUNT, CX, ICE_SPECS, LUMP_INDICES, N_WAVE, usePourVesselEngine,
 import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { buildPourMapHref, buildPourPlanHref, pourPlanStopsForLaneChange } from "@/lib/landingPourLinks";
-import { setLandingFilters, useLandingFilters } from "./useLandingFilters";
+import { laneLimit, readBudget, setLandingFilters, useLandingFilters } from "./useLandingFilters";
 import PourRightFlipCard from "./PourRightFlipCard";
 import "./desktopPourHero.css";
 import "./desktopPourResponsive.css";
 const DEFAULT_LANE = POUR_LANES[0]!;
-const DEFAULT_BUDGET_PENCE = 500;
 /* Fallback SSR pint silhouette so first paint is crisp before SVG sampling runs on mount */
 const SSR_PINT_OUT =
   "M628,292 C622,326 617,348 619,368 C621,388 629,398 633,418 L658,794 Q660,812 676,812 L824,812 Q840,812 842,794 L867,418 C871,398 879,388 881,368 C883,348 878,326 872,292";
@@ -46,18 +45,6 @@ const SSR_PINT_CAV =
   "M635,292 C629,326 624,348 626,368 C628,388 636,398 640,418 L664,780 Q665,790 674,790 L826,790 Q835,790 836,780 L860,418 C864,398 872,388 874,368 C876,348 871,326 865,292 Z";
 const SSR_LIQ = "M595,556 L905,556 L905,820 L595,820 Z";
 const SSR_HEAD = "M595,556 L905,556 L905,582 L595,582 Z";
-function laneLimit(lane: PourLane) {
-  return Math.max(lane.defaultMaxPence, Math.ceil((lane.rows.at(-1)?.pricePence ?? 0) / 100) * 100);
-}
-
-function readBudget(filters: URLSearchParams, lanes: readonly PourLane[]) {
-  const value = filters.get("maxPence");
-  if (!value || !/^\d+$/.test(value)) return DEFAULT_BUDGET_PENCE;
-  const pence = Number(value);
-  return pence >= POUR_MIN_PENCE && pence <= Math.max(...lanes.map(laneLimit)) && pence % 10 === 0
-    ? pence : DEFAULT_BUDGET_PENCE;
-}
-
 export default function DesktopPourHero({
   lanes = POUR_LANES,
   priceTotals,
@@ -72,11 +59,12 @@ export default function DesktopPourHero({
   const activeLanes = lanes.length > 0 ? lanes : POUR_LANES;
   const filters = useLandingFilters();
   const laneId = filters.get("drink") ?? "beer";
-  const savedBudget = readBudget(filters, activeLanes);
+  const savedBudget = readBudget(filters, activeLanes) ?? 500;
+  const lastDrag = useRef<number | null>(null);
   const [dragBudget, setDragBudget] = useState<number | null>(null);
   const budgetPence = dragBudget ?? savedBudget;
   function setBudgetPence(price: number) {
-    setLandingFilters({ maxPence: String(price) });
+    setLandingFilters({ maxPence: String(price) }, "replace");
   }
   const [budgetInput, setBudgetInput] = useState<string | null>(null);
 
@@ -136,7 +124,8 @@ export default function DesktopPourHero({
       const frac = clamp((rawFrac - 0.05) / 0.95, 0, 1);
       const rawPence = POUR_MIN_PENCE + frac * (rulerMaxPence - POUR_MIN_PENCE);
       const snapped = snapPourBudget(rawPence);
-      setDragBudget(clamp(snapped, POUR_MIN_PENCE, rulerMaxPence));
+      lastDrag.current = clamp(snapped, POUR_MIN_PENCE, rulerMaxPence);
+      setDragBudget(lastDrag.current);
     },
     [rulerMaxPence, engineRef, svgRef],
   );
@@ -169,7 +158,8 @@ export default function DesktopPourHero({
     engineRef.current.dragging = false;
     engineRef.current.rotT = 0;
     wakeRef.current();
-    if (dragBudget !== null) setBudgetPence(dragBudget);
+    if (lastDrag.current !== null) setBudgetPence(lastDrag.current);
+    lastDrag.current = null;
     setDragBudget(null);
     setPouring(false);
   };
@@ -663,13 +653,6 @@ export default function DesktopPourHero({
       <div className="dpAwning" aria-hidden="true" />
     </section>
   );
-}
-
-function PourPrice({ row, lane }: { row: PourDrinkRow; lane: PourLaneId }) {
-  const figure = formatPence(row.pricePence);
-  return lane === "beer"
-    ? <PintPriceBadge priceGbp={row.pricePence / 100} venueId={row.venueId} label={figure} size="compact" />
-    : <PriceBadge size="compact">{figure}</PriceBadge>;
 }
 
 function PourHandoffNotes({ stops, budgetPence, mapPence }: {

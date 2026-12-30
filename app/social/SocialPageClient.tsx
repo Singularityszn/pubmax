@@ -945,10 +945,7 @@ function SocialPageAccountState({
               friendsLaunchEnabled={false}
             />
           ) : access === "checking" ? (
-            <div className="socialFeed">
-              {feedHeading}
-              <SocialFeedLoading />
-            </div>
+            <SocialFeedLoading checking={`Checking ${surfaceName} access…`} />
           ) : access !== "verified" ? (
             <>
               <SocialAccessBoundary

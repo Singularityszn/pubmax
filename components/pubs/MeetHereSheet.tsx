@@ -74,7 +74,7 @@ function meetingDays(input: string, now: number, max: string, hours?: WeeklyOpen
   const suggestion = tonightLondonStartInput(date);
   const selected = suggestion && londonNightsAhead(input, date);
   // Keep a chosen start visibly selected across a quarter change or midnight.
-  const tonight = selected && selected.nights === 0 && !selected.past ? input : suggestion;
+  const tonight = suggestion && selected && selected.nights === 0 && !selected.past && input <= suggestion ? input : suggestion;
   // Suggest a fresh evening when the selected time expires. Only the host changes the actual input.
   const basis = londonDateTimeInputToIso(input, date) ? input : defaultLondonStartInput(date);
   const days = planDayChoices(basis, date, tonight).map(({ value, chosen, label }) => ({
@@ -101,7 +101,7 @@ function MeetingTimeFields({ timeField, days, input, edit, min, max, offerPhoto,
         {!pending && (
           <div role="group" aria-label="Day" className="meetHereDays">
             {days.map(({ value, chosen, label, valid: available, shut: closed, key }) => (
-              <Chip key={key} aria-pressed={chosen} disabled={busy || !available} onClick={() => edit(value)}>
+              <Chip key={key} value={value} aria-pressed={chosen} disabled={busy || !available} onClick={() => edit(value)}>
                 {label}{closed && <> · Shut at {value.slice(11)}</>}
               </Chip>
             ))}
@@ -163,11 +163,14 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   const warning = planNewYearHoursNote(start);
   const days = meetingDays(input, now, max, openingHours);
   const timeField = useRef<HTMLInputElement>(null);
-  const focusedChoice = useRef<HTMLButtonElement | null>(null);
+  const focusedChoice = useRef<{ button: HTMLButtonElement; value: string } | null>(null);
   useLayoutEffect(() => {
-    const choice = focusedChoice.current;
+    const previous = focusedChoice.current;
     focusedChoice.current = null;
-    if (choice && (!choice.isConnected || choice.disabled) && (document.activeElement === document.body || document.activeElement === choice)) {
+    if (!previous) return;
+    const { button, value } = previous;
+    if (button.isConnected && !button.disabled && button.value === value) return;
+    if (document.activeElement === document.body || document.activeElement === button) {
       timeField.current?.focus();
     }
   }, [now]);
@@ -181,7 +184,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
     const refresh = () => {
       const focus = document.activeElement;
       if (focus instanceof HTMLButtonElement && timeField.current?.closest("dialog")?.contains(focus)) {
-        focusedChoice.current = focus;
+        focusedChoice.current = { button: focus, value: focus.value };
       }
       setNow(Date.now());
     };
@@ -322,7 +325,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
         savedTime={draft.planId ? draft.startTime : null} pending={!!draft.request} busy={busy}
         shut={shut} valid={valid} warning={warning} />
       <label className="nightSheet__field">Group message
-        <textarea rows={1} maxLength={200} value={line} disabled={busy} onChange={event => { setNote(event.target.value); setCopied(""); }} />
+        <textarea rows={2} maxLength={200} value={line} disabled={busy} onChange={event => { setNote(event.target.value); setCopied(""); }} />
       </label>
       {draft.planId && !busy && <Link<string> className="nightAction" href={planHref} prefetch={false}>Plan another night</Link>}
       {guest && !draft.planId && <p className="nightScreen__soft">No sign-up needed. Manage your plan in this browser.</p>}

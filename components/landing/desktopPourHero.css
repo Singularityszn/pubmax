@@ -642,7 +642,7 @@
   :root[data-theme="dark"] .dpHero { --dp-pink: #b63e5b; --dp-white: #e9f3ee; --dp-ink: #edf5f0; --dp-muted: #c4d3ca; background: #713044; }
   :root[data-theme="dark"] .dpBudgetFigure { color: #f0dccb; }
   :root[data-theme="dark"] .dpRightPanel { background: #182e29; }
-  .dpCrawlTray:empty { display: none; }
+  .dpCrawlTray:empty { min-height: 0; padding: 0; border: 0; }
   :root[data-theme="dark"] .dpPanelSub,
   :root[data-theme="dark"] .dpMoreMap { color: #bce8d8; }
   :root[data-theme="dark"] .dpAddBtn:not(.isAdded),

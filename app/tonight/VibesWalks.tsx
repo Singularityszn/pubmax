@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Route } from "next";
 import { ICON_SIZE } from "@/lib/iconScale";
@@ -62,24 +62,41 @@ function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; ear
   </div>;
 }
 
+function selectWalk(id: string, first: string | undefined) {
+  const url = new URL(window.location.href);
+  if (id === first) url.searchParams.delete("walk");
+  else url.searchParams.set("walk", id);
+  if (url.href !== window.location.href) window.history.pushState(null, "", url.pathname + url.search + url.hash);
+}
+
 /** Every walk is in the first HTML. The browser's own radio group picks the one shown, before and after React starts. */
 export default function VibesWalks({ walks, primary, early }: { walks: VibesWalk[]; primary: boolean; early: boolean }) {
   const group = useId();
   const search = useSearchParams();
   const options = walks.filter((walk) => walk.stops.length > 0);
   const current = options.find(option => option.id === search?.get("walk")) ?? options[0];
+  const groupRef = useRef<HTMLDivElement>(null);
+  const currentId = current?.id;
+  const firstId = options[0]?.id;
+  const mounted = useRef(false);
+  useEffect(() => {
+    const inputs = groupRef.current?.querySelectorAll<HTMLInputElement>("input");
+    if (!inputs) return;
+    // A native radio can have been changed while the page was hydrating.
+    if (!mounted.current) {
+      mounted.current = true;
+      const picked = Array.from(inputs).find(item => item.checked && !item.defaultChecked);
+      if (picked) return selectWalk(picked.value, firstId);
+    }
+    const selected = Array.from(inputs).find(item => item.value === currentId);
+    if (selected) selected.checked = true;
+  }, [currentId, firstId]);
   if (!current) return null;
-  function choose(id: string) {
-    const url = new URL(window.location.href);
-    if (id === options[0]?.id) url.searchParams.delete("walk");
-    else url.searchParams.set("walk", id);
-    window.history.pushState(null, "", url.pathname + url.search + url.hash);
-  }
   return <div className="vibesWalks">
-    <div className="vibesWalkTabs" role="radiogroup" aria-label="Pick a night">
+    <div ref={groupRef} className="vibesWalkTabs" role="radiogroup" aria-label="Pick a night">
       {options.map(option => (
         <ChipChoice key={option.id} variant="category" name={group} value={option.id}
-          checked={current.id === option.id} onChange={() => choose(option.id)}>
+          defaultChecked={current.id === option.id} onChange={() => selectWalk(option.id, firstId)}>
           {option.tab}
         </ChipChoice>
       ))}
