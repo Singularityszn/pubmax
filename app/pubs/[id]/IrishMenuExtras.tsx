@@ -26,7 +26,7 @@ function Tariff({ sheet }: { sheet: ExtraMenu }) {
           <tr key={item.label}>
             <th scope="row">
               {item.label}
-              {(!item.serving || !item.label.endsWith(item.serving)) && <small>{measure(item) ?? "Size not listed"}</small>}
+              {(!item.serving || !item.label.replace(/ \(GF\)$/, "").endsWith(item.serving)) && <small>{measure(item) ?? "Size not listed"}</small>}
             </th>
             <td>{euro(item.minor)}</td>
             <td>{"night" in item && item.night !== undefined ? euro(item.night) : <small>No late price</small>}</td>

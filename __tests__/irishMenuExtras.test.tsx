@@ -1,10 +1,33 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import * as aliases from "@/lib/venueAliases";
 import { IrishMenuExtras } from "@/app/pubs/[id]/IrishMenuExtras";
 import { iePriceRow } from "@/lib/iePriceRow";
-import { extraMenus } from "@/lib/irishMenuExtras.server";
+import { brunchBarAfterMiss, extraMenus } from "@/lib/irishMenuExtras.server";
 
 const menu = (id: string) => renderToStaticMarkup(<IrishMenuExtras id={id} />);
+
+it("resolves a previous brunch bar id only when it leads to a verified venue", async () => {
+  const alias = vi.spyOn(aliases, "lookupCanonicalVenueId");
+  try {
+    alias.mockResolvedValue({ status: "resolved", venueId: "venue-ie-n1146292447" });
+    expect((await brunchBarAfterMiss("venue-ie-n88"))?.name).toBe("Egans");
+    alias.mockResolvedValue({ status: "resolved", venueId: "venue-ie-n99" });
+    expect(await brunchBarAfterMiss("venue-ie-n1146292447")).toBeNull();
+    alias.mockResolvedValue({ status: "unavailable" });
+    expect(await brunchBarAfterMiss("venue-ie-n1146292447")).toBeNull();
+  } finally {
+    alias.mockRestore();
+  }
+});
+
+it("keeps the qualifying brunch drinks and the historic printed GF labels", () => {
+  const brunch = menu("venue-ie-n1146292447");
+  expect(brunch).toContain("Prosecco");
+  expect(brunch).toContain("bottled lager");
+  const trinity = menu("venue-ie-n1423559526");
+  expect(trinity.match(/\(GF\)/g)).toHaveLength(10);
+});
 
 it("shows the bundle total with its conditions and keeps all extras out of ordinary prices", () => {
   const drinks = menu("venue-ie-w252812519");

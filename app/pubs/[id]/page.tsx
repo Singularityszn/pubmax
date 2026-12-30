@@ -593,7 +593,10 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   }
   if (read.status === "missing") {
     const bar = await brunchBarAfterMiss(id);
-    if (bar) return <BrunchPage bar={bar} />;
+    if (bar) {
+      redirectMergedVenueId("/pubs", id, bar.id);
+      return <BrunchPage bar={bar} />;
+    }
   }
   if (read.status !== "found") notFound();
   const { venue } = read;

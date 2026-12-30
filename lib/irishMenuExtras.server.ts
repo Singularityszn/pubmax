@@ -14,10 +14,11 @@ const brunchBars = [
 
 // Only try this after a genuine miss. Never replace a pub, redirect, closure or unavailable read.
 export async function brunchBarAfterMiss(id: string) {
-  const bar = brunchBars.find((item) => item.id === id);
-  if (!bar || !extraMenus.some((entry) => entry.venueId === id && entry.kind === "package")) return null;
   const alias = await lookupCanonicalVenueId(id);
-  return alias.status === "resolved" && alias.venueId === id ? bar : null;
+  if (alias.status !== "resolved") return null;
+  const bar = brunchBars.find((item) => item.id === alias.venueId);
+  if (!bar || !extraMenus.some((entry) => entry.venueId === bar.id && entry.kind === "package")) return null;
+  return bar;
 }
 
 const dublinMenus = new Set([
