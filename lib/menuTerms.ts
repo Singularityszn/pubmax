@@ -443,7 +443,7 @@ const menuNotes = new Map<string, string>([
   ["venue-ie-n1263991636", "The Graduate lists Hot Whiskey, Irish Coffee, Hot Port, Black Barrel Hot Apple Toddy and Birdhouse Irish Coffee as winter warmers."],
   ["venue-ie-n697570678", "The restaurant lists a main course minimum and a 10% service charge for parties of five or more. Ask if these apply to drinks alone. Vintages can change."],
   ["venue-ie-n7017217477", "The Big Romance changes its draught beers regularly."],
-  ["venue-ie-w177705346", "The Oyster House lists its June 2026 drinks menu from noon to 8.30pm. Tea, coffee and orange juice prices come from the separate breakfast menu."],
+  ["venue-ie-w177705346", "The Oyster House lists its June 2026 drinks menu from noon to 8.30pm. The breakfast menu lists tea, coffee and orange juice. Orange juice is €3.95 at breakfast and €3.50 on the drinks menu."],
   ["venue-ie-n9925226609", "Taylor’s lists full prices. It offers 20% off cocktails and pitchers Sunday to Thursday, except on bank holiday Sundays."],
   ["venue-ie-w1050331704", "Mabel Lane serves breakfast from 9am daily. Hot drinks and iced coffee use the breakfast list. Alternative milks and syrups cost €0.60 extra. Alcoholic drinks use the dessert list."],
   ["venue-ie-n4038480265", "The Brook Inn lists separate bar prices for hot drinks. Hot breakfasts include tea or coffee."],

@@ -62,6 +62,41 @@ it("shows the terms with the drinks without assuming a discounted single price",
   expect(venueMenuNote("venue-ie-n5008337294")).toContain("pb");
 });
 
+it("keeps the Cork drink-in list separate, including its two magnums and five litre bottles", () => {
+  const cellar = rowsFor("venue-ie-n12339780852");
+  expect(cellar).toHaveLength(510);
+  expect(cellar.filter((r) => r.servingSize === "Magnum").map((r) => r.priceEur).sort()).toEqual([210, 240]);
+  expect(cellar.filter((r) => r.servingSize === "1 litre")).toHaveLength(5);
+  for (const item of cellar) {
+    const row = iePriceRow(item)!;
+    expect(row).not.toBeNull();
+    expect(isAuthoritativeBundleRow(row)).toBe(false);
+    expect(venueDisplayMenuUpdates([row])).toHaveLength(1);
+  }
+});
+
+it("keeps dinner, breakfast and winter drinks on the individual menu only", () => {
+  const title = new Set(["BIRDHOUSE IRISH COFFEE", "BLACK BARREL HOT APPLE TODDY", "HOT PORT", "HOT WHISKEY", "IRISH COFFEE"]);
+  const dinner = rowsFor("venue-ie-n2688905835").filter((r) => r.sourceUrl === "https://thestrand.ie/food-menus/");
+  const winter = rowsFor("venue-ie-n1263991636").filter((r) => title.has(String(r.drinkLabel)));
+  const breakfast = additions.filter((r) => String(r.sourceUrl).includes("breakfast-menu"));
+  expect(dinner).toHaveLength(9);
+  expect(winter).toHaveLength(5);
+  expect(breakfast).toHaveLength(29);
+  for (const item of [...dinner, ...winter, ...breakfast]) {
+    const row = iePriceRow(item)!;
+    expect(isListedMenuRow(row)).toBe(true);
+    expect(isAuthoritativeBundleRow(row)).toBe(false);
+    expect(venueDisplayMenuUpdates([row])).toHaveLength(1);
+  }
+  const juice = rowsFor("venue-ie-w177705346").filter((r) => /orange juice/i.test(String(r.drinkLabel)));
+  expect(juice).toHaveLength(2);
+  expect(juice.map((r) => [r.drinkLabel, r.priceEur])).toEqual(expect.arrayContaining([
+    ["Orange Juice (breakfast)", 3.95], ["Orange Juice (drinks menu)", 3.5],
+  ]));
+  expect(venueMenuNote("venue-ie-n2688905835")).toContain("4pm");
+});
+
 it("retains every drink in the menu and the basket, without assigning old scores to other products", async () => {
   const prior = irishPricesByVenue(entries("superseded"));
   for (const id of new Set(additions.map((r) => String(r.venueId)))) {

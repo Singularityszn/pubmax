@@ -49,10 +49,18 @@ function exactEdition(row: Item): boolean {
 }
 
 /** Preserve "pb" verbatim. The Limerick list does not define the abbreviation. */
-export function isPrintedIrishPb(row: Item): boolean {
-  return row.servingSize === "pb" && exactEdition(row) && reviewedIrishWineMeasure({
-    ...row, publisher: row.host, lane: "site-harvest", standing: "listed", priceGbp: row.priceEur,
-  });
+export function isReviewedIrishServing(row: Item): boolean {
+  if (!exactEdition(row) || row.menuOnly !== true || row.category !== "wine") return false;
+  if (row.servingSize === "pb") {
+    return reviewedIrishWineMeasure({
+      ...row, publisher: row.host, lane: "site-harvest", standing: "listed", priceGbp: row.priceEur,
+    });
+  }
+  // The separate Magnum heading covers just these two wines. Ageing in magnum is not a serving.
+  return row.servingSize === "Magnum" && row.venueId === "venue-ie-n12339780852" &&
+    row.host === "maccurtainwine.ie" && row.sourceUrl === "https://maccurtainwine.ie/menu/" &&
+    ((row.drinkLabel === "2018 Benoit Marguet, ‘Shaman’, Grand Cru, Brut Nature 84PN, 16C" && row.priceEur === 210) ||
+     (row.drinkLabel === "NV Etienne Calsac, ‘Les Rocheforts’, BdB 100C – 25% Res" && row.priceEur === 240));
 }
 
 export function isPrintedCellarTitle(row: Item): boolean {
@@ -69,5 +77,5 @@ export function isPrintedCellarTitle(row: Item): boolean {
   }
   return venueId === "venue-ie-n12339780852" && host === "maccurtainwine.ie" &&
     sourceUrl === "https://maccurtainwine.ie/menu/" && servingSize === undefined &&
-    menuOnly === (/\*drink-in only$/i.test(drinkLabel) ? true : undefined) && macCurtain.get(drinkLabel) === priceEur;
+    menuOnly === true && macCurtain.get(drinkLabel) === priceEur;
 }
