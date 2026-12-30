@@ -32,7 +32,7 @@ function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; ear
   const plan = (lead: boolean, pick?: string) => <Button asChild size="large" shape="pill" variant={lead ? "primary" : "secondary"} className={pick} data-primary-action={lead ? "" : undefined}>
     <StartPlanLink stops={walk.stops}><RouteIcon size={ICON_SIZE.inline} aria-hidden="true" /> Make this my plan</StartPlanLink>
   </Button>;
-  return <div className="vibesWalk">
+  return <div className="vibesWalk" data-stops={walk.stops.length}>
     <div className="vibesWalkPoster">
       <Photo url={first.imageUrl} name={first.name} poster />
       <div className="vibesWalkWords">
