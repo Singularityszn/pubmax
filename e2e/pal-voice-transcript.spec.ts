@@ -14,10 +14,6 @@ import { storeThemeChoice } from "./helpers/themeClock";
 // event shapes (initiation, audio, agent_response, tentative and final user
 // transcripts), so the panel is proved on what it will receive, without a key
 // or a paid minute. Evidence lands in artifacts/pal-voice-transcript/ (gitignored).
-//
-// A test that opens the main map takes the blank basemap (installDeterministicMapBasemap).
-// The small map in the chat counts as ready only when it has drawn streets, so the two
-// groups that wait for it keep the live basemap.
 
 const SHOTS = process.env.PAL_VOICE_EVIDENCE_DIR ?? "artifacts/pal-voice-transcript";
 const SIGNED_URL = "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=agent_e2e&conversation_signature=e2e";
@@ -94,6 +90,7 @@ for (const width of [390, 1440]) {
   const mapAsk = width === 390 ? "spoken" : "typed";
   test(`${width}px: real SDK tool events show four mapped pubs, confirm memory, and open /map from a ${mapAsk} ask`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
+    await installDeterministicMapBasemap(page, { londonFeature: true });
     const socket = await openLiveVoice(page, true);
     const query = "Find me four pubs in Soho and show them on the map.";
     hear(socket, query);
@@ -396,6 +393,7 @@ test.describe("repeated voice search", () => {
 /** Repeated voice searches replace old recommendations and preserve independent detail. */
 async function openRepeatedSearch(page: Page, detailFirst: boolean) {
   await page.setViewportSize({ width: 390, height: 1000 });
+  await installDeterministicMapBasemap(page, { londonFeature: true });
   const socket = await openLiveVoice(page);
   hear(socket, "Find four pubs in Soho, then four near Bank.");
   const { cards: soho } = await askForFourPubs(page, "Find four pubs in Soho");

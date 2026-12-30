@@ -27,7 +27,15 @@ const LIVE_BASEMAP_CREDITS: Record<BasemapProvider, string> = {
     '&copy; <a href="https://carto.com/about-carto/">CARTO</a>',
 };
 
-function emptyStyle(stallSecondaryRaster: boolean, provider: BasemapProvider, singleRasterTile: boolean) {
+type StyleOptions = {
+  /** Route checks can reuse one blank world tile at every zoom. */
+  singleRasterTile?: boolean;
+  stallSecondaryRaster?: boolean;
+  /** The Pal chat map waits for a rendered feature in the viewport. */
+  londonFeature?: boolean;
+};
+
+function fixtureStyle(provider: BasemapProvider, { stallSecondaryRaster, singleRasterTile, londonFeature }: StyleOptions) {
   return JSON.stringify({
     version: 8,
     sources: {
@@ -38,6 +46,19 @@ function emptyStyle(stallSecondaryRaster: boolean, provider: BasemapProvider, si
         ...(singleRasterTile ? { maxzoom: 0 } : {}),
         attribution: LIVE_BASEMAP_CREDITS[provider],
       },
+      ...(londonFeature ? {
+        london: {
+          type: "geojson",
+          data: {
+            type: "Feature",
+            properties: {},
+            geometry: {
+              type: "Polygon",
+              coordinates: [[[-0.3, 51.4], [0.1, 51.4], [0.1, 51.6], [-0.3, 51.6], [-0.3, 51.4]]],
+            },
+          },
+        },
+      } : {}),
       ...(stallSecondaryRaster
         ? {
             pending: {
@@ -57,6 +78,7 @@ function emptyStyle(stallSecondaryRaster: boolean, provider: BasemapProvider, si
         paint: { "background-color": "#111111" },
       },
       { id: "basemap", type: "raster", source: "basemap" },
+      ...(londonFeature ? [{ id: "london", type: "fill", source: "london", paint: { "fill-color": "#252525" } }] : []),
       ...(stallSecondaryRaster
         ? [
             {
@@ -73,13 +95,10 @@ function emptyStyle(stallSecondaryRaster: boolean, provider: BasemapProvider, si
 
 export async function installDeterministicMapBasemap(
   page: Page,
-  options: {
-    /** Route checks can reuse one blank world tile at every zoom. */
-    singleRasterTile?: boolean;
+  options: StyleOptions & {
     primaryRasterDelayMs?: number;
     secondaryRasterDelayMs?: number;
     styleDelayMs?: number;
-    stallSecondaryRaster?: boolean;
     /**
      * Abort this many primary raster tile requests before serving any. A
      * transient basemap outage: the reader's next attempt succeeds, so the
@@ -108,7 +127,7 @@ export async function installDeterministicMapBasemap(
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: emptyStyle(options.stallSecondaryRaster ?? false, provider, options.singleRasterTile ?? false),
+      body: fixtureStyle(provider, options),
     });
   };
 
