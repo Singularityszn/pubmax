@@ -8,7 +8,7 @@ export const sptSubway = createStaticLastRide({
   provider: "spt-subway",
   modeLabel: "subway",
   provenance:
-    "Last trains are usually around 23:15 Monday to Saturday, and before 18:00 on Sunday. These aren't live times. Check the boards before you leave.",
+    "Last trains usually go between 23:00 and 23:15 Monday to Saturday, and before 18:00 on Sunday. These aren't live times. Check the boards before you leave.",
   lineColour: "#E87722",
   fallbackLineName: "Subway",
   unknownStationName: "Nearest subway stop",
