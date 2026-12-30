@@ -1,3 +1,5 @@
+import { UK_PRICE_BUNDLE_DRINK_LABEL_MAX } from "@/lib/restaurantMenuPrice.mjs";
+
 // Drink label + subtype fields on UK price bundle rows. Computed at bundle-build
 // time from a lane's printed drink name; never guessed without label text.
 
@@ -15,7 +17,7 @@ export function isMenuOnlyWineServing(value: unknown): boolean {
   return value === undefined || (typeof value === "string" && MENU_WINE_SERVINGS.has(value));
 }
 
-export const UK_PRICE_BUNDLE_DRINK_LABEL_MAX = 80;
+export { UK_PRICE_BUNDLE_DRINK_LABEL_MAX };
 
 export function normalizeUkPriceBundleDrinkLabel(
   value: string | null | undefined,
@@ -110,6 +112,15 @@ export function isValidBundleDrinkSubtypeForRow(
   if (typeof drinkSubtype !== "string" || !drinkSubtype.trim()) return false;
   const hit = findSubtype(drinkSubtype);
   return hit !== null && hit.category === category;
+}
+
+// An assumed pint needs its label and cannot qualify for the sub-£2 exception.
+export function listingServingFields(row: { servingSize?: unknown; assumedPint?: unknown }, category: string) {
+  if (typeof row.servingSize !== "string") return {};
+  // Directory cider uses "other". The source flag is required for both categories.
+  const assumed = row.assumedPint === true && (category === "beer" || category === "other") &&
+    row.servingSize.toLowerCase() === "pint";
+  return assumed ? { servingSize: row.servingSize, assumedPint: true as const } : { servingSize: row.servingSize };
 }
 
 /** Keep specific styles such as rosé, but trust the wine column over a colour guessed from a name. */

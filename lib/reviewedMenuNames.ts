@@ -259,6 +259,10 @@ export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boole
   if (!row.servingSize) return isReviewedIrishName(row, label);
   if (servesReviewedWine(row, label)) return true;
   if (!row.menuOnly || row.priceColumn !== undefined) return false;
+  // The Doyen prints a single price under Mocktails. “Rum” is part of the drink name.
+  if (row.venueId === "venue-uk-w155000474" && row.category === "alcohol-free" && label === row.drinkLabel) {
+    return row.priceGbp === 6.95 && row.publisher === "thedoyenbelfast.com" && hasReviewedServing(row);
+  }
   if (row.venueId === "venue-uk-n960932609" && label === row.drinkLabel && /^\p{Ll}/u.test(label)) {
     return hasReviewedServing(row);
   }
