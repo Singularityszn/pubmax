@@ -144,8 +144,11 @@ export function conflictingIrishPint(row: Record<string, unknown>) {
   if (row.category !== "beer" || row.menuOnly || row.priceColumn !== undefined) return false;
   const label = typeof row.drinkLabel === "string" ? row.drinkLabel : "";
   const section = typeof row.sourceSection === "string" ? row.sourceSection : "";
-  const packaged = irishContainer(section) && !IRISH_DRAUGHT.test(section);
-  if (!packaged && !PACKAGED.test(label) && !BOTTLE_ALIAS.test(label) && !/\b(?:glass(?:es)?|nips?)\b/i.test(label)) return false;
-  const { servingSize } = irishServing(row, true);
-  return isPrintedPintSize(servingSize) || isPintServingField(servingSize);
+  const packaged = irishContainer(section) !== null && !IRISH_DRAUGHT.test(section);
+  const conflictsWithPint = packaged || PACKAGED.test(label) || BOTTLE_ALIAS.test(label) || /\bnips?\b/i.test(label);
+  if (!conflictsWithPint && !/\bglass(?:es)?\b/i.test(label)) return false;
+  const serving = irishServing(row, true);
+  // A glass can hold a printed pint. It cannot supply the missing measure.
+  if (isPrintedPintSize(serving.servingSize)) return conflictsWithPint || "assumedPint" in serving;
+  return isPintServingField(serving.servingSize);
 }

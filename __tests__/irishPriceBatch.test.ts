@@ -20,8 +20,11 @@ it("rejects disputed servings and offers before updating the public Irish price 
       cwd: root, encoding: "utf8",
     });
     const unmeasured = { ...sourcePint, originalServing: null, servingSize: undefined };
+    const pintGlass = { ...sourcePint, sourceSection: "Draught", originalServing: "Pint", package: "Glass" };
     const controls = [
       sourcePint,
+      { ...pintGlass, drinkLabel: "Guinness Pint (Glass)" },
+      { ...pintGlass, drinkLabel: "Guinness 568ml (Glass)" },
       { ...unmeasured, drinkLabel: "Guinness Long Neck", sourceSection: "Bottled Beers" },
       { ...unmeasured, category: "cocktail", drinkLabel: "Banana Split", sourceSection: "Cocktails" },
       { ...unmeasured, category: "alcohol-free", drinkLabel: "Banana Split", sourceSection: "Mocktails" },
@@ -37,7 +40,8 @@ it("rejects disputed servings and offers before updating the public Irish price 
     const { rows } = JSON.parse(before);
     expect(rows).toEqual(controls);
     expect(rows.map(iePriceRow)).toMatchObject([
-      { servingSize: "Pint" }, { servingSize: "bottle" }, { drinkLabel: "Banana Split", category: "cocktail" },
+      { servingSize: "Pint" }, { servingSize: "Pint (Glass)" }, { servingSize: "Pint (Glass)" },
+      { servingSize: "bottle" }, { drinkLabel: "Banana Split", category: "cocktail" },
       { drinkLabel: "Banana Split", category: "alcohol-free" }, { servingSize: "Glass" },
       { servingSize: "175ml (Glass)" }, { servingSize: "330ml (Glass)" },
     ]);
@@ -52,6 +56,9 @@ it("rejects disputed servings and offers before updating the public Irish price 
       ...["Guinness (meal supplement)", "Guinness add-on", "Guinness Long Neck", "Guinness Stubby", "Guinness Multipack", "Guinness Glass"]
         .map((drinkLabel) => ({ drinkLabel, sourceSection: "Beer", originalServing: null, servingSize: undefined })),
       { sourceSection: "Bottled Beers", originalServing: "Pint", servingSize: "Glass" },
+      { ...pintGlass, drinkLabel: "Guinness Pint (Glass)", sourceSection: "Cans" },
+      { ...pintGlass, drinkLabel: "Guinness Nip" },
+      { drinkLabel: "Guinness Glass", originalServing: null, servingSize: "Pint" },
     ]) {
       const rejectedRow = { ...sourcePint, ...fields };
       writeFileSync(source, JSON.stringify(rejectedRow));
