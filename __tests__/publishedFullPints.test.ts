@@ -8,7 +8,6 @@ import { beerMenuPints } from "@/lib/beerPagePints";
 import { isBeerPintBundleRow, isRecordedPintPrice } from "@/lib/beerPintServing";
 import { bundleHuntPints } from "@/lib/cheapestHunt";
 import { readCheapestPintPub } from "@/lib/harvest/cheapestPint";
-import { iePriceBundleRowsFor } from "@/lib/iePriceBundle.server";
 import { iePriceRow, irishPricesByVenue } from "@/lib/iePriceRow";
 import { drinkFromPriceUpdate, isValidDrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { localMenuPint } from "@/lib/localBeerPints.server";
@@ -494,23 +493,6 @@ it.each(["Coors", "Coors Lager"])("keeps distinct %s and Coors Light pints on th
       .map((item) => item.name)).toEqual(["Coors Light (Pint)"]);
   }
   expect(basePubMenu(official.venueId, [light, { ...directory, drinkLabel: "Coors" }])).toHaveLength(1);
-});
-
-it("keeps the old Dublin pint scores separate after the menu replaces their printed names", async () => {
-  const venueId = "venue-ie-r14462907";
-  const { rows } = await iePriceBundleRowsFor(venueId);
-  const menu = basePubMenu(venueId, rows);
-  for (const [name, oldName, id] of [
-    ["Rockshore Lager", "Rockshore", "drink-item-e2e1265cb6b7713c"],
-    ["Neck Oil", "Beavertown Neck Oil", "drink-item-40a0d2f62277c6d6"],
-    ["Moretti", "Birra Moretti", "drink-item-06ff4652ff7533b2"],
-    ["Bulmers Cider", "Bulmers", "drink-item-fe77565073da8a30"],
-    ["Orchard Thieves Cider", "Orchard Thieves", "drink-item-5aa84f4f2099d72f"],
-  ] as const) {
-    expect(menu.filter((item) => item.previousRatings?.some((r) => r.id === id && r.name === oldName))
-      .map((item) => [item.name, item.servingSize])).toEqual([[name, "Pint"]]);
-    expect(menu.some((item) => item.id === id)).toBe(false);
-  }
 });
 
 it("combines plain Rockshore with its lager pint and retains the selected rating", () => {

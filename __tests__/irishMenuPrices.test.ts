@@ -8,8 +8,7 @@ import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { iePriceRow, irishPricesByVenue } from "@/lib/iePriceRow";
 import { drinkFromPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { localMenuPint } from "@/lib/localBeerPints.server";
-import { drinkMenuKey } from "@/lib/drinkMenuIdentity";
-import { menuBasketItems, menuBasketSubtotalPence } from "@/lib/menuBasket";
+import { menuBasketItems } from "@/lib/menuBasket";
 import { NA_BRANDS } from "@/lib/nonAlcoholicDrinks";
 import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
@@ -607,32 +606,6 @@ it("does not erase invalid restrictions or printed sizes on numbered Irish colum
     const source = { ...sourcePint, servingSize: "unknown", priceEur: 6, ...fields };
     expect(iePriceRow(source), JSON.stringify(fields)).toBeNull();
     expectNoOrdinaryOffer([source]);
-  }
-});
-
-it("charges only the chosen Irish serving when two prices share an older rating", () => {
-  const id = sourcePint.venueId;
-  const actual = { ...sourcePint, priceEur: 7 };
-  for (const originalServing of ["330ml bottle", "Half pint", "440ml can"]) {
-    const other = { ...sourcePint, originalServing, priceEur: 7.9 };
-    for (const pair of [[actual, other], [other, actual]]) {
-      const rows = irishPricesByVenue(pair).get(id)!;
-      const menu = basePubMenu(id, rows);
-      expect(menu).toHaveLength(2);
-      const basket = menuBasketItems(id, [], menu);
-      expect(basket).toHaveLength(2);
-      for (const choice of basket) {
-        const subtotal = menuBasketSubtotalPence(basket, { [choice.id]: 1 });
-        expect(subtotal).toBe(choice.serving === "Pint" ? 700 : 790);
-      }
-      expect(new Set(menu.map((drink) => drink.id)).size).toBe(1);
-      expect(new Set(menu.map(drinkMenuKey)).size).toBe(2);
-      const earlier = iePriceRow({ ...sourcePint, drinkLabel: "Guinness (Pint)", observedAt: "2026-06-10" })!;
-      const oldId = basePubMenu(id, [earlier])[0]!.id;
-      const withHistory = basePubMenu(id, [...rows, earlier]);
-      expect(withHistory.filter((item) => item.previousRatings?.some((ref) => ref.id === oldId))
-        .map((item) => item.servingSize)).toEqual(["Pint"]);
-    }
   }
 });
 

@@ -3,7 +3,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, it } from "vitest";
-import { iePriceRow } from "@/lib/iePriceRow";
+import { drinkMenuKey } from "@/lib/drinkMenuIdentity";
+import { basePubMenu } from "@/lib/harvestOverlayPrices.server";
+import { iePriceBundleRowsFor } from "@/lib/iePriceBundle.server";
+import { iePriceRow, irishPricesByVenue } from "@/lib/iePriceRow";
+import { menuBasketItems, menuBasketSubtotalPence } from "@/lib/menuBasket";
 
 const sourcePint = {
   venueId: "venue-ie-w237752111", host: "bridgest.ie", sourceUrl: "https://bridgest.ie/drinks.html",
@@ -124,5 +128,48 @@ it("rejects disputed servings and offers before updating the public Irish price 
     }
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("keeps the old Dublin pint scores separate after the menu replaces their printed names", async () => {
+  const venueId = "venue-ie-r14462907";
+  const { rows } = await iePriceBundleRowsFor(venueId);
+  const menu = basePubMenu(venueId, rows);
+  for (const [name, oldName, id] of [
+    ["Rockshore Lager", "Rockshore", "drink-item-e2e1265cb6b7713c"],
+    ["Neck Oil", "Beavertown Neck Oil", "drink-item-40a0d2f62277c6d6"],
+    ["Moretti", "Birra Moretti", "drink-item-06ff4652ff7533b2"],
+    ["Bulmers Cider", "Bulmers", "drink-item-fe77565073da8a30"],
+    ["Orchard Thieves Cider", "Orchard Thieves", "drink-item-5aa84f4f2099d72f"],
+  ] as const) {
+    expect(menu.filter((item) => item.previousRatings?.some((r) => r.id === id && r.name === oldName))
+      .map((item) => [item.name, item.servingSize])).toEqual([[name, "Pint"]]);
+    expect(menu.some((item) => item.id === id)).toBe(false);
+  }
+});
+
+it("charges only the chosen Irish serving when two prices share an older rating", () => {
+  const id = sourcePint.venueId;
+  const actual = { ...sourcePint, priceEur: 7 };
+  for (const originalServing of ["330ml bottle", "Half pint", "440ml can"]) {
+    const other = { ...sourcePint, originalServing, priceEur: 7.9 };
+    for (const pair of [[actual, other], [other, actual]]) {
+      const rows = irishPricesByVenue(pair).get(id)!;
+      const menu = basePubMenu(id, rows);
+      expect(menu).toHaveLength(2);
+      const basket = menuBasketItems(id, [], menu);
+      expect(basket).toHaveLength(2);
+      for (const choice of basket) {
+        const subtotal = menuBasketSubtotalPence(basket, { [choice.id]: 1 });
+        expect(subtotal).toBe(choice.serving === "Pint" ? 700 : 790);
+      }
+      expect(new Set(menu.map((drink) => drink.id)).size).toBe(1);
+      expect(new Set(menu.map(drinkMenuKey)).size).toBe(2);
+      const earlier = iePriceRow({ ...sourcePint, drinkLabel: "Guinness (Pint)", observedAt: "2026-06-10" })!;
+      const oldId = basePubMenu(id, [earlier])[0]!.id;
+      const withHistory = basePubMenu(id, [...rows, earlier]);
+      expect(withHistory.filter((item) => item.previousRatings?.some((ref) => ref.id === oldId))
+        .map((item) => item.servingSize)).toEqual(["Pint"]);
+    }
   }
 });
