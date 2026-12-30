@@ -19,6 +19,7 @@ const SILENCED_AFTER_MS = 700;
 
 let held: AudioContext[] = [];
 let heldPlayer: HTMLAudioElement | null = null;
+let claimed = false;
 let lending = false;
 let sdkUnlockContext: AudioContext | null = null;
 let unclaimedTimer: number | null = null;
@@ -57,11 +58,14 @@ export function installPalVoiceAudio(): void {
 /** Call this synchronously in the tap that asks for voice. */
 export function holdPalVoiceAudio(): void {
   installPalVoiceAudio();
-  if (!installed) return;
+  // A second tap must not refill or time out the audio of a call that is starting.
+  if (!installed || claimed) return;
   clearUnclaimedTimer();
   unclaimedTimer = window.setTimeout(releasePalVoiceAudio, UNCLAIMED_MS);
   try {
-    while (held.length < VOICE_CONTEXTS) held.push(new window.AudioContext({ sampleRate: VOICE_SAMPLE_RATE }));
+    for (let missing = VOICE_CONTEXTS - held.length; missing > 0; missing -= 1) {
+      held.push(new window.AudioContext({ sampleRate: VOICE_SAMPLE_RATE }));
+    }
     heldPlayer ??= new window.Audio();
     for (const context of [...held, sdkUnlockContext]) {
       if (context && context.state !== "closed") void context.resume().catch(() => {});
@@ -75,6 +79,7 @@ export function holdPalVoiceAudio(): void {
 /** The call has taken the tap, so the audio waits for the SDK or for the call's end. */
 export function claimPalVoiceAudio(): void {
   clearUnclaimedTimer();
+  claimed = true;
 }
 
 /** From here until release, the SDK is given the held audio when it opens its own. */
@@ -86,6 +91,7 @@ export function lendPalVoiceAudio(): void {
  * and it can keep its unlock context for the next call, so the next tap still resumes that one. */
 export function releasePalVoiceAudio(): void {
   clearUnclaimedTimer();
+  claimed = false;
   lending = false;
   heldPlayer = null;
   const unused = held;

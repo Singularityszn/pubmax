@@ -53,3 +53,22 @@ it("gives a touch during a slow start an unlock context that can already play", 
   expect(new window.AudioContext().state).toBe("running");
   voice.releasePalVoiceAudio();
 });
+
+it("leaves a starting call's audio alone when its button is tapped again", async () => {
+  let opened = 0;
+  vi.stubGlobal("AudioContext", class extends FakeContext {
+    constructor(options?: { sampleRate?: number }) {
+      super(options);
+      if (++opened > 10) throw new Error("opened contexts without end");
+    }
+  });
+  const voice = await load();
+  voice.holdPalVoiceAudio();
+  voice.claimPalVoiceAudio();
+  voice.lendPalVoiceAudio();
+  void new window.AudioContext({ sampleRate: 16_000 });
+  voice.holdPalVoiceAudio();
+  expect(new window.AudioContext({ sampleRate: 16_000 }).state).toBe("running");
+  expect(opened).toBe(2);
+  voice.releasePalVoiceAudio();
+});
