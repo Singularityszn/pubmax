@@ -157,8 +157,8 @@ function ContributionLanesCardContent({ state, impact }: ContentProps) {
             <span className="contribStatLabel">
               {measureLabel(
                 impact.stats.lifetimeTrustUnlocks ?? 0,
-                "price trusted so far",
-                "prices trusted so far",
+                "time your price was trusted",
+                "times your prices were trusted",
               )}
             </span>
           </div>

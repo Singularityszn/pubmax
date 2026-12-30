@@ -1523,11 +1523,11 @@ export function anchorConflictMessage(body: unknown): string | null {
 }
 
 function acceptedStop1SwapLabel(venueName: string): string {
-  return `${venueName} is your first stop, so you can't swap it.`;
+  return `You chose ${venueName} as your first stop. Release it to swap it.`;
 }
 
 function acceptedStop1RemoveLabel(venueName: string): string {
-  return `${venueName} is your first stop, so you can't remove it.`;
+  return `You chose ${venueName} as your first stop. Release it to remove it.`;
 }
 
 function planComposerShowsDescribeFirst(input: {

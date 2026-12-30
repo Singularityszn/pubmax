@@ -166,7 +166,7 @@ export default function PintPassport({
 
       {discovery.length > 0 && (
         <section className="discoveryBadges" aria-labelledby="discovery-badges-title">
-          <h3 id="discovery-badges-title">Your badges for trying new places</h3>
+          <h3 id="discovery-badges-title">Your badges</h3>
           <ul>
             {discovery.map((badge) => {
               const Icon = badgeIcons[badge.id];

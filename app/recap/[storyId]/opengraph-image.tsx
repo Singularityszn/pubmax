@@ -165,7 +165,7 @@ function FallbackCard() {
       </div>
       <div style={{ display: "flex", flexDirection: "column", maxWidth: 960 }}>
         <div style={{ display: "flex", color: OG.ink, fontSize: 82, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>
-          See how the night went.
+          A night out on PUBMAXX.
         </div>
         <div style={{ display: "flex", color: OG.inkSoft, fontSize: 30, lineHeight: 1.35, marginTop: 24 }}>
           Recaps stay private until their crew approves the share.

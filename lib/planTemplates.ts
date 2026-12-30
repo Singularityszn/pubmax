@@ -34,7 +34,7 @@ export const PLAN_TEMPLATES: readonly PlanTemplate[] = [
     label: "Birthday for 10",
     title: "Birthday round",
     conciergeQuery: "roomy pubs in Clapham good for a birthday of about 10",
-    blurb: "Pubs with room for about 10.",
+    blurb: "A birthday crawl for about 10. Ring ahead to check there's room.",
   },
   {
     id: "quiz-night",

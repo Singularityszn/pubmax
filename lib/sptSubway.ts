@@ -8,7 +8,7 @@ export const sptSubway = createStaticLastRide({
   provider: "spt-subway",
   modeLabel: "subway",
   provenance:
-    "The Subway usually closes around 23:00, often on Friday and Saturday too. These aren't live times. Check the boards before you leave.",
+    "Typical SPT Subway last service (static, ~23:00 close; Fri/Sat often similar). Not a live SPT feed. Check boards before you leave.",
   lineColour: "#E87722",
   fallbackLineName: "Subway",
   unknownStationName: "Nearest subway stop",

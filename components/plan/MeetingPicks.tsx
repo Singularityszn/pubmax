@@ -179,7 +179,7 @@ function AccountPicks({ candidates, needs, count, retryPrefs, nearby }: Paramete
     </p>}
     {!needs ? <p role="status">Waiting for group picks. <button type="button" onClick={retryPrefs}>Check again</button></p>
       : invalid ? <p role="status">Enter a round limit and 1 to 40 people. Allow one pint each.</p>
-      : !picks.length ? <p role="status">We don&apos;t know enough about any pub to match all your picks. Check prices, access and hours on the map.</p>
+      : !picks.length ? <p role="status">No pub here clearly matches all your picks. Check prices, access and hours on the map.</p>
       : <>
         <p className="matchGroupPrefs__intro">{nearby ? "Estimated walk from the area centre if you leave now." : "The shortest trip for the furthest traveller comes first."} {hasRoutes ? "Only complete routes count." : !nearby && "Based on walking estimates."}</p>
         <ol aria-label="Suggested meeting pubs">

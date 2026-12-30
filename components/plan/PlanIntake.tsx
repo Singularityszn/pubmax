@@ -60,7 +60,7 @@ const STEP_COPY: Record<PlanIntakeStep, { short: string; eyebrow: string; title:
     short: "Budget",
     eyebrow: "Keep it comfortable",
     title: "What should the night cost?",
-    note: "Pick a mood, then add a budget per person if you have one.",
+    note: "Pick how much you want to spend, then add a limit per person if you have one.",
   },
   accessibility: {
     short: "Access",
