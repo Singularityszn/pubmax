@@ -1,10 +1,13 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { isBeerPintBundleRow } from "@/lib/beerPintServing";
+import { isBeerPintBundleRow, listedBeerPintRow } from "@/lib/beerPintServing";
+import { isStatedLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
+import { drinkMenuKey } from "@/lib/drinkMenuIdentity";
+import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { basePubMenu } from "@/lib/harvestOverlayPrices.server";
 import { iePriceBundleRowsFor } from "@/lib/iePriceBundle.server";
 import { iePriceRow, irishPricesByVenue } from "@/lib/iePriceRow";
-import { menuBasketItems } from "@/lib/menuBasket";
+import { menuBasketItems, menuBasketSubtotalPence } from "@/lib/menuBasket";
 import { venueMenuNote } from "@/lib/menuTerms";
 import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 
@@ -48,7 +51,20 @@ it("keeps a beer ending in Can separate from a canned drink", () => {
   const hope = additions.find((r) => r.drinkLabel === "Hope - Pass If You Can")!;
   const pint = iePriceRow(hope)!;
   expect(pint).toMatchObject({ assumedPint: true, servingSize: "Pint" });
-  expect(isBeerPintBundleRow(pint)).toBe(false);
+  expect(isBeerPintBundleRow(pint)).toBe(true);
+  expect(listedBeerPintRow(pint)).toBe(true);
+  expect(currentBaseListedPint([pint])?.priceGbp).toBe(8.5);
+  expect(isStatedLivePintBundleRow(pint)).toBe(false);
+  for (const diff of [
+    { venueId: "venue-ie-n1" }, { observedAt: "2026-01-01" }, { priceGbp: 1.99 },
+    { sourceUrl: "https://example.invalid/" }, { category: "cider" },
+    { drinkLabel: "Hope - Pass If You Can (can)" }, { servingSize: "330ml can" },
+    { assumedPint: undefined }, { menuOnly: true }, { priceColumn: 1 },
+  ]) {
+    const changed = { ...pint, ...diff };
+    expect(isBeerPintBundleRow(changed)).toBe(false);
+    expect(listedBeerPintRow(changed)).toBe(false);
+  }
   const can = iePriceRow({ ...hope, servingSize: "330ml can", originalServing: "330ml can",
     package: "Can", assumedPint: false, sizeBasis: "printed" });
   expect(can?.assumedPint).not.toBe(true);
@@ -87,6 +103,22 @@ it("does not reuse a score for a different product that had the same short name"
     const current = basePubMenu(id, (await iePriceBundleRowsFor(id)).rows);
     expect(current.some((r) => r.name.includes(label) && r.priceGbp === nextPrice)).toBe(true);
     expect(current.some((r) => r.id === old!.id || r.previousRatings?.some((ref) => ref.id === old!.id))).toBe(false);
+  }
+});
+
+it("charges each measure separately when coffee or alcohol-free servings keep a product rating", async () => {
+  for (const [id, product, prices] of [
+    ["venue-ie-w33911481", "Heineken 0.0", [550, 650]],
+    ["venue-ie-w80567253", "Americano", [500, 550]],
+  ] as const) {
+    const menu = basePubMenu(id, (await iePriceBundleRowsFor(id)).rows).filter((r) => r.name === product);
+    expect(menu).toHaveLength(2);
+    // This product-level rating predates measures. Neither price nor the basket key can be shared.
+    expect(new Set(menu.map((item) => item.id)).size).toBe(1);
+    expect(new Set(menu.map(drinkMenuKey)).size).toBe(2);
+    const items = menuBasketItems(id, [], menu);
+    expect(new Set(items.map((item) => item.id)).size).toBe(2);
+    expect(items.map((item) => menuBasketSubtotalPence(items, { [item.id]: 1 })).sort()).toEqual(prices);
   }
 });
 
