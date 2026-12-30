@@ -153,8 +153,8 @@ it("saves a Plan with no account, stores no name, and keeps the seat's secret in
 it("checks a lost save only for the same browser and request, without creating another Plan", async () => {
   const key = `plan-save-${crypto.randomUUID()}`;
   const saved = await guestSave("", key);
-  const check = (cookie: string, title = "Friday near Bank") => CREATE(new Request("http://localhost/api/plans", {
-    method: "POST", headers: { cookie, "idempotency-key": key },
+  const check = (cookie: string, title = "Friday near Bank", account = {}) => CREATE(new Request("http://localhost/api/plans", {
+    method: "POST", headers: { cookie, "idempotency-key": key, ...account },
     body: JSON.stringify({ checkSave: {
       title, startTime: "2026-07-11T17:30:00.000Z",
       stops: [{ venueId: "venue-xjf3n0" }, { venueId: "venue-16pnwmm" }],
@@ -168,9 +168,12 @@ it("checks a lost save only for the same browser and request, without creating a
   expect((await check(saved.cookie, "A different plan")).status).toBe(409);
   const recovered = await check(saved.cookie);
   expect(recovered.status).toBe(201);
-  expect(await recovered.json()).toMatchObject({
-    created: false, plan: { plan: { id: saved.id } }, memberToken: PLAN_HTTP_ONLY_SESSION,
-  });
+  const original = { created: false, plan: { plan: { id: saved.id } }, memberToken: PLAN_HTTP_ONLY_SESSION };
+  expect(await recovered.json()).toMatchObject(original);
+  const owner = await accountWithHandle("owner");
+  expect((await claimFor(saved.id, { ...owner, cookie: saved.cookie })).status).toBe(200);
+  expect(await (await check(saved.cookie, undefined, owner)).json()).toMatchObject(original);
+  expect((await check(saved.cookie, undefined, await accountWithHandle("other"))).status).toBe(404);
 });
 
 it("lets only the browser that saved a Plan with no account change it", async () => {
@@ -283,10 +286,31 @@ it("gives the Plan to the account that asks from that browser, once, and then th
   const replay = await guestSave(saved.cookie, key);
   expect([replay.response.status, replay.body.code, replay.body.plan]).toEqual([401, "PLAN_SIGN_IN_REQUIRED", undefined]);
   expect(replay.response.headers.get("set-cookie")).toBeNull();
-  // The account that took the Plan still gets a Plan when it sends that save again.
-  const own = await save({ ...first, cookie: saved.cookie }, "", key);
+  // Only the browser id cookie reaches the create route. The seat cookie is scoped to the Plan.
+  const cookie = saved.cookie.split("; ").find((part) => part.startsWith("pubmax_guest="))!;
+  const own = await save({ ...first, cookie }, "", key);
   expect(own.status).toBe(201);
-  expect(memoryPlanHostUserId((await own.json() as { plan: { plan: { id: string } } }).plan.plan.id)).toBe("user-first");
+  expect(await own.json()).toMatchObject({ created: false, plan: { plan: { id: saved.id } }, memberToken: PLAN_HTTP_ONLY_SESSION });
+  expect(kept(own)).toContain(`${planMemberCookieName(saved.id)}=`);
+  expect(memoryPlanHostUserId(saved.id)).toBe("user-first");
+  const changed = await save({ ...first, cookie }, "", key, "2026-07-11T19:30:00.000Z");
+  expect(changed.status).toBe(409);
+});
+
+it("does not take an unclaimed Plan or another account's Plan on a signed-in retry", async () => {
+  const key = `plan-save-${crypto.randomUUID()}`;
+  const saved = await guestSave("", key);
+  const other = { ...await accountWithHandle("other"), cookie: saved.cookie };
+  const separate = await save(other, "", key);
+  const { plan, created } = await separate.json();
+  expect(created).toBe(true);
+  expect(plan.plan.id).not.toBe(saved.id);
+  expect(memoryPlanHostUserId(saved.id)).toBeNull();
+
+  const owner = { ...await accountWithHandle("owner"), cookie: saved.cookie };
+  expect((await claimFor(saved.id, owner)).status).toBe(200);
+  expect(await (await save(other, "", key)).json()).toMatchObject({ created: false, plan: { plan: { id: plan.plan.id } } });
+  expect(memoryPlanHostUserId(saved.id)).toBe("user-owner");
 });
 
 it("gives a Plan saved with no account only to an account whose person asked for that Plan", async () => {
