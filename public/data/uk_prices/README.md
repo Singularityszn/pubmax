@@ -179,8 +179,15 @@ does not make its observation time newer. Subsequent additions are recorded in
 `laterPublications`, preserving the original reconciliation and Sydney ledger
 prefix. Each entry identifies its source evidence file and hash, source URL,
 observation time, added rows, and resulting ledger hashes and bundle counts.
-A recorded `siteHarvestRows` count holds only the site-harvest rows the ledger
-accounts for. It leaves out region scrape pack rows, which no ledger row backs.
+
+`manifest.json` reports the full lane total in `counts.byLane["site-harvest"]`.
+The reconciliation field `siteHarvestRows` counts only bundle rows outside
+the region packs. The audit matches a whole menu read by `sourceUrl` and
+`observedAt`. If a pack adds one drink from a previously recorded menu read,
+the audit excludes every row from that read. This can reduce
+`siteHarvestRows` even when the bundle retains all earlier prices.
+Compare the decoded rows to check which prices changed.
+
 The Thirsty Bear's retained evidence is in
 [`accepted-prices.json`](../../../data/enrichment/firecrawl/london/accepted-prices.json).
 The 2026-10-17 London named-soft-drink re-read has one evidence file per source
