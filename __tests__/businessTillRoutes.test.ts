@@ -197,7 +197,7 @@ it("does not count a former operator's hidden waste as zero", async () => {
   expect(await pubTillStore().wasteGap(pub, "2026-08-15")).toBe(false);
 });
 
-it("requires an explicit choice when the missing mixer is removed from the recipe", async () => {
+it.each([true, false])("requires the original missing mixer even after deleting the recipe (keep base: %s)", async keepBase => {
   at("16");
   const field = "Shandy";
   const parts = ["beer", "soda"].map(name => ({ productKey: key(name), ml: 165 }));
@@ -205,8 +205,9 @@ it("requires an explicit choice when the missing mixer is removed from the recip
   await add([drink(field)], [pour(field, "beer", 5_000_000)]);
   await close();
   at("17");
-  await costs.setSpec(pub, "alice", field, parts.slice(0, 1));
+  await costs.setSpec(pub, "alice", field, keepBase ? parts.slice(0, 1) : null);
   const day = sales("16", drink(field));
+  expect((await day.profit()).tabFields).toContain(field);
   const preview = await (await day.bring()).json();
   expect(preview.report.cost).toBeNull();
   expect(preview.questions).toMatchObject([{ ingredient: expect.stringContaining("soda"), quantity: 1 }]);

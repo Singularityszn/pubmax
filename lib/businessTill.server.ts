@@ -61,10 +61,8 @@ function checkPours(
 }
 
 function tabUsage(field: string, rounds: Awaited<ReturnType<typeof bookedPours>>["rounds"]) {
-  let partial = false;
   const used = new Map<string, TillAmount>();
   const unbooked: Map<string, string>[] = [];
-  let bookedDrinks = 0;
   let unlinked = 0;
   for (const round of rounds) {
     if (round.field !== field) continue;
@@ -73,13 +71,11 @@ function tabUsage(field: string, rounds: Awaited<ReturnType<typeof bookedPours>>
       unbooked.push(round.missing);
       continue;
     }
-    bookedDrinks += round.quantity;
-    partial ||= round.missing.size > 0;
     for (const [product, packs] of round.products) {
       used.set(product, (used.get(product) ?? ZERO).plus(packs));
     }
   }
-  return { partial, used, bookedDrinks, unbooked, unlinked };
+  return { used, unbooked, unlinked };
 }
 
 // A full choice covers each round that required that pour. Two ingredients
@@ -127,17 +123,19 @@ function measure(
     const shares = packsPoured(recipe);
     const complete = shares.length === (recipe.parts?.length ?? 1);
     const tillOnly = sold - sale.fromTabs;
-    const { partial, used, bookedDrinks, unbooked, unlinked } = tabUsage(field, booked.rounds);
-    const fullyBooked = bookedDrinks === sold && !partial && !unbooked.length;
-    if (fullyBooked) tabFields.push(field);
-    if (!complete && !fullyBooked) incomplete = true;
+    const { used, unbooked, unlinked } = tabUsage(field, booked.rounds);
+    // Historical gaps carry their own measures. A current recipe is needed
+    // only for new sales or rounds originally served without a link.
+    const needsRecipe = tillOnly > 0 || unlinked > 0;
+    if (!needsRecipe) tabFields.push(field);
+    if (!complete && needsRecipe) incomplete = true;
     const unverified = booked.legacy.get(field) ?? 0;
     // Keep the original ingredient in the review even after a recipe edit.
     // Only today's recipe can supply a quantity for sales outside the tabs.
     const gaps = booked.gaps.get(field);
     const measures = new Map(shares.map(({ productKey, poured, capacity }) => [productKey, new TillAmount(poured, capacity)]));
     for (const key of gaps?.keys() ?? []) if (!measures.has(key)) measures.set(key, ZERO);
-    let unknown = (!complete && !fullyBooked) || unverified > 0;
+    let unknown = (!complete && needsRecipe) || unverified > 0;
     const resolved = new Map<string, Set<string>>();
     for (const [product, size] of measures) {
       // A later recipe cannot add ingredients to a recorded round.
