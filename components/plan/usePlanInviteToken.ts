@@ -9,11 +9,21 @@ import { safeSessionStorage } from "@/lib/safeStorage";
 
 const INVITE_DROPPED = "pubmax-plan-invite-dropped";
 
-/** Forget this Plan's invite in the address, on the device and in every reader of usePlanInviteToken. */
-export function dropPlanInvite(planId: string): void {
+function addressInvite(): string | null {
+  return new URLSearchParams(window.location.hash.replace(/^#/, "")).get("invite");
+}
+
+/**
+ * Forget this Plan's invite in the address, on the device and in every reader of usePlanInviteToken.
+ * With `refused`, a newer invite in the address stays, and the answer is false.
+ */
+export function dropPlanInvite(planId: string, refused?: string): boolean {
+  const current = addressInvite();
+  if (refused && current !== null && current !== refused) return false;
   window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
   releasePlanInviteJoin(safeSessionStorage(), planId);
   window.dispatchEvent(new Event(INVITE_DROPPED));
+  return true;
 }
 
 /** The hash carries an invite shaped like neither kind (battle test L02). */
@@ -38,7 +48,7 @@ export function usePlanInviteToken(planId: string, userId: string | null) {
 
   useEffect(() => {
     const sync = () => setToken(
-      new URLSearchParams(window.location.hash.replace(/^#/, "")).get("invite")
+      addressInvite()
         ?? heldPlanInviteJoin(safeSessionStorage(), planId, userId, Date.now()),
     );
     sync();

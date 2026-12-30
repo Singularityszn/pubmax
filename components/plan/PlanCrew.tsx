@@ -376,8 +376,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
         if (definitiveInviteRefusal(response.status, body)) releasePlanInviteJoin(safeSessionStorage(), planId);
         const dead = deadInviteLine(body);
         if (dead) {
-          setDeadInvite(dead);
-          dropPlanInvite(planId);
+          if (dropPlanInvite(planId, inviteToken)) setDeadInvite(dead);
           return;
         }
         throw new Error(
@@ -391,6 +390,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
       writePlanCapability(planId, { token: body.memberToken, collaborationAuthorized: body.collaborationAuthorized === true, role: "guest" });
       clearPersistentPlanMutationKey(operationScope, operationKey);
       dropPlanInvite(planId);
+      setDeadInvite("");
       rememberStatus("in");
       const nextCrew = body.plan?.crew ?? crew;
       if (Array.isArray(body.plan?.crew)) {
@@ -531,8 +531,8 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
           {MALFORMED_INVITE_LINE}
         </p>
       ) : !memberToken && !hashInviteToken ? (
-        <p className="planCrew__empty" role={deadInvite ? "alert" : "status"}>
-          {deadInvite ? deadInvite : closed ? "Only the crew can see this list." : "Open the invite link your host sent to join this crew."}
+        <p className="planCrew__empty" role={deadInvite && !closed ? "alert" : "status"}>
+          {closed ? "Only the crew can see this list." : deadInvite ? deadInvite : "Open the invite link your host sent to join this crew."}
         </p>
       ) : !memberToken ? (
         <form className="planCrew__join" onSubmit={join}>

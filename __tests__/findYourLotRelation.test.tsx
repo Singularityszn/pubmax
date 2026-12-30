@@ -203,6 +203,28 @@ it("gives each person a new mutual link after each share", async () => {
   }
 });
 
+it("makes no new link when a share finishes after every link is revoked", async () => {
+  let finishShare: () => void = () => undefined;
+  follow.request.mockImplementation(async (_href: string, init: RequestInit) =>
+    json(JSON.parse(String(init.body)).action === "create_invite" ? { token: "a".repeat(64) } : { status: "ok" }));
+  vi.stubGlobal("navigator", new Proxy(navigator, {
+    get: (target, key) => key === "clipboard"
+      ? { writeText: () => new Promise<void>((resolve) => { finishShare = resolve; }) }
+      : Reflect.get(target, key, target),
+  }));
+  const press = async (label: string) => {
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === label);
+    if (!button) throw new Error(`${label} missing.`);
+    await act(async () => button.click());
+  };
+  await press("Agree and create mutual link");
+  await press("Copy link");
+  await press("Revoke all mutual links");
+  await act(async () => finishShare());
+  expect(follow.request.mock.calls.map((call) => JSON.parse(String(call[1]?.body)).action)).toEqual(["create_invite", "revoke_all_invites"]);
+  expect(host.querySelector("code")?.textContent).not.toContain("?t=");
+});
+
 it("still offers a new mutual link on a later visit, while an earlier one is active", async () => {
   follow.inviteRead.mockImplementation(async () => json({ active: true }));
   act(() => root?.unmount());

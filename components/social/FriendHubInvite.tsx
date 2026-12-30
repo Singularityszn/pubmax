@@ -11,6 +11,7 @@ import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { discardBody } from "@/lib/responseBody";
 import AddLinkShare from "./AddLinkShare";
+import { useRenewableLink } from "./useRenewableLink";
 import { Button } from "@/components/ui/button";
 
 export default function FriendHubInvite({ handle, renderLink }: {
@@ -49,6 +50,7 @@ export default function FriendHubInvite({ handle, renderLink }: {
   const current = state.accountRevision === accountRevision ? state : initialFriendHubInvite(accountRevision);
   const { token } = current;
   const busy = current.phase === "working";
+  const renewable = useRenewableLink(token, busy);
   const notice = current.phase === "ready" ? current.notice : "";
   const path = addLinkPath(handle, token);
   if (!path) return null;
@@ -78,7 +80,7 @@ export default function FriendHubInvite({ handle, renderLink }: {
   }
 
   // Each person gets their own link. If a renewal fails, the link on screen still works.
-  const onShared = () => { if (token) void manageInvite(false, true); };
+  const onShared = () => { if (renewable(token)) void manageInvite(false, true); };
 
   return (
     <>

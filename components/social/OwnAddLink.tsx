@@ -10,6 +10,7 @@ import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { discardBody } from "@/lib/responseBody";
 
+import { useRenewableLink } from "./useRenewableLink";
 import "./addLinkUrl.css";
 
 const QrCode = dynamic(() => import("@/components/ui/qr-code"), { ssr: false });
@@ -18,6 +19,7 @@ export default function OwnAddLink({ target, accountId }: { target: string; acco
   // Set only by the agree button. A token in the address may be dead, and it is no agreement.
   const [ownToken, setToken] = useState<string | null>(null);
   const [inviteBusy, setInviteBusy] = useState(false);
+  const renewable = useRenewableLink(ownToken, inviteBusy);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState("");
   const [hasActiveLinks, setHasActiveLinks] = useState(false);
@@ -71,7 +73,7 @@ export default function OwnAddLink({ target, accountId }: { target: string; acco
 
   // Each person gets their own link.
   function renewLink() {
-    if (ownToken) void manageInvite("create_invite", true);
+    if (renewable(ownToken)) void manageInvite("create_invite", true);
   }
 
   async function share() {
