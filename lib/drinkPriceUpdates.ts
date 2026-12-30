@@ -198,26 +198,30 @@ export function reviewedDrinkItemId(row: {
   return `drink-item-${hash(input)}${hash(`serving\u0000${input}`)}`;
 }
 
-// The Bishop Blaize listed the same three flavours without the can measure.
-// Keep those scores readable without transferring them to the measured item.
-const earlierCans = new Set([
+// The Bishop Blaize listed three flavours before the supplier stated the can size.
+// The old reference and name stay read-only, even when later labels change case.
+const canOwner = "venue-mcr-1i5dod4";
+const earlierCans = new Map([
   "BuzzBallz Berry cherry limeade", "BuzzBallz Strawberry 'Rita", "BuzzBallz Lime 'rita",
-]);
+].map((name) => {
+  const item = { venueKey: canOwner, drinkName: name, category: "cocktail" };
+  const id = reviewedDrinkItemId({ ...item, servingSize: "Not stated" });
+  return [reviewedDrinkItemId({ ...item, servingSize: "200ml can" }), { id, name }] as const;
+}));
 
 export function withEarlierCanScores(venueId: string, menu: Drink[]): Drink[] {
-  const venueKey = "venue-mcr-1i5dod4";
-  if (venueId !== venueKey && venueId !== "venue-uk-n1279869959") return menu;
+  if (venueId !== canOwner && venueId !== "venue-uk-n1279869959") return menu;
   const active = new Set(menu.map((drink) => drink.id));
   return menu.map((drink) => {
     const { name, category, servingSize, provenance } = drink;
-    if (category !== "cocktail" || !earlierCans.has(name) || servingSize !== "200ml can" ||
-        provenance.lane !== "drink-price-update" || drink.previousRatings) return drink;
+    const earlier = earlierCans.get(drink.id);
+    if (!earlier || active.has(earlier.id) || drink.previousRatings ||
+        provenance.lane !== "drink-price-update") return drink;
     const url = provenance.sourceUrl;
     if (!url || (isBranchBeerMenu(url) && url !== "https://pintchecker.co.uk/venue/1473" &&
         url !== "https://chneau.github.io/spooners/?venue=1473")) return drink;
-    if (drink.id !== reviewedDrinkItemId({ venueKey, drinkName: name, category, servingSize })) return drink;
-    const id = reviewedDrinkItemId({ venueKey, drinkName: name, category, servingSize: "Not stated" });
-    return active.has(id) ? drink : { ...drink, previousRatings: [{ id, name }] };
+    if (drink.id !== reviewedDrinkItemId({ venueKey: canOwner, drinkName: name, category, servingSize })) return drink;
+    return { ...drink, previousRatings: [earlier] };
   });
 }
 

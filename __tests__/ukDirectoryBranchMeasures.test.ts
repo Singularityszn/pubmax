@@ -1,4 +1,8 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import { listingServingFields } from "@/lib/bundleDrinkFields";
+import { menuServingLabel } from "@/lib/menuServingLabel";
+import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
+import * as bundle from "@/lib/ukPriceBundle.server";
 import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { venueMenuForInspector } from "@/lib/venueMenu";
 import { reviewListings } from "@/lib/reviewedListingRules.server";
@@ -129,7 +133,57 @@ it("recognises a later operator price for the same rated can without moving the 
   expect(menu[0]?.priceGbp).toBe(6.7);
   expect(menu[0]?.previousRatings).toEqual(expected);
   expect(basePubMenu("venue-uk-n1279869959", [newer])[0]?.previousRatings).toEqual(expected);
+  for (const quote of [{ ...newer, drinkLabel: "BuzzBallz Berry Cherry Limeade" }, { ...newer, servingSize: "200ml Can" }]) {
+    expect(basePubMenu("venue-uk-n1279869959", [quote])[0]?.previousRatings).toEqual(expected);
+  }
   expect(basePubMenu("venue-uk-n1279869959", [{ ...newer, servingSize: "Bottle" }])[0]?.previousRatings).toBeUndefined();
+});
+
+it("preserves the original name and earlier score when an operator changes the case of the label", async () => {
+  const venue = { id: "venue-mcr-1i5dod4", prices: [] };
+  const { rows } = await ukPriceBundleRowsFor(venue.id);
+  const original = rows.find((row) => row.drinkLabel === "BuzzBallz Berry cherry limeade")!;
+  const operator = {
+    ...original, lane: "site-harvest" as const, observedAt: "2026-12-30", priceGbp: 6.7,
+    publisher: "menu.example.org", sourceUrl: "https://menu.example.org/bishop-blaize/",
+    drinkLabel: "BuzzBallz Berry Cherry Limeade", servingSize: "200ml Can",
+  };
+  const older = { ...operator, observedAt: "2026-12-20", priceGbp: 6.9 };
+  const other = { ...operator, drinkLabel: "Unrelated drink" };
+  const expected = { name: operator.drinkLabel, priceGbp: 6.7, servingSize: "200ml Can",
+    previousRatings: [{ id: "drink-item-c4e01fb868761f18", name: original.drinkLabel }] };
+  const id = "drink-item-96f1b7dbbbe4e7bb";
+  const oldId = expected.previousRatings[0]!.id;
+  const check = (items: ReturnType<typeof basePubMenu>) => {
+    expect(items.filter((d) => d.id === id)).toMatchObject([expected]);
+    expect(items.some((d) => d.id === oldId)).toBe(false);
+  };
+  for (const held of [[original, operator, older, other], [other, older, operator, original]]) {
+    const spy = vi.spyOn(bundle, "ukPriceBundleRowsByVenue").mockResolvedValue({
+      status: "ready", byVenue: new Map([[venue.id, held]]),
+    });
+    try {
+      const updates = await curatedVenuePriceUpdatesFor(venue);
+      const city = venueMenuForInspector(venue, updates?.drink);
+      check(city);
+      const unrelated = city.find((item) => item.name === other.drinkLabel);
+      expect(unrelated?.priceGbp).toBe(other.priceGbp);
+      expect(unrelated?.previousRatings).toBeUndefined();
+      check(basePubMenu("venue-uk-n1279869959", held));
+    } finally {
+      spy.mockRestore();
+    }
+  }
+});
+
+it("keeps an assumed cider pint labelled in the drink menu and the basket", () => {
+  const row = { drinkLabel: "Thatchers Gold Cider", servingSize: "Pint", assumedPint: true };
+  const fields = listingServingFields(row, "other");
+  expect(fields.assumedPint).toBe(true);
+  expect(menuServingLabel("other", "Pint", row.drinkLabel, "Pintchecker", "menu", fields.assumedPint)).toBe("Pint (assumed)");
+  expect(menuServingLabel("other", "Pint", row.drinkLabel, "Pintchecker", "basket", fields.assumedPint)).toBe("Pint, assumed");
+  expect(listingServingFields({ servingSize: "Pint" }, "beer")).toEqual({ servingSize: "Pint" });
+  expect(listingServingFields({ ...row, servingSize: "Bottle" }, "other")).toEqual({ servingSize: "Bottle" });
 });
 
 it("retains the earlier score when another verified receipt supplies the same can", () => {

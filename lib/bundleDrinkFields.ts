@@ -117,7 +117,9 @@ export function isValidBundleDrinkSubtypeForRow(
 // An assumed pint needs its label and cannot qualify for the sub-£2 exception.
 export function listingServingFields(row: { servingSize?: unknown; assumedPint?: unknown }, category: string) {
   if (typeof row.servingSize !== "string") return {};
-  const assumed = row.assumedPint === true && category === "beer" && row.servingSize === "Pint";
+  // Directory cider uses "other". The source flag is required for both categories.
+  const assumed = row.assumedPint === true && (category === "beer" || category === "other") &&
+    row.servingSize.toLowerCase() === "pint";
   return assumed ? { servingSize: row.servingSize, assumedPint: true as const } : { servingSize: row.servingSize };
 }
 
