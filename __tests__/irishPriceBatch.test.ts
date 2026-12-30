@@ -25,6 +25,9 @@ it("rejects disputed servings and offers before updating the public Irish price 
       sourcePint,
       { ...pintGlass, drinkLabel: "Guinness Pint (Glass)" },
       { ...pintGlass, drinkLabel: "Guinness 568ml (Glass)" },
+      { ...sourcePint, sourceSection: "Draught", drinkLabel: "Guinness 568ml (Glass)", servingSize: "Draught" },
+      { ...unmeasured, sourceSection: "Draught", drinkLabel: "Guinness 568ml (Glass)" },
+      { ...sourcePint, sourceSection: "Draught", drinkLabel: "Banana Split Stout", originalServing: "Pint" },
       { ...unmeasured, drinkLabel: "Guinness Long Neck", sourceSection: "Bottled Beers" },
       { ...unmeasured, category: "cocktail", drinkLabel: "Banana Split", sourceSection: "Cocktails" },
       { ...unmeasured, category: "alcohol-free", drinkLabel: "Banana Split", sourceSection: "Mocktails" },
@@ -41,6 +44,8 @@ it("rejects disputed servings and offers before updating the public Irish price 
     expect(rows).toEqual(controls);
     expect(rows.map(iePriceRow)).toMatchObject([
       { servingSize: "Pint" }, { servingSize: "Pint (Glass)" }, { servingSize: "Pint (Glass)" },
+      { servingSize: "Pint", assumedPint: true }, { servingSize: "Pint", assumedPint: true },
+      { drinkLabel: "Banana Split Stout", servingSize: "Pint" },
       { servingSize: "bottle" }, { drinkLabel: "Banana Split", category: "cocktail" },
       { drinkLabel: "Banana Split", category: "alcohol-free" }, { servingSize: "Glass" },
       { servingSize: "175ml (Glass)" }, { servingSize: "330ml (Glass)" },
@@ -58,6 +63,8 @@ it("rejects disputed servings and offers before updating the public Irish price 
       { sourceSection: "Bottled Beers", originalServing: "Pint", servingSize: "Glass" },
       { ...pintGlass, drinkLabel: "Guinness Pint (Glass)", sourceSection: "Cans" },
       { ...pintGlass, drinkLabel: "Guinness Nip" },
+      { ...pintGlass, drinkLabel: "Banana Split Stout (Long Neck)" },
+      { ...unmeasured, drinkLabel: "Guinness 2 Pints (Glass)" },
       { drinkLabel: "Guinness Glass", originalServing: null, servingSize: "Pint" },
     ]) {
       const rejectedRow = { ...sourcePint, ...fields };

@@ -138,6 +138,14 @@ function packagedServing(row: Record<string, unknown>) {
   return "mixed";
 }
 
+// A vessel can end the label or precede a measure, but it can also be a
+// word in the product name, as in "Banana Split Stout".
+function namesServing(label: string, vessel: RegExp) {
+  if (!vessel.test(label)) return false;
+  return label.split(vessel).slice(1).some((rest) =>
+    !/^[\s\p{Pd}]+\p{L}/u.test(rest) || /^[\s\p{Pd}]+(?:of|a|pints?|pts?)\b/iu.test(rest));
+}
+
 // The batch and the reader must check the same unit that would reach the pin.
 // A bottle heading can agree with a bottled item, or contradict a pint in a glass.
 export function conflictingIrishPint(row: Record<string, unknown>) {
@@ -145,10 +153,13 @@ export function conflictingIrishPint(row: Record<string, unknown>) {
   const label = typeof row.drinkLabel === "string" ? row.drinkLabel : "";
   const section = typeof row.sourceSection === "string" ? row.sourceSection : "";
   const packaged = irishContainer(section) !== null && !IRISH_DRAUGHT.test(section);
-  const conflictsWithPint = packaged || PACKAGED.test(label) || BOTTLE_ALIAS.test(label) || /\bnips?\b/i.test(label);
-  if (!conflictsWithPint && !/\bglass(?:es)?\b/i.test(label)) return false;
+  const conflictsWithPint = packaged || PACKAGED.test(label) || namesServing(label, BOTTLE_ALIAS) || namesServing(label, /\bnips?\b/i);
+  if (!conflictsWithPint && !namesServing(label, /\bglass(?:es)?\b/i)) return false;
   const serving = irishServing(row, true);
-  // A glass can hold a printed pint. It cannot supply the missing measure.
-  if (isPrintedPintSize(serving.servingSize)) return conflictsWithPint || "assumedPint" in serving;
-  return isPintServingField(serving.servingSize);
+  if (!isPrintedPintSize(serving.servingSize)) return isPintServingField(serving.servingSize);
+  if (conflictsWithPint) return true;
+  if (!("assumedPint" in serving)) return false;
+  // The resolver already excluded competing measures before assuming a pint.
+  // A glass alone supplies no volume, but "568ml (Glass)" supplies both.
+  return !isPrintedPintSize(label.match(/\b(?:\d+\s*)?(?:ml|pint|pt)\b/i)?.[0]);
 }
