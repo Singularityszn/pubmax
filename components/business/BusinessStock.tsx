@@ -96,7 +96,7 @@ function StockSection({ venueId, pubName, ask, setup, active = true }: StockProp
   );
 }
 
-function StockCount({ counts, onTap, onRetry, reloading, around, orders, ask, waiting }: {
+export function StockCount({ counts, onTap, onRetry, reloading, around, orders, ask, waiting }: {
   counts: LineCount[]; onTap: (id: string, byTenths: number) => void; onRetry: (id: string) => void; reloading: boolean;
   ask: StockAsk;
   active?: boolean;

@@ -26,6 +26,7 @@ import {
   movedSinceCount, onHandTenths, stockLineKey, STOCK_LINES_MAX,
   type StockLine, type StockLineInput, type StockMove, type StockMoveKind, type StockMoveRecord,
 } from "@/lib/pubStock";
+import { memoryKeeper, shiftWrite, type PubWriter } from "@/lib/pubStaffStore";
 import { everyRow, pubRows, visible } from "@/lib/pubRows.server";
 import { admin, createDualBackendStore, isMissingDatabaseFunction, missingTables } from "@/lib/storeBackend";
 
@@ -56,7 +57,7 @@ export type PubStockStore = {
    * Saves the count and adds its `count` move together. `key` is the product and pack the caller counted: a line
    * that is another product or pack now is "missing", so a count never lands on a line that was renamed under it.
    */
-  count(venueId: string, accountId: string, id: string, key: string, countTenths: number, options?: StockCountOptions): Promise<StockCounted>;
+  count(venueId: string, accountId: PubWriter, id: string, key: string, countTenths: number, options?: StockCountOptions): Promise<StockCounted>;
   /** Removes the line and its moves. */
   remove(venueId: string, id: string): Promise<boolean>;
   /**
@@ -163,8 +164,10 @@ const memoryStore: PubStockStore = {
     if (!same) heldMoves = heldMoves.filter((move) => move.lineId !== id);
     return "saved";
   },
-  async count(venueId, accountId, id, key, countTenths, { seen, ifNeverCounted, attempt } = {}) {
-    const row = (await pubRows(venueId)).writers.includes(accountId) ? await heldLine(venueId, id) : undefined;
+  async count(venueId, writer, id, key, countTenths, { seen, ifNeverCounted, attempt } = {}) {
+    const pub = await pubRows(venueId);
+    const accountId = await memoryKeeper(writer, venueId, true);
+    const row = pub.writers.includes(accountId) ? seenBy(pub).find((item) => item.id === id) : undefined;
     if (!row || stockLineKey(row.name, row.pack) !== key) return "missing";
     // The same attempt sent again: the first try saved it.
     if (attempt !== undefined && movesOf(id).some((move) => move.key === attempt)) return { lastMove: movesOf(id).at(-1)!.seq };
@@ -269,6 +272,12 @@ const durableStore: PubStockStore = {
   },
   async count(venueId, accountId, id, key, countTenths, { seen, ifNeverCounted, attempt } = {}) {
     const pub = await pubRows(venueId);
+    if (typeof accountId !== "string") {
+      const seq = await shiftWrite(accountId, pub, "count", {
+        p_line_id: id, p_line_key: key, p_tenths: countTenths, p_seen: seen ?? null, p_key: attempt ?? null,
+      });
+      return typeof seq !== "number" ? "missing" : seq === 0 ? "stale" : { lastMove: seq };
+    }
     const { data, error } = await admin().rpc("count_pub_stock_line", {
       p_venue_id: venueId, p_venue_ids: pub.ids, p_writers: pub.writers, p_written_by: accountId, p_line_id: id, p_line_key: key, p_tenths: countTenths,
       ...(seen === undefined ? {} : { p_seen: seen }), ...(ifNeverCounted ? { p_only_uncounted: true } : {}),
