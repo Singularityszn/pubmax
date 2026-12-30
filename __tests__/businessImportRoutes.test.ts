@@ -659,6 +659,7 @@ describe("a till day reconciles what the cellar actually booked", () => {
     const tab = await tabs.open(PUB, "alice", "Bar", randomUUID());
     for (let i = 0; i < count; i++) await tabs.change(PUB, "alice", tab!.id, i, randomUUID(), () => ({
       status: "open", lines: [{ field: "Shandy", name: "Shandy", quantity: i + 1, unitPence: 600 }],
+      specs: [{ field: "Shandy", parts: served }],
       pours: [{ field: "Shandy", unitPence: 600, product: key, micro: 5_000_000 }],
     }));
     await tabs.change(PUB, "alice", tab!.id, count, randomUUID(), (current) => ({ status: "closed", lines: current.lines }));

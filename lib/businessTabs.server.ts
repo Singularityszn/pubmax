@@ -77,7 +77,7 @@ export async function changeBusinessTab(venueId: string, accountId: PubWriter, i
     prices = round && pence ? roundPrices(round, pence) : [];
     if (prices.length > 0) return tab;
     const next = changeTab(tab, change);
-    return next === tab || !recipes ? next : { ...next, pours: tabPours(tabLineChanges(tab.lines, next.lines), recipes) };
+    return next === tab || !recipes ? next : { ...next, specs: recipes.specs, pours: tabPours(tabLineChanges(tab.lines, next.lines), recipes) };
   });
   if (answer.outcome === "refused" && prices.length > 0) return { outcome: "priced", prices };
   return "tab" in answer ? { outcome: answer.outcome, tab: withTotal(answer.tab) } : answer;

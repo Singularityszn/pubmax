@@ -31,18 +31,17 @@ import { randomUUID } from "crypto";
 
 import { everyRow, pubRows, visible } from "@/lib/pubRows.server";
 import { log } from "@/lib/log";
-import { pubCostsStore } from "@/lib/pubCostsStore";
 import { memoryKeeper, shiftWrite, type PubWriter } from "@/lib/pubStaffStore";
 import type { StockMove } from "@/lib/pubStock";
 import { heldMovesSinceCount, pubStockStore } from "@/lib/pubStockStore";
 import { TABS_OPEN_MAX, type Tab, type TabLine } from "@/lib/pubTabs";
 import { admin, createDualBackendStore, isMissingDatabaseFunction, missingTables } from "@/lib/storeBackend";
 import { changeHeldRounds, clearHeldRounds, tabStockLineKey } from "@/lib/tabPourEvidence.server";
-import { tabLineChanges, tabPutBack, tabPutBackKey, tabSaleKey, type TabPour } from "@/lib/tabSales";
+import { tabLineChanges, tabPutBack, tabPutBackKey, tabSaleKey, type TabPour, type PubRecipes } from "@/lib/tabSales";
 import type { Database, Json } from "@/types/database";
 
 /** What a tab becomes, with what the drinks this change adds take from stock (lib/tabSales.ts `tabPours`). */
-type TabState = Pick<Tab, "status" | "lines"> & { pours?: readonly TabPour[] };
+type TabState = Pick<Tab, "status" | "lines"> & { pours?: readonly TabPour[]; specs?: PubRecipes["specs"] };
 type TabChanged = { outcome: "saved" | "repeated" | "conflict"; tab: Tab } | { outcome: "missing" | "refused" };
 /** A tab remembers the keys of this many of its latest changes. Migration 0345 keeps the same number. */
 const KEYS_KEPT = 32;
@@ -89,9 +88,8 @@ let held: Held[] = [];
 async function bookStock(venueId: string, accountId: string, tabId: string, key: string, before: readonly TabLine[], next: TabState): Promise<void> {
   if (next.status === "closed") return;
   const changes = tabLineChanges(before, next.status === "open" ? next.lines : []);
-  const specs = changes.some(row => row.now > row.was) ? (await pubCostsStore().pours(venueId))?.specs : null;
   changeHeldRounds(tabId, key, changes, ({ field, unitPence }) => {
-    const parts = specs?.find(row => row.field === field)?.parts ?? [];
+    const parts = next.specs?.find(row => row.field === field)?.parts ?? [];
     const recipeMl = Object.fromEntries(parts.map(part => [part.productKey, part.ml]));
     const pours = next.pours?.filter(row => row.field === field && row.unitPence === unitPence) ?? [];
     const intended: Record<string, number> = {};
@@ -277,7 +275,14 @@ const durableStore: PubTabsStore = {
     if ((typeof accountId !== "string" || Date.now() >= noStockFunctionUntil || putsBack(seen.lines, wanted))
         && wanted.status === "open" && tabLineChanges(seen.lines, wanted.lines).some(item => item.now > item.was)) {
       const actor = typeof accountId === "string" ? { p_actor: accountId } : { p_actor: accountId.actor, p_grant: accountId.grant };
-      const { data, error } = await admin().rpc("record_till_round", { ...change, ...actor, p_pours: pours });
+      // Zero-volume rows carry recipe evidence, including ingredients with no known pack size.
+      // The stock ledger only books positive pours.
+      const evidence = tabLineChanges(seen.lines, wanted.lines).flatMap(({ field, unitPence, now, was }) =>
+        now > was ? wanted.specs?.find(spec => spec.field === field)?.parts.map(({ productKey, ml }) =>
+          ({ field, unitPence, product: productKey, micro: 0, ml })) ?? [] : []);
+      const { data, error } = await admin().rpc("record_till_round", {
+        ...change, ...actor, p_pours: [...(wanted.pours ?? []), ...evidence] as unknown as Json,
+      });
       if (!error || !isMissingDatabaseFunction(error)) {
         refuse(error);
         noStockFunctionUntil = 0;

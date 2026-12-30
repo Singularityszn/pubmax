@@ -230,7 +230,7 @@ export async function importTill(venue: string, writer: string, text: string, bo
   const day = tradingDayOn(sheet.day)!;
   if (day.to > new Date().toISOString()) return { needs: "Bring in the whole trading day after it ends at 5am." };
   if (await pubTillStore().read(venue, day.day)) return "already_imported";
-  const version = body.confirm === true ? await pubTillStore().costVersion(authors) : null;
+  const version = body.confirm === true ? await pubTillStore().costVersion(authors, day) : null;
   const [tabs, costs, stock] = await Promise.all([
     pubTabsStore().between(venue, day.from, day.to), pubCostsStore().read(venue), pubStockStore().read(venue),
   ]);

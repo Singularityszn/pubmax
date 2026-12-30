@@ -151,8 +151,24 @@ create trigger pub_till_cost_change before insert or update or delete on public.
 create trigger pub_till_cost_change before insert or update or delete on public.pub_drink_specs
   for each row execute function pubmax_private.till_team_change();
 
+-- The stock writer already holds the line. Do not wait in reverse lock order.
+create function pubmax_private.till_waste_change() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  venue text;
+begin
+  select venue_id into strict venue from public.pub_stock_lines where id = new.line_id;
+  if not pg_try_advisory_xact_lock_shared(hashtextextended(venue, 35001)) then
+    raise exception 'Till report in progress' using errcode = '40001';
+  end if;
+  return new;
+end $$;
+revoke all on function pubmax_private.till_waste_change() from public, anon, authenticated, service_role;
+create trigger pub_till_waste_change before insert on public.pub_stock_moves
+  for each row when (new.kind = 'waste') execute function pubmax_private.till_waste_change();
+
 -- Compare visible row versions without returning any invoice or recipe data.
-create function public.pub_till_cost_version(p_venues text[], p_writers uuid[])
+create function public.pub_till_cost_version(p_venues text[], p_writers uuid[], p_day date)
 returns text language sql stable set search_path = '' as $$
   select md5(coalesce(string_agg(version, ',' order by version), '')) from (
     select tableoid::text || ':' || ctid::text || ':' || xmin::text as version from public.pub_cost_lines
@@ -166,6 +182,11 @@ returns text language sql stable set search_path = '' as $$
     union all
     select tableoid::text || ':' || ctid::text || ':' || xmin::text as version from public.pub_drink_specs
       where venue_id = any(p_venues) and written_by = any(p_writers)
+    union all
+    select m.id::text from public.pub_stock_moves m join public.pub_stock_lines s on s.id = m.line_id
+      where s.venue_id = any(p_venues) and s.written_by = any(p_writers) and m.kind = 'waste'
+        and m.created_at >= (p_day + time '05:00') at time zone 'Europe/London'
+        and m.created_at < ((p_day + 1) + time '05:00') at time zone 'Europe/London'
   ) versions
 $$;
 
@@ -201,7 +222,7 @@ begin
       and trading_day = p_day and written_by = any (p_writers)) then return 'exists'; end if;
     return 'changed';
   end if;
-  if p_cost_version is distinct from public.pub_till_cost_version(p_venue_ids, p_writers) then return 'changed'; end if;
+  if p_cost_version is distinct from public.pub_till_cost_version(p_venue_ids, p_writers, p_day) then return 'changed'; end if;
   if public.pub_till_tabs_match(p_venue_ids, p_day, p_closed) is not true then return 'changed'; end if;
   if exists (select from public.pub_tabs where id = any(p_closed) and not (written_by = any(p_writers))) then
     return 'changed';
@@ -320,14 +341,9 @@ begin
       coalesce(jsonb_object_agg(k.product,k.ml) filter(where k.product is not null and k.ml is not null), '{}') as recipe_ml,
       coalesce(jsonb_object_agg(k.product,k.measure) filter(where k.product is not null and k.measure>0), '{}') as intended
     from drinks d left join lateral (
-      select p->>'product' as product, sum((p->>'micro')::bigint) as measure, null::jsonb as ml from jsonb_array_elements(p_pours) p
+      select p->>'product' as product, sum((p->>'micro')::bigint) as measure,
+        max((p->>'ml')::numeric) as ml from jsonb_array_elements(p_pours) p
         where p->>'field'=d.field and p->>'unitPence'=d.price group by p->>'product'
-      union all
-      select part->>'productKey', null::numeric, part->'ml' from jsonb_array_elements((
-        select s.parts from public.pub_drink_specs s where s.field=d.field and s.venue_id=any(p_venue_ids)
-          and s.written_by=any(p_writers)
-        order by array_position(p_venue_ids,s.venue_id), s.updated_at desc, s.written_by limit 1
-      )) part
     ) k on true group by d.line
   )
   update public.pub_tabs t set till_rounds = t.till_rounds || coalesce((
@@ -379,9 +395,9 @@ language sql stable security definer set search_path = '' as $$
   where c.line_id = any (p_lines) and c.kind = 'count' and c.created_at >= p_from and c.created_at < p_to
   group by c.line_id
 $$;
-revoke all on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[],text), public.pub_till_cost_version(text[],uuid[]),
+revoke all on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[],text), public.pub_till_cost_version(text[],uuid[],date),
   public.pub_till_pours(uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) from public, anon, authenticated;
-grant execute on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[],text), public.pub_till_cost_version(text[],uuid[]),
+grant execute on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[],text), public.pub_till_cost_version(text[],uuid[],date),
   public.pub_till_pours(uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) to service_role;
 do $$
 begin
@@ -391,7 +407,7 @@ begin
       public.pub_till_tabs_match(text[],date,uuid[]), public.pub_till_waste_unknown(text[],uuid[],date),
       public.pub_till_lost_tab(), public.pub_till_record_waste_gap(), public.pub_till_remember_rounds(),
       public.pub_till_record_sale() from posthog_reader;
-    revoke all on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[],text), public.pub_till_cost_version(text[],uuid[]),
+    revoke all on function public.save_pub_till_day(text,text[],uuid[],uuid,date,jsonb,jsonb,uuid[],text), public.pub_till_cost_version(text[],uuid[],date),
       public.pub_till_pours(uuid[]), public.pub_till_differences(uuid[],timestamptz,timestamptz) from posthog_reader;
   end if;
 end $$;

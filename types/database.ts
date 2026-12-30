@@ -12179,6 +12179,7 @@ export type Database = {
         Args: {
           p_venues: string[] | null;
           p_writers: string[] | null;
+          p_day: string | null;
         };
         Returns: string;
       };

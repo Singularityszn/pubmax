@@ -101,6 +101,12 @@ function forgetMoves({ id, venueId }: Held) {
   }
   heldMoves = heldMoves.filter((move) => move.lineId !== id);
 }
+export function heldWasteIds(pub: Awaited<ReturnType<typeof pubRows>>, from: string, to: string) {
+  const ids = new Set(seenBy(pub).map(line => line.id));
+  return heldMoves.filter(move => move.kind === "waste" && ids.has(move.lineId) && move.at >= from && move.at < to)
+    .map(move => move.id);
+}
+
 export function heldWasteGap({ ids, writers }: Awaited<ReturnType<typeof pubRows>>, day: string) {
   return ids.some(venue => missingWaste.has(JSON.stringify([venue, day])))
     || held.some(line => ids.includes(line.venueId) && !writers.includes(line.writtenBy)

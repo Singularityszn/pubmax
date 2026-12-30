@@ -26,8 +26,10 @@ const pour = (field: string, product: string, micro = 10_000_000) => ({ field, u
 const at = (day: string) => vi.setSystemTime(new Date(`2026-08-${day}T12:00Z`));
 let tab: string;
 let revision: number;
-const add = (lines: ReturnType<typeof drink>[], pours: TabPour[] = []) =>
-  tabs.change(pub, "alice", tab, revision++, randomUUID(), () => ({ status: "open", lines, pours }));
+const add = async (lines: ReturnType<typeof drink>[], pours: TabPour[] = []) => {
+  const specs = (await costs.pours(pub))?.specs ?? [];
+  return tabs.change(pub, "alice", tab, revision++, randomUUID(), () => ({ status: "open", lines, pours, specs }));
+};
 const close = () => tabs.change(pub, "alice", tab, revision, randomUUID(), (row) => ({ status: "closed", lines: row.lines }));
 const sales = (day: string, ...lines: ReturnType<typeof drink>[]) => {
   const date = `2026-08-${day}`;
@@ -355,7 +357,7 @@ it.each(["lost", "added", "missing"])("withholds a saved report after access cha
     profit: { source: "till", day: day.day, gross: 600, refunds: 0, net: 500, cost: 120, grossProfit: 380,
       waste: null, afterWaste: null, missing: [], differences: [], review: [] } };
   const authors = await (await import("@/lib/pubRows.server")).pubRows(pub);
-  expect(await store.save(pub, "bob", day, report, [], [], await store.costVersion(authors), authors)).toBe("saved");
+  expect(await store.save(pub, "bob", day, report, [], [], await store.costVersion(authors, day), authors)).toBe("saved");
   if (access !== "lost") {
     if (access === "added") await operators.setState(claim.id, "revoked", claim.createdAt);
     const read = store.read;
