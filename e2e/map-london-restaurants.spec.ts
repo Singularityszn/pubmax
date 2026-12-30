@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./helpers/ownClientIp";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { mobileMapShellControl, openMobileFilterRefinements } from "./helpers/mobileMapShell";
 
 // London OSM amenity=restaurant places, asserted in a real browser with a real
@@ -7,7 +9,7 @@ import { mobileMapShellControl, openMobileFilterRefinements } from "./helpers/mo
 //   1. OPTED IN. A normal entry reads no restaurants. Its toggle lazily reads
 //      bounded restaurant chunks, never the whole London venue layer.
 //   2. OPENED. Tapping a painted restaurant opens its sheet by its own
-//      `venue-osm-` id, with no price on it.
+//      `venue-osm-` id. Prices are confined to the optional drinks menu.
 //   3. SHARED. A cold `?sel=venue-osm-…` link opens the same sheet.
 //
 // `data-london-restaurant-count` on .mapCanvasWrap is how many restaurants the
@@ -46,11 +48,12 @@ async function enableRestaurants(page: Page): Promise<void> {
   await (await mobileMapShellControl(page, "filters")).click();
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]:visible');
   await openMobileFilterRefinements(sheet);
-  await sheet.getByRole("button", { name: "More restaurants (unpriced)", exact: true }).click();
+  await sheet.getByRole("button", { name: "More restaurants", exact: true }).click();
   await sheet.getByRole("button", { name: "Close Prices and places", exact: true }).click();
 }
 
 test.beforeEach(async ({ page }) => {
+  await installDeterministicMapBasemap(page, { singleRasterTile: true });
   await page.setViewportSize(VIEWPORT);
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -60,6 +63,25 @@ test.beforeEach(async ({ page }) => {
     window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
     window.localStorage.setItem("pubmax:e2e-defer-shell:v1", "now");
   });
+});
+
+test("a shared restaurant shows prices on open and searches later pages without a bulk download", async ({ page }) => {
+  const priceReads: string[] = [];
+  page.on("request", (req) => {
+    const { pathname } = new URL(req.url());
+    if (pathname.includes("/uk_prices/") || pathname.endsWith("/drinks")) priceReads.push(pathname);
+  });
+  await page.goto("/map?sel=venue-osm-w217876210");
+  const sheet = page.locator('[data-london-restaurant="venue-osm-w217876210"]');
+  const menu = sheet.locator(".restaurantDrinkList");
+  await expect(menu).toBeVisible();
+  await expect(menu.locator("li")).toHaveCount(20);
+  await expect(menu).toContainText("£");
+  await expect(sheet.locator(".londonRestaurantHead")).not.toContainText("£");
+  await sheet.getByRole("searchbox", { name: "Search drinks" }).fill("Leclerc Briant");
+  await expect(menu).toContainText("Leclerc Briant NV Reserve Extra Brut");
+  await expect(menu).toContainText("£97.00");
+  expect(new Set(priceReads)).toEqual(new Set(["/api/venue/venue-osm-w217876210/drinks"]));
 });
 
 test("a London entry reads restaurants only after opt-in, and a painted tap opens one", async ({ page }) => {
@@ -106,7 +128,13 @@ test("a London entry reads restaurants only after opt-in, and a painted tap open
 
   await expect(sheet).toContainText("Restaurant");
   await expect(sheet.getByRole("link", { name: "View on OpenStreetMap" })).toHaveAttribute("href", /^https:\/\/www\.openstreetmap\.org\/(node|way|relation)\/\d+$/);
-  await expect(sheet).not.toContainText("£");
+  await expect(sheet.locator(".londonRestaurantHead")).not.toContainText("£");
+  const outside = await sheet.evaluate((element) => {
+    const copy = element.cloneNode(true) as HTMLElement;
+    copy.querySelector(".restaurantDrinks")?.remove();
+    return copy.textContent;
+  });
+  expect(outside).not.toContain("£");
   await expect(
     sheet.getByRole("link", { name: "OpenStreetMap contributors" }),
   ).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");

@@ -116,7 +116,8 @@ it("shows the selected restaurant’s menu, then clears it when another place op
   expect(request.mock.calls[0]?.[0]).toBe("/api/venue/venue-osm-w217876210/drinks");
   const trigger = container.querySelector<HTMLButtonElement>("button[aria-expanded]");
   expect(trigger?.textContent).toContain("Drinks menu");
-  await act(async () => trigger!.click());
+  expect(trigger?.getAttribute("aria-expanded")).toBe("true");
+  expect(container.querySelector(".restaurantDrinkList")?.closest("[hidden]")).toBeNull();
   expect(container.textContent).toContain("Reserve Extra Brut");
   expect(container.textContent).toContain("£97.00");
   expect(container.textContent).toContain("12.5%");
@@ -124,6 +125,13 @@ it("shows the selected restaurant’s menu, then clears it when another place op
   const other = { ...mountain, id: "venue-osm-n25496840", name: "26 Furnival Street" };
   await act(async () => root.render(createElement(LondonRestaurantSheet, { restaurant: other })));
   expect(container.textContent).not.toMatch(/Drinks menu|Extra Brut|£97/);
+});
+
+it("prints the bottle size just once when it is already part of the wine name", async () => {
+  const item = { ...menuItem, name: "Rosé 2020 MAGNUM", size: "Magnum" };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ total: 1, matches: 1, items: [item] })));
+  await act(async () => root.render(createElement(LondonRestaurantSheet, { restaurant: mountain })));
+  expect(container.textContent?.match(/magnum/gi)).toHaveLength(1);
 });
 
 it("retries a failed restaurant menu and keeps the link to the map usable", async () => {

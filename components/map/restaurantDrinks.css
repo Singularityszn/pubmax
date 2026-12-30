@@ -61,6 +61,7 @@
   font-size: max(1rem, 16px);
   min-height: 44px;
 }
+.restaurantDrinkSearch input:focus-visible { outline-offset: -3px; }
 .restaurantDrinkStatus,
 .restaurantDrinkTerms,
 .restaurantMenuError,

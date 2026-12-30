@@ -15,6 +15,9 @@ function MenuRows({ items }: { items: RestaurantDrink[] }) {
     <ul className="restaurantDrinkList">
       {items.map((item, i) => {
         const previous = items[i - 1];
+        const label = item.size && item.name.toLowerCase().endsWith(" " + item.size.toLowerCase())
+          ? item.name.slice(0, -item.size.length).trimEnd()
+          : item.name;
         const newTerms = previous?.note !== item.note || previous?.read !== item.read;
         return (
           <li key={i}>
@@ -26,7 +29,7 @@ function MenuRows({ items }: { items: RestaurantDrink[] }) {
             )}
             {(newTerms || previous?.section !== item.section) && <h4>{item.section}</h4>}
             <div className="restaurantDrinkRow">
-              <span>{item.name}<small>{item.size ?? "Size not listed"}</small></span>
+              <span>{label}<small>{item.size ?? "Size not listed"}</small></span>
               <strong>{money.format(item.pricePence / 100)}</strong>
             </div>
           </li>
@@ -43,7 +46,7 @@ type Answer = { url: string; page: RestaurantDrinkPage | null };
 export default function RestaurantDrinks({ id }: { id: string }) {
   const panel = useId();
   const top = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [query, setQuery] = useState("");
   const [number, setNumber] = useState(1);
   const [answer, setAnswer] = useState<Answer>();
