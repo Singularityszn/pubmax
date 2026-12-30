@@ -213,6 +213,10 @@ Different explicit servings, an absent serving and `"unknown"` stay distinct.
 For an otherwise eligible UK beer without a printed measure, the app assumes a pint.
 This applies to both missing and `"unknown"` servings. These readings can set the pint
 figure within the ordinary price band. The menu marks the pint as assumed.
+The venue and map readers use `runtimeBundlePricesForCategory`. It checks
+the original price and package before it resolves the default. The lower-level
+`bundlePricesForCategory` does not resolve an `"unknown"` measure. Estimates
+use that stricter reading, so an assumed price need not enter the area sample.
 An explicit half, a packaged drink, a menu-only price or a separate price column
 cannot use this default. A published price below £2 needs full-pint evidence.
 The two unmeasured forms still have separate collection keys.

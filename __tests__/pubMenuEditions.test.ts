@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { listedBeerPintRow } from "@/lib/beerPintServing";
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { operatorBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { venueMenuNote } from "@/lib/menuTerms";
 import { parseSiteHarvestLedgerText } from "@/lib/siteHarvestLedgerCore";
@@ -57,6 +59,28 @@ it("shows the Bridgwater club tariff without offering its pints as public prices
     expect(days.get(id + "|" + category)).toBe("2026-12-28");
   }
   expect(ownReadingDays([{ ...pint, venueId: lion }], new Map()).size).toBe(0);
+});
+
+it("uses the same default pint for the Lazy Fox map and venue without treating it as a printed measure", () => {
+  const rows = editions(["venue-uk-w127099420"], ["2026-12-29T17:36:11.063Z"]);
+  const menu = parseUkPriceBundleRows(packUkPriceBundleRows(rows));
+  const shown = runtimeBundlePricesForCategory(menu, "beer").listed;
+  expect(shown).toMatchObject({ priceGbp: 5.75, servingSize: "pint" });
+  expect(currentBaseListedPint(menu)).toEqual(shown);
+  // The area sample uses the raw measurements. The venue reader applies the default.
+  expect(bundlePricesForCategory(menu, "beer").listed).toMatchObject({ priceGbp: 6.4, servingSize: "Pint" });
+  const beer = menu.find((row) => row.drinkLabel === "Brewdog Punk IPA" && row.servingSize === "unknown")!;
+  for (const variant of [
+    { priceGbp: 1.99 }, { servingSize: "Half pint" }, { servingSize: "Bottle" },
+    { menuOnly: true }, { priceColumn: 1 },
+  ]) {
+    const sample = [{ ...beer, ...variant }];
+    expect(runtimeBundlePricesForCategory(sample, "beer").listed).toBeNull();
+    expect(currentBaseListedPint(sample)).toBeNull();
+  }
+  const full = [{ ...beer, priceGbp: 1.99, servingSize: "Pint" }];
+  expect(runtimeBundlePricesForCategory(full, "beer").listed?.priceGbp).toBe(1.99);
+  expect(currentBaseListedPint(full)?.priceGbp).toBe(1.99);
 });
 
 it("keeps the unmeasured Lazy Fox flute on the menu and compares measured glasses", () => {
