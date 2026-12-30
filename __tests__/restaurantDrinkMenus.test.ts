@@ -73,7 +73,7 @@ it("keeps named flavours and varieties at a shared price with their printed meas
     ["Kopparberg", ["Strawberry & Lime", "Mixed Fruit"], "Bottle", 6.2],
     ["Martini", ["Extra Dry", "Bianco", "Rosso"], "25ml", 5.25],
   ] as const) {
-    const options = menu.filter((item) => item.drinkLabel.toLowerCase().startsWith(prefix.toLowerCase())
+    const options = menu.filter((item) => item.drinkLabel?.toLowerCase().startsWith(prefix.toLowerCase())
       && item.servingSize === size);
     expect(options.map((row) => row.drinkLabel).sort()).toEqual(choices.map((name) => prefix + " " + name).sort());
     expect(options.every((row) => row.priceGbp === price && row.menuOnly)).toBe(true);
@@ -81,11 +81,35 @@ it("keeps named flavours and varieties at a shared price with their printed meas
 });
 
 it("keeps the alcohol-free bellini distinct from the Prosecco choice", () => {
-  const choices = menuRows().filter((item) => item.drinkLabel.startsWith("passion fruit bellini"));
+  const choices = menuRows().filter((item) => item.drinkLabel?.startsWith("passion fruit bellini"));
   expect(choices.map((item) => [item.drinkLabel, item.category, item.priceGbp])).toEqual([
     ["passion fruit bellini", "cocktail", 9],
     ["passion fruit bellini (Noughty 0% blanc de blancs)", "alcohol-free", 9],
   ]);
+});
+
+it("keeps menu-section bottles distinct from priced glasses and shared cocktails", () => {
+  const all = menuRows();
+  const white = all.filter((row) => row.venueId === "venue-osm-w670350867" && row.restaurantSection === "White wine");
+  expect(white.find((row) => row.drinkLabel?.startsWith("Zagare"))).toMatchObject({
+    priceGbp: 30, servingSize: "Bottle",
+  });
+  expect(white.filter((row) => row.drinkLabel?.startsWith("Vilacetinho"))
+    .map((row) => [row.priceGbp, row.servingSize])).toEqual([[6, "125ml"], [33, "Bottle"]]);
+  expect(white.some((row) => row.servingSize === "Not stated")).toBe(false);
+  const signatures = all.filter((row) => row.venueId === "venue-osm-n14184550457" && row.priceGbp === 14);
+  expect(signatures.map((row) => row.drinkLabel).sort())
+    .toEqual(["Lychee & Rose Martini", "Madame Vy Spritz", "Vietnamese Colada"]);
+  expect(signatures.every((row) => row.restaurantTerms?.includes("Two signature cocktails cost £24"))).toBe(true);
+});
+
+it("confines the festive prices to their menu with no implied opening dates", () => {
+  const festive = menuRows().filter((r) => /^(Christmas|Festive)/.test(r.restaurantSection ?? ""));
+  expect(festive).toHaveLength(7);
+  expect(festive.every((r) => r.menuOnly && r.restaurantTerms?.includes("dates are not printed"))).toBe(true);
+  const glasses = festive.filter((row) => row.venueId === "venue-osm-n12236417801");
+  expect(glasses.map((row) => row.priceGbp).sort((a, b) => a - b)).toEqual([14.5, 16.5, 22]);
+  expect(glasses.every((r) => r.servingSize === "Glass" && r.restaurantSection?.includes("1pm to 4pm"))).toBe(true);
 });
 
 it("cannot promote an OSM restaurant to a priced pub by losing its menu flag", () => {
