@@ -89,6 +89,18 @@ async function renderAbout(): Promise<string> {
   return renderToStaticMarkup(createElement(() => page));
 }
 
+it("links to the latest nonempty edition without offering a price download", async () => {
+  fixtures.snapshot = snapshot([]);
+  fixtures.archive.mockResolvedValueOnce([
+    { archive: { month: "2026-08" }, observations: [] },
+    { archive: { month: "2026-07" }, observations: [{ pricePence: 500 }] },
+  ]);
+  const press = new JSDOM(await renderAbout()).window.document.querySelector('section[aria-labelledby="press"]');
+  const link = press?.querySelector('a[href="/pint-index/2026-07"]');
+  expect(link?.textContent).toContain("July 2026 London Pint Index");
+  expect(link?.parentElement?.textContent).not.toMatch(/\bcsv\b|download/i);
+});
+
 // The founder story (owner's ask, 2 Nov 2026): why the app exists, how it is
 // made and what it saves, in the founder's own words. It may print one
 // figure, the round of four, and that figure is arithmetic on the average
