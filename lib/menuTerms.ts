@@ -443,7 +443,7 @@ const menuNotes = new Map<string, string>([
   ["venue-ie-n1908063400", "The Black Bull Inn groups its cocktails by season. Check which drinks are available today."],
   ["venue-ie-w1532670313", "Bunkers lists these hot drinks with breakfast, served daily from 9am to 12.30pm. Syrup for a latte or cappuccino costs 95c extra."],
   ["venue-ie-w231199022", "JL O’Neill lists the drinks with its dinner menu. Food is served from noon to 9pm daily. Prices exclude service."],
-  ["venue-ie-n4710373867", "Fitzgerald’s takes walk-ins only. The bar opens at 4pm Monday to Thursday, 3pm Friday and 2pm on weekends. Holiday hours may vary."],
+  ["venue-ie-n4710373867", "Fitzgerald’s takes walk-ins only. It opens at 4pm Monday to Thursday, 3pm Friday and 2pm on weekends. Holiday hours may vary. Negroni, Jameson, Redbreast (€12.50) and Ginger Beer/Ale are from the 2025 list. Other prices are from October 2026."],
   ["venue-ie-w283771391", "The Bleeding Horse also lists drinks on separate pages without dates. Check the current selection at the bar."],
   ["venue-ie-w229061164", "Slattery’s on Capel Street lists Irish Coffee, Prosecco and Mimosa with breakfast. Breakfast starts at 9am Monday to Saturday and 12.30pm on Sundays."],
   ["venue-ie-n10601110758", "Café en Seine lists a 12.5% service charge for tables of six or more."],
