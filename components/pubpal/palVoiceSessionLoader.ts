@@ -1,4 +1,5 @@
 import type PubPalVoiceSession from "@/components/pubpal/PubPalVoiceSession";
+import { installPalVoiceAudio } from "@/components/pubpal/palVoiceAudioUnlock";
 
 export type PalVoiceSessionComponent = typeof PubPalVoiceSession;
 
@@ -10,6 +11,7 @@ let loading: Promise<PalVoiceSessionComponent> | null = null;
  * fetches it again.
  */
 export function loadPalVoiceSession(): Promise<PalVoiceSessionComponent> {
+  installPalVoiceAudio();
   loading ??= import("@/components/pubpal/PubPalVoiceSession").then(
     (module) => module.default,
     (error: unknown) => {

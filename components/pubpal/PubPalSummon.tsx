@@ -27,6 +27,7 @@ import { palGenomeFor } from "@/lib/palGenome";
 import { parseCityId } from "@/lib/cities";
 import { readPalVoiceHost, requestPalVoiceStart, resumePalVoiceStart, subscribePalVoiceHost } from "@/lib/palVoiceHost";
 import { usePalVoiceAvailability } from "./usePalVoiceAvailability";
+import { holdPalVoiceAudio } from "./palVoiceAudioUnlock";
 import { playPalVoiceSound } from "./palVoiceSounds";
 
 /** How long the chip celebrates a moment before it goes back to its offer. */
@@ -171,6 +172,7 @@ function MapPalTalk({ ownerId, pal, genome, cheer, line }: {
     aria-busy={tap === ownerId}
     onClick={() => {
       trackEvent("pub_pal_summoned", { surface: "map" });
+      holdPalVoiceAudio();
       const stopStartChime = playPalVoiceSound("start");
       requestPalVoiceStart(ownerId, { palName: pal.name, appearance: pal.appearance, genome }, stopStartChime);
     }}>{face}{words}</button>;
