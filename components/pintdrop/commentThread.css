@@ -1,0 +1,33 @@
+/* The author of a comment: avatar and handle as one row on the text line. Both hosts,
+   the feed card and the Pint Drop page, load this with the component. */
+.commentAuthor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.commentAuthor > .commentHandle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.commentAvatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--badge-border);
+  border-radius: var(--radius-pill);
+  background: var(--badge-surface);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  object-fit: cover;
+}
+
+.commentTime {
+  white-space: nowrap;
+}
