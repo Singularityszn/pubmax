@@ -40,6 +40,7 @@ describe(".vercelignore covers what a deploy would otherwise upload", () => {
       "/.data/",
       "*.dump",
       "/pubmax-backups/",
+      "/price-evidence/",
     ]) {
       expect({ pattern, listed: lines.includes(pattern) }).toEqual({ pattern, listed: true });
     }
