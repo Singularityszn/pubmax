@@ -66,6 +66,28 @@ it("shows each named cocktail and keeps the separate Aperitivo hours with its pr
   }
 });
 
+it("keeps named flavours and varieties at a shared price with their printed measures", () => {
+  const menu = menuRows().filter((row) => row.venueId === "venue-osm-n13609518583");
+  for (const [prefix, choices, size, price] of [
+    ["J2O", ["Orange & Passion fruit", "Apple & Raspberry", "Apple & Mango"], "275ml", 3.75],
+    ["Kopparberg", ["Strawberry & Lime", "Mixed Fruit"], "Bottle", 6.2],
+    ["Martini", ["Extra Dry", "Bianco", "Rosso"], "25ml", 5.25],
+  ] as const) {
+    const options = menu.filter((item) => item.drinkLabel.toLowerCase().startsWith(prefix.toLowerCase())
+      && item.servingSize === size);
+    expect(options.map((row) => row.drinkLabel).sort()).toEqual(choices.map((name) => prefix + " " + name).sort());
+    expect(options.every((row) => row.priceGbp === price && row.menuOnly)).toBe(true);
+  }
+});
+
+it("keeps the alcohol-free bellini distinct from the Prosecco choice", () => {
+  const choices = menuRows().filter((item) => item.drinkLabel.startsWith("passion fruit bellini"));
+  expect(choices.map((item) => [item.drinkLabel, item.category, item.priceGbp])).toEqual([
+    ["passion fruit bellini", "cocktail", 9],
+    ["passion fruit bellini (Noughty 0% blanc de blancs)", "alcohol-free", 9],
+  ]);
+});
+
 it("cannot promote an OSM restaurant to a priced pub by losing its menu flag", () => {
   const row = menuRows().find((r) => r.category === "beer" && r.servingSize === "Pint")!;
   expect(row).toBeDefined();
