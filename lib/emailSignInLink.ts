@@ -1,19 +1,16 @@
+import { AUTH_ATTEMPT_PARAM, isAuthAttemptId } from "@/lib/authRedirect";
 import { siteOrigin } from "@/lib/siteUrl";
 
 const PREFIX = "#link=";
 const MAX_FRAGMENT_LENGTH = 8192;
 const SIGN_IN_TYPES = new Set(["signup", "magiclink"]);
 
-function single(params: URLSearchParams, name: string): string | null {
-  const values = params.getAll(name);
-  return values.length === 1 ? values[0] ?? null : null;
-}
-
-function isOwnCallback(value: string | null, currentUrl: string): boolean {
-  if (!value) return false;
+function isOwnCallback(value: string, currentUrl: string): boolean {
   const callback = new URL(value);
+  const attempts = callback.searchParams.getAll(AUTH_ATTEMPT_PARAM);
   return callback.origin === siteOrigin(currentUrl) && callback.pathname === "/auth/callback" &&
-    !callback.username && !callback.password && !callback.hash;
+    !callback.username && !callback.password && !callback.hash &&
+    attempts.length === 1 && isAuthAttemptId(attempts[0]);
 }
 
 /**
@@ -30,8 +27,10 @@ export function emailSignInLink(currentUrl: string, supabaseUrl: string | undefi
     const url = new URL(link);
     if (url.origin !== new URL(supabaseUrl.trim()).origin || url.pathname !== "/auth/v1/verify" ||
         url.username || url.password || url.hash) return null;
-    if (!/^[A-Za-z0-9_-]+$/.test(single(url.searchParams, "token") ?? "")) return null;
-    if (!SIGN_IN_TYPES.has(single(url.searchParams, "type") ?? "")) return null;
-    return isOwnCallback(single(url.searchParams, "redirect_to"), currentUrl) ? link : null;
+    // An extra name means a mail app decoded the link twice and split the
+    // return address. Opening it would spend the token and then fail.
+    if ([...url.searchParams.keys()].sort().join() !== "redirect_to,token,type") return null;
+    const { token = "", type = "", redirect_to: redirect = "" } = Object.fromEntries(url.searchParams);
+    return /^[A-Za-z0-9_-]+$/.test(token) && SIGN_IN_TYPES.has(type) && isOwnCallback(redirect, currentUrl) ? link : null;
   } catch { return null; }
 }

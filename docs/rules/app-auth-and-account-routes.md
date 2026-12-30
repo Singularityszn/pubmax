@@ -24,13 +24,13 @@ Supabase spends a one-use email token on a GET, and mail scanners open every lin
 The sign-in email therefore opens `/auth/email-link#link=<ConfirmationURL>`, and only a tap opens the confirmation URL.
 The page takes the link from the fragment and removes it from the address before asynchronous work.
 Never put the confirmation URL in an `href`, and never open it without a tap.
-`lib/emailSignInLink.ts` accepts only `/auth/v1/verify` on the configured Supabase origin, with one token, the type `signup` or `magiclink`, and a `redirect_to` of `/auth/callback` on the site origin.
+`lib/emailSignInLink.ts` accepts only `/auth/v1/verify` on the configured Supabase origin, with one token, the type `signup` or `magiclink`, and a `redirect_to` of `/auth/callback` on the site origin that names one sign-in attempt. Any other parameter is refused, because a link decoded twice splits its return address.
 A link that Supabase clamped to the bare Site URL, or one sent from the dashboard without a callback, is refused. So is one requested on localhost and opened on the public site.
 The confirmation URL passes through unchanged, so the callback, iPhone PKCE, referral and guest-plan contracts do not change.
 A second tap does nothing. A reload loses the link, and the page says to open the email again or ask for a new one.
-`lib/oneUseLink.ts` lists the pages whose URLs the analytics sinks discard.
+`lib/oneUseLink.ts` lists this page and the reset page. The analytics sinks discard their URLs. `safeAuthNext` never returns a sign-in to them, because each clears its own fragment and session tokens could be lost.
 [Deployment configuration](../DEPLOYMENT.md#email-sign-in-templates) owns the templates and their install order.
-Pin: `__tests__/emailLinkPage.test.tsx`.
+Pins: `__tests__/emailLinkPage.test.tsx`, `__tests__/authCallbackSafeNext.test.ts`.
 
 <a id="a-password-is-created-behind-a-session-and-only-ever-spent-without-one"></a>
 

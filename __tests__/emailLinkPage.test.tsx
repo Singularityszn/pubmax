@@ -32,6 +32,8 @@ it.each([
   ["two tokens", `${verify()}&token=b`],
   ["a password reset", verify("recovery")],
   ["a foreign return", verify("magiclink", encodeURIComponent("https://evil.example/auth/callback"))],
+  ["a link decoded twice", decodeURIComponent(verify())],
+  ["a return with no sign-in attempt", verify("magiclink", encodeURIComponent(`${window.location.origin}/auth/callback?next=%2Fmap`))],
   ["a return to another page", verify("magiclink", encodeURIComponent(`${window.location.origin}/map`))],
 ])("refuses %s", (_, link) => {
   expect(emailSignInLink(emailed(link), SUPABASE)).toBeNull();
@@ -58,4 +60,12 @@ it("opens the emailed link once, on a tap and never on load", () => {
   const button = host.querySelector("button")!;
   act(() => { button.click(); button.click(); });
   expect(open.mock.calls).toEqual([[verify()]]);
+});
+
+it("leaves the session tokens of a finished sign-in for AuthProvider", () => {
+  const tokens = "#access_token=a&refresh_token=b";
+  window.history.replaceState(null, "", `/auth/email-link?_authCallback=1${tokens}`);
+  act(() => root.render(createElement(EmailLinkPage)));
+  expect(window.location.hash).toBe(tokens);
+  expect(window.location.search).toBe("?_authCallback=1");
 });

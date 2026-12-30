@@ -6,6 +6,7 @@ const EMAIL_LINK_PATH = "/auth/email-link";
 export function isOneUseLinkUrl(value: string): boolean {
   try {
     const { pathname } = new URL(value, "https://pubmaxxing.com");
-    return pathname === PASSWORD_RECOVERY_PATH || pathname === EMAIL_LINK_PATH;
+    const page = pathname.replace(/\/+$/, "");
+    return page === PASSWORD_RECOVERY_PATH || page === EMAIL_LINK_PATH;
   } catch { return false; }
 }

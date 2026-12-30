@@ -310,10 +310,18 @@ The UI deliberately gives the same success message for every address and replace
 **Install order for the sign-in templates.** Committing a template does not install it in Supabase. Dashboard changes require the captain's authorisation.
 
 1. Deploy the release that serves `/auth/email-link`. Open `https://pubmaxxing.com/auth/email-link` and check that it says "Ask for a new link".
-2. Copy both repository templates into the dashboard, unchanged.
-3. Request one link for a new address and one for a known address. Open each link and tap **Sign in**.
+2. Save the live subject and body of **Confirm signup** and **Magic Link** outside the dashboard. Supabase keeps no earlier version.
+3. Copy both repository templates into the dashboard, unchanged.
+4. Request one link for a new address and one for a known address. Open each link and tap **Sign in**.
 
-If the templates go first, every emailed link opens a missing page. To roll back, restore a direct `{{ .ConfirmationURL }}` action in both templates before you remove the page.
+If the templates go first, every emailed link opens a missing page.
+
+To roll back:
+
+1. Restore the saved subjects and bodies.
+2. Wait until the last link sent from the new templates has expired. The email link expiry is in Authentication → Providers → **Email**.
+3. Remove the page. Links already sent need it until then.
+
 Do not link an email straight to `{{ .ConfirmationURL }}`: Supabase spends its one-use token on a GET, so a mail scanner that opens the link uses it up before the person taps.
 The [email sign-in link contract](rules/app-auth-and-account-routes.md#email-sign-in-link) owns what the page accepts.
 

@@ -52,7 +52,6 @@
     "/add-a-pub",
     "/add/[handle]",
     "/admin",
-    "/auth/email-link",
     "/auth/forgot-password",
     "/auth/reset-password",
     "/borough/[slug]/drink/[brand]",
@@ -274,6 +273,16 @@
       "requests": 1,
       "lcpMs": 0,
       "redirectsTo": "/login"
+    },
+    {
+      "path": "/auth/email-link",
+      "readySelector": "main.passwordRecoveryPage",
+      "why": "PLACEHOLDER",
+      "serverRenderMs": 150,
+      "jsDecodedKB": 960,
+      "requests": 43,
+      "lcpMs": 500,
+      "weighedKB": 1213
     },
     {
       "path": "/plan",

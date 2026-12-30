@@ -4,16 +4,16 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
+import { isAuthResponseFragment } from "@/lib/authRedirect";
 import { emailSignInLink } from "@/lib/emailSignInLink";
 import "./passwordRecovery.css";
 
-type LinkState = "checking" | "ready" | "opened" | "used" | "invalid";
+type LinkState = "checking" | "ready" | "opened" | "invalid";
 
 const TITLES: Record<LinkState, string> = {
   checking: "Finish signing in",
   ready: "Finish signing in",
-  opened: "Finish signing in",
-  used: "Ask for a new link",
+  opened: "Signing you in",
   invalid: "Ask for a new link",
 };
 
@@ -36,6 +36,8 @@ export default function EmailLinkPage({ open = openLink }: { open?: (link: strin
 
   useEffect(() => {
     const capture = () => {
+      // Session tokens belong to AuthProvider, which reads them after this.
+      if (isAuthResponseFragment(window.location.hash)) { setState("opened"); return; }
       link.current = emailSignInLink(window.location.href, process.env.NEXT_PUBLIC_SUPABASE_URL);
       window.history.replaceState(window.history.state, "", window.location.pathname);
       setState(link.current ? "ready" : "invalid");
@@ -51,20 +53,7 @@ export default function EmailLinkPage({ open = openLink }: { open?: (link: strin
   }, []);
 
   useEffect(() => {
-    if (state !== "opened") return;
-    // An app can take the sign-in and leave this page behind it.
-    const returned = () => { if (document.visibilityState === "visible") setState("used"); };
-    const restored = (event: PageTransitionEvent) => { if (event.persisted) setState("used"); };
-    document.addEventListener("visibilitychange", returned);
-    window.addEventListener("pageshow", restored);
-    return () => {
-      document.removeEventListener("visibilitychange", returned);
-      window.removeEventListener("pageshow", restored);
-    };
-  }, [state]);
-
-  useEffect(() => {
-    if (state === "used" || state === "invalid") main.current?.focus({ preventScroll: true });
+    if (state === "opened" || state === "invalid") main.current?.focus({ preventScroll: true });
   }, [state]);
 
   function signIn(): void {
@@ -75,24 +64,21 @@ export default function EmailLinkPage({ open = openLink }: { open?: (link: strin
     open(target);
   }
 
-  const held = state === "ready" || state === "opened";
   return (
     <main id="main" className="passwordRecoveryPage" ref={main} tabIndex={-1} aria-labelledby={titleId}>
       <div className="passwordRecoveryInner">
         <Screen className="passwordRecoveryHead" kicker="PUBMAXX" title={TITLES[state]} titleId={titleId} />
         <div className="passwordRecoveryBody">
-          {state === "checking" ? <>
-            <p role="status">Opening your sign-in link…</p>
-            <noscript><p>Turn on JavaScript, then open the link in your email again.</p></noscript>
+          {state === "checking" ? <noscript><p>Turn on JavaScript, then open the link in your email again.</p></noscript> : null}
+          {state === "checking" || state === "ready" ? <Button type="button" onClick={signIn} disabled={state === "checking"}>Sign in</Button> : null}
+          {/* An app can take the sign-in and leave this page open, so this text must stay true for as long as it shows. */}
+          {state === "opened" ? <p role="status">Nothing happening? Each link works once, so ask for a new one.</p> : null}
+          {state === "invalid" ? <>
+            <p role="alert">Open the link in your email again, or ask for a new one. Each link works once.</p>
+            <Button asChild><Link href="/login">Email me a new link</Link></Button>
           </> : null}
-          {held ? <Button type="button" onClick={signIn} disabled={state === "opened"} aria-busy={state === "opened"}>
-            {state === "opened" ? "Signing in…" : "Sign in"}
-          </Button> : null}
-          {state === "used" ? <p role="status">Each link works once. If you&apos;re not signed in, ask for a new one.</p> : null}
-          {state === "invalid" ? <p role="alert">Open the link in your email again, or ask for a new one. Each link works once.</p> : null}
-          {state === "used" || state === "invalid" ? <Button asChild><Link href="/login">Email me a new link</Link></Button> : null}
         </div>
-        {held ? <div className="passwordRecoveryFooter"><Link href="/login">Email me a new link</Link></div> : null}
+        {state === "invalid" ? null : <div className="passwordRecoveryFooter"><Link href="/login">Email me a new link</Link></div>}
       </div>
     </main>
   );
