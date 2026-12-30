@@ -1,6 +1,7 @@
 import { formatGbp } from "@/lib/formatGbp";
 import { drinkMeasureName, type DrinkMeasure } from "@/lib/drinkMeasure";
 import type { VenuePrice } from "@/lib/venues";
+import { presentableVenueDescription } from "@/lib/venueDescription";
 
 // Every heritage/story claim carries where it came from, so the UI can always
 // show a Sourced / Contributor / Anecdote / Demo badge and they never blur.
@@ -295,7 +296,7 @@ function lookupCuratedVenue(
  */
 function wikipediaListNote(description: string | undefined): string {
   const text = description?.trim() ?? "";
-  return text && !/^[a-z]/.test(text) ? text : "Listed on Wikipedia's List of pubs in London.";
+  return presentableVenueDescription({ description: text }) && !/^[a-z]/.test(text) ? text : "Listed on Wikipedia's List of pubs in London.";
 }
 
 export function getVenueCuration(prices: VenuePrice[]): VenueCuration {
