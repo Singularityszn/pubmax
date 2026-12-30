@@ -1,6 +1,6 @@
 import { isBankHoliday } from "@/lib/lastOrders";
 import type { LastRideProviderId } from "@/lib/lastRide";
-import { dayTypeForDate, SERVICE_DAY_ROLLBACK_HOUR, type TflDayType } from "@/lib/tfl";
+import { SERVICE_DAY_ROLLBACK_HOUR } from "@/lib/tfl";
 
 // TfL can return an ordinary timetable for a holiday with reduced or no service.
 // Keep the festive dates even when the bank holiday moves to a substitute day.
@@ -26,15 +26,7 @@ function serviceDay(londonWall: Date) {
   if (day.getHours() < SERVICE_DAY_ROLLBACK_HOUR) day.setDate(day.getDate() - 1);
   const pad = (value: number) => String(value).padStart(2, "0");
   const monthDay = `${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
-  return { day, monthDay, ymd: `${day.getFullYear()}-${monthDay}` };
-}
-
-export function tflServiceDayType(londonWall: Date): TflDayType {
-  const { day, ymd } = serviceDay(londonWall);
-  const type = dayTypeForDate(day);
-  // Good Friday is the only Friday bank holiday in March or April in the published calendar.
-  const spring = day.getMonth() === 2 || day.getMonth() === 3;
-  return type === "fri" && spring && isBankHoliday(ymd) ? "good-fri" : type;
+  return { monthDay, ymd: `${day.getFullYear()}-${monthDay}` };
 }
 
 export function tflTimetableApplies(londonWall: Date): boolean {
