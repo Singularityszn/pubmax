@@ -1,0 +1,116 @@
+.restaurantDrinks {
+  margin-top: 16px;
+  border-block: 1px solid var(--line);
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+
+.restaurantMenuToggle,
+.restaurantDrinkPages,
+.restaurantMenuError,
+.restaurantDrinkSearch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.restaurantMenuToggle {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  scroll-margin-top: 12px;
+}
+
+.restaurantMenuToggle > :nth-child(2) {
+  margin-left: auto;
+  color: var(--ink-soft);
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.restaurantMenuToggle svg,
+.restaurantDrinkSearch svg { flex: none; }
+.restaurantMenuToggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.restaurantMenuToggle,
+.restaurantDrinkPages button,
+.restaurantMenuError button { cursor: pointer; }
+
+.restaurantDrinkSearch {
+  margin-block: 2px 10px;
+  padding-inline: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--panel-raised);
+}
+
+.restaurantDrinkSearch:focus-within { border-color: var(--ink); }
+.restaurantDrinkSearch input {
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: max(1rem, 16px);
+  min-height: 44px;
+}
+.restaurantDrinkStatus,
+.restaurantDrinkTerms,
+.restaurantMenuError,
+.restaurantDrinkRow small {
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+.restaurantDrinkStatus:empty { display: none; }
+.restaurantDrinkList { list-style: none; padding: 0; margin: 0; }
+.restaurantDrinkList h4 {
+  margin: 14px 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  line-height: 1.4;
+  font-weight: 700;
+}
+.restaurantDrinkTerms { margin: 10px 0; }
+.restaurantDrinkRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-block: 12px;
+  line-height: 1.45;
+}
+.restaurantDrinkList li + li { border-top: 1px solid var(--line); }
+.restaurantDrinkRow span { min-width: 0; }
+.restaurantDrinkRow small { display: block; padding-top: 2px; }
+.restaurantDrinkRow strong {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.restaurantDrinkPages,
+.restaurantMenuError {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-block: 8px 12px;
+}
+.restaurantDrinkPages button,
+.restaurantMenuError button {
+  min-height: 44px;
+  padding: 8px 14px;
+  color: var(--ink);
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-weight: 600;
+}
+.restaurantDrinkPages button:disabled { color: var(--muted); cursor: default; }

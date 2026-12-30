@@ -453,7 +453,10 @@ export function addSiteHarvestRows(
       report.droppedUnresolvedVenue += 1;
       continue;
     }
-    const drinkFields = operatorBundleDrinkFields(row, row.category, subtypeCache);
+    const drinkFields = row.restaurantSection
+      ? { drinkLabel: row.drinkLabel, restaurantSection: row.restaurantSection,
+          ...(row.restaurantTerms !== undefined ? { restaurantTerms: row.restaurantTerms } : {}) }
+      : operatorBundleDrinkFields(row, row.category, subtypeCache);
     push({
       venueId,
       name: row.name ?? null,

@@ -1,3 +1,5 @@
+import { UK_PRICE_BUNDLE_DRINK_LABEL_MAX } from "@/lib/restaurantMenuPrice.mjs";
+
 // Drink label + subtype fields on UK price bundle rows. Computed at bundle-build
 // time from a lane's printed drink name; never guessed without label text.
 
@@ -15,7 +17,7 @@ export function isMenuOnlyWineServing(value: unknown): boolean {
   return value === undefined || (typeof value === "string" && MENU_WINE_SERVINGS.has(value));
 }
 
-export const UK_PRICE_BUNDLE_DRINK_LABEL_MAX = 80;
+export { UK_PRICE_BUNDLE_DRINK_LABEL_MAX };
 
 export function normalizeUkPriceBundleDrinkLabel(
   value: string | null | undefined,
