@@ -439,6 +439,7 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ["venue-ie-n5073432440", "Urban Brewing rotates its draught beers. The list gives two beers for tap 5. Ask which one is on. Wines and vintages can change."],
   ["venue-ie-n941319049", "McNeill’s adds 10% service for groups of five or more. The Thursday steak and family offers let you add a pint or house wine. The menus disagree on the supplement (€5.50 or €6), so check with the pub."],
   ["venue-ie-n4799036110", "Some prices come from the April 2026 menu at The Bridge 1859. Check current prices with the pub."],
   ["venue-e7wfn7", "The Coach & Horses lists Guinness 0.0, Corona 0.0 and Lucky Saint without measures. Their pint sizes are assumed. Guest taps can change."],

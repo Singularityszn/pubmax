@@ -14,6 +14,21 @@ const sourcePint = {
   observedAt: "2026-12-25", category: "beer", drinkLabel: "Guinness", priceEur: 7, servingSize: "Pint",
 };
 
+it("keeps named Irish menu drinks without accepting a timed or conditional price", () => {
+  for (const [category, servingSize, drinkLabel] of [
+    ["whisky", "35.5ml", "Green Spot 7-9 Year Old"],
+    ["whisky", "35.5ml", "Nikka from the Barrel - Blended"],
+    ["wine", "Bottle", "2021 Stéphane Ogier, ‘Mon Village’, Côte-Rôtie (v)"],
+    ["cocktail", undefined, "Lugh Celtic God, Master Warrior of the Sun"],
+    ["wine", undefined, "Vigneti Cenci, ‘La Via della Seta’ Satèn Brut, Franciacorta, Italy (v) (o)"],
+  ]) {
+    const row = { ...sourcePint, category, servingSize, drinkLabel };
+    expect(iePriceRow(row)?.drinkLabel, drinkLabel).toBe(drinkLabel);
+    expect(iePriceRow({ ...row, sourceSection: "Mon 7-9" })).toBeNull();
+    expect(iePriceRow({ ...row, drinkLabel: `${drinkLabel} with a meal` })).toBeNull();
+  }
+});
+
 it("rejects disputed servings and offers before updating the public Irish price bundle", () => {
   const root = mkdtempSync(path.join(tmpdir(), "irish-price-batch-"));
   try {
