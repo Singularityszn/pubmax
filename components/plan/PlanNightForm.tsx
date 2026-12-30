@@ -1,5 +1,7 @@
 "use client";
 
+import EdgeGlow from "@/components/motion/EdgeGlow";
+import MovingText from "@/components/motion/MovingText";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowLeft, Beer, CalendarDays, ChevronRight, MapPin, Minus, Plus, Users, X, type LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -71,7 +73,7 @@ function PeopleEditor({ value, draft: start = null, onSave }: { value: number | 
     <Editor onDone={() => onSave(draft)}>
       <div className="planNight__stepper" role="group" aria-label="People">
         <IconButton type="button" aria-label="One fewer" disabled={draft <= 1} onClick={() => setDraft(draft - 1)}><Minus size={20} aria-hidden="true" /></IconButton>
-        <output aria-live="polite">{draft}</output>
+        <output aria-live="polite"><MovingText mode="roll">{String(draft)}</MovingText></output>
         <IconButton type="button" aria-label="One more" disabled={draft >= PLAN_NIGHT_MAX_PEOPLE} onClick={() => setDraft(draft + 1)}><Plus size={20} aria-hidden="true" /></IconButton>
       </div>
     </Editor>
@@ -269,7 +271,8 @@ export default function PlanNightForm({
         </div>
         <div className="planNight__actions" hidden={editing !== null}>
           {message}
-          <Button type="button" shape="pill" size="large" data-night-row="start" aria-busy={busy || undefined} disabled={live && busy} onClick={() => start ? onFind() : open("start")}>{busy ? "Finding pubs…" : pub ? "Build a crawl from this pub" : "Find pubs"}</Button>
+          <Button type="button" shape="pill" size="large" data-night-row="start" aria-busy={busy || undefined} disabled={live && busy} onClick={() => start ? onFind() : open("start")}><MovingText>{busy ? "Finding pubs…" : pub ? "Build a crawl from this pub" : "Find pubs"}</MovingText></Button>
+          <EdgeGlow on={live && busy} />
           <Button type="button" variant="ghost" shape="pill" data-night-row="own" disabled={live && busy} onClick={onPickOwn}>Pick your own pubs</Button>
         </div>
       </section>

@@ -1,6 +1,7 @@
 "use client";
 
 import { PintPriceBadge } from "@/components/PriceBadge";
+import MovingText from "@/components/motion/MovingText";
 import { Chip } from "@/components/ui/chip";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import { formatGbp } from "@/lib/formatGbp";
@@ -25,7 +26,7 @@ export default function LandingBudgetPubs({ budgets, maxPrice, onBudget }: {
           </Chip>
         ))}
       </div>
-      <p className="lpBudgetArea" role="status">{formatGbp(maxPrice)} or less in central London</p>
+      <p className="lpBudgetArea" role="status"><MovingText mode="roll">{formatGbp(maxPrice)}</MovingText> or less in central London</p>
       <RowList label="Pubs in your budget">
         {pubs.map((pub) => (
           <RowListItem

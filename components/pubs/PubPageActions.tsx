@@ -6,6 +6,7 @@ import Link from "next/link";
 import { startTransition, Suspense, use, useActionState, useContext, type ReactNode } from "react";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { PubVisitContext } from "@/components/savedpubs/PubVisitContext";
+import MovingText from "@/components/motion/MovingText";
 import { Button } from "@/components/ui/button";
 import type { ListedPub } from "@/lib/cheaperListedPint";
 import type { CheaperNearby } from "@/lib/cheaperNearbyMatch";
@@ -14,6 +15,7 @@ import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import { sendPubHref } from "@/lib/messageVenueId";
+import { SAVED_HOME, squash, throwTo } from "@/lib/motionPath";
 import { sharePubLink } from "@/lib/sharePubLink";
 
 type Pub = Omit<ListedPub, "priceGbp"> & { priceGbp: number | null };
@@ -76,10 +78,14 @@ export default function PubPageActions({ pub, compact = false, listsCheaper = fa
       <div className="pubPage__choices" role="group" aria-label="Pub actions">
         {visit && (
           <Button type="button" variant="ghost" size="sm" aria-pressed={visit.saved} aria-disabled={visit.busy}
-            onClick={visit.press}>
+            onClick={async (event) => {
+              const icon = event.currentTarget.querySelector("svg");
+              if (!visit.busy) squash(icon);
+              if (await visit.press()) throwTo(icon, SAVED_HOME);
+            }}>
             <span className="pubPage__choice">
               <Bookmark aria-hidden="true" size={ICON_SIZE.control} fill={visit.saved ? "currentColor" : "none"} />
-              {compact ? (visit.saved ? "Saved" : "Save") : "Want to visit"}
+              {compact ? <MovingText>{visit.saved ? "Saved" : "Save"}</MovingText> : "Want to visit"}
             </span>
           </Button>
         )}

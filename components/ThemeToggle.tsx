@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { Moon, Sun } from "lucide-react";
 
+import IconSwap from "@/components/motion/IconSwap";
 import { resolveThemePreference } from "@/lib/themePreference";
 import { useClientReady } from "@/lib/useClientReady";
 import {
@@ -40,7 +41,7 @@ export default function ThemeToggle({ floating = false }: { floating?: boolean }
       aria-label={label}
       title={label}
     >
-      {theme === "dark" ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
+      <IconSwap swapped={theme === "dark"} from={<Moon size={20} />} to={<Sun size={20} />} />
     </button>
   );
 }

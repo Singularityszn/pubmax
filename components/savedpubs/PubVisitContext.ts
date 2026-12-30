@@ -8,5 +8,6 @@ export const PubVisitContext = createContext<{
   listHref: Route | null;
   busy: boolean;
   message: string | null;
-  press: () => void;
+  /** Resolves true when the press saved the pub. */
+  press: () => Promise<boolean>;
 } | null>(null);

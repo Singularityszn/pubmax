@@ -64,3 +64,18 @@
     height: 16px;
   }
 }
+
+/* The rows fan out from the button one after another. */
+@media (prefers-reduced-motion: no-preference) {
+  .siteNavMoreItem {
+    animation: siteNavMoreFan 0.32s var(--ease-out-strong) both;
+    animation-delay: calc(min(sibling-index(), 10) * 28ms);
+  }
+}
+
+@keyframes siteNavMoreFan {
+  from {
+    opacity: 0;
+    transform: translate(14px, -10px) scale(0.94);
+  }
+}

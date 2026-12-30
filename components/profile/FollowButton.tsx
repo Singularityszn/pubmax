@@ -9,6 +9,7 @@ import {
   followRelationHint,
   resolveFollowRelation,
 } from "@/lib/followRelation";
+import MovingText from "@/components/motion/MovingText";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { reconcilePassportOverlap } from "./PassportData";
 import { authedActionFetch } from "@/lib/authedFetch";
@@ -182,10 +183,12 @@ export default function FollowButton({
         disabled={busy || retryAt > 0}
         onClick={toggle}
       >
-        {busy ? followPendingLabel(resolveFollowRelation({
-          viewerFollowing: !following,
-          followsViewer,
-        })) : followActionLabel(relation)}
+        <MovingText>
+          {busy ? followPendingLabel(resolveFollowRelation({
+            viewerFollowing: !following,
+            followsViewer,
+          })) : followActionLabel(relation)}
+        </MovingText>
       </button>
       {hint ? <span className="followHint">{hint}</span> : null}
       {error ? (

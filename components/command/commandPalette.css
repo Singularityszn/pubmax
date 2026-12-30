@@ -175,3 +175,27 @@
     max-height: min(72vh, 560px);
   }
 }
+
+/* The magnifier opens out into the search field. */
+@media (prefers-reduced-motion: no-preference) {
+  .cmdkPanel {
+    animation: cmdkGrow 0.42s var(--ease-out-strong) both;
+  }
+  .cmdkInput,
+  .cmdkEscHint,
+  .cmdkList {
+    animation: cmdk-fade 0.2s 0.16s var(--ease-out) both;
+  }
+}
+
+@keyframes cmdkGrow {
+  from {
+    clip-path: inset(0 calc(100% - 52px) calc(100% - 50px) 0 round var(--radius-pill));
+  }
+  60% {
+    clip-path: inset(0 0 calc(100% - 50px) 0 round var(--radius-lg));
+  }
+  to {
+    clip-path: inset(0 round var(--radius-lg));
+  }
+}

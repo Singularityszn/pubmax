@@ -33,6 +33,7 @@ import { BUBBLE_COUNT, CX, ICE_SPECS, LUMP_INDICES, N_WAVE, usePourVesselEngine,
 import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { buildPourMapHref, buildPourPlanHref, pourPlanStopsForLaneChange } from "@/lib/landingPourLinks";
+import MovingText from "@/components/motion/MovingText";
 import { laneLimit, readBudget, setLandingFilters, useLandingFilters } from "./useLandingFilters";
 import PourRightFlipCard from "./PourRightFlipCard";
 import "./desktopPourHero.css";
@@ -276,7 +277,11 @@ export default function DesktopPourHero({
             <div className="dpBudgetControls">
               <label className="dpBudgetFigure">
                 <span aria-hidden="true">£</span>
+                <span className="dpBudgetRoll" aria-hidden="true" hidden={budgetInput !== null}>
+                  <MovingText mode="roll" still={pouring}>{(budgetPence / 100).toFixed(2)}</MovingText>
+                </span>
                 <input
+                  data-rolled={budgetInput === null || undefined}
                   aria-label="Drink budget in pounds"
                   type="number"
                   min={POUR_MIN_PENCE / 100}
@@ -309,7 +314,7 @@ export default function DesktopPourHero({
               {matchingCount > 0 ? (
                 <>
                   <strong>
-                    {matchingCount.toLocaleString("en-GB")} London {matchingCount === 1 ? "pub" : "pubs"} at {formatPence(budgetPence)} or less
+                    <MovingText mode="roll" still={pouring}>{matchingCount.toLocaleString("en-GB")}</MovingText> London {matchingCount === 1 ? "pub" : "pubs"} at {formatPence(budgetPence)} or less
                   </strong>{" "}
                   Latest listed {lane.noun} price at {totalCount === 1 ? "one pub" : `each of ${totalCount.toLocaleString("en-GB")} pubs`} checked in the past 12 months.
                 </>

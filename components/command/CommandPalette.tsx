@@ -12,7 +12,9 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
+import { Search } from "lucide-react";
 
+import { ICON_SIZE } from "@/lib/iconScale";
 import { useSocialSurfaceName } from "@/lib/useSocialFriendsLaunch";
 import { leaveMapRoute, MAP_ROUTE_ENTRY, mapDoorWithRoute, stayOnMapRoute } from "@/lib/mapRouteDoor";
 import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
@@ -196,6 +198,7 @@ export default function CommandPalette({
         onKeyDown={onKeyDown}
       >
         <div className="cmdkInputRow">
+          <Search size={ICON_SIZE.inline} aria-hidden="true" />
           <input
             ref={inputRef}
             className="cmdkInput"
