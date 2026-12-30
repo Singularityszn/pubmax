@@ -474,6 +474,11 @@ describe("price archaeology: today's price readers", () => {
     try {
       expect(await loadPriceHistory(id)).toEqual(saved);
       expect(await loadPriceHistory("venue-cheap")).toEqual([]);
+      const broken = new ReadableStream({ start(controller) { controller.error(new TypeError("Connection lost")); } });
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(broken, { status: 200 }));
+      expect(await loadPriceHistory(id)).toEqual(saved);
+      vi.mocked(fetch).mockResolvedValueOnce(new Response("{", { status: 200 }));
+      expect(await loadPriceHistory(id)).toEqual([]);
       vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 429 }));
       expect(await loadPriceHistory(id)).toEqual([]);
       vi.mocked(fetch).mockResolvedValueOnce(Response.json({ observations: [] }));

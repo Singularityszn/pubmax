@@ -14,15 +14,21 @@ export const NO_CONNECTION = Symbol("No response");
 
 export async function fetchPublicJson(path: string): Promise<unknown> {
   if (typeof window === "undefined") return null;
-  let res: Response;
+  let body: string;
   try {
-    res = await fetch(path, { headers: { accept: "application/json" } });
+    const res = await fetch(path, { headers: { accept: "application/json" } });
+    if (!res.ok) {
+      discardBody(res);
+      return null;
+    }
+    // A connection can fail after headers arrive, while the body is in flight.
+    body = await res.text();
   } catch {
     return NO_CONNECTION;
   }
-  if (!res.ok) {
-    discardBody(res);
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
     return null;
   }
-  return res.json().catch(() => null);
 }
