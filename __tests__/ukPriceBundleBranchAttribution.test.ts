@@ -14,6 +14,7 @@ import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import {
   addSiteHarvestRows,
   osmPubIdentities,
+  siteHarvestContext,
   type SiteHarvestLaneReport,
 } from "../scripts/build_uk_price_bundle.mjs";
 
@@ -90,6 +91,25 @@ describe("the bundle builder's site-harvest lane, on a page that names another b
     const { pushed, report } = buildSiteHarvestLane(WRONG_BRANCH_ROWS);
     expect(pushed).toEqual([]);
     expect(report.droppedOtherBranch).toBe(WRONG_BRANCH_ROWS.length);
+  });
+
+  it("checks a shared page again when the pub name or snapshot changes", () => {
+    const row = { ...SIMMONS, category: "beer", priceGbp: 4, sourceUrl: SIMMONS_SHOREDITCH_PAGE };
+    const local = { ...row, name: "Simmons Shoreditch" };
+    const renamed = { ...row, osmId: "way/900001", priceGbp: 5 };
+    const { pushed, report } = buildSiteHarvestLane(
+      [local, row, renamed, row],
+      osmPubIdentities([{ ...renamed, name: local.name }]),
+    );
+    expect(pushed.map((price) => price.priceGbp)).toEqual([4, 5]);
+    expect(report.droppedOtherBranch).toBe(2);
+  });
+
+  it("uses a later location for a missing pub even if the first reading found no match", () => {
+    const distant = { ...SIMMONS, lat: SIMMONS.lat + 0.1 };
+    const pub = { ...SIMMONS, ref: "w900002" };
+    const { owners } = siteHarvestContext([distant, distant, SIMMONS], [pub], new Map(), []);
+    expect(owners.get("w225442612")).toBe("venue-uk-w900002");
   });
 
   it("still publishes a pub's own pages, its own branch page, a county-first chain path and a renamed pub's page", () => {
