@@ -1,5 +1,5 @@
 import { UK_PRICE_BUNDLE_DRINK_LABEL_MAX } from "@/lib/bundleDrinkFields";
-import { needsIrishPriceReview } from "@/lib/irishPriceReview.mjs";
+import { IRISH_DRAUGHT, irishContainer, needsIrishPriceReview } from "@/lib/irishPriceReview.mjs";
 import { isPrintedPintSize } from "@/lib/priceRowEligibility.mjs";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { isBeerPintBundleRow, isCiderLabel, listedBeerPintRow } from "@/lib/beerPintServing";
@@ -133,20 +133,13 @@ function ratedServing(servingSize: string, previous: string) {
 function packagedServing(row: Record<string, unknown>) {
   const section = typeof row.sourceSection === "string" ? row.sourceSection : "";
   const item = typeof row.package === "string" ? row.package.trim() : "";
-  const container = (text: string) => {
-    const bottle = /\b(?:bottles?|bottled|btls?|long[\s\p{Pd}]*necks?|stubby|stubbies|splits?)\b/iu.test(text);
-    const can = /\b(?:cans?|canned|tins?)\b/i.test(text);
-    if ((bottle && can) || /\b(?:packaged|multipacks?)\b/i.test(text)) return "bottle or can";
-    return bottle ? "bottle" : can ? "can" : null;
-  };
-  const draught = /\b(?:draughts?|drafts?|taps?|casks?|kegs?)\b/i;
-  const own = container(item);
-  const group = container(section);
-  if (own && !draught.test(item)) return item;
+  const own = irishContainer(item);
+  const group = irishContainer(section);
+  if (own && !IRISH_DRAUGHT.test(item)) return item;
   // Keep specific containers, such as Long Neck, ahead of generic headings.
   if (!own && !absentSize(item) && !isPrintedPintSize(item)) return item;
   // A pint is a volume. It cannot turn a bottled section into tap beer.
-  if (group && !draught.test(section)) return group;
+  if (group && !IRISH_DRAUGHT.test(section)) return group;
   if (own) return "mixed";
   if (!group || (isPintServingField(item) && !isPrintedPintSize(item))) return null;
   // In a mixed section, use the item's printed dispense method. A null

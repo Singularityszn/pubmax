@@ -9,7 +9,7 @@ const sourcePint = {
   observedAt: "2026-12-25", category: "beer", drinkLabel: "Guinness", priceEur: 7, servingSize: "Pint",
 };
 
-it("rejects an unreviewed discount before updating the public Irish price bundle", () => {
+it("rejects disputed servings and offers before updating the public Irish price bundle", () => {
   const root = mkdtempSync(path.join(tmpdir(), "irish-price-batch-"));
   try {
     const input = path.join(root, "data/ie_prices/batches");
@@ -31,6 +31,9 @@ it("rejects an unreviewed discount before updating the public Irish price bundle
       { sourceOutlet: "Members only", sourceSection: "Draught" },
       { priceColumn: null }, { sourceSection: "Pint × 2 €8" }, { sourceSection: "With valid event ticket" },
       { package: "Draught (members only)" }, { servingSize: "Pint after 8pm" },
+      ...["Guinness (meal supplement)", "Guinness add-on", "Guinness Long Neck", "Guinness Stubby", "Guinness Multipack", "Guinness Glass"]
+        .map((drinkLabel) => ({ drinkLabel, sourceSection: "Beer", originalServing: null, servingSize: undefined })),
+      { sourceSection: "Bottled Beers", originalServing: "Pint", servingSize: "Glass" },
     ]) {
       const rejectedRow = { ...sourcePint, ...fields };
       writeFileSync(source, JSON.stringify(rejectedRow));
