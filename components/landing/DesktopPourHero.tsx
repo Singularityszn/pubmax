@@ -27,6 +27,7 @@ import {
   type PourLaneId,
 } from "@/lib/landingPourData";
 import { formatPence } from "@/lib/formatGbp";
+import { SITE_HEADLINE } from "@/lib/siteProductCopy";
 import { fairPintArrivalPence, validFairPint } from "@/lib/fairPint";
 import { clamp } from "@/lib/mathClamp";
 import { BUBBLE_COUNT, CX, ICE_SPECS, LUMP_INDICES, N_WAVE, usePourVesselEngine, VESSEL_SPECS } from "@/lib/pourVesselEngine";
@@ -245,10 +246,8 @@ export default function DesktopPourHero({
       </header>
       <div className="dpGrid">
         <div className="dpLeft">
-          {/* The page's one h1 is the phone hero's, which names what the page is for. */}
-          <h2 id="dp-hero-title" className="dpTitle">
-            Pour your budget.
-          </h2>
+          {/* The phone hero carries the same h1. CSS shows one of the two at any width. */}
+          <h1 id="dp-hero-title" className="dpTitle">{SITE_HEADLINE}</h1>
           <div className="dpDrinkTabs" role="group" aria-label="Choose a drink">
             {activeLanes.map((item) => {
               const active = item.id === lane.id;

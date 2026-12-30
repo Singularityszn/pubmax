@@ -2,7 +2,7 @@
 
 Search and answer engines may link to and cite public pages as robots.txt allows. Scraping, AI training and bulk reuse require prior written permission. Use the email address in our [terms of use](https://pubmaxxing.com/terms#use).
 
-> PUBMAXX helps people find cheap drinks and compare pint prices in pubs across the UK. You can check pub prices on a map and plan a pub crawl with friends.
+> PUBMAXX helps people find the cheapest drink in the UK and Ireland. It lists pub prices for pints, wine, cocktails, coffee and soft drinks. You can check pub prices on a map and plan a pub crawl with friends.
 
 PUBMAXX is the product and organisation at https://pubmaxxing.com.
 Pubmaxxing is the activity and the domain name.

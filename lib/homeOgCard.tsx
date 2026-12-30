@@ -1,7 +1,6 @@
 import { sharePicture } from "@/lib/sharePicture.server";
 
-import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
-import { homeProductDescription } from "@/lib/siteProductCopy";
+import { HOME_PRODUCT_DESCRIPTION, SITE_HEADLINE } from "@/lib/siteProductCopy";
 import { loadHomeCardFigures, type HomeCardFigures } from "@/lib/homeCardFigures.server";
 import {
   OG,
@@ -42,11 +41,7 @@ function homeCardCoverage(figures: HomeCardFigures | null): string[] {
 
 // The card keeps the landing page's h1 and uses the metadata's description.
 // No jokes beside the coverage figures (docs/VOICE.md, "Where the jokes live").
-const HOME_CARD_EYEBROW = "Real prices · One map · Nobody pays to rank";
-const HOME_CARD_HERO_LEAD = "What a pint";
-const HOME_CARD_HERO_TAIL = "costs,";
-export const HOME_CARD_HERO_ACCENT = "pub by pub.";
-export const HOME_CARD_SUPPORT = homeProductDescription(HISTORIC_PUB_COUNT);
+const HOME_CARD_EYEBROW = "Nobody pays to rank";
 
 // ImageResponse cannot read CSS variables. These are the default page's
 // colours from app/globals.css, including the light body surface remap.
@@ -75,7 +70,7 @@ function HomeOgCard({ figures }: { figures: HomeCardFigures | null }) {
         fontFamily: "Space Grotesk",
       }}
     >
-      {/* Header: wordmark + live coverage kicker */}
+      {/* Header: wordmark */}
       <div
         style={{
           display: "flex",
@@ -85,19 +80,6 @@ function HomeOgCard({ figures }: { figures: HomeCardFigures | null }) {
         }}
       >
         <Wordmark ink={HOME_PALETTE.ink} />
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            color: HOME_PALETTE.muted,
-            fontSize: 22,
-            fontWeight: 700,
-            letterSpacing: 3,
-            textTransform: "uppercase",
-          }}
-        >
-          London is live
-        </div>
       </div>
 
       {/* Middle: eyebrow, the hero, supporting line */}
@@ -119,7 +101,7 @@ function HomeOgCard({ figures }: { figures: HomeCardFigures | null }) {
           style={{
             display: "flex",
             flexDirection: "column",
-            fontSize: 96,
+            fontSize: 88,
             fontWeight: 700,
             letterSpacing: -3,
             lineHeight: 0.98,
@@ -127,13 +109,7 @@ function HomeOgCard({ figures }: { figures: HomeCardFigures | null }) {
             maxWidth: 1060,
           }}
         >
-          <div style={{ display: "flex" }}>{HOME_CARD_HERO_LEAD}</div>
-          <div style={{ display: "flex" }}>
-            {HOME_CARD_HERO_TAIL}
-            <span style={{ display: "flex", marginLeft: 22 }}>
-              {HOME_CARD_HERO_ACCENT}
-            </span>
-          </div>
+          {SITE_HEADLINE}
         </div>
         <div
           style={{
@@ -145,7 +121,7 @@ function HomeOgCard({ figures }: { figures: HomeCardFigures | null }) {
             maxWidth: 1060,
           }}
         >
-          {HOME_CARD_SUPPORT}
+          {HOME_PRODUCT_DESCRIPTION}
         </div>
       </div>
 

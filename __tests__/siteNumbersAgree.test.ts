@@ -1,27 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
-import { metadata as homeMetadata } from "@/app/page";
 import { loadAboutStats } from "@/lib/aboutStats";
-import { HOME_CARD_SUPPORT } from "@/lib/homeOgCard";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { listedPriceCohort } from "@/lib/pricedPubCount";
 import { loadLondonHuntPints, loadRecentCityPintsOrNull } from "@/lib/cheapestHunt.server";
 import { loadCheapestPintPack } from "@/lib/cheapestPintPack.server";
 import { arrivalAreas, arrivalPubs } from "@/lib/pintIndexArrival";
-
-describe("the homepage and /about print one historic-pub count", () => {
-  // Site review, 18 Oct 2026: "Historic pubs were quoted as 298 and are now
-  // 342." The 298 was typed by hand from a drawing the landing no longer shows.
-  it("prints every cited historic pub, the figure /about counts", async () => {
-    const stats = await loadAboutStats();
-    expect(stats.historicPubsCited).toBeGreaterThan(0);
-    expect(HISTORIC_PUB_COUNT).toBe(stats.historicPubsCited);
-    expect(homeMetadata.description).toBe(HOME_CARD_SUPPORT);
-    expect(homeMetadata.openGraph?.description).toBe(HOME_CARD_SUPPORT);
-    expect(homeMetadata.twitter?.description).toBe(HOME_CARD_SUPPORT);
-  });
-});
 
 describe("the /about average after explicit bottles leave", () => {
   it("keeps the real mean on the same population after explicit bottles leave", async () => {

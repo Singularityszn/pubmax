@@ -21,7 +21,7 @@ import {
 } from "@/lib/cityShare";
 
 const LONDON_MAP_DESCRIPTION =
-  "Find the cheapest drink in the UK on the PUBMAXX pub map. Compare listed prices for pints, coffee, tea and soft drinks, and plan a pub crawl with friends.";
+  "Find the cheapest drink in the UK and Ireland on the PUBMAXX pub map. Compare prices for pints, wine, cocktails, coffee and soft drinks, and plan a crawl.";
 
 export function londonMapMetadata(
   options: CityMapShareOptions = {},
@@ -38,7 +38,7 @@ export function londonMapMetadata(
   const image = cityMapOgImageUrl("london", options);
   const alt = specific
     ? cityMapOgAlt("london", options)
-    : "PUBMAXX UK pub map with drink prices";
+    : "PUBMAXX pub map of the UK and Ireland with drink prices";
 
   return {
     title,
