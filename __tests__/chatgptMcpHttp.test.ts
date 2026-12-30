@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { namedMenuPrices } from "@/lib/chatgpt/drinks.server";
+import * as detailReader from "@/lib/venueDetailIndex";
 import * as bundleReader from "@/lib/ukPriceBundle.server";
 import { POST, GET, OPTIONS } from "@/app/api/mcp/route";
 
@@ -194,6 +195,18 @@ it("never substitutes the pub's ordinary pint for a missing menu item", async ()
     const input = { query: question + " at The Salisbury in Haringey?" };
     expect((await callPageTool("search", input)).results).toEqual([]);
     expect((await callPageTool("pubmaxx_search_venues", input)).venues).toEqual([]);
+  }
+});
+
+it("keeps pub information discoverable even when detailed prices cannot load", async () => {
+  const missing = vi.spyOn(detailReader, "lookupVenueDetail").mockResolvedValue({ status: "unavailable" });
+  onTestFinished(() => { missing.mockRestore(); });
+  for (const topic of ["Opening hours", "Entry prices", "Beer garden", "Live music", "Admission prices"]) {
+    const input = { query: topic + " at The Salisbury in Haringey" };
+    const { results } = await callPageTool("search", input);
+    expect(results).toMatchObject([{ id: "venue-19svw63" }]);
+    const { venues } = await callPageTool("pubmaxx_search_venues", input);
+    expect(venues).toMatchObject([{ id: results[0].id, prices: [] }]);
   }
 });
 

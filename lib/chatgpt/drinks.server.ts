@@ -341,6 +341,8 @@ function knownDrink(drink: string) {
 }
 
 export function drinkConstraint(subject: string, query: string) {
+  // Admission and amenities can have prices too. A question about them still gets the branch link.
+  if (/^(?:(?:beer|pub) gardens?|entry|entrance|admission|parking|tickets?|cover charges?|entry fees?|door charges?)$/i.test(subject)) return false;
   // Keep the price intent even when normalisation removes it from a rare drink name.
   return /\b(?:prices?|costs?|cheap(?:er|est)?|how much)\b|£/i.test(query)
     || knownDrink(subject) || /\b(?:pints?|cups?|pots?|\d+\s*ml)\b/i.test(subject)

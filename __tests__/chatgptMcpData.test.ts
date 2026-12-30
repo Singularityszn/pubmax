@@ -43,6 +43,22 @@ it("returns the selected pint's name when a half pint has the same price", async
   expect(pub?.prices).toContainEqual(expect.objectContaining({ drink: "Lager pint", priceGbp: 5 }));
   expect(pub?.prices.some((price) => price.drink === "Premium half" || price.drink === "Cheaper half")).toBe(false);
 });
+it("keeps available pint evidence on a plain pub when menu updates fail", async () => {
+  const pint: UkPriceBundleRow = {
+    venueId: id, name: "Fox and Pheasant", category: "beer", priceGbp: 5,
+    lane: "site-harvest", standing: "listed", sourceUrl: "https://pub.example/menu",
+    publisher: "Pub menu", observedAt: "2026-11-22T12:00:00Z", basis: null, sampleSize: null,
+    drinkLabel: "Lager pint", servingSize: "pint",
+  };
+  vi.spyOn(bundleReader, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [pint] });
+  vi.spyOn(updatesReader, "venuePriceUpdatesFor").mockResolvedValue(null);
+  const pub = await publicPubDetails(id, false, "menu");
+  expect(pub?.priceReads?.updates).toBe("unavailable");
+  expect(pub?.prices).toContainEqual(expect.objectContaining({ drink: "Lager pint", priceGbp: 5 }));
+  expect(pub!.prices.length).toBeLessThanOrEqual(3);
+  expect((await publicPubDetails(id, false, { drink: "Coffee" }))?.prices).toEqual([]);
+});
+
 it("keeps a failed public price read distinct from an empty read", async () => {
   vi.spyOn(bundleReader, "ukPriceBundleRowsFor").mockResolvedValue({ status: "unavailable", rows: [] });
   vi.spyOn(updatesReader, "venuePriceUpdatesFor").mockResolvedValue(null);

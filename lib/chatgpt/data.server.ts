@@ -94,7 +94,7 @@ export async function searchMcpPubs(query: string, limit: number) {
       (pub.prices.length > 0 || (maxPriceGbp === undefined && menuUnavailable(pub))));
     if (!venues.length && maxPriceGbp === undefined && !drinkConstraint(drink, query)) {
       // A question about the pub still merits its link. Keep the empty price selection.
-      return { found: matches, view, qualified: true };
+      return { found: matches, venues: cards.filter((pub): pub is PublicPub => !!pub), qualified: true };
     }
     return { found: venues, venues, qualified: true };
   }
@@ -120,7 +120,8 @@ async function readPublicPub(
   reports: Awaited<ReturnType<typeof reportedPintEvidence>> | null,
 ): Promise<PublicPub> {
   const id = matched.id;
-  const detail = isNationalBaseVenueId(id) ? null : await lookupVenueDetail(id);
+  // Named searches use the resolved branch and its menu. Pub details can be unavailable independently.
+  const detail = typeof request === "object" || isNationalBaseVenueId(id) ? null : await lookupVenueDetail(id);
   if (detail?.status === "unavailable") throw new NightArchitectError("Pub records could not be read. Try again shortly.", true);
   const pub = detail?.status === "found" ? detail.venue : matched;
   const [bundle, updates] = await Promise.all([
@@ -177,7 +178,7 @@ async function readPublicPub(
   const readable = updates !== null && bundle.status !== "unavailable";
   const menu = view !== "pints" && readable ? listedMenu(matched, updates.drink, bundle.rows) : [];
   const menuPrices = filtered ? namedMenuPrices(menu, request).slice(0, PRICE_EXAMPLE_LIMIT) : menu;
-  const showPints = view === "pints" || (request === "menu" && readable && !menuPrices.length);
+  const showPints = view === "pints" || (request === "menu" && !menuPrices.length);
   return {
     id: pub.id, name: pub.name.slice(0, 160),
     area: isNationalBaseVenueId(id)
