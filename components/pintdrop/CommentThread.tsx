@@ -3,6 +3,7 @@
 import { MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import "./commentReplies.css";
 import { discardBody } from "@/lib/responseBody";
 import type { CommentDTO } from "@/lib/commentsStore";
 import { displayHandle } from "@/lib/handleDisplay";

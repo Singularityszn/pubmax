@@ -793,38 +793,6 @@
   padding-bottom: 0;
 }
 
-/* One-level threaded reply (issue #37): a single indent + a left rule so a
-   reply reads as hanging under its parent, no deeper nesting. */
-.commentItemReply {
-  margin-left: 18px;
-  padding-left: 12px;
-  border-left: 2px solid var(--line-soft);
-}
-
-.commentReplyToggle {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-top: 4px;
-  padding: 0;
-  background: none;
-  border: 0;
-  color: var(--brick);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .commentReplyToggle:hover {
-    text-decoration: underline;
-  }
-}
-
-.commentReplyForm {
-  margin-top: 8px;
-}
-
 .commentHandle {
   font-weight: 700;
   font-size: var(--text-sm);
