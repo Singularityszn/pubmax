@@ -16,6 +16,7 @@ import { NO_SOCIAL_AUTH_PROVIDERS } from "@/lib/authProviderAvailability";
 import { PLAN_ACCOUNT_LEAD } from "@/lib/guestPlan";
 import { PLAN_ACTION_RETURN_PARAM, consumePlanActionReturn, openPlanSignIn, planActionDefersHandleClaim, preparePlanActionReturn } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+import { useClientReady } from "@/lib/useClientReady";
 
 import "./planActionSignIn.css";
 
@@ -163,7 +164,8 @@ function PlanActionElsewhere() {
 
 export function ResumePlanAction({ ready, planHere = false, onReturn }: { ready: boolean; planHere?: boolean; onReturn: () => void }) {
   const { user } = useAuth();
-  if (!user) return null;
+  const hydrated = useClientReady();
+  if (!hydrated || !user) return null;
   if (!planActionDefersHandleClaim(safeSessionStorage(), user.id)) {
     return planHere ? null : <Suspense fallback={null}><PlanActionElsewhere /></Suspense>;
   }

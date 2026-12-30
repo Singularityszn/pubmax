@@ -8,7 +8,8 @@
 // coordinate.
 
 import { act, createElement, Fragment, type ReactNode } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const viewer = vi.hoisted(() => ({
   user: { id: "host" } as { id: string } | null,
@@ -94,7 +95,7 @@ import { keepGuestPlanAskedFor } from "@/lib/guestPlanClaim";
 import { markGuestPlanShared, parseGuestPlans, readGuestPlansSnapshot, rememberGuestPlan } from "@/lib/guestPlanDevice";
 import { noteLinkSignIn } from "@/lib/guestPlanProof";
 import { openExternalTab } from "@/lib/openExternalTab";
-import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
+import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 
@@ -141,6 +142,27 @@ afterEach(async () => {
   container.remove();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
+});
+
+it("keeps the server form when sign-in resolves before the share return hydrates", async () => {
+  await act(async () => root.unmount());
+  history.replaceState({}, "", `/plan/${PLAN}?resumePlanAction=elsewhere`);
+  const onReturn = vi.fn();
+  const form = createElement("form", null,
+    createElement(ResumePlanAction, { ready: false, onReturn }),
+    createElement("input"),
+  );
+  viewer.user = null;
+  container.innerHTML = renderToString(form);
+  const input = container.querySelector("input");
+  viewer.user = { id: "host" };
+  const onRecoverableError = vi.fn();
+  await act(async () => { root = hydrateRoot(container, form, { onRecoverableError }); });
+
+  expect(onRecoverableError).not.toHaveBeenCalled();
+  expect(container.querySelector("input")).toBe(input);
+  expect(container.textContent).toContain("Go back to your plan");
+  expect(onReturn).not.toHaveBeenCalled();
 });
 
 describe("Send on WhatsApp carries the absolute invite page URL", () => {
