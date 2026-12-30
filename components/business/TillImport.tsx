@@ -20,7 +20,7 @@ type Action = { type: "paste"; text: string } | { type: "match"; sheet: TillShee
 
 function transition(flow: Flow, action: Action): Flow {
   if (action.type === "paste") return { step: "paste", text: action.text };
-  if (action.type === "match") return { step: "match", text: action.text, sheet: action.sheet, fields: action.sheet.rows.map(() => "") };
+  if (action.type === "match") return { step: "match", text: action.text, sheet: action.sheet, fields: action.sheet.rows.map(row => row.sold ? "" : "Refund only") };
   if (flow.step === "match" && action.type === "field") {
     return { ...flow, fields: flow.fields.map((field, i) => i === action.index ? action.field : field) };
   }
@@ -41,8 +41,9 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const asking = useRef(false);
-  const { data, failed, refresh } = useBusinessRead<BusinessCosts>(`/api/business/costs?venueId=${encodeURIComponent(venueId)}`, null, false, flow.step !== "match");
-  const day = flow.step === "match" ? flow.sheet.day : "";
+  const matching = flow.step === "match" && flow.sheet.rows.some(row => row.sold);
+  const { data, failed, refresh } = useBusinessRead<BusinessCosts>(`/api/business/costs?venueId=${encodeURIComponent(venueId)}`, null, false, !matching);
+  const day = matching ? flow.sheet.day : "";
   const history = useBusinessRead<{ profit: { tabFields?: string[] } }>(
     `/api/business/day?venueId=${encodeURIComponent(venueId)}&day=${day}&profit=1`, null, false, !day,
   );
@@ -114,13 +115,13 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
   return (
     <div className="businessSheet">
       <h3>{ready ? "Check your sales" : "Match your drinks"} · <StockDate day={flow.sheet.day} /></h3>
-      {!ready && (failed || history.failed ? <p role="alert">We could not load your drinks. <button type="button" className="businessLink" onClick={() => { refresh(); history.refresh(); }}>Try again</button></p>
+      {matching && (failed || history.failed ? <p role="alert">We could not load your drinks. <button type="button" className="businessLink" onClick={() => { refresh(); history.refresh(); }}>Try again</button></p>
         : !data || (!drinks.length && !history.data) ? <p role="status">Reading your drinks…</p>
           : !drinks.length ? <p>Link your drinks to products or ingredients in Prices first.</p> : null)}
       <ul>
         {flow.sheet.rows.map((row, index) => (
           <li key={row.item}>
-            {ready ? <span>{row.item} · {flow.fields[index]}</span> : (
+            {ready || !row.sold ? <span>{row.item} · {flow.fields[index]}</span> : (
               <label className="businessField">
                 {row.item}
                 <select disabled={busy || !drinks.length} value={flow.fields[index]}

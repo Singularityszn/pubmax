@@ -651,7 +651,9 @@ describe("a till day reconciles what the cellar actually booked", () => {
     const added = (await pubStockStore().read(PUB)).find((row) => row.name === mixer.name)!;
     await pubStockStore().count(PUB, "alice", added.id, product, 100);
     const parts = [{ productKey: key, ml: 165 }, { productKey: product, ml: 165 }];
-    await pubCostsStore().setSpec(PUB, "alice", "Shandy", date === "12" ? parts : parts.slice(0, 1));
+    // Only gaps in the original recipe can need a manual stock adjustment.
+    const served = date === "24" ? [...parts, { productKey: "other|330 ml bottle", ml: 165 }] : parts;
+    await pubCostsStore().setSpec(PUB, "alice", "Shandy", served);
     at(`${date}T12:00`);
     const tabs = pubTabsStore();
     const tab = await tabs.open(PUB, "alice", "Bar", randomUUID());
@@ -661,8 +663,7 @@ describe("a till day reconciles what the cellar actually booked", () => {
     }));
     await tabs.change(PUB, "alice", tab!.id, count, randomUUID(), (current) => ({ status: "closed", lines: current.lines }));
     at("25T12:00");
-    if (date === "24") parts[0]!.productKey = "other|330 ml bottle";
-    await pubCostsStore().setSpec(PUB, "alice", "Shandy", parts);
+    await pubCostsStore().setSpec(PUB, "alice", "Shandy", date === "24" ? parts.slice(1) : parts);
     const request = { ...till(count, date), fields: ["Shandy"] };
     const first = await (await bring(request)).json();
     expect(first.stock).toEqual([]);

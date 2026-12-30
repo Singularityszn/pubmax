@@ -448,6 +448,7 @@ it("reverses the full net sale on a later refund without returning the drink to 
   await close();
   at("27");
   for (const [date, figures, net, cost] of [["24", "1,6.75,0", 563, 120], ["25", "0,0,6.75", -563, 0]] as const) {
+    if (!cost) await costs.linkDrink(pub, "alice", field, null);
     const text = `Day,Item,Sold,Gross,Refunds\n2026-08-${date},Beer,${figures}`;
     const bring = (stamp?: string) => POST(new Request("https://pubmaxxing.com/api/business/import", {
       method: "POST", body: JSON.stringify({ venueId: pub, kind: "till", fields: [field], text, confirm: !!stamp, stamp }),
@@ -497,8 +498,12 @@ it("keeps a fully booked drink after the pub removes its last recipe", async () 
   await add([drink("Shandy")], [pour("Shandy", "beer", 5_000_000)]);
   await close();
   at("15");
-  await costs.setSpec(pub, "alice", "Shandy", null);
   const day = sales("14", drink("Shandy"));
+  await costs.setSpec(pub, "alice", "Shandy", [{ productKey: key("soda"), ml: 165 }]);
+  expect(await day.profit()).toMatchObject({ cost: 60 });
+  expect(await (await day.bring()).json()).toMatchObject({ stock: [], questions: [], report: { cost: 60 } });
+  await costs.setSpec(pub, "alice", "Shandy", null);
+  for (const line of await stock.read(pub)) await stock.remove(pub, line.id);
   expect(await day.profit()).toMatchObject({ cost: 60, tabFields: ["Shandy"] });
   expect((await sales("14", drink("Shandy", 2)).bring()).ok).toBe(false);
   const preview = await (await day.bring()).json();

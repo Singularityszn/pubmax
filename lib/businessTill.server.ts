@@ -61,8 +61,7 @@ function checkPours(
 }
 
 function tabUsage(field: string, rounds: Awaited<ReturnType<typeof bookedPours>>["rounds"]) {
-  const recorded = new Map<string, number>();
-  const partial = new Map<string, number>();
+  let partial = false;
   const used = new Map<string, TillAmount>();
   const unbooked: Map<string, string>[] = [];
   let bookedDrinks = 0;
@@ -75,13 +74,12 @@ function tabUsage(field: string, rounds: Awaited<ReturnType<typeof bookedPours>>
       continue;
     }
     bookedDrinks += round.quantity;
-    for (const key of round.missing.keys()) partial.set(key, (partial.get(key) ?? 0) + round.quantity);
+    partial ||= round.missing.size > 0;
     for (const [product, packs] of round.products) {
-      recorded.set(product, (recorded.get(product) ?? 0) + round.quantity);
       used.set(product, (used.get(product) ?? ZERO).plus(packs));
     }
   }
-  return { recorded, partial, used, bookedDrinks, unbooked, unlinked };
+  return { partial, used, bookedDrinks, unbooked, unlinked };
 }
 
 // A full choice covers each round that required that pour. Two ingredients
@@ -120,13 +118,18 @@ function measure(
   let incomplete = false;
   const lines = sales.map((sale): TillLine => {
     const { field, sold } = sale;
+    if (!sold) {
+      const refund = { ...sale, cost: 0 };
+      priced.push({ line: refund, amount: ZERO });
+      return refund;
+    }
     const recipe = drinkRecipe(field, recipes.links, recipes.specs, recipes.spiritMeasureMl);
     const shares = packsPoured(recipe);
     const complete = shares.length === (recipe.parts?.length ?? 1);
     const tillOnly = sold - sale.fromTabs;
-    const { recorded, partial, used, bookedDrinks, unbooked, unlinked } = tabUsage(field, booked.rounds);
-    const fullyBooked = bookedDrinks === sold && !partial.size && !unbooked.length;
-    if (fullyBooked && sold > 0) tabFields.push(field);
+    const { partial, used, bookedDrinks, unbooked, unlinked } = tabUsage(field, booked.rounds);
+    const fullyBooked = bookedDrinks === sold && !partial && !unbooked.length;
+    if (fullyBooked) tabFields.push(field);
     if (!complete && !fullyBooked) incomplete = true;
     const unverified = booked.legacy.get(field) ?? 0;
     // Keep the original ingredient in the review even after a recipe edit.
@@ -137,11 +140,10 @@ function measure(
     let unknown = (!complete && !fullyBooked) || unverified > 0;
     const resolved = new Map<string, Set<string>>();
     for (const [product, size] of measures) {
-      // A known missing pour already belongs to a round. Infer additional
-      // servings only for drinks without a link or a newly added mixer.
-      const added = recipe.parts ? bookedDrinks - (recorded.get(product) ?? 0) - (partial.get(product) ?? 0) : 0;
+      // A later recipe cannot add ingredients to a recorded round.
+      // Only an originally unlinked sale needs the current recipe.
       const { resolved: sizes, taken, pending, missingSize } =
-        checkPours(field, product, size, unlinked + added, gaps?.get(product), choices, questions);
+        checkPours(field, product, size, unlinked, gaps?.get(product), choices, questions);
       if (missingSize) incomplete = true;
       if (pending) unknown = true;
       resolved.set(product, sizes);
@@ -180,12 +182,17 @@ function measure(
 }
 
 function matchSales(rows: Exclude<ReturnType<typeof readTill>, string>["rows"], fields: unknown, tabs: SoldDrink[], costs: Costs): Sale[] | string {
-  if (!Array.isArray(fields) || fields.length !== rows.length || new Set(fields).size !== rows.length) {
+  if (!Array.isArray(fields) || fields.length !== rows.length) {
     return "Match each item to a different drink and serving.";
   }
   const matched: Sale[] = [];
   for (const [index, { sold, gross, refunds }] of rows.entries()) {
+    if (!sold) {
+      matched.push({ field: "Refund only", sold, gross, refunds, fromTabs: 0 });
+      continue;
+    }
     const field = fields[index];
+    if (matched.some(row => row.sold && row.field === field)) return "Match each item to a different drink and serving.";
     const tab = tabs.find((drink) => drink.field === field);
     if (typeof field !== "string" || (tab?.quantity !== sold && !costs.links.some((link) => link.field === field) && !costs.specs?.some((spec) => spec.field === field))) {
       return "Link each drink to a product or ingredients in Prices first.";
@@ -195,7 +202,7 @@ function matchSales(rows: Exclude<ReturnType<typeof readTill>, string>["rows"], 
     }
     matched.push({ field, sold, gross, refunds, fromTabs: tab?.quantity ?? 0 });
   }
-  return tabs.some((tab) => !fields.includes(tab.field)) ? "Include every drink from the closed tabs in this report." : matched;
+  return tabs.some((tab) => !matched.some(row => row.sold && row.field === tab.field)) ? "Include every drink from the closed tabs in this report." : matched;
 }
 
 function movements(day: TradingDay, stock: StockLine[], deductions: Map<string, number>) {
