@@ -41,12 +41,17 @@ export type IrishPintRatings = {
   pintRatingCopies?: Pick<Drink, "id" | "name">[];
 };
 
-/** Read only the unit that surrounds a full pint name. Keep the printed label for ratings. */
+/** Resolve aliases for search and menu selection. A selected menu can still contain both beers. */
 export function irishPintName(label: string) {
+  const name = irishMenuProduct(label);
+  return /^coors\s+light$/i.test(name) ? "Coors" : name;
+}
+
+// The cheapest-pint comparison runs after menu selection. It must preserve
+// distinct products even when one is a search fallback for the other.
+function irishMenuProduct(label: string) {
   const name = label.trim().replace(/^(?:pt\.?|pint(?: of)?)\s+/i, "")
     .replace(/\s*\((?:pint|pt\.?)\)$/i, "").trim();
-  // Map the exact Irish draught label to its search brand. Keep the printed label for the receipt.
-  if (/^coors\s+light$/i.test(name)) return "Coors";
   // These full draught names also have shorter directory entries. Match only
   // whole labels so a different beer, cider or zero version keeps its own price.
   if (/^heineken lager$/i.test(name)) return "Heineken";
@@ -60,7 +65,7 @@ export function irishPintName(label: string) {
 export function irishBeerPintKey(row: { venueId: string; category: string; drinkLabel?: string; servingSize?: string }) {
   const pint = hasIrishPintSize(row) || (row.venueId?.startsWith("venue-ie-") && isPintServingField(row.servingSize));
   return row.category === "beer" && row.drinkLabel?.trim() && pint
-    ? beerKey({ name: irishPintName(row.drinkLabel), servingSize: "pint" })
+    ? beerKey({ name: irishMenuProduct(row.drinkLabel), servingSize: "pint" })
     : undefined;
 }
 

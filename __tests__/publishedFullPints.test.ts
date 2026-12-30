@@ -468,6 +468,8 @@ it("keeps distinct Coors and Coors Light pints when one operator menu lists both
     expect(localMenuPint(official.venueId, [light], requested)?.name).toBe("Coors Light");
     const dearerLight = { ...light, priceGbp: 7.8 };
     expect(localMenuPint(official.venueId, [dearerLight, coors], requested)?.priceGbp).toBe(6.8);
+    expect(currentBaseListedPint([dearerLight, coors])?.priceGbp).toBe(6.8);
+    expect(currentBaseListedPint([coors, { ...light, priceGbp: 6.2 }])?.priceGbp).toBe(6.2);
   }
   expect(basePubMenu(official.venueId, [light, { ...directory, drinkLabel: "Coors" }])).toHaveLength(1);
 });
