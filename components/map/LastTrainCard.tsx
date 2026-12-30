@@ -495,7 +495,6 @@ export default function LastTrainCard({
               <span style={styles.lineName}>{lastServiceLineLabel(train.lineName, mode)}</span>
               <span style={styles.clock}>
                 {train.clock}
-                {train.pastMidnight ? <span style={styles.tomorrow}> (tomorrow)</span> : null}
               </span>
             </li>
           ))}
@@ -653,10 +652,6 @@ const styles: Record<string, React.CSSProperties> = {
     fontVariantNumeric: "tabular-nums",
     fontWeight: 600,
     whiteSpace: "nowrap",
-  },
-  tomorrow: {
-    fontWeight: 400,
-    color: "var(--ink-soft, #6b726a)",
   },
   pubsBlock: {
     marginTop: 4,
