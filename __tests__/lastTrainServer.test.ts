@@ -183,6 +183,9 @@ describe("last-train server seams", () => {
     expect(result.summary).toBe(
       "Central: Severe Delays · Great Western Railway: Severe Delays · Southern: Special Service · Piccadilly: Special Service · District: Part Closure",
     );
+    expect(result.goodService.get("victoria")).toBe(true);
+    expect(result.goodService.get("jubilee")).toBe(false);
+    expect(result.goodService.get("greater-anglia")).toBe(false);
     expect([...result.affectedLineIds]).toEqual(["central", "great-western-railway", "southern", "piccadilly", "district"]);
 
     const evening = summarizeLineStatuses(statuses, new Date("2026-07-12T19:00:00.000Z"));

@@ -70,7 +70,7 @@ import { tflGet } from "@/lib/tflClient.server";
 import { nearestTflStationAtAnyDistance, nearestTflStations, type TflStation } from "@/lib/tflStations.server";
 import { dailyTimetableDay } from "@/lib/tflDailyTimetable";
 import { closureReachesLastTrains, lineStatusesFromBody } from "@/lib/tflDisruption";
-import { isTflLineDisruption } from "@/lib/tflLineStatus";
+import { isTflGoodService, isTflLineDisruption } from "@/lib/tflLineStatus";
 import {
   journeyRank,
   mergeTimetableSchedules,
@@ -256,6 +256,7 @@ function lastTrainForLine(
 // ~24h ahead.
 function leaveBysForTrains(
   trains: LastTrain[],
+  goodService: ReadonlyMap<string, boolean>,
   spanOf: (lineId: string) => TimetableCopy["span"],
   walkMinutes: number,
   nowMinutes: number,
@@ -271,6 +272,7 @@ function leaveBysForTrains(
         const minutes = minutesUntilDeparture(rank % MINUTES_PER_DAY, pastMidnight, nowMinutes, now, hour);
         return {
           lineName,
+          ...(goodService.get(lineId) ? { goodService: true as const } : {}),
           clock,
           leaveByIso: new Date(now.getTime() + (minutes - walkMinutes) * 60_000).toISOString(),
           ...(rank > span.first || span.oneDirection ? { oneDirection: true as const } : {}),
@@ -400,6 +402,7 @@ function scheduledDeparturesForLine(
 }
 
 type LineDisruptions = {
+  goodService: ReadonlyMap<string, boolean>;
   summary: string | null;
   affectedLineIds: ReadonlySet<string>;
   /** Lines whose normal timetable cannot be used. */
@@ -409,6 +412,7 @@ type LineDisruptions = {
 };
 const STATUS_UNAVAILABLE: LineDisruptions = {
   summary: null,
+  goodService: new Map(),
   affectedLineIds: new Set(),
   closedLineIds: new Set(),
   closedNowLineIds: new Set(),
@@ -464,6 +468,7 @@ function tflGaveNoAnswer(
 }
 
 export function summarizeLineStatuses(body: unknown, now: Date): LineDisruptions {
+  const goodService = new Map<string, boolean>();
   const affectedLineIds = new Set<string>();
   const closedLineIds = new Set<string>();
   const closedNowLineIds = new Set<string>();
@@ -476,6 +481,8 @@ export function summarizeLineStatuses(body: unknown, now: Date): LineDisruptions
     let firstDisruption: string | undefined;
     for (const detail of line.lineStatuses) {
       const description = text(detail?.statusSeverityDescription);
+      // A second status can contradict the first, even when it warrants no warning.
+      if (goodService.get(id) !== false) goodService.set(id, isTflGoodService(description, detail?.statusSeverity));
       if (!description) continue;
       hasStatus = true;
       if (!isTflLineDisruption(description, now)) continue;
@@ -492,7 +499,7 @@ export function summarizeLineStatuses(body: unknown, now: Date): LineDisruptions
     notes.push(`${text(line.name) || id}: ${firstDisruption}`);
   }
   if (!hasStatus) return STATUS_UNAVAILABLE;
-  return { summary: notes.length > 0 ? notes.join(" · ") : null, affectedLineIds, closedLineIds, closedNowLineIds };
+  return { goodService, summary: notes.length > 0 ? notes.join(" · ") : null, affectedLineIds, closedLineIds, closedNowLineIds };
 }
 
 // The 3 nearest pubs to the station (user story 22) reuse the shared
@@ -744,7 +751,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
 
   const { walkMinutesEstimate, walkBasis } = walkToStation({ lat, lng }, nearest);
 
-  const leaveBys = leaveBysForTrains(trains, (lineId) => spanOf.get(lineId) ?? null, walkMinutesEstimate, nowMinutes, nowInstant);
+  const leaveBys = leaveBysForTrains(trains, status.goodService, (lineId) => spanOf.get(lineId) ?? null, walkMinutesEstimate, nowMinutes, nowInstant);
   const final = leaveBys.at(-1);
   // A line with no time can still run, so the final train is known only when every line has one.
   const everyLineTimed = (nearest.lines ?? []).every(({ id }) =>
@@ -779,7 +786,6 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     ...(decision.decision === "live_data_unavailable" && lines.length > 0 && copies.every((copy) => copy.noneToday) && disruption !== STATUS_UNAVAILABLE
       ? { walkMinutes: walkMinutesEstimate }
       : { decision }),
-    ...(status !== STATUS_UNAVAILABLE ? { statusChecked: true } : {}),
     nearestPubs,
     generatedAt: new Date().toISOString(),
     walkBasis,

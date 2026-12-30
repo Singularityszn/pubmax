@@ -110,7 +110,7 @@ export function summariseGetHome(
   const lineLabel = lineDisplayLabel(primaryLineName);
   let statusLine = `We couldn't check the ${lineLabel} for delays.`;
   if (disruption) statusLine = truncate(disruption);
-  else if (result.statusChecked) statusLine = `${lineLabel} good service.`;
+  else if (named?.goodService === true) statusLine = `${lineLabel} good service.`;
 
   let trainLine = named
     ? `Last ${lineDisplayLabel(named.lineName)} train from ${stationName} ${named.clock}${named.oneDirection ? ", one direction only" : ""}.`
