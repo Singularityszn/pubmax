@@ -330,11 +330,20 @@ describe("the crew panel and a guest's invite link", () => {
   });
 
   it("keeps the join on offer when the crew is full, because a place can open", async () => {
-    seams.joinAnswer = () => Response.json({ error: "This Plan's crew is full.", code: "PLAN_CREW_FULL" }, { status: 409 });
+    seams.account.userId = null;
+    seams.account.handle = null;
     await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    await tapAccountDoor();
+
+    seams.account.userId = "user-priya";
+    seams.account.handle = "priya";
+    seams.joinAnswer = () => Response.json({ error: "This Plan's crew is full.", code: "PLAN_CREW_FULL" }, { status: 409 });
+    await remount("");
     await join();
     expect(host.querySelector('[role="alert"]')?.textContent).toBe("This Plan's crew is full.");
-    expect(joinButton()).not.toBeNull();
+
+    await remount("");
+    expect(joinButton()?.textContent).toBe("I’m in");
   });
 
   it("keeps a held invite through a refusal that asks for the account first", async () => {

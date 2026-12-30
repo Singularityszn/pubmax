@@ -29,10 +29,10 @@ import { readPlanMemberResult, useAccountScopedState, usePlanMemberRead } from "
 import { useAccountlessSeat } from "@/components/plan/useGuestPlans";
 import { dropPlanInvite, planInviteIsMalformed, usePlanInviteToken } from "@/components/plan/usePlanInviteToken";
 
-/** The server refused this invite for good: not the account, and not a moment to retry. */
+/** The server refused this invite for good: not the account, not a full crew, and not a moment to retry. */
 function definitiveInviteRefusal(status: number, body: unknown): boolean {
   const code = body && typeof body === "object" ? (body as { code?: unknown }).code : undefined;
-  return status >= 400 && status < 500 && ![401, 408, 429].includes(status) && code !== "HANDLE_REQUIRED";
+  return status >= 400 && status < 500 && ![401, 408, 429].includes(status) && code !== "HANDLE_REQUIRED" && code !== "PLAN_CREW_FULL";
 }
 
 /** Codes for an invite that can never seat anybody again. A full crew is not one, because a place can open. */
@@ -282,8 +282,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
           if (definitiveInviteRefusal(response.status, body)) releasePlanInviteJoin(safeSessionStorage(), planId);
           const dead = deadInviteLine(body);
           if (dead) {
-            setError(dead);
-            dropPlanInvite(planId);
+            if (dropPlanInvite(planId, inviteToken)) setError(dead);
             return;
           }
           throw new Error(errorMessageFrom(body, "Could not load crew decisions."));
