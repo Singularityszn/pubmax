@@ -94,11 +94,6 @@ function datasetJsonLd(snapshot: PintIndexSnapshot, boroughCount: number, pubCou
     temporalCoverage: `${snapshot.observationWindow.start}/${snapshot.observationWindow.end}`,
     measurementTechnique: "Pint prices assigned to London boroughs from map boundaries.",
     variableMeasured: "Pint price in GBP, grouped by London borough",
-    distribution: [{
-      "@type": "DataDownload",
-      encodingFormat: "text/csv",
-      contentUrl: `${SITE_URL}/pint-index/data.csv`,
-    }],
   };
 }
 
@@ -158,7 +153,6 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
       <PintIndexScreen
         title={PINT_INDEX_QUESTION}
         lede={answer?.text ?? (zoneIndex?.ranked.length ? `${NO_AVERAGE_LEDE} Fare zone prices are below.` : NO_AVERAGE_LEDE)}
-        csvHref={rows.length > 0 ? "/pint-index/data.csv" : undefined}
       >
         {summary.averageGbp !== null ? (
           <dl className="pintIndexStats">
@@ -208,7 +202,6 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
               rows={rows}
               caption="London boroughs ranked by average pint price"
             />
-            <a className="pintIndexDownload" href="/pint-index/data.csv" download>Download current data (CSV)</a>
           </section>
         ) : null}
 

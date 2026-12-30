@@ -15,7 +15,7 @@ That record is dated, so this file is the live one.
 | `/pint-index` | 13 to 19, 24 to 26, 50 to 55, 60 | The live index links to the archive. The old `/press` address redirects here. |
 | `/pub-crawl-cost` (`app/pub-crawl-cost/`) | 38 to 43 | A free calculator on a permanent page. See its [calculation guide](https://pubmaxxing.com/pub-crawl-cost#how). |
 | `lib/crawlCostCalculator.ts` | 39, 41 | The sums, in whole pence. `__tests__/crawlCostCalculator.test.ts` tests normal and unusual inputs. |
-| `/pint-index/YYYY-MM` | 18 | A dated edition gives the figures, the sample and a CSV when data is available. Cite its revision. |
+| `/pint-index/YYYY-MM` | 18 | A dated edition gives the figures and the sample. Cite its revision. |
 | `docs/growth/backlinks/ledger.csv` | 5, 27, 34, 45 | One row for each pitch, request, placed link and recovered link. |
 | `docs/growth/backlinks/listing.json` | 65 to 69 | The one record every directory listing copies. |
 | `next.config.mjs` `redirects()` | 36, 37 | An old URL with live links gets a permanent redirect to its replacement. |
@@ -24,7 +24,7 @@ That record is dated, so this file is the live one.
 ## Draft a citation for an editor
 
 1. Pick a published month from the [Pint Index](https://pubmaxxing.com/pint-index). Run `npm run growth:press -- 2026-11` for November 2026.
-2. Check the revision, sample and average against the public edition. Open the CSV. Stop if the published figures differ.
+2. Check the revision, sample and average against the public edition. Stop if the published figures differ.
 3. Choose a local editor, student paper or London guide that actually covers the topic. Replace the greeting and name the article. The command prints a draft and sends nothing.
 4. The captain decides whether to send it. Record any pitch and any resulting link separately in the ledger. Leave contact details out.
 5. Check the published article for the dated link. Count a search or answer-engine referral separately. A mention alone does not prove a visit.

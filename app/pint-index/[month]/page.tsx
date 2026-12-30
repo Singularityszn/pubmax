@@ -65,8 +65,6 @@ export async function generateMetadata({ params }: EditionPageProps): Promise<Me
 }
 
 function datasetJsonLd(edition: ArchivedPintIndexSnapshot, description: string) {
-  // An edition that published no rows has nothing to download, so it advertises
-  // no distribution rather than a file that holds only the header row.
   const { month, revision, publishedAt } = edition.archive;
   const label = pintIndexMonthLabel(month);
   return {
@@ -87,15 +85,6 @@ function datasetJsonLd(edition: ArchivedPintIndexSnapshot, description: string) 
     measurementTechnique: "Pint prices assigned to London boroughs from map boundaries.",
     variableMeasured: "Pint price in GBP, grouped by London borough",
     isBasedOn: `${SITE_URL}/pint-index`,
-    ...(edition.observations.length > 0
-      ? {
-          distribution: [{
-            "@type": "DataDownload",
-            encodingFormat: "text/csv",
-            contentUrl: `${SITE_URL}/pint-index/${month}/data.csv`,
-          }],
-        }
-      : {}),
   };
 }
 
@@ -121,7 +110,6 @@ export default async function PintIndexEditionPage({ params }: EditionPageProps)
       <PintIndexScreen
         title={`London pint prices, ${label}`}
         lede={`${description} Frozen on ${formatPintIndexDate(publishedAt)}.`}
-        csvHref={rows.length > 0 ? `/pint-index/${month}/data.csv` : undefined}
       >
         {summary.averageGbp !== null ? (
           <dl className="pintIndexStats">
@@ -198,11 +186,6 @@ export default async function PintIndexEditionPage({ params }: EditionPageProps)
               />
             </>
           )}
-          {rows.length > 0 ? (
-            <a className="pintIndexDownload" href={`/pint-index/${month}/data.csv`} download>
-              Download {label} (CSV)
-            </a>
-          ) : null}
         </section>
 
         {/* The expensive end of this month, frozen with the rest of it. The live

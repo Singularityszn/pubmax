@@ -26,13 +26,6 @@ export default function RegionalPintIndex({ regions }: { regions: readonly Regio
   }).sort((a, b) => a.area.localeCompare(b.area, "en-GB"));
   if (!rows.length) return null;
 
-  const csv = [
-    "map_area,tracked_pubs,median_featured_pint_gbp,first_observed,last_observed,source",
-    ...rows.map(({ area, count, pence, first, last, source }) =>
-      [area, count, (pence / 100).toFixed(2), first, last, source].join(","),
-    ),
-  ].join("\r\n") + "\r\n";
-
   return (
     <section id="regional-pints" className="pintIndexSection" aria-labelledby="regional-heading">
       <h2 id="regional-heading" className="listingSectionTitle">Regional Pint Index</h2>
@@ -66,12 +59,9 @@ export default function RegionalPintIndex({ regions }: { regions: readonly Regio
           ))}
         </tbody>
       </table>
-      <a className="pintIndexDownload" href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`} download="regional-pint-index.csv">
-        Download regional figures (CSV)
-      </a>
       <details className="embedPintBadge">
         <summary>Cite a regional pint price</summary>
-        <p>Copy a citation with its sample and dates. Save the CSV too, as the figures change.</p>
+        <p>Copy a citation with its sample and dates.</p>
         {rows.map(({ area, count, pence, first, last, source }) => {
           const start = formatObservedDate(new Date(first));
           const period = first === last ? start : `${start} to ${formatObservedDate(new Date(last))}`;

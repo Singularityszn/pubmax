@@ -3,6 +3,24 @@ import { expect, test } from "@playwright/test";
 test.describe("completed public discovery documents without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
+  test("the Pint Index keeps its figures public without offering CSV downloads", async ({ page, request }) => {
+    for (const path of ["/pint-index", "/pint-index/2026-11"]) {
+      expect((await page.goto(path))?.status()).toBe(200);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.locator("main [download], main a[href*='.csv'], main a[href^='data:text/csv']")).toHaveCount(0);
+      const graphs = await page.locator('script[type="application/ld+json"]').allTextContents();
+      expect(graphs.join("")).not.toMatch(/DataDownload|text\/csv|data\.csv/i);
+      if (path === "/pint-index/2026-11") {
+        await expect(page.getByRole("heading", { name: "Borough league table" })).toBeVisible();
+        expect(graphs.join("")).toContain("https://pubmaxxing.com/pint-index/2026-11#dataset");
+      }
+      for (const method of ["GET", "HEAD"]) {
+        const response = await request.fetch(`${path}/data.csv`, { method, maxRedirects: 0 });
+        expect(response.status()).toBe(404);
+      }
+    }
+  });
+
   test("known legacy venues redirect directly to their canonical pub section", async ({ request }) => {
     for (const [route, section] of [["ledger", "ledger"], ["bar-tab", "tab"], ["board", "board"]]) {
       for (const [id, canonicalId] of [["venue-xjf3n0", "venue-xjf3n0"], ["venue-7dqmn6", "venue-cnzol4"]]) {
