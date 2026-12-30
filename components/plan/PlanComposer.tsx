@@ -2,6 +2,7 @@
 
 import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import "./planAreaSelect.css";
+import { PlanBudgetLedger, PlanCultureOpener, PlanRouteMiniMap, PlanStopList, PlanTuneSheet, warmPlanResult } from "@/components/plan/planResultParts";
 import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import PlanComposerErrorNotice from "@/components/plan/PlanComposerErrorNotice";
 import PlanGenerationAreaPicker from "@/components/plan/PlanGenerationAreaPicker";
@@ -223,16 +224,8 @@ import {
 const PlanIntake = dynamic(() => import("@/components/plan/PlanIntake"), { loading: () => null });
 const PlanTimeSelect = dynamic(() => import("@/components/plan/PlanTimeSelect"), { loading: () => null });
 const PlanTemplateRow = dynamic(() => import("@/components/plan/PlanTemplateRow"), { loading: () => null });
-const PlanCultureOpener = dynamic(() => import("@/components/plan/PlanCultureOpener"), { loading: () => null });
 const PlanRouteStaleNotice = dynamic(() => import("@/components/plan/PlanRouteStaleNotice"), { loading: () => null });
-const PlanStopList = dynamic(() => import("@/components/plan/PlanStopList"), {
-  ssr: false,
-  loading: () => <div className="planStops__placeholder" aria-hidden="true" />,
-});
-const PlanTuneSheet = dynamic(() => import("@/components/plan/PlanTuneSheet"), { ssr: false });
-const PlanBudgetLedger = dynamic(() => import("@/components/plan/PlanBudgetLedger"), { ssr: false });
 const PlanDryRoundLedger = dynamic(() => import("@/components/plan/PlanDryRoundLedger"), { ssr: false });
-const PlanRouteMiniMap = dynamic(() => import("@/components/plan/PlanRouteMiniMap").catch(() => () => null), { ssr: false });
 
 type RouteRevision = string | number;
 type RouteAlternative = PlanPintPriceFields & {
@@ -3244,6 +3237,7 @@ function PlanComposerForm({
       routeNightLink.current.routeFits = false;
     }
     beginActivity("generating");
+    const resultReady = warmPlanResult();
     setError("");
     setAreaMismatch(null);
     setGenerationFailed(false);
@@ -3269,6 +3263,7 @@ function PlanComposerForm({
         ), cityId: attempt.anchor?.cityId ?? acceptedCityId }),
         signal,
       );
+      if (response.ok) await resultReady;
       if (signal.aborted) return;
       responseStatus = response.status;
       if (!ownsAcceptance(requestOwner.current)) throw new Error(COMPOSER_OWNERSHIP_CHANGED);
@@ -3979,6 +3974,8 @@ function PlanComposerForm({
 
   function changeNight(edit: Partial<PlanNightAnswers>) {
     clearNightMessage();
+    // Someone who picks a start presses Find pubs next.
+    if (edit.area) void warmPlanResult();
     if (edit.area && stops.length) updateOwnStops([], "");
     const next = { ...night, ...edit };
     setNight(next);
