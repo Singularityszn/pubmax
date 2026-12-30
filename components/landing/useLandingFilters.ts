@@ -17,12 +17,18 @@ export function readBudget(filters: URLSearchParams, lanes: readonly PourLane[])
 }
 
 const change = "pubmax:landing-filters";
+let adjustmentUrl: string | null = null;
 
 function subscribe(notify: () => void) {
-  window.addEventListener("popstate", notify);
+  function navigate() {
+    adjustmentUrl = null;
+    notify();
+  }
+  window.addEventListener("popstate", navigate);
   window.addEventListener(change, notify);
   return () => {
-    window.removeEventListener("popstate", notify);
+    adjustmentUrl = null;
+    window.removeEventListener("popstate", navigate);
     window.removeEventListener(change, notify);
   };
 }
@@ -45,9 +51,8 @@ export function setLandingFilters(
   if (url.href === window.location.href) return;
   const path = url.pathname + url.search + url.hash;
   // Keep the shared URL one Back away while merging repeated 10p steps.
-  const adjustment = mode === "adjust";
-  const state = adjustment ? { pubmaxBudgetAdjustment: true } : null;
-  if (adjustment && window.history.state?.pubmaxBudgetAdjustment) window.history.replaceState(state, "", path);
-  else window.history.pushState(state, "", path);
+  if (mode === "adjust" && adjustmentUrl === window.location.href) window.history.replaceState(null, "", path);
+  else window.history.pushState(null, "", path);
+  adjustmentUrl = mode === "adjust" ? url.href : null;
   window.dispatchEvent(new Event(change));
 }
