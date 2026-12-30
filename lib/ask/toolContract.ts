@@ -18,6 +18,7 @@ export type AskPriceEvidence = {
 } & (
   | { kind: "listed-pint"; category: "beer"; source: "directory"; reportedAt: null; serving: "pint" }
   | { kind: "community-category"; category: DrinkCategory; source: "community-price"; reportedAt: number; serving: null }
+  | { kind: "listed-drink"; category: DrinkCategory; drink: string; source: "directory"; reportedAt: null; serving: string | null }
   | AskMenuEvidence
 );
 

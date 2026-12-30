@@ -3,10 +3,13 @@ import "server-only";
 import { composeAnswer } from "@/lib/ask/runAsk";
 import { resolveLateFoodQuery } from "@/lib/ask/lateFoodQuestion";
 import { answerLateFoodQuestion } from "@/lib/ask/lateFoodAnswer.server";
+import { answersUkPrices, asksNamedPubDrinks, needsUkNamedPubPrice, pickedNamesake, sharedPubNameAnswer, ukAreaPriceAnswer, ukNamedPubPriceAnswer } from "@/lib/ask/ukPriceAnswer.server";
 import {
   resolveAskCityId,
   runAskTool,
   type AskToolArgs,
+  type AskToolContext,
+  type AskToolResult,
 } from "@/lib/ask/tools";
 import { isAskToolName } from "@/lib/ask/types";
 import {
@@ -160,6 +163,29 @@ export function parsePubPalToolWebhookBody(body: unknown): {
   return { conversationId, args };
 }
 
+/** The tool's answer, with every pub and drink we hold behind a price ask. Null when nothing can answer it. */
+async function runPubPalTool(
+  toolName: string,
+  args: AskToolArgs,
+  ctx: AskToolContext,
+  turns: readonly PubPalFenceTurn[],
+  refused: boolean,
+): Promise<AskToolResult | null> {
+  const lateFood = isIndependentAskTool(toolName) || refused ? null : answerLateFoodQuestion(ctx, turns);
+  if (lateFood) return lateFood;
+  const prices = answersUkPrices(toolName) ? toolName : null;
+  const picked = prices && !refused && !args.venueId ? await pickedNamesake(prices, ctx, turns) : null;
+  if (picked) return picked;
+  const primary = !prices ? null : asksNamedPubDrinks(ctx.query)
+    ? await ukNamedPubPriceAnswer(prices, ctx) : await ukAreaPriceAnswer(prices, ctx);
+  if (primary) return primary;
+  if (refused) return null;
+  const shared = prices && !args.venueId ? await sharedPubNameAnswer(prices, ctx) : null;
+  if (shared) return shared;
+  const result = await runAskTool(toolName, args, ctx);
+  return (prices && needsUkNamedPubPrice(ctx.query, [result]) ? await ukNamedPubPriceAnswer(prices, ctx) : null) ?? result;
+}
+
 export async function invokePubPalAskTool(input: {
   toolName: string;
   args: AskToolArgs;
@@ -191,21 +217,18 @@ export async function invokePubPalAskTool(input: {
   const priceRefusal = unsupported && !isIndependentAskTool(input.toolName) ? unsupported : null;
   // The fence decides what the agent hears, never what the tool reads, and both
   // can take seconds, so they run together. A fenced turn drops the tool's
-  // answer unread: nothing from it is appended, spoken or returned. A price ask
-  // the tools cannot answer starts no tool at all.
+  // answer unread: nothing from it is appended, spoken or returned.
   const scope = onlyNewScope(input.toolName, input.args, input.conversationId);
   const tasteFit = searchTasteFit(input.toolName, input.conversationId);
-  const startTool = async () => (!isIndependentAskTool(input.toolName)
-    ? answerLateFoodQuestion({ cityId, query, skipModel: true }, threadTurns) : null)
-    ?? runAskTool(input.toolName, args, {
-      cityId,
-      query,
-      skipModel: true,
-      excludeVenueIds: (await scope)?.exclude,
-      tasteFit,
-    });
+  const startTool = async () => runPubPalTool(input.toolName, args, {
+    cityId,
+    query,
+    skipModel: true,
+    excludeVenueIds: (await scope)?.exclude,
+    tasteFit,
+  }, threadTurns, priceRefusal !== null);
   const clarification = clarificationForTool(input.toolName, query, threadTurns, args);
-  const toolRun = priceRefusal || clarification ? null : startTool();
+  const toolRun = clarification ? null : startTool();
   // Awaited below on the unfenced path; this only keeps a fenced turn's
   // discarded run from surfacing as an unhandled rejection.
   toolRun?.catch(() => {});
@@ -236,7 +259,8 @@ export async function invokePubPalAskTool(input: {
     };
   }
 
-  if (priceRefusal) {
+  const toolResult = await toolRun;
+  if (priceRefusal && !toolResult) {
     if (input.conversationId) {
       await appendPubPalToolTurn(input.conversationId, { hints: [priceRefusal.answer] });
     }
@@ -251,14 +275,14 @@ export async function invokePubPalAskTool(input: {
     };
   }
 
-  if (clarification) {
+  if (clarification || !toolResult) {
+    if (!clarification) throw new Error(`No answer from ${input.toolName}`);
     if (input.conversationId) await appendPubPalToolTurn(input.conversationId, {
       hints: [clarification.answerHint], ...(clarification.ok ? {} : { toolsUsed: [input.toolName] }),
     });
     return { result: { ...clarification, tool: input.toolName, cards: [], proposals: [] } };
   }
 
-  const toolResult = await (toolRun ?? startTool());
   const scopeHint = (await scope)?.hint ?? "";
   const answerHint = [scopeHint, toolResult.answerHint].filter(Boolean).join(" ") || toolResult.answerHint;
 

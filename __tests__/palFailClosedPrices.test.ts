@@ -255,3 +255,17 @@ describe("Pal fail-closed price eval", () => {
     expect(result.priceEvidence).toEqual([]);
   });
 });
+
+it("shows every pub that shares a name, and names a half as a half", async () => {
+  const shared = await runAsk({ query: "Guinness at The George", cityId: "london", skipModel: true, fetchImpl: offlineFetch });
+  expect(new Set(shared.cards.map((card) => card.venueId)).size).toBeGreaterThan(1);
+  expect(shared.answer).toContain("More than one pub is called The George");
+  const picked = await runAsk({
+    query: `The one in ${shared.cards[1]!.place}`, cityId: "london", skipModel: true, fetchImpl: offlineFetch,
+    turns: [{ role: "user", content: "Guinness at The George" }, { role: "assistant", content: shared.answer }],
+  });
+  expect(picked.cards.map((card) => card.venueId)).toEqual([shared.cards[1]!.venueId]);
+  const menu = await runAsk({ query: "What drinks do they have at The Montagu Pyke", cityId: "london", skipModel: true, fetchImpl: offlineFetch });
+  const half = menu.cards.find((card) => card.note.endsWith("Half"));
+  expect(half && menu.answer).toContain("(half)");
+});
