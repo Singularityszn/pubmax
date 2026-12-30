@@ -1,3 +1,4 @@
+import { decemberMenuNotes } from "@/lib/decemberMenuNotes";
 import { bridgwaterTariff, datedMenuServings, type DatedMenu, type PrintedMeasure } from "@/lib/datedMenuServings";
 
 /** Keep the printed amount and show any terms that affect a visit. */
@@ -437,46 +438,8 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
   return sample?.url === url && sample.coffee?.includes(label) === true;
 }
 
-const selectedCocktails = "The July 2026 menu shows full prices. Two for one all day, every day. Ask which cocktails and mocktails you can pair. Sharing serves are excluded.";
-const sameCocktail = "The July 2026 menu shows full prices. Two for one all day, every day. Order two of the same eligible cocktail or mocktail. Sharing serves are excluded.";
-const askAboutCocktails = "The July 2026 menu shows full prices. Ask when two for one applies. Order two of the same eligible cocktail or mocktail. Sharing serves are excluded.";
-
 const menuNotes = new Map<string, string>([
-  ["venue-uk-n1455197867", selectedCocktails],
-  ["venue-uk-n320648765", selectedCocktails],
-  ["venue-uk-n1102606982", selectedCocktails],
-  ["venue-uk-w358516297", selectedCocktails],
-  ["venue-uk-n324671296", selectedCocktails],
-  ["venue-uk-n5189330308", selectedCocktails],
-  ["venue-uk-w183474167", sameCocktail],
-  ["venue-bri-9c4bsj", sameCocktail],
-  ["venue-uk-w165349803", sameCocktail],
-  ["venue-uk-w90494407", sameCocktail],
-  ["venue-uk-n6403547772", sameCocktail],
-  ["venue-uk-w332254759", sameCocktail],
-  ["venue-uk-n2204450688", sameCocktail],
-  ["venue-uk-w127564023", sameCocktail],
-  ["venue-uk-n268980212", sameCocktail],
-  ["venue-uk-w253676694", sameCocktail],
-  ["venue-uk-n12318859104", sameCocktail],
-  ["venue-uk-w337860727", sameCocktail],
-  ["venue-uk-n339923503", sameCocktail],
-  ["venue-uk-w741697109", sameCocktail],
-  ["venue-uk-n1734633727", sameCocktail],
-  ["venue-uk-n210885932", sameCocktail],
-  ["venue-uk-w302819547", sameCocktail],
-  ["venue-uk-n1297627024", sameCocktail],
-  ["venue-uk-n4699417875", sameCocktail],
-  ["venue-1le6bdi", sameCocktail],
-  ["venue-uk-n2941137351", sameCocktail],
-  ["venue-uk-w1056111786", sameCocktail],
-  ["venue-uk-w118488985", sameCocktail],
-  ["venue-uk-n376042680", sameCocktail],
-  ["venue-uk-n352650635", askAboutCocktails],
-  ["venue-mn77vs", askAboutCocktails],
-  ["venue-uk-n369119286", askAboutCocktails],
-  ["venue-liv-1r7f0hm", "Menu checked on 29 December 2026. It gives no effective date. Any service charge is discretionary. A 25ml spirit measure excludes the mixer. Wine prices follow the printed order. The menu offers 125ml glasses without assigning them a price column."],
-  ["venue-uk-n4428277809", "The January 2025 menu lists premium cocktails at £8.50 each and classics at £7.50 each. Bombs cost £3.25 each or £5.50 for two. Ask which drinks qualify and whether you can mix them."],
+  ...decemberMenuNotes,
   ["venue-uk-n291304778", "The Gary Cooper lists two Greene King IPAs. The regular IPA is 3.4%. The guest IPA, including the third of a pint, is 3.6%. Check availability at the bar."],
   ["venue-uk-n1436288414", "The July 2026 menu shows full prices. Two for one all day, every day. Order two of the same eligible cocktail or mocktail. Sharing serves are excluded. The Lip Sharer includes six Tequila Rose shots. The December offer lists MiXR prices all day Monday to Thursday. Pay £4.45 for a pint, £4.75 for a glass of wine or £3.45 for bottled Corona. On Fridays a bottle of Vinuva Prosecco is £20. Check eligible drinks and holiday dates with the bar."],
   ["venue-uk-n261743426", "Some prices come from the October 2021 and December 2022 tariffs. The £5.80 Guinness is from the April 2026 menu. Check current prices at the bar."],

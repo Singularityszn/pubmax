@@ -3,6 +3,7 @@ import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 type PrintedNames = {
   source: string;
+  observedAt?: string;
   category: UkPriceBundleRow["category"];
   sizes: readonly string[];
   names: readonly string[];
@@ -11,6 +12,48 @@ type PrintedNames = {
 // The original section establishes drink type for these house names and unusual spellings.
 // Match the exact source, venue and serving so the exception cannot transfer to a different list.
 const names = new Map<string, PrintedNames>([
+  ["venue-glw-19g4ua", {
+    source: "https://thegateglasgow.com",
+    observedAt: "2026-12-02T20:02:21.549Z", category: "alcohol-free", sizes: ["Not stated"],
+    names: ["Nogroni"],
+  }],
+  ["venue-uk-n14022433849", {
+    source: "https://www.midnightmargaritas.co.uk/menus",
+    observedAt: "2026-12-27T12:45:50.678Z", category: "coffee", sizes: ["Not stated"],
+    names: ["The Velvet Hex Latte", "The Moonlight Cappuccino", "The Midnight Mocha"],
+  }],
+  ["venue-uk-n304570615", {
+    source: "https://www.thehighwayman.net/wp-content/uploads/2026/10/DESSERT_MENU_2026.pdf",
+    observedAt: "2026-10-22", category: "coffee", sizes: ["Not stated"],
+    names: ["Indian Mysore Coffee cafetiere", "Swiss Water Decaffeinated Coffee"],
+  }],
+  ["venue-uk-n3093157304", {
+    source: "https://www.themontaguarmsbarnwell.co.uk/wp-content/uploads/2026/11/Montagu-Arms-Main-Menu.pdf",
+    observedAt: "2026-09-29", category: "coffee", sizes: ["Not stated"],
+    names: [
+      "Liqueur Coffee, Irish, Jameson", "Liqueur Coffee, Baileys Latte",
+      "Liqueur Coffee, Seville, Cointreau", "Liqueur Coffee, Calypso, Tia Maria",
+      "Liqueur Coffee, Carajillo coffee, Courvoisier VS",
+    ],
+  }],
+  ["venue-uk-n455593872", {
+    source: "https://www.7stepspudsey.com/menu",
+    observedAt: "2026-12-27T13:32:14.286Z", category: "coffee", sizes: ["Not stated"],
+    names: ["Moccaccino"],
+  }],
+  ["venue-uk-n7141806002", {
+    source: "https://havnportsmouth.com/menus/havn-coffee-drinks-menu.pdf",
+    observedAt: "2026-08-21", category: "coffee", sizes: ["Not stated"],
+    names: [
+      "Espresso (mild)", "Espresso (strong)",
+      "Macchiato (mild)", "Macchiato (strong)",
+      "Americano (mild)", "Americano (strong)",
+      "Latte (mild)", "Latte (strong)",
+      "Cappuccino (mild)", "Cappuccino (strong)",
+      "Flat White (mild)", "Flat White (strong)",
+      "Mocha (mild)", "Mocha (strong)",
+    ],
+  }],
   ["venue-uk-n1122370186", {
     source: "https://chequerinn.com/drinks.html",
     category: "coffee", sizes: ["Not stated"],
@@ -272,5 +315,6 @@ export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boole
   if (printedName && row.servingSize === "Not stated" && label === row.drinkLabel) return hasReviewedServing(row);
   const item = names.get(row.venueId);
   return !!item && item.source === row.sourceUrl && item.category === row.category &&
+    (item.observedAt === undefined || item.observedAt === row.observedAt) &&
     item.sizes.includes(row.servingSize) && item.names.includes(label);
 }

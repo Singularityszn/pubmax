@@ -1,3 +1,5 @@
+import { additionalServingMenus, brownswoodMeasures, chequersMeasures } from "@/lib/additionalMenuServings";
+
 // A named exception covers a specific serving. A complete historical menu
 // needs another review before its prices can provide comparisons.
 export type PrintedMeasure = readonly [category: string, serving: string, name: string];
@@ -21,6 +23,7 @@ export const bridgwaterTariff = {
 } as const;
 
 export const datedMenuServings: readonly [string, DatedMenu][] = [
+  ...additionalServingMenus,
   ["https://errigle.com/drinks/", {
     venue: "venue-uk-w492644797", observedAt: "2026-12-29T22:03:41.551Z",
     scope: "named-servings",
@@ -537,6 +540,7 @@ export const datedMenuServings: readonly [string, DatedMenu][] = [
     venue: "venue-uk-w218162795", observedAt: "2026-11-30T23:20:29.967Z",
     scope: "named-servings",
     measures: [
+      ...chequersMeasures,
       ...pours("gin", "25ml", [
         "Bombay Sapphire", "Cotswolds Wildflower", "Salcombe Start Point", "Monkey 47", "Gin Mare",
         "Whitley Neil Rhubarb & Ginger", "Whitley Neil Raspberry", "Sipsmith Sloe", "Malfy Lemon",
@@ -588,6 +592,7 @@ export const datedMenuServings: readonly [string, DatedMenu][] = [
     venue: "venue-1vse4lh", observedAt: "2026-11-30T23:20:07.972Z",
     scope: "named-servings",
     measures: [
+      ...brownswoodMeasures,
       ["cocktail", "Single", "Bloody Mary"],
       ["cocktail", "Double", "Bloody Mary"],
       ...pours("vodka", "25ml", [
