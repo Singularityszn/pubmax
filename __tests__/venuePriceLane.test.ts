@@ -38,6 +38,10 @@ const boroughData = vi.hoisted(() => ({ venues: [] as Venue[] }));
 vi.mock("@/lib/pintPriceLandingDataset.server", () => ({
   loadPintPriceLandingVenues: async () => boroughData.venues,
 }));
+// The badge, beer links and search directory each read prices outside the fixture borough.
+vi.mock("@/lib/embedBadge.server", () => ({ readBadge: async () => null }));
+vi.mock("@/lib/drinkBrandPlaceLanding.server", () => ({ loadDrinkBrandPlaceLandings: async () => [] }));
+vi.mock("@/lib/searchPubPages.server", () => ({ searchPubPages: async () => new Map() }));
 vi.mock("@/lib/historic", () => ({ loadHistoricPubs: async () => [] }));
 vi.mock("@/lib/areaNews.server", () => ({
   loadAreaNews: async () => ({ status: "ready", version: 1, generatedAt: "", entries: [] }),
