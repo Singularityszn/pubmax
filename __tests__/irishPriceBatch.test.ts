@@ -22,7 +22,7 @@ it("rejects disputed servings and offers before updating the public Irish price 
     const unmeasured = { ...sourcePint, originalServing: null, servingSize: undefined };
     const pintGlass = { ...sourcePint, sourceSection: "Draught", originalServing: "Pint", package: "Glass" };
     const volumes = ["568ml", "20 fl oz", "56.8 cl", "0.568 L", "568 millilitres", "Pint", "1 pt"];
-    const names = ["Banana Split Stout", "Banana Split (Stout)", "Banana Split - Stout"];
+    const names = ["Banana Split Stout", "Banana Split (Stout)", "Banana Split - Stout", "Banana Split (5.2% ABV) Stout"];
     const controls = [
       sourcePint,
       { ...pintGlass, drinkLabel: "Guinness Pint (Glass)" },
@@ -66,6 +66,10 @@ it("rejects disputed servings and offers before updating the public Irish price 
       { sourceSection: "Bottled Beers", originalServing: "Pint", servingSize: "Glass" },
       { ...pintGlass, drinkLabel: "Guinness Pint (Glass)", sourceSection: "Cans" },
       { ...pintGlass, drinkLabel: "Guinness Nip" },
+      { ...pintGlass, drinkLabel: "Guinness (Long Neck) Stout" },
+      ...["Guinness (Long Neck) - ABV 4.2%", "Guinness Long Neck (Imported)", "Guinness (Glass) - ABV 4.2%",
+        "Guinness Stubby (Imported)", "Guinness (Nip) - ABV 4.2%"]
+        .map((drinkLabel) => ({ ...unmeasured, sourceSection: "Draught", drinkLabel })),
       ...["Guinness (Split)", "Guinness Split", "Banana Split (Long Neck)"].map((drinkLabel) => ({ ...pintGlass, drinkLabel })),
       { ...unmeasured, drinkLabel: "Guinness 2 Pints (Glass)" },
       { drinkLabel: "Guinness Glass", originalServing: null, servingSize: "Pint" },

@@ -3,7 +3,7 @@ import { needsIrishPriceReview } from "@/lib/irishPriceReview.mjs";
 import { isPrintedPintSize } from "@/lib/priceRowEligibility.mjs";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { isBeerPintBundleRow, isCiderLabel, listedBeerPintRow } from "@/lib/beerPintServing";
-import { irishServing } from "@/lib/irishServing";
+import { IRISH_BEER_STYLE, irishServing } from "@/lib/irishServing";
 import { drinkFromPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { irishBeerPintKey, irishPintName } from "@/lib/newestBeerPrice";
 import { NA_BRANDS, ZERO_LABEL_BRAND } from "@/lib/nonAlcoholicDrinks";
@@ -23,7 +23,7 @@ function pintProduct(row: Record<string, unknown>) {
   if (row.category !== "alcohol-free") return false;
   return !!beerForPrice(product) || NA_BRANDS.includes(product) || ZERO_LABEL_BRAND.exec(product)?.[0] === product ||
     /^(?:cronins|erdinger|moretti|stella artois|estrella galicia|peroni nastro azzurro)$/.test(product) ||
-    /\b(?:beer|lager|stout|ale|porter|pilsner|ipa)\b/.test(product);
+    /\bbeer\b/.test(product) || IRISH_BEER_STYLE.test(product);
 }
 
 export function iePriceRow(value: unknown): UkPriceBundleRow | null {
