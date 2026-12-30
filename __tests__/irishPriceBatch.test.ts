@@ -21,7 +21,10 @@ it("rejects disputed servings and offers before updating the public Irish price 
     });
     const unmeasured = { ...sourcePint, originalServing: null, servingSize: undefined };
     const pintGlass = { ...sourcePint, sourceSection: "Draught", originalServing: "Pint", package: "Glass" };
-    const outlets = ["No surcharge", "No supplement", "Main bar (no surcharge)", "Terrace (no surcharge)", "Bar - no supplement", "Main Bar + Terrace"];
+    const outlets = [
+      "No surcharge", "No supplement", "Main bar (no surcharge)", "Terrace (no surcharge)", "Bar - no supplement",
+      "Main Bar + Terrace", "Main Bar + 1st Floor", "Ground Floor + 1st Floor", "Terrace + 12th Floor",
+    ];
     const bottles = ["Btl", "Btls", "Long Neck Bottle", "Long Neck Btl", "Stubby Bottle"];
     const volumes = ["568ml", "20 fl oz", "56.8 cl", "0.568 L", "568 millilitres", "Pint", "1 pt"];
     const names = [
@@ -75,6 +78,8 @@ it("rejects disputed servings and offers before updating the public Irish price 
       { servingSize: "2 pints" }, { servingSize: "2 cans" }, { originalServing: "3 bottles" },
       { sourceOutlet: "Members only", sourceSection: "Draught" },
       { sourceOutlet: "Add a pint for €3" }, { sourceOutlet: "Add Guinness for 3.50" },
+      ...["+3", "+3.50", "+ 3,50", "+€3.50", "+ EUR 3", "+ 50c"]
+        .map((amount) => ({ sourceOutlet: `Bar + 2nd Floor ${amount}` })),
       ...["Add Guinness", "Upgrade to Guinness", "Upgrade to Guinness +€3.50", "Guinness +€3.50", "Guinness +3.50"]
         .flatMap((text) => [{ sourceOutlet: text, priceEur: 3.5 }, { drinkLabel: text, priceEur: 3.5 }]),
       ...["Add Guinness Stout", "Add Guinness Stout to any main", "Guinness Stout to any main",
