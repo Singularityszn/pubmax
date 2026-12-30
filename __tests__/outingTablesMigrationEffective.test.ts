@@ -71,12 +71,12 @@ describe.skipIf(postgresSkipReason())("Hosted tables (0340)", () => {
       requested_time,contact_kind,contact_value,delivery,delivered_at,outcome,outcome_at)
       values ('${ordinary}','${other}','${pub}','Test',6,'${start.slice(0, 10)}','${start.slice(11)}',
       'email','local@example.test','emailed',now(),'accepted',now())`);
-    const allocate = (area: string) => pg.sql(`select count(*) from public.hold_table_request(
-      '${ordinary}',array['${pub}'],null,'${area}')`);
+    const allocate = (area: string, revision = 0) => pg.sql(`select count(*) from public.hold_table_request(
+      '${ordinary}',array['${pub}'],null,'${area}',${revision},'${operator}')`);
     expect(allocate(room)).toBe("0");
     expect(allocate(garden)).toBe("1");
     expect(pg.sql(command("hold", operator, hold(winner, 3, garden, 6)))).toBe("false");
-    pg.sql(`select public.hold_table_request('${ordinary}',array['${pub}'],'${garden}',null)`);
+    pg.sql(`select public.hold_table_request('${ordinary}',array['${pub}'],'${garden}',null,1,'${operator}')`);
     expect(pg.sql(command("hold", operator, hold(winner, 3, garden, 6)))).toBe("true");
     expect(pg.sql(command("hold", operator, hold(loser)))).toBe("true");
     expect(pg.sql(command("hold", operator, hold(winner, 4, room, 6)))).toBe("false");
@@ -86,7 +86,7 @@ describe.skipIf(postgresSkipReason())("Hosted tables (0340)", () => {
     pg.sql(`update public.table_requests set
       requested_date=((now()-interval '4 hours') at time zone 'Europe/London')::date,
       requested_time=((now()-interval '4 hours') at time zone 'Europe/London')::time where id='${ordinary}'`);
-    expect(allocate(room)).toBe("1");
+    expect(allocate(room, 2)).toBe("1");
     const booking = JSON.parse(pg.sql(`select json_build_object('id',id,'version',revision)
       from pubmax_private.outing_dates where table_id='${winner}'`)) as { id: string; version: number };
     const read = (version: number) => JSON.parse(pg.sql(command("read", host, { id: booking.id, version })));

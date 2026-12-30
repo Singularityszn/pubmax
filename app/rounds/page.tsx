@@ -27,8 +27,7 @@ export default function RoundsIndex(): React.JSX.Element {
       <Screen
         as="section"
         className="roundsIndexScreen"
-        kicker="Rounds"
-        title="Who bought the last round."
+        title="Who bought the last round?"
         titleId="rounds-title"
       >
         {/* The start form IS the page: no card, no second title under the

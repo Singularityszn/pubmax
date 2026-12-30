@@ -66,7 +66,16 @@ Following a calendar lasts until unfollow, account removal or cleanup of the las
 | Set an area free, held or full | Own pub, by route, from the state and revision seen | Denied | Sign-in required | `set_venue_area_state` only |
 | Read tonight's Plans with a stop at a pub | Own pub: a head count, a start time and the stop number | Denied | Sign-in required | Allowed |
 | Keep an area for a table request, or let it go | Own pub, by route, on a request it expects and from the area seen | Denied | Sign-in required | `hold_table_request` |
+| Read whether a pub accepts requests | Yes | Yes | Yes | `table_service` and verified claim |
+| Read or cancel a guest request | Own guest request only | Own guest request only | Denied | Session-bound requester |
+| Accept requests, confirm a table, or seat a walk-in | Own pub, by route | Denied | Sign-in required | `table_service` only |
 | Read or write `venue_areas` directly | Denied | Denied | Denied | Select and delete |
+
+Migration 0349 keeps opt-ins and walk-ins private. The public response includes only whether the pub takes requests. Signed-in guests also see their own replies without contact details. Only a verified operator can see the queue or turn requests on.
+The opt-in ends when the claim that enabled requests loses verification. Each operator reply must match the revision that the operator saw.
+Only the table service can access the private retry record. A closed request leaves an opaque retry ID and expiry without guest contact details.
+For an open request, a digest binds the attempt to the original recipients. Delivery checks the verified recipients again before sending.
+Expired retry records are cleared on the next keyed attempt.
 
 Migration 0336 gives browser roles no grant on `venue_areas` or its two functions. An account with a claim nobody has approved is any other account. The Plan read carries no name, handle, Plan id, link or other stop. `helpers/venueAreaPermissionCases.ts` extends the effective matrix at the route and database doors. `venueAreasMigrationEffective.test.ts` checks the transition, the races, the limit and the rollback. Migration 0339 adds the area a pub keeps for a table request. Browser roles hold no grant on `hold_table_request`, and `tableRequestsMigrationEffective.test.ts` checks its rule, its race and its rollback.
 
@@ -166,6 +175,8 @@ What a line holds is its last count plus the moves after that count: `onHandTent
 | Mark an order sent or cancelled | Own pub, by route | Denied | Allowed, by function |
 | Receive an order | Own pub, by route | Denied | Allowed, by function |
 | Insert, change or delete an order directly | Denied | Denied | Denied |
+
+Migration 0351 restricts calculated supplier orders to the service role. The database checks the current verified claim, locks open orders and stock lines, and checks the outstanding packs before saving. A saved attempt keeps its original order. A fresh stale request returns 409. Browser roles cannot call the function. The supplier route and stock migration tests cover recounts, duplicate attempts, database permissions and rollback.
 
 Migration 0346 gives browser roles no grant on `pub_supplier_orders`. An order names products, a supplier's name and the operator account that wrote it. It holds no supplier contact and names no drinker, and no route contacts a supplier. A pub reads an order only while its writer is one of its verified operators, and an order leaves with the account that wrote it (ON DELETE CASCADE). The deliveries it added to the stock record belong to their stock lines (0344): a delivery stays while another account keeps its stock line, and leaves with a stock line that the deleted account kept itself. The server role reads orders and cannot write one directly. `pub_orders_for_stock` reads all visible open orders and the newest 20 closed orders in one snapshot. `add_pub_supplier_order` saves a draft under a lock on every id the pub has had, taken in one order, and refuses new drafts with 20 or more visible open orders by default. It refuses an account that is not in the list of the pub's operators, also when that list is null. Each save carries a key for its attempt: the same key sent again answers the same order and saves nothing, also when the stock list has changed since, because the route looks the attempt up before it reads the stock list. The table checks every line of an order (`pub_supplier_order_lines_ok`): its five fields, their lengths and whole packs, so no order holds any other field. `move_pub_supplier_order` is the one way a status changes: it checks the status and the revision the caller read under a row lock, by the same table as `canMoveOrder` in `lib/pubOrders.ts`. Receiving sets `received` and adds one `delivery` move for each line in the same transaction, so an order is received once. It locks the row of each stock line first. When two lines the pub reads hold one product, the delivery goes to the line counted last, and an order that names both lines is refused as one product twice. A change sent again after its own success answers that success and changes nothing. A receive with other amounts answers 409. `businessOrdersRoutes.test.ts` checks the route answers. `pubStockMigrationEffective.test.ts` checks the grants, the guards, the line checks, the table of moves and the rollback. The permission matrix checks the change of operator, one save sent twice at once and two receives at once through the route.
 
@@ -698,3 +709,42 @@ authorised projection exports only currently visible connections. Only visible
 mutual connections can outlive that deadline. Dismissal removes the connection
 and keeps a short terminal marker only until choices close. Deletion
 removes pair access and records synchronously, without waiting for the expiry job.
+
+## Pub staff
+
+An invitation goes to the account that holds the exact handle. The account accepts in Business.
+Removing a staff member or revoking or deleting the granting operator ends their access. A later invitation needs a new acceptance.
+The server can read the roster but can change it only through `manage_pub_staff`. That function locks the current claim when an operator invites or removes a member or a member accepts. Shift writes recheck the grant and the effective operator claim across venue aliases.
+Private service records stay with the operator. A stock move keeps the staff account that made it.
+
+| Action | Verified operator | Manager | Bartender | Pending, removed or other account |
+| --- | --- | --- | --- | --- |
+| Invite staff, read the roster or remove access | Yes | No | No | No |
+| Respond to an invitation or leave a team | Own invitation | Own role | Own role | Own invitation only |
+| Open and serve tabs, read the listed drink, serving and selling price | Yes | Yes | Yes | No |
+| Read or submit the pub's price corrections | Yes | No | No | No |
+| Read and save counts | Yes | Yes | No | No |
+| Read suppliers, orders, costs, closed tabs, contacts or takings | Yes | No | No | No |
+| Use a browser role to read or write staff rows or run shift functions | No | No | No | No |
+
+The route checks are in `businessTabsRoutes.test.ts`. The database proof is in `pubStaffMigrationEffective.test.ts`.
+
+
+### Till reports and drinks profit
+
+The import and day routes check the verified operator of the requested pub. Staff grants give no access to these figures.
+Migration 0350 denies browser roles access to all its tables and functions. The service role reads reports written by
+current operators and saves a final report through `save_pub_till_day`. The database locks and rechecks the operator’s effective claim
+before reserving the day. One transaction stores the matched drink totals
+and takes any additional pours from eligible stock lines after checking the sales and returns on the closed tabs.
+A pub can save one report per day, even across a change of operator. The report keeps that day’s cost and waste
+figures. A late import adjusts the expected stock at a later count without changing the actual count.
+The pub keeps no till file, customer details or receipt reference.
+When a stock line with recorded waste is removed or renamed, a marker retains only the venue and trading day.
+This keeps the waste figure unknown across a change of operator without retaining the amount or the keeper’s identity.
+A tab keeps the booked products and quantities for its remaining servings, even when a stock line changes or disappears.
+Older servings without this record have unknown costs. An import never deducts them again.
+Deleting the account removes its tabs and reports. Anonymous waste markers remain. The anonymous day lock keeps only the venue, date and
+usage by stock line already covered by a count. Only the save function writes it. The differences function reads it to
+reconcile later counts. Existing stock changes stay with the stock line. The permission matrix checks
+the change of operator. `pubTillMigrationEffective.test.ts` covers grants, concurrent writes and rollback.

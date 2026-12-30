@@ -63,6 +63,7 @@ type Draft = {
 type Stage =
   | { kind: "form" }
   | { kind: "sending" }
+  | { kind: "uncertain" }
   | { kind: "sent" }
   | { kind: "not_sent"; request: TableRequestFields };
 
@@ -91,15 +92,23 @@ function NotSent({ venue, request }: { venue: Venue; request: TableRequestFields
 }
 
 export default function TableRequestDialog({
+  origin,
   venue,
   onClose,
   initialPartySize,
   source = "sheet",
+  accepting = true,
+  onEditing,
+  otherRequest,
 }: {
+  origin?: React.RefObject<HTMLElement | null>;
   venue: Venue;
   onClose: () => void;
   initialPartySize?: number;
   source?: "pal" | "sheet";
+  accepting?: boolean;
+  onEditing?: (editing: boolean) => void;
+  otherRequest?: boolean;
 }) {
   const { configured, user } = useAuth();
   const titleId = useId();
@@ -129,7 +138,7 @@ export default function TableRequestDialog({
   const gateReturnRef = useRef<HTMLElement | null>(null);
 
   useDismissOnEscape(gate === null, onClose, dialogRef, false, true, true);
-  useFocusTrap(gate === null, dialogRef, "strict-modal", originRef);
+  useFocusTrap(gate === null, dialogRef, "strict-modal", origin ?? originRef);
   useEffect(() => {
     if (gate) return;
     // After the gate's own trap has given the page back.
@@ -145,7 +154,10 @@ export default function TableRequestDialog({
     });
   }, [gate]);
 
-  const update = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
+  const update = (patch: Partial<Draft>) => {
+    onEditing?.(true);
+    setDraft((current) => ({ ...current, ...patch }));
+  };
 
   async function send(): Promise<void> {
     const focused = document.activeElement;
@@ -202,12 +214,17 @@ export default function TableRequestDialog({
       const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
       if (response.ok && body?.outcome === "sent") {
         trackEvent("table_request_sent", { source, outcome: "sent" });
+        onEditing?.(false);
         setStage({ kind: "sent" });
         return;
       }
       if (response.ok && body?.outcome === "not_sent") {
         trackEvent("table_request_sent", { source, outcome: "not_sent" });
         setStage({ kind: "not_sent", request: validation.fields });
+        return;
+      }
+      if (response.status === 409 && body?.code === "TABLE_DELIVERY_UNCERTAIN") {
+        setStage({ kind: "uncertain" });
         return;
       }
       // The pub may already have the email, so only a retry under this key can tell.
@@ -236,7 +253,7 @@ export default function TableRequestDialog({
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (stage.kind === "sending") return;
+    if (!accepting || stage.kind !== "form") return;
     void send();
   }
 
@@ -261,6 +278,10 @@ export default function TableRequestDialog({
               {TABLE_REQUEST_SENT_LINE}
             </p>
           </div>
+        ) : stage.kind === "uncertain" ? (
+          <p className="tableRequestOutcomeLead" role="status">
+            We could not confirm delivery. Check with the pub before asking again.
+          </p>
         ) : stage.kind === "not_sent" ? (
           <NotSent venue={venue} request={stage.request} />
         ) : (
@@ -358,6 +379,8 @@ export default function TableRequestDialog({
               </label>
               <p className="tableRequestHint">We give this to the pub and show it to nobody else.</p>
             </fieldset>
+            {otherRequest && <p role="status">You have another request here. Close this form and open Tables to check it.</p>}
+            {!accepting && <p role="status">New requests are unavailable. Your details are still here.</p>}
             {error ? (
               <p id={errorId} className="tableRequestError" role="alert">
                 {error.text}
@@ -367,7 +390,7 @@ export default function TableRequestDialog({
               type="submit"
               variant="primary"
               className="tableRequestPrimary"
-              disabled={stage.kind === "sending"}
+              disabled={!accepting || stage.kind === "sending"}
             >
               {stage.kind === "sending" ? "Sending…" : TABLE_REQUEST_SEND_LABEL}
             </Button>

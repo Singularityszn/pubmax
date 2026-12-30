@@ -218,3 +218,18 @@
     column-gap: var(--space-12);
   }
 }
+
+.businessWalkIn {
+  display: flex;
+  align-items: end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.businessWalkIn label {
+  width: 5rem;
+}
+
+.businessWalkIn input {
+  width: 100%;
+}

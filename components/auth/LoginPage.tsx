@@ -28,11 +28,9 @@ import HandlePasswordSignIn from "@/components/auth/HandlePasswordSignIn";
 import PhoneSignIn from "@/components/auth/PhoneSignIn";
 import type { MagicLinkResult } from "@/lib/passwordlessAuth";
 import SocialSignInButtons from "@/components/auth/SocialSignInButtons";
-import Kicker from "@/components/ui/kicker";
 import Screen from "@/components/ui/screen";
 import { moveTablistFocus } from "@/components/ui/tabs";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
-import { BRAND_NAME } from "@/lib/brandNaming";
 import { trackEvent } from "@/lib/analytics";
 import {
   ARRIVAL_FROM_PARAM,
@@ -158,8 +156,7 @@ function SignInSkeleton(): React.JSX.Element {
  * What the page says, which is the first thing a door differs in.
  *
  * With a primary it is the launch head (docs/design/LAUNCH_SCREENS.md): the
- * Screen primitive paints the ONE filled control. The kicker stays the brand,
- * because words painted beside the wordmark name the BRAND.
+ * Screen primitive paints the ONE filled control.
  */
 function PageHead({
   title,
@@ -177,7 +174,6 @@ function PageHead({
       <Screen
         as="div"
         className="loginPageHead"
-        kicker={BRAND_NAME}
         title={title}
         titleId="login-title"
         lede={lead}
@@ -188,7 +184,6 @@ function PageHead({
   }
   return (
     <header className="loginPageHead">
-      <Kicker>{BRAND_NAME}</Kicker>
       <h1 className="loginPageTitle">{title}</h1>
       {lead ? <p className="loginPageLead">{lead}</p> : null}
     </header>
@@ -317,7 +312,7 @@ function SignInUnavailable({ signedIn, from }: { signedIn: boolean; from: string
           title="Sign-in is temporarily unavailable"
           lead={signedIn ? "Your current account is still available." : "You can still browse the map."}
           primary={signedIn
-            ? <Link href="/map">Continue to the map</Link>
+            ? <Link href="/map" prefetch={false}>Continue to the map</Link>
             : <button type="button" onClick={() => window.location.reload()}>Try again</button>}
           secondary={signedIn ? <Link href="/u/you">Your profile</Link> : undefined}
         />

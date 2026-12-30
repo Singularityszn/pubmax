@@ -132,14 +132,14 @@ export function cleanStockMove(raw: StockMove): StockMove | null {
 
 /**
  * A delivery or waste the pub records by hand: `tenths` is the whole tenths that arrived or were lost, and `key` names
- * the attempt. A key that starts `order:`, `tab:` or `count:` belongs to an order's delivery, a tab's sale or a count,
+ * the attempt. A key that starts `order:`, `tab:`, `till:` or `count:` belongs to another writer,
  * so a hand move never takes one: it would stop that delivery, that sale or that count from being booked.
  */
 export function handStockMove(line: { id: string; lineKey: string }, raw: unknown): StockMove | null {
   const { kind, tenths, note, key } = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const amount = cleanStockTenths(tenths, 1);
   if ((kind !== "delivery" && kind !== "waste") || amount === null || (note !== undefined && typeof note !== "string")) return null;
-  if (typeof key !== "string" || /^(order|tab|count):/.test(key)) return null;
+  if (typeof key !== "string" || /^(order|tab|count|till):/.test(key)) return null;
   return cleanStockMove({ lineKey: line.lineKey, lineId: line.id, kind, tenths: kind === "waste" ? -amount : amount, key, ...(note ? { note } : {}) });
 }
 

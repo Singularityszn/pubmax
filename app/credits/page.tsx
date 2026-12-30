@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import Kicker from "@/components/ui/kicker";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
 import SiteNav from "@/components/nav/SiteNav";
 import { DATA_CREDITS, DATA_CREDITS_PATH } from "@/lib/dataCredits";
@@ -40,7 +39,6 @@ export default function DataCreditsPage() {
     <SiteNav />
     <main id="main" className="legalPage">
       <header className="legalHead">
-        <Kicker>Small print</Kicker>
         <h1 className="legalTitle">Where our data comes from</h1>
         <p className="legalLede">
           PUBMAXX uses open data and other published sources. Prices come from

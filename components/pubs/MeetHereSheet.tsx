@@ -2,13 +2,14 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import VenueImage from "@/components/media/VenueImage";
 import NightShareSheet from "@/components/plan/NightShareSheet";
 import { NightSheet } from "@/components/plan/nightScreen";
 import { useRepeatNightPlan, type RepeatNightDraft } from "@/components/plan/useRepeatNightPlan";
 import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import type { WeeklyOpeningHours } from "@/lib/busyness";
 import { GUEST_HOST_NAME } from "@/lib/guestPlan";
@@ -16,10 +17,11 @@ import { guestPlanHorizon } from "@/lib/guestPlanNight";
 import { markGuestPlanShared } from "@/lib/guestPlanDevice";
 import { listedShutAt, meetHereStartIso } from "@/lib/meetHereTonight";
 import { hostOnDateBounds, hostOnDateStartIso } from "@/lib/openCrawl";
-import { londonDateTimeInputFromIso } from "@/lib/planIntake";
+import { defaultLondonStartInput, londonDateTimeInputFromIso, londonDateTimeInputToIso, londonNightsAhead, tonightLondonStartInput } from "@/lib/planIntake";
 import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
 import { refreshRepeatInvite } from "@/lib/planInviteTokenClient";
 import { planNewYearHoursNote } from "@/lib/planPresentation";
+import { nextPlanDayChange, planDayChoices, planStartLabel } from "@/lib/planWhen";
 import { nightWhen, repeatNightInviteText, repeatNightPlanBody } from "@/lib/repeatNight";
 
 import "./meetHereSheet.css";
@@ -62,15 +64,60 @@ function MeetingTimeNote({ shut, valid, warning }: { shut: boolean; valid: boole
   return warning ? <p>{warning} You may need a ticket.</p> : null;
 }
 
-function MeetingTimeFields({ input, edit, min, max, offerPhoto, savedTime, pending, busy, shut, valid, warning }: {
-  input: string; edit: (value: string) => void; min: string; max: string; offerPhoto: boolean;
+function meetingAvailability(start: string | null, input: string, max: string, hours?: WeeklyOpeningHours) {
+  const shut = !!start && listedShutAt(start, hours);
+  return { shut, valid: !!start && !shut && input <= max };
+}
+
+function meetingDays(input: string, now: number, max: string, hours?: WeeklyOpeningHours) {
+  const date = new Date(now);
+  const suggestion = tonightLondonStartInput(date);
+  const selected = suggestion && londonNightsAhead(input, date);
+  // Keep a chosen start visibly selected across a quarter change or midnight.
+  const tonight = suggestion && selected && selected.nights === 0 && !selected.past && input <= suggestion ? input : suggestion;
+  // Suggest a fresh evening when the selected time expires. Only the host changes the actual input.
+  const fallback = defaultLondonStartInput(date);
+  const basis = londonDateTimeInputToIso(input, date) ? input : fallback;
+  const nextEvening = !tonight && londonNightsAhead(fallback, date)?.nights === 1;
+  const days = planDayChoices(basis, date, tonight).map(day => {
+    const key = day.value.slice(0, 10);
+    const retired = nextEvening && londonNightsAhead(day.value, date)?.nights === 0;
+    const expired = key === fallback.slice(0, 10) && (retired || !londonDateTimeInputToIso(day.value, date));
+    // Only the night of the late shortcut also needs a separate evening choice.
+    const laterDay = tonight && key > tonight.slice(0, 10);
+    const value = expired ? fallback : laterDay ? key + basis.slice(10) : day.value;
+    const showTime = expired || tonight?.slice(0, 10) === key;
+    const label = showTime ? planStartLabel(value, date) ?? day.label : day.label;
+    return { value, chosen: value === input, key, label };
+  });
+  if (tonight) {
+    days.unshift({ value: tonight, label: planStartLabel(tonight, date) ?? tonight, chosen: input === tonight, key: "late" });
+  }
+  return days.slice(0, 3).map(day => {
+    const start = londonDateTimeInputToIso(day.value, date);
+    const { valid, shut } = meetingAvailability(start, day.value, max, hours);
+    return { ...day, valid, shut, start: start ? Date.parse(start) : null };
+  });
+}
+
+function MeetingTimeFields({ timeField, days, input, edit, min, max, offerPhoto, savedTime, pending, busy, shut, valid, warning }: {
+  timeField: React.Ref<HTMLInputElement>; days: ReturnType<typeof meetingDays>; input: string; edit: (value: string) => void; min: string; max: string; offerPhoto: boolean;
   savedTime: string | null; pending: boolean; busy: boolean; shut: boolean; valid: boolean; warning: string | null;
 }) {
   return (
     <>
       {savedTime ? <p>{nightWhen(savedTime)}</p> : <>
+        {!pending && (
+          <div role="group" aria-label="Day" className="meetHereDays">
+            {days.map(({ value, chosen, label, valid: available, shut: closed, key }) => (
+              <Chip key={key} value={value} aria-pressed={chosen} disabled={busy || !available} onClick={() => edit(value)}>
+                {label}{closed && <> · Shut at {value.slice(11)}</>}
+              </Chip>
+            ))}
+          </div>
+        )}
         <label className="nightSheet__field">When (London time)
-          <input type="datetime-local" required min={min + "T00:00"} max={max}
+          <input ref={timeField} type="datetime-local" required min={min + "T00:00"} max={max}
             value={input} disabled={busy || pending} onChange={event => edit(event.target.value)} />
         </label>
         {offerPhoto && input !== PHOTO_TIME && !pending && <button type="button" className="nightAction" disabled={busy} onClick={() => edit(PHOTO_TIME)}>
@@ -121,12 +168,35 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
   const offerPhoto = bounds.min >= "2026-12-27" && now < PHOTO_AT;
   const line = note ?? (photo ? PHOTO_LINE : "Who’s in?");
   const start = meetingStart(draft, input, now);
-  const shut = !!start && listedShutAt(start, openingHours);
+  const { shut, valid } = meetingAvailability(start, input, max, openingHours);
   const warning = planNewYearHoursNote(start);
+  const days = meetingDays(input, now, max, openingHours);
+  const timeField = useRef<HTMLInputElement>(null);
+  const focusedChoice = useRef<{ button: HTMLButtonElement; value: string } | null>(null);
+  useLayoutEffect(() => {
+    const previous = focusedChoice.current;
+    focusedChoice.current = null;
+    if (!previous) return;
+    const { button, value } = previous;
+    if (button.isConnected && !button.disabled && button.value === value) return;
+    if (document.activeElement === document.body || document.activeElement === button) {
+      timeField.current?.focus();
+    }
+  }, [now]);
+  const nextStart = Math.min(...days.map(day => day.start ?? Infinity));
   // A tab can stay open through midnight. Retire the shortcut and any elapsed start without polling.
   useEffect(() => {
-    const expiry = Math.min(start ? Date.parse(start) : Infinity, offerPhoto ? PHOTO_AT : Infinity);
-    const refresh = () => setNow(Date.now());
+    const expiry = Math.min(
+      nextPlanDayChange(new Date(now)), nextStart,
+      start ? Date.parse(start) : Infinity, offerPhoto ? PHOTO_AT : Infinity,
+    );
+    const refresh = () => {
+      const focus = document.activeElement;
+      if (focus instanceof HTMLButtonElement && timeField.current?.closest("dialog")?.contains(focus)) {
+        focusedChoice.current = { button: focus, value: focus.value };
+      }
+      setNow(Date.now());
+    };
     const delay = Math.max(0, expiry - Date.now());
     const timer = Number.isFinite(delay) ? window.setTimeout(refresh, Math.min(delay, 2_147_483_647)) : undefined;
     document.addEventListener("visibilitychange", refresh);
@@ -134,9 +204,8 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [now, offerPhoto, start]);
+  }, [nextStart, now, offerPhoto, start]);
   const text = repeatNightInviteText(pub.name, start ?? draft.startTime, line, pub.address);
-  const valid = !!start && !shut && input <= max;
 
   function edit(value: string) {
     setNow(Date.now());
@@ -261,14 +330,14 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
     }>
       {previous}
       <MeetHerePub pub={pub} />
-      <MeetingTimeFields input={input} edit={edit} min={bounds.min} max={max} offerPhoto={offerPhoto}
+      <MeetingTimeFields timeField={timeField} days={days} input={input} edit={edit} min={bounds.min} max={max} offerPhoto={offerPhoto}
         savedTime={draft.planId ? draft.startTime : null} pending={!!draft.request} busy={busy}
         shut={shut} valid={valid} warning={warning} />
-      <label className="nightSheet__field">Message for the group
+      <label className="nightSheet__field">Group message
         <textarea rows={2} maxLength={200} value={line} disabled={busy} onChange={event => { setNote(event.target.value); setCopied(""); }} />
       </label>
       {draft.planId && !busy && <Link<string> className="nightAction" href={planHref} prefetch={false}>Plan another night</Link>}
-      {guest && !draft.planId && <p className="nightScreen__soft">No sign-up needed. Keep this browser to manage your plan.</p>}
+      {guest && !draft.planId && <p className="nightScreen__soft">No sign-up needed. Manage your plan in this browser.</p>}
       {problem && <>
         <p role="alert">{problem}</p>
         {!draft.planId && <>
