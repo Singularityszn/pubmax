@@ -8,7 +8,6 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { pourInto } from "@/lib/motionPath";
 import { useClientReady } from "@/lib/useClientReady";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
@@ -38,18 +37,7 @@ function PalSheetDialog() {
   const unavailable = providerAuthState === "unavailable";
   const sheetRef = useRef<HTMLElement>(null);
   const titleId = useId();
-  const closing = useRef(false);
-  // The panel pours back into the Pal button it came from, then the page steps back.
-  const close = () => {
-    if (closing.current) return;
-    closing.current = true;
-    const sheet = sheetRef.current;
-    const from = window.location.pathname;
-    sheet?.parentElement?.setAttribute("data-closing", "");
-    void pourInto(sheet, ".palDoor").finally(() => {
-      if (sheet?.isConnected && window.location.pathname === from) router.back();
-    });
-  };
+  const close = () => router.back();
 
   useFocusTrap(true, sheetRef);
   // Capture, so the map's own Escape under the sheet does not also step back.

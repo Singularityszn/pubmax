@@ -65,17 +65,16 @@
   }
 }
 
-/* The rows fan out from the button one after another. */
+/* Every row shows at once. The lower ones only settle a moment later. */
 @media (prefers-reduced-motion: no-preference) {
   .siteNavMoreItem {
-    animation: siteNavMoreFan 0.32s var(--ease-out-strong) both;
-    animation-delay: calc(min(sibling-index(), 10) * 28ms);
+    animation: siteNavMoreSettle var(--duration-base) var(--ease-out-strong) backwards;
+    animation-delay: calc(min(sibling-index(), 5) * 10ms);
   }
 }
 
-@keyframes siteNavMoreFan {
+@keyframes siteNavMoreSettle {
   from {
-    opacity: 0;
-    transform: translate(14px, -10px) scale(0.94);
+    transform: translateY(-8px);
   }
 }

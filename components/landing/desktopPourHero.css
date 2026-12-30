@@ -252,35 +252,6 @@
     appearance: textfield;
   }
 
-  /* The figure that rolls sits exactly over the field, which shows its own
-     text only while someone types in it. */
-  .dpBudgetFigure {
-    position: relative;
-  }
-
-  .dpBudgetFigure > .dpBudgetRoll {
-    position: absolute;
-    inset-inline-end: 0;
-    inline-size: 2.75em;
-    padding: 0;
-    letter-spacing: -0.04em;
-    pointer-events: none;
-  }
-
-  .dpBudgetFigure input[data-rolled] {
-    -webkit-text-fill-color: transparent;
-  }
-
-  @media (forced-colors: active) {
-    .dpBudgetFigure > .dpBudgetRoll {
-      display: none;
-    }
-
-    .dpBudgetFigure input[data-rolled] {
-      -webkit-text-fill-color: currentColor;
-    }
-  }
-
   .dpBudgetFigure input:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 2px;

@@ -6,7 +6,6 @@ import Link from "next/link";
 import { startTransition, Suspense, use, useActionState, useContext, type ReactNode } from "react";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { PubVisitContext } from "@/components/savedpubs/PubVisitContext";
-import MovingText from "@/components/motion/MovingText";
 import { Button } from "@/components/ui/button";
 import type { ListedPub } from "@/lib/cheaperListedPint";
 import type { CheaperNearby } from "@/lib/cheaperNearbyMatch";
@@ -85,7 +84,7 @@ export default function PubPageActions({ pub, compact = false, listsCheaper = fa
             }}>
             <span className="pubPage__choice">
               <Bookmark aria-hidden="true" size={ICON_SIZE.control} fill={visit.saved ? "currentColor" : "none"} />
-              {compact ? <MovingText>{visit.saved ? "Saved" : "Save"}</MovingText> : "Want to visit"}
+              {compact ? (visit.saved ? "Saved" : "Save") : "Want to visit"}
             </span>
           </Button>
         )}

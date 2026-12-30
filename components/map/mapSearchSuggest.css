@@ -421,32 +421,19 @@
   padding: 6px 14px 10px;
 }
 
-/* On a phone the magnifier opens out into the search field. */
+/* On a phone the magnifier opens out into the search field. Clipping moves no
+   layout, and the words are readable as soon as the field reaches them. */
 @media (prefers-reduced-motion: no-preference) {
   .mapSearchSuggest--overlay .houseSearchField {
-    animation: mapSearchFieldGrow 0.42s var(--ease-out-strong) backwards;
-  }
-
-  .mapSearchSuggest--overlay .houseSearchField input {
-    min-inline-size: 0;
-    animation: mapSearchFieldWords 0.2s 0.18s var(--ease-out) both;
+    animation: mapSearchFieldGrow var(--duration-base) var(--ease-out-strong) backwards;
   }
 }
 
 @keyframes mapSearchFieldGrow {
   from {
-    max-inline-size: 44px;
-    border-radius: var(--radius-pill);
-    overflow: clip;
+    clip-path: inset(-4px calc(100% - 44px) -4px -4px round var(--radius));
   }
   to {
-    max-inline-size: 100%;
-    overflow: clip;
-  }
-}
-
-@keyframes mapSearchFieldWords {
-  from {
-    opacity: 0;
+    clip-path: inset(-4px round var(--radius));
   }
 }
