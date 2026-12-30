@@ -71,10 +71,10 @@ function StockSection({ venueId, pubName, ask, setup }: StockProps) {
   }
   if (!data) return <p role="status">Loading your stock…</p>;
   if (!data.ready) return <p role="status">Stock is not ready yet.</p>;
-  const reloading = own.asked;
-  const orders = (hold: string | null) => <StockOrders venueId={venueId} lines={lines} stockBegan={began} pubName={pubName} loop={loop} hold={hold} />;
   const first = lines.length === 0 ? setup : undefined;
   const list = <StockList key="list" venueId={venueId} stock={{ ...data, lines }} onChanged={reload} setup={first} />;
+  const reloading = own.asked;
+  const orders = (hold: string | null) => <StockOrders venueId={venueId} lines={lines} stockBegan={began} pubName={pubName} loop={loop} hold={hold} />;
   return (
     <div className="businessStock" ref={area}>
       {setup && <StockSetup lines={lines} ordersReady={loop.orders?.ready} pending={reloading || own.stale || loop.receipts.length > 0 || counts.some((count) => count.draft !== null)} {...setup} />}
