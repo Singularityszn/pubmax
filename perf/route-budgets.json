@@ -262,7 +262,7 @@
       "jsDecodedKB": 950,
       "requests": 40,
       "lcpMs": 400,
-      "weighedKB": 2606
+      "weighedKB": 1509
     },
     {
       "path": "/signin",

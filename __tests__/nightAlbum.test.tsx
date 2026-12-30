@@ -16,6 +16,8 @@ vi.mock("@/lib/authedFetch", () => ({
 }));
 
 import NightAlbum from "@/components/memories/NightAlbum";
+import { NightSheet } from "@/components/plan/nightScreen";
+import { dispatchDismissKey } from "@/lib/nativeBackGesture";
 import type { StoryWorkspace } from "@/lib/nightAlbum";
 
 type Moment = StoryWorkspace["moments"][number];
@@ -49,8 +51,8 @@ beforeEach(() => {
   server.choices = [];
   server.refuse = "";
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  HTMLDialogElement.prototype.showModal = vi.fn();
-  HTMLDialogElement.prototype.close = vi.fn();
+  HTMLDialogElement.prototype.showModal = function showModal() { this.open = true; };
+  HTMLDialogElement.prototype.close = function close() { this.open = false; };
   container = document.body.appendChild(document.createElement("div"));
   root = createRoot(container);
 });
@@ -59,6 +61,18 @@ afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
+});
+
+it("uses one native Back to close the album picker and leaves the next Back to the recap", async () => {
+  await act(async () => root.render(
+    <NightSheet title="Pick an album" onClose={() => root.render(null)}>
+      <button type="button">Shared with you</button>
+    </NightSheet>,
+  ));
+  expect(container.querySelector("dialog[open]")).not.toBeNull();
+  await act(async () => { expect(dispatchDismissKey()).toBe(true); });
+  expect(container.querySelector("dialog")).toBeNull();
+  expect(dispatchDismissKey()).toBe(false);
 });
 
 it("calls a photo private only while nobody else can see it", async () => {
