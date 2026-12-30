@@ -151,7 +151,7 @@ function AccountUpdates({ account, handle, saved }: Props & { account: string })
       briefingPreferences: { ...prefs, mutedTopics },
     });
     if (!input || mutedTopics.some((topic, i) => input.briefingPreferences.mutedTopics[i] !== topic)) {
-      setMessage("This place did not fit in your Night Profile. Your saved mutes are unchanged.");
+      setMessage("This place did not fit in your night preferences. Your saved mutes are unchanged.");
       return;
     }
     const controller = new AbortController();
@@ -179,7 +179,7 @@ function AccountUpdates({ account, handle, saved }: Props & { account: string })
     if (!event.currentTarget.open) { setFriends(false); setDates(false); }
   }}>
     <summary>Your next night</summary>
-    <p className="myListNote">Place mutes save to your Night Profile. Friend mutes last for this visit. No messages are sent.</p>
+    <p className="myListNote">Place mutes save to your night preferences. Friend mutes last for this visit. No messages are sent.</p>
     <div className="myPlacesLinks">
       <label><input type="checkbox" checked={dates} onChange={(e) => setDates(e.target.checked)} /> Saved places</label>
       {social && <label><input type="checkbox" checked={friends} onChange={(e) => setFriends(e.target.checked)} /> Friends out tonight</label>}
@@ -188,7 +188,7 @@ function AccountUpdates({ account, handle, saved }: Props & { account: string })
     {status === "unavailable" && <ReadUnavailable subject="your mutes" onRetry={refresh} />}
     {saving && <p role="status">Saving your mutes.</p>}
     {active && message && <p role="status">{message}</p>}
-    {active && prefs.muteAll && <p role="status">Updates are muted in your Night Profile.</p>}
+    {active && prefs.muteAll && <p role="status">Updates are muted in your night preferences.</p>}
     {ready && dates && (saved.size ? <>
       <div className="myPlacesLinks">
         <select aria-label="Event city" value={city} onChange={(e) => setCity(e.target.value as CityId)}>

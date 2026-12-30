@@ -57,7 +57,7 @@ test.describe("the You tab's store doors", () => {
     await installAuthDoubles(page);
     await seedSignedIn(page, "A");
 
-    await page.goto("/u/you", { waitUntil: "domcontentloaded" });
+    await page.goto("/u/you#delete-account", { waitUntil: "domcontentloaded" });
 
     const card = page.locator("#delete-account");
     await expect(card).toBeAttached({ timeout: 30_000 });
@@ -119,7 +119,7 @@ test.describe("the account's own data doors", () => {
       });
     });
 
-    await page.goto("/u/you", { waitUntil: "domcontentloaded" });
+    await page.goto("/u/you#export-account", { waitUntil: "domcontentloaded" });
 
     const doors = page.locator(".accountHubDataDoors");
     await expect(doors).toBeAttached({ timeout: 30_000 });

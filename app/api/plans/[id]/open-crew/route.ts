@@ -90,7 +90,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   if (checked.value.newFacesWelcome) {
     try {
       if (!await openToNewPeopleStore().get(authority.actor.accountId)) {
-        return socialCrewHouseError("Turn on Open to new people in Account settings before welcoming new faces.", "NEW_PEOPLE_OPT_IN_REQUIRED", 403);
+        return socialCrewHouseError("Turn on Open to new people in your privacy settings before welcoming new faces.", "NEW_PEOPLE_OPT_IN_REQUIRED", 403);
       }
     } catch { return socialCrewUnavailableResponse(); }
   }

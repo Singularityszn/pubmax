@@ -20,85 +20,11 @@
 }
 
 .memoryStudioFirstRunBody {
-  margin: 0 0 1rem;
+  margin: 0;
   max-width: 52ch;
   font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--ink-soft);
-}
-
-.memoryStudioFirstRunActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* Primary action: start a Moment capture right now. */
-.memoryStudioFirstRunPrimary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height);
-  padding: 0 var(--control-pad-x);
-  border: 1px solid color-mix(in srgb, var(--brass) 50%, var(--line));
-  /* One family on this surface: these two are <Link>s rather than buttons, so
-     they cannot be the primitive, and they read the same --control-* row it
-     reads instead of a 999px pill at weight 750. */
-  border-radius: var(--control-radius);
-  background: color-mix(in srgb, var(--brass) 14%, var(--panel-raised));
-  color: var(--ink);
-  font-size: var(--control-font-size);
-  font-weight: var(--control-font-weight);
-  text-decoration: none;
-  transition: border-color 0.16s ease, background 0.16s ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .memoryStudioFirstRunPrimary:hover {
-    border-color: color-mix(in srgb, var(--brass) 75%, var(--line));
-    background: color-mix(in srgb, var(--brass) 20%, var(--panel-raised));
-  }
-}
-
-.memoryStudioFirstRunPrimary:focus-visible {
-  outline: 2px solid var(--brass);
-  outline-offset: 2px;
-}
-
-/* Secondary: log a pint first (lighter weight). */
-.memoryStudioFirstRunSecondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height);
-  padding: 0 var(--control-pad-x);
-  border: 1px solid var(--control-secondary-border);
-  border-radius: var(--control-radius);
-  background: transparent;
-  color: var(--ink-soft);
-  font-size: var(--control-font-size);
-  font-weight: var(--control-font-weight);
-  text-decoration: none;
-  transition: border-color 0.16s ease, color 0.16s ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .memoryStudioFirstRunSecondary:hover {
-    border-color: color-mix(in srgb, var(--brass) 40%, var(--line));
-    color: var(--ink);
-  }
-}
-
-.memoryStudioFirstRunSecondary:focus-visible {
-  outline: 2px solid var(--brass);
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .memoryStudioFirstRunPrimary,
-  .memoryStudioFirstRunSecondary {
-    transition: none;
-  }
 }
 
 /* ── What you are keeping ──────────────────────────────────────────────────

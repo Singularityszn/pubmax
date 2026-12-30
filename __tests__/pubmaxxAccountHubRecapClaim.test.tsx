@@ -162,7 +162,7 @@ describe("AccountHub's device-only drink choice", () => {
       createElement(NearMeSavedDrink, { cityId: "london", drinkLane: "beer", noAlcoholView: false, onShow: vi.fn() }),
     )));
     mounted = true;
-    await vi.waitFor(() => expect(host.textContent).toContain("Night Profile synced"));
+    await vi.waitFor(() => expect(host.textContent).toMatch(/(Value|Standard|Treat) budget/));
     await act(async () => {
       const context = {
         ...DEFAULT_NIGHT_PROFILE_INPUT.context,
@@ -186,7 +186,7 @@ describe("AccountHub's device-only drink choice", () => {
     const saveButton = host.querySelector<HTMLButtonElement>(".accountHubNightProfileSave");
     expect(saveButton).not.toBeNull();
     await act(async () => saveButton!.click());
-    await vi.waitFor(() => expect(host.textContent).toContain("Night Profile saved to your account."));
+    await vi.waitFor(() => expect(host.textContent).toContain("Saved to your account."));
     expect(profileWrites).toEqual([expect.objectContaining({ profile: expect.objectContaining({ context: expect.objectContaining({ budget: "treat" }) }) })]);
     expect(budget!.value).toBe("treat");
     expect(readDeviceNightProfile()?.context.budget).toBe("treat");

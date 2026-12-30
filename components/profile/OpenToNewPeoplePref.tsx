@@ -47,9 +47,8 @@ export default function OpenToNewPeoplePref() {
   }
   return <div id="open-to-new-people" className="openToNewPeoplePref">
     <h3>Open to new people</h3>
-    <p>Off by default. Turn this on to see which crawl hosts welcome new faces. Your choice stays private.</p>
-    <p>You choose whether to ask to join. The host decides. Your public crawls stay public, and your plans and mates stay as they are.</p>
-    <p>Turning this off hides welcome labels on your crawls. Turning it back on restores labels on crawls you marked New faces welcome.</p>
+    <p>See which crawl hosts welcome new faces. You ask to join and the host decides. Off by default, and your choice stays private.</p>
+    <p>Turning this off also hides the New faces welcome label on your own crawls.</p>
     <button type="button" className="openToNewPeoplePref__switch" role="switch" aria-label="Open to new people" aria-checked={enabled === true} disabled={busy || enabled === null} onClick={() => void save(enabled !== true)}>
       <span>{busy ? "Saving…" : "Open to new people"}</span>
       <span className="openToNewPeoplePref__state" data-on={enabled === true ? "" : undefined}>{enabled === null ? "Loading" : enabled ? "On" : "Off"}</span>

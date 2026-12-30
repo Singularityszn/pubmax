@@ -20,6 +20,7 @@ import {
   routeOwnsScreenFoot,
   subscribePromptBudget,
 } from "@/lib/promptBudget";
+import { revealSetting } from "@/lib/revealSetting";
 import {
   PASSWORD_PROMPT_ACCEPT_LABEL,
   PASSWORD_PROMPT_BODY,
@@ -211,6 +212,8 @@ export default function CreatePasswordPrompt(): React.JSX.Element | null {
             href={PASSWORD_PROMPT_DESTINATION}
             className="nativePushPrompt__enable pressable"
             onClick={() => {
+              // Already on the profile: the router moves the hash without an event.
+              revealSetting("your-details");
               setAnsweredLocallyFor(accountId);
               markPasswordPromptAnswered(accountId);
             }}

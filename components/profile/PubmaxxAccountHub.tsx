@@ -35,6 +35,8 @@ import AccountLegalRow from "@/components/profile/AccountLegalRow";
 import DeleteAccountCard from "@/components/profile/DeleteAccountCard";
 import NightMemoryStudio from "@/components/profile/NightMemoryStudio";
 import PlanPushPref from "@/components/profile/PlanPushPref";
+import SettingsLinkOpener from "@/components/profile/SettingsLinkOpener";
+import SettingsRow from "@/components/profile/SettingsRow";
 import StepOutNudgePref from "@/components/profile/StepOutNudgePref";
 import PriceAlertPref from "@/components/profile/PriceAlertPref";
 import AppearancePref from "@/components/profile/AppearancePref";
@@ -112,11 +114,11 @@ function DeviceNightProfileReadout({
 
   return (
     <section className="accountHubDeviceNightProfile" aria-labelledby="device-night-profile-title">
-      <p className="profileSectionKicker">Night Profile</p>
+      <p className="profileSectionKicker">Night preferences</p>
       <h3 id="device-night-profile-title">Saved on this device</h3>
       <p className="accountHubNightProfile">
         {city} · {patch} · {DAYPART_LABELS[profile.context.daypart]} · {budget} budget
-        {profile.context.zeroProof ? " · zero-proof preferred" : ""}
+        {profile.context.zeroProof ? " · alcohol-free" : ""}
       </p>
       <p>Sign in to edit this on your account and sync it across devices.</p>
     </section>
@@ -497,7 +499,7 @@ export default function PubmaxxAccountHub() {
       if (response.status === 409 && body.details?.currentProfile !== undefined) {
         setAccountNightProfile(body.details.currentProfile);
       }
-      setMessage(errorMessageFrom(body, "Your Night Profile could not be merged."));
+      setMessage(errorMessageFrom(body, "Your night preferences could not be merged."));
       return;
     }
     setAccountNightProfile(body.profile);
@@ -597,14 +599,14 @@ export default function PubmaxxAccountHub() {
         setAccountNightProfile(body.details.currentProfile);
         setNightProfileDraft(nightProfileInput(body.details.currentProfile));
       }
-      setNightProfileSaveMessage({ kind: "error", text: errorMessageFrom(body, "Your Night Profile could not be saved.") });
+      setNightProfileSaveMessage({ kind: "error", text: errorMessageFrom(body, "Your night preferences could not be saved.") });
       return;
     }
     const input = nightProfileInput(body.profile);
     setAccountNightProfile(body.profile);
     setNightProfileDraft(input);
     setDeviceNightProfile(mirrorAccountNightProfileToDevice(body.profile));
-    setNightProfileSaveMessage({ kind: "success", text: "Night Profile saved to your account." });
+    setNightProfileSaveMessage({ kind: "success", text: "Saved to your account." });
   }
 
   // Fetch the personal invite link and show it in the card. Sharing and
@@ -707,9 +709,13 @@ export default function PubmaxxAccountHub() {
     ? ({ kind: "none" } as const)
     : planRecapClaimMergeState(devicePlanRecaps, memoryCompletionIds);
 
+  const nightPreferencesDetail = accountNightProfile
+    ? `${accountNightProfile.context.budget.charAt(0).toUpperCase()}${accountNightProfile.context.budget.slice(1)} budget${accountNightProfile.context.zeroProof ? ", alcohol-free" : ""}`
+    : "Area, time, group and budget";
+
   return (
     <section className="accountHub" aria-labelledby="account-hub-title">
-      <p className="profileSectionKicker">Your PUBMAXX</p><h2 id="account-hub-title">Identity, connections and memories.</h2>
+      <h2 id="account-hub-title">Your account</h2>
       {socialFriendsLaunchEnabled ? <ReferralFollowBack /> : null}
       {/* The account hub is where a freshly onboarded drinker lands, and the
           packs gate themselves on following fewer than three accounts, so this
@@ -719,7 +725,7 @@ export default function PubmaxxAccountHub() {
       {socialFriendsLaunchEnabled ? <FindYourLot /> : null}
       {mergeState.kind !== "none" ? (
         <div className="accountHubMerge" role="group" aria-labelledby="night-profile-merge-title">
-          <h3 id="night-profile-merge-title">Bring your Night Profile?</h3>
+          <h3 id="night-profile-merge-title">Bring your night preferences?</h3>
           <p>
             {mergeState.kind === "conflict"
               ? "This device and your account have different night preferences. Nothing changes until you choose."
@@ -732,8 +738,6 @@ export default function PubmaxxAccountHub() {
             </Button>
           </div>
         </div>
-      ) : accountNightProfile ? (
-        <p className="accountHubNightProfile">Night Profile synced · {accountNightProfile.context.budget} budget{accountNightProfile.context.zeroProof ? " · zero-proof preferred" : ""}</p>
       ) : null}
       {planRecapMergeState.kind !== "none" ? (
         <div className="accountHubMerge" role="group" aria-labelledby="plan-recap-merge-title">
@@ -755,7 +759,7 @@ export default function PubmaxxAccountHub() {
       ) : null}
       {nightProfileError ? (
         <div className="accountHubMerge accountHubNightProfileError" role="status">
-          <p>Your account Night Profile could not be loaded.</p>
+          <p>Your night preferences could not be loaded.</p>
           <div className="accountHubActions">
             <Button
               variant="secondary"
@@ -770,72 +774,88 @@ export default function PubmaxxAccountHub() {
           </div>
         </div>
       ) : null}
-      <NightProfileControls
-        profile={nightProfileDraft ?? DEFAULT_NIGHT_PROFILE_INPUT}
-        disabled={!nightProfileLoaded}
-        saveMessage={nightProfileSaveMessage}
-        saveLabel={
-          nightProfileLoaded
-            ? "Save Night Profile"
-            : nightProfileError
-              ? "Night Profile not loaded"
-              : "Loading Night Profile…"
-        }
-        onChange={setNightProfileDraft}
-        onSave={() => void saveAccountNightProfile()}
-      />
-      <div className="accountHubGrid">
-        {accountAuth ? (
-          <AccountHandleEditor
-            key={accountAuth.userId}
-            auth={accountAuth}
-            identityResolved={identityResolved}
-          />
-        ) : (
-          <div>
-            <h3>Your @handle</h3>
-            <p>Sign in again to change your handle.</p>
-            <SignInButton />
-          </div>
-        )}
-        <FoundingMemberCard />
-        {/* Beside the card, never inside it: the CARD is for a founding member
-            alone, and the WALL is a public list anybody may read. */}
-        <div className="accountHubFoundersWall">
-          <h3>The first hundred</h3>
-          <FoundersWallLink />
-        </div>
-        {socialFriendsLaunchEnabled ? (
-          <ReferralInviteCard
-            status={visibleReferralStatus}
-            busy={visibleReferralBusy}
-            link={visibleReferralLink}
-            notice={visibleReferralNotice}
-            shareSupported={shareSupported}
-            onInvite={() => void inviteMate()}
-            onCopy={() => void copyInviteLink()}
-            onShare={shareInviteLink}
-          />
-        ) : null}
-      </div>
       <section className="accountHubSettings" aria-labelledby="account-settings-title">
-        <h3 id="account-settings-title">Account settings</h3>
-        <div className="accountHubGrid accountHubSettingsGrid">
-          <OpenToNewPeoplePref key={user.id} />
-          <PrivateIdentityEditor />
-          <SetAccountPassword />
-          <ChangeEmailCard />
-          <BlockedAccountsCard />
-          <StepOutNudgePref />
-          <PlanPushPref key={`push:${user.id}`} />
-          <PriceAlertPref />
-          <AppearancePref />
-          <AnalyticsSwitch />
+        <h2 id="account-settings-title">Settings</h2>
+        <div className="accountHubRows">
+          <SettingsRow id="your-details" title="Your details" detail="Handle, name, email, password">
+            <div className="accountHubGrid">
+              {accountAuth ? (
+                <AccountHandleEditor
+                  key={accountAuth.userId}
+                  auth={accountAuth}
+                  identityResolved={identityResolved}
+                />
+              ) : (
+                <div>
+                  <h3>Your @handle</h3>
+                  <p>Sign in again to change your handle.</p>
+                  <SignInButton />
+                </div>
+              )}
+              <SetAccountPassword />
+              <PrivateIdentityEditor />
+              <ChangeEmailCard />
+            </div>
+          </SettingsRow>
+          <SettingsRow id="night-preferences" title="Night preferences" detail={nightPreferencesDetail}>
+            <NightProfileControls
+              profile={nightProfileDraft ?? DEFAULT_NIGHT_PROFILE_INPUT}
+              disabled={!nightProfileLoaded}
+              saveMessage={nightProfileSaveMessage}
+              saveLabel={
+                nightProfileLoaded
+                  ? "Save preferences"
+                  : nightProfileError
+                    ? "Preferences not loaded"
+                    : "Loading preferences…"
+              }
+              onChange={setNightProfileDraft}
+              onSave={() => void saveAccountNightProfile()}
+            />
+          </SettingsRow>
+          <SettingsRow id="alerts" title="Alerts" detail="Weekly nudge, plans, cheap pints">
+            <div className="accountHubGrid">
+              <StepOutNudgePref />
+              <PlanPushPref key={`push:${user.id}`} />
+              <PriceAlertPref />
+            </div>
+          </SettingsRow>
+          <SettingsRow id="privacy-settings" title="Privacy" detail="New people, blocked accounts, analytics">
+            <div className="accountHubGrid">
+              <OpenToNewPeoplePref key={user.id} />
+              <BlockedAccountsCard />
+              <AnalyticsSwitch />
+            </div>
+          </SettingsRow>
+          <SettingsRow id="appearance" title="Appearance" detail="Light or dark">
+            <div className="accountHubGrid"><AppearancePref /></div>
+          </SettingsRow>
+          {socialFriendsLaunchEnabled ? (
+            <SettingsRow id="invite-a-mate" title="Invite a mate" detail="Your link and your count">
+              <div className="accountHubGrid">
+                <ReferralInviteCard
+                  status={visibleReferralStatus}
+                  busy={visibleReferralBusy}
+                  link={visibleReferralLink}
+                  notice={visibleReferralNotice}
+                  shareSupported={shareSupported}
+                  onInvite={() => void inviteMate()}
+                  onCopy={() => void copyInviteLink()}
+                  onShare={shareInviteLink}
+                />
+              </div>
+            </SettingsRow>
+          ) : null}
+          <SettingsRow id="your-data" title="Your data" detail="Download it or delete your account">
+            <div className="accountHubDataDoors">
+              <AccountExportCard />
+              <DeleteAccountCard />
+            </div>
+          </SettingsRow>
         </div>
-        <div className="accountHubDataDoors">
-          <AccountExportCard />
-          <DeleteAccountCard />
-        </div>
+        <SettingsLinkOpener />
+        <FoundingMemberCard />
+        <FoundersWallLink />
         <AccountLegalRow />
       </section>
       <NightMemoryStudio key={user.id} userId={user.id} memoriesRevision={memoriesRevision} />
