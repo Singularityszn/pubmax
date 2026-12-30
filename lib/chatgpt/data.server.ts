@@ -86,7 +86,7 @@ export async function searchMcpPubs(query: string, limit: number) {
     .replace(/^(?:the )?price of /i, "")
     .replace(/^(?:a|an|the) /i, "").replace(/^(?:menu|prices?)$/i, "");
   const view: PubView = drink ? { drink, maxPriceGbp, exactPrice } : item ? "menu" : "pints";
-  if (maxPriceGbp !== undefined) {
+  if (drink || maxPriceGbp !== undefined) {
     if (!drink) return { found: [], qualified: true };
     const cards = await publicPubsById(matches.map(pub => pub.id), false, view);
     const venues = cards.filter((pub): pub is PublicPub => !!pub?.prices.length);
@@ -197,7 +197,7 @@ export async function searchDrinkPrices(query: string, limit: number) {
     const prices: PublicPub["prices"] = rows.map(({ drink, category, priceGbp, measure, observedAt }) => ({
       drink: drink ?? "Pint", category, priceGbp, measure, observedAt, status: "recorded", publisher: null,
     }));
-    return [{ pub, area: rows[0]!.borough, prices }];
+    return [{ pub, area: rows[0]!.borough, prices, selected: result.menuSelection ? prices[0] : undefined }];
   });
 }
 

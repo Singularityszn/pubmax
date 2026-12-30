@@ -261,8 +261,8 @@ async function cityPints(city: CityConfig, input: OfferQuery) {
   return pubs;
 }
 
-export async function offers(input: OfferQuery) {
-  const { kind, match, namedPint } = drinkRequest(input);
+export async function offers(input: OfferQuery, request = drinkRequest(input)) {
+  const { kind, match, namedPint } = request;
   const origin = await locatePriceSearch(input);
   const city = kind === "pints" || origin.city?.id === "london" ? origin.city : undefined;
   const now = Date.now();
@@ -386,7 +386,7 @@ export function namedMenuPrices(menu: Price[], request: Budget & { drink: string
     (withinBudget(price.priceGbp, request) && recent(price.observedAt))));
 }
 
-export function searchOffers(query: string, limit: number) {
+export async function searchOffers(query: string, limit: number) {
   const { comparison, maxPriceGbp, exactPrice } = drinkSearchTerms(query);
   // A cheap pub request uses the same menu comparison as cheap drinks, across drink groups.
   const subject = comparison
@@ -404,7 +404,10 @@ export function searchOffers(query: string, limit: number) {
   const drink = nonAlcoholic ? "non-alcoholic drinks" : itemName.replace(/ prices?$/i, "");
   const place = nonAlcoholic ? location.replace(noAlcohol, "") : location;
   if (!cheap && maxPriceGbp === undefined && !knownDrink(drink)) return null;
-  return offers({ place, drink, maxPriceGbp, exactPrice, limit });
+  const input = { place, drink, maxPriceGbp, exactPrice, limit };
+  const request = drinkRequest(input);
+  const { pubs } = await offers(input, request);
+  return { pubs, menuSelection: request.kind === "menu" };
 }
 
 export function byName<T extends Pick<Venue, "name">>(name: string, pubs: T[]) {

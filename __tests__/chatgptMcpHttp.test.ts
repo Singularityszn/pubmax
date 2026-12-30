@@ -116,11 +116,39 @@ it("links to the public pub page and limits menu examples across cards, lookups 
     expect(row.prices).toMatchObject(menu.prices);
     expect(JSON.stringify(row)).not.toMatch(/publisher|sourceUrl|provenance/);
   }
-  // The sample must not replace the source used to answer a specific menu question.
-  const exact = await callPageTool("pubmaxx_search_venues", { query: "Half a pint of lemonade at The Salisbury in Haringey" });
-  expect(exact.venues).toMatchObject([{ id: page.id, prices: [{
-    drink: expect.stringMatching(/lemonade/i), measure: "1/2 Pint", status: "recorded",
-  }] }]);
+});
+
+it.each([
+  ["Half a pint of lemonade", /lemonade/i, "1/2 Pint"],
+  ["Flat white", /flat white/i, "Cup"],
+] as const)("keeps the selected %s through separate search and fetch requests", async (item, drink, measure) => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-19T12:00:00Z") });
+  onTestFinished(() => { vi.useRealTimers(); });
+  const query = item + " at The Salisbury in Haringey";
+  const { results: [page] } = await callPageTool("search", { query });
+  const { venues: [card] } = await callPageTool("pubmaxx_search_venues", { query });
+  expect(card.prices).toMatchObject([{ drink: expect.stringMatching(drink), measure, status: "recorded" }]);
+  expect(page.url).toBe(card.href);
+  const fetched = await callPageTool("fetch", { id: page.id });
+  const listing = JSON.parse(fetched.text);
+  const { priceGbp, observedAt } = card.prices[0];
+  expect(listing.prices).toMatchObject([{ drink: expect.stringMatching(drink), measure, priceGbp, observedAt }]);
+  expect(fetched).toMatchObject({ id: page.id, url: page.url });
+  expect(listing).toMatchObject({ id: card.id, url: card.href });
+  const reopened = await callPageTool("pubmaxx_venue_details", { venueId: page.id });
+  expect(reopened.venues).toMatchObject([{ id: card.id, href: card.href, prices: listing.prices }]);
+  expect(page.id).not.toMatch(/lemonade|flat white|Haringey/i);
+  const filtered = await callPageTool("search", { query: query + " for £" + priceGbp.toFixed(2) });
+  expect(filtered.results).toEqual([page]);
+  const cheaper = await callPageTool("search", { query: query + " under £" + priceGbp.toFixed(2) });
+  expect(cheaper.results).toEqual([]);
+  const changed = page.id.slice(0, -1) + (page.id.endsWith("a") ? "b" : "a");
+  const response = await POST(request({ jsonrpc: "2.0", id: 8, method: "tools/call", params: {
+    name: "fetch", arguments: { id: changed },
+  } }));
+  const { result } = await response.json();
+  expect(result.isError).toBe(true);
+  expect(JSON.stringify(result)).not.toContain("priceGbp");
 });
 
 it("returns a citable London pint comparison with separate pint and borough highs", async () => {
@@ -196,20 +224,20 @@ it("finds the same named pub by area and keeps a named drink tied to the cited m
 
   const query = "What is the price of English breakfast tea at The Salisbury in Haringey, London?";
   const { results } = await read("search", { query });
-  expect(results).toMatchObject([{ id: "venue-19svw63", url: "https://pubmaxxing.com/pubs/venue-19svw63" }]);
+  expect(results).toMatchObject([{ id: expect.stringMatching(/^venue-19svw63:/), url: "https://pubmaxxing.com/pubs/venue-19svw63" }]);
   const { venues } = await read("pubmaxx_search_venues", { query });
-  expect(venues).toMatchObject([{ id: results[0].id, prices: [{
+  expect(venues).toMatchObject([{ id: "venue-19svw63", prices: [{
     drink: expect.stringMatching(/^english breakfast tea$/i), measure: "Cup", status: "recorded",
   }] }]);
   const menu = await read("fetch", { id: results[0].id });
   expect(menu.url).toBe(results[0].url);
   const { drink, measure, priceGbp, observedAt } = venues[0].prices[0];
-  expect(JSON.parse(menu.text).prices).toContainEqual(expect.objectContaining({ drink, measure, priceGbp, observedAt }));
+  expect(JSON.parse(menu.text)).toMatchObject({ id: venues[0].id, prices: [{ drink, measure, priceGbp, observedAt }] });
 
   const item = "English breakfast tea at The Salisbury in Haringey";
   const cheaper = "Show me " + item + " under £" + (priceGbp + 0.01).toFixed(2);
   const affordable = await read("pubmaxx_search_venues", { query: cheaper });
-  expect(affordable.venues).toMatchObject([{ id: results[0].id, prices: [{ drink, measure, priceGbp, observedAt }] }]);
+  expect(affordable.venues).toMatchObject([{ id: "venue-19svw63", prices: [{ drink, measure, priceGbp, observedAt }] }]);
   const strict = item + " under £" + priceGbp.toFixed(2);
   expect((await read("search", { query: strict })).results).toEqual([]);
   expect((await read("pubmaxx_search_venues", { query: strict })).venues).toEqual([]);
@@ -232,10 +260,15 @@ it("applies exact, inclusive and strict budgets to the requested volume before r
     expect(prices).toMatchObject([{ drink: "Diet Coke", measure: "330ml", status: "recorded" }]);
     expect(prices[0].priceGbp).toBeLessThanOrEqual(3);
   }
+  const selected = await call("search", { query: item + "£3 or less?" });
+  const url = "https://pubmaxxing.com/pubs/venue-i60qoa";
+  const page = selected.results.find((row: { url: string }) => row.url === url);
+  const listing = await call("fetch", { id: page.id });
+  expect(JSON.parse(listing.text)).toMatchObject({ id: "venue-i60qoa", prices: [{ drink: "Diet Coke", measure: "330ml", priceGbp: 3 }] });
   const strict = await call("search", { query: item + "less than £3?" });
-  expect(strict.results).not.toContainEqual(expect.objectContaining({ id: "venue-i60qoa" }));
+  expect(strict.results).not.toContainEqual(expect.objectContaining({ url }));
   const exact = await call("search", { query: item + "£3.01?" });
-  expect(exact.results).not.toContainEqual(expect.objectContaining({ id: "venue-i60qoa" }));
+  expect(exact.results).not.toContainEqual(expect.objectContaining({ url }));
 });
 
 it.each([
@@ -264,7 +297,14 @@ it.each([
     }));
   }
   const { results } = await call("search", { query });
-  expect(results[0].id).toBe(pubs[0].id);
+  expect(results[0].url).toBe(pubs[0].url);
+  if (["drinks", "pints", "non-alcoholic drinks"].includes(drink)) {
+    expect(results[0].id).toBe(pubs[0].id);
+  } else {
+    const fetched = await call("fetch", { id: results[0].id });
+    const { id, drink: name, measure, priceGbp, observedAt } = pubs[0];
+    expect(JSON.parse(fetched.text)).toMatchObject({ id, prices: [{ drink: name, measure, priceGbp, observedAt }] });
+  }
 });
 
 it("keeps bottles and unrecorded servings out of a glass of wine search", async () => {

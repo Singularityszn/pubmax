@@ -83,6 +83,19 @@ const pubs = [
   { ...venue, id: "venue-three", longitude: -0.142 },
   { ...venue, id: "venue-four", longitude: -0.143, prices: [{ drink: "Lager", priceGbp: 7, observedAt: null, status: "estimate" as const, publisher: null }] },
 ];
+it("distinguishes empty results and estimate-only cards from listed examples", async () => {
+  const client = await connect({
+    search: async () => [],
+    detail: async id => pubs.find(pub => pub.id === id) ?? null,
+  });
+  const empty = await client.callTool({ name: "pubmaxx_search_venues", arguments: { query: "Camden" } });
+  expect(empty.structuredContent).toMatchObject({ venues: [], priceNotice: "No results matched this search." });
+  for (const [venueId, expected] of [["venue-two", /no matching prices/i], ["venue-four", /only estimates/i]] as const) {
+    const card = await client.callTool({ name: "pubmaxx_venue_details", arguments: { venueId } });
+    expect(card.structuredContent).toMatchObject({ priceNotice: expect.stringMatching(expected) });
+  }
+});
+
 async function planner() {
   return connect({
     detail: async (id) => pubs.find((pub) => pub.id === id) ?? null,

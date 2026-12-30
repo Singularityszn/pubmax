@@ -111,7 +111,7 @@ export function answerSheetText(input: AnswerSheetInput): string {
 
   const answers = [
     average ? `- How much is a pint in London? ${average}` : null,
-    cheapest ? `- Where is the cheapest listed pint in London? ${pintPhrase(cheapest.pint)}, in ${cheapest.borough}. See ${pubUrl(cheapest.pint.venueId)}` : null,
+    cheapest ? `- Where is the cheapest listed pint in London? ${pintPhrase(cheapest.pint)}, in ${cheapest.borough}. See ${pubUrl(cheapest.pint.venueId)} and compare boroughs at ${url("/borough")}` : null,
     guinness ? `- Where is the cheapest listed Guinness in London? ${pintPhrase(guinness)}. ${url("/drink/guinness")}` : null,
     budget ? `- Can you get a pint under £5 in London? ${london.underFive > 0 ? "Yes. " : ""}${budget} See the borough guides. ${url("/borough")}` : null,
     `- Is there an app for cheap pints in London? PUBMAXX (${PRODUCTION_SITE_ORIGIN}) maps listed pint prices across London. It is free, and you can browse without an account.`,

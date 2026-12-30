@@ -25,6 +25,7 @@ import { identity, offers, pricedOffers, pricesFor, site } from "./drinks.server
 import { NightArchitectError } from "./error";
 import { asksForLondonIndex, drinkIndex, londonPintPage, londonPintReport, pintIndex } from "./indices.server";
 import { asksForPintGuides, pintGuides } from "./pintGuides.server";
+import { listingId, listingPage, selectedListing, type Listing } from "./listing.server";
 import { menuExamples } from "./priceExamples";
 import { needsNearbyArea } from "./placeQuery";
 
@@ -47,11 +48,12 @@ const boundedInt = ({ min, max }: { min: number; max: number }) => z.int().min(m
 const map = site + "/map";
 export const areaPicker = { id: "nearby-pub-prices", title: "Nearby UK pub prices by town or area", url: site + "/near" };
 
-async function details(pub: Venue, full: boolean) {
-  const prices = menuExamples(await pricesFor(pub));
-  const basic = { ...identity(pub), prices, message: prices.length
-    ? "Price examples. Open the pub page for other listings or search by drink and branch."
-    : "No listed prices here yet." };
+async function details(pub: Venue, full: boolean, selection?: string) {
+  const menu = await pricesFor(pub);
+  const prices = selection ? [selectedListing(pub.id, menu, selection)] : menuExamples(menu);
+  const basic = { ...identity(pub), prices, message: selection ? "The selected listing on the pub page."
+    : prices.length ? "Price examples. Open the pub page or search by drink and branch."
+    : "No listed menu prices available." };
   if (!full) return basic;
   const [record, data, history] = await Promise.all([getVenueDetail(pub.id), publicPubDetails(pub.id, true), loadHistoricPubs()]);
   const historic = history.find(h => h.venueId === pub.id && !h.venueStatus);
@@ -171,19 +173,19 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
       distanceMetres: Math.round(1000 * haversineKm([centre.lng, centre.lat],[s.lng,s.lat])) }));
     return { url: site + "/stations", stations: results.filter(s => s.distanceMetres <= 5000).sort((a,b) => a.distanceMetres-b.distanceMetres).slice(0,input.limit) };
   });
-  add("search", "Search", "Finds UK pub pages, city pint guides and the London Pint Index. A nearby search without a place returns an area picker. Returns IDs, titles and canonical URLs.", {query: text}, async ({query}) => {
+  add("search", "Search", "Finds UK pub pages, city pint guides and the London Pint Index. A nearby search without a place returns an area picker. Returns IDs for fetch, titles and canonical URLs. A named drink can have its own listing ID.", {query: text}, async ({query}) => {
     if (needsNearbyArea(query)) return { results: [areaPicker] };
     if (asksForPintGuides(query)) return { results: (await pintGuides()).map(guide => guide.page) };
     if (asksForLondonIndex(query)) return { results: await londonPintReport() ? [londonPintPage] : [] };
     const priced = await searchDrinkPrices(query, 10);
-    const page = (pub: Venue, area?: string) => ({
-      id: pub.id, title: [pub.name, pub.address || area].filter(Boolean).join(", "), url: identity(pub).url,
+    const page = (pub: Venue, area?: string, selection?: Listing) => ({
+      id: selection ? listingId(pub.id, selection) : pub.id, title: [pub.name, pub.address || area].filter(Boolean).join(", "), url: identity(pub).url,
     });
-    if (priced) return { results: priced.map(({ pub, area }) => page(pub, area)) };
-    const { found, qualified } = await searchMcpPubs(query, 10);
+    if (priced) return { results: priced.map(({ pub, area, selected }) => page(pub, area, selected)) };
+    const { found, qualified, venues } = await searchMcpPubs(query, 10);
     if (qualified && !found.length) return { results: [] };
     const hits = found.length ? await resolvePubs(found.map(p => p.id)) : (await nearby({place: query})).map(p => p.pub);
-    return { results: hits.slice(0,10).map(pub => page(pub)) };
+    return { results: hits.slice(0,10).map(pub => page(pub, undefined, venues?.find(v => v.id === pub.id)?.prices[0])) };
   });
   add("fetch", "Fetch", "Returns the text, title and canonical URL of a pub page, area picker, city pint guide or London Pint Index for an ID from search.", {id: text}, async ({id}) => {
     if (id === areaPicker.id) {
@@ -199,8 +201,10 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
       if (!report) throw new NightArchitectError("The London Pint Index has no published prices.");
       return { ...londonPintPage, text: JSON.stringify(report) };
     }
-    const [pub] = await resolvePubs([id]);
+    const selection = listingPage.exec(id);
+    if (!selection && id.includes(":")) throw new NightArchitectError("Unknown page ID. Use search first.");
+    const [pub] = await resolvePubs([selection?.[1] ?? id]);
     if (!pub) throw new NightArchitectError("Unknown pub ID. Use search first.");
-    return { id, title: pub.name, url: identity(pub).url, text: JSON.stringify(await details(pub,true)) };
+    return { id, title: pub.name, url: identity(pub).url, text: JSON.stringify(await details(pub, true, selection ? id : undefined)) };
   });
 }
