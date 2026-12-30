@@ -46,6 +46,18 @@ const SSR_PINT_CAV =
   "M635,292 C629,326 624,348 626,368 C628,388 636,398 640,418 L664,780 Q665,790 674,790 L826,790 Q835,790 836,780 L860,418 C864,398 872,388 874,368 C876,348 871,326 865,292 Z";
 const SSR_LIQ = "M595,556 L905,556 L905,820 L595,820 Z";
 const SSR_HEAD = "M595,556 L905,556 L905,582 L595,582 Z";
+function laneLimit(lane: PourLane) {
+  return Math.max(lane.defaultMaxPence, Math.ceil((lane.rows.at(-1)?.pricePence ?? 0) / 100) * 100);
+}
+
+function readBudget(filters: URLSearchParams, lanes: readonly PourLane[]) {
+  const value = filters.get("maxPence");
+  if (!value || !/^\d+$/.test(value)) return DEFAULT_BUDGET_PENCE;
+  const pence = Number(value);
+  return pence >= POUR_MIN_PENCE && pence <= Math.max(...lanes.map(laneLimit)) && pence % 10 === 0
+    ? pence : DEFAULT_BUDGET_PENCE;
+}
+
 export default function DesktopPourHero({
   lanes = POUR_LANES,
   priceTotals,
@@ -60,10 +72,7 @@ export default function DesktopPourHero({
   const activeLanes = lanes.length > 0 ? lanes : POUR_LANES;
   const filters = useLandingFilters();
   const laneId = filters.get("drink") ?? "beer";
-  const requested = Number(filters.get("maxPence"));
-  const maxPence = Math.max(...activeLanes.map(item => Math.max(item.defaultMaxPence, Math.ceil((item.rows.at(-1)?.pricePence ?? 0) / 100) * 100)));
-  const savedBudget = requested >= POUR_MIN_PENCE && requested <= maxPence && requested % 10 === 0
-    ? requested : DEFAULT_BUDGET_PENCE;
+  const savedBudget = readBudget(filters, activeLanes);
   const [dragBudget, setDragBudget] = useState<number | null>(null);
   const budgetPence = dragBudget ?? savedBudget;
   function setBudgetPence(price: number) {
@@ -80,7 +89,7 @@ export default function DesktopPourHero({
   const [plan, setPlan] = useState<{ lane: PourLaneId; stops: PourDrinkRow[] }>({ lane: lane.id, stops: [] });
   const crawlStops = pourPlanStopsForLaneChange(plan.stops, plan.lane, lane.id);
   if (plan.lane !== lane.id) setPlan({ lane: lane.id, stops: crawlStops });
-  const rulerMaxPence = Math.max(lane.defaultMaxPence, Math.ceil((lane.rows.at(-1)?.pricePence ?? 0) / 100) * 100, Math.ceil(budgetPence / 100) * 100);
+  const rulerMaxPence = Math.max(laneLimit(lane), Math.ceil(budgetPence / 100) * 100);
   const targetFrac = clamp(
     (budgetPence - POUR_MIN_PENCE) / Math.max(100, rulerMaxPence - POUR_MIN_PENCE),
     0.04,

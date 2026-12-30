@@ -64,19 +64,9 @@ export default function LandingHero({
           className="lpHero"
           title="Find the cheapest drink in the UK"
           titleId="hero-title"
-          answer={
-            <>
-              {budgets?.length ? (
-                <LandingBudgetPubs budgets={budgets} maxPrice={picked ?? DEFAULT_MAX_PRICE} onBudget={setPicked} />
-              ) : null}
-              {priceTotals && (
-                <details className="lpCoverage">
-                  <summary>UK price coverage</summary>
-                  <UkPriceTotalsLine totals={priceTotals} className="lpPricedPubs" />
-                </details>
-              )}
-            </>
-          }
+          answer={budgets?.length ? (
+            <LandingBudgetPubs budgets={budgets} maxPrice={picked ?? DEFAULT_MAX_PRICE} onBudget={setPicked} />
+          ) : null}
           primary={primary}
           secondary={
             <>
@@ -93,7 +83,14 @@ export default function LandingHero({
               ))}
             </>
           }
-        />
+        >
+          {priceTotals && (
+            <details className="lpCoverage">
+              <summary>UK price coverage</summary>
+              <UkPriceTotalsLine totals={priceTotals} className="lpPricedPubs" />
+            </details>
+          )}
+        </Screen>
       </div>
     </>
   );

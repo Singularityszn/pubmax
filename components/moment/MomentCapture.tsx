@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ICON_SIZE } from "@/lib/iconScale";
-import { ArrowRight, Camera, ImagePlus, LockKeyhole, MapPin, Upload, X } from "lucide-react";
+import { ArrowRight, ImagePlus, LockKeyhole, MapPin, Upload, X } from "lucide-react";
 import {
   ChangeEvent,
   DragEvent as ReactDragEvent,
@@ -504,33 +504,21 @@ function MomentCaptureSession({
               else captionField.current?.focus();
             }}
           >
-            Save this Moment
+            {canSave ? "Save this Moment" : "Write a caption"}
           </button>
         }
         secondary={<Link<string> href={returnTo}>Back</Link>}
       >
-        <p className="momentPrivacy">
-          <LockKeyhole size={14} aria-hidden="true" /> Private first
-        </p>
-
-        <section className="momentIntent" aria-label="Choose what to save">
-          <div className="momentIntentCurrent">
-            {isPhone ? <Camera size={20} aria-hidden="true" /> : <Upload size={20} aria-hidden="true" />}
-            <div>
-              <strong>Private Moment</strong>
-              <span>
-                {isPhone
-                  ? "Photos, people, places and detours"
-                  : "Upload photos, then caption the night"}
-              </span>
-            </div>
-          </div>
+        <div className="momentIntent">
+          <p className="momentPrivacy">
+            <LockKeyhole size={ICON_SIZE.inline} aria-hidden="true" /> Private until shared
+          </p>
           <MapDoorLink door="/map?log=1" className="momentIntentLink">
             <MapPin size={ICON_SIZE.inline} aria-hidden="true" />
-            <div><strong>Log a Pint Drop</strong><span>Pub, drink and price</span></div>
-            <ArrowRight size={16} aria-hidden="true" />
+            Log a Pint Drop
+            <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" />
           </MapDoorLink>
-        </section>
+        </div>
 
         <form
           ref={composerForm}

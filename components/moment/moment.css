@@ -64,56 +64,32 @@
   padding-top: 0;
 }
 
-.momentPrivacy {
-  min-height: 32px;
+.momentIntent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.momentPrivacy,
+.momentIntentLink {
   margin: 0;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
   color: var(--ink-soft);
-  font: 700 12px/1 var(--font-body);
 }
-
-.momentIntent {
-  margin-top: 34px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.momentIntentCurrent,
 .momentIntentLink {
-  min-height: 82px;
-  padding: 15px 16px;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  min-height: var(--control-height);
   color: var(--ink);
-  text-decoration: none;
+  font-weight: 700;
+  text-underline-offset: var(--space-1);
 }
-/* The lane you are on is a selection, so it reads in ink, never coral
-   (docs/DESIGN_SYSTEM.md, "Coral is spent twice"). */
-.momentIntentCurrent {
-  border-color: var(--state-selected-border);
-  background: var(--state-selected-surface);
-  color: var(--state-selected-ink);
-}
-.momentIntentLink { background: transparent; }
-@media (hover: hover) and (pointer: fine) {
-  .momentIntentLink:hover {
-    border-color: var(--hairline-strong);
-  }
-}
-.momentIntent strong { display: block; font-size: var(--text-sm); }
-.momentIntent span { display: block; margin-top: 3px; color: var(--muted); font-size: var(--text-xs); line-height: 1.35; }
-.momentIntentCurrent span { color: var(--state-selected-ink); }
-.momentIntent svg { color: currentColor; }
 
 /* The composer is the page's own form, not a card: its fields carry the
    edges, so a box around them would make every input a box in a box. */
-.momentComposer { margin-top: var(--space-6); }
+.momentComposer { margin-top: var(--space-3); }
 .momentMediaGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .momentMediaGrid1 { grid-template-columns: 1fr; }
 .momentMedia { position: relative; min-height: 220px; margin: 0; overflow: hidden; border-radius: var(--radius-lg); background: var(--panel); }
@@ -321,7 +297,6 @@
 .momentSaved a:first-child { border-color: var(--hairline-strong); background: var(--panel-raised); }
 
 @media (max-width: 640px) {
-  .momentIntent { grid-template-columns: 1fr; }
   .momentMediaGrid { grid-template-columns: 1fr 1fr; }
   .momentMediaGrid1 { grid-template-columns: 1fr; }
   .momentMedia, .momentMediaPicker { min-height: 220px; }
