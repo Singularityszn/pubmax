@@ -82,7 +82,10 @@ it("keeps the after-work meal separate from the untimed pizza and two drinks", (
     expect(meal?.pintDeal).toBeUndefined();
     expect(at(day, "19:00")).toEqual([]);
   }
-  expect(untimedBranchOffers(id)?.deals).toMatchObject([{ title: expect.stringContaining("£15") }]);
+  expect(untimedBranchOffers(id)?.deals).toMatchObject([{
+    title: expect.stringContaining("£15"), terms: expect.stringMatching(/12-inch pizza and two selected drinks/),
+  }]);
+  expect(untimedBranchOffers(id)?.deals[0]?.terms).not.toMatch(/any .*pizza/i);
 });
 
 it("finds the pizza and grazing board packages only in their meal windows", () => {
@@ -99,6 +102,11 @@ it("finds the pizza and grazing board packages only in their meal windows", () =
     expect(meal?.title).toContain(amount);
     expect(matchesOfferFilter(meal!, "meal"), id).toBe(true);
     expect(matchesOfferFilter(meal!, "pintDeal")).toBe(false);
+    if (id === "venue-uk-n11174602112") {
+      expect(meal?.terms).toMatch(/90 minutes.*five cocktail/i);
+      expect(meal?.terms).not.toMatch(/bottomless/i);
+    }
+    expect(meal?.terms).not.toMatch(/any .*pizza/i);
     expect(at(end)).toEqual([]);
   }
 });
