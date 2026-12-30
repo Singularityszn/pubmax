@@ -66,7 +66,7 @@ export default function AccountDeletePage() {
         <ol className="legalList">
           <li>Sign in, then open your avatar on Nearby.</li>
           <li>
-            Go to Account settings and choose <strong>Delete account</strong>.
+            Go to Settings, open Your data and choose <strong>Delete account</strong>.
           </li>
           <li>
             Read what leaves and what stays, then choose{" "}

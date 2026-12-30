@@ -1858,7 +1858,7 @@
 @media (max-width: 640px) { .accountHubGrid { grid-template-columns: minmax(0, 1fr); } }
 .accountHubSettings { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .accountHubSettings > * { min-width: 0; }
-.accountHubSettings > h3 { margin: 0; font-size: var(--text-base); }
+.accountHubSettings > h2 { margin: 0; }
 .accountHubRows { border-top: 1px solid var(--line); }
 
 /* The account's own data doors: the portable copy beside the deletion door.

@@ -567,7 +567,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         <div>
           <h3 id="memory-studio-title">Your saved nights out</h3>
         </div>
-        <p>Everything here is private until you publish it.</p>
+        <p>Everything starts private.</p>
         <Link className="memoryCaptureLink" href="/moment">Save a Moment</Link>
       </div>
 

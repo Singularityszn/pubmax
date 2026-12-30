@@ -17,10 +17,10 @@ export default function SettingsRow({
   return (
     <details className="settingsRow" id={id}>
       <summary>
-        <span className="settingsRowText">
-          <span className="settingsRowTitle">{title}</span>
+        <div className="settingsRowText">
+          <h3 className="settingsRowTitle">{title}</h3>
           <span className="settingsRowDetail">{detail}</span>
-        </span>
+        </div>
       </summary>
       <div className="settingsRowBody">{children}</div>
     </details>

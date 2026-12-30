@@ -710,7 +710,7 @@ export default function PubmaxxAccountHub() {
     : planRecapClaimMergeState(devicePlanRecaps, memoryCompletionIds);
 
   const nightPreferencesDetail = accountNightProfile
-    ? `Saved. ${accountNightProfile.context.budget.charAt(0).toUpperCase()}${accountNightProfile.context.budget.slice(1)} budget${accountNightProfile.context.zeroProof ? ", alcohol-free" : ""}`
+    ? `${accountNightProfile.context.budget.charAt(0).toUpperCase()}${accountNightProfile.context.budget.slice(1)} budget${accountNightProfile.context.zeroProof ? ", alcohol-free" : ""}`
     : "Area, time, group and budget";
 
   return (
@@ -774,9 +774,8 @@ export default function PubmaxxAccountHub() {
           </div>
         </div>
       ) : null}
-      <NightMemoryStudio key={user.id} userId={user.id} memoriesRevision={memoriesRevision} />
       <section className="accountHubSettings" aria-labelledby="account-settings-title">
-        <h3 id="account-settings-title">Settings</h3>
+        <h2 id="account-settings-title">Settings</h2>
         <div className="accountHubRows">
           <SettingsRow id="your-details" title="Your details" detail="Handle, name, email, password">
             <div className="accountHubGrid">
@@ -832,7 +831,7 @@ export default function PubmaxxAccountHub() {
             <div className="accountHubGrid"><AppearancePref /></div>
           </SettingsRow>
           {socialFriendsLaunchEnabled ? (
-            <SettingsRow id="invite-a-mate" title="Invite a mate" detail="Your link and who joined">
+            <SettingsRow id="invite-a-mate" title="Invite a mate" detail="Your link and your count">
               <div className="accountHubGrid">
                 <ReferralInviteCard
                   status={visibleReferralStatus}
@@ -859,6 +858,7 @@ export default function PubmaxxAccountHub() {
         <FoundersWallLink />
         <AccountLegalRow />
       </section>
+      <NightMemoryStudio key={user.id} userId={user.id} memoriesRevision={memoriesRevision} />
       {message ? <p role="status" className="accountHubMessage">{message}</p> : null}
     </section>
   );

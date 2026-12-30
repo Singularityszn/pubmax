@@ -162,7 +162,7 @@ describe("AccountHub's device-only drink choice", () => {
       createElement(NearMeSavedDrink, { cityId: "london", drinkLane: "beer", noAlcoholView: false, onShow: vi.fn() }),
     )));
     mounted = true;
-    await vi.waitFor(() => expect(host.textContent).toContain("Saved. "));
+    await vi.waitFor(() => expect(host.textContent).toMatch(/(Value|Standard|Treat) budget/));
     await act(async () => {
       const context = {
         ...DEFAULT_NIGHT_PROFILE_INPUT.context,

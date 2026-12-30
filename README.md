@@ -6,7 +6,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
 ## Features
 
-- **Price alert** - sign in and open the avatar in **Nearby**, then **Account settings**. Under **Price alert**, choose a London area, then select **Turn alert on**. Alerts use a fixed £5 threshold. Allow notifications on this device.
+- **Price alert** - sign in and open the avatar in **Nearby**, then **Settings** and **Alerts**. Under **Price alert**, choose a London area, then select **Turn alert on**. Alerts use a fixed £5 threshold. Allow notifications on this device.
 
   Alert controls stay hidden until your saved setting loads. If loading fails, select **Try again** before changing the alert.
 

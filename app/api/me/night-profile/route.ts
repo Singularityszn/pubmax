@@ -28,7 +28,7 @@ async function owner(request: Request): Promise<string | Response> {
   }
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
     return publicApiError(
-      "Night Profile storage is not configured.",
+      "Night preferences are not set up here.",
       "NIGHT_PROFILE_STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -96,7 +96,7 @@ export async function PUT(request: Request): Promise<Response> {
     )
   ) {
     return publicApiError(
-      "Add a valid versioned Night Profile and expected update time.",
+      "Those night preferences could not be read. Reload and try again.",
       "INVALID_NIGHT_PROFILE",
       400,
     );
