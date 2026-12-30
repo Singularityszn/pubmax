@@ -201,6 +201,74 @@ it("keeps an unrecognised qualification on a package or serving out of ordinary 
   expect(iePriceRow({ ...galwayPint, package: "Draught", servingSize: "Pint" })?.priceGbp).toBe(1.95);
 });
 
+it("preserves the stated package when a legacy Irish receipt has unresolved size fields", () => {
+  const brand = { id: "guinness", label: "Guinness" };
+  for (const servingSize of [undefined, "unknown", "Pint", "Draught"]) {
+    const raw = { ...galwayPint, servingSize, originalServing: "unknown" };
+    const prior = iePriceRow(raw)!;
+    expect(currentBaseListedPint([prior])).toBeNull();
+    for (const pack of ["568 ml", "1 pt", "Pint", "330ml bottle", "Half pint"]) {
+      const next = iePriceRow({ ...raw, package: pack })!;
+      expect(next.servingSize).toBe(pack);
+      expect(next.assumedPint).toBeUndefined();
+      const price = /bottle|half/i.test(pack) ? undefined : 1.95;
+      expect(currentBaseListedPint([next])?.priceGbp).toBe(price);
+      expect(localMenuPint(next.venueId, [next], brand)?.priceGbp).toBe(price);
+      const before = basePubMenu(prior.venueId, [prior])[0];
+      const after = basePubMenu(next.venueId, [next]);
+      expect(after[0]?.id).toBe(before?.id);
+      expect(menuBasketItems(next.venueId, [], after)[0]?.serving).toBe(pack);
+    }
+  }
+});
+
+it("combines a stated measure with a stored glass, bottle or can across Irish drink categories", () => {
+  for (const [category, drinkLabel, servingSize, unit] of [
+    ["wine", "Pinot Grigio", "glass", "175 ml"],
+    ["wine", "Pinot Grigio", "bottle", "75cl"],
+    ["soft-drink", "Coca-Cola", "can", "330ml"],
+    ["beer", "Guinness", "bottle", "330ml"],
+  ] as const) {
+    const source = { ...galwayPint, category, drinkLabel, servingSize, sourceSection: "Drinks", priceEur: 6 };
+    const stored = iePriceRow(source)!;
+    const oldMenu = basePubMenu(source.venueId, [stored]);
+    expect(oldMenu).toHaveLength(1);
+    for (const fields of [{ originalServing: unit }, { package: unit }]) {
+      const row = iePriceRow({ ...source, ...fields })!;
+      const menu = basePubMenu(row.venueId, [row]);
+      expect(menu[0]?.servingSize).toBe(`${unit} (${servingSize})`);
+      expect(menu[0]?.id).toBe(oldMenu[0]!.id);
+      expect(menuBasketItems(row.venueId, [], menu)[0]?.serving).toBe(menu[0]?.servingSize);
+      expect(row.assumedPint).toBeUndefined();
+      expect(currentBaseListedPint([row])).toBeNull();
+    }
+  }
+});
+
+it("keeps guest and event conditions written in the Irish drink name out of the menu", () => {
+  for (const label of ["Guinness (with hotel stay)", "Guinness for conference delegates",
+    "Guinness with overnight accommodation", "Guinness for residents", "Guinness with room booking"]) {
+    const raw = { ...galwayPint, drinkLabel: label, servingSize: "Pint" };
+    expect(iePriceRow(raw), label).toBeNull();
+    expect(irishPricesByVenue([raw]).size).toBe(0);
+  }
+  expect(iePriceRow({ ...galwayPint, category: "coffee", drinkLabel: "Americano – Espresso with Hot Water" })).not.toBeNull();
+});
+
+it("accepts Irish origins and house lists without accepting a price qualifier", () => {
+  for (const sourceSection of [
+    "THE BRIDGE CLASSICS", "Twisted Classics", "USA", "Midleton Distillery Premium Collection", "Japanese",
+    "Spritzers", "Belgian", "German", "Whiskey Scottish", "Gin & Tonic", "Canadian Whiskey",
+  ]) {
+    const raw = { ...galwayPint, category: "whisky", drinkLabel: "Jameson", sourceSection, priceEur: 7 };
+    expect(iePriceRow(raw), sourceSection).not.toBeNull();
+    expect(iePriceRow({ ...raw, sourceSection: sourceSection + " 6pm to 8pm" })).toBeNull();
+  }
+  const whisky = { ...galwayPint, category: "whisky", drinkLabel: "Nikka from the barrel", priceEur: 9 };
+  expect(iePriceRow(whisky)?.priceGbp).toBe(9);
+  expect(iePriceRow({ ...whisky, drinkLabel: "Nikka from the barrel from €6" })).toBeNull();
+});
+
 it("keeps named Irish packages out of ordinary pint comparisons", () => {
   const original = {
     venueId: "venue-ie-n1809978651", host: "guysbarclifden.com", sourceUrl: "https://guysbarclifden.com/drinks-menu",

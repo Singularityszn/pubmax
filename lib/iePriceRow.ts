@@ -37,6 +37,19 @@ function explicitlyUnmeasured(row: Record<string, unknown>, size: string, origin
     (isPintServingField(row.package) && !isPrintedPintSize(row.package) && !isPrintedPintSize(size));
 }
 
+// A volume and a vessel can be printed in different columns. Retain both
+// when they refer to the same item. Never join two different measurements.
+function itemMeasure(original: string, pack: string, size: string) {
+  const metric = /^\d+(?:[.,]\d+)?\s*(?:ml|cl|l|millilitres?|centilitres?|litres?)$/i;
+  const vessel = /^(?:glass|bottle|can|tin|shot|cup|pot|snipe)$/i;
+  const parts = [original, pack, size].filter((s) => !absentSize(s));
+  const amount = parts.find((s) => metric.test(s));
+  const container = parts.find((s) => vessel.test(s));
+  if (!amount || !container || !parts.every((s) => container.toLowerCase() === s.toLowerCase() ||
+      (metric.test(s) && previousServingMatches(amount, s)))) return;
+  return `${amount} (${container})`;
+}
+
 /** Resolve the visible unit independently from the unit a rating was recorded against. */
 function irishServing(row: Record<string, unknown>) {
   const size = typeof row.servingSize === "string" ? row.servingSize.trim() : "";
@@ -44,7 +57,21 @@ function irishServing(row: Record<string, unknown>) {
   const original = typeof row.originalServing === "string" ? row.originalServing.trim() : "";
   const flagged = row.assumedPint === true || row.sizeBasis === "user-default-pint";
   const missing = explicitlyUnmeasured(row, size, original);
-  if (!pintProduct(row)) return { servingSize: previous };
+  const pack = typeof row.package === "string" ? row.package.trim() : "";
+  const measured = itemMeasure(original, pack, size);
+  if (measured) return ratedServing(measured, previous);
+  if (!pintProduct(row)) {
+    // Spirits, wines and soft drinks have no pint default. Keep their
+    // recorded quantities without changing the spelling of a legacy label.
+    for (const unit of [original, pack]) {
+      if (absentSize(unit)) continue;
+      if (absentSize(size) || (/\d/.test(unit) && !/\d/.test(size))) return ratedServing(unit, previous);
+      if (/\d/.test(unit) && previousServingMatches(size, unit) && !previousServingMatches(unit, size)) {
+        return ratedServing(unit, previous);
+      }
+    }
+    return { servingSize: previous };
+  }
   const container = packagedServing(row);
   const unit = !absentSize(original) ? original : size;
   // Resolve the item itself before consulting a heading. Prefer “330 ml bottle”
@@ -60,7 +87,6 @@ function irishServing(row: Record<string, unknown>) {
     return ratedServing(original, previous);
   }
   if (!isPrintedPintSize(size) && !absentSize(size)) return { servingSize: previous };
-  const pack = typeof row.package === "string" ? row.package.trim() : "";
   const stated = isPrintedPintSize(original) ? original : isPrintedPintSize(pack) ? pack :
     !missing && !flagged && isPrintedPintSize(size) ? size : "";
   if (container && container !== "mixed") {
@@ -68,10 +94,10 @@ function irishServing(row: Record<string, unknown>) {
     const generic = /^(?:bottles?|bottled|btls?|cans?|canned|tins?|bottle or can)$/i.test(container);
     return ratedServing(stated && generic ? `${stated} (${container})` : container, previous);
   }
-  if ((!stated && container === "mixed") || (!flagged && original.toLowerCase() === "unknown")) {
+  if (stated) return ratedServing(stated, previous);
+  if (container === "mixed" || (!flagged && original.toLowerCase() === "unknown")) {
     return ratedServing("Size not stated", previous);
   }
-  if (stated) return ratedServing(stated, previous);
   if (!missing && !flagged) return { servingSize: previous };
   if (!isComparablePintServing({ cheapestPint: row.drinkLabel })) return ratedServing("Size not stated", previous);
   return { ...ratedServing("Pint", previous), assumedPint: true as const };

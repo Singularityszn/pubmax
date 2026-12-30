@@ -105,7 +105,7 @@ function isValidOptionalAbv(value: unknown): boolean {
 
 function metricServing(value: string) {
   const text = value.toLowerCase().replace(/[\s()[\]]/g, "").replace(",", ".");
-  const match = /^(bottle|can|tin|glass)?(\d{0,4}(?:\.\d{1,4})?)(ml|cl|l|millilitres?|centilitres?|litres?)(bottle|can|tin|glass)?$/.exec(text);
+  const match = /^(bottle|can|tin|glass|shot|cup|pot|snipe)?(\d{0,4}(?:\.\d{1,4})?)(ml|cl|l|millilitres?|centilitres?|litres?)(bottle|can|tin|glass|shot|cup|pot|snipe)?$/.exec(text);
   if (!match?.[2] || (match[1] && match[4])) return null;
   const unit = match[3]![0];
   const factor = unit === "m" ? 1 : unit === "c" ? 10 : 1000;
@@ -123,7 +123,7 @@ export function previousServingMatches(previous: string, serving: string) {
   if (packaged.test(before)) return packaged.test(after);
   if (/^half(?:pint)?$/.test(before)) return /^(?:half|1\/2|½)(?:pint)?$/.test(after);
   const next = metricServing(serving);
-  if (/^(bottle|can|tin|glass)$/.test(before)) return next?.vessel === before;
+  if (/^(bottle|can|tin|glass|shot|cup|pot|snipe)$/.test(before)) return next?.vessel === before;
   const prior = metricServing(previous);
   return !!prior && !!next && prior.amount === next.amount && (!prior.vessel || prior.vessel === next.vessel);
 }
