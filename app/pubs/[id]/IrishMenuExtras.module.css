@@ -1,0 +1,119 @@
+.extras {
+  max-width: 40rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.extras > details {
+  border-block: 1px solid var(--line-soft);
+}
+
+.extras > details + details {
+  border-top: 0;
+}
+
+.extras > details > summary {
+  padding-block: var(--space-4);
+  min-height: var(--control-height);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.extras > details > summary span {
+  margin-inline-start: var(--space-2);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.extras :is(summary, a):focus-visible {
+  outline: 2px solid var(--river);
+  outline-offset: 2px;
+}
+
+.sheet {
+  padding-bottom: var(--space-3);
+}
+
+.extras p {
+  margin: 0 0 var(--space-2);
+  line-height: 1.4;
+}
+
+.choices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.choices li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  border-top: 1px solid var(--line-soft);
+  padding-block: var(--space-3);
+}
+
+.choices p {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.extras small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.choices strong,
+.tariff td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tariff {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+}
+
+.tariff caption,
+.tariff th:first-child {
+  text-align: left;
+}
+
+.tariff :is(th, td) {
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: top;
+}
+
+.tariff :is(th, td) + :is(th, td) {
+  padding-inline-start: var(--space-2);
+}
+
+.tariff tbody th {
+  font-weight: 500;
+}
+
+.related {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin-top: var(--space-2);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.related a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  color: var(--ink);
+  font-weight: 600;
+  text-underline-offset: 2px;
+}
