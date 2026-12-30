@@ -24,7 +24,7 @@ export function readGlyphs(element: HTMLElement): Glyph[] {
 }
 
 /** Pairs the letters two words share, in order. Each entry is the old index for a new letter, or -1. */
-export function sharedLetters(before: readonly string[], after: readonly string[]): number[] {
+function sharedLetters(before: readonly string[], after: readonly string[]): number[] {
   const rows = before.length + 1;
   const columns = after.length + 1;
   const best = Array.from({ length: rows }, () => Array<number>(columns).fill(0));
