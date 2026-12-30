@@ -64,3 +64,17 @@
     height: 16px;
   }
 }
+
+/* Every row shows at once. The lower ones only settle a moment later. */
+@media (prefers-reduced-motion: no-preference) {
+  .siteNavMoreItem {
+    animation: siteNavMoreSettle var(--duration-base) var(--ease-out-strong) backwards;
+    animation-delay: calc(min(sibling-index(), 5) * 10ms);
+  }
+}
+
+@keyframes siteNavMoreSettle {
+  from {
+    transform: translateY(-8px);
+  }
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import CountTurn from "@/components/motion/CountTurn";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { ArrowLeft, Beer, CalendarDays, ChevronRight, MapPin, Minus, Plus, Users, X, type LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -71,7 +72,7 @@ function PeopleEditor({ value, draft: start = null, onSave }: { value: number | 
     <Editor onDone={() => onSave(draft)}>
       <div className="planNight__stepper" role="group" aria-label="People">
         <IconButton type="button" aria-label="One fewer" disabled={draft <= 1} onClick={() => setDraft(draft - 1)}><Minus size={20} aria-hidden="true" /></IconButton>
-        <output aria-live="polite">{draft}</output>
+        <output aria-live="polite"><CountTurn value={draft} /></output>
         <IconButton type="button" aria-label="One more" disabled={draft >= PLAN_NIGHT_MAX_PEOPLE} onClick={() => setDraft(draft + 1)}><Plus size={20} aria-hidden="true" /></IconButton>
       </div>
     </Editor>
