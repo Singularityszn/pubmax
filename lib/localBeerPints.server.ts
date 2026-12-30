@@ -3,7 +3,7 @@ import "server-only";
 import { beerMenuPints, beerPintFor } from "@/lib/beerPagePints";
 import type { DrinkBrand } from "@/lib/drinkBrands";
 import { findDrinkBrandLandingBrand } from "@/lib/drinkBrandLanding";
-import { basePubMenu } from "@/lib/harvestOverlayPrices.server";
+import { basePubMenu, menuFromSelectedRows } from "@/lib/harvestOverlayPrices.server";
 import { iePriceBundleReader } from "@/lib/iePriceBundle.server";
 import { localBeerBounds, localBeerCell } from "@/lib/localBeerCell";
 import { printedIrishPintName } from "@/lib/newestBeerPrice";
@@ -16,11 +16,11 @@ import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 
-/** Apply the Irish pin's serving and price checks before the menu chooses the newest eligible reading. */
 export function localMenuPint(venueId: string, rows: readonly UkPriceBundleRow[], brand: DrinkBrand) {
-  const irish = isIrelandBaseId(venueId);
-  const eligible = irish ? runtimePintBundleRows(rows) : rows;
-  return beerPintFor(beerMenuPints(basePubMenu(venueId, eligible), venueId), brand);
+  const menu = isIrelandBaseId(venueId)
+    ? menuFromSelectedRows(venueId, runtimePintBundleRows(rows))
+    : basePubMenu(venueId, rows);
+  return beerPintFor(beerMenuPints(menu, venueId), brand);
 }
 
 export async function localBeerPints(beerId: string, cell: string) {

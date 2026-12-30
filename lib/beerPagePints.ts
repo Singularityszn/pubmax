@@ -5,7 +5,7 @@ import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import type { Drink } from "@/lib/drinks";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
-import { irishPintName } from "@/lib/newestBeerPrice";
+import { irishPintName, printedIrishPintName } from "@/lib/newestBeerPrice";
 import { namesZeroBeer } from "@/lib/nonAlcoholicDrinks";
 import { cheapestDrinkOfNewestReading } from "@/lib/priceObservationDate";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -76,7 +76,7 @@ export function beerPintFor(pints: readonly BeerPint[], brand: DrinkBrand): Beer
   // Irish menus can sell both beers. Use Coors Light for a Coors search only when
   // the pub has no eligible Coors pint of its own.
   const exact = brand.id === "coors" && matches.some((pint) => pint.comparisonName === "Coors")
-    ? matches.filter((pint) => beerForPrice(pint.name)?.id === brand.id) : [];
+    ? matches.filter((pint) => beerForPrice(printedIrishPintName(pint.name))?.id === brand.id) : [];
   return cheapestDrinkOfNewestReading(
     exact.length ? exact : matches,
     (pint) => (pint.comparisonName ?? pint.name).toLowerCase(),

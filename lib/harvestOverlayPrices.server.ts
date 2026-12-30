@@ -46,11 +46,16 @@ export async function readHarvestOverlayPrices(venueId: string, approved?: reado
   };
 }
 
+// A second selection could discard the evidence that two beers were sold together.
+export function menuFromSelectedRows(venueId: string, selected: readonly UkPriceBundleRow[], now = Date.now()) {
+  const updates = venueDisplayMenuUpdates(selected, now);
+  return newestMenuBeerPrices(applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey)), now);
+}
+
 export function basePubMenu(venueId: string, rows: readonly UkPriceBundleRow[]) {
   const now = Date.now();
   const { selected, earlier } = selectIrishMenuRows(rows, now);
-  const updates = venueDisplayMenuUpdates(selected, now);
-  const menu = newestMenuBeerPrices(applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey)), now);
+  const menu = menuFromSelectedRows(venueId, selected, now);
   if (!earlier.size && !selected.some((row) => row.pintRatingCopies?.length)) return menu;
 
   // Do not pool votes. A visitor can still read a published score under its
