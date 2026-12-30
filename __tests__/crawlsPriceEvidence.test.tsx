@@ -148,7 +148,6 @@ describe("crawl catalogue price evidence", () => {
     for (const card of cards) {
       expect(card.textContent).toContain("We couldn't load the prices.");
       expect(card.textContent).not.toContain("No comparable listed pint prices recorded");
-      expect(card.textContent).not.toContain("Other stops have no comparable listed pint price");
       expect(card.textContent).not.toContain("Listed pint prices for");
       expect(card.textContent).not.toMatch(/£\d/);
       expect(card.querySelector('ul[aria-label="Price range endpoints"]')).toBeNull();

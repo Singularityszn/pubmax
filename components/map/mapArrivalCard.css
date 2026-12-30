@@ -42,12 +42,8 @@
 
 .mapArrivalCardLead {
   margin: 0;
-  font-size: var(--text-sm);
-  line-height: 1.35;
-}
-
-.mapArrivalCardLead {
   font-size: var(--text-xs);
+  line-height: 1.35;
   color: var(--color-text-muted);
 }
 

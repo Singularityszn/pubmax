@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 
-const IMAGE = "/og.png?v=20260715-coral";
+const IMAGE = "/og.png?v=20261230-uk-ireland";
 
 // Next adds the document suffix. The two share previews need their own title.
 export function infoPageMetadata(

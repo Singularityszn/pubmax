@@ -75,11 +75,8 @@
   background: transparent;
 }
 
-.crawlEmptyBody {
-  margin: 0 0 var(--space-4);
-  max-width: var(--content-max);
-  color: var(--color-text-soft);
-  line-height: var(--leading-normal);
+.crawlLayout > .crawlSecondaryBtn {
+  margin-top: var(--space-6);
 }
 
 /* --- route packs ---------------------------------------------------------- */
