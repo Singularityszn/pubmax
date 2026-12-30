@@ -12,7 +12,6 @@ import { nearestLandmarksIn } from "@/lib/landmarkVenueProximity";
 import { landmarks } from "@/lib/landmarks";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
-import { presentableNightOutPlaceDescription } from "@/lib/nightOutPlaceContract.mjs";
 import { planPubReturnPath } from "@/lib/planAccountGate";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { readableVenueAddress, venueAreaLabel } from "@/lib/venueDisplay";
@@ -21,6 +20,7 @@ import { tabsForVenue, type TabKey } from "@/lib/venueInspectorTabs";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { venueMapUrl, venuePriceContributionUrl } from "@/lib/venueMapUrl";
 import { venueAmenityStatus, type Venue } from "@/lib/venues";
+import { presentableVenueDescription } from "@/lib/venueDescription";
 import { amenityChipsFor } from "./inspector/amenityChipsFor";
 
 import VenueHero from "./inspector/VenueHero";
@@ -62,7 +62,7 @@ export default function OpeningVenueInspector({ venue, index, drink, figure, dri
     : null;
   const links = venueExternalActions(venue).filter((link) => link.kind !== "book" || link.tier === "direct");
   const nearby = nearestLandmarksIn([longitude, latitude], 3, 0.75, landmarks);
-  const story = presentableNightOutPlaceDescription(venue.description);
+  const story = presentableVenueDescription(venue);
   const amenities = amenityChipsFor(venue, venueAmenityStatus(venue)).filter((chip) => chip.status === "known-true");
   const addressText = readableVenueAddress(address).replace(/ (?=\d[a-z]{2}$)/i, "\u00a0");
   const addressInOverview = !amenities.length && !links.length;
