@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { londonMenuPlace } from "@/lib/londonMenuPlaces";
+import dynamic from "next/dynamic";
 import { requestNearMePosition, type NearMeFix } from "@/lib/nearMeLocation";
 import type { NearMeUpdate } from "@/components/nearme/useNearMeLocate";
 import NearMeUpdateButton, { NearMeUpdateNote, nearMeUpdateLine } from "@/components/nearme/NearMeUpdateButton";
@@ -118,11 +117,11 @@ function DeskControls({
   );
 }
 
+// The list of verified café menus is only needed for café results in Desk mode.
+const CafeMenuLink = dynamic(() => import("./DeskMenuLink"));
+
 function DeskMenuLink({ card }: { card: DeskCard }) {
-  const place = londonMenuPlace(card.id);
-  if (place?.kind !== "cafe" || card.kind !== "cafe" || place.name !== card.name) return null;
-  return <Link className="nmnRetry ndnDirections" href={`/pubs/${encodeURIComponent(place.id)}`}
-    prefetch={false} aria-label={`Drinks menu at ${place.name}`}>Drinks menu</Link>;
+  return card.kind === "cafe" ? <CafeMenuLink card={card} /> : null;
 }
 
 function DeskDirections({ card }: { card: DeskCard }) {
