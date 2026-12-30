@@ -72,9 +72,9 @@ import { dailyTimetableDay } from "@/lib/tflDailyTimetable";
 import { closureReachesLastTrains, lineStatusesFromBody } from "@/lib/tflDisruption";
 import { isTflLineDisruption } from "@/lib/tflLineStatus";
 import {
+  journeyRank,
   mergeTimetableSchedules,
   timetableForDay,
-  type KnownJourney,
   type Schedule,
 } from "@/lib/tflTimetableRead.server";
 import { HOLIDAY_TIMETABLE_NOTE, tflTimetableApplies } from "@/lib/tflTimetableDays";
@@ -144,27 +144,12 @@ type ArrivalPrediction = {
   expectedArrival?: string; // ISO
 };
 
-function toInt(value: number | string | undefined): number | null {
-  const n = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
-  return typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null;
-}
-
-// Total minutes-since-midnight of a lastJourney, used only to order journeys.
-// After-midnight hours (>=24) sort naturally after evening times, which is exactly
-// what we want (a direction's last train has the largest hour:minute).
-function journeyRank(j: KnownJourney): number | null {
-  const hour = toInt(j.hour);
-  const minute = toInt(j.minute);
-  if (hour === null || hour >= 24 + SERVICE_DAY_ROLLBACK_HOUR || minute === null || minute >= 60) return null;
-  return hour * 60 + minute;
-}
-
 /** A line's schedules at a station and the moment TfL gave them. */
 type TimetableCopy = {
   schedules: Schedule[];
   span: ReturnType<typeof lastJourneysForDay>;
   readAt: number;
-  /** TfL answered for every direction, and the answer holds no last train for this service day. */
+  /** TfL's whole answer is valid, and every journey in it is on another day or in the morning. */
   noneToday?: boolean;
 };
 const NO_TIMETABLE: TimetableCopy = { schedules: [], span: null, readAt: 0 };
@@ -190,7 +175,7 @@ async function collectSchedules(
       const path = `/Line/${encodeURIComponent(lineId)}/Timetable/${encodeURIComponent(stationId)}`;
       let settled = true;
       const read = async (uri: string) => {
-        const answer = await timetableForDay(uri, day, (found) => latestByDirection(found, dayType).size > 0, signal);
+        const answer = await timetableForDay(uri, day, (found) => !found.every((s) => isNoLastTrain(s, dayType)), signal);
         settled &&= answer?.settled ?? false;
         return answer;
       };
@@ -198,8 +183,11 @@ async function collectSchedules(
       if (!direct) return NO_TIMETABLE;
       const schedules = await mergeTimetableSchedules(direct, read);
       const span = lastJourneysForDay(schedules, dayType);
+      // Only a whole answer can show that the other direction has no last train.
+      if (span?.oneDirection && !settled) return NO_TIMETABLE;
       if (span) return { schedules, span, readAt: Date.now() };
-      return settled ? { ...NO_TIMETABLE, noneToday: true } : NO_TIMETABLE;
+      const noneToday = settled && schedules.length > 0 && schedules.every((s) => isNoLastTrain(s, dayType));
+      return { ...NO_TIMETABLE, noneToday };
     }),
     (copy) => copy.span !== null || copy.noneToday === true,
   );
@@ -210,16 +198,10 @@ async function collectSchedules(
 // The earliest real last train is 20:40, at Kensington (Olympia) on weekdays.
 const LAST_TRAINS_FROM = 18 * 60;
 
-function latestByDirection(schedules: Schedule[], dayType: DayType): Map<string | undefined, number> {
-  const byDirection = new Map<string | undefined, number>();
-  for (const schedule of schedules) {
-    if (!schedule.name || !matchesDayType(schedule.name, dayType)) continue;
-    if (!schedule.lastJourney) continue;
-    const rank = journeyRank(schedule.lastJourney);
-    if (rank === null) continue;
-    byDirection.set(schedule.direction, Math.max(rank, byDirection.get(schedule.direction) ?? rank));
-  }
-  return byDirection;
+/** A valid schedule for another day, or one that ends in the morning. A malformed one proves nothing. */
+function isNoLastTrain({ name, lastJourney }: Schedule, dayType: DayType): boolean {
+  const rank = lastJourney ? journeyRank(lastJourney) : null;
+  return Boolean(name) && rank !== null && (!matchesDayType(name!, dayType) || rank < LAST_TRAINS_FROM);
 }
 
 // A direction's last train is its latest journey. A person can need either
@@ -228,12 +210,21 @@ export function lastJourneysForDay(
   schedules: Schedule[],
   dayType: DayType,
 ): { first: number; last: number; oneDirection?: true } | null {
-  const byDirection = latestByDirection(schedules, dayType);
+  const byDirection = new Map<string | undefined, number>();
+  for (const schedule of schedules) {
+    if (!schedule.name || !matchesDayType(schedule.name, dayType)) continue;
+    if (!schedule.lastJourney) continue;
+    const rank = journeyRank(schedule.lastJourney);
+    if (rank === null) continue;
+    byDirection.set(schedule.direction, Math.max(rank, byDirection.get(schedule.direction) ?? rank));
+  }
   // A response can contain only another day's trains or no usable last journey.
   // Never present the other direction's time as the last train for the line.
   if (schedules.some((s) => !byDirection.has(s.direction))) return null;
   const evening = [...byDirection.values()].filter((rank) => rank >= LAST_TRAINS_FROM);
   if (!evening.length) return null;
+  const endsLate = (s: Schedule) => (byDirection.get(s.direction) ?? 0) >= LAST_TRAINS_FROM;
+  if (schedules.some((s) => !endsLate(s) && !isNoLastTrain(s, dayType))) return null;
   return {
     first: Math.min(...evening),
     last: Math.max(...evening),

@@ -4,7 +4,7 @@ import "server-only";
 // cache and the choice of the last train.
 
 import { LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS } from "@/lib/lastTrainStableCache.server";
-import { isDailyScheduleName } from "@/lib/tfl";
+import { isDailyScheduleName, SERVICE_DAY_ROLLBACK_HOUR } from "@/lib/tfl";
 import { tflFetch } from "@/lib/tflClient.server";
 import {
   dailyTimetableIsFor,
@@ -23,9 +23,25 @@ type TimetableResponse = {
   timetable?: { routes?: Route[] };
   disambiguation?: { disambiguationOptions?: DisambiguationOption[] };
 };
+
+function toInt(value: number | string | undefined): number | null {
+  const n = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
+  return typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null;
+}
+
+// Total minutes-since-midnight of a lastJourney, used only to order journeys.
+// After-midnight hours (>=24) sort naturally after evening times, which is exactly
+// what we want (a direction's last train has the largest hour:minute).
+export function journeyRank(j: KnownJourney): number | null {
+  const hour = toInt(j.hour);
+  const minute = toInt(j.minute);
+  if (hour === null || hour >= 24 + SERVICE_DAY_ROLLBACK_HOUR || minute === null || minute >= 60) return null;
+  return hour * 60 + minute;
+}
+
 /**
- * `settled`: asking again today gives nothing new. False for an answer that
- * holds no time for today and that TfL can have built on an earlier day.
+ * `settled`: the answer is whole and TfL did not build it before today, or it only
+ * lists the addresses to read. No other answer can show that today has no last train.
  */
 type TimetableAnswer = TimetableResponse & { settled: boolean };
 
@@ -37,7 +53,7 @@ type TimetableAnswer = TimetableResponse & { settled: boolean };
 export async function timetableForDay(
   path: string,
   day: DailyTimetableDay,
-  hasTimeToday: (schedules: Schedule[]) => boolean,
+  canHoldLastTrain: (schedules: Schedule[]) => boolean,
   signal: AbortSignal,
 ): Promise<TimetableAnswer | null> {
   const read = (address: string) => tflFetch<TimetableResponse>(address, {
@@ -50,29 +66,32 @@ export async function timetableForDay(
   const dailySchedulesAreUsable = (outcome: Read) =>
     dailyTimetableIsFor(day, outcome.ageSeconds, Date.now())
     || !schedulesOf(outcome).some((schedule) => isDailyScheduleName(schedule.name));
-  const settled = (outcome: Read) =>
-    Boolean(outcome.data.disambiguation?.disambiguationOptions?.length)
-    || hasTimeToday(schedulesOf(outcome))
-    || (outcome.ageSeconds !== undefined && Date.now() - outcome.ageSeconds * 1_000 >= day.builtFrom);
-  const usable = (outcome: Read) => dailySchedulesAreUsable(outcome) && (settled(outcome) || outcome.ageSeconds === undefined);
-  const answer = (outcome: Read): TimetableAnswer => ({ ...outcome.data, settled: settled(outcome) });
+  const listsAddresses = ({ data }: Read) => Boolean(data.disambiguation?.disambiguationOptions?.length);
+  const builtBeforeToday = ({ ageSeconds }: Read) =>
+    ageSeconds !== undefined && Date.now() - ageSeconds * 1_000 < day.builtFrom;
+  const usable = (outcome: Read) =>
+    dailySchedulesAreUsable(outcome)
+    && (listsAddresses(outcome) || !builtBeforeToday(outcome) || canHoldLastTrain(schedulesOf(outcome)));
+  const answer = (outcome: Read): TimetableAnswer => {
+    const routes = outcome.data.timetable?.routes ?? [];
+    const whole = routes.length > 0 && routes.every((route) => route.schedules?.length);
+    const settled = whole && outcome.ageSeconds !== undefined && !builtBeforeToday(outcome);
+    return { ...outcome.data, settled: settled || listsAddresses(outcome) };
+  };
 
   let outcome = await read(path);
   if (!outcome.ok) return null;
   if (usable(outcome)) return answer(outcome);
-  let dayReadFailed = false;
   const dayPath = dailyTimetablePath(path, day, Date.now());
   if (dayPath !== path) {
     const forDay = await read(dayPath);
     if (forDay.ok) outcome = forDay;
-    else dayReadFailed = true;
     if (usable(outcome)) return answer(outcome);
   }
   const routes = outcome.data.timetable?.routes?.map((route) => ({
     schedules: route.schedules?.filter((schedule) => !isDailyScheduleName(schedule.name)),
   }));
-  const rest = answer({ ...outcome, data: routes ? { ...outcome.data, timetable: { routes } } : outcome.data });
-  return { ...rest, settled: rest.settled && !dayReadFailed };
+  return { ...outcome.data, ...(routes ? { timetable: { routes } } : {}), settled: false };
 }
 
 // Every schedule keeps its direction of travel. TfL names it on the answer.

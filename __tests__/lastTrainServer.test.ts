@@ -49,6 +49,8 @@ describe("last-train server seams", () => {
     expect(lastJourneysForDay([daily("outbound", 5, 22), daily("inbound", 25, 28)], "mon-thu"))
       .toEqual({ first: 25 * 60 + 28, last: 25 * 60 + 28, oneDirection: true });
     expect(lastJourneysForDay([daily("outbound", 5, 22), daily("inbound", 5, 40)], "mon-thu")).toBeNull();
+    // A malformed schedule in the morning direction can be its real last train.
+    expect(lastJourneysForDay([daily("outbound", 5, 22), daily("outbound", 24, 60), daily("inbound", 25, 28)], "mon-thu")).toBeNull();
     // Kensington (Olympia) on a weekday has the earliest real last train in London.
     const olympia = [{ name: "Monday - Friday", direction: "outbound", lastJourney: { hour: "20", minute: "40" } }];
     expect(lastJourneysForDay(olympia, "mon-thu")).toEqual({ first: 20 * 60 + 40, last: 20 * 60 + 40 });

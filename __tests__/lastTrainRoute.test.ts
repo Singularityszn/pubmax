@@ -538,7 +538,7 @@ describe("GET /api/last-train", () => {
     expect(liveResponse.status).toBe(200);
   });
 
-  it.each(["complete", "offline", "missing minute", "bad minute", "bad hour", "wrong day"])("checks both directions before caching last trains: %s", async (outbound) => {
+  it.each(["complete", "offline", "missing minute", "bad minute", "bad hour", "wrong day", "empty"])("checks both directions before caching last trains: %s", async (outbound) => {
     vi.useFakeTimers();
     // Tuesday 22:00 Europe/London (BST).
     vi.setSystemTime(new Date("2026-07-07T21:00:00.000Z"));
@@ -546,7 +546,7 @@ describe("GET /api/last-train", () => {
       id: "940GZZLUKNB", commonName: "Knightsbridge Underground Station", distance: 0, lat: 51.5, lon: -0.12,
       lines: [{ id: "piccadilly", name: "Piccadilly" }, { id: "victoria", name: "Victoria" }],
     }]);
-    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json", age: "0" } });
     const timetable = (direction: string, minute?: string, name = "Monday - Thursday", hour = "24") =>
       json({ direction, timetable: { routes: [{ schedules: [{ name, lastJourney: { hour, minute } }] }] } });
     let recovered = false;
@@ -555,7 +555,7 @@ describe("GET /api/last-train", () => {
       if (url.includes("direction=inbound")) return timetable("inbound", "37");
       if (url.includes("direction=outbound")) {
         if (recovered || outbound === "complete") return timetable("outbound", "28");
-        if (outbound === "offline") return new Response("down", { status: 503 });
+        if (outbound === "offline" || outbound === "empty") return outbound === "empty" ? json({ timetable: { routes: [] } }) : new Response("down", { status: 503 });
         if (outbound === "bad hour") return timetable("outbound", "28", undefined, "99");
         if (outbound === "bad minute") return timetable("outbound", "60");
         return outbound === "wrong day" ? timetable("outbound", "28", "Friday") : timetable("outbound");
