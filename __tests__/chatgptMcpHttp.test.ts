@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { __resetPintDrops } from "@/lib/pintDrops";
+import { namedMenuPrices } from "@/lib/chatgpt/drinks.server";
 import * as bundleReader from "@/lib/ukPriceBundle.server";
 import { POST, GET, OPTIONS } from "@/app/api/mcp/route";
 
@@ -157,6 +158,33 @@ it.each([
   const { result } = await response.json();
   expect(result.isError).toBe(true);
   expect(JSON.stringify(result)).not.toContain("priceGbp");
+});
+
+it("returns a separate page for each requested hot drink at one pub", async () => {
+  const query = "Tea and coffee at The Salisbury in Haringey";
+  const { results } = await callPageTool("search", { query });
+  const { venues: [pub] } = await callPageTool("pubmaxx_search_venues", { query });
+  expect(results).toHaveLength(2);
+  expect(pub.prices).toHaveLength(2);
+  expect(pub.prices.some((row: { drink: string }) => /tea$/i.test(row.drink))).toBe(true);
+  expect(pub.prices.some((row: { category: string }) => row.category === "coffee")).toBe(true);
+  expect(results.map((row: { id: string }) => row.id)).toEqual(pub.prices.map((row: { listingId: string }) => row.listingId));
+  for (const [index, page] of results.entries()) {
+    const fetched = await callPageTool("fetch", { id: page.id });
+    expect(JSON.parse(fetched.text)).toMatchObject({ id: pub.id, prices: [pub.prices[index]] });
+  }
+});
+
+it("selects each requested group before limiting answers and matches a distinctive part of a menu name", () => {
+  const offer = (drink: string, category = "coffee") => ({
+    drink, category, measure: "Cup", priceGbp: 2, observedAt: "2026-12-12",
+  });
+  const first = offer("Espresso");
+  const tea = offer("English breakfast tea", "other");
+  const menu = [first, offer("Flat white"), offer("Mocha"), tea];
+  expect(namedMenuPrices(menu, { drink: "Tea and coffee" })).toEqual([first, tea]);
+  const beer = { ...offer("Brewery Quasar Reserve", "beer"), measure: "Pint" };
+  expect(namedMenuPrices([beer], { drink: "Quasar" })).toEqual([beer]);
 });
 
 it("keeps the branch link and the unavailable state without substituting a price", async () => {

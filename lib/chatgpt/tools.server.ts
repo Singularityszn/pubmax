@@ -192,12 +192,13 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
     const { found, qualified, venues } = await searchMcpPubs(query, 10);
     if (qualified && !found.length) return { results: [] };
     const hits = found.length ? await resolvePubs(found.map(p => p.id)) : (await nearby({place: query})).map(p => p.pub);
-    return { results: hits.slice(0,10).map(pub => {
+    return { results: hits.flatMap(pub => {
       const branch = venues?.find(v => v.id === pub.id);
-      const result = page(pub, undefined, branch?.prices[0]);
+      if (branch?.prices.length) return branch.prices.map(price => page(pub, undefined, price));
+      const result = page(pub);
       if (branch && menuUnavailable(branch)) result.title += " (menu prices temporarily unavailable)";
-      return result;
-    }) };
+      return [result];
+    }).slice(0, 10) };
   });
   add("fetch", "Fetch", "Returns the text, title and canonical URL of a pub page, area picker, city pint guide or London Pint Index for an ID from search.", {id: text}, async ({id}) => {
     if (id === areaPicker.id) {

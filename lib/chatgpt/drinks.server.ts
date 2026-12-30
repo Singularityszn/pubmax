@@ -394,15 +394,19 @@ export function drinkSearchTerms(query: string) {
 }
 
 export function namedMenuPrices(menu: Price[], request: Budget & { drink: string }) {
-  // An unfamiliar phrase could be a question about the venue. Require the actual
-  // menu name before interpreting such a phrase as an order.
-  if (request.maxPriceGbp === undefined && !drinkConstraint(request.drink)) {
-    return menu.filter(price => key(price.drink) === key(request.drink));
-  }
-  const { match } = drinkRequest(request);
+  const { kind, match } = drinkRequest(request);
   const recent = recentCheapestPintPrice(londonDayKey(Date.now()));
-  return menu.filter(price => match(price) && (request.maxPriceGbp === undefined ||
+  const matches = menu.filter(price => match(price) && (request.maxPriceGbp === undefined ||
     (withinBudget(price.priceGbp, request) && recent(price.observedAt))));
+  if (kind !== "groups") return matches;
+
+  // The menu is sorted by price. Keep each group's cheapest match before limiting the answer.
+  const groups = new Map<string, Price>();
+  for (const price of matches) {
+    const group = drinkGroup(price);
+    if (!groups.has(group)) groups.set(group, price);
+  }
+  return [...groups.values()];
 }
 
 export function searchOffers(query: string, limit: number) {
