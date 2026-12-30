@@ -180,9 +180,8 @@ export default function DesktopPourHero({
       wakeRef.current();
     }
   };
-  const commitBudget = () => {
-    if (budgetInput === null) return;
-    const value = budgetInput;
+  const commitBudget = (value: string | null) => {
+    if (value === null) return;
     const amount = Number(value);
     if (value.trim() && Number.isFinite(amount)) {
       setBudgetPence(clamp(snapPourBudget(Math.round(amount * 100)), POUR_MIN_PENCE, rulerMaxPence));
@@ -286,9 +285,9 @@ export default function DesktopPourHero({
                   value={budgetInput ?? (budgetPence / 100).toFixed(2)}
                   onFocus={(event) => event.currentTarget.select()}
                   onChange={(event) => setBudgetInput(event.target.value)}
-                  onBlur={commitBudget}
+                  onBlur={() => commitBudget(budgetInput)}
                   onKeyDown={(event) => {
-                    if (event.key === "Enter") commitBudget();
+                    if (event.key === "Enter") commitBudget(event.currentTarget.value);
                     if (event.key === "Escape") setBudgetInput(null);
                   }}
                 />

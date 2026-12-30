@@ -83,7 +83,9 @@ function meetingDays(input: string, now: number, max: string, hours?: WeeklyOpen
     const key = day.value.slice(0, 10);
     const retired = nextEvening && londonNightsAhead(day.value, date)?.nights === 0;
     const expired = key === fallback.slice(0, 10) && (retired || !londonDateTimeInputToIso(day.value, date));
-    const value = expired ? fallback : day.value;
+    // Only the night of the late shortcut also needs a separate evening choice.
+    const laterDay = tonight && key > tonight.slice(0, 10);
+    const value = expired ? fallback : laterDay ? key + basis.slice(10) : day.value;
     const showTime = expired || tonight?.slice(0, 10) === key;
     const label = showTime ? planStartLabel(value, date) ?? day.label : day.label;
     return { value, chosen: value === input, key, label };
