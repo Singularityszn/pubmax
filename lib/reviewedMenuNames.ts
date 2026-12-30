@@ -231,12 +231,38 @@ function servesReviewedWine(row: UkPriceBundleRow, label: string): boolean {
   return row.menuOnly === true ? row.servingSize === "Bottle" : row.servingSize === "175ml" || row.servingSize === "250ml";
 }
 
+function isReviewedIrishCoffee(row: UkPriceBundleRow, label: string): boolean {
+  if (row.category === "coffee" && label === row.drinkLabel && !row.assumedPint) {
+    if (row.venueId === "venue-ie-w80567253" && row.publisher === "thechurch.ie") {
+      return label === "Rose Machiatto" && row.priceGbp === 6.5 &&
+        row.sourceUrl === "https://www.thechurch.ie/wp-content/uploads/2026/09/Full-Drinks-Menu-September-2026-V-2-1.pdf";
+    }
+    if (row.venueId === "venue-ie-w372124632" && row.publisher === "billybyrnes.com") {
+      return ["Sweet Espresso", "Café Candy", "Viennese"].includes(label) && row.priceGbp === 3.5 &&
+        row.sourceUrl === "https://www.billybyrnes.com/cafe/";
+    }
+    if (row.venueId === "venue-ie-n467744860" && row.publisher === "theoldstorehouse.ie") {
+      return label === "Iced Latte Macchiato" && row.priceGbp === 4.5 && row.sourceUrl === "https://theoldstorehouse.ie/menus/";
+    }
+  }
+  return false;
+}
+
 function isReviewedIrishName(row: UkPriceBundleRow, label: string): boolean {
   if (row.observedAt !== "2026-12-29" || row.menuOnly || row.priceColumn !== undefined) return false;
+  if (isReviewedIrishCoffee(row, label)) return true;
   if (row.venueId === "venue-ie-n5073432440") {
     return row.publisher === "urbanbrewing.ie" && row.category === "alcohol-free" &&
       row.sourceUrl === "https://www.urbanbrewing.ie/non-alcoholic-drinks" &&
       ((label === "Piña-No-Lada" && row.priceGbp === 12.5) || (label === "Tequila Clean T" && row.priceGbp === 8));
+  }
+  if (row.venueId === "venue-ie-w1532670313") {
+    return row.publisher === "bunkers.ie" && row.category === "coffee" && label === "Latté" &&
+      row.priceGbp === 3.9 && row.sourceUrl === "https://bunkers.ie/menus/breakfast/";
+  }
+  if (row.venueId === "venue-ie-w231199022") {
+    return row.publisher === "oneillsmerrionrow.ie" && row.category === "coffee" && label === "Iced Latte Macchiato" &&
+      row.priceGbp === 4.5 && row.sourceUrl === "https://www.oneillsmerrionrow.ie/dinner-menu/";
   }
   if (row.venueId === "venue-ie-r14462907") {
     return row.publisher === "dohenyandnesbitts.ie" && row.category === "alcohol-free" && label === "Crodino" &&
@@ -259,6 +285,11 @@ export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boole
   if (!row.servingSize) return isReviewedIrishName(row, label);
   if (servesReviewedWine(row, label)) return true;
   if (!row.menuOnly || row.priceColumn !== undefined) return false;
+  if (row.venueId === "venue-ie-n2688905835" && row.publisher === "thestrand.ie" &&
+      row.sourceUrl === "https://thestrand.ie/food-menus-old/" && row.category === "coffee" &&
+      row.observedAt === "2026-12-29" && row.priceGbp === 2.6 && row.servingSize === "Not stated") {
+    return label === "Coffee (earlier menu)" && row.drinkLabel === label;
+  }
   if (row.venueId === "venue-uk-n960932609" && label === row.drinkLabel && /^\p{Ll}/u.test(label)) {
     return hasReviewedServing(row);
   }
