@@ -20,16 +20,18 @@ import { openExternalTab } from "@/lib/openExternalTab";
 import { nearestStaticStation } from "@/lib/staticStations";
 import {
   buildLastPintShareText,
+  decisionAt,
   describeLeaveCountdown,
   lastPintShareHref,
   minutesUntilLeaveBy,
+  namedLastTrain,
   walkMinutesForKm,
   type LastPintDecision,
   type LastPintDecisionKind,
   type LastTrainResult,
 } from "@/lib/tfl";
 import { lineDisplayLabel } from "@/lib/tflDisruption";
-import { latestLastTrain } from "@/lib/tonightGetHome";
+import { latestLastTrain, leaveByTarget } from "@/lib/tonightGetHome";
 import type { VenueKind } from "@/lib/venues";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 
@@ -142,11 +144,12 @@ const DECISION_COLOUR: Record<LastPintDecisionKind, string> = {
 };
 
 const NO_LAST_TRAIN_TIME_NOTE = "No last train time here tonight. Check TfL before you head out.";
+const STATION_OUT_OF_REACH_NOTE = "No Tube, Overground, DLR or Elizabeth line station is a short walk from here. Check TfL before you head out.";
 
 // A TfL caption must describe only the times on screen, even if the live request fails.
 export function lastRideTimingCopy(
   cityId: CityId,
-  { trains, departures, decision, staticFallback, provenance }: LastRideResult,
+  { trains, departures, decision, staticFallback, stationOutOfReach, provenance }: LastRideResult,
 ): { note?: string; provenance?: string } {
   if (cityId !== "london") {
     return typeof provenance === "string" && provenance.trim() ? { provenance } : {};
@@ -156,7 +159,7 @@ export function lastRideTimingCopy(
       return { note: "Station from our map. Live train times unavailable until TfL responds again." };
     }
     if (decision) return {};
-    return { note: NO_LAST_TRAIN_TIME_NOTE };
+    return { note: stationOutOfReach ? STATION_OUT_OF_REACH_NOTE : NO_LAST_TRAIN_TIME_NOTE };
   }
   if (!departures?.some((line) => line.live)) {
     return { provenance: "Scheduled times from TfL, not a live feed." };
@@ -170,12 +173,11 @@ export function lastRideTimingCopy(
 // from, because that is what the reader is budgeting. Anything else keeps the
 // distance TfL reported, which is a straight line, so it stays approximate.
 function stationWalkCopy(
-  result: Pick<LastTrainResult, "station" | "decision" | "walkBasis" | "walkMinutes">,
+  result: Pick<LastTrainResult, "station" | "decision" | "walkBasis" | "walkMinutes" | "stationOutOfReach">,
 ): string | null {
+  if (result.stationOutOfReach) return `~${(result.station.distanceM / 1_000).toFixed(1)} km away`;
   const minutes = result.decision?.walkMinutesEstimate ?? result.walkMinutes;
-  if (result.walkBasis === "street" && typeof minutes === "number" && minutes > 0) {
-    return `${minutes} min walk`;
-  }
+  if (result.walkBasis === "street" && typeof minutes === "number" && minutes > 0) return `${minutes} min walk`;
   return result.station.distanceM > 0 ? `~${result.station.distanceM} m away` : null;
 }
 
@@ -276,6 +278,7 @@ function DecisionBlock({
   venueKind?: VenueKind;
 }) {
   const showLeaveBy = Boolean(leaveBy) && decision.decision !== "live_data_unavailable";
+  const named = namedLastTrain(decision);
   return (
     <div style={styles.decision}>
       <p style={{ ...styles.decisionLine, color: DECISION_COLOUR[decision.decision] }}>
@@ -283,7 +286,7 @@ function DecisionBlock({
       </p>
       {showLeaveBy ? (
         <p style={styles.leaveBy}>
-          Leave by {leaveBy} for the last {mode}
+          Leave by {leaveBy} for {named ? leaveByTarget(named) : `the last ${mode}`}
           {countdownPhrase ? <span style={styles.countdown}> · {countdownPhrase}</span> : null}.
         </p>
       ) : null}
@@ -363,7 +366,10 @@ export default function LastTrainCard({
         if (next.status === "ready") {
           hasReadyState = true;
           hasLiveReadyState = true;
-          if (active) setState(next);
+          if (active) {
+            setNowTick(Date.now());
+            setState(next);
+          }
         }
         settleEmpty();
       },
@@ -378,7 +384,9 @@ export default function LastTrainCard({
     };
   }, [lat, lng, venueName, cityId, requestKey]);
 
-  const decision = displayState.status === "ready" ? displayState.data.decision : undefined;
+  const loadedDecision = displayState.status === "ready" ? displayState.data.decision : undefined;
+  // A card left open moves to the next last train with the countdown clock.
+  const decision = loadedDecision && decisionAt(loadedDecision, new Date(nowTick));
 
   // Publish the resolved decision up to the orchestrator (if it asked). This is
   // a parent callback, not local setState, so it's allowed in an effect — and it
@@ -387,13 +395,15 @@ export default function LastTrainCard({
   // null while loading / on TfL failure, so the parent's badges stay in sync
   // with what THIS card actually knows.
   useEffect(() => {
-    onDecision?.(decision ?? null);
-  }, [decision, onDecision]);
+    onDecision?.(loadedDecision ?? null);
+  }, [loadedDecision, onDecision]);
 
   const leaveBy = decision ? formatLeaveBy(decision.leaveByIso) : null;
   const readyData =
     displayState.status === "ready" ? (displayState.data as LastRideResult) : undefined;
   const mode = modeWord(readyData, cityId);
+  const lastTrains = (readyData?.trains ?? []).map((train) =>
+    train.laterClock ? { ...train, clock: `${train.clock}–${train.laterClock}` } : train);
   const staticStation = staticStationLine(cityId, lat, lng);
 
   // Tick the live countdown every 30s while there's an active leave-by time.
@@ -410,13 +420,15 @@ export default function LastTrainCard({
 
   function shareToCrew() {
     if (!decision) return;
+    const named = namedLastTrain(decision);
     const shareText = buildLastPintShareText({
       decision: decision.decision,
       stationName: readyData?.station.name ?? decision.stationName,
       leaveByClock: leaveBy,
-      // Name the train the leave-by decision was computed from: the LATEST
-      // across lines, never trains[0], which is the earliest.
-      lastServiceClock: latestLastTrain(readyData?.trains)?.clock ?? null,
+      // Name the train the leave-by decision was computed from.
+      lastServiceClock: named?.clock ?? latestLastTrain(readyData?.trains)?.clock ?? null,
+      lineLabel: named && lineDisplayLabel(named.lineName),
+      oneDirection: named?.oneDirection,
       modeWord: mode,
       operator: readyData?.provider && LAST_RIDE_OPERATOR[readyData.provider],
     });
@@ -487,9 +499,9 @@ export default function LastTrainCard({
         </ul>
       ) : null}
 
-      {readyData && readyData.trains.length > 0 ? (
+      {lastTrains.length > 0 ? (
         <ul style={styles.list}>
-          {readyData.trains.map((train) => (
+          {lastTrains.map((train) => (
             <li key={train.lineId} style={styles.row}>
               <span aria-hidden="true" style={{ ...styles.dot, background: train.colour }} />
               <span style={styles.lineName}>{lastServiceLineLabel(train.lineName, mode)}</span>

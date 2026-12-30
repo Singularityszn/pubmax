@@ -43,7 +43,7 @@ export default async function StationsPage() {
         })}
       </section>}
       <h2>London stations</h2>
-      <p>Includes Tube, Overground, Elizabeth line and DLR stations in the London fare zones. Station data: Powered by TfL Open Data. Contains OS data © Crown copyright and database rights.</p>
+      <p>Includes Tube, Overground, Elizabeth line and DLR stations in the London fare zones. Station data: Powered by TfL Open Data. Contains OS data © Crown copyright and database rights 2016 and Geomni UK Map data © and database rights [2019].</p>
       <StationList stations={stations.map(({ name, zone }) => ({ name, zone, slug: stationSlug(name) }))} />
       <Link href="/borough" className="listingLink">Browse by borough</Link>
     </BoroughScreen>

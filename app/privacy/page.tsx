@@ -408,8 +408,8 @@ export default function PrivacyPage() {
             <strong>Getting home:</strong>{" "}Today uses the same rounding
             before sending your point to our <code>/api/last-train</code> and
             {" "}<code>/api/tfl-disruption</code> routes. These answer your nearest
-            station and relevant transport disruption. The last-train route passes the
-            rounded point to Transport for London&rsquo;s public StopPoint API.
+            station and relevant transport disruption. The last-train route finds that station on our
+            server and asks Transport for London about the station. It does not send your point to Transport for London.
           </li>
           <MapLocationNotices />
           <li>
@@ -816,10 +816,10 @@ export default function PrivacyPage() {
           <div className="legalRow">
             <dt>Transport for London</dt>
             <dd>
-              When you ask for last-train help, our server sends your coordinates
-              rounded to three decimal places to TfL&rsquo;s public StopPoint API
-              at <code>api.tfl.gov.uk</code> to find your nearest station. It also
-              fetches live arrivals, timetables and line-status information.
+              When you ask for last-train help, our server finds your nearest station
+              from its own list of stations. It then asks TfL&rsquo;s public API
+              at <code>api.tfl.gov.uk</code> for that station&rsquo;s live arrivals and timetables
+              and for line-status information. TfL receives the station, not your coordinates.
               Opening nearby buses on a pub sheet sends that pub&rsquo;s public
               map coordinates, not your location, to find nearby stops and live
               departures.

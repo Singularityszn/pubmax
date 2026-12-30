@@ -124,7 +124,8 @@ import {
 } from "@/lib/planSessionCapability";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { loadSlimVenues } from "@/lib/venuesSlim";
-import type { LastPintDecisionKind } from "@/lib/tfl";
+import { decisionAt, namedLastTrain, type LastPintDecision, type LastPintDecisionKind } from "@/lib/tfl";
+import { leaveByTarget } from "@/lib/tonightGetHome";
 import {
   deriveNightModeSheetRouteModel,
   type KeepGoingExtension,
@@ -1168,10 +1169,7 @@ function NightModeSheet({
             venueName={currentStop.venueName}
             venueLatitude={currentCoord?.lat ?? null}
             venueLongitude={currentCoord?.lng ?? null}
-            decision={
-              (currentTrain?.decision?.decision as LastPintDecisionKind | undefined) ??
-              null
-            }
+            decision={currentTrain?.decision?.decision ?? null}
             onConfirm={onConfirmGetHomeEnding}
           />
         ) : null}
@@ -1291,9 +1289,9 @@ function NightModeSheet({
         <p className="nightCard__loading">Loading tonight&rsquo;s route…</p>
       )}
 
-      {lastTrainLeaveBy ? (
+      {currentTrain?.decision && lastTrainLeaveBy ? (
         <LastTrainLine
-          leaveByIso={lastTrainLeaveBy}
+          decision={currentTrain.decision}
           stationName={currentTrain?.station?.name ?? null}
         />
       ) : null}
@@ -1734,10 +1732,10 @@ function NightStopSignal({ signal }: { signal: PlanGetInStopDTO | null }) {
 }
 
 function LastTrainLine({
-  leaveByIso,
+  decision,
   stationName,
 }: {
-  leaveByIso: string;
+  decision: LastPintDecision;
   stationName: string | null;
 }) {
   // Tick a live "minutes left" off the leave-by instant the last-ride feed
@@ -1748,9 +1746,11 @@ function LastTrainLine({
     return () => window.clearInterval(timer);
   }, []);
 
-  const leaveBy = Date.parse(leaveByIso);
+  const current = decisionAt(decision, new Date(now));
+  const named = namedLastTrain(current);
+  const leaveBy = Date.parse(current.leaveByIso ?? "");
   if (Number.isNaN(leaveBy)) return null;
-  const minsLeft = Math.round((leaveBy - now) / 60_000);
+  const minsLeft = Math.trunc((leaveBy - now) / 60_000);
   const clock = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/London",
     hour: "2-digit",
@@ -1763,12 +1763,12 @@ function LastTrainLine({
     <div className="nightCard__train" data-urgent={urgent ? "" : undefined}>
       <TrainFront size={16} aria-hidden="true" />
       <span>
-        {minsLeft > 0 ? (
+        {leaveBy >= now ? (
           <>
-            Leave by <strong>{clock}</strong> · {minsLeft}m left
+            Leave by <strong>{clock}</strong>{named ? ` for ${leaveByTarget(named)}` : ""} · {minsLeft}m left
           </>
         ) : (
-          <>Last train window has passed. Check TfL</>
+          <>{current.finalLeaveByIso ? "Last train window" : "Leave-by time"} has passed. Check TfL</>
         )}
         {stationName ? (
           <span className="nightCard__station"> · {stationName}</span>

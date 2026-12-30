@@ -47,7 +47,7 @@ import {
 } from "@/lib/locationDisclosure";
 import { CENTRAL_PATCH, NIGHT_PATCHES, type NightPatch } from "@/lib/nightPatches";
 import { forgetSurfaceSnapshot, loadSurfaceJson } from "@/lib/surfaceDataCache";
-import { summariseGetHome, type GetHomeSummary } from "@/lib/tonightGetHome";
+import type { GetHomeSummary } from "@/lib/tonightGetHome";
 import type { LastTrainResult } from "@/lib/tfl";
 
 import { TODAY_TEXT_BUTTON_CLASS } from "./todayTextButton";
@@ -60,7 +60,7 @@ type Origin =
   | { kind: "area"; lat: number; lng: number; areaLabel: string };
 
 type LocationStatus = "idle" | "requesting" | "unavailable";
-type Result = { kind: "summary"; summary: GetHomeSummary } | { kind: "none" } | null;
+type Result = { kind: "summary"; summary: GetHomeSummary } | { kind: "none" | "failed" } | null;
 
 /** Central London first: it is the answer for a reader who picks nothing. */
 const MANUAL_AREAS: readonly NightPatch[] = [CENTRAL_PATCH, ...NIGHT_PATCHES];
@@ -120,6 +120,12 @@ export default function TodayGetThereStrip() {
     // State settles only inside the async resolution/catch (never synchronously
     // in the effect body): the "Checking..." state is already the null default.
     const controller = new AbortController();
+    // Start the formatter and the timetable together, only after an origin is chosen.
+    const failed = () => {
+      if (!controller.signal.aborted) setResult({ kind: "failed" });
+    };
+    let timer: number | undefined;
+    const formatter = import("@/lib/tonightGetHome").catch(failed);
     void loadSurfaceJson<LastTrainResult>(
       `/api/last-train?lat=${lat}&lng=${lng}`,
       {
@@ -133,15 +139,25 @@ export default function TodayGetThereStrip() {
           ),
       },
       (body) => {
-        const summary = summariseGetHome(body);
-        setResult(summary ? { kind: "summary", summary } : { kind: "none" });
+        void formatter.then((module) => {
+          if (!module || controller.signal.aborted) return;
+          const show = () => {
+            const summary = module.summariseGetHome(body);
+            setResult(summary ? { kind: "summary", summary } : { kind: "none" });
+          };
+          show();
+          // A strip left open moves to the next last train.
+          window.clearInterval(timer);
+          timer = window.setInterval(show, 30_000);
+        }).catch(failed);
       },
     ).then((outcome) => {
-      if (outcome === "failed" && !controller.signal.aborted) {
-        setResult({ kind: "none" });
-      }
-    });
-    return () => controller.abort();
+      if (outcome === "failed") failed();
+    }, failed);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
   }, [lat, lng]);
 
   // An area answer says whose station it is. A viewer's own point needs no such
@@ -176,12 +192,14 @@ export default function TodayGetThereStrip() {
             </ReadyButton>
           </div>
         </div>
-      ) : origin && result?.kind === "none" ? (
+      ) : origin && result ? (
         <div className="todayGetThere">
           {originLine ? <p className="todayOriginLine">{originLine}</p> : null}
           <p className="todayCardEmpty">
-            Couldn&rsquo;t find a last train {origin.kind === "area" ? "there" : "near you"} just
-            now. Check TfL before you head out.
+            {result.kind === "failed"
+              ? "Couldn’t load last train times."
+              : `Couldn’t find a last train ${origin.kind === "area" ? "there" : "near you"} just now.`}{" "}
+            Check TfL before you head out.
           </p>
           <DisruptionLine lat={origin.lat} lng={origin.lng} />
           <div className="todayCardFootRow">
