@@ -189,7 +189,7 @@ const rootFontFamilies = {
 // Share cards still stamp Bungee, from the vendored TTF satori reads
 // (lib/ogBrand.tsx), which no browser downloads.
 
-const SITE_TITLE = "PUBMAXX: UK pub map and drink prices";
+const SITE_TITLE = "PUBMAXX: UK and Ireland pub map and drink prices";
 
 export const metadata: Metadata = {
   // Single-owner production origin (lib/siteUrlConfig.mjs). Relative

@@ -1,4 +1,4 @@
-// UK town pages at /places/{town}: which listed pints belong to which town.
+// UK and Irish town pages at /places/{town}: which listed pints belong to which town.
 //
 // A pub belongs to a town by its map position. It stands within TOWN_RADIUS_KM
 // of the town's centre, and then its recorded address decides between
@@ -21,8 +21,10 @@ const TOWN_RADIUS_KM = 5;
 const TOWN_MIN_NAMED_PUBS = 15;
 /** How far from a centre an address may still name that town and not another of the same name. */
 const SAME_NAME_KM = 30;
-/** The first release publishes this many towns, the most listed pubs first. */
+/** The first release publishes this many UK towns, the most listed pubs first. */
 export const TOWN_PAGE_LIMIT = 40;
+/** The place index gives every Irish settlement one kind, "place", and this context. */
+export const IRISH_PLACE_CONTEXT = "Ireland";
 const NEARBY_KM = 60;
 const NEARBY_LIMIT = 6;
 
@@ -36,6 +38,7 @@ export type TownPint = {
   locality: string | null;
   lat: number;
   lng: number;
+  /** Euros at an Irish pub (currencyForVenueId), pounds elsewhere. */
   priceGbp: number;
   drink: string | null;
   observedOn: string;
@@ -69,7 +72,8 @@ function townsFrom(places: readonly UkPlace[], addresses: readonly TownAddress[]
   const towns = new Map<string, Town[]>();
   for (const place of places) {
     // The index names an alias as a place of its own. The town keeps one centre.
-    if ((place.kind !== "city" && place.kind !== "town") || TOWN_ALIASES.has(place.search)) continue;
+    const settlement = place.kind === "city" || place.kind === "town" || (place.kind === "place" && place.context === IRISH_PLACE_CONTEXT);
+    if (!settlement || TOWN_ALIASES.has(place.search)) continue;
     const own = (named.get(place.search) ?? []).filter((address) => kmBetween(place, address) < SAME_NAME_KM);
     if (own.length < TOWN_MIN_NAMED_PUBS) continue;
     const { name, lat, lng, context } = place;

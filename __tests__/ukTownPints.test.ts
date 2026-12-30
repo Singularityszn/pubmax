@@ -33,4 +33,14 @@ describe("which town a listed pint belongs to", () => {
       ["Cardiff", ["addressed", "unaddressed", "same district"]],
     ]);
   });
+
+  it("gives an Irish town its pubs, and no village its own page", () => {
+    const at = { ...place("Cork", 51.897, -8.474), kind: "place" as const };
+    const towns = groupTownPints(
+      [{ ...at, context: "Ireland" }, { ...place("Cork", 54.6, -6.9), kind: "place", context: "BT" }],
+      [...addresses("Cork", "T12 A1B2", 51.897, -8.474), ...addresses("Cork", "BT1 1AA", 54.6, -6.9)],
+      [pint("venue-ie-n1", "Cork", "T12 A1B2", 51.898, -8.47), pint("venue-uk-n1", "Cork", "BT1 1AA", 54.6, -6.9)],
+    );
+    expect(towns.map(({ town, pubs }) => [town.context, pubs.map(({ id }) => id)])).toEqual([["Ireland", ["venue-ie-n1"]]]);
+  });
 });

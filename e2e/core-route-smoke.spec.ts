@@ -147,7 +147,7 @@ async function emptyPalReady(page: Page): Promise<void> {
 }
 
 const RULED_SCREENS: RuledScreen[] = [
-  { name: "Home", path: "/?home=1", ready: readyOn("h1") },
+  { name: "Home", path: "/?home=1", ready: readyOn("h1:visible") },
   { name: "Map", path: "/map", ready: expectMapLoadingFrameReleased, fixtures: (page) => installMapFixtures(page) },
   { name: "Map with tube delays and a price limit", path: "/map?max=5.00", ready: tubeDelaysReady, fixtures: installTubeDelays },
   { name: "Search", path: "/map", ready: searchReady, fixtures: (page) => installMapFixtures(page), openOverlay: ".mapSearchSuggestPanel" },
