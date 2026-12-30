@@ -2,7 +2,7 @@
 
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { Button } from "@/components/ui/button";
-import type { BusinessFigureKey, BusinessSummary } from "@/lib/businessSummary";
+import { RETURNING_GUESTS_MIN, type BusinessFigureKey, type BusinessSummary } from "@/lib/businessSummary";
 
 const REFRESH_MS = 60_000;
 
@@ -36,7 +36,7 @@ export default function BusinessWeek({ venueId }: { venueId: string }) {
   return (
     <section className="businessWeek" aria-labelledby="business-week">
       <h2 id="business-week">Last 7 days</h2>
-      {data ? <Week summary={data.summary} /> : failed ? null : <p role="status">Loading your figures…</p>}
+      {data ? <Week summary={data.summary} retry={failed ? undefined : refresh} /> : failed ? null : <p role="status">Loading your figures…</p>}
       {failed ? (
         <div className="businessRetry" role="status">
           <p>{data ? "These figures may be out of date." : "We could not load your figures just now."}</p>
@@ -47,7 +47,7 @@ export default function BusinessWeek({ venueId }: { venueId: string }) {
   );
 }
 
-function Week({ summary }: { summary: BusinessSummary }) {
+function Week({ summary, retry }: { summary: BusinessSummary; retry?: () => void }) {
   const figures = summary.figures.filter((figure) => CONFIRMED.includes(figure.key) && figure.total > 0)
     .concat(ALWAYS_SHOWN.map((key) => summary.figures.find((figure) => figure.key === key)!))
     .concat(summary.figures.filter((figure) => !CONFIRMED.includes(figure.key) && !ALWAYS_SHOWN.includes(figure.key) && figure.total > 0));
@@ -65,6 +65,18 @@ function Week({ summary }: { summary: BusinessSummary }) {
           );
         })}
       </dl>
+      <div>
+        <h3>Guests who came back</h3>
+        {summary.returning === "unavailable" ? (
+          <div className="businessRetry" role="status">
+            <p>We could not load returning guests just now.</p>
+            {retry && <Button shape="pill" type="button" variant="secondary" onClick={retry}>Try again</Button>}
+          </div>
+        ) : <p>{summary.returning == null
+          ? `We show a count when at least ${RETURNING_GUESTS_MIN} guests visited in both of the last two full weeks, Monday to Sunday.`
+          : `${summary.returning.toLocaleString("en-GB")} guests visited in both of the last two full weeks, Monday to Sunday. Each guest counts once.`}</p>}
+        <a className="businessLink" href="#business-offers">Rewards for regulars</a>
+      </div>
       <OpensChart opens={summary.opens} since={summary.since} />
     </>
   );

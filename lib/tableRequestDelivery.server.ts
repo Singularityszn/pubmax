@@ -17,9 +17,8 @@ import { normalizeEmail } from "@/lib/emailAddress";
 import { noopEmailProvider, selectEmailProvider, type EmailProvider } from "@/lib/emailProvider";
 import { log } from "@/lib/log";
 import { operatorAccountAddress } from "@/lib/operatorAccountAddress.server";
-import { tableRequestOperatorEmail, type TableRequest, type TableRequestFields } from "@/lib/tableRequests";
-import { tableRequestsStore, type TableRequestsStore } from "@/lib/tableRequestsStore";
-import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
+import { TABLE_REQUESTS_LIVE, tableRequestOperatorEmail, type TableRequest, type TableRequestFields } from "@/lib/tableRequests";
+import { tableFloor, tableRequestsStore, type TableRequestsStore } from "@/lib/tableRequestsStore";
 
 type TableRequestNotSentReason =
   | "no_operator"
@@ -29,10 +28,11 @@ type TableRequestNotSentReason =
 export type TableRequestDeliveryOutcome =
   | { outcome: "sent" }
   | { outcome: "retryable" }
+  | { outcome: "changed" }
+  | { outcome: "uncertain" }
   | { outcome: "not_sent"; reason: TableRequestNotSentReason };
 
 export type TableRequestDeliveryDeps = {
-  verifiedOperatorAccountIds: (venueId: string) => Promise<string[]>;
   operatorAddress: (accountId: string) => Promise<string | null>;
   emailProvider: () => EmailProvider;
   store: () => TableRequestsStore;
@@ -43,21 +43,25 @@ const MAX_OPERATOR_RECIPIENTS = 3;
 const MAX_PENDING_RETRY_AGE_MS = 23 * 60 * 60 * 1000;
 
 const DEFAULT_DEPS: TableRequestDeliveryDeps = {
-  verifiedOperatorAccountIds: (venueId) => venueOperatorsStore().verifiedOperatorAccountIds(venueId),
   operatorAddress: operatorAccountAddress,
   emailProvider: selectEmailProvider,
   store: tableRequestsStore,
 };
 
-async function operatorAddresses(
-  venueId: string,
-  deps: TableRequestDeliveryDeps,
-): Promise<{ operators: number; addresses: string[] }> {
-  const operators = (await deps.verifiedOperatorAccountIds(venueId)).slice(0, MAX_OPERATOR_RECIPIENTS);
-  const addresses = (
-    await Promise.all(operators.map((id) => deps.operatorAddress(id)))
-  ).map(normalizeEmail).filter(Boolean);
-  return { operators: operators.length, addresses: [...new Set(addresses)] };
+type Audience = { accounts: string[]; stamp: string };
+
+async function currentAudience(venueId: string, key?: string): Promise<Audience | null> {
+  if (!TABLE_REQUESTS_LIVE) return null;
+  const audience = await tableFloor.audience(venueId, key ?? null, MAX_OPERATOR_RECIPIENTS);
+  if (!audience?.claims.length) return null;
+  // Bind this retry to its original pub and verified claims. No address goes into the receipt.
+  const stamp = createHash("sha256").update(JSON.stringify([key, venueId, audience.revision, audience.claims])).digest("hex");
+  return { accounts: audience.claims.map(([account]) => account), stamp };
+}
+
+async function operatorAddresses(accounts: string[], deps: TableRequestDeliveryDeps): Promise<string[]> {
+  const addresses = await Promise.all(accounts.map(id => deps.operatorAddress(id)));
+  return [...new Set(addresses.map(normalizeEmail).filter(Boolean))];
 }
 
 async function discardQuietly(store: TableRequestsStore, id: string): Promise<void> {
@@ -101,25 +105,82 @@ function tableRequestIdForKey(requesterUserId: string, requestKey: string): stri
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
+function replay(row: TableRequest, fields: TableRequestFields): TableRequestDeliveryOutcome | null {
+  if (row.venueId !== fields.venueId || row.requesterUserId !== fields.requesterUserId || row.name !== fields.name
+    || row.date !== fields.date || row.time !== fields.time || row.partySize !== fields.partySize || row.note !== fields.note
+    || row.contactKind !== fields.contactKind || row.contactValue !== fields.contactValue) return { outcome: "changed" };
+  return terminalOutcome(row);
+}
+
+type Attempt = { audience: Audience; row?: TableRequest };
+
+async function startAttempt(
+  fields: TableRequestFields, key: string | undefined, store: TableRequestsStore, now: number,
+): Promise<Attempt | TableRequestDeliveryOutcome> {
+  const existing = key ? await store.findForRequester(key, fields.requesterUserId) : null;
+  const result = existing && replay(existing, fields);
+  if (result) return result;
+
+  const audience = await currentAudience(fields.venueId, key);
+  if (key) {
+    const decision = await tableFloor.bind(fields.venueId, key, audience?.stamp ?? null);
+    if (decision === "changed") return { outcome: "uncertain" };
+    if (decision === "closed") return { outcome: "not_sent", reason: "no_operator" };
+  }
+  if (!audience) return { outcome: "not_sent", reason: "no_operator" };
+  if (!key) return { audience };
+  const row = existing ?? await store.create(fields, now, key, "resolving");
+  // Another phone can win the insert after the first lookup.
+  return replay(row, fields) ?? { audience, row };
+}
+
+// The operator who opted in can still be verified while a second recipient has lost access.
+async function checkAudience(
+  venueId: string, audience: Audience, store: TableRequestsStore, requestId: string, keyedId?: string,
+): Promise<TableRequestDeliveryOutcome | null> {
+  const current = await currentAudience(venueId, keyedId).catch(() => undefined);
+  if (current?.stamp === audience.stamp) return null;
+  if (keyedId) return { outcome: current === undefined ? "retryable" : "uncertain" };
+  await discardQuietly(store, requestId);
+  return current === undefined ? { outcome: "retryable" } : { outcome: "not_sent", reason: "no_operator" };
+}
+
+async function confirmRecipients(
+  venue: string, audience: Audience, addresses: string[], deps: TableRequestDeliveryDeps, store: TableRequestsStore,
+  requestId: string, keyedId?: string,
+): Promise<TableRequestDeliveryOutcome | null> {
+  try {
+    const fresh = (await operatorAddresses(audience.accounts, deps)).sort();
+    if (fresh.length !== addresses.length || fresh.some((value, index) => value !== addresses[index])) {
+      if (keyedId) return { outcome: "uncertain" };
+      await discardQuietly(store, requestId);
+      return { outcome: "not_sent", reason: "no_operator_address" };
+    }
+  } catch {
+    if (!keyedId) await discardQuietly(store, requestId);
+    return { outcome: "retryable" };
+  }
+  return checkAudience(venue, audience, store, requestId, keyedId);
+}
+
 export async function deliverTableRequest(
   fields: TableRequestFields,
   venueName: string,
+  requestKey: string | null,
   deps: TableRequestDeliveryDeps = DEFAULT_DEPS,
   now: number = Date.now(),
-  requestKey: string | null = null,
 ): Promise<TableRequestDeliveryOutcome> {
   const keyedId = requestKey ? tableRequestIdForKey(fields.requesterUserId, requestKey) : undefined;
   let store: TableRequestsStore;
   let stored: TableRequest | undefined;
+  let audience: Audience;
   const startedAt = Date.now();
   try {
     store = deps.store();
-    if (keyedId) {
-      const existing = await store.findForRequester(keyedId, fields.requesterUserId);
-      stored = existing ?? await store.create(fields, now, keyedId, "resolving");
-      const terminal = terminalOutcome(stored);
-      if (terminal) return terminal;
-    }
+    const attempt = await startAttempt(fields, keyedId, store, now);
+    if ("outcome" in attempt) return attempt;
+    stored = attempt.row;
+    audience = attempt.audience;
   } catch (err) {
     log("error", "table_request.store_failed", {
       error: err instanceof Error ? err.message : String(err),
@@ -132,19 +193,13 @@ export async function deliverTableRequest(
     return reconcileNotSent(store, stored, "email_not_sent");
   }
 
-  let recipients: Awaited<ReturnType<typeof operatorAddresses>>;
+  let addresses: string[];
   try {
-    recipients = await operatorAddresses(fields.venueId, deps);
+    addresses = await operatorAddresses(audience.accounts, deps);
   } catch {
     return reconcileNotSent(store, stored);
   }
-  const { operators, addresses } = recipients;
-  if (operators === 0 || addresses.length === 0) {
-    return reconcileNotSent(
-      store, stored,
-      operators === 0 ? "no_operator" : "no_operator_address",
-    );
-  }
+  if (!addresses.length) return reconcileNotSent(store, stored, "no_operator_address");
 
   let requestId: string;
   try {
@@ -152,7 +207,7 @@ export async function deliverTableRequest(
     requestId = stored.id;
     const age = now + Math.max(0, Date.now() - startedAt) - Date.parse(stored.createdAt);
     if (!Number.isFinite(age) || age < 0 || age >= MAX_PENDING_RETRY_AGE_MS) {
-      return { outcome: "retryable" };
+      return { outcome: "uncertain" };
     }
     if (stored.delivery === "resolving") {
       stored = await store.transition(stored, "begin_send", now)
@@ -168,16 +223,35 @@ export async function deliverTableRequest(
     return { outcome: "retryable" };
   }
 
+  // A claim can keep its ID while its recipient changes. Freeze the set of
+  // provider keys separately once address resolution succeeds.
+  const recipients = addresses.sort().map(to => ({
+    to, idempotencyKey: `table-request:${requestId}:${createHash("sha256").update(to).digest("hex")}`,
+  }));
+  if (keyedId) {
+    const receipt = tableRequestIdForKey(keyedId, "delivery-recipients");
+    const digest = createHash("sha256").update(JSON.stringify(recipients.map(row => row.idempotencyKey))).digest("hex");
+    try {
+      if (await tableFloor.bind(fields.venueId, receipt, digest) !== "bound") return { outcome: "uncertain" };
+    } catch {
+      return { outcome: "retryable" };
+    }
+  }
+  const refused = await confirmRecipients(fields.venueId, audience, addresses, deps, store, requestId, keyedId);
+  if (refused) return refused;
+
   const message = tableRequestOperatorEmail(venueName, fields);
+  const ageAtSend = now + Math.max(0, Date.now() - startedAt) - Date.parse(stored.createdAt);
+  if (!Number.isFinite(ageAtSend) || ageAtSend < 0 || ageAtSend >= MAX_PENDING_RETRY_AGE_MS) return { outcome: "uncertain" };
   const results = await emailProvider
     .send(
-      addresses.map((to) => ({
+      recipients.map(({ to, idempotencyKey }) => ({
         to,
         subject: message.subject,
         text: message.text,
         html: message.html,
         ...(fields.contactKind === "email" ? { replyTo: fields.contactValue } : {}),
-        idempotencyKey: `table-request:${requestId}:${createHash("sha256").update(to).digest("hex")}`,
+        idempotencyKey,
       })),
     )
     .catch(() => []);

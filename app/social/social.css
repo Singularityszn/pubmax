@@ -1075,11 +1075,6 @@ span.socialPostAvatar {
   text-wrap: balance;
 }
 
-.socialContextRail p {
-  margin: 14px 0 0;
-  color: var(--ink-soft);
-}
-
 .socialContextRail ul {
   display: grid;
   gap: 10px;

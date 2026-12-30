@@ -210,10 +210,8 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
         <Screen
           as="section"
           className="crawlEmpty"
-          kicker="Crawls"
           title="London pub crawl routes"
           titleId="crawlsHeading"
-          lede="Pub stories mapped into walks, each with its stops, prices and the walk between them. Pick one, or start your own on the map."
           primary={
             <Link<string>
               prefetch={false}
@@ -499,7 +497,6 @@ function CrawlPoster({
       <Screen
         as="section"
         className="crawlPosterHead"
-        kicker="Crawl"
         title={story.title || "An untitled crawl"}
         titleId="crawlPosterHeading"
         lede={story.caption || undefined}

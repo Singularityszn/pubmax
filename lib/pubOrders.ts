@@ -13,6 +13,7 @@ export const ORDER_LINES_MAX = 60;
 export const ORDER_PACKS_MAX = 999;
 const SUPPLIER_MAX = 80;
 
+export type SupplierPrice = { key: string; supplier: string; quantity: number; costPence: number; invoiceDate: string };
 export type OrderStatus = "draft" | "sent" | "received" | "cancelled";
 /** `received` is null until the order is received. */
 export type OrderLine = { lineKey: string; name: string; pack: string; ordered: number; received: number | null };

@@ -42,7 +42,7 @@ let host: HTMLDivElement;
 let root: Root;
 const went = vi.fn<(need: DayNeed) => void>();
 const show = (book: Book | null, failed = false) => act(async () => {
-  root.render(<DayBook read={{ data: book && { book }, began: 1, at: 1, failed, refresh: () => {}, change: () => {} }} onGo={went} />);
+  root.render(<DayBook read={{ venueId: "venue-1yd70c7", data: book && { book }, began: 1, at: 1, failed, refresh: () => {}, change: () => {} }} onGo={went} />);
 });
 const figures = () => Object.fromEntries([...host.querySelectorAll("dl > div")].map((row) => [row.querySelector("dt")!.textContent, row.querySelector("dd")!.textContent]));
 
@@ -67,22 +67,22 @@ describe("the day book on Tonight", () => {
     expect(needs.map((need) => need.textContent)).toEqual(["2 table requests to answer", "1 tab left open overnight", "4 stock lines under par"]);
     for (const need of needs) act(() => need.click());
     expect(went.mock.calls.map(([need]) => need)).toEqual(NEEDS);
-    // The detail sits behind one disclosure, shut.
+    // Day details and the on-demand profit report each start shut.
     const more = host.querySelectorAll("details");
-    expect([more.length, more[0]!.open, more[0]!.textContent]).toEqual([1, false, expect.stringMatching(/212 drinks on 31 closed tabs\. 1 tab voided\. These sold most\..*Stout, 11 gal keg0\.91 sold4 in.*Quiz night/)]);
+    expect([more.length, more[0]!.open, more[0]!.textContent]).toEqual([2, false, expect.stringMatching(/212 drinks on 31 closed tabs\. 1 tab voided\. These sold most\..*Stout, 11 gal keg0\.91 sold4 in.*Quiz night/)]);
 
     // A pour too small to show is not "0 sold": that move is left out, and a line with no move left has no row.
     const line = { name: "Stout", pack: "11 gal keg", soldTenths: 0.04, inTenths: 0, wasteTenths: 0 };
     await show({ ...BUSY, stock: { ...BUSY.stock, lines: [line, { ...line, name: "Lager", wasteTenths: 1 }] } as Book["stock"] });
     expect([...host.querySelectorAll(".businessDayStock li")].map((row) => row.textContent)).toEqual(["Lager, 11 gal keg0.1 wasted"]);
     await show({ ...QUIET, stock: { ...QUIET.stock, lines: [line] } as Book["stock"] });
-    expect(host.querySelector("details")).toBeNull();
+    expect([...host.querySelectorAll("summary")].map((row) => row.textContent)).toEqual(["Drinks profit and loss"]);
 
-    // A day with nothing in it says so in figures, and has no disclosure.
+    // A quiet day can still look back at earlier profit reports.
     await show(QUIET);
     expect(figures()).toMatchObject({ Takings: "£0.00", "Open tabs": "0" });
     expect(host.textContent).toContain("Nothing needs you.");
-    expect(host.querySelector("details")).toBeNull();
+    expect([...host.querySelectorAll("summary")].map((row) => row.textContent)).toEqual(["Drinks profit and loss"]);
   });
 
   it("shows no figure and no zero for a part that did not answer, and never says nothing needs the pub then", async () => {

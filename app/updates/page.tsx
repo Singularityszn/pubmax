@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 import SiteNav from "@/components/nav/SiteNav";
-import Kicker from "@/components/ui/kicker";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import { PUBLIC_UPDATES } from "@/lib/publicUpdates";
 
@@ -25,9 +24,7 @@ export default function UpdatesPage() {
       <SiteNav />
       <main id="main" className="legalPage">
         <header className="legalHead">
-          <Kicker>Updates</Kicker>
           <h1 className="legalTitle">What&apos;s changed</h1>
-          <p className="legalLede">{DESCRIPTION}</p>
         </header>
         <section aria-label="Product updates">
           {updates.map((update) => (

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  arrivalsWaiting, attemptKey, isHeld, moveWords, movedOrder, onStockList, orderEntries, orderStateWords, saveGate, savedOrder, stockReads,
+  arrivalsWaiting, attemptKey, isHeld, moveWords, movedOrder, onStockList, orderEntries, orderStateWords, saveGate, stockReads,
   stockSaves, withOrder, withOrdersRead, type Answer, type SaveRequest,
 } from "@/components/business/stockLoop";
 import type { SupplierOrder } from "@/lib/pubOrders";
@@ -191,7 +191,7 @@ describe("what To order shows", () => {
   it("shows a saved draft as its order before the next read, in the same place", () => {
     const draft = orderEntries(lines, [], "The Anchor", new Set()).entries[1]!;
     if (draft.kind !== "draft") throw new Error("expected a draft");
-    const saved = savedOrder("o9", draft.supplier, draft.items, "2026-12-27T10:00:00Z");
+    const saved = order("o9", draft.supplier, "draft", draft.items.map(({ name, packs }) => [name, packs]), "2026-12-27T10:00:00Z");
     const held = withOrder({ ready: true, orders: [] }, saved);
     expect(orderEntries(lines, held.orders, "The Anchor", new Set()).entries.map((entry) => entry.id)).toEqual(["draft:arbour", "o9", "draft:"]);
     const sent = movedOrder(saved, "sent", "2026-12-27T10:01:00Z");

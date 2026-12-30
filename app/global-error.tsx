@@ -16,7 +16,6 @@ import Link from "next/link";
 import { useEffect } from "react";
 
 import { createClientErrorSender } from "@/components/ClientErrorReporter";
-import { SpilledGlassArt } from "@/components/brand/DotGlassArt";
 
 const reportRootError = createClientErrorSender();
 
@@ -46,40 +45,24 @@ export default function GlobalError({
             color: #17171a;
             font-family: system-ui, -apple-system, sans-serif;
           }
-          .pubmaxGlobalError .eyebrow { color: #b43b1d; }
           .pubmaxGlobalError .lede { color: #3f3f46; }
           .pubmaxGlobalError .reference { color: #666670; }
           .pubmaxGlobalError .retry { background: #0b0b0d; color: #fdfaf2; }
           .pubmaxGlobalError .home { border-color: #dedcdf; }
-          .pubmaxGlobalError .dotArtDim { fill: #666670; fill-opacity: 0.32; }
-          .pubmaxGlobalError .dotArtLit { fill: #c68a1b; }
           @media (prefers-color-scheme: dark) {
             .pubmaxGlobalError { background: #0a0a0b; color: #eef3ef; }
-            .pubmaxGlobalError .eyebrow { color: #ff5a5f; }
             .pubmaxGlobalError .lede { color: #c9c9ce; }
             .pubmaxGlobalError .reference { color: #9a9aa0; }
             .pubmaxGlobalError .retry { background: #eef3ef; color: #0a0a0b; }
             .pubmaxGlobalError .home { border-color: #2c2c30; }
-            .pubmaxGlobalError .dotArtDim { fill: #9a9aa0; }
-            .pubmaxGlobalError .dotArtLit { fill: #f0b145; }
           }
         `}</style>
         <div style={{ maxWidth: "34rem", textAlign: "center" }}>
-          {/* The spilled pint of app/error.tsx. This document has no tokens,
-              so the dots take the literal palette above: --muted, and --amber
-              mixed 80% with --ink, per theme. */}
-          <div style={{ display: "flex", justifyContent: "center", marginBottom: "18px" }}>
-            <SpilledGlassArt fills={null} />
-          </div>
-          <p className="eyebrow" style={{ margin: "0 0 12px", fontSize: "0.8rem", fontWeight: 700, letterSpacing: "0.01em" }}>
-            Last orders interrupted
-          </p>
           <h1 style={{ margin: "0 0 14px", fontSize: "clamp(1.8rem, 4vw, 2.6rem)", lineHeight: 1.1 }}>
             Spilled.
           </h1>
           <p className="lede" style={{ margin: "0 0 28px", lineHeight: 1.6 }}>
-            Something on our end fell over, not anything you did. Have another go,
-            or head back to the front page.
+            We couldn’t load this page.
           </p>
           <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
             <button
@@ -95,7 +78,7 @@ export default function GlobalError({
               className="home"
               style={{ minHeight: "44px", display: "inline-flex", alignItems: "center", padding: "0 20px", borderRadius: "14px", border: "1px solid", color: "inherit", textDecoration: "none", fontWeight: 600 }}
             >
-              Back to the front page
+              Go home
             </Link>
           </div>
           {error.digest ? (

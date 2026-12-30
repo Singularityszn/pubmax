@@ -80,7 +80,7 @@ const CrewsPanel = socialLazy(() => import("@/components/social/CrewsPanel"), "Y
 const PubRankingPanel = socialLazy(() => import("@/components/social/PubRankingPanel"), "Your pub ranking", <p role="status">Loading your pub ranking…</p>);
 const SocialTagInbox = socialLazy(() => import("./SocialTagInbox"), "Tags", <p role="status" className="sr-only">Loading tags…</p>);
 const SocialOutbox = socialLazy(() => import("./SocialOutbox"), "Your posts", <p role="status" className="sr-only">Loading your posts…</p>);
-const SocialStoriesRow = dynamic(() => import("@/components/social/SocialStoriesRow"), { ssr: false });
+const SocialStoriesRow = socialLazy(() => import("@/components/social/SocialStoriesRow"), "Stories", null);
 const ReelsViewer = socialLazy(
   () => import("@/components/social/ReelsViewer"),
   "Video",
@@ -300,7 +300,9 @@ export function SocialContextRail({
     >
       <h2 id="social-activity-title">Activity</h2>
       {status === "loading" ? (
-        <p role="status">Loading…</p>
+        <SampleSkeleton label="Loading activity">
+          <ul>{items.map(item => <li key={item.id}><span>{ACTIVITY_LABEL[item.kind]}</span></li>)}</ul>
+        </SampleSkeleton>
       ) : (
         <ul>
           {items.map((item) => {
@@ -943,10 +945,7 @@ function SocialPageAccountState({
               friendsLaunchEnabled={false}
             />
           ) : access === "checking" ? (
-            <SampleSkeleton className="socialFeed" label={`Checking ${surfaceName} access…`}>
-              {feedHeading}
-              <div className="socialFeedEmpty">{emptyFeedState}</div>
-            </SampleSkeleton>
+            <SocialFeedLoading checking={`Checking ${surfaceName} access…`} />
           ) : access !== "verified" ? (
             <>
               <SocialAccessBoundary
