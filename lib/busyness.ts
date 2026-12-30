@@ -1,3 +1,4 @@
+import { openingHoursMinute } from "@/lib/openingHoursMinute";
 import { firstBookingUrl } from "@/lib/bookingUrl";
 import {
   GET_IN_CONFIDENCE_LINE,
@@ -29,7 +30,7 @@ export type BusynessEstimate = {
   explanation: string;
 };
 
-export type LocalClock = { weekday: number; minutes: number };
+export type LocalClock = { weekday: number; minutes: number; scheduleMinute?: number };
 
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 const WEEKDAY_NAMES = [
@@ -85,7 +86,10 @@ export function localClock(now: Date, timeZone: string): LocalClock {
   const hour = Number(parts.find((part) => part.type === "hour")?.value ?? 0);
   const minute = Number(parts.find((part) => part.type === "minute")?.value ?? 0);
   const weekday = WEEKDAYS.findIndex((day) => weekdayName.startsWith(day));
-  return { weekday: weekday < 0 ? 1 : weekday, minutes: hour * 60 + minute };
+  const minutes = hour * 60 + minute;
+  const clock = { weekday: weekday < 0 ? 1 : weekday, minutes };
+  const scheduleMinute = openingHoursMinute(now, minutes, formatter, timeZone);
+  return scheduleMinute === minutes ? clock : { ...clock, scheduleMinute };
 }
 
 function parseClock(value: string): number | null {
@@ -115,10 +119,11 @@ export function openStateAtClock(
   // YESTERDAY's own weekday entry, not today's - so a venue can still be
   // open right now even though today's own schedule hasn't started yet
   // (or says the day is closed). Check that before today's own windows.
+  const minutes = clock.scheduleMinute ?? clock.minutes;
   const previousWeekday = (clock.weekday + 6) % 7;
   const yesterdayWindows = hours[previousWeekday];
   const stillOpenFromYesterday = (yesterdayWindows ?? []).some((window) =>
-    windowCoversMinute(window, clock.minutes + 24 * 60),
+    windowCoversMinute(window, minutes + 24 * 60),
   );
   if (stillOpenFromYesterday) return true;
 
@@ -126,7 +131,7 @@ export function openStateAtClock(
   if (!windows) return "unknown";
   // Empty day list is evidence of a closed day, not a missing schedule.
   if (windows.length === 0) return false;
-  return windows.some((window) => windowCoversMinute(window, clock.minutes));
+  return windows.some((window) => windowCoversMinute(window, minutes));
 }
 
 /**

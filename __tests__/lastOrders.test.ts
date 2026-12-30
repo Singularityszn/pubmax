@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { evaluateOpenState } from "@/lib/busyness";
+import { parseOsmOpeningHours } from "@/lib/osmOpeningHours";
 import {
   ENGLAND_WALES_BANK_HOLIDAYS,
   minutesUntilClose,
@@ -75,6 +77,30 @@ describe("minutesUntilClose", () => {
       state: "unknown",
       reason: "unreadable",
     });
+  });
+
+  it("keeps a skipped closing time open until the clock jumps forward", () => {
+    const now = new Date("2027-03-27T23:45:00Z");
+    for (const closesAt of ["01:00", "01:30", "01:59"]) {
+      expect(minutesUntilClose(`Sa 18:00-${closesAt}`, now)).toEqual({ state: "open", minutesLeft: 75, closesAt });
+    }
+    expect(minutesUntilClose("Sa 18:00-02:05", now)).toEqual({ state: "open", minutesLeft: 80, closesAt: "02:05" });
+  });
+
+  it("does not reopen a pub when the clock repeats its closing hour", () => {
+    const raw = "Mo-Su 12:00-01:30";
+    const openingHours = parseOsmOpeningHours(raw)!;
+    for (const [instant, open] of [["2027-10-31T00:15Z", true], ["2027-10-31T01:15Z", false]] as const) {
+      const now = new Date(instant);
+      expect(minutesUntilClose(raw, now).state).toBe(open ? "open" : "closed");
+      expect(evaluateOpenState({ now, openingHours })).toBe(open);
+    }
+    const reopened = "Su 01:30-03:00";
+    const repeated = new Date("2027-10-31T01:15Z");
+    expect(evaluateOpenState({ now: repeated, openingHours: parseOsmOpeningHours(reopened)! })).toBe(true);
+    expect(minutesUntilClose(reopened, repeated)).toEqual({ state: "open", minutesLeft: 105, closesAt: "03:00" });
+    const later = parseOsmOpeningHours("Mo-Su 12:00-02:00")!;
+    expect(evaluateOpenState({ now: new Date("2027-10-31T01:15Z"), openingHours: later })).toBe(true);
   });
 
   describe("bank holidays", () => {
