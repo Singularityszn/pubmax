@@ -21,11 +21,18 @@ describe("typical last subway + decision", () => {
     const result = sptSubway.computeLastRide({ lat: 55.86, lng: -4.25, now });
     expect(result.provider).toBe("spt-subway");
     expect(result.modeLabel).toBe("subway");
-    expect(result.provenance).toMatch(/Typical SPT Subway last service/i);
+    expect(result.provenance).toMatch(/before 18:00 on Sunday/i);
     expect(result.station.name.length).toBeGreaterThan(0);
     expect(result.trains.length).toBeGreaterThan(0);
     expect(result.decision?.decision).toBe("order_one_more");
     expect(result.decision?.live).toBe(true);
+  });
+
+  it("does not offer one more on a Sunday evening after the Subway has shut", () => {
+    // Sunday 19:00 Europe/London (BST) = 18:00 UTC in July.
+    const now = new Date("2026-07-12T18:00:00.000Z");
+    const result = sptSubway.computeLastRide({ lat: 55.86, lng: -4.25, now });
+    expect(result.decision?.decision).not.toBe("order_one_more");
   });
 
   it("withholds every clock on a holiday, including the Scottish substitute for 2 January", () => {
