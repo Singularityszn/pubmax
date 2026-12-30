@@ -127,6 +127,35 @@ describe.skipIf(skipReason !== null)("account password change proof", () => {
       .toBe("old-other-hash");
   });
 
+  // GoTrue's RemoveUnconfirmedIdentities clears the password in the same
+  // transaction that adds a Google, Apple or Microsoft identity.
+  it.each([
+    ["a new account", "d0000000-0000-4000-8000-000000000001", ""],
+    ["an account that never confirmed its email", "d0000000-0000-4000-8000-000000000002", "unconfirmed-hash"],
+  ])("lets a provider sign-up clear the password of %s", async (_who, id, stored) => {
+    const signUp = await db().attempt(`
+      begin;
+      insert into auth.users (id, encrypted_password) values ('${id}', '${stored}');
+      update auth.users set encrypted_password = null where id = '${id}';
+      commit;
+    `);
+
+    expect(signUp).toMatchObject({ ok: true });
+    expect(db().sql(`select encrypted_password is null from auth.users where id = '${id}'`)).toBe("t");
+
+    const direct = await db().attempt(`
+      update auth.users set encrypted_password = 'attacker-hash' where id = '${id}'
+    `);
+    const clearedFirst = await db().attempt(`
+      begin;
+      update auth.users set encrypted_password = null where id = '${OTHER}';
+      update auth.users set encrypted_password = 'attacker-hash' where id = '${OTHER}';
+      commit;
+    `);
+    expect(direct.said).toMatch(/Password change requires fresh proof/);
+    expect(clearedFirst.said).toMatch(/Password change requires fresh proof/);
+  });
+
   it("refuses an inactive or different session before minting authority", async () => {
     const missing = await db().attempt(asServiceRole(`
       select public.authorize_account_password_change(
