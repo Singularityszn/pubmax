@@ -109,7 +109,7 @@ const publishedSchedules: PubOffer[] = [
     checkedAt: "2026-12-26T04:27:12.878Z",
     source: "https://drinksdarlington.co.uk/",
     title: "Grazing board and drinks for £45 per person",
-    terms: "Includes 90 minutes of bottomless drinks. Choose from selected cocktails, Prosecco and lager. Check booking and last sitting times with the bar.",
+    terms: "Includes 90 minutes of drinks. Choose from selected cocktails, Prosecco and lager. Check booking and last sitting times with the bar.",
     windows: [{ days: [5, 6, 0], start: "12:00", end: "16:00" }],
   },
   {

@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { matchesOfferFilter } from "@/lib/offerFacts";
 import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 import { dayDealsForVisit, slotsForVisit } from "@/lib/operatorOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
@@ -82,6 +83,32 @@ it("keeps the after-work meal separate from the untimed pizza and two drinks", (
     expect(at(day, "19:00")).toEqual([]);
   }
   expect(untimedBranchOffers(id)?.deals).toMatchObject([{ title: expect.stringContaining("£15") }]);
+});
+
+it("finds the pizza and grazing board packages only in their meal windows", () => {
+  const now = Date.parse("2027-01-04T10:00:00Z");
+  for (const [id, day, before, open, end, amount] of [
+    ["venue-uk-w689683530", "06", "15:59", "16:00", "21:00", "£30"],
+    ["venue-uk-n11174602112", "08", "11:59", "12:00", "16:00", "£45"],
+  ] as const) {
+    const venue = pub(id);
+    const at = (time: string) => slotsForVisit(venue, "2027-01-" + day, time, now);
+    expect(at(before)).toEqual([]);
+    expect(slotsForVisit(venue, "2027-01-04", open, now)).toEqual([]);
+    const [meal] = at(open);
+    expect(meal?.title).toContain(amount);
+    expect(matchesOfferFilter(meal!, "meal"), id).toBe(true);
+    expect(matchesOfferFilter(meal!, "pintDeal")).toBe(false);
+    expect(at(end)).toEqual([]);
+  }
+});
+
+it("shows Brighton's cocktail days without scheduling a visit time", () => {
+  const venue = pub("venue-uk-n6432683143");
+  const now = Date.parse("2027-01-04T10:00:00Z");
+  expect(dayDealsForVisit(venue, "2027-01-08", now)).toMatchObject([{ title: expect.stringContaining("£8.50") }]);
+  expect(dayDealsForVisit(venue, "2027-01-09", now)).toEqual([]);
+  expect(slotsForVisit(venue, "2027-01-08", "18:00", now)).toEqual([]);
 });
 
 it("requires a student ID at Havn and keeps its prices out of scheduled offers", () => {
