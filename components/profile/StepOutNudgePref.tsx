@@ -238,7 +238,7 @@ export default function StepOutNudgePref(): React.JSX.Element | null {
   if (!user) {
     return (
       <div id="notifications-settings" data-testid="step-out-nudge-pref">
-        <h3>Notifications</h3>
+        <h3>Weekly nudge</h3>
         <p>
           One push a week at most, about a pub on your list near you, a plan
           for tonight, or a deal ending soon. Off until you sign in and turn it on.
@@ -251,12 +251,10 @@ export default function StepOutNudgePref(): React.JSX.Element | null {
 
   return (
     <div id="notifications-settings" data-testid="step-out-nudge-pref">
-      <h3>Notifications</h3>
+      <h3>Weekly nudge</h3>
       <p>
-        At most one push a week, and only when there is something real to say:
-        a pub on your list near you, a plan for tonight that is still open, or
-        a sourced deal ending soon. Off by default. No streaks, and no pressure
-        to drink more.
+        At most one push a week, about a pub on your list near you, a plan for
+        tonight that is still open, or a deal ending soon. Off by default.
       </p>
       {needsInstall ? (
         <p className="accountHubNightProfile" data-testid="step-out-ios-install-note">

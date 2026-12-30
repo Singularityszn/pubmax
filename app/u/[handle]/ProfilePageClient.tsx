@@ -59,6 +59,7 @@ import type { FollowCounts } from "@/lib/followStore";
 import { buildPassport, hasPassportAreas } from "@/lib/passport";
 import { badgeVisitsFrom, type BadgeVisits } from "@/lib/visitBadges";
 import { discardBody } from "@/lib/responseBody";
+import { revealSetting } from "@/lib/revealSetting";
 import { revealWhenMounted } from "@/lib/revealWhenMounted";
 import { forgetSurfaceSnapshot, loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
@@ -1137,11 +1138,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
         // tap can land before it exists. The tap still moves the hash, and the
         // scroll waits for the block rather than doing nothing.
         window.history.replaceState(null, "", "#analytics-settings");
-        revealWhenMounted(() => {
-          const target = document.getElementById("analytics-settings");
-          target?.scrollIntoView({ block: "start" });
-          return Boolean(target);
-        });
+        revealWhenMounted(() => revealSetting("analytics-settings"));
       },
     },
     {

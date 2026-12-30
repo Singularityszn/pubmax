@@ -9,7 +9,6 @@ import "./NightMemoryStudio.css";
 
 import StoryMomentControls from "@/components/profile/StoryMomentControls";
 import NightAlbumDoor from "@/components/memories/NightAlbumDoor";
-import MapDoorLink from "@/components/nav/MapDoorLink";
 import { trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
@@ -566,10 +565,9 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
     <section className="memoryStudio" id="night-memories" aria-labelledby="memory-studio-title">
       <div className="memoryStudioHeader">
         <div>
-          <p className="profileSectionKicker">Your memories</p>
           <h3 id="memory-studio-title">Your saved nights out</h3>
         </div>
-        <p>Everything starts private. A Story is a separate draft, never an automatic post.</p>
+        <p>Everything here is private until you publish it.</p>
         <Link className="memoryCaptureLink" href="/moment">Save a Moment</Link>
       </div>
 
@@ -577,12 +575,8 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         <div className="memoryStudioFirstRun" role="status">
           <p className="memoryStudioFirstRunTitle">No memories yet.</p>
           <p className="memoryStudioFirstRunBody">
-            A Memory is your private record of a night out. Add Moments to it, and turn it into a Story if you want to share it. Start below, or save tonight from the map.
+            A Memory is your private record of a night out. Name one to start.
           </p>
-          <div className="memoryStudioFirstRunActions">
-            <Link href="/moment" className="memoryStudioFirstRunPrimary">Save a Moment now</Link>
-            <MapDoorLink door="/map?log=1" className="memoryStudioFirstRunSecondary">Log a pint first</MapDoorLink>
-          </div>
         </div>
       ) : null}
 
@@ -594,7 +588,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
           <Button variant="secondary" type="submit" disabled={saving}>Create private Memory</Button>
         </form>
 
-        <form onSubmit={addMoment}>
+        {memories.length ? <form onSubmit={addMoment}>
           <span className="memoryStudioStep">2</span>
           <h4>Add a Moment</h4>
           <label><span>Memory</span><select value={draft.selectedMemoryId} onChange={(event) => update({ selectedMemoryId: event.target.value })} required><option value="">Choose a Memory</option>{memories.map((memory) => <option value={memory.id} key={memory.id}>{memory.title}</option>)}</select></label>
@@ -602,22 +596,22 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
           <label><span>What happened?</span><textarea value={draft.momentCaption} onChange={(event) => update({ momentCaption: event.target.value })} maxLength={500} rows={3} placeholder="We followed the music and found a tiny basement set." required /></label>
           <OptionalVenueField venueId={draft.venueId} venueName={draft.venueName} disabled={saving} onChange={(venue) => update({ venueId: venue?.id ?? "", venueName: venue?.name ?? "" })} />
           <Button variant="secondary" type="submit" disabled={saving || !draft.selectedMemoryId || Boolean(draft.venueId && !draft.venueName)}>Save private Moment</Button>
-        </form>
+        </form> : null}
 
-        <form onSubmit={createStory}>
+        {memories.length ? <form onSubmit={createStory}>
           <span className="memoryStudioStep">3</span>
-          <h4>Shape the Story</h4>
+          <h4>Make a Story</h4>
           <label><span>Story title</span><input value={draft.storyTitle} onChange={(event) => update({ storyTitle: event.target.value })} maxLength={120} placeholder="The night we missed the last train" required /></label>
           <label><span>Opening line <small>optional</small></span><textarea value={draft.storySummary} onChange={(event) => update({ storySummary: event.target.value })} maxLength={500} rows={3} placeholder="A plan for two turned into a table of eight." /></label>
           <Button variant="secondary" type="submit" disabled={saving || !draft.selectedMemoryId}>Create private Story draft</Button>
-        </form>
+        </form> : null}
       </div>
 
-      <div className="memoryStudioShelf">
+      {memories.length || stories.length ? <div className="memoryStudioShelf">
         <div><strong>{memories.length}</strong><span>Memories</span></div>
         <div><strong>{moments.length}</strong><span>Moments in this Memory</span></div>
         <div><strong>{stories.length}</strong><span>Stories</span></div>
-      </div>
+      </div> : null}
       {memories.length ? (
         <section className="memoryKeepShelf" aria-labelledby="memory-keep-title">
           <h4 id="memory-keep-title">What you are keeping</h4>

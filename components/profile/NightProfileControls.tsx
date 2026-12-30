@@ -30,12 +30,8 @@ export default function NightProfileControls({
   };
 
   return (
-    <section className="accountHubNightProfileEditor" aria-labelledby="night-profile-title">
-      <div>
-        <p className="profileSectionKicker">Night Profile</p>
-        <h3 id="night-profile-title">How you like to go out.</h3>
-        <p>We use this to shape plans you can edit. We never save your precise location or voice transcripts here.</p>
-      </div>
+    <section className="accountHubNightProfileEditor" aria-label="Night preferences">
+      <p>Your plans start from these. We never save your precise location or voice transcripts here.</p>
       <div className="accountHubNightProfileGrid">
         <label>City<select disabled={disabled} value={profile.cityId} onChange={(event) => {
           const cityId = event.target.value as CityId;

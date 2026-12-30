@@ -21,7 +21,7 @@ async function owner(request: Request): Promise<string | Response> {
   const ownerId = await callerUserId(request);
   if (!ownerId) {
     return publicApiError(
-      "Sign in to manage your Night Profile.",
+      "Sign in to manage your night preferences.",
       "AUTH_REQUIRED",
       401,
     );
@@ -47,7 +47,7 @@ export async function GET(request: Request): Promise<Response> {
   if (resolved instanceof Response) return resolved;
   if (await rateLimited(request, resolved, "read")) {
     return publicApiError(
-      "Too many Night Profile requests. Try again shortly.",
+      "Too many requests. Try again shortly.",
       "NIGHT_PROFILE_RATE_LIMITED",
       429,
       { retryable: true },
@@ -57,7 +57,7 @@ export async function GET(request: Request): Promise<Response> {
     return jsonNoStore({ profile: await nightProfileStore().get(resolved) });
   } catch {
     return publicApiError(
-      "Your Night Profile is temporarily unavailable.",
+      "Your night preferences are temporarily unavailable.",
       "NIGHT_PROFILE_STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -70,7 +70,7 @@ export async function PUT(request: Request): Promise<Response> {
   if (resolved instanceof Response) return resolved;
   if (await rateLimited(request, resolved, "write")) {
     return publicApiError(
-      "Too many Night Profile updates. Try again shortly.",
+      "Too many updates. Try again shortly.",
       "NIGHT_PROFILE_RATE_LIMITED",
       429,
       { retryable: true },
@@ -125,7 +125,7 @@ export async function PUT(request: Request): Promise<Response> {
     const result = await nightProfileStore().put(resolved, profile, expectedUpdatedAt);
     if (!result.ok) {
       return publicApiError(
-        "Your Night Profile changed on another tab. Review it before saving again.",
+        "Your night preferences changed on another tab. Review them before saving again.",
         "NIGHT_PROFILE_CONFLICT",
         409,
         { details: { currentProfile: result.current } },
@@ -134,7 +134,7 @@ export async function PUT(request: Request): Promise<Response> {
     return jsonNoStore({ profile: result.profile });
   } catch {
     return publicApiError(
-      "Your Night Profile could not be saved.",
+      "Your night preferences could not be saved.",
       "NIGHT_PROFILE_STORE_UNAVAILABLE",
       503,
       { retryable: true },

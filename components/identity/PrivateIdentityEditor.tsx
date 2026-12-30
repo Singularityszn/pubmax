@@ -87,7 +87,7 @@ export function PrivateIdentityEditorForm({
           Email
           <input value={email} readOnly aria-describedby="private-email-note" />
           <small id="private-email-note">
-            Your sign-in address. Sign in with a new address to change it.
+            Your sign-in address. Use Change email below to change it.
           </small>
         </label>
       ) : null}
