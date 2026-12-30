@@ -126,3 +126,30 @@ test("switching accounts rejects the previous account's late identity", async ({
     await shot(page, info, "active-account-after-late-identity");
   } finally { release(); }
 });
+
+test("a failed check after leaving the page keeps the open password form and what was typed", async ({ page }) => {
+  await prepare(page);
+  let down = false;
+  let refused = 0;
+  await page.route("**/api/identity/handle/current", (route) => {
+    if (!down) return route.fulfill({ json: { handle: ACCOUNTS.A.handle, hasPassword: false } });
+    refused += 1;
+    return route.fulfill({ status: 503, json: { error: "Unavailable", code: "UNAVAILABLE" } });
+  });
+  await page.goto("/u/you#your-details");
+  const password = page.locator('input[name="new-password"]');
+  await password.fill("Pubmaxx1!");
+  await capturePage(page, { path: `${process.env.PW_SHOTS ?? test.info().outputDir}/password-typed.png` });
+
+  down = true;
+  await page.evaluate(() => {
+    for (const state of ["hidden", "visible"]) {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+      document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+    }
+  });
+  await expect.poll(() => refused).toBeGreaterThan(0);
+  await expect(page.getByText("Your profile could not load")).toHaveCount(0);
+  await expect(password).toHaveValue("Pubmaxx1!");
+  await capturePage(page, { path: `${process.env.PW_SHOTS ?? test.info().outputDir}/password-back.png` });
+});

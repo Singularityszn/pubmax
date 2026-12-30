@@ -792,7 +792,7 @@ export default function PubmaxxAccountHub() {
                   <SignInButton />
                 </div>
               )}
-              <SetAccountPassword />
+              <SetAccountPassword key={`password:${user.id}`} />
               <PrivateIdentityEditor />
               <ChangeEmailCard />
             </div>

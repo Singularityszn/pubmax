@@ -478,7 +478,8 @@ export function AuthProvider({
       if (!current() || offeredRetry) return;
       offeredRetry = true;
       forgetCurrentIdentityRead();
-      setCanonicalIdentityState({ status: "unavailable" });
+      // An account change or a retry clears the answer first, so a resolved one is this account's.
+      setCanonicalIdentityState((known) => known.status === "resolved" ? known : { status: "unavailable" });
     };
     const onChanged = (event: Event) => {
       if (!ownsAccount()) return;
