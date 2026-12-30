@@ -21,7 +21,7 @@ const NO_LINK_LINE = "Open the invite link your host sent to join this crew.";
 
 const seams = vi.hoisted(() => ({
   joins: [] as Array<{ url: string; body: unknown }>,
-  joinAnswer: null as (() => Response) | null,
+  joinAnswer: null as (() => Response | Promise<Response>) | null,
   writeCapability: vi.fn(),
   account: { userId: "user-priya" as string | null, handle: "priya" as string | null },
 }));
