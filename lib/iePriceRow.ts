@@ -122,6 +122,26 @@ const previousDohenyPints = new Map([
   ["other:Orchard Thieves Cider", "Orchard Thieves"],
 ]);
 
+// The same operator replaced two dated readings and corrected two names on
+// the October menu. An unspecified Old Fashioned is not a named recipe.
+const fitzgeraldRatings = new Map<string, readonly [string, string, number]>([
+  ["cocktail:APEROL SPRITZ", ["Aperol Spritz", "glass", 15]],
+  ["whisky:GREEN SPOT", ["Green Spot", "35.5ml", 12.2]],
+  ["gin:HENDRICKS", ["Hendrick's Gin", "35.5ml", 9.2]],
+  ["whisky:POWERS GOLD LABEL", ["Powers", "35.5ml", 7]],
+]);
+
+function keepFitzgeraldRating(row: UkPriceBundleRow) {
+  if (row.venueId !== "venue-ie-n4710373867" || row.lane !== "site-harvest" || row.publisher !== "imperialhotelcork.com" ||
+      row.sourceUrl !== "https://www.imperialhotelcork.com/wp-content/uploads/pdf/Fitzgeralds-Bar-Drinks-Menu-October-2026.pdf" ||
+      row.observedAt !== "2026-12-29" || row.servingSize || row.priceColumn !== undefined || row.menuOnly) return;
+  const previous = fitzgeraldRatings.get(`${row.category}:${row.drinkLabel}`);
+  if (!previous || previous[2] !== row.priceGbp) return;
+  const [name, servingSize] = previous;
+  const id = reviewedDrinkItemId({ venueKey: row.venueId, drinkName: name, category: row.category, servingSize });
+  row.pintRatingCopies = [{ id, name }];
+}
+
 // The newer Urban Brewing list names these drinks without the previous generic
 // glass or bottle labels. Keep old scores readable only for the same product.
 const urbanCocktails = new Set(["Margarita", "Mojito", "Negroni", "Pornstar Martini"]);
@@ -153,6 +173,7 @@ export function irishPricesByVenue(entries: Iterable<unknown>): Map<string, UkPr
     rows.push(row);
     byVenue.set(row.venueId, rows);
     keepUrbanRating(row);
+    keepFitzgeraldRating(row);
     if (!row.drinkLabel || row.drinkLabel.length > UK_PRICE_BUNDLE_DRINK_LABEL_MAX ||
         !isPrintedPintSize(row.servingSize)) continue;
     if (row.venueId === "venue-ie-r14462907" && row.lane === "site-harvest" &&

@@ -147,6 +147,29 @@ it("rejects disputed servings and offers before updating the public Irish price 
   }
 });
 
+it("keeps older Fitzgerald’s scores separate and does not guess the Old Fashioned recipe", async () => {
+  const id = "venue-ie-n4710373867";
+  const { rows } = await iePriceBundleRowsFor(id);
+  const history = readFileSync("data/ie_prices/superseded/2026-12-29-fitzgeralds.jsonl", "utf8").trim()
+    .split("\n").map((line) => JSON.parse(line));
+  const prior = irishPricesByVenue(history).get(id) ?? [];
+  expect(prior).toHaveLength(6);
+  expect(prior.every((row) => row.observedAt === "2026-12-25")).toBe(true);
+  const original = basePubMenu(id, prior);
+  const menu = basePubMenu(id, rows);
+  for (const [oldId, label] of [
+    ["drink-item-0089e7f544f0dfd5", "APEROL SPRITZ"], ["drink-item-27979fca1e3a56aa", "GREEN SPOT"],
+    ["drink-item-f9b8f6a453f41604", "HENDRICKS"], ["drink-item-f3e40989a56e6369", "POWERS GOLD LABEL"],
+  ]) {
+    expect(original.some((item) => item.id === oldId)).toBe(true);
+    const links = menu.filter((item) => item.previousRatings?.some((ref) => ref.id === oldId));
+    expect(links.map((item) => item.name)).toEqual([label]);
+    expect(menu.some((item) => item.id === oldId)).toBe(false);
+  }
+  expect(menu.filter((item) => item.previousRatings?.length)).toHaveLength(4);
+  expect(menu.some((item) => item.previousRatings?.some((ref) => ref.id === "drink-item-717ffc9cd356ab7c"))).toBe(false);
+});
+
 it("keeps the October Fitzgerald’s menu prices without old glass sizes", async () => {
   const { rows } = await iePriceBundleRowsFor("venue-ie-n4710373867");
   const updated = rows.filter((row) => /^(aperol spritz|green spot)$/i.test(row.drinkLabel ?? ""));
