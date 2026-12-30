@@ -27,19 +27,21 @@
 
 import "server-only";
 
-import { createHash, randomUUID } from "crypto";
+import { randomUUID } from "crypto";
 
 import { everyRow, pubRows, visible } from "@/lib/pubRows.server";
 import { log } from "@/lib/log";
+import { memoryKeeper, shiftWrite, type PubWriter } from "@/lib/pubStaffStore";
 import type { StockMove } from "@/lib/pubStock";
 import { heldMovesSinceCount, pubStockStore } from "@/lib/pubStockStore";
 import { TABS_OPEN_MAX, type Tab, type TabLine } from "@/lib/pubTabs";
 import { admin, createDualBackendStore, isMissingDatabaseFunction, missingTables } from "@/lib/storeBackend";
-import { tabLineChanges, tabPutBack, tabPutBackKey, tabSaleKey, type TabPour } from "@/lib/tabSales";
+import { changeHeldRounds, clearHeldRounds, tabStockLineKey } from "@/lib/tabPourEvidence.server";
+import { tabLineChanges, tabPutBack, tabPutBackKey, tabSaleKey, type TabPour, type PubRecipes } from "@/lib/tabSales";
 import type { Database, Json } from "@/types/database";
 
 /** What a tab becomes, with what the drinks this change adds take from stock (lib/tabSales.ts `tabPours`). */
-type TabState = Pick<Tab, "status" | "lines"> & { pours?: readonly TabPour[] };
+type TabState = Pick<Tab, "status" | "lines"> & { pours?: readonly TabPour[]; specs?: PubRecipes["specs"] };
 type TabChanged = { outcome: "saved" | "repeated" | "conflict"; tab: Tab } | { outcome: "missing" | "refused" };
 /** A tab remembers the keys of this many of its latest changes. Migration 0345 keeps the same number. */
 const KEYS_KEPT = 32;
@@ -55,7 +57,7 @@ export type PubTabsStore = {
    */
   between(venueId: string, from: string, to: string): Promise<Tab[]>;
   /** The tab this attempt opened, the first time or again. Null when the pub has TABS_OPEN_MAX tabs open. */
-  open(venueId: string, accountId: string, label: string, key: string): Promise<Tab | null>;
+  open(venueId: string, accountId: PubWriter, label: string, key: string): Promise<Tab | null>;
   /**
    * Writes `next(tab)` only while the tab is open at `revision`. `repeated` is an attempt the tab already
    * took: nothing is written again. `conflict` carries the tab as it stands when another change came first
@@ -63,15 +65,13 @@ export type PubTabsStore = {
    * given. `missing` is a tab this pub does not hold. `accountId` is the member of staff who makes the change:
    * the stock moves of a saved change name them.
    */
-  change(venueId: string, accountId: string, id: string, revision: number, key: string, next: (tab: Tab) => TabState): Promise<TabChanged>;
+  change(venueId: string, accountId: PubWriter, id: string, revision: number, key: string, next: (tab: Tab) => TabState): Promise<TabChanged>;
 };
 
 const missingTable = missingTables("pub_tabs");
 /** True when a store error means migration 0345 is not applied yet. */
 export const tabsNotReady = (error: unknown): boolean => missingTable(error) || isMissingDatabaseFunction(error);
 
-/** How the stock record names a tab line: by its drink and its price, as a tab tells its lines apart. Migration 0347 writes the same name. */
-const lineOf = (line: Pick<TabLine, "field" | "unitPence">) => createHash("md5").update(`${line.field}\u001f${line.unitPence}`).digest("hex").slice(0, 16);
 /** A tab line that holds fewer drinks after a change puts stock back. */
 const putsBack = (before: readonly TabLine[], next: TabState) =>
   next.status === "void" || (next.status === "open" && tabLineChanges(before, next.lines).some((line) => line.now < line.was));
@@ -88,18 +88,26 @@ let held: Held[] = [];
 async function bookStock(venueId: string, accountId: string, tabId: string, key: string, before: readonly TabLine[], next: TabState): Promise<void> {
   if (next.status === "closed") return;
   const changes = tabLineChanges(before, next.status === "open" ? next.lines : []);
+  changeHeldRounds(tabId, key, changes, ({ field, unitPence }) => {
+    const parts = next.specs?.find(row => row.field === field)?.parts ?? [];
+    const recipeMl = Object.fromEntries(parts.map(part => [part.productKey, part.ml]));
+    const pours = next.pours?.filter(row => row.field === field && row.unitPence === unitPence) ?? [];
+    const intended: Record<string, number> = {};
+    for (const row of pours) intended[row.product] = (intended[row.product] ?? 0) + row.micro;
+    return { expected: Object.keys({ ...recipeMl, ...intended }), recipeMl, intended };
+  });
   const moves: StockMove[] = [];
   const booked = changes.some((line) => line.now < line.was) ? await heldMovesSinceCount(venueId, `tab:${tabId}:`) : [];
   for (const line of changes.filter((row) => row.now < row.was)) {
     for (const stock of booked) {
-      const mine = stock.moves.filter((move) => move.key.startsWith(`tab:${tabId}:${lineOf(line)}:`));
+      const mine = stock.moves.filter((move) => move.key.startsWith(`tab:${tabId}:${tabStockLineKey(line)}:`));
       const micro = tabPutBack(mine.map((move) => ({ seq: move.seq, key: move.key, micro: Math.round(move.tenths * 1_000_000) })), line.now);
-      if (micro > 0) moves.push({ lineId: stock.lineId, lineKey: stock.lineKey, kind: "sale", tenths: micro / 1_000_000, key: tabPutBackKey(tabId, lineOf(line), line.now, key) });
+      if (micro > 0) moves.push({ lineId: stock.lineId, lineKey: stock.lineKey, kind: "sale", tenths: micro / 1_000_000, key: tabPutBackKey(tabId, tabStockLineKey(line), line.now, key) });
     }
   }
   for (const pour of next.status === "open" ? next.pours ?? [] : []) {
     const line = changes.find((row) => row.field === pour.field && row.unitPence === pour.unitPence && row.now > row.was);
-    if (line) moves.push({ lineKey: pour.product, kind: "sale", tenths: -pour.micro / 1_000_000, key: tabSaleKey(tabId, lineOf(line), line.was + 1, line.now, key) });
+    if (line) moves.push({ lineKey: pour.product, kind: "sale", tenths: -pour.micro / 1_000_000, key: tabSaleKey(tabId, tabStockLineKey(line), line.was + 1, line.now, key) });
   }
   if (moves.length > 0) await pubStockStore().move(venueId, accountId, moves);
 }
@@ -123,6 +131,16 @@ async function inTurn<T>(name: string, work: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Only return agreement. The operator must never receive a former keeper's tabs. */
+export function heldTabsMatch({ ids, writers }: Awaited<ReturnType<typeof pubRows>>, from: string, to: string, closed: string[]) {
+  const tabs = held.filter(row => ids.includes(row.venueId));
+  if (tabs.some(row => row.status === "open" && row.openedAt < to)) return false;
+  const keys = tabs.filter(row => row.status === "closed" && row.closedAt! >= from && row.closedAt! < to)
+    .map(row => row.id).sort();
+  return keys.length === closed.length && keys.every((id, i) => id === closed[i])
+    && !tabs.some(row => row.status === "closed" && row.closedAt! >= from && row.closedAt! < to && !writers.includes(row.writtenBy));
+}
+
 async function seenTabs(venueId: string): Promise<Held[]> {
   const { ids, writers } = await pubRows(venueId);
   return held.filter((row) => ids.includes(row.venueId) && writers.includes(row.writtenBy));
@@ -142,8 +160,9 @@ const memoryStore: PubTabsStore = {
     return found.map(shown);
   },
   // The pub's opens take turns, as `open_pub_tab` locks the pub: an attempt sent twice at one instant opens one tab, and two cannot pass the limit together.
-  open: (venueId, accountId, label, key) => inTurn(`open:${venueId}`, async () => {
+  open: (venueId, writer, label, key) => inTurn(`open:${venueId}`, async () => {
     const seen = await seenTabs(venueId);
+    const accountId = await memoryKeeper(writer, venueId);
     const opened = seen.find((row) => row.openKey === key);
     if (opened) return shown(opened);
     if (seen.filter((row) => row.status === "open").length >= TABS_OPEN_MAX) return null;
@@ -154,8 +173,11 @@ const memoryStore: PubTabsStore = {
     held.push(row);
     return shown(row);
   }),
-  change: (venueId, accountId, id, revision, key, next) => inTurn(id, async () => {
-    const row = (await pubRows(venueId)).writers.includes(accountId) ? (await seenTabs(venueId)).find((other) => other.id === id) : undefined;
+  change: (venueId, writer, id, revision, key, next) => inTurn(id, async () => {
+    const visibleTabs = await seenTabs(venueId);
+    const pub = await pubRows(venueId);
+    const accountId = await memoryKeeper(writer, venueId);
+    const row = pub.writers.includes(accountId) ? visibleTabs.find((other) => other.id === id) : undefined;
     if (!row) return { outcome: "missing" };
     const seen = shown(row);
     if (row.changeKeys.includes(key)) return { outcome: "repeated", tab: seen };
@@ -224,6 +246,10 @@ const durableStore: PubTabsStore = {
   // The database looks for the key, counts and inserts under one lock for the pub, so two requests at once cannot pass the limit.
   async open(venueId, accountId, label, key) {
     const { ids, writers } = await pubRows(venueId);
+    if (typeof accountId !== "string") {
+      const opened = await shiftWrite(accountId, { ids, writers }, "open", { p_label: label, p_max: TABS_OPEN_MAX, p_key: key });
+      return opened ? tab(opened as Row) : null;
+    }
     const { data, error } = await admin().rpc("open_pub_tab", {
       p_venue_id: venueId, p_venue_ids: ids, p_writers: writers, p_written_by: accountId, p_label: label, p_max: TABS_OPEN_MAX, p_key: key,
     });
@@ -245,8 +271,32 @@ const durableStore: PubTabsStore = {
       p_venue_ids: pub.ids, p_writers: pub.writers, p_id: id, p_revision: revision, p_status: wanted.status,
       p_lines: wanted.lines as unknown as Json, p_key: key,
     };
+    const pours = (wanted.pours ?? []) as unknown as Json;
+    if ((typeof accountId !== "string" || Date.now() >= noStockFunctionUntil || putsBack(seen.lines, wanted))
+        && wanted.status === "open" && tabLineChanges(seen.lines, wanted.lines).some(item => item.now > item.was)) {
+      const actor = typeof accountId === "string" ? { p_actor: accountId } : { p_actor: accountId.actor, p_grant: accountId.grant };
+      // Zero-volume rows carry recipe evidence, including ingredients with no known pack size.
+      // The stock ledger only books positive pours.
+      const evidence = tabLineChanges(seen.lines, wanted.lines).flatMap(({ field, unitPence, now, was }) =>
+        now > was ? wanted.specs?.find(spec => spec.field === field)?.parts.map(({ productKey, ml }) =>
+          ({ field, unitPence, product: productKey, micro: 0, ml })) ?? [] : []);
+      const { data, error } = await admin().rpc("record_till_round", {
+        ...change, ...actor, p_pours: [...(wanted.pours ?? []), ...evidence] as unknown as Json,
+      });
+      if (!error || !isMissingDatabaseFunction(error)) {
+        refuse(error);
+        noStockFunctionUntil = 0;
+        const answer = data as { outcome: "saved" | "repeated" | "conflict"; tab: Row } | null;
+        return answer ? { outcome: answer.outcome, tab: tab(answer.tab) } : { outcome: "missing" };
+      }
+    }
+    // Before 0350 each role still goes through its original guarded write.
+    if (typeof accountId !== "string") {
+      const answer = await shiftWrite(accountId, pub, "change", { ...change, p_pours: pours }) as { outcome: "saved" | "repeated" | "conflict"; tab: Row } | null;
+      return answer ? { outcome: answer.outcome, tab: tab(answer.tab) } : { outcome: "missing" };
+    }
     let saved = Date.now() < noStockFunctionUntil && !putsBack(seen.lines, wanted) ? null
-      : await admin().rpc("change_pub_tab_stock", { ...change, p_written_by: accountId, p_pours: (wanted.pours ?? []) as unknown as Json });
+      : await admin().rpc("change_pub_tab_stock", { ...change, p_written_by: accountId, p_pours: pours });
     if (saved?.error && isMissingDatabaseFunction(saved.error)) {
       noStockFunctionUntil = Date.now() + STOCK_FUNCTION_ASKED_AGAIN_MS;
       saved = null;
@@ -264,6 +314,7 @@ const durableStore: PubTabsStore = {
 export const pubTabsStore = createDualBackendStore(memoryStore, durableStore);
 
 export function __resetPubTabs(): void {
+  clearHeldRounds();
   held = [];
   noStockFunctionUntil = 0;
 }

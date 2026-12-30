@@ -26,7 +26,7 @@ export default function BoroughScreen({
   share,
   children,
 }: {
-  kicker: ReactNode;
+  kicker?: ReactNode;
   title: ReactNode;
   lede?: ReactNode;
   titleId: string;

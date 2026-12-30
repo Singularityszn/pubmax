@@ -26,8 +26,8 @@ const sample: SocialPostDTO = {
   author: { handle: "conversation" },
 };
 
-export default function SocialFeedLoading() {
-  return <SampleSkeleton label="Loading posts" className="socialPostList">
+export default function SocialFeedLoading({ checking }: { checking?: string } = {}) {
+  return <SampleSkeleton label={checking ?? "Loading posts"} className={checking ? "socialFeed" : "socialPostList"}>
     {[0, 1, 2].map(row => <SocialPostCard key={row} post={sample} />)}
   </SampleSkeleton>;
 }

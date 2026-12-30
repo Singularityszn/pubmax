@@ -9,7 +9,7 @@
 // alone can download the pub's own lines (lib/businessExport.server.ts).
 
 import type { PriceCurrency } from "@/lib/formatGbp";
-import { ingredientCostPence, packFromWords, packShare, servingCostPence, servingFromField, type Serving, type SpiritMeasureMl } from "@/lib/packMaths";
+import { ingredientCostPence, packFromWords, packPortion, servingCostPence, servingFromField, type Serving, type SpiritMeasureMl } from "@/lib/packMaths";
 import { cleanText } from "@/lib/textClean";
 
 /** VAT inside a selling price. An invoice cost has none. */
@@ -205,14 +205,14 @@ export function drinkRecipe(field: string, links: readonly DrinkCostLink[], spec
 
 /**
  * The share of one pack that one drink takes out of each product's stock, with no draught loss (lib/packMaths.ts
- * `packShare`). A product is left out when its pack names no size or cannot give the pour, and a drink with no recipe
+ * `packPortion`). A product is left out when its pack names no size or cannot give the pour, and a drink with no recipe
  * takes nothing.
  */
-export function packsPoured(recipe: DrinkRecipe): { productKey: string; packs: number }[] {
+export function packsPoured(recipe: DrinkRecipe) {
   const poured = (key: string, pour: Serving | number) => {
     // A product key ends with its pack, as `productKey` writes it.
-    const packs = packShare(key.slice(key.lastIndexOf("|") + 1), pour);
-    return packs === null ? [] : [{ productKey: key, packs }];
+    const portion = packPortion(key.slice(key.lastIndexOf("|") + 1), pour);
+    return portion === null ? [] : [{ productKey: key, ...portion }];
   };
   if (recipe.parts) return recipe.parts.flatMap((part) => poured(part.productKey, part.ml));
   return recipe.serving && recipe.productKey ? poured(recipe.productKey, recipe.serving) : [];

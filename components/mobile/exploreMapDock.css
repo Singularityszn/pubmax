@@ -298,6 +298,7 @@
     margin-inline: calc(-1 * var(--mobile-map-stack-left));
     padding: var(--mobile-map-chip-inset) var(--mobile-map-stack-left);
     overflow-x: auto;
+    scroll-padding-inline: var(--mobile-map-stack-left);
     scrollbar-width: none;
     overscroll-behavior-x: contain;
   }

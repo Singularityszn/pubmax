@@ -19,7 +19,7 @@ import type { Route } from "next";
 
 import PalCardPrice from "@/components/pal/PalCardPrice";
 import { useRouter } from "next/navigation";
-import { ArrowUp, MapPin, Sparkles } from "lucide-react";
+import { ArrowUp, MapPin } from "lucide-react";
 
 import PalChatCompanion from "./PalChatCompanion";
 import PalDraft from "./PalDraft";
@@ -897,7 +897,6 @@ function PalChatBody({ owner }: { owner: string }) {
         }
         title={"What's the night?"}
         titleId="pal-chat-title"
-        lede="Straight answers from what we've actually seen. No made-up venues, prices or events."
         secondary={<Link prefetch={false} href="/pal">Back to your Pub Pal</Link>}
       >
 
@@ -1112,7 +1111,7 @@ function PalChatBody({ owner }: { owner: string }) {
         {opening && glance.status === "ready" && glanceLine ? (
           <div className="palGlance" role="note" aria-label="Tonight at a glance">
             <span className="palGlanceLabel">
-              <Sparkles size={14} aria-hidden="true" /> Tonight
+              Tonight
             </span>
             <p className="palGlanceLine">{glanceLine}</p>
             <p className="palGlanceReceipt">
@@ -1126,7 +1125,7 @@ function PalChatBody({ owner }: { owner: string }) {
         {opening && glance.status === "empty" ? (
           <div className="palGlance" role="note" aria-label="Tonight at a glance">
             <span className="palGlanceLabel">
-              <Sparkles size={14} aria-hidden="true" /> Tonight
+              Tonight
             </span>
             <p className="palGlanceLine">
               {GLANCE_QUIET_LINE}{" "}

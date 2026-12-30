@@ -23,7 +23,7 @@
 // This module is the layout only, so a page and a share card draw the same
 // glass: the card paints it in lib/yearInPintsDotGlassOg.tsx, the shared page
 // and the Pal's own year in components/year/YearGlass.tsx. The pint's outline is
-// lib/dotGlass.ts, shared with the empty and spilled glasses.
+// lib/dotGlass.ts, shared with the empty glass.
 
 import { glassCapacity, glassPoints } from "@/lib/dotGlass";
 

@@ -180,13 +180,11 @@ export default function HistoricPageClient({
       <Screen
         as="section"
         className="historicScreen"
-        kicker="Historic pubs"
         title={<>London&rsquo;s historic pubs</>}
         titleId="historicHeading"
         lede={
           <>
-            {totalPubs} notable pubs, cited from Wikipedia and Wikidata. Never
-            invented. <DataCreditsLink className="historicCreditsLink" />
+            {totalPubs} pubs from Wikipedia and Wikidata. <DataCreditsLink className="historicCreditsLink" />
           </>
         }
         primary={<Link prefetch={false} href="/map">Open the map</Link>}

@@ -1,0 +1,49 @@
+.sampleShift,
+.sampleShiftBody,
+.sampleShiftBody > div,
+.sampleShift header {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.sampleShift {
+  max-width: 48rem;
+  margin-inline: auto;
+  padding-top: var(--space-4);
+  gap: var(--space-6);
+  overflow-wrap: anywhere;
+}
+
+.sampleShift header {
+  gap: var(--space-1);
+}
+
+.sampleShiftBody {
+  gap: var(--space-8);
+}
+
+.sampleShift dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.sampleShift dd,
+.sampleShift strong {
+  font-family: var(--font-data);
+}
+
+.sampleMessage {
+  white-space: pre-line;
+}
+
+@media (min-width: 768px) {
+  .sampleShiftBody {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

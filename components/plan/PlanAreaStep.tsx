@@ -1,8 +1,6 @@
 "use client";
 
 import { PintPriceBadge } from "@/components/PriceBadge";
-import { ICON_SIZE } from "@/lib/iconScale";
-import { Sparkles } from "lucide-react";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -219,7 +217,6 @@ export default function PlanAreaStep({
           </ul>
           {suggested.length > 0 ? (
             <Button type="button" variant="secondary" shape="pill" className="planArea__suggest" onClick={() => onSuggest(suggested)}>
-              <Sparkles size={ICON_SIZE.inline} aria-hidden="true" />
               Suggest a route
             </Button>
           ) : null}
