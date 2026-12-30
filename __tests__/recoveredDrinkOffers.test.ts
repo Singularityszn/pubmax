@@ -65,3 +65,30 @@ it("uses the Norwich cocktail pair total without advertising the calculated shar
   expect(offers[0]!.title + offers[0]!.terms).not.toContain("£7");
   expect(slotsForVisit(townHouse, "2027-01-04", "18:00", now)).toEqual([]);
 });
+
+it("keeps the after-work meal separate from the untimed pizza and two drinks", () => {
+  const id = "venue-uk-w927498816";
+  const venue = pub(id);
+  expect(venue?.address).toContain("WF8 1LN");
+  const now = Date.parse("2027-01-04T10:00:00Z");
+  const at = (day: string, time: string) => slotsForVisit(venue, "2027-01-" + day, time, now);
+  expect(at("06", "16:00")).toEqual([]);
+  for (const day of ["07", "08"]) {
+    expect(at(day, "15:59")).toEqual([]);
+    const [meal] = at(day, "16:00");
+    expect(meal?.title).toContain("£10");
+    expect(meal?.terms).toContain("sandwich");
+    expect(meal?.pintDeal).toBeUndefined();
+    expect(at(day, "19:00")).toEqual([]);
+  }
+  expect(untimedBranchOffers(id)?.deals).toMatchObject([{ title: expect.stringContaining("£15") }]);
+});
+
+it("requires a student ID at Havn and keeps its prices out of scheduled offers", () => {
+  const id = "venue-uk-n7141806002";
+  expect(untimedBranchOffers(id)?.deals).toMatchObject([{
+    title: expect.stringContaining("£7.95"),
+    terms: expect.stringMatching(/student ID.*£4\.95/),
+  }]);
+  expect(pub(id)).toBeUndefined();
+});
