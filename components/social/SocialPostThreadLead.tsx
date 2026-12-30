@@ -20,7 +20,7 @@ export default function SocialPostThreadLead({ post }: { post: SocialPostCardPos
         <p className="socialPostComment__text">
           {handle ? <Link<string> prefetch={false} href={profilePath(handle)}>@{handle}</Link> : <strong>{HIDDEN_NAME_AUTHOR_LABEL}</strong>}
           {post.body ? <> {post.body}</> : null}
-          {when ? <time dateTime={post.createdAt}>{when}</time> : null}
+          {when ? <> <time dateTime={post.createdAt}>{when}</time></> : null}
         </p>
       </div>
     </>
