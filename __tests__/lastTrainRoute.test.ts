@@ -301,6 +301,7 @@ describe("GET /api/last-train when trains are not running", () => {
     global.fetch = async (input: RequestInfo | URL, init?: RequestInit) =>
       String(input).includes("/Status") ? Response.json(statuses) : upstream(input, init);
     expect((await read("&scope=stable")).trains).toMatchObject([{ clock: "00:10" }]);
+    expect((await read()).decision.leaveBys[0]).not.toHaveProperty("goodService");
 
     const closure = { statusSeverityDescription: "Planned Closure" };
     statuses = [
@@ -309,8 +310,7 @@ describe("GET /api/last-train when trains are not running", () => {
       { id: "victoria", name: {}, lineStatuses: [null, { statusSeverityDescription: 3 }, closure] },
     ];
     expect(await read()).toMatchObject({
-      trains: [],
-      departures: [],
+      trains: [], departures: [],
       decision: { decision: "train_risk", disruptionSummary: "victoria: Planned Closure" },
     });
     statuses = [];
@@ -579,7 +579,7 @@ describe("GET /api/last-train", () => {
     expect(body.trains).toMatchObject(outbound === "complete" ? full : full.slice(1));
     expect(body.departures).toContainEqual(expect.objectContaining({ lineId: "piccadilly", live: true, times: ["22:02"] }));
     expect(body.trains.at(-1)).not.toHaveProperty("laterClock");
-    expect(body.decision).toMatchObject(outbound === "complete" ? { leaveByIso: "2026-07-07T23:28:00.000Z", finalLeaveByIso: "2026-07-07T23:50:00.000Z", leaveBys: [{ clock: "00:28" }, { clock: "00:37", oneDirection: true }, { clock: "00:50" }] } : { leaveByIso: "2026-07-07T23:50:00.000Z", finalLeaveByIso: null });
+    expect(body.decision).toMatchObject(outbound === "complete" ? { leaveByIso: "2026-07-07T23:28:00.000Z", finalLeaveByIso: "2026-07-07T23:50:00.000Z", leaveBys: [{ clock: "00:28", goodService: true }, { clock: "00:37", oneDirection: true }, { clock: "00:50" }] } : { leaveByIso: "2026-07-07T23:50:00.000Z", finalLeaveByIso: null });
     recovered = true;
     expect((await read()).trains).toMatchObject(full);
     const reads = vi.mocked(global.fetch).mock.calls.filter(([input]) => String(input).includes("direction=outbound"));

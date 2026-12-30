@@ -209,6 +209,8 @@ export type LastPintDecisionKind =
 
 /** One last train and when to leave for it. A line whose directions differ has two. */
 export type LastTrainLeaveBy = {
+  /** TfL explicitly reported good service for this train’s line. */
+  goodService?: true;
   lineName: string;
   clock: string;
   leaveByIso: string;
