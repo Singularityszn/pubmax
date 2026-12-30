@@ -127,11 +127,19 @@ it("shows the selected restaurant’s menu, then clears it when another place op
   expect(container.textContent).not.toMatch(/Drinks menu|Extra Brut|£97/);
 });
 
-it("prints the bottle size just once when it is already part of the wine name", async () => {
-  const item = { ...menuItem, name: "Rosé 2020 MAGNUM", size: "Magnum" };
+it.each([
+  ["Rosé 2020 MAGNUM", "Magnum", "Rosé 2020"],
+  ["Barolo Ravera, Elvio Cogno, Piemonte, 2019, Magnum", "1.5L Magnum", "Barolo Ravera, Elvio Cogno, Piemonte, 2019"],
+  ["Magnum Reserve", "Bottle", "Magnum Reserve"],
+  ["Little Magnum", "175ml", "Little Magnum"],
+])("prints the measure once without changing the name of %s", async (name, size, label) => {
+  const item = { ...menuItem, name, size };
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ total: 1, matches: 1, items: [item] })));
   await act(async () => root.render(createElement(LondonRestaurantSheet, { restaurant: mountain })));
-  expect(container.textContent?.match(/magnum/gi)).toHaveLength(1);
+  const row = container.querySelector(".restaurantDrinkRow");
+  expect(row?.querySelector("span")?.firstChild?.textContent).toBe(label);
+  expect(row?.querySelector("small")?.textContent).toBe(size);
+  expect(row?.textContent?.match(/magnum/gi)).toHaveLength(1);
 });
 
 it("retries a failed restaurant menu and keeps the link to the map usable", async () => {

@@ -10,14 +10,21 @@ import "./restaurantDrinks.css";
 const money = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
+function menuLabel(name: string, size: string | null) {
+  if (!size) return name;
+  const measure = size.toLowerCase();
+  if (name.toLowerCase().endsWith(" " + measure)) {
+    return name.slice(0, -size.length).trimEnd().replace(/,$/, "");
+  }
+  return measure.endsWith(" magnum") ? name.replace(/, magnum$/i, "") : name;
+}
+
 function MenuRows({ items }: { items: RestaurantDrink[] }) {
   return (
     <ul className="restaurantDrinkList">
       {items.map((item, i) => {
         const previous = items[i - 1];
-        const label = item.size && item.name.toLowerCase().endsWith(" " + item.size.toLowerCase())
-          ? item.name.slice(0, -item.size.length).trimEnd()
-          : item.name;
+        const label = menuLabel(item.name, item.size);
         const newTerms = previous?.note !== item.note || previous?.read !== item.read;
         return (
           <li key={i}>
