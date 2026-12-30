@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { londonMenuPlace } from "@/lib/londonMenuPlaces";
+import dynamic from "next/dynamic";
 import { requestNearMePosition, type NearMeFix } from "@/lib/nearMeLocation";
 import type { NearMeUpdate } from "@/components/nearme/useNearMeLocate";
 import NearMeUpdateButton, { NearMeUpdateNote, nearMeUpdateLine } from "@/components/nearme/NearMeUpdateButton";
@@ -51,8 +50,7 @@ import {
 } from "@/components/nearme/NearMeNow";
 
 import DeskDataCredit from "./DeskDataCredit";
-import AfterWorkPubs from "./AfterWorkPubs";
-import WorkSessionCheck from "./WorkSessionCheck";
+
 import "./nearMeNow.css";
 import "./nearDeskNow.css";
 
@@ -118,11 +116,25 @@ function DeskControls({
   );
 }
 
+// The list of verified café menus is only needed for café results in Desk mode.
+// A missing optional chunk must not take the location or its directions down with it.
+const CafeMenuLink = dynamic<{ card: DeskCard }>(
+  () => import("./DeskMenuLink").catch(() => () => null),
+  { loading: () => null },
+);
+
+function DayPassUnavailable() {
+  return <p role="status">Reload to check your stay and nearby pubs.</p>;
+}
+
+// Only a result with a recorded day pass can offer these two actions.
+const DayPassTools = dynamic<{ card: DeskCard }>(
+  () => import("./DayPassTools").catch(() => DayPassUnavailable),
+  { loading: () => null },
+);
+
 function DeskMenuLink({ card }: { card: DeskCard }) {
-  const place = londonMenuPlace(card.id);
-  if (place?.kind !== "cafe" || card.kind !== "cafe" || place.name !== card.name) return null;
-  return <Link className="nmnRetry ndnDirections" href={`/pubs/${encodeURIComponent(place.id)}`}
-    prefetch={false} aria-label={`Drinks menu at ${place.name}`}>Drinks menu</Link>;
+  return card.kind === "cafe" ? <CafeMenuLink card={card} /> : null;
 }
 
 function DeskDirections({ card }: { card: DeskCard }) {
@@ -159,8 +171,7 @@ function DeskFacts({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean }
           <p className="ndnHoursRaw">{card.hoursRaw}</p>
         </details>
       ) : null}
-      <WorkSessionCheck evidence={card.verifiedWorkAccess} />
-      <AfterWorkPubs key={card.id} desk={card} />
+      {card.verifiedWorkAccess.some((fact) => fact.dayPassEndsAtLocal) && <DayPassTools key={card.id} card={card} />}
     </>
   );
 }
