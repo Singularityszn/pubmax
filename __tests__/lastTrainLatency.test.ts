@@ -121,6 +121,48 @@ describe("GET /api/last-train latency boundary", () => {
     expect(calls).toHaveLength(4);
   });
 
+  it("reads a timetable with no train today once a service day, and never keeps a failed or older answer", async () => {
+    setStations([{
+      id: "940GZZDLABR", commonName: "Abbey Road DLR Station", distance: 120, lat: 51.515, lon: -0.141,
+      lines: [{ id: "dlr", name: "DLR" }],
+    }]);
+    const weekdays = "Monday - Friday";
+    let shared = { name: weekdays, age: 3_600 };
+    let atDayAddress: { name: string; age: number } | null = null;
+    let reads = 0;
+    global.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/Status")) return Response.json([{ id: "dlr", name: "DLR", lineStatuses: [{ statusSeverityDescription: "Good Service" }] }]);
+      if (!url.includes("/Timetable/")) return Response.json([]);
+      reads += 1;
+      const sent = url.includes("day=") ? atDayAddress : shared;
+      if (!sent) return new Response("down", { status: 503 });
+      return Response.json(
+        { direction: "inbound", timetable: { routes: [{ schedules: [{ name: sent.name, lastJourney: { hour: "24", minute: "10" } }] }] } },
+        { headers: { age: String(sent.age) } },
+      );
+    });
+    const view = async () => {
+      reads = 0;
+      const body = await (await GET(new Request("http://localhost/api/last-train?lat=51.5&lng=-0.12"))).json();
+      return { reads, clocks: body.trains.map((train: { clock: string }) => train.clock), decision: body.decision?.decision };
+    };
+    const none = { clocks: [], decision: undefined };
+
+    // Saturday 21:00. TfL built the answer today and it holds weekdays only.
+    vi.setSystemTime(new Date("2026-07-11T20:00:00.000Z"));
+    expect(await view()).toMatchObject({ reads: 1, clocks: [] });
+    expect(await view()).toEqual({ reads: 0, ...none });
+    // Sunday asks again. TfL's copy is Saturday's and the day's own address fails: nothing is kept.
+    vi.setSystemTime(new Date("2026-07-12T20:00:00.000Z"));
+    shared = { name: weekdays, age: 80_000 };
+    expect(await view()).toMatchObject({ reads: 2, clocks: [], decision: "live_data_unavailable" });
+    // The day's own address answers with Sunday's train, which the older copy did not hold.
+    atDayAddress = { name: "Sunday", age: 0 };
+    expect(await view()).toMatchObject({ reads: 2, clocks: ["00:10"] });
+    expect(await view()).toMatchObject({ reads: 0, clocks: ["00:10"] });
+  });
+
   it("uses warm nearest-pub data without another dataset read", async () => {
     resetVenuePriceIndexForTests();
     const warmVenues = await getPricedVenues();

@@ -160,7 +160,13 @@ function journeyRank(j: KnownJourney): number | null {
 }
 
 /** A line's schedules at a station and the moment TfL gave them. */
-type TimetableCopy = { schedules: Schedule[]; span: ReturnType<typeof lastJourneysForDay>; readAt: number };
+type TimetableCopy = {
+  schedules: Schedule[];
+  span: ReturnType<typeof lastJourneysForDay>;
+  readAt: number;
+  /** TfL answered for every direction, and the answer holds no last train for this service day. */
+  noneToday?: boolean;
+};
 const NO_TIMETABLE: TimetableCopy = { schedules: [], span: null, readAt: 0 };
 
 // Gather every schedule from a timetable response. If TfL handed back a
@@ -182,23 +188,29 @@ async function collectSchedules(
     TIMETABLE_CACHE_TTL_MS,
     () => runSharedProducer(async (signal) => {
       const path = `/Line/${encodeURIComponent(lineId)}/Timetable/${encodeURIComponent(stationId)}`;
-      const direct = await timetableForDay(path, day, signal);
+      let settled = true;
+      const read = async (uri: string) => {
+        const answer = await timetableForDay(uri, day, (found) => latestByDirection(found, dayType).size > 0, signal);
+        settled &&= answer?.settled ?? false;
+        return answer;
+      };
+      const direct = await read(path);
       if (!direct) return NO_TIMETABLE;
-      const schedules = await mergeTimetableSchedules(direct, (uri) => timetableForDay(uri, day, signal));
+      const schedules = await mergeTimetableSchedules(direct, read);
       const span = lastJourneysForDay(schedules, dayType);
-      return span ? { schedules, span, readAt: Date.now() } : NO_TIMETABLE;
+      if (span) return { schedules, span, readAt: Date.now() };
+      return settled ? { ...NO_TIMETABLE, noneToday: true } : NO_TIMETABLE;
     }),
-    (copy) => copy.span !== null,
+    (copy) => copy.span !== null || copy.noneToday === true,
   );
   return awaitCachedValueForRequest(producer, signal, NO_TIMETABLE);
 }
 
-// A direction's last train is its latest journey. A person can need either
-// direction, so `first` is the earliest of those and `last` the latest.
-export function lastJourneysForDay(
-  schedules: Schedule[],
-  dayType: DayType,
-): { first: number; last: number } | null {
+// In a closure TfL can list one early run as a direction's whole day (05:22 at Ickenham).
+// The earliest real last train is 20:40, at Kensington (Olympia) on weekdays.
+const LAST_TRAINS_FROM = 18 * 60;
+
+function latestByDirection(schedules: Schedule[], dayType: DayType): Map<string | undefined, number> {
   const byDirection = new Map<string | undefined, number>();
   for (const schedule of schedules) {
     if (!schedule.name || !matchesDayType(schedule.name, dayType)) continue;
@@ -207,10 +219,26 @@ export function lastJourneysForDay(
     if (rank === null) continue;
     byDirection.set(schedule.direction, Math.max(rank, byDirection.get(schedule.direction) ?? rank));
   }
+  return byDirection;
+}
+
+// A direction's last train is its latest journey. A person can need either
+// direction, so `first` is the earliest of those and `last` the latest.
+export function lastJourneysForDay(
+  schedules: Schedule[],
+  dayType: DayType,
+): { first: number; last: number; oneDirection?: true } | null {
+  const byDirection = latestByDirection(schedules, dayType);
   // A response can contain only another day's trains or no usable last journey.
   // Never present the other direction's time as the last train for the line.
-  if (!byDirection.size || schedules.some((s) => !byDirection.has(s.direction))) return null;
-  return { first: Math.min(...byDirection.values()), last: Math.max(...byDirection.values()) };
+  if (schedules.some((s) => !byDirection.has(s.direction))) return null;
+  const evening = [...byDirection.values()].filter((rank) => rank >= LAST_TRAINS_FROM);
+  if (!evening.length) return null;
+  return {
+    first: Math.min(...evening),
+    last: Math.max(...evening),
+    ...(evening.length < byDirection.size ? { oneDirection: true as const } : {}),
+  };
 }
 
 // One line's last trains at one station on today's day-type, formatted for the
@@ -254,7 +282,7 @@ function leaveBysForTrains(
           lineName,
           clock,
           leaveByIso: new Date(now.getTime() + (minutes - walkMinutes) * 60_000).toISOString(),
-          ...(rank > span.first ? { oneDirection: true as const } : {}),
+          ...(rank > span.first || span.oneDirection ? { oneDirection: true as const } : {}),
         };
       });
     })
@@ -758,7 +786,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     trains,
     departures,
     // TfL answered and publishes no last train for these lines. No check failed, so no decision claims one.
-    ...(decision.decision === "live_data_unavailable" && lines.length > 0 && timedLines.length === 0 && disruption !== STATUS_UNAVAILABLE
+    ...(decision.decision === "live_data_unavailable" && lines.length > 0 && copies.every((copy) => copy.noneToday) && disruption !== STATUS_UNAVAILABLE
       ? { walkMinutes: walkMinutesEstimate }
       : { decision }),
     nearestPubs,
