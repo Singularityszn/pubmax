@@ -1,5 +1,5 @@
 import { BookOpen } from "lucide-react";
-import { menuKindLabel } from "@/lib/menuPlaces";
+import { menuKindLabel } from "@/lib/menuLabels";
 import type { MenuPlace } from "@/lib/ukMenuLocations";
 
 export function PlaceMenuSuggestions({ places, start, optionId, active, highlight, onPick }: {

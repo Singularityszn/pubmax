@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
-import { menuKindLabel } from "@/lib/menuPlaces";
+import { menuKindLabel } from "@/lib/menuLabels";
 import type { MenuPlace } from "@/lib/ukMenuLocations";
 import { ukMenuExtras, ukMenuNotices } from "@/lib/ukMenuNotices";
 import { venueDirectionsUrl } from "@/lib/venueJourney";

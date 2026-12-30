@@ -1,4 +1,5 @@
-import { isExactMenuName, londonMenuMatches, londonMenuPlace, menuNameWords } from "@/lib/londonMenuPlaces";
+import { londonMenuMatches, londonMenuPlace } from "@/lib/londonMenuPlaces";
+import { isExactMenuName, menuNameWords } from "@/lib/menuLabels";
 import { ukMenuLocations, type MenuPlace } from "@/lib/ukMenuLocations";
 
 const locations = new Map(ukMenuLocations.map((place) => [place.id, place]));
@@ -12,12 +13,6 @@ const names = ukMenuLocations.map((place) => ({
 
 export function placeWithMenu(id: string): MenuPlace | undefined {
   return londonMenuPlace(id) ?? locations.get(id);
-}
-
-export function menuKindLabel(kind: MenuPlace["kind"]) {
-  if (kind === "club") return "Club tariff";
-  if (kind === "hotel_lounge") return "Hotel lounge";
-  return kind === "restaurant" ? "Restaurant" : "Café";
 }
 
 // Full branch names come before prefixes. Keep both addresses for a shared name.

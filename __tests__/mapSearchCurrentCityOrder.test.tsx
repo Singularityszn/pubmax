@@ -81,10 +81,10 @@ describe("Map search current-city priority", () => {
       root = createRoot(container);
       search("National Liberal Club");
     });
+    await act(async () => { await vi.dynamicImportSettled(); });
     const matches = () => [...container.querySelectorAll<HTMLElement>("[data-place-menu]")];
     expect(matches().map((el) => el.dataset.placeMenu)).toEqual(["venue-osm-w369231406"]);
     expect(matches()[0]?.textContent).toContain("Club");
-    await act(async () => { await vi.dynamicImportSettled(); });
     const input = container.querySelector<HTMLInputElement>('[role="combobox"]')!;
     act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
     expect(leaveMap).toHaveBeenCalledWith("National Liberal Club", expect.any(Function));

@@ -137,7 +137,7 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
     searchIndex, ensureSearchIndex, stationsLoading, missAreaNames, pints, drinks, heading, menuPlaces,
     indexedCities, suggestions, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs,
     pubGroupLabel, duplicateVenueLabels, showPanel, hasResults, searchBusy, readFailed, showEmptyLine,
-    liveAnnouncement, message, onPointerDown, retryNational,
+    liveAnnouncement, message, onPointerDown, retryNational, menusFailed,
   } = useMapSearchOptions(props, panelEnabled);
 
   const activate = useCallback(
@@ -201,7 +201,9 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
 
   const { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter } = useMapSearchKeyboard({
     query, querySettled, searchIndexLoading, items, itemKey, activate, mode, setToolbarFocused, onClose, pendingEnter,
-    defaultItem: trimmed ? items[defaultSearchIndex(items.length, drinks.length)] : undefined,
+    // An unavailable menu might be the exact match for a fuzzy pub result.
+    // Keep explicit choices usable, but never guess a destination on Enter.
+    defaultItem: trimmed && !menusFailed ? items[defaultSearchIndex(items.length, drinks.length)] : undefined,
   });
 
   // Typing invalidates the highlight — reset it in the change handler (an event,
@@ -488,6 +490,11 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
           <div className="mapSearchSuggestScroll">
             {mode === "toolbar" && !trimmed && !priceResults ? <UkPriceTotalsLine totals={priceTotals} className="mapSearchSuggestTotals" /> : null}
             {heading && !drinks.length ? <p className="mapSearchSuggestEmpty" role="status">{heading}</p> : null}
+            {menusFailed && (
+              <p className="mapSearchSuggestEmpty" role="status">
+                Drinks menus could not load. Reload the page to try again.
+              </p>
+            )}
             <div id={listboxId} role="listbox" aria-label="Search suggestions" onPointerDown={onPointerDown}>
               <MapSearchDrinkSuggestions drinks={drinks} heading={heading} optionId={optionId} active={safeActive}
                 highlight={chooseActiveIndex} onPick={(item) => activate({ type: "drink", item })} />

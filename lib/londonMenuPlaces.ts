@@ -1,3 +1,4 @@
+import { menuNameWords } from "@/lib/menuLabels";
 import type { LondonVenue } from "@/lib/londonVenueShards";
 
 type LondonMenuPlace = LondonVenue & { kind: "cafe" | "club" };
@@ -151,18 +152,7 @@ export function londonMenuPlace(id: string) {
   return menus.find((place) => place.id === id);
 }
 
-export function menuNameWords(name: string) {
-  return name.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[’']/g, "")
-    .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
-}
-
 const index = menus.map((place) => ({ place, label: menuNameWords(place.name) }));
-
-export function isExactMenuName(place: { name: string }, input: string) {
-  const label = menuNameWords(place.name);
-  const term = menuNameWords(input);
-  return term === label || term === label.replace(/^the /, "");
-}
 
 export function londonMenuMatches(input: string) {
   const term = menuNameWords(input);
