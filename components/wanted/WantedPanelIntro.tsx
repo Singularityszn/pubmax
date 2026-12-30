@@ -8,8 +8,7 @@ export function WantedPanelIntro(): React.JSX.Element {
         Pubs to try
       </h2>
       <p className="wantedPanel__lede">
-        Paste a pub name or a link you saved elsewhere. It becomes a place you can plan
-        around. We keep the link so you know where it came from, and we never fetch Instagram or TikTok.
+        Paste a pub name or a link you saved. We keep the link, and we never fetch Instagram or TikTok.
       </p>
     </>
   );

@@ -66,13 +66,6 @@
   color: var(--ink-soft);
 }
 
-.nmnQuickPatchesNote {
-  margin: calc(-1 * var(--space-1)) 0 var(--space-1);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-  color: var(--color-text-muted);
-}
-
 .nmnLocate {
   display: inline-flex;
   align-items: center;

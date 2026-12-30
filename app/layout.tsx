@@ -231,7 +231,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/og.png?v=20260715-coral",
+        url: "/og.png?v=20261230-uk-ireland",
         width: 1200,
         height: 630,
         alt: "PUBMAXX nightlife map and planner",
@@ -242,7 +242,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: SITE_TITLE,
     description: SITE_PRODUCT_DESCRIPTION,
-    images: ["/og.png?v=20260715-coral"],
+    images: ["/og.png?v=20261230-uk-ireland"],
   },
   icons: {
     // Keep the browser artwork separate from the install icons in the manifest.

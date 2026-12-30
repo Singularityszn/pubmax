@@ -41,7 +41,7 @@ export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSa
   const cost = perHead ? (
     <div className="planCreateSheet__cost">
       <p>{perHead.amount} a head</p>
-      <p>{perHead.isPint ? "One pint per person at each stop." : "One drink per person at each stop."}</p>
+      <p>{perHead.isPint ? "One pint at each stop." : "One drink at each stop."}</p>
     </div>
   ) : null;
   function goBack() {

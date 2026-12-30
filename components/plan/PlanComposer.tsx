@@ -3937,7 +3937,7 @@ function PlanComposerForm({
     />
   ) : null;
   const resultFinePrint = routeHasKnownPintServings(summaryStops)
-    ? <p className="planResult__provenance">One pint per person at each stop.</p>
+    ? <p className="planResult__provenance">One pint at each stop.</p>
     : null;
 
   function openOwnCrawl() {

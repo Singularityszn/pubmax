@@ -39,8 +39,7 @@ export { PLACES_PATH };
 const PLACES_CITY_PARAM = "city";
 
 export const PLACES_TITLE = "Cheapest drinks in the UK and Ireland, by city.";
-export const PLACES_LEDE =
-  "Pick a city or town to compare listed prices. Price coverage varies by place.";
+export const PLACES_LEDE = "Price coverage varies by place.";
 
 /**
  * The city request, the list screen's quiet way onward.
@@ -70,8 +69,6 @@ export const PLACES_SEARCH_PLACEHOLDER = "Search a town";
 
 /** The section under the head: a town lookup and the UK map. */
 export const PLACES_UK_TITLE = "Find pubs in the UK and Ireland";
-export const PLACES_UK_LINE =
-  "Enter a town name to open its map.";
 
 /** The city guides the list links, so the guides' "Places" crumb lands on them. */
 export const PLACES_CITY_GUIDES_TITLE = "Cheapest pints by city";

@@ -401,7 +401,7 @@ export default function ControlRail({
               onFiltersChange({ ...filters, requireHeritage: event.target.checked })
             }
           />
-          Heritage note
+          History note
         </label>
         <label>
           <input
@@ -566,7 +566,7 @@ export default function ControlRail({
           <strong>{waterCount}</strong>
         </div>
         <div>
-          <span>Heritage</span>
+          <span>History</span>
           <strong>{heritageCount}</strong>
         </div>
         <div>

@@ -125,7 +125,7 @@ export async function GET() {
               letterSpacing: 2,
             }}
           >
-            London is live
+            UK and Ireland
           </div>
         </div>
 

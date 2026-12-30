@@ -47,7 +47,6 @@ import {
   PLACES_SHOW_ALL_LABEL,
   PLACES_TITLE,
   PLACES_TOWN_GUIDES_TITLE,
-  PLACES_UK_LINE,
   PLACES_UK_TITLE,
   PLACES_WAITLIST_HREF,
   PLACES_WAITLIST_LABEL,
@@ -183,7 +182,6 @@ function CityList({
           {PLACES_UK_TITLE}
         </h2>
         <p className="placesSectionLine">
-          {PLACES_UK_LINE}{" "}
           <Link<string> prefetch={false} href={PLACES_LIST_SECONDARY_HREF} className="placesUkLink">
             {PLACES_LIST_SECONDARY_LABEL}
           </Link>
