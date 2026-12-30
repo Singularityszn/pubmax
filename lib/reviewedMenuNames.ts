@@ -254,6 +254,9 @@ export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boole
   if (!row.servingSize) return isReviewedIrishName(row, label);
   if (servesReviewedWine(row, label)) return true;
   if (!row.menuOnly || row.priceColumn !== undefined) return false;
+  if (row.venueId === "venue-uk-n960932609" && label === row.drinkLabel && /^\p{Ll}/u.test(label)) {
+    return hasReviewedServing(row);
+  }
   // Y Talbot uses some lowercase names. The Runner prints Cold Latte as a complete coffee name.
   const printedName = row.venueId === "venue-uk-w979332633" ||
     (row.venueId === "venue-uk-w143471965" && label === "Cold Latte");

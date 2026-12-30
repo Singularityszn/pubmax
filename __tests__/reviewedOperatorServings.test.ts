@@ -776,3 +776,19 @@ it("keeps the Manston tea and coffee amounts on the January sample only", () => 
   expect(isValidUkPriceBundleRow({ ...row, venueId: "another-plough" })).toBe(false);
   expect(namedBundleMenuUpdates([row])).toEqual([]);
 });
+
+it("shows Bellini’s lowercase mixer, shot and wine names only on the reviewed Newry menu", () => {
+  const id = "venue-uk-n960932609";
+  const url = "https://bellinis-newry.tablepath.com/menus";
+  const rows = [
+    reading(id, url, "soft-drink", "slim tonic", 2.3),
+    reading(id, url, "soft-drink", "elderflower tonic", 2.8),
+    reading(id, url, "shot", "kola cube", 4.6),
+    reading(id, url, "shot", "toffee vodka", 4.4),
+    reading(id, url, "wine", "prosecco", 8, "1/4"),
+  ].map((row) => ({ ...row, observedAt: "2026-12-29T21:13:40.270Z" }));
+  expect(venueDisplayMenuUpdates(rows)).toHaveLength(5);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(venueDisplayMenuUpdates(rows.map((row) => ({ ...row, venueId: "another-bar" })))).toEqual([]);
+  expect(venueDisplayMenuUpdates(rows.map((row) => ({ ...row, observedAt: "2026-12-01" })))).toEqual([]);
+});
