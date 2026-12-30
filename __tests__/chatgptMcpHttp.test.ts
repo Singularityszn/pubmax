@@ -91,10 +91,36 @@ it("returns citable city guides for the cheapest pints without assuming the user
     const document = await callPageTool("fetch", { id: page.id });
     expect(document).toMatchObject(page);
     const guide = JSON.parse(document.text);
+    expect(guide.pints.length).toBeLessThanOrEqual(3);
     expect(guide.pints[0]).toMatchObject({
       pub: expect.any(String), priceGbp: expect.any(Number), url: expect.stringMatching(/^https:\/\/pubmaxxing\.com\/pubs\//),
     });
   }
+});
+
+it("links to the public pub page and limits menu examples across cards, lookups and research", async () => {
+  const branch = { name: "The Salisbury", area: "Haringey" };
+  const query = "Menu at The Salisbury in Haringey";
+  const { results: [page] } = await callPageTool("search", { query });
+  const { venues: [card] } = await callPageTool("pubmaxx_search_venues", { query });
+  const { venues: [detail] } = await callPageTool("pubmaxx_venue_details", { venueId: page.id });
+  const { pubs: [menu] } = await callPageTool("pub_prices", branch);
+  const { pubs: [pub] } = await callPageTool("pub_details", branch);
+  const fetched = await callPageTool("fetch", { id: page.id });
+  expect(fetched.url).toBe(page.url);
+  for (const row of [card, detail, menu, pub, JSON.parse(fetched.text)]) {
+    expect(row.id).toBe(page.id);
+    expect(row.href ?? row.url).toBe(page.url);
+    expect(row.prices.length).toBeGreaterThan(0);
+    expect(row.prices.length).toBeLessThanOrEqual(3);
+    expect(row.prices).toMatchObject(menu.prices);
+    expect(JSON.stringify(row)).not.toMatch(/publisher|sourceUrl|provenance/);
+  }
+  // The sample must not replace the source used to answer a specific menu question.
+  const exact = await callPageTool("pubmaxx_search_venues", { query: "Half a pint of lemonade at The Salisbury in Haringey" });
+  expect(exact.venues).toMatchObject([{ id: page.id, prices: [{
+    drink: expect.stringMatching(/lemonade/i), measure: "1/2 Pint", status: "recorded",
+  }] }]);
 });
 
 it("returns a citable London pint comparison with separate pint and borough highs", async () => {

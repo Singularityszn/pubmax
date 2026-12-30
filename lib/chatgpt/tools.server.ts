@@ -25,6 +25,7 @@ import { identity, offers, pricedOffers, pricesFor, site } from "./drinks.server
 import { NightArchitectError } from "./error";
 import { asksForLondonIndex, drinkIndex, londonPintPage, londonPintReport, pintIndex } from "./indices.server";
 import { asksForPintGuides, pintGuides } from "./pintGuides.server";
+import { menuExamples } from "./priceExamples";
 import { needsNearbyArea } from "./placeQuery";
 
 const text = z.string().trim().min(1).max(120);
@@ -47,8 +48,10 @@ const map = site + "/map";
 export const areaPicker = { id: "nearby-pub-prices", title: "Nearby UK pub prices by town or area", url: site + "/near" };
 
 async function details(pub: Venue, full: boolean) {
-  const prices = await pricesFor(pub);
-  const basic = { ...identity(pub), prices, ...(!prices.length && { message: "No listed prices here yet." }) };
+  const prices = menuExamples(await pricesFor(pub));
+  const basic = { ...identity(pub), prices, message: prices.length
+    ? "Price examples. Open the pub page for other listings or search by drink and branch."
+    : "No listed prices here yet." };
   if (!full) return basic;
   const [record, data, history] = await Promise.all([getVenueDetail(pub.id), publicPubDetails(pub.id, true), loadHistoricPubs()]);
   const historic = history.find(h => h.venueId === pub.id && !h.venueStatus);
@@ -122,9 +125,9 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
       serving: z.enum(["any","pint"]).optional().describe("Filter to pints or allow any serving. Beer defaults to pints."),
       limit: resultCount.default(10).describe("Maximum number of results."),
     }, input => offers(input));
-  add("pub_prices", "Read a pub menu by name",
-    "Looks up a UK pub by exact name and area. Returns listed drinks, prices in pounds, measures and dates where available, or branch choices for ambiguous names.", lookup, input => lookupPub(input, false));
-  add("pub_details", "Pub details", "Returns a UK pub’s address, menu, recorded opening hours and available history by name and area.", lookup, input => lookupPub(input, true));
+  add("pub_prices", "Check pub prices by name",
+    "Looks up a UK pub by exact name and area. Returns a pub page link and up to three examples with prices in pounds, measures and dates where available, or branch choices for ambiguous names.", lookup, input => lookupPub(input, false));
+  add("pub_details", "Pub details", "Returns a UK pub’s address, price examples, page link, recorded opening hours and available history by name and area.", lookup, input => lookupPub(input, true));
   add("plan_crawl", "Preview a pub walk by budget",
     "Finds a UK pub walk within a per-person budget using one listed pint per stop. Returns the stops, total in pence and map link. Excludes food and travel. Nothing is saved or booked.", {
       area, stops: z.int().min(2).max(8).describe("Number of pubs on the walk."),

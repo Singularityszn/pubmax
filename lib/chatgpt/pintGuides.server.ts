@@ -1,4 +1,5 @@
 import "server-only";
+import { PRICE_EXAMPLE_LIMIT } from "./priceExamples";
 import { getBoroughSummaries } from "@/lib/boroughIndex.server";
 import { cityLandingRoute, cityLandingTitle } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
@@ -25,14 +26,14 @@ export async function pintGuides() {
   });
   const guides = [...cities.values()].map(({ city }) => ({
     page: { id: "pint-guide:" + city.citySlug, title: cityLandingTitle(city), url: site + cityLandingRoute(city.citySlug) },
-    scope: "Lowest listed pints " + city.placePhrase + " in the published guide.",
-    pints: city.rows.map(row => listing(row.venueId, row.venueName, row.pintName ? formatDrinkTagName(row.pintName) : null,
+    scope: "Examples of the lowest listed pints " + city.placePhrase + " in the published guide.",
+    pints: city.rows.slice(0, PRICE_EXAMPLE_LIMIT).map(row => listing(row.venueId, row.venueName, row.pintName ? formatDrinkTagName(row.pintName) : null,
       row.priceGbp, row.observedAt ?? null)),
   }));
   if (london.length) guides.push({
     page: { id: "pint-guide:london", title: "Cheapest pints in London by borough", url: site + "/borough" },
-    scope: "Lowest listed pint in each London borough with a price in the published guide.",
-    pints: london,
+    scope: "Examples of the lowest listed pints across London borough guides.",
+    pints: london.sort((a, b) => a.priceGbp - b.priceGbp).slice(0, PRICE_EXAMPLE_LIMIT),
   });
   return guides.sort((a, b) => a.pints[0]!.priceGbp - b.pints[0]!.priceGbp || a.page.title.localeCompare(b.page.title));
 }

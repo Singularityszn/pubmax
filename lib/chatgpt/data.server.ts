@@ -205,7 +205,7 @@ export async function searchPublicPubs(query: string, limit: number): Promise<Pu
   const priced = await searchDrinkPrices(query, limit);
   if (priced) return priced.map(({ pub, area, prices }) => ({
     id: pub.id, name: pub.name, area, latitude: pub.latitude, longitude: pub.longitude,
-    href: identity(pub).url, prices, history: [],
+    href: identity(pub).url, prices, priceScope: "comparison", history: [],
   }));
   const placed = async (inferPlace: boolean) => {
     try {
