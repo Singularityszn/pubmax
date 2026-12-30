@@ -84,7 +84,7 @@ specific card; OG debuggers clean; cards render <200ms at edge.
   "How much is a pint in X in 2026?") answered from data, marked up as `FAQPage`.
   Questions only where data supports an honest answer.
 - **S3.3 The London Pint Index** — `/pint-index` (quarterly): borough league table,
-  movers, methodology + provenance section, `Dataset` schema, downloadable CSV. THE
+  movers, methodology + provenance section and `Dataset` schema. THE
   citable artifact for both journalists and AI engines. Auto-built from the price-refresh
   workflows already scheduled.
 - **S3.4 Historic hub hardening** — `/historic` already has 346 cited pubs; add per-pub

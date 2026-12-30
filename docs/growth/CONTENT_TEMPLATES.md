@@ -72,8 +72,7 @@ Each template lists the exact data source lib to pull the fact from.
 - Hook: "I ranked every London borough by the price of a pint."
 - Format: fast scroll from dearest to cheapest, land on the winner.
 - On screen: borough rank, price per borough, the spread top to bottom.
-- Data source: `lib/pintIndex.ts` (`buildLeagueTable`, `leagueTableToCsv`,
-  `LeagueRow`).
+- Data source: `lib/pintIndex.ts` (`buildLeagueTable`, `LeagueRow`).
 - CTA: "Find your borough in the app."
 - Provenance: reads per borough shown so viewers can trust the ranking.
 
