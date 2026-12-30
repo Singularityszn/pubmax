@@ -58,6 +58,9 @@ export type DrinkProvenance = {
   observedAt: string | null;
   /** A menu-only listing cannot seed an order or price a comparison. */
   menuOnly?: true;
+  assumedPint?: true;
+  /** A clarified Irish serving still uses the earlier rating ID. */
+  sharedServingRating?: true;
   /** Position in the published list of amounts when the menu omits sizes. */
   priceColumn?: number;
   /** Explicit where a publisher label alone cannot identify the price lane. */
@@ -103,6 +106,8 @@ export type Drink = {
   priceGbp: number;
   provenance: DrinkProvenance;
   ratingSummary?: DrinkRatingSummary;
+  /** Read-only scores for earlier menu listings that used distinct rating IDs. */
+  previousRatings?: readonly Pick<Drink, "id" | "name">[];
 };
 
 // ── Display metadata ─────────────────────────────────────────────────────────
@@ -160,6 +165,23 @@ export function formatAbv(abv: number | null | undefined): string {
   return `${abv}%`;
 }
 
+function hasLowAlcohol(abv?: number): boolean {
+  return abv !== undefined && abv > 0 && abv <= LOW_NO_MAX_ABV;
+}
+
+// The alcohol-free category includes low-alcohol drinks. Keep the strength
+// visible on compact menus where there is no separate ABV line.
+export function menuDrinkName({ name, category, abv }: Pick<Drink, "name" | "category" | "abv">): string {
+  if (category !== "alcohol-free" || !hasLowAlcohol(abv) || name.includes("%")) return name;
+  return `${name} ${formatAbv(abv)}`;
+}
+
+export function menuCategoryLabel(category: DrinkCategory, items: readonly { abv?: number }[]): string {
+  return category === "alcohol-free" && items.some(({ abv }) => hasLowAlcohol(abv))
+    ? "Low and no alcohol"
+    : categoryLabel(category);
+}
+
 export function alcoholTypeForDrink(input: {
   name: string;
   abv?: number;
@@ -206,7 +228,7 @@ export function groupDrinksByCategory(drinks: Drink[]): DrinkCategoryGroup[] {
   return Array.from(byCategory.entries())
     .map(([category, list]) => ({
       category,
-      label: CATEGORY_META[category].label,
+      label: menuCategoryLabel(category, list),
       drinks: [...list].sort(compareMenuDrinks),
     }))
     .sort(

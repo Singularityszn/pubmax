@@ -439,6 +439,8 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ["venue-ie-n941319049", "McNeill’s adds 10% service for groups of five or more. The Thursday steak and family offers let you add a pint or house wine. The menus disagree on the supplement (€5.50 or €6), so check with the pub."],
+  ["venue-ie-n4799036110", "Some prices come from the April 2026 menu at The Bridge 1859. Check current prices with the pub."],
   ["venue-e7wfn7", "The Coach & Horses lists Guinness 0.0, Corona 0.0 and Lucky Saint without measures. Their pint sizes are assumed. Guest taps can change."],
   ["venue-xdrh5t", "The Gladstone Arms offers 125ml glasses on request. The wine list gives a 125ml price only for Prosecco Portenova."],
   ["venue-uk-w143471965", "The Runner’s November 2025 menu lists syrup at 50p and an extra espresso shot at 80p. Check current prices at the bar."],
@@ -489,6 +491,10 @@ const menuNotes = new Map<string, string>([
   [radioRooftop, "Radio Rooftop’s wine vintages can change. The 13.5% service charge is optional. Flight prices cover all three servings."],
   ["venue-uk-w442505198", "Hasland Hops lists the same £5 price for a half and a full pint of Cruzecampo. Check the measure at the bar."],
   ["venue-uk-w1116079927", "The Maghera Inn lists Gordons in its No & Low section. Check the alcohol content and spirit measures at the bar."],
+  ["venue-uk-n960932609", "Bellini’s lists six draught pints at £5.10 each. Guinness 00 has no printed size, so we assume a pint. The wine list marks some pours as 1/4 without a volume. Check the measure with the bar."],
+  ["venue-uk-n2294479025", "O’Connor’s lists mixers separately. Ask the bar about gin measures and the wine of the month."],
+  ["venue-uk-n12360296201", "The Mirror Bar adds an optional 12.5% service charge. Prices include VAT. You can ask for a 125ml glass of wine."],
+  ["venue-uk-w488084613", "Mixers cost £2 where required. Spirits are 25ml singles or 50ml doubles where shown. Ask for half pints, 125ml still wine or free tap water. Check the serving with the bar where no size is shown. Prices include VAT."],
   ["venue-uk-n6223341226", "Reubens lists several prices without sizes. Check wine and spirit measures with the bar. A mixer costs £2 extra."],
   ["venue-uk-w105789382", "The Turf’s June 2026 wine list gives several prices without sizes. Check seasonal opening and availability before you go."],
   [backLane, "The Back Lane Tavern publishes a sample wine list. Check prices, carafe sizes and availability with the pub."],

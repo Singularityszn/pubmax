@@ -1,4 +1,5 @@
 import { isPintServingField } from "@/lib/comparablePint.mjs";
+import { hasIrishPintSize } from "@/lib/priceRowEligibility.mjs";
 import type { Drink } from "@/lib/drinks";
 import { legacyPintPriceObservedAt, legacyPriceSeenAtPub } from "@/lib/legacyPriceEvidence.mjs";
 import { observationOrderOf } from "@/lib/priceObservationDate";
@@ -26,10 +27,50 @@ function supersedes(candidate: BeerLine, held: BeerLine, now: number): boolean {
   return candidate.rank !== held.rank ? candidate.rank > held.rank : candidate.priceGbp > held.priceGbp;
 }
 
-function beerKey({ name, servingSize }: BeerLine): string {
+function beerKey({ name, servingSize }: Pick<BeerLine, "name" | "servingSize">): string {
   const serving = (servingSize ?? "").trim().toLowerCase().replace(/\s+/g, "");
   const pint = serving === "" || serving === "unknown" || /^1?pt$/.test(serving) || isPintServingField(serving);
   return `${name.trim().toLowerCase().replace(/\s+/g, " ")}\0${pint ? "pint" : serving}`;
+}
+
+/** Keep historical votes under their original menu and serving identifiers. */
+export type IrishPintRatings = {
+  /** An absent value uses the current serving. Null preserves an unsized rating. */
+  pintRatingSize?: string | null;
+  /** Older listed copies of a single receipt can have their own ratings. */
+  pintRatingCopies?: Pick<Drink, "id" | "name">[];
+};
+
+export function printedIrishPintName(label: string) {
+  return label.trim().replace(/^(?:pt\.?|pint(?: of)?)\s+/i, "")
+    .replace(/\s*\((?:pint|pt\.?)\)$/i, "").trim();
+}
+
+/** Resolve aliases for search and menu selection. A selected menu can still contain both beers. */
+export function irishPintName(label: string) {
+  const name = irishMenuProduct(label);
+  return /^coors\s+light$/i.test(name) ? "Coors" : name;
+}
+
+// The cheapest-pint comparison runs after menu selection. It must preserve
+// distinct products even when one is a search fallback for the other.
+function irishMenuProduct(label: string) {
+  const name = printedIrishPintName(label);
+  // These full draught names also have shorter directory entries. Match only
+  // whole labels so a different beer, cider or zero version keeps its own price.
+  if (/^heineken lager$/i.test(name)) return "Heineken";
+  if (/^hop house 13 lager$/i.test(name)) return "Hop House 13";
+  if (/^beamish irish stout$/i.test(name)) return "Beamish";
+  if (/^rockshore(?: (?:irish )?lager)?$/i.test(name)) return "Rockshore Lager";
+  return /^smithwick[’']?s(?: red ale)?$/i.test(name) ? "Smithwick's" : name || label;
+}
+
+/** The pin compares the same Irish beer as the menu. Keep the original serving for display and ratings. */
+export function irishBeerPintKey(row: { venueId: string; category: string; drinkLabel?: string; servingSize?: string }) {
+  const pint = hasIrishPintSize(row) || (row.venueId?.startsWith("venue-ie-") && isPintServingField(row.servingSize));
+  return row.category === "beer" && row.drinkLabel?.trim() && pint
+    ? beerKey({ name: irishMenuProduct(row.drinkLabel), servingSize: "pint" })
+    : undefined;
 }
 
 function newestPerBeer<T>(rows: readonly T[], lineOf: (row: T) => BeerLine | null, now: number): T[] {

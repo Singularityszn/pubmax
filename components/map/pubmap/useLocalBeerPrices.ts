@@ -1,27 +1,43 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { compositeActionSignal } from "@/lib/authedFetch";
+import { UK_PRICE_BUNDLE_DRINK_LABEL_MAX } from "@/lib/bundleDrinkFields";
 import { localBeerCell } from "@/lib/localBeerCell";
 import { formatMoneyPence, poundFigureFor } from "@/lib/formatGbp";
 import { searchBudgetPence, type localPriceSearch, type SearchPriceLimit } from "@/lib/mapSearchView";
 import { basePintPrices, onlyEuroPubs, type SelectedBasePub, type UkBasePubListModel, type UkBasePubListRow } from "@/lib/mapVenueList";
+import { isPrintedPintSize } from "@/lib/priceRowEligibility.mjs";
 import { discardBody } from "@/lib/responseBody";
 import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 
 type Prices = ReadonlyMap<string, number>;
-type Answer = { key: string; attempt: number; prices: Prices | null };
+type BeerCell = { pints: [string, number][]; servings: [string, string][]; labels: [string, string][] };
+type Answer = {
+  key: string;
+  attempt: number;
+  prices: Prices | null;
+  servings: ReadonlyMap<string, string>;
+  labels: ReadonlyMap<string, string>;
+};
 
-async function readCell(beer: string, cell: string, signal: AbortSignal): Promise<[string, number][]> {
+async function readCell(beer: string, cell: string, signal: AbortSignal): Promise<BeerCell> {
   const params = new URLSearchParams({ beer, pintCell: cell });
   const response = await fetch(`/api/map-search?${params}`, { signal });
   if (!response.ok) {
     discardBody(response);
     throw new Error("Local beer prices unavailable");
   }
-  const { pints } = await response.json();
+  const { pints, servings = [], labels = [] } = await response.json();
   if (!Array.isArray(pints) || !pints.every((entry) => Array.isArray(entry) && typeof entry[0] === "string" &&
     Number.isSafeInteger(entry[1]) && entry[1] > 0)) throw new Error("Invalid pint prices");
-  return pints;
+  if (!Array.isArray(servings) || !servings.every((row) => Array.isArray(row) && row.length === 2 &&
+    typeof row[0] === "string" && (row[1] === "Pint (assumed)" || isPrintedPintSize(row[1])))) {
+    throw new Error("Invalid pint serving information");
+  }
+  if (!Array.isArray(labels) || !labels.every((row) => Array.isArray(row) && row.length === 2 &&
+    typeof row[0] === "string" && typeof row[1] === "string" && row[1].trim() &&
+    row[1].length <= UK_PRICE_BUNDLE_DRINK_LABEL_MAX)) throw new Error("Invalid pint name");
+  return { pints, servings, labels };
 }
 
 function useBeerCells(beer: string | undefined, rows?: readonly UkBasePubListRow[]) {
@@ -33,16 +49,22 @@ function useBeerCells(beer: string | undefined, rows?: readonly UkBasePubListRow
     if (!key || !beer) return;
     const controller = new AbortController();
     const signal = compositeActionSignal([controller.signal, AbortSignal.timeout(8000)]);
-    const settle = (prices: Prices | null) => {
-      if (!controller.signal.aborted) setAnswer({ key, attempt, prices });
+    const settle = (parts: BeerCell[] | null) => {
+      if (controller.signal.aborted) return;
+      const prices = parts ? new Map(parts.flatMap((part) => part.pints)) : null;
+      const servings = new Map(parts?.flatMap((part) => part.servings));
+      const labels = new Map(parts?.flatMap((part) => part.labels));
+      setAnswer({ key, attempt, prices, servings, labels });
     };
     void Promise.all(cells.split(",").map((cell) => readCell(beer, cell, signal)))
-      .then((parts) => settle(new Map(parts.flat())), () => settle(null));
+      .then(settle, () => settle(null));
     return () => controller.abort();
   }, [beer, cells, key, attempt]);
   const current = key && answer?.key === key && answer.attempt === attempt ? answer : null;
   return {
     prices: current?.prices,
+    servings: current?.servings,
+    labels: current?.labels,
     waiting: Boolean(key) && !current,
     retry: current?.prices === null ? () => setAttempt((n) => n + 1) : undefined,
   };
@@ -87,7 +109,9 @@ export function useLocalBeerPrices(
     const priceLabel = amount !== undefined ? formatMoneyPence(amount, pub.currency ?? "GBP") : null;
     const pending = status === "loading" || answer.waiting;
     const message = pending ? "Checking prices…" : answer.retry ? "Prices unavailable" : "No matching price";
-    return { ...pub, searchedPint: { label: beer.label, priceLabel, pending, message } };
+    const serving = amount !== undefined ? answer.servings?.get(pub.id) : undefined;
+    const label = amount !== undefined ? answer.labels?.get(pub.id) ?? beer.label : beer.label;
+    return { ...pub, searchedPint: { label, priceLabel, pending, message, serving } };
   }
   return { ...answer, prices, model, selected };
 }

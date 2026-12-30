@@ -110,6 +110,7 @@ export const REGENERATED_LANES = [
       /^scripts\/build_city_slim_index\.mjs$/,
       /^scripts\/fetch_city_osm_pubs\.mjs$/,
       // The builder reads listed pints through the bundle parser and the base price reader.
+      /^public\/data\/uk_prices\/rows\.json$/,
       /^lib\/(?:ukPriceBundle|ukBasePublishedPrices)\.ts$/,
       /^data\/osm\/ie\/.+$/,
       /^data\/ie_prices\/batches\/.+\.jsonl$/,

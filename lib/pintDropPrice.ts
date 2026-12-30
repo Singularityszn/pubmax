@@ -1,4 +1,4 @@
-import { isRecordedPintPrice } from "@/lib/beerPintServing";
+import { listedBeerPintRow } from "@/lib/beerPintServing";
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { drinkCategoriesInText, drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
 import { namesZeroBeer } from "@/lib/nonAlcoholicDrinks";
@@ -12,7 +12,7 @@ function isPintOfBeer(drink: string): boolean {
   // "Pint" describes the serving, so it cannot turn a pint of house red into a beer.
   const label = drink.trim().replace(/^(?:a\s+)?pint\s+(?:of\s+)?|\s+pint$/gi, "");
   const named = drinkCategoryFromText(label);
-  return isRecordedPintPrice({ category: "beer", servingSize: "pint", drinkLabel: drink })
+  return listedBeerPintRow({ category: "beer", servingSize: "pint", drinkLabel: drink })
     && (named === null || named === "beer" || drinkCategoriesInText(label).has("beer"));
 }
 

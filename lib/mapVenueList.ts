@@ -102,7 +102,9 @@ export type UkBasePubListRow = {
   pub: UkBasePub;
 };
 
-export type SelectedBasePub = UkBasePub & { searchedPint?: { label: string; priceLabel: string | null; pending: boolean; message: string } };
+export type SelectedBasePub = UkBasePub & {
+  searchedPint?: { label: string; priceLabel: string | null; pending: boolean; message: string; serving?: string };
+};
 
 export function onlyEuroPubs(rows: readonly UkBasePubListRow[]): boolean {
   return rows.length > 0 && rows.every(({ pub }) => pub.currency === "EUR");

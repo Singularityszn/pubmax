@@ -51,9 +51,9 @@ export async function GET(request: Request): Promise<Response> {
       const cell = url.searchParams.get("pintCell");
       if (cell !== null) {
         const { localBeerPints } = await import("@/lib/localBeerPints.server");
-        const pints = await localBeerPints(beerId, cell);
-        if (!pints) return publicApiError("Choose a beer and area.", "INVALID_REQUEST", 400);
-        return Response.json({ pints }, { headers: { "cache-control": SHIPPED_DATA_CACHE_CONTROL } });
+        const result = await localBeerPints(beerId, cell);
+        if (!result) return publicApiError("Choose a beer and area.", "INVALID_REQUEST", 400);
+        return Response.json(result, { headers: { "cache-control": SHIPPED_DATA_CACHE_CONTROL } });
       }
       // The menus are large, so a name search never loads them.
       const { listedBeerPrices } = await import("@/lib/listedBeerPrices.server");
