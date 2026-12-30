@@ -20,7 +20,7 @@ import { isPintServingField as isPintOrDispenseField, pintObservationTime } from
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
-import { listingId, rankedPint } from "./listing.server";
+import { listingId, rankedPint, type MapEvidence } from "./listing.server";
 import { NightArchitectError } from "./error";
 import { locatePriceSearch, londonMenus, nearbyFrom, resolvePubs, type Location } from "./places.server";
 import type { Venue } from "@/lib/venues";
@@ -277,7 +277,7 @@ export async function offers(input: OfferQuery) {
       }),
     };
   const includeNational = kind !== "pints" && input.serving !== "pint" && !namedPint;
-  const ranked = city && kind === "pints"
+  const ranked: Offer[] = city && kind === "pints"
     ? await cityPints(city, input)
     : await pricedOffers(city || origin.borough ? await londonMenus(origin, includeNational) : await nearbyFrom(origin),
       match, input, kind === "groups");
@@ -306,7 +306,7 @@ export async function offers(input: OfferQuery) {
   };
 }
 
-type Offer = Price & ReturnType<typeof identity> & { distanceMetres: number };
+type Offer = Price & MapEvidence & ReturnType<typeof identity> & { distanceMetres: number };
 
 export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyFrom>>, match = pintPrice, budget: Budget = {}, byGroup = false) {
   const recent = recentCheapestPintPrice(londonDayKey(Date.now()));

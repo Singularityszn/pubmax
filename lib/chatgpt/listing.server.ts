@@ -17,6 +17,8 @@ export function listingId(pubId: string, row: Listing, city?: CityId) {
   return pubId + ":" + (city ? city + ":" : "") + createHash("sha256").update(key).digest("base64url").slice(0, 22);
 }
 
+export type MapEvidence = { evidence?: "city-map"; mapUrl?: string };
+
 // City rankings are a separate source. Never substitute a menu pint from the same pub.
 export function rankedPint(row: TonightCheapPint) {
   return {

@@ -199,10 +199,9 @@ export async function searchDrinkPrices(query: string, limit: number) {
   const venues = await resolvePubs([...new Set(pubs.map(row => row.id))]);
   // Keep the ranking order and each selected group. A pub can win more than one group.
   return pubs.flatMap(row => {
-    const { id, borough, drink, category, priceGbp, measure, observedAt, listingId } = row;
+    const { id, borough, drink, category, priceGbp, measure, observedAt, listingId, evidence, mapUrl } = row;
     const pub = venues.find(venue => venue.id === id);
-    const price = { drink, category, priceGbp, measure, observedAt, listingId,
-      ...("mapUrl" in row && { evidence: row.evidence, mapUrl: row.mapUrl }) };
+    const price = { drink, category, priceGbp, measure, observedAt, listingId, evidence, mapUrl };
     return pub ? [{ pub, area: borough, price }] : [];
   });
 }

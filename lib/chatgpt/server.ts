@@ -1,7 +1,7 @@
 import { NightArchitectError } from "./error";
 export { NightArchitectError } from "./error";
 import { areaPicker, registerPubTools } from "./tools.server";
-import { listingPage, menuUnavailable, publicPrice, selectedPub } from "./listing.server";
+import { listingPage, menuUnavailable, publicPrice, selectedPub, type MapEvidence } from "./listing.server";
 import { menuExamples } from "./priceExamples";
 import { needsNearbyArea } from "./placeQuery";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -19,7 +19,7 @@ import { estimateStraightLinePlanWalking } from "@/lib/walkRouteLegs";
 
 export type PublicPub = {
   id: string; name: string; area: string; latitude: number; longitude: number; href: string;
-  prices: Array<{ evidence?: "city-map"; mapUrl?: string; listingId?: string; drink: string; category?: string; measure?: string | null; priceGbp: number; observedAt: string | null; computedAt?: string; status: "recorded" | "estimate"; basis?: string; publisher: { label: string; url: string | null } | null }>;
+  prices: Array<MapEvidence & { listingId?: string; drink: string; category?: string; measure?: string | null; priceGbp: number; observedAt: string | null; computedAt?: string; status: "recorded" | "estimate"; basis?: string; publisher: { label: string; url: string | null } | null }>;
   priceScope?: "comparison";
   priceReads?: { bundle: "ready" | "empty" | "unavailable"; updates: "ready" | "unavailable" };
   history: Array<{ fact: string; sourceRef: string; observedAt?: string }>;
