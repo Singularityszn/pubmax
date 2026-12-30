@@ -4,7 +4,7 @@ import { listedBeerPintRow } from "@/lib/beerPintServing";
 import { operatorBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { venueMenuNote } from "@/lib/menuTerms";
 import { parseSiteHarvestLedgerText } from "@/lib/siteHarvestLedgerCore";
-import { authoritativeBundleRows, parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows, bundlePricesForCategory, parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { applyDrinkPriceUpdatesToMenu, drinkFromPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { addListingSiteRows, addSiteHarvestRows } from "../scripts/build_uk_price_bundle.mjs";
 import { ownReadingDays } from "../scripts/lib/ownReadings.mjs";
@@ -57,6 +57,22 @@ it("shows the Bridgwater club tariff without offering its pints as public prices
     expect(days.get(id + "|" + category)).toBe("2026-12-28");
   }
   expect(ownReadingDays([{ ...pint, venueId: lion }], new Map()).size).toBe(0);
+});
+
+it("keeps the unmeasured Lazy Fox flute on the menu and compares measured glasses", () => {
+  const rows = editions(["venue-uk-w127099420"], ["2026-12-29T17:36:11.063Z"]);
+  const menu = parseUkPriceBundleRows(packUkPriceBundleRows(rows));
+  const flute = menu.filter((row) => row.servingSize === "Flute");
+  expect(menu).toHaveLength(72);
+  expect(bundlePricesForCategory(menu, "wine").listed).toMatchObject({
+    priceGbp: 7.7, drinkLabel: "Jolaseta Rose", servingSize: "175ml",
+  });
+  expect(venueDisplayMenuUpdates(flute)).toEqual([
+    expect.objectContaining({ drinkName: "Botter Prosecco Doc Spumante", priceGbp: 7.2, servingSize: "Flute" }),
+  ]);
+  expect(namedBundleMenuUpdates(flute)).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...flute[0]!, venueId: lion }])).toEqual([]);
+  expect(parseUkPriceBundleRows([{ ...flute[0]!, drinkLabel: "Pinot Grigio" }])).toEqual([]);
 });
 
 it("keeps the Chequer Inn coffee and half serves on the right menu", () => {

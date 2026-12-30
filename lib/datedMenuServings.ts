@@ -20,6 +20,11 @@ export const bridgwaterTariff = {
 } as const;
 
 export const datedMenuServings: readonly [string, DatedMenu][] = [
+  ["https://lazyfoxburgerbar.co.uk/en/menu/drinks-menu", {
+    venue: "venue-uk-w127099420", observedAt: "2026-12-29T17:36:11.063Z",
+    scope: "named-servings",
+    measures: [["wine", "Flute", "Botter Prosecco Doc Spumante"]],
+  }],
   ["https://chequerinn.com/drinks.html", {
     venue: "venue-uk-n1122370186", observedAt: "2026-12-29T17:48:06.669Z",
     scope: "named-servings",
