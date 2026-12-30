@@ -50,8 +50,7 @@ import {
 } from "@/components/nearme/NearMeNow";
 
 import DeskDataCredit from "./DeskDataCredit";
-import AfterWorkPubs from "./AfterWorkPubs";
-import WorkSessionCheck from "./WorkSessionCheck";
+
 import "./nearMeNow.css";
 import "./nearDeskNow.css";
 
@@ -124,6 +123,12 @@ const CafeMenuLink = dynamic<{ card: DeskCard }>(
   { loading: () => null },
 );
 
+// Only a result with a recorded day pass can offer these two actions.
+const DayPassTools = dynamic<{ card: DeskCard }>(
+  () => import("./DayPassTools").catch(() => () => <p role="status">Reload to check your stay and nearby pubs.</p>),
+  { loading: () => null },
+);
+
 function DeskMenuLink({ card }: { card: DeskCard }) {
   return card.kind === "cafe" ? <CafeMenuLink card={card} /> : null;
 }
@@ -162,8 +167,7 @@ function DeskFacts({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean }
           <p className="ndnHoursRaw">{card.hoursRaw}</p>
         </details>
       ) : null}
-      <WorkSessionCheck evidence={card.verifiedWorkAccess} />
-      <AfterWorkPubs key={card.id} desk={card} />
+      {card.verifiedWorkAccess.some((fact) => fact.dayPassEndsAtLocal) && <DayPassTools key={card.id} card={card} />}
     </>
   );
 }
