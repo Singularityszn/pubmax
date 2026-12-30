@@ -277,4 +277,6 @@ it("never answers a gluten free ask with ordinary beers", async () => {
     const { answer } = await ask(first);
     expect((await ask("in Camden", [{ role: "user", content: first }, { role: "assistant", content: answer }])).cards).toEqual([]);
   }
+  const later = await ask("quiet pubs in Soho", [{ role: "user", content: "I'm coeliac" }]);
+  expect(later.answer).toMatch(/^I can't confirm allergies/);
 });

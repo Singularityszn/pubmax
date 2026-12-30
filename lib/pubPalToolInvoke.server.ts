@@ -3,7 +3,7 @@ import "server-only";
 import { composeAnswer } from "@/lib/ask/runAsk";
 import { resolveLateFoodQuery } from "@/lib/ask/lateFoodQuestion";
 import { answerLateFoodQuestion } from "@/lib/ask/lateFoodAnswer.server";
-import { allergyAnswer, answersUkPrices, asksNamedPubDrinks, needsUkNamedPubPrice, pickedNamesake, sharedPubNameAnswer, ukAreaPriceAnswer, ukNamedPubPriceAnswer } from "@/lib/ask/ukPriceAnswer.server";
+import { allergyAnswer, answersUkPrices, asksNamedPubDrinks, needsUkNamedPubPrice, pickedNamesake, sharedPubNameAnswer, ukAreaPriceAnswer, ukNamedPubPriceAnswer, withAllergyWarning } from "@/lib/ask/ukPriceAnswer.server";
 import {
   resolveAskCityId,
   runAskTool,
@@ -286,7 +286,7 @@ export async function invokePubPalAskTool(input: {
   }
 
   const scopeHint = (await scope)?.hint ?? "";
-  const answerHint = [scopeHint, toolResult.answerHint].filter(Boolean).join(" ") || toolResult.answerHint;
+  const answerHint = withAllergyWarning([scopeHint, toolResult.answerHint].filter(Boolean).join(" "), toolResult.cards, query, threadTurns) || toolResult.answerHint;
 
   if (input.conversationId) {
     await appendPubPalToolTurn(input.conversationId, {

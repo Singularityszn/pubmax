@@ -45,7 +45,8 @@ const DRINK_AT_RE = /^(?!.*\bcheap)([\p{L}\s'’&-]{2,40}?)\s+at\s+(.{2,80}?)[?.
 const SHARED_NAME = "More than one pub is called";
 const STREET_RE = /\b(?:street|road|lane|avenue|row|way|square|place|terrace)$/i;
 
-const ALLERGY_RE = /\b(?:gluten|coeliacs?|celiacs?|allerg\w*|intoleran\w*|lactose|(?:dairy|nut|sulphite)[\s-]free)\b/i;
+const ALLERGY_RE = /\b(?:gluten|coeliacs?|celiacs?|allerg\w*|intoleran\w*|lactose|(?:dairy|nut|sulphite)[\s-]free|gf\s+(?:beer|lager|ale|cider|pint|drink)s?)\b/i;
+const ALLERGY_WARNING = "I can't confirm allergies. Ask the bar before you order.";
 
 const GENERIC_PLACE_RE = /^(?:home|work|(?:an?|any|some|my|your|the\s+(?:pub|bar))\b)/i;
 
@@ -135,11 +136,20 @@ function firstDrink(text: string): string | null {
   return span ? text.slice(span.start, span.end) : null;
 }
 
-/** An allergy is never matched by a drink's kind. A named pub's menu search checks its own labels, so it keeps those asks. An allergy said earlier in the talk still counts. */
+function allergyMentioned(query: string, said: readonly SaidTurn[]): boolean {
+  return ALLERGY_RE.test(query) || said.some((turn) => turn.role === "user" && ALLERGY_RE.test(turn.content));
+}
+
+/** Whatever tool found it, no price is given to someone with an allergy without this warning. */
+export function withAllergyWarning(answer: string, cards: readonly AskCard[], query: string, said: readonly SaidTurn[]): string {
+  return cards.some((card) => card.price !== null) && allergyMentioned(query, said) ? `${ALLERGY_WARNING} ${answer}` : answer;
+}
+
+/** An allergy is never matched by a drink's kind. A named pub's menu search checks its own labels, so it keeps those asks. */
 export function allergyAnswer(tool: AskToolName, query: string, said: readonly SaidTurn[]): AskToolResult | null {
-  if (![query, ...said.filter((turn) => turn.role === "user").map((turn) => turn.content)].some((text) => ALLERGY_RE.test(text)) || !(firstDrink(query) || /\b(?:pints?|drinks?)\b/i.test(query))) return null;
+  if (!allergyMentioned(query, said) || !(firstDrink(query) || /\b(?:pints?|drinks?)\b/i.test(query))) return null;
   const intent = resolveAskPriceIntent(query);
-  if ("venueName" in intent && intent.venueName) return null;
+  if (("venueName" in intent && intent.venueName) || asksNamedPubDrinks(query)) return null;
   return result(tool, [], [], [], "I can't check allergies across pubs. Ask which beer is gluten free at one named pub and I'll check its menu labels. Always ask the bar before you order.");
 }
 

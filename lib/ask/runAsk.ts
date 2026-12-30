@@ -7,7 +7,7 @@ import { resolveLateFoodQuery } from "@/lib/ask/lateFoodQuestion";
 import { menuSearch } from "./menuDiscovery";
 import { answerMenuSearch } from "./menuDiscovery.server";
 import { answerLateFoodQuestion } from "@/lib/ask/lateFoodAnswer.server";
-import { allergyAnswer, asksNamedPubDrinks, needsUkNamedPubPrice, pickedNamesake, sharedPubNameAnswer, ukAreaPriceAnswer, ukNamedPubPriceAnswer, wholePriceAsk } from "@/lib/ask/ukPriceAnswer.server";
+import { allergyAnswer, asksNamedPubDrinks, needsUkNamedPubPrice, pickedNamesake, sharedPubNameAnswer, ukAreaPriceAnswer, ukNamedPubPriceAnswer, wholePriceAsk, withAllergyWarning } from "@/lib/ask/ukPriceAnswer.server";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { askModelConfigured, runAskModelLoop } from "@/lib/ask/modelLoop";
 import type { LatLngPoint } from "@/lib/geo";
@@ -311,6 +311,11 @@ async function withUkPubPrice(ctx: AskToolContext, results: AskToolResult[]): Pr
  * tool failures (those become degraded status + honest copy).
  */
 export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
+  const body = await answerAsk(input);
+  return { ...body, answer: withAllergyWarning(body.answer, body.cards, input.query, normaliseTurns(input.turns)) };
+}
+
+async function answerAsk(input: RunAskInput): Promise<AskResponseBody> {
   const { ctx, turns, routedQuery, readerCalls, readerAsk, unsupported, hoursQuestion, discovery, deterministicOnly, withoutModel } = prepareAsk(input);
   const { query, cityId } = ctx;
   // The Pub Pal sobriety and get-home fence applies to every Ask answer path.
