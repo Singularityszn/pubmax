@@ -113,6 +113,39 @@ describe("Map search index retry", () => {
   });
 });
 
+it("still offers a UK pub for a prefix shared with a London café, but resolves a full menu name locally", async () => {
+  loadMapSearchIndex.mockResolvedValue(COMPLETE_INDEX);
+  const request = vi.fn().mockResolvedValueOnce(Response.json({
+    nationalStatus: "ready",
+    nationalPubs: [{ id: "venue-uk-n429269516", name: "Feathers Inn", address: "Market Place", lat: 53.91, lng: -0.17 }],
+  }));
+  vi.stubGlobal("fetch", request);
+  container = document.body.appendChild(document.createElement("div"));
+  root = createRoot(container);
+  const show = async (query: string) => {
+    await act(async () => root?.render(createElement(MapSearchSuggest, {
+      id: "map-search", cityId: "london", query, onQueryChange: vi.fn(),
+      venues: [], localities: [], userLocation: null, mapCenter: [-0.1276, 51.5072],
+      placeholder: "Search", onSelectVenue: vi.fn(), onFlyToArea: vi.fn(), onSelectUkBasePub: vi.fn(),
+    })));
+    await settle();
+    await act(async () => vi.advanceTimersByTimeAsync(500).then(() => undefined));
+  };
+  try {
+    vi.useFakeTimers();
+    await show("Feath");
+    expect(container.textContent).toContain("Feather & Heart");
+    expect(container.textContent).toContain("Feathers Inn");
+    await show("Feather and Heart");
+    expect(container.textContent).toContain("Feather & Heart");
+    expect(container.textContent).not.toContain("Feathers Inn");
+    expect(request).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("recovers an off-screen UK pub only when the map has no match and discards a stale reply", async () => {
   loadMapSearchIndex.mockResolvedValue(COMPLETE_INDEX);
   const first = Promise.withResolvers<Response>();

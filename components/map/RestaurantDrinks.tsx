@@ -13,6 +13,10 @@ const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", y
 function menuLabel(name: string, size: string | null) {
   if (!size) return name;
   const measure = size.toLowerCase();
+  const suffix = / \(([^()]+)\)$/.exec(name);
+  if (suffix?.[1] && suffix[1].toLowerCase().replace(/\s/g, "") === measure.replace(/\s/g, "")) {
+    return name.slice(0, suffix.index).trimEnd();
+  }
   if (name.toLowerCase().endsWith(" " + measure)) {
     return name.slice(0, -size.length).trimEnd().replace(/,$/, "");
   }

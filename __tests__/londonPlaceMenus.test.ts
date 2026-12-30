@@ -58,6 +58,10 @@ it("keeps the tariff conditions and each price in its own menu and outside compa
   expect(new Set(rows.map(ukPriceBundleCollectKey)).size).toBe(input.length);
   expect(authoritativeBundleRows(rows)).toEqual([]);
   expect(currentBaseListedPint(rows)).toBeNull();
+  const lychee = rows.filter((row) => row.venueId === "venue-osm-n13462905166" && row.drinkLabel?.includes("Lychee"));
+  expect(lychee).toHaveLength(3);
+  expect(lychee.every((r) => r.restaurantSection?.includes("Seasonal Lychee") &&
+    r.restaurantTerms?.includes("No dine-in rate confirmed"))).toBe(true);
   const club = rows.filter((row) => row.venueId === "venue-osm-w369231406");
   expect(club).toHaveLength(195);
   expect(club.every((row) => row.restaurantTerms?.includes("Admission and tariff eligibility unconfirmed"))).toBe(true);

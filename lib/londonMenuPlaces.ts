@@ -97,6 +97,12 @@ function words(name: string) {
 
 const index = menus.map((place) => ({ place, label: words(place.name) }));
 
+export function isExactMenuName(place: LondonMenuPlace, input: string) {
+  const label = words(place.name);
+  const term = words(input);
+  return term === label || term === label.replace(/^the /, "");
+}
+
 export function londonMenuMatches(input: string) {
   const term = words(input);
   if (term.length < 4 || term === "cafe" || term === "coffee" || term === "club") return [];

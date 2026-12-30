@@ -2,7 +2,7 @@ import { useDeferredValue, useMemo, type ReactNode } from "react";
 import type { CityId } from "@/lib/cities";
 import { listEnabledCities } from "@/lib/cities";
 import type { Beer } from "@/lib/beers";
-import { londonMenuMatches, type LondonMenuPlace } from "@/lib/londonMenuPlaces";
+import { isExactMenuName, londonMenuMatches, type LondonMenuPlace } from "@/lib/londonMenuPlaces";
 import { mapSearchMissAreaNames } from "@/lib/mapSearchRecovery";
 import { stationQuery } from "@/lib/stationSearch";
 import { mapSearchPintRank, searchMapSearchIndex, type MapSearchIndex, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
@@ -56,7 +56,9 @@ function useQueryMatches({
   const newMenuPlaces = useMemo(() => cityId === "london" && includeLocalResults && querySettled &&
     !heading && !drinks.length && !priceResults ? londonMenuMatches(trimmed) : [],
   [cityId, includeLocalResults, querySettled, heading, drinks.length, priceResults, trimmed]);
-  const localMiss = !newMenuPlaces.length && panelEnabled && querySettled && !localLoading && canSelectBase &&
+  // A complete menu name has a destination. A prefix can still describe a pub elsewhere.
+  const localMiss = !newMenuPlaces.some((place) => isExactMenuName(place, trimmed)) &&
+    panelEnabled && querySettled && !localLoading && canSelectBase &&
     !nearby && !heading && priceResults === null && !newSuggestions.hasResults && indexedCount === 0;
   const national = useNationalPubFallback(localMiss ? trimmed : "");
   const searchIndexLoading = localLoading || national.loading;

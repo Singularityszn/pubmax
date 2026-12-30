@@ -132,6 +132,10 @@ it.each([
   ["Barolo Ravera, Elvio Cogno, Piemonte, 2019, Magnum", "1.5L Magnum", "Barolo Ravera, Elvio Cogno, Piemonte, 2019"],
   ["Magnum Reserve", "Bottle", "Magnum Reserve"],
   ["Little Magnum", "175ml", "Little Magnum"],
+  ["Americano (8 oz)", "8oz", "Americano"],
+  ["Coke Zero (330ml)", "330ml", "Coke Zero"],
+  ["Espresso (decaf)", "8oz", "Espresso (decaf)"],
+  ["Peroni (0%, 330ml)", "330ml bottle", "Peroni (0%, 330ml)"],
 ])("prints the measure once without changing the name of %s", async (name, size, label) => {
   const item = { ...menuItem, name, size };
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ total: 1, matches: 1, items: [item] })));
@@ -139,7 +143,7 @@ it.each([
   const row = container.querySelector(".restaurantDrinkRow");
   expect(row?.querySelector("span")?.firstChild?.textContent).toBe(label);
   expect(row?.querySelector("small")?.textContent).toBe(size);
-  expect(row?.textContent?.match(/magnum/gi)).toHaveLength(1);
+  if (/magnum/i.test(name)) expect(row?.textContent?.match(/magnum/gi)).toHaveLength(1);
 });
 
 it.each([503, 429])("retries a menu after HTTP %i and keeps the map link usable", async (status) => {
