@@ -26,7 +26,7 @@ const POINTER_IDLE_MS = 3_000;
 const GLANCE_DELAY_MS = 8_500;
 const GLANCE_MS = 560;
 
-/** The states in which the Pal talks, and its photograph shows instead of the model. */
+/** A call or a reply is live, so the head keeps moving. */
 function talking(state: PalAnimationState): boolean {
   return state === "speaking" || state === "listening";
 }
@@ -173,13 +173,9 @@ export function usePalHead3D(
       if (frame.getAttribute("data-head-3d") !== value) frame.setAttribute("data-head-3d", value);
       if (meshReady) clearCssPose();
     };
-    // While the Pal talks, the photograph and its moving mouth own the frame
-    // (app/pal/pal.css), so the faded model takes no focus, is out of the
-    // accessibility tree, and turns for no key until the talk ends.
-    const showsModel = () => meshReady && !talking(stateRef.current);
     const syncExposure = () => {
       if (!host) return;
-      const exposed = showsModel() && !decorative;
+      const exposed = meshReady && !decorative;
       const hidden = exposed ? "false" : "true";
       if (host.getAttribute("aria-hidden") !== hidden) host.setAttribute("aria-hidden", hidden);
       if (exposed) {
@@ -404,7 +400,7 @@ export function usePalHead3D(
       updateActivity();
     };
     const onTurnKey = (event: KeyboardEvent) => {
-      if (!showsModel() || !mesh) return;
+      if (!meshReady || !mesh) return;
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
         mesh.turnYaw(event.key === "ArrowLeft" ? -15 : 15);
@@ -432,10 +428,7 @@ export function usePalHead3D(
     motion?.addEventListener("change", onMotion);
     if (!decorative) host?.addEventListener("keydown", onTurnKey);
     const unsubscribe = signal?.subscribe(wake);
-    onStateChangeRef.current = () => {
-      syncExposure();
-      wake();
-    };
+    onStateChangeRef.current = wake;
     updateActivity();
 
     return () => {

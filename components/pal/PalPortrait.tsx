@@ -57,10 +57,12 @@ function legacyIconFor(species: PubPalSpecies): { Icon: LucideIcon; description:
 const PORTRAIT_MASCOT_SIZES =
   "(max-width: 760px) min(10.44rem, 41.76vw), min(24.36rem, 42.92vw)";
 
-export default function PalPortrait({ appearance, name, compact = false, state = "idle", priority = false, genome, signal, sizes }: {
+export default function PalPortrait({ appearance, name, compact = false, compactModel = false, state = "idle", priority = false, genome, signal, sizes }: {
   appearance: PubPalAppearance;
   name: string;
   compact?: boolean;
+  /** A compact portrait that still turns in 3D. It takes no drag, so its card keeps the swipe. */
+  compactModel?: boolean;
   sizes?: string;
   state?: PalAnimationState;
   /** True where this portrait is the largest thing on the screen it opens. */
@@ -70,12 +72,14 @@ export default function PalPortrait({ appearance, name, compact = false, state =
   signal?: PalVoiceSignal;
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
+  const hasModel = !compact || compactModel;
   usePalHead3D(frameRef, {
     signal,
     state,
     temperament: genome?.temperament,
-    modelUrl: compact ? null : pubPalMascotModelSrc(appearance.species),
-    enabled: !compact,
+    modelUrl: hasModel ? pubPalMascotModelSrc(appearance.species) : null,
+    decorative: compact,
+    enabled: hasModel,
   });
   const mascotSize = compact ? 96 : 192;
   // A species that ships a master is drawn as that photograph. The legacy
@@ -126,13 +130,13 @@ export default function PalPortrait({ appearance, name, compact = false, state =
         ) : legacy ? (
           <legacy.Icon className="palLegacyIcon" strokeWidth={1.15} />
         ) : null}
-        {rendered && !compact ? (
+        {rendered && hasModel ? (
           <span
             className="palOriginalModelHost"
             data-pal-model-host=""
             style={pubPalMascotModelStyle(appearance.species) as React.CSSProperties}
-            role="img"
-            aria-label={`${name} in 3D. Use the arrow keys to turn. Home faces forward.`}
+            {...(compact ? {} : { role: "img" })}
+            aria-label={compact ? undefined : `${name} in 3D. Use the arrow keys to turn. Home faces forward.`}
             aria-hidden="true"
           >
             <span className="palOriginalModelFraming" data-pal-model-drawing="" aria-hidden="true" />

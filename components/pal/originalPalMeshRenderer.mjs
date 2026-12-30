@@ -212,8 +212,7 @@ export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
       draw(performance.now(), true);
     },
     endDrag() {
-      // A drag begun before the photograph took the frame keeps its pointer
-      // capture, which pointer-events: none does not revoke, so end it here.
+      // A drag keeps its pointer capture when the photograph takes the frame.
       if (!drag) return;
       if (canvas.hasPointerCapture?.(drag.id)) canvas.releasePointerCapture(drag.id);
       drag = null;

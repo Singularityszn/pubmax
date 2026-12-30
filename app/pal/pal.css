@@ -505,24 +505,6 @@ body:has(.palOnboarding) .nightPill { display: none; }
   rotate: var(--genome-tilt, 0deg);
 }
 
-/* The GLB has no mouth to move. While the Pal talks, the model fades out over
-   the photograph and its talking-mouth frame, which open with the voice level
-   (--pal-mouth, 0 under reduced motion), and fades back when the talk ends.
-   The big portrait and the phone voice face do the same. */
-.palOriginalModelHost[data-model-state="ready"] { transition: opacity .2s var(--ease-out-strong); }
-.palPortrait:is([data-pal-state="speaking"], [data-pal-state="listening"]) .palPortraitCore:has(> .palOriginalModelHost[data-model-state="ready"]) > .palPortraitMascot,
-.palVoiceFace:is([data-pal-state="speaking"], [data-pal-state="listening"]) .palVoiceFaceMask:has(> .palOriginalModelHost[data-model-state="ready"]) > .palVoiceFaceImg {
-  visibility: visible;
-}
-.palPortrait:is([data-pal-state="speaking"], [data-pal-state="listening"]) .palOriginalModelHost[data-model-state="ready"],
-.palVoiceFace:is([data-pal-state="speaking"], [data-pal-state="listening"]) .palOriginalModelHost[data-model-state="ready"] {
-  opacity: 0;
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .palOriginalModelHost[data-model-state="ready"] { transition: none; }
-}
-
 /* First match the original art's baseline composition. The outer drawing frame
    then applies the Pal's genome independently of this model normalization. */
 .palOriginalModelFraming { position: absolute; inset: 0; }

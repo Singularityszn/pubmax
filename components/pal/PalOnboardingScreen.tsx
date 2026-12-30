@@ -123,6 +123,7 @@ function PalCard({ draft, step, change }: {
         <PalPortrait
           key={species}
           compact={picking}
+          compactModel
           sizes={picking ? "(min-width: 960px) 256px, 176px" : "(min-width: 960px) 256px, 88px"}
           appearance={{ ...appearance, accessory: "none" }}
           name={name.trim() || title}
