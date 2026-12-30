@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { createHostedSession } from "@/lib/hostedSession.server";
 import { FEATURED_OPEN_TABLE_SELECTION } from "@/lib/featuredOpenTableSelection";
 import { createHostedVenue } from "@/lib/hostedVenue.server";
-import { TABLE_REQUESTS_LIVE, transitionTableRequestDelivery, validateTableRequest, type OperatorTableRequest } from "@/lib/tableRequests";
+import { transitionTableRequestDelivery, validateTableRequest, type OperatorTableRequest } from "@/lib/tableRequests";
 import type { VenueAreasRead } from "@/lib/venueAreas";
 
 vi.mock("server-only", () => ({}));
@@ -36,8 +36,7 @@ function setup() {
   return { venue, request, pending, existing, clock: () => now, at: (time: number) => { now = time; } };
 }
 
-it("keeps live requests off and reconciles a lost response against the original attempt", () => {
-  expect(TABLE_REQUESTS_LIVE).toBe(false);
+it("reconciles a lost response against the original attempt", () => {
   const { venue, request, pending } = setup();
   expect(venue.submit({ ...request, delivery: "not_sent" }, start)).toBeNull();
   expect(venue.submit({ ...request, ...pending }, start)?.status).toBe("pending");

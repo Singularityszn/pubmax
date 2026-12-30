@@ -3,7 +3,6 @@ import AnalyticsSwitch from "@/components/AnalyticsSwitch";
 import { LEGAL_REVISION_DATES, legalRevisionLabel } from "@/lib/legalRevisionDates";
 import Link from "next/link";
 
-import Kicker from "@/components/ui/kicker";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/siteContact";
 import PlanDeviceNotes, { GuestPlanRetentionNote } from "@/components/legal/PlanStorageNotes";
 import SignInStorageNote from "@/components/legal/SignInStorageNote";
@@ -34,7 +33,6 @@ export default function PrivacyPage() {
       {/* A legal page has no primary action (docs/design/LAUNCH_SCREENS.md),
           so the head is a kicker and the heading, never a Screen. */}
       <header className="legalHead">
-        <Kicker>Small print</Kicker>
         <h1 className="legalTitle">How PUBMAXX handles your data</h1>
         <p className="legalLede">
           You can browse the whole map, every price and every historic pub,

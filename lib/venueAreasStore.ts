@@ -44,6 +44,20 @@ export function memoryAreaVenue(id: string): string | undefined {
   return byId.get(id)?.venueId;
 }
 
+export function removeMemoryArea(ids: string[], id: string) {
+  const area = byId.get(id);
+  return !!area && ids.includes(area.venueId) && byId.delete(id);
+}
+
+export function memoryHasGroupArea(ids: readonly string[]): boolean {
+  return [...byId.values()].some(row => ids.includes(row.venueId) && (row.seats ?? 0) >= 6);
+}
+
+export function memoryAreaSeats(id: string): number | null {
+  const area = byId.get(id);
+  return area?.state === "free" ? area.seats : 0;
+}
+
 function shown({ id, name, seats, state, revision, stateAt }: Held): VenueArea {
   return { id, name, seats, state, revision, stateAt };
 }
@@ -79,7 +93,7 @@ const memoryVenueAreasStore: VenueAreasStore = {
   },
 
   async remove(venueId, id) {
-    return (await heldFor(venueId)).some((area) => area.id === id) && byId.delete(id);
+    return removeMemoryArea(await storedVenueIds(venueId), id);
   },
 };
 

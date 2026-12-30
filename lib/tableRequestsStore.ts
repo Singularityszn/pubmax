@@ -9,7 +9,7 @@
 // reply to, so browser roles hold no grant at all (0219), and the operator
 // read returns `OperatorTableRequest`, which never carries the account id.
 //
-// It is never a booking and never a payment, and nothing that ranks, colours,
+// Sending takes no payment and reserves no seats. Nothing that ranks, colours,
 // bands or orders a venue may import it.
 //
 // A HARD durable write failure THROWS.
@@ -31,7 +31,10 @@ import {
   type TableRequestFields,
   type TableRequestOutcome,
 } from "@/lib/tableRequests";
+import { everyRow } from "@/lib/pubRows.server";
+import { londonClockInstant } from "@/lib/londonWallTime";
 import { londonDayKey } from "@/lib/londonHour";
+import { floorFor, resetFloors, fitsArea, memoryTableStays } from "@/lib/tableServiceStore";
 import { earliestHoldDay, keepsArea } from "@/lib/tableHolds";
 import {
   admin,
@@ -40,7 +43,8 @@ import {
   whereVenueIdIn,
 } from "@/lib/storeBackend";
 import { storedVenueIds } from "@/lib/venueAliases";
-import { memoryAreaVenue } from "@/lib/venueAreasStore";
+import { memoryVenueOperatorStore, venueOperatorsStore } from "@/lib/venueOperatorsStore";
+import { memoryAreaSeats, memoryAreaVenue } from "@/lib/venueAreasStore";
 
 const TABLE = "table_requests";
 const STORE_TAG = "table-requests";
@@ -49,8 +53,6 @@ const STORE_TAG = "table-requests";
 const MAX_TABLE_REQUEST_ROWS = 50;
 /** One day's requests and the unanswered ones still to come, at most. Past it the day's read fails: it never counts part of the rows. */
 const DAY_REQUESTS_MAX = 500;
-/** The older requests a pub has not answered, at most. Past it the read fails: a short list would hide one. */
-const MAX_WAITING_ROWS = 500;
 /** The account export's read of the requester's own rows, at most. */
 const MAX_OWNER_ROWS = 200;
 
@@ -67,12 +69,12 @@ export type TableRequestsStore = {
   /** Remove a request whose email was not sent. False when there was none. THROWS on a hard failure. */
   discard(id: string): Promise<boolean>;
   /** Record a pub's answer to a request it was sent. Null when the pub, the state or the day refuses it. THROWS on a hard failure. */
-  answer(id: string, venueId: string, from: TableRequestOutcome | null, to: TableRequestOutcome, now?: number): Promise<TableRequest | null>;
+  answer(id: string, venueId: string, operator: string, from: TableRequestOutcome | null, to: TableRequestOutcome, revision?: number, now?: number): Promise<TableRequest | null>;
   /**
    * Keep one of the pub's areas for a request it said yes to, or let it go with null. Null when the pub, the
    * answer, the area or the area the tapper saw refuses it. THROWS on a hard failure.
    */
-  hold(id: string, venueId: string, from: string | null, areaId: string | null): Promise<TableRequest | null>;
+  hold(id: string, venueId: string, operator: string, from: string | null, areaId: string | null, revision?: number): Promise<TableRequest | null>;
   /** Emailed requests for one pub under any of its ids, newest first. Fail-soft (degraded, []). */
   listEmailedForVenue(venueId: string): Promise<TableRequestsRead>;
   /**
@@ -80,6 +82,8 @@ export type TableRequestsStore = {
    * asks for that date or a later one. For a count: THROWS when it cannot be read, or holds more than DAY_REQUESTS_MAX rows.
    */
   listEmailedForDay(venueId: string, dates: readonly string[], openFrom: string | null): Promise<TableRequest[]>;
+  /** Every delivered request for this guest and pub in the booking window. */
+  listForGuest(requesterUserId: string, venueId: string, since: string): Promise<TableRequest[]>;
   /** The requester's own stored requests, newest first (the account export). Fail-soft (degraded, []). */
   listForRequester(requesterUserId: string, limit?: number): Promise<TableRequestsRead>;
 };
@@ -90,9 +94,17 @@ function byNewest(left: TableRequest, right: TableRequest): number {
 
 // ── Memory ───────────────────────────────────────────────────────────────────
 const byId = new Map<string, TableRequest>();
+export const tableFloor = floorFor(byId);
 
 function currentArea(request: TableRequest): string | null {
   return request.areaId && memoryAreaVenue(request.areaId) ? request.areaId : null;
+}
+
+function canReply(held: TableRequest, to: TableRequestOutcome, now: number) {
+  if (!canAnswerTableRequest(held.outcome, to, held.date, londonDayKey(now))) return false;
+  if (to !== "came" && to !== "missed") return true;
+  const start = londonClockInstant(held.date, held.time);
+  return start !== null && start <= now;
 }
 
 export const memoryTableRequestsStore: TableRequestsStore = {
@@ -137,24 +149,35 @@ export const memoryTableRequestsStore: TableRequestsStore = {
     return byId.delete(id);
   },
 
-  async answer(id, venueId, from, to, now = Date.now()) {
+  async answer(id, venueId, operator, from, to, revision = 0, now = Date.now()) {
     const held = byId.get(id);
     if (!held || held.delivery !== "emailed" || held.outcome !== from) return null;
     if (!(await storedVenueIds(venueId)).includes(held.venueId)) return null;
-    if (!canAnswerTableRequest(from, to, held.date, londonDayKey(now))) return null;
-    if (byId.get(id) !== held) return null;
-    const updated = { ...held, areaId: currentArea(held), outcome: to };
+    if (!canReply(held, to, now)) return null;
+    if ((await memoryVenueOperatorStore.getForAccountVenue(operator, venueId))?.verificationState !== "verified") return null;
+    if (byId.get(id) !== held || (held.reservationRevision ?? 0) !== revision) return null;
+    const updated = {
+      ...held, areaId: keepsArea(to) ? currentArea(held) : null, outcome: to, reservationRevision: revision + Number(to !== from),
+      reservationUntil: keepsArea(to) ? held.reservationUntil : undefined,
+      confirmed: to === "accepted" && held.confirmed === true && Boolean(currentArea(held)),
+    };
     byId.set(id, updated);
     return { ...updated };
   },
 
-  async hold(id, venueId, from, areaId) {
+  async hold(id, venueId, operator, from, areaId, revision = 0) {
+    const stayFor = await memoryTableStays(venueId);
     const venues = await storedVenueIds(venueId);
+    if ((await memoryVenueOperatorStore.getForAccountVenue(operator, venueId))?.verificationState !== "verified") return null;
     const held = byId.get(id);
     if (!held || held.delivery !== "emailed" || !keepsArea(held.outcome) || areaId === from) return null;
-    if (!venues.includes(held.venueId) || currentArea(held) !== from) return null;
+    if (!venues.includes(held.venueId) || currentArea(held) !== from || (held.reservationRevision ?? 0) !== revision) return null;
     if (areaId !== null && !venues.includes(memoryAreaVenue(areaId) ?? "")) return null;
-    const updated = { ...held, areaId };
+    if (areaId && (held.confirmed || held.reservationUntil !== undefined || memoryAreaSeats(areaId) !== null)) {
+      const stay = stayFor(held);
+      if (!stay || !fitsArea(byId, stayFor, areaId, held.partySize, stay.from, stay.until, id)) return null;
+    }
+    const updated = { ...held, areaId, reservationRevision: revision + 1, confirmed: Boolean(areaId && currentArea(held) && held.confirmed) };
     byId.set(id, updated);
     return { ...updated };
   },
@@ -166,7 +189,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
       .filter((request) => venueIds.includes(request.venueId) && request.delivery === "emailed")
       .sort(byNewest)
       .filter((row, index) => index < MAX_TABLE_REQUEST_ROWS
-        || (row.date >= since && (row.outcome === null || (currentArea(row) && keepsArea(row.outcome)))))
+        || (row.date >= since && (row.outcome === null || row.outcome === "waitlisted" || keepsArea(row.outcome))))
       .map((request) => ({ ...request, areaId: currentArea(request) }));
     return { status: "ready", requests };
   },
@@ -177,6 +200,14 @@ export const memoryTableRequestsStore: TableRequestsStore = {
       && (dates.includes(request.date) || (openFrom !== null && request.outcome === null && request.date >= openFrom)));
     if (found.length > DAY_REQUESTS_MAX) throw new Error(`More than ${DAY_REQUESTS_MAX} rows`);
     return found.map((request) => ({ ...request, areaId: currentArea(request) }));
+  },
+
+  async listForGuest(requesterUserId, venueId, since) {
+    const ids = await storedVenueIds(venueId);
+    return [...byId.values()]
+      .filter(row => row.requesterUserId === requesterUserId && ids.includes(row.venueId) && row.delivery === "emailed" && row.date >= since)
+      .sort(byNewest)
+      .map(row => ({ ...row, areaId: currentArea(row) }));
   },
 
   async listForRequester(requesterUserId, limit = MAX_OWNER_ROWS) {
@@ -247,6 +278,9 @@ function fromRow(row: Record<string, unknown>): TableRequest | null {
     contactKind,
     contactValue,
     outcome: readOutcome(row.outcome),
+    ...(typeof row.reservation_until === "string" ? { reservationUntil: Date.parse(row.reservation_until) } : {}),
+    ...("reservation_confirmed" in row ? { confirmed: row.reservation_confirmed === true } : {}),
+    ...(typeof row.reservation_revision === "number" ? { reservationRevision: row.reservation_revision } : {}),
     // The column arrives with 0339. A row read before then has none.
     ...("area_id" in row ? { areaId: readText(row.area_id) } : {}),
     createdAt,
@@ -272,6 +306,19 @@ function toRow(request: TableRequest) {
     created_at: request.createdAt,
     delivered_at: request.deliveredAt,
   };
+}
+
+// A missing RPC alone can mean a stale schema cache. Use 0326/0339 only
+// when the actual request predates the reservation columns too.
+async function privateNote(id: string, venueId: string, operator: string, revision: number) {
+  if (revision !== 0) return null;
+  const ids = await storedVenueIds(venueId);
+  const { data, error } = await admin().from(TABLE).select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data || "reservation_revision" in data) return null;
+  const row = fromRow(data);
+  if (!row || row.delivery !== "emailed" || !ids.includes(row.venueId)) return null;
+  return await venueOperatorsStore().isVerifiedOperator(operator, venueId) ? row : null;
 }
 
 export const supabaseTableRequestsStore: TableRequestsStore = {
@@ -356,32 +403,40 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
     });
   },
 
-  async answer(id, venueId, from, to) {
+  async answer(id, venueId, operator, from, to, revision = 0) {
     return guard({
       context: "answer",
       run: async () => {
-        const { data, error } = await admin().rpc("answer_table_request", {
-          p_id: id,
-          p_venue_ids: await storedVenueIds(venueId),
-          p_from: from,
-          p_to: to,
-        });
+        const args = { p_id: id, p_venue_ids: await storedVenueIds(venueId), p_from: from, p_to: to };
+        const current = { ...args, p_operator: operator, p_revision: revision };
+        let result = await admin().rpc("answer_table_request", current);
+        if (result.error?.code === "PGRST202") {
+          const row = await privateNote(id, venueId, operator, revision);
+          if (!row || to === "waitlisted" || to === "cancelled" || !canReply(row, to, Date.now())) return null;
+          // Generated types describe only the installed six-argument overload.
+          result = await admin().rpc("answer_table_request", args as typeof current);
+        }
+        const { data, error } = result;
         if (error) throw new Error(error.message);
         return data?.length ? fromRow(data[0] as Record<string, unknown>) : null;
       },
     });
   },
 
-  async hold(id, venueId, from, areaId) {
+  async hold(id, venueId, operator, from, areaId, revision = 0) {
     return guard({
       context: "hold",
       run: async () => {
-        const { data, error } = await admin().rpc("hold_table_request", {
-          p_id: id,
-          p_venue_ids: await storedVenueIds(venueId),
-          p_from: from,
-          p_area_id: areaId,
-        });
+        const args = { p_id: id, p_venue_ids: await storedVenueIds(venueId), p_from: from, p_area_id: areaId };
+        const current = { ...args, p_operator: operator, p_revision: revision };
+        let result = await admin().rpc("hold_table_request", current);
+        if (result.error?.code === "PGRST202") {
+          const row = await privateNote(id, venueId, operator, revision);
+          if (!row || row.areaId === undefined) return null;
+          // Generated types describe only the installed six-argument overload.
+          result = await admin().rpc("hold_table_request", args as typeof current);
+        }
+        const { data, error } = result;
         if (error) throw new Error(error.message);
         return data?.length ? fromRow(data[0] as Record<string, unknown>) : null;
       },
@@ -401,19 +456,16 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
         const rows = data ?? [];
         if (rows.length === MAX_TABLE_REQUEST_ROWS) {
           const since = earliestHoldDay(Date.now());
-          // A request the pub has not answered and a table it keeps an area for stay on the list behind any
-          // number of newer requests. Before 0339 there is no area column to query and no hold to miss.
-          const [waiting, held] = await Promise.all([
-            emailed().is("outcome", null).gte("requested_date", since).limit(MAX_WAITING_ROWS + 1),
-            "area_id" in rows[0]!
-              ? emailed().not("area_id", "is", null).in("outcome", ["accepted", "came"]).gte("requested_date", since).limit(MAX_TABLE_REQUEST_ROWS + 1)
-              : { data: [], error: null },
-          ]);
-          if (waiting.error ?? held.error) throw new Error((waiting.error ?? held.error)!.message);
-          if (!waiting.data || waiting.data.length > MAX_WAITING_ROWS) throw new Error("Incomplete waiting requests");
-          if (!held.data || held.data.length > MAX_TABLE_REQUEST_ROWS) throw new Error("Incomplete area holds");
+          // Releasing an area must not hide a group that still needs a reply.
+          // Include the same active outcomes whether or not they have seats.
+          const active = await everyRow((from, to) => emailed()
+            .or("outcome.is.null,outcome.in.(waitlisted,accepted,came)").gte("requested_date", since)
+            .order("id").range(from, to));
           const seen = new Set(rows.map(row => row.id));
-          rows.push(...[...waiting.data, ...held.data].filter(row => !seen.has(row.id)));
+          for (const row of active) {
+            if (!seen.has(row.id)) rows.push(row);
+            seen.add(row.id);
+          }
         }
         const requests = rows.map(row => fromRow(row as Record<string, unknown>))
           .filter((request): request is TableRequest => request !== null && request.delivery === "emailed")
@@ -432,6 +484,17 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
     if (error) throw new Error(error.message);
     if (data.length > DAY_REQUESTS_MAX) throw new Error(`More than ${DAY_REQUESTS_MAX} rows`);
     return data.map(row => fromRow(row as Record<string, unknown>)).filter((request): request is TableRequest => request?.delivery === "emailed");
+  },
+
+  async listForGuest(requesterUserId, venueId, since) {
+    const ids = await storedVenueIds(venueId);
+    const rows = await everyRow((from, to) => whereVenueIdIn(admin().from(TABLE).select("*"), ids)
+      .eq("requester_user_id", requesterUserId).eq("delivery", "emailed").gte("requested_date", since)
+      .order("id").range(from, to));
+    return rows.map(row => fromRow(row as Record<string, unknown>))
+      .filter((row): row is TableRequest => row?.requesterUserId === requesterUserId && ids.includes(row.venueId)
+        && row.delivery === "emailed" && row.date >= since)
+      .sort(byNewest);
   },
 
   async listForRequester(requesterUserId, limit = MAX_OWNER_ROWS) {
@@ -466,4 +529,5 @@ export const tableRequestsStore = createDualBackendStore(
 /** Test-only: clear the in-memory requests and the deduped warnings between cases. */
 export function __resetTableRequests(): void {
   byId.clear();
+  resetFloors();
 }

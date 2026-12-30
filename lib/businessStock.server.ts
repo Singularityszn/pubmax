@@ -6,6 +6,7 @@ import {
   cleanStockMove, handStockMove, STOCK_LINES_MAX, STOCK_MOVES_SHOWN, stockLinesFromCosts,
   type BusinessStock, type StockLine, type StockLineInput, type StockMove, type StockMoveRecord,
 } from "@/lib/pubStock";
+import type { PubWriter } from "@/lib/pubStaffStore";
 import { pubStockStore, stockNotReady } from "@/lib/pubStockStore";
 
 /** The invoice products the list does not hold yet. A pub with no cost tables has none. */
@@ -104,7 +105,7 @@ export async function recordStockMove(venueId: string, accountId: string, lineId
  * works nothing out itself. The line is null only when it left the list in that moment.
  */
 export async function countStockLine(
-  venueId: string, accountId: string, lineId: string, key: string, countTenths: number, seen?: number, attempt?: string,
+  venueId: string, accountId: PubWriter, lineId: string, key: string, countTenths: number, seen?: number, attempt?: string,
 ): Promise<{ line: StockLine | null } | "missing" | { stale: StockLine | null }> {
   const outcome = await pubStockStore().count(venueId, accountId, lineId, key, countTenths, { seen, attempt });
   if (outcome === "missing") return outcome;

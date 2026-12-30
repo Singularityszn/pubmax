@@ -75,6 +75,9 @@ vi.mock("@/lib/venueAliases", () => ({
 vi.mock("@/lib/venueIndex", () => ({
   lookupCanonicalVenue: async (id: string) => {
     if (id === "venue-down") return { status: "unavailable", canonicalId: id };
+    if (id === "venue-lamb") {
+      return { status: "found", canonicalId: id, venue: { id, name: "The Lamb", borough: "Camden", lat: 51.5, lng: -0.1, kind: "pub" } };
+    }
     if (id === "venue-crown") {
       return { status: "found", canonicalId: id, venue: { id, name: "The Crown", borough: "Camden", lat: 51.5, lng: -0.1, kind: "pub" } };
     }
@@ -106,11 +109,14 @@ vi.mock("@/lib/emailProvider", async (importOriginal) => {
   };
 });
 
-import { GET, POST } from "@/app/api/table-requests/route";
+import { GET, PATCH, POST } from "@/app/api/table-requests/route";
 import * as operatorAccounts from "@/lib/operatorAccountAddress.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
+import { londonClockInstant } from "@/lib/londonWallTime";
+import { memoryOperatorProposalStore } from "@/lib/operatorProposalsStore";
 import { londonCalendarDate } from "@/lib/privateIdentity";
-import { __resetTableRequests, memoryTableRequestsStore } from "@/lib/tableRequestsStore";
+import { __resetTableRequests, memoryTableRequestsStore, tableFloor } from "@/lib/tableRequestsStore";
+import { venueAreasStore } from "@/lib/venueAreasStore";
 import { __resetVenueOperators, memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
 
 const TOMORROW = londonCalendarDate(Date.now() + 24 * 60 * 60 * 1000);
@@ -150,7 +156,7 @@ function read(venueId: string): Request {
   });
 }
 
-async function verifyOperator(accountId: string, venueId: string): Promise<void> {
+async function verifyOperator(accountId: string, venueId: string, open = true): Promise<void> {
   const claim = await memoryVenueOperatorStore.claim({
     accountId,
     venueId,
@@ -158,13 +164,15 @@ async function verifyOperator(accountId: string, venueId: string): Promise<void>
     evidenceNote: "Ring the bar.",
   });
   await memoryVenueOperatorStore.setState(claim.id, "verified", claim.createdAt);
+  await venueAreasStore().add(venueId, "Main", 12);
+  if (open) await tableFloor.change(venueId, { type: "open", revision: 0, operator: accountId });
 }
 
 function withHandle(userId: string, handle: string): void {
   state.profiles.set(userId, { id: `profile-${handle}`, handle });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   __resetTableRequests();
   __resetVenueOperators();
   __resetPintDrops();
@@ -337,7 +345,8 @@ describe("POST /api/table-requests: the two ways out", () => {
   });
 
   it.each(["operator", "address", "provider"])("never sends a terminal negative key after its %s recovers", async (change) => {
-    if (change !== "operator") await verifyOperator(OPERATOR, "venue-crown");
+    await verifyOperator(OPERATOR, "venue-crown");
+    if (change === "operator") vi.spyOn(memoryVenueOperatorStore, "verifiedOperatorAccountIds").mockResolvedValueOnce([]);
     if (change === "address") state.addresses.clear();
     if (change === "provider") state.noProvider = true;
     const payload = request({ requestKey: "test-key-negative-replay-2749" });
@@ -387,8 +396,8 @@ describe("POST /api/table-requests: the two ways out", () => {
       clock.mockReturnValue(start + 24 * 60 * 60 * 1000);
       state.sendResult = "sent";
       const response = await POST(post(payload));
-      expect(response.status).toBe(503);
-      expect(await response.json()).toMatchObject({ retryable: true });
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ code: "TABLE_DELIVERY_UNCERTAIN", retryable: false });
       expect(state.sent).toHaveLength(1);
       expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toHaveLength(1);
     } finally {
@@ -496,5 +505,320 @@ describe("GET /api/table-requests: the operator panel's read", () => {
     expect(await stranger.text()).not.toContain(SAM_CONTACT);
     await verifyOperator(STRANGER, "venue-elsewhere");
     expect((await GET(read("venue-crown"))).status).toBe(403);
+  });
+});
+
+it("needs the pub's opt-in before sending and only lets the person who asked cancel", async () => {
+  __resetTableRequests();
+  await verifyOperator(OPERATOR, "venue-crown", false);
+  expect(await (await POST(post(request()))).json()).toEqual({ outcome: "not_sent" });
+  expect(state.sent).toHaveLength(0);
+  const toggle = () => PATCH(post({ venueId: "venue-crown", floor: { type: "open", revision: 0 } }));
+  expect((await PATCH(post("42"))).status).toBe(400);
+  expect((await PATCH(post({ venueId: "venue-crown", floor: { type: "withdraw", requester: ALICE } }))).status).toBe(400);
+  expect((await toggle()).status).toBe(403);
+  state.caller = OPERATOR;
+  expect((await toggle()).status).toBe(200);
+  expect((await toggle()).status).toBe(409);
+  state.caller = ALICE;
+  expect((await POST(post(request()))).status).toBe(201);
+  const guest = async () => (await GET(read("venue-crown&guest=1"))).json();
+  const mine = await guest();
+  expect(mine).toMatchObject({ open: true, requests: [{ outcome: null, partySize: 8 }] });
+  expect(JSON.stringify(mine)).not.toContain(SAM_CONTACT);
+  const id = mine.requests[0].id;
+  const cancel = () => PATCH(post({ venueId: "venue-crown", withdraw: id }));
+  const area = await venueAreasStore().add("venue-crown", "Dining room", 8);
+  state.caller = OPERATOR;
+  const wait = () => PATCH(post({ venueId: "venue-crown", id, from: null, to: "waitlisted" }));
+  expect((await wait()).status).toBe(200);
+  const confirm = () => PATCH(post({ venueId: "venue-crown", floor: { type: "confirm", id, areaId: area!.id, from: "waitlisted", revision: 1 } }));
+  expect((await confirm()).status).toBe(200);
+  expect((await confirm()).status).toBe(409);
+  state.caller = ALICE;
+  // A live confirmation must outlast the account export's newest 200 rows.
+  const newer = Date.now() + 1000;
+  for (let i = 0; i < 201; i++) {
+    const pending = await memoryTableRequestsStore.create({ venueId: i ? "venue-elsewhere" : "venue-crown",
+      requesterUserId: ALICE, name: "Sam", partySize: 8, date: TOMORROW, time: "19:00", note: null, contactKind: "email", contactValue: SAM_CONTACT }, newer + i);
+    if (i) await memoryTableRequestsStore.markEmailed(pending.id, newer + i);
+  }
+  expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toHaveLength(200);
+  const reply = await guest();
+  expect(reply).toMatchObject({ requests: [{ outcome: "accepted", confirmed: true }] });
+  expect(JSON.stringify(reply)).not.toContain(area!.id);
+  state.caller = STRANGER;
+  expect(await guest()).toEqual({ open: true, requests: [] });
+  expect((await cancel()).status).toBe(409);
+  state.caller = ALICE;
+  expect((await cancel()).status).toBe(200);
+  expect(await guest()).toMatchObject({ requests: [{ outcome: "cancelled" }] });
+});
+
+it.each(["read", "confirm"])("refuses a %s if the operator loses access during the request", async action => {
+  const venueId = "venue-crown";
+  await verifyOperator(OPERATOR, venueId);
+  await verifyOperator(STRANGER, venueId, false);
+  expect((await POST(post(request()))).status).toBe(201);
+  const id = (await memoryTableRequestsStore.listForRequester(ALICE)).requests[0]!.id;
+  const claim = (await memoryVenueOperatorStore.getForAccountVenue(OPERATOR, venueId))!;
+  state.caller = OPERATOR;
+  const check = vi.spyOn(memoryVenueOperatorStore, "isVerifiedOperator").mockImplementationOnce(async () => {
+    await memoryVenueOperatorStore.setState(claim.id, "revoked", claim.createdAt);
+    return true;
+  });
+  try {
+    if (action === "read") {
+      const refused = await GET(read(venueId));
+      expect(refused.status).toBe(403);
+      expect(await refused.text()).not.toContain(SAM_CONTACT);
+      state.caller = STRANGER;
+      expect(await (await GET(read(venueId))).text()).toContain(SAM_CONTACT);
+      return;
+    }
+    const area = await venueAreasStore().add(venueId, "Race room", 8);
+    const confirm = () => PATCH(post({ venueId, floor: { type: "confirm", operator: STRANGER, id, areaId: area!.id, from: null } }));
+    expect((await confirm()).status).toBe(409);
+    expect(await memoryTableRequestsStore.findForRequester(id, ALICE)).toMatchObject({ outcome: null, areaId: null });
+    state.caller = STRANGER;
+    expect((await confirm()).status).toBe(200);
+  } finally {
+    check.mockRestore();
+  }
+});
+
+it("never treats a lost session on a guest reload as an empty list of bookings", async () => {
+  await verifyOperator(OPERATOR, "venue-crown");
+  state.caller = null;
+  expect((await GET(read("venue-crown&guest=1&mine=1"))).status).toBe(401);
+  expect(await (await GET(read("venue-crown&guest=1"))).json()).toEqual({ open: true, requests: [] });
+});
+
+it("keeps an old operator note private until the pub explicitly confirms seats", async () => {
+  const venueId = "venue-crown";
+  await verifyOperator(OPERATOR, venueId);
+  const area = await venueAreasStore().add(venueId, "Legacy room", 8);
+  expect((await POST(post(request()))).status).toBe(201);
+  const id = (await memoryTableRequestsStore.listForRequester(ALICE)).requests[0]!.id;
+  await memoryTableRequestsStore.answer(id, venueId, OPERATOR, null, "accepted");
+  expect(await memoryTableRequestsStore.hold(id, venueId, OPERATOR, null, area!.id, 1)).not.toBeNull();
+  const guest = async () => (await GET(read("venue-crown&guest=1"))).json();
+  expect(await guest()).toMatchObject({ requests: [{ outcome: null, confirmed: false }] });
+  state.caller = OPERATOR;
+  const listed = async () => (await (await GET(read(venueId))).json()).requests[0];
+  const seen = await listed();
+  const confirm = () => PATCH(post({ venueId, floor: { type: "confirm", id, areaId: area!.id, from: "accepted", revision: seen.revision } }));
+  expect((await confirm()).status).toBe(200);
+  expect((await confirm()).status).toBe(409);
+  const stale = (to: string) => PATCH(post({ venueId, id, from: "accepted", to, revision: seen.revision }));
+  for (const to of ["waitlisted", "declined", "cancelled"]) expect((await stale(to)).status).toBe(409);
+  const current = await listed();
+  expect(current.revision).toBe(seen.revision + 1);
+  state.caller = ALICE;
+  expect(await guest()).toMatchObject({ requests: [{ outcome: "accepted", confirmed: true }] });
+  expect(await memoryTableRequestsStore.hold(id, venueId, OPERATOR, area!.id, null, seen.revision)).toBeNull();
+  expect(await memoryTableRequestsStore.hold(id, venueId, OPERATOR, area!.id, null, current.revision)).not.toBeNull();
+  expect(await memoryTableRequestsStore.hold(id, venueId, OPERATOR, null, area!.id, current.revision + 1)).not.toBeNull();
+  expect(await guest()).toMatchObject({ requests: [{ outcome: null, confirmed: false }] });
+});
+
+it("ends opt-in with the verified claim and requires the next operator to enable requests", async () => {
+  const venueId = "venue-crown";
+  await verifyOperator(OPERATOR, venueId);
+  const claim = (await memoryVenueOperatorStore.getForAccountVenue(OPERATOR, venueId))!;
+  expect(await memoryVenueOperatorStore.setState(claim.id, "revoked", claim.createdAt)).toBe(true);
+  const next = await memoryVenueOperatorStore.claim({ accountId: STRANGER, venueId, evidenceKind: "phone", evidenceNote: "New operator" });
+  await memoryVenueOperatorStore.setState(next.id, "verified", next.createdAt);
+  state.addresses.set(STRANGER, "new@example.test");
+  const guest = async () => (await GET(read(venueId + "&guest=1"))).json();
+  expect(await guest()).toEqual({ open: false, requests: [] });
+  expect(await (await POST(post(request()))).json()).toEqual({ outcome: "not_sent" });
+  expect(state.sent).toHaveLength(0);
+  state.caller = STRANGER;
+  const floor = (await (await GET(read(venueId))).json()).floor;
+  expect(floor).toEqual({ open: false, revision: 2, parties: [] });
+  const open = (revision: number) => PATCH(post({ venueId, floor: { type: "open", revision, operator: OPERATOR } }));
+  expect((await open(0)).status).toBe(409);
+  expect((await open(floor.revision)).status).toBe(200);
+  state.caller = ALICE;
+  expect((await POST(post(request()))).status).toBe(201);
+  expect(state.sent.map(row => row.to)).toEqual(["new@example.test"]);
+});
+
+it("stops delivery if the claim ends while an operator address is resolving", async () => {
+  const venueId = "venue-crown";
+  await verifyOperator(OPERATOR, venueId);
+  const claim = (await memoryVenueOperatorStore.getForAccountVenue(OPERATOR, venueId))!;
+  vi.mocked(operatorAccounts.operatorAccountAddress).mockImplementationOnce(async () => {
+    await memoryVenueOperatorStore.setState(claim.id, "revoked", claim.createdAt);
+    return OPERATOR_ADDRESS;
+  });
+  expect(await (await POST(post(request()))).json()).toEqual({ outcome: "not_sent" });
+  expect(state.sent).toHaveLength(0);
+  expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toHaveLength(0);
+});
+
+describe("request keys and changes at the pub", () => {
+  const venue = "venue-crown";
+  const submit = (extra = {}) => POST(post(request({ requestKey: "pub-turnover-aaaaaaaaaaaaaaaa", ...extra })));
+  const toggle = (type: "open" | "close", revision: number) =>
+    tableFloor.change(venue, { type, revision, operator: OPERATOR });
+
+  it("replays a successful send after the pub pauses", async () => {
+    await verifyOperator(OPERATOR, venue);
+    expect((await submit()).status).toBe(201);
+    expect(await toggle("close", 1)).toBe(true);
+    expect(await (await submit()).json()).toEqual({ outcome: "sent" });
+    expect(state.sent).toHaveLength(1);
+  });
+
+  it("replays a refusal after the pub opens without storing guest contact details", async () => {
+    await verifyOperator(OPERATOR, venue, false);
+    expect(await (await submit()).json()).toEqual({ outcome: "not_sent" });
+    expect(await toggle("open", 0)).toBe(true);
+    const lookup = vi.spyOn(memoryVenueOperatorStore, "verifiedOperatorAccountIds").mockRejectedValueOnce(new Error("Unavailable"));
+    try {
+      expect(await (await submit()).json()).toEqual({ outcome: "not_sent" });
+      expect(lookup).not.toHaveBeenCalled();
+    } finally {
+      lookup.mockRestore();
+    }
+    expect(state.sent).toHaveLength(0);
+    expect((await memoryTableRequestsStore.listForRequester(ALICE)).requests).toEqual([]);
+  });
+
+  it("never redirects a pending attempt to changed details, a different pub or a later opt-in", async () => {
+    await verifyOperator(OPERATOR, venue);
+    await verifyOperator(STRANGER, "venue-lamb");
+    state.addresses.set(STRANGER, "new@example.test");
+    state.sendResult = "error";
+    expect((await submit()).status).toBe(503);
+    state.sendResult = "sent";
+    expect((await submit({ name: "Different guest" })).status).toBe(409);
+    expect((await submit({ venueId: "venue-lamb" })).status).toBe(409);
+    expect(await toggle("close", 1)).toBe(true);
+    expect(await toggle("open", 2)).toBe(true);
+    const stopped = await submit();
+    expect(stopped.status).toBe(409);
+    expect(await stopped.json()).toMatchObject({ code: "TABLE_DELIVERY_UNCERTAIN", retryable: false });
+    expect(state.sent).toHaveLength(1);
+  });
+
+  it("keeps guest replies but withholds seating when the floor read fails", async () => {
+    await verifyOperator(OPERATOR, venue);
+    expect((await submit()).status).toBe(201);
+    const floor = vi.spyOn(tableFloor, "read").mockRejectedValue(new Error("Offline"));
+    try {
+      const guest = await GET(read(venue + "&guest=1&mine=1"));
+      expect(await guest.json()).toMatchObject({ open: false, requests: [{ partySize: 8 }] });
+      state.caller = OPERATOR;
+      expect(await (await GET(read(venue))).json()).toMatchObject({ status: "degraded" });
+      floor.mockResolvedValueOnce(undefined);
+      expect(await (await GET(read(venue))).json()).toMatchObject({ status: "ready", requests: [{ privateOnly: true }] });
+    } finally {
+      floor.mockRestore();
+    }
+  });
+
+  it("uses only the remaining stay when moving a party", async () => {
+    await verifyOperator(OPERATOR, venue);
+    const area = (await venueAreasStore().add(venue, "Darts", 8))!;
+    for (const time of ["18:00", "19:30"]) {
+      expect((await POST(post(request({ time })))).status).toBe(201);
+      const row = (await memoryTableRequestsStore.listForRequester(ALICE)).requests.find(r => r.time === time)!;
+      await memoryTableRequestsStore.answer(row.id, venue, OPERATOR, null, "accepted");
+      const move = () => memoryTableRequestsStore.hold(row.id, venue, OPERATOR, null, area.id, 1);
+      if (time === "18:00") expect(await move()).not.toBeNull();
+      else {
+        expect(await move()).toBeNull();
+        const clock = vi.spyOn(Date, "now").mockReturnValue(londonClockInstant(TOMORROW, "20:15")!);
+        try { expect(await move()).not.toBeNull(); } finally { clock.mockRestore(); }
+      }
+    }
+  });
+
+  it("keeps attendance open for staff after a guest's stay ends", async () => {
+    await verifyOperator(OPERATOR, venue);
+    expect((await submit({ time: "12:00" })).status).toBe(201);
+    const [{ id }] = (await (await GET(read(venue + "&guest=1&mine=1"))).json()).requests;
+    const early = londonClockInstant(TOMORROW, "11:59")!;
+    expect(await memoryTableRequestsStore.answer(id, venue, OPERATOR, null, "came", 0, early)).toBeNull();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse(TOMORROW + "T17:00:00Z"));
+    try {
+      expect((await PATCH(post({ venueId: venue, withdraw: id }))).status).toBe(409);
+      const mine = await (await GET(read(venue + "&guest=1&mine=1"))).json();
+      expect(mine.requests).toMatchObject([{ id, outcome: null, ended: true }]);
+      clock.mockReturnValue(londonClockInstant(TOMORROW, "14:15")!);
+      const show = vi.spyOn(memoryOperatorProposalStore, "listAcceptedForVenue").mockResolvedValue([{
+        id: "match", venueId: venue, accountId: OPERATOR, status: "accepted", type: "event", createdAt: "",
+        payload: { screening: "match", title: "Match", onDate: TOMORROW, startsAt: "12:00 London time" },
+      }]);
+      try {
+        const during = await (await GET(read(venue + "&guest=1&mine=1"))).json();
+        expect(during.requests[0]).toMatchObject({ id, cancellationClosed: true });
+        expect(during.requests[0].ended).toBeFalsy();
+        expect((await PATCH(post({ venueId: venue, withdraw: id }))).status).toBe(409);
+      } finally { show.mockRestore(); }
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("stops delivery when the address changes during the same attempt", async () => {
+    await verifyOperator(OPERATOR, venue);
+    vi.mocked(operatorAccounts.operatorAccountAddress).mockResolvedValueOnce("obsolete@example.test");
+    expect((await submit()).status).toBe(409);
+    expect(state.sent).toHaveLength(0);
+  });
+
+  it("stops an uncertain retry when an operator changes address", async () => {
+    await verifyOperator(OPERATOR, venue);
+    state.sendResult = "error";
+    expect((await submit()).status).toBe(503);
+    state.addresses.set(OPERATOR, "changed@example.test");
+    state.sendResult = "sent";
+    expect((await submit()).status).toBe(409);
+    expect(state.sent).toHaveLength(1);
+  });
+
+  it("rechecks the deadline after the last audience lookup", async () => {
+    await verifyOperator(OPERATOR, venue);
+    state.sendResult = "error";
+    const start = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start);
+    const original = tableFloor.audience;
+    const audience = vi.spyOn(tableFloor, "audience");
+    try {
+      expect((await submit({ date: DAY_AFTER_TOMORROW })).status).toBe(503);
+      state.sendResult = "sent";
+      clock.mockReturnValue(start + 23 * 3600000 - 100);
+      audience.mockImplementationOnce(original).mockImplementationOnce(async (...args) => {
+        clock.mockReturnValue(start + 23 * 3600000);
+        return original(...args);
+      });
+      expect((await submit({ date: DAY_AFTER_TOMORROW })).status).toBe(409);
+      expect(state.sent).toHaveLength(1);
+    } finally {
+      audience.mockRestore();
+      clock.mockRestore();
+    }
+  });
+
+  it("refuses the old audience when a second operator loses verification during address lookup", async () => {
+    await verifyOperator(OPERATOR, venue);
+    await verifyOperator(STRANGER, venue);
+    const second = (await memoryVenueOperatorStore.getForAccountVenue(STRANGER, venue))!;
+    const lookup = vi.mocked(operatorAccounts.operatorAccountAddress).mockImplementation(async id => {
+      if (id !== STRANGER) return OPERATOR_ADDRESS;
+      await memoryVenueOperatorStore.setState(second.id, "revoked", second.createdAt);
+      return "departed@example.test";
+    });
+    try {
+      await submit();
+      expect(state.sent).toHaveLength(0);
+      expect((await tableFloor.read(venue))?.open).toBe(true);
+    } finally {
+      lookup.mockRestore();
+    }
   });
 });

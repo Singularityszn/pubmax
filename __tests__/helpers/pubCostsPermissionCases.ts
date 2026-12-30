@@ -19,6 +19,41 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
     (account_id, venue_id, verification_state, evidence_kind, reviewed_at) values ('${account}', '${PUB}', '${state}', 'phone', now())
     on conflict (account_id, venue_id) do update set verification_state = excluded.verification_state`);
 
+  it("a staff invitation opens a shift without exposing a pub's costs, and removal closes it", async () => {
+    const pubs = await import("@/app/api/business/pubs/route");
+    const costs = await import("@/app/api/business/costs/route");
+    const tabs = await import("@/app/api/business/tabs/route");
+    const orders = await import("@/app/api/business/orders/route");
+    const day = await import("@/app/api/business/day/route");
+    const tables = await import("@/app/api/table-requests/route");
+    const team = "/api/business/pubs";
+    const change = (bearer: string, body: Record<string, unknown>) => pubs.POST(request(team, { bearer, body: { venueId: PUB, ...body } }));
+    const tabPath = `/api/business/tabs?venueId=${PUB}`;
+    runs(ALICE, "verified");
+    expect((await change(actors.BEARER_ALICE, { action: "invite", role: "bartender", handle: "bobpm" })).status).toBe(200);
+    const roster = await pubs.GET(request(`${team}?staff=${PUB}`, { bearer: actors.BEARER_ALICE }));
+    const { members } = await roster.json();
+    expect(members).toEqual([{ id: expect.any(String), handle: "bobpm", role: "bartender", accepted: false }]);
+    const id = members[0].id;
+    const asStaff = (body?: Record<string, unknown>) => {
+      const req = request(tabPath, { bearer: actors.BEARER_BOB, body });
+      req.headers.set("x-pub-shift", id);
+      return req;
+    };
+    const shifts = await (await pubs.GET(request(team, { bearer: actors.BEARER_BOB }))).json();
+    expect(shifts.shifts).toContainEqual(expect.objectContaining({ id, venueId: PUB, accepted: false }));
+    expect((await tabs.GET(asStaff())).status).toBe(403);
+    expect((await change(actors.BEARER_BOB, { action: "accept", id })).status).toBe(200);
+    expect((await tabs.GET(request(tabPath, { bearer: actors.BEARER_BOB }))).status).toBe(403);
+    expect((await tabs.GET(asStaff())).status).toBe(200);
+    for (const get of [costs.GET, orders.GET, day.GET, tables.GET]) expect((await get(asStaff())).status).toBe(403);
+    const open = await tabs.POST(asStaff({ venueId: PUB, key: crypto.randomUUID(), label: "Snug" }));
+    expect(open.status).toBe(201);
+    expect((await change(actors.BEARER_ALICE, { action: "remove", id })).status).toBe(200);
+    expect((await tabs.GET(asStaff())).status).toBe(403);
+    truth(`delete from public.pub_tabs where venue_id='${PUB}'`);
+  });
+
   describe("a pub's costs across a change of operator", () => {
     it("shows the later operator nothing the earlier one wrote, and gives it back if the earlier one returns", async () => {
       const { GET, POST, PATCH, DELETE } = await import("@/app/api/business/costs/route");
@@ -430,16 +465,31 @@ export function pubCostsPermissionCases({ actors, truth, request }: Dependencies
       expect(before.tabs).toMatchObject({ takingsPence: taken, closed: 1, open: null, drinks: { total: 7 } });
       expect(before.stock).toMatchObject({ ready: true, soldTenths: 3 });
       expect(before.tables).toEqual({ ready: true, waiting: null, expected: { groups: 1, people: 8, held: 0 } });
+      const { POST: bring } = await import("@/app/api/business/import/route");
+      const till = (bearer: string, stamp?: string) => bring(request("/api/business/import", { bearer, method: "POST", body: {
+        venueId: PUB, kind: "till", text: "Day,Item,Sold,Gross,Refunds\n2025-02-02,P01,2,11.50,0", fields: [pint.field], stamp, confirm: Boolean(stamp),
+      } }));
+      const profit = (bearer: string) => dayBook(request(`/api/business/day?venueId=${PUB}&day=2025-02-02&profit=1`, { bearer }));
+      const preview = await till(actors.BEARER_ALICE);
+      expect(preview.status).toBe(200);
+      const { stamp } = await preview.json();
+      expect((await till(actors.BEARER_BOB, stamp)).status).toBe(403);
+      expect((await till(actors.BEARER_ALICE, stamp)).status).toBe(201);
+      expect((await till(actors.BEARER_ALICE, stamp)).status).toBe(409);
+      expect(await (await profit(actors.BEARER_ALICE)).json()).toMatchObject({ profit: { source: "till", gross: 1150 } });
+      expect(truth(`select written_by from public.pub_till_days where venue_id = '${PUB}'`)).toBe(ALICE);
       // The operator after her reads a day with none of her money, her drinks or her pours in it.
       runs(ALICE, "revoked");
       runs(BOB, "verified");
+      expect((await profit(actors.BEARER_ALICE)).status).toBe(403);
+      expect(await (await profit(actors.BEARER_BOB)).json()).toMatchObject({ profit: { source: "tabs", gross: 0 } });
       const hisDay = await day(actors.BEARER_BOB);
       expect(hisDay.tabs).toMatchObject({ takingsPence: 0, closed: 0, open: { count: 80, pence: 0 }, drinks: { total: 0, top: [] } });
       expect(hisDay.stock).toMatchObject({ ready: true, soldTenths: 0, lines: [] });
     });
 
     it("clears its rows", () => {
-      for (const table of ["pub_cost_lines", "pub_drink_costs", "pub_cost_settings", "pub_stock_lines", "pub_supplier_orders", "pub_drink_specs", "pub_tabs"]) truth(`delete from public.${table} where venue_id = '${PUB}'`);
+      for (const table of ["pub_cost_lines", "pub_drink_costs", "pub_cost_settings", "pub_stock_lines", "pub_supplier_orders", "pub_drink_specs", "pub_tabs", "pub_till_days"]) truth(`delete from public.${table} where venue_id = '${PUB}'`);
       truth(`delete from public.venue_operators where venue_id = '${PUB}' and account_id in ('${ALICE}', '${BOB}')`);
     });
   });
