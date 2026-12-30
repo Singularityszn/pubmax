@@ -17,7 +17,7 @@ function PubCover({ venue }: { venue: Venue }) {
     <header className="pubCover">
       <div className="pubCover__frame">
         <VenueImage
-          sources={[{ url: venue.imageUrl, provenance: "chain" }]} alt=""
+          sources={[{ url: venue.imageUrl, provenance: "chain" }]} alt={`Photo of ${venue.name}`}
           fill frame="cover" credit="icon" className="venueImage--header"
           venueName={venue.name} venueArea={venueAreaLabel(venue)}
           sizes="(max-width: 703px) 100vw, (max-width: 1023px) 360px, 550px"
