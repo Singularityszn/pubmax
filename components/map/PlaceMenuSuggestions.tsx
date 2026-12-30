@@ -1,13 +1,14 @@
 import { BookOpen } from "lucide-react";
-import type { LondonMenuPlace } from "@/lib/londonMenuPlaces";
+import { menuKindLabel } from "@/lib/menuPlaces";
+import type { MenuPlace } from "@/lib/ukMenuLocations";
 
 export function PlaceMenuSuggestions({ places, start, optionId, active, highlight, onPick }: {
-  places: LondonMenuPlace[];
+  places: MenuPlace[];
   start: number;
   optionId: (index: number) => string;
   active: number;
   highlight: (index: number) => void;
-  onPick: (place: LondonMenuPlace) => void;
+  onPick: (place: MenuPlace) => void;
 }) {
   if (!places.length) return null;
   return (
@@ -26,7 +27,7 @@ export function PlaceMenuSuggestions({ places, start, optionId, active, highligh
               <BookOpen size={16} aria-hidden="true" className="mapSearchSuggestRowIcon" />
               <span className="mapSearchSuggestRowName">{place.name}</span>
               <span className="mapSearchSuggestBorough">
-                {place.kind === "club" ? "Club tariff" : "Café"}{place.address && " · " + place.address}
+                {menuKindLabel(place.kind)}{place.address && " · " + place.address}
               </span>
             </span>
           </div>

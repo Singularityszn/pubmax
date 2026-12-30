@@ -99,6 +99,46 @@ describe("Map search current-city priority", () => {
     expect(container.textContent).toContain("Upper Street");
     await act(async () => search("Urban Social", "manchester"));
     expect(matches()).toHaveLength(0);
+    await act(async () => search("The Dell", "manchester"));
+    expect(matches().map((row) => row.dataset.placeMenu).sort()).toEqual(["venue-osm-n11974926191", "venue-osm-w312918482"]);
+    expect(matches().some((row) => row.textContent?.includes("East Meon"))).toBe(true);
+    expect(matches().some((row) => row.textContent?.includes("Seaview"))).toBe(true);
+    await act(async () => search("FortyFive Vinyl Cafe", "manchester"));
+    expect(matches().map((row) => row.dataset.placeMenu)).toEqual(["venue-osm-n5073603342"]);
+    await act(async () => search("McKays Hotel"));
+    expect(matches().map((row) => row.dataset.placeMenu)).toEqual(["venue-osm-w238843241"]);
+    await act(async () => search("McKays"));
+    expect(matches()).toHaveLength(1);
+    expect(matches()[0]?.textContent).toContain("Hotel");
+    expect(matches()[0]?.textContent).toContain("138 Atholl Road");
+    await act(async () => matches()[0]!.click());
+    expect(leaveMap).toHaveBeenCalledWith("McKays", expect.any(Function));
+    expect(onSelectVenue).not.toHaveBeenCalled();
+  });
+
+  it("puts a matching menu before a longer pub name while preserving an exact pub result", async () => {
+    const onSelectVenue = vi.fn();
+    const leaveMap = vi.fn(() => false);
+    container = document.createElement("div");
+    document.body.append(container);
+    const show = (name: string) => root!.render(createElement(MapSearchSuggest, {
+      id: "map-search", cityId: "london", query: "WON", onQueryChange: vi.fn(),
+      venues: [{ ...londonVenue(), name, id: "venue-won-test" }], localities: [],
+      userLocation: null, mapCenter: [-0.1, 51.5], placeholder: "Search",
+      onSelectVenue, onSelectUkBasePub: vi.fn(), onFlyToArea: vi.fn(), leaveMap,
+    }));
+    await act(async () => { root = createRoot(container); show("Wonder"); });
+    await act(async () => { await vi.dynamicImportSettled(); });
+    const options = () => [...container.querySelectorAll<HTMLElement>('[role="option"]')];
+    expect(options().some((row) => row.textContent?.includes("Wonder"))).toBe(true);
+    expect(options()[0]?.dataset.placeMenu).toBe("venue-osm-n4469410018");
+    const input = container.querySelector<HTMLInputElement>('[role="combobox"]')!;
+    act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(leaveMap).toHaveBeenCalledWith("WON", expect.any(Function));
+    await act(async () => { show("WON"); });
+    expect(options()[0]?.dataset.placeMenu).toBeUndefined();
+    expect(options()[0]?.textContent).toContain("WON");
+    expect(options().some((row) => row.dataset.placeMenu === "venue-osm-n4469410018")).toBe(true);
   });
 
   it.each(["Enter", "tap"])("keeps the pub I picked when a better match arrives before %s", async (action) => {

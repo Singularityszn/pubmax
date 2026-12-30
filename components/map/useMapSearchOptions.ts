@@ -2,7 +2,9 @@ import { useDeferredValue, useMemo, type ReactNode } from "react";
 import type { CityId } from "@/lib/cities";
 import { listEnabledCities } from "@/lib/cities";
 import type { Beer } from "@/lib/beers";
-import { isExactMenuName, londonMenuMatches, type LondonMenuPlace } from "@/lib/londonMenuPlaces";
+import { isExactMenuName } from "@/lib/londonMenuPlaces";
+import { menuMatches } from "@/lib/menuPlaces";
+import type { MenuPlace } from "@/lib/ukMenuLocations";
 import { mapSearchMissAreaNames } from "@/lib/mapSearchRecovery";
 import { stationQuery } from "@/lib/stationSearch";
 import { mapSearchPintRank, searchMapSearchIndex, type MapSearchIndex, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
@@ -29,7 +31,7 @@ const NO_PLACES = {
 };
 
 export type FlatItem =
-  | { type: "menu"; item: LondonMenuPlace }
+  | { type: "menu"; item: MenuPlace }
   | { type: "drink"; item: Beer }
   | { type: "city"; item: Extract<MapSearchIndexResult, { kind: "city" }> }
   | { type: "indexedVenue"; item: Extract<MapSearchIndexResult, { kind: "venue" }> }
@@ -53,14 +55,15 @@ function useQueryMatches({
   const pints = canSuggestPints({ cityId, includeLocalResults, drinkCategory, allowPints });
   const { drinks, heading } = useMemo(() => mapSearchPints(querySettled && !priceResults ? trimmed : null, { cityId, includeLocalResults, drinkCategory, allowPints }), [cityId, includeLocalResults, drinkCategory, allowPints, querySettled, priceResults, trimmed]);
   const nearby = cityId === "london" && includeLocalResults && stationQuery(trimmed).nearby;
-  const newMenuPlaces = useMemo(() => cityId === "london" && includeLocalResults && querySettled &&
-    !heading && !drinks.length && !priceResults ? londonMenuMatches(trimmed) : [],
-  [cityId, includeLocalResults, querySettled, heading, drinks.length, priceResults, trimmed]);
+  const newMenuPlaces = useMemo(() => (includeLocalResults || canSelectBase) && querySettled &&
+    !nearby && !heading && !drinks.length && !priceResults
+    ? menuMatches(trimmed, cityId === "london" && includeLocalResults) : [],
+  [cityId, includeLocalResults, canSelectBase, querySettled, nearby, heading, drinks.length, priceResults, trimmed]);
   const localMiss = panelEnabled && querySettled && !localLoading && canSelectBase &&
     !nearby && !heading && priceResults === null && !newSuggestions.hasResults && indexedCount === 0;
   const national = useNationalPubFallback(localMiss ? trimmed : "");
   // Continue looking for pubs. A later reply must not delay or displace a full menu match.
-  const menuFirst = localMiss && newMenuPlaces.some((place) => isExactMenuName(place, trimmed));
+  const menuFirst = newMenuPlaces.some((place) => isExactMenuName(place, trimmed));
   const searchIndexLoading = localLoading || (national.loading && !menuFirst);
   const clubQuery = canSelectBase && newSuggestions.places.length ? deferredTrimmed : "";
   const newMergedUkBasePubs = useMemo(
@@ -175,8 +178,14 @@ export function useMapSearchOptions({
     panelEnabled, localLoading, canSelectBase: Boolean(onSelectUkBasePub), newSuggestions, indexedCount: indexedResults.length,
   });
 
+  // A full café name should beat a fuzzy pub result such as The Bell for
+  // The Dell. Keep an exact local pub, area or station ahead of a menu.
+  const exact = (place: { name: string }) => isExactMenuName(place, trimmed);
+  const localMatch = menuFirst && (newSuggestions.exactArea ||
+    newSuggestions.places.some(exact) || newSuggestions.ukBasePubs.some(exact) ||
+    newCurrentCityVenueItems.some(({ item }) => exact(item)) || newCrossCityIndexedVenues.some(exact));
   const { rows, onPointerDown } = usePressedMapResults(query, heading ? NO_PLACES : {
-    menuFirst, menuPlaces: newMenuPlaces, indexedCities: newIndexedCities, suggestions: newSuggestions, currentCityVenueItems: newCurrentCityVenueItems,
+    menuFirst: menuFirst && !localMatch, menuPlaces: newMenuPlaces, indexedCities: newIndexedCities, suggestions: newSuggestions, currentCityVenueItems: newCurrentCityVenueItems,
     crossCityIndexedVenues: newCrossCityIndexedVenues, mergedUkBasePubs: newMergedUkBasePubs,
     pubGroupLabel: newMergedUkBasePubs.some((row) => reviewedBaseClub(row.id))
       ? "Places on the map" : national.rows.length ? "Pub results" : UK_BASE_SEARCH_GROUP_LABEL,

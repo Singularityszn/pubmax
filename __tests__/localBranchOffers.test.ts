@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
 import { readHarvestOverlayPrices } from "@/lib/harvestOverlayPrices.server";
+import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
+import { venueMenuNote } from "@/lib/menuTerms";
 import { matchesOfferFilter } from "@/lib/offerFacts";
 import { dayDealsForVisit, offerSlotKey, offerSlots, slotsForVisit } from "@/lib/operatorOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
@@ -7,6 +9,43 @@ import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 
 const checked = Date.parse("2026-12-26T05:00:00Z");
 const venue = (id: string) => publishedOffers.find((entry) => entry.venueId === id)!;
+
+it("shows Bournemouth bottle offers only on the published days and keeps full cocktail prices", async () => {
+  const pub = venue("venue-uk-n1436288414");
+  expect(pub).toBeDefined();
+  const now = Date.parse("2026-12-29T12:00:00Z");
+  const on = (date: string) => dayDealsForVisit(pub, date, now);
+  expect(on("2026-12-31")).toEqual([]);
+  expect(on("2027-01-01")).toEqual([]);
+  expect(on("2027-01-04")).toMatchObject([
+    { title: "Two-for-one cocktails and mocktails", terms: expect.stringContaining("Sharing serves are excluded") },
+    { title: "Bottled Corona for £3.45", terms: expect.stringContaining("MiXR") },
+  ]);
+  expect(on("2027-01-08").map((deal) => deal.title)).toEqual([
+    "Two-for-one cocktails and mocktails", "Vinuva Prosecco for £20 a bottle",
+  ]);
+  expect(on("2027-01-09")).toHaveLength(1);
+  expect(offerSlots(pub, "2027-01-04", now)).toEqual([]);
+  const { rows } = await ukPriceBundleRowsFor(pub.venueId);
+  const menu = rows.filter((r) => r.sourceUrl === pub.source && r.observedAt === "2026-07-13");
+  expect(menu.find((r) => r.drinkLabel === "Classic Mojito")).toMatchObject({ priceGbp: 13.25, menuOnly: true });
+  expect(menu.filter((r) => r.drinkLabel?.endsWith("Mojito"))).toHaveLength(8);
+  expect(venueMenuNote(pub.venueId)).toContain("Lip Sharer");
+  expect(on("2027-01-04")[1]?.terms).toMatch(/£4.45.*pint.*£4.75.*glass of wine/);
+  expect(venueMenuNote(pub.venueId)).toMatch(/MiXR.*£4.45.*£4.75.*£3.45/);
+  expect(venueMenuNote("venue-liv-1r7f0hm")).toMatch(/checked on 29 December 2026.*no effective date/i);
+});
+
+it("keeps three untimed two-for-one offers separate from a promised happy hour", () => {
+  for (const id of ["venue-uk-n352650635", "venue-mn77vs", "venue-uk-n369119286"]) {
+    const deals = untimedBranchOffers(id)?.deals ?? [];
+    const offers = deals.filter((deal) => deal.title === "Two-for-one cocktails and mocktails");
+    expect(offers).toHaveLength(1);
+    expect(offers[0]?.terms).toContain("Ask the bar when");
+    expect(deals.some((deal) => deal.title.includes("shots"))).toBe(true);
+    expect(venueMenuNote(id)).toContain("Ask when");
+  }
+});
 
 it("shows the Lazy Fox classic cocktail offer on Fridays except the published closure", () => {
   const pub = venue("venue-uk-w127099420");

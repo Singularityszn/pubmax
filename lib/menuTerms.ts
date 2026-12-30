@@ -1,3 +1,4 @@
+import { decemberMenuNotes } from "@/lib/decemberMenuNotes";
 import { bridgwaterTariff, datedMenuServings, type DatedMenu, type PrintedMeasure } from "@/lib/datedMenuServings";
 
 /** Keep the printed amount and show any terms that affect a visit. */
@@ -438,8 +439,9 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ...decemberMenuNotes,
   ["venue-uk-n291304778", "The Gary Cooper lists two Greene King IPAs. The regular IPA is 3.4%. The guest IPA, including the third of a pint, is 3.6%. Check availability at the bar."],
-  ["venue-uk-n1436288414", "The Bournemouth menu file dates from July 2026. Two for one excludes sharing serves. The Lip Sharer includes six Tequila Rose shots."],
+  ["venue-uk-n1436288414", "The July 2026 menu shows full prices. Two for one all day, every day. Order two of the same eligible cocktail or mocktail. Sharing serves are excluded. The Lip Sharer includes six Tequila Rose shots. The December offer lists MiXR prices all day Monday to Thursday. Pay £4.45 for a pint, £4.75 for a glass of wine or £3.45 for bottled Corona. On Fridays a bottle of Vinuva Prosecco is £20. Check eligible drinks and holiday dates with the bar."],
   ["venue-uk-n261743426", "Some prices come from the October 2021 and December 2022 tariffs. The £5.80 Guinness is from the April 2026 menu. Check current prices at the bar."],
   ["venue-uk-n28345948", "The Woolly Sheep prices include a 2025 menu and a separate undated list. Regular soft drinks have no printed volume. Ask which flavours and prices apply today."],
   ["venue-uk-n3189512571", "The Balcony Bar lists bombs at £2.50 each and cocktail jugs at £10 each."],
