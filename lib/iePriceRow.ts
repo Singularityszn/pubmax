@@ -183,10 +183,27 @@ export function currentIrishMenuRows(rows: readonly UkPriceBundleRow[], now = Da
   return selectIrishMenuRows(rows, now).selected;
 }
 
+// Once a pub lists both beers together, its older receipts must also use distinct keys.
+function venuesWithBothCoorsPints(rows: readonly UkPriceBundleRow[]) {
+  const menus = new Map<string, string>();
+  const venues = new Set<string>();
+  for (const row of rows) {
+    if (row.lane !== "site-harvest" || row.standing !== "listed" || !row.drinkLabel ||
+        !/coors/i.test(row.drinkLabel) || !isListedMenuRow(row) || !listedBeerPintRow(row)) continue;
+    const name = printedIrishPintName(row.drinkLabel).toLowerCase().replace(/\s+/g, " ");
+    if (name !== "coors" && name !== "coors light") continue;
+    const menu = JSON.stringify([row.venueId, row.sourceUrl, row.observedAt]);
+    if (menus.has(menu) && menus.get(menu) !== name) venues.add(row.venueId);
+    menus.set(menu, name);
+  }
+  return venues;
+}
+
 /** Keep other rating identities with the pint that replaced their price. */
 export function selectIrishMenuRows(rows: readonly UkPriceBundleRow[], now: number) {
   const earlier = new Map<UkPriceBundleRow, UkPriceBundleRow[]>();
   if (rows.length < 2 || !rows.some((row) => row.venueId?.startsWith("venue-ie-"))) return { selected: rows, earlier };
+  const distinctCoors = venuesWithBothCoorsPints(rows);
   const positions = new Map<string, number>();
   const current: UkPriceBundleRow[] = [];
   function prefers(candidate: UkPriceBundleRow, held: UkPriceBundleRow): boolean {
@@ -209,11 +226,7 @@ export function selectIrishMenuRows(rows: readonly UkPriceBundleRow[], now: numb
       current.push(row);
       continue;
     }
-    // A search alias cannot combine two draught options printed on the same menu.
-    const separateLight = row.lane === "site-harvest" && /^coors\s+light$/i.test(printedIrishPintName(row.drinkLabel ?? "")) &&
-      rows.some((other) => other.venueId === row.venueId && other.lane === row.lane && other.sourceUrl === row.sourceUrl &&
-        other.observedAt === row.observedAt && printedIrishPintName(other.drinkLabel ?? "").toLowerCase() === "coors" &&
-        isListedMenuRow(other) && listedBeerPintRow(other));
+    const separateLight = distinctCoors.has(row.venueId) && /^coors\s+light$/i.test(printedIrishPintName(row.drinkLabel ?? ""));
     const key = row.venueId + "\0" + drink + (separateLight ? "\0light" : "");
     const index = positions.get(key);
     if (index === undefined) {

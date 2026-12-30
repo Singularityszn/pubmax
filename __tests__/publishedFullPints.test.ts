@@ -478,6 +478,14 @@ it("keeps distinct Coors and Coors Light pints when one operator menu lists both
     expect(menuBasketItems(official.venueId, [], menu).map((d) => d.unitPence).sort()).toEqual([620, 680]);
     expect(currentBaseListedPint(pair)?.priceGbp).toBe(6.2);
   }
+  const olderLight = { ...directory, drinkLabel: "Coors Light", servingSize: "568ml" };
+  const oldId = basePubMenu(official.venueId, [olderLight])[0]!.id;
+  for (const rows of [[olderLight, ...marked], [...marked, olderLight]]) {
+    const menu = basePubMenu(official.venueId, rows);
+    expect(menu).toHaveLength(2);
+    expect(menu.filter((item) => item.previousRatings?.some((ref) => ref.id === oldId))
+      .map((item) => item.name)).toEqual(["Coors Light (Pint)"]);
+  }
   expect(basePubMenu(official.venueId, [light, { ...directory, drinkLabel: "Coors" }])).toHaveLength(1);
 });
 

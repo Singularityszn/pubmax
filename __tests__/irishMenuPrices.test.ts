@@ -627,6 +627,11 @@ it("charges only the chosen Irish serving when two prices share an older rating"
       }
       expect(new Set(menu.map((drink) => drink.id)).size).toBe(1);
       expect(new Set(menu.map(drinkMenuKey)).size).toBe(2);
+      const earlier = iePriceRow({ ...sourcePint, drinkLabel: "Guinness (Pint)", observedAt: "2026-06-10" })!;
+      const oldId = basePubMenu(id, [earlier])[0]!.id;
+      const withHistory = basePubMenu(id, [...rows, earlier]);
+      expect(withHistory.filter((item) => item.previousRatings?.some((ref) => ref.id === oldId))
+        .map((item) => item.servingSize)).toEqual(["Pint"]);
     }
   }
 });

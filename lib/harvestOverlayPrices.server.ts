@@ -11,6 +11,7 @@ import { BUNDLE_DEFAULT_CATEGORY, type UkPriceBundleRow } from "@/lib/ukPriceBun
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { applyDrinkPriceUpdatesToMenu, drinkFromPriceUpdate } from "@/lib/drinkPriceUpdates";
+import { drinkMenuKey } from "@/lib/drinkMenuIdentity";
 import { newestMenuBeerPrices } from "@/lib/newestBeerPrice";
 
 /** The rows we list for a pub: a map pin's own, and those of the venue and reviewed menu it is joined to. */
@@ -54,13 +55,14 @@ export function basePubMenu(venueId: string, rows: readonly UkPriceBundleRow[]) 
 
   // Do not pool votes. A visitor can still read a published score under its
   // old name. Only the selected drink has a price and accepts a new vote.
-  const visible = new Map(menu.map((drink) => [drink.id, drink]));
+  const visible = new Set(menu.map((drink) => drink.id));
+  const servings = new Map(menu.map((drink) => [drinkMenuKey(drink), drink]));
   for (const winner of selected) {
     const alternatives = earlier.get(winner) ?? [];
     if (!alternatives.length && !winner.pintRatingCopies?.length) continue;
     const [current] = venueDisplayMenuUpdates([winner], now);
     if (!current || current.venueKey !== venueId) continue;
-    const drink = visible.get(drinkFromPriceUpdate(current).id);
+    const drink = servings.get(drinkMenuKey(drinkFromPriceUpdate(current)));
     if (!drink) continue;
     const refs = new Map<string, { id: string; name: string }>();
     for (const row of [winner, ...alternatives]) {
