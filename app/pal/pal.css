@@ -431,7 +431,9 @@ body:has(.palOnboarding) .nightPill { display: none; }
   .palMeeting .palMeetingStage { min-height: auto; align-content: start; gap: 1rem; }
   .palHomePortrait { min-height: 14rem; }
   .palHomePortrait .palPortrait { width: min(18rem, 72vw); }
-  .palMeetingPortrait .palSpeech, .palHomePortrait .palSpeech { right: 0; bottom: 1%; }
+  .palMeetingPortrait .palSpeech { right: 0; bottom: 1%; }
+  /* Under the portrait, not over it: the drink stands at its foot. */
+  .palHomePortrait .palSpeech { position: static; margin-top: calc(-1 * min(3rem, 12vw)); }
   .palChoice { min-height: 4.4rem; }
   .palHomeHero { min-height: auto; padding-top: 1.5rem; }
   .palHomeCopy h1 { font-size: clamp(4rem, 20vw, 6rem); }
