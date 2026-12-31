@@ -88,7 +88,7 @@ function SharedCards({ messages, conversationId, viewer, older, onClose, onAdd }
   }
 
   return <>
-    <h3>Shared places</h3>
+    <h3>Places to try</h3>
     {!places.length && <p className="messageConfirmLine">Pubs you send in this chat appear here.</p>}
     {places.map(({ card, people }) => (
       <div className="groupChatPick" key={card.venueId}>

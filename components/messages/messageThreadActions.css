@@ -266,9 +266,9 @@
 }
 
 .groupChatPicksHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
 }
 
@@ -279,4 +279,9 @@
 
 .groupChatPick .messagePubCard {
   width: 100%;
+}
+
+.groupChatPick > strong {
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
