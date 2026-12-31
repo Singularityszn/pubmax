@@ -78,6 +78,15 @@ it("shows the milk surcharge with the Killarney coffee prices", () => {
   expect(venueMenuNote(killarney)).toContain("Oat, almond, soya and coconut milk cost extra.");
 });
 
+it("keeps the punch price without asserting that blackberry liqueur is alcohol-free", async () => {
+  const { rows } = await iePriceBundleRowsFor(killarney);
+  expect(rows.find((r) => r.drinkLabel === "The Devil’s Punch")).toMatchObject({
+    category: "cocktail", priceGbp: 12, menuOnly: true,
+  });
+  expect(rows.find((r) => r.drinkLabel === "First Steps")?.category).toBe("alcohol-free");
+  expect(venueMenuNote(killarney)).toContain("blackberry liqueur");
+});
+
 it("accepts the two €12 hot coffees only at the reviewed Killarney bar and price", async () => {
   const { rows } = await iePriceBundleRowsFor(killarney);
   const menu = basePubMenu(killarney, rows);
