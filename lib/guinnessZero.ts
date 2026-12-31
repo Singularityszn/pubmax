@@ -54,10 +54,10 @@ export function guinnessZeroServing(row: { drinkLabel?: string; servingSize?: st
   if (/\bpints?\b/.test(text)) {
     if (packaged) return null;
     // One pint is only what the menu writes as one pint. Any other word or number beside it means another amount.
-    const extra = text.replace(/(?<![\d.,])0(?:[.,'’]?0+)?\s*%?(?![.,]?\d|\/)|568\s*ml|\bpints?\b/g, " ").match(/[^\s()[\],;:'’"&+–-]+/g) ?? [];
+    const extra = text.replace(/(?<![\d.,])0(?:[.,'’]?0+)?\s*%?(?![.,]?\d|\/)|568\s*ml|\bpints?\b/g, " ").match(/[^\s()[\],;:'’"–-]+/g) ?? [];
     const others = extra.filter((word) => !NAME_WORDS.has(word));
     if (others.length > 0 && others.every((word) => HALF_WORDS.has(word))) return { label: "Half pint", kind: "half" };
-    return others.every((word) => ONE_WORDS.has(word)) ? { label: "Pint", kind: "pint" } : { label: "Not one pint", kind: "other" };
+    return others.length <= 1 && others.every((word) => ONE_WORDS.has(word)) ? { label: "Pint", kind: "pint" } : { label: "Not one pint", kind: "other" };
   }
   if (can && bottle) return { label: "Can or bottle", kind: "other" };
   if (size === "568 ml" && !packaged) return { label: "Pint", kind: "pint" };
