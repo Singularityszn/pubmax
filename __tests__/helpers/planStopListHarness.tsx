@@ -60,7 +60,6 @@ export async function mount(overrides: Partial<PlanStopListProps> = {}) {
   dom.root = createRoot(dom.host);
   const props: PlanStopListProps = {
     stops: [generated, picked, third],
-    areaName: "Clapham",
     heldVenueId: null,
     measured: new Map(),
     venues: [],
