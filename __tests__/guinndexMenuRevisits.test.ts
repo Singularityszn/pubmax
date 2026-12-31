@@ -14,9 +14,11 @@ it("explains what the Dungannon page read establishes on the menu", async () => 
   });
   const reviewed = await reviewListings(id, [pint, { ...pint, observedAt: "2026-12-30" }]);
   expect(reviewed).toEqual({ rows: [0], guinnessReadOnly: true });
-  expect(venueMenuNote(id)).toContain("checked on 31 December 2026");
-  expect(venueMenuNote(id)).toContain("no report date or serving size");
-  expect(venueMenuNote("venue-uk-w326328749")).not.toBe(venueMenuNote(id));
+  const note = venueMenuNote(id);
+  expect(note).not.toMatch(/guinndex|2026|december/i);
+  expect(note).toContain("no report date or serving size");
+  expect(note).toContain("assume a pint");
+  expect(venueMenuNote("venue-uk-w326328749")).not.toBe(note);
 });
 
 it("shows a dated Guinness observation only on its own reviewed London menu", async () => {
