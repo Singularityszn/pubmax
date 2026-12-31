@@ -7,7 +7,7 @@ export const MY_LIST_TABS = [
   { id: "all", label: "All places" },
   { id: "been", label: "Been" },
   { id: "want", label: "Want to visit" },
-  { id: "crawls", label: "Crawls" },
+  { id: "crawls", label: "Plans" },
 ] as const;
 
 export type MyListTab = (typeof MY_LIST_TABS)[number]["id"];

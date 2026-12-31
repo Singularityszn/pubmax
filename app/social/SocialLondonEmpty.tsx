@@ -66,7 +66,7 @@ export default function SocialLondonEmpty({
         </section>
       )}
       <section aria-labelledby="social-empty-prices">
-        <h2 id="social-empty-prices">Latest pint prices we hold</h2>
+        <h2 id="social-empty-prices">Pint prices</h2>
         {alternatives.prices.length ? <ul className="socialAlternativeList">
           {alternatives.prices.map((price) => <li key={price.venueId}>
             <Link<string> prefetch={false} href={price.href}>{price.name}</Link>
@@ -78,8 +78,8 @@ export default function SocialLondonEmpty({
           </li>)}
         </ul> : <p className="socialAlternativeMeta">
           {alternatives.priceRead === "unavailable"
-            ? "We could not read the listed prices."
-            : "No dated menu prices to show here yet."}
+            ? "We couldn’t load the prices."
+            : "No prices to show here yet."}
         </p>}
         <Link className="socialAlternativeBrowse" prefetch={false} href="/pubs">Browse pubs and prices</Link>
       </section>

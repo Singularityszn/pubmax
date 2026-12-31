@@ -339,6 +339,8 @@ function SocialPageAccountState({
   const [viewerHandle, setViewerHandle] = useState<string | null>(null);
   // The feed search passes a handle query to the one friend-search rail.
   const [findLotQuery, setFindLotQuery] = useState("");
+  const [findLotOpen, setFindLotOpen] = useState(false);
+  const searchMates = (query: string) => { setFindLotQuery(query); setFindLotOpen(true); };
   const [submittedPost, setSubmittedPost] = useState<SocialPostDTO | null>(null);
   const [accessAttempt, setAccessAttempt] = useState(0);
   // The account revision the current access answer belongs to. A re-check for
@@ -865,7 +867,7 @@ function SocialPageAccountState({
           as="section"
           title={!isPosts ? "Pubs and pints" : showPostsControls ? <span className="srOnly">{surfaceName}</span> : surfaceName}
           titleId="social-title"
-          answer={isPosts ? <SocialFeedLead compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={storiesShown ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} onPostToFeed={openFeedComposer} /> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} pending={viewerPhase === "unresolved" || checkingPosts} canRank={showPostsControls} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
+          answer={isPosts ? <SocialFeedLead compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={storiesShown ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} onPostToFeed={openFeedComposer} /> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateSearch={searchMates} loadMates={showPostsControls} pending={viewerPhase === "unresolved" || checkingPosts} canRank={showPostsControls} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
           primary={primary}
         >
         {doorMode ? (
@@ -1070,6 +1072,13 @@ function SocialPageAccountState({
               />
             ) : null}
             {isPosts ? <SocialTonight loadMates={showViewerCards} /> : null}
+            {/* ONE live copy of the search-and-invite surface, for the same
+                reason: the body used to mount a second one beside it, so an
+                unverified viewer met the same heading, the same field and the
+                same invite button twice at 1440 and stacked at 390 - and both
+                copies carried `id="find-lot-title"`, which left every
+                `aria-labelledby` on the page pointing at the first. */}
+            {friendsLaunchEnabled && isPosts && (showViewerCards || showPublicSocialHub || findLotQuery) ? <FindYourLot myHandle={viewerHandle} compact query={findLotQuery} onQueryChange={setFindLotQuery} open={findLotOpen} onOpenChange={setFindLotOpen} /> : null}
             {showViewerCards ? <SocialTagInbox /> : null}
 
             {/* Crews render their own neutral identity state before the
@@ -1088,19 +1097,6 @@ function SocialPageAccountState({
                 their follow results; stranger cards are read-only, and the
                 two render paths must never appear together. */}
             {friendsLaunchEnabled && (showViewerCards || showPublicSocialHub) ? <StarterPacks compact /> : null}
-            {/* The founders wall. Public, already sitemapped, and until now
-                reachable from nowhere inside the app. One quiet link, no
-                count, and no branch on whether this reader holds a number:
-                that would make the number a capability, which
-                lib/foundingMembers.ts forbids. */}
-            {isPosts ? <FoundersWallLink className="socialFoundersLink" /> : null}
-            {/* And ONE live copy of the search-and-invite surface, for the same
-                reason: the body used to mount a second one beside it, so an
-                unverified viewer met the same heading, the same field and the
-                same invite button twice at 1440 and stacked at 390 - and both
-                copies carried `id="find-lot-title"`, which left every
-                `aria-labelledby` on the page pointing at the first. */}
-            {friendsLaunchEnabled && isPosts && (showViewerCards || showPublicSocialHub || findLotQuery) ? <FindYourLot myHandle={viewerHandle} compact query={findLotQuery} onQueryChange={setFindLotQuery} /> : null}
             {showViewerCards ? (
               <SocialContextRail status={visibleActivityStatus} items={visibleActivityItems} />
             ) : null}

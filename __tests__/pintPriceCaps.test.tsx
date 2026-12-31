@@ -7,6 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import MapPriceFilterChips from "@/components/map/MapPriceFilterChips";
 import MobilePriceChoices from "@/components/map/MobilePriceChoices";
+import { useLocalBeerPrices } from "@/components/map/pubmap/useLocalBeerPrices";
+import { EuroBudgetContext } from "@/components/map/usePintBudgetChoices";
+import { buildUkBasePubListModel, type UkBasePubListModel } from "@/lib/mapVenueList";
 import { pintBudgetForControls } from "@/lib/mapSearchView";
 import { mapPriceLegend } from "@/lib/mapPriceLegend";
 import {
@@ -171,6 +174,42 @@ describe("every cap control prints the cap the map applies", () => {
       expect(selected).toHaveLength(1);
       expect(selected[0]?.textContent).toContain(figure);
     }
+  });
+
+  it("shares an inclusive euro limit across controls and drops it on entering a mixed view", () => {
+    const pub = { lng: -6.26, lat: 53.34, address: "", curatedVenueId: "", kind: "pub" as const };
+    const dublin = buildUkBasePubListModel([
+      { ...pub, id: "venue-ie-n1", name: "One", currency: "EUR", listedPint: [600, "2026-12-01"] },
+      { ...pub, id: "venue-ie-n2", name: "Two", currency: "EUR", listedPint: [601, "2026-12-01"] },
+      { ...pub, id: "venue-ie-n3", name: "Three", currency: "EUR" },
+    ], null);
+    const pounds = vi.fn();
+    const legend = mapPriceLegend({ kind: "default", renderedState: { priceBands: [], storyColour: null, clusterPrices: false } });
+    function Controls({ base }: { base: UkBasePubListModel }) {
+      const { euroBudget, model } = useLocalBeerPrices(null, base, "ready", null, null, true, pounds);
+      return createElement(EuroBudgetContext, { value: euroBudget },
+        createElement(MapPriceFilterChips, { filters: initialFilters, onFiltersChange: pounds, onPicked: () => {} }),
+        createElement(MobilePriceChoices, { maxPrice: null, legend, onMaxPriceChange: pounds }),
+        createElement("output", null, model.rows.map((row) => row.name).join()));
+    }
+    const show = (base: UkBasePubListModel) => act(() => root.render(createElement(Controls, { base })));
+    const pick = (label: string) => act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === label)!.click());
+    const result = () => host.querySelector("output")!.textContent;
+    show(dublin);
+    pick("≤ €6.00");
+    expect(result()).toBe("One");
+    expect(host.querySelector('.mobilePriceChoicesGroup [aria-pressed="true"]')?.textContent).toBe("€6.00");
+    pick("€7.00");
+    expect(result()).toBe("One,Two");
+    pick("Any");
+    expect(result()).toBe("One,Two,Three");
+    pick("€5.00");
+    expect(result()).toBe("");
+    show(buildUkBasePubListModel([...dublin.rows.map((row) => row.pub), { ...pub, id: "venue-uk-n4", name: "Four" }], null));
+    expect(host.querySelector(".mapLayersPriceOptions")?.textContent).toContain("£6.00");
+    show(dublin);
+    expect(result()).toBe("One,Two,Three");
+    expect(pounds).not.toHaveBeenCalled();
   });
 
   it("lights the one cap the map applies on the slider, the chips and the phone row", async () => {

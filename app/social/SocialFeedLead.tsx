@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { ICON_SIZE } from "@/lib/iconScale";
-import { Search, Share2, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 
 import HandleAvatar from "@/components/profile/HandleAvatar";
@@ -82,29 +82,9 @@ function useTonightWithMates(enabled: boolean): { tonight: Tonight; retry: () =>
   return { tonight, retry };
 }
 
-/** Tonight's plans from you and your mates, with the invite beside them. Social's rail holds it, under the feed on a phone. */
+/** Tonight's plans from you and your mates. Social's rail holds it, under the feed on a phone. */
 export function SocialTonight({ loadMates }: { loadMates: boolean }) {
   const { tonight, retry } = useTonightWithMates(loadMates);
-  const [inviteStatus, setInviteStatus] = useState("");
-
-  async function inviteMates() {
-    const url = new URL("/social", window.location.origin).toString();
-    const text = "See your mates' pints and pub plans on PUBMAXX.";
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: "Join your mates on PUBMAXX", text, url });
-        setInviteStatus("Invite shared.");
-      } else {
-        await navigator.clipboard.writeText(`${text} ${url}`);
-        setInviteStatus("Invite copied");
-      }
-    } catch (error) {
-      if ((error as { name?: unknown } | null)?.name !== "AbortError") {
-        setInviteStatus("Could not prepare the invite. Try copying the page link.");
-      }
-    }
-  }
-
   if (!loadMates) return null;
   const plans = tonight.status === "ready" ? tonight.plans : [];
   return (
@@ -143,23 +123,17 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
           </ul>
         </section>
       ) : null}
-      <div className="socialInviteRow">
-        <button type="button" className="socialInviteButton" onClick={() => void inviteMates()}>
-          <Share2 size={16} aria-hidden="true" /> Invite mates
-        </button>
-        {inviteStatus ? <p className="socialInviteStatus" role="status">{inviteStatus}</p> : null}
-      </div>
     </>
   );
 }
 
 /** The head of the Feed, in a photo app's order: one bar (post, the sections, search, log a visit), then the stories. */
-export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, onMateQueryChange, loadMates = false, pending = false, canRank, rankUnavailableReason, claimHandleHref }: {
+export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, onMateSearch, loadMates = false, pending = false, canRank, rankUnavailableReason, claimHandleHref }: {
   compose?: ReactElement;
   tabs: ReactElement;
   stories?: ReactNode;
   viewerHandle: string | null;
-  onMateQueryChange: (query: string) => void;
+  onMateSearch: (query: string) => void;
   loadMates?: boolean;
   /** The account has not answered yet, so there is nothing to explain. */
   pending?: boolean;
@@ -180,8 +154,7 @@ export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, o
         setSearchStatus("Sign in to search for mates.");
         return;
       }
-      onMateQueryChange(query.slice(1));
-      document.getElementById("social-friends")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      onMateSearch(query.slice(1));
       return;
     }
     if (query) router.push<string>(`/map?q=${encodeURIComponent(query)}`);

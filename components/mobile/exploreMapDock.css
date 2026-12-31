@@ -294,6 +294,12 @@
 
   .mapChipRow {
     display: flex;
+    align-items: center;
+  }
+
+  .mapChipStrip {
+    display: flex;
+    flex: 1;
     gap: var(--space-2);
     margin-inline: calc(-1 * var(--mobile-map-stack-left));
     padding: var(--mobile-map-chip-inset) var(--mobile-map-stack-left);
@@ -303,7 +309,19 @@
     overscroll-behavior-x: contain;
   }
 
-  .mapChipRow::-webkit-scrollbar { display: none; }
+  .mapChipStrip:not(:last-child) {
+    gap: var(--space-1);
+    margin-inline-end: var(--space-1);
+    padding-inline-end: 0;
+  }
+
+  .mapChipStrip:not(:last-child) .exploreFilter {
+    flex-grow: 1;
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+  }
+
+  .mapChipStrip::-webkit-scrollbar { display: none; }
 
   .mapChip,
   .mapChipRow .exploreFilter {

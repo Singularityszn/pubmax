@@ -254,7 +254,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
       <PlanMemberNight planId={id} title={safeTitle} completed={completed} />
       {completed ? <CompletedPlanUsualLot /> : null}
       <div className="planPage__grid">
-        <PlanSummary planId={id} initialPreview={preview} vibeTally={vibeTally} />
+        <PlanSummary planId={id} initialPreview={preview} vibeTally={vibeTally} closed={closed} />
         <aside className="planPage__side">
           {leadPhoto ? (
             <PlacePhoto
