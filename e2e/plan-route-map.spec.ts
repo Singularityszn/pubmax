@@ -43,7 +43,7 @@ async function lockedPlanMap(page: Page) {
   const route = new URL(routeHref, page.url());
   expect(route.pathname).toBe("/map");
   expect(route.searchParams.get("mode")).toBe("build");
-  const stopLinks = page.getByRole("link", { name: "Open on the map", exact: true });
+  const stopLinks = page.getByRole("link", { name: "See map", exact: true });
   await expect(stopLinks).toHaveCount(4);
   const stopIds = await stopLinks.evaluateAll((links) =>
     links.map((link) => new URL(link.getAttribute("href") ?? "", location.href).searchParams.get("sel")),
@@ -90,7 +90,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     const routeHref = (await walkingLink.getAttribute("href"))!;
     await expect(page.locator(".planRouteMiniMap--clickable")).toHaveAttribute("href", routeHref);
     await expect(page.getByRole("navigation", { name: "Site navigation" }).getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("href", routeHref);
-    await expect(page.getByRole("link", { name: "Open on the map", exact: true })).toHaveCount(4);
+    await expect(page.getByRole("link", { name: "See map", exact: true })).toHaveCount(4);
     await expect(page.getByRole("button", { name: "Edit route", exact: true })).toBeEnabled();
   });
 

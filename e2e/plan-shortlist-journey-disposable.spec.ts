@@ -123,7 +123,7 @@ test("organiser and guest agree on one pub using the same invite link", { tag: "
     if (evidence) await guest.screenshot({ path: join(evidence, `${testInfo.project.name}-vote.png`) });
     await expect(guest.getByText("1 vote", { exact: true })).toHaveCount(1);
 
-    const [selectedVenueId] = await page.getByLabel("Pub", { exact: true }).selectOption({ label: names[1] });
+    const [selectedVenueId] = await page.getByRole("combobox", { name: "Pub", exact: true }).selectOption({ label: names[1] });
     await page.getByLabel("Meet at (London time)").fill(londonDateTimeInputFromIso(meeting)!);
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page.getByText("Pub and time confirmed")).toBeVisible();

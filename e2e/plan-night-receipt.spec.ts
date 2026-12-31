@@ -99,7 +99,7 @@ test("a host capability cookie without its bound account shows no Night Receipt"
 
     await openPlan(page, planId, true);
     await expect(page.getByRole("heading", { name: /Who.s coming/ })).toBeVisible();
-    const receipt = page.getByRole("region", { name: "Receipt" });
+    const receipt = page.getByRole("region", { name: "Your receipt" });
     await expect(receipt).toBeVisible();
     await expect(receipt.getByText("Receipt night", { exact: true })).toBeVisible();
     await expect(receipt.getByText(`@${guestHandle}`, { exact: true })).toHaveCount(0);
@@ -107,14 +107,14 @@ test("a host capability cookie without its bound account shows no Night Receipt"
     await openPlan(guestPage, planId, true);
     await expect(guestPage.getByRole("heading", { name: /Who.s coming/ })).toBeVisible();
     await expect(guestPage.getByText(`@${guestHandle}`, { exact: true }).first()).toBeVisible();
-    await expect(guestPage.getByRole("region", { name: "Receipt" })).toHaveCount(0);
+    await expect(guestPage.getByRole("region", { name: "Your receipt" })).toHaveCount(0);
     await expectPrivateReceipt(guestPage.request, planId, guest.accessToken);
 
     // A different signed-in account cannot use the host's genuine cookie.
     await guestContext.addCookies([hostCookie!]);
     await expectPrivateReceipt(guestPage.request, planId, guest.accessToken);
     await openPlan(guestPage, planId, false);
-    await expect(guestPage.getByRole("region", { name: "Receipt" })).toHaveCount(0);
+    await expect(guestPage.getByRole("region", { name: "Your receipt" })).toHaveCount(0);
 
     const signedOutContext = await browser.newContext({
       ...testInfo.project.use,
@@ -134,13 +134,13 @@ test("a host capability cookie without its bound account shows no Night Receipt"
     await openPlan(signedOutPage, planId, false);
     await expect(signedOutPage.getByRole("heading", { level: 1, name: /^Your night out/ })).toBeVisible();
     await expect(signedOutPage.getByRole("heading", { name: /Who.s coming/ })).toBeVisible();
-    await expect(signedOutPage.getByRole("region", { name: "Receipt" })).toHaveCount(0);
+    await expect(signedOutPage.getByRole("region", { name: "Your receipt" })).toHaveCount(0);
 
     const publicContext = await browser.newContext({ ...testInfo.project.use });
     contexts.push(publicContext);
     const publicPage = await publicContext.newPage();
     await openPlan(publicPage, planId, false);
-    await expect(publicPage.getByRole("region", { name: "Receipt" })).toHaveCount(0);
+    await expect(publicPage.getByRole("region", { name: "Your receipt" })).toHaveCount(0);
     await expectPrivateReceipt(publicPage.request, planId);
     expect(await (await publicPage.request.get(`/plan/${planId}`)).text()).not.toContain("Receipt night");
   } finally {
