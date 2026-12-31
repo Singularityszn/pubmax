@@ -11,6 +11,7 @@ import { readVibesNights } from "@/lib/vibesNights.server";
 import * as planCovers from "@/lib/planCoverStore";
 import { memoryPlans } from "@/lib/planMemory.server";
 import * as plans from "@/lib/planStore";
+import * as presentation from "@/lib/planPresentationStore";
 
 const NOW = Date.parse("2026-12-10T14:00:00Z");
 const HOST = "00000000-0000-4000-8000-000000000001";
@@ -102,4 +103,31 @@ it("brings an active member night ahead of future plans and keeps a reply-only g
   state.plan.status = "completed";
   expect(await readVibesNights(HOST, true, NOW)).toMatchObject([{ id: live, destination: "recap" }]);
   expect((await readVibesNights(GUEST, true, NOW))[0]).not.toHaveProperty("destination");
+});
+
+it("offers only the next unvisited stop and never reveals a hidden route or a reply-only guest’s stop", async () => {
+  const id = await plan("2026-12-10T14:00:00Z");
+  const state = memoryPlans.get(id)!;
+  state.plan.status = "active";
+  const first = state.stops[0]!.position;
+  state.stops.push(
+    { venueId: "venue-rose", venueName: "The Rose", position: first + 1 },
+    { venueId: "venue-bell", venueName: "The Bell", position: first + 2 },
+  );
+  state.actions.push(
+    { id: crypto.randomUUID(), type: "arrived", stopPosition: first, ending: null, createdAt: state.plan.startTime },
+    { id: crypto.randomUUID(), type: "skipped", stopPosition: first + 1, ending: null, createdAt: state.plan.startTime },
+  );
+  await rsvpStore().upsert(id, inviteRsvpSubmitterHash(GUEST), "guest", "maybe", undefined, GUEST);
+  await rsvpStore().upsert(id, inviteRsvpSubmitterHash(MATE), "mate", "going", undefined, MATE);
+  const current = async (user = HOST) => (await readVibesNights(user, false, NOW))[0];
+  expect(await current()).toMatchObject({ nextStop: { venueId: "venue-bell", venueName: "The Bell" } });
+  expect(await current(MATE)).toMatchObject({ nextStop: { venueId: "venue-bell" } });
+  expect(await current(GUEST)).not.toHaveProperty("nextStop");
+  const setting = vi.spyOn(presentation, "mysteryPlanIds").mockResolvedValueOnce(new Set([id])).mockResolvedValueOnce(null);
+  expect(await current()).not.toHaveProperty("nextStop");
+  expect(await current()).not.toHaveProperty("nextStop");
+  setting.mockRestore();
+  state.actions.push({ id: crypto.randomUUID(), type: "arrived", stopPosition: first + 2, ending: null, createdAt: state.plan.startTime });
+  expect(await current()).not.toHaveProperty("nextStop");
 });

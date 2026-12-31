@@ -16,6 +16,7 @@ export type VibesNight = {
   crewId?: string;
   invitationId?: string;
   destination?: "night" | "recap";
+  nextStop?: { venueId: string; venueName: string };
 };
 
 const TIME = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "numeric", minute: "2-digit", hour12: true });
