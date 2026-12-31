@@ -214,7 +214,7 @@ function useCardStops(state: PlanState | null, onTonight: boolean) {
   const directionId = destination?.venueId ?? null;
   const laterCover = usePlanCover(directionId === firstStop?.venueId ? null : directionId);
   const directionCover = directionId === firstStop?.venueId ? cover : laterCover;
-  const stopLabel = openStop?.closure ? "Closed stop" : live ? live.checkedIn ? "Last check-in" : "Meet here" : "First up";
+  const stopLabel = openStop?.closure ? "Closed stop" : live?.checkedIn ? "Last check-in" : "First up";
   return { orderedStops, openStop, firstStop, stopLabel, cover, destination, directionCover };
 }
 
