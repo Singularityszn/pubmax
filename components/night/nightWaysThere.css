@@ -74,6 +74,11 @@
   text-align: left;
   cursor: pointer;
 }
+/* A straight-line estimate cannot be shown on the map, so its row is not a button. */
+.nightWays__option--still {
+  background: none;
+  cursor: default;
+}
 /* The way on the map: a 2px ink edge, padding trimmed so the row keeps its size. */
 .nightWays__option[aria-pressed="true"] {
   border: 2px solid var(--ink);

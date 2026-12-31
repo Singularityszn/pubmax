@@ -21,7 +21,6 @@ import { markPubmaxTiming } from "@/lib/performanceMarks";
 import {
   type Tokens,
   withAlpha,
-  DASH_SEQ,
   iconTokensFor,
   OSM_ATTRIBUTION,
 } from "./tokens";
@@ -55,6 +54,7 @@ export {
   PROVISIONAL_BADGE_RADIUS_MAX_PX,
 } from "./buildPubsScene";
 import { raisePalPicksScrim } from "./palPicksScrim";
+import { basemapLabelFloor, directionsLayers, walkDots } from "@/components/map/canvas/directionsLine";
 import { buildLegRoute } from "./legRouteScene";
 import { buildUkBaseOverview } from "./ukBaseOverviewLayers";
 import { buildUkBaseSelectedPill, ukBaseRingFilter } from "./ukBaseSelectedPin";
@@ -181,32 +181,6 @@ const UK_BASE_PRICE_LABEL_EXPR: maplibregl.ExpressionSpecification = [
   ["coalesce", ["get", "listedPriceLabel"], ""],
   PIN_PRICE_LABEL_MIN_ZOOM,
   ["coalesce", ["get", "spoonsLabel"], ["get", "listedPriceLabel"], ["get", "estimateLabel"], ""],
-];
-
-// The crawl route's width, in px, as a maps app draws directions: thick enough
-// to read as the way to go at a glance, and wider as the reader leans in. The
-// casing is the line plus a 3px edge each side at street level.
-export const ROUTE_LINE_WIDTH: maplibregl.ExpressionSpecification = [
-  "interpolate",
-  ["linear"],
-  ["zoom"],
-  12,
-  4,
-  15,
-  6,
-  18,
-  9,
-];
-export const ROUTE_CASING_WIDTH: maplibregl.ExpressionSpecification = [
-  "interpolate",
-  ["linear"],
-  ["zoom"],
-  12,
-  7,
-  15,
-  10,
-  18,
-  15,
 ];
 
 // Zoom at/above which curated landmark pictograms stop yielding to other
@@ -414,6 +388,8 @@ function buildSkyAndBuildings(ctx: SceneCtx) {
 
   const styleLayers = map.getStyle()?.layers ?? [];
   const firstSymbolId = styleLayers.find((layer) => layer.type === "symbol")?.id;
+  const underRoute = map.getLayer("route-line-casing") && firstSymbolId === basemapLabelFloor(map)
+    ? "route-line-casing" : firstSymbolId;
   const hasExtrusion = styleLayers.some((layer) => layer.type === "fill-extrusion");
   const buildingLayer = styleLayers.find(
     (layer) =>
@@ -447,7 +423,7 @@ function buildSkyAndBuildings(ctx: SceneCtx) {
           "fill-extrusion-opacity": BUILDING_EXTRUSION_OPACITY,
         },
       },
-      firstSymbolId,
+      underRoute,
     );
   }
 }
@@ -466,7 +442,8 @@ export function buildTransitLines(ctx: SceneCtx) {
   }
   const addTransitLayer = (layer: Parameters<maplibregl.Map["addLayer"]>[0]) => {
     if (map.getLayer(layer.id)) return;
-    map.addLayer(layer, map.getLayer("user-location-accuracy") ? "user-location-accuracy" : undefined);
+    // The rails run under a crawl route, and their names stay over it.
+    map.addLayer(layer, [layer.type === "line" ? "route-line-casing" : "", "user-location-accuracy"].find((id) => map.getLayer(id)));
   };
   const tubeVisibility: "none" | "visible" = isTransitNetworkVisible(poiHidden)
     ? "visible"
@@ -759,64 +736,14 @@ export function buildPois(ctx: SceneCtx) {
 
 export function buildRoute(ctx: SceneCtx) {
   const { map, tokens, dark, addLayerOnce, routeLine } = ctx;
-  // --- Crawl route: a high-contrast walking line that follows real roads,
-  // drawn the way a maps app draws directions: thick, solid, on its own edge,
-  // and wider as the reader leans in.
-  // Three layers use the `route-line` source. Each LineString
-  // feature carries a `source` property from lib/walkRoute or lib/curatedWalk
-  // ("ors" | "curated" | "straight"):
-  //   1. casing — an opposite-luminance edge so the line stays legible over both
-  //      the pale Positron paper and the OLED-dark basemap (the two-layer
-  //      casing/colour idiom copied from tube-lines above).
-  //   2. the solid coloured line, full strength for routed or curated paths,
-  //      dropped to a faint underlay for the straight fallback so the dash reads.
-  //   3. the marching-ants dash — shown ONLY for the "straight" fallback, where
-  //      it now MEANS "approximate, not routed"; hidden for a real routed line.
-  // Opacity is data-driven off the feature's `source`, so the solid/dashed look
-  // flips with the data (and survives a theme setStyle rebuild) without any
-  // imperative repaint. The dash animation (RAF loop in PubMapCanvas) is already
-  // reduced-motion gated, so a static dash holds for reduced-motion users.
   if (!map.getSource("route-line")) {
     map.addSource("route-line", { type: "geojson", data: routeLine });
   }
-  addLayerOnce({
-    id: "route-line-casing",
-    type: "line",
-    source: "route-line",
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": dark ? tokens.inkDeep : tokens.paper,
-      "line-width": ROUTE_CASING_WIDTH,
-      "line-opacity": 0.95,
-    },
-  });
-  addLayerOnce({
-    id: "route-line",
-    type: "line",
-    source: "route-line",
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": tokens.routeLine,
-      "line-width": ROUTE_LINE_WIDTH,
-      // Solid at full strength for a routed line; a faint underlay under the
-      // dash for the straight fallback.
-      "line-opacity": ["case", ["==", ["get", "source"], "straight"], 0.3, 0.95],
-    },
-  });
-  addLayerOnce({
-    id: "route-line-dash",
-    type: "line",
-    source: "route-line",
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": tokens.routeLine,
-      "line-width": 2.5,
-      // Only the straight fallback wears the marching-ants dash; a routed line
-      // stays solid (the layer paints nothing when source is "ors").
-      "line-opacity": ["case", ["==", ["get", "source"], "straight"], 0.9, 0],
-      "line-dasharray": DASH_SEQ[0],
-    },
-  });
+  const underLabels = basemapLabelFloor(map);
+  const street: maplibregl.FilterSpecification = ["!=", ["get", "door"], true];
+  for (const layer of [
+    ...directionsLayers("route-line", "route-line", tokens, dark, { filter: street }), walkDots("route-line-door", "route-line", tokens),
+  ]) addLayerOnce(layer, underLabels);
 }
 
 /**

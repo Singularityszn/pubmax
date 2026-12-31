@@ -419,16 +419,12 @@ describe("map key inventory", () => {
     expect(legend.routeMarks?.map((row) => row.id)).toEqual([
       "crawl-stop",
       "walking-route",
-      "straight-route",
       "leg-time",
       "chosen-way",
       "story-corridor",
     ]);
     expect(legend.routeMarks.at(-1)?.detail).toContain("place story");
     expect(legend.routeMarks.find((row) => row.id === "walking-route")?.colour).toBe(
-      "var(--route-line)",
-    );
-    expect(legend.routeMarks.find((row) => row.id === "straight-route")?.colour).toBe(
       "var(--route-line)",
     );
     expect(legend.routeMarks.find((row) => row.id === "story-corridor")?.colour).toBe(

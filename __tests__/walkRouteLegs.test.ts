@@ -76,6 +76,15 @@ describe("estimatePlanWalking", () => {
     expect(walkRouteStoreMock.getLeg).toHaveBeenCalledTimes(2);
     expect(walkRouteStoreMock.putLeg).toHaveBeenCalledTimes(2);
   });
+
+  it("counts the walk from a street that ends too far from the pub", async () => {
+    orsApiKeyMock.mockReturnValue("ork_secret");
+    const short: LngLat = [B[0], B[1] - 0.001];
+    fetchWalkLegRouteMock.mockResolvedValue({ coordinates: [A, short], durationSeconds: 120 });
+    const estimate = await estimatePlanWalking([stop(A), stop(B)]);
+    expect(estimate.walkingMinutesFromPrevious).toEqual([null, 4]);
+    expect(estimate.legs[0]!.distanceKm).toBeCloseTo(haversineKm(A, short) + haversineKm(short, B), 9);
+  });
 });
 
 describe("estimatePlanWalking street legs", () => {

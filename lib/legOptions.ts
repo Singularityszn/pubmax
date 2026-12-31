@@ -9,7 +9,7 @@
 // - Walking is free, so a walk option's fare is 0.
 // - The path is the line TfL itself draws for each part. TfL plans no walk
 //   over about two kilometres, so then the walk is a straight-line estimate
-//   (`estimate`): its words say so, the map draws it as approximate, and it is
+//   (`estimate`): its words say so, it is not offered on the map, and it is
 //   never the fastest while TfL offers a timed option.
 // - Walking distance is TfL's own metres for each walking part. Steps are an
 //   estimate from that distance at ESTIMATED_STRIDE_METRES, never a count. A

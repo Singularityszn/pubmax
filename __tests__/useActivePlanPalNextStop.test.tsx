@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { useMapPlanPresentation } from "@/components/map/pubmap/useMapPlanCoordinator";
+import { MappedRouteChip } from "@/components/map/pubmap/MappedRouteChip";
 import { useActivePlanPalNextStop } from "@/components/map/pubmap/useActivePlanRoute";
 import { ACTIVE_PLAN_KEY, writeActivePlan } from "@/lib/activePlan";
 import type { PlanStopDTO } from "@/lib/plan";
@@ -44,6 +45,17 @@ function Probe({ builtIds, routeMapped, seen, activeCrawl }: { builtIds: string[
   seen.push(useActivePlanPalNextStop(stops, tonight, routeMappedActive, venueById));
   return null;
 }
+
+describe("a missing walking route", () => {
+  it("is said by the one-stop chip that stands where the words would", async () => {
+    const host = document.createElement("div");
+    const chip = createRoot(host);
+    const props = { stopCount: 1, totalKm: 0, totalMinutes: 0, onEdit() {}, onCheckLastTrain() {} };
+    await act(async () => chip.render(createElement(MappedRouteChip, { ...props, walkRouteNote: "Part of the walking route is missing" })));
+    expect(host.textContent?.match(/walking route is missing/g)).toHaveLength(1);
+    act(() => chip.unmount());
+  });
+});
 
 describe("the map Pal's next stop", () => {
   let root: Root | null = null;
