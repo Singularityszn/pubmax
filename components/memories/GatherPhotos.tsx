@@ -71,7 +71,7 @@ export default function GatherPhotos({ people, photos, gathered, onGathered }: {
           // eslint-disable-next-line @next/next/no-img-element -- a decorative copy of a signed photo the list names.
           return <img key={photo.id} src={photo.url ?? undefined} alt="" draggable={false} style={style} />;
         })}
-        <ul aria-label="Who was there">
+        <ul aria-label="People in the album">
           {people.slice(0, FACES.length).map((person, index) => (
             <li key={person.key} style={{ left: `${FACES[index]![0]}%`, top: `${FACES[index]![1]}%` }}>
               <span className="gatherPhotos__face" data-mine={person.mine || undefined} aria-hidden="true">{person.name.slice(0, 1).toUpperCase()}</span>

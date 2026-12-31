@@ -646,32 +646,31 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
   return (
     <PlanNightPresentation planId={planId} memberToken={memberToken ?? ""} ownerKey={ownerKey} revision={Number(plan.plan.routeRevision ?? 1)} saved={copyMystery}>
     <section ref={surfaceRef} tabIndex={-1} className="nightCrawl" aria-label="Night mode" role="dialog" aria-modal="true">
-      <div className="nightCrawl__head">
-        <div className="nightCrawl__headText">
-          <p className="nightCrawl__kicker">{plan.plan.title}</p>
-          {copy ? <p className="nightCrawl__saved" role="status">Saved copy, {formatPlanStartLabel(new Date(copy.savedAt).toISOString())}</p> : null}
-          <p className="nightCrawl__count">
-            {checkedIn && meeting?.position !== hero?.position ? "Next · " : null}
-            <span>{stops.length > 0 ? `Stop ${heroPosition + 1} of ${stops.length}` : "No stops yet"}</span>
-          </p>
-          {stops.length > 0 ? (
-            <div className="nightCrawl__progress" aria-hidden="true">
-              {stack.map((view) => (
-                <span
-                  key={`pip-${view.stop.venueId}-${view.index}`}
-                  className="nightCrawl__pip"
-                  data-state={view.slot === "done" ? waitsForSignal(view.stop.position) ? "todo" : "done" : view.slot === "current" ? "now" : "todo"}
-                />
-              ))}
-            </div>
-          ) : null}
-        </div>
-        <button type="button" className="nightCrawl__exit" onClick={collapse}>
-          Full plan
-        </button>
-      </div>
-
       <div className="nightCrawl__stack">
+        <div className="nightCrawl__head">
+          <div className="nightCrawl__headText">
+            <p className="nightCrawl__kicker">{plan.plan.title}</p>
+            {copy ? <p className="nightCrawl__saved" role="status">Saved copy, {formatPlanStartLabel(new Date(copy.savedAt).toISOString())}</p> : null}
+            <p className="nightCrawl__count">
+              {checkedIn && meeting?.position !== hero?.position ? "Next · " : null}
+              <span>{stops.length > 0 ? `Stop ${heroPosition + 1} of ${stops.length}` : "No stops yet"}</span>
+            </p>
+            {stops.length > 0 ? (
+              <div className="nightCrawl__progress" aria-hidden="true">
+                {stack.map((view) => (
+                  <span
+                    key={`pip-${view.stop.venueId}-${view.index}`}
+                    className="nightCrawl__pip"
+                    data-state={view.slot === "done" ? waitsForSignal(view.stop.position) ? "todo" : "done" : view.slot === "current" ? "now" : "todo"}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <button type="button" className="nightCrawl__exit" onClick={collapse}>
+            Full plan
+          </button>
+        </div>
         {[...stack.slice(heroPosition), ...stack.slice(0, heroPosition)].map((view) => {
           if (view.slot === "done") {
             return <PastStop key={`done-${view.index}`} view={view} waiting={waitsForSignal(view.stop.position)} visitedPositions={visitedPositions} />;

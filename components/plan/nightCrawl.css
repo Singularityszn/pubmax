@@ -74,6 +74,7 @@
 /* ── Header: which crawl, how far along ─────────────────────────────────── */
 .nightCrawl__head {
   display: flex;
+  flex: none;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
@@ -465,7 +466,7 @@
 }
 
 
-.nightCrawl > :is(.nightCrawl__head, .nightCrawl__stack, .nightCrawl__escape) {
+.nightCrawl > :is(.nightCrawl__stack, .nightCrawl__escape) {
   width: min(100%, 42rem);
   margin-inline: auto;
 }
@@ -473,3 +474,4 @@
   outline: 2px solid var(--nc-pint);
   outline-offset: 2px;
 }
+.nightCrawl .nightCrawl__exit:focus-visible { outline-offset: -3px; }

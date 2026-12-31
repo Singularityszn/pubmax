@@ -214,12 +214,15 @@ function MemberKeep({ blank, kept: loaded, places, onAlbumChange }: Props & { ke
             words.captions[stop.position] = String(data.get("note") ?? "").trim() || "Favourite pub";
             void run("keep", words);
           }}>
-            <label className="nightSheet__field">Favourite pub
-              <select name="pub" disabled={busy} required defaultValue="">
-                <option value="" disabled>Choose a pub</option>
-                {checkedIn.map(stop => <option key={stop.venueId} value={stop.venueId}>{stop.venueName}</option>)}
-              </select>
-            </label>
+            <fieldset className="recapNight__favourites" disabled={busy}>
+              <legend>Favourite pub</legend>
+              {checkedIn.map(stop => (
+                <label key={stop.venueId}>
+                  <input type="radio" name="pub" value={stop.venueId} required />
+                  {stop.venueName}
+                </label>
+              ))}
+            </fieldset>
             <label className="nightSheet__field">What happened? (optional)
               <textarea name="note" disabled={busy} rows={3} maxLength={500} />
             </label>

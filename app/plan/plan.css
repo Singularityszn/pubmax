@@ -166,7 +166,7 @@
    or badge pushed the preferences panel 20px past this card at 768. Each row
    may shrink to the card's own width instead. */
 .planCollab > * { min-width: 0; }
-.planCollab__heading { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.planCollab__heading { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 12px; }
 .planCollab__heading h3 { margin: 0; font-family: var(--display, var(--serif)); font-size: var(--text-lg); }
 .planCollab__heading > span { padding: 6px 10px; border-radius: var(--radius-pill); background: var(--panel); color: var(--color-text-muted); font-size: var(--text-2xs); font-weight: 850; text-transform: uppercase; }
 .planCollab button,
