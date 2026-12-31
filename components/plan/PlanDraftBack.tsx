@@ -9,7 +9,9 @@ import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import "./planDraftBack.css";
 
 /** A builder reopened on a kept draft says so once. Start over clears the draft, then the builder starts fresh. */
-export default function PlanDraftBack({ owner, onStartOver }: { owner: ComposerRequestOwner | null; onStartOver: () => void }) {
+export default function PlanDraftBack({ owner, onStartOver, disabled, manual }: {
+  owner: ComposerRequestOwner | null; onStartOver: () => void; disabled: boolean; manual: boolean;
+}) {
   function startOver() {
     clearPersistedPlanDrafts({
       planDraft: composerAcceptanceStorage(safeSessionStorage(), owner, "session"),
@@ -21,8 +23,8 @@ export default function PlanDraftBack({ owner, onStartOver }: { owner: ComposerR
   }
   return (
     <p className="planDraftBack" role="status">
-      Your draft is back.
-      <Button type="button" variant="ghost" onClick={startOver}>Start over</Button>
+      {manual ? "Private draft" : "Your draft is back."}
+      <Button type="button" variant="ghost" disabled={disabled} onClick={startOver}>Start over</Button>
     </p>
   );
 }

@@ -1853,6 +1853,7 @@ function PlanComposerForm({
   earlyChoice,
   more,
   planCleared,
+  onStartOver,
 }: {
   recoveredDraft: StoredPlanDraft | null;
   recoveredRouteDraft: StoredRouteDraft | null;
@@ -1876,6 +1877,7 @@ function PlanComposerForm({
   earlyChoice: boolean;
   more: ReactNode;
   planCleared: boolean;
+  onStartOver?: () => void;
 }) {
   const router = useRouter();
   const formLifetime = useRef<AbortController | null>(null);
@@ -3972,6 +3974,10 @@ function PlanComposerForm({
   const nightMessage = error ? <PlanComposerErrorNotice message={error} /> : conciergeNote || areaMismatch ? <p id="plan-route-status" className="planNight__error" role="status">{areaMismatch?.message ?? conciergeNote}</p> : null;
   const perHead = planCostPerHead(summaryStops);
   const plannedEvent = matchingEvent(recoveredDraft, startTime, stops);
+  const draftStatus = <>
+    {planCleared ? <GuestPlanCleared /> : null}
+    {onStartOver && <PlanDraftBack owner={acceptedOwner} onStartOver={onStartOver} disabled={!canPersist || lockBusy} manual={ownCrawl} />}
+  </>;
   const sheet = (
     <PlanCreateSheet
       meetName={stops[0]?.venueName ?? null}
@@ -4011,14 +4017,14 @@ function PlanComposerForm({
 
   return (
     <div className={building && !readOnly ? `planCreateOverlay${nightForm ? " planCreateOverlay--night" : ""}` : undefined} inert={readOnly || undefined}>
-    {planCleared && !nightForm ? <GuestPlanCleared /> : null}
+    {!nightForm && draftStatus}
     {nightForm ? (
       <PlanNightForm
         live={canPersist} busy={sorting || findWhenRead} pub={stops[0] ?? null} areas={nightAreas} answers={{ ...night, area: nightStartArea?.slug ?? null }} startInput={startTime}
         place={planNightPlace(venueById.get(stops[0]?.venueId ?? ""), summaryStops[0], nightStartArea)} londonStreets={acceptedCityId === "london"}
         pubs={offeredPlanPubs(venues)} indexStatus={venueIndexStatus} message={sorting ? null : nightMessage} more={moreDoor}
         notice={<>
-          {planCleared ? <GuestPlanCleared /> : null}
+          {draftStatus}
           {drinkLabel ? <p><strong>{drinkLabel}</strong></p> : null}
           <PlanManualArrivalNotice arrival={manualArrival} owner={requestOwner}>{draftSaveNotice}</PlanManualArrivalNotice>
         </>}
@@ -4342,7 +4348,6 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
       alternative={alternative} requestId={requestId} freshRequest={freshRequest} error={switchError} onReview={() => deferSwitch(true)}
       onSwitch={(archiveIndex) => requestWaits && archiveIndex === undefined ? setAskedByHand(true) : switchPlan(archiveIndex)}
     /> : null)}
-    {draftBack ? <PlanDraftBack owner={acceptedOwner} onStartOver={() => { setStartedOver(true); setRecoveryVersion((version) => version + 1); }} /> : null}
     <PlanOwnerHoldChoice requestAsks={question !== null && !askedByHand} owner={identityResolved ? user?.id ?? null : null} openRequest={hydrated && accountGeneration === 0 && Boolean(describeAskFromLocation().ask || describeAskFromLocation().handoffAsk)} />
     <div inert={alternative?.phase === "deferred" ? true : undefined}>
     <PlanComposerForm
@@ -4363,6 +4368,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
       areaTimeFits={areaTimeFits}
       areaPricedCounts={areaPricedCounts}
       more={more} planCleared={planCleared}
+      onStartOver={draftBack ? () => { setStartedOver(true); setRecoveryVersion((version) => version + 1); } : undefined}
       earlyChoice={accountGeneration === 0 && !remount && earlyChoice}
       canPersist={hydrated && alternative?.phase !== "deferred"}
       readOnly={alternative?.phase === "deferred"}
