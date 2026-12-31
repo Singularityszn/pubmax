@@ -1,10 +1,11 @@
 "use client";
 
 import { ChartNoAxesColumn, ChevronDown, Images, MessagesSquare, Route, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { groupMemories, groupStopCity, pubChoice, sharedRoute, wherePoll } from "@/lib/groupChatIdeas";
+import { groupPalPrompt, groupMemories, groupStopCity, pubChoice, sharedRoute, wherePoll } from "@/lib/groupChatIdeas";
 import { ICON_SIZE } from "@/lib/iconScale";
 import type { MessageVenueCard } from "@/lib/messageAttachments";
 import type { MessagePollWrite } from "@/lib/messagePoll";
@@ -32,6 +33,7 @@ function ChoosePubs({ cards, close }: { cards: MessageVenueCard[]; close: () => 
   const [chosen, choose] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const route = sharedRoute(cards, chosen);
+  const prompt = groupPalPrompt(cards, chosen);
   function start() {
     if (!route) return;
     const result = startPlanDraft(route.stops, () => window.confirm("Replace the plan you started? Cancel to keep it."),
@@ -59,6 +61,9 @@ function ChoosePubs({ cards, close }: { cards: MessageVenueCard[]; close: () => 
       {route && cards.some(card => groupStopCity(card) !== route.cityId) &&
         <p className="messageConfirmLine">Pick pubs in one city for each plan.</p>}
       <Button disabled={!route} onClick={start}>Review plan</Button>
+      {prompt && <Button asChild variant="ghost">
+        <Link prefetch={false} href={`/pal/chat?draft=${encodeURIComponent(prompt)}`}>Draft a question for Pal</Link>
+      </Button>}
       {notice && <p role="alert">{notice}</p>}
     </div>
   </details>;
