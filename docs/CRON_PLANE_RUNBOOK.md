@@ -25,7 +25,7 @@ maxDuration against its route file.
 
 | Route | Schedule (UTC) | London (BST / GMT) | Purpose | maxDuration |
 |---|---|---|---|---|
-| `GET /api/cron/refresh-weather` | `0 */6 * * *` | 01:00·07:00·13:00·19:00 / 00:00·06:00·12:00·18:00 | Fetch Open-Meteo for every night area → durable `weather_snapshots` store | 60s |
+| `GET /api/cron/refresh-weather` | `0 */6 * * *` | 01:00·07:00·13:00·19:00 / 00:00·06:00·12:00·18:00 | Fetch London observations into `weather_snapshots` and seven-day forecasts into the regional Runtime Cache | 60s |
 | `GET /api/cron/refresh-whats-on` | `30 5 * * *` and `0 15 * * *` | **06:30** and **16:00** / 05:30 and 15:00 | Refresh `whats_on_listings` through the [bounded lanes and official events](#which-keys-enable-each-job). Readers prefer eligible durable rows and fall back to eligible bundled rows | 300s |
 | `GET /api/cron/freshness-audit` | `30 6 * * *` | 07:30 / 06:30 | Read the freshness spine and report stale feeds and unresolvable feeds separately. See [failure posture](#failure-posture-never-fake-success) for alert delivery. | 30s |
 | `GET /api/cron/reconcile-price-trust` | `*/10 * * * *` | Every 10 minutes | Retry queued price-trust events and account credits, then await the [price-alert scan and retries](WEB_PUSH.md#price-alerts). Pending work and delivery failures affect the response | 30s |
@@ -170,7 +170,11 @@ would only duplicate the live path. Same for `/api/last-train` and friends
   status, and duration. A `200` with `{ ok: true, ... }` body is success.
 - **Logs**: filter Runtime Logs for the tags
   `[cron:refresh-weather]`, `[cron:refresh-whats-on]`, `[cron:freshness-audit]`.
-  - Weather success: `wrote N observations at <iso> (skipped M)`.
+  - Check both weather counts. Expect 20 observations and 20 weekly forecasts per run.
+    An incomplete week logs a warning. Check the next six-hour run for recovery.
+    A missing area keeps its previous forecast for up to 24 hours from the original fetch.
+    A cache miss or a gap in coverage leaves a scheduled Plan without weather.
+    The freshness endpoint measures observations only.
   - What's-On success: `persisted N rows at <iso>` with per-kind counts in
     the response.
   - Audit: `all tracked feeds within budget.`, or one or both of two DIFFERENT

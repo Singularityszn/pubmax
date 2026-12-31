@@ -1,4 +1,4 @@
-import { formatPence } from "@/lib/formatGbp";
+import { formatMoneyPence, type PriceCurrency } from "@/lib/formatGbp";
 import type { PourLaneId } from "@/lib/landingPourData";
 
 /** The limits the Price per drink sheet offers, in pence, by what is being drunk. */
@@ -17,6 +17,6 @@ export function drinkBudgetChoices(lane: PourLaneId, activePence: number | null)
   return [...offered, activePence].sort((a, b) => a - b);
 }
 
-export function budgetLabel(maxPence: number | null): string {
-  return maxPence === null ? "Any price" : `Up to ${formatPence(maxPence)}`;
+export function budgetLabel(limit: number | null, currency: PriceCurrency = "GBP"): string {
+  return limit === null ? "Any price" : `Up to ${formatMoneyPence(limit, currency)}`;
 }

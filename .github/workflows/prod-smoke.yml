@@ -48,6 +48,8 @@ jobs:
     env:
       UI_UX_BROWSER_CHANNEL: chrome
     timeout-minutes: 30
+    outputs:
+      tested: ${{ steps.bound.outputs.run }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -156,6 +158,66 @@ jobs:
             playwright-report/prod-smoke
             test-results/prod-smoke
           retention-days: 14
+
+  # Search engines hear about changed pages only after the live site passes.
+  # Each send keeps the sitemap it covered, and the next one sends every page
+  # that is new or has another date. A release this misses is therefore picked
+  # up by the next, and so is a price that lands days after it was read. With
+  # no usable kept copy it sends every page once, so none is missed.
+  announce:
+    name: Tell search engines what changed
+    needs: smoke
+    if: needs.smoke.outputs.tested == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.deployment.sha || github.sha }}
+
+      - name: Setup Node
+        uses: ./.github/actions/pubmax-setup-node
+
+      - name: Install dependencies
+        timeout-minutes: 4
+        run: |
+          npm ci
+          npm run deps:install-scripts
+
+      # A fork pull request can upload an artifact under any name, so only
+      # this repository's own runs count.
+      - name: Fetch the sitemap they were last told about
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsS --max-time 60 https://pubmaxxing.com/sitemap.xml -o sitemap-told.xml
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=sitemap-told&per_page=100" --jq '
+            [.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+            | sort_by(.created_at) | last | .id // empty')
+          if [ -z "$id" ]; then echo "No sitemap is kept yet."; exit 0; fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/told.zip"
+          unzip -q "$RUNNER_TEMP/told.zip" -d "$RUNNER_TEMP/told" || echo "::warning::The kept sitemap does not unpack."
+
+      - name: Send the changed pages
+        timeout-minutes: 2
+        run: npm run indexnow -- --sitemap --previous "$RUNNER_TEMP/told/sitemap-told.xml" sitemap-told.xml --send
+
+      - name: Keep the sitemap for next time
+        timeout-minutes: 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sitemap-told
+          path: sitemap-told.xml
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90
 
   # Reports only. continue-on-error keeps a slow or failed score out of the
   # smoke verdict that a release waits on.

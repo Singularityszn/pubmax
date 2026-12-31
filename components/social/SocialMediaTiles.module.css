@@ -1,9 +1,12 @@
+/* Posts as pictures, edge to edge with a hair between them, the way a photo
+   app lays them out. */
 .grid,
-.strip {
+.strip,
+.discover {
   display: grid;
-  gap: var(--space-2);
+  gap: 2px;
   margin: 0;
-  padding: var(--space-1);
+  padding: 0;
   list-style: none;
 }
 
@@ -13,6 +16,7 @@
 
 .strip {
   min-inline-size: 0;
+  gap: var(--space-2);
   grid-auto-flow: column;
   grid-auto-columns: clamp(112px, 38%, 184px);
   overflow-x: auto;
@@ -24,38 +28,62 @@
   scroll-snap-align: start;
 }
 
+.discover {
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+}
+
 .tile {
   position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: var(--radius);
   background: var(--color-surface-raised);
   color: var(--color-text);
 }
 
-.textTile {
-  place-items: stretch;
-  padding: var(--space-2);
+.grid .tile {
+  aspect-ratio: 4 / 5;
+}
+
+.strip .tile {
+  border-radius: var(--radius);
+}
+
+.discover .tile {
+  aspect-ratio: 5 / 8;
+  border-radius: var(--radius-lg);
+}
+
+.tile.textTile {
+  place-items: center;
+  padding: var(--space-3);
   box-sizing: border-box;
-  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-on-photo);
+  text-align: center;
   text-decoration: none;
 }
 
-.textTile span {
+.words {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 5;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 700;
   line-height: var(--leading-snug);
   overflow-wrap: anywhere;
 }
 
+.discover .words {
+  margin-block-end: var(--space-8);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+}
+
 .tile:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -77,7 +105,7 @@
   color: var(--color-text);
 }
 
-.tile img {
+.tile > img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -85,13 +113,71 @@
   object-fit: cover;
 }
 
-.play {
+.mark {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
-  box-sizing: content-box;
-  padding: 6px;
+  top: 8px;
+  right: 8px;
+  color: var(--color-on-photo);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 60%));
+}
+
+.author {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 6px;
+  padding: 40px 10px 10px;
+  background: linear-gradient(0deg, rgb(0 0 0 / 78%), rgb(0 0 0 / 45%) 60%, transparent);
+  color: var(--color-on-photo);
+  text-align: start;
+}
+
+.textTile .author {
+  background: none;
+}
+
+.caption {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.place {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.name > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.face {
+  display: grid;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  place-items: center;
   border-radius: 50%;
-  background: rgb(0 0 0 / 70%);
-  color: #fff;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: var(--text-2xs);
+  object-fit: cover;
 }

@@ -80,6 +80,9 @@ export const PRICED_LANDING_PUBLICATION_FLOORS = {
   city: 10,
   // One beer in one UK city, on the place floor.
   "city-drink": 3,
+  // One beer in one UK or Irish town. Ten pubs, so a town adds only the beers
+  // people compare and no thin page.
+  "town-drink": 10,
 } as const;
 
 export type PricedLandingFamily = keyof typeof PRICED_LANDING_PUBLICATION_FLOORS;

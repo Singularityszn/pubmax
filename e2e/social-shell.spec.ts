@@ -150,7 +150,7 @@ test("preview shows one safe boundary and never requests or leaks protected post
     page.getByRole("link", { name: "Feed", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("Protected words")).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Post lanes" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Whose posts" })).toHaveCount(0);
   expect(postReads).toBe(0);
   expect(activityReads).toBe(0);
 
@@ -239,17 +239,19 @@ test("a reader can report a post and separately confirm a block on its author", 
     await route.fulfill(writes.length === 1 ? { status: 503, json: { error: "Unavailable" } } : { json: { ok: true } });
   });
   await page.goto("/social");
-  const report = page.getByRole("button", { name: "Report this post" });
-  await report.click();
+  const openReport = async () => {
+    await page.getByLabel("Post options").click();
+    await page.getByRole("button", { name: "Report this post" }).click();
+  };
+  await openReport();
   const reasons = page.getByRole("group", { name: "Why are you reporting this post?" });
   await expect(reasons).toBeVisible();
-  await reasons.evaluate((element) => element.scrollIntoView({ block: "center" }));
   await expect(reasons).toBeInViewport({ ratio: 1 });
-  await report.click();
+  await reasons.getByRole("button", { name: "Cancel" }).click();
   await expect(reasons).toBeHidden();
   expect(writes).toHaveLength(0);
   const send = async () => {
-    await report.click();
+    await openReport();
     await reasons.getByRole("button", { name: "Harassment" }).click();
   };
   await send();
@@ -259,7 +261,7 @@ test("a reader can report a post and separately confirm a block on its author", 
   const submission = { method: "POST", payload: { action: "report", kind: "post", id: item.id, reason: "harassment" } };
   expect(writes).toEqual([submission, submission]);
 
-  await page.getByRole("link", { name: `@${author}`, exact: true }).click();
+  await page.getByRole("link", { name: author, exact: true }).click();
   await expect(page).toHaveURL(`/u/${author}`);
   await page.getByText("Mute or block", { exact: true }).click();
   const block = page.getByRole("button", { name: `Block @${author}`, exact: true });
