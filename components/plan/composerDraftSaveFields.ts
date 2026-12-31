@@ -44,6 +44,7 @@ export function recoveredComposerRequest(input: {
     requestedStopCountSource: recoveredIntent.stopCountSource,
     acceptedAnchor: recoveredDraft?.acceptedAnchor,
     entryMode: recoveredDraft?.entryMode,
+    mysteryEnabled: recoveredDraft?.mysteryEnabled,
     provisionalStop: recoveredDraft?.provisionalStop,
     explicitNightContext,
     stops: [],

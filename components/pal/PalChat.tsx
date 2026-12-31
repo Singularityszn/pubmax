@@ -1,6 +1,7 @@
 "use client";
 
 import PalVisitNotes from "@/components/pal/PalVisitNotes";
+import { palIdeaHref } from "@/lib/palNightAsk";
 import { PalPubChoices } from "./PalPubChoices";
 import { withRoundHeadcount } from "@/lib/concierge/roundBudget";
 import { SEAT_TERMS, QUIET_TERMS } from "@/lib/concierge/quietTerms";
@@ -353,6 +354,7 @@ function PalChatBody({ owner }: { owner: string }) {
     serverSoftKeyboardOpen,
   );
   const canSend = inputReady && !pending && Boolean(query.trim());
+  const preview = canSend ? palIdeaHref(query) : null;
   const openingReadRef = useRef(0);
   const sessionRef = useRef<ReturnType<typeof createPalChatSession> | null>(null);
   const sessionControllerRef = useRef<AbortController | null>(null);
@@ -782,9 +784,10 @@ function PalChatBody({ owner }: { owner: string }) {
   const onSubmit = useCallback(
     (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
+      if (preview) return router.push<string>(preview);
       void ask(query);
     },
-    [ask, query],
+    [ask, query, preview, router],
   );
 
   // Vibe deep link (?ask=...): a Tonight vibe chip can hand its preset ask to
@@ -1179,9 +1182,10 @@ function PalChatBody({ owner }: { owner: string }) {
           className="palChatSend pressable"
           data-primary-action=""
           disabled={!canSend}
-          aria-label="Ask"
+          aria-label={preview ? "Preview in Plan" : "Ask"}
+          data-preview={preview ? "" : undefined}
         >
-          <ArrowUp size={20} aria-hidden="true" />
+          {preview ? "Preview in Plan" : <ArrowUp size={20} aria-hidden="true" />}
         </button>
       </form>
       </Screen>

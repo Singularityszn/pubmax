@@ -9,6 +9,7 @@ import MapDoorLink from "@/components/nav/MapDoorLink";
 import Screen from "@/components/ui/screen";
 import { readFirstRunCompanion } from "@/lib/firstRunTour";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
+import { palIdeaHref } from "@/lib/palNightAsk";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
 import { PalNightChoices, PalNightField } from "./PalNightAsk";
 import PalPortrait from "./PalPortrait";
@@ -39,6 +40,7 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
   const [typed, setTyped] = useState<string | null>(null);
   const ask = typed ?? startedQuestion(search);
   const draft = ask.trim();
+  const preview = palIdeaHref(draft);
   const returnTo = draft ? `/pal/chat?${new URLSearchParams({ draft })}` : "/pal/chat";
   const signInHref = `/login?mode=signin&from=${encodeURIComponent(returnTo)}` as Route;
   // Back from sign-in finds the words still in the box.
@@ -55,7 +57,7 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
       className="palSignInGate"
       title="Pub Pal"
       titleId="pal-sign-in-title"
-      lede="Sign in to plan with Pub Pal."
+      lede={preview ? "You can preview these ideas before you sign in." : "Sign in to plan with Pub Pal."}
       answer={
         <div className="palSignInAsk">
           <PalNightField
@@ -64,15 +66,17 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
             label="Your night"
             onSend={() => {
               if (!draft) return;
+              if (preview) return router.push<string>(preview);
               keepDraft();
               router.push<string>(signInHref);
             }}
           />
           <PalNightChoices ask={ask} onAsk={setTyped} />
-          {draft ? <p role="status">We&apos;ll keep this until you sign in.</p> : null}
+          {draft && !preview ? <p role="status">We&apos;ll keep this until you sign in.</p> : null}
         </div>
       }
-      primary={<Link<string> prefetch={false} href={signInHref} onClick={keepDraft}>Sign in</Link>}
+      primary={preview ? <Link<string> prefetch={false} href={preview}>Preview in Plan</Link>
+        : <Link<string> prefetch={false} href={signInHref} onClick={keepDraft}>Sign in</Link>}
       primaryShape="pill"
       secondary={onDismiss
         ? <button type="button" onClick={onDismiss}>Not now</button>
