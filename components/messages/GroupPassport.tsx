@@ -42,7 +42,7 @@ function Stamps({ nights, groupId, viewer }: Props) {
       let missed = false;
       for (const id of JSON.parse(ids) as string[]) {
         if (signal.aborted || !groupHistoryAllowed()) return;
-        const night = await verifiedNight(id, groupId, viewer, signal).catch(() => { missed = true; return null; });
+        const night = await verifiedNight(id, groupId, viewer, signal, "chat").catch(() => { missed = true; return null; });
         if (night) verified.push(night);
       }
       if (!signal.aborted && groupHistoryAllowed()) {

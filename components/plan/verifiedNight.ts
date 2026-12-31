@@ -8,11 +8,11 @@ import { discardBody } from "@/lib/responseBody";
 
 export const groupHistoryAllowed = () => analyticsConsentDecision() === "granted" && analyticsCollectionAllowed();
 
-export async function verifiedNight(id: string, groupId: string, handle: string, signal: AbortSignal) {
+export async function verifiedNight(id: string, groupId: string, handle: string, signal: AbortSignal, source: "chat" | "this-device") {
   if (!isPlanId(id) || !groupHistoryAllowed() || signal.aborted) return null;
   const chats = await readInvitationChats(id, handle, signal);
   if (chats.length !== 1 || chats[0]?.id !== groupId || signal.aborted) return null;
-  await restorePlanCapability(id);
+  if (source === "chat") await restorePlanCapability(id);
   if (signal.aborted || !groupHistoryAllowed()) return null;
   const seat = parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(id)).token;
   const read = async (suffix: string) => {

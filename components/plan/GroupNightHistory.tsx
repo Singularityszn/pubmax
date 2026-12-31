@@ -43,7 +43,7 @@ function Count({ owner, handle, planId, groupId }: { owner: string; handle: stri
       const nights = [];
       for (const id of recentChatPlans(safeLocalStorage(), owner, groupId, planId)) {
         if (signal.aborted || !allowed()) return;
-        const night = await verifiedNight(id, groupId, handle, signal);
+        const night = await verifiedNight(id, groupId, handle, signal, "this-device");
         if (!night) return setLine(unknown);
         nights.push(night);
       }
