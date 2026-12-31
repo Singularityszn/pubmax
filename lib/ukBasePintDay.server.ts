@@ -28,7 +28,8 @@ function canDisplayPintDay(row: UkPriceBundleRow, publishedId: PublishedId) {
   if (publisher !== directory && publisher !== directory + " uk" && !/(^|\.)guinndex\.co\.uk\.?$/.test(host)) return true;
   const fact = pages.get(row.sourceUrl);
   return !!fact && fact.dateBasis === undefined && row.lane === "listing-site" &&
-    publishedId(fact.venueId) === row.venueId && fact.observedAt === row.observedAt && fact.priceGbp === row.priceGbp &&
+    publishedId(fact.venueId) === publishedId(row.venueId) &&
+    fact.observedAt === row.observedAt && fact.priceGbp === row.priceGbp &&
     fact.drinkLabel === row.drinkLabel && fact.servingSize === row.servingSize;
 }
 
@@ -53,8 +54,8 @@ export function basePintDayReader(
   const sourceName = pub.unnamed ? "" : pub.sourceName ?? pub.name;
   const address = pub.sourceAddress ?? pub.address;
   const pin = ukBasePriceRows({ ...pub, sourceName, address }, (id) => byVenue.get(id) ?? []);
-  // A former national ID can resolve to this pin, which can itself have
-  // a curated owner. Only that verified owner may supply its listed price.
+  // The shard reads the pin and its curated owner. Compare the identities
+  // on both sides of a verified join, including former IDs for either side.
   const publishedId = (id: string) => {
     const current = canonical(id);
     return current === pub.id && pub.curatedVenueId ? canonical(pub.curatedVenueId) : current;

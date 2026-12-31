@@ -162,6 +162,9 @@ describe("the pint price on a pub page is the price on the map", () => {
       expect(view.description).toContain("Listed pint £7.80 on 5 April 2026.");
       expect(fixture).toHaveBeenCalledWith({ joined: false });
       lookup.mockResolvedValue({ status: "ready", pub: { ...joined, id } });
+      const pinned = await pubPage(id, "Googlebot/2.1");
+      expect(pinned.heading).toContain("£7.80Pint price5 Apr");
+      expect(pinned.description).toContain("Listed pint £7.80 on 5 April 2026.");
       map.mockResolvedValue({ status: "ready", byVenue: owners });
       const owned = await pubPage(id, "Googlebot/2.1");
       expect(owned.heading).toContain("£7.80Pint price5 Apr");
@@ -178,6 +181,22 @@ describe("the pint price on a pub page is the price on the map", () => {
       curated.mockRestore();
       fixture.mockRestore();
     }
+  });
+
+  it("keeps the original price date when a joined pin still owns its own row", async () => {
+    const source = "venue-uk-n3389807022";
+    const original = await ukBase.lookupUkBasePub(source);
+    if (original.status !== "ready") throw new Error("Missing Ferry Inn");
+    const { rows } = await bundle.ukPriceBundleRowsFor(source);
+    const pin = { ...original.pub, curatedVenueId: "venue-ferry" };
+    const direct = new Map([[source, rows]]);
+    expect(basePintDayReader(pin, direct)(7.8, "2026-04-05")).toBe("2026-04-05");
+    const ownerRows = rows.map(row => ({ ...row, venueId: pin.curatedVenueId }));
+    const both = new Map([[source, rows], [pin.curatedVenueId, ownerRows]]);
+    expect(basePintDayReader(pin, both)(7.8, "2026-04-05")).toBe("2026-04-05");
+    const unsupported = ownerRows.map(row => ({ ...row, observedAt: "2026-04-05T18:15:00Z" }));
+    both.set(pin.curatedVenueId, unsupported);
+    expect(basePintDayReader(pin, both)(7.8, "2026-04-05")).toBeNull();
   });
 
   it("accepts a dated Guinndex pint only when the exact recorded price supports every tied date", async () => {
