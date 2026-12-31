@@ -6,7 +6,7 @@ import Link from "next/link";
 import { MapRecoveryRows } from "./MapRecovery";
 import { useEuroLimit } from "./usePintBudgetChoices";
 import MapPhoneVenueSheet from "@/components/map/MapPhoneVenueSheet";
-import { MapListPhoto } from "@/components/mobile/MapVenueThumbnail";
+import MapListPhoto from "@/components/mobile/MapListPhoto";
 import { Chip } from "@/components/ui/chip";
 import MapPriceAreas, { useMapPriceAreas } from "@/components/map/MapPriceAreas";
 import CompactVenuePrice, { isStandaloneAmount } from "@/components/map/CompactVenuePrice";

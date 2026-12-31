@@ -2,7 +2,7 @@ import { lazy, Suspense, useRef } from "react";
 import { MapPin } from "lucide-react";
 
 import { isRecordlessMapSelection } from "@/lib/pubMap";
-import { useVisibleVenue, useVisibleVenuePhoto } from "@/components/media/useVisibleVenuePhoto";
+import { useVisibleVenuePhoto } from "@/components/media/useVisibleVenuePhoto";
 
 import "./mapVenueThumbnail.css";
 
@@ -18,19 +18,6 @@ export default function MapVenueThumbnail({ name, venueId }: { name: string; ven
       <Suspense fallback={<MapPin size={20} />}>
         <MapVenueArtwork name={name} imageUrl={imageUrl} />
       </Suspense>
-    </span>
-  );
-}
-
-export function MapListPhoto({ venueId, name, imageUrl }: { venueId: string; name: string; imageUrl?: string | null }) {
-  const slot = useRef<HTMLSpanElement>(null);
-  const detail = useVisibleVenue(slot, imageUrl || isRecordlessMapSelection(venueId) ? undefined : venueId);
-  const photo = imageUrl || (detail?.id === venueId ? detail.imageUrl : null);
-  return (
-    <span ref={slot} className="mapVenueThumbnail" aria-hidden="true">
-      {photo ? <Suspense fallback={null}>
-        <MapVenueArtwork name={name} imageUrl={photo} photoOnly />
-      </Suspense> : null}
     </span>
   );
 }
