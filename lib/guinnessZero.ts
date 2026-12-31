@@ -36,8 +36,8 @@ export function isGuinnessZero(label: string | null | undefined): boolean {
   return (label.toLowerCase().match(/[a-z]+/g) ?? []).every((word) => NAME_WORDS.has(word));
 }
 
-const HALF_WORDS = new Set(["half", "½", "1/2"]);
-const ONE_WORDS = new Set(["1", "1.0", "one", "a", "full"]);
+const HALF_PINT = new Set(["half", "half a", "a half", "½", "½ a", "1/2", "1/2 a"]);
+const ONE_PINT = new Set(["", "1", "1.0", "one", "a", "full", "a full", "1 full", "one full"]);
 
 export type GuinnessZeroServing = { label: string; kind: "can" | "bottle" | "pint" | "half" | "other" };
 
@@ -53,11 +53,13 @@ export function guinnessZeroServing(row: { drinkLabel?: string; servingSize?: st
   const size = amount ? `${unit === "cl" ? Number(amount) * 10 : amount} ml` : null;
   if (/\bpints?\b/.test(text)) {
     if (packaged) return null;
-    // One pint is only what the menu writes as one pint. Any other word or number beside it means another amount.
-    const extra = text.replace(/(?<![\d.,])0(?:[.,'’]?0+)?\s*%?(?![.,]?\d|\/)|568\s*ml|\bpints?\b/g, " ").match(/[^\s()[\],;:'’"–-]+/g) ?? [];
-    const others = extra.filter((word) => !NAME_WORDS.has(word));
-    if (others.length > 0 && others.every((word) => HALF_WORDS.has(word))) return { label: "Half pint", kind: "half" };
-    return others.length <= 1 && others.every((word) => ONE_WORDS.has(word)) ? { label: "Pint", kind: "pint" } : { label: "Not one pint", kind: "other" };
+    // One pint is only what the menu writes as one pint, so the words beside "pint" come from a closed list.
+    // The zero goes from the drink's name only: in a serving it is a quantity.
+    const name = (row.drinkLabel ?? "").toLowerCase().replace(/(?<![\d.,])0(?:[.,'’]?0+)?\s*%?(?![.,]?\d|\/)/g, " ");
+    const words = `${stated.toLowerCase()} ${name}`.replace(/568\s*ml|\bpints?\b/g, " ").match(/[^\s()[\],;:'’"–-]+/g) ?? [];
+    const amount = words.filter((word) => !NAME_WORDS.has(word)).join(" ");
+    if (HALF_PINT.has(amount)) return { label: "Half pint", kind: "half" };
+    return ONE_PINT.has(amount) ? { label: "Pint", kind: "pint" } : { label: "Not one pint", kind: "other" };
   }
   if (can && bottle) return { label: "Can or bottle", kind: "other" };
   if (size === "568 ml" && !packaged) return { label: "Pint", kind: "pint" };
