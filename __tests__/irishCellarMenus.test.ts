@@ -47,8 +47,10 @@ it("keeps both €8 Green Bar coffees distinct on the map and in the basket", as
     ]);
     const items = basket.filter((item) => item.name === name);
     expect(items).toMatchObject([{ venueId: id, unitPence: 800 }]);
+    expect(menuBasketSubtotalPence(basket, { [items[0]!.id]: 1 })).toBe(800);
     quantities[items[0]!.id] = 1;
   }
+  expect(Object.keys(quantities)).toHaveLength(2);
   expect(menuBasketSubtotalPence(basket, quantities)).toBe(1600);
 });
 
