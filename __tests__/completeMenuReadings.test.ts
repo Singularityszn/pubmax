@@ -199,6 +199,23 @@ describe("published measures and restrictions", () => {
     }
   });
 
+  it("keeps distinct measures at The Bridge without repeating the earlier Conwy prices", async () => {
+    const id = "venue-lla-1d4rqlf";
+    const { rows } = await ukPriceBundleRowsFor(id);
+    expect(rows.filter(row => row.publisher === "johnnydoughs.com" && row.menuOnly)).toHaveLength(85);
+    const menu = basePubMenu(id, rows);
+    expect(menu).toHaveLength(90);
+    expect(new Set(menuBasketItems(id, [], menu).map(item => item.id)).size).toBe(90);
+    expect(menu.filter(item => item.servingSize === "Pint")).toHaveLength(3);
+    const pinot = menu.filter(item => item.name === "Pinot Grigio, Alpha Zeta");
+    expect(pinot.map(item => [item.servingSize, item.priceGbp]).sort()).toEqual([
+      ["175ml", 4.75], ["250ml", 6.25], ["Bottle", 18],
+    ]);
+    expect(menu.find(item => item.name === "Snowdon Craft Porter"))
+      .toMatchObject({ servingSize: "Bottle", priceGbp: 3.95 });
+    expect(venueMenuNote(id)).toContain("August 2023");
+  });
+
   it("keeps membership, service, printed hours and exclusions with the right menus", () => {
     const note = venueMenuNote(mixer.venueId);
     for (const detail of ["9pm", "8pm", "unit", "1/2", "Burnley Wallet", "Bug In A Rug", "Banana Republic",
