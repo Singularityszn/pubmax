@@ -102,7 +102,7 @@ for (const mode of [
 
       await stub.signedInAs("B");
       await page.goto(`/u/${ACCOUNTS.B.handle}`);
-      await expect(page.locator(".profileHandle")).toHaveText(`@${ACCOUNTS.B.handle}`);
+      await expect(page.locator(".profileHandle")).toHaveText(`@${ACCOUNTS.B.handle} London`);
       await expect(page.locator(".profileAvatarFallback")).toHaveText("K");
       await expectSecondaryAvatar(ACCOUNTS.B.name);
       let mountedUrl = page.url();
@@ -164,7 +164,7 @@ for (const mode of [
         } });
         await expect.poll(() => heldProfileState().completed).toBeGreaterThan(0);
         await expectSecondaryAvatar(updatedSecondaryName);
-        await expect(page.locator(".profileHandle")).toHaveText(`@${ACCOUNTS.B.handle}`);
+        await expect(page.locator(".profileHandle")).toHaveText(`@${ACCOUNTS.B.handle} London`);
         await expectSameDocument();
       } finally {
         releaseProfile();
