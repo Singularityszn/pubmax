@@ -4,7 +4,7 @@ import { priceRowReadDay } from "@/lib/priceReadDay.mjs";
 import { listedBeerPintRow } from "@/lib/beerPintServing";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { stableVenueIdFromKey, venueCoordsGroupingKey } from "@/lib/venues";
-import { BUNDLE_DEFAULT_CATEGORY, strongestBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { BUNDLE_DEFAULT_CATEGORY, isListedMenuRow, strongestBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 function ukBaseReviewedPriceKey(name: string, address: string, lat: number, lng: number): string | null {
   return name && address ? stableVenueIdFromKey(venueCoordsGroupingKey(name, address, lat, lng)) : null;
@@ -52,14 +52,13 @@ export function currentBaseListedPint(rows: readonly UkPriceBundleRow[]) {
   return runtimeBundlePricesForCategory(currentPints, BUNDLE_DEFAULT_CATEGORY).listed;
 }
 
-/** Guinndex can date a page read. Keep its day internal only for the matching pin. */
+/** Show a day only when a listed pint supports the pin and the source permits it. */
 export function basePintDisplayDay(rows: readonly UkPriceBundleRow[], priceGbp: number, day: string | null) {
-  // The shard alone has the amount and day, but no source to vouch for the day.
-  if (!day || rows.length === 0) return null;
-  // Match the stored amount and London day. A newer drink may now lead the
-  // menu. A tie on both values cannot rule out the directory as the source.
-  const internal = rows.some((row) => row.publisher === GUINNDEX_PUBLISHER &&
-    row.lane === "listing-site" && row.standing === "listed" && row.priceGbp === priceGbp &&
-    listedBeerPintRow(row) && priceRowReadDay({ scraped_at_values: row.observedAt }) === day);
-  return internal ? null : day;
+  if (!day) return null;
+  // The shard stores only amount and London day. Check all ties, even if
+  // another drink now leads the menu. A directory read is not a price date.
+  const matches = rows.filter((row) => row.priceGbp === priceGbp &&
+    priceRowReadDay({ scraped_at_values: row.observedAt }) === day &&
+    isListedMenuRow(row) && currentBaseListedPint([row]));
+  return matches.length && matches.every((row) => row.publisher !== GUINNDEX_PUBLISHER) ? day : null;
 }
