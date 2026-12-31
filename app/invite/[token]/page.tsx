@@ -92,7 +92,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const planId = lookup.ok ? lookup.planId : null;
   if (!planId) {
     if (lookup.ok && lookup.expired) {
-      return { title: CLOSED_TITLES.ended, description: "Open the map to find a pub.", robots: INVITE_ROBOTS };
+      return { title: CLOSED_TITLES.closed, description: "Open the map to find a pub.", robots: INVITE_ROBOTS };
     }
     return {
       title: "This invite link isn't valid",
@@ -152,7 +152,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 // ── Empty states ─────────────────────────────────────────────────────────────
 const CLOSED_TITLES = {
-  ended: "This night has already happened.",
+  closed: "This plan has closed",
   expired: "This invite link has expired",
   cancelled: CANCELLED_INVITE_TITLE,
   invalid: "This invite link isn’t valid",
@@ -167,7 +167,7 @@ function ClosedInvite({ reason = "invalid" }: { reason?: keyof typeof CLOSED_TIT
           <h1 className="invite__emptyTitle">{CLOSED_TITLES[reason]}</h1>
           {reason === "expired" ? <AskForInvite /> : (
             <>
-              {reason !== "ended" ? <p className="invite__emptyBody">
+              {reason !== "closed" ? <p className="invite__emptyBody">
                 {reason === "cancelled" ? "You don’t need to reply." : "Ask whoever sent it for a new link."}
               </p> : null}
               <Link className={buttonVariants({ size: "large", shape: "pill" })} href="/map" prefetch={false}>Open the map</Link>
@@ -200,7 +200,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
   if (!lookup.ok) return <InviteUnavailable />;
   // A Plan that no account took closes a few days after its night (lib/guestPlan.ts). Its link says so.
   if (!lookup.planId) {
-    return <ClosedInvite reason={lookup.expired ? "ended" : "invalid"} />;
+    return <ClosedInvite reason={lookup.expired ? "closed" : "invalid"} />;
   }
 
   const stateResult = await readInvitePlan(lookup.planId);

@@ -31,6 +31,7 @@ vi.mock("@/components/plan/PlanInviteRsvp", () => ({ default: ({ initialRsvp, pu
 vi.mock("@/components/plan/InvitePageView", () => ({ default: () => null }));
 
 import PlanInvitePage, { generateMetadata } from "@/app/invite/[token]/page";
+import { inviteTokenPlan } from "@/lib/guestPlanExpiry.server";
 
 const HARE_AND_HOUNDS = "venue-bhm-qvyo46";
 const HENMAN_AND_COOPER = "venue-bhm-y7p3wr";
@@ -77,16 +78,25 @@ describe("invite read failures", () => {
     expect(await renderInvite()).toContain("&quot;initialRsvp&quot;:null");
   });
 
-  it("offers the map when a guest night has ended and cannot be reopened", async () => {
-    reads.resolve.mockResolvedValueOnce({ ok: true, planId: null, expired: true });
+  it.each(["2027-01-02", "2027-01-31"])("offers the map when a guest plan for %s has closed", async (date) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-19T19:00Z"));
+    const lookup = inviteTokenPlan({
+      id: "plan-1",
+      created_at: "2027-01-01T19:00Z",
+      start_time: `${date}T19:00Z`,
+      owner_user_id: null,
+    });
+    clock.mockRestore();
+    expect(lookup.expired).toBe(true);
+    reads.resolve.mockResolvedValueOnce(lookup);
     const output = await renderInvite();
-    expect(output).toContain("This night has already happened.");
+    expect(output).toContain("This plan has closed");
     expect(output).toContain('href="/map"');
     expect(output).not.toContain("new link");
     expect(output).not.toContain("initialRsvp");
-    reads.resolve.mockResolvedValueOnce({ ok: true, planId: null, expired: true });
+    reads.resolve.mockResolvedValueOnce(lookup);
     const metadata = await generateMetadata({ params: Promise.resolve({ token: "token-1" }) });
-    expect(metadata.title).toBe("This night has already happened.");
+    expect(metadata.title).toBe("This plan has closed");
     expect(metadata.description).not.toContain("new link");
   });
 
