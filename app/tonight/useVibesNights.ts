@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { planMeetingStop } from "@/lib/planStopsAhead";
 import { discardBody } from "@/lib/responseBody";
@@ -59,7 +59,8 @@ async function crewNights(handle: string, signal: AbortSignal, past: boolean, no
   return rows.filter((row): row is VibesNight => row !== null);
 }
 
-type NightsRead = { key: string; attempt: number; nights: VibesNight[]; status: "ready" | "error"; crewError: boolean };
+type NightsPage = { attempt: number; nights: VibesNight[] };
+type NightsRead = { key: string; attempt: number; plans: NightsPage | null; groups: NightsPage | null };
 
 export function useVibesNights(userId: string | null, handle: string | null, past: boolean, now: number) {
   const [read, setRead] = useState<NightsRead | null>(null);
@@ -77,19 +78,30 @@ export function useVibesNights(userId: string | null, handle: string | null, pas
     ]).then(([classic, crews]) => {
       if (controller.signal.aborted) return;
       const body = classic.status === "fulfilled" ? classic.value as { nights?: VibesNight[] } : null;
-      const nights = Array.isArray(body?.nights) ? body.nights : [];
-      const byId = new Map(nights.map((night) => [night.id, night]));
-      if (crews.status === "fulfilled") for (const night of crews.value) byId.set(night.id, night);
-      setRead({ key, attempt, nights: [...byId.values()].sort((a, b) => (past ? -1 : 1) * (Date.parse(a.startsAt) - Date.parse(b.startsAt))), status: body ? "ready" : "error", crewError: crews.status === "rejected" });
+      setRead((last) => {
+        const previous = last?.key === key ? last : null;
+        return {
+          key, attempt,
+          plans: Array.isArray(body?.nights) ? { attempt, nights: body.nights } : previous?.plans ?? null,
+          groups: crews.status === "fulfilled" ? { attempt, nights: crews.value } : previous?.groups ?? null,
+        };
+      });
     });
     return () => controller.abort();
   }, [userId, handle, past, now, key, attempt]);
+  const current = userId && read?.key === key ? read : null;
+  const nights = useMemo(() => {
+    const byId = new Map(current?.plans?.nights.map((night) => [night.id, night]));
+    for (const night of current?.groups?.nights ?? []) byId.set(night.id, night);
+    return [...byId.values()].sort((a, b) => (past ? -1 : 1) * (Date.parse(a.startsAt) - Date.parse(b.startsAt)));
+  }, [current, past]);
   return {
-    nights: userId && read?.key === key ? read.nights : [],
-    status: !userId ? "signed-out" : read?.key === key ? read.status : "loading",
-    crewError: read?.key === key && read.crewError,
-    refreshing: read?.key === key && read.attempt !== attempt,
-    completed: read?.key === key ? read.attempt : 0,
+    nights,
+    status: !userId ? "signed-out" : !current ? "loading" : current.plans?.attempt === current.attempt ? "ready" : "error",
+    crewError: Boolean(current && current.groups?.attempt !== current.attempt),
+    refreshing: Boolean(current && current.attempt !== attempt),
+    completed: current?.attempt ?? 0,
+    lastSuccess: (night: VibesNight) => (night.crewId ? current?.groups : current?.plans)?.attempt ?? 0,
     retry: () => {
       const next = ++sequence.current;
       setAttempt(next);

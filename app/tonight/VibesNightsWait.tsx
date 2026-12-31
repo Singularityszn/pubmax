@@ -36,8 +36,8 @@ function store(waits: Waits | null) {
 const subscribe = () => () => {};
 
 export function useNightsWait(view: string, status: string, shown: number, list: RefObject<HTMLUListElement | null>) {
-  const snapshot = useSyncExternalStore(subscribe, stored, () => undefined);
-  const wait = parse(snapshot ?? null)[view];
+  const snapshot = useSyncExternalStore(subscribe, stored, () => null);
+  const wait = parse(snapshot)[view];
   useEffect(() => {
     if (status === "signed-out") store(null);
     if (status !== "ready") return;
@@ -48,13 +48,13 @@ export function useNightsWait(view: string, status: string, shown: number, list:
     observer.observe(list.current);
     return () => observer.disconnect();
   }, [view, status, shown, list]);
-  const count = typeof wait?.count === "number" && Number.isInteger(wait.count) && wait.count > 0 ? wait.count : 0;
-  return { count, initial: snapshot === undefined, height: count && typeof wait?.height === "number" ? wait.height : 0 };
+  const count = typeof wait?.count === "number" && Number.isInteger(wait.count) && wait.count >= 0 ? wait.count : null;
+  return { count, height: count && typeof wait?.height === "number" ? wait.height : 0 };
 }
 
 export default function VibesNightsWait({ count, height, emptyLine, past }: { past: boolean; count: number; height: number; emptyLine: string }) {
   return <SampleSkeleton label="Loading your nights">
-    {count ? <ul className="vibesNightsList" style={height ? { height, overflow: "hidden" } : undefined}>{Array.from({ length: count }, (_, index) => <VibesNightRow key={index} featured={!past && index === 0} past={past} night={SAMPLE_NIGHT} now={SAMPLE_NOW} mates={NO_MATES} completed={0} onChange={() => 0} />)}</ul>
+    {count ? <ul className="vibesNightsList" style={height ? { height, overflow: "hidden" } : undefined}>{Array.from({ length: count }, (_, index) => <VibesNightRow key={index} featured={!past && index === 0} past={past} night={SAMPLE_NIGHT} now={SAMPLE_NOW} mates={NO_MATES} completed={0} lastSuccess={0} onChange={() => 0} />)}</ul>
       : <p className="vibesEmpty">{emptyLine}</p>}
   </SampleSkeleton>;
 }

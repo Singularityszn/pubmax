@@ -38,9 +38,9 @@ const nightsOpening = `(function () {
     var away = area?.kind ? area.kind !== "near-me" && (area.kind !== "city" || area.cityId !== "london")
       : read("pubmax:destination-intent:v1");
     if (!script.dataset.city && away) script.dataset.vibesAway = "";
-    if (wait?.count > 0) {
+    if (wait?.count > 0 || (wait?.count !== 0 && Object.keys(localStorage).some(key => /^sb-.+-auth-token$/.test(key)))) {
       script.dataset.vibesHold = "nights";
-      if (wait.height > 0) document.documentElement.style.setProperty("--vibes-nights-hold", wait.height + "px");
+      if (wait?.height > 0) document.documentElement.style.setProperty("--vibes-nights-hold", wait.height + "px");
     }
   } catch {}
 })();`;

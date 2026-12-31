@@ -5,13 +5,12 @@ import { describe, expect, it, vi } from "vitest";
 // A plan made before the 2 October refresh can name a pub that has since left
 // OpenStreetMap. Its invite keeps the stop's own name from the plan.
 
-const reads = vi.hoisted(() => ({ rsvp: vi.fn(), resolve: vi.fn() }));
+const reads = vi.hoisted(() => ({ rsvp: vi.fn(), resolve: vi.fn(), shortlist: vi.fn() }));
 
 const plan = vi.hoisted(() => ({ stops: [] as Array<{ venueId: string; venueName: string; position: number }> }));
 
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/lib/planStore", () => ({
-  readMemoryPlanShortlist: () => null,
   resolvePlanIdByInviteToken: reads.resolve,
   planStateResult: async () => ({
     ok: true,
@@ -23,6 +22,7 @@ vi.mock("@/lib/planStore", () => ({
     },
   }),
 }));
+vi.mock("@/lib/planShortlistStore", () => ({ readPlanShortlist: reads.shortlist }));
 vi.mock("@/lib/planCoverStore", () => ({ readPlanCover: async () => ({ ok: true, available: true, coverId: null, canEdit: false }) }));
 vi.mock("@/lib/planInviteRsvpStore", () => ({
   rsvpStore: () => ({ summarize: reads.rsvp }),
@@ -36,6 +36,7 @@ const HARE_AND_HOUNDS = "venue-bhm-qvyo46";
 const HENMAN_AND_COOPER = "venue-bhm-y7p3wr";
 
 reads.resolve.mockResolvedValue({ ok: true, planId: "plan-1" });
+reads.shortlist.mockResolvedValue({ status: "missing" });
 reads.rsvp.mockResolvedValue({ counts: { going: 2, maybe: 1 }, guests: [] });
 
 async function renderInvite(): Promise<string> {
@@ -54,7 +55,7 @@ describe("an invite naming a pub that left the map", () => {
 });
 
 describe("invite metadata", () => {
-  it("keeps a crew's invite out of search results", async () => {
+  it("keeps a private invite out of search results", async () => {
     plan.stops = [{ venueId: HARE_AND_HOUNDS, venueName: "Hare & Hounds", position: 0 }];
     const metadata = await generateMetadata({ params: Promise.resolve({ token: "token-1" }) });
     expect(metadata.robots).toEqual({
@@ -76,8 +77,21 @@ describe("invite read failures", () => {
     expect(await renderInvite()).toContain("&quot;initialRsvp&quot;:null");
   });
 
-  it("asks for a fresh link on an expired invite without offering a reply", async () => {
+  it("offers the map when a guest night has ended and cannot be reopened", async () => {
     reads.resolve.mockResolvedValueOnce({ ok: true, planId: null, expired: true });
+    const output = await renderInvite();
+    expect(output).toContain("This night has already happened.");
+    expect(output).toContain('href="/map"');
+    expect(output).not.toContain("new link");
+    expect(output).not.toContain("initialRsvp");
+    reads.resolve.mockResolvedValueOnce({ ok: true, planId: null, expired: true });
+    const metadata = await generateMetadata({ params: Promise.resolve({ token: "token-1" }) });
+    expect(metadata.title).toBe("This night has already happened.");
+    expect(metadata.description).not.toContain("new link");
+  });
+
+  it("asks for a fresh link on an expired shortlist without offering a reply", async () => {
+    reads.shortlist.mockResolvedValueOnce({ status: "found", inviteToken: "token-1", expired: true });
     const output = await renderInvite();
     expect(output).toContain("This invite link has expired");
     expect(output).toContain("Ask for a new link");

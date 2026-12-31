@@ -47,6 +47,12 @@ it("keeps the current person's nights during a retry and drops them on account c
   expect(read.nights[0]?.title).toBe("Updated");
 
   await act(async () => read.retry());
+  await act(async () => pending.shift()!(new Response(null, { status: 503 })));
+  expect(read.status).toBe("error");
+  expect(read.nights[0]?.title).toBe("Updated");
+  expect(read.refreshing).toBe(false);
+
+  await act(async () => read.retry());
   await show("two");
   expect(read.nights).toEqual([]);
   expect(read.refreshing).toBe(false);
@@ -59,15 +65,36 @@ it("keeps the current person's nights during a retry and drops them on account c
   await show("two");
   expect(read.nights).toEqual([]);
 });
-it("keeps each reply locked until its own refresh finishes", async () => {
+it("keeps previous group nights when only that read fails", async () => {
+  let fail = false;
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url.startsWith("/api/vibes/nights?")) return Response.json({ nights: [{ id: fail ? "new" : "old", startsAt: "2026-12-10T16:00:00Z" }] });
+    if (url.startsWith("/api/social/crews?")) return fail ? new Response(null, { status: 503 }) : Response.json({ items: [], nextCursor: null });
+    if (url.startsWith("/api/notifications?")) return Response.json({ crewInvitations: [{ crewId: "group", invitationId: "invite" }] });
+    return Response.json({ kind: "preview", canDecideInvitation: true, title: "Pub quiz", phase: "planning", nightArea: null, startsAt: crawl.startTime, joinRequestState: "none" });
+  });
+  let read!: ReturnType<typeof useVibesNights>;
+  function Reader() { read = useVibesNights("one", "host", false, 0); return null; }
+  container = document.createElement("div");
+  root = createRoot(container);
+  await act(async () => root?.render(createElement(Reader)));
+  expect(read.nights.map((night) => night.id)).toEqual(["old", "group"]);
+  fail = true;
+  await act(async () => read.retry());
+  expect(read.crewError).toBe(true);
+  expect(read.nights.map((night) => night.id)).toEqual(["new", "group"]);
+});
+it("keeps each reply locked until its own refresh finishes, even if that read fails", async () => {
   const pending: ((response: Response) => void)[] = [];
   const requests = vi.fn(() => new Promise<Response>((resolve) => pending.push(resolve)));
   vi.stubGlobal("fetch", requests);
   const answer = (body: unknown) => act(async () => pending.shift()!(Response.json(body)));
+  let read!: ReturnType<typeof useVibesNights>;
   function List() {
-    const { nights, completed, retry } = useVibesNights("one", null, false, 0);
+    read = useVibesNights("one", null, false, 0);
+    const { nights, completed, retry } = read;
     return nights.map((night) => createElement(VibesNightRow, {
-      key: night.id, night, featured: true, past: false, now: 0, mates: new Set<string>(), completed, onChange: retry,
+      key: night.id, night, featured: true, past: false, now: 0, mates: new Set<string>(), completed, lastSuccess: read.lastSuccess(night), onChange: retry,
     }));
   }
   const invited = ["x", "y"].map((id) => ({
@@ -94,6 +121,12 @@ it("keeps each reply locked until its own refresh finishes", async () => {
   expect(buttons(1).map((b) => b.disabled)).toEqual([true, true]);
   await act(async () => buttons(1).forEach((b) => b.click()));
   expect(requests).toHaveBeenCalledTimes(5);
+  await act(async () => pending.shift()!(new Response(null, { status: 503 })));
+  expect(read.status).toBe("error");
+  expect(cards()).toHaveLength(2);
+  expect(cards()[1]?.querySelector(".vibesWho")?.textContent).toContain("Can’t go");
+  expect(buttons(1).map((b) => b.disabled)).toEqual([false, false]);
+  await act(async () => read.retry());
   await answer({ nights: [going] });
   expect(cards()).toHaveLength(1);
 });

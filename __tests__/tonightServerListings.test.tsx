@@ -223,11 +223,17 @@ describe("Tonight's completed server document", () => {
       expect(pending.querySelector(".vibesNights .vibesWalks")).toBeNull();
       expect(pending.querySelector(".vibesPicks ~ section.vibesWalks .vibesWalkPoster")).not.toBeNull();
       if (state === "signed-out") expect(pending.querySelector(".vibesNights")).toBeNull();
+      else if (state === "authenticated") expect(pending.querySelector(".vibesNights:not([data-opening]) .vibesNightsHold")).not.toBeNull();
       else expect(pending.querySelector(".vibesNights[data-opening] + .vibesPicks")).not.toBeNull();
     }
     expect(layout.textContent).not.toMatch(/sign in/i);
     expect(layout.querySelector('[role="tablist"]')).toBeNull();
     expect(layoutFor("signed-out").textContent).toContain("Sign in to see your nights.");
+    for (const past of [true, false]) {
+      const full = layoutFor("signed-out", { full: true, past });
+      expect(full.querySelector(".vibesNights .vibesSignIn")?.textContent).toBe("Sign in to see your nights.");
+      expect(full.querySelectorAll(".vibesSignIn")).toHaveLength(1);
+    }
     // A place with its own start has no walk, in the server document as in the settled page.
     expect(layoutFor("unresolved", { city: "manchester" }).querySelector(".vibesWalkPoster")).toBeNull();
   });

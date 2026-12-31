@@ -27,24 +27,28 @@ function nightHref({ id, crewId, invitationId }: VibesNight) {
   return invitationId ? crewInvitePath(crewId, invitationId) : crewPath(crewId);
 }
 
-export default function VibesNightRow({ night, now, mates, onChange, completed, featured, past }: {
-  featured: boolean; past: boolean; night: VibesNight; now: number; mates: Set<string>; onChange: () => number; completed: number;
+function hasInvitation({ status, crewId, invitationId, inviteToken }: VibesNight) {
+  return (status === "invited" || status === "maybe") && Boolean(crewId ? invitationId : inviteToken);
+}
+
+export default function VibesNightRow({ night, now, mates, onChange, completed, lastSuccess, featured, past }: {
+  featured: boolean; past: boolean; night: VibesNight; now: number; mates: Set<string>; onChange: () => number;
+  completed: number; lastSuccess: number;
 }) {
   const closure = past ? null : night.venueClosure ?? crawlMeetingClosure(night.venueId, night.startsAt);
   const venueId = closure || night.coverUrl ? null : night.venueId;
   const venue = useVibesVenue(featured ? null : venueId);
   const [sending, setSending] = useState(false);
   const [saved, setSaved] = useState<{ id: string; status: "going" | "declined"; attempt: number } | null>(null);
-  const replyStatus = saved?.id === night.id && saved.attempt > completed ? saved.status : null;
-  const busy = sending || replyStatus !== null;
+  const pending = saved?.id === night.id && saved.attempt > lastSuccess ? saved : null;
+  const busy = sending || (pending?.attempt ?? 0) > completed;
   const [message, setMessage] = useState("");
   // A sampled row (VibesNightsWait) has no night behind it, so it links nowhere.
   const sampled = useIsSample();
   const href = nightHref(night);
   const day = vibesDay(night.startsAt, now);
   const startsIn = vibesStartsIn(night.startsAt, now);
-  const canReply = !past && (night.status === "invited" || night.status === "maybe")
-    && Boolean(night.crewId ? night.invitationId : night.inviteToken);
+  const canReply = !past && hasInvitation(night);
   const action = { variant: "secondary", shape: "pill" } as const;
   const host = night.host || "your group";
   const byline = {
@@ -53,13 +57,12 @@ export default function VibesNightRow({ night, now, mates, onChange, completed, 
     declined: "Can’t go",
     invited: `Invited by ${host}`,
     maybe: `Maybe · Hosted by ${host}`,
-  }[replyStatus ?? night.status];
+  }[pending?.status ?? night.status];
   const openLabel = past ? "View night" : night.status === "hosting" ? "Manage night" : night.crewId ? "Open group" : "Open plan";
   const goingMates = night.mates.filter((name) => mates.has(name.replace(/^@/, "").toLowerCase()));
 
   async function reply(status: "going" | "declined") {
     if (busy) return;
-    setSaved(null);
     setSending(true);
     setMessage("");
     try {
