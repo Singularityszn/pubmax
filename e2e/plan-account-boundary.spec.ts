@@ -445,9 +445,11 @@ for (const width of [390, 1440]) {
     });
     await page.goto("/plan");
     await generate(page);
-    const stops = page.locator(".planStop");
-    await expect(stops).toHaveCount(3);
-    const names = await stops.allTextContents();
+    await expect(page.locator(".planStop")).toHaveCount(3);
+    // The street address replaces the area when it loads, so it is not part of the draft.
+    const stops = page.locator(".planStop__name, .planStop__price");
+    await expect(stops).toHaveCount(6);
+    const draft = await stops.allTextContents();
     const markerKey = "pubmax:plan-sign-in:v1";
     await page.evaluate(key => sessionStorage.setItem(key, JSON.stringify({ at: 1, owner: null })), markerKey);
     await page.locator(".authUserNav .authCompactTrigger:visible").click();
@@ -460,7 +462,7 @@ for (const width of [390, 1440]) {
     await expect(page).toHaveURL(/\/login\?/);
     await signInWithPassword(page, auth, "A");
     await expect(page.getByText(`Invite from @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
-    await expect(stops).toHaveText(names);
+    await expect(stops).toHaveText(draft);
     expect(saves).toBe(0);
   });
 }
