@@ -47,10 +47,14 @@ function itemKey({ type, item }: FlatItem) {
 
 function enterTarget(query: string, results: ReturnType<typeof useMapSearchOptions>, venues: Venue[]) {
   if (!query) return undefined;
-  const { items, drinks, suggestions, menusFailed } = results;
-  if (!menusFailed) return items[defaultSearchIndex(items.length, drinks.length)];
+  const { items, drinks, suggestions, menusFailed, menuPlaces } = results;
+  const first = items[defaultSearchIndex(items.length, drinks.length)];
+  if (!menusFailed && !menuPlaces.length) return first;
+  // Local results can put a partial name above an exact match in another city.
+  // Honour an exact match in either case. Only use a prefix after a full read.
   const exactArea = suggestions.exactArea ? suggestions.areas[0] : undefined;
-  return items.find((row) => exactSearchOption(row, query, venues, exactArea));
+  const exact = items.find((row) => exactSearchOption(row, query, venues, exactArea));
+  return exact ?? (menusFailed ? undefined : first);
 }
 
 export type SearchFieldBinding = {

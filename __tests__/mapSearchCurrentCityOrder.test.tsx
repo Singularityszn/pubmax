@@ -178,8 +178,8 @@ describe("Map search current-city priority", () => {
     vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({
       ...SEARCH_INDEX,
       venues: [...SEARCH_INDEX.venues, {
-        id: "venue-dell", name: "Dell Bar", cityId: "london", area: "Soho",
-        searchArea: "soho", searchNames: ["dell bar", "the dell"],
+        id: "venue-dell", name: "Dell Bar", cityId: "manchester", area: "Ancoats",
+        searchArea: "ancoats", searchNames: ["dell bar", "the dell"],
       }],
     });
     const onSelectVenue = vi.fn();
@@ -205,11 +205,12 @@ describe("Map search current-city priority", () => {
     expect(options()[0]?.textContent).toContain("WON");
     expect(options().some((row) => row.dataset.placeMenu === "venue-osm-n4469410018")).toBe(true);
 
-    await act(async () => { show("Wonder", "The Dell"); });
-    expect(options()[0]?.dataset.venueId).toBe("venue-dell");
+    await act(async () => { show("The Dell Tavern", "The Dell"); });
+    expect(options()[0]?.dataset.venueId).toBe("venue-won-test");
+    expect(options().some((row) => row.dataset.venueId === "venue-dell")).toBe(true);
     expect(options().some((row) => row.dataset.placeMenu && row.textContent?.includes("The Dell"))).toBe(true);
     act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
-    expect(onSelectVenue).toHaveBeenCalledWith("venue-dell", "london");
+    expect(onSelectVenue).toHaveBeenCalledWith("venue-dell", "manchester");
 
     for (const name of ["Swan", "Swan Inn"]) {
       await act(async () => { show(name, "The Swan", name === "Swan Inn" ? "The Swan" : undefined); });
