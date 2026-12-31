@@ -1,10 +1,11 @@
 import { expect, it } from "vitest";
 
+import { menuServingLabel } from "@/lib/menuServingLabel";
 import { venueMenuNote } from "@/lib/menuTerms";
 import { reviewListings } from "@/lib/reviewedListingRules.server";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 
-it("explains what the Dungannon page read establishes on the menu", async () => {
+it("keeps the Dungannon retrieval timestamp internal and labels the pint assumption on the drink", async () => {
   const id = "venue-uk-w684542220";
   const { rows } = await ukPriceBundleRowsFor(id);
   const pint = rows.find((row) => row.sourceUrl === "https://guinndex.co.uk/pub/forbes-bar-dungannon");
@@ -14,11 +15,20 @@ it("explains what the Dungannon page read establishes on the menu", async () => 
   });
   const reviewed = await reviewListings(id, [pint, { ...pint, observedAt: "2026-12-30" }]);
   expect(reviewed).toEqual({ rows: [0], guinnessReadOnly: true });
-  const note = venueMenuNote(id);
-  expect(note).not.toMatch(/guinndex|2026|december/i);
-  expect(note).toContain("no report date or serving size");
-  expect(note).toContain("assume a pint");
-  expect(venueMenuNote("venue-uk-w326328749")).not.toBe(note);
+  expect(menuServingLabel(pint.category, pint.servingSize ?? null, pint.drinkLabel, pint.publisher, "menu", pint.assumedPint, id))
+    .toBe("Pint (assumed)");
+  expect(venueMenuNote(id)).toBeNull();
+});
+
+it("drops the page-read flag if a dated pint displaces the Dungannon listing", async () => {
+  const id = "venue-uk-w684542220";
+  const { rows } = await ukPriceBundleRowsFor(id);
+  const pint = rows.find((row) => row.publisher === "Guinndex");
+  if (!pint) throw new Error("The Forbes Bar listing is missing");
+  const later = { ...pint, priceGbp: 5.8, observedAt: "2027-01-02", publisher: "PubWatch UK" };
+  expect(await reviewListings(id, [later])).toEqual({ rows: [] });
+  expect(await reviewListings(id, [{ ...pint, priceGbp: 5.8 }])).toEqual({ rows: [] });
+  expect(await reviewListings(id, [later, pint])).toEqual({ rows: [1], guinnessReadOnly: true });
 });
 
 it("shows a dated Guinness observation only on its own reviewed London menu", async () => {

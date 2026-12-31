@@ -6,7 +6,6 @@ const askAboutCocktails = "The July 2026 menu shows full prices. Ask when two fo
 const wineSizes = "Wine glasses come in 125ml, 175ml or 250ml. A bottle is 750ml and a magnum is 1.5 litres. Ask for a 125ml pour and check the vintage.";
 
 export const decemberMenuNotes: readonly [string, string][] = [
-  ["venue-uk-w684542220", "The £5.66 Guinness listing gives no report date or serving size. We assume a pint."],
   ["venue-uk-n3016494341", "Groups of six or more can decline the 10% service charge. Prices exclude it."],
   ["venue-uk-n3093157304", "Switch to decaf for £0.20 extra. Groups of six or more can decline the 10% service charge. Prices exclude it."],
   ["venue-uk-n14326353382", "These are standard prices. Members get 10% off."],
