@@ -658,7 +658,7 @@ export default function MapVenueList({
           </>}
   </>;
   if (phone) return (
-    <MapPhoneVenueSheet open={open} status={status} fromReader={fromReader} distances={!mapUnavailable && !zoomRequired} onClose={closeList} backLabel={backLabel} onBack={onBack} onHome={onHome} homeTitle={homeTitle}>
+    <MapPhoneVenueSheet placeName={mapUnavailable ? null : cityName} open={open} status={status} fromReader={fromReader} distances={!mapUnavailable && !zoomRequired} onClose={closeList} backLabel={backLabel} onBack={onBack} onHome={onHome} homeTitle={homeTitle}>
       {content}
     </MapPhoneVenueSheet>
   );

@@ -45,24 +45,8 @@ import {
   eagerCuratedCrawlAltStyle,
   eagerCuratedCrawlAltStyleForBuiltIds,
 } from "@/lib/curatedCrawlHints";
-import { rememberedAreaNamesView } from "@/lib/areaButton";
+import { WHOLE_MAP_NAME } from "@/lib/mapDisplayName";
 import { PLAN_HEADING } from "@/lib/planCopy";
-
-/** Use the settled locality when Near me or an optimistic choice cannot name the view. */
-export function cityStatusAreaFor(input: {
-  mapChipLabel: string;
-  mapChosenArea: Parameters<typeof rememberedAreaNamesView>[0] | null;
-  bounds: Parameters<typeof rememberedAreaNamesView>[1];
-  viewCenter: Parameters<typeof rememberedAreaNamesView>[2];
-  viewer: Parameters<typeof rememberedAreaNamesView>[3];
-  claimedArea: { name: string } | null | undefined;
-}): string | null {
-  const { mapChipLabel, mapChosenArea, bounds, viewCenter, viewer, claimedArea } = input;
-  return mapChipLabel === "Near me" || (mapChosenArea &&
-    !rememberedAreaNamesView(mapChosenArea, bounds, viewCenter, viewer))
-    ? claimedArea?.name ?? null
-    : mapChipLabel;
-}
 
 export { generatedMapDrinkLane } from "@/lib/crawlUrl";
 
@@ -326,6 +310,8 @@ export type MapArrivalFrame = {
   limitedCoverage: boolean;
 };
 
+const NATIONAL_SEARCH_PLACEHOLDER = "Search pubs or towns";
+
 export function mapArrivalFrame(input: {
   search: string;
   placeArrival: { name: string } | null | undefined;
@@ -340,11 +326,16 @@ export function mapArrivalFrame(input: {
     needsOpeningResolution: !search && !hasPlaceArrival && !nationalBrowse,
     isLondon: cityId === "london" && !hasPlaceArrival && !nationalBrowse,
     searchPlaceholder: hasPlaceArrival || nationalBrowse
-      ? "Search pubs or towns"
+      ? NATIONAL_SEARCH_PLACEHOLDER
       : `Search ${cityDisplayName} venues or areas`,
     placeName: placeArrival ? placeArrival.name : undefined,
     limitedCoverage: hasPlaceArrival || nationalBrowse,
   };
+}
+
+/** Off its own city the map searches the whole country, so the box says so. */
+export function mapSearchPlaceholderFor(arrivalPlaceholder: string, baseLed: boolean): string {
+  return baseLed ? NATIONAL_SEARCH_PLACEHOLDER : arrivalPlaceholder;
 }
 
 /**
@@ -403,7 +394,7 @@ export function mapPlaceContext(input: {
   );
   const mapContextName =
     placeArrivalName ??
-    (!nationalBrowse && (!settledCentre || insideCity) ? city.displayName : "UK and Ireland");
+    (!nationalBrowse && (!settledCentre || insideCity) ? city.displayName : WHOLE_MAP_NAME);
   const outsideCuratedBounds =
     !placeArrivalName && !nationalBrowse && Boolean(settledCentre && !insideCity);
   return {

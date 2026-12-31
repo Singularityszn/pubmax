@@ -98,11 +98,11 @@ leak into the client.
 
   - Local signals must match the normalised settled map area or a named part
     of a combined area label. Existing borough aliases match in either direction.
-    For **Near me**, the caller uses `claimedArea.name` while the toolbar keeps
-    its **Near me** label. Local context requires settled bounds reported by the
-    current city map.
+    The caller sends `cityStatusArea` from
+    `components/map/pubmap/useMapPlaceName.ts`, the name of the settled view.
+    Local context requires settled bounds reported by the current city map.
   - The caller checks a remembered choice with `rememberedAreaNamesView` against
-    the settled bounds and centre. A mismatch uses `claimedArea.name` or null,
+    the settled bounds and centre. A mismatch uses the settled view's own name,
     so the picker destination does not name the previous view. The toolbar keeps
     the chosen label during the camera flight.
   - Signals without areas are omitted. A London tag on a locally named signal

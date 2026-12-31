@@ -9,6 +9,7 @@ import PubMaxingShell from "@/components/PubMaxingShell";
 import { curatedCrawls } from "@/lib/curatedCrawls";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import { firstSearchParam, stopCountFromPubsParam } from "@/lib/cityShare";
+import { WHOLE_MAP_NAME } from "@/lib/mapDisplayName";
 import { londonMapMetadata } from "@/lib/londonMapMetadata";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
@@ -16,7 +17,7 @@ import { readUkPriceTotals } from "@/lib/ukPriceTotals.server";
 import { pintShareCardVenue, pintShareMetadata } from "@/lib/pintShare";
 import { resolveUkPlaceMapArrival } from "@/lib/ukPlaceIndex.server";
 import {
-  UK_NATIONAL_BROWSE_COPY,
+  nationalBrowseCopy,
   UK_NATIONAL_MAP_HREF,
   hasNationalWalk,
   isUkNationalBrowse,
@@ -79,8 +80,7 @@ export async function generateMetadata({
     };
   }
   if (!placeArrival && isUkNationalBrowse(params)) {
-    const title = UK_NATIONAL_BROWSE_COPY.title;
-    const description = UK_NATIONAL_BROWSE_COPY.body;
+    const { title, body: description } = nationalBrowseCopy(WHOLE_MAP_NAME);
     return {
       title,
       description,

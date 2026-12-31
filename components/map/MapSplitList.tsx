@@ -272,6 +272,7 @@ const GROUP_TITLES = {
  */
 export default function MapSplitList({
   cityName,
+  placeName = cityName,
   visibleVenues,
   filteredVenues,
   ukBaseModel,
@@ -303,7 +304,10 @@ export default function MapSplitList({
   onSelectPriceArea,
   sidebarFeatures,
 }: {
+  /** The map's own city. The held rows let go when it changes, and not when a pan renames the view. */
   cityName: string;
+  /** What the settled view is called. */
+  placeName?: string;
   /** The curated venues the map projects inside the view, through every map filter. */
   visibleVenues: readonly Venue[];
   /** Every curated venue through the map filters, in view or not (for a held view). */
@@ -689,7 +693,7 @@ export default function MapSplitList({
     <section
       id={MAP_SPLIT_LIST_ID}
       className="mapSplitList"
-      aria-label={`${cityName} pubs in this view`}
+      aria-label={`${placeName} pubs in this view`}
       aria-busy={busy}
       aria-hidden={detailOpen || undefined}
       inert={detailOpen || undefined}
@@ -699,7 +703,7 @@ export default function MapSplitList({
       {...{ [FOCUS_TRAP_EXEMPT_ATTRIBUTE]: "" }}
     >
       <header className="mapSplitListHead">
-        <MapSplitListHeadline status={status} />
+        <MapSplitListHeadline status={status} placeName={heldIsStale ? null : placeName} />
         <div
           className="mapSplitListControls"
           onPointerEnter={() => setPointerOnControls(true)}

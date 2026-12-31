@@ -7,6 +7,9 @@ import { SITE_HEADLINE } from "@/lib/siteProductCopy";
  */
 export const MAP_TITLE = SITE_HEADLINE;
 
+/** The name of a view that no one place owns. */
+export const WHOLE_MAP_NAME = "UK and Ireland";
+
 /**
  * What one map is called, decided once. A place arrival names itself, an
  * explicit UK browse is the country, and everything else is the city. The held
@@ -20,6 +23,11 @@ export function resolveMapDisplayName(input: {
 }): string {
   const place = input.placeName?.trim();
   if (place) return place;
-  if (input.ukNationalBrowse) return "UK and Ireland";
+  if (input.ukNationalBrowse) return WHOLE_MAP_NAME;
   return input.cityDisplayName;
+}
+
+/** The heading of the pub list. A list of an older view, or of no map, names no place. */
+export function pubListHeading(placeName?: string | null): string {
+  return placeName && placeName !== WHOLE_MAP_NAME ? `Pubs near ${placeName}` : "Pubs in this view";
 }

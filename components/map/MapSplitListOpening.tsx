@@ -1,13 +1,15 @@
+import { pubListHeading } from "@/lib/mapDisplayName";
+
 import "./mapSplitListOpening.css";
 
 /** What the list says until it knows what is in view. */
 export const MAP_LIST_COUNTING = "Counting them up…";
 
 /** The heading and count line of the list beside the map. */
-export function MapSplitListHeadline({ status }: { status: string }) {
+export function MapSplitListHeadline({ status, placeName }: { status: string; placeName?: string | null }) {
   return (
     <div className="mapSplitListHeadline">
-      <h2 className="mapSplitListTitle">Pubs in this view</h2>
+      <h2 className="mapSplitListTitle">{pubListHeading(placeName)}</h2>
       <p className="mapSplitListCount" role="status" aria-live="polite">{status}</p>
     </div>
   );

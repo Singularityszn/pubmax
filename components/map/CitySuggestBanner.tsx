@@ -28,6 +28,8 @@ import type { LeaveMap } from "@/components/map/pubmap/useReplaceRouteQuestion";
 type CitySuggestBannerProps = {
   cityId: CityId;
   leaveMap: LeaveMap;
+  /** The map already shows the reader's own place, so there is nothing to ask. */
+  readerInView?: boolean;
   onLocationFound?: (location: { lat: number; lng: number }) => void;
 };
 
@@ -41,6 +43,7 @@ type CitySuggestBannerProps = {
 export default function CitySuggestBanner({
   cityId,
   leaveMap,
+  readerInView = false,
   onLocationFound,
 }: CitySuggestBannerProps) {
   const visible = useSyncExternalStore(
@@ -98,7 +101,8 @@ export default function CitySuggestBanner({
     );
   }, [cityId, onLocationFound]);
 
-  if (!visible) {
+  const answering = checking || locatedHere || problem !== null || suggested !== null;
+  if (!visible || (readerInView && !answering)) {
     return null;
   }
 

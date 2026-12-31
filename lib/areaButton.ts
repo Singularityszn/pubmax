@@ -13,6 +13,7 @@ import type { CityId } from "@/lib/cities";
 import type { MapChosenAreaSelection } from "@/lib/mapChosenArea";
 import { formatGbp } from "@/lib/formatGbp";
 import { haversineKm } from "@/lib/haversine";
+import { boundsAreUsable, viewReachKm } from "@/lib/mapViewReach";
 import {
   drinkLensUnknownRowLabel,
   type CategoryPriceIndexStatus,
@@ -127,28 +128,12 @@ export function areaUnderCentre(
  */
 const CLAIM_MAX_VIEW_RADIUS_MULTIPLE = 2;
 
-function boundsAreUsable(bounds: MapBounds): boolean {
-  return [bounds.west, bounds.east, bounds.south, bounds.north].every((edge) =>
-    Number.isFinite(edge),
-  );
-}
-
 function centreIsInView(area: NightArea, bounds: MapBounds): boolean {
   return (
     area.centre.lng >= bounds.west &&
     area.centre.lng <= bounds.east &&
     area.centre.lat >= bounds.south &&
     area.centre.lat <= bounds.north
-  );
-}
-
-/** Half the visible diagonal: how far the view reaches from its own centre. */
-function viewReachKm(center: [number, number], bounds: MapBounds): number {
-  return Math.max(
-    haversineKm(center, [bounds.west, bounds.north]),
-    haversineKm(center, [bounds.east, bounds.north]),
-    haversineKm(center, [bounds.west, bounds.south]),
-    haversineKm(center, [bounds.east, bounds.south]),
   );
 }
 
@@ -169,8 +154,8 @@ function viewReachKm(center: [number, number], bounds: MapBounds): number {
  *     times the area's radius, which holds rule 2 honest in a city that models
  *     one area.
  *
- * Null is not a failure. It is the honest answer for a wide view, and the
- * caller prints the city name instead.
+ * Null is not a failure. It is the honest answer for a wide view, and
+ * lib/mapPlaceName.ts names the town or the city instead.
  */
 export function areaClaimedByViewport(
   cityId: CityId,

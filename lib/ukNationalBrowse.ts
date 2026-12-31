@@ -3,6 +3,7 @@
 // contract); the banner must say pubs load on zoom, never that the country has none.
 
 import { isNationalPubLinkId } from "@/lib/cityVenueIds";
+import { WHOLE_MAP_NAME } from "@/lib/mapDisplayName";
 
 const UK_NATIONAL_PARAM = "uk";
 const UK_NATIONAL_PARAM_VALUE = "1";
@@ -29,10 +30,12 @@ export const UK_NATIONAL_MAP_HREF = `/map?${UK_NATIONAL_PARAM}=${UK_NATIONAL_PAR
  */
 export const UK_TOWN_SEARCH_HREF = "/places";
 
-export const UK_NATIONAL_BROWSE_COPY = {
-  title: "Pubs across the UK and Ireland",
-  body: "Zoom in to load pubs on the map. Prices show where available.",
-} as const;
+export function nationalBrowseCopy(placeName: string) {
+  return {
+    title: placeName === WHOLE_MAP_NAME ? `Pubs across the ${WHOLE_MAP_NAME}` : `Pubs in and around ${placeName}`,
+    body: "Zoom in to load pubs on the map. Prices show where available.",
+  };
+}
 
 export const UK_NATIONAL_ENTRY_LABEL = "Browse pubs across the UK and Ireland";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
-import { MapPricesReadContext, UkPriceTotalsContext } from "@/components/map/mapPricesReadContext";
+import { MapPricesReadContext, useUkPriceTotals } from "@/components/map/mapPricesReadContext";
 import LondonMapGuides from "@/components/map/LondonMapGuides";
 import MapSearchMissRecovery, { MapSearchPalHandoff, MapSearchPostcodeRecovery } from "@/components/map/MapSearchMissRecovery";
 
@@ -130,7 +130,7 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
     onClose, priceResults = null,
   } = props;
   const summary = useContext(MapPricesReadContext);
-  const priceTotals = useContext(UkPriceTotalsContext);
+  const priceTotals = useUkPriceTotals();
   const listboxId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const emptyStateId = useId();

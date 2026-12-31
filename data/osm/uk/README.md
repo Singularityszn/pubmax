@@ -24,6 +24,7 @@ data/osm/uk/
   uk_osm_pubs.json                      # normalized pack (the thing to consume)
   uk_osm_unnamed_pubs.json              # amenity=pub elements with a position and no name tag
   dedupe_report.json                    # overlap vs curated London + city packs
+  uk_place_nodes.json                   # named UK and Irish places: [name, lat, lng, kind, people]
 ```
 
 `uk_osm_unnamed_pubs.json` holds the pubs `uk_osm_pubs.json` drops for want of a
