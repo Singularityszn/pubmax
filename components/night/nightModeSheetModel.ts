@@ -1,5 +1,5 @@
 import { clampStopIndex } from "@/lib/activePlan";
-import { nightProgress } from "@/lib/nightCrawl";
+import { nightProgress } from "@/lib/nightProgress";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { crewPresence, type CrewMemberDTO } from "@/lib/crew";
 import { haversineKm } from "@/lib/haversine";

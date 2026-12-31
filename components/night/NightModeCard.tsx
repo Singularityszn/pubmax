@@ -21,7 +21,7 @@
 import Link from "next/link";
 import { lateFoodNearMapUrl } from "@/lib/lateFoodMap";
 import { watchPlanMember, type PlanMemberResult } from "@/lib/planMemberRead";
-import { newerPlan } from "@/lib/nightCrawl";
+import { newerPlan } from "@/lib/nightProgress";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {

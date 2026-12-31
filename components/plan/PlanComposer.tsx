@@ -34,7 +34,6 @@ import { changedAnswers, editsTheArea, generatedRouteFeedback, NO_NIGHT_EDITS, n
 import { planRouteHasDetails } from "@/components/plan/planRouteHasDetails";
 import { usePlanDestinationPrefill } from "@/components/plan/usePlanDestinationPrefill";
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
-import { FriendPlanRecipients } from "@/components/plan/FriendPlanRecipients";
 import { bindFriendInvites } from "@/lib/friendPlanHandoff";
 import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
 import { planHandleClaimBeforeSave } from "@/lib/planAccountGate";
@@ -225,6 +224,7 @@ import {
 // them and must meet the JS ceiling in perf/route-budgets.json. Stop-list
 // styles live in app/plan/plan.css so layout is ready before its chunk arrives.
 // Tune details loads its own CSS.
+const FriendPlanRecipients = dynamic(() => import("@/components/plan/FriendPlanRecipients").then(module => module.FriendPlanRecipients));
 const PlanIntake = dynamic(() => import("@/components/plan/PlanIntake"), { loading: () => null });
 const PlanTimeSelect = dynamic(() => import("@/components/plan/PlanTimeSelect"), { loading: () => null });
 const PlanDrinkSelect = dynamic(() => import("@/components/plan/PlanDrinkSelect"), { loading: () => null });

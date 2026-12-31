@@ -34,7 +34,6 @@ import {
 } from "@/lib/activePlan";
 import {
   NIGHT_MODE_HASH,
-  newerPlan,
   advanceNightCrawl,
   classifyActionOutcome,
   isFinalStop,
@@ -45,12 +44,12 @@ import {
   nightCrawlHero,
   nightCrawlIdempotencyScope,
   nightCrawlLostNote,
-  nightProgress,
   nightCrawlStack,
   reconcileNightCrawlAction,
   type NightCrawlActionType,
   type NightCrawlStopView,
 } from "@/lib/nightCrawl";
+import { newerPlan, nightProgress } from "@/lib/nightProgress";
 import { NIGHT_CRAWL_ENGAGE_EVENT, announceNightCrawlStopConfirmed } from "@/lib/nightCrawlEngage";
 import {
   requestNightModeEndingFromPlan,

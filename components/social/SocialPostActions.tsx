@@ -7,8 +7,7 @@ import { flushSync } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 import SocialCommentsSheet from "@/components/social/SocialCommentsSheet";
-import SocialPostComments from "@/components/social/SocialPostComments";
-import SocialPostShare from "@/components/social/SocialPostShare";
+import dynamic from "next/dynamic";
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
 import { SOCIAL_REPORT_REASONS, SOCIAL_REPORT_REASON_LABELS, type SocialReportReason } from "@/lib/socialInteractions";
@@ -20,6 +19,9 @@ type Summary = {
   saved: boolean;
   cheerCount: number;
 };
+
+const SocialPostShare = dynamic(() => import("@/components/social/SocialPostShare"), { loading: () => <p role="status">Opening share options…</p> });
+const SocialPostComments = dynamic(() => import("@/components/social/SocialPostComments"), { loading: () => <p role="status">Loading comments…</p> });
 
 /** The menu is above a tall picture and the reasons are below it, so bring them to the reader. */
 function revealReport(group: HTMLDivElement | null) {
