@@ -1836,11 +1836,12 @@ html[data-theme="dark"] .planPage {
 .planPage .planResult__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--text-xl);
+  font-size: clamp(var(--text-md), 13vw, var(--text-xl));
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: var(--tracking-tight);
   color: var(--ink);
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 /* Prose with figures in it ("3 stops", "each for pints"), so the UI sans with
