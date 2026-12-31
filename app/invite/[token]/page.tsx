@@ -232,7 +232,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
           token={token}
           initial={inviteDetails(state, stops, "initial")}
           hostHandle={state.crew[0]?.name || "Your host"}
-          full={state.crew.length >= CREW_MAX_MEMBERS}
+          roomForMate={state.crew.length + 1 < CREW_MAX_MEMBERS}
           hasCover={Boolean(cover.ok && cover.coverId)}
           rsvp={rsvp}
         />

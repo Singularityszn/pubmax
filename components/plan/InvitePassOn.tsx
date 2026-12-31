@@ -7,11 +7,11 @@ function hasRoom({ counts }: PlanInviteRsvpSummary): boolean {
   return counts.going + 1 < CREW_MAX_MEMBERS && counts.going + counts.maybe < RSVP_PLAN_CEILING;
 }
 
-/** A guest who is going passes the same invite on, while there is room for a mate. */
+/** A guest who is going passes the same invite on, while there is known to be room for a mate. */
 export default function InvitePassOn({ token, title, rsvp }: {
   token: string; title: string; rsvp: PlanInviteRsvpSummary | null;
 }): React.JSX.Element | null {
-  if (rsvp && !hasRoom(rsvp)) return null;
+  if (!rsvp || !hasRoom(rsvp)) return null;
   return (
     <div className="inviteRsvp__passOn">
       <ShareLinkButton path={`/invite/${encodeURIComponent(token)}`} title={title} text="Come along with us."
