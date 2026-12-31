@@ -415,7 +415,7 @@
     {"label":"Tio Pepe","minor":800,"category":"wine","serving":null,"assumedPint":false},
     {"label":"VALLEY OF FLAVOURS","minor":1500,"category":"alcohol-free","serving":null,"assumedPint":false}
   ]},
-  {"venueId":"venue-ie-w1512063521","kind":"archived","sourceUrl":"https://www.anvilbar.com/attachment/_931fab982952e9ad_en_anvil_drinks.pdf","readAt":"2026-12-31T11:54:16.215Z","edition":"Drinks list. PDF created 18 April 2017.","terms":"These are older prices. Check with the bar before you order.","caption":"The menu file dates from April 2017.","items":[
+  {"venueId":"venue-ie-w1512063521","kind":"archived","sourceUrl":"https://www.anvilbar.com/attachment/_931fab982952e9ad_en_anvil_drinks.pdf","readAt":"2026-12-31T11:54:16.215Z","edition":"Drinks list. PDF created 18 April 2017.","terms":"These are older prices. Check with the bar before you order.","caption":"The menu file dates from 18 April 2017.","items":[
     {"label":"Dingle Single Malt, Batch No. 1","minor":750,"category":"Irish whiskey","serving":null,"assumedPint":false},
     {"label":"Jameson Original","minor":400,"category":"Irish whiskey","serving":null,"assumedPint":false},
     {"label":"Jameson Limited Reserve 18 Year Old","minor":1350,"category":"Irish whiskey","serving":null,"assumedPint":false},
