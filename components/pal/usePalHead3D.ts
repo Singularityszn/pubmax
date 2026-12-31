@@ -2,14 +2,15 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 
-import type { PalAnimationState } from "@/lib/pubPal";
+import type { PalAnimationState, PubPalAppearance } from "@/lib/pubPal";
 import type { PalTemperament } from "@/lib/palGenome";
 import type { PalVoiceSignal, PalVoiceSignalMode } from "@/lib/palVoiceSignal";
 import type { PalMeshStatus, PalMeshSurface } from "./originalPalMeshRenderer.mjs";
 
 // One loop reads voice, pointer and tilt for the original photograph or model.
 // The optional model loads only for the selected visible portrait.
-// Reduced motion retains the still original artwork. Hidden surfaces stop work.
+// Reduced motion keeps the still original artwork, or one still frame of a
+// dressed Pal, because only the model can show a look. Hidden surfaces stop work.
 
 type HeadPose = {
   yaw: number;
@@ -25,6 +26,12 @@ const EVEN_TEMPERAMENT: PalTemperament = { pace: 1, sway: 1, nod: 1, keen: 1 };
 const POINTER_IDLE_MS = 3_000;
 const GLANCE_DELAY_MS = 8_500;
 const GLANCE_MS = 560;
+
+/** The original artwork already shows this Pal, so no look has to load. */
+function isOriginalLook(appearance: PubPalAppearance | undefined): boolean {
+  return !appearance || (!appearance.look && appearance.signalAffinity === "beer"
+    && appearance.material === "hologram" && appearance.accessory === "none");
+}
 
 /** A call or a reply is live, so the head keeps moving. */
 function talking(state: PalAnimationState): boolean {
@@ -104,12 +111,14 @@ function palHeadTarget(input: {
 
 export function usePalHead3D(
   frameRef: RefObject<HTMLElement | null>,
-  { signal, state, temperament, modelUrl, decorative = false, enabled = true }: {
+  { signal, state, temperament, modelUrl, appearance, decorative = false, enabled = true }: {
     signal?: PalVoiceSignal;
     state: PalAnimationState;
     temperament?: PalTemperament;
     /** Only the selected owned portrait or phone voice face supplies a model. */
     modelUrl?: string | null;
+    /** How the owner dressed this Pal. Only the model can show it. */
+    appearance?: PubPalAppearance;
     /** A voice face remains outside the accessibility tree and Tab order. */
     decorative?: boolean;
     enabled?: boolean;
@@ -118,12 +127,20 @@ export function usePalHead3D(
   const stateRef = useRef(state);
   const temperamentRef = useRef(temperament);
   const onStateChangeRef = useRef<(() => void) | null>(null);
+  const appearanceRef = useRef(appearance);
+  const onLookChangeRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     temperamentRef.current = temperament;
     if (stateRef.current === state) return;
     stateRef.current = state;
     onStateChangeRef.current?.();
   }, [state, temperament]);
+  useEffect(() => {
+    const before = appearanceRef.current;
+    appearanceRef.current = appearance;
+    if (before === appearance || (isOriginalLook(before) && isOriginalLook(appearance))) return;
+    onLookChangeRef.current?.();
+  }, [appearance]);
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -156,7 +173,7 @@ export function usePalHead3D(
     let failed = false;
     let version = 0;
     let requested: number | null = null;
-    const active = () => !disposed && !parked && visible && !document.hidden && !reduced();
+    const active = () => !disposed && !parked && visible && !document.hidden && (!reduced() || !isOriginalLook(appearanceRef.current));
     const clearCssPose = () => {
       for (const name of ["yaw", "pitch", "roll", "lean", "lift", "scale", "sheen-dx", "sheen-dy", "mouth"]) {
         const property = `--pal-${name}`;
@@ -164,7 +181,7 @@ export function usePalHead3D(
       }
     };
     const setDrawingMode = () => {
-      if (!active()) {
+      if (!active() || (reduced() && !meshReady)) {
         frame.removeAttribute("data-head-3d");
         clearCssPose();
         return;
@@ -187,7 +204,7 @@ export function usePalHead3D(
       mesh?.endDrag();
     };
     function wake() {
-      if (!active()) return;
+      if (!active() || reduced()) return;
       if (glanceTimer) window.clearTimeout(glanceTimer);
       glanceTimer = 0;
       glanceStart = null;
@@ -215,15 +232,26 @@ export function usePalHead3D(
       mesh = null;
       setModelState("poster");
     };
+    // A look that cannot load leaves the original model, never an empty frame.
+    const loadDressing = () => import("./palDressing").then(({ palDressing }) => palDressing, () => null);
+    const changeLook = () => {
+      updateActivity();
+      if (!mesh) return;
+      const worn = mesh;
+      void loadDressing().then((dressing) => {
+        if (dressing && worn === mesh) worn.dress(dressing(appearanceRef.current!));
+      });
+    };
     const ensureModel = () => {
       if (!modelUrl || !host || !drawing || mesh || failed || requested !== null || !active()) return;
       const ownVersion = ++version;
       requested = ownVersion;
-      void import("./originalPalMeshRenderer.mjs")
-        .then(({ mountOriginalPalMesh }) => {
+      void Promise.all([import("./originalPalMeshRenderer.mjs"), isOriginalLook(appearanceRef.current) ? null : loadDressing()])
+        .then(([{ mountOriginalPalMesh }, dressing]) => {
           if (disposed || ownVersion !== version || !active()) return;
           const mounted = mountOriginalPalMesh(drawing, {
             modelUrl,
+            dressing: dressing?.(appearanceRef.current!),
             onStatus(status) {
               if (disposed || ownVersion !== version) return;
               const unavailable = status === "graphics-unavailable" || status === "model-unavailable";
@@ -239,6 +267,7 @@ export function usePalHead3D(
           if (disposed || ownVersion !== version || failed) mounted.dispose();
           else {
             mesh = mounted;
+            if (!dressing && !isOriginalLook(appearanceRef.current)) changeLook();
             mesh.setVisible(active());
           }
         })
@@ -368,8 +397,8 @@ export function usePalHead3D(
     };
 
     function updateActivity() {
-      if (reduced()) {
-        stop();
+      if (reduced()) stop();
+      if (reduced() && isOriginalLook(appearanceRef.current)) {
         if (mesh || requested !== null) retireModel();
         setDrawingMode();
         return;
@@ -381,6 +410,7 @@ export function usePalHead3D(
       }
       // Forward visibility even before ready. A model can finish loading hidden.
       mesh?.setVisible(true);
+      if (reduced()) mesh?.renderPose(REST, performance.now());
       ensureModel();
       setDrawingMode();
       wake();
@@ -429,11 +459,13 @@ export function usePalHead3D(
     if (!decorative) host?.addEventListener("keydown", onTurnKey);
     const unsubscribe = signal?.subscribe(wake);
     onStateChangeRef.current = wake;
+    onLookChangeRef.current = changeLook;
     updateActivity();
 
     return () => {
       disposed = true;
       onStateChangeRef.current = null;
+      onLookChangeRef.current = null;
       unsubscribe?.();
       stop();
       retireModel();
