@@ -102,6 +102,62 @@
   height: 84px;
 }
 
+/* The sheet opens over pages that never load app/pal/pal.css, so it holds the
+   few portrait rules it needs. */
+.palSheetMascot .palPortrait,
+.palSheetMascot .palPortraitCore {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.palSheetMascot .palPortraitCore {
+  display: block;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--ink-deep);
+}
+
+.palSheetMascot .palPortraitMascot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  scale: 1.1;
+}
+
+.palSheetMascot .palOriginalModelHost {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  scale: 1.1;
+  outline: none;
+}
+
+.palSheetMascot .palOriginalModelHost[data-model-state="ready"] {
+  visibility: visible;
+}
+
+.palSheetMascot:has(.palOriginalModelHost[data-model-state="ready"]) .palPortraitMascot {
+  visibility: hidden;
+}
+
+.palSheetMascot:has(.palOriginalModelHost:focus-visible) {
+  border-radius: 50%;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.palSheetMascot .palOriginalModelFraming {
+  position: absolute;
+  inset: 0;
+}
+
+.palSheetMascot .palOriginalModelFraming canvas {
+  scale: var(--pal-model-fit, 1);
+  translate: var(--pal-model-fit-x, 0%) var(--pal-model-fit-y, 0%);
+}
+
 .palSheetMascot img,
 .palSheet .palSignInGatePortrait img {
   display: block;
