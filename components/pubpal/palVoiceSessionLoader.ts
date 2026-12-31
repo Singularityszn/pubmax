@@ -10,11 +10,8 @@ let loading: Promise<PalVoiceSessionComponent> | null = null;
  * fetches it again.
  */
 export function loadPalVoiceSession(): Promise<PalVoiceSessionComponent> {
-  // The audio is in place before the SDK loads. Every page holds this file, so it only points at both.
-  loading ??= import("@/components/pubpal/palVoiceAudioUnlock").then((audio) => {
-    audio.installPalVoiceAudio();
-    return import("@/components/pubpal/PubPalVoiceSession");
-  }).then(
+  // Every page holds this file, so it names one small entry and not the call's own files.
+  loading ??= import("@/components/pubpal/palVoiceSessionEntry").then((entry) => entry.openPalVoiceSession()).then(
     (module) => module.default,
     (error: unknown) => {
       loading = null;
