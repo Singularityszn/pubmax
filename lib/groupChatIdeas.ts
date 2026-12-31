@@ -1,3 +1,5 @@
+import { CITIES } from "@/lib/cities";
+import { PAL_ASK_LIMIT } from "@/lib/palNightAsk";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { visibleShare } from "@/lib/groupPicks";
 import type { MessageVenueCard } from "@/lib/messageAttachments";
@@ -52,4 +54,15 @@ export function wherePoll(cards: readonly MessageVenueCard[]) {
   const clear = labels.filter(label => label.length <= POLL_OPTION_MAX && counts.get(label.toLowerCase()) === 1);
   const options = cleanPollOptions(clear.slice(0, POLL_MAX_OPTIONS));
   return options ? { question: "Where shall we meet?", options } : null;
+}
+
+/** Only place labels from the cards the reader chose go into Pal's editable draft. */
+export function groupPalPrompt(cards: readonly MessageVenueCard[], selected: readonly string[]) {
+  const route = sharedRoute(cards, selected);
+  if (!route) return null;
+  const byId = new Map(cards.map(card => [card.venueId, card]));
+  const places = route.stops.map(stop => pubChoice(byId.get(stop.id)!));
+  if (new Set(places.map(label => label.toLowerCase())).size !== places.length) return null;
+  const ask = `Plan a night in ${CITIES[route.cityId].displayName}. ${places.join(" then ")}. What’s on nearby and what do drinks cost?`;
+  return ask.length <= PAL_ASK_LIMIT ? ask : null;
 }

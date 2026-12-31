@@ -12,7 +12,7 @@
 
 import { listCaption, sharedLists } from "@/lib/chatCollections";
 import { groupPicks } from "@/lib/groupPicks";
-import { sharedRoute, wherePoll, groupMemories } from "@/lib/groupChatIdeas";
+import { sharedRoute, wherePoll, groupMemories, groupPalPrompt } from "@/lib/groupChatIdeas";
 import type { MessageDTO } from "@/lib/messages";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -324,6 +324,13 @@ it("only prepares a walk and poll from current, distinct places and never pulls 
     expect(sharedRoute(cards, ["venue-114", id])).toBeNull();
   }
   expect(wherePoll([card, sameName])?.options).toEqual(["The Angel · Islington", "The Angel · Soho"]);
+  const publicNames = groupPalPrompt(cards, ["venue-116", "venue-114"]);
+  expect(publicNames).toContain("The Angel · Soho");
+  expect(publicNames!.indexOf("Soho")).toBeLessThan(publicNames!.indexOf("Islington"));
+  expect(publicNames).not.toContain("venue-");
+  expect(groupPalPrompt(cards, ["venue-143"])).toBeNull();
+  expect(groupPalPrompt([card, { ...sameName, area: "Islington" }], ["venue-114","venue-116"])).toBeNull();
+  expect(groupPalPrompt([{ ...card, name: "long".repeat(125) }], ["venue-114"])).toBeNull();
   expect(wherePoll([card, { ...sameName, area: "Islington" }])).toBeNull();
   const photo: MessageDTO = {
     id: "a", conversationId: "group", senderHandle: "ken", createdAt: "2026-12-01", read: true, flagged: false, body: "",
