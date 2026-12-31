@@ -3,6 +3,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+const inbox = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/messagesInboxClient", () => ({ readMessagesInbox: inbox, invalidateMessagesInbox: vi.fn() }));
 const post = vi.hoisted(() => vi.fn());
 const push = vi.hoisted(() => vi.fn());
 const account = vi.hoisted(() => ({ id: "a" }));
@@ -129,4 +131,40 @@ it("still retries safely, and says so, when the browser stores nothing", async (
   expect(host.textContent).toContain("Don’t reload until you finish.");
   await press("Finish sending to 1 friend", 2);
   expect([sends.length, idsFor("tom").size, push.mock.calls.length]).toEqual([2, 1, 1]);
+});
+
+it("shares a pub only with the chosen group, after confirmation, without duplicating a lost reply", async () => {
+  inbox.mockResolvedValue({ status: 200, conversations: [
+    { id: "notmine", title: "Other chat", kind: "group", memberHandles: ["maya", "tom"] },
+    { id: "night", title: "Friday friends", kind: "group", memberHandles: ["karan", "maya", "tom"] },
+    { id: "tom", kind: "direct", otherHandle: "tom" },
+  ] });
+  await show();
+  await press("Save with friends");
+  expect(host.textContent).not.toContain("Other chat");
+  await press("Friday friends");
+  expect(sends).toEqual([]);
+  answers.night = ["lost", "ok"];
+  await press("Send to group", 2);
+  expect(sends).toHaveLength(1);
+  await press("Try again");
+  expect(sends.map(row => row.mate)).toEqual(["night", "night"]);
+  expect(sends[0]!.id).toBeTruthy();
+  expect(idsFor("night").size).toBe(1);
+  expect(push).toHaveBeenCalledWith("/messages/night");
+});
+
+it("clears a group confirmation when another account takes over", async () => {
+  inbox.mockResolvedValue({ status: 200, conversations: [
+    { id: "night", title: "Friday friends", kind: "group", memberHandles: ["karan", "maya", "tom"] },
+  ] });
+  await show();
+  await press("Save with friends");
+  await press("Friday friends");
+  expect(host.textContent).toContain("Send to group");
+  account.id = "b";
+  await show();
+  expect(host.textContent).not.toContain("Friday friends");
+  expect(host.textContent).not.toContain("Send to group");
+  expect(sends).toEqual([]);
 });

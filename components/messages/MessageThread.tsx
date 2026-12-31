@@ -24,6 +24,7 @@ import { usePublicProfileCard } from "@/components/auth/usePublicProfileCard";
 import MessageAvatar from "@/components/messages/MessageAvatar";
 import { MessageOnlineThreadCount, MessageOnlineText } from "@/components/messages/MessageOnlineLabels";
 import { personLabel, profileHref } from "@/lib/handleDisplay";
+import GroupChatHome from "./GroupChatHome";
 import GroupChatAvatar from "@/components/messages/GroupChatAvatar";
 import { ThreadLoading, ThreadLoadingShell } from "@/components/messages/MessageLoading";
 import MessageContactCard from "@/components/messages/MessageContactCard";
@@ -1018,13 +1019,16 @@ export default function MessageThread({
     ) : null;
   }
 
-  /** Who the thread is with. A group is named by its people, never linked to. */
   function renderThreadWith(): React.JSX.Element {
     if (isGroup) {
-      // A GROUP IS NOT A PERSON, so its head is not a link to a profile: its
-      // name is the title or the people in it.
+      const current = sameThreadReadKey(deletionRead?.key ?? null, conversationId, accountRevision) && !failedRead;
       return (
-        <span className="threadWith">
+        <GroupChatHome key={`${accountRevision}:${conversationId}:${current}`} title={threadName ?? "Group"} viewer={handle}
+          conversationId={conversationId} messages={current ? messages : null} older={!!deletionRead?.hasOlderMessages}
+          onAdd={composerBusy || pending || picking ? undefined : venue => {
+            if (venue) setPending({ kind: "venue", venue });
+            else setPicking("venue");
+          }}>
           <GroupChatAvatar key={`${accountRevision}:${conversationId}:${identity?.photoGeneration}`}
             conversationId={conversationId} generation={identity?.photoGeneration} handle={handle} size={36} />
           <span className="threadWithGroup">
@@ -1033,7 +1037,7 @@ export default function MessageThread({
               {groupMemberCountLine(identity?.members.length ?? 0)}<MessageOnlineThreadCount identity={identity} viewer={handle} />
             </span>
           </span>
-        </span>
+        </GroupChatHome>
       );
     }
     if (threadName) {

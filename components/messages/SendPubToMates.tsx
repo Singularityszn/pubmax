@@ -25,6 +25,7 @@ import {
 import { SEND_PUB_MAX_MATES, sendPubToMate } from "@/lib/sendPubMessage";
 import { sharePubLink } from "@/lib/sharePubLink";
 
+import SavePubToGroup from "./SavePubToGroup";
 import MateRow, { mateName } from "./MateRow";
 import { InboxLoading } from "./MessageLoading";
 import { useMessageMates } from "./useMessageMates";
@@ -64,11 +65,13 @@ export default function SendPubToMates({ pub }: { pub: MessageVenueCard }) {
 
 function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: string; account: string }) {
   const router = useRouter();
+  const { user } = useAuth();
   const { mates, status, retry } = useMessageMates(viewer);
   const [batch, setBatch] = useState<PubSendBatch>(() => readPubSendBatch(account, pub.venueId));
   // Two taps can land before React draws the first one, so a send reads this copy.
   const live = useRef(batch);
   const [kept, setKept] = useState(() => isPubSendBatchKept(account, pub.venueId));
+  const [group, setGroup] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [shareNotice, setShareNotice] = useState("");
@@ -141,9 +144,18 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
     unsure.length > 0 ? `${unsure.length === 1 ? nameOf(unsure[0]!) : matesLabel(unsure.length)} may have it already. It won’t send twice.` : "",
   ].filter(Boolean).join(" ") : error;
 
+  if (group && user?.id === account) return (
+    <section className="sendPub" aria-label={`Send ${pub.name}`}>
+      <PubHero pub={pub} />
+      <SavePubToGroup viewer={viewer} account={account} venueId={pub.venueId} name={pub.name} onClose={() => setGroup(false)} />
+    </section>
+  );
   return (
     <section className="sendPub" aria-label={`Send ${pub.name}`}>
       <PubHero pub={pub} />
+      {viewer && user?.id === account && !sending && !chosen.length && !unfinished && !done && (
+        <Button type="button" variant="secondary" onClick={() => setGroup(true)}>Save with friends</Button>
+      )}
       {!viewer || status === "loading" ? <InboxLoading /> : status === "failed" ? (
         <div role="alert">
           <EmptyState title="Couldn’t load your friends." action={<button type="button" onClick={retry}>Try again</button>} />

@@ -324,3 +324,10 @@
   font-size: var(--text-sm);
   text-decoration: none;
 }
+
+.groupPickForm {
+  display: grid;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+  padding: var(--space-3);
+}
