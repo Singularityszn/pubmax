@@ -165,6 +165,7 @@
     "build:price-bands": "tsx scripts/build_price_bands.mjs",
     "build:discover-board": "node --conditions=react-server --import tsx scripts/build_discover_board.mjs",
     "build:spoons-beer-prices": "node --conditions=react-server --import tsx scripts/build_spoons_beer_prices.ts",
+    "build:guinness-zero": "node --conditions=react-server --import tsx scripts/build_guinness_zero.ts",
     "build:uk-town-pints": "node --conditions=react-server --import tsx scripts/build_uk_town_pints.ts",
     "build:map-icon-sprites": "node scripts/build-map-icon-sprites.mjs",
     "backfill:site-harvest-drink-labels": "tsx scripts/backfill_site_harvest_drink_labels.mjs",

@@ -68,6 +68,7 @@ data/generated/uk_price_totals.json
 data/generated/cheapest_hunt.json
 data/generated/uk_town_pints.json
 data/generated/spoons_beer_prices.json
+data/generated/guinness_zero.json
 public/data/nearby_london_prices.json
 public/data/offer_venue_ids.json
 public/data/coffee-pilot.json
