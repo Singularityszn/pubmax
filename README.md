@@ -1,13 +1,28 @@
 # PUBMAXX
 
 PUBMAXX helps you get your mates together for a pint.
-[Compare pint prices on the map](https://pubmaxxing.com/map) and pick a pub everyone can get to.
-For a crawl, [plan a route](https://pubmaxxing.com/plan) and see the cost per person.
+[Compare pint prices on the map](https://pubmaxxing.com/map) across the UK and Ireland.
+Pick one pub or [plan a crawl](https://pubmaxxing.com/plan) and see the cost per person.
 
 Send one link to the group chat. Friends can see where and when to meet, get directions and say if they're coming.
-You can send an invite and reply without an account.
+You can host or reply without an account.
 
-[Try four pubs in Clapham](https://pubmaxxing.com/plan?query=Four%20pubs%20in%20Clapham). You can change the stops before you share the Plan.
+[Try a four-pub crawl in Clapham, London](https://pubmaxxing.com/plan?query=Four%20pubs%20in%20Clapham). You can change the stops before you share it.
+
+<p align="center">
+  <a href="https://github.com/user-attachments/assets/646e8dcb-39df-4e20-a218-4d10b5cfde62"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/6355dffb-341f-4caf-afd3-959d8245184a">
+    <img src="https://github.com/user-attachments/assets/646e8dcb-39df-4e20-a218-4d10b5cfde62" width="32%" alt="Pint prices around Clapham Common, with The Belle Vue and Feeley's in the list">
+  </picture></a>
+  <a href="https://github.com/user-attachments/assets/d6fe726d-8db7-4b14-b0f1-34a984ae38a2"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/adab023d-621a-4f82-b38f-cf732349ce2a">
+    <img src="https://github.com/user-attachments/assets/d6fe726d-8db7-4b14-b0f1-34a984ae38a2" width="32%" alt="The four stops from The Alexandra to the Prince of Wales cost £25.80 per person for a pint in each">
+  </picture></a>
+  <a href="https://github.com/user-attachments/assets/adcc3f02-bad5-44c2-b870-a986fe1adaf4"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/dc753605-9b94-4ac2-8d0c-ca63f4956bf3">
+    <img src="https://github.com/user-attachments/assets/adcc3f02-bad5-44c2-b870-a986fe1adaf4" width="32%" alt="The invitation shows The Alexandra at 6:30 pm, directions, three Going replies and one Maybe">
+  </picture></a>
+</p>
 
 ## Quick start
 

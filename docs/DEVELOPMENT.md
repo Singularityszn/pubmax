@@ -6,8 +6,9 @@ Read [AGENTS.md](../AGENTS.md) and the instructions in the folder you change.
 
 ## Stack
 
-The web app uses Next.js App Router, React and TypeScript. MapLibre draws the map.
+The web app uses Next.js App Router, React and TypeScript. MapLibre draws the map with OpenFreeMap tiles and a CARTO fallback.
 Supabase provides Postgres, authentication and file storage. Capacitor wraps the web app for iOS and Android.
+We use Vitest for unit tests, Playwright for browser tests and Vercel for [deployment](DEPLOYMENT.md).
 See [package.json](../package.json) for versions and the [native guide](CAPACITOR_WRAP.md) for the mobile builds.
 
 ## Local data and accounts
@@ -16,7 +17,7 @@ Without keys, the dev server uses in-memory stores. Pub history answers use the 
 For persistent storage, copy [the environment template](../.env.example) to `.env.local` and configure a local Supabase project.
 Use the [local account guide](testing/signed-in-review.md) to test sign-in. A signed-in preview writes to production.
 
-[Pub Pal setup](PUB_PAL_SETUP.md) covers text and voice services.
+[Pub Pal setup](PUB_PAL_SETUP.md) covers optional Claude text chat and ElevenLabs voice calls.
 The [ChatGPT integration](integrations/chatgpt-night-architect.md) has a separate setup.
 
 ### Demo data
@@ -97,4 +98,4 @@ The [map credits](../components/map/canvas/tokens.ts) apply to both pub layers.
 - [Codebase tour](teach.md#repo-map), [mobile navigation](MOBILE_FLOW_SPEC.md) and [map links](MAP_URL_PARAMS.md)
 - [Price data](../data/README.md), [UK base data](../data/osm/uk/README.md) and [historical prices](../public/data/price_history/README.md)
 - [Data sources and freshness](WAYFINDER_LIVE_DATA.md), [scheduled jobs](CRON_PLANE_RUNBOOK.md) and [public price pages](specs/governed-priced-landings/PRODUCT.md)
-- [Referrals](REFERRALS.md), [deployment](DEPLOYMENT.md) and [walking route refunds](SOFT_LAUNCH_RUNBOOK.md#walking-route-refunds)
+- [Referrals](REFERRALS.md) and [walking route refunds](SOFT_LAUNCH_RUNBOOK.md#walking-route-refunds)

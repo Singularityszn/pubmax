@@ -51,11 +51,18 @@ Group read marks are [per member](../../supabase/migrations/20261122150000_0261_
 
 ### Message alerts
 
-Open **Message notifications** in the inbox header to enable alerts on this device. Alerts start off. This setting also enables new-follower alerts. The iOS and Android apps show who sent the message. Tap a message alert to open that chat. To enable alerts in Safari on iPhone or iPad, choose **Share**, then **Add to Home Screen**. Open the installed web app before enabling alerts. **Turn off alerts on all devices** stops message and new-follower alerts for your account.
+Open **Message notifications** in the inbox to enable alerts on this device.
+This also turns on new-follower alerts. On iPhone or iPad, install the website with **Share** and **Add to Home Screen** first.
+You can also use the iOS or Android app.
 
-In a browser, the preview checkbox shows the sender and a short preview while PUBMAXX remains open in the background. Closed-app alerts and native alerts show no message text. An already displayed preview can remain after you unsend its message. Open **Chat notifications** in a thread header to mute or unmute that chat. Muted chats stay quiet. The [message push runbook](../WEB_PUSH.md#message-alerts) explains delivery limits and account switching.
+- Tap a notification to open the chat. Native apps show the sender but leave out the message text.
+- In the browser, opt into previews to show a short excerpt while the site stays open in the background.
+  A preview can remain on screen after the sender removes the message.
+- To silence one conversation, open **Chat notifications** in that chat.
+- **Turn off alerts on all devices** stops message and new-follower alerts for your account.
 
-With message alerts enabled, a new incoming message can show an in-app notice linking to its chat. The notice shows the conversation name, with no message text. It excludes the chat you are viewing and respects chat mutes, sender mutes and blocks. Choose **Dismiss message notification** to close it.
+Inside PUBMAXX, a notice can show the name of another conversation when a message arrives.
+It respects mutes and blocks. See the [message alert guide](../WEB_PUSH.md#message-alerts) for delivery limits and account switching.
 
 ### Read and send messages
 
@@ -220,9 +227,14 @@ Switching accounts clears the unsent photo, caption and pub selection. Cancellin
 
 ### Sign in
 
-The account button opens your profile when your signed-in account has a confirmed handle. Otherwise, it opens the account page. A remembered profile does not sign you in. On the sign-in page, a failed account check without a signed-in account offers **Try again** and **Browse without signing in**. **Try again** reloads the page. In the iPhone app, request an email link there. Open it from Mail to return to the initiating app. After you cancel provider sign-in, you can retry with email or an available provider. See the [iPhone email-return contract](../rules/ios-native-email-return.md) for installation requirements and verification limits.
+Use the account button to sign in. If you already have a verified session and handle, it opens your profile.
+A remembered profile alone cannot sign you in.
+If the check fails, choose **Try again** or **Browse without signing in**.
 
-The `/signup` and `/join` addresses temporarily redirect to `/login`.
+On iPhone, request an email link in the app and open it in Mail to [return to the app](../rules/ios-native-email-return.md).
+If you cancel sign-in, you can try again by email or use another available option.
+
+Both `/signup` and `/join` take you to `/login`.
 
 ### Handle setup
 
@@ -319,7 +331,9 @@ On profiles, failed HTTP requests for saved venues, followed lists and crawls sh
 
 Passport request failures show a retry action in the affected sections. Retrying one section refreshes all open sections that share that read. Access refusals keep those sections hidden.
 
-**Followers** and **Following** open a profile's people lists. A link under `/u/you/people/` returns to the account page. People lists ask search engines not to index them or follow their links.
+Choose **Followers** or **Following** on a profile to see those lists.
+For your own account, `/u/you/people/followers` and `/u/you/people/following` redirect to the account page.
+The lists ask search engines to leave them out of search results.
 
 Shared cover links follow your **Who can see your profile** setting. The [account privacy rule](../rules/lib-identity-accounts-and-sessions.md#an-account-is-public-or-private-and-that-is-a-visible-choice-rather-than-a-prope) explains reader access and moderator previews.
 
@@ -357,7 +371,10 @@ Choose **Round Rota**, **Borough Bingo**, or **Previews off**. Only one idea can
 
 With wild mode on and Round Rota selected, a verified member of an open Round can use the tracker. It keeps a private turn order for that account and Round in the current browser tab. It records no money and does not share the order with the group. The order survives a return or reload in the same tab when browser storage is available. Switching accounts clears the saved order.
 
-**Borough Bingo** extends the board on your own profile. With the preview off, the normal owner board stays unchanged. The selected preview replaces that board, so the page shows one board. It appears only for the verified owner after a Been read grants full access. Its 33 cells cover the 32 London boroughs and a free City of London square. Each marked borough links to a supporting pub from your Been list. The preview stays private and adds no score. Account changes hide the previous account's board immediately. The preview stays hidden while access is unresolved or refused.
+**Borough Bingo** replaces the board on your profile while the preview is on.
+Only you can see it. Its 33 squares cover the 32 London boroughs and a free City of London square.
+Each marked borough links to a pub from your **Been** list. The board adds no points.
+Switching accounts hides it while the app checks access.
 
 ## Reporting and moderation
 

@@ -93,14 +93,23 @@ The [voice interruption guide](../PUB_PAL_SETUP.md#voice-interruptions) explains
 
 ### Memory and appearance
 
-Memory cards in text and voice need your confirmation. Approved past-night reports can retain your stated visits, drinks and spending. Recorded pint prices never establish your bill. Correct or delete memories on your Pal page.
+Pal asks before it saves a memory from text or voice chat.
+You can save the places you visited, what you drank and how much you spent.
+Pal uses what you tell it about your bill. It cannot work out your spend from the pint price.
+You can correct or delete a memory on your Pal page.
 
-Written chat shows your Pub Pal with the conversation. It uses the default companion when your Pal is unavailable. Switching accounts or signing out removes your Pal from open shortcuts, map markers, celebrations and postcards. The [cached Pal ownership rule](../rules/lib-saves-nudges-rounds-reports-and-pub-pal.md#cached-pal-ownership) explains the privacy checks. The composer waits for your earlier conversation to load. If restoration fails, **New conversation** lets you continue.
-
-Large portraits use the seven authorised original species models, with pointer and keyboard controls. Original images remain visible until the model draws, and return if it fails. Reduced motion and compact avatars keep the still artwork. Local browser acceptance and live voice verification remain separate requirements. The [setup guide](../PUB_PAL_SETUP.md) explains provider requirements and verification limits.
+If Pal cannot load the conversation, choose **New conversation**.
+Signing out or [switching accounts](../rules/lib-saves-nudges-rounds-reports-and-pub-pal.md#cached-pal-ownership) removes your Pal from shortcuts, map pins and postcards.
+Large portraits respond to a pointer or keyboard. Smaller portraits and reduced motion use a still image.
+For setup and voice checks, see [Pub Pal setup](../PUB_PAL_SETUP.md).
 
 ### Year in Pints
 
-Open `/year-in-pints` to reach your year on the Pub Pal page.
+Open [Year in Pints](https://pubmaxxing.com/pal#year-in-pints) on your Pal page.
 If you do not have a Pal, choose **Meet your Pub Pal** and complete the setup first.
-Choose **Share my year** to select lines for your Year in Pints card. **See the card** previews your choices. **Share the card** opens your device's share sheet or a WhatsApp draft. The [Year in Pints rules](../rules/lib-saves-nudges-rounds-reports-and-pub-pal.md) explain annual totals, privacy, and the free-forever commitment.
+
+1. Choose **Share my year** and select the lines you want on the card.
+2. Choose **See the card** to preview it.
+3. Choose **Share the card** to open the share sheet or a WhatsApp draft.
+
+Year in Pints is free. Read how [annual totals and privacy](../rules/lib-saves-nudges-rounds-reports-and-pub-pal.md) work.

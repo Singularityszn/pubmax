@@ -190,11 +190,17 @@ The host can choose **Turn on mystery envelopes** in the saved Plan or Night mod
 
 ### Recaps
 
-At `/plan/[id]/recap`, a failed read offers **Try again**. Only a successful private preview shows **Private recap**. A missing recap shows a separate **This recap was not found** state. Each state links back to the Plan.
+Open the recap at `/plan/[id]/recap`. Look for **Private recap** before you read the preview.
+If the recap fails to load, choose **Try again**. You can return to the Plan even if there is no recap.
 
 ### Save a crawl as a story
 
-Open **Save as story**, then choose **Save a permanent link** to create a `/crawls/[slug]` link. A failed save publishes no partial crawl. Retrying an unchanged save from the same account in the open panel reuses its original link, including after a handle rename. Linked authors keep their crawls on their profile and retain edit and delete access after renaming. Older attributions without proved ownership remain plain text. An unavailable story offers **Try again**. Hidden and unknown stories show the same missing-page state.
+Open **Save as story** and choose **Save a permanent link**.
+You can share the resulting `/crawls/[slug]` link.
+If the save fails, retry in the same panel with the same account and stops to avoid a second copy.
+
+If you change your handle, stories linked to your account stay on your profile.
+You can still edit or delete them.
 
 ## Find a night out
 

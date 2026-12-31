@@ -73,11 +73,11 @@ Open **Filters** on desktop or phone to select the following choices.
 - **Darts** and **Pool** use listed pub records.
 - **Open now** uses Wetherspoon's directory hours and keeps pubs with unknown hours visible.
 
-With **Live sport** selected, **Fixtures tonight** can show up to three matches with kickoff times and fixture-source links. These fixtures do not confirm a screening at any pub. Check with the pub that your match is on.
+**Fixtures tonight** can show three matches and their kick-off times.
+Check with the pub before you go. A fixture alone cannot confirm a screening.
 
-Derived sport cards in the map's Tonight lane and Tonight's chain blocks show the same caveat. Football-Data.org fixtures carry its credit. In chain blocks, derived sport rows also omit the count of other venues.
-
-Missing feature details stay unknown and do not match feature filters, except for the stated **Open now** rule. Recorded sport and dog exclusions remain effective after pub details load. Views and fireplaces have no sourced filter coverage and remain unavailable. Water proximity, distance and pub names do not establish views. The controls count matching places loaded on the map, rather than a city-wide total. **Clear features** resets these choices and preserves your other filters.
+Counts cover the places loaded on your map. Except for **Open now**, a feature filter needs evidence for each match.
+**Clear features** removes these choices and keeps your other filters.
 
 ### Find a town
 
@@ -97,7 +97,11 @@ Their prices appear in euros.
 
 ### Nearby
 
-Open `/nearby` for a short list of the cheapest listed pints around the selected city's centre. Select **Near me** to use your location. Nearby reuses location permission if you already granted it. Search for pubs or areas across the selected city, or choose a price ceiling. **View map** shows the same results as price pins. After you move the map, **Search here** uses its current centre. Select a row or pin to open the pub's details. The **Rankings** link opens London's Pint Index and appears only when London is selected. If prices cannot load, select **Try again**. A successful read with no matching prices shows an empty-state message.
+Open [Nearby](https://pubmaxxing.com/nearby) for the cheapest listed pints around the city centre.
+Choose **Near me** to use your location. Search by pub or area, or set a maximum price.
+**View map** shows the results as pins. Move the map and choose **Search here** to change the area.
+Select a row or pin to open the pub. If prices fail to load, choose **Try again**.
+In London, **Rankings** opens the [Pint Index](#pint-index).
 
 ### Phone controls
 
@@ -127,9 +131,14 @@ The [London price rules](../rules/lib-prices-trust-and-drinks.md#comparable-pint
 
 ### Appearance
 
-Open **More** in the shared header and choose **Switch to light theme** or **Switch to dark theme**. The menu works on desktop, mobile web and native layouts, with or without sign-in. You can also use **Appearance** on the You page or the theme control in the map's Layers sheet. The command palette's **Toggle theme** uses the same choice.
+Open **More** and choose **Switch to light theme** or **Switch to dark theme**.
+You can also change the theme under **Layers** on the map or use **Toggle theme** in the command palette.
+You can do this without an account.
 
-Each control keeps your choice through in-app navigation, even when the browser cannot save it. The night clock does not override your choice. When the browser can save your choice, it survives reloads and updates other open tabs for this site in the same browser. Otherwise, a reload can reset it. Without a choice, the theme follows the [automatic night-theme rule](../DESIGN_SYSTEM.md#daynight-coherence). Day and Tonight select content independently of the visual theme.
+When the browser saves your choice, it applies to other open tabs and future visits.
+If it cannot save the setting, a reload can reset it.
+Without a saved choice, the [night theme](../DESIGN_SYSTEM.md#daynight-coherence) follows the clock.
+Choosing a different day for an event does not change the theme.
 
 ### Pubs you have visited
 
@@ -182,7 +191,9 @@ A failed check offers a retry. [Serving rules](../rules/lib-prices-trust-and-dri
 
 ### Pub photos
 
-The pub gallery, map venue sheet and pub page try usable real photos before showing an illustrated sign. The map sheet tries the pub website photo, then an available community photo. If no usable photo remains, the sign shows the real pub name and area, with no founding year, price or photo credit. Its accessible name starts with "Illustrated sign for" and names the pub. Photos with unknown provenance are skipped. The sign works without wild mode. Historic cover art stays behind wild mode.
+The map shows a photo from the pub's website or a community photo when one is available.
+If neither loads, look for an illustrated sign with the pub's name and area.
+The same signs appear on pub pages and in the gallery.
 
 ### Prices in the pub gallery
 
@@ -190,7 +201,11 @@ Each **from** price at `/pubs` shows its own recorded drink and stated serving w
 
 ### Pub details
 
-Open a pub's Overview tab and expand **Details and practical info** for its stated dog policy and opening hours. A usable Google Places dog policy takes precedence at any age. Website hours appear when Google Places has no usable hours from the last 30 days. A day the website does not state says **Not stated**, rather than **Closed**. OpenStreetMap hours appear separately under **OpenStreetMap opening hours**. If any rule names a public holiday, this block shows the original OpenStreetMap text. A closing time such as `24:15` reads `00:15 next day`, while `24:00` stays unchanged. The [pub filters](#pub-filters) section explains the separate map filter sources.
+On **Overview**, open **Details and practical info** for the dog policy and opening hours.
+Hours can come from Google Places or the pub's website. **Not stated** means the pub supplied no hours for that day.
+**OpenStreetMap opening hours** shows a separate schedule. Check any holiday rules.
+A closing time after midnight can appear as `00:15 next day`.
+See [pub filters](#pub-filters) for the **Open now** rule.
 
 ### Choose a drink
 
@@ -216,7 +231,11 @@ Open **Filters**, then enable **More restaurants** to add unpriced OpenStreetMap
 
 ### Bars and food
 
-Hand-curated bars, late food, and restaurants use cocktail, food, or signature-dish anchors. These anchors remain outside pint price bands. A restaurant's signature dish also seeds its Menu tab. Open **Menu**, then choose **Food** or **Drinks** where recorded menus are available. **Menus** returns to the category choices and restores focus to your previous choice. Publisher-stated calories appear when recorded, without a health rating. Calorie and dietary claims retain their independent evidence. You can log prices at pubs.
+A bar or restaurant can show the price of a cocktail, a meal or a signature dish.
+These prices stay out of pint rankings.
+Open **Menu** and choose **Food** or **Drinks**. **Menus** takes you back.
+If the venue supplies calories or dietary details, they can appear alongside an item.
+Price reports are available at pubs.
 
 ### Add up an order
 
@@ -226,11 +245,16 @@ The subtotal uses listed menu prices and excludes community Pint Drops. Missing 
 
 ### Compare an order
 
-Open `/tools` to compare an order before choosing a pub. The [pub comparison guide](../PUB_COMPARISON.md) explains search, prices, walking routes and sharing.
+Open [Compare pubs](https://pubmaxxing.com/plan#compare-pubs) in Plan to compare an order at up to three pubs.
+Check for missing prices before you compare totals. Each walk starts at the same place.
+The [comparison guide](../PUB_COMPARISON.md) covers search, prices, walking routes and sharing.
 
 ### Historic pubs and guides
 
-Open `/guides` from the desktop **More** menu. The page shows a cited historic pub of the week, with links to its map pin and story. The pick changes at midnight each Monday in London time. **Challenges** shows the challenge sets, marks the challenge of the month, and links to your profile progress. **Short guides** opens curated crawl routes on the map with their stops in order. **London's famous pubs** lists cited historic pubs by their recorded age, oldest first, with links to their stories and sources.
+Open [Guides](https://pubmaxxing.com/guides) from **More** on desktop.
+Each Monday, a different historic pub leads the page. Open its map pin or read its story.
+**London's famous pubs** lists pubs by recorded age, oldest first.
+**Short guides** opens a crawl on the map. **Challenges** links to [your progress](social.md#points-and-challenges).
 
 ### Historic meetup
 
@@ -247,49 +271,58 @@ for missing-story and failed-read states.
 
 ### Pub price reads
 
-The [price-read contract](../rules/lib-prices-trust-and-drinks.md) explains estimate holds on map pins. It also explains loading and failure wording in the Overview. The Ledger uses the same price precedence. Its Price record keeps published prices and public pint reports separate. Its historical comparison uses the selected price. The [venue sheet actions](#venue-sheet-actions) explain price entry. On a phone, the form opens above the closed **Price details** section.
+Open a pub and choose **Pints and prices** for the drink list.
+The pub page and **Price record** use the same published pint price.
+The record separates published prices from the prices people report.
+To add one, use the [pub controls](#venue-sheet-actions).
 
-The [price copy rule](../VOICE.md#the-mission-said-plainly) owns price attribution across pages, shares and typed and voice Pal cards.
-
-On `/pubs/[id]`, the header and **Price record** share the published pint price when available. **Pints and prices** lists each drink and its figure.
-
-An OpenStreetMap base pub can show a listed pint on its map pin and a drinks menu in its sheet. A visible community price takes precedence in the sheet summary. The [base-pub price-read contract](../rules/lib-prices-trust-and-drinks.md#base-pub-price-reads) explains loading and failure states.
-
-London map pins with no existing price can show a qualifying listed pint price. Opening the pub or restoring the map preserves that price and its cheapest-pint ranking.
+A pub from the OpenStreetMap list can have a pint price on its pin and a drinks menu in its sheet.
+A visible community price can take priority in the sheet summary.
+See [price selection](../rules/lib-prices-trust-and-drinks.md), [base pub prices](../rules/lib-prices-trust-and-drinks.md#base-pub-price-reads) and [price wording](../VOICE.md#the-mission-said-plainly) for the rules.
 
 ### Estimates
 
-UK pubs can show estimates on the map and in their sheets. Presentation follows the [price copy rule](../VOICE.md#the-mission-said-plainly). Estimated pins stay grey. The [sampled UK estimate rules](../rules/lib-prices-trust-and-drinks.md#sampled-uk-estimates) and [London zone rules](../rules/lib-prices-trust-and-drinks.md#london-zone-estimates) explain the methods and limits. The [base-pub price-read contract](../rules/lib-prices-trust-and-drinks.md#base-pub-price-reads) governs when base pubs can show estimates. The [estimate guide](https://pubmaxxing.com/how-we-estimate) explains them for readers.
+Where a UK pub has no recorded price, the map and pub sheet can use an area estimate.
+Read [how estimates work](https://pubmaxxing.com/how-we-estimate).
+The rules cover [UK samples](../rules/lib-prices-trust-and-drinks.md#sampled-uk-estimates), [London zones](../rules/lib-prices-trust-and-drinks.md#london-zone-estimates) and [base pubs](../rules/lib-prices-trust-and-drinks.md#base-pub-price-reads).
 
 ### Price coverage
 
-The map's **Drink** control counts pubs loaded so far. Pints use prices on record. Other drinks use confirmed prices from drinkers. Coffee and alcohol-free drinks also show a separate Listed menu count. A failed menu read shows an unavailable message. The Shoreditch café count stays separate. Pint Index also shows coverage across its London pub list, including listed prices and published menus. Each pub counts once per drink. This total is not every pub in London, and it is separate from the borough league. Partial reads disclose incomplete counts. These listed prices do not promise today's price.
+Drink counts cover the pubs loaded on the map.
+Coffee and alcohol-free drinks can show a separate count of pubs with a listed menu price.
+If those menus fail to load, the app says so.
+
+The [Pint Index](#pint-index) counts each pub once per drink across its London list.
+Its coverage figures and the borough rankings use different sets of pubs.
 
 ### Pubs by station
 
-Open `/stations`, or choose **Browse pubs by station** on `/borough`. Choose a listed Tube, Overground, Elizabeth line or DLR station in the London fare zones. Each `/stations/{slug}` page lists pubs from the price dataset within 1 km in a straight line. Prices follow the [comparable-pint rules](../rules/lib-prices-trust-and-drinks.md#comparable-pint-rankings), cheapest first, with pubs without a comparable price last. The list excludes venues identified as non-public.
+Open [Pubs by station](https://pubmaxxing.com/stations) and search for a Tube, Overground, Elizabeth line or DLR station in the London fare zones.
+Select a station for public pubs within 1 km in a straight line.
+The list starts with the [cheapest comparable pints](../rules/lib-prices-trust-and-drinks.md#comparable-pint-rankings) and ends with pubs without a comparable price.
 
-The station directory shows up to 24 stations per page. **Find a station** searches the whole directory and returns to the first page of matches. Choose **Next** or **Previous** below the results to change pages.
-
-Each priced row shows its recorded drink and serving, with missing details labelled. Open a pub row for its price page. Walking distances follow mapped streets where available. Other distances and walking times use labelled straight-line estimates, and actual walks may be longer.
+Choose a pub for the drink, serving and price. Walking distances use mapped streets where available.
+A straight-line estimate can be shorter than the walk.
 
 ### Borough guides
 
-`/borough` names the pub behind each borough's cheapest qualifying pint. Each priced borough or pub row shows its selected drink, serving and price. Missing drink and serving details are labelled. Pub rows on `/borough/{slug}` keep their price order, map links and price-history links. Non-pint amounts remain visible without a pint price colour. When available, the area average stays separate from any cheaper local pint.
-
-Each borough pub list shows up to 24 pubs per page. Choose **Next** or **Previous** below the list to read the other pubs.
-
-On `/borough/{slug}`, each cheapest and dearest pint shows its own drink and serving. Missing drink and serving details are labelled. The average states its pub count. The visible FAQ and its structured data use identical answers. The borough share image uses the same average and cheapest pint, with the selected drink and serving. The [price population contract](../rules/lib-prices-trust-and-drinks.md#comparable-pint-rankings) explains which prices enter the average and priced-pub count.
+Open [London boroughs](https://pubmaxxing.com/borough) to see the cheapest qualifying pint in each borough.
+Choose a borough to see its pubs in price order, the area average and the number of pubs in that average.
+You can open a pub on the map or check its price history.
+**Next** and **Previous** move through 24 pubs at a time.
+See [which prices count](../rules/lib-prices-trust-and-drinks.md#comparable-pint-rankings).
 
 ### Pubs near me
 
-`/near` compares nearby listed pints, cheapest first, under the [comparable-pint rules](../rules/lib-prices-trust-and-drinks.md#comparable-pint-rankings). When the price answer names different pubs with the same name, it adds a recorded street or area when available. This applies to the summary and result rows, including names that differ only by a leading "The". Location stays on the device, and a denied or unavailable location falls back to a remembered or default area. An optional price check loads separately once the app confirms sign-in and Pint results appear. The Pint results stay available while the price check loads or if it fails. If it fails to load, choose **Try again** to retry the price check.
+[Near me](https://pubmaxxing.com/near) lists nearby [comparable pints](../rules/lib-prices-trust-and-drinks.md#comparable-pint-rankings), cheapest first.
+For pubs with the same name, check the street or area. Your location stays on the device.
+If you decline location access, the app uses a remembered or default area.
+If a separate price check fails, choose **Try again**. You can still use the results.
 
-The first-run fair-pint answer shows each selected pub and price.
-
-With a location, **Nearest listed pub** separately names the closest public pub in the available list, including pubs without a pint price. It shows distance and an estimated walk based on straight-line distance, without a price. On `/near`, it uses the current city's listed pubs. On the map, it uses the pubs allowed by the current filters, including **Saved only**. It does not claim the nearest pub outside that list. **View pub** opens that pub on the map.
-
-Area answers hide the nearest result. A location update also hides it until a new location answer arrives. When map filters change, the answers refresh for the same location or area without another location request.
+With location access, **Nearest listed pub** shows the closest public pub in the list, even if it has no price.
+Walking times here use straight-line distances.
+On the map, the list follows your filters, including **Saved only**.
+**View pub** opens the pub on the map.
 
 ### Coke Zero and Diet Coke
 
@@ -313,27 +346,40 @@ See the [work spot data](../../public/data/london_desks/README.md) for coverage 
 
 ### Compare prices for one beer
 
-`/drink/{brand}` lists the cheapest listed pints of a named beer in London. Its area-specific pages appear under the [publication contract](../specs/governed-priced-landings/PRODUCT.md#which-pages-exist). Each ranked figure comes from its own price row. Those area pages can also show a separate estimate. A combination without enough priced pubs is a 404 rather than a thin page. Nothing here is a community submission and nothing here moves the map, the cheapest-pint buckets or the Pint Index.
+A page such as [Guinness in London](https://pubmaxxing.com/drink/guinness) puts the cheapest listed pints of that beer first.
+Area pages appear [when enough pubs have prices](../specs/governed-priced-landings/PRODUCT.md#which-pages-exist).
+A price estimate stays separate from these rankings.
 
 ### Guinness
 
-Open `/guinness-index` directly or follow **Explore the London Guinness index** from `/drink/guinness`. The index compares each pub's cheapest eligible listed Guinness pint, with London and borough medians and the cheapest and dearest listed pubs. Prices need a publisher and a valid observation date. Alcohol-free Guinness, half pints, bottles and cans are excluded. Each pub counts once. London and borough medians each need at least ten pubs. Smaller samples keep their counts without a median. Sources and dates accompany the figures, including the London median on the share image. Listed prices may have changed. **See listed Guinness pints** returns to `/drink/guinness`.
+For the alcohol-free version, open [Guinness 0.0](https://pubmaxxing.com/drink/guinness-0-0).
+The two lists keep regular and alcohol-free prices separate.
+To compare the same order in several places, choose **Compare up to three pubs**.
 
 ### Price history
 
-Open a pub's **Prices** tab to see **Price history**. Each listed, updated or reported price retains its own evidence internally. Another row never supplies missing evidence, even when its price matches. Only saved reports for the selected pub count. Pending uploads and failed saves do not supply price evidence.
+On a pub's **Prices** tab, open **Price history**. Only saved reports count.
+If the check fails, known prices stay visible. You can still select **Log what you paid**.
 
-Without a known price, **Price history** shows **Checking prices…** while the pub's reports load. A failed read shows **We could not read this pub’s logged prices.** Known prices remain visible in either state. An empty **Recent prices** panel uses the same loading and failure messages. Empty-state messages appear only after the pub's own read succeeds. **Log what you paid** remains available during loading and after a failed read.
-
-A change requires the same named drink and serving, positive prices, named publishers and valid dates in order. The report must follow the earlier record and remain within the [recent-report window](../../lib/priceAskWindow.ts). Demo prices and anecdotes cannot establish a change. Otherwise, two displayed records show **Price comparison unavailable**, without an arrow, comparison bars, percentage or spoken change claim. A memory's era does not date its logged price, so the story shows no inflation adjustment. Source reads and reports do not confirm today's price.
+The app can show a change when two dated records cover the same pub, drink and serving.
+The newer report must fall within the [recent-report window](../../lib/priceAskWindow.ts).
+**Price comparison unavailable** means the records cannot establish a change.
+A story about an earlier time cannot date a reported price.
 
 ### Historical prices
 
-The pub sheet shows historical pint figures beside current figures where available. When the evidence cannot establish the same pint, both figures remain and a note explains why the app claims no price change. A pub with history but no current price still shows the old figure alone. A bar or food venue's anchor price never becomes a current pint figure. See the [historical-price contract](../../public/data/price_history/README.md) for comparison requirements and the boundary between historical and current prices.
+You can see a historical pint price even if the pub has no current price.
+If two prices cover different drinks, the app cannot compare them.
+See [historical price data](../../public/data/price_history/README.md) for the comparison rules.
 
 ### Pint Index
 
-`/pint-index` ranks London boroughs by observed pint price, with a TfL fare-zone median strip beside it and a dearest-end view of the same league. The [league](../../lib/pintIndex.ts) takes the latest dated pint at each pub across all saved sources. If several pints have the same timestamp, the cheapest counts. Estimates and points outside London stay out. Every closed month freezes into its own dated page so a quoted figure stays quotable, and the live page and each dated edition publish `Dataset` structured data. National benchmarks appear below the league, separate from London measurements and frozen editions. Above the league, the area links open the cheapest hunt-eligible pint in each offered area. Their counts cover eligible pubs only. The [hunt rule](../rules/lib-prices-trust-and-drinks.md#an-estimate-is-never-called-cheapest-and-the-hunt-has-one-owner) owns eligibility. The [price copy rule](../VOICE.md#the-mission-said-plainly) governs price displays and shared comparison text.
+The [Pint Index](https://pubmaxxing.com/pint-index) ranks London boroughs by pint price and shows medians by fare zone.
+The [rankings](../../lib/pintIndex.ts) use the latest dated pint at each pub. If two share a timestamp, the cheaper one counts.
+The index excludes estimates and pubs outside London.
+
+Use a dated monthly edition to cite a figure. National benchmarks appear separately.
+Area links open the [cheapest qualifying pint](../rules/lib-prices-trust-and-drinks.md#an-estimate-is-never-called-cheapest-and-the-hunt-has-one-owner) in each area.
 
 ### Embed a pint badge
 
@@ -468,7 +514,8 @@ A person can belong to several groups. A membership does not confirm attendance.
 
 ### Weather
 
-A confirmed-empty recommendation list stays hidden. Choose **Recommend for the weather** to open the form, or sign in first. Failed or incomplete recommendation reads keep their notices visible.
+Choose **Recommend for the weather** to suggest a pub. Sign in if the app asks.
+If recommendations fail to load, the app tells you. If nobody has made a recommendation, it hides the list.
 
 ## Shared links and offline use
 
@@ -482,18 +529,15 @@ Choose **Help** in the home footer or open `/help` for contact, safety, reportin
 
 ### Offline access
 
-With a registered service worker, previously cached public `/plan/<id>` previews can reopen without signal. Cached landing, Map, Tonight and offline fallback pages can also reopen.
+Open a saved Plan before you set out. The browser can keep a public preview and up to 12 pub pages on this device.
+Check the Plan for any stops it could not save.
+Nearby searches, Pint Drop pages, member details and pages inside a Plan need a connection.
 
-Opening a plan on its own page saves every stop's pub page on that device, up to 12 stops. The plan page says how many stops could not be saved, and those stops do not open without signal.
+Opening a pub on the map can save its details on your device.
+If the connection fails, the pub sheet can show the saved copy and its date.
+That date tells you when you opened the sheet. The price may have changed.
+The app tries again when you reconnect.
 
-Opening a Map pub sheet with live detail saves a copy on this device when browser storage permits. Prefetch alone does not save a copy. If a later detail request or response body read fails, the sheet can show the saved copy with its save date. Each copied price retains its evidence internally. The save date does not confirm today's price.
-
-Storage limits can remove older copies. Photos and pubs you never opened can remain unavailable offline.
-
-Saved sheets retry live detail when the connection returns. Reopening a saved sheet also retries while the browser reports a connection. A saved copy that arrives while the browser reports a connection triggers one live retry. A successful refresh replaces the copy. If a refresh confirms the pub is missing, the sheet shows it as missing. A server or network failure during a refresh keeps the dated copy.
-
-When navigation fails without a matching cached page, the service worker shows the cached offline explanation. If that page is unavailable, it shows a plain offline error with status 503. Nearby links (`/near`, with or without query parameters) always need a connection.
-
-A Map link for a town, national browse or share card needs a cached document with the exact same query. These Map links wait for the network result and never use the timed cache fallback.
-
-Pint Drop pages (`/p/<id>`), nested plan pages and member details need a connection. Plan previews cached before the privacy repair are never reused. Eligible previews from the trusted cache family remain available if migration writes fail. The [Plan cache header](../../public/sw-plan-cache.js) owns eligibility and retirement details. See the [Capacitor wrap guide](../CAPACITOR_WRAP.md) for native-shell availability, outage fallback and retry rules.
+Storage limits can remove older copies. Photos and pubs you have never opened may be unavailable.
+A shared map link for a town, the national view or a share card needs a saved copy with the same query.
+See [Plan preview storage](../../public/sw-plan-cache.js) and [the mobile app guide](../CAPACITOR_WRAP.md) for details.
