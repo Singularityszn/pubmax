@@ -130,7 +130,7 @@ export async function DELETE(request: Request): Promise<Response> {
     return publicApiError("Cross-site requests are not accepted.", "FORBIDDEN", 403);
   }
   if (await limited(request, "clear", PERSIST_LIMIT, LIMIT_WINDOW_MS)) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -146,7 +146,7 @@ async function persist(
   const refusal = await limited(request, "persist", PERSIST_LIMIT, LIMIT_WINDOW_MS);
   if (refusal) {
     // The page stops its retries on this window (lib/authSessionResumeClient.ts).
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
       details: refusal === true ? { window: "hour" } : undefined,
     });
@@ -196,7 +196,7 @@ async function persist(
 
 async function redeem(request: Request): Promise<Response> {
   if (await limited(request, "redeem", REDEEM_LIMIT, LIMIT_WINDOW_MS)) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }

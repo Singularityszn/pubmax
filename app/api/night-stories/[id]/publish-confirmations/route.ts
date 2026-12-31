@@ -29,5 +29,5 @@ export async function POST(request: Request, context: Context): Promise<Response
   // The store asks the propose-time rule again, so anything that changed since refuses here.
   return story
     ? jsonNoStore({ story })
-    : publicApiError("This has changed or run out. Check the Story and try again.", "CONFLICT", 409);
+    : publicApiError("This has changed or run out. Check each Moment has a yes, a photo description and a check-in, then try again.", "CONFLICT", 409);
 }

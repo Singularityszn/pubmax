@@ -121,7 +121,7 @@ export async function POST(request: Request): Promise<Response> {
       failClosed: true,
     })
   ) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
+    return publicApiError("That's a lot of photos. Try again in an hour.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }

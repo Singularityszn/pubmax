@@ -199,7 +199,7 @@ async function operatedPub(accountId: string, rawVenue: string): ReturnType<type
 }
 
 function notOperator() {
-  return publicApiError("Only this pub's team can see its table requests.", "NOT_VERIFIED_OPERATOR", 403);
+  return publicApiError("Only this pub's approved team can see its table requests.", "NOT_VERIFIED_OPERATOR", 403);
 }
 
 // Revocation can race a queue read or a saved reply. Both contain guest details.

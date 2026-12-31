@@ -58,7 +58,7 @@ export async function POST(request: Request): Promise<Response> {
   const ipHash = hashIp(clientIp(request));
   const ipKey = `rating-ip:${ipHash}`;
   if (await isLimited(ipKey, ipKey, RATING_IP_LIMIT, RATING_IP_WINDOW_MS)) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try {

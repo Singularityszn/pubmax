@@ -37,7 +37,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   }
 
   const actorId = await callerUserId(request);
-  if (!actorId) return publicApiError("Sign in to accept this invitation.", "UNAUTHENTICATED", 401);
+  if (!actorId) return publicApiError("Sign in to accept this invite.", "UNAUTHENTICATED", 401);
   const { id } = await context.params;
   const result = await acceptStoryContributionResult(actorId, id);
   if (!result.ok) return result.error === "error"
@@ -55,7 +55,7 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
   }
 
   const actorId = await callerUserId(request);
-  if (!actorId) return publicApiError("Sign in to decline this invitation.", "UNAUTHENTICATED", 401);
+  if (!actorId) return publicApiError("Sign in to decline this invite.", "UNAUTHENTICATED", 401);
   const { id } = await context.params;
   const result = await declineStoryContributionResult(actorId, id);
   if (result.ok) return jsonNoStore({ declined: true });

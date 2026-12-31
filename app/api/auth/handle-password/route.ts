@@ -62,7 +62,7 @@ export async function POST(request: Request): Promise<Response> {
       failClosed: true,
     })
   ) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
+    return publicApiError("Too many tries. Try again in 15 minutes.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -99,7 +99,7 @@ export async function POST(request: Request): Promise<Response> {
       failClosed: true,
     })
   ) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
+    return publicApiError("Too many tries. Try again in an hour.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }

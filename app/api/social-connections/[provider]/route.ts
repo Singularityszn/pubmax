@@ -51,7 +51,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   if (body.action === "set_discoverable") {
     const key = `social-discovery:${ownerId}:${hashIp(clientIp(request))}`;
     if (await isLimited(key, key, 30, 10 * 60_000)) {
-      return publicApiError("Wait a moment, then try again.", "SOCIAL_CONNECTION_RATE_LIMITED", 429, { retryable: true });
+      return publicApiError("Too many tries. Try again later.", "SOCIAL_CONNECTION_RATE_LIMITED", 429, { retryable: true });
     }
     if (typeof body.discoverable !== "boolean" || typeof body.username !== "string" || body.username.length > 100 || provider === "website") {
       return publicApiError("Choose whether people can find this handle.", "INVALID_REQUEST", 400);
@@ -70,7 +70,7 @@ export async function POST(request: Request, context: Context): Promise<Response
     }
     const manualKey = `social-link:${ownerId}:${hashIp(clientIp(request))}`;
     if (await isLimited(manualKey, manualKey, 30, 10 * 60_000)) {
-      return publicApiError("Wait a moment, then try again.", "SOCIAL_CONNECTION_RATE_LIMITED", 429, { retryable: true });
+      return publicApiError("Too many tries. Try again later.", "SOCIAL_CONNECTION_RATE_LIMITED", 429, { retryable: true });
     }
     // `value` takes a username or a pasted profile link; validateSocialLink
     // lands both on one canonical URL.
@@ -97,7 +97,7 @@ export async function POST(request: Request, context: Context): Promise<Response
     }
     const rateKey = `social-oauth:${ownerId}:${hashIp(clientIp(request))}`;
     if (await isLimited(rateKey, rateKey, 10, 10 * 60_000)) {
-      return publicApiError("Wait a moment, then try again.", "SOCIAL_CONNECTION_RATE_LIMITED", 429, { retryable: true });
+      return publicApiError("Too many tries. Try again later.", "SOCIAL_CONNECTION_RATE_LIMITED", 429, { retryable: true });
     }
     const origin = siteOrigin(request.url);
     if (!origin) throw new Error("Site URL is invalid.");
@@ -133,7 +133,7 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
   if (!isSocialProvider(provider)) return publicApiError("You can't connect that account.", "SOCIAL_PROVIDER_NOT_FOUND", 404);
   const rateKey = `social-unlink:${ownerId}:${hashIp(clientIp(request))}`;
   if (await isLimited(rateKey, rateKey, 30, 10 * 60_000)) {
-    return publicApiError("Wait a moment, then try again.", "SOCIAL_CONNECTION_RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Try again later.", "SOCIAL_CONNECTION_RATE_LIMITED", 429, { retryable: true });
   }
   try {
     await socialConnectionStore().disconnect(ownerId, provider);

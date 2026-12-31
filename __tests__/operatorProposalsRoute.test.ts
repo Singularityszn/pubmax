@@ -76,7 +76,7 @@ describe("POST /api/operator-proposals (create)", () => {
     const data = (await res.json()) as { code: string; error: string };
     expect(data.code).toBe("NOT_VERIFIED_OPERATOR");
     expect(data.error).toBe(
-      "Only this pub's team can change this.",
+      "Only this pub's approved team can change this.",
     );
     // Nothing was written.
     expect(await memoryOperatorProposalStore.listForReview("pending")).toHaveLength(0);

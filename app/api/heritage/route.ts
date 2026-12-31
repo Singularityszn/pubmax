@@ -54,7 +54,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const rawVenueName = typeof record.venueName === "string" ? record.venueName.trim() : "";
     if (!rawVenueName) {
-      return publicApiError("Add a place name.", "INVALID_REQUEST", 400);
+      return publicApiError("Add a pub name.", "INVALID_REQUEST", 400);
     }
     const venueName = rawVenueName.slice(0, MAX_VENUE_NAME_LEN);
 

@@ -617,7 +617,7 @@ describe("POST /api/price-submit", () => {
       expect(res.status, `submission ${i + 1}`).toBe(i < 8 ? 201 : 429);
       if (i === 8) {
         const data = (await res.json()) as PriceBody;
-        expect(data.error).toContain("Wait a moment");
+        expect(data.error).toContain("Too many tries");
       }
     }
   });

@@ -30,7 +30,7 @@ import {
 import { cleanText } from "@/lib/textClean";
 
 /** The one line a keyless deployment answers, on the page and from the route. */
-export const BOARD_READ_KEYLESS_LINE = "We can't read board photos right now. Try again.";
+export const BOARD_READ_KEYLESS_LINE = "We can't read board photos right now.";
 
 /** The code the route answers keyless, so the page can tell it from a failure. */
 export const BOARD_READ_KEYLESS_CODE = "BOARD_READER_KEYLESS";

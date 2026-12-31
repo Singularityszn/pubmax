@@ -73,14 +73,14 @@ export async function POST(request: Request): Promise<Response> {
 
   const limiterKey = `push-tokens:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS)) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   // Second boundary: the global ceiling (see GLOBAL_RATE_LIMIT_MAX above).
   // Checked after the per-IP budget so one noisy client trips its own limit
   // before it can eat into everyone else's.
   if (await isLimited(GLOBAL_LIMITER_KEY, GLOBAL_LIMITER_KEY, GLOBAL_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS)) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -130,7 +130,7 @@ export async function DELETE(request: Request): Promise<Response> {
 
   const limiterKey = `push-tokens:delete:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS)) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   try {

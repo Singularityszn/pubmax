@@ -151,7 +151,7 @@ describe("resendEmailProvider failures", () => {
     [403, "validation_error", "The pubmaxxing.com domain is not verified."],
     [403, "validation_error", "You can only send testing emails to your own email address (owner@example.com)."],
     [409, "concurrent_idempotent_requests", "Another request is in progress."],
-    [429, "rate_limit_exceeded", "Wait a moment, then try again."],
+    [429, "rate_limit_exceeded", "Too many requests."],
     [429, "daily_quota_exceeded", "You have exceeded your daily email sending quota."],
     [500, "application_error", "An unexpected error occurred."],
   ])("treats a %i %s as a retryable error, never an invalid address", async (status, name, message) => {

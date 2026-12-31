@@ -258,7 +258,7 @@ export function validateVisitReport(input: unknown, now: Date = new Date()): Val
   if (!venueId) return { ok: false, error: "Choose a pub." };
 
   const handle = normalizeHandle(raw.handle);
-  if (!handle) return { ok: false, error: "Add their handle." };
+  if (!handle) return { ok: false, error: "Add your handle." };
 
   const visitedAt = resolveVisitedAt(raw.visitedAt, now);
   if (!visitedAt) {

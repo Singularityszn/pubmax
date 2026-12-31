@@ -41,8 +41,8 @@ function accessError(access: Exclude<Access, { ok: true }>): Response {
   });
 }
 
-function slowDown(): Response {
-  return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
+function slowDown(message = "Wait a moment, then try again."): Response {
+  return publicApiError(message, "RATE_LIMITED", 429, {
     retryable: true,
     headers: NO_STORE,
   });
@@ -108,7 +108,7 @@ export async function POST(request: Request): Promise<Response> {
   const access = await requireVerifiedSocialActor(request);
   if (!access.ok) return accessError(access);
   const key = `summon-send:${hashActor(access.actor.profileId)}`;
-  if (await isLimited(key, key, SEND_LIMIT, SEND_WINDOW_MS)) return slowDown();
+  if (await isLimited(key, key, SEND_LIMIT, SEND_WINDOW_MS)) return slowDown("Too many tries. Try again later.");
 
   let result: Awaited<ReturnType<typeof sendSummon>>;
   try {

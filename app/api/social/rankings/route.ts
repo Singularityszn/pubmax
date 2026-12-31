@@ -72,7 +72,7 @@ async function writeGate(request: Request): Promise<{ access: Access; input: Rec
   if (access instanceof Response) return access;
   const key = `social-pub-ranking:${hashActor(access.actor.profileId)}`;
   if (await isLimited(key, key, WRITE_LIMIT, WRITE_WINDOW_MS)) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true, headers: NO_STORE });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true, headers: NO_STORE });
   }
   let input: unknown;
   try {

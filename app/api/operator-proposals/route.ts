@@ -152,7 +152,7 @@ async function submitProposal(request: Request, body: Record<string, unknown>): 
   );
   if (!verified) {
     return publicApiError(
-      "Only this pub's team can change this.",
+      "Only this pub's approved team can change this.",
       "NOT_VERIFIED_OPERATOR",
       403,
     );

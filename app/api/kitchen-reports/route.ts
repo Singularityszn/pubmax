@@ -53,8 +53,8 @@ const READ_WINDOW_MS = 60_000;
 const JSON_BODY_MAX_BYTES = 1024;
 const VENUE_ID_MAX = 128;
 
-function rateLimited(): Response {
-  return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
+function rateLimited(message = "Wait a moment, then try again."): Response {
+  return publicApiError(message, "RATE_LIMITED", 429, { retryable: true });
 }
 
 /**
@@ -145,7 +145,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const actorKey = `kitchen-report-actor:${reporter.actor}`;
-  if (await isLimited(actorKey, actorKey, ACTOR_HOURLY_LIMIT, HOUR_MS)) return rateLimited();
+  if (await isLimited(actorKey, actorKey, ACTOR_HOURLY_LIMIT, HOUR_MS)) return rateLimited("Too many tries. Try again later.");
 
   const target = await resolveWritableVenueId(venueInput);
   if (!target.ok) return publicApiErrorFromStatus(target.error, target.status);

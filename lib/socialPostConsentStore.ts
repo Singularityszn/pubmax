@@ -94,7 +94,7 @@ function boundedLimit(limit: number): number {
 
 function row(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new SocialPostConsentStoreError("Something went wrong. Try again.");
+    throw new SocialPostConsentStoreError("Social consent data is unavailable.");
   }
   return value as Record<string, unknown>;
 }
@@ -118,7 +118,7 @@ async function rpc<Name extends SocialPostConsentRpc>(name: Name, input: Databas
 }
 
 function rows(value: unknown): Record<string, unknown>[] {
-  if (!Array.isArray(value)) throw new SocialPostConsentStoreError("Something went wrong. Try again.");
+  if (!Array.isArray(value)) throw new SocialPostConsentStoreError("Social consent data is unavailable.");
   return value.map(row);
 }
 
@@ -154,7 +154,7 @@ async function storedApprovedTags(viewer: SocialPostActor | null, postIds: strin
     p_post_ids: postIds,
   })).map((item) => {
     if (typeof item.post_id !== "string" || typeof item.handle !== "string") {
-      throw new SocialPostConsentStoreError("Something went wrong. Try again.");
+      throw new SocialPostConsentStoreError("Social consent data is unavailable.");
     }
     return { postId: item.post_id, handle: item.handle };
   });
@@ -245,18 +245,18 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
           (item.visibility !== "public" && item.visibility !== "friends" && item.visibility !== "private") ||
           (item.photo_alt_text !== null && typeof item.photo_alt_text !== "string") || !Number.isInteger(item.review_revision) ||
           typeof item.created_at !== "string"
-        ) throw new SocialPostConsentStoreError("Something went wrong. Try again.");
+        ) throw new SocialPostConsentStoreError("Social consent data is unavailable.");
         if (item.state === "proposed" && (item.media_id === null || item.photo_alt_text === null)) {
-          throw new SocialPostConsentStoreError("Something went wrong. Try again.");
+          throw new SocialPostConsentStoreError("Social consent data is unavailable.");
         }
         const hasAudience = item.audience_visibility !== null || item.audience_revision !== null || item.audience_shown_at !== null;
         if ((item.state === "approved") !== hasAudience) {
-          throw new SocialPostConsentStoreError("Something went wrong. Try again.");
+          throw new SocialPostConsentStoreError("Social consent data is unavailable.");
         }
         if (hasAudience && (
           (item.audience_visibility !== "public" && item.audience_visibility !== "friends" && item.audience_visibility !== "private") ||
           !Number.isInteger(item.audience_revision) || (item.audience_shown_at !== null && typeof item.audience_shown_at !== "string")
-        )) throw new SocialPostConsentStoreError("Something went wrong. Try again.");
+        )) throw new SocialPostConsentStoreError("Social consent data is unavailable.");
         return {
           id: item.proposal_id,
           postId: item.post_id,

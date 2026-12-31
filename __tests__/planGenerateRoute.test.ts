@@ -1214,7 +1214,7 @@ describe("POST /api/plans/generate", () => {
     expect(response.status).toBe(503);
     expect(response.headers.get("retry-after")).toBe("60");
     expect(await response.json()).toEqual({
-      error: "We couldn't save this plan. Try again.",
+      error: "Plans aren't working right now. Try again.",
       code: "PLAN_SIGNING_UNAVAILABLE",
       retryable: true,
     });

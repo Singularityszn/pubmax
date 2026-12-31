@@ -486,7 +486,7 @@ async function leaveGroup(request: Request, input: ThreadActionInput): Promise<R
   const outcome = await store.leaveGroupConversation(conversationId, handle);
   if (outcome === "left") return jsonNoStore({ left: true, line: GROUP_LEFT_LINE });
   if (outcome === "unavailable") {
-    return publicApiError("We couldn't leave that group. Try again.", "UNAVAILABLE", 503, {
+    return publicApiError("We couldn't take you out of that group. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -603,7 +603,7 @@ async function sendPhoto(
       failClosed: true,
     })
   ) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
+    return publicApiError("That's a lot of photos. Try again in an hour.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }

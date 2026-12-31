@@ -161,7 +161,7 @@ export async function POST(request: Request): Promise<Response> {
     })
   ) {
     return publicApiError(
-      "Wait a moment, then try again.",
+      "Too many tries. Try again in 15 minutes.",
       "RATE_LIMITED",
       429,
       { retryable: true },

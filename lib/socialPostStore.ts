@@ -1050,7 +1050,7 @@ export const supabaseSocialPostStore: SocialPostStore = {
     const relationship = viewer.profileId === author.profileId
       ? "self"
       : await socialRelationshipBetweenProfiles(viewer.profileId, author.profileId);
-    if (relationship === "unavailable") throw new Error("Something went wrong. Try again.");
+    if (relationship === "unavailable") throw new Error("Social relationship is unavailable.");
     if (relationship === "blocked") return { posts: [], nextCursor: null, ...(!cursor ? { totalCount: 0 } : {}) };
     let query = requireSupabaseAdmin()
       .from("social_posts")

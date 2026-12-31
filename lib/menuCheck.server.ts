@@ -34,7 +34,7 @@ export async function submitMenuCheck(
   const refusal = await receiptPhotoRefusal(photo);
   if (refusal) return publicApiError(refusal, "INVALID_REQUEST", 400);
   if (await communityWriteIsLimited(contributor.actor, venue.venueId)) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   }
   try {
     const photoHash = createHash("sha256").update(new Uint8Array(await photo.arrayBuffer())).digest("hex");

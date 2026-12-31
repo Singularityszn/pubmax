@@ -37,7 +37,7 @@ export const ACCOUNTLESS_SEAT_ROUTES = {
 } as const;
 
 function planAccountRequiredResponse(): Response {
-  return publicApiError("Sign in to do that.", "PLAN_ACCOUNT_REQUIRED", 401);
+  return publicApiError("Save this plan to your account first.", "PLAN_ACCOUNT_REQUIRED", 401);
 }
 
 function planSeatUnavailableResponse(): Response {

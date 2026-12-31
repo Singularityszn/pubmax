@@ -46,8 +46,8 @@ const ACTOR_HOURLY_LIMIT = 10;
 const HOUR_MS = 60 * 60 * 1000;
 const JSON_BODY_MAX_BYTES = 4 * 1024;
 
-function rateLimited(): Response {
-  return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
+function rateLimited(message = "Wait a moment, then try again."): Response {
+  return publicApiError(message, "RATE_LIMITED", 429, { retryable: true });
 }
 
 async function parseJson(request: Request): Promise<Record<string, unknown> | null> {
@@ -85,7 +85,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const actorKey = `venue-correction-actor:${owner.actor}`;
-  if (await isLimited(actorKey, actorKey, ACTOR_HOURLY_LIMIT, HOUR_MS)) return rateLimited();
+  if (await isLimited(actorKey, actorKey, ACTOR_HOURLY_LIMIT, HOUR_MS)) return rateLimited("Too many tries. Try again later.");
 
   const target = await resolveWritableVenueId(input.venueId);
   if (!target.ok) return publicApiErrorFromStatus(target.error, target.status);

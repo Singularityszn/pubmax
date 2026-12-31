@@ -64,7 +64,7 @@ export async function POST(request: Request): Promise<Response> {
       return publicApiError("Invalid notification refresh.", "INVALID_REQUEST", 400);
     }
     if (!registration) {
-      return publicApiError("Choose an area.", "INVALID_REQUEST", 400);
+      return publicApiError("Turn notifications off and on again, then try again.", "INVALID_REQUEST", 400);
     }
     if (registration.platform !== "web" && !isNativePushConfigured(registration.platform)) {
       return publicApiError("Price alerts aren't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });

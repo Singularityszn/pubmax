@@ -188,7 +188,7 @@ export async function POST(request: Request): Promise<Response> {
       return publicApiErrorFromStatus(resolved.error, resolved.status);
     }
     if (await communityWriteIsLimited(contributor.actor, resolved.venueId)) {
-      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
+      return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
     }
     const { signal, failed } = await submitCommunityVenueSignal({
       ...parsed.value,
@@ -252,7 +252,7 @@ export async function POST(request: Request): Promise<Response> {
   // budget. The immutable profile id is stable across handle changes and
   // devices, and cannot be reset by clearing browser storage.
   if (await communityWriteIsLimited(contributor.actor, submission.venueId)) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   // WHAT SERVING THIS FIGURE IS ABOUT (review finding F-2, battle test D04).

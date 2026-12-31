@@ -1012,7 +1012,7 @@ export const supabaseProfileStore: ProfileStore = {
     if (result?.ok === true) {
       const profile = await this.getByHandle(key);
       if (profile?.userId === userId) return profile;
-      throw new Error("Something went wrong. Try again.");
+      throw new Error("Profile storage is unavailable.");
     }
     if (result?.code === "already_has_handle") {
       throw new Error("That account already has a handle.");
@@ -1020,7 +1020,7 @@ export const supabaseProfileStore: ProfileStore = {
     if (result?.code === "taken") {
       throw new HandleUnavailableError();
     }
-    throw new Error("Something went wrong. Try again.");
+    throw new Error("Profile storage is unavailable.");
   },
 
   async update(handle, patch) {
@@ -1331,7 +1331,7 @@ export function renameMemoryOwnedProfile(profileId: string, userId: string, hand
   const key = normalizeHandle(handle);
   const existing = [...memoryProfiles.values()].find((profile) => profile.id === profileId);
   if (!key || !existing || existing.userId !== userId || isProfileTombstoned(existing)) {
-    throw new Error("Something went wrong. Try again.");
+    throw new Error("Profile storage is unavailable.");
   }
   if (memoryProfiles.has(key)) {
     throw new HandleUnavailableError();

@@ -30,7 +30,7 @@ export async function businessCaller(
   return { ok: true, accountId: identity.id };
 }
 
-const denied = (): Refused => ({ ok: false, response: publicApiError("Only this pub's team can do that.", "NOT_VERIFIED_OPERATOR", 403) });
+const denied = (): Refused => ({ ok: false, response: publicApiError("Only this pub's approved team can do that.", "NOT_VERIFIED_OPERATOR", 403) });
 
 type Access = { ok: true; venueId: string; writer: PubWriter } | Refused;
 

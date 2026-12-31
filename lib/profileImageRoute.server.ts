@@ -158,7 +158,7 @@ export async function handleProfileImageUpload(
     })
   ) {
     return publicApiError(
-      "Wait a moment, then try again.",
+      "That's a lot of photos. Try again in an hour.",
       "RATE_LIMITED",
       429,
       { retryable: true },
@@ -280,7 +280,7 @@ export async function handleProfileImageDelete(
       failClosed: true,
     })
   ) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }

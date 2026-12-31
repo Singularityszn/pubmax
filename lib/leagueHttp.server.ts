@@ -36,7 +36,7 @@ export async function leagueDoor(request: Request, limit: LeagueLimit): Promise<
   }
   const key = `${limit.name}:${hashActor(access.actor.profileId)}`;
   if (await isLimited(key, key, limit.max, limit.windowMs)) {
-    return { ok: false, response: leagueError("Wait a moment, then try again.", "RATE_LIMITED", 429, true) };
+    return { ok: false, response: leagueError("Too many tries. Try again later.", "RATE_LIMITED", 429, true) };
   }
   return { ok: true, viewer: { ...access.actor, authUserId: access.authUserId } };
 }

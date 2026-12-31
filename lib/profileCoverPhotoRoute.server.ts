@@ -243,7 +243,7 @@ export async function handleProfileCoverPhotoUpload(
   // spend, so the budget fails CLOSED.
   if (await budgetSpent("upload", owned.callerUserId)) {
     return publicApiError(
-      "Wait a moment, then try again.",
+      "That's a lot of photos. Try again in an hour.",
       "RATE_LIMITED",
       429,
       { retryable: true },
@@ -370,7 +370,7 @@ export async function handleProfileCoverPhotoDelete(
   if (!owned.ok) return owned.response;
 
   if (await budgetSpent("edit", owned.callerUserId)) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -449,7 +449,7 @@ export async function handleProfileCoverPhotoMove(
   if (!owned.ok) return owned.response;
 
   if (await budgetSpent("edit", owned.callerUserId)) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }

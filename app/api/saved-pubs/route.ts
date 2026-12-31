@@ -112,7 +112,7 @@ export async function POST(request: Request): Promise<Response> {
   const visit = body.action === "wantToVisit";
   const requestedHandle = readString(body.handle);
   const handle = await resolveMessageHandle(request, requestedHandle, undefined, { requireLinked: visit });
-  if (!handle) return publicApiError("Add their handle.", "INVALID_REQUEST", 400);
+  if (!handle) return publicApiError("Add your handle.", "INVALID_REQUEST", 400);
 
   const wanted = body.wanted;
   if (wanted !== undefined && (typeof wanted !== "boolean" || body.action !== undefined)) {

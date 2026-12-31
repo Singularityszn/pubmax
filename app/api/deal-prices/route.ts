@@ -32,7 +32,7 @@ export async function POST(request: Request): Promise<Response> {
     const actor = deriveCommunityPriceActor(request);
     if (!actor) return publicApiError("We couldn't report the deal. Try again.", "UNAVAILABLE", 503, { retryable: true });
     const key = `deal-report:${actor}`;
-    if (await isLimited(key, key, 30, 3_600_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
+    if (await isLimited(key, key, 30, 3_600_000)) return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
     try {
       if (!await dealPriceStore().report(id, actor)) return publicApiError("That deal was not found.", "NOT_FOUND", 404);
       return jsonNoStore({ ok: true });
@@ -46,7 +46,7 @@ export async function POST(request: Request): Promise<Response> {
   const venue = await resolveWritableVenueId(parsed.value.venueId, { pubsOnly: true });
   if (!venue.ok) return publicApiErrorFromStatus(venue.error, venue.status);
   const key = `deal-write:${contributor.actor}`;
-  if (await isLimited(key, key, 30, 3_600_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(key, key, 30, 3_600_000)) return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   try {
     const saved = await dealPriceStore().submit({ ...parsed.value, venueId: venue.venueId, accountId: contributor.accountId });
     return jsonNoStore({ deal: saved.deal, visible: !saved.hidden }, { status: 201 });

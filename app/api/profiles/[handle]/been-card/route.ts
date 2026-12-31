@@ -25,7 +25,7 @@ export async function GET(
 ): Promise<Response> {
   const key = `been-card-share:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, PER_IP_LIMIT, WINDOW_MS, { read: true })) {
-    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   }
   const result = await mintOwnBeenCardShare(request, (await params).handle ?? "");
   if (!result.ok) {
