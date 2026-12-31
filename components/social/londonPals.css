@@ -1,0 +1,100 @@
+/* Pub Pals in front of London (components/social/LondonPals.tsx). The words sit
+   on a photograph, so their colours do not follow the theme. */
+
+.londonPals {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  height: clamp(13rem, 38svh, 24rem);
+  border-radius: var(--radius-lg);
+  background: #26313a;
+}
+
+.londonPalsScene {
+  position: absolute;
+  inset: 0;
+}
+
+/* The photographs cross-fade. One Pal leaves before the next arrives. */
+.londonPalsScene::after,
+.londonPalsPhoto,
+.londonPalsPal,
+.londonPalsPlace {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.londonPalsPhoto { transition-duration: 900ms; }
+
+.londonPalsScene[data-current="true"]::after,
+.londonPalsScene[data-current="true"] .londonPalsPhoto,
+.londonPalsScene[data-current="true"] .londonPalsPal,
+.londonPalsScene[data-current="true"] .londonPalsPlace { opacity: 1; }
+
+.londonPalsScene[data-current="true"] .londonPalsPal,
+.londonPalsScene[data-current="true"] .londonPalsPlace { transition: opacity 400ms ease 450ms; }
+
+.londonPalsScene::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 45%;
+  background: linear-gradient(to top, rgb(8 12 16 / 0.62), transparent);
+  content: "";
+}
+
+.londonPalsPhoto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.londonPalsPal {
+  position: absolute;
+  z-index: 1;
+  bottom: 4%;
+  left: 50%;
+  width: auto;
+  height: 66%;
+  filter: drop-shadow(0 10px 12px rgb(0 0 0 / 0.45));
+  translate: -50% 0;
+}
+
+.londonPalsPlace {
+  position: absolute;
+  z-index: 2;
+  bottom: var(--space-4);
+  left: var(--space-4);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.londonPals .londonPalsToggle {
+  position: absolute;
+  z-index: 3;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  border-color: transparent;
+  background: rgb(8 12 16 / 0.55);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .londonPals[data-playing="true"] .londonPalsPhoto { animation: londonPalsDrift 16s ease-in-out infinite alternate; }
+  .londonPals[data-playing="true"] .londonPalsPal { animation: londonPalsBob 4s ease-in-out infinite alternate; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .londonPalsScene::after,
+  .londonPalsScene .londonPalsPhoto,
+  .londonPalsScene .londonPalsPal,
+  .londonPalsScene .londonPalsPlace,
+  .londonPalsScene[data-current="true"] .londonPalsPal,
+  .londonPalsScene[data-current="true"] .londonPalsPlace { transition: none; }
+}
+
+@keyframes londonPalsDrift { to { transform: scale(1.09); } }
+@keyframes londonPalsBob { to { transform: translateY(-1.5%) rotate(0.8deg); } }
