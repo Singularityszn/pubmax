@@ -100,6 +100,7 @@ describe("every source is a decision with evidence", () => {
       "historic-england-nhle",
       "openfootball-fixtures",
       "osm-geofabrik-london-restaurants",
+      "osm-overpass-train-lines",
       "tfl-unified-api",
       "wikidata-query-service",
     ]);
