@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isBranchBeerMenu, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
-import { branchMenuRows } from "@/lib/harvest/branchMenuListings";
+import { branchMenuRows, guestAleRows } from "@/lib/harvest/branchMenuListings";
 import { directoryMenuIndex } from "@/lib/harvest/directoryListings";
 import {
   authoritativeBundleRows, bundlePricesForCategory, bundleRowSupersedes, isValidUkPriceBundleRow, type UkPriceBundleRow,
@@ -40,6 +40,24 @@ function build(products = [product], held: UkPriceBundleRow[] = []) {
 }
 
 describe("Pintchecker branch prices", () => {
+  it("binds a guest table to the dated receipt, branch postcode and complete printed measures", () => {
+    const menu = { ...pack, revisits: [branch] };
+    const pub = { jdwPubId: "3", name: branch.publisherName, postcode: branch.postcode,
+      fullAddress: "Stoke Newington, N16 0NY", statuses: ["Open"] };
+    const rates = { ref: 3, observedAt: branch.observedAt, checkedAt: branch.checkedAt,
+      pageSha256: branch.pageSha256, rates: [[0, 106, 160, 319]] };
+    const guest = { publisher: pack.source, source: "https://pintchecker.co.uk/venue/", currency: "GBP",
+      measurements: ["Third pint", "Half pint", "Pint"], products: [["Exmoor - Beast", "6.6%"]],
+      branches: { [branch.venueId]: rates } };
+    expect(guestAleRows(menu, guest, [pub]).map(row => row.priceGbp)).toEqual([1.06, 1.60, 3.19]);
+    expect(() => guestAleRows(menu, guest, [{ ...pub, postcode: "N16 0NZ" }])).toThrow();
+    for (const change of [{ ref: 4 }, { pageSha256: "b".repeat(64) }, { observedAt: "2026-12-25" },
+      { rates: [[0, 106, 319, 160]] }, { rates: [[0, 106, 160]] }, { rates: [[0, 106, 160, 0]] }]) {
+      const branches = { [branch.venueId]: { ...rates, ...change } };
+      expect(() => guestAleRows(menu, { ...guest, branches }, [pub])).toThrow();
+    }
+  });
+
   it("keeps the package only when the complete catalogue line matches this Standard drink", () => {
     const label = "BuzzBallz White sangria";
     const item = {

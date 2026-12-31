@@ -611,6 +611,7 @@ export function addListingSiteRows(
         sampleSize: null,
         ...listingServingFields(row, category),
         ...pubWatchMenuFields(row), ...listingBundleDrinkFields(row, category, subtypeCache),
+        ...(row.guestAleVenueId ? { guestAleVenueId: row.guestAleVenueId, abv: row.abv } : {}),
       };
       if (isMenuOnlyDirectoryDrink(bundleRow, row.additional)) bundleRow.menuOnly = true;
       if (row.dateBasis === "read") {

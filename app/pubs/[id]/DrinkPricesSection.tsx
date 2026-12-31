@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Route } from "next";
-import { Suspense, type ComponentProps } from "react";
+import { Suspense, type ComponentProps, type ReactNode } from "react";
 import PriceBadge from "@/components/PriceBadge";
 import { venueMenuNote } from "@/lib/menuTerms";
 import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
@@ -22,19 +22,24 @@ import type { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { formatPrice } from "@/lib/venues";
 import type { PriceCurrency } from "@/lib/formatGbp";
 
+import { splitGuestAles } from "./GuestAles";
 import type { ShownPintRead } from "./PubPint";
 
-type Line = {
+export type MenuLine = {
   name: string;
   serving: string | null;
   price: string;
   category: DrinkCategory;
   pintPrice: number | null;
+  venueId?: string;
+  terms?: string;
+  pintListDate?: string | null;
   abv?: number;
   observedAt?: string;
   id?: string;
+  aliases?: string[];
 };
-type Rows = Line[];
+type Rows = MenuLine[];
 
 // A maker can sell gin and vodka under one name. A shot, on the other
 // hand, can be another listing for the same spirit.
@@ -64,7 +69,7 @@ function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency =
       !/^(unknown|not stated|pint \(assumed\))$/i.test(row.servingSize.trim()) && row.priceColumn === undefined;
     const observedAt = measured && isValidObservedAt(row.observedAt, Date.now()) &&
       isValidObservedOn(row.observedAt.slice(0, 10), Infinity) ? row.observedAt : undefined;
-    return [{ name, serving, price, category, observedAt, abv: row.abv, pintPrice: pint ? row.priceGbp : null }];
+    return [{ name, serving, price, category, observedAt, venueId: row.venueId, terms: row.restaurantTerms, abv: row.abv, pintPrice: pint ? row.priceGbp : null }];
   });
 }
 
@@ -108,7 +113,7 @@ export function branchMenuWithPints(prices: readonly UkPriceBundleRow[], pints: 
     const held = listed.some((row) => key(row.drinkLabel!) === name && (
       row.priceGbp === pint.price || (pint.receipt.observedOn && londonDayKey(Date.parse(row.observedAt)) >= pint.receipt.observedOn)
     ));
-    if (!held) rows.push({ name: pint.name, serving: null, price: formatPrice(pint.price), category: "beer", pintPrice: null });
+    if (!held) rows.push({ name: pint.name, serving: null, price: formatPrice(pint.price), category: "beer", pintPrice: null, pintListDate: pint.receipt.observedOn });
   }
   return rows;
 }
@@ -118,10 +123,11 @@ const PINTS_ANCHOR = "pub-pints-title";
 function DrinkList({ rows, id, label }: { rows: Rows; id?: string; label?: string }) {
   return (
     <ul className="pubPage__pints" id={id} aria-label={label}>
-      {rows.map(({ id, name, category, abv, serving, price }, index) => (
+      {rows.map(({ id, aliases, name, category, abv, serving, price }, index) => (
         <li key={index} id={id}>
           <div>
-            <span>{menuDrinkName({ name, category, abv })}</span>
+            <span>{(aliases ?? []).reduceRight<ReactNode>((label, anchor) =>
+              <span id={anchor}>{label}</span>, menuDrinkName({ name, category, abv }))}</span>
             {serving ? <p>{serving}</p> : null}
           </div>
           <PriceBadge>{price}</PriceBadge>
@@ -197,9 +203,11 @@ export function DrinkPricesSection({ prices, venueName, branchMenu, mapLink, has
   pintAnchor?: boolean;
   currency?: PriceCurrency;
 }) {
-  const rows = withAnchors(branchMenu ?? menuRows(prices.rows, currency));
+  const menu = withAnchors(branchMenu ?? menuRows(prices.rows, currency));
+  const { rows, guests } = currency === "GBP" && prices.status === "ready" && menu.length
+    ? splitGuestAles(prices.rows, menu) : { rows: menu, guests: null };
   const menuNote = venueMenuNote(prices.rows[0]?.venueId);
-  if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
+  if (prices.status !== "unavailable" && rows.length === 0 && !guests && hasPriceRecord) return null;
   const name = venueName ?? mapLink?.venueName;
   const example = rows.find((row) => row.observedAt && row.pintPrice !== null) ?? rows.find((row) => row.observedAt);
   return (
@@ -220,6 +228,7 @@ export function DrinkPricesSection({ prices, venueName, branchMenu, mapLink, has
       {prices.status === "unavailable" ? (
         <p role="status">The price record did not answer just now.</p>
       ) : rows.length ? <DrinkMenu rows={rows} pintAnchor={pintAnchor} /> : <p>No regular drink prices listed yet.</p>}
+      {guests}
     </section>
   );
 }
