@@ -19,8 +19,19 @@ it("preserves the directory's day, amount and pint on the Irish map", () => {
     });
     expect(row.assumedPint).toBeFalsy();
     expect(isBeerPintBundleRow(row)).toBe(true);
-    expect(basePubMenu(row.venueId, [row])).toMatchObject([{ name: "Guinness", priceGbp: entry.priceEur }]);
+    expect(basePubMenu(row.venueId, [row])).toMatchObject([{
+      name: "Guinness", priceGbp: entry.priceEur,
+      provenance: { source: entry.host, sourceUrl: entry.sourceUrl, licence: "Third-party price report" },
+    }]);
   }
+});
+
+it("keeps the pub's own menu attribution separate", () => {
+  const row = iePriceRow(prices[0])!;
+  const menu = { ...row, lane: "site-harvest" as const, publisher: "example.ie", sourceUrl: "https://example.ie/drinks" };
+  expect(basePubMenu(row.venueId, [menu])).toMatchObject([{
+    provenance: { source: menu.publisher, sourceUrl: menu.sourceUrl, licence: "Published menu price facts" },
+  }]);
 });
 
 it("limits each listing to its public pub price page", () => {
