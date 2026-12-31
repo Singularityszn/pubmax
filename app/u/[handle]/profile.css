@@ -1043,16 +1043,16 @@
   display: grid;
   gap: 18px;
   padding: clamp(18px, 4vw, 26px);
-  border: 2px solid var(--brass);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--brass) 8%, var(--panel));
+  background: var(--panel);
   scroll-margin-top: 84px;
 }
 
 .profilePage .profileEditingSurface > h2 {
   margin: 0;
   font-size: var(--text-md);
-  color: var(--brass-bright);
+  color: var(--ink);
 }
 
 .profilePage .profileSavedNotice {
@@ -1220,7 +1220,7 @@
   place-items: center;
   font-size: var(--text-lg);
   font-weight: 700;
-  background: color-mix(in srgb, var(--brass) 18%, var(--panel));
+  background: var(--surface-subtle);
   color: var(--ink);
 }
 
@@ -1788,10 +1788,10 @@
 .accountHubReferralMark {
   align-self: start;
   padding: 3px 10px;
-  border: 1px solid color-mix(in srgb, var(--brass) 34%, var(--line));
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--brass) 9%, transparent);
-  color: var(--brass);
+  background: transparent;
+  color: var(--ink);
   font-size: var(--text-xs);
   font-weight: 600;
   line-height: 1.35;

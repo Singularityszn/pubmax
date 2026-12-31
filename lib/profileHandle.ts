@@ -4,6 +4,7 @@ import { normalizeHandle as normalizeHandleCore } from "@/lib/handleNormalize";
 export const normalizeHandle: (raw: string | null | undefined) => string = normalizeHandleCore;
 
 export function avatarInitialFromHandle(handle: string, displayName?: string): string {
-  const source = (displayName?.trim() || normalizeHandle(handle)).trim();
-  return (source.charAt(0) || "?").toUpperCase();
+  // A name can stand in for a printed handle, whose @ is nobody's initial.
+  const source = displayName?.trim().replace(/^@+/, "") || normalizeHandle(handle).trim();
+  return (Array.from(source)[0] ?? "?").toUpperCase();
 }
