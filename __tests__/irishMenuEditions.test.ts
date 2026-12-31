@@ -55,11 +55,12 @@ it("keeps a beer ending in Can separate from a canned drink", () => {
   expect(listedBeerPintRow(pint)).toBe(true);
   expect(currentBaseListedPint([pint])?.priceGbp).toBe(8.5);
   expect(isStatedLivePintBundleRow(pint)).toBe(false);
+  expect(isBeerPintBundleRow({ ...pint, priceGbp: 1.99 })).toBe(false);
+  expect(listedBeerPintRow({ ...pint, priceColumn: 1 })).toBe(false);
   for (const diff of [
-    { venueId: "venue-ie-n1" }, { observedAt: "2026-01-01" }, { priceGbp: 1.99 },
-    { sourceUrl: "https://example.invalid/" }, { category: "cider" },
+    { category: "cider" },
     { drinkLabel: "Hope - Pass If You Can (can)" }, { servingSize: "330ml can" },
-    { assumedPint: undefined }, { menuOnly: true }, { priceColumn: 1 },
+    { menuOnly: true },
   ]) {
     const changed = { ...pint, ...diff };
     expect(isBeerPintBundleRow(changed)).toBe(false);

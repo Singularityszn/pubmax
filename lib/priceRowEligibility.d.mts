@@ -39,7 +39,6 @@ type PublishedPintRow = {
   source?: { label?: unknown; url?: unknown };
 };
 export function isPrintedPintSize(size: unknown): boolean;
-export function isKnightsDraughtPint(row: unknown): boolean;
 export function hasIrishPintSize(row: PublishedPintRow | null | undefined): boolean;
 export function hasOfferTerms(value: unknown): boolean;
 export function irishProductText(label: unknown): unknown;
