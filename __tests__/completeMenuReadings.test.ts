@@ -134,6 +134,25 @@ describe("published measures and restrictions", () => {
     }
   });
 
+  it("preserves the Blue Boar dessert wine glasses without using them for standard wine comparisons", () => {
+    const glass = {
+      ...old, name: "The Blue Boar", venueId: "venue-uk-w251684718", publisher: "theblueboar.co.uk",
+      sourceUrl: "https://theblueboar.co.uk/menu", observedAt: "2026-12-31T14:05:52.645Z",
+      category: "wine", servingSize: "50ml", menuOnly: true,
+    } as const;
+    for (const [drinkLabel, priceGbp] of [
+      ["Harveys Solera Sherry", 5.25], ["Cockburn's Port", 4.5], ["Pajzos Tokaji Aszú 2017", 6.25],
+    ] as const) {
+      const drink = { ...glass, drinkLabel, priceGbp };
+      expect(isListedMenuRow(drink)).toBe(true);
+      expect(isAuthoritativeBundleRow(drink)).toBe(false);
+      expect(basePubMenu(glass.venueId, [drink])).toMatchObject([{ name: drinkLabel, priceGbp, servingSize: "50ml" }]);
+      for (const patch of [
+        { venueId: old.venueId }, { observedAt: old.observedAt }, { sourceUrl: old.sourceUrl }, { drinkLabel: "Merlot" },
+      ]) expect(isListedMenuRow({ ...drink, ...patch })).toBe(false);
+    }
+  });
+
   it("shows both strengths from the Havn coffee menu without applying them elsewhere", () => {
     const drink = {
       ...old, name: "Havn", venueId: "venue-uk-n7141806002", category: "coffee",
@@ -150,6 +169,21 @@ describe("published measures and restrictions", () => {
       const other = { ...mild, ...change };
       expect(hasReviewedMenuName(other, other.drinkLabel)).toBe(false);
     }
+  });
+
+  it("preserves the Boundary House teapot and keeps hot chocolate outside coffee comparisons", async () => {
+    const id = "venue-uk-w857464200";
+    const { rows } = await ukPriceBundleRowsFor(id);
+    const menu = basePubMenu(id, rows);
+    const drink = { name: "Pot of tea", priceGbp: 2.95 };
+    expect(menu.filter((item) => item.name === "Hot chocolate")).toMatchObject([
+      { priceGbp: 4.25, category: "other", provenance: { menuOnly: true } },
+    ]);
+    expect(menu).toContainEqual(expect.objectContaining({ ...drink, servingSize: "Pot" }));
+    expect(menuBasketItems(id, [], menu)).toContainEqual(expect.objectContaining({ name: drink.name, serving: "Pot", unitPence: 295 }));
+    expect(venueDisplayMenuUpdates(rows)).toContainEqual(expect.objectContaining({
+      drinkName: drink.name, priceGbp: drink.priceGbp, servingSize: "Pot",
+    }));
   });
 
   it("shows the printed pot in both menus and in the basket for each tea", async () => {
