@@ -359,7 +359,7 @@ export default function SignInButton({
         handle={accountHandle ?? ""}
         avatarUrl={avatar}
         displayName={name}
-        initials={avatarInitialFromHandle(name)}
+        initials={avatarInitialFromHandle(accountHandle ?? "", name)}
         className="authAvatarFallback"
         imageClassName="authAvatar"
         size={38}

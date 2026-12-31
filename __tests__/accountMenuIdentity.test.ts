@@ -52,6 +52,7 @@ describe("account card", () => {
     const fallback = menuMarkup();
     expect(fallback).not.toContain("<img");
     expect(fallback).toContain(">N</span>");
+    expect(menuMarkup({ name: "Élodie" })).toContain(">É</span>");
   });
 
   it("offers the three places a person goes, plus the way out", () => {

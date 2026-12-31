@@ -95,7 +95,7 @@ export default function AccountMenu({
               avatarUrl={avatarUrl}
               displayName={name}
               // The nav chip's own letters, so the chip and this card agree.
-              initials={avatarInitialFromHandle(name)}
+              initials={avatarInitialFromHandle(handle ?? "", name)}
               className="authAccountAvatar authAccountAvatarFallback"
               imageClassName="authAccountAvatar"
               size={44}

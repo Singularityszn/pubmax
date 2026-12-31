@@ -110,7 +110,7 @@ export default function SignedInAccount({
           handle={handle ?? ""}
           avatarUrl={avatar}
           displayName={name}
-          initials={avatarInitialFromHandle(name)}
+          initials={avatarInitialFromHandle(handle ?? "", name)}
           className="authAvatarFallback loginPageAvatar"
           imageClassName="authAvatar loginPageAvatar"
           size={48}
