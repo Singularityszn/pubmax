@@ -67,10 +67,11 @@ export async function submitIndexNow(args: string[]) {
   if (byDate && (urls.length !== 3 || urls[0] !== "--sitemap" || urls[1] !== "--since" || !validDay(urls[2]))) {
     throw new Error("Use --sitemap --since YYYY-MM-DD with a valid UTC date.");
   }
-  if (byPrevious && (urls.length !== 4 || urls[0] !== "--sitemap" || urls[1] !== "--previous")) {
+  const [first, second, oldFile, newFile] = urls;
+  if (byPrevious && (urls.length !== 4 || first !== "--sitemap" || second !== "--previous")) {
     throw new Error("Use --sitemap --previous with the paths of the earlier and the current sitemap.");
   }
-  const list = byPrevious ? await changedPages(urls[2], urls[3])
+  const list = byPrevious && oldFile && newFile ? await changedPages(oldFile, newFile)
     : urls[0] === "--sitemap" && (byDate || urls.length === 1) ? await sitemap(byDate ? urls[2] : undefined) : urls;
   if ((byDate || byPrevious) && !list.length) return { pages: 0, submitted: 0 };
   if (!list.length) throw new Error("Supply changed URLs or --sitemap.");
