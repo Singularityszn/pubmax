@@ -72,7 +72,9 @@ function recolour(material) {
     palEyes: { value: new THREE.Vector3() },
     palFinish: { value: 0 },
   };
+  const lightBack = material.onBeforeCompile;
   material.onBeforeCompile = (shader) => {
+    lightBack.call(material, shader);
     Object.assign(shader.uniforms, uniforms);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${PAL_TINT}`)
@@ -92,6 +94,7 @@ function recolour(material) {
     const eyes = EYES[look.eyes];
     uniforms.palEyes.value.set(...(eyes ?? [0, 0]), eyes ? 1 : 0);
     uniforms.palFinish.value = FINISH[look.finish] ?? 0;
+    material.userData.palBack.set(PAL_GLOW_COLOURS[look.glow]);
   };
 }
 

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { lightPalBack } from "./palBack.mjs";
 
 const REST = { yaw: 0, pitch: 0, roll: 0, lean: 0, lift: 0, scale: 1 };
 // What the dressing code needs. It arrives later and must not import three (palShapes.mjs).
@@ -42,6 +43,7 @@ export function mountOriginalPalMesh(host, { modelUrl, dressing = null, onStatus
   let contextLost = false;
   let model = null;
   let palLook = null;
+  const middle = new THREE.Vector3();
   let wanted = dressing;
   let lastPose = REST;
   let yaw = 0;
@@ -90,8 +92,14 @@ export function mountOriginalPalMesh(host, { modelUrl, dressing = null, onStatus
     if (disposed || contextLost || !model || !visible || document.hidden) return false;
     if (!force && now - lastDraw < 1000 / 30) return false;
     poseGroup.rotation.set(radians(lastPose.pitch), yaw + radians(lastPose.yaw), radians(lastPose.roll));
-    poseGroup.position.y = lastPose.lift / 500;
-    poseGroup.position.z = lastPose.lean / 500;
+    // Turn on the spot. The model's middle is not its origin, so a plain turn would swing it out of the frame.
+    const { x, z } = middle.clone().multiply(body.scale).add(body.position);
+    const turn = poseGroup.rotation.y;
+    poseGroup.position.set(
+      x - x * Math.cos(turn) - z * Math.sin(turn),
+      lastPose.lift / 500,
+      z + x * Math.sin(turn) - z * Math.cos(turn) + lastPose.lean / 500,
+    );
     poseGroup.scale.setScalar(lastPose.scale);
     renderer.render(scene, camera);
     lastDraw = now;
@@ -180,7 +188,10 @@ export function mountOriginalPalMesh(host, { modelUrl, dressing = null, onStatus
       // A partial, untextured model must never replace the original artwork.
       if (resourceFailed) { disposeModel(gltf.scene); throw new Error("Model texture unavailable"); }
       model = gltf.scene;
+      lightPalBack(model, PARTS);
       originalOrientation.add(model);
+      scene.updateMatrixWorld(true);
+      new THREE.Box3().setFromObject(model).getCenter(middle);
       dress();
       resize();
       if (draw(performance.now(), true)) {
