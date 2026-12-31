@@ -7,7 +7,7 @@ type RoundState = {
   stops: Array<{ venueName: string; addedByHandle: string }>;
 };
 
-test("mobile Round lifecycle: join, copy code, add a pub, and host closes", async ({
+test("mobile Round lifecycle: join, share the link, add a pub, and host closes", async ({
   page,
   request,
 }) => {
@@ -40,7 +40,7 @@ test("mobile Round lifecycle: join, copy code, add a pub, and host closes", asyn
       configurable: true,
       value: {
         writeText: async (value: string) => {
-          window.sessionStorage.setItem("pubmax-e2e-round-code", value);
+          window.sessionStorage.setItem("pubmax-e2e-round-link", value);
         },
       },
     });
@@ -53,14 +53,14 @@ test("mobile Round lifecycle: join, copy code, add a pub, and host closes", asyn
   await expect(page.getByRole("heading", { name: "Codex mobile Round" })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "1 out" })).toBeVisible();
 
-  await page.getByRole("button", { name: `Copy the round code ${code}` }).click();
-  await expect.poll(() => page.evaluate(() => window.sessionStorage.getItem("pubmax-e2e-round-code"))).toBe(code);
-  await expect(page.getByRole("status").filter({ hasText: "Code copied." })).toBeVisible();
-
   await expect(page.getByRole("heading", { name: "Join this round" })).toBeVisible();
   await page.getByRole("button", { name: "Join" }).click();
   await expect(page.getByRole("status").filter({ hasText: "2 out" })).toBeVisible();
   await expect(page.getByRole("link", { name: `@${mate}` })).toBeVisible();
+
+  await page.getByRole("button", { name: "Tell your friends" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Link copied." })).toBeVisible();
+  expect(await page.evaluate(() => window.sessionStorage.getItem("pubmax-e2e-round-link"))).toMatch(new RegExp(`^https?://[^/]+/rounds/${code}$`));
 
   const addSection = page.getByRole("region", { name: "Add a pub" });
   await expect(addSection).toBeVisible();

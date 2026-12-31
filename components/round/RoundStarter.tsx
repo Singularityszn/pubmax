@@ -1,12 +1,11 @@
 "use client";
 
-import { offlineOrMessage } from "@/lib/apiErrorMessage";
-
-import { Copy, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import RoundShare from "@/components/round/RoundShare";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { writeActiveRoundCode } from "@/lib/activeRound";
 import { normalizeHandle } from "@/lib/profiles";
@@ -97,7 +96,6 @@ export default function RoundStarter({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [startedCode, setStartedCode] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const ownerChanged = stateOwnerRef.current !== roundOwnerKey;
@@ -110,7 +108,6 @@ export default function RoundStarter({
         setBusy(false);
         setError(null);
         setStartedCode(null);
-        setCopied(false);
       }
       setHandle(
         roundHandleForIdentity(
@@ -126,19 +123,6 @@ export default function RoundStarter({
   }, [accountHandle, roundIdentity, roundOwnerKey]);
 
   const hasSeeds = Boolean(seedStops && seedStops.length > 0);
-
-  async function copyCode(code: string) {
-    setError(null);
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setError(
-        offlineOrMessage("Couldn’t copy the code. Try again.")
-      );
-    }
-  }
 
   async function start(event: React.FormEvent) {
     event.preventDefault();
@@ -204,18 +188,13 @@ export default function RoundStarter({
         <span className="roundStarterBadge">
           <Users size={14} aria-hidden="true" /> Round started
         </span>
-        <h2 className="roundStarterTitle">Share the code</h2>
+        <h2 className="roundStarterTitle">Invite your friends</h2>
+        <p className="roundStarterBlurb">They can join with the link or this code.</p>
         <p className="roundStarterCode" data-testid="round-starter-code">
           {startedCode}
         </p>
         <div className="roundStarterRow">
-          <button
-            type="button"
-            className="crawlPrimaryBtn"
-            onClick={() => void copyCode(startedCode)}
-          >
-            <Copy size={16} aria-hidden="true" /> {copied ? "Copied" : "Copy code"}
-          </button>
+          <RoundShare code={startedCode} />
           <Link href={`/rounds/${startedCode}`} className="crawlPrimaryBtn roundStarterBoardLink">
             Open round
           </Link>
@@ -236,8 +215,8 @@ export default function RoundStarter({
       )}
       <p className="roundStarterBlurb">
         {hasSeeds
-          ? "Friends join with a code. The pubs are already added."
-          : "Friends join with a code. Keep track of who paid for each round."}
+          ? "Friends join with a link. The pubs are already added."
+          : "Friends join with a link. Keep track of who paid for each round."}
       </p>
       {/* A real label above the field, never a placeholder standing in for
           one. The drawer's dense copy keeps it for screen readers alone. */}

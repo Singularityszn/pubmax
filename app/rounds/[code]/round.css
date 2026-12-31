@@ -45,6 +45,10 @@
   gap: 6px;
 }
 
+.roundCodeRow > button {
+  margin-bottom: var(--space-2);
+}
+
 .roundCodeLabel {
   font-size: var(--text-xs);
   font-weight: 600;
@@ -52,44 +56,25 @@
 }
 
 .roundCode {
+  font-family: var(--font-data);
+  font-size: var(--text-xl);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+}
+
+.shareLinkNotice {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.roundNext {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  /* The core share action — a comfortable one-hand tap target (≥44px). */
   min-height: 44px;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: clamp(28px, 8vw, 44px);
-  font-weight: 800;
-  letter-spacing: 6px;
-  /* Primary ink, not --ink-deep (#040606) — the latter is near-black in dark
-     and vanished against the near-black share card. --ink is high-contrast in
-     both themes. */
   color: var(--ink);
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 6px 10px;
-  border-radius: var(--control-radius);
-  transition: transform 0.12s ease, color 0.12s ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .roundCode:hover {
-    color: var(--brass-ink);
-  }
-}
-
-.roundCode:active {
-  transform: scale(0.97);
-  --shared-press-scale: 1;
-}
-
-.roundCopyFeedback {
-  min-height: 18px;
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .roundStatus {
@@ -987,7 +972,6 @@
 
 /* Respect reduced-motion: keep the color/hover feedback, drop the scale dip. */
 @media (prefers-reduced-motion: reduce) {
-  .roundCode,
   .roundPrimaryBtn,
   .roundSecondaryBtn,
   .roundCloseBtn,
@@ -995,7 +979,6 @@
     transition: color 0.12s ease, border-color 0.12s ease;
   }
 
-  .roundCode:active,
   .roundPrimaryBtn:not(:disabled):active,
   .roundSecondaryBtn:not(:disabled):active,
   .roundCloseBtn:not(:disabled):active,
