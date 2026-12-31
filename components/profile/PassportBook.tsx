@@ -17,6 +17,7 @@ import { PASSPORT_COPY, passportDayLabel, type BeenVenue } from "@/lib/profilePa
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { warmVenueDetail } from "@/lib/warmVenueDetail";
 
+import PassportTrails from "./PassportTrails";
 import { StampArt, useStampVenue } from "./PassportStampArt";
 import "./passportStamps.css";
 
@@ -295,6 +296,7 @@ export default function PassportBook({ venues, isOwner, onRank }: {
           </a>
         </Button>
       </div>
+      {all && isOwner && <PassportTrails visited={venues.map(visit => visit.venueId)} />}
       {all ? (
         <VisitsView
           venues={venues}
