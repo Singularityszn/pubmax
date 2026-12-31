@@ -121,13 +121,14 @@ describe("last-train server seams", () => {
     expect(stableCacheControl(request, request.getTime())).toBe(
       "public, s-maxage=60, stale-while-revalidate=60",
     );
-    // 03:58:30: 90 s to the 04:00 rollover, so fresh plus stale ends at it.
+    // 03:58:30: 90 s to the 04:00 rollover, leaving five seconds for delivery.
     expect(stableCacheControl(request, end - 90_000)).toBe(
-      "public, s-maxage=60, stale-while-revalidate=30",
+      "public, s-maxage=60, stale-while-revalidate=25",
     );
     expect(stableCacheControl(request, end - 30_000)).toBe(
-      "public, s-maxage=30",
+      "public, s-maxage=25",
     );
+    expect(stableCacheControl(request, end - 5_000)).toBe("no-store");
     expect(stableCacheControl(new Date(end - 500), end + 100)).toBe("no-store");
   });
 

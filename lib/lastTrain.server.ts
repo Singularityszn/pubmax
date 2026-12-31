@@ -528,8 +528,13 @@ function nearestPubsToStation(stationLat: number, stationLng: number): NearestPu
 const STABLE_SHARED_MAX_AGE_S = 60;
 const STABLE_STALE_WHILE_REVALIDATE_S = 60;
 
+// Leave time for a response to reach the browser before the service changes.
+function timetableDeadline(requestedAt: Date): number {
+  return serviceDayEnd(requestedAt) - 5_000;
+}
+
 export function stableCacheControl(requestedAt: Date, sentAt: number): string {
-  const untilRollover = Math.floor((serviceDayEnd(requestedAt) - sentAt) / 1_000);
+  const untilRollover = Math.floor((timetableDeadline(requestedAt) - sentAt) / 1_000);
   const maxAge = Math.min(STABLE_SHARED_MAX_AGE_S, untilRollover);
   if (maxAge <= 0) return "no-store";
   const swr = Math.min(STABLE_STALE_WHILE_REVALIDATE_S, untilRollover - maxAge);
@@ -731,11 +736,12 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
   );
 
   // Check after serialization. Even formatting the answer can cross 04:00.
-  const end = serviceDayEnd(nowInstant);
+  const end = timetableDeadline(nowInstant);
   const forCurrentService = (response: Response) => {
     const sentAt = Date.now();
     if (sentAt >= end) return withoutTimes(nearest);
     if (stableOnly && trains.length > 0) {
+      response.headers.set("date", new Date(sentAt).toUTCString());
       response.headers.set("cache-control", stableCacheControl(nowInstant, sentAt));
     }
     return response;
