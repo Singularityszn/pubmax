@@ -54,10 +54,10 @@ export function guinnessZeroServing(row: { drinkLabel?: string; servingSize?: st
   if (/\bpints?\b/.test(text)) {
     if (packaged) return null;
     // One pint is only what the menu writes as one pint, so the words beside "pint" come from a closed list.
-    // The zero goes from the drink's name only: in a serving it is a quantity.
-    const name = (row.drinkLabel ?? "").toLowerCase().replace(/(?<![\d.,])0(?:[.,'’]?0+)?\s*%?(?![.,]?\d|\/)/g, " ");
+    // The drink's name holds one zero. Any other zero, or one before "pints", is a quantity.
+    const name = (row.drinkLabel ?? "").toLowerCase().replace(/(?:(?<![\d.,])0(?:[.,'’]?0+)?\s*%?(?![.,]?\d|\/)|\bzero\b)(?!\s*pints)/, " ");
     const words = `${stated.toLowerCase()} ${name}`.replace(/568\s*ml|\bpints?\b/g, " ").match(/[^\s()[\],;:'’"–-]+/g) ?? [];
-    const amount = words.filter((word) => !NAME_WORDS.has(word)).join(" ");
+    const amount = words.filter((word) => word === "zero" || !NAME_WORDS.has(word)).join(" ");
     if (HALF_PINT.has(amount)) return { label: "Half pint", kind: "half" };
     return ONE_PINT.has(amount) ? { label: "Pint", kind: "pint" } : { label: "Not one pint", kind: "other" };
   }
