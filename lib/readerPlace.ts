@@ -1,8 +1,5 @@
 import { useSyncExternalStore } from "react";
 
-import { AREA_VIEW_KM } from "@/lib/mapViewReach";
-import { loadPlaceNames, placeNameCellId } from "@/lib/placeNameCells";
-
 type ReaderPlace = { lat: number; lng: number; name: string | null };
 
 /** Where the reader stands and what that place is called. It lives in memory only. */
@@ -17,10 +14,10 @@ function publish(next: ReaderPlace): void {
 export function noteReaderPlace({ lat, lng }: { lat: number; lng: number }): void {
   const asked: ReaderPlace = { lat, lng, name: null };
   publish(asked);
-  void loadPlaceNames(placeNameCellId([lng, lat])).then((nameAt) => {
-    const name = nameAt?.([lng, lat], AREA_VIEW_KM);
-    if (name && place === asked) publish({ lat, lng, name });
-  });
+  // Loaded on the first answer, so a page that never learns where you are does not pay for it.
+  void import("@/lib/readerPlaceName")
+    .then(({ readerPlaceName }) => readerPlaceName([lng, lat]))
+    .then((name) => { if (name && place === asked) publish({ lat, lng, name }); }, () => {});
 }
 
 function subscribe(onChange: () => void): () => void {
