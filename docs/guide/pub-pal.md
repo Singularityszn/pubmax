@@ -74,7 +74,7 @@ It points you to **Getting Home** on the venue sheet and retains sourced transpo
 ### Pub Pal map chip
 
 On the map, tap **Pal**. When you are signed in, you can also tap the voice shortcut for an unmuted Pal.
-If voice cannot connect, choose **Ask in writing**. You can cancel while it connects.
+If voice cannot connect, choose **Type instead**. You can cancel while it connects.
 
 The shortcut waits until a later visit and the first map question has an answer.
 If you see **Sign in to talk to your Pal**, sign in or choose **Close** to hide the prompt for this visit.
@@ -106,10 +106,10 @@ For setup and voice checks, see [Pub Pal setup](../PUB_PAL_SETUP.md).
 ### Year in Pints
 
 Open [Year in Pints](https://pubmaxxing.com/pal#year-in-pints) on your Pal page.
-If you do not have a Pal, choose **Meet your Pub Pal** and complete the setup first.
+If you do not have a Pal, choose **Set up Pub Pal** and complete the setup first.
 
 1. Choose **Share my year** and select the lines you want on the card.
-2. Choose **See the card** to preview it.
-3. Choose **Share the card** to open the share sheet or a WhatsApp draft.
+2. Choose **Preview** to check your card.
+3. Choose **Share** to open the share sheet or a WhatsApp draft.
 
 Year in Pints is free. Read how [annual totals and privacy](../rules/lib-saves-nudges-rounds-reports-and-pub-pal.md) work.

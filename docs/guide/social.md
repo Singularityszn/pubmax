@@ -59,7 +59,7 @@ You can also use the iOS or Android app.
 - In the browser, opt into previews to show a short excerpt while the site stays open in the background.
   A preview can remain on screen after the sender removes the message.
 - To silence one conversation, open **Chat notifications** in that chat.
-- **Turn off alerts on all devices** stops message and new-follower alerts for your account.
+- **Turn off on all devices** stops message and new-follower alerts for your account.
 
 Inside PUBMAXX, a notice can show the name of another conversation when a message arrives.
 It respects mutes and blocks. See the [message alert guide](../WEB_PUSH.md#message-alerts) for delivery limits and account switching.
@@ -141,7 +141,7 @@ A new crawl join request notifies the host, and an acceptance notifies the guest
 
 Delivery is best effort and does not block the join action. Missing email settings do not prevent in-app delivery. A join request can also reach the host as a push, and a named crawl invitation can reach its recipient. An acceptance sends no push. The [push runbook](../WEB_PUSH.md#plan-alerts) explains the alert controls and limits.
 
-With [migration 0292](../../supabase/migrations/20261202104500_0292_social_crew_invitation_inbox.sql) applied, named crawl invitations appear under **Crawl invitations** in `/activity` when you have verified Social access. Choose **Reply**, then **Join the group** or **Decline invitation**. Declining returns you to Activity. The host can also send you the invitation link. That link works only for its named recipient.
+With [migration 0292](../../supabase/migrations/20261202104500_0292_social_crew_invitation_inbox.sql) applied, named crawl invitations appear under **Crawl invitations** in `/activity` when you have verified Social access. Choose **Reply**, then **Join** or **Decline**. Declining returns you to Activity. The host can also send you the invitation link. That link works only for its named recipient.
 
 The bell includes pending crawl invitations alongside unread activity. Opening Activity does not dismiss an invitation. Accepted or declined invitations leave the list.
 
@@ -159,7 +159,9 @@ Private crawls appear as **Unlisted**. The host can copy the current invite link
 
 In **Crawl settings**, the host can change **Accept join requests** and the capacity, including the host. Capacity must be between 4 and 20 and cannot fall below the current active members plus the guests who replied **Going** and still hold a place. Closing requests prevents new requests. Earlier requests remain available for approval, subject to capacity. Hosts and co-hosts manage requests for Public, Friends and Unlisted crawls. The host can also remove a guest from the member list.
 
-A one-pub page counts unexpired pending requests and accepted active guests once per person, excluding the host from **said yes**. **Marked here** counts active members whose place is marked Here, including the host. Unavailable counts stay hidden. With no requests or accepted guests, the page says **Nobody has said yes yet.** Zero arrivals stay hidden. After a successful join request, the page reads the public facts again.
+For a one-pub night, **said yes** counts pending requests and accepted guests together.
+Each person counts once. The host is excluded. With no replies, the page says **No replies yet.**
+**Marked here** counts people marked as present, including the host. The page leaves out unavailable counts.
 
 The listed pint appears only when its drink, price, publisher and source-read date are all available. The page omits the places-left line and price range for one-pub nights. Shared image previews retain the general crawl details.
 
@@ -181,7 +183,7 @@ You can post a story above the Social feed.
 
 1. Choose **Add story** to select one photo or video.
 2. Add an optional caption and pub tag.
-3. Choose **Post story**.
+3. Choose **Share story**.
 
 Videos use the [post-video formats and limits](#social-video-posts). Stories expire after 24 hours. Photos and videos publish without content screening.
 
@@ -207,7 +209,7 @@ Private tools show placeholders during download, including a disabled **Edit pos
 
 If another tab updates your identity for the same account, the composer stays open while Social checks access again. A failed check or a changed access result can still close it.
 
-**A pub worth sharing** and **Who's about?** add text to an empty new draft without publishing it. Failed comment and reaction reads have separate retry controls. **Find friends** can retry a failed handle search without a new query. Group filters appear only when the complete list contains more than one group.
+**A pub I like** and **Who's about?** add text to an empty new draft without publishing it. Failed comment and reaction reads have separate retry controls. **Find friends** can retry a failed handle search without a new query. Group filters appear only when the complete list contains more than one group.
 
 ### Photos from drinkers
 
@@ -337,7 +339,9 @@ The lists ask search engines to leave them out of search results.
 
 Shared cover links follow your **Who can see your profile** setting. The [account privacy rule](../rules/lib-identity-accounts-and-sessions.md#an-account-is-public-or-private-and-that-is-a-visible-choice-rather-than-a-prope) explains reader access and moderator previews.
 
-On the account page, **Bring this device** saves finished-night recaps as private Memories without publishing them. **Keep only on this device** leaves them local. If a save fails or you switch accounts during transfer, all device drafts remain. Earlier saves can appear in your Memories while the remaining recaps wait. Retrying with the same account reuses each saved Memory. A successful save refreshes your Memories without clearing the draft in the Memory editor.
+After a night out, **Save to account** copies your recaps to your private Memories.
+**Keep on this device** leaves them on this device alone.
+If the transfer stops, your drafts stay on the device. Retry from the same account to avoid duplicate Memories.
 
 Switching accounts clears Friends' prices and presence rows. The rows stay hidden until the new read finishes. See the [account read contract](../rules/lib-identity-accounts-and-sessions.md#the-signed-in-account-is-the-only-identity-authority-on-a-device) for implementation rules.
 
@@ -367,9 +371,9 @@ See [account requirements](../rules/lib-identity-accounts-and-sessions.md#contri
 
 These public browser choices do not grant account access. The master wild switch and the preview selection start off. To show the selector, open a page with `?wild=1`, such as `/plan?wild=1`. Desktop choices appear inside **More**. On phones, **Night preview** appears below the header on Home, Map, and pages with shared navigation.
 
-Choose **Round Rota**, **Borough Bingo**, or **Previews off**. Only one idea can be selected at a time. See the [browser preview parameter contract](../MAP_URL_PARAMS.md#browser-preview-parameters) for link handling and storage limits.
+Choose **Whose round**, **Borough Bingo**, or **Previews off**. Only one idea can be selected at a time. See the [browser preview parameter contract](../MAP_URL_PARAMS.md#browser-preview-parameters) for link handling and storage limits.
 
-With wild mode on and Round Rota selected, a verified member of an open Round can use the tracker. It keeps a private turn order for that account and Round in the current browser tab. It records no money and does not share the order with the group. The order survives a return or reload in the same tab when browser storage is available. Switching accounts clears the saved order.
+With **Whose round** selected, a verified member of an open Round can use the tracker. It keeps a private turn order for that account and Round in the current browser tab. It records no money and does not share the order with the group. The order survives a return or reload in the same tab when browser storage is available. Switching accounts clears the saved order.
 
 **Borough Bingo** replaces the board on your profile while the preview is on.
 Only you can see it. Its 33 squares cover the 32 London boroughs and a free City of London square.
@@ -380,7 +384,7 @@ Switching accounts hides it while the app checks access.
 
 ### Report a person
 
-When signed in, open **Report @handle** on a profile or group page and choose a reason. If several people are listed, open **Report someone** and choose the person first. The public group preview offers a report for its host. A report enters the moderation queue without blocking the person or removing content.
+When signed in, open the report option beside the handle on a profile or group page and choose a reason. If several people are listed, open **Report someone** and choose the person first. The public group preview offers a report for its host. A report enters the moderation queue without blocking the person or removing content.
 
 ### Moderation
 

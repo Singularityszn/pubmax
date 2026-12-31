@@ -107,7 +107,7 @@ The account and the current device have separate switches.
 A pub vote needs an account and a handle for each voter.
 
 1. Start a [pub vote](https://pubmaxxing.com/plan?shortlist). Choose a London area and a type of night.
-2. Choose **Find pubs**. Pick up to three and create the shortlist.
+2. Choose **Find pubs**. Pick up to three and choose **Start vote**.
 3. Share the link. Each friend gets one vote and can change it before the decision.
 4. As organiser, refresh the votes. Choose a pub and a future time in London, then confirm.
 
@@ -180,11 +180,18 @@ Closing the map shortcut leaves the saved Round intact.
 
 ### London clues
 
-Choose **Turn clues on** in the saved Plan. In Night mode, first open **Clues and mystery stops**. The app checks for sourced landmark questions beside actual walking routes. Straight-line estimates supply no clues. Choose **Reveal answer**, skip individual clues or turn clues off. Nearby landmarks may not be visible or accessible from the path. Progress stays on the page and resets after a reload. Clues do not change the route or record visits.
+Choose **Turn on clues** in a saved Plan. In Night mode, open **Clues and hidden stops** first.
+The questions cover landmarks near your walking route. A straight-line estimate has no clues.
+You can skip a question, choose **Reveal answer** or turn off clues.
+Reloading resets your progress. Clues do not change the route or record visits.
 
-### Mystery stops
+### Hidden stops
 
-The host can choose **Turn on mystery envelopes** in the saved Plan or Night mode's **Clues and mystery stops**. This shared setting hides future stop names. Each reader opens stops separately on their device. **Show full route**, prices, access information and the map remain available. Stamped completed stops stay revealed after safe route changes. Older Plans start with this setting off.
+Under **Hidden stops**, the host can choose **Hide stops** to keep the next pub a surprise.
+In Night mode, look under **Clues and hidden stops**.
+Tap a stop to see its name on your device or choose **Show full route**.
+You can still check prices, access information and the map.
+The host can choose **Show stops** to restore the names for the group.
 
 ## After the night
 
@@ -227,4 +234,4 @@ If the price check fails, the page omits the range.
 
 On a published walk, select a numbered stop to see pubs near it.
 Each pub appears under its nearest stop. Opening the pub keeps the walk.
-**Copy link** shares the walk. **Hide route** hides its line. **Plan something else** leaves the walk.
+**Copy link** shares the walk. **Hide route** hides its line. **Plan another** leaves the walk.

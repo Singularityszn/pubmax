@@ -99,7 +99,7 @@ Their prices appear in euros.
 
 Open [Nearby](https://pubmaxxing.com/nearby) for the cheapest listed pints around the city centre.
 Choose **Near me** to use your location. Search by pub or area, or set a maximum price.
-**View map** shows the results as pins. Move the map and choose **Search here** to change the area.
+Choose **Map** to see the results as pins. Move the map and choose **Search here** to change the area.
 Select a row or pin to open the pub. If prices fail to load, choose **Try again**.
 In London, **Rankings** opens the [Pint Index](#pint-index).
 
@@ -116,7 +116,7 @@ The keyboard can hide the tabs. Close a modal before changing tabs.
 
 ### When controls are ready
 
-Import, Near, and shared header buttons stay unavailable until page scripts can handle a click. Shared navigation links show a loading line while an accepted page change waits. If you choose **Meet your Pub Pal** while the session loads, the page keeps your request and shows a status message. The button stays unavailable while the request waits.
+Import, Near, and shared header buttons stay unavailable until page scripts can handle a click. Shared navigation links show a loading line while an accepted page change waits. If you open Pal while your account loads, the app keeps your request and shows a status message.
 
 On phones, the selected tab's highlight moves while its page opens, including after a map sheet closes. Slower changes show a page outline, except for Explore. See the [navigation feedback rules](../rules/perf-budgets-and-measured-findings.md#a-tab-tap-is-answered-before-the-network-because-the-route-s-own-loading-shell-arrives-with-the-route) for timing and accessibility details.
 
@@ -201,7 +201,7 @@ Each **from** price at `/pubs` shows its own recorded drink and stated serving w
 
 ### Pub details
 
-On **Overview**, open **Details and practical info** for the dog policy and opening hours.
+Open the pub's **Overview** to check the dog policy and opening hours.
 Hours can come from Google Places or the pub's website. **Not stated** means the pub supplied no hours for that day.
 **OpenStreetMap opening hours** shows a separate schedule. Check any holiday rules.
 A closing time after midnight can appear as `00:15 next day`.
@@ -258,7 +258,8 @@ Each Monday, a different historic pub leads the page. Open its map pin or read i
 
 ### Historic meetup
 
-Open `/historic/the-sir-george-robey` for the cited story of the former pub. When there is a dated listing, **Meet at a separate pub** links to The Black Stock and shows the listed pint price. The story belongs to the Robey. To plan a visit, open The Black Stock's own pub page.
+Read the [story of the Sir George Robey](https://pubmaxxing.com/historic/the-sir-george-robey), a former pub.
+The meeting point, The Black Stock, is a different pub. Follow its link to check opening times before you go.
 
 ### Pub history
 
@@ -271,7 +272,7 @@ for missing-story and failed-read states.
 
 ### Pub price reads
 
-Open a pub and choose **Pints and prices** for the drink list.
+Open a pub page to see the drinks and prices on record.
 The pub page and **Price record** use the same published pint price.
 The record separates published prices from the prices people report.
 To add one, use the [pub controls](#venue-sheet-actions).
@@ -363,7 +364,7 @@ If the check fails, known prices stay visible. You can still select **Log what y
 
 The app can show a change when two dated records cover the same pub, drink and serving.
 The newer report must fall within the [recent-report window](../../lib/priceAskWindow.ts).
-**Price comparison unavailable** means the records cannot establish a change.
+If the records do not establish a change, the app leaves out the percentage.
 A story about an earlier time cannot date a reported price.
 
 ### Historical prices
@@ -396,7 +397,7 @@ Matches must be within an estimated ten-minute walk of your chosen area centre. 
 
 One device receives the alert for your account. Select **Update alert** to move delivery to the current app or browser. If another account enables an alert with the same device token or browser subscription, the previous account's alert turns off.
 
-A new alert or area change can show **Alert setup is pending.** Delivery starts after the server prepares the current price baseline.
+If you see **Setting up your alert**, the server is checking the current prices before it can send updates.
 
 You can receive at most one alert per area per London calendar day. Each alert shows the price and opens the pub on the map. **Turn off** stops future price alerts. See the [privacy notice](https://pubmaxxing.com/privacy) for stored data and the [push runbook](../WEB_PUSH.md#price-alerts) for delivery limits.
 
@@ -421,7 +422,7 @@ and [other prices to check](../rules/lib-prices-trust-and-drinks.md#a-price-evid
 
 Open a pub on the map and choose **Log a timed deal**. On a curated pub's sheet, open price logging first. Sign in before entering the details. The [contribution access rules](../rules/lib-identity-accounts-and-sessions.md#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s) govern handle checks.
 
-Enter the drink, serving, price, days and start and end times. Add an offer end date and conditions when applicable. Choose **Save deal**. **Back to price log** returns to regular price logging where that control appears. Changing pubs or accounts clears the deal draft.
+Enter the drink, serving, price, days and start and end times. Add an offer end date and conditions when applicable. Choose **Save deal**. Changing pubs or accounts clears the deal draft.
 
 The pub's sheet shows **Reported deals** separately from regular prices, with each report's hours and conditions. The report does not show your handle. Check with the pub before ordering. The [timed-deal rules](../rules/lib-prices-trust-and-drinks.md#timed-deal-prices) explain corrections, **On now**, expiry and price-view eligibility.
 
@@ -442,7 +443,7 @@ A match adds receipt evidence. A mismatch goes to review. An unreadable bill lea
 See [bill checks](../rules/lib-prices-trust-and-drinks.md#a-bill-earns-receipt-only-when-it-shows-the-price) for retries.
 
 Your Pint Passport counts each London borough once across the Pint Drops you can see.
-A visit to the City of London changes the label to **Boroughs + City** and adds one to the count.
+A visit to the City of London changes the label to **Boroughs and City** and adds one to the count.
 Drops with no recorded borough or City do not count.
 Only you can see your anonymous drops in your profile and totals when signed in.
 
@@ -454,7 +455,7 @@ A drop with stars keeps the composer open until the app confirms that both the d
 
 If the drop saved without stars, the form keeps your selection and says the stars were not saved. Retrying returns the saved drop without creating another one. It cannot add missing stars to an already saved drop.
 
-After a lost response, open **Social**. If your drop appears under **Unsent Pint Drops**, choose **Retry**. The app can return the saved drop. If the message says an earlier try saved other details, choose **Retry** again to submit a new drop.
+After a lost response, open **Social**. If your drop appears under **Unsent prices**, choose **Retry**. The app can return the saved drop. If the message says an earlier try saved other details, choose **Retry** again to submit a new drop.
 
 Photos remain available after leaving the map within the same tab. Reloading loses local photo attachments. If a photo is no longer available, open the map composer and attach it again. See the [creation retry contract](../rules/app-api-contract-and-rate-limits.md#keyed-pint-drop-and-round-creation) for request matching and attachment limits.
 
@@ -488,7 +489,10 @@ On your own qualifying profile, choose **Share on X** to open a prefilled draft.
 
 ### Contributor record
 
-The account page offers **See the contributor record** only when the public record contains entries. `/contributors` ranks public profiles by visible price logs, Visit Reports and weather Recommendations added together across all time. Equal totals share a place. Legacy price rows without a handle and hidden contributions stay off the record. detailed attribution and retention terms live in the [privacy notice](https://pubmaxxing.com/privacy).
+When public entries exist, choose **See top contributors** on the account page.
+[Contributors](https://pubmaxxing.com/contributors) ranks public profiles by visible price logs, visit reports and weather recommendations.
+Equal totals share a place. Hidden entries and prices without a handle stay off the list.
+The [privacy notice](https://pubmaxxing.com/privacy) explains attribution and retention.
 
 ### Your map fixes
 
