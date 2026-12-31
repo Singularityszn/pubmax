@@ -1,7 +1,7 @@
 import { formatGbp } from "@/lib/formatGbp";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import type { DryRoundStopPrices } from "@/lib/dryRound";
-import { nearDrinkMeasureLabel } from "@/lib/nearCheapestAnything";
+import { listedMeasureLabel } from "@/lib/listedAlcoholFree";
 
 import "./planDryRoundLedger.css";
 
@@ -36,7 +36,7 @@ export default function PlanDryRoundLedger({
                     <span className="planDryRound__kind">Alcohol-free</span>{" "}
                     <span className="planDryRound__price">{formatGbp(entry.alcoholFree.priceGbp)}</span>{" "}
                     <span className="planDryRound__drink">
-                      {entry.alcoholFree.drinkLabel ?? "Drink not named"} · {nearDrinkMeasureLabel(entry.alcoholFree.measure)}
+                      {entry.alcoholFree.drinkLabel ?? "Drink not named"} · {listedMeasureLabel(entry.alcoholFree.measure)}
                     </span>
                   </span>
                   <span className="planDryRound__line">

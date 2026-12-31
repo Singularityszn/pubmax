@@ -108,8 +108,8 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "lib/namedRoutes.ts": [
     {"owner": "stopPint", "count": 1, "reason": "Estimates a predetermined named route without choosing a cheapest winner."},
   ],
-  "lib/nearCheapestAnything.ts": [
-    {"owner": "nearPintRows", "count": 1, "reason": "Applies comparablePint before publishing pint tuples."},
+  "lib/nearDrinksBuild.server.ts": [
+    {"owner": "curatedPin", "count": 1, "reason": "Applies comparablePint before publishing the pint the map pin shows."},
   ],
   "lib/nearMeAnswer.ts": [
     {"owner": "venueToPricedPoint", "count": 2, "reason": "Carries the selected serving and evidence across the map boundary."},

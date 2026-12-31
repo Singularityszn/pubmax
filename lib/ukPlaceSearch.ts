@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import { inPubMapBounds } from "@/lib/pubMapBounds.mjs";
 import { enabledCityContainingPoint } from "@/lib/cities";
+import { haversineKm } from "@/lib/haversine";
 import {
   displayUkPlaceName,
   isPublishableUkPlaceName,
@@ -146,6 +147,18 @@ export function searchUkPlaces(
       );
     })
     .slice(0, limit);
+}
+
+/** The place a link names, once the index holds that name. The nearest one of that name answers. */
+export function indexedUkPlace(
+  params: Pick<URLSearchParams, "get">,
+  places: readonly UkPlace[],
+): UkPlace | null {
+  const search = normaliseUkPlaceQuery(params.get("place") ?? "");
+  const at: [number, number] = [Number(params.get("lng")), Number(params.get("lat"))];
+  if (!search || !at.every(Number.isFinite)) return null;
+  const away = ({ lat, lng }: UkPlace) => haversineKm(at, [lng, lat]);
+  return places.filter((place) => place.search === search).sort((a, b) => away(a) - away(b))[0] ?? null;
 }
 
 export function parseUkPlaceMapArrival(

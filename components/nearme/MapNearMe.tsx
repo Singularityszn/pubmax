@@ -5,10 +5,13 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { cheapestPintPoints } from "@/lib/cheapestPintScope";
 import { basePubPint } from "@/lib/loggedPints";
 import type { CityId } from "@/lib/cities";
+import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import type { MapDrinkPick } from "@/lib/drinkLanes";
 import { livePintsToday } from "@/lib/goldenPint";
 import { venueToPricedPoint, WIDENED_RADIUS_KM } from "@/lib/nearMeAnswer";
 import { setMapPriceBandChoice } from "@/lib/mapPriceBandFilter";
 import { nearMeFiltersNarrow, nearMeLoadedOnly, nearMeMatchingPubs, pintsUnderFilters, pointForNamedBeer, type NearMeFilters, type NearMeSignals } from "@/lib/nearMeFilteredPints";
+import { nearDrinkForBeer, nearDrinkForMapPick } from "@/lib/nearDrinks";
 import { nearestPubPrice, unloadedPubPrice, type NearestPubPriceView } from "@/lib/nearestPubPrice";
 import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import type { UkBaseRestore } from "@/lib/pubMap";
@@ -60,6 +63,7 @@ export default function MapNearMe({
   onClearFilters,
   onSelectVenue,
   onRestoreBasePub,
+  drinkPick,
 }: {
   cityId: CityId;
   filters: NearMeFilters;
@@ -83,6 +87,7 @@ export default function MapNearMe({
   onSelectVenue: (id: string) => void;
   /** A national base pub has no record until the map restores it from its point. */
   onRestoreBasePub: (restore: UkBaseRestore) => void;
+  drinkPick: MapDrinkPick;
 }) {
   // One array per filter change lets the sheet answer again when the filters change and not on every map render.
   const matching = useMemo(() => nearMeMatchingPubs(filters, signals), [filters, signals]);
@@ -126,6 +131,16 @@ export default function MapNearMe({
     },
     [around, cityId, onRestoreBasePub, onSelectVenue],
   );
+  const openDrinkPub = useCallback(({ id, lat, lng }: { id: string; lat: number; lng: number }) => {
+    if (isNationalBaseVenueId(id)) onRestoreBasePub({ id, hint: { lat, lng } });
+    // A pub of another city is not on this map, so its link opens that city.
+    else if (cityIdFromVenueId(id) !== cityId) return false;
+    onSelectVenue(id);
+    return true;
+  }, [cityId, onRestoreBasePub, onSelectVenue]);
+  const mapDrink = filters.experienceLens === "no-alcohol" ? "alcohol-free"
+    : drinkPick !== "beer" ? nearDrinkForMapPick(drinkPick)
+      : favoriteBeer ? nearDrinkForBeer(favoriteBeer.id) : null;
   const twentyBuys = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false);
   const priceForNearest = (id: string, listedGbp?: number) => {
     const counting = twentyBuys || spoonsValue;
@@ -143,6 +158,7 @@ export default function MapNearMe({
       cityId={cityId}
       onSelectVenue={select}
       titledByHost
+      drinkSearch={{ drink: mapDrink, onOpenPub: openDrinkPub }}
       initialLocation={near}
       hostLocate={{ locating, locate: onLocate }}
       pubsLoadedWithin={pubsLoadedWithin}

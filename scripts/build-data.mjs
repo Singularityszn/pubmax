@@ -26,6 +26,7 @@ const STEPS = {
   "build:uk-base": ["build:slim", "build:city-slim", "build:beer-prices"],
   "build:discover-board": ["build:uk-price-index", "build:reviewed-listings", "build:map-search", "build:uk-base"],
   "build:uk-town-pints": ["build:uk-price-index", "build:ie-price-bundle", "build:places-enrichment", "build:uk-base"],
+  "build:near-drinks": ["build:uk-price-index", "build:ie-price-bundle", "build:reviewed-listings", "build:uk-base"],
   "build:map-opening": ["build:city-slim", "build:uk-price-index", "build:reviewed-listings", "build:map-search", "build:uk-base"],
 };
 

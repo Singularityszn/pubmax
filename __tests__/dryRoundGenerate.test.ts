@@ -43,8 +43,8 @@ vi.mock("@/lib/communityPriceStore", () => ({
 vi.mock("@/lib/planningAnchor.server", () => ({ resolvePlanningAnchor: resolvePlanningAnchorMock }));
 // The listed alcohol-free lane is the /near reader. Here it answers the rows a
 // test hands it, so which pubs list a price is the test's own choice.
-vi.mock("@/lib/nearCheapestAnything.server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/nearCheapestAnything.server")>();
+vi.mock("@/lib/listedAlcoholFree.server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/listedAlcoholFree.server")>();
   return { ...actual, loadListedAlcoholFreeRows: listedRowsMock };
 });
 // Each pub's pint is a labelled test fixture, except the one pub that has none.
@@ -73,7 +73,7 @@ vi.mock("@/lib/planRouteEvidence.server", async (importOriginal) => {
 import { POST } from "@/app/api/plans/generate/route";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import { DRY_ROUND_ANCHOR_UNLISTED_LINE, DRY_ROUND_UNREAD_LINE, dryRoundQuery } from "@/lib/dryRound";
-import type { NearDrinkRow } from "@/lib/nearCheapestAnything";
+import type { ListedAlcoholFreeRow } from "@/lib/listedAlcoholFree";
 import {
   createPlanIntakeDraft,
   planIntakeHandoff,
@@ -107,7 +107,7 @@ const VENUES = [
   claphamVenue("listed-4", 6),
 ];
 
-function row(venueId: string, priceGbp: number): NearDrinkRow {
+function row(venueId: string, priceGbp: number): ListedAlcoholFreeRow {
   return [venueId, priceGbp, "2026-10-13", "Example pub menu", "Lucky Saint", "bottle"];
 }
 

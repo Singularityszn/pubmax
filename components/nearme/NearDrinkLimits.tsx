@@ -24,13 +24,15 @@ function read() {
   return safeStorageGet(safeLocalStorage(), NEAR_DRINK_FILTERS_KEY);
 }
 
-export function useNearDrinkLimits(account: Owner, initial: NearDrinkFilters) {
+export function useNearDrinkLimits(account: Owner, initial: NearDrinkFilters, mapChip: NearDrinkFilters["chip"] | null) {
   const [draft, edit] = useState<NearDrinkFilters | null>(null);
   const [failed, setFailed] = useState(false);
   const allowed = account.deviceOwner === account.owner && (account.signedOut || Boolean(account.owner));
   const raw = useSyncExternalStore(subscribe, () => allowed && account.isCurrent() ? read() : null, () => null);
   const saved = decodeDrinkFilters(raw);
-  const filters = draft ?? saved ?? initial;
+  const kept = saved ?? initial;
+  // The drink on the map now is a fresher choice than the one kept on this device.
+  const filters = draft ?? (mapChip ? { ...kept, chip: mapChip } : kept);
 
   function remember(value: NearDrinkFilters | null) {
     const storage = safeLocalStorage();
@@ -52,22 +54,25 @@ export function useNearDrinkLimits(account: Owner, initial: NearDrinkFilters) {
 }
 
 export default function NearDrinkLimits({
-  filters, edit, saved, allowed, failed, remember,
-}: ReturnType<typeof useNearDrinkLimits>) {
+  filters, edit, saved, allowed, failed, remember, pounds,
+}: ReturnType<typeof useNearDrinkLimits> & {
+  /** False where the prices are in euros: the limits are in pounds. */
+  pounds: boolean;
+}) {
   const { budget, minutes } = filters;
   const same = saved && encodeDrinkFilters(saved) === encodeDrinkFilters(filters);
   const cost = BUDGET_CHOICES.find((choice) => choice.id === budget)?.label;
   return (
     <details className="nmnLimits">
-      <summary>{budget === "any" && minutes === 15 ? "Budget and walk time" : `${cost} · About ${minutes} min`}</summary>
-      <label>Limit per drink
+      <summary>{!pounds ? "Walk time" : budget === "any" && minutes === 15 ? "Budget and walk time" : `${cost} · About ${minutes} min`}</summary>
+      {pounds && <label>Limit per drink
         <select className="uiChip" value={budget} onChange={(event) => {
           const id = event.target.value;
           if (isBudgetChoiceId(id)) edit({ ...filters, budget: id });
         }}>
           {BUDGET_CHOICES.map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
         </select>
-      </label>
+      </label>}
       <label>Estimated walk
         <select className="uiChip" value={minutes} onChange={(event) => edit({ ...filters, minutes: event.target.value === "10" ? 10 : 15 })}>
           <option value="10">10 minutes</option>

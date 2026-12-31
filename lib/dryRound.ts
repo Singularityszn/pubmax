@@ -12,7 +12,7 @@
 //    alcohol-free and keeps only pubs that list an alcohol-free price. There
 //    is no second planner and no second field.
 // 2. LISTED ONLY. The prices are the /near alcohol-free lane
-//    (lib/nearCheapestAnything.server.ts): the reviewed drink publish and the
+//    (lib/listedAlcoholFree.server.ts): the reviewed drink publish and the
 //    listed site-harvest rows, each with its publisher and its day. An
 //    estimate never enters, and a pub with no listed price is never a stop.
 // 3. TOO FEW IS SAID. An area with fewer listed pubs than stops gets a
@@ -33,7 +33,7 @@
 // suggestions form reads it in the browser.
 
 import { DRINK_MEASURES, type DrinkMeasure } from "@/lib/drinkMeasure";
-import type { NearDrinkRow } from "@/lib/nearCheapestAnything";
+import type { ListedAlcoholFreeRow } from "@/lib/listedAlcoholFree";
 
 /** The chip's name, on the planner and on Tonight. */
 export const DRY_ROUND_LABEL = "Dry round";
@@ -106,7 +106,7 @@ function measureRank(measure: DrinkMeasure | null): number {
  * size-not-stated row. A tie in one measure goes to the lower price, then the
  * drink's name, so the answer never flips on row order.
  */
-export function dryRoundListedPrices(rows: readonly NearDrinkRow[]): Map<string, DryRoundAlcoholFree> {
+export function dryRoundListedPrices(rows: readonly ListedAlcoholFreeRow[]): Map<string, DryRoundAlcoholFree> {
   const out = new Map<string, DryRoundAlcoholFree>();
   for (const [venueId, priceGbp, observedOn, publisher, drinkLabel, measure] of rows) {
     if (typeof venueId !== "string" || !venueId || typeof priceGbp !== "number"

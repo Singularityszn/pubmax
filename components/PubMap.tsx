@@ -3992,7 +3992,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
               />
               <MapNearMe
                 cityId={cityId}
-                filters={nearMeFilters} onListed={setNearMeListed} onClearFilters={clearMobileFilters} livePubs={canvasVenues} signals={venueSignals} zoneIndex={zoneIndex} lensPrices={activeLensPrices} favoriteBeer={favoriteBeer} spoonsValue={Boolean(spoonsValueLane)}
+                filters={nearMeFilters} onListed={setNearMeListed} onClearFilters={clearMobileFilters} livePubs={canvasVenues} signals={venueSignals} zoneIndex={zoneIndex} lensPrices={activeLensPrices} favoriteBeer={favoriteBeer} spoonsValue={Boolean(spoonsValueLane)} drinkPick={activeDrinkPick.pick}
                 near={userLocation} locating={nearbyLoading} onLocate={updateNearMe} pubsLoadedWithin={pubsLoadedWithin}
                 onSelectVenue={selectVenue}
                 onRestoreBasePub={setUkBaseRestore}

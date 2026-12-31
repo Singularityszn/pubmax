@@ -25,7 +25,6 @@ import {
   writeRememberedNearMode,
 } from "@/lib/nearModePreference";
 import type { NearArea } from "@/lib/nearAreas.server";
-import { unpackNearDrinkLanes, type NearDrinkLanes, type PackedNearDrinkLanes } from "@/lib/nearCheapestAnything";
 import { unpackNearGuinnessPrices, type NearGuinnessPrice, type PackedNearGuinnessPrices } from "@/lib/nearMeAnswer";
 import type { PintRouletteFact } from "@/lib/pintRoulette";
 import { resolveNightPatch } from "@/lib/nightPatches";
@@ -76,15 +75,12 @@ type NearPageClientProps = {
   areas?: NearArea[];
   /** Listed Guinness rows for the "Cheapest Guinness" line (lib/nearGuinness.server.ts). */
   guinnessPrices?: readonly NearGuinnessPrice[] | PackedNearGuinnessPrices;
-  /** Listed wine, cola, coffee and alcohol-free rows for Cheapest anything. */
-  drinkLanes?: NearDrinkLanes | PackedNearDrinkLanes;
   /** Stored grades and dates the roulette card may print (lib/pintRouletteFacts.server.ts). */
   rouletteFacts?: readonly PintRouletteFact[];
 };
 
-function NearPageBody({ areas = [], guinnessPrices, drinkLanes, rouletteFacts = [] }: NearPageClientProps) {
+function NearPageBody({ areas = [], guinnessPrices, rouletteFacts = [] }: NearPageClientProps) {
   const resolvedGuinnessPrices = useMemo(() => unpackNearGuinnessPrices(guinnessPrices), [guinnessPrices]);
-  const resolvedDrinkLanes = useMemo(() => unpackNearDrinkLanes(drinkLanes), [drinkLanes]);
   const preferredCity = useSyncExternalStore(
     subscribePreferredCity,
     readPreferredCity,
@@ -101,7 +97,8 @@ function NearPageBody({ areas = [], guinnessPrices, drinkLanes, rouletteFacts = 
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const patchParam = searchParams.get("patch");
+  // The area that the address names: one of ours, or any town in the UK and Ireland.
+  const patchParam = searchParams.get("patch") ?? searchParams.get("place");
   // The reader stands in another of our cities than the one the page opened with.
   // It stands until they pick an area, also the area that the address already names.
   const [found, setFound] = useState<{ cityId: CityId; at: { lat: number; lng: number }; patchParam: string | null } | null>(null);
@@ -111,7 +108,7 @@ function NearPageBody({ areas = [], guinnessPrices, drinkLanes, rouletteFacts = 
     writePreferredCity(city);
     setFound({ cityId: city, at, patchParam });
   }, [patchParam]);
-  const initialPatchId = found ? null : resolveNightPatch(patchParam)?.id ?? null;
+  const initialPatchId = found ? null : resolveNightPatch(searchParams.get("patch"))?.id ?? null;
   const cityId = found?.cityId ?? (initialPatchId ? DEFAULT_CITY_ID : preferredCity ?? DEFAULT_CITY_ID);
   const regional = hydrated && !found && Boolean(patchParam && !initialPatchId);
   const area = regional ? areas.find(({ slug }) => slug === patchParam) : undefined;
@@ -172,7 +169,7 @@ function NearPageBody({ areas = [], guinnessPrices, drinkLanes, rouletteFacts = 
         {/* Idle-first on /near so patch chips are reachable without granting
             location. Shareable ?patch= deep links answer immediately. */}
         {regional ? (
-          <RegionalPints area={area} key={area?.slug} />
+          <RegionalPints key={searchParams.toString()} area={area} query={searchParams} />
         ) : mode === "desk" ? (
           <NearDeskNow
             autoLocate={hydrated && autoLocate}
@@ -191,7 +188,6 @@ function NearPageBody({ areas = [], guinnessPrices, drinkLanes, rouletteFacts = 
             allowVenueAcceptance
             showPriceTrust
             guinnessPrices={resolvedGuinnessPrices}
-            drinkLanes={resolvedDrinkLanes}
           />
         )}
         {/* Pint roulette sits under the whole Pint answer, never in front of
