@@ -13,6 +13,21 @@ type PrintedNames = {
 // The original section establishes drink type for these house names and unusual spellings.
 // Match the exact source, venue and serving so the exception cannot transfer to a different list.
 const names = new Map<string, PrintedNames>([
+  ["venue-uk-n823564051", {
+    source: "https://www.whitehorseinnstaunton.com/menu?location=White+Horse+Inn&menu=desserts-sample-menu",
+    observedAt: "2026-12-31T15:43:35.686Z", category: "coffee", sizes: ["Not stated"],
+    names: ["Cortado - Espresso with Milk", "Floater Coffee with Cream", "Floater Coffee with Cream and an Alcoholic Shot"],
+  }],
+  ["venue-uk-n13845442142", {
+    source: "https://www.corkandcoffee.co.uk/menus?location=North+Terrace&menu=drink-menu",
+    observedAt: "2026-12-31T12:38:29.450Z", category: "coffee", sizes: ["Not stated"],
+    names: ["Dirty Matcha Latte", "Iced Dirty Matcha Latte"],
+  }],
+  ["venue-uk-w276996792", {
+    source: "https://fountainpub.co.uk/admin/resources/fountain-sunday-lunch-menu-6.pdf",
+    observedAt: "2026-12-31T12:46:06.802Z", category: "coffee", sizes: ["Not stated"],
+    names: ["Irish Coffee"],
+  }],
   ["venue-uk-w251684718", {
     source: "https://theblueboar.co.uk/menu",
     observedAt: "2026-12-31T14:05:52.645Z", category: "coffee", sizes: ["Not stated"],
