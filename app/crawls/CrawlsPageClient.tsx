@@ -8,7 +8,6 @@ import { Check, Copy, MapPin } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { decodeCrawlStory, totalGbp, type CrawlStory } from "@/lib/crawlStory";
 import { curatedCrawls, curatedCrawlMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
-import { LINE_CRAWL_DOOR } from "@/lib/lineCrawls";
 import { landmarks } from "@/lib/landmarks";
 import { namedRoutePathForCrawl } from "@/lib/namedRoutes";
 import { getRoutePack, routePacks } from "@/lib/routePacks";
@@ -298,7 +297,7 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
             <CityCrawlLinks groups={cityCrawlGroups} />
 
             <nav className="crawlPlanLinks" aria-label="More for your crawl">
-              <Link<string> prefetch={false} href={LINE_CRAWL_DOOR}>Crawl along a train line</Link>
+              <Link prefetch={false} href="/routes/circle-line">Crawl along a train line</Link>
               <Link prefetch={false} href="/pub-crawl-cost">Estimate your crawl cost</Link>
               <Link prefetch={false} href="/guides#plan">Pint prices and city maps</Link>
             </nav>

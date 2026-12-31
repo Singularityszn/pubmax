@@ -1,8 +1,5 @@
 // Pub crawls along a train line. The pages, the sitemap and the stretch picker share these rules.
 
-/** Closed set: the lines in data/line_crawls.json. The Circle Line is the door from /crawls. */
-export const LINE_CRAWL_DOOR = "/routes/circle-line";
-
 /** A first crawl offers this many stops with a pub. */
 const DEFAULT_LINE_STOPS = 5;
 
