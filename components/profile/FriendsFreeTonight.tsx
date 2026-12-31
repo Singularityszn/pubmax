@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
 import HandleAvatar from "@/components/profile/HandleAvatar";
@@ -13,8 +14,9 @@ import { useFriendAvailability, useFriendSheet } from "@/components/profile/useF
 
 import "./friendAvailability.css";
 
-const ChoiceSheet = dynamic(() => import("./FriendChoiceSheet"));
-const PlanSheet = dynamic(() => import("./FriendPlanSheet"));
+const opening = () => <span role="status">Opening…</span>;
+const ChoiceSheet = dynamic(() => import("./FriendChoiceSheet"), { loading: opening });
+const PlanSheet = dynamic(() => import("./FriendPlanSheet"), { loading: opening });
 
 type Chat = { group: OutingGroup; pubs: readonly (SharedStart & { people: ReadonlySet<string> })[] };
 
@@ -25,21 +27,36 @@ export function FriendsFreeTonight({ chat }: { chat?: Chat }) {
 }
 
 export function FriendAvailability({ viewerHandle, matchesOnly = false, chat }: { viewerHandle: string; matchesOnly?: boolean; chat?: Chat }) {
-  const { board, owner, retry, failed } = useFriendAvailability(viewerHandle);
+  const { board, owner, retry, failed, checked } = useFriendAvailability(viewerHandle);
+  const action = useRef<HTMLButtonElement>(null);
+  const restoreFor = useRef<string | null>(null);
+  // Saving clears the private row until a fresh read. Its original opener no longer exists.
+  useLayoutEffect(() => {
+    if (!checked) return;
+    if (owner && restoreFor.current === owner && document.activeElement === document.body) {
+      action.current?.focus({ preventScroll: true });
+    }
+    restoreFor.current = null;
+  }, [checked, owner]);
+  function refresh() {
+    restoreFor.current = owner;
+    retry();
+  }
   if (!owner) return null;
   if (failed && !matchesOnly) return (
     <div className="friendFree">
       <span>Couldn’t check who’s free.</span>
-      <Button variant="secondary" onClick={retry}>Try again</Button>
+      <Button ref={action} variant="secondary" onClick={refresh}>Try again</Button>
     </div>
   );
   if (board?.status !== "ready" || (!board.friends.length && !board.mine)) return null;
   const visible = chat ? groupAvailability(board, chat.group) : board;
-  return visible && <AvailabilityRow key={owner} board={visible} matchesOnly={matchesOnly} refresh={retry} pubs={chat?.pubs} />;
+  return visible && <AvailabilityRow key={owner} board={visible} matchesOnly={matchesOnly} refresh={refresh} action={action} pubs={chat?.pubs} />;
 }
 
-function AvailabilityRow({ board, matchesOnly, refresh, pubs }: {
+function AvailabilityRow({ board, matchesOnly, refresh, pubs, action }: {
   pubs?: Chat["pubs"];
+  action: RefObject<HTMLButtonElement | null>;
   board: AvailabilityBoard; matchesOnly: boolean; refresh: () => void;
 }) {
   const { sheet, trigger, close } = useFriendSheet();
@@ -65,10 +82,10 @@ function AvailabilityRow({ board, matchesOnly, refresh, pubs }: {
         </span>
       </div>
       <div className="friendFree__actions">
-        {!matchesOnly && <Button variant={match ? "ghost" : "secondary"} shape="pill" {...trigger("share")}>
+        {!matchesOnly && <Button ref={action} variant={match ? "ghost" : "secondary"} shape="pill" {...trigger("share")}>
           {board.mine ? "Edit availability" : "I’m free"}
         </Button>}
-        {match && <Button shape="pill" {...trigger("plan")}>Plan together</Button>}
+        {match && <Button ref={matchesOnly ? action : undefined} shape="pill" {...trigger("plan")}>Plan together</Button>}
       </div>
       {sheet === "share" && <ChoiceSheet key={board.mine?.revision ?? board.today} board={board} onClose={close} onSaved={refresh} />}
       {sheet === "plan" && match && <PlanSheet pubs={pubs} initialPub={start?.id} viewer={board.viewer} board={board} onClose={close} onStale={refresh} />}

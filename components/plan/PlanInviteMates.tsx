@@ -294,10 +294,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
     setView(next);
   }
 
-  const outcome = <>
-    {said ? <p className="nightNote" role="status">{said}</p> : null}
-    {problem ? <p role="alert">{problem}</p> : null}
-  </>;
+  const outcome = <InviteOutcome said={said} problem={problem} changed={view === "mates" && changed} />;
 
   return (
     <NightSheet
@@ -357,11 +354,17 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
           <p>Only the people you tick get a message.</p>
           <Link<string> className="nightAction" prefetch={false} href={planChatHref(people.groupId, state.plan.id)}>Open the chat</Link>
         </> : null}
-        {changed && <p role="status">Availability changed. Check your choices.</p>}
         <MateList mates={choices} previous={previous} fromGroup={!!people} picked={picked} invited={invited} busy={busy} onToggle={toggle} onRetry={retryMates} />
       </> : null}
     </NightSheet>
   );
+}
+
+function InviteOutcome({ said, problem, changed }: { said: string; problem: string; changed: boolean }) {
+  return <>
+    {said && <p className="nightNote" role="status">{said}</p>}
+    {problem ? <p role="alert">{problem}</p> : changed && <p role="status">Availability changed. Check your choices.</p>}
+  </>;
 }
 
 function Replies({ replies }: { replies: PlanInviteRsvpSummary | null }) {
