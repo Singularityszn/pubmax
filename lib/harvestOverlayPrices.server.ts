@@ -37,11 +37,10 @@ export async function readHarvestOverlayPrices(venueId: string, approved?: reado
     ? currentBaseListedPint(rows)
     : runtimeBundlePricesForCategory(direct, BUNDLE_DEFAULT_CATEGORY).listed;
   const drinkMenu = isBase ? basePubMenu(venueId, rows) : [];
-  // The selected price can be valid even when its publisher has no displayable menu.
-  const sheetPrice = listedPrice?.assumedPint ? { ...listedPrice, servingSize: "Pint (assumed)" } : listedPrice;
   return {
     listedPriceStatus: status,
-    ...(sheetPrice ? { listedPrice: sheetPrice } : {}),
+    // The selected price can be valid even when its publisher has no displayable menu.
+    ...(listedPrice ? { listedPrice } : {}),
     ...(drinkMenu.length ? { drinkMenu } : {}),
   };
 }
