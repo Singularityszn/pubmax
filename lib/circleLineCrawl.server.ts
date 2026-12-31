@@ -17,7 +17,7 @@ const CIRCLE_LINE_LOOP = [
   "sloane-square", "south-kensington", "gloucester-road", "high-street-kensington", "notting-hill-gate", "bayswater",
 ] as const;
 
-/** A stop stands close to its station: a crawl should not spend the night walking. */
+/** In a straight line, because only some pubs have a measured walk. */
 const STOP_METRES = 500;
 
 /** The data names the lines at Edgware Road, and this page is about one of them. */
@@ -35,8 +35,8 @@ export async function loadCircleLineCrawl() {
   for (const slug of CIRCLE_LINE_LOOP) {
     const station = stationFromSlug(slug);
     if (!station) throw new Error(`circle line crawl: no station ${slug}`);
-    const pub = (await stationListedPints(station, details, index, STOP_METRES)).find(({ venue, distanceMetres, evidence }) =>
-      distanceMetres <= STOP_METRES && !used.has(venue.id) && (evidence?.observedAt ?? "").slice(0, 10) >= firstDay) ?? null;
+    const pub = (await stationListedPints(station, details, index, STOP_METRES)).find(({ venue, evidence }) =>
+      !used.has(venue.id) && (evidence?.observedAt ?? "").slice(0, 10) >= firstDay) ?? null;
     if (pub) used.add(pub.venue.id);
     stops.push({ slug, station, pub });
   }
