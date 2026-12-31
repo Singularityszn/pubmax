@@ -28,7 +28,7 @@ import { heldFigureEvidenced } from "@/lib/heldPriceEvidence";
 import { formatMoney, type PriceCurrency } from "@/lib/formatGbp";
 import type { OptimisticSpillState } from "@/lib/feed";
 import { haversineKm } from "@/lib/haversine";
-import { WALK_KMH } from "@/lib/routeLegs";
+import { WALK_KMH } from "@/lib/walkMinutes";
 import { firstHttp } from "@/lib/httpUrl";
 import { directVenueImageUrl } from "@/lib/venueImages";
 import type { DrinkCategory } from "@/lib/drinks";
