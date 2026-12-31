@@ -267,11 +267,11 @@ describe.each([
     const failed = await render(page, id);
     expect(failed).toContain("Couldn’t load drink prices");
     expect(failed).not.toContain('href="#pub-drinks-title"');
-    expect(failed).not.toContain("No drink prices yet");
+    expect(failed).not.toContain("No regular drink prices listed yet");
     bundleRead.fail = false;
     bundleRead.rows = [];
     const recovered = await render(page, id);
-    expect(recovered.includes("No drink prices yet")).toBe(emptyLine);
+    expect(recovered.includes("No regular drink prices listed yet")).toBe(emptyLine);
     expect(recovered).not.toContain('href="#pub-drinks-title"');
     expect(recovered).not.toContain("No published drink prices recorded here yet");
     expect(recovered).not.toContain("Couldn’t load drink prices");
