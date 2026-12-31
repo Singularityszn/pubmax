@@ -247,4 +247,5 @@ export function reconcileNightCrawlAction({
   };
 }
 
+/** On the plan page's address, opens Night mode at once while the night is on. */
 export const NIGHT_MODE_HASH = "#night";

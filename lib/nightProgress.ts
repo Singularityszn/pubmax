@@ -30,5 +30,3 @@ export function newerPlan(held: PlanState | null, read: PlanState): PlanState {
   const behind = revision(read) < revision(held) || (read.actions?.length ?? 0) < (held.actions?.length ?? 0);
   return behind ? held : read;
 }
-
-/** On the plan page's address, opens Night mode at once while the night is on. */
