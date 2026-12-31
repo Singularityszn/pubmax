@@ -4,10 +4,7 @@
 // Renders only when the viewer has a claimed handle; empty when the lot is quiet.
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-
-import { discardBody } from "@/lib/responseBody";
-import { authedFetch } from "@/lib/authedFetch";
+import { useOutTonight } from "@/components/profile/useFriendAvailability";
 import { displayHandle } from "@/lib/handleDisplay";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import ReadUnavailable from "@/components/ui/read-unavailable";
@@ -15,7 +12,6 @@ import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import { tryGetNightArea, type NightAreaSlug } from "@/lib/nightAreas";
 import { normalizeHandle } from "@/lib/profiles";
 import { relativeTime } from "@/lib/relativeTime";
-import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 import "./outTonightBeacon.css";
 
 type Props = {
@@ -40,13 +36,6 @@ type BoardRow = {
   avatarUrl?: string;
 };
 
-type State =
-  | { kind: "hidden" }
-  | { kind: "loading" }
-  | { kind: "empty" }
-  | { kind: "ready"; rows: BoardRow[] }
-  | { kind: "error" };
-
 function toBoardRows(checkIns: CheckInDto[]): BoardRow[] {
   return checkIns
     .map((row) => {
@@ -68,48 +57,12 @@ function toBoardRows(checkIns: CheckInDto[]): BoardRow[] {
 }
 
 export default function OutTonightBoard({ viewerHandle }: Props) {
-  const socialFriendsLaunchEnabled = useSocialFriendsLaunch();
   const viewer = normalizeHandle(viewerHandle);
-  const [state, setState] = useState<State>({ kind: "loading" });
-  const [attempt, setAttempt] = useState(0);
-  const retry = useCallback(() => setAttempt((value) => value + 1), []);
+  const { board, failed, owner, retry } = useOutTonight(viewer);
   const { targetRef, press } = useFocusHandoff<HTMLElement>();
+  if (!owner) return null;
 
-  useEffect(() => {
-    if (!socialFriendsLaunchEnabled || !viewer) return;
-
-    const controller = new AbortController();
-    let cancelled = false;
-    // Deferred like useWhatsOnTonight's setState (react-hooks rule): the
-    // loading state lands next microtask, never inside the effect body.
-    void Promise.resolve().then(async () => {
-      if (cancelled) return;
-      setState({ kind: "loading" });
-      try {
-        const res = await authedFetch(`/api/check-ins?viewer=${encodeURIComponent(viewer)}`, {
-          signal: controller.signal,
-        }, { requiresIdentity: true });
-        if (!res.ok) {
-          discardBody(res);
-          throw new Error(`check-ins ${res.status}`);
-        }
-        const body = (await res.json()) as { checkIns?: CheckInDto[] };
-        const rows = toBoardRows(body.checkIns ?? []);
-        setState(rows.length ? { kind: "ready", rows } : { kind: "empty" });
-      } catch (err) {
-        if ((err as { name?: string }).name === "AbortError") return;
-        setState({ kind: "error" });
-      }
-    });
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [attempt, socialFriendsLaunchEnabled, viewer]);
-
-  if (!socialFriendsLaunchEnabled || !viewer || state.kind === "hidden") return null;
-
-  if (state.kind === "loading") {
+  if (!failed && !board) {
     return (
       <section ref={targetRef} tabIndex={-1} className="beaconCard beaconBoard" aria-labelledby="beacon-board-title" aria-busy="true">
         <p className="beaconKicker" id="beacon-board-title">Friends out tonight</p>
@@ -118,7 +71,7 @@ export default function OutTonightBoard({ viewerHandle }: Props) {
     );
   }
 
-  if (state.kind === "error") {
+  if (failed) {
     return (
       <section ref={targetRef} tabIndex={-1} className="beaconCard beaconBoard" aria-labelledby="beacon-board-title">
         <p className="beaconKicker" id="beacon-board-title">Friends out tonight</p>
@@ -129,7 +82,8 @@ export default function OutTonightBoard({ viewerHandle }: Props) {
     );
   }
 
-  if (state.kind === "empty") {
+  const rows = toBoardRows(board?.status === "out" ? board.friends : []);
+  if (!rows.length) {
     return (
       <section ref={targetRef} tabIndex={-1} className="beaconCard beaconBoard" aria-labelledby="beacon-board-title">
         <p className="beaconKicker" id="beacon-board-title">Friends out tonight</p>
@@ -150,7 +104,7 @@ export default function OutTonightBoard({ viewerHandle }: Props) {
     <section ref={targetRef} tabIndex={-1} className="beaconCard beaconBoard" aria-labelledby="beacon-board-title">
       <p className="beaconKicker" id="beacon-board-title">Friends out tonight</p>
       <ul className="beaconBoardList">
-        {state.rows.map((row) => (
+        {rows.map((row) => (
           <li key={row.handle} className="beaconBoardRow">
             <Link className="beaconBoardLink" prefetch={false} href={`/u/${encodeURIComponent(row.handle)}`}>
               <HandleAvatar

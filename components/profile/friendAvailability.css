@@ -1,0 +1,88 @@
+.friendFree,
+.friendFree__lead,
+.friendFree__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.friendFree {
+  margin-block: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-panel);
+  color: var(--color-text);
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+
+.friendFree__lead {
+  flex: 1 1 11rem;
+  flex-wrap: nowrap;
+  line-height: 1.25;
+}
+
+.friendFree__actions {
+  justify-content: flex-start;
+}
+
+.friendFree__emoji {
+  font-size: var(--text-xl);
+}
+
+.friendFree__face {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  color: var(--tint-ink-positive);
+  font-weight: 700;
+  object-fit: cover;
+}
+
+.friendPick {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+
+.friendPick legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 650;
+}
+
+.friendPick__row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 48px;
+  padding-block: var(--space-2);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.friendPick__row + .friendPick__row {
+  border-top: 1px solid var(--color-border);
+}
+
+.friendPick__row input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.friendPick__row small,
+.friendFree__hint {
+  display: block;
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}

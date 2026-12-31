@@ -116,18 +116,6 @@
   font-size: var(--text-sm);
 }
 
-.beaconPlanCtaLink {
-  color: var(--ink-soft);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .beaconPlanCtaLink:hover {
-    color: var(--brass);
-  }
-}
 
 /* Friends-only "who's out tonight" board (You profile). */
 .beaconBoardList {

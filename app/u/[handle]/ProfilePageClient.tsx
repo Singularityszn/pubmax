@@ -14,6 +14,7 @@ import ProfileMessageButton from "@/components/messages/ProfileMessageButton";
 import ProfileMuteBlock from "@/components/social/ProfileMuteBlock";
 import ReportPerson from "@/components/social/ReportPerson";
 import NextBadgeChips from "@/components/profile/NextBadgeChips";
+import { FriendAvailability } from "@/components/profile/FriendsFreeTonight";
 import OutTonightBoard from "@/components/profile/OutTonightBoard";
 import OutTonightCrewLine from "@/components/profile/OutTonightCrewLine";
 import OutTonightToggle from "@/components/profile/OutTonightToggle";
@@ -1451,7 +1452,8 @@ function ProfileView({ handle, retryFor, resetAccess }: {
           <>
             <ClaimMomentWelcome />
             <ContributionLanesCard handle={routeHandle} />
-            <OutTonightToggle handle={routeHandle} />
+            <FriendAvailability viewerHandle={routeHandle} />
+            <OutTonightToggle key={followKey} handle={routeHandle} />
             <OutTonightBoard viewerHandle={routeHandle} />
           </>
         ) : null}
@@ -1466,7 +1468,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
           />
         ) : null}
 
-        {!isOwnProfile && routeHandle && routeHandle !== YOU_SENTINEL ? (
+        {!isOwnProfile && routeHandle && routeHandle !== YOU_SENTINEL && visibleSocialData.following && visibleSocialData.followsViewer ? (
           <OutTonightCrewLine ownerHandle={routeHandle} viewerHandle={viewerHandle} />
         ) : null}
 
