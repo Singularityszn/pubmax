@@ -81,7 +81,8 @@ it("shows the bundle total with its conditions and keeps all extras out of ordin
   const pye = menu("venue-ie-n11572594365");
   expect(pye).toContain("Dundrum rooftop only");
   expect(pye).toContain("Groups of six or more pay 10% service");
-  expect(pye).toContain("Pint (assumed)");
+  expect(pye).toContain("<small>Pint</small>");
+  expect(pye).not.toContain("assumed");
   for (const sheet of extraMenus) {
     for (const item of sheet.items) {
       expect(iePriceRow({ ...sheet, ...item })).toBeNull();

@@ -48,7 +48,7 @@ function stopKeyHints(
     canDelete ? "Delete Backspace" : null,
   ].filter(Boolean).join(" ");
   const howTo = [
-    movable ? "Press and hold to drag to a new place. Alt and the arrow keys move it." : null,
+    movable ? "Press and hold to move. Alt and the arrow keys also move it." : null,
     canDelete ? "Delete removes it." : null,
   ].filter(Boolean).join(" ");
   return { shortcuts, howTo };
@@ -319,7 +319,7 @@ export default function PlanStopList({
           ].filter(Boolean).join(" · ")}
         </p>
       ) : null}
-      {byTrain ? <p className="planOwnCrawl__dragHint">Check that your train calls at each stop.</p> : null}
+      {byTrain ? <p className="planOwnCrawl__dragHint">Check your train stops at each station.</p> : null}
       <ol
         ref={listRef}
         key={refreshKey}

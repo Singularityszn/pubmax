@@ -102,13 +102,13 @@ export async function flagVenueOccupancy(
       const body = (await res.json().catch(() => ({}))) as { error?: unknown };
       return {
         ok: false,
-        error: errorMessageFrom(body, "Could not send that report."),
+        error: errorMessageFrom(body, "Couldn't send that report."),
       };
     }
     await discardBody(res);
     return { ok: true };
   } catch {
-    return { ok: false, error: "Could not send that report." };
+    return { ok: false, error: "Couldn't send that report." };
   }
 }
 
@@ -134,12 +134,12 @@ async function postVenueOccupancy(
       const body = (await res.json().catch(() => ({}))) as { error?: unknown };
       return {
         ok: false,
-        error: errorMessageFrom(body, "Could not save that crowd report."),
+        error: errorMessageFrom(body, "Couldn't save that report."),
       };
     }
     return { ok: true, reading: parseReading(await res.json()) };
   } catch {
-    return { ok: false, error: "Could not save that crowd report." };
+    return { ok: false, error: "Couldn't save that report." };
   }
 }
 

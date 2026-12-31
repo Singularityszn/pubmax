@@ -11,7 +11,7 @@ import {
   readProviderAccountSignal,
 } from "@/lib/authProviderRevision";
 
-const AUTH_ACTION_SESSION_ERROR_MESSAGE = "Still waking your session. Try again.";
+const AUTH_ACTION_SESSION_ERROR_MESSAGE = "Still signing you in. Try again.";
 
 export type AuthActionState = Readonly<{
   status: "unknown" | "signed-out" | "signed-in";
@@ -49,7 +49,7 @@ export class AuthActionSessionError extends Error {
 
 export class AuthActionJsonParseError extends Error {
   constructor(readonly status: number) {
-    super("The server response could not be read.");
+    super("Something went wrong. Try again.");
     this.name = "AuthActionJsonParseError";
   }
 }

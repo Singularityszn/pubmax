@@ -204,12 +204,12 @@ it("keeps the measured item and the prior score across the linked IDs and equiva
   }
 });
 
-it("keeps an assumed cider pint labelled in the drink menu and the basket", () => {
+it("shows a cider with no stated size as a pint in the drink menu and the basket", () => {
   const row = { drinkLabel: "Thatchers Gold Cider", servingSize: "Pint", assumedPint: true };
   const fields = listingServingFields(row, "other");
   expect(fields.assumedPint).toBe(true);
-  expect(menuServingLabel("other", "Pint", row.drinkLabel, "Pintchecker", "menu", fields.assumedPint)).toBe("Pint (assumed)");
-  expect(menuServingLabel("other", "Pint", row.drinkLabel, "Pintchecker", "basket", fields.assumedPint)).toBe("Pint, assumed");
+  expect(menuServingLabel("other", "Pint", row.drinkLabel, "Pintchecker", "menu", fields.assumedPint)).toBe("Pint");
+  expect(menuServingLabel("other", "Pint", row.drinkLabel, "Pintchecker", "basket", fields.assumedPint)).toBe("Pint");
   expect(listingServingFields({ servingSize: "Pint" }, "beer")).toEqual({ servingSize: "Pint" });
   expect(listingServingFields({ ...row, servingSize: "Bottle" }, "other")).toEqual({ servingSize: "Bottle" });
 });

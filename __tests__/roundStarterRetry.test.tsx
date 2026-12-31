@@ -70,7 +70,7 @@ describe("RoundStarter retry", () => {
     fetchMock.mockRejectedValueOnce(new TypeError("network")).mockResolvedValueOnce(started());
     typeHandle("ken");
     await tapStart();
-    await vi.waitFor(() => expect(container.textContent).toContain("Could not start the Round"));
+    await vi.waitFor(() => expect(container.textContent).toContain("Couldn't start the round"));
     await tapStart();
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/rounds/ABCD23"));
 

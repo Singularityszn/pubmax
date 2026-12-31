@@ -15,4 +15,4 @@ export const MESSAGE_SUSPENDED_REFUSAL = "Your account is suspended, so you cann
 
 /** The refusal when the people in a new conversation do not all follow each other. */
 export const MESSAGE_MATES_ONLY_LINE =
-  "For now you can message mates only: people you follow who follow you back.";
+  "You can only message mates: people you follow who follow you back.";

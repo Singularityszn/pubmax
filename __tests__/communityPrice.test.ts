@@ -88,7 +88,7 @@ describe("validateCommunityPrice", () => {
   it("requires a venue, a known drink category, and a numeric price", () => {
     expect(validateCommunityPrice({ ...base, venueId: "  ", priceGbp: 4.2 })).toEqual({
       ok: false,
-      error: "Choose a venue.",
+      error: "Choose a pub.",
     });
     expect(validateCommunityPrice({ ...base, drinkCategory: "mead", priceGbp: 4.2 })).toEqual({
       ok: false,

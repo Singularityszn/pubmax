@@ -43,7 +43,7 @@ import "./myList.css";
 
 const ComparePubFlow = lazyPanel(
   () => import("@/components/social/ComparePubFlow"),
-  "The ranking did not open.",
+  "Couldn't open your ranking.",
   <p className="myListNote" role="status">Opening your ranking…</p>,
 );
 
@@ -126,7 +126,7 @@ function Been({ items, unranked, zoneIndex, onRank }: {
     return (
       <RobinEmpty
         title="Nothing ranked yet"
-        line="Rank a pub after you’ve been, and your list sorts itself."
+        line="Rank pubs you’ve been to."
         action={<Button type="button" variant="secondary" onClick={() => onRank(null)}>Rank a pub</Button>}
       />
     );
@@ -180,8 +180,8 @@ function WantToTry({ items, handle, zoneIndex }: { items: SavedPubDTO[]; handle:
     return (
       <RobinEmpty
         title="Nothing to try yet"
-        line="Save a pub to Want to Visit and it lands here."
-        action={<Button asChild variant="secondary"><MapDoorLink>Find a pub on the map</MapDoorLink></Button>}
+        line="Save a pub to see it here."
+        action={<Button asChild variant="secondary"><MapDoorLink>Find a pub</MapDoorLink></Button>}
       />
     );
   }
@@ -194,7 +194,7 @@ function WantToTry({ items, handle, zoneIndex }: { items: SavedPubDTO[]; handle:
       </RowList>
       {handle ? (
         <p className="myListMore">
-          <Link<string> prefetch={false} href={savedListPath(handle, WANT_TO_VISIT)}>Open the whole list</Link>
+          <Link<string> prefetch={false} href={savedListPath(handle, WANT_TO_VISIT)}>See all</Link>
         </p>
       ) : null}
     </>
@@ -239,7 +239,7 @@ function Identity({ handle }: { handle: string }) {
           {card?.displayName ? <span>@{handle}</span> : null}
         </span>
       </Link>
-      <Link<string> prefetch={false} href={invite} className="myListAdd" aria-label="Invite your mates">
+      <Link<string> prefetch={false} href={invite} className="myListAdd" aria-label="Invite your friends">
         <UserPlus size={ICON_SIZE.control} aria-hidden="true" />
       </Link>
     </header>
@@ -249,11 +249,11 @@ function Identity({ handle }: { handle: string }) {
 function Doors({ handle }: { handle: string }) {
   const doors = [
     { title: "Pint Passport", line: "See your stamps", href: `${profilePath(handle)}#passport-been`, icon: Stamp },
-    { title: "Leaderboard", line: "You and your mates", href: "/social/leaderboard", icon: Trophy },
+    { title: "Leaderboard", line: "You and your friends", href: "/social/leaderboard", icon: Trophy },
     { title: "Year in Pints", line: "Your year so far", href: "/pal#year-in-pints", icon: CalendarHeart },
   ];
   return (
-    <nav aria-label="More of yours" className="myListDoors">
+    <nav aria-label="More" className="myListDoors">
       <RowList>
         {doors.map(({ title, line, href, icon: Icon }) => (
           <RowListItem
@@ -300,24 +300,24 @@ export default function MyListClient({ tab, ranking = false, zoneIndex = null }:
 
   function body() {
     if (tab === "all") {
-      if (!user || !handle) return <p className="myListNote" role="status">Checking your account.</p>;
+      if (!user || !handle) return <p className="myListNote" role="status">Loading…</p>;
       const failed = [all, want, been].find(({ read }) => read.status === "unavailable");
       if (failed) return <ReadUnavailable subject={SUBJECT.all} onRetry={failed.retry} />;
       if (passport.status === "unavailable" || passport.status === "refused") return <ReadUnavailable subject="your visits" onRetry={passport.retry} />;
       if (all.read.status !== "ready" || want.read.status !== "ready" || !ranked || !passport.body) {
-        return <p className="myListNote" role="status">Reading your places.</p>;
+        return <p className="myListNote" role="status">Loading…</p>;
       }
       return <MyPlaces key={`${user.id}:${accountRevision}`} zoneIndex={zoneIndex} records={all.read.items} saved={want.read.items} ranked={ranked}
         visited={passport.body.venues} handle={handle} userId={user.id} />;
     }
     const current = tab === "been" ? been : tab === "want" ? want : crawls;
-    if (current.read.status === "loading") return <p className="myListNote" role="status">Reading your list.</p>;
+    if (current.read.status === "loading") return <p className="myListNote" role="status">Loading…</p>;
     if (current.read.status === "unavailable") return <ReadUnavailable subject={SUBJECT[tab]} onRetry={current.retry} />;
     if (tab === "want") return <WantToTry items={wishlist} handle={handle ?? ""} zoneIndex={zoneIndex} />;
     if (tab === "crawls") return <Crawls items={current.read.items as Lists["crawls"]} />;
     const entries = current.read.items as Lists["been"];
     if (ranking) return <RankTwoPubs key={accountRevision} entries={entries} onSaved={been.replace} onLost={been.retry} />;
-    if (!entries.length && passport.status === "loading") return <p className="myListNote" role="status">Reading your list.</p>;
+    if (!entries.length && passport.status === "loading") return <p className="myListNote" role="status">Loading…</p>;
     return (
       <>
         <Been items={entries} unranked={unranked} zoneIndex={zoneIndex} onRank={(venue) => setFlow({ account: accountRevision, venue })} />

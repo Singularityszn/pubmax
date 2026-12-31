@@ -19,14 +19,6 @@
   color: var(--ink);
 }
 
-.memoryStudioFirstRunBody {
-  margin: 0;
-  max-width: 52ch;
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  color: var(--ink-soft);
-}
-
 /* ── What you are keeping ──────────────────────────────────────────────────
    The studio could create a Memory and a Moment and never take one back, so
    this is the removal shelf: one row per Memory, the held Memory's own Moments

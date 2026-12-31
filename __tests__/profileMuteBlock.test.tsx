@@ -97,12 +97,12 @@ describe("mute and block on a profile", () => {
       body: JSON.stringify({ action: "mute", targetHandle: "bob" }),
     }));
     expect(button("Unmute @bob")).toBeTruthy();
-    expect(container.textContent).toContain("You've muted @bob.");
+    expect(container.textContent).toContain("You muted @bob.");
 
     const callsBeforeBlock = fetchMock.mock.calls.length;
     await click("Block @bob");
     expect(fetchMock.mock.calls.length).toBe(callsBeforeBlock);
-    await click("Keep them");
+    await click("Cancel");
     expect(button("Block @bob")).toBeTruthy();
 
     await click("Block @bob");

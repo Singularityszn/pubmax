@@ -23,14 +23,14 @@ test("the Social launch flag controls actions and protected reads", async ({ pag
   }
   await expect(page.getByRole("button", { name: "Account options for Karan", exact: true })).toBeVisible();
   await expect(page.getByRole("status").getByText(
-    "Social preview is invite-only for now. It opens more widely soon.", { exact: true },
+    "Social preview is invite-only for now.", { exact: true },
   )).toBeVisible();
   const post = page.getByRole("button", { name: "Post", exact: true });
   await expect(post).toBeDisabled();
   await post.evaluate((button: HTMLButtonElement) => button.click());
   await expect(page.getByRole("dialog", { name: "New post", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Your crews", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Find your lot", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Your groups", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Find friends", exact: true })).toHaveCount(0);
   expect(protectedReads).toBe(0);
   await page.screenshot({ path: info.outputPath("rollback-preview.png") });
 });

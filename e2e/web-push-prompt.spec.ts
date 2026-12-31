@@ -155,7 +155,7 @@ test("installed PWA asks for the honest London brief only after a useful plan ac
   });
 
   await page.goto("/map?plan=1");
-  const webPrompt = page.getByRole("dialog", { name: "Get the London brief" });
+  const webPrompt = page.getByRole("dialog", { name: "Get a pub pick each day?" });
   await expect(page.getByRole("heading", { name: "Plan a night" })).toBeVisible({ timeout: 30_000 });
   await expect(webPrompt).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Stay in the loop" })).toHaveCount(0);
@@ -167,12 +167,12 @@ test("installed PWA asks for the honest London brief only after a useful plan ac
   await expect(webPrompt).toBeVisible();
   // Planning must not drop a keyboard reader to the top of the page.
   await expect(makePlan).toBeFocused();
-  await expect(page.getByText("The weather verdict and one sourced pick for tonight. No crew or personal alerts yet.")).toBeVisible();
+  await expect(page.getByText("The weather and one pub for tonight.")).toBeVisible();
   await expect(page.getByText("Get pinged when your crew votes or the get-in closes.")).toHaveCount(0);
 
   await expect(page.getByRole("heading", { name: "Hand-built plan", exact: true })).toBeVisible();
   await page.keyboard.press("Control+k");
-  const palette = page.getByRole("dialog", { name: "Command palette", exact: true });
+  const palette = page.getByRole("dialog", { name: "Quick search", exact: true });
   await expect(palette).toBeVisible();
   await expect(webPrompt).toHaveCount(0);
   const search = palette.getByRole("combobox", { name: "Search commands", exact: true });

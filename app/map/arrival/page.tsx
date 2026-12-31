@@ -71,7 +71,7 @@ export async function generateMetadata({
   const params = arrivalParams(sp);
   if (!placeArrival && hasNationalWalk(params)) {
     const title = "Your pub walk";
-    const description = "Open the stops in order on the UK and Ireland pub map.";
+    const description = "Open the stops on the map.";
     return {
       title, description, alternates: { canonical: "/map" }, robots: { index: false, follow: true },
       openGraph: { title, description, type: "website" },

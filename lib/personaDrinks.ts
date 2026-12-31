@@ -54,7 +54,7 @@ export type PersonaDrink = {
 
 // The one disclaimer that must appear on every persona surface (PRD guardrail).
 export const PERSONA_DISCLAIMER =
-  "Reported favourites and fictional orders. No endorsement implied.";
+  "Reported favourites and fictional orders. Not endorsements.";
 
 const PERSONA_KINDS: readonly PersonaKind[] = ["person", "fictional"];
 const PERSONA_CONFIDENCES: readonly PersonaConfidence[] = [

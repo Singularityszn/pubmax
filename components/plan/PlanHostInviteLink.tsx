@@ -48,9 +48,9 @@ import {
 
 /** An answer: the projection carried no invite token for this reader. */
 const INVITE_TOKEN_MISSING_LINE = "Your invite link isn’t ready yet.";
-export const NOT_IN_CREW_LINE = "Only the crew can share this plan.";
+const NOT_IN_CREW_LINE = "Only people on the plan can share it.";
 /** Not an answer: the read did not run, which is a different thing to say. */
-const INVITE_TOKEN_UNAVAILABLE_LINE = "Couldn’t read your invite link.";
+const INVITE_TOKEN_UNAVAILABLE_LINE = "Couldn’t load your invite link.";
 
 export default function PlanHostInviteLink({ planId }: { planId: string }) {
   const { user, accountRevision } = useAuth();
@@ -116,7 +116,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
     return (
       <div className="planHostInviteLink" aria-busy={!sessionChecked}>
         <p className="planHostInviteLink__status" role="status">
-          {sessionChecked ? NOT_IN_CREW_LINE : "Restoring your invite tools…"}
+          {sessionChecked ? NOT_IN_CREW_LINE : "Loading your invite…"}
         </p>
       </div>
     );
@@ -141,7 +141,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
             void refreshPlanInviteToken(planId).finally(() => setRetrying(false));
           }}
         >
-          {retrying ? "Checking invite link…" : "Try again"}
+          {retrying ? "Loading your invite…" : "Try again"}
         </Button>
       </div>
     );
@@ -160,12 +160,12 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
       await navigator.clipboard.writeText(url);
       if (readPlanInviteTokenSnapshot(planId) !== snapshot) return;
       finishPlanActionShare(safeSessionStorage(), user?.id, planId);
-      setStatus("Invite link copied.");
+      setStatus("Link copied.");
       trackEvent("plan_invite_link_copied");
     } catch {
       if (readPlanInviteTokenSnapshot(planId) !== snapshot) return;
       setStatus(
-        offlineOrMessage("Could not copy invite link. Try again.")
+        offlineOrMessage("Couldn't copy the link. Try again.")
       );
     }
   }
@@ -175,7 +175,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
     if (
       typeof window !== "undefined" &&
       !window.confirm(
-        "Make a new invite link? The old one stops working straight away, and anyone still holding it won't get in.",
+        "Make a new invite link? The old link will stop working.",
       )
     ) {
       return;
@@ -189,11 +189,11 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
       const result = await watcher.rotate(memberToken);
       if (rotations.current !== watcher) return;
       if (result.state === "unconfirmed") {
-        setStatus("We couldn’t confirm the change. Check the current link before sharing.");
+        setStatus("The link may not have changed. Check it before you share.");
         return;
       }
       if (result.state === "refused") {
-        setStatus("Couldn't make a new link.");
+        setStatus("Couldn't make a new link. Try again.");
         return;
       }
       if (readPlanInviteTokenSnapshot(planId) !== snapshot) {
@@ -203,11 +203,11 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
         return;
       }
       writePlanInviteToken(planId, result.token);
-      setStatus("New link ready. The old one stopped working.");
+      setStatus("New link ready. The old one no longer works.");
       trackEvent("plan_invite_link_rotated");
     } catch {
       setStatus(
-        offlineOrMessage("Couldn't make a new link.")
+        offlineOrMessage("Couldn't make a new link. Try again.")
       );
     } finally {
       setRotating(false);

@@ -75,7 +75,7 @@ function OwnedOutingSteps({ planId, owner, savedOnly }: { planId: string; owner:
     if (outcome.kind === "event") apply(outcome.event);
     if (outcome.kind === "refused") setStatus(outcome.status);
     if (outcome.kind === "stale") return;
-    setProblem(outcome.kind === "failed" ? "We couldn't read your steps just now. Your count so far is kept." : "");
+    setProblem(outcome.kind === "failed" ? "Couldn't read your steps. Your count so far is saved." : "");
   }, [apply, bridge, ownerSignal]);
 
   useEffect(() => {
@@ -101,7 +101,7 @@ function OwnedOutingSteps({ planId, owner, savedOnly }: { planId: string; owner:
     }
     if (outcome.kind === "started") apply(outcome.event);
     if (outcome.kind === "refused") setStatus(outcome.status);
-    if (outcome.kind === "failed") setProblem("We couldn't start counting. Try again.");
+    if (outcome.kind === "failed") setProblem("Couldn't start counting. Try again.");
     setBusy(null);
   }
 
@@ -135,23 +135,23 @@ function OwnedOutingSteps({ planId, owner, savedOnly }: { planId: string; owner:
       <h3>Steps tonight</h3>
       {state.phase === "counting" && !mine ? (
         <>
-          <p className="outingSteps__muted">You&apos;re counting steps for another night. Stop that one to count this one.</p>
+          <p className="outingSteps__muted">You&apos;re counting another night. Stop that one first.</p>
           <div className="outingSteps__actions">{stopButton}</div>
         </>
       ) : state.phase === "counting" ? (
         <>
           <p className="outingSteps__count">{stepCount(state.steps, state.gap)}</p>
           <p className="outingSteps__muted">
-            Counted by your phone since {clock(state.startedAt)}. Counting stops by itself at {clock(state.startedAt + OUTING_STEPS_MAX_MS)}.
+            From {clock(state.startedAt)}. Stops at {clock(state.startedAt + OUTING_STEPS_MAX_MS)}.
           </p>
-          {state.counter ? <p className="outingSteps__muted">Some phones miss steps while this app is closed.</p> : null}
-          {denied ? <p role="status">Step counting is blocked for this app. {settings}</p> : null}
+          {state.counter ? <p className="outingSteps__muted">Some phones miss steps when the app is closed.</p> : null}
+          {denied ? <p role="status">Step counting is off. {settings}</p> : null}
           <div className="outingSteps__actions">{stopButton}</div>
         </>
       ) : state.phase === "stopped" && mine ? (
         <>
           <p className="outingSteps__count">{stepCount(state.steps, state.gap)}</p>
-          <p className="outingSteps__muted">Counted by your phone from {clock(state.startedAt)} to {clock(state.endedAt)}. Only you can see this.</p>
+          <p className="outingSteps__muted">{clock(state.startedAt)} to {clock(state.endedAt)}. Only you can see this.</p>
           <div className="outingSteps__actions">
             <Button variant="ghost" onClick={() => apply({ type: "clear" })}>Clear</Button>
           </div>
@@ -159,13 +159,13 @@ function OwnedOutingSteps({ planId, owner, savedOnly }: { planId: string; owner:
       ) : (
         <>
           <p className="outingSteps__muted">
-            Count the steps you actually walk tonight with your phone&apos;s step counter. Only you see the count, and it stays on this phone.
+            Uses your phone&apos;s step counter. The count stays on this phone.
           </p>
-          {busy === "asking" ? <p role="status">Waiting for your phone to say yes.</p> : null}
-          {denied ? <p role="status">Step counting is blocked for this app. {settings}</p> : null}
+          {busy === "asking" ? <p role="status">Allow it on your phone.</p> : null}
+          {denied ? <p role="status">Step counting is off. {settings}</p> : null}
           <div className="outingSteps__actions">
             <Button variant="secondary" disabled={busy !== null} onClick={() => void start()}>
-              {denied ? "Try again" : "Count my steps"}
+              {denied ? "Try again" : "Count steps"}
             </Button>
           </div>
         </>

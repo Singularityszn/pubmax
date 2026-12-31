@@ -41,8 +41,8 @@ export default function FairPintMapLoader({ loading, ...props }: Omit<ComponentP
   if (Map) return <Map {...props} priceReader={fairPence} />;
   return <>{loading}{failed ? (
     <aside className="fairPintCard" role="alert">
-      <p>Could not load the map. Your fair pint is still here.</p>
-      <button type="button" onClick={() => location.reload()}>Retry loading map</button>
+      <p>Couldn&apos;t load the map. Your budget is saved.</p>
+      <button type="button" onClick={() => location.reload()}>Try again</button>
       <button type="button" onClick={() => {
         document.querySelector<HTMLElement>('[data-fair-prelude] [aria-label="Close"]')?.click();
         setFailed(false);

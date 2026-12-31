@@ -72,7 +72,7 @@ export default function EmailLinkPage({ open = openLink }: { open?: (link: strin
           {state === "checking" ? <noscript><p>Turn on JavaScript, then open the link in your email again.</p></noscript> : null}
           {state === "checking" || state === "ready" ? <Button type="button" onClick={signIn} disabled={state === "checking"}>Sign in</Button> : null}
           {/* An app can take the sign-in and leave this page open, so this text must stay true for as long as it shows. */}
-          {state === "opened" ? <p role="status">Nothing happening? Each link works once, so ask for a new one.</p> : null}
+          {state === "opened" ? <p role="status">Not working? Ask for a new link. Each link works once.</p> : null}
           {state === "invalid" ? <>
             <p role="alert">Open the link in your email again, or ask for a new one. Each link works once.</p>
             <Button asChild><Link href="/login">Email me a new link</Link></Button>

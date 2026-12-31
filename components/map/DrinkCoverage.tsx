@@ -39,17 +39,17 @@ export default function DrinkCoverage({ category, coverage }: {
   const pending = coverage.status === "idle" || coverage.status === "loading";
   return (
     <div className="drinkLanePickerNote" aria-label="Price coverage" role="status">
-      {coverage.status === "degraded" ? <p>We could not read the {noun} prices just now.</p> : pending ? <p>Loading…</p> : <>
+      {coverage.status === "degraded" ? <p>Couldn&apos;t load {noun} prices.</p> : pending ? <p>Loading…</p> : <>
         <p><strong>{coverage.count.toLocaleString("en-GB")} of {coverage.total.toLocaleString("en-GB")} loaded pubs</strong> have coloured {noun} pins.</p>
-        {coverage.status === "partial" ? <p>Some prices are still missing from this count.</p> : null}
+        {coverage.status === "partial" ? <p>Some prices are missing from this count.</p> : null}
       </>}
       {menuNoun && coverage.greyPubIds && !pending && coverage.status !== "degraded" ? (listed
         ? listed.count > 0 ? <p>{`${listed.count.toLocaleString("en-GB")} more loaded ${listed.count === 1 ? "pub lists" : "pubs list"} ${menuNoun}. Open a pub to see its menu.`}</p> : null
-        : <p>{listingRead.status === "failed" ? "Listed menu coverage could not be read." : "Loading…"}</p>) : null}
-      <p>This counts the pubs loaded so far, not every pub in the city.</p>
+        : <p>{listingRead.status === "failed" ? "Couldn't load menus." : "Loading…"}</p>) : null}
+      <p>Only pubs loaded so far.</p>
       {coffeePilot ? <p>{coffeePilot.status === "ready"
-        ? `The Shoreditch coffee list also has ${coffeePilot.count} cafés with prices.`
-        : coffeePilot.status === "failed" ? "The Shoreditch café prices could not be read."
+        ? `${coffeePilot.count} Shoreditch cafés have prices.`
+        : coffeePilot.status === "failed" ? "Couldn't load Shoreditch café prices."
           : "Loading…"}</p> : null}
     </div>
   );

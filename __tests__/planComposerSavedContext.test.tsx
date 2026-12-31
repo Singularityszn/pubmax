@@ -189,9 +189,9 @@ it("keeps an edited anchored route and its stop count after reload", async () =>
   expect(document.body.textContent).not.toContain("The George");
 
   const start = `${new Date().getUTCFullYear() + 1}-01-05T19:00`;
-  await typeInto(document.querySelector<HTMLInputElement>("#plan-title")!, "Clapham with mates");
+  await typeInto(document.querySelector<HTMLInputElement>("#plan-title")!, "Clapham with friends");
   await typeInto(document.querySelector<HTMLInputElement>("#plan-time")!, start);
-  await press(buttonByText("Create & get invite link")!);
+  await press(buttonByText("Create plan")!);
   await act(async () => { await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(`/plan/${PLAN_ID}#share`)); });
 
   const calls = vi.mocked(fetch).mock.calls;
@@ -236,7 +236,7 @@ it.each(["remove", "time", "time before Edit stops", "start"] as const)("restore
     draft: JSON.parse(sessionStorage.getItem("pubmax:plan-draft:v2")!).draft,
   });
   await open();
-  if (edit === "start") await press(buttonByText("Release this pub")!);
+  if (edit === "start") await press(buttonByText("Change")!);
   const setTime = () => typeInto(document.querySelector<HTMLInputElement>("#plan-time")!, `${new Date().getUTCFullYear() + 1}-01-05T19:00`);
   if (edit === "time before Edit stops") await setTime();
   await press(buttonByText("Edit stops")!);
@@ -247,7 +247,7 @@ it.each(["remove", "time", "time before Edit stops", "start"] as const)("restore
   for (let reload = 0; reload < 3; reload += 1) {
     if (reload) await open();
     const { route, draft } = stored();
-    expect(document.body.textContent).not.toContain("could not be saved");
+    expect(document.body.textContent).not.toMatch(/Couldn't save|but not the route details/);
     expect(draft.stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(ids);
     expect(draft.acceptedAnchor?.venueId).toBe(edit === "start" ? undefined : "pub-a");
     expect(route.planAnchor?.venueId).toBe(edit === "start" ? undefined : "pub-a");

@@ -448,7 +448,7 @@ describe("a pub gives another account only the work it accepts", () => {
     return id;
   };
 
-  it.each(["bartender", "manager"])("shows a %s only the listed drink and price until access ends", async (role) => {
+  it.each(["bartender", "manager"])("shows a %s only the drink and price until access ends", async (role) => {
     const listed = { field: GUINNESS.field, price: 6.2 };
     const pending = { field: GUINNESS.field, price: 6.5, status: "pending" as const };
     const operator = { drinks: [{ ...listed, proposedPrice: pending.price }], sent: [pending] };

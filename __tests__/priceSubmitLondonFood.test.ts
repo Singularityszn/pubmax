@@ -148,7 +148,7 @@ describe("POST /api/price-submit at a London fast-food counter", () => {
       post({ venueId, drinkCategory: "soft-drink", drinkSubtype: LUCIA, priceGbp: 1.79 }),
     );
     expect(res.status).toBe(400);
-    expect(((await res.json()) as { error?: string }).error).toContain("Pick a venue");
+    expect(((await res.json()) as { error?: string }).error).toContain("Pick a pub");
     expect(await readCommunityPrices(venueId)).toEqual([]);
   });
 
@@ -246,7 +246,7 @@ describe("POST /api/price-submit at a London fast-food counter", () => {
       }),
     );
     expect(res.status).toBe(400);
-    expect(((await res.json()) as { error?: string }).error).toContain("Pick a venue");
+    expect(((await res.json()) as { error?: string }).error).toContain("Pick a pub");
   });
 });
 

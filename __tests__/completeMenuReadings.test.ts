@@ -103,6 +103,56 @@ describe("published measures and restrictions", () => {
     expect(isAuthoritativeBundleRow(row)).toBe(false);
   });
 
+  it.each([
+    ["venue-uk-n624518337", "percivalsrest.com", "995a14_98572b6d56bd4492b158ca9a00f33f4d", "2026-12-31T12:36:37.380Z", "Cappaccino", 3.5],
+    ["venue-uk-w518013387", "gargunnockinn.co.uk", "ff43f0_401fde79f2c04554be71745da448c898", "2026-12-31T12:38:15.665Z", "Gaelic coffee", 7.75],
+  ] as const)("keeps reviewed hot drinks on the menu and map only for %s", (venueId, publisher, file, observedAt, drinkLabel, priceGbp) => {
+    const hot = {
+      ...old, venueId, publisher, sourceUrl: `https://www.${publisher}/_files/ugd/${file}.pdf`,
+      observedAt, category: "coffee", servingSize: "Not stated", menuOnly: true, drinkLabel, priceGbp,
+    } as const;
+    expect(venueDisplayMenuUpdates([hot])).toMatchObject([{ drinkName: drinkLabel, priceGbp }]);
+    expect(basePubMenu(venueId, [hot])).toMatchObject([{ name: drinkLabel, priceGbp }]);
+    expect(isAuthoritativeBundleRow(hot)).toBe(false);
+    for (const change of [
+      { venueId: old.venueId }, { sourceUrl: old.sourceUrl }, { observedAt: old.observedAt },
+      { servingSize: "Pint" }, { category: "beer" }, { menuOnly: undefined },
+    ]) expect(hasReviewedMenuName({ ...hot, ...change }, drinkLabel)).toBe(false);
+  });
+
+  it("keeps the eight Gargunnock teas and the hot chocolate outside coffee and pint comparisons", async () => {
+    const id = "venue-uk-w518013387";
+    const { rows } = await ukPriceBundleRowsFor(id);
+    const drinks = basePubMenu(id, rows);
+    const teas = ["Regular", "Earl Grey", "Decaf", "Peppermint", "Red berries", "Camomile", "Assam", "Green"];
+    const expected = [...teas.map((name) => [name + " tea", 3] as const), ["Hot Chocolate with whipped cream", 4.5] as const];
+    for (const [name, priceGbp] of expected) {
+      const match = rows.filter((row) => row.drinkLabel === name);
+      expect(match).toMatchObject([{ category: "other", priceGbp, menuOnly: true }]);
+      expect(isAuthoritativeBundleRow(match[0]!)).toBe(false);
+      expect(drinks.filter((drink) => drink.name === name)).toMatchObject([{ category: "other", priceGbp }]);
+    }
+  });
+
+  it("preserves the Blue Boar dessert wine glasses without using them for standard wine comparisons", () => {
+    const glass = {
+      ...old, name: "The Blue Boar", venueId: "venue-uk-w251684718", publisher: "theblueboar.co.uk",
+      sourceUrl: "https://theblueboar.co.uk/menu", observedAt: "2026-12-31T14:05:52.645Z",
+      category: "wine", servingSize: "50ml", menuOnly: true,
+    } as const;
+    for (const [drinkLabel, priceGbp] of [
+      ["Harveys Solera Sherry", 5.25], ["Cockburn's Port", 4.5], ["Pajzos Tokaji Aszú 2017", 6.25],
+    ] as const) {
+      const drink = { ...glass, drinkLabel, priceGbp };
+      expect(isListedMenuRow(drink)).toBe(true);
+      expect(isAuthoritativeBundleRow(drink)).toBe(false);
+      expect(basePubMenu(glass.venueId, [drink])).toMatchObject([{ name: drinkLabel, priceGbp, servingSize: "50ml" }]);
+      for (const patch of [
+        { venueId: old.venueId }, { observedAt: old.observedAt }, { sourceUrl: old.sourceUrl }, { drinkLabel: "Merlot" },
+      ]) expect(isListedMenuRow({ ...drink, ...patch })).toBe(false);
+    }
+  });
+
   it("shows both strengths from the Havn coffee menu without applying them elsewhere", () => {
     const drink = {
       ...old, name: "Havn", venueId: "venue-uk-n7141806002", category: "coffee",
@@ -119,6 +169,21 @@ describe("published measures and restrictions", () => {
       const other = { ...mild, ...change };
       expect(hasReviewedMenuName(other, other.drinkLabel)).toBe(false);
     }
+  });
+
+  it("preserves the Boundary House teapot and keeps hot chocolate outside coffee comparisons", async () => {
+    const id = "venue-uk-w857464200";
+    const { rows } = await ukPriceBundleRowsFor(id);
+    const menu = basePubMenu(id, rows);
+    const drink = { name: "Pot of tea", priceGbp: 2.95 };
+    expect(menu.filter((item) => item.name === "Hot chocolate")).toMatchObject([
+      { priceGbp: 4.25, category: "other", provenance: { menuOnly: true } },
+    ]);
+    expect(menu).toContainEqual(expect.objectContaining({ ...drink, servingSize: "Pot" }));
+    expect(menuBasketItems(id, [], menu)).toContainEqual(expect.objectContaining({ name: drink.name, serving: "Pot", unitPence: 295 }));
+    expect(venueDisplayMenuUpdates(rows)).toContainEqual(expect.objectContaining({
+      drinkName: drink.name, priceGbp: drink.priceGbp, servingSize: "Pot",
+    }));
   });
 
   it("shows the printed pot in both menus and in the basket for each tea", async () => {

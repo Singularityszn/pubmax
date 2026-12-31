@@ -72,11 +72,11 @@ export function lastOrdersClosingAnswer(pub: LastOrdersPub, now: Date) {
 
 /** The map caption while the Last orders filter is on. */
 export const LAST_ORDERS_FILTER_CAPTION =
-  "Showing pubs with recent OpenStreetMap hours that run at least 30 more minutes.";
+  "Pubs open for at least 30 more minutes.";
 
 /** The map caption when the Last orders hours could not be read. */
 export const LAST_ORDERS_FILTER_FAILED =
-  "We could not read pub hours, so no pub is shown as open. Turn Last orders off to see every pub.";
+  "Couldn't load opening hours. Turn off Last orders to see every pub.";
 
 /** The map's `?lastOrders=1`: arrive with the Last orders filter on. */
 const LAST_ORDERS_MAP_PARAM = "lastOrders";

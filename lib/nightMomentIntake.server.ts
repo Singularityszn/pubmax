@@ -39,7 +39,7 @@ export async function saveMomentFromRequest(
     }
     const photo = form.get("photo");
     if (!(photo instanceof File) || photo.size === 0) {
-      return publicApiError("Choose a photo for this Moment.", "INVALID_REQUEST", 400);
+      return publicApiError("Choose a photo.", "INVALID_REQUEST", 400);
     }
     try {
       photoDigest = createHash("sha256").update(new Uint8Array(await photo.arrayBuffer())).digest("hex");
@@ -81,7 +81,7 @@ export async function saveMomentFromRequest(
     moment = await save(body, { mediaObjectKey: uploadedKey, photoDigest });
   } catch {
     // The row may have landed and name this photo, so the photo stays.
-    return publicApiError("That Moment could not be saved. Your draft is safe.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Couldn't save that photo. It's still here. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   // A resent photo answers with the Moment it already made, so this copy goes.
   if (uploadedKey && moment?.mediaObjectKey !== uploadedKey) await removeNightMomentPhoto(uploadedKey, ownerId);

@@ -58,12 +58,9 @@ export default function GlobalError({
           }
         `}</style>
         <div style={{ maxWidth: "34rem", textAlign: "center" }}>
-          <h1 style={{ margin: "0 0 14px", fontSize: "clamp(1.8rem, 4vw, 2.6rem)", lineHeight: 1.1 }}>
-            Spilled.
-          </h1>
-          <p className="lede" style={{ margin: "0 0 28px", lineHeight: 1.6 }}>
+          <h1 style={{ margin: "0 0 28px", fontSize: "clamp(1.8rem, 4vw, 2.6rem)", lineHeight: 1.1 }}>
             We couldn’t load this page.
-          </p>
+          </h1>
           <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
             <button
               type="button"

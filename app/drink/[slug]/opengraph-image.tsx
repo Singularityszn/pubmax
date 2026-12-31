@@ -83,7 +83,7 @@ export default async function Image({
             marginBottom: 14,
           }}
         >
-          Cheapest listed {subject} in {card.place}
+          Cheapest {subject} in {card.place}
         </div>
         <div
           style={{

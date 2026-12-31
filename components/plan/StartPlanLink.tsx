@@ -24,7 +24,7 @@ export default function StartPlanLink({ stops, children, draftTitle, city = "lon
   const onMap = cityAwareMapPath(city, new URLSearchParams({ mode: "build", pubs: stops.map((stop) => stop.id).join(",") })) as Route;
   const reach = () => { if (!startDraft) void loadStartDraft().then((ready) => setStartDraft(() => ready), () => undefined); };
   const draft = (run: StartDraft) => run(stops, () =>
-    window.confirm("You’ve already started a plan. Replace it with this one? Cancel to keep yours."), { cityId: city, title: draftTitle, trainCrawl: train });
+    window.confirm("Replace your unfinished plan? Cancel to keep it."), { cityId: city, title: draftTitle, trainCrawl: train });
 
   function start(event: MouseEvent) {
     if (startDraft) {

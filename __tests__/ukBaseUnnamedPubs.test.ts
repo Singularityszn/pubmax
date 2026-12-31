@@ -123,7 +123,7 @@ describe("the unnamed pub's sheet", () => {
     const html = render(unnamedPub());
     expect(html).toContain("unverifiedPubName");
     expect(html).toContain(">Pub</h2>");
-    expect(html).toContain("We don’t know this pub’s name yet.");
+    expect(html).toContain("No name for this pub yet.");
     const sheet = JSDOM.fragment(html);
     const priceInput = sheet.querySelector<HTMLInputElement>('input[inputmode="decimal"]');
     expect(priceInput).not.toBeNull();

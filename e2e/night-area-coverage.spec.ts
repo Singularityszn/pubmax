@@ -11,7 +11,7 @@ import { signInForPlanner } from "./helpers/authDoubles";
 async function openComposer(page: Page): Promise<void> {
   await openPlanSuggestions(page);
   await page.getByRole("button", { name: "Step by step" }).click();
-  await page.getByRole("button", { name: "Describe instead" }).click();
+  await page.getByRole("button", { name: "Describe it" }).click();
   await expect(page.getByLabel("Where, how many, what budget")).toBeVisible();
 }
 
@@ -55,7 +55,7 @@ test("mobile planner keeps the inferred Night Area context editable", async ({ p
   await page.getByRole("button", { name: "Make a plan" }).click();
 
   // The route comes first; the inferred context is one tap away, in the sheet.
-  await page.getByRole("button", { name: "Tune details" }).click();
+  await page.getByRole("button", { name: "Edit details" }).click();
   await expect(page.getByRole("combobox", { name: "Area" })).toHaveValue("clapham");
   const time = page.getByRole("combobox", { name: "Time" });
   await expect(time).toHaveValue("evening");

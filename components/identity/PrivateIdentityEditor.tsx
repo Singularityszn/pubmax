@@ -125,8 +125,7 @@ export function PrivateIdentityEditorForm({
         </label>
       ) : null}
       <small>
-        Only your handle is public. These details stay private and never show
-        on your profile.
+        Only you can see these details. They never show on your profile.
       </small>
       <Button variant="secondary" type="submit" disabled={!saveEnabled || saving}>
         {saving ? "Saving…" : "Save private details"}
@@ -253,11 +252,11 @@ function PrivateIdentityEditorForAccount({
       setMessage(
         response.ok
           ? "Private details saved."
-          : offlineOrMessage(errorMessageFrom(body, "Private details could not be saved."))
+          : offlineOrMessage(errorMessageFrom(body, "Couldn't save private details. Try again."))
       );
     } catch {
       setMessage(
-        offlineOrMessage("Private details could not be saved.")
+        offlineOrMessage("Couldn't save private details. Try again.")
       );
     } finally {
       setSaving(false);
@@ -315,7 +314,7 @@ export default function PrivateIdentityEditor(): React.JSX.Element | null {
         dateOfBirth=""
         saving={false}
         saveEnabled={false}
-        message="Private details are unavailable. Sign in again."
+        message="Sign in again to see private details."
         onRetryLoad={null}
         onFullNameChange={() => {}}
         onGenderChange={() => {}}

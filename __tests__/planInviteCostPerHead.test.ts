@@ -98,7 +98,7 @@ describe("invite cost per head", () => {
     expect(glass.stops[0]?.drinkReport).toBeNull();
   });
 
-  it("adds one listed pint price per stop and fails closed when a stop has no price", () => {
+  it("adds one pint price per stop and fails closed when a stop has no price", () => {
     const state = plan({ stops: [{ venueId: "one", venueName: "One", position: 0 }, { venueId: "two", venueName: "Two", position: 1 }] });
     expect(inviteCostPerHead(state, [stop("one", 5.2), stop("two", 6.1)])).toBe("£11.30 a head");
     expect(inviteCostPerHead(state, [stop("one", 5.2), stop("two", null)])).toBeNull();

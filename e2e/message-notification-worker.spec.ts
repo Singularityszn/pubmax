@@ -19,7 +19,7 @@ test("the real Chromium worker shows a message push and collapses the next one f
     });
     const worker = context.serviceWorkers().find((candidate) => candidate.url().includes("/sw.js"));
     expect(worker).toBeDefined();
-    const payload = { title: "New message", body: "Open PubMaxxing to read it.", tag: "message:thread-proof", data: { kind: "message", recipientId: "recipient-proof", url: "/messages/thread-proof" } };
+    const payload = { title: "New message", body: "Open PUBMAXX to read it.", tag: "message:thread-proof", data: { kind: "message", recipientId: "recipient-proof", url: "/messages/thread-proof" } };
     const dispatch = (data: typeof payload) => worker!.evaluate((data) => {
       const scope = self as unknown as { PushEvent: new (type: string, init: { data: string }) => Event; dispatchEvent(event: Event): boolean };
       scope.dispatchEvent(new scope.PushEvent("push", { data: JSON.stringify(data) }));

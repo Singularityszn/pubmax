@@ -37,13 +37,13 @@ async function lockedPlanMap(page: Page) {
   await expect(page.locator(".planRouteMiniMap__attrib .maplibregl-ctrl-attrib-button")).toBeVisible();
   await expect(page.locator(".planRouteMiniMap__attrib .maplibregl-ctrl-attrib-inner")).toBeHidden();
 
-  const walkingLink = page.getByRole("link", { name: "See the walking route", exact: true });
+  const walkingLink = page.getByRole("link", { name: "See the walk", exact: true });
   const routeHref = await walkingLink.getAttribute("href");
   if (!routeHref) throw new Error("The locked Plan has no walking route.");
   const route = new URL(routeHref, page.url());
   expect(route.pathname).toBe("/map");
   expect(route.searchParams.get("mode")).toBe("build");
-  const stopLinks = page.getByRole("link", { name: "Open on the map", exact: true });
+  const stopLinks = page.getByRole("link", { name: "See map", exact: true });
   await expect(stopLinks).toHaveCount(4);
   const stopIds = await stopLinks.evaluateAll((links) =>
     links.map((link) => new URL(link.getAttribute("href") ?? "", location.href).searchParams.get("sel")),
@@ -81,16 +81,16 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     await expect(page.getByText("Route ready.")).toBeVisible();
     await setFirstPintIn(page, 6 * 60);
     await page.getByRole("button", { name: "Regenerate route", exact: true }).click();
-    const lock = page.getByRole("button", { name: "Lock it in", exact: true });
+    const lock = page.getByRole("button", { name: "Save plan", exact: true });
     await expect(lock).toBeEnabled();
     await lock.click();
     await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/);
-    const walkingLink = page.getByRole("link", { name: "See the walking route", exact: true });
+    const walkingLink = page.getByRole("link", { name: "See the walk", exact: true });
     await expect(walkingLink).toHaveAttribute("href", /^\/map\?mode=build&pubs=/);
     const routeHref = (await walkingLink.getAttribute("href"))!;
     await expect(page.locator(".planRouteMiniMap--clickable")).toHaveAttribute("href", routeHref);
     await expect(page.getByRole("navigation", { name: "Site navigation" }).getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("href", routeHref);
-    await expect(page.getByRole("link", { name: "Open on the map", exact: true })).toHaveCount(4);
+    await expect(page.getByRole("link", { name: "See map", exact: true })).toHaveCount(4);
     await expect(page.getByRole("button", { name: "Edit route", exact: true })).toBeEnabled();
   });
 

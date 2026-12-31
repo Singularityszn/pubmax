@@ -90,7 +90,7 @@ function planResponse(response: Response, data: unknown) {
   if (!response.ok || !body || !Array.isArray(body.stops) || !isPlanStopCount(body.stops.length) ||
     !body.inferredContext || !body.planningConfidence || !body.budgetSummary || !body.routeTotals ||
     !Array.isArray(body.endingRecommendations) || body.endingRecommendations.length !== 3) {
-    throw new Error(errorMessageFrom(data, "PUBMAXX could not build that route."));
+    throw new Error(errorMessageFrom(data, "Couldn't build a route. Try another area."));
   }
   return body;
 }
@@ -252,7 +252,7 @@ export function MobilePlanActivation({
       startTransition(() => onGenerated(generated));
     } catch (caught) {
       if (controller.signal.aborted) return;
-      setError(caught instanceof Error ? caught.message : "PUBMAXX could not build that route.");
+      setError(caught instanceof Error ? caught.message : "Couldn't build a route. Try another area.");
     } finally {
       if (requestRef.current === controller) {
         requestRef.current = null;
@@ -267,9 +267,9 @@ export function MobilePlanActivation({
         <label id="mobile-plan-intent-title" htmlFor="mobile-plan-query">{PLAN_FIELD_LABEL}</label>
         <div>
           <input id="mobile-plan-query" type="text" enterKeyHint="go" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Soho, 4 of us, £25" maxLength={500} />
-          {speech.supported ? <Button type="button" variant="ghost" size="icon" aria-label={speech.listening ? "Stop listening" : "Say it out loud"} aria-pressed={speech.listening} onClick={speech.toggle}>{speech.listening ? <MicOff size={20} /> : <Mic size={20} />}</Button> : null}
+          {speech.supported ? <Button type="button" variant="ghost" size="icon" aria-label={speech.listening ? "Stop listening" : "Speak"} aria-pressed={speech.listening} onClick={speech.toggle}>{speech.listening ? <MicOff size={20} /> : <Mic size={20} />}</Button> : null}
         </div>
-        {speech.listening ? <small role="status">Listening. The transcript stays in this field only.</small> : null}
+        {speech.listening ? <small role="status">Listening…</small> : null}
         {speech.error ? <small role="status">{speech.error}</small> : null}
       </div>
       <div className="mobilePlannerIntentGrid">
@@ -283,13 +283,13 @@ export function MobilePlanActivation({
         area={area}
         areaLabel={areas.find((nightArea) => nightArea.slug === area)?.name ?? area ?? ""}
       />
-      <div className="mobilePlannerIntentChips" role="group" aria-label="Outing mood">
+      <div className="mobilePlannerIntentChips" role="group" aria-label="Mood">
         {MOODS.map((value) => <Chip key={value} aria-pressed={moodTouched && mood === value} onClick={() => { setMoodTouched(true); setMood(value); }}>{value}</Chip>)}
       </div>
-      <div className="mobilePlannerIntentChips" role="group" aria-label="Outing pace">
+      <div className="mobilePlannerIntentChips" role="group" aria-label="Pace">
         {PACES.map((value) => <Chip key={value} aria-pressed={paceTouched && pace === value} onClick={() => { setPaceTouched(true); setPace(value); }}>{value.replace(" pace", "")}</Chip>)}
       </div>
-      <div className="mobilePlannerIntentChips" role="group" aria-label="Route needs">
+      <div className="mobilePlannerIntentChips" role="group" aria-label="Needs">
         <Chip aria-pressed={stepFree} onClick={() => setStepFree((current) => !current)}>Step-free</Chip>
         {/* "0.0 options" read as broken number formatting, not as a drink.
             The chip names the drink the way the rest of the app does. */}

@@ -51,7 +51,7 @@ it.each([
   expect(listingPredatesOperator({ observedAt }, new URL(link + "-sibling"), undefined)).toBe(false);
 });
 
-it("preserves the checked White Hart identity for its listed prices when both snapshots replace the old node", () => {
+it("preserves the checked White Hart identity for its prices when both snapshots replace the old node", () => {
   const pub = { ref: "w1101674639", name: "The White Hart", lat: 51.82957, lng: -0.21509 };
   const current = {
     osmId: "way/1101674639", name: pub.name, lat: 51.829572, lng: -0.2150929,

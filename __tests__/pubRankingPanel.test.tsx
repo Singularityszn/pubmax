@@ -116,7 +116,7 @@ it("removes private rows immediately when refusal precedes a stalled companion r
   expect(host.textContent).not.toContain("The crown");
 });
 
-it("plans from a loved pub and names a mate only for their own high score at that venue", async () => {
+it("plans from a loved pub and names a friend only for their own high score at that venue", async () => {
   const lead = document.createElement("div");
   const pub = entry("venue-mcr-abc");
   const review = {

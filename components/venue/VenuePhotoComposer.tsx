@@ -124,20 +124,20 @@ export default function VenuePhotoComposer({
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
         setError(
-          offlineOrMessage(errorMessageFrom(body, "Could not add that photo. Try again."))
+          offlineOrMessage(errorMessageFrom(body, "Couldn't add that photo. Try again."))
         );
         return;
       }
       const payload = body as { photo?: VenuePhotoDTO; crosspost?: VenuePhotoCrosspost };
       if (!payload.photo) {
-        setError("Could not add that photo. Try again.");
+        setError("Couldn't add that photo. Try again.");
         return;
       }
       noteCrawlBingoAction("photo", venueId);
       onPosted(payload.photo, venuePhotoCrosspostNote(payload.crosspost?.state ?? "off"));
     } catch {
       setError(
-        offlineOrMessage("Could not add that photo. Try again.")
+        offlineOrMessage("Couldn't add that photo. Try again.")
       );
     } finally {
       setBusy(false);
@@ -280,7 +280,7 @@ export default function VenuePhotoComposer({
           </label>
 
           <p className="venuePhotoComposerHint">
-            Photos you post here also appear on the photo wall.
+            Your photo also appears on the Photos page.
           </p>
         </>
       ) : null}

@@ -34,16 +34,11 @@ export default function PlanPubComparison() {
         if (event.currentTarget.open) setOpened(true);
       }}
     >
-      <summary>Compare pub prices and walks<ChevronDown size={ICON_SIZE.inline} aria-hidden="true" /></summary>
+      <summary>Compare pubs<ChevronDown size={ICON_SIZE.inline} aria-hidden="true" /></summary>
       {/* Its own boundary: the form's chunk must not suspend the planner around this door. */}
       {opened ? <Suspense fallback={null}>
         <PubComparisonForm />
-        <section className="pubToolsMethod" aria-labelledby="pub-tools-method">
-          <h2 id="pub-tools-method">How the comparison works</h2>
-          <p>Each price shows the drink, serving and branch.</p>
-          <p>If a price is missing, you will see a subtotal for the drinks with listed prices.</p>
-          <p>Walking times use the same public meeting point for each pub.</p>
-        </section>
+        <p className="pubToolsMethod">If a price is missing, the total leaves it out. Walks start from the same place.</p>
       </Suspense> : null}
     </details>
   );

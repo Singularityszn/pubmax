@@ -103,7 +103,7 @@ describe("the composer's default First pint", () => {
 
   it("is London wall time on a device that is not in London", () => {
     // 20:42 UTC is 21:42 BST. Built from the device clock, the default read
-    // 21:00, which the London future check refuses, so Lock it in stayed
+    // 21:00, which the London future check refuses, so Save plan stayed
     // disabled for every evening user whose device is not on London time.
     process.env.TZ = "UTC";
     const now = new Date("2026-10-04T20:42:30.000Z");

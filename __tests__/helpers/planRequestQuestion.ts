@@ -3,11 +3,11 @@ import { expect } from "vitest";
 
 import { settlePlanComposer } from "./planComposerHarness";
 
-export const planRequestQuestion = () => document.querySelector('[aria-label="Choose a planning request"]');
+export const planRequestQuestion = () => document.querySelector('[aria-label="Choose a plan"]');
 
 export async function pressStartNewRequest(): Promise<void> {
   await act(async () => {
-    [...document.querySelectorAll("button")].find((button) => button.textContent === "Start the new request")!.click();
+    [...document.querySelectorAll("button")].find((button) => button.textContent === "Start new plan")!.click();
   });
   await settlePlanComposer();
 }

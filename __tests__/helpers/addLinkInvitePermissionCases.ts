@@ -10,7 +10,7 @@ type Dependencies = {
 
 export function addLinkInvitePermissionCases({ actors, truth, attemptAsRole, request }: Dependencies): void {
   describe("mutual add invites: owner consent and browser denial", () => {
-    it("denies direct table and RPC access for owner, mate, blocked account, stranger and anonymous", () => {
+    it("denies direct table and RPC access for owner, friend, blocked account, stranger and anonymous", () => {
       for (const sub of [null, actors.ALICE, actors.BOB, actors.CAROL, actors.DAVE]) {
         const role = sub ? "authenticated" : "anon";
         for (const table of ["add_link_invites", "add_link_accepts"]) {

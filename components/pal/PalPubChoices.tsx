@@ -17,7 +17,7 @@ export function PalPubChoices({ cards, query, owner }: { cards: PalCard[]; query
       <Button asChild variant="ghost">
         <Link href="/plan#compare-pubs" prefetch={false}
           onClick={() => startPalComparison(owner, choices, amount)}>
-          {subset ? "Compare the first 3 pubs" : amount === undefined ? "Compare drinks" : "Compare a mixed round"}
+          {subset ? "Compare the first 3 pubs" : amount === undefined ? "Compare drinks" : "Compare a round"}
         </Link>
       </Button>
       {choices.length > 1 ? <ComparisonVoteLink ids={choices}>{subset ? "Vote on the first 3" : "Vote on these pubs"}</ComparisonVoteLink> : null}

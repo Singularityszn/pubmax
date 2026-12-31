@@ -19,9 +19,9 @@ import { useStaggeredRead } from "@/lib/useStaggeredRead";
 
 import "./pubRewards.css";
 
-const QrCode = lazyPanel(() => import("@/components/ui/qr-code"), "The picture did not load. Read them the code.", null);
+const QrCode = lazyPanel(() => import("@/components/ui/qr-code"), "Couldn’t load the picture. Read them the code.", null);
 
-const FAILED = "We could not make your code. Try again.";
+const FAILED = "Couldn’t make your code. Try again.";
 const CHECK_MS = 5_000;
 
 type Props = { venueId: string; heading: "h2" | "h3" };

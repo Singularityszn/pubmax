@@ -86,7 +86,7 @@ function CrewShare({ planId, planTitle, userId, crew }: LastCrewInviteProps & {
         const restored = await restorePlanCapability(planId).catch(() => null);
         if (!sameCrew()) return;
         if (!restored?.token || !parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token) {
-          setStatus("Sign back in on this plan before inviting the usual lot.");
+          setStatus("Sign in again to invite your friends.");
           return;
         }
       }
@@ -97,13 +97,13 @@ function CrewShare({ planId, planTitle, userId, crew }: LastCrewInviteProps & {
       const snapshot = readPlanInviteTokenSnapshot(planId);
       const held = parsePlanInviteTokenSnapshot(snapshot);
       if (!inviteToken || (held.state !== "unknown" && held.token !== inviteToken)) {
-        setStatus("Invite link not ready yet. Try again in a moment.");
+        setStatus("Couldn't get the invite link. Try again.");
         return;
       }
       const isCurrent = () => sameCrew() && readPlanInviteTokenSnapshot(planId) === snapshot;
       const absoluteUrl = planInviteShareUrl(inviteToken, window.location.href)
         ?? toAbsoluteUrl(planCrewSharePath(planId, inviteToken));
-      const message = `Pub again? 🍻 ${absoluteUrl}`;
+      const message = `Pub again? ${absoluteUrl}`;
       const outcome = await shareNightObject({
         title: planTitle,
         text: message,
@@ -118,16 +118,16 @@ function CrewShare({ planId, planTitle, userId, crew }: LastCrewInviteProps & {
         try {
           await navigator.clipboard.writeText(message);
         } catch {
-          if (isCurrent()) setStatus(offlineOrMessage("Could not copy invite. Try again."));
+          if (isCurrent()) setStatus(offlineOrMessage("Couldn't copy the invite. Try again."));
           return;
         }
         if (!isCurrent()) return;
         recordShare("plan", "copy");
         trackEvent("plan_invite_link_copied");
-        setStatus("Invite copied. Paste it to the usual lot.");
+        setStatus("Invite copied.");
       } else {
         trackEvent("plan_invite_sent", { channel: outcome === "whatsapp" ? "whatsapp" : "native" });
-        setStatus("Invite ready for the usual lot.");
+        setStatus("Invite ready.");
       }
       finishPlanActionShare(safeSessionStorage(), userId, planId);
       trackEvent("next_night_committed", nextNightCommittedProps("crew-reinvite", crew));
@@ -138,9 +138,9 @@ function CrewShare({ planId, planTitle, userId, crew }: LastCrewInviteProps & {
   }
 
   return (
-    <section className="lastCrewInvite" aria-label="Invite the usual lot">
+    <section className="lastCrewInvite" aria-label="Invite the same friends">
       <p className="lastCrewInvite__lede">
-        Usual lot: <strong>{crew.names.join(", ")}</strong>
+        Last time with <strong>{crew.names.join(", ")}</strong>
       </p>
       <button
         type="button"
@@ -148,7 +148,7 @@ function CrewShare({ planId, planTitle, userId, crew }: LastCrewInviteProps & {
         disabled={pending}
         onClick={() => void handleInvite()}
       >
-        Invite the usual lot
+        Share invite link
       </button>
       {status ? (
         <p className="lastCrewInvite__status" role="status">

@@ -6,7 +6,7 @@ import { posterArrival } from "@/lib/posterCodes";
 import {
   clearPosterLandingSession,
   isPosterLandingSrc,
-  posterLandingOrientation,
+  POSTER_LANDING_LINE,
   readPosterLandingMedium,
   rememberPosterLandingSession,
   type PosterMedium,
@@ -49,5 +49,5 @@ export default function PosterLandingNote({ query }: { query: QueryReader | null
   const shown = medium ?? sessionMedium;
   if (!shown) return null;
 
-  return <p className="nmnPosterNote">{posterLandingOrientation(shown)}</p>;
+  return <p className="nmnPosterNote">{POSTER_LANDING_LINE}</p>;
 }

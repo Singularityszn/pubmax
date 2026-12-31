@@ -113,6 +113,6 @@ describe("the Ledger's live half when the reader changes", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(container.textContent).not.toContain("1962");
-    expect(container.textContent).toContain("Opening the logbook.");
+    expect(container.textContent).toContain("Loading notes…");
   });
 });

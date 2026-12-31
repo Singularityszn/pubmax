@@ -98,5 +98,5 @@ test("mutual visitor retains only the normal count while the private preview sta
   await expect(page.locator(".boroughBingo__count")).toHaveText("Borough bingo: 11 of 33 boroughs");
   await expect(page.locator(CARD)).toHaveCount(0);
   await expect(page.locator("#borough-bingo")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Share your card" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Share card" })).toHaveCount(0);
 });

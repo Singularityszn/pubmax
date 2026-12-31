@@ -71,7 +71,7 @@ import { registerPlanComposerMapArrivalTests } from "./helpers/planComposerMapAr
 import { registerPlanComposerSwapTest } from "./helpers/planComposerSwapTest";
 import { registerPlanComposerPriceEstimateTests } from "./helpers/planComposerPriceEstimateTest";
 import { registerPlanComposerAreaMismatchTest } from "./helpers/planComposerAreaMismatchTest";
-import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
+import { choosePlanStops, openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { pressStartNewRequest, startNewRequest } from "./helpers/planRequestQuestion";
 import { createPlanIntakeDraft, PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraft, readPlanIntakeDraftWithMetadata, resolveFutureLondonStartIso, skipRemainingPlanIntake, writePlanIntakeDraft } from "@/lib/planIntake";
 import { readPlanningIntent, writePlanningIntent } from "@/lib/planningIntent";
@@ -176,10 +176,10 @@ describe("onboarding after a kept pub", () => {
     const pending = sessionStorage.getItem(ASK_PLAN_DRAFT_STORAGE_KEY);
     window.history.replaceState({}, "", planPalRouteHandoffHref(query));
     await mountComposer();
-    expect(document.querySelector('[aria-label="Choose a planning request"]')).not.toBeNull();
+    expect(document.querySelector('[aria-label="Choose a plan"]')).not.toBeNull();
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
     await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Keep your existing plan")!.click();
+      [...document.querySelectorAll("button")].find((button) => button.textContent === "Keep your plan")!.click();
     });
     await settle();
     expect(readPlanningIntent()?.acceptedVenueId).toBe("garden-shed");
@@ -197,21 +197,21 @@ describe("onboarding after a kept pub", () => {
   it("asks before combining the saved pub with the new area", async () => {
     const before = sessionStorage.getItem("pubmax:planning-intent:v1");
     await mountComposer();
-    expect(document.body.textContent).toContain("Keep your existing plan");
-    expect(document.body.textContent).toContain("Start the new request");
+    expect(document.body.textContent).toContain("Keep your plan");
+    expect(document.body.textContent).toContain("Start new plan");
     expect(sessionStorage.getItem("pubmax:planning-intent:v1")).toBe(before);
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
     await pressStartNewRequest();
     expect(document.querySelector<HTMLInputElement>("#plan-describe-first-query")?.value).toContain("Soho");
-    expect(document.querySelector("[aria-label='Accepted plan context']")).toBeNull();
+    expect(document.querySelector("[aria-label='Your first stop']")).toBeNull();
     expect(readPlanningIntent()).toBeNull();
-    expect(document.body.textContent).toContain("Restore previous plan");
+    expect(document.body.textContent).toContain("Open last plan");
     await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Restore previous plan")!.click();
+      [...document.querySelectorAll("button")].find((button) => button.textContent === "Open last plan")!.click();
     });
     await settle();
     expect(sessionStorage.getItem("pubmax:planning-intent:v1")).toBe(before);
-    expect(document.querySelector("[aria-label='Accepted plan context']")).not.toBeNull();
+    expect(document.querySelector("[aria-label='Your first stop']")).not.toBeNull();
     expect(document.querySelector<HTMLInputElement>("#plan-concierge-query")?.value).not.toContain("Soho");
   });
 
@@ -225,7 +225,7 @@ describe("onboarding after a kept pub", () => {
     });
     await settle();
     await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Restore previous plan")!.click();
+      [...document.querySelectorAll("button")].find((button) => button.textContent === "Open last plan")!.click();
     });
     await settle();
     expect(readPlanningIntent()?.acceptedVenueId).toBe("garden-shed");
@@ -255,9 +255,9 @@ describe("onboarding after a kept pub", () => {
     await mountComposer();
     const store = blockStorageWrites("sessionStorage");
     await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Start the new request")!.click();
+      [...document.querySelectorAll("button")].find((button) => button.textContent === "Start new plan")!.click();
     });
-    expect(document.querySelector('[role="alert"]')?.textContent).toContain("could not switch plans");
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("Couldn't switch plans");
     expect(store.getItem("pubmax:planning-intent:v1")).toBe(before);
   });
 
@@ -269,7 +269,7 @@ describe("onboarding after a kept pub", () => {
     await pressStartNewRequest();
     if (side === "old") {
       await act(async () => {
-        [...document.querySelectorAll("button")].find((button) => button.textContent === "Restore previous plan")!.click();
+        [...document.querySelectorAll("button")].find((button) => button.textContent === "Open last plan")!.click();
       });
       await settle();
     }
@@ -282,10 +282,10 @@ describe("onboarding after a kept pub", () => {
       ? planPalRouteHandoffHref("Pubs in Camden, maximum £5 per pint")
       : "/plan?from=onboarding&query=Pubs+in+Camden%2C+maximum+%C2%A35+per+pint");
     await remountComposer();
-    expect(document.querySelector('[aria-label="Choose a planning request"]')?.textContent).toContain("Camden");
-    expect(document.body.textContent).toContain("Start the new request");
+    expect(document.querySelector('[aria-label="Choose a plan"]')?.textContent).toContain("Camden");
+    expect(document.body.textContent).toContain("Start new plan");
     await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Keep your existing plan")!.click();
+      [...document.querySelectorAll("button")].find((button) => button.textContent === "Keep your plan")!.click();
     });
     await settle();
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
@@ -305,15 +305,15 @@ describe("onboarding after a kept pub", () => {
       expect(document.querySelector<HTMLInputElement>("#plan-describe-first-query")?.value).toContain("£5 per pint");
     }
     expect(readOnboardingAlternative(sessionStorage, viewer.user.id)?.archived).toHaveLength(1);
-    expect(document.body.textContent).toContain("Restore earlier plan 1");
+    expect(document.body.textContent).toContain("Open earlier plan 1");
     await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Restore previous plan")!.click();
+      [...document.querySelectorAll("button")].find((button) => button.textContent === "Open last plan")!.click();
     });
     await settle();
     if (side === "old") expect(readPlanningIntent()?.acceptedVenueId).toBe("garden-shed");
     else expect(document.querySelector<HTMLInputElement>("#plan-describe-first-query")?.value).toContain("Soho");
     await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Restore earlier plan 1")!.click();
+      [...document.querySelectorAll("button")].find((button) => button.textContent === "Open earlier plan 1")!.click();
     });
     await settle();
     if (side === "new") {
@@ -343,7 +343,7 @@ describe("onboarding after a kept pub", () => {
     expect(before?.phase).toBe("pending");
     const shared = localStorage.getItem(PLAN_INTAKE_STORAGE_KEY);
     await mountComposer();
-    const exit = [...document.querySelectorAll("button")].find((button) => button.textContent === "Open current plan");
+    const exit = [...document.querySelectorAll("button")].find((button) => button.textContent === "Keep this plan");
     expect(exit).toBeDefined();
     await act(async () => { exit!.click(); });
     await settle();
@@ -356,7 +356,7 @@ describe("onboarding after a kept pub", () => {
     expect(readOnboardingAlternative(sessionStorage, viewer.user.id)).toMatchObject({ phase: "deferred", other: before?.other, target: before?.phase === "pending" ? before.target : null });
     expect(localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe(shared);
     await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Review both plans")!.click();
+      [...document.querySelectorAll("button")].find((button) => button.textContent === "Choose plan")!.click();
     });
     await settle();
     expect(readOnboardingAlternative(sessionStorage, viewer.user.id)).toMatchObject({ phase: "pending", other: before?.other, target: before?.phase === "pending" ? before.target : null });
@@ -437,8 +437,8 @@ function rejectRouteWrites(keys: string[]): Storage {
   return storage;
 }
 
-const ROUTE_SAVE_FAILURE = "Your route could not be saved on this device. Keep this page open to keep it.";
-const ROUTE_DETAILS_SAVE_FAILURE = "Your stops were saved, but your route details, checks and starting pub could not be saved. Keep this page open to keep them.";
+const ROUTE_SAVE_FAILURE = "Couldn't save your route on this device. Keep this page open.";
+const ROUTE_DETAILS_SAVE_FAILURE = "Saved your stops, but not the route details or first pub. Keep this page open.";
 const CLIENT_FRESH_PROOF_PAYLOAD = btoa(JSON.stringify({ v: 2, expiresAt: Date.UTC(2100, 0, 1) }));
 
 function seedCountRecovery(requestedStopCount?: 6): void {
@@ -552,8 +552,8 @@ describe("the Plan result", () => {
     await remountComposer();
     expect(readPlanDraftEnvelope(session)?.draft.requestedStopCount).toBe(5);
     expect(readPlanDraftEnvelope(session)?.savedAt).toBe(pickerTime);
-    expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
-    await vi.waitFor(() => expect(document.body.textContent).toContain("This route needs a refresh"), { timeout: 4000 });
+    expect(document.body.textContent).toContain("Couldn't check opening times or travel.");
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Refresh the route"), { timeout: 4000 });
     now += 1000;
     writeAskPlanDraft({ query: "Clapham tonight", stopIds: [], stopNames: [], createdAt: new Date(now).toISOString() });
     await remountComposer();
@@ -589,7 +589,7 @@ describe("the Plan result", () => {
     expect(transferGeneratedRouteToDraft(handoffRoute(false), localStorage, "map-generated", savedAt)).toBe(true);
     await mountComposer();
     expectDisplayedRoute(["Handoff A", "Handoff B"], ["handoff-a", "handoff-b"]);
-    expect(document.body.textContent).not.toContain("Release this pub");
+    expect(document.body.textContent).not.toContain("Change");
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.acceptedAnchor).toBeUndefined();
     expect(JSON.parse(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)!)).toMatchObject({
       nightContext: null, routeNight: null, routeRevision: null, routeStale: true,
@@ -655,7 +655,7 @@ describe("the Plan result", () => {
     const sessionSelected = age === "newer";
     expectDisplayedRoute(sessionSelected && !sameIds ? ["Session A", "Session B"] : ["Pub A", "Pub B"],
       sessionSelected && !sameIds ? ["session-a", "session-b"] : ["venue-a", "venue-b"]);
-    expect(Boolean(document.querySelector('[aria-label="Accepted plan context"]'))).toBe(held !== null);
+    expect(Boolean(document.querySelector('[aria-label="Your first stop"]'))).toBe(held !== null);
     if (age === "undated" || !preview) {
       expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(originalRoute);
       expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(originalRouteV2);
@@ -676,7 +676,7 @@ describe("the Plan result", () => {
       await remountComposer();
       expectDisplayedRoute(sameIds ? ["Pub A", "Pub B"] : ["Session A", "Session B"],
         sameIds ? ["venue-a", "venue-b"] : ["session-a", "session-b"]);
-      expect(document.querySelector('[aria-label="Accepted plan context"]')).not.toBeNull();
+      expect(document.querySelector('[aria-label="Your first stop"]')).not.toBeNull();
     }
     await ensureRouteStartTime();
     if (preview) {
@@ -800,7 +800,7 @@ describe("the Plan result", () => {
     await openTune();
     expectTuneDescriptionAndCount("", 5);
     expect(document.querySelector("#plan-context-area")).toBeNull();
-    expect(document.body.textContent).toContain("Your latest description could not be restored. Enter it again.");
+    expect(document.body.textContent).toContain("Couldn't load your description. Enter it again.");
     await typeTuneQuery("Clapham tonight");
     await sortAgainFromTune();
     const generation = fetchMock.mock.calls.find(([input]) => String(input).includes("/api/plans/generate"))!;
@@ -942,7 +942,7 @@ describe("the Plan result", () => {
     await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
     await act(async () => {
       [...document.querySelectorAll<HTMLButtonElement>("button")]
-        .find((button) => button.textContent === "Add another stop")!.click();
+        .find((button) => button.textContent === "Add a stop")!.click();
     });
     expect(JSON.parse(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)!)).toMatchObject({
       savedAt: "2026-11-03T12:00:01.000Z",
@@ -1018,7 +1018,7 @@ describe("the Plan result", () => {
     await remountComposer();
     expectDisplayedRoute(["Pub A", "Pub B"], ["venue-a", "venue-b"]);
     await ensureRouteStartTime();
-    expect(document.querySelector("#plan-lock-hint")?.textContent).toBe("Refresh the route before locking it in.");
+    expect(document.querySelector("#plan-lock-hint")?.textContent).toBe("Refresh the route before you save.");
     await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
     expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/api/plans")).toHaveLength(0);
   });
@@ -1059,7 +1059,7 @@ describe("the Plan result", () => {
     await mountComposer();
     expectDisplayedRoute(samePubs ? ["Pub A", "Pub B"] : ["Handoff A", "Handoff B"],
       samePubs ? ["venue-a", "venue-b"] : ["handoff-a", "handoff-b"]);
-    expect(document.body.textContent).not.toContain("Release this pub");
+    expect(document.body.textContent).not.toContain("Change");
     if (age === "undated") expect(sessionStorage.getItem(PLAN_DRAFT_KEY)).toBe(oldSession);
     else expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.acceptedAnchor).toBeUndefined();
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(oldV1);
@@ -1168,13 +1168,13 @@ describe("the Plan result", () => {
     });
     await mountComposer();
     expectDisplayedRoute(["Pub A", "Pub B"], ["venue-a", "venue-b"]);
-    await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh"), { timeout: 4000 });
-    expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
-    expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
+    await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("Refresh the route"), { timeout: 4000 });
+    expect(document.querySelector('[aria-label="Your first stop"]')).toBeNull();
+    expect(document.body.textContent).toContain("Couldn't check opening times or travel.");
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(originalV1);
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(written === "V1" ? previousV2 : writtenV2);
     await ensureRouteStartTime();
-    expect(document.querySelector("#plan-lock-hint")?.textContent).toBe("Refresh the route before locking it in.");
+    expect(document.querySelector("#plan-lock-hint")?.textContent).toBe("Refresh the route before you save.");
     await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
     expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/api/plans")).toHaveLength(0);
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(written === "V1" ? previousV2 : writtenV2);
@@ -1231,9 +1231,9 @@ describe("the Plan result", () => {
       .toEqual(["handoff-a", "handoff-b"]);
     await remountComposer();
     expectDisplayedRoute(["Handoff A", "Handoff B"], ["handoff-a", "handoff-b"]);
-    expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
+    expect(document.body.textContent).toContain("Couldn't check opening times or travel.");
     await ensureRouteStartTime();
-    expect(document.querySelector("#plan-lock-hint")?.textContent).toBe("Refresh the route before locking it in.");
+    expect(document.querySelector("#plan-lock-hint")?.textContent).toBe("Refresh the route before you save.");
     expect(document.querySelector(".planBudgetLedger")).toBeNull();
     await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
     expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/api/plans")).toHaveLength(0);
@@ -1278,7 +1278,7 @@ describe("the Plan result", () => {
     expect(readPlanIntakeDraft(local)?.answers.stopCount).toBe(6);
     expect(local.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(savedBeforeGeneration);
     expect([...document.querySelectorAll('[role="alert"]')].map((node) => node.textContent))
-      .toContain("Your route could not be saved on this device. Keep this page open to keep it.");
+      .toContain("Couldn't save your route on this device. Keep this page open.");
     const generation = fetchMock.mock.calls.find(([input]) => String(input).includes("/api/plans/generate"))!;
     expect(JSON.parse(String(generation[1]?.body)).query).toBeUndefined();
     expect(JSON.parse(String(generation[1]?.body)).context.stopCount).toBe(6);
@@ -1443,8 +1443,8 @@ describe("the Plan result", () => {
     expect([...document.querySelectorAll(".planStop__name")].map((node) => node.textContent)).toEqual(newNames);
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.stops.map((stop) => stop.venueId)).toEqual(newIds);
     expect([...document.querySelectorAll<HTMLAnchorElement>(".planStop__open")].map((node) => new URL(node.href).searchParams.get("sel"))).toEqual(newIds);
-    expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
-    expect(document.querySelector("#plan-lock-hint")?.textContent).toBe("Refresh the route before locking it in.");
+    expect(document.body.textContent).toContain("Couldn't check opening times or travel.");
+    expect(document.querySelector("#plan-lock-hint")?.textContent).toBe("Refresh the route before you save.");
     await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
     expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/api/plans")).toHaveLength(0);
     // Session stores identity and request intent, but no generated route context.
@@ -1576,7 +1576,7 @@ describe("the Plan result", () => {
     expect([...document.querySelectorAll<HTMLAnchorElement>(".planStop__open")].map((node) => new URL(node.href).searchParams.get("sel"))).toEqual(newIds);
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.stops.map((stop) => stop.venueId)).toEqual(newIds);
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(requested);
-    expect(document.body.textContent).not.toContain("Your changes could not be saved");
+    expect(document.body.textContent).not.toContain("Couldn't save your changes");
     const restoredRoute = JSON.parse(local.getItem(routeKey)!);
     expect(restoredRoute.stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(newIds);
     expect(restoredRoute).toMatchObject(quota ? {
@@ -1589,7 +1589,7 @@ describe("the Plan result", () => {
     expect(restoredRoute.savedAt).toBe(readPlanDraftEnvelope(sessionStorage)?.savedAt);
     if (quota) {
       expect(document.querySelector(".planBudgetLedger")).toBeNull();
-      expect(document.querySelector("#plan-lock-hint")?.textContent).toBe("Refresh the route before locking it in.");
+      expect(document.querySelector("#plan-lock-hint")?.textContent).toBe("Refresh the route before you save.");
       await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
       expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/api/plans")).toHaveLength(0);
     }
@@ -1620,20 +1620,18 @@ describe("the Plan result", () => {
     { query: "Quiet in Clapham for 4", chips: [], expectedQuery: "Quiet in Clapham for 4", requested: undefined },
     { query: "Quiet in Clapham for 4", chips: ["£20 crawl"], expectedQuery: "Quiet in Clapham for 4, a £20 crawl", requested: undefined },
     { query: "Soho for 3, £30.00 per person", chips: ["£20 crawl"], expectedQuery: "Soho for 3, £30.00 per person", requested: undefined },
-    { query: "Quiet in Clapham for 4", chips: ["Dry round"], expectedQuery: "Quiet in Clapham for 4, an alcohol-free dry round", requested: undefined },
-    { query: "Quiet in Clapham for 4", chips: ["Dry round", "£20 crawl"], expectedQuery: "Quiet in Clapham for 4, an alcohol-free dry round, a £20 crawl", requested: undefined },
+    { query: "Quiet in Clapham for 4", chips: ["Alcohol-free"], expectedQuery: "Quiet in Clapham for 4, an alcohol-free dry round", requested: undefined },
+    { query: "Quiet in Clapham for 4", chips: ["Alcohol-free", "£20 crawl"], expectedQuery: "Quiet in Clapham for 4, an alcohol-free dry round, a £20 crawl", requested: undefined },
     { query: "Camden for 3", chips: [], search: "?dry=1", expectedQuery: "Camden for 3, an alcohol-free dry round", requested: undefined },
-    { query: "One pub in Clapham tonight", chips: ["Dry round", "£20 crawl"], expectedQuery: "One pub in Clapham tonight, an alcohol-free dry round, a £20 crawl", requested: 1 },
-    { query: "One pub in Clapham tonight", chips: ["Dry round", "£20 crawl"], selected: true, expectedQuery: "One pub in Clapham tonight, an alcohol-free dry round, a £20 crawl", requested: 5 },
+    { query: "One pub in Clapham tonight", chips: ["Alcohol-free", "£20 crawl"], expectedQuery: "One pub in Clapham tonight, an alcohol-free dry round, a £20 crawl", requested: 1 },
+    { query: "One pub in Clapham tonight", chips: ["Alcohol-free", "£20 crawl"], selected: true, expectedQuery: "One pub in Clapham tonight, an alcohol-free dry round, a £20 crawl", requested: 5 },
   ])("preserves count intent through option submission: $expectedQuery ($requested)", async ({ query, chips, search, selected, expectedQuery, requested }) => {
     window.history.replaceState({}, "", `/plan${search ?? ""}`);
     await mountComposer();
     for (const label of chips) {
-      await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === label)!.click());
+      await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.lastChild?.textContent?.trim() === label)!.click());
     }
-    if (selected) {
-      await act(async () => [...document.querySelectorAll<HTMLButtonElement>('[aria-label="Number of pub stops"] button')].find((button) => button.textContent?.trim() === "5")!.click());
-    }
+    if (selected) await choosePlanStops(5);
     await sortIt(query);
     const call = fetchMock.mock.calls.find(([input]) => String(input).includes("/api/plans/generate"))!;
     const sent = JSON.parse(String(call[1]?.body));
@@ -1706,7 +1704,7 @@ describe("the Plan result", () => {
         });
       }
       expect(document.querySelector(".planBudgetLedger")).toBeNull();
-      expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
+      expect(document.body.textContent).toContain("Couldn't check opening times or travel.");
     }
   });
 
@@ -1728,11 +1726,11 @@ describe("the Plan result", () => {
     for (let visit = 0; visit < 2; visit += 1) {
       expectDisplayedRoute(["Pub A", "Pub B"], ["venue-a", "venue-b"]);
       expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe(plan.title);
-      await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh"), { timeout: 4000 });
+      await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("Refresh the route"), { timeout: 4000 });
       expect(document.querySelector(".planComposer__submit")?.getAttribute("aria-disabled")).toBe("true");
-      expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
+      expect(document.body.textContent).toContain("Couldn't check opening times or travel.");
       await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
-      expect(document.body.textContent).toContain("Refresh the route before locking it in.");
+      expect(document.body.textContent).toContain("Refresh the route before you save.");
       expect(fetchMock.mock.calls.some(([input]) => String(input) === "/api/plans")).toBe(false);
       expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(rawRoute);
       expect(readPlanDraftEnvelope(sessionStorage)).toMatchObject({
@@ -1783,12 +1781,12 @@ describe("the Plan result", () => {
       expect(document.querySelectorAll(".planStop__name")).toHaveLength(2);
       if (!sessionCanSave) {
         expect(notices()).toContain(localCanSave
-          ? "Your description could not be saved on this device. Keep this page open to keep it."
-          : "Your changes could not be saved on this device. Keep this page open to keep them.");
+          ? "Couldn't save your description on this device. Keep this page open."
+          : "Couldn't save your changes on this device. Keep this page open.");
       } else if (source === "URL" && !localCanSave) {
         expect(notices()).toContain(ROUTE_DETAILS_SAVE_FAILURE);
       } else {
-        expect(notices().some((notice) => notice?.includes("could not be saved"))).toBe(false);
+        expect(notices().some((notice) => /Couldn't save|but not the route details/.test(notice ?? ""))).toBe(false);
       }
       expect(readPlanIntakeDraft(local)?.answers.stopCount).toBe(localCanSave ? requested : olderCount);
       expect(parsePlanDraft(session.getItem(PLAN_DRAFT_KEY))?.conciergeQuery).toBe(sessionCanSave ? query : oldDraft.conciergeQuery);
@@ -1825,7 +1823,7 @@ describe("the Plan result", () => {
       const restoredCount = available === "neither" ? 6 : requested;
       expectTuneDescriptionAndCount(restoredQuery, restoredCount);
       if (available === "local") {
-        expect(notices()).toContain("Your latest description could not be restored. Enter it again.");
+        expect(notices()).toContain("Couldn't load your description. Enter it again.");
       }
       await (withoutRoute ? generateFromFullComposer() : sortAgainFromTune());
       expect(generations()).toHaveLength(initialGenerations + 1);
@@ -1837,7 +1835,7 @@ describe("the Plan result", () => {
       if (available === "local") {
         await openTune();
         await typeTuneQuery("One pub in Clapham tonight");
-        expect(notices()).not.toContain("Your latest description could not be restored. Enter it again.");
+        expect(notices()).not.toContain("Couldn't load your description. Enter it again.");
         await sortAgainFromTune();
         expect(JSON.parse(String(generations().at(-1)![1]?.body)).context.stopCount).toBe(1);
         expect(readPlanIntakeDraft(local)?.answers.stopCount).toBe(1);
@@ -1856,7 +1854,7 @@ describe("the Plan result", () => {
     await openTune();
     expect(document.querySelector<HTMLInputElement>("#plan-concierge-query")?.value).toBe(plan.conciergeQuery);
     expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe("3");
-    expect(document.body.textContent).not.toContain("could not be restored");
+    expect(document.body.textContent).not.toContain("Couldn't load your description");
     await sortAgainFromTune();
     const call = fetchMock.mock.calls.find(([input]) => String(input).includes("/api/plans/generate"))!;
     const sent = JSON.parse(String(call[1]?.body));
@@ -1886,7 +1884,7 @@ describe("the Plan result", () => {
     expect(document.querySelectorAll(".planStop__name")).toHaveLength(2);
     expect(document.querySelector<HTMLInputElement>("#plan-concierge-query")?.value).toBe("");
     expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe("3");
-    expect(document.body.textContent).toContain("Your latest description could not be restored. Enter it again.");
+    expect(document.body.textContent).toContain("Couldn't load your description. Enter it again.");
     await typeTuneQuery("Clapham tonight");
     await sortAgainFromTune();
     const call = fetchMock.mock.calls.find(([input]) => String(input).includes("/api/plans/generate"))!;
@@ -1913,7 +1911,7 @@ describe("the Plan result", () => {
     await mountComposer();
     expect(sessionStorage.getItem(ASK_PLAN_DRAFT_STORAGE_KEY)).toBeNull();
     expect(document.querySelector<HTMLInputElement>("#plan-describe-first-query")?.value).toBe("Clapham tonight");
-    expect(document.querySelector('[aria-label="Number of pub stops"] button[aria-pressed="true"]')?.textContent?.trim()).toBe("3");
+    expect(document.querySelector('[aria-label="Number of stops"] output')?.textContent?.trim()).toBe("3");
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))).toMatchObject({ conciergeQuery: "Clapham tonight" });
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBeUndefined();
     if (reload) {
@@ -1940,7 +1938,7 @@ describe("the Plan result", () => {
       expect(readPlanIntakeDraft(local)).not.toBeNull();
       expect(readPlanIntakeDraft(local)?.answers.stopCount).toBeUndefined();
     }
-    expect(document.body.textContent).not.toContain("Your changes could not be saved");
+    expect(document.body.textContent).not.toContain("Couldn't save your changes");
     await openTune();
     expect(document.querySelector<HTMLInputElement>("#plan-concierge-query")?.value).toBe("Clapham tonight");
     expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe("3");
@@ -1981,7 +1979,7 @@ describe("the Plan result", () => {
     expect(sent.intake.stopCount).toBe(1);
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(1);
     expect(readPlanIntakeDraft(local)?.answers.stopCount).toBe(olderCount);
-    expect(document.body.textContent).not.toContain("Your changes could not be saved");
+    expect(document.body.textContent).not.toContain("Couldn't save your changes");
     await remountComposer();
     await tune();
     expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe("1");
@@ -2008,7 +2006,7 @@ describe("the Plan result", () => {
         });
         await settle();
       } else {
-        const close = document.querySelector<HTMLButtonElement>('button[aria-label="Close Tune details"]')!;
+        const close = document.querySelector<HTMLButtonElement>('button[aria-label="Close Edit details"]')!;
         await act(async () => { close.click(); });
         await vi.waitFor(() => expect(document.querySelector(".planComposer__regenerate")?.textContent).toBe("Regenerate route"), { timeout: 4000 });
         const regenerate = document.querySelector<HTMLButtonElement>(".planComposer__regenerate")!;
@@ -2075,11 +2073,11 @@ describe("the Plan result", () => {
     expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe("5");
     if (available === "neither") {
       expect([...document.querySelectorAll('[role="alert"]')].some((notice) =>
-        notice.textContent === "Your changes could not be saved on this device. Keep this page open to keep them.")).toBe(true);
+        notice.textContent === "Couldn't save your changes on this device. Keep this page open.")).toBe(true);
       expect(readPlanIntakeDraft(local)?.answers.stopCount).toBeUndefined();
       expect(parsePlanDraft(session.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBeUndefined();
     } else {
-      expect(document.body.textContent).not.toContain("Your changes could not be saved");
+      expect(document.body.textContent).not.toContain("Couldn't save your changes");
       if (available === "both") {
         expect(readPlanIntakeDraft(local)?.answers.stopCount).toBe(5);
       }
@@ -2137,7 +2135,7 @@ describe("the Plan result", () => {
         await sortAgainFromTune();
       } else {
         expect(document.querySelector<HTMLInputElement>("#plan-describe-first-query")?.value).toBe(query);
-        expect(document.querySelector('[aria-label="Number of pub stops"] button[aria-pressed="true"]')?.textContent?.trim()).toBe(String(requested ?? 3));
+        expect(document.querySelector('[aria-label="Number of stops"] output')?.textContent?.trim()).toBe(String(requested ?? 3));
         await sortIt(query);
       }
       const generations = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
@@ -2158,7 +2156,7 @@ describe("the Plan result", () => {
     await mountComposer();
     if (entry === "typed") await sortIt("Clapham tonight");
     else {
-      const chip = document.querySelector<HTMLButtonElement>('[aria-label="Try an example"] .planDescribeFirst__chip:not(.planDescribeFirst__chip--culture)')!;
+      const chip = document.querySelector<HTMLButtonElement>('[aria-label="Examples"] .planDescribeFirst__chip:not(.planDescribeFirst__chip--culture)')!;
       await act(async () => { chip.click(); });
       await settle();
     }
@@ -2190,7 +2188,7 @@ describe("the Plan result", () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "One pub in Clapham tonight");
       field.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    expect(document.querySelector('[aria-label="Number of pub stops"] button[aria-pressed="true"]')?.textContent?.trim()).toBe("1");
+    expect(document.querySelector('[aria-label="Number of stops"] output')?.textContent?.trim()).toBe("1");
     await sortIt("One pub in Clapham tonight");
     const generations = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
     expect(generations).toHaveLength(1);
@@ -2309,9 +2307,7 @@ describe("the Plan result", () => {
       { status: 200, headers: { "content-type": "application/json" } });
     });
     await mountComposer();
-    const countButton = () => [...document.querySelectorAll<HTMLButtonElement>('[aria-label="Number of pub stops"] button')]
-      .find((button) => button.textContent?.trim() === String(requested))!;
-    await act(async () => { countButton().click(); });
+    await choosePlanStops(requested);
     await sortIt(query);
     const generation = fetchMock.mock.calls.find(([input]) => String(input).includes("/api/plans/generate"));
     expect(generation).toBeDefined();
@@ -2335,7 +2331,7 @@ describe("the Plan result", () => {
     sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({ title: "Night", creatorName: "", startTime: "", conciergeQuery: "", stops: [{ key: 1, venueId: "venue-a", venueName: "Pub A" }], requestedStopCount: count }));
     await mountComposer();
     expect(document.body.textContent).toContain("Pub A");
-    const selected = document.querySelector('[aria-label="Number of pub stops"] button[aria-pressed="true"]');
+    const selected = document.querySelector('[aria-label="Number of stops"] output');
     expect(selected?.textContent?.trim()).toBe("3");
   });
 
@@ -2478,18 +2474,18 @@ describe("the Plan result", () => {
     });
     await mountComposer();
     await sortIt("Quiet in Clapham for 4");
-    expect(document.body.textContent).toContain("Opening times are not checked.");
+    expect(document.body.textContent).toContain("Check opening times.");
     expect(document.body.textContent).toContain("Check travel before you go.");
     expect(document.querySelectorAll(".planStop")).toHaveLength(2);
     await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
-    const add = [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "Add another stop")!;
+    const add = [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "Add a stop")!;
     await act(async () => { add.click(); });
-    expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this draft.");
-    expect(document.body.textContent).not.toContain("Opening times are not checked.");
+    expect(document.body.textContent).toContain("Couldn't check opening times or travel.");
+    expect(document.body.textContent).not.toContain("Check opening times.");
     await openTune();
     missingEvidence = [];
     await sortAgainFromTune();
-    expect(document.body.textContent).not.toContain("Opening times are not checked.");
+    expect(document.body.textContent).not.toContain("Check opening times.");
     expect(document.body.textContent).not.toContain("Check travel before you go.");
     expect(document.querySelectorAll(".planStop")).toHaveLength(2);
   });
@@ -2530,11 +2526,11 @@ describe("the Plan result", () => {
     await vi.waitFor(() => expect(document.querySelectorAll(".planStop__name")).toHaveLength(2));
 
     const notices = () => [...document.querySelectorAll("p")].filter((node) =>
-      node.textContent?.includes("Opening and travel checks are unavailable"));
+      node.textContent?.includes("Couldn't check opening times or travel"));
     expect(document.querySelector<HTMLElement>("#plan-composer")?.dataset.result).toBe(result);
     expect([...document.querySelectorAll(".planStop__name")].map((node) => node.textContent)).toEqual(["Pub A", "Pub B"]);
     expect(notices()).toHaveLength(1);
-    expect(notices()[0]?.textContent).toBe("Opening and travel checks are unavailable for this restored draft.");
+    expect(notices()[0]?.textContent).toBe("Couldn't check opening times or travel.");
     expect(notices()[0]?.closest(".planComposer__stops")).not.toBeNull();
 
     const first = document.querySelector<HTMLElement>(".planStop__open")!;
@@ -2546,7 +2542,7 @@ describe("the Plan result", () => {
     expect([...document.querySelectorAll(".planStop__name")].map((node) => node.textContent)).toEqual(["Pub B"]);
     expect(document.activeElement?.textContent).toBe("Pub B");
     expect(notices()).toHaveLength(1);
-    expect(notices()[0]?.textContent).toBe("Opening and travel checks are unavailable for this draft.");
+    expect(notices()[0]?.textContent).toBe("Couldn't check opening times or travel.");
 
     if (result) await openTune();
     fetchMock.mockImplementation(async (input) => {
@@ -2580,7 +2576,7 @@ describe("the Plan result", () => {
     onTestFinished(() => { vi.useRealTimers(); });
     testProof = `${btoa(JSON.stringify({ v: 1, expiresAt: Date.now() + 2 * 3_600_000 }))}.test`;
     const notice = () => document.querySelector(".planComposer__routeStale");
-    const changedLine = "You’ve changed the night since we sorted it";
+    const changedLine = "Your plan changed";
     await mountComposer();
     await sortIt("Quiet in Clapham for 4");
 
@@ -2595,10 +2591,10 @@ describe("the Plan result", () => {
     await act(async () => { notice()!.querySelector("button")!.click(); });
     await vi.waitFor(() => expect(notice()).toBeNull(), { timeout: 4000 });
     await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent?.includes("Tune details"))!.click();
+      [...document.querySelectorAll("button")].find((button) => button.textContent?.includes("Edit details"))!.click();
     });
     await vi.waitFor(() => {
-      if (!document.querySelector("#plan-context-area")) throw new Error("Tune details has not mounted");
+      if (!document.querySelector("#plan-context-area")) throw new Error("Edit details has not mounted");
     }, { timeout: 4000 });
     const area = document.querySelector<HTMLSelectElement>("#plan-context-area")!;
     await act(async () => {
@@ -2610,9 +2606,9 @@ describe("the Plan result", () => {
   });
 
   it.each([
-    ["an expired check", 422, { error: "This route has gone stale. Draft it again and save.", code: "PLAN_ANCHOR_PROOF_EXPIRED" }, "We sorted this one earlier"],
-    ["a key spent on other details", 409, { error: "That request key was already used for a different Plan.", code: "PLAN_IDEMPOTENCY_CONFLICT" }, "You’ve changed the night since we sorted it"],
-    ["stops that no longer match the check", 422, { error: "These stops no longer match the planned route. Draft the route again.", code: "PLAN_ANCHOR_PROOF_ROUTE_MISMATCH" }, "You’ve changed the night since we sorted it"],
+    ["an expired check", 422, { error: "This route is out of date. Plan it again, then save.", code: "PLAN_ANCHOR_PROOF_EXPIRED" }, "Opening hours may have changed since this route was built"],
+    ["a key spent on other details", 409, { error: "That request key was already used for a different Plan.", code: "PLAN_IDEMPOTENCY_CONFLICT" }, "Your plan changed"],
+    ["stops that no longer match the check", 422, { error: "These stops no longer match the planned route. Draft the route again.", code: "PLAN_ANCHOR_PROOF_ROUTE_MISMATCH" }, "Your plan changed"],
   ])("gives a refused Lock the server's reason for %s", async (_reason, status, body, line) => {
     const generate = fetchMock.getMockImplementation()!;
     fetchMock.mockImplementation(async (input, init) => String(input) === "/api/plans"
@@ -2625,26 +2621,30 @@ describe("the Plan result", () => {
     await submitRecoveredRoute();
     await vi.waitFor(() => expect(notice()?.textContent).toContain(line), { timeout: 4000 });
     expect(notice()?.querySelector("button")?.textContent).toBe("Regenerate route");
-    const routeStatus = () => document.querySelector("#plan-route-status")?.textContent;
-    expect(routeStatus()).toBe("The route needs refreshing before it can be locked.");
+    const refresh = "Refresh the route before you save.";
+    const shown = (id: string) => document.querySelector(id)?.textContent ?? "";
+    // The alert already says to refresh when the server gave no reason, so the status line stays empty.
+    const reason = status === 422 ? body.error : refresh;
+    expect(shown("#plan-composer-error")).toBe(reason);
+    expect(shown("#plan-route-status")).toBe(reason === refresh ? "" : refresh);
     // Nothing on the surface may keep claiming the route is ready once the
     // server refused it (issue #3177).
     expect(document.body.textContent).not.toContain("Route ready");
     await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
-    expect(routeStatus()).toBe("The route needs refreshing before it can be locked.");
+    expect(shown("#plan-composer-error")).toBe(refresh);
     expect(document.body.textContent).not.toContain("Route ready");
   });
 });
 
 async function openTune(): Promise<void> {
-  const tune = [...document.querySelectorAll("button")].find((button) => button.textContent?.includes("Tune details"))!;
+  const tune = [...document.querySelectorAll("button")].find((button) => button.textContent?.includes("Edit details"))!;
   // A real click focuses the button, so it is the focus the sheet returns to.
   await act(async () => { tune.focus(); tune.click(); });
   await vi.waitFor(() => {
-    if (!document.querySelector("[role='dialog'] #plan-concierge-query")) throw new Error("Tune details has not mounted");
+    if (!document.querySelector("[role='dialog'] #plan-concierge-query")) throw new Error("Edit details has not mounted");
     // The sheet takes focus a frame after it opens. A press before that frame
     // would have its focus taken back, which no reader's tap can hit.
-    if (document.activeElement?.getAttribute("role") !== "dialog") throw new Error("Tune details has not taken focus");
+    if (document.activeElement?.getAttribute("role") !== "dialog") throw new Error("Edit details has not taken focus");
   }, { timeout: 4000 });
 }
 
@@ -2733,7 +2733,7 @@ describe("automatic First pint generation", () => {
     await mountComposer();
     await act(async () => {
       [...document.querySelectorAll<HTMLButtonElement>("button")]
-        .find((button) => button.textContent === "Quiet in Clapham for 4, not pricey")!.click();
+        .find((button) => button.lastChild?.textContent?.trim() === "Quiet in Clapham for 4, not pricey")!.click();
     });
     await settle();
     await act(async () => {
@@ -2988,7 +2988,7 @@ describe("the First pint beside a night the default stepped over", () => {
   });
 });
 
-describe("sorting again from Tune details", () => {
+describe("sorting again from Edit details", () => {
 
   it("keeps the busy button focusable while the sort is in flight, and a second press asks nothing", async () => {
     await mountComposer();
@@ -3047,7 +3047,7 @@ describe("sorting again from Tune details", () => {
 
 describe("a refresh that comes back with no route", () => {
   it.each([
-    ["no pubs match", { stops: [] }, "No venues matched that ask. Try a nearby area or a broader mood."],
+    ["no pubs match", { stops: [] }, "No pubs found. Try another area or fewer filters."],
     ["the kept pub is in the way", { outcome: "anchor-conflict", message: "That pub is shut at that time." }, "That pub is shut at that time."],
   ])("keeps the route and says why when %s", async (_case, answer, said) => {
     await mountComposer();
@@ -3102,7 +3102,7 @@ describe("an accepted place the venue index has no name for", () => {
   const firstStop = () => document.querySelectorAll<HTMLLIElement>("li.planStop")[0]!;
   const stopNames = () => [...document.querySelectorAll("li.planStop")].map((card) =>
     card.querySelector(".planStop__name")?.textContent ?? card.querySelector<HTMLInputElement>(".planStop__find")?.getAttribute("aria-label"));
-  const panel = () => document.querySelector("[aria-label='Accepted plan context']");
+  const panel = () => document.querySelector("[aria-label='Your first stop']");
   const button = (label: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
 
   async function click(target: HTMLElement): Promise<void> {
@@ -3144,7 +3144,7 @@ describe("an accepted place the venue index has no name for", () => {
     await mountHeld();
     // The choice is its own chunk too.
     await click(await vi.waitFor(() => {
-      const choice = [...document.querySelectorAll("button")].find((node) => node.textContent === (heldFirst ? "Add The Accepted Arms as a stop" : "Start at The Accepted Arms"));
+      const choice = [...document.querySelectorAll("button")].find((node) => node.textContent === (heldFirst ? "Add The Accepted Arms" : "Start at The Accepted Arms"));
       if (!choice) throw new Error("the event choice has not mounted");
       return choice;
     }, { timeout: 4000 }));
@@ -3154,7 +3154,7 @@ describe("an accepted place the venue index has no name for", () => {
     });
     if (reload) { const mounted = root!; await act(async () => { mounted.unmount(); }); host?.remove(); await mountHeld(); }
     await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
-    if (emptyCard) await click([...document.querySelectorAll("button")].find((node) => node.textContent?.trim() === "Add another stop")!);
+    if (emptyCard) await click([...document.querySelectorAll("button")].find((node) => node.textContent?.trim() === "Add a stop")!);
 
     await vi.waitFor(() => expect(document.querySelector(".planComposer__regenerate")?.textContent).toBe("Regenerate route"), { timeout: 4000 });
     await click(document.querySelector<HTMLButtonElement>(".planComposer__regenerate")!);
@@ -3222,7 +3222,7 @@ describe("an accepted place the venue index has no name for", () => {
     await settle();
 
     expect(stopNames()).toEqual(["The Anchor"]);
-    expect(document.querySelector("#plan-route-status")?.textContent).toBe("Stop chosen. Refresh the route before locking.");
+    expect(document.querySelector("#plan-route-status")?.textContent).toBe("Stop chosen. Refresh the route.");
   });
 
   it("removes a held place that is not a pub, and the acceptance goes with it", async () => {
@@ -3231,7 +3231,7 @@ describe("an accepted place the venue index has no name for", () => {
     await mountHeld();
 
     await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
-    await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add another stop")!);
+    await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add a stop")!);
     const remove = button("Remove stop 1");
     expect(remove.disabled).toBe(false);
 
@@ -3240,7 +3240,7 @@ describe("an accepted place the venue index has no name for", () => {
     expect(stopNames()).toEqual(["Find a pub for stop 1"]);
     expect(panel()).toBeNull();
     expect(readPlanningIntent()).toBeNull();
-    expect(document.querySelector("#plan-route-status")?.textContent).toBe("Stop 1 removed. Refresh the route before locking.");
+    expect(document.querySelector("#plan-route-status")?.textContent).toBe("Stop 1 removed. Refresh the route.");
   });
 
   it("keeps the held place locked while the venue index is still being read", async () => {
@@ -3254,11 +3254,11 @@ describe("an accepted place the venue index has no name for", () => {
     }));
     await mountHeld();
     await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
-    await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add another stop")!);
+    await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add a stop")!);
 
     expect(stopNames()).toEqual(["Your chosen place", "Find a pub for stop 2"]);
-    const swap = button("Your chosen place is your first stop. Release it to swap it.");
-    const remove = button("Your chosen place is your first stop. Release it to remove it.");
+    const swap = button("Your chosen place is your first stop. Choose Change to swap it.");
+    const remove = button("Your chosen place is your first stop. Choose Change to remove it.");
     expect(swap.disabled).toBe(true);
     expect(remove.disabled).toBe(true);
     await act(async () => {
@@ -3275,7 +3275,7 @@ describe("an accepted place the venue index has no name for", () => {
     await settle();
 
     expect(stopNames()).toEqual(["The Held Arms", "Find a pub for stop 2"]);
-    expect(button("The Held Arms is your first stop. Release it to swap it.").disabled).toBe(true);
+    expect(button("The Held Arms is your first stop. Choose Change to swap it.").disabled).toBe(true);
     expect(panel()?.textContent).toContain("The Held Arms");
     expect(readPlanningIntent()?.acceptedVenueId).toBe(HELD);
   });
@@ -3291,7 +3291,7 @@ describe("an accepted place the venue index has no name for", () => {
     }));
     await mountHeld();
 
-    await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Release this pub")!);
+    await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Change")!);
     expect(stopNames()).toEqual(["Find a pub for stop 1"]);
 
     await act(async () => {
@@ -3309,14 +3309,14 @@ describe("an accepted place the venue index has no name for", () => {
     await mountHeld();
 
     const alert = document.querySelector("#plan-composer [role='alert']");
-    expect(alert?.textContent).toContain("The pub list did not load.");
+    expect(alert?.textContent).toContain("Couldn't load pubs.");
     expect(stopNames()).toEqual(["Your chosen place"]);
 
     await click([...alert!.querySelectorAll("button")].find((node) => node.textContent === "Try again")!);
 
     expect(document.querySelector("#plan-composer [role='alert']")).toBeNull();
     expect(stopNames()).toEqual(["The Held Arms"]);
-    expect(button("The Held Arms is your first stop. Release it to swap it.").disabled).toBe(true);
+    expect(button("The Held Arms is your first stop. Choose Change to swap it.").disabled).toBe(true);
     expect(firstStop().querySelector(".planStop__remove")).toBeNull();
     expect(panel()?.textContent).toContain("The Held Arms");
   });
@@ -3472,7 +3472,7 @@ describe("an accepted place the venue index has no name for", () => {
     expect(sent[0]?.context?.nightArea ?? null).toBeNull();
     expect(document.querySelector("#plan-composer [role='alert']")?.textContent).toBe("Choose an area.");
     expect(document.querySelector("#plan-composer")?.textContent?.match(/Choose an area\./g)).toHaveLength(1);
-    expect(document.querySelector("#plan-composer")?.textContent).not.toMatch(/Try a different pub|Refresh the route|earlier route/);
+    expect(document.querySelector("#plan-composer")?.textContent).not.toMatch(/Try a different pub|Try another|Refresh the route|last route/);
     expect(document.querySelector("#plan-route-status")?.textContent).toBe("");
     expect(document.querySelector(".planComposer__routeStale")).toBeNull();
     expect(stopNames()).toEqual([venue.name]);
@@ -3516,10 +3516,10 @@ describe("an accepted place the venue index has no name for", () => {
     expect(document.querySelector(".planComposer__routeStale")).toBeNull();
     expect(stopNames()).toEqual(["The Held Arms"]);
 
-    await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Release this pub")!);
+    await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Change")!);
 
     const status = document.querySelector("#plan-route-status");
-    expect(status?.textContent).toBe("Released The Held Arms. Stop 1 is yours to change.");
+    expect(status?.textContent).toBe("The Held Arms is no longer fixed. You can change stop 1.");
     expect(document.activeElement).toBe(status);
   });
 });

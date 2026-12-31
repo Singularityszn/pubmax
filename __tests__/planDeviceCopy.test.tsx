@@ -72,7 +72,7 @@ it("opens the member's plan without signal, says that it is a copy, and keeps a 
   const raw = localStorage.getItem(PLAN_COPIES_KEY)!;
   for (const secret of ["account-token", "seat-token", "invite-secret", "@sam", "host-user"]) expect(raw).not.toContain(secret);
   await openWithoutSignal();
-  expect(host.textContent).toContain("Saved on this device");
+  expect(host.textContent).toContain("No signal, so it may have changed.");
   expect(host.textContent).toContain("£6.40");
   expect(host.textContent).toContain("The Harp");
   expect(host.innerHTML).not.toMatch(/The Crown|The Lamb|preview/);
@@ -117,7 +117,7 @@ it("shows and keeps no copy for a session of another account, also when that ses
   await checkIn();
   Object.assign(session, { state: "unavailable", owner: null, identityUnavailable: true });
   const Tab = () => { useGuestTab("unavailable"); return null; };
-  for (const [user, seen] of [["user-a", "Saved on this device"], ["user-b", "preview"]] as const) {
+  for (const [user, seen] of [["user-a", "No signal, so it may have changed."], ["user-b", "preview"]] as const) {
     store(user);
     await openWithoutSignal();
     expect(host.textContent).toContain(seen);

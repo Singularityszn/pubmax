@@ -125,7 +125,7 @@ describe("POST /api/auth/change-password/verify", () => {
     expect(response.status).toBe(401);
     expect(await response.json()).toMatchObject({
       code: "CURRENT_PASSWORD_WRONG",
-      error: "That is not your current password.",
+      error: "That isn't your current password.",
     });
     expect(changePassword).not.toHaveBeenCalled();
   });

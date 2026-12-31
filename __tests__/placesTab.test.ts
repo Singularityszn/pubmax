@@ -45,7 +45,7 @@ describe("Places capability copy", () => {
       expect(row.pricesListed).toBe(profile.prices.availability === "available");
       expect(row.pricesAsOf).toBe(profile.prices.asOf);
       if (row.cityId !== "london") {
-        expect(row.pricesLine).toBe("Price coverage varies by place.");
+        expect(row.pricesLine).toBe("Some places have no prices yet.");
       }
     }
   });

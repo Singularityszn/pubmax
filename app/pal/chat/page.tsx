@@ -5,7 +5,7 @@ import PalChat from "@/components/pal/PalChat";
 export const metadata: Metadata = {
   title: "Ask your Pub Pal",
   description:
-    "Ask for pub picks and what's on. Pub and event picks show their source.",
+    "Ask Pub Pal for pubs and what's on.",
 };
 
 // /pal/chat — chat skin over `/api/pub-pal/chat` (ADR 0014). Reachable by URL

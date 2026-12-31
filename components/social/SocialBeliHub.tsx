@@ -22,7 +22,7 @@ export default function SocialBeliHub({
       <section className="socialFeedSection" aria-labelledby="social-london-pints">
         <div className="socialSectionHeading">
           <div>
-            <h2 id="social-london-pints">London pints</h2>
+            <h2 id="social-london-pints">Cheap pints</h2>
           </div>
           <MapDoorLink>Open map <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" /></MapDoorLink>
         </div>
@@ -36,18 +36,17 @@ export default function SocialBeliHub({
                   <PintPriceBadge priceGbp={pub.priceGbp} size="compact" />
                 </div>
                 <h3><Link<string> href={tonightCheapPintHref(pub)} prefetch={false}>{pub.name}</Link></h3>
-                <p className="socialPubCard__detail">{pub.drinkLabel ?? "Listed pint"}</p>
+                <p className="socialPubCard__detail">{pub.drinkLabel ?? "Pint"}</p>
               </article>
             ))}
           </div>
-        ) : <p className="socialEmptyNote" role="status">No London pints to show yet.</p>}
+        ) : <p className="socialEmptyNote" role="status">No prices to show yet.</p>}
       </section>
 
       <section className="socialFeedSection" aria-labelledby="social-crawl-ideas">
         <div className="socialSectionHeading">
           <div>
             <h2 id="social-crawl-ideas">Crawl ideas</h2>
-            <p>Routes built from London pubs</p>
           </div>
           <Link href="/crawls" prefetch={false}>All crawls <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" /></Link>
         </div>

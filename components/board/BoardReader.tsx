@@ -29,7 +29,7 @@ export default function BoardReader(props: ReaderProps) {
   if (viewer.signedOut) {
     const params = new URLSearchParams({ [ARRIVAL_FROM_PARAM]: `/pubs/${encodeURIComponent(props.venueId)}#board` });
     return <div className="boardReader">
-      <p className="boardReaderHint">Sign in to scan a menu and log its prices under your name.</p>
+      <p className="boardReaderHint">Sign in to scan a menu.</p>
       <Button asChild><Link<string> prefetch={false} href={`/login?${params}` as Route}>Sign in</Link></Button>
     </div>;
   }
@@ -108,7 +108,7 @@ function SignedInReader({ venueId, venueName, onLogged }: ReaderProps) {
       aria-label={`Menu photo at ${venueName}`} data-testid="board-photo-input"
       onChange={(e) => { choosePhoto(e.target.files?.[0]); e.target.value = ""; }} />
     {scan.phase === "photo" || scan.phase === "reading" ? <>
-      <p className="boardReaderHint">Photograph the drinks list or board. Pal reads up to {BOARD_READ_MAX_ROWS} lines for you to check.</p>
+      <p className="boardReaderHint">Take a photo of the drinks menu. We read up to {BOARD_READ_MAX_ROWS} lines for you to check.</p>
       {scan.photo ? <p className="boardReaderName">{scan.photo.name}</p> : null}
       <div className="boardReaderActions">
         <Button type="button" variant={scan.photo ? "secondary" : "primary"} disabled={busy} onClick={() => void openPicker()}>
@@ -118,13 +118,13 @@ function SignedInReader({ venueId, venueName, onLogged }: ReaderProps) {
           {busy ? "Reading the menu…" : "Read the menu"}
         </Button> : null}
       </div>
-      <p className="boardReaderHint">Photos you send for a bill or price check are read by an AI model.</p>
+      <p className="boardReaderHint">AI reads your photo.</p>
     </> : null}
     {review ? <>
       <h3 className="boardReaderHeading">{review.rows.length ? "Check the menu prices" : "No drink prices found"}</h3>
       <p className="boardReaderHint">{review.rows.length
-        ? "Edit any drink, serving or price. Untick a line to leave it out."
-        : "Try a closer photo with the drink names and prices in view."}</p>
+        ? "Fix anything wrong. Untick a line to leave it out."
+        : "Try a closer photo."}</p>
       {preview ? <details className="boardReaderPhoto"><summary>View your menu photo</summary>
         <Image src={preview} alt={`Menu photographed at ${venueName}`} width={960} height={720} unoptimized />
       </details> : null}
@@ -133,7 +133,7 @@ function SignedInReader({ venueId, venueName, onLogged }: ReaderProps) {
       {review.keptOut.length ? <details><summary>Food left out ({review.keptOut.length})</summary>
         <ul>{review.keptOut.map((line) => <li key={line.id}>{line.name} · {formatGbp(line.pricePence / 100)}. {BOARD_READ_FOOD_LINE}</li>)}</ul>
       </details> : null}
-      {count ? <p className="boardReaderHint">Your menu photo and selected prices will be public under your handle.</p> : null}
+      {count ? <p className="boardReaderHint">Your photo and these prices will be public under your handle.</p> : null}
       <div className="boardReaderActions">
         {count ? <Button disabled={busy} data-testid="board-confirm" onClick={() => void confirm()}>
           {busy ? "Saving…" : `Log ${count} ${count === 1 ? "price" : "prices"}`}
@@ -142,10 +142,10 @@ function SignedInReader({ venueId, venueName, onLogged }: ReaderProps) {
       </div>
     </> : null}
     {scan.phase === "done" ? <>
-      <h3 className="boardReaderHeading">Menu checked</h3>
+      <h3 className="boardReaderHeading">Prices logged</h3>
       <p role="status">{scan.count} {scan.count === 1 ? "price" : "prices"} logged at {venueName}.</p>
       <div className="boardReaderActions">
-        <Button asChild><Link href={`/p/${scan.receipt.id}`}>View menu prices</Link></Button>
+        <Button asChild><Link href={`/p/${scan.receipt.id}`}>View prices</Link></Button>
         <Button variant="secondary" onClick={() => void openPicker()}>Another photo</Button>
       </div>
     </> : null}

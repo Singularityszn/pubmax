@@ -255,7 +255,7 @@ export function validateVisitReport(input: unknown, now: Date = new Date()): Val
   const raw = input as Record<string, unknown>;
 
   const venueId = cleanText(raw.venueId, MAX_VENUE_ID);
-  if (!venueId) return { ok: false, error: "Choose a venue." };
+  if (!venueId) return { ok: false, error: "Choose a pub." };
 
   const handle = normalizeHandle(raw.handle);
   if (!handle) return { ok: false, error: "Add a contributor handle." };

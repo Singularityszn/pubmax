@@ -32,10 +32,10 @@ test("the saved walking route opens on the map without a page reload", { tag: "@
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   await page.getByLabel("First pint").fill(`${tomorrow}T18:00`);
   await page.getByRole("button", { name: "Regenerate route" }).click();
-  await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
-  await page.getByRole("button", { name: "Lock it in" }).click();
+  await expect(page.getByRole("button", { name: "Save plan" })).toBeEnabled();
+  await page.getByRole("button", { name: "Save plan" }).click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/);
-  const walkingLink = page.getByRole("link", { name: "See the walking route", exact: true });
+  const walkingLink = page.getByRole("link", { name: "See the walk", exact: true });
   await expect(walkingLink).toBeVisible();
   const href = await walkingLink.getAttribute("href");
   expect(href).toBeTruthy();

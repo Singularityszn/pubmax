@@ -27,21 +27,21 @@ export function PalOpenings({ query, answer }: { query: string; answer: PalAnswe
   const space = menuSearch(query)?.kind;
   if (space !== "room" && space !== "table") return null;
   const nearReader = currentAnswerPoint(answer);
-  if (withoutNearReader(query) !== null && !nearReader) return <p>Name an area to check openings again.</p>;
+  if (withoutNearReader(query) !== null && !nearReader) return <p>Name an area to check for tables.</p>;
   const place = menuLocation({ query, nearReader });
   const days = offerDays(now);
   const weekday = detectWhatsOnIntent("deals " + query)?.weekday;
   const date = query.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0] ?? (weekday !== undefined
     ? days.find(key => new Date(key).getUTCDay() === weekday) : days[/\btomorrow\b/i.test(query) ? 1 : 0]);
   const seats = partySize(query);
-  if (/\bnow\b/i.test(query)) return <p>Pubs report future start times. Ask for a later time or check with the pub now.</p>;
+  if (/\bnow\b/i.test(query)) return <p>Ask for a later time, or call the pub.</p>;
   const time = clockTime(query, now) ?? clockTime(query.replace(/\b(\d{1,2}(?::\d\d)?\s*(?:am|pm)|\d{1,2}:\d\d)\b/i, "at $1"), now);
   if (!date || !days.includes(date) || (!time && /\bat \d|\d\s*(?:am|pm)\b/i.test(query)) ||
       (seats !== null && seats < 1) || /\b(?:next week|weekend|yesterday|no deposit|no minimum|without a deposit)\b/i.test(query)) {
-    return <p>Choose a day in the next week, a time and a group size to check. Ask the pub about conditions.</p>;
+    return <p>Say a day this week, a time and how many people.</p>;
   }
   const { amount, each } = spendLimit(query);
-  if (each && !seats) return <p>Give me a group size to check the price per person.</p>;
+  if (each && !seats) return <p>Say how many people to get a price each.</p>;
   const limit = amount !== null && each && seats ? amount * seats : amount;
   return <PubOpenings date={date} time={time ?? ""} seats={seats} space={space}
     matches={slot => place.matches(slot, slot.area, slot.town) && (limit === null || (slot.fee !== null && slot.fee <= limit))} />;

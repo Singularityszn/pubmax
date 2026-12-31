@@ -57,7 +57,7 @@ function LoadingRecap() {
 function RecapError({ planId, retry }: { planId: string; retry?: () => void }) {
   return (
     <section className="recapEmpty">
-      <h1 className="type-section-title">{retry ? "We could not load this recap" : "This recap was not found"}</h1>
+      <h1 className="type-section-title">{retry ? "Couldn't load this recap" : "No recap here"}</h1>
       {retry && <Button type="button" variant="secondary" onClick={retry}>Try again</Button>}
       <Link className="recapEmpty__back" href={`/plan/${planId}`}>Back to the plan</Link>
     </section>
@@ -97,8 +97,7 @@ function ViewerRecap({ planId }: { planId: string }) {
       <section className="recapSection recapSection--locked" aria-label="Private recap">
         <h1 className="type-section-title">Private recap</h1>
         <p className="recapEmpty__body">
-          This recap is private to the crew. Join the plan to see the route you walked, the pints logged, and how the
-          night ended.
+          Only people on the plan can see it.
         </p>
         <Link className="recapEmpty__back" href={`/plan/${planId}`}>
           Back to the plan
@@ -119,10 +118,9 @@ function ViewerRecap({ planId }: { planId: string }) {
   if (!recap.completed) {
     return (
       <section className="recapEmpty" aria-label="Recap not finished">
-        <h1 className="type-section-title">This night isn&rsquo;t finished yet</h1>
+        <h1 className="type-section-title">No recap yet</h1>
         <p className="recapEmpty__body">
-          The recap writes itself the morning after. Finish the night and the route, the pints, and the last-train
-          verdict land here.
+          Finish the night to see your route, prices and last train.
         </p>
         <Link className="recapEmpty__back" href={`/plan/${planId}`}>
           Back to the plan
@@ -142,27 +140,27 @@ function ViewerRecap({ planId }: { planId: string }) {
       <RecapNightScreen title={view.title} night={night} blank={recap.blank} kept={recap.kept} onRetry={retry} />
 
       {visited.length > 1 ? (
-        <section className="recapSection" style={step()} aria-label="Your Pal's postcard">
+        <section className="recapSection" style={step()} aria-label="Postcard">
           <PalPostcard stops={visited} title={view.title} completedAt={view.completedAt} />
         </section>
       ) : null}
 
       {recap.pintUnread ? (
         <section className="recapSection" style={step()}>
-          <ReadUnavailable subject="the pint logged that night" onRetry={retry} />
+          <ReadUnavailable subject="the drinks logged that night" onRetry={retry} />
         </section>
       ) : null}
 
       {view.pints.length > 0 ? (
         <section className="recapSection" style={step()} aria-labelledby="recap-pints-title">
           <h2 id="recap-pints-title" className="type-card-title recapSection__title">
-            {view.pints.length === 1 ? "The last pint logged" : "Pints logged"}
+            {view.pints.length === 1 ? "Last drink logged" : "Drinks logged"}
           </h2>
           <ul className="recapPints">
             {view.pints.map((pint, index) => (
               <li key={`${pint.venueId}-${index}`} className="recapPint">
                 <div className="recapPint__body">
-                  <span className="recapPint__drink">{pint.drink ?? "A pint"}</span>
+                  <span className="recapPint__drink">{pint.drink ?? "Drink"}</span>
                   {pint.venueName ? <span className="recapPint__venue type-meta">{pint.venueName}</span> : null}
                   {pint.note ? <p className="recapPint__note">{pint.note}</p> : null}
                 </div>
@@ -187,7 +185,7 @@ function ViewerRecap({ planId }: { planId: string }) {
           ) : null}
           {view.guardian ? (
             <div className={`recapGuardian recapGuardian--${view.guardian.tone}`}>
-              <span className="type-meta recapGuardian__label">The guardian</span>
+              <span className="type-meta recapGuardian__label">Last train</span>
               <p className="recapGuardian__line">{view.guardian.label}</p>
             </div>
           ) : null}

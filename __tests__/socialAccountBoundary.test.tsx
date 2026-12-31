@@ -356,7 +356,7 @@ describe("Social account boundary", () => {
     await vi.waitFor(async () => {
       await act(async () => { await Promise.resolve(); });
       expect(host.textContent).toContain(B_FEED_POST.body);
-      expect(host.textContent).toContain("Reading your mates' pints.");
+      expect(host.textContent).toContain("Loading…");
     });
     expect(host.textContent).not.toContain(`@${A_MATES_PINT.handle} · `);
     expect(host.textContent).not.toContain(`@${B_MATES_PINT.handle} · `);

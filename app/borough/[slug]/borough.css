@@ -185,10 +185,6 @@
   background: var(--line-soft);
 }
 
-.boroughPassportLoading .boroughPassportSkeletonCopy {
-  width: min(100%, 360px);
-  height: 18px;
-}
 
 @media (prefers-reduced-motion: no-preference) {
   .boroughPassportLoading .boroughPassportSkeleton {

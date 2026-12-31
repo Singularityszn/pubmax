@@ -11,6 +11,6 @@ export function OpenCrawlSignals({ tags, newFacesWelcome, className }: OpenCrawl
 
   return <>
     {tagLine ? <p className={className}>{tagLine}</p> : null}
-    {newFacesWelcome === true ? <p className={className}>New faces welcome</p> : null}
+    {newFacesWelcome === true ? <p className={className}>New people welcome</p> : null}
   </>;
 }

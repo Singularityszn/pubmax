@@ -112,7 +112,7 @@ function usePubSaveReturn(venueId: string, kind?: VenueKind): SaveFeedback {
   if (state.phase === "missing") {
     return {
       saving: false,
-      notice: <div className="pubSaveReceipt" role="status">Choose a list again to save this place here.</div>,
+      notice: <div className="pubSaveReceipt" role="status">Choose a list to save this pub.</div>,
     };
   }
   const { listType } = state.choice;
@@ -125,14 +125,14 @@ function usePubSaveReturn(venueId: string, kind?: VenueKind): SaveFeedback {
       <div className="pubSaveReceipt" role="status">
         {saving ? "Saving…" : state.phase === "saved" ? (
           <>
-            <span>{listType === null ? "Saved for a night." : `Saved to ${listType}`}</span>
+            <span>{listType === null ? "Saved." : `Saved to ${listType}`}</span>
             <Button asChild variant="secondary" size="sm">
               <Link<string> href={href} prefetch={false}>View list</Link>
             </Button>
           </>
         ) : (
           <>
-            <span>We couldn’t confirm your save.</span>
+            <span>Couldn&apos;t save. Try again.</span>
             <Button variant="ghost" size="sm" onClick={dismiss}>Dismiss</Button>
             <Button variant="secondary" size="sm" onClick={() => retry(n => n + 1)}>Try again</Button>
           </>

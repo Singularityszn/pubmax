@@ -31,10 +31,10 @@ const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1
 function words(view: LiveWalkView, name: string): { title: string; line: string | null } {
   switch (view.status) {
     case "finding": return { title: "Finding you", line: `Then we'll walk you to ${name}.` };
-    case "lost": return { title: "Can't find you yet", line: "It gets easier outdoors." };
+    case "lost": return { title: "Couldn't find you", line: "Try again outside." };
     case "refused": return { title: "Location is off", line: "Allow it for this site in your settings, or use Maps." };
-    case "far": return { title: `${name} is ${distance(view.km * 1000)} away`, line: "That's a trek. Maps has the trains and buses." };
-    case "arrived": return { title: `You're at ${name}`, line: "Mine's a pint." };
+    case "far": return { title: `${name} is ${distance(view.km * 1000)} away`, line: "Maps has the trains and buses." };
+    case "arrived": return { title: `You're at ${name}`, line: null };
     case "walking": return {
       title: `${view.estimate ? "About " : view.apart ? "~" : ""}${Math.max(1, legMinutes(view.metresLeft / 1000))} min · ${view.apart ? "~" : ""}${distance(view.metresLeft)}`,
       line: view.estimate ? `Straight line. No walking route to ${name} yet.`

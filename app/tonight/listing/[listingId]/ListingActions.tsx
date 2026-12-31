@@ -17,9 +17,9 @@ function ListingRsvpSlot({ sourceHref }: { sourceHref: string | null }) {
   return sourceHref ? (
     <a className="listingAction listingActionPrimary pressable" data-primary-action=""
       href={sourceHref} target="_blank" rel="noopener noreferrer">
-      <ExternalLink size={ICON_SIZE.inline} aria-hidden="true" />View listing
+      <ExternalLink size={ICON_SIZE.inline} aria-hidden="true" />Event website
     </a>
-  ) : <span className="listingAction">Source link unavailable</span>;
+  ) : <span className="listingAction">No link</span>;
 }
 
 function useListingShare(title: string, href: string) {
@@ -34,7 +34,7 @@ function useListingShare(title: string, href: string) {
       catch (error) { if (isUserCancelledShare(error)) return; }
     }
     try { await navigator.clipboard.writeText(input.url); setNotice("Link copied."); }
-    catch { setNotice("Could not copy the link. You can copy it from the address bar."); }
+    catch { setNotice("Couldn’t copy the link. Copy it from the address bar."); }
   }
   return { share, notice };
 }
@@ -44,7 +44,7 @@ export function ListingToolbar({ title, href }: { title: string; href: string })
   return <>
     <div className="listingTop">
       <Link className="listingRound pressable" href="/tonight" aria-label="Back to Vibes"><ChevronLeft size={20} aria-hidden="true" /></Link>
-      <ReadyButton type="button" className="listingRound pressable" aria-label="Share listing" onClick={share}><Share size={20} aria-hidden="true" /></ReadyButton>
+      <ReadyButton type="button" className="listingRound pressable" aria-label="Share event" onClick={share}><Share size={20} aria-hidden="true" /></ReadyButton>
     </div>
     {notice ? <p className="listingShareNotice" role="status">{notice}</p> : null}
   </>;

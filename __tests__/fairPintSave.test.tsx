@@ -176,20 +176,20 @@ it.each([null, "fixture-account"].flatMap((returningId) =>
       host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
       await vi.dynamicImportSettled();
     });
-    expect(host.textContent).toContain("Locked in.");
+    expect(host.textContent).toContain("Saved.");
     expect(readOwnedActivePlan(ownerId)).toMatchObject({ id, startTime: last.startIso, role: "host" });
     const claims = fetcher.mock.calls.filter(([, options]) => options?.method === "PUT");
     expect(claims).toHaveLength(1);
     if (outcome === "unavailable") {
-      const shareButton = [...host.querySelectorAll("button")].find((button) => button.textContent === "Share with the group chat")!;
+      const shareButton = [...host.querySelectorAll("button")].find((button) => button.textContent === "Share")!;
       expect(shareButton.disabled).toBe(true);
-      expect(host.textContent).toContain("Could not prepare the link. Try again.");
+      expect(host.textContent).toContain("Couldn't make the link. Try again.");
     } else if (outcome !== "unattempted") {
       const beforeShare = fetcher.mock.calls.length;
-      await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Share with the group chat")!.click());
+      await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Share")!.click());
       expect(share).toHaveBeenLastCalledWith(expect.objectContaining({ url: expect.stringContaining(`/invite/${token}`) }), { isCurrent: expect.any(Function) });
       expect(fetcher.mock.calls).toHaveLength(beforeShare);
-      expect(host.textContent).toContain(outcome === "cancelled" ? "Share with the group chat" : "Could not open sharing. Copy the link instead.");
+      expect(host.textContent).toContain(outcome === "cancelled" ? "Share" : "Couldn't share. Copy the link instead.");
     }
     const shareAttempts = share.mock.calls.length;
     act(() => [...host.querySelectorAll("button")].find((button) => button.textContent === "Close")!.click());
@@ -291,7 +291,7 @@ it.each([null, "hosthandle"])("keeps the organiser through a time change and dro
       expect(draws).toBe(2);
     }
     const lock = async () => {
-      const button = [...host.querySelectorAll("button")].find((button) => button.textContent === "Lock it in")!;
+      const button = [...host.querySelectorAll("button")].find((button) => button.textContent === "Save")!;
       expect(button.disabled).toBe(false);
       await act(async () => { button.click(); await vi.dynamicImportSettled(); });
     };
@@ -300,11 +300,11 @@ it.each([null, "hosthandle"])("keeps the organiser through a time change and dro
     const startIso = new Date(`${later}:00Z`).toISOString();
     expect(JSON.parse(String(saved[1]?.body))).toMatchObject({ creatorName: "Alex", startTime: startIso, groundingProof: "proof-2" });
     expect(new Headers(saved[1]?.headers).get("idempotency-key")).toBe("operation-2");
-    expect(host.textContent).toContain("Locked in.");
+    expect(host.textContent).toContain("Saved.");
     account.id = "next-account";
     account.session = { access_token: "next-token", user: { id: account.id } };
     await renderGate();
-    expect(host.textContent).not.toContain("Locked in.");
+    expect(host.textContent).not.toContain("Saved.");
     expect(host.querySelector("#fair-pint-name")).toBeNull();
     expect(host.textContent).toContain("Plan a night in");
     await draw();
@@ -318,7 +318,7 @@ it.each([null, "hosthandle"])("keeps the organiser through a time change and dro
     const nextPayload = JSON.parse(String(creates[1]![1]?.body));
     expect(nextPayload).toMatchObject({ creatorName: "Jo", groundingProof: "proof-3" });
     expect(next.get("idempotency-key")).toBe("operation-3");
-    expect(host.textContent).toContain("Locked in.");
+    expect(host.textContent).toContain("Saved.");
   } finally {
     account.session = session;
     act(() => root.unmount()); host.remove();

@@ -2032,7 +2032,7 @@ span.socialPostAvatar {
 }
 
 /* Hidden-name posts (lib/socialHiddenName.ts). The author line says the name
-   is hidden in words, so a reader never mistakes "a PUBMAXXER" for a handle. */
+   is hidden in words, so a reader never mistakes "a visitor" for a handle. */
 .socialPostMeta__hidden {
   display: block;
   color: var(--ink-soft);

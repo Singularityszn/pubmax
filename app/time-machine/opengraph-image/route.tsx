@@ -25,13 +25,13 @@ export async function GET(request: Request) {
   const year = data ? resolveTimeMachineYear(data, url.searchParams.get("year")) : null;
   const rows = data && year !== null ? rowsForYear(data, year) : [];
   const examples = rows.slice(0, 3).map(timeMachineExampleLine);
-  const headline = year !== null ? `Pints in ${year}` : "Pint price time machine";
+  const headline = year !== null ? `Pints in ${year}` : "Old pint prices";
   const countLine =
     year === null
-      ? "Dated pint prices from London pub reviews."
+      ? "What a pint cost in London, year by year."
       : rows.length === 0
-        ? `No pub has a dated record from ${year}.`
-        : `${pubCountLabel(rows.length)} with a dated record in ${year}`;
+        ? `No prices from ${year}.`
+        : `${pubCountLabel(rows.length)} with a price from ${year}`;
 
   return sharePicture(
     (
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
           <Wordmark />
           <div style={{ display: "flex", color: OG.amber, fontSize: 22, fontWeight: 700, letterSpacing: 4, textTransform: "uppercase" }}>
-            Time machine
+            Pint prices
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 1040 }}>

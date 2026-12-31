@@ -131,15 +131,15 @@ for (const size of SIZES) {
     const confirm = page.getByRole("button", { name: "Keep this pub" });
     await expect(confirm).toBeVisible({ timeout: 45_000 });
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^£\d+\.\d{2} at .+\.$/);
-    await expect(page.getByText(/Cheapest listed around Soho|Nearest priced pubs around Soho/)).toBeVisible();
-    await expectTouchTarget(page.getByRole("button", { name: "Explore the map" }));
+    await expect(page.getByText(/Cheapest around Soho|Nearest priced pubs around Soho/)).toBeVisible();
+    await expectTouchTarget(page.getByRole("button", { name: "Open the map" }));
     await expectNoHorizontalOverflow(page);
     await saveShot(page, `web-3-result-${size.name}`);
 
     // The join ask names what it keeps, stands over the answer, and Not now
     // gives the same answer back.
     await page.getByRole("link", { name: "Join free" }).click();
-    const join = page.getByRole("dialog", { name: "Make it yours" });
+    const join = page.getByRole("dialog", { name: "Sign in" });
     await expect(join).toBeVisible({ timeout: 30_000 });
     await expect(page).toHaveURL(/\/login\?mode=signup&from=%2Fnear%3Fpatch%3Dsoho$/);
     await saveShot(page, `web-4-join-${size.name}`);
@@ -147,7 +147,7 @@ for (const size of SIZES) {
     await expect(confirm).toBeVisible();
 
     await page.getByRole("button", { name: "Set a budget" }).click();
-    await expect(page.getByRole("heading", { name: "What's a fair pint to you?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How much for a pint?" })).toBeVisible();
     await expect(page.getByText("Your budget is saved on this device. When you plan a night, it goes in the planner link and to our server.")).toBeVisible();
     const next = page.getByRole("button", { name: "Continue" });
     await expect(next).toBeDisabled();

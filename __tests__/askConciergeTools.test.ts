@@ -25,7 +25,7 @@ describe("cheapest_pint_near policy", () => {
     const anchor = { kind: "area", area: "Camden" } as const;
     expect(cheapestNearEmptyLine(anchor, "ready")).toContain("No pint prices");
     const failed = cheapestNearEmptyLine(anchor, "unavailable");
-    expect(failed).toContain("couldn't read");
+    expect(failed).toContain("couldn't load");
     expect(failed).not.toContain("No pint prices");
   });
 });
@@ -35,14 +35,14 @@ describe("venue_drinks policy", () => {
   it("names a failed read even when a figure is still on record", () => {
     expect(
       venueDrinksAnswerLine({ venueName: "The Lamb", figures: 2, read: "ready" }),
-    ).toBe("The Lamb: 2 drink figures on record.");
+    ).toBe("The Lamb: 2 drink prices.");
     const degraded = venueDrinksAnswerLine({
       venueName: "The Lamb",
       figures: 1,
       read: "unavailable",
     });
-    expect(degraded).toContain("Some drink prices could not be read");
-    expect(degraded).toContain("1 drink figure on record");
+    expect(degraded).toContain("I couldn't load some drink prices");
+    expect(degraded).toContain("1 drink price");
     expect(
       venueDrinksAnswerLine({ venueName: "The Lamb", figures: 0, read: "unavailable" }),
     ).toBe(venueDrinksEmptyLine("The Lamb", "unavailable"));

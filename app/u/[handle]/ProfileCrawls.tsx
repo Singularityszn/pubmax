@@ -235,7 +235,7 @@ function SavedNights({ saved, now, onPage }: { saved: SavedPlans; now: number; o
     rows.current.children[openedRow]?.scrollIntoView({ block: "center" });
   }, [loading, openedRow]);
   return <>
-    {page?.plans.length === 0 && offset === 0 ? <p className="savedNightsEmpty">Plans you make or join show up here.</p> : null}
+    {page?.plans.length === 0 && offset === 0 ? <p className="savedNightsEmpty">No plans yet.</p> : null}
     {page && page.plans.length > 0 ? (
       <ul ref={rows} className="savedNights" aria-labelledby="crawlStoriesHeading" aria-busy={loading}>
         {page.plans.map((plan, row) => <SavedNightRow key={plan.id} plan={plan} now={now} onOpen={() => saved.keepRow(row)} />)}
@@ -277,14 +277,14 @@ export function ProfileCrawls({ saved, authored, unlisted, retry }: {
       </div>
       {saved.unavailable ? <ReadUnavailable subject="your crawls" onRetry={retry} /> : null}
       <SavedNights saved={saved} now={now} onPage={toHeading} />
-      {total > 0 && hasStories ? <h3 className="savedNightsSubheading">Published</h3> : null}
+      {total > 0 && hasStories ? <h3 className="savedNightsSubheading">Public</h3> : null}
       {authored.unavailable ? <ReadUnavailable subject="public crawls" onRetry={retry} /> : null}
       {unlisted?.unavailable ? <ReadUnavailable subject="your unlisted crawls" onRetry={retry} /> : null}
       <CrawlStoryList page={authored} moreLabel="Show more crawls" />
       {unlisted && unlisted.rows.length > 0 ? (
         <details className="profileCrawlUnlisted">
           <summary>{ownUnlistedCrawlsLabel(unlisted.total)}</summary>
-          <CrawlStoryList page={unlisted} moreLabel="Show more unlisted crawls" />
+          <CrawlStoryList page={unlisted} moreLabel="Show more" />
         </details>
       ) : null}
     </section>

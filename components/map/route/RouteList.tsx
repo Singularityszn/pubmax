@@ -66,7 +66,7 @@ export default function RouteList({
             <li key={id}>
               <button type="button" onClick={() => onRemoveStop?.(id)}>
                 <span className="stopNumber">{index + 1}</span>
-                <span>Pub details unavailable. Remove stop</span>
+                <span>Couldn&apos;t load pub. Remove stop</span>
               </button>
             </li>
           );

@@ -60,7 +60,7 @@ export const commands: Command[] = [
   // the listings, at their new address.
   {
     id: "nav-near",
-    label: "Near",
+    label: "Near me",
     hint: "/near",
     keywords: ["nearby", "near me", "close", "cheap pint", "pints near me"],
     group: "Navigate",
@@ -76,7 +76,7 @@ export const commands: Command[] = [
   },
   {
     id: "nav-historic",
-    label: "Historic",
+    label: "Historic pubs",
     hint: "/historic",
     keywords: ["history", "old pubs", "heritage", "oldest", "lore", "stories"],
     group: "Navigate",
@@ -92,7 +92,7 @@ export const commands: Command[] = [
   },
   {
     id: "nav-pal",
-    label: "Pal",
+    label: "Pub Pal",
     hint: "/pal",
     keywords: ["pub pal", "assistant", "concierge", "ask", "recommend", "ai"],
     group: "Navigate",
@@ -124,9 +124,9 @@ export const commands: Command[] = [
   },
   {
     id: "nav-spoons",
-    label: "Spoons",
+    label: "Wetherspoons",
     hint: "/spoons-value",
-    keywords: ["wetherspoons", "recorded prices", "round cost"],
+    keywords: ["wetherspoons", "spoons", "recorded prices", "round cost"],
     group: "Navigate",
     run: (ctx) => ctx.navigate("/spoons-value"),
   },
@@ -198,8 +198,8 @@ export const commands: Command[] = [
   // ── Actions ─────────────────────────────────────────────────────────────
   {
     id: "action-pint-drop",
-    label: "Drop a pint price",
-    hint: "Open the composer",
+    label: "Log a price",
+    hint: "/map?log=1",
     keywords: ["log", "add price", "report", "pint drop"],
     group: "Actions",
     run: (ctx) => ctx.navigate("/map?log=1"),

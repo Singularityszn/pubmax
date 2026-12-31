@@ -164,7 +164,7 @@ describe("the get-there card, as a reader uses it", () => {
         return response;
       });
       await act(async () => getCurrentPosition.mock.calls[0]![0]({ coords: FIX } as GeolocationPosition));
-      await vi.waitFor(() => expect(text()).toContain("Check TfL before you head out."));
+      await vi.waitFor(() => expect(text()).toContain("Check TfL before you go."));
       expect(text()).not.toContain("00:32");
       expect(sent().filter((url) => url.startsWith("/api/last-train"))).toHaveLength(1);
       expect(getCurrentPosition).toHaveBeenCalledTimes(1);
@@ -187,10 +187,10 @@ describe("the get-there card, as a reader uses it", () => {
       await tap(LOCATION_MANUAL_OPEN_LABEL);
       await tap("Soho");
       await act(async () => vi.dynamicImportSettled());
-      expect(text()).toContain("Couldn’t load last train times.");
+      expect(text()).toContain("Couldn’t load last trains.");
       await tap("Change area");
       expect(text()).toContain(LOCATION_MANUAL_OPEN_LABEL);
-      expect(text()).not.toContain("Couldn’t load last train times.");
+      expect(text()).not.toContain("Couldn’t load last trains.");
     } finally {
       vi.doUnmock("@/lib/tonightGetHome");
     }

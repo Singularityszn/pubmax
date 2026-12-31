@@ -61,7 +61,7 @@ function TimeEditor({ value, onSave }: { value: string; onSave: (value: string) 
       <label className="planNight__field">Another time (London)
         <input id="plan-time" type="datetime-local" value={draft} aria-invalid={refused || undefined} aria-describedby={refused ? "plan-night-time-error" : undefined} onChange={(event) => pick(event.target.value)} />
       </label>
-      {refused ? <p id="plan-night-time-error" className="planNight__error" role="alert">Choose a time that has not passed.</p> : null}
+      {refused ? <p id="plan-night-time-error" className="planNight__error" role="alert">Choose a time in the future.</p> : null}
     </Editor>
   );
 }
@@ -270,8 +270,8 @@ export default function PlanNightForm({
         </div>
         <div className="planNight__actions" hidden={editing !== null}>
           {message}
-          <Button type="button" shape="pill" size="large" data-night-row="start" aria-busy={busy || undefined} disabled={live && busy} onClick={() => start ? onFind() : open("start")}>{busy ? "Finding pubs…" : pub ? "Build a crawl from this pub" : "Find pubs"}</Button>
-          <Button type="button" variant="ghost" shape="pill" data-night-row="own" disabled={live && busy} onClick={onPickOwn}>Pick your own pubs</Button>
+          <Button type="button" shape="pill" size="large" data-night-row="start" aria-busy={busy || undefined} disabled={live && busy} onClick={() => start ? onFind() : open("start")}>{busy ? "Finding pubs…" : pub ? "Build a crawl" : "Find pubs"}</Button>
+          <Button type="button" variant="ghost" shape="pill" data-night-row="own" disabled={live && busy} onClick={onPickOwn}>Pick pubs</Button>
         </div>
       </section>
     </div>

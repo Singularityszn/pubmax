@@ -53,7 +53,7 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
       id={onDismiss ? undefined : "main"}
       headingLevel={onDismiss ? 2 : 1}
       className="palSignInGate"
-      title="What's the plan?"
+      title="Pub Pal"
       titleId="pal-sign-in-title"
       lede="Sign in to plan with Pub Pal."
       answer={
@@ -69,7 +69,7 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
             }}
           />
           <PalNightChoices ask={ask} onAsk={setTyped} />
-          {draft ? <p role="status">This waits for you after sign-in. You press send.</p> : null}
+          {draft ? <p role="status">We&apos;ll keep this until you sign in.</p> : null}
         </div>
       }
       primary={<Link<string> prefetch={false} href={signInHref} onClick={keepDraft}>Sign in</Link>}
@@ -98,7 +98,7 @@ export function PalCheckingGate({ unavailable, retry }: { unavailable: boolean; 
       as="main"
       id="main"
       className="palChat"
-      title={unavailable ? "We couldn't check your account." : "Checking your account…"}
+      title={unavailable ? "Couldn't check your account." : "Checking your account…"}
       titleId="pal-chat-checking-title"
       primary={unavailable
         ? <button type="button" onClick={retry}>Try again</button>

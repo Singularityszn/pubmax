@@ -79,24 +79,24 @@ export const ACCOUNT_VISIBILITY_COPY = {
   /** What each choice really does, in the order the control offers them. */
   explainer: {
     public:
-      "Anyone can read your profile: your bio, your city, your favourite drink, what you are into and where you work.",
+      "Anyone can see your bio, city, favourite drink, interests and workplace.",
     private:
-      "Only your mates read those. Your handle, your name and your face stay visible, so friends can still find you and add you.",
+      "Only friends can see those. Everyone can still see your handle, name and photo.",
   },
   /**
    * The one thing the choice does NOT cover, said out loud beside it. A person
    * choosing private is owed the boundary, not a discovery later.
    */
   pricesStay:
-    "Prices you log stay on the map under your handle either way.",
+    "Prices you log always show your handle on the map.",
   /** The heading a reader who is not a mate meets on a private card. */
   strangerTitle: "This account is private.",
   /** What that reader may do about it. */
   strangerBody:
-    "Add them, and once they add you back you read the rest of their profile.",
+    "You can see their profile once you're friends.",
   /** The receipt after a save. */
   saved: {
     public: "Your profile is public.",
-    private: "Your profile is private. Only your mates read the rest of it.",
+    private: "Your profile is private. Only friends can see all of it.",
   },
 } as const;

@@ -4,7 +4,7 @@ import BusinessApp from "@/components/business/BusinessApp";
 import { BUSINESS_PATH } from "@/lib/businessRoute";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
 
-const TITLE = "PubMaxx for Business";
+const TITLE = "PUBMAXX for pubs";
 
 export const metadata: Metadata = {
   ...infoPageMetadata(BUSINESS_PATH, TITLE,

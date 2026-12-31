@@ -185,15 +185,15 @@ function isUuid(value: unknown): value is string {
 }
 
 function invalid(): never {
-  throw new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid.");
+  throw new SocialCrewStoreError("INVALID", 400, "Check the details and try again.");
 }
 
 function notFound(): never {
-  throw new SocialCrewStoreError("NOT_FOUND", 404, "Social Crew not found.");
+  throw new SocialCrewStoreError("NOT_FOUND", 404, "Crawl not found.");
 }
 
 function unavailable(): never {
-  throw new SocialCrewStoreError("UNAVAILABLE", 503, "Social Crew is unavailable right now.");
+  throw new SocialCrewStoreError("UNAVAILABLE", 503, "This crawl isn't loading. Try again.");
 }
 
 function validActor(actor: SocialPostActor): boolean {
@@ -349,7 +349,7 @@ function parseWriteResponse(
       code === "owner_cannot_leave"
     ) {
       const reason = code === "requests_closed" || code === "full" ? code : undefined;
-      throw new SocialCrewStoreError("CONFLICT", 409, "Social Crew changed before this request.", reason);
+      throw new SocialCrewStoreError("CONFLICT", 409, "This crawl changed. Check it and try again.", reason);
     }
     return unavailable();
   }
@@ -379,7 +379,7 @@ function invalidList(): never {
   throw new SocialCrewStoreError(
     "INVALID",
     422,
-    "Social Crew page is not valid.",
+    "Crawl not found.",
   );
 }
 
@@ -522,7 +522,7 @@ export function createSocialCrewStore(
   return {
     ...createCrawlAdmissionStore(dependencies.snapshot, write),
     markArrival(actor, input) {
-      if (!isUuid(input.crewId) || !validActor(actor)) return Promise.reject(new SocialCrewStoreError("NOT_FOUND", 404, "Social Crew not found."));
+      if (!isUuid(input.crewId) || !validActor(actor)) return Promise.reject(new SocialCrewStoreError("NOT_FOUND", 404, "Crawl not found."));
       return markOpenCrawlArrival(dependencies, actor, input);
     },
     async read(crewId, actor) {
@@ -719,7 +719,7 @@ export function createSocialCrewStore(
         !input.hostCapability.trim() ||
         !isSocialCrewVisibility(input.visibility)
       ) {
-        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."));
+        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Check the details and try again."));
       }
       return write("create_social_crew_atomic", actor, "create", input.idempotencyKey, {
         p_plan_id: input.planId,
@@ -763,7 +763,7 @@ export function createSocialCrewStore(
 
     invite(actor, input) {
       if (!isUuid(input.crewId) || !isUuid(input.targetProfileId)) {
-        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."));
+        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Check the details and try again."));
       }
       return write("invite_social_crew_member_atomic", actor, "invite", input.idempotencyKey, {
         p_crew_id: input.crewId,
@@ -773,7 +773,7 @@ export function createSocialCrewStore(
 
     acceptInvitation(actor, input) {
       if (!isUuid(input.crewId) || !isUuid(input.invitationId) || (input.action !== "accept" && input.action !== "decline")) {
-        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."));
+        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Check the details and try again."));
       }
       return write("accept_social_crew_invitation_atomic", actor, "invitation-action", input.idempotencyKey, {
         p_crew_id: input.crewId,
@@ -784,7 +784,7 @@ export function createSocialCrewStore(
 
     revokeInvitation(actor, input) {
       if (!isUuid(input.crewId) || !isUuid(input.invitationId)) {
-        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."));
+        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Check the details and try again."));
       }
       return write("revoke_social_crew_invitation_atomic", actor, "invitation-revoke", input.idempotencyKey, {
         p_crew_id: input.crewId,
@@ -796,7 +796,7 @@ export function createSocialCrewStore(
       if (!isUuid(input.crewId) || (input.action !== "request" && input.action !== "cancel") ||
         (input.share !== undefined && !CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(input.share)) ||
         (input.invitationId !== undefined && !isUuid(input.invitationId))) {
-        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."));
+        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Check the details and try again."));
       }
       const invite = input.share || input.invitationId
         ? { p_share: input.share ?? null, p_invitation_id: input.invitationId ?? null }
@@ -810,7 +810,7 @@ export function createSocialCrewStore(
 
     decideJoin(actor, input) {
       if (!isUuid(input.crewId) || !isUuid(input.requestId) || (input.decision !== "accept" && input.decision !== "decline")) {
-        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."));
+        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Check the details and try again."));
       }
       return write("decide_social_crew_join_request_atomic", actor, "join-decision", input.idempotencyKey, {
         p_crew_id: input.crewId,
@@ -822,7 +822,7 @@ export function createSocialCrewStore(
     setRole(actor, input) {
       const requestedRole: unknown = input.role;
       if (!isUuid(input.crewId) || !isUuid(input.memberId) || !isSocialCrewRole(requestedRole) || requestedRole === "owner") {
-        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."));
+        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Check the details and try again."));
       }
       return write("set_social_crew_role_atomic", actor, "set-role", input.idempotencyKey, {
         p_crew_id: input.crewId,
@@ -833,7 +833,7 @@ export function createSocialCrewStore(
 
     transferOwner(actor, input) {
       if (!isUuid(input.crewId) || !isUuid(input.memberId)) {
-        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."));
+        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Check the details and try again."));
       }
       return write("transfer_social_crew_owner_atomic", actor, "transfer-owner", input.idempotencyKey, {
         p_crew_id: input.crewId,
@@ -843,7 +843,7 @@ export function createSocialCrewStore(
 
     removeMember(actor, input) {
       if (!isUuid(input.crewId) || !isUuid(input.memberId)) {
-        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."));
+        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Check the details and try again."));
       }
       return write("remove_social_crew_member_atomic", actor, "remove-member", input.idempotencyKey, {
         p_crew_id: input.crewId,
@@ -853,7 +853,7 @@ export function createSocialCrewStore(
 
     leave(actor, input) {
       if (!isUuid(input.crewId)) {
-        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."));
+        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Check the details and try again."));
       }
       return write("leave_social_crew_atomic", actor, "leave", input.idempotencyKey, {
         p_crew_id: input.crewId,
@@ -867,7 +867,7 @@ export function createSocialCrewStore(
         !Number.isInteger(input.expectedAuthorityRevision) ||
         input.expectedAuthorityRevision < 0
       ) {
-        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."));
+        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Check the details and try again."));
       }
       return write("update_social_crew_visibility_atomic", actor, "visibility", input.idempotencyKey, {
         p_crew_id: input.crewId,

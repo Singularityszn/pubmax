@@ -122,13 +122,13 @@ for (const viewport of VIEWPORTS) {
     await expect(listbox).toBeVisible();
     await expect(listbox.getByRole("option")).toHaveCount(0);
     await expect(empty).toBeVisible();
-    await expect(empty).toContainText("Nothing matching that. Try a pub, an area or a drink.");
+    await expect(empty).toContainText("No matches. Try a pub, an area or a drink.");
     await expect(empty).toContainText(`Try ${mapSearchMissAreaNames("london", true).join(" or ")}.`);
     await expect(search).toHaveAttribute("aria-expanded", "true");
     const emptyId = await empty.getAttribute("id");
     expect(emptyId).toBeTruthy();
     await expect(search).toHaveAttribute("aria-describedby", emptyId!);
-    await expect(live).toHaveText("Nothing matching that. Try a pub, an area or a drink.");
+    await expect(live).toHaveText("No matches. Try a pub, an area or a drink.");
 
     await expect.poll(() => events.filter((event) => event.name === "map_search_no_results").length).toBe(1);
     await page.waitForTimeout(450);

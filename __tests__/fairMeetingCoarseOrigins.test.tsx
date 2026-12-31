@@ -32,7 +32,7 @@ import type { PlanStopDTO } from "@/lib/plan";
 
 const PLAN_ID = "plan-1";
 const MEMBER_ID = "mate-1";
-const COMPARE = "Compare journeys from broad areas";
+const COMPARE = "Compare journeys";
 // Either area name or either area centre latitude is a leak.
 const LEAKED_AREA = /camden|victoria|51\.539|51\.496/i;
 
@@ -131,7 +131,7 @@ async function press(name: string): Promise<void> {
 }
 
 function areaPicker(): HTMLSelectElement | null {
-  return host.querySelector<HTMLSelectElement>('select[aria-label="Broad starting area"]');
+  return host.querySelector<HTMLSelectElement>('select[aria-label="Starting area"]');
 }
 
 async function addArea(slug: string): Promise<void> {
@@ -180,7 +180,7 @@ describe("fair meeting from broad starting areas", () => {
     serve();
     await mountPanel([{ venueId: "venue-mcr-a", venueName: "The Tap", position: 0 }]);
     expect(findButton(COMPARE)).toBeNull();
-    expect(host.textContent).toContain("London Plans only");
+    expect(host.textContent).toContain("You can only compare journeys in London.");
     expect(calls.some((call) => call.url.includes("journey"))).toBe(false);
   });
 
@@ -242,8 +242,8 @@ describe("fair meeting from broad starting areas", () => {
       "The Lost Lamb: journey time unknown",
     ]);
     expect(rows.join(" ")).not.toMatch(/\b0 min/);
-    expect(host.textContent).toContain("Straight-line walking estimates from each area's centre.");
-    expect(host.textContent).toContain("The real walk may be longer, and we haven't checked for step-free access.");
+    expect(host.textContent).toContain("Walks are straight-line estimates from each area's centre.");
+    expect(host.textContent).toContain("The real walk may be longer. Step-free access isn't checked.");
     // The comparison asks no route provider for anything.
     expect(calls.some((call) => call.url.includes("walk-route"))).toBe(false);
   });

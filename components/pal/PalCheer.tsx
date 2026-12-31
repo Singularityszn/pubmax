@@ -7,10 +7,10 @@ import type { PalMomentKind } from "@/lib/palMoments";
 import "./palCheer.css";
 
 /** The line the Pal says for a moment: what happened, never a score. */
-export function palCheerLine(name: string, moment: PalMomentKind, stops = 0): string {
-  if (moment === "price-added") return `${name} says thanks. Every price helps the next person.`;
-  if (moment === "night-finished") return `${name} saw the whole night through with you.`;
-  return stops > 1 ? `${name} walked all ${stops} stops with you.` : `${name} walked it with you.`;
+export function palCheerLine(moment: PalMomentKind, stops = 0): string {
+  if (moment === "price-added") return "Price saved.";
+  if (moment === "night-finished") return "Night finished.";
+  return stops > 1 ? `You finished all ${stops} stops.` : "You finished the crawl.";
 }
 
 // The person's own Pal, jumping for joy inside a celebration (the crawl's
@@ -31,7 +31,7 @@ export default function PalCheer({ moment, stops }: { moment: PalMomentKind; sto
           ))}
         </span>
       </span>
-      <p className="palCheerLine">{palCheerLine(pal.name, moment, stops)}</p>
+      <p className="palCheerLine">{palCheerLine(moment, stops)}</p>
     </div>
   );
 }

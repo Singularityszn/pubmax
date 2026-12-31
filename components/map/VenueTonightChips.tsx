@@ -85,7 +85,7 @@ export default function VenueTonightChips(
   if (kinds.length === 0) return null;
 
   return (
-    <div className="venueTonightChips" aria-label="On tonight at this venue">
+    <div className="venueTonightChips" aria-label="On tonight">
       {kinds.map((kind) => {
         const Icon = KIND_ICON[kind];
         return (

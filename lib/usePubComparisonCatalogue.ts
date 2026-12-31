@@ -16,11 +16,11 @@ export function usePubComparisonCatalogue(venueKey: string | null) {
     void fetch(`/api/pub-comparison${query}`, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         const body = await response.json();
-        if (!response.ok) throw new Error(errorMessageFrom(body, "Could not read the listed drinks."));
+        if (!response.ok) throw new Error(errorMessageFrom(body, "Could not read the drinks."));
         if (!controller.signal.aborted) setAnswer({ venueKey, attempt, catalogue: body });
       }).catch((cause: unknown) => {
         if (!controller.signal.aborted) setAnswer({ venueKey, attempt, error: offlineOrMessage(
-          cause instanceof Error ? cause.message : "Could not read the listed drinks. Try again.",
+          cause instanceof Error ? cause.message : "Could not read the drinks. Try again.",
         ) });
       });
     return () => controller.abort();

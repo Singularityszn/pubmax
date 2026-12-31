@@ -98,10 +98,10 @@ it("keeps each coffee tied to its own Chester menu and amount", () => {
   ])).toEqual([]);
 });
 
-it("keeps the assumed pint visible when the basket adds parentheses", () => {
+it("shows a beer with no stated size as a pint", () => {
   for (const category of ["beer", "alcohol-free"]) {
-    expect(menuServingLabel(category, "Pint (assumed)", "Guinness", pack.source)).toBe("Pint (assumed)");
-    expect(menuServingLabel(category, "Pint (assumed)", "Guinness", pack.source, "basket")).toBe("Pint, assumed");
+    expect(menuServingLabel(category, "Pint (assumed)", "Guinness", pack.source)).toBe("Pint");
+    expect(menuServingLabel(category, "Pint (assumed)", "Guinness", pack.source, "basket")).toBe("Pint");
     expect(menuServingLabel(category, "Half pint", "Guinness", pack.source, "basket")).toBe("Half pint");
   }
 });

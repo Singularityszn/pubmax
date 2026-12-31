@@ -104,7 +104,7 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
   if (flow.step === "paste") return (
     <div className="businessSheet">
       <p>Use one full day from 5am to 5am, including closed tabs. Give each drink and size one row.</p>
-      <p>Gross includes VAT before refunds. Enter refunds as positive amounts, or 0. Leave out customer and card details.</p>
+      <p>Gross includes VAT, before refunds. Enter refunds as positive amounts, or 0. Leave out customer and card details.</p>
       <p>The headings are Day, Item, Sold, Gross and Refunds.</p>
       <SheetPaste label="Till sales" placeholder={"Day,Item,Sold,Gross,Refunds\n2026-10-05,RED250,3,18.00,1.20"}
         text={flow.text} onType={(text) => change({ type: "paste", text })} busy={busy} error={error}
@@ -134,7 +134,7 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
             <p>{row.sold} sold · {money(row.gross)} · {money(row.refunds)} refunded</p>
             {ready && flow.sheet.rows.length > 1 && <p>{flow.preview.report.lines[index]!.fromTabs} already on tabs</p>}
             {ready && !!flow.preview.report.lines[index]!.unverified && (
-              <p>We can’t check the stock used for {flow.preview.report.lines[index]!.unverified} of these tab sales. We’ll leave that stock alone. Its cost is unknown.</p>
+              <p>We can’t check the stock used for {flow.preview.report.lines[index]!.unverified} of these tab sales. We won’t change that stock, and its cost is unknown.</p>
             )}
           </li>
         ))}

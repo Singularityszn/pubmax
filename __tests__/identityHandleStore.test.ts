@@ -19,9 +19,10 @@ vi.mock("@/lib/supabase", () => ({
     }),
   }),
   isSupabaseConfigured: () => true,
+  requiresSupabaseStore: () => false,
 }));
 
-import { supabaseIdentityHandleStore } from "@/lib/identityHandleStore";
+import { memoryIdentityHandleStore, supabaseIdentityHandleStore } from "@/lib/identityHandleStore";
 import * as supabase from "@/lib/supabase";
 
 beforeEach(() => {
@@ -135,4 +136,11 @@ describe("Supabase worn handles", () => {
     ]);
     await expect(ask()).resolves.toEqual({ currentHandle: "old_name", handles: ["old_name"] });
   });
+});
+
+it("tells the slower of two people claiming one handle that it is taken", async () => {
+  vi.spyOn(supabase, "isSupabaseConfigured").mockReturnValue(false);
+  const claims = await Promise.all(["owner-a", "owner-b"].map((owner) => memoryIdentityHandleStore.claim(owner, "same_night")));
+  expect(claims.filter((claim) => claim.ok)).toHaveLength(1);
+  expect(claims.find((claim) => !claim.ok)).toMatchObject({ code: "taken" });
 });

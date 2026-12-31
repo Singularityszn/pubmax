@@ -98,7 +98,7 @@ it.each(["expired legacy proof", "expired V2 proof", "invalid legacy record"] as
     expect(document.querySelector("#plan-route-stale-title")).toBeNull();
     expect(lockButton().getAttribute("aria-disabled")).toBeNull();
     if (!legacy) {
-      expect(document.querySelector('[aria-label="Accepted plan context"]')?.textContent).toContain("Pub A");
+      expect(document.querySelector('[aria-label="Your first stop"]')?.textContent).toContain("Pub A");
       // The fixture pubs have no known pint serving, so the title omits
       // "one pint a stop" (PlanBudgetLedger, allPintServingsKnown).
       await vi.waitFor(() => expect(document.querySelector("#plan-budget-ledger-title")?.textContent)
@@ -118,11 +118,11 @@ it.each(["expired legacy proof", "expired V2 proof", "invalid legacy record"] as
     }
     await remountComposer();
     await expectExpiredCorrelatedPreview();
-    expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
+    expect(document.querySelector('[aria-label="Your first stop"]')).toBeNull();
     expect(document.querySelector(".planBudgetLedger")).toBeNull();
     expect(action("Regenerate route").disabled).toBe(false);
     await attemptRouteSave();
-    expect(document.body.textContent).toContain("Refresh the route before locking it in. Your previous preview is still safe.");
+    expect(document.body.textContent).toContain("Refresh the route before you save.");
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(savedRoute);
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(rawV2);
     expect(localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe(rawIntake);
@@ -133,7 +133,7 @@ it.each(["expired legacy proof", "expired V2 proof", "invalid legacy record"] as
     advance(CLIENT_PROOF_LIFETIME + 1000);
     await editInput("#plan-title", "Our unsaved title");
     expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe("Our unsaved title");
-    expect(document.body.textContent).toContain("Your plan details could not be saved on this device");
+    expect(document.body.textContent).toContain("Couldn't save your plan on this device");
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(rawRoute);
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(rawV2);
     expect(localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe(rawIntake);
@@ -152,7 +152,7 @@ it.each(["expired legacy proof", "expired V2 proof", "invalid legacy record"] as
         routeReference: { savedAt, operationKey: generated.operationKey },
       },
     });
-    expect(document.body.textContent).not.toContain("Your plan details could not be saved on this device");
+    expect(document.body.textContent).not.toContain("Couldn't save your plan on this device");
     await remountComposer();
     await expectExpiredCorrelatedPreview();
     expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe("Our saved title");
@@ -198,7 +198,6 @@ it.each(["v1", "v2"] as const)("strips expired checks from an already-stale %s r
   expect(document.querySelector(".planStop__walkLabel")).toBeNull();
   expect(document.querySelector(".planBudgetLedger")).toBeNull();
   expect(document.querySelector("[title='1 other pubs']")).toBeNull();
-  expect(document.querySelector(".planComposer__previewLabel")?.textContent).toBe("Preview");
   expect(acceptanceRecords()).toEqual(originalRecords);
 });
 
@@ -219,13 +218,13 @@ it.each(["v1", "v2"] as const)("does not restore the accepted pub from an expire
     legacy, value: { anchorVenueId: "venue-a", groundingProof: generated.groundingProof },
   });
   await mountComposer();
-  expect(document.querySelector('[aria-label="Accepted plan context"]')?.textContent).toContain("Pub A");
+  expect(document.querySelector('[aria-label="Your first stop"]')?.textContent).toContain("Pub A");
   expect(document.querySelector(".planBudgetLedger")).not.toBeNull();
 
   advance(CLIENT_PROOF_LIFETIME + 1);
   await remountComposer();
   await expectExpiredCorrelatedPreview();
-  expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
+  expect(document.querySelector('[aria-label="Your first stop"]')).toBeNull();
   expect(document.querySelector(".planBudgetLedger")).toBeNull();
   await attemptRouteSave();
   expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(rawRoute);
@@ -270,14 +269,14 @@ it.each([
   await mountComposer();
   if (proofState !== "fresh") {
     expect(lockButton().getAttribute("aria-disabled")).toBe("true");
-    await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh"));
+    await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("Refresh the route"));
   }
-  await act(async () => action("Release this pub").click());
+  await act(async () => action("Change").click());
   await settle();
   expect(document.querySelector("#plan-route-status")?.textContent)
-    .toBe("Released Pub A. Stop 1 is yours to change.");
+    .toBe("Pub A is no longer fixed. You can change stop 1.");
   expect(document.activeElement?.id).toBe("plan-route-status");
-  expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
+  expect(document.querySelector('[aria-label="Your first stop"]')).toBeNull();
   expect(readPlanningIntent({ storage: sessionStorage })).toBeNull();
   const releasedRoute = JSON.parse(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)!);
   expect(releasedRoute.planAnchor ?? null).toBeNull();
@@ -304,9 +303,9 @@ it.each(["same form", "remount"] as const)(
     advance(CLIENT_PROOF_LIFETIME + 2000);
     await editInput("#plan-title", "Our accepted night");
     expect(readPlanDraftEnvelope(sessionStorage)?.draft.acceptedAnchor?.venueId).toBe("venue-new");
-    await act(async () => action("Release this pub").click());
+    await act(async () => action("Change").click());
     await settle();
-    expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
+    expect(document.querySelector('[aria-label="Your first stop"]')).toBeNull();
     expect(readPlanningIntent({ storage: sessionStorage })).toBeNull();
     expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
       provisionalStop: true, routeReference: null, stops: [{ venueId: "venue-new" }],
@@ -322,7 +321,7 @@ it.each(["same form", "remount"] as const)(
       savedAt: new Date(Date.now()).toISOString(),
       draft: { title: "Our released host", provisionalStop: true },
     });
-    expect(document.body.textContent).not.toContain("could not be saved");
+    expect(document.body.textContent).not.toMatch(/Couldn't save|but not the route details/);
 
     advance(CLIENT_PROOF_LIFETIME + 5000);
     const now = Date.now();
@@ -350,7 +349,7 @@ it.each(["same form", "remount"] as const)(
     expect(readPlanningIntent({ storage: sessionStorage })).toBeNull();
     await editInput("#plan-title", "Unsaved title from the old form");
     expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe("Unsaved title from the old form");
-    expect(document.body.textContent).toContain("Your plan details could not be saved on this device");
+    expect(document.body.textContent).toContain("Couldn't save your plan on this device");
     expectForeignBytes();
 
     expect(acceptMapVenue({ cityId: "london", acceptedVenueId: "venue-foreign" }).accepted).toBe(true);
@@ -358,7 +357,7 @@ it.each(["same form", "remount"] as const)(
     expect(foreign?.acceptedVenueId).toBe("venue-foreign");
     await editInput("#plan-title", "Unsaved host from the old form");
     expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe("Unsaved host from the old form");
-    expect(document.body.textContent).toContain("Your plan details could not be saved on this device");
+    expect(document.body.textContent).toContain("Couldn't save your plan on this device");
     expectForeignBytes();
     expect(readPlanningIntent({ storage: sessionStorage })).toEqual(foreign);
     expectNoRouteSave();
@@ -381,11 +380,11 @@ it("restores a V2-only accepted provisional pub over the older Local route", asy
       legacy: false, savedAt,
       draft: { [key]: value, provisionalSavedAt: savedAt, acceptedAnchor: { venueId: "venue-new" } },
     });
-    expect(document.body.textContent).not.toContain("could not be saved");
+    expect(document.body.textContent).not.toMatch(/Couldn't save|but not the route details/);
     const planV2 = sessionStorage.getItem(PLAN_DRAFT_V2_KEY);
     await remountComposer();
     expect(document.querySelector<HTMLInputElement>(selector)?.value).toBe(value);
-    expect(document.querySelector('[aria-label="Accepted plan context"]')?.textContent).toContain("New Pub");
+    expect(document.querySelector('[aria-label="Your first stop"]')?.textContent).toContain("New Pub");
     expect([...document.querySelectorAll(".planStop__name")].map((node) => node.textContent)).toEqual(["New Pub"]);
     expect(document.querySelector('[data-result="true"]')).toBeNull();
     expect(sessionStorage.getItem(PLAN_DRAFT_KEY)).toBeNull();
@@ -400,7 +399,7 @@ it("restores a V2-only accepted provisional pub over the older Local route", asy
 it("does not release foreign route, Plan or intent records through the older visible acceptance", async () => {
   const { advance, intake } = await seedLaterMapAcceptance("v2");
   await remountComposer();
-  expect(document.querySelector('[aria-label="Accepted plan context"]')?.textContent).toContain("New Pub");
+  expect(document.querySelector('[aria-label="Your first stop"]')?.textContent).toContain("New Pub");
   advance(CLIENT_PROOF_LIFETIME + 2000);
   const now = Date.now();
   expect(transferGeneratedRouteToDraft({
@@ -412,7 +411,7 @@ it("does not release foreign route, Plan or intent records through the older vis
   const routeV2 = localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY);
   advance(CLIENT_PROOF_LIFETIME + 3000);
   await editInput("#plan-title", "Do not save over the new Local route");
-  expect(document.body.textContent).toContain("Your plan details could not be saved on this device");
+  expect(document.body.textContent).toContain("Couldn't save your plan on this device");
   expect(readPlanDraftEnvelope(sessionStorage)).toBeNull();
   expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(routeV1);
   expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(routeV2);
@@ -431,13 +430,13 @@ it("does not release foreign route, Plan or intent records through the older vis
   const planV2 = sessionStorage.getItem(PLAN_DRAFT_V2_KEY);
 
   await editInput("#plan-title", "Do not replace the foreign title");
-  expect(document.body.textContent).toContain("Your plan details could not be saved on this device");
+  expect(document.body.textContent).toContain("Couldn't save your plan on this device");
   expect(sessionStorage.getItem(PLAN_DRAFT_KEY)).toBe(planV1);
   expect(sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBe(planV2);
 
-  await act(async () => action("Release this pub").click());
+  await act(async () => action("Change").click());
   await settle();
-  expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
+  expect(document.querySelector('[aria-label="Your first stop"]')).toBeNull();
   expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(routeV1);
   expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(routeV2);
   expect(localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe(intake);
@@ -447,14 +446,14 @@ it("does not release foreign route, Plan or intent records through the older vis
 
   advance(CLIENT_PROOF_LIFETIME + 4000);
   await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
-  await act(async () => action("Add another stop").click());
+  await act(async () => action("Add a stop").click());
   await settle();
   expect(document.querySelector('button[aria-label="Remove stop 2"]')).not.toBeNull();
   expect(sessionStorage.getItem(PLAN_DRAFT_KEY)).toBe(planV1);
   expect(sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBe(planV2);
   await editInput("#plan-title", "Do not replace the foreign host after release");
   expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe("Do not replace the foreign host after release");
-  expect(document.body.textContent).toContain("Your plan details could not be saved on this device");
+  expect(document.body.textContent).toContain("Couldn't save your plan on this device");
   expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(routeV1);
   expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(routeV2);
   expect(localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe(intake);
@@ -499,19 +498,19 @@ it.each((["v1", "v2"] as const).flatMap((format) =>
     }
     const heldRecords = acceptanceRecords();
     await remountComposer();
-    expect(document.querySelector('[aria-label="Accepted plan context"]')?.textContent).toContain("New Pub");
+    expect(document.querySelector('[aria-label="Your first stop"]')?.textContent).toContain("New Pub");
     vi.stubGlobal("sessionStorage", writableSession);
     advance(CLIENT_PROOF_LIFETIME + 3000);
     await editInput("#plan-title", "Our Local-only night");
     if (acceptance === "later") {
-      expect(document.body.textContent).toContain("Your plan details could not be saved on this device");
+      expect(document.body.textContent).toContain("Couldn't save your plan on this device");
       expect(acceptanceRecords()).toEqual(heldRecords);
       fetchMock.mockClear();
       if (actionName === "generate") {
         await openTune();
         await sortAgainFromTune();
       } else {
-        await act(async () => (actionName === "Lock" ? lockButton() : action("Release this pub")).click());
+        await act(async () => (actionName === "Lock" ? lockButton() : action("Change")).click());
       }
       await settle();
       expect(acceptanceRecords()).toEqual(heldRecords);
@@ -526,12 +525,12 @@ it.each((["v1", "v2"] as const).flatMap((format) =>
       },
       routeReference: { operationKey: generated.operationKey },
     });
-    expect(document.body.textContent).not.toContain("Your plan details could not be saved");
+    expect(document.body.textContent).not.toContain("Couldn't save your plan");
     if (actionName === "Release") {
-      await act(async () => action("Release this pub").click());
+      await act(async () => action("Change").click());
       await settle();
       expect(readPlanningIntent({ storage: sessionStorage })).toBeNull();
-      expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
+      expect(document.querySelector('[aria-label="Your first stop"]')).toBeNull();
     } else if (actionName === "Lock") {
       fetchMock.mockImplementation(async () => Response.json(createdAcceptedPlan(generated)));
       expect(await saveRoute()).toMatchObject({ groundingProof: generated.groundingProof });
@@ -542,7 +541,7 @@ it.each((["v1", "v2"] as const).flatMap((format) =>
       await sortAgainFromTune();
       expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/api/plans/generate"))).toBe(true);
       expect(readPlanRouteDraftEnvelope(localStorage)?.value.groundingProof).toBe(generated.groundingProof);
-      expect(document.body.textContent).not.toContain("The saved planning request changed");
+      expect(document.body.textContent).not.toContain("This plan changed");
     }
   },
 );

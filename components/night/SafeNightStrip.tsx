@@ -129,7 +129,7 @@ export function SafeNightStrip({ planId, venue, cityId }: SafeNightStripProps) {
       flashShareNote("Plan link copied. Send it to someone at home.");
     } catch {
       flashShareNote(
-        offlineOrMessage("Copy the plan link from your browser bar and send it on.")
+        offlineOrMessage("Couldn't copy. Copy the link from your browser.")
       );
     }
   };
@@ -157,7 +157,7 @@ export function SafeNightStrip({ planId, venue, cityId }: SafeNightStripProps) {
       flashShareNote("Pin link copied. Send it to someone at home.");
     } catch {
       flashShareNote(
-        offlineOrMessage("Copy the pin link and send it to someone at home.")
+        offlineOrMessage("Couldn't copy. Copy the link from your browser.")
       );
     }
   };
@@ -188,7 +188,7 @@ export function SafeNightStrip({ planId, venue, cityId }: SafeNightStripProps) {
       {open ? (
         <div className="nightSafe__body" id={bodyId}>
           <p className="nightSafe__line">
-            Keep an eye on your drink. If you feel suddenly off, tell your mates and the bar staff.
+            Watch your drink. If you feel unwell, tell your friends and the bar staff.
           </p>
           <p className="nightSafe__line">
             <a className="nightSafe__tel" href="tel:999">
@@ -203,27 +203,23 @@ export function SafeNightStrip({ planId, venue, cityId }: SafeNightStripProps) {
           {!isPlanShare ? (
             <p className="nightSafe__line">
               {londonTransport ? (
-                <>
-                  Live trains and buses for this pin sit above.{" "}
-                  <a
-                    className="nightSafe__link"
-                    href={TFL_JOURNEY_PLANNER}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Plan a journey on TfL
-                  </a>
-                  .
-                </>
+                <a
+                  className="nightSafe__link"
+                  href={TFL_JOURNEY_PLANNER}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Plan a journey on TfL
+                </a>
               ) : (
-                "Getting-home times for this pin sit above."
+                "Times to get home are above."
               )}
             </p>
           ) : null}
           <p className="nightSafe__line">
             {isPlanShare
-              ? "Share your live plan link with someone who is not out tonight."
-              : "Share this pin with someone who is not out tonight."}
+              ? "Share your live plan with someone at home."
+              : "Share this pin with someone at home."}
           </p>
 
           <div className="nightSafe__actions">

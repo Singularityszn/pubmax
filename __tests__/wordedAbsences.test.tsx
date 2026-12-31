@@ -3,7 +3,7 @@
 // PlanAstra, section 2.4: `/plan/[id]` said "This plan has closed" when the
 // store could not be reached, and a 4.5 MB photo passed a 5 MB browser gate to
 // be refused by the platform's own 413, which the composer could only word as
-// "Could not save that drop." The Near me case is in nearAnswerOwnership.
+// "Couldn't save that. Try again." The Near me case is in nearAnswerOwnership.
 //
 // Each is the same mistake: a fact about US, printed as a fact about the
 // reader's plan or their photo. This file holds both to the
@@ -39,8 +39,8 @@ describe("a plan we could not read has not closed", () => {
     database.answer = { data: null, error: { message: "connection reset" } };
 
     for (const [page, title, address] of [
-      [PlanPage, "We could not load this plan", `/plan/${id}`],
-      [PlanRecapPage, "We could not load this recap", `/plan/${id}/recap`],
+      [PlanPage, "Couldn&#x27;t load this plan", `/plan/${id}`],
+      [PlanRecapPage, "Couldn’t load this recap", `/plan/${id}/recap`],
     ] as const) {
       const markup = renderToStaticMarkup(await page(props));
       expect(markup).toContain(title);

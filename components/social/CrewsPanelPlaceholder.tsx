@@ -13,9 +13,9 @@ export default function CrewsPanelPlaceholder() {
   return (
     <section className="crews crews--compact">
       <div className="crews__head">
-        <h2 className="crews__title">Your crews</h2>
+        <h2 className="crews__title">Your groups</h2>
         <button type="button" className="crews__button" tabIndex={-1} disabled>
-          Start a crew
+          Start a group
         </button>
       </div>
       <p className="crews__empty">{CREW_EMPTY_COPY}</p>

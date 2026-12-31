@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useSyncExterna
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import PriceBadge from "@/components/PriceBadge";
-import Kicker from "@/components/ui/kicker";
 import { Button } from "@/components/ui/button";
 import { accountBoundFetch, captureAccountAuth, type AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import { compositeActionSignal } from "@/lib/authedFetch";
@@ -140,8 +139,7 @@ function useReceiptRead(planId: string, userId: string, accessToken: string, cap
 function Receipt({ receipt, headingRef }: { receipt: NightReceipt; headingRef: Ref<HTMLHeadingElement> }) {
   return (
     <section className="planNightReceipt" aria-labelledby="plan-night-receipt-title" data-testid="plan-night-receipt">
-      <Kicker>Host receipt</Kicker>
-      <h2 ref={headingRef} tabIndex={-1} id="plan-night-receipt-title" className="planNightReceipt__title">Your night receipt</h2>
+      <h2 ref={headingRef} tabIndex={-1} id="plan-night-receipt-title" className="planNightReceipt__title">Your receipt</h2>
       <p className="planNightReceipt__name">{receipt.title}</p>
       {receipt.plannedFor ? (
         <p className="planNightReceipt__when">
@@ -163,18 +161,15 @@ function Receipt({ receipt, headingRef }: { receipt: NightReceipt; headingRef: R
                     </span>
                   </span>
                 ) : (
-                  <span className="planNightReceipt__source">No price saved with this plan</span>
+                  <span className="planNightReceipt__source">No price saved</span>
                 )}
               </div>
             </li>
           ))}
         </ol>
       ) : (
-        <p className="planNightReceipt__source">No stops on record.</p>
+        <p className="planNightReceipt__source">No stops.</p>
       )}
-      <p className="planNightReceipt__note">
-        These prices are saved with your plan.
-      </p>
       <dl className="planNightReceipt__facts">
         <div className="planNightReceipt__fact">
           <dt>What you paid</dt>
@@ -182,12 +177,12 @@ function Receipt({ receipt, headingRef }: { receipt: NightReceipt; headingRef: R
         </div>
         {receipt.ending ? (
           <div className="planNightReceipt__fact">
-            <dt>How the plan ended</dt>
+            <dt>How it ended</dt>
             <dd>{ENDING_WORDS[receipt.ending]}</dd>
           </div>
         ) : null}
       </dl>
-      <p className="planNightReceipt__privacy">Plan members can still see the route. Crew names stay off this receipt.</p>
+      <p className="planNightReceipt__privacy">No names are on this receipt.</p>
     </section>
   );
 }
@@ -215,14 +210,13 @@ function OwnerReceipt({ planId, userId, accessToken }: { planId: string; userId:
   if (role !== "host" || state.capability !== capability) return null;
   const recovering = busy && state.recovering;
   const unavailable = state.phase === "unavailable" || recovering;
-  const status = recovering ? "Checking your receipt…" : state.phase === "unavailable" ? "We couldn't load your night receipt." : "";
+  const status = recovering ? "Loading your receipt…" : state.phase === "unavailable" ? "Couldn't load your receipt." : "";
   return (
     <>
       <p className="sr-only" role="status" data-testid="plan-night-receipt-status">{status}</p>
       {receipt ? <Receipt receipt={receipt} headingRef={headingRef} /> : unavailable ? (
         <section className="planNightReceipt" aria-labelledby="plan-night-receipt-title" data-pending={busy}>
-          <Kicker>Host receipt</Kicker>
-          <h2 id="plan-night-receipt-title" className="planNightReceipt__title">Your night receipt</h2>
+              <h2 id="plan-night-receipt-title" className="planNightReceipt__title">Your receipt</h2>
           <p aria-hidden="true">{status}</p>
           <div><Button variant="secondary" aria-disabled={busy} aria-busy={busy} onClick={() => {
             if (busy) return;

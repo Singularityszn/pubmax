@@ -83,7 +83,7 @@ describe("computeBadges", () => {
       drop({ createdAt: "2027-07-01T22:30:00Z" }),
       drop({ createdAt: "2027-07-01T23:30:00Z" }),
     ];
-    expect(ladder(drops).quest("regular")).toMatchObject({ current: 5, label: "5 of 25 priced pub visits to Regular" });
+    expect(ladder(drops).quest("regular")).toMatchObject({ current: 5, label: "5 of 25 visits with a price to Regular" });
   });
 });
 

@@ -121,7 +121,7 @@ describe("Map links from a plan stop", () => {
     }));
 
     const hrefs = Array.from(host.querySelectorAll<HTMLAnchorElement>("a"))
-      .filter((anchor) => anchor.textContent === "Open on the map")
+      .filter((anchor) => anchor.textContent === "See map")
       .map((anchor) => anchor.getAttribute("href"));
     expect(hrefs).toEqual([
       `/map?sel=${LONDON_VENUE}`,
@@ -144,7 +144,7 @@ describe("Map links from a plan stop", () => {
     });
 
     expect(container.querySelector(".nightCard__now")?.textContent).toBe("The George");
-    expect(hrefOf(container, ".nightCard__logBtn", "Log this pint")).toBe(expected);
+    expect(hrefOf(container, ".nightCard__logBtn", "Log a price")).toBe(expected);
     expect(hrefOf(container, ".nightCard__endingLink", "Find nearby pubs")).toBe(expected);
   });
 });

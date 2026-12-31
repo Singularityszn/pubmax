@@ -28,7 +28,7 @@ export type Saving = {
 type OnSaved = (body: unknown) => void;
 
 const NOT_SAVED = "That did not save.";
-const NO_ANSWER = "We did not hear back. Try again and it counts once.";
+const NO_ANSWER = "No reply. Try again. It only counts once.";
 const CHANGED = "That changed on another phone. Here it is now.";
 const IDLE: Saving = { out: false, again: false, trouble: null };
 

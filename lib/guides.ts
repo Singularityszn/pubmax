@@ -15,7 +15,7 @@ import { londonWeekOfDay } from "@/lib/londonWeek";
 
 export const GUIDES_PATH = "/guides" as const;
 
-export const GUIDES_TITLE = "Pub of the week, guides and famous pubs";
+export const GUIDES_TITLE = "Pub guides";
 
 const SHORT_GUIDE_LIMIT = 6;
 const FAMOUS_PUB_LIMIT = 10;

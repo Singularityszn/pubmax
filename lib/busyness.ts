@@ -188,13 +188,13 @@ export function estimateBusyness(input: {
   if (latest) {
     return {
       level: latest.level,
-      label: latest.level === "rammed" ? "Reported rammed" : "Reported quiet",
+      label: latest.level === "rammed" ? "Reported packed" : "Reported quiet",
       source: "community-report",
       isEstimate: true,
       isOpen,
       reportCount: freshReports.length,
       generatedAt: now.toISOString(),
-      explanation: "A recent community signal, not measured footfall or guaranteed entry.",
+      explanation: "From a recent report. It may have changed.",
     };
   }
 
@@ -207,7 +207,7 @@ export function estimateBusyness(input: {
     isOpen,
     reportCount: 0,
     generatedAt: now.toISOString(),
-    explanation: "That's the usual pattern for this hour. We're not watching the door.",
+    explanation: "Usual for this hour, not live.",
   };
 }
 
@@ -251,7 +251,7 @@ export function canGroupGetIn(input: {
     return {
       fit: "book-ahead",
       label: "Book ahead",
-      reason: `A group of ${groupSize} should book rather than rely on this estimate.`,
+      reason: `Book for a group of ${groupSize}.`,
       confidence,
     };
   }
@@ -259,7 +259,7 @@ export function canGroupGetIn(input: {
     return {
       fit: "unlikely",
       label: "Call ahead",
-      reason: `A group of ${groupSize} may struggle at a usually busy time.`,
+      reason: `Usually busy then. A group of ${groupSize} may not get in.`,
       confidence,
     };
   }
@@ -267,7 +267,7 @@ export function canGroupGetIn(input: {
     return {
       fit: "uncertain",
       label: "Check before you go",
-      reason: "Entry is uncertain; the venue has not confirmed space.",
+      reason: "You may not get in.",
       confidence,
     };
   }
@@ -285,7 +285,7 @@ export function canGroupGetIn(input: {
     return {
       fit: "uncertain",
       label: GET_IN_CHECK_LABEL,
-      reason: `Nobody has reported this room tonight. ${GET_IN_CONFIDENCE_LINE["pattern-only"]}`,
+      reason: `No reports tonight. ${GET_IN_CONFIDENCE_LINE["pattern-only"]}`,
       confidence,
     };
   }
@@ -293,8 +293,8 @@ export function canGroupGetIn(input: {
     WEEKDAY_NAMES[localClock(input.now ?? new Date(), input.timeZone ?? "Europe/London").weekday];
   return {
     fit: "likely",
-    label: "Likely workable",
-    reason: `${groupSizeWords(groupSize)} should get in fine, but no promises on a ${dayName}. If it matters, book.`,
+    label: "Likely to fit",
+    reason: `${groupSizeWords(groupSize)} should get in on a ${dayName}. Book to be sure.`,
     confidence,
   };
 }

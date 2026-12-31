@@ -26,7 +26,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.5rem 0.5rem 0.9rem;
-  border: 1px solid color-mix(in srgb, var(--brass) 38%, var(--line));
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-pill);
   /* Near-solid, not frosted-thin. This pill floats over arbitrary page copy,
      and a light translucent surface over light content loses its own text: the

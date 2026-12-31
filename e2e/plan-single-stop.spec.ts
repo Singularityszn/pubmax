@@ -44,8 +44,7 @@ for (const stopCount of [1, 2] as const) {
 
     await expect(page.locator(".planComposer__stop")).toHaveCount(stopCount, { timeout: 150_000 });
     // One pub is a meetup; two is still a crawl, because there is a walk.
-    // The legend carries the preview label too, so match its opening words.
     await expect(page.locator(".planComposer__stops > legend"))
-      .toHaveText(/^The plan\b/);
+      .toHaveText("Stops");
   });
 }

@@ -7,15 +7,51 @@
   padding-inline: 0;
 }
 
-/* The plan's lead photograph (page.tsx planLeadPhoto): the area the plan
-   already names, only when every stop is a short walk from it. It leads the
-   side column, which a phone reads straight under the head. No card: the
-   photograph and its caption sit on the page. */
-.planLeadPhotoCaption {
+.planLeadPhoto[data-illustration] { display: none; }
+
+/* Only the public preview shares a column with the join form. */
+.planPage__grid:has(> .invitePreview) {
+  max-width: 560px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  margin-block-start: var(--space-5);
+}
+
+.planPage__grid:has(> .invitePreview) .planPage__side { display: contents; }
+.planPage__grid:has(> .invitePreview) .planLeadPhoto {
+  display: block;
+  order: -1;
+}
+.planLeadPhoto svg { display: block; width: 100%; border-radius: var(--radius-lg); }
+
+.invitePreview {
+  display: grid;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.invitePreview :is(h1, h2) {
   margin: 0;
-  color: var(--ink);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
+  font-size: clamp(1.75rem, 6vw, 2.25rem);
+  line-height: var(--leading-tight);
+}
+.invitePreview p {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.5;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.planPage__grid:has(> .invitePreview) :is(.planCrew, .planShare) {
+  padding: 0;
+  border: 0;
+}
+.planPage__grid:has(> .invitePreview) .planCrew__empty { margin: 0 0 var(--space-3); }
+.planPage__grid:has(> .invitePreview) .planShare { order: 1; }
+.planPage__grid:has(> .invitePreview):not(:has(.planCrew__heading)) .planShare:not(:has(> .planInviteNext__whatsapp--pending)),
+.planPage__grid:has(> .invitePreview):not(:has(.planCrew__heading)) .planShare > :not(.planInviteNext__whatsapp--pending),
+.planPage__grid:has(.planInviteUnavailable) :is(.invitePreview, .planLeadPhoto, .planShare, .planVibe) {
+  display: none;
 }
 
 .planDetailScreen ~ .planPage__grid .planSummary__heading {

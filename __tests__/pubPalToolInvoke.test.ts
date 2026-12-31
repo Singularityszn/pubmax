@@ -175,7 +175,7 @@ describe("propose_plan over the Pal webhook", () => {
     });
     const { result } = await invokePubPalAskTool({
       toolName: "cheapest_pint_near",
-      args: { query: "Please help me find the cheapest listed pint near Camden tonight", area: "Camden" },
+      args: { query: "Please help me find the cheapest pint near Camden tonight", area: "Camden" },
       conversationId,
     });
     expect(result).toMatchObject({ ok: true, fenced: true, cards: [], proposals: [] });

@@ -12,10 +12,10 @@ export default function ListedDrinkCoverage({ coverage, status }: {
 }) {
   return <section className="pintIndexSection" aria-labelledby="drinkCoverageHeading">
     <h2 id="drinkCoverageHeading" className="listingSectionTitle">How much of our pub list has a price?</h2>
-    {status === "degraded" ? <p className="listingSectionDek">We could not read the pub list just now. Coverage is unavailable.</p> : <>
+    {status === "degraded" ? <p className="listingSectionDek">Couldn’t load the pub list.</p> : <>
       <p className="listingSectionDek"><strong>{pricedPubsSentence(pricedPubCountFromCoverage(coverage), { percent: status === "ready" })}</strong></p>
-      <p className="listingSectionDek">Each pub counts once per drink. The borough league also includes pubs outside this list and prices from earlier listings.</p>
-      {status === "partial" ? <p role="status" className="listingSectionDek">The drink counts below are incomplete.</p> : null}
+      <p className="listingSectionDek">Each pub counts once per drink. The borough table also uses other pubs and older prices.</p>
+      {status === "partial" ? <p role="status" className="listingSectionDek">Some counts are missing.</p> : null}
       <dl className="pintIndexStats">
         {CATEGORIES.map((category) => <div className="pintIndexStat" key={category}>
           <dt>{drinkLaneLabel(category)}</dt>

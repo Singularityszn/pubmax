@@ -72,13 +72,13 @@ it("keeps bottle stops on the mounted route and omits both from every selected-p
     expect(stops).toHaveLength(5);
     for (const index of [0, 1]) {
       expect(stops[index]?.textContent).toContain(`Stop ${index + 1}`);
-      expect(stops[index]?.textContent).toContain("No listed price.");
+      expect(stops[index]?.textContent).toContain("No price.");
       expect(stops[index]?.textContent).not.toContain("£5.00");
       expect(items[index]?.textContent).toContain(`Stop ${index + 1}`);
       expect(items[index]?.textContent).toContain("No price yet");
       expect(items[index]?.textContent).toContain("Not listed, so not in the total");
       expect(items[index]?.querySelector("time")).toBeNull();
-      expect(host.querySelector(`.pintLine__label[data-at="${index}"]`)?.textContent).toContain("No price listed");
+      expect(host.querySelector(`.pintLine__label[data-at="${index}"]`)?.textContent).toContain("No price");
     }
     for (const index of [2, 3, 4]) {
       expect(items[index]?.textContent).toContain(`£${index + 4}.00`);
@@ -87,13 +87,13 @@ it("keeps bottle stops on the mounted route and omits both from every selected-p
       expect(stops[index]?.textContent).not.toContain(`source${index + 1}.example`);
       expect(stops[index]?.textContent).not.toContain(`${index + 1} October 2026`);
     }
-    expect(receipt.textContent).toContain("2 stops have no listed price, so the total leaves them out.");
+    expect(receipt.textContent).toContain("2 stops have no price, so the total leaves them out.");
     expect(receipt.textContent).toContain("£21.00");
     expect(receipt.querySelector(".crawlReceipt__row--total")?.textContent).toContain("£63.00");
     expect(receipt.textContent).toContain("£21.00 each");
     const line = host.querySelector(".pintLine")!;
     expect(line.textContent).toContain("£21.00");
-    expect(line.textContent).toContain("2 stops have no listed price.");
+    expect(line.textContent).toContain("2 stops have no price.");
     expect(line.textContent).not.toContain("£5.00");
     const map = host.querySelector<HTMLAnchorElement>('a[aria-label="Plan the Victorian Soho crawl on the map"]')!;
     expect(new URL(map.href).searchParams.get("pubs")?.split(",")).toEqual(ids);

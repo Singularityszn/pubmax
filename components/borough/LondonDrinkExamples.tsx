@@ -12,7 +12,7 @@ export default function LondonDrinkExamples({ rows }: Props) {
   return (
     <section id="cheap-drinks" className="boroughSection" aria-labelledby="london-drinks-heading">
       <h2 className="listingSectionTitle" id="london-drinks-heading">Cheap drinks in London</h2>
-      <p className="boroughPubsNote">A few examples from London pubs. Pick a pub to see its other prices.</p>
+      <p className="boroughPubsNote">A few examples from London pubs.</p>
       <RowList className="boroughRows listingRead">
         {rows.map(({ label, href, pub, borough, drink, servingSize, pricePence }) => (
           <RowListItem

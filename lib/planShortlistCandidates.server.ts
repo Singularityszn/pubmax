@@ -12,7 +12,7 @@ import { rankConciergeVenues } from "@/lib/concierge/rank";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { tryGetNightArea } from "@/lib/nightAreas";
 import { planAreaContains } from "@/lib/planAreaHours";
-import { PLAN_SHORTLIST_MOODS, type ShortlistOption } from "@/lib/planShortlist";
+import { PLAN_SHORTLIST_MOODS, SHORTLIST_LIMIT_REASONS, type ShortlistOption } from "@/lib/planShortlist";
 import { parseComparisonVenueIds } from "@/lib/pubComparison";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
@@ -121,9 +121,9 @@ export async function shortlistCandidates({ area, mood, pintLimit, anchor, fixtu
         venueId === pinned?.id ? "Starting pub" : `In the ${area.name} search area`,
         ...reasons.filter((reason) => !reason.includes("within budget")),
         ...(pintLimit === null ? [] : [
-          !listedPint ? "No current listed pint to check against the limit"
-            : listedPint.priceGbp <= pintLimit ? "Listed pint meets the per-pint limit"
-            : "Listed pint exceeds the per-pint limit",
+          !listedPint ? SHORTLIST_LIMIT_REASONS.unknown
+            : listedPint.priceGbp <= pintLimit ? SHORTLIST_LIMIT_REASONS.under
+            : SHORTLIST_LIMIT_REASONS.over,
         ]),
       ],
     };

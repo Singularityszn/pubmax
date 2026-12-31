@@ -25,7 +25,7 @@ const storedTurn = {
   turns: [],
   summary: "",
   expiresAt: Date.now() + 60_000,
-  cards: [{ key: "v1", venueId: "london-a", title: "The Crown", place: "Soho", note: "Listed pint.", price: 4.8 }],
+  cards: [{ key: "v1", venueId: "london-a", title: "The Crown", place: "Soho", note: "Pint.", price: 4.8 }],
   proposals: [],
   hints: [],
   toolsUsed: ["search_venues"],
@@ -160,7 +160,7 @@ describe("runPalClaudeChatTurn", () => {
       query,
       cards: [
         ...storedTurn.cards,
-        { key: "v2", venueId: "london-b", title: "The Bell", place: "Soho", note: "Listed pint.", price: 5 },
+        { key: "v2", venueId: "london-b", title: "The Bell", place: "Soho", note: "Pint.", price: 5 },
       ],
       proposals: [{
         id: "plan-soho",
@@ -175,7 +175,7 @@ describe("runPalClaudeChatTurn", () => {
     storeMocks.readPubPalToolTurn.mockResolvedValue({ ...storedTurn, cards: [], proposals: [], toolsUsed: [] });
     const { client } = fakeClient([
       { content: [toolUse("tu_plan", "propose_plan", { query })], stop_reason: "tool_use" },
-      { content: [text("Here is a Soho crawl with listed pints.")], stop_reason: "end_turn" },
+      { content: [text("Here is a Soho crawl with pints.")], stop_reason: "end_turn" },
     ]);
     const runTool = vi.fn(async () => {
       storeMocks.readPubPalToolTurn.mockResolvedValue(planTurn);

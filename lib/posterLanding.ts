@@ -13,11 +13,6 @@ export function isPosterMedium(value: unknown): value is PosterMedium {
   return typeof value === "string" && (POSTER_MEDIA as readonly string[]).includes(value);
 }
 
-const POSTER_MEDIUM_NOUNS: Record<PosterMedium, string> = {
-  poster: "a pub poster",
-  beermat: "a beer mat",
-};
-
 /** Session flag so /near still knows the arrival after a later URL rewrite. */
 export const POSTER_LANDING_SESSION_KEY = "pubmax:poster-landing";
 
@@ -74,10 +69,8 @@ export function posterNearHref(from: SearchParamRecord | URLSearchParams): Route
   return query ? `/near?${query}` : `/near?src=${POSTER_LANDING_SRC}`;
 }
 
-/** One honest orientation line for a scan that landed on /near. */
-export function posterLandingOrientation(medium: PosterMedium = "poster"): string {
-  return `You scanned ${POSTER_MEDIUM_NOUNS[medium]}. Listed pint prices near you are below.`;
-}
+/** The line a poster or beer mat scan shows on /near. */
+export const POSTER_LANDING_LINE = "Pint prices near you";
 
 export function rememberPosterLandingSession(medium: PosterMedium = "poster"): void {
   if (typeof sessionStorage === "undefined") return;

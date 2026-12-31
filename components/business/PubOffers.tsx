@@ -70,7 +70,7 @@ export default function PubOffers({ venueId, rewards, onChange }: {
             </li>
           ))}
         </ul>
-      ) : <p>Bring people back. Guests show a code at your bar, you confirm it, and their visits earn this.</p>}
+      ) : <p>Guests show a code at your bar. You confirm it to count the visit.</p>}
       {rewards.length >= PUB_REWARD_MAX_LIVE || !kind ? null : rewards.length > 0 && !adding ? (
         <button type="button" className="businessLink" onClick={() => setAdding(true)}>Add another reward</button>
       ) : (

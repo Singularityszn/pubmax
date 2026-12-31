@@ -72,7 +72,7 @@ describe("crews stay behind the Social gate", () => {
   it("waits for live identity before reading access or crews", async () => {
     auth.user = { id: "account-a" };
     await mount(createElement(CrewsPanel, { resolveAccess: true }));
-    expect(host.querySelector('[role="status"]')?.getAttribute("aria-label")).toBe("Loading your crews");
+    expect(host.querySelector('[role="status"]')?.getAttribute("aria-label")).toBe("Loading your groups");
     expect(host.querySelector('[role="status"]')?.getAttribute("aria-busy")).toBe("true");
     expect(host.textContent).not.toContain("Try again");
     expect(transport.action).not.toHaveBeenCalled();
@@ -109,8 +109,8 @@ describe("crews stay behind the Social gate", () => {
     expect(host.textContent).toBe("");
     expect(transport.action.mock.calls.map(([url]) => url)).toEqual(["/api/social/access"]);
     await act(async () => { resolveAccess(Response.json({ state: "verified" })); });
-    expect(host.querySelector('[role="status"]')?.textContent).toBe("No crews yet.");
-    expect(host.querySelector("button")?.textContent).toBe("Start a crew");
+    expect(host.querySelector('[role="status"]')?.textContent).toBe("No groups yet.");
+    expect(host.querySelector("button")?.textContent).toBe("Start a group");
     expect(transport.action.mock.calls.map(([url]) => url)).toEqual(["/api/social/access", "/api/social/crews"]);
   });
 
@@ -122,7 +122,7 @@ describe("crews stay behind the Social gate", () => {
     auth.identityResolved = true;
     await mount(createElement(CrewsPanel));
     expect(transport.action.mock.calls.map(([url]) => url)).toEqual(["/api/social/crews"]);
-    expect(host.textContent).toContain("No crews yet.");
+    expect(host.textContent).toContain("No groups yet.");
   });
 
   it("renders a crew from a successful list read", async () => {
@@ -138,7 +138,7 @@ describe("crews stay behind the Social gate", () => {
     const link = host.querySelector('a[href^="/social/crews/"]');
     expect(link?.textContent).toContain("Friday in Camden");
     expect(link?.getAttribute("href")).toBe("/social/crews/50000000-0000-4000-8000-000000000001");
-    expect(host.textContent).not.toContain("No crews yet.");
+    expect(host.textContent).not.toContain("No groups yet.");
     expect(host.querySelector(".crews__note")).toBeNull();
   });
 
@@ -147,14 +147,14 @@ describe("crews stay behind the Social gate", () => {
     auth.user = { id: "account-a" };
     transport.action.mockResolvedValue(Response.json({}, { status: 503 }));
     await mount(createElement(CrewsPanel));
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load your crews.");
-    expect(host.textContent).not.toContain("No crews yet.");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load your groups.");
+    expect(host.textContent).not.toContain("No groups yet.");
     transport.action.mockResolvedValue(Response.json({ items: [], nextCursor: null }));
     const retry = Array.from(host.querySelectorAll("button")).find((button) => button.textContent === "Try again");
     expect(retry).toBeDefined();
     await act(async () => { retry!.click(); });
     expect(host.querySelector('[role="alert"]')).toBeNull();
-    expect(host.textContent).toContain("No crews yet.");
+    expect(host.textContent).toContain("No groups yet.");
   });
 
   it("holds the crew detail read until identity resolves and preserves a refusal", async () => {
@@ -165,8 +165,8 @@ describe("crews stay behind the Social gate", () => {
     auth.identityResolved = true;
     await mount(detail());
     expect(transport.action).toHaveBeenCalled();
-    expect(host.textContent).not.toContain("Who is in");
-    expect(host.textContent).not.toContain("Leave this crew");
+    expect(host.textContent).not.toContain("Who’s coming");
+    expect(host.textContent).not.toContain("Leave group");
   });
 
   it("reads founding membership only for a settled signed-in identity", async () => {
@@ -230,16 +230,16 @@ describe("the follow control says where the friendship stands", () => {
     );
   }
 
-  it("calls a two-sided follow Mates, and says so", () => {
+  it("calls a two-sided follow Friends, and says so", () => {
     const html = markup({ initialFollowing: true, followsViewer: true });
-    expect(html).toContain("Mates");
+    expect(html).toContain("Friends");
     expect(html).toContain("You follow each other");
   });
 
   it("keeps a one-sided follow honestly one-sided", () => {
     const html = markup({ initialFollowing: true, followsViewer: false });
     expect(html).toContain("Following");
-    expect(html).not.toContain("Mates");
+    expect(html).not.toContain("Friends");
     expect(html).toMatch(/haven(?:'|&#x27;)t followed back/);
   });
 });
@@ -274,14 +274,27 @@ describe("profile statistics are ways in", () => {
     }),
   );
 
-  it("links every one of the six tiles", () => {
+  it("puts both connections beside the name and links all four activities", () => {
     const tiles = html.match(/class="profileStat"/g) ?? [];
     const links = html.match(/<a[^>]*class="profileStatLink"/g) ?? [];
-    expect(tiles).toHaveLength(6);
-    expect(links).toHaveLength(6);
+    expect(tiles).toHaveLength(4);
+    expect(links).toHaveLength(4);
+    expect(html).toContain("14</strong> followers");
+    expect(html).toContain("9</strong> following");
   });
 
-  it("points each tile at the surface that holds what it counts", () => {
+  it("shows a single first action only when the activity is known to be empty", () => {
+    const empty = (crawls: number | null) => renderToStaticMarkup(createElement(ProfileHeader, {
+      profile, stats: { pintsLogged: 0, cheapestPintGbp: null, crawlsPosted: 0, memoriesPosted: 0 },
+      followers: 0, following: 0, points: 0, posts: 0, crawls, firstAction: "Log a price",
+    }));
+    expect(empty(0)).not.toContain("profileStat");
+    expect(empty(0)).not.toContain("profileConnections");
+    expect(empty(0)).toContain("Log a price");
+    expect(empty(null)).not.toContain("Log a price");
+  });
+
+  it("points each link at the surface that holds what it counts", () => {
     expect(html).toContain('href="/u/sam/people/followers"');
     expect(html).toContain('href="/u/sam/people/following"');
     expect(html).toContain('href="/u/sam#timeline"');

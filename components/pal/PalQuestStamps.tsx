@@ -68,12 +68,12 @@ export default function PalQuestStamps({ pal, print }: { pal: Pick<PubPal, "name
   const pages = palPassportPages(stamps);
   return (
     <section className="palStampBook" aria-labelledby="pal-stamp-book-title" data-testid="pal-stamp-book">
-      <h2 id="pal-stamp-book-title">Price passport</h2>
+      <h2 id="pal-stamp-book-title">Price stamps</h2>
       {pages.length === 0 ? (
         <p className="palStampBookEmpty">
-          {pal.name} hands out one price quest a day. Each one you answer stamps a page for that part of London.{" "}
+          Check one price a day to get a stamp for that area.{" "}
           <Link href="/near" prefetch={false}>
-            Find today&apos;s quest
+            Find today&apos;s price
           </Link>
         </p>
       ) : (

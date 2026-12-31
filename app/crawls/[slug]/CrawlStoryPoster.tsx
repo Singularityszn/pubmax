@@ -8,7 +8,6 @@ import PlacePhoto from "@/components/listing/PlacePhoto";
 import type { PlacePhoto as PlacePhotoData } from "@/components/listing/placePhotoRules";
 import ShareBar from "@/components/share/ShareBar";
 import Screen from "@/components/ui/screen";
-import { computeChaosScore } from "@/lib/chaosScore";
 import type { DurableStory } from "@/lib/crawlStoryStore";
 
 import { formatGbp } from "@/lib/formatGbp";
@@ -32,32 +31,6 @@ function crawlMapHref(story: DurableStory): Route {
   params.set("mode", "build");
   params.set("pubs", ids.join(","));
   return `/map?${params.toString()}`;
-}
-
-// Chaos Score (issue #30, PRD "The Spill" § The Lock-In): optional, playful,
-// computed from signals this durable story already carries: stop count, price
-// spread across priced stops, and the story's own vibe tags. A durable story
-// has no per-stop timestamp or borough field yet, so lateness and borough hops
-// stay at their "no signal" default (0) here rather than guessing.
-function chaosScoreFor(story: DurableStory) {
-  const prices = story.stops.map((stop) => stop.priceGbp ?? null);
-  return computeChaosScore({
-    stopCount: story.stops.length,
-    prices,
-    vibeTags: story.vibeTags,
-  });
-}
-
-// Build a /api/chaos-card URL carrying the already-computed score, grade and
-// line so the OG image never has to recompute (and can never drift from what
-// is shown on the page).
-function chaosCardHref(story: DurableStory, chaos: ReturnType<typeof computeChaosScore>): Route {
-  const params = new URLSearchParams();
-  params.set("title", story.title);
-  params.set("score", String(chaos.score));
-  params.set("grade", chaos.grade);
-  params.set("line", chaos.oneLiner);
-  return `/api/chaos-card?${params.toString()}`;
 }
 
 export default function CrawlStoryPoster({
@@ -85,10 +58,6 @@ export default function CrawlStoryPoster({
     totalGbp: pricedStops === stopCount ? total : null,
   });
 
-  // Chaos Score + meme export (issue #30): computed once here so the on-page
-  // badge and the shared card always agree.
-  const chaos = chaosScoreFor(story);
-  const chaosCard = chaosCardHref(story, chaos);
 
   return (
     <article className="storyPoster">
@@ -132,7 +101,7 @@ export default function CrawlStoryPoster({
         ) : null}
 
         {story.vibeTags.length ? (
-          <ul className="storyTags" aria-label="Crawl vibe tags">
+          <ul className="storyTags" aria-label="Tags">
             {story.vibeTags.map((tag) => (
               <li key={tag} className="storyTag">
                 {tag}
@@ -155,7 +124,7 @@ export default function CrawlStoryPoster({
 
               </div>
               <span className="storyStopPrice">
-                {typeof stop.priceGbp === "number" ? formatGbp(stop.priceGbp) : "Price unknown"}
+                {typeof stop.priceGbp === "number" ? formatGbp(stop.priceGbp) : "No price"}
               </span>
             </li>
           ))}
@@ -163,38 +132,15 @@ export default function CrawlStoryPoster({
 
         <div className="storyReceipt" role="group" aria-label="Crawl total">
           <span>
-            {pricedStops === stopCount ? "Round total" : "Recorded subtotal"}
+            {pricedStops === stopCount ? "Round total" : "Total so far"}
             <small>
               {pricedStops} of {stopCount} stop{stopCount === 1 ? "" : "s"} priced
             </small>
           </span>
-          <strong>{pricedStops > 0 ? formatGbp(total) : "Prices unknown"}</strong>
-        </div>
-
-        {/* Chaos Score (issue #30): optional and playful; a crawl with zero
-            stops (should not happen, but never trust it) just shows "Quiet". */}
-        <div className="storyChaos" role="group" aria-label="Chaos Score">
-          <span className="storyChaosScore">
-            {chaos.score}
-            <small>/100</small>
-          </span>
-          <span className="storyChaosBody">
-            <strong className="storyChaosGrade">{chaos.grade}</strong>
-            <span className="storyChaosLine">{chaos.oneLiner}</span>
-          </span>
+          <strong>{pricedStops > 0 ? formatGbp(total) : "No prices"}</strong>
         </div>
 
         <div className="storyActions">
-          {/* Meme export (issue #30): a branded OG-style card of the score,
-              opened in a new tab so it can be saved or shared directly. */}
-          <a
-            href={chaosCard}
-            className="storySecondaryBtn"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Share the chaos
-          </a>
           <CrawlStoryCopyButton />
         </div>
 
@@ -216,8 +162,6 @@ export default function CrawlStoryPoster({
             .map((stop) => ({ venueId: stop.venueId, venueName: stop.venueName }))}
           returnPath={`/crawls/${slug}`}
         />
-
-        <p className="storyFootnote">Pubs, prices and the route between them.</p>
       </Screen>
     </article>
   );

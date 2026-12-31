@@ -38,7 +38,7 @@ function PreviousScore({ id, name }: Pick<Drink, "id" | "name">) {
   if (!summary || shownAverage === null) return null;
   return (
     <span className="ratingNote">
-      Earlier listing · {name} · {shownAverage.toFixed(1)}/5 ({summary.count} ratings)
+      Earlier drink · {name} · {shownAverage.toFixed(1)}/5 ({summary.count} ratings)
     </span>
   );
 }
@@ -66,7 +66,7 @@ export default function DrinkRowMain({ drink, meta, venueId, venueName }: DrinkR
           <span className="drinkServing">{serving}</span>
         ) : null}
         {drink.alcoholType === "low-no" ? (
-          <span className="drinkLowNoChip">Low/no</span>
+          <span className="drinkLowNoChip">Low or no alcohol</span>
         ) : null}
       </button>
       {/* The community score, keyed by the stable drink id (see migration

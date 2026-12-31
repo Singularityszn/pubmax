@@ -81,7 +81,7 @@ import { isPintDropRating, PINT_DROP_STARS_NOT_SAVED } from "@/lib/pintDropRatin
 import type { RatingValue } from "@/lib/ratings";
 
 const PRICE_FALL_CLOCK_MS = 60_000;
-const PINT_DROP_ALREADY_POSTED = "Your first try did post this Pint Drop. Nothing was sent twice.";
+const PINT_DROP_ALREADY_POSTED = "Your first try worked. Nothing was posted twice.";
 
 /** What a saved drop could not save beside itself, in the drinker's words. The same send completes it. */
 function unsavedPartLine(
@@ -208,8 +208,8 @@ export function dropReceiptText(
   currency: PriceCurrency = "GBP",
 ): string {
   const receipt = addedToNight
-    ? "Cheers. Added to your night."
-    : "Cheers. Your Pint Drop is live.";
+    ? "Added to your night."
+    : "Posted.";
   const submittedGbp = Number(submittedPrice);
   const outcomeLine = confirmationOutcomeLine(
     outcome,
@@ -643,8 +643,8 @@ export function usePintDrops(
         ok: false,
         text:
           authConfigured && !signedIn
-            ? "Sign in to post a Pint Drop."
-            : "Finish setting your PUBMAXX handle before posting.",
+            ? "Sign in to post."
+            : "Choose a handle before you post.",
       });
       return;
     }
@@ -656,7 +656,7 @@ export function usePintDrops(
     } catch (error) {
       if (submittedAccountSignal.aborted || composerRevision.current !== submittedComposerRevision) return;
       setSubmitting(false);
-      setDropMsg({ ok: false, text: photoFitMessage(error, "Could not open that photo. Remove it, then choose another one.") });
+      setDropMsg({ ok: false, text: photoFitMessage(error, "Couldn't open that photo. Choose another one.") });
       return;
     }
     if (submittedAccountSignal.aborted || composerRevision.current !== submittedComposerRevision) return;
@@ -777,7 +777,7 @@ export function usePintDrops(
     if (!inForm) closeForm();
     const savingMsg: DropMsg = {
       ok: true,
-      text: "Cheers. Saving your Pint Drop…",
+      text: "Saving…",
       links: [{ href: "/social", label: "Open Social" }],
       accountRevision: submittedAccountRevision,
     };
@@ -903,7 +903,7 @@ export function usePintDrops(
           startPintDropSubmission(clientRequestId, submittedAccountRevision),
           response.ok
             ? { type: "succeeded", ...scope, dropId: String(data?.drop?.id ?? "") }
-            : { type: "failed", ...scope, message: errorMessageFrom(data, pintDropFailureFallback(response.status, "Could not save that drop.")), canRetry: true },
+            : { type: "failed", ...scope, message: errorMessageFrom(data, pintDropFailureFallback(response.status, "Couldn't save that. Try again.")), canRetry: true },
         );
         if (answered.phase === "posting") return;
         if (answered.phase === "failed") {
@@ -965,7 +965,7 @@ export function usePintDrops(
         if (addedToNight) {
           links.push({
             href: barTabPath(venueId),
-            label: "Bar tab",
+            label: "Prices and photos",
           });
           const cleanHandle = submittedRound?.handle.replace(/^@+/, "") ?? "";
           if (cleanHandle) {
@@ -1029,12 +1029,12 @@ export function usePintDrops(
       }, { requiresIdentity: true });
       const body: unknown = await res.json().catch(() => null);
       if (!res.ok) {
-        unhide(errorMessageFrom(body, "Could not report that Pint Drop. Try again."));
+        unhide(errorMessageFrom(body, "Couldn't report that. Try again."));
         return;
       }
-      setDropMsg({ ok: true, text: "Report received. That Pint Drop is hidden." });
+      setDropMsg({ ok: true, text: "Reported and hidden." });
     } catch {
-      unhide("Could not report that Pint Drop. Try again.");
+      unhide("Couldn't report that. Try again.");
     }
   }
 

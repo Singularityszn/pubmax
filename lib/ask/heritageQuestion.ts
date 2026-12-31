@@ -5,7 +5,7 @@ import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
 
 /** The reader names a pub that several listed pubs share. */
 export const HERITAGE_AMBIGUOUS_PUB_HINT =
-  "I cannot tell which pub you mean. Choose the pub on the map, then ask about its history.";
+  "Which pub do you mean? Choose it on the map, then ask again.";
 
 /** Preserve the complete requested name so a longer namesake cannot become a listed pub. */
 function heritageQuestionVenueName(query: string): string | null {

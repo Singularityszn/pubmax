@@ -156,9 +156,9 @@ export default function DrinkMenu({
             ← {backLabel}
           </button>
         ) : null}
-        <p className="drinkMenuEmptyTitle">No menu on record yet</p>
+        <p className="drinkMenuEmptyTitle">No menu yet</p>
         <p className="drinkMenuEmptyBody">
-          We have no drinks beyond the pint list for {venueName || "this pub"} yet.
+          We only have pint prices for {venueName || "this pub"} yet.
         </p>
       </div>
     );

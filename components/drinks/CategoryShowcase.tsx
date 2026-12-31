@@ -61,7 +61,7 @@ export interface CategoryShowcaseProps {
 }
 
 export function CategoryShowcase({
-  title = "Every drink, every colour",
+  title = "Drinks",
   glyphSize,
   className,
   hrefFor,

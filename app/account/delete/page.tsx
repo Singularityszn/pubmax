@@ -28,7 +28,7 @@ import "../../legal.css";
 
 const PAGE_TITLE = "Delete your account";
 const PAGE_DESCRIPTION =
-  "How to delete your PUBMAXX account from inside the app, what is removed, and what stays.";
+  "How to delete your PUBMAXX account: what is removed and what stays.";
 const LAST_UPDATED = legalRevisionLabel(LEGAL_REVISION_DATES.accountDelete);
 
 export const metadata: Metadata = {
@@ -55,8 +55,8 @@ export default function AccountDeletePage() {
         <Kicker>Your account</Kicker>
         <h1 className="legalTitle">{PAGE_TITLE}</h1>
         <p className="legalLede">
-          You can delete your PUBMAXX account yourself, from inside the app or
-          the site. It takes two taps and it cannot be undone.
+          You can delete your account in the app or on the site. It cannot be
+          undone.
         </p>
         <p className="legalUpdated">Last updated {LAST_UPDATED}</p>
       </header>
@@ -64,7 +64,7 @@ export default function AccountDeletePage() {
       <section className="legalSection" aria-labelledby="how">
         <h2 id="how" className="legalH2">How to delete it</h2>
         <ol className="legalList">
-          <li>Sign in, then open your avatar on Nearby.</li>
+          <li>Sign in, then tap your profile picture on Explore.</li>
           <li>
             Go to Settings, open Your data and choose <strong>Delete account</strong>.
           </li>
@@ -74,8 +74,7 @@ export default function AccountDeletePage() {
           </li>
         </ol>
         <p className="legalBody">
-          You are signed out of the device straight away. The deletion itself is
-          immediate, not a queued request.
+          Your account is deleted straight away and you are signed out.
         </p>
       </section>
 
@@ -96,8 +95,7 @@ export default function AccountDeletePage() {
           ))}
         </ul>
         <p className="legalBody">
-          Other drinkers rely on the prices you logged, so they stay when you go.
-          Only your name comes off them.
+          The prices you logged stay for other people. Your name comes off them.
         </p>
       </section>
 

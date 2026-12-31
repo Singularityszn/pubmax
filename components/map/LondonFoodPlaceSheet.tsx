@@ -82,9 +82,9 @@ export default function LondonFoodPlaceSheet({
         {standing.kind === "agreed" || standing.kind === "logged-once"
           ? `Coke Zero or Diet Coke: ${formatPrice(standing.priceGbp)}.`
           : readStatus === "degraded"
-            ? "Prices are unavailable just now."
+            ? "Couldn't load prices."
             : readStatus === "ready"
-              ? "Nobody has logged a Coke Zero or Diet Coke price here yet."
+              ? "No Coke Zero or Diet Coke price yet."
               : "Loading…"}
       </p>
 
@@ -197,7 +197,7 @@ function FoodPlacePriceLog({
       <div className="vpsubHead">
         <CupSoda size={16} aria-hidden="true" />
         <h3 id={titleId} className="vpsubTitle">
-          What did your Coke Zero or Diet Coke cost?
+          What did you pay for a Coke Zero or Diet Coke?
         </h3>
       </div>
       <div className="vpsubEntry">
@@ -265,7 +265,7 @@ function FoodPlacePriceLog({
         </p>
       ) : (
         <p className="vpsubNote">
-          Add a Coke Zero or Diet Coke price for this McDonald&rsquo;s.
+          Add a Coke Zero or Diet Coke price.
         </p>
       )}
       {contributionGateDialog}

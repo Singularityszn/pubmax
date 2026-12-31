@@ -97,7 +97,7 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopyError(
-        offlineOrMessage("Could not copy link. Try again.")
+        offlineOrMessage("Couldn't copy the link. Try again.")
       );
     }
   }
@@ -156,7 +156,7 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
       );
       await finishSave(res);
     } catch {
-      setSaveError(offlineOrMessage("Couldn't save a permanent link right now."));
+      setSaveError(offlineOrMessage("Couldn't save the link. Try again."));
     } finally {
       setSaving(false);
     }
@@ -191,7 +191,7 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
       }
       await finishSave(res);
     } catch {
-      setSaveError(offlineOrMessage("Couldn't save a permanent link right now."));
+      setSaveError(offlineOrMessage("Couldn't save the link. Try again."));
     } finally {
       setSaving(false);
     }
@@ -201,7 +201,7 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
     setSaveError(
       status === 429
         ? "You're saving crawls too fast. Try again in a minute."
-        : "Couldn't save a permanent link right now.",
+        : "Couldn't save the link. Try again.",
     );
   }
 
@@ -213,7 +213,7 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
     }
     const body = (await res.json()) as { slug?: string };
     if (!body.slug) {
-      setSaveError("Couldn't save a permanent link right now.");
+      setSaveError("Couldn't save the link. Try again.");
       return;
     }
     const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -223,7 +223,7 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
       await navigator.clipboard.writeText(link);
     } catch {
       setCopyError(
-        offlineOrMessage("Could not copy link. Try again.")
+        offlineOrMessage("Couldn't copy the link. Try again.")
       );
     }
   }
@@ -237,14 +237,14 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
         onClick={() => setOpen(true)}
       >
         <BookMarked size={ICON_SIZE.inline} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
-        Save as story
+        Save this crawl
       </button>
     );
   }
 
   return (
     <section
-      aria-label="Save this crawl as a shareable story"
+      aria-label="Save this crawl"
       style={{
         marginBottom: "12px",
         padding: "12px",
@@ -256,7 +256,7 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
       }}
     >
       <label style={{ display: "grid", gap: "4px" }}>
-        <span style={{ fontSize: "12px", color: "var(--ink-soft)" }}>Story title</span>
+        <span style={{ fontSize: "12px", color: "var(--ink-soft)" }}>Crawl name</span>
         <input
           type="text"
           value={title}
@@ -286,7 +286,7 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
           value={caption}
           maxLength={280}
           rows={2}
-          placeholder="What made this crawl worth walking?"
+          placeholder="Add a note"
           onChange={(event) => {
             setCopied(false);
             setCopyError("");
@@ -339,7 +339,7 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
           ) : (
             <Copy size={ICON_SIZE.inline} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
           )}
-          {copied ? "Copied" : "Copy share link"}
+          {copied ? "Copied" : "Copy link"}
         </button>
         {/* The durable upgrade: POST to /api/crawls for a permanent /crawls/[slug]
             link. The anonymous copy button above still works either way. */}

@@ -251,7 +251,7 @@ export function profileImageCropTarget(slot: ProfileImageSlot): CropTarget {
 
 /** The same sentence, for a crop target that is not a profile slot. */
 export function cropFrameLabelFor(nounLower: string): string {
-  return `Reposition your ${nounLower}. Drag it, or nudge it with the arrow keys.`;
+  return `Move your ${nounLower}. Drag it or use the arrow keys.`;
 }
 
 /**
@@ -266,11 +266,11 @@ export function unreadableImageMessageFor(
   likelyHeic: boolean,
 ): string {
   if (likelyHeic) {
-    return `This browser cannot open that ${nounLower}. Open it in Photos, share it as a JPEG, then choose it again.`;
+    return `This browser can't open that ${nounLower}. Open it in Photos, share it as a JPEG, then choose it again.`;
   }
-  return `Could not open that ${nounLower}. Choose another one.`;
+  return `Couldn't open that ${nounLower}. Choose another one.`;
 }
 
 export function cropFailedMessageFor(nounLower: string): string {
-  return `Could not prepare that ${nounLower}. Try again.`;
+  return `Couldn't prepare that ${nounLower}. Try again.`;
 }

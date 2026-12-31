@@ -12,8 +12,8 @@ import { holdPalVoiceAudio } from "./palVoiceAudioUnlock";
 import { playPalVoiceSound } from "./palVoiceSounds";
 import { usePalVoiceAvailability } from "./usePalVoiceAvailability";
 
-const PAL_SUMMON_WARMING_LINE = "Warming up voice";
-const PAL_SUMMON_LOAD_FAILED_LINE = "Voice didn't load. Tap again.";
+const PAL_SUMMON_WARMING_LINE = "Starting voice";
+const PAL_SUMMON_LOAD_FAILED_LINE = "Couldn't start voice. Tap again.";
 
 const readVoiceTap = () => {
   const host = readPalVoiceHost();
@@ -47,7 +47,7 @@ export default function MapPalTalk({ ownerId, pal, genome, cheer, line }: {
   const words = <span><strong>{pal.name}</strong><small role="status">{said}</small></span>;
   const className = cheer ? "palSummon isCheering" : "palSummon";
   if (availability === "unavailable") {
-    return <Link className={className} href="/pal" prefetch={false} aria-label={`Summon ${pal.name}, your Pub Pal`}
+    return <Link className={className} href="/pal" prefetch={false} aria-label={`Ask ${pal.name}, your Pub Pal`}
       onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}>{face}{words}</Link>;
   }
   return <button type="button" className={className} aria-label={`Talk to ${pal.name}, your Pub Pal`}

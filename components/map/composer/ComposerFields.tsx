@@ -61,7 +61,7 @@ export function ComposerFields({
           (never faked) unless a Round is actually open. */}
       <fieldset className="destinationField">
         <legend>Add to</legend>
-        <div className="destinationRow" role="group" aria-label="Add this Spill to">
+        <div className="destinationRow" role="group" aria-label="Add to">
           {SPILL_DESTINATIONS.map((key) => {
             const meta = DESTINATION_META[key];
             const resolved = resolveDestination(key, hasActiveRound);
@@ -91,9 +91,8 @@ export function ComposerFields({
       <div className="noteField">
         <div className="spillFieldHeader">
           <label className="spillFieldLabel" htmlFor={noteInputId}>
-            Story
+            Note
           </label>
-          <span className="voiceAffordance">Type or talk it in</span>
         </div>
         <div className="noteFieldRow">
           <textarea
@@ -136,7 +135,7 @@ export function ComposerFields({
 
       <fieldset className="generationField">
         <legend>When is this from?</legend>
-        <div className="generationRow" role="group" aria-label="Generation mode">
+        <div className="generationRow" role="group" aria-label="When is this from?">
           {GENERATION_PRESETS.map((preset) => {
             const selected = dropForm.era === preset.value;
             return (
@@ -153,19 +152,19 @@ export function ComposerFields({
           })}
         </div>
         <label className="visuallyHidden" htmlFor={eraInputId}>
-          Custom generation or memory label
+          Another date or name
         </label>
         <input
           id={eraInputId}
           value={dropForm.era}
           onChange={(event) => setDropForm({ ...dropForm, era: event.target.value })}
-          placeholder="Or write your own: 1998, first date, dad's local"
+          placeholder="Or type a year or date"
         />
       </fieldset>
 
       <fieldset className="vibeTagField">
-        <legend>The vibe</legend>
-        <div className="vibeTagRow" role="group" aria-label="Vibe tags: choose up to 4">
+        <legend>Vibe</legend>
+        <div className="vibeTagRow" role="group" aria-label="Vibe, up to 4">
           {VIBE_TAGS.map((tag) => {
             const selected = vibeTags.includes(tag);
             return (

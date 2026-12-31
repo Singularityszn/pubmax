@@ -52,13 +52,13 @@ describe("buildPlanInviteShareText", () => {
 describe("buildCrawlShareText", () => {
   it("includes the round total when the stops carry prices", () => {
     expect(buildCrawlShareText({ title: "Soho Loop", stopCount: 4, totalGbp: 21.4 })).toBe(
-      "Soho Loop. 4 stops, £21.40 a round. Listed on PUBMAXX.",
+      "Soho Loop. 4 stops, £21.40 a round. On PUBMAXX.",
     );
   });
 
   it("drops the money line when no stop was priced", () => {
     expect(buildCrawlShareText({ title: "Soho Loop", stopCount: 1, totalGbp: 0 })).toBe(
-      "Soho Loop. 1 stop. Listed on PUBMAXX.",
+      "Soho Loop. 1 stop. On PUBMAXX.",
     );
   });
 });

@@ -64,7 +64,7 @@ export default function VenuePicker({
         <span>Add stops</span>
       </div>
       <p className="description muted">
-        Add a pub from your results or remove a stop. Search or filter to narrow the list.
+        Add a pub or remove a stop.
       </p>
       <ul className="venuePickerList">
         {[...extraStops, ...matches].map((venue) => {
@@ -93,7 +93,7 @@ export default function VenuePicker({
       </ul>
       {resultCount > PICKER_LIMIT ? (
         <small className="pickerNote">
-          Showing {PICKER_LIMIT} of {resultCount} matches. Narrow the search to see more.
+          Showing {PICKER_LIMIT} of {resultCount} matches. Search to narrow them.
         </small>
       ) : null}
       {resultCount === 0 ? emptyState : null}

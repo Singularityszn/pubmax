@@ -104,7 +104,7 @@ it("enables message alerts through the native device without exposing the browse
     [{ action: "subscribe", token }, expect.any(AbortSignal)],
     [{ action: "preferences", enabled: true, preview: false }, expect.any(AbortSignal)],
   ]);
-  expect(action().textContent).toBe("Turn off alerts on all devices");
+  expect(action().textContent).toBe("Turn off on all devices");
 });
 
 it("closes with Escape and returns focus to the toggle", async () => {
@@ -147,7 +147,7 @@ it.each(["preview", "enabled", "muted"] as const)("keeps a saved %s change when 
   await act(async () => finishRead(Response.json(settings)));
   expect(toggle().getAttribute("aria-busy")).toBe("false");
   if (kind === "preview") expect(preview().checked).toBe(true);
-  else expect(action().textContent).toBe(kind === "muted" ? "Unmute this chat" : "Turn off alerts on all devices");
+  else expect(action().textContent).toBe(kind === "muted" ? "Unmute this chat" : "Turn off on all devices");
   expect(state.save).toHaveBeenCalledWith(kind === "muted"
     ? { action: "mute", conversationId: "thread", muted: true }
     : { action: "preferences", enabled: kind === "enabled", preview: kind === "preview" }, expect.any(AbortSignal));
@@ -252,5 +252,5 @@ it("does not confirm device activation from global consent alone", async () => {
   state.save.mockRejectedValueOnce(new DOMException("Timed out", "TimeoutError"));
   await click(action());
   expect(host.querySelector('[role="status"]')).not.toBeNull();
-  expect(action().textContent).toBe("Turn on alerts on this device");
+  expect(action().textContent).toBe("Turn on for this device");
 });

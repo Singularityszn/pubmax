@@ -125,10 +125,10 @@ export default function MatesBoardClient({ crewId }: { crewId?: string } = {}): 
         }
         if (!response.ok) {
           discardBody(response);
-          throw new Error("Mates' board unavailable");
+          throw new Error("Friends' board unavailable");
         }
         const board = parseMatesBoard(await response.json());
-        if (!board || (crewId && !board.crewTitle)) throw new Error("Mates' board malformed");
+        if (!board || (crewId && !board.crewTitle)) throw new Error("Friends' board malformed");
         update({ status: "ready", board });
       })
       .catch((error: unknown) => {
@@ -168,7 +168,7 @@ export default function MatesBoardClient({ crewId }: { crewId?: string } = {}): 
         actionsAfterContent
         primary={<MapDoorLink door="/map?log=1">{`Log a price · +${BOARD_EARN_RULES[0].points}`}</MapDoorLink>}
         secondary={crewId
-          ? <Link<string> prefetch={false} href={crewPath(crewId)}>Back to crew</Link>
+          ? <Link<string> prefetch={false} href={crewPath(crewId)}>Back to group</Link>
           : <Link prefetch={false} href="/social/leagues">{LEAGUES_COPY.door}</Link>}
       >
         <section className="matesBoard" aria-labelledby="mates-board-title" aria-busy={state.status === "loading"}>

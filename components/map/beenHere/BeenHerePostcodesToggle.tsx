@@ -13,23 +13,23 @@ function plural(count: number, one: string, many: string): string {
 }
 
 function postcodesCaption(progress: BeenHereProgress | null, on: boolean): string | null {
-  if (!on) return "Shade each London postcode by how many of its pubs you've marked Been here.";
+  if (!on) return "Shades each London postcode by pubs you've been to.";
   if (!progress) return null;
   const { districts, visitedWithoutPostcode } = progress;
   const lines: string[] = [];
   if (districts.length === 0) {
-    lines.push("Mark a pub Been here and its postcode shows up on the map.");
+    lines.push("Mark a pub as Been here to shade its postcode.");
   } else {
     const pubs = districts.reduce((sum, row) => sum + row.visited, 0);
     lines.push(
-      `${plural(pubs, "pub", "pubs")} across ${plural(districts.length, "postcode", "postcodes")}, out of the pubs on our London list.`,
+      `${plural(pubs, "pub", "pubs")} across ${plural(districts.length, "postcode", "postcodes")}.`,
     );
   }
   if (visitedWithoutPostcode > 0) {
     lines.push(
       visitedWithoutPostcode === 1
         ? "1 of yours has no postcode on our list, so no postcode counts it."
-        : `${visitedWithoutPostcode} of yours have no postcode on our list, so no postcode counts them.`,
+        : `${visitedWithoutPostcode} more have no postcode.`,
     );
   }
   return lines.join(" ");

@@ -19,7 +19,7 @@ function summary(month: YearMonth, through: number): string {
     ...counted(month.drinks, "drink logged", "drinks logged"),
     ...counted(month.kept, "night kept", "nights kept"),
   ];
-  return parts.length > 0 ? parts.join(" · ") : "A quiet one. Nothing recorded.";
+  return parts.length > 0 ? parts.join(" · ") : "Nothing logged";
 }
 
 /** Twelve bars to drag across, tap, or walk with the arrow keys. One tab stop. */

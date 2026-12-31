@@ -173,7 +173,7 @@ export default function SignPostcard({ signs, area }: Card) {
       const encoded = png.slice(png.indexOf(",") + 1);
       if (native) {
         const outcome = await shareNativePostcard(encoded, title);
-        if (outcome === "unavailable") setStatus("Couldn’t open sharing. You can still take a screenshot.");
+        if (outcome === "unavailable") setStatus("Couldn’t share. Take a screenshot instead.");
         return;
       }
       const bytes = Uint8Array.from(atob(encoded), (value) => value.charCodeAt(0));
@@ -185,7 +185,7 @@ export default function SignPostcard({ signs, area }: Card) {
       await navigator.share({ files: [image], title });
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
-        setStatus(native ? "Couldn’t open sharing. You can still take a screenshot." : "Couldn’t share. Save the postcard instead.");
+        setStatus(native ? "Couldn’t share. Take a screenshot instead." : "Couldn’t share. Save the postcard instead.");
       }
     } finally {
       setBusy(false);

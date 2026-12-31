@@ -50,7 +50,7 @@ function pubsCountLabel({
   if (filter !== "all") parts.push(SCRAPED_SOURCE_LABELS[filter]);
   if (zone !== "all") parts.push(`Zone ${zone}`);
   if (totalPages > 1) parts.push(`Page ${page} of ${totalPages}`);
-  if (!complete) parts.push("Some chain data is unavailable");
+  if (!complete) parts.push("Some pubs are missing");
   return parts.join(" · ");
 }
 
@@ -169,7 +169,7 @@ export default function PubsGallery({
                     </>
                   ) : (
                     <>
-                      <span className="pubsCardNoPrice">No listed price yet.</span>{" "}
+                      <span className="pubsCardNoPrice">No price yet.</span>{" "}
                       <Link<string>
                         className="pubsCardLog"
                         href={pintDropDoorHref(pub.id)}
@@ -253,7 +253,7 @@ export default function PubsGallery({
         hrefForPage={(target) => pubsIndexHref({ source: filter, zone: zone === "all" ? null : zone, page }, target)} />
 
       {pubs.length === 0 ? (
-        <p className="pubsEmpty">No pubs under that filter yet. Loosen it, or take it to the map.</p>
+        <p className="pubsEmpty">No pubs match this filter. Clear it or open the map.</p>
       ) : null}
     </div>
   );

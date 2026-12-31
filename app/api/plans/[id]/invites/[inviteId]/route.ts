@@ -15,7 +15,7 @@ export async function DELETE(request: Request, context: RouteContext<"/api/plans
   }
 
   const { id, inviteId } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   let body: Record<string, unknown> = {};
   try {
     const text = await request.text();

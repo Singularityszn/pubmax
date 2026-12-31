@@ -80,7 +80,7 @@ export default function SpoonsValueLensControl({
             ))}
           </ul>
           <p className="spoonsValueLensNote">
-            {`Units the best £10 round holds. Most pubs pour ${formatUnits(modal)}. `}
+            {`Units you get for £10. Most pubs: ${formatUnits(modal)}. `}
             {SPOONS_VALUE_RESPONSIBLE_LINE}
           </p>
         </>
@@ -89,10 +89,10 @@ export default function SpoonsValueLensControl({
       {on && state.status !== "ready" ? (
         <p className="spoonsValueLensNote" role="status" aria-live="polite">
           {state.status === "loading"
-            ? "Reading the ranking."
+            ? "Loading…"
             : state.status === "empty"
-              ? "Nothing is ranked here yet."
-              : "The ranking would not load. Turn the lens off and on to ask again."}
+              ? "No pubs ranked here."
+              : "Couldn't load. Turn this off and on to try again."}
         </p>
       ) : null}
     </section>

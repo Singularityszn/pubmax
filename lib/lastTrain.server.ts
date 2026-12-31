@@ -594,7 +594,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
       live: false,
     });
     return json({
-      error: "Last Pint is only available for London pubs right now.",
+      error: "Last trains are only for London pubs right now.",
       station: null,
       trains: [],
       departures: [],
@@ -604,7 +604,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     });
   }
   if (await isLastRideLimited(request, stableOnly ? "last-train-stable" : "last-train")) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Wait a minute.", "RATE_LIMITED", 429, { retryable: true });
   }
   const routeController = new AbortController();
   const routeTimer = setTimeout(() => routeController.abort(), LAST_TRAIN_ROUTE_BUDGET_MS);
@@ -629,7 +629,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     });
     return json({
       error:
-        "Couldn't reach TfL just now. Showing the nearest known station from our map. Check live times before you head out.",
+        "Couldn't get train times. This is the nearest station.",
       station: { id: known.id, name: known.commonName, distanceM: Math.round(known.distance) },
       trains: [],
       departures: [],

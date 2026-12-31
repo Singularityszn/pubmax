@@ -138,10 +138,10 @@ describe("price evidence mission render", () => {
     // The chips fill the field with what the drinker paid; they are not a
     // claim about what the pint costs. Only the chip carrying the venue's own
     // recorded figure says so, and it says it in words.
-    expect(html).toContain("Tap what you paid");
+    expect(html).toContain("What did you pay?");
     expect(html).toContain("Quick-add price");
     expect(html.match(/vpsubQuickTag/g)).toHaveLength(1);
-    expect(html).toContain('title="The price on record here"');
+    expect(html).toContain('title="The price here now"');
     // The tag must sit on the chip carrying the recorded figure itself, not
     // merely appear once somewhere in the row.
     const taggedChip = html.match(/<button[^>]*vpsubQuickChip[^>]*>[\s\S]*?<\/button>/g)
@@ -157,9 +157,9 @@ describe("price evidence mission render", () => {
         communityPrices,
       }),
     );
-    expect(html).toContain("Tap what you paid");
+    expect(html).toContain("What did you pay?");
     expect(html).not.toContain("vpsubQuickTag");
-    expect(html).not.toContain('title="The price on record here"');
+    expect(html).not.toContain('title="The price here now"');
   });
 
   it("keeps the sheet form after a failed write by leaving the composer mounted", () => {

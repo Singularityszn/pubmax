@@ -52,6 +52,6 @@ async function smallerPhoto(photo: File, budget: number): Promise<File> {
   const fitted = await fitMomentPhoto(photo, budget);
   if (fitted.outcome === "fitted") return fitted.file;
   throw new PhotoFitError(fitted.outcome === "unreadable"
-    ? "Could not open that photo. Remove it, then choose another one."
-    : "That photo is too large to send. Remove it, then choose another one.");
+    ? "Couldn't open that photo. Choose another one."
+    : "That photo is too large. Choose another one.");
 }

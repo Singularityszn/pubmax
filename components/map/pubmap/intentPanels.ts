@@ -24,20 +24,20 @@ const logIntentFallback = () => import("@/components/map/pubmap/LogIntentFallbac
 
 const panelWait = createElement("div", { className: "lazyPanelWait", role: "status", "aria-label": "Loading" });
 
-export const MapPlannerPanel = lazyPanel(plannerPanel, "The planner could not open.", panelWait);
+export const MapPlannerPanel = lazyPanel(plannerPanel, "Couldn't open the planner.", panelWait);
 export const VenuePeekPintPrice = lazyPanel(
   peekPintPrice,
-  "The price could not load.",
+  "Couldn't load the price.",
   createElement("span", { role: "status" }, PRICE_PENDING_LINE),
 );
-export const LandmarkStoryBody = lazyPanel(landmarkStory, "The story could not open.", panelWait);
+export const LandmarkStoryBody = lazyPanel(landmarkStory, "Couldn't open the story.", panelWait);
 export const LandmarkStoryHead = lazyPanel<ComponentProps<typeof StoryHead>>(
   () => landmarkStory().then((m) => ({ default: m.LandmarkStoryHead })),
-  "The story could not open.",
+  "Couldn't open the story.",
 );
 export const LogIntentFallback = lazyPanel<ComponentProps<typeof LogFallback>>(
   () => logIntentFallback().then((m) => ({ default: m.LogIntentFallback })),
-  "This could not open.",
+  "Couldn't open this.",
   panelWait,
 );
 

@@ -167,7 +167,7 @@ describe("finished Plan routes", () => {
 
     expect(renderedStops()).toEqual(stops);
     expect(container.textContent?.includes("Propose swap")).toBe(canSwap);
-    expect(Boolean(container.querySelector('[aria-label="Mystery envelopes"]'))).toBe(hasMystery);
+    expect(Boolean(container.querySelector('[aria-label="Hidden stops"]'))).toBe(hasMystery);
     expect(Boolean(container.querySelector('[data-testid="proposal-draft"]'))).toBe(canSwap);
   });
 
@@ -181,7 +181,7 @@ describe("finished Plan routes", () => {
     capability.token = "cookie-seat";
     await act(async () => { window.dispatchEvent(new Event(`pubmax:plan-capability:${PLAN}`)); });
     expect(renderedStops()).toEqual(["The George"]);
-    expect(container.querySelector(".invitePreview__join")).toBeNull();
+    expect(container.querySelector(".invitePreview")).toBeNull();
     expect(read).toHaveBeenCalledOnce();
   });
 
@@ -196,14 +196,14 @@ describe("finished Plan routes", () => {
     await mountWithMemberRead(null);
     capability.token = "recovered-seat";
     await act(async () => { window.dispatchEvent(new Event(`pubmax:plan-capability:${PLAN}`)); });
-    const checking = { stops: renderedStops(), join: !!container.querySelector(".invitePreview__join"),
+    const checking = { stops: renderedStops(), join: !!container.querySelector(".invitePreview"),
       status: !!container.querySelector('[role="status"]') };
     await act(async () => resolveRead(answer === "failed" ? new Response(null, { status: 503 })
       : jsonResponse(answer === "member" ? finished : preview)));
     expect(checking).toEqual({ stops: [], join: false, status: true });
     expect(renderedStops()).toEqual(answer === "member" ? ["The George"] : []);
     expect(Boolean(container.querySelector(".invitePreview"))).toBe(answer !== "member");
-    expect(container.querySelector(".invitePreview__join")).toBeNull();
+    expect(container.querySelector(".invitePreview a, .invitePreview button")).toBeNull();
   });
 
   it("hides a finished route when a guest loses their seat before the next read resolves", async () => {
@@ -288,7 +288,7 @@ describe("the route preview ask", () => {
       window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: null, storageArea: localStorage }));
     });
     expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent)).toEqual(["The George", "The Swan", "The Crown"]);
-    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes");
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route");
     if (save && !save.disabled) await act(async () => save.click());
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);
   });
@@ -308,13 +308,13 @@ describe("the route preview ask", () => {
       expect(button, label).toBeDefined();
       await act(async () => button!.click());
     };
-    await press("First pub packed? Skip to stop 2");
+    await press("Skip to stop 2");
     expect(container.textContent).toContain("Meet at The Swan instead.");
     await press("Discard changes");
     expect(renderedStops()).toEqual(["The George", "The Swan"]);
     expect(write).not.toHaveBeenCalled();
-    await press("First pub packed? Skip to stop 2");
-    await press("Save route changes");
+    await press("Skip to stop 2");
+    await press("Save route");
     expect(write).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       expectedRouteRevision: 4,
       stops: [expect.objectContaining({ venueId: "v-the-swan" })],
@@ -342,7 +342,7 @@ describe("the route preview ask", () => {
     });
     expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent)).toEqual(["The George", "The Lamb", "The Crown"]);
     await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Lamb"]')!.click());
-    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes");
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route");
     await act(async () => save!.click());
     const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
     expect(JSON.parse(String(patch?.[1]?.body))).toMatchObject({ expectedRouteRevision: 2 });
@@ -376,7 +376,7 @@ describe("the route preview ask", () => {
     await act(async () => editControl().click());
     await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
     await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
-    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes")!;
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route")!;
     await act(async () => save.click());
     expect(renderedStops()).toEqual(["The George", "The Lamb", "The Crown"]);
     expect(editControl().disabled).toBe(false);
@@ -411,7 +411,7 @@ describe("the route preview ask", () => {
       resolveRefresh(jsonResponse(saved));
     });
     expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent)).toEqual(["The George", "The Lamb", "The Crown"]);
-    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes");
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route");
     if (save && !save.disabled) await act(async () => save.click());
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);
     expect(localStorage.getItem(key)).toBeNull();
@@ -485,7 +485,7 @@ describe("the route preview ask", () => {
     await act(async () => editControl().click());
     await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
     await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
-    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes")!;
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route")!;
     await act(async () => save.click());
     const key = `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`;
     const oldValue = localStorage.getItem(key);
@@ -515,7 +515,7 @@ describe("the route preview ask", () => {
     await act(async () => {
       window.dispatchEvent(new StorageEvent("storage", { key: `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`, newValue: null, storageArea: localStorage }));
     });
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Could not refresh the saved route");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load the route");
     expect(editControl().disabled).toBe(true);
   });
 
@@ -531,7 +531,7 @@ describe("the route preview ask", () => {
     await act(async () => editControl().click());
     await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
     await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
-    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes");
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route");
     expect(save).toBeDefined();
     await act(async () => save!.click());
     expect(renderedStops()).toEqual(["The George", "The Crown"]);
@@ -558,7 +558,7 @@ describe("the route preview ask", () => {
     await act(async () => second.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", altKey: true, bubbles: true })));
     expect([...container.querySelectorAll(".planStop__name")].map((node) => node.textContent)).toEqual(["The George", "The Swan", "The Crown"]);
     await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
-    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes")!;
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route")!;
     await act(async () => save.click());
     expect(renderedStops()).toEqual(["The George", "The Crown"]);
     const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");

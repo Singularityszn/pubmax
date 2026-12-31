@@ -120,7 +120,7 @@ export default function PlanColumn({
     <>
       <Button type="button" variant="secondary" aria-disabled={host.nearby.loading || undefined}
         onClick={host.nearby.loading ? undefined : host.nearby.onPlan}>
-        {host.nearby.loading ? "Finding your location…" : "Plan a night at the pubs nearest to me"}
+        {host.nearby.loading ? "Finding your location…" : "Plan a route near me"}
       </Button>
       {host.nearby.error ? <p role="alert">{host.nearby.error}</p> : null}
     </>
@@ -159,7 +159,7 @@ export default function PlanColumn({
                       <span className="planColumnPlace">{mapPlanDrinkPriceDescription(drinkPresentation, venue.id, drinkPrices, drinkPriceStatus)}</span>
                     ) : null}
                   </button>
-                ) : <span className="planColumnPub planColumnPlace">Pub details unavailable</span>}
+                ) : <span className="planColumnPub planColumnPlace">Couldn&apos;t load pub</span>}
                 {venue && at !== undefined ? price(venue, at) : null}
                 <IconButton type="button" variant="ghost" className="planColumnRemove" aria-label={`Remove ${venue?.name ?? `stop ${index + 1}`}`}
                   onClick={() => remove(id, venue?.name ?? `stop ${index + 1}`)}>

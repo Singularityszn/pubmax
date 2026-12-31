@@ -71,10 +71,10 @@ for (const width of [390, 1440]) {
         await page.getByRole("button", { name: `Add ${pub.name}, ${pub.area}`, exact: true }).click({ timeout: 1_000 });
       }).toPass({ timeout: 20_000 });
     }
-    await page.getByLabel("Drink and serving", { exact: true }).selectOption(comparisonDrinkKey(drink));
-    await page.getByLabel("Number in your order", { exact: true }).fill("2");
+    await page.getByLabel("Drink and size", { exact: true }).selectOption(comparisonDrinkKey(drink));
+    await page.getByLabel("How many", { exact: true }).fill("2");
     await page.getByRole("button", { name: "Add to order", exact: true }).click();
-    await page.getByLabel("Public meeting point, optional").selectOption("big-ben");
+    await page.getByLabel("Meeting point (optional)").selectOption("big-ben");
     await page.getByRole("button", { name: "Compare these pubs", exact: true }).click();
     const results = page.getByRole("region", { name: "Your order, pub by pub" });
     const branch = (address: string) => results.getByRole("listitem").filter({
@@ -84,15 +84,15 @@ for (const width of [390, 1440]) {
     const second = branch("2 Test Street");
     await expect(first.getByText("Order total £10.00", { exact: true })).toBeVisible();
     await expect(first.getByText("2 × Guinness, pint: £10.00", { exact: true })).toBeVisible();
-    await expect(second.getByText("No complete total for this order. Order incomplete.", { exact: true })).toBeVisible();
+    await expect(second.getByText("No prices for this order.", { exact: true })).toBeVisible();
     await expect(second.getByText("Serving size is not recorded.", { exact: true })).toBeVisible();
     await expect(second).not.toContainText("£");
-    await expect(results.getByText(/No saving can be compared between pubs/)).toBeVisible();
+    await expect(results.getByText(/Only one pub has prices for your full order/)).toBeVisible();
     await expect(results).not.toContainText("Compared with");
     const shared = page.getByRole("textbox", { name: "Pub links to share" });
     await expect(shared).toHaveValue(/venue-test-a[\s\S]*venue-test-b/);
     await expect(shared).not.toHaveValue(/Big Ben|Guinness|£/);
-    await expect(page.getByRole("link", { name: "Open this pub to plan: The Crown, 1 Test Street", exact: true })).toHaveAttribute("href", "/map?sel=venue-test-a");
+    await expect(page.getByRole("link", { name: "Open on the map: The Crown, 1 Test Street", exact: true })).toHaveAttribute("href", "/map?sel=venue-test-a");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.getByRole("button", { name: "Remove Guinness, pint", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Your order, pub by pub", exact: true })).toHaveCount(0);

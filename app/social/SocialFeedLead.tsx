@@ -91,7 +91,7 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
     <>
       {tonight.status === "error" ? (
         <section className="socialTonight" aria-labelledby="social-tonight-title">
-          <h2 id="social-tonight-title">Tonight with your mates</h2>
+          <h2 id="social-tonight-title">Tonight with your friends</h2>
           <div className="socialTonightNote" role="status">
             <b>Couldn&rsquo;t load tonight&rsquo;s plans</b>
             <button type="button" onClick={retry}>Try again</button>
@@ -99,7 +99,7 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
         </section>
       ) : plans.length > 0 ? (
         <section className="socialTonight" aria-labelledby="social-tonight-title">
-          <h2 id="social-tonight-title">Tonight with your mates</h2>
+          <h2 id="social-tonight-title">Tonight with your friends</h2>
           <ul>
             {plans.map((plan) => {
               const closure = crawlMeetingClosure(plan.meetingVenueId, plan.startTime);
@@ -115,7 +115,7 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
                 </p>
                 <p className="socialTonightFoot">
                   <span><span className="socialTonightFigure">{plan.memberCount}</span> going</span>
-                  <Link<string> prefetch={false} href={crewPath(plan.crewId)}>{plan.mine ? "Open" : "Ask to join"}</Link>
+                  <Link<string> prefetch={false} href={crewPath(plan.crewId)}>{plan.mine ? "Open" : "View crawl"}</Link>
                 </p>
               </li>
               );
@@ -153,7 +153,7 @@ export default function SocialFeedLead({ compose, refresh, name, stories, viewer
     const query = searchQuery.trim();
     if (query.startsWith("@")) {
       if (!loadMates) {
-        setSearchStatus("Sign in to search for mates.");
+        setSearchStatus("Sign in to search for friends.");
         return;
       }
       onMateSearch(query.slice(1));
@@ -188,8 +188,8 @@ export default function SocialFeedLead({ compose, refresh, name, stories, viewer
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.currentTarget.value)}
-            placeholder="Pub or @mate"
-            aria-label="Search a pub or a mate"
+            placeholder="Pub or @name"
+            aria-label="Search pubs or friends"
           />
         </form>
       ) : null}

@@ -20,16 +20,15 @@ describe("mapPriceTrustBeats", () => {
     expect(beats.find((beat) => beat.id === "unknown")?.detail).toMatch(/pint price/i);
   });
 
-  it("keeps the unpriced sheet line honest about grey pins", () => {
+  it("says an unpriced pub has no price", () => {
     for (const replacesEstimate of [true, false]) {
-      expect(unpricedVenueTrustLine(replacesEstimate)).toMatch(/Grey on the map/);
+      expect(unpricedVenueTrustLine(replacesEstimate)).toMatch(/No pint price yet/);
       expect(unpricedVenueTrustLine(replacesEstimate)).not.toMatch(/!/);
     }
   });
 
-  it("asks for a second drinker only where one report cannot set the pin", () => {
+  it("promises a pin only where one report can set it", () => {
     expect(unpricedVenueTrustLine(true)).toMatch(/goes on the map/);
-    expect(unpricedVenueTrustLine(true)).not.toMatch(/second/i);
-    expect(unpricedVenueTrustLine(false)).toMatch(/second drinker/);
+    expect(unpricedVenueTrustLine(false)).not.toMatch(/goes on the map/);
   });
 });

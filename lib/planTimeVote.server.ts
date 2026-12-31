@@ -22,7 +22,7 @@ import { requireSupabaseAdmin } from "@/lib/supabase";
 import { isPlanTerminal } from "@/lib/planTerminal";
 
 export const hasMemoryTimePoll = (id: string) => !!currentMemoryTimeVote(id);
-const closed = () => publicApiError("This vote has closed. Check the Plan time.", "CONFLICT", 409);
+const closed = () => publicApiError("This vote has closed. Check the plan time.", "CONFLICT", 409);
 const unavailable = () => publicApiError("Couldn’t check the vote.", "UNAVAILABLE", 503, { retryable: true });
 const forbidden = () => publicApiError("Only the host can choose the time.", "FORBIDDEN", 403);
 
@@ -69,7 +69,7 @@ async function startVote(id: string, starts: string[], now: number, revision: nu
   const shortlist = await readPlanShortlist(id);
   for (const [key, vote] of polls) if (vote.expires <= now && vote.kind !== "saving") polls.delete(key);
   if (shortlist.status !== "missing" || polls.size >= 1000) return unavailable();
-  if (hasMemoryAttendance(id)) return publicApiError("Guests have already replied. Edit the Plan time instead.", "CONFLICT", 409);
+  if (hasMemoryAttendance(id)) return publicApiError("Guests have already replied. Edit the plan time instead.", "CONFLICT", 409);
   if (polls.has(id)) return closed();
   const vote: TimeVote = {
     kind: "open", starts, votes: new Map(), startTime, revision, invite,

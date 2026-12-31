@@ -292,69 +292,11 @@
   outline-offset: 2px;
 }
 
-/* --- Chaos Score (issue #30) ------------------------------------------------
-   A small dashed-edge badge, same family as .storyReceipt but visually
-   distinct (rounded score "coin" + grade/line) so it reads as a fun aside,
-   never as another financial figure. Entirely optional/playful — no emoji,
-   copy stays dry per the rubric in lib/chaosScore.ts. */
-
-.storyChaos {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-top: 14px;
-  padding: 14px 18px;
-  border: 1px dashed var(--hairline-strong);
-  border-radius: var(--radius);
-  background: var(--panel-raised);
-}
-
-.storyChaosScore {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: baseline;
-  gap: 2px;
-  font-family: var(--font-data);
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text);
-}
-
-.storyChaosScore small {
-  font-size: var(--text-sm);
-  font-weight: 400;
-  color: var(--ink-soft);
-}
-
-.storyChaosBody {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.storyChaosGrade {
-  font-size: var(--text-sm);
-  letter-spacing: 0.3px;
-  color: var(--ink);
-}
-
-.storyChaosLine {
-  font-size: var(--text-sm);
-  color: var(--ink-soft);
-}
-
 /* Share strip — a quiet stamp row under the actions, above the footnote. */
 .storyShare {
   margin-top: 20px;
   padding-top: 16px;
   border-top: 1px dashed var(--line);
-}
-
-.storyFootnote {
-  margin: 22px 0 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
 }
 
 /* --- responsive to 375px -------------------------------------------------- */

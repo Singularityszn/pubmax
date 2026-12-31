@@ -177,7 +177,7 @@ describe("post-callback handle claim routing", () => {
     "/social/leaderboard?crew=50000000-0000-4000-8000-000000000001",
     "/social?tab=discover",
     "/tonight",
-    // The Plan that "Lock it in" asked to save.
+    // The Plan that "Save plan" asked to save.
     "/plan?resumePlanAction=50000000-0000-4000-8000-000000000001",
   ])("returns a new account to the route it opened: %s", async (door) => {
     const destination = await handleClaimRouteAfterSignIn(

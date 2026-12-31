@@ -340,7 +340,7 @@ export async function notifyPlanUpdate(
   return sendPushToTokens(targets, {
     title: !decision && payload.useCallerCopy ? payload.title : "Plan update",
     body: payload.reason === "proposal_accepted" ? "The route’s changed. See the new stops."
-      : payload.reason === "proposal_rejected" ? "The route’s staying as it is."
+      : payload.reason === "proposal_rejected" ? "The route hasn’t changed."
       : payload.useCallerCopy ? payload.body : "Open your Plans to see what changed.",
     threadId: "plans",
     data: { kind: "plan_update", url: decision || payload.reason === "start_changed" ? `/plan/${encodeURIComponent(payload.planId)}` : "/plan" },

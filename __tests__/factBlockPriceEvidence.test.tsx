@@ -84,7 +84,7 @@ describe("fact prices keep their own evidence and population", () => {
     const { document } = documentFor(mixedPubs());
     const rows = [...document.querySelectorAll(".factStatTable tr")];
     const cheap = rows.find((row) => row.textContent?.includes("Cheapest pint"))!;
-    const dear = rows.find((row) => row.textContent?.includes("Dearest tracked pint"))!;
+    const dear = rows.find((row) => row.textContent?.includes("Dearest pint"))!;
     expect(cheap.textContent).toContain("Cheap lager · Pint");
     expect(cheap.querySelector("a")).toBeNull();
     expect(cheap.querySelector("time")).toBeNull();
@@ -120,7 +120,7 @@ describe("fact prices keep their own evidence and population", () => {
   it("states an unknown drink and serving without inventing them for a qualified flat price", () => {
     const { document } = documentFor([{ name: "Flat", cheapestPrice: 5,
       priceSource: "Pub menu", priceObservedAt: "2026-10-02" }]);
-    expect(document.querySelector(".factStatTable")?.textContent).toContain("Pint name unavailable");
+    expect(document.querySelector(".factStatTable")?.textContent).toContain("Pint name not known");
     expect(document.querySelector(".factStatTable")?.textContent).not.toContain("Pub menu. Link unavailable.");
   });
 });

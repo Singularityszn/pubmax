@@ -141,13 +141,13 @@ async function mount(surface: "social" | "discover" | "you") {
     createElement(Probe), createElement(Suspense, { fallback: "Loading" }, content))));
 }
 function retry() {
-  const button = [...host.querySelectorAll("button")].find((item) => /retry/i.test(item.textContent ?? ""));
+  const button = [...host.querySelectorAll("button")].find((item) => /retry|try again/i.test(item.textContent ?? ""));
   expect(button, host.textContent ?? "").toBeDefined();
   button!.click();
 }
 function expectVerifiedSocialControls() {
   expect(host.querySelector(".sampleSkeleton.socialFeed")).toBeNull();
-  const controls = host.querySelector('nav[aria-label="Whose posts"]');
+  const controls = host.querySelector('nav[aria-label="Which posts"]');
   expect(controls).not.toBeNull();
   expect(controls?.closest("[data-sample-skeleton]")).toBeNull();
 }
@@ -251,7 +251,7 @@ describe("account identity recovery", () => {
 
   it("lets the You page recover without treating an unavailable account as a missing handle", async () => {
     await mount("you");
-    expect(host.textContent).toContain("Your profile could not load");
+    expect(host.textContent).toContain("Couldn’t load your profile");
     expect(host.textContent).not.toContain("Claim");
     identityResponse = async () => json({ handle: "alice" });
     await act(async () => retry());
@@ -315,7 +315,7 @@ describe("account identity recovery", () => {
       : async () => { throw new TypeError("Network unavailable"); };
     await mount("you");
     expect(actions.identityResolved).toBe(false);
-    expect(host.textContent).toContain("Your profile could not load");
+    expect(host.textContent).toContain("Couldn’t load your profile");
     identityResponse = async () => json({ handle: "alice" });
     await act(async () => retry());
     expect(actions.handle).toBe("alice");
@@ -326,7 +326,7 @@ describe("account identity recovery", () => {
     await mount("you");
     expect(actions.identityResolved).toBe(true);
     expect(actions.handle).toBeNull();
-    expect(host.textContent).not.toContain("Your profile could not load");
+    expect(host.textContent).not.toContain("Couldn’t load your profile");
     expect(host.querySelector('[aria-label="Loading your profile"]')).toBeNull();
   });
 });

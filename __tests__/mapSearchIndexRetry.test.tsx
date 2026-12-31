@@ -34,8 +34,8 @@ vi.mock("@/lib/mapSearchIndexLoader", () => ({
 
 import MapSearchSuggest from "@/components/map/MapSearchSuggest";
 
-const NO_MATCH = "Nothing matching that";
-const NOT_CHECKED = "We couldn't check every pub.";
+const NO_MATCH = "No matches.";
+const NOT_CHECKED = "Couldn't load every pub.";
 const retryButton = () => [...container.querySelectorAll("button")].find((button) => button.textContent === "Retry");
 
 let container: HTMLDivElement;

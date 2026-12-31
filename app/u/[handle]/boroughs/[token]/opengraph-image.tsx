@@ -34,7 +34,7 @@ export default async function Image({ params }: ImageProps) {
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <div style={{ display: "flex", fontSize: 30, fontWeight: 500, color: OG.muted }}>{title}</div>
           <div style={{ display: "flex", fontSize: 64, fontWeight: 700, color: OG.ink, lineHeight: 1.05 }}>
-            {card ? boroughBingoCountLine(filled) : "London, one borough at a time"}
+            {card ? boroughBingoCountLine(filled) : "London boroughs visited"}
           </div>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, width: "100%" }}>

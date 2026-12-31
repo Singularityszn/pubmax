@@ -216,8 +216,8 @@ export const VENUE_KIND_FILTER_WORD = "Filters";
 
 /** What a reader hears. The visible label is a count; this one says what it counts. */
 export function venueKindFilterAriaLabel(refinementCount: number): string {
-  if (refinementCount === 0) return "Filters: venue types, view and zone";
-  return `Filters: venue types, view and zone, ${refinementCount} ${
+  if (refinementCount === 0) return "Filters: types of place, view and zone";
+  return `Filters: types of place, view and zone, ${refinementCount} ${
     refinementCount === 1 ? "filter" : "filters"
   } on`;
 }

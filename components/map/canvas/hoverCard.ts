@@ -99,7 +99,7 @@ function experienceHoverCardCopy(
       priceSuffix: noun ? `for ${noun}` : "for this view",
       availabilityNote: noun
         ? drinkLensUnknownSentence(noun, lensStatus)
-        : "No price logged for this view",
+        : "No price",
       detailLabel: isPubVenueKind(kind) ? "pub detail" : "venue detail",
       pendingNote: "",
     };

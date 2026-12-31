@@ -204,8 +204,8 @@ describe("a pub's sheet, in and out", () => {
     expect(tooLong.length).toBeGreaterThan(IMPORT_TEXT_MAX);
     for (const [text, line] of [
       [tooMany, `Bring in up to ${IMPORT_ROWS_MAX} rows at a time.`],
-      [tooLong, "That sheet is too big to read at once. Bring it in a part at a time."],
-      ["x".repeat(4 * IMPORT_TEXT_MAX), "That sheet is too big to read at once. Bring it in a part at a time."],
+      [tooLong, "That sheet is too big. Bring it in a part at a time."],
+      ["x".repeat(4 * IMPORT_TEXT_MAX), "That sheet is too big. Bring it in a part at a time."],
     ] as const) {
       const refused = await bring({ venueId: PUB, kind: "stock", text, confirm: true });
       expect(refused.status).toBe(413);

@@ -152,7 +152,7 @@ describe("borough price evidence", () => {
     const row = document.querySelector(".boroughPubRows > li")!;
     expect(row.textContent).toContain("£3.50");
     expect(row.textContent).toContain("Selected lager · Pint");
-    expect(row.querySelector("button")?.getAttribute("aria-label")).toBe("Send to mates: The Selected Arms");
+    expect(row.querySelector("button")?.getAttribute("aria-label")).toBe("Send to friends: The Selected Arms");
     expect(row.querySelector('a[target="_blank"]')).toBeNull();
     expect(row.querySelector("time")).toBeNull();
     expect(row.textContent).not.toContain("Equal-price cider");

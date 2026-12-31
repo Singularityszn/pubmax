@@ -24,7 +24,7 @@ export default function CrawlStoryCopyButton({
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setError(
-        offlineOrMessage("Could not copy link. Try again.")
+        offlineOrMessage("Couldn’t copy the link. Try again.")
       );
     }
   }

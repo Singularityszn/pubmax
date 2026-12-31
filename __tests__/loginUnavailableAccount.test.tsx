@@ -46,11 +46,11 @@ describe("unavailable sign-in with a known account", () => {
     auth.unavailable = true;
     await act(async () => root.render(<LoginPage addAccount={addAccount} />));
     const links = [...host.querySelectorAll("a")];
-    expect(links.find((link) => link.textContent?.trim() === (addAccount ? "Continue to the map" : "Explore the map"))?.getAttribute("href")).toBe("/map");
+    expect(links.find((link) => link.textContent?.trim() === "Open the map")?.getAttribute("href")).toBe("/map");
     expect(links.find((link) => link.textContent === "Your profile")?.getAttribute("href")).toBe("/u/you");
     if (addAccount) {
       expect(host.textContent).not.toContain("Browse without signing in");
-      expect(host.querySelector('[role="alert"]')?.textContent).toContain("still signed in");
+      expect(host.querySelector('[role="alert"]')?.textContent).toContain("You can't add another account right now");
       expect(host.querySelector('section[aria-label="Sign-in options"]')).toBeNull();
     }
   });
@@ -59,7 +59,7 @@ describe("unavailable sign-in with a known account", () => {
     auth.user = null;
     auth.unavailable = true;
     await act(async () => root.render(<LoginPage addAccount />));
-    expect(host.querySelector('[role="alert"]')?.textContent).toBe("Your account could not be checked.");
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe("Couldn't check your account.");
     expect([...host.querySelectorAll("button")].some((button) => button.textContent === "Try again")).toBe(true);
     expect([...host.querySelectorAll("a")].find((link) => link.textContent?.includes("Browse without signing in"))?.getAttribute("href")).toBe("/map");
     expect(host.textContent).not.toContain("Your profile");

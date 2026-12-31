@@ -118,7 +118,7 @@ function nightReceiptResponse(read: OwnedNightReceiptRead): Response {
 
 export const GET = withPlanRequestReads(async (request: Request, context: Context): Promise<Response> => {
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const view = new URL(request.url).searchParams.get("view");
   if (view !== null) {
     if (view !== "receipt") return publicApiError("That Plan view doesn't exist.", "PLAN_VIEW_INVALID", 400);
@@ -127,7 +127,7 @@ export const GET = withPlanRequestReads(async (request: Request, context: Contex
   // The tally does not wait for the Plan. It is used only once the Plan is found.
   const [lookup, vibeTally] = await Promise.all([planStateResult(id), safeVibeTally(id)]);
   if (!lookup.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
-  if (!lookup.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!lookup.plan) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   // §4.10: a valid host/guest capability gets the raw PlanState it always did;
   // everyone else gets the redacted preview. The capability is the WHOLE
   // question and there is no second one.
@@ -145,7 +145,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   }
 
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   let body: Record<string, unknown>;
   try {
     body = requireJsonObject(await boundedJson(request));
@@ -169,7 +169,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (hasStops || editDetails || nightContext) {
     const read = await planStateResult(id);
     if (!read.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
-    if (!read.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    if (!read.plan) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
     current = read.plan;
     if (editDetails && Number(current.plan.routeRevision ?? 1) !== expectedRouteRevision) {
       return planUpdateError("conflict");
@@ -184,7 +184,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   let firstStopChanged = false;
   let savedAnchor: string | null = null;
   if (canonicalStops) {
-    if (!current) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    if (!current) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
     firstStopChanged = startStopChanged(current.stops, canonicalStops);
     savedAnchor = current.plan.anchorVenueId ?? null;
     stops = (await resolvePlanSelectedDrinkPriceEvidence(canonicalStops, body.stops as unknown[], nightContext ?? current.context))

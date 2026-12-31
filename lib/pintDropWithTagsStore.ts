@@ -374,7 +374,7 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
 
   return {
     async propose(actor, dropId, handles) {
-      if (!isWithTagId(dropId)) throw new WithTagError("That Pint Drop is not valid.", "invalid");
+      if (!isWithTagId(dropId)) throw new WithTagError("Check the details and try again.", "invalid");
       const drop = await deps.drop(dropId);
       const actorHandle = normalizeHandle(actor.handle);
       if (

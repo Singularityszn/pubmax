@@ -12,23 +12,21 @@ function Pigeon({ facingLeft = false }: { facingLeft?: boolean }) {
   );
 }
 
-export default function VibesPoster({ caption, going = false }: { caption: string; going?: boolean }) {
+export default function VibesPoster({ artOnly = false }: { artOnly?: boolean }) {
   return (
-    <svg className="vibesPoster" aria-hidden="true" focusable="false" viewBox="0 0 360 176">
+    <svg className="vibesPoster" aria-hidden="true" focusable="false" viewBox="0 0 360 176" preserveAspectRatio="xMidYMid slice">
       <path fill="#f4bf54" d="M0 0h360v176H0z" />
       <circle cx="300" cy="47" r="35" fill="#fff1bf" />
       <path fill="#ef8458" d="M0 110h25V95h13v10h28V91h9v10h78V72h17V51h8v28h69V53h5V38h5v15h5v17h34V35h10v27h6V46h8v25h40v110H0z" />
       <path fill="#802f45" d="M0 137h25v-20h12v-9h9v9h34v42h202v-56h34v-8h7v8h37v75H0z" />
       <path fill="#0d3731" d="M69 128h225v48H69zM58 124h247v9H58z" />
       <path stroke="#f8d07e" strokeWidth="2" d="M77 153h210" />
-      <text x="182" y="147" fill="#faebcb" fontSize="12" letterSpacing="3" textAnchor="middle">PUBMAXX</text>
+      {!artOnly ? <text x="182" y="147" fill="#faebcb" fontSize="12" letterSpacing="3" textAnchor="middle">PUBMAXX</text> : null}
       <path fill="#ffe9a8" d="M85 160h35v16H85zM136 160h35v16h-35zM189 160h35v16h-35zM240 160h35v16h-35z" />
-      <Pigeon />
-      <Pigeon facingLeft />
-      <path fill="#852846" d="M208 63q-14-10-7-14 4-3 7 2 3-5 7-2 7 4-7 14" />
-      <g fill="#4b1831" transform="translate(19 25) rotate(-5)">
-        <text fontSize="10" letterSpacing="1.6">{caption}</text>
-        <text fontSize="34" letterSpacing="-1.5" y="32">{going ? "See you" : "Fancy"}<tspan x="0" dy="31">{going ? "there." : "one?"}</tspan></text>
+      <g transform={artOnly ? "translate(-28 0)" : undefined}>
+        <Pigeon />
+        <Pigeon facingLeft />
+        <path fill="#852846" d="M208 63q-14-10-7-14 4-3 7 2 3-5 7-2 7 4-7 14" />
       </g>
     </svg>
   );

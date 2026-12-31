@@ -160,7 +160,7 @@ describe("GET /api/social/crews/:crewId/public", () => {
     expect((await response.json()).spendBand).toBeNull();
   });
 
-  it("prints no band when one stop has no listed price, and Full at the cap", async () => {
+  it("prints no band when one stop has no price, and Full at the cap", async () => {
     store.readShareCard.mockResolvedValueOnce({
       ...shareSource,
       memberCount: 9,
@@ -249,8 +249,8 @@ describe("GET /api/social/crews/:crewId/public", () => {
   });
 
   it.each([
-    new SocialCrewStoreError("NOT_FOUND", 404, "Social Crew not found."),
-    new SocialCrewStoreError("UNAVAILABLE", 503, "Social Crew is unavailable right now."),
+    new SocialCrewStoreError("NOT_FOUND", 404, "Crawl not found."),
+    new SocialCrewStoreError("UNAVAILABLE", 503, "This crawl isn't loading. Try again."),
   ])("maps public store errors without leaking authority", async (error) => {
     store.readShareCard.mockRejectedValueOnce(error);
 

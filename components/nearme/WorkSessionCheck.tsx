@@ -11,14 +11,14 @@ export default function WorkSessionCheck({ evidence }: { evidence: VerifiedWorkA
   return (
     <details className="ndnSession">
       <summary>Check your stay</summary>
-      <p>Enter your planned times in London.</p>
+      <p>Enter your times.</p>
       <label>Arrive<input type="datetime-local" value={start} onChange={(event) => setStart(event.currentTarget.value)} /></label>
       <label>Leave<input type="datetime-local" value={end} onChange={(event) => setEnd(event.currentTarget.value)} /></label>
       <p role="status">
-        {result === "incomplete" ? "Enter both times to check the day pass." : null}
-        {result === "invalid" ? "Enter valid London times, with departure after arrival." : null}
-        {result === "ends-after-access" ? "Your stay continues past the day pass end." : null}
-        {result === "unknown" ? "The recorded day pass terms do not confirm that your stay is covered." : null}
+        {result === "incomplete" ? "Enter both times." : null}
+        {result === "invalid" ? "Leave time must be after arrival." : null}
+        {result === "ends-after-access" ? "Your stay runs past the end of the day pass." : null}
+        {result === "unknown" ? "We can't confirm the day pass covers your stay." : null}
       </p>
     </details>
   );
