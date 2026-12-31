@@ -18,6 +18,11 @@ import { publishedOffers } from "@/lib/publishedOffers";
 import NearbyPubs, { nearbyPubs, pricedNearbyPubs, pubGuides } from "./NearbyPubs";
 import { withinWait } from "./withinWait";
 
+import earlierDates from "@/data/earlier_menu_dates.json";
+import EarlierMenus from "./EarlierMenus";
+import { IrishMenuExtras } from "./IrishMenuExtras";
+import { brunchBarAfterMiss } from "@/lib/irishMenuExtras.server";
+import BrunchPage from "./BrunchPage";
 import { displayDrinkName } from "@/components/listing/displayCase";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { PintPriceBadge } from "@/components/PriceBadge";
@@ -127,6 +132,12 @@ const AMENITIES: ReadonlyArray<{ key: keyof Venue["amenities"]; label: string }>
   { key: "happyHour", label: "Happy hour" },
 ];
 const SHOWN_PINTS = 6;
+const datedMenus = new Map(Object.entries(earlierDates));
+
+function PubMenuHistory({ id }: { id: string }) {
+  const dates = datedMenus.get(id);
+  return dates ? <EarlierMenus key={id} venueId={id} dates={dates} /> : null;
+}
 
 function hoursLine(windows: Array<{ opens: string; closes: string }> | undefined): string {
   if (windows === undefined) return "Not stated";
@@ -302,6 +313,12 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
           titleId="pub-title"
           answer={<div className="pubPage__answer">
             <Suspense fallback={null}><BaseDogPolicy id={pub.id} /></Suspense>
+            {pub.id === "venue-ie-n10983896409" && (
+              <p className="pubPage__note">The castle reported a temporary closure on 29 December 2026. Check before visiting.</p>
+            )}
+            {pub.id === "venue-ie-n1423559526" && (
+              <p className="pubPage__note">The November 2025 menu lists separate day and late-night prices. Check today’s rates with the bar.</p>
+            )}
             <PubPint venueId={pub.id} place={pub} shown={shown} finished={finished} currency={currency} stored={storedPint(
               pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null, pub.estimate?.priceGbp,
             )} />
@@ -325,7 +342,9 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
         <PubWhatsOn venueId={pub.id} />
         <PubDeals venueId={pub.id} />
+        {currency === "EUR" && <IrishMenuExtras id={pub.id} />}
         <DrinkPricesUnlessLogged prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} shown={shown} finished={finished} pintAnchor currency={currency} />
+        <PubMenuHistory id={pub.id} />
         {!pub.unnamed ? (
           <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
         ) : null}
@@ -493,6 +512,13 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
       robots: { index: false, follow: true },
     };
   }
+  if (read.status === "missing") {
+    const bar = await brunchBarAfterMiss(id);
+    if (bar) return {
+      title: `${bar.name} brunch menu`, alternates: { canonical: `/pubs/${bar.id}` },
+      robots: { index: false, follow: true },
+    };
+  }
   if (read.status !== "found") {
     return {
       title: read.status === "unavailable" ? "Pub" : "Pub not found",
@@ -577,6 +603,13 @@ export default async function PubPage({ params, searchParams }: PageProps) {
     if (read.pub.kind === "club") return renderClub(read.pub);
     const prices = await basePubPrices(read.pub);
     return renderBasePub(read.pub, prices, await searchPage(read.pub.id));
+  }
+  if (read.status === "missing") {
+    const bar = await brunchBarAfterMiss(id);
+    if (bar) {
+      redirectMergedVenueId("/pubs", id, bar.id);
+      return <BrunchPage bar={bar} />;
+    }
   }
   if (read.status !== "found") notFound();
   const { venue } = read;
@@ -712,6 +745,7 @@ async function renderPub(venue: Venue) {
 
         <div className="pubPage__rest">
           <PubPriceSections venueId={venue.id} venueName={venue.name} record={record} />
+          <PubMenuHistory id={venue.id} />
           <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
           {priceRecord}
 
