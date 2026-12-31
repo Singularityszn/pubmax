@@ -5,6 +5,7 @@ import { branchMenuWithPints, DrinkPricesSection } from "@/app/pubs/[id]/DrinkPr
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
 import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
 import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
+import { withPubSentRows } from "@/lib/pubSentPrices.server";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { authoritativeBundleRows, isListedMenuRow, parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
@@ -42,6 +43,18 @@ describe("a branch menu and a rotating tap board", () => {
     expect(guest).toContain("Exmoor - Beast");
     expect(guest).toMatch(/Third pint[^£]*£1\.06.*Half pint[^£]*£1\.60.*Pint[^£]*£3\.19/);
     expect(menu.split("<summary>Guest ales (")[0]).not.toContain("Exmoor - Beast");
+    const pub = { id: "venue-1dyrfr0", name: "Rochester Castle" };
+    const withHalf = (approvedAt: string) => show(withPubSentRows(pub, rows, [
+      { field: "Exmoor - Beast, Half", priceGbp: 1.75, approvedAt },
+    ])).split("<li").filter(item => item.includes("Exmoor - Beast")).map(item => item.split("</li>")[0]).join("");
+    const newerHalf = withHalf("2026-12-28");
+    expect(newerHalf).toContain("£1.75");
+    expect(newerHalf).not.toContain("£1.60");
+    expect(newerHalf).toContain("£1.06");
+    expect(newerHalf).toContain("£3.19");
+    const olderHalf = withHalf("2026-12-26");
+    expect(olderHalf).toContain("£1.60");
+    expect(olderHalf).not.toContain("£1.75");
     expect(show(rows.map(row => ({ ...row, sourceUrl: board.sourceUrl })))).not.toContain("Guest ales (");
     expect(show(rows.map(row => ({ ...row, venueId: board.venueId })))).not.toContain("Exmoor - Beast");
   });

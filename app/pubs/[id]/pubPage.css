@@ -359,6 +359,10 @@
   border-top: 1px solid var(--line-soft);
 }
 
+.pubPage__drinkGroup .pubPage__note + .pubPage__pints {
+  margin-block-start: var(--space-2);
+}
+
 .pubPage__pints li:first-child {
   border-top: 0;
 }

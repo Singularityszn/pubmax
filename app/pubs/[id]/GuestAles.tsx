@@ -19,7 +19,8 @@ function beerName(name: string) {
 }
 
 function servingKey(name: string, size: string | null) {
-  return JSON.stringify([beerName(name), size?.trim().toLowerCase()]);
+  const measure = size?.trim().toLowerCase();
+  return JSON.stringify([beerName(name), measure === "half" ? "half pint" : measure]);
 }
 
 function readingTime(line: MenuLine) {
