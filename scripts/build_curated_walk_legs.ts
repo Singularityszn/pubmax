@@ -27,6 +27,8 @@ const cacheDir = cacheFlag > 0 ? process.argv[cacheFlag + 1] : undefined;
 
 type Way = { t: Record<string, string>; n: number[]; g: LngLat[] };
 type Edge = { to: number; cost: number };
+/** `doors` are the stops already put on this stretch of street. */
+type Segment = { a: number; b: number; weight: number; snapCost: number; doors: number[] };
 
 const NOT_A_WALK = new Set([
   "motorway", "motorway_link", "construction", "proposed", "razed", "abandoned", "platform",
@@ -74,7 +76,7 @@ async function readWays(id: string, points: LngLat[]): Promise<Way[]> {
 class StreetGraph {
   readonly edges = new Map<number, Edge[]>();
   readonly points = new Map<number, LngLat>();
-  private readonly segments: { a: number; b: number; weight: number; snapCost: number }[] = [];
+  private readonly segments: Segment[] = [];
   private nextId = -1;
   private readonly lngMetres: number;
 
@@ -89,7 +91,7 @@ class StreetGraph {
         if (index === 0) return;
         const before = way.n[index - 1]!;
         this.join(before, node, weight);
-        this.segments.push({ a: before, b: node, weight, snapCost });
+        this.segments.push({ a: before, b: node, weight, snapCost, doors: [] });
       });
     }
   }
@@ -110,8 +112,9 @@ class StreetGraph {
   /** Put a stop on the street outside it. Both legs of a stop share this node. */
   snap(stop: LngLat, reachable: ReadonlySet<number>): { node: number; metres: number } {
     let best = Number.POSITIVE_INFINITY;
-    let found: { a: number; b: number; weight: number; at: LngLat; metres: number } | null = null;
-    for (const { a, b, weight, snapCost } of this.segments) {
+    let found: { segment: Segment; at: LngLat; metres: number } | null = null;
+    for (const segment of this.segments) {
+      const { a, b, snapCost } = segment;
       if (!reachable.has(a)) continue;
       const from = this.points.get(a)!;
       const to = this.points.get(b)!;
@@ -126,15 +129,16 @@ class StreetGraph {
       const metres = this.metres(stop, at);
       if (metres + snapCost < best) {
         best = metres + snapCost;
-        found = { a, b, weight, at, metres };
+        found = { segment, at, metres };
       }
     }
     if (!found) throw new Error(`No street near ${stop.join(",")}`);
     const node = this.nextId;
     this.nextId -= 1;
     this.points.set(node, found.at);
-    this.join(node, found.a, found.weight);
-    this.join(node, found.b, found.weight);
+    const { a, b, weight, doors } = found.segment;
+    for (const neighbour of [a, b, ...doors]) this.join(node, neighbour, weight);
+    doors.push(node);
     return { node, metres: found.metres };
   }
 
