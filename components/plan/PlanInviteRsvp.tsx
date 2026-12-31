@@ -348,7 +348,7 @@ export default function PlanInviteRsvp({
   onSaved?: (state: PlanState) => void;
   /** What a person who is coming does next. */
   actions?: ReactNode;
-  /** The night has not started and had room for a mate when the page loaded. */
+  /** The night has not started and had room for a friend when the page loaded. */
   canPassOn?: boolean;
   pubs?: ReactNode;
   /** When and where. `directionsBelow` is true while `actions` is on the page. */
