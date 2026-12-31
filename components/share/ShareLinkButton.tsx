@@ -11,7 +11,9 @@ import { recordShare, shareLinkViaSheet } from "@/lib/shareSheet";
 import { siteOrigin } from "@/lib/siteUrl";
 
 /** A share sheet that never reports back must not hold the button for longer than this. */
-const DOUBLE_TAP_MS = 2000;
+const OPEN_SHEET_MS = 2000;
+/** Once a share has settled, only the second half of a double tap is ignored. */
+const DOUBLE_TAP_MS = 500;
 
 /** One button that sends a link through the share sheet. A browser with no share sheet copies it. */
 export default function ShareLinkButton({ path, title, text, surface, failed, children, ...look }: {
@@ -25,29 +27,26 @@ export default function ShareLinkButton({ path, title, text, surface, failed, ch
   children: ReactNode;
 } & Pick<ButtonProps, "variant" | "size" | "shape">): React.JSX.Element {
   const [notice, setNotice] = useState("");
-  const pending = useRef<{ since: number } | null>(null);
+  const pending = useRef<{ since: number; settled: boolean } | null>(null);
 
   async function share(since: number) {
     // A second tap while the sheet is opening would fail the first share and copy behind it.
-    if (pending.current && since - pending.current.since < DOUBLE_TAP_MS) return;
-    const attempt = { since };
+    if (pending.current && since - pending.current.since < (pending.current.settled ? DOUBLE_TAP_MS : OPEN_SHEET_MS)) return;
+    const attempt = { since, settled: false };
     pending.current = attempt;
     const isCurrent = () => pending.current === attempt;
-    let copied = false;
     setNotice("");
     const url = `${siteOrigin(window.location.href) ?? window.location.origin}${path}`;
     try {
       if (await shareLinkViaSheet({ title, text, url, surface }, { isCurrent }) !== "failed") return;
       await navigator.clipboard.writeText(url);
-      copied = true;
       if (!isCurrent()) return;
       recordShare(surface, "copy");
       setNotice("Link copied.");
     } catch {
       if (isCurrent()) setNotice(offlineOrMessage(failed));
     } finally {
-      // A copy settles at once, so it keeps the hold and a double tap copies and counts once.
-      if (!copied && isCurrent()) pending.current = null;
+      attempt.settled = true;
     }
   }
 
