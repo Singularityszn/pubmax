@@ -164,7 +164,7 @@ test.describe("social open dress rehearsal", () => {
       page.getByRole("heading", { name: "Choose your handle" }),
     ).toBeVisible();
 
-    await page.getByLabel("Your handle").fill(access.handle!);
+    await page.getByRole("textbox", { name: "Your handle" }).fill(access.handle!);
     await expect(page.getByText("Handle available.")).toBeVisible();
     await page.getByRole("button", { name: "Save handle" }).click();
 
@@ -364,7 +364,7 @@ test.describe("crawl preview journeys", () => {
         await expect(page.getByRole("heading", { name: "Choose a handle" })).toBeVisible();
         await page.getByRole("link", { name: "Choose handle" }).click();
       }
-      await page.getByLabel("Your handle").fill("night_owl");
+      await page.getByRole("textbox", { name: "Your handle" }).fill("night_owl");
       await expect(page.getByText("Handle available.")).toBeVisible();
       await page.getByRole("button", { name: "Save handle", exact: true }).click();
       await expect(page.getByRole("heading", { name: preview.title })).toBeVisible();

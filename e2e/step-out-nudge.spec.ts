@@ -290,7 +290,7 @@ test.describe("Step Out weekly nudge opt-in (390x844)", () => {
     const panel = page.getByTestId("step-out-nudge-pref");
     await expect(panel).toBeVisible({ timeout: 20_000 });
     await expect(panel.getByRole("heading", { name: "Weekly nudge" })).toBeVisible();
-    await expect(page.getByText(/at most one push a week/i)).toBeVisible();
+    await expect(page.getByText(/one notification a week at most/i)).toBeVisible();
     // Installed/standalone runtime: iOS install note is hidden.
     await expect(page.getByTestId("step-out-ios-install-note")).toHaveCount(0);
 

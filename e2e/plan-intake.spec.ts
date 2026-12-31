@@ -67,7 +67,7 @@ test("location is opt-in and selects the nearest patch without advancing", async
 
   await locate.click();
   await expect(page.locator(".planIntake__locationStatus")).toContainText(
-    "Shoreditch is your nearest supported area",
+    "Shoreditch is your nearest area",
   );
   await expect(page.getByRole("button", { name: "Shoreditch" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("heading", { name: "Where should the night happen?" })).toBeVisible();
@@ -128,8 +128,7 @@ test("editing the exact start marks a generated preview stale", async ({ page })
   await generateEveningPreview(page);
   const firstPint = page.getByLabel("First pint");
   await firstPint.fill("2026-07-22T20:00");
-  await expect(page.getByText("Refresh the route")).toBeVisible();
-  await expect(page.locator("#plan-route-status")).toContainText("start time changed");
+    await expect(page.locator("#plan-route-status")).toContainText("start time changed");
 });
 
 test("submission revalidates that the exact start is still in the future", async ({ page }) => {

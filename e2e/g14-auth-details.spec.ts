@@ -60,12 +60,12 @@ for (const path of ['switch', 'handoff'] as const) {
       else await menu.getByRole('button', { name: 'Sign out of @karan', exact: true }).click();
       await retired(page);
       if (banned) {
-        const alert = page.getByRole('alert').filter({ hasText: 'This account has been banned' });
+        const alert = page.getByRole('alert').filter({ hasText: 'This account is banned' });
         await expect(alert).toBeVisible();
         await alert.getByRole('button', { name: 'Dismiss' }).click();
         await expect(alert).toHaveCount(0);
       } else {
-        await expect(page.getByRole('alert').filter({ hasText: 'This account has been banned' })).toHaveCount(0);
+        await expect(page.getByRole('alert').filter({ hasText: 'This account is banned' })).toHaveCount(0);
       }
       if (path === 'switch') {
         await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.A.handle);
@@ -82,6 +82,6 @@ test('successful remembered switch changes the owner without a ban notice', asyn
   await seed(page);
   await switchB(await openMenu(page));
   await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.B.handle);
-  await expect(page.getByRole('alert').filter({ hasText: 'This account has been banned' })).toHaveCount(0);
+  await expect(page.getByRole('alert').filter({ hasText: 'This account is banned' })).toHaveCount(0);
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).user.id, AUTH_STORAGE_KEY)).toBe(ACCOUNTS.B.id);
 });

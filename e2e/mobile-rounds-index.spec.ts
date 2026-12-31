@@ -51,7 +51,7 @@ test("mobile Rounds index starts a round and explains link-based joining", async
   // answers in place.
   await openCode.click();
   const code = page.getByRole("textbox", { name: "Round code" });
-  const openRound = page.getByRole("button", { name: "Open", exact: true });
+  const openRound = page.getByRole("button", { name: "Join", exact: true });
   await expectTapTarget(code, "round code field");
   await expectTapTarget(openRound, "open round button");
   await code.fill("ab1");

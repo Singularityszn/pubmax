@@ -266,7 +266,7 @@ test("an over-limit drink price is blocked before any network attempt", async ({
 
   await expect(priceField).toHaveAttribute("aria-invalid", "true");
   await expect(submit.getByRole("alert")).toContainText(
-    "£30 is our ceiling for one drink",
+    "£30 is the most for one drink",
   );
   await expect(logButton).toBeDisabled();
 
@@ -359,8 +359,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
   const venueSheet = await openVenueSheet(page);
 
   const submit = await openPriceComposer(venueSheet);
-  // The copy uses a typographic apostrophe, so match the shape, not the glyph.
-  await expect(submit.getByRole("heading", { name: /What.s it tonight\?/ })).toBeVisible();
+  await expect(submit.getByRole("heading", { name: "What did you pay?" })).toBeVisible();
 
   // Every control is thumb-sized at 390px - this is a card used one-handed at
   // a bar, so a cramped target is a real defect, not a nit.

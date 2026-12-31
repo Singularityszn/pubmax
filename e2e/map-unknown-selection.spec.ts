@@ -67,7 +67,7 @@ test.describe("unknown ?sel= honesty", () => {
       expect(refused).toBeGreaterThan(0);
       await expect(page.getByTestId("unknown-map-selection")).toHaveCount(0);
       await expect(venuePortal(page)).toHaveCount(0);
-      await expect(page.getByText("Loading…")).toHaveCount(0);
+      await expect(page.locator(".venueSheetSkeletonLabel")).toHaveCount(0);
       expect(new URL(page.url()).searchParams.get("sel")).toBe(id);
 
       const filters = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
@@ -85,7 +85,7 @@ test.describe("unknown ?sel= honesty", () => {
       await page.reload();
       await expect(venuePortal(page)).toBeVisible({ timeout: 45_000 });
       await expect(venuePortal(page)).toContainText("The Half Moon");
-      await expect(page.getByText("Loading…")).toHaveCount(0);
+      await expect(page.locator(".venueSheetSkeletonLabel")).toHaveCount(0);
       await expect(page.getByTestId("map-selection-lookup-failed")).toHaveCount(0);
       expect(new URL(page.url()).searchParams.get("sel")).toBe(id);
     });

@@ -81,7 +81,7 @@ test("keeps location private, supports forgetting, and shows useful routes", asy
     name: "Use my location",
   });
   await expect(shareLocation).toBeVisible();
-  await expect(gettingThere).toContainText("approximate point to CityMCP");
+  await expect(gettingThere).toContainText("rough location to CityMCP");
   const venueOnlyMaps = gettingThere.getByRole("link", {
     name: "Open in Google Maps without sharing your location",
   });

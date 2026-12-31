@@ -73,13 +73,13 @@ for (const width of [1280, 390]) {
     await expect(text).toHaveValue("The Harp, Soho");
     await expect(match).toBeEnabled();
     await match.click();
-    await expect(dialog.getByText("1 line to review.", { exact: false })).toBeVisible();
+    await expect(dialog.getByText("1 line found.", { exact: false })).toBeVisible();
     await expect(text).toHaveCount(0);
     expect(submitted).toEqual([{ text: "The Harp, Soho" }, { text: "The Harp, Soho" }]);
     await dialog.getByRole("button", { name: "New list", exact: true }).click();
     await text.fill("The Harp, Soho\nThe Crown, Soho");
     await match.click();
-    await expect(dialog.getByText("2 lines to review.", { exact: false })).toBeVisible();
+    await expect(dialog.getByText("2 lines found.", { exact: false })).toBeVisible();
     await expect(text).toHaveCount(0);
     expect(submitted).toEqual([
       { text: "The Harp, Soho" }, { text: "The Harp, Soho" },

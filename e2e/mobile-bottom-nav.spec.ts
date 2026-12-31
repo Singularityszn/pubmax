@@ -90,7 +90,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await installDeterministicMapBasemap(page);
     await page.goto("/places?city=manchester");
     await page.getByTestId("places-set-city").click();
-    await expect(page.getByText("The map and Near now open on Manchester.")).toBeVisible();
+    await expect(page.getByText("The map now opens on Manchester.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
 
     await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();

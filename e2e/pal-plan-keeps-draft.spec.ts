@@ -131,7 +131,7 @@ test("a draft Plan cannot walk says so, and never claims to have kept it", async
   ]);
   const generations = await openDraftInPlan(page);
   const status = page.locator("#plan-route-status");
-  await expect(status).toContainText(/Your Pub Pal's pubs could not (all fit|make a) one route/, { timeout: 30_000 });
+  await expect(status).toContainText(/Your Pub Pal's pubs don't (all )?fit one route/, { timeout: 30_000 });
   await expect(status).not.toContainText("Kept your Pub Pal's pubs");
   const first = generations[0]!.postDataJSON() as { anchor?: { venueIds?: string[] } };
   expect(first.anchor?.venueIds).toEqual(["venue-1fz0jhj", "venue-1ros0mx", "venue-ywzy0i"]);

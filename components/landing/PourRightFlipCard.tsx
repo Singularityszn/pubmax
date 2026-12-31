@@ -257,7 +257,7 @@ export default function PourRightFlipCard({
               <div className="prfcBoroughLegend" aria-hidden="true">
                 <span><i className="prfcLegDot prfcLegDot--lit" /> In budget</span>
                 <span><i className="prfcLegDot prfcLegDot--above" /> Higher</span>
-                <span><i className="prfcLegDot prfcLegDot--none" /> No price</span>
+                <span><i className="prfcLegDot prfcLegDot--none" /> None yet</span>
               </div>
             </div>
           </section>

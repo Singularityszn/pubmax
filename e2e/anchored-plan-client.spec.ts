@@ -105,7 +105,7 @@ test("existing Plan work wins without consuming a newer accepted Venue", async (
   await expect(kept).toBeVisible();
   await expect(kept).toContainText(existing.name);
   await expect(page.locator(".planStop__name").first()).not.toHaveText(accepted.name);
-  await expect(page.getByText("Refresh the route before you save.", { exact: true })).toBeVisible();
+  await expect(page.locator("#plan-lock-hint")).toHaveText("Refresh the route before you save.");
   await expect(page.getByRole("button", { name: "Save plan", exact: true })).toBeDisabled();
   expect(await page.evaluate((key) => sessionStorage.getItem(key), INTENT_KEY)).not.toBeNull();
 });

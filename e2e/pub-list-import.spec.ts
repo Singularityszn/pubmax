@@ -45,7 +45,7 @@ test("reviews a pasted list at 390px with keyboard, honest states and private sa
   await expect(dialog.getByLabel("Paste your pub list")).toBeVisible();
   await dialog.getByLabel("Paste your pub list").fill("The Harp\nThe Crown\nImaginary Arms\nOld Bell\nBlue Bell");
   await dialog.getByRole("button", { name: "Find pubs" }).click();
-  await expect(dialog.getByText("5 lines to review.", { exact: false })).toBeInViewport();
+  await expect(dialog.getByText("5 lines found.", { exact: false })).toBeInViewport();
   await expect(dialog.getByText("Not found", { exact: true })).toBeAttached();
   await expect(dialog.getByText("No price yet", { exact: false })).toBeAttached();
   await expect(dialog.getByRole("button", { name: "Make a plan" })).toBeDisabled();
