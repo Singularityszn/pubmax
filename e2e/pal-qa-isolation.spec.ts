@@ -331,6 +331,8 @@ test('the voice panel and written chat reject A\'s next-stop shortcut for B', as
   await expect(page).toHaveURL(/\/pal\/chat\?/);
   await expect.poll(()=>questions).toBe(1);
   await expect(page).not.toHaveURL(/\/map/);
+  // The arriving answer clears a box that still holds the question it answers.
+  await expect(page.getByText('Disposable answer for account B.')).toBeVisible();
   const written=page.getByRole('textbox',{name:'Where, how many, what budget',exact:true});
   await written.fill('next stop');
   await page.getByRole('button',{name:'Ask',exact:true}).click();
