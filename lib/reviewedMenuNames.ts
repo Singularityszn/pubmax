@@ -372,6 +372,10 @@ function isChesterCoffee(row: UkPriceBundleRow, label: string): boolean {
 function isReviewedDecemberCoffee(row: UkPriceBundleRow, label: string): boolean {
   if (row.category !== "coffee" || row.servingSize !== "Not stated" || row.assumedPint ||
       row.observedAt !== "2026-12-31" || label !== row.drinkLabel) return false;
+  if (row.venueId === "venue-ie-n12178833840" && row.publisher === "greatsouthernkillarney.com") {
+    return row.sourceUrl === "https://www.greatsouthernkillarney.com/wp-content/uploads/2026/08/GSK-Brownes-Cocktail-Book-Web-June-2026.pdf" &&
+      (label === "Irish Coffee" || label === "Baileys Coffee") && row.priceGbp === 12;
+  }
   if (row.venueId === "venue-ie-n5720905122" && row.publisher === "wyatthotel.com") {
     return row.sourceUrl === cobblersBarMenu && row.priceGbp === 9 && cobblersCoffees.includes(label);
   }

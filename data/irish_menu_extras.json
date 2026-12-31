@@ -111,6 +111,12 @@
   {"venueId":"venue-ie-w250501876","kind":"package","sourceUrl":"https://ginpalace.ie/menus/","readAt":"2026-12-29T14:39:42.146Z","edition":"undated","terms":"A pint of Guinness with a toasted ham and cheese sandwich.","caption":"No menu date given.","items":[
     {"label":"Traditional Irish Pint and Toastie with Guinness","minor":1200,"category":"package","serving":"pint","assumedPint":false}
   ]},
+  {"venueId":"venue-ie-n12178833840","kind":"package","sourceUrl":"https://www.greatsouthernkillarney.com/wp-content/uploads/2026/08/GSK-Brownes-Cocktail-Book-Web-June-2026.pdf","readAt":"2026-12-31T19:30:25.385Z","edition":"undated","terms":"Each whiskey flight includes three whiskeys. Prices are per person. Ask which pairings are available.","caption":"Whiskey flights at Browne’s Bar.","items":[
+    {"label":"Ring of Kerry whiskey flight","minor":2800,"category":"Whiskey flights","serving":"Per person","assumedPint":false,"terms":"The Liberator Double Port, Dingle Single Pot Still, Six18 Triple Cask. Add a Chocolate Pairing for €32pp. Check the pairing price with the bar."},
+    {"label":"Taste of Ireland whiskey flight","minor":3200,"category":"Whiskey flights","serving":"Per person","assumedPint":false,"terms":"Redbreast 12 Yr, Micil Single Pot, Green Spot. Add a Cheese Pairing for €36pp. Check the pairing price with the bar."},
+    {"label":"Around the World whiskey flight","minor":2800,"category":"Whiskey flights","serving":"Per person","assumedPint":false,"terms":"Glenfiddich, Nikka Japan, Woodford Reserve."},
+    {"label":"Rare & Interesting whiskey flight","minor":6500,"category":"Whiskey flights","serving":"Per person","assumedPint":false,"terms":"Midleton Very Rare, Bill Phil, Sazarac Rye."}
+  ]},
   {"venueId":"venue-ie-n6551427836","kind":"package","sourceUrl":"https://zozimusbar.ie/menu/","readAt":"2026-12-29T14:48:26.714Z","edition":"undated","terms":"Saturday and Sunday noon to 4pm. Includes one pizza and 105 minutes of Sarti Spritz, Aperol Spritz, Hugo Spritz, Mimosa, Bellini or Prosecco.","caption":"No menu date given.","items":[
     {"label":"Bottomless pizza brunch","minor":6000,"category":"bottomless brunch","serving":"Per person","assumedPint":false}
   ]},
