@@ -59,7 +59,7 @@ const ROUTE_LIMIT_PREFIX = new RegExp(String.raw`\b${LIMIT}\s*$`, "i");
 // route budget (the planner's "£20 crawl" chip, lib/planBudgetCrawl.ts, says it
 // this way). A drink between the figure and the word ("£5 pint crawl") is a
 // drink price instead, and PLAN_DRINK_AFTER_PRICE reads it first.
-const ROUTE_BUDGET_SUFFIX = /^\s*(?:(?:pub[ -])?crawl|(?:crawl|route|night) budget)\b/i;
+const ROUTE_BUDGET_SUFFIX = /^\s*(?:(?:pub[ -])?crawl|adventure|mystery (?:night|date|tour)|(?:crawl|route|night) budget)\b/i;
 const ROUTE_TOTAL_SUFFIX = /^\s*(?:(?:or less|max(?:imum)?|budget)\s+)?(?:(?:in\s+)?total|altogether|all in|for\s+(?:(?:the|a|our)\s+)?(?:(?:whole|entire)\s+)?(?:night|(?:pub[ -])?crawl|route|evening))\b/i;
 
 const BUDGET_END = /^\s*(?:$|[,.;!?&+]|(?:and|with|tonight|today|tomorrow|in|near|around|at|on)\b)/i;
@@ -67,7 +67,7 @@ const BUDGET_END = /^\s*(?:$|[,.;!?&+]|(?:and|with|tonight|today|tomorrow|in|nea
 function namesRouteBudget(before: string, after: string): boolean {
   const budget = /^\s*budget\b/i.exec(after);
   return budget ? BUDGET_END.test(after.slice(budget[0].length))
-    : /\b(?:i|we)(?:['’]ve got| have(?: got)?)\s*$/i.test(before) && BUDGET_END.test(after);
+    : /\b(?:(?:i|we)(?:['’]ve got| have(?: got)?)|(?:adventure|mystery (?:night|date|tour)) for)\s*$/i.test(before) && BUDGET_END.test(after);
 }
 
 const PLAN_FOOD_SUBJECT = String.raw`(?:each\s+)?(?:(?!(?:${PLAN_PRICE_SUBJECT_BOUNDARY}|\b(?:serves|for|priced|cost(?:s|ing)?|${LIMIT})\b))[^,£;!?])*\b${PLAN_FOOD_ITEM}\b`;

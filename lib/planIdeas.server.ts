@@ -4,13 +4,13 @@ import { randomUUID } from "node:crypto";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { evaluateOpenState } from "@/lib/busyness";
-import { requirementProof, venueRequirementsInText } from "@/lib/concierge/requirements";
+import { activityMentions, requirementProof, venueRequirementsInText } from "@/lib/concierge/requirements";
 import { cultureCrawlChipQuery, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import type { PlanGenerationPreparation } from "@/lib/planGeneration.server";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import type { PlanRouteTotals } from "@/lib/planIntelligence";
 import { planGeographyContains } from "@/lib/planGeography.server";
-import { planNearStationName } from "@/lib/planGenerationRanking";
+import { planDietaryMenuWarning, planNearStationName } from "@/lib/planGenerationRanking";
 import { ideaAccessNeeds, ideaWalkLimit, isMysteryAsk, PLAN_IDEA_LABELS, type PlanIdea, type PlanIdeaKind } from "@/lib/planIdeas";
 import { createPlanIntakeDraft, planIntakeHandoff, PLAN_ACCESSIBILITY_NEEDS, skipRemainingPlanIntake } from "@/lib/planIntake";
 import { PLAN_STOP_MINUTES } from "@/lib/planRouteOptimizer";
@@ -36,16 +36,35 @@ const CULTURE = {
 } as const;
 type CultureIdea = (typeof CULTURE)[keyof typeof CULTURE];
 
-function asksFor(query: string, requirements: ReturnType<typeof venueRequirementsInText>): PlanIdeaKind[] {
-  if (/\bsports? (?:bar|pub)s?\b/i.test(query)) return ["sports"];
-  if (/\b(?:pub games|games night)\b/i.test(query)) return ["pool", "darts"];
-  if (/\b(?:gallery|galleries|museums?)\b/i.test(query)) return ["gallery"];
-  if (/\b(?:river|riverside|thames)\b/i.test(query)) return ["river"];
-  if (/\bmarket\b/i.test(query)) return ["market"];
-  if (/\bsights?\b/i.test(query)) return ["sights"];
-  if (/\b(?:historic|pubs? with a story)\b/i.test(query)) return ["stories"];
-  return requirements.flatMap(({ kind, excluded }) =>
-    !excluded && (kind === "garden" || kind === "darts" || kind === "pool") ? [kind] : []);
+const ACTIVITIES = [
+  ["sports", /\bsports? (?:bar|pub)s?\b/],
+  ["games", /\b(?:pub games|games night)\b/],
+  ["gallery", /\b(?:gallery|galleries|museums?)\b/],
+  ["river", /\b(?:river|riverside|thames)\b/],
+  ["market", /\bmarkets?\b/],
+  ["sights", /\bsights?\b/],
+  ["stories", /\b(?:historic|pubs? with a story)\b/],
+] as const;
+
+function activityChoices(query: string, requirements: ReturnType<typeof venueRequirementsInText>) {
+  const mentions = activityMentions(query, ACTIVITIES);
+  const selected = new Set<PlanIdeaKind | "games">();
+  const excluded = new Set<PlanIdeaKind>();
+  for (const { kind, exclusion } of mentions) {
+    if (exclusion === "unclear") return unavailable("We can’t confirm that exclusion. Try naming what you’d like to do.");
+    if (!exclusion) selected.add(kind);
+    else if (kind === "games") excluded.add("pool").add("darts");
+    else excluded.add(kind);
+  }
+  for (const { kind, excluded: omit } of requirements) {
+    if (kind === "garden" || kind === "darts" || kind === "pool") (omit ? excluded : selected).add(kind);
+  }
+  if (selected.size > 1 && !/\bor\b/i.test(query)) {
+    return unavailable("We can check one activity at a time. Pick one, or ask for pool or darts.");
+  }
+  const requested = [...selected].flatMap<PlanIdeaKind>(kind => kind === "games" ? ["pool", "darts"] : [kind]);
+  if (requested.length && requested.every(kind => excluded.has(kind))) return unavailable("Pick an activity you haven’t ruled out.");
+  return { requested, excluded };
 }
 
 async function activityPubs(input: PlanGenerationPreparation, candidates: Candidate[]) {
@@ -108,7 +127,7 @@ function ideaOrder(input: PlanGenerationPreparation, requested: PlanIdeaKind[], 
   const { context, operationKey, query } = input;
   const options: PlanIdeaKind[] = context.atmosphere.includes("quiet") ? ["catchUp"] : ["pool", "darts"];
   if (canVisit && context.daypart === "daytime") options.push("gallery", "market");
-  const active = /\b(?:something active|on our feet|(?:don['’]?t|do not|without|avoid|not) .{0,48}sitting down|not just (?:sit|drink))\b/i.test(query);
+  const active = /\b(?:something active|active night|on our feet|(?:don['’]?t|do not|without|avoid|not) .{0,48}sitting down|not just (?:sit|drink))\b/i.test(query);
   if (!active) options.push("garden", "stories");
   if (canVisit) options.push("sights", "river");
   if (active) options.push("stories");
@@ -154,22 +173,25 @@ function ideaRules(input: PlanGenerationPreparation) {
       || /\b(?:live music|karaoke|open mic|pub quizzes|gigs?|comedy night)\b/i.test(query)) {
     return unavailable("Check the dates in Vibes. Pick a listed event and choose Plan this.");
   }
-  const requested = asksFor(query, requirements);
-  if (requested.length > 1 && !/\b(?:or|pub games|games night)\b/i.test(query)) {
-    return unavailable("We can check one activity at a time. Pick one, or ask for pool or darts.");
-  }
+  const choices = activityChoices(query, requirements);
+  if (choices instanceof Response) return choices;
   const maxWalkMinutes = ideaWalkLimit(query);
   const canVisit = !access.length && maxWalkMinutes === undefined && !context.transportConstraints.includes("tube");
-  return { access, stopCount, requirements, requested, maxWalkMinutes, canVisit };
+  return { access, stopCount, requirements, ...choices, maxWalkMinutes, canVisit };
 }
 
 function matchingPubs(candidates: Candidate[], requirements: ReturnType<typeof venueRequirementsInText>,
-  evidence: Awaited<ReturnType<typeof activityPubs>>["evidence"]) {
-  return new Set(candidates.filter(({ venue }) => requirements.every(item => {
+  { ids, evidence }: Awaited<ReturnType<typeof activityPubs>>, excluded: Set<PlanIdeaKind>) {
+  const pubs = new Set(candidates.filter(({ venue }) => requirements.every(item => {
     if (item.kind === "drink" || item.kind === "wetherspoon") return true;
     if (item.excluded) return !requirementProof(venue, { kind: item.kind }, evidence);
     return (item.kind !== "dogs" && item.kind !== "outdoor-seating") || requirementProof(venue, item, evidence);
   })).map(({ venue }) => venue.id));
+  for (const kind of excluded) {
+    if (!Object.hasOwn(ids, kind)) continue;
+    for (const id of ids[kind as Activity]) pubs.delete(id);
+  }
+  return pubs;
 }
 
 function generationIntake(input: PlanGenerationPreparation) {
@@ -184,17 +206,19 @@ export async function generatePlanIdeas<T extends Route>(input: PlanGenerationPr
   generate: (request: PlanGenerationPreparation, cultureQuery: string) => Promise<T | Response>) {
   const rules = ideaRules(input);
   if (rules instanceof Response) return rules;
-  const { access, stopCount, requirements, requested, maxWalkMinutes, canVisit } = rules;
+  const { access, stopCount, requirements, requested, excluded, maxWalkMinutes, canVisit } = rules;
   const { context, anchor, area, intake } = input;
   const candidates = input.candidates.filter(candidate => venueMatches(input, candidate));
-  const { ids: activities, evidence, food } = await activityPubs(input, candidates);
-  const remaining = matchingPubs(candidates, requirements, evidence);
+  const evidence = await activityPubs(input, candidates);
+  const { ids: activities, food } = evidence;
+  const remaining = matchingPubs(candidates, requirements, evidence, excluded);
   const ideas: (T & { idea: PlanIdea })[] = [];
   let refusal: Response | undefined;
   const base = generationIntake(input);
   const start = intake?.routeWindow?.startsAt ?? input.planStartIso;
   for (const kind of new Set(ideaOrder(input, requested, canVisit))) {
     if (ideas.length === 3 || remaining.size < stopCount) break;
+    if (excluded.has(kind)) continue;
     const culture = Object.hasOwn(CULTURE, kind) ? CULTURE[kind as keyof typeof CULTURE] : undefined;
     if (culture && !canVisit) continue;
     const activityVenueIds = Object.hasOwn(activities, kind) ? activities[kind as Activity] : undefined;
@@ -226,7 +250,8 @@ export async function generatePlanIdeas<T extends Route>(input: PlanGenerationPr
     const foodPosition = food && result.stops.findIndex(stop => food.has(stop.venueId));
     if (position < 0 || foodPosition === -1) continue;
     const legMinutes = result.stops.map(stop => stop.walkingMinutesFromPrevious);
-    const idea = { kind, position, foodPosition, walkMinutes, legMinutes, walkLimit: maxWalkMinutes, straightLine: result.routeTotals.distanceBasis === "straight-line",
+    const menuWarning = planDietaryMenuWarning(input.dietaryMenu, result.stops.map(stop => stop.venueId))[0];
+    const idea = { kind, position, foodPosition, menuWarning, walkMinutes, legMinutes, walkLimit: maxWalkMinutes, straightLine: result.routeTotals.distanceBasis === "straight-line",
       pricePence: result.budgetSummary.estimatedPerPersonPence, access };
     ideas.push({ ...result, idea });
     if (anchor?.venueIds || stopCount > 5) break;

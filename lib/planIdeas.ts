@@ -19,6 +19,7 @@ export type PlanIdea = {
   kind: PlanIdeaKind;
   position: number;
   foodPosition?: number;
+  menuWarning?: string;
   straightLine: boolean;
   walkMinutes: number;
   legMinutes: (number | null)[];
@@ -39,7 +40,9 @@ export function withoutMystery(query: string): string {
 }
 
 export function wantsPlanIdeas(query: string): boolean {
-  return isMysteryAsk(query) || /\b(?:night (?:out )?ideas|different nights|ideas for (?:a |our )?night|somewhere fun|something (?:fun |active )?to do|pub games|(?:play|a game of) (?:pool|darts))\b/i.test(query);
+  return isMysteryAsk(query)
+    || /\b(?:night (?:out )?ideas|different nights|ideas for (?:a |our )?night|somewhere fun|something (?:fun |active )?to do|pub games|games night|(?:play|a game of) (?:pool|darts))\b/i.test(query)
+    || /\b(?:\d+(?:\s*(?:quid|pounds?))? adventure|adventure for £\d+|(?:active|spontaneous) night)\b/i.test(query);
 }
 
 export function ideaWalkLimit(query: string): number | undefined {

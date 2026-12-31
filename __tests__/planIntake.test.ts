@@ -73,6 +73,7 @@ describe("a start time sent from Pub Pal", () => {
 
   it("keeps one clear weekday for night ideas and leaves an ambiguous day unset", () => {
     expect(palPlanStartInput("Six of us. Saturday. £35 each. Somewhere fun in East London.", now)).toBe("2026-12-26T19:00");
+    expect(palPlanStartInput("Give us a £20 adventure on Saturday", now)).toBe("2026-12-26T19:00");
     expect(palPlanStartInput("Night ideas in Soho on Sunday at 8pm", now)).toBe("2026-12-27T20:00");
     expect(palPlanStartInput("Surprise me on Saturday at 8pm", now)).toBe("2026-12-26T20:00");
     expect(palPlanStartInput("Night ideas, not Saturday", now)).toBeNull();
