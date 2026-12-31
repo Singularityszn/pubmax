@@ -131,7 +131,7 @@ export default async function SpoonsValuePage({ searchParams }: { searchParams?:
             </Link>
           }
         >
-          {beerPrices}
+          {beerPrices ?? <p className="spoonsBeerRead">We can’t show beer prices right now.</p>}
           {beerPrices ? <h2 className="listingSectionTitle">{SPOONS_VALUE_PAGE_TITLE}</h2> : null}
           {best && worst ? (
             <p className="spoonsLede">

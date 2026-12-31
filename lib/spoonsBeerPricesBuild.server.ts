@@ -37,7 +37,7 @@ function placeOf(country: string | null, lat: number, lng: number): SpoonsPlace 
 
 /** One price for each beer: its newest listed pint. */
 function listedPints(rows: readonly UkPriceBundleRow[]): SpoonsPub["pints"] {
-  const listed = withoutEarlierMenuCopies(rows).filter((row) => row.drinkLabel && listedBeerPintRow(row) && isListedMenuRow(row));
+  const listed = withoutEarlierMenuCopies(rows).filter((row) => row.drinkLabel && row.observedAt && listedBeerPintRow(row) && isListedMenuRow(row));
   return Object.fromEntries(SPOONS_BEERS.flatMap(({ id }) => {
     const row = cheapestDrinkOfNewestReading(
       listed.filter(({ drinkLabel }) => spoonsBeerFor(drinkLabel!) === id), () => id, (price) => price,

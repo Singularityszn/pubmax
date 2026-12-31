@@ -50,7 +50,7 @@ export function guinnessZeroServing(row: { drinkLabel?: string; servingSize?: st
   const size = amount ? `${unit === "cl" ? Number(amount) * 10 : amount} ml` : null;
   if (/\bpints?\b/.test(text)) {
     if (packaged) return null;
-    if (/[⅓⅔¼¾]|\b\d\/[3-9]\b|\b(?:thirds?|quarters?)\b/.test(text)) return { label: "Part of a pint", kind: "other" };
+    if (/[⅓⅔¼¾]|\b\d\/[3-9]\b|\b(?:thirds?|quarters?)\b|\d\.\d+\s*pint|\b(?:[2-9]|two)\s*pint/.test(text)) return { label: "Not one pint", kind: "other" };
     return /\bhalf\b|½|1\/2/.test(text) ? { label: "Half pint", kind: "half" } : { label: "Pint", kind: "pint" };
   }
   if (can && bottle) return { label: "Can or bottle", kind: "other" };

@@ -47,12 +47,12 @@ function isPubsOwnPage(sourceUrl: string, pub: { name: string; placeName: string
 }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-const FILE_MONTH = /(?:(?<![a-z\d])(\d{1,2})(?:st|nd|rd|th)?[\s_-]*)?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[\s_-]*(?:20)?(2\d)(?!\d|[\s_-]*20\d\d)/i;
+const FILE_MONTH = /(?:(?<![a-z\d])(\d{1,2})(?:st|nd|rd|th)?[\s_-]*)?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[\s_-]*(?:20)?([12]\d)(?!\d|[\s_-]*20\d\d)/i;
 
-const FILE_DAY = /(?<!\d)(\d{1,2})[-_. ](0?[1-9]|1[0-2])[-_. ](?:20)?(2\d)(?!\d)/;
-const FILE_ISO_DAY = /(?<!\d)20(2\d)([-_. ]?)(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])(?!\d)/;
-const FILE_ISO_MONTH = /(?<!\d)20(2\d)[-_. ](0[1-9]|1[0-2])(?!\d)/;
-const FILE_YEAR = /(?<!\d)20(2\d)(?!\d)/g;
+const FILE_DAY = /(?<!\d)(\d{1,2})[-_. ](0?[1-9]|1[0-2])[-_. ](?:20)?([12]\d)(?!\d)/;
+const FILE_ISO_DAY = /(?<!\d)20([12]\d)([-_. ]?)(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])(?!\d)/;
+const FILE_ISO_MONTH = /(?<!\d)20([12]\d)[-_. ](0[1-9]|1[0-2])(?!\d)/;
+const FILE_YEAR = /(?<!\d)20([12]\d)(?!\d)/g;
 
 /** The last day the menu file's own name can stand for: its day, else its month, else its year. */
 function menuFileLastDay(sourceUrl: string): number | null {
@@ -119,7 +119,7 @@ export async function buildGuinnessZero(): Promise<{ towns: string[]; pubs: Guin
     const pub = open.get(id);
     if (!pub || aliases.retired(id) || isVerifiedClosedVenue(id) || confirmedPubClosure(id)) continue;
     const rows = aliases.storedIds(id).flatMap((stored) => bundle.byVenue.get(stored) ?? [])
-      .filter((row) => row.category === "alcohol-free" && row.standing === "listed" && isGuinnessZero(row.drinkLabel));
+      .filter((row) => row.category === "alcohol-free" && row.standing === "listed" && row.observedAt && isGuinnessZero(row.drinkLabel));
     if (rows.length === 0) continue;
     const address = pub.address ?? ((await venueDetailAddress(id))?.trim() || null);
     const city = enabledCityContainingPoint(pub.lat, pub.lng);
