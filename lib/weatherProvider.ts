@@ -12,6 +12,7 @@
 // (validateWeatherObservation) before it leaves this module, so a malformed or
 // out-of-range provider payload is DROPPED, never persisted as fake data.
 
+import { FORECAST_POINTS, parseForecast, type AreaForecast } from "@/lib/weatherForecast.server";
 import { LONDON_NIGHT_AREA_SLUGS, type LondonNightAreaSlug } from "@/lib/nightAreas";
 import {
   validateWeatherObservation,
@@ -26,15 +27,15 @@ const OBSERVATION_TTL_HOURS = 12;
 
 export const WEATHER_FETCH_TIMEOUT_MS = 8_000;
 
-function openMeteoUrl(): string {
+function openMeteoUrl(weekly: boolean): string {
   const points = LONDON_NIGHT_AREA_SLUGS.map((slug) => LONDON_NIGHT_AREA_COORDS[slug]);
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.search = new URLSearchParams({
     latitude: points.map(([lat]) => lat).join(","),
     longitude: points.map(([, lng]) => lng).join(","),
     current: "apparent_temperature,weather_code,wind_speed_10m",
-    hourly: "precipitation_probability",
-    forecast_hours: "1",
+    hourly: weekly ? "precipitation_probability,apparent_temperature,weather_code" : "precipitation_probability",
+    forecast_hours: weekly ? String(FORECAST_POINTS) : "1",
     timezone: "UTC",
   }).toString();
   return url.toString();
@@ -81,9 +82,11 @@ export type FetchObservationsResult = {
   skipped: LondonNightAreaSlug[];
 };
 
-export async function fetchNightAreaObservations(): Promise<FetchObservationsResult> {
-  const url = openMeteoUrl();
+export async function fetchNightAreaObservations({ weekly = false } = {}) {
+  const url = openMeteoUrl(weekly);
+  const fetchedAt = Date.now();
   const response = await fetch(url, {
+    cache: "no-store",
     headers: { accept: "application/json", "user-agent": "PUBMAXX-weather-cron/1" },
     signal: AbortSignal.timeout(WEATHER_FETCH_TIMEOUT_MS),
   });
@@ -93,12 +96,17 @@ export async function fetchNightAreaObservations(): Promise<FetchObservationsRes
   if (!Array.isArray(rows) || rows.length !== LONDON_NIGHT_AREA_SLUGS.length) {
     throw new Error("Incomplete Open-Meteo location list");
   }
+  const forecasts: AreaForecast[] = [];
   const observations: NightAreaWeatherObservation[] = [];
   const skipped: LondonNightAreaSlug[] = [];
   LONDON_NIGHT_AREA_SLUGS.forEach((slug, index) => {
     const observation = observationFor(slug, rows[index], url);
     if (observation) observations.push(observation);
     else skipped.push(slug);
+    if (weekly) {
+      const forecast = parseForecast(slug, rows[index]?.hourly, url, fetchedAt);
+      if (forecast) forecasts.push(forecast);
+    }
   });
-  return { observations, skipped };
+  return { observations, skipped, forecasts };
 }

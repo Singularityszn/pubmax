@@ -165,10 +165,14 @@ function atmosphereFit(
   if (context.atmosphere.includes("garden") && venue.amenities.beerGarden) {
     if (weather?.kind === "warm-dry") {
       score += 2;
-      reasons.push(`beer garden on record; cached ${weather.source.publisher} weather supports it`);
+      reasons.push("fetchedAt" in weather
+        ? "beer garden on record, warm and dry forecast"
+        : `beer garden on record; cached ${weather.source.publisher} weather supports it`);
     } else if (weather?.kind === "rainy" || weather?.kind === "cold") {
       score -= 1.5;
-      reasons.push(`beer garden on record; cached weather is ${weather.kind}`);
+      reasons.push("fetchedAt" in weather
+        ? `beer garden on record, ${weather.kind} forecast`
+        : `beer garden on record; cached weather is ${weather.kind}`);
     } else {
       score += 0.75;
       reasons.push("beer garden on record; weather details are missing or unclear");

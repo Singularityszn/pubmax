@@ -18,6 +18,7 @@
 import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
 import { assertCronRequest } from "@/lib/cronAuth";
+import { cacheForecasts } from "@/lib/weatherForecast.server";
 import { fetchNightAreaObservations } from "@/lib/weatherProvider";
 import { weatherSnapshotStore } from "@/lib/weatherSnapshotStore";
 
@@ -31,7 +32,7 @@ export async function GET(request: Request): Promise<Response> {
 
   let fetched;
   try {
-    fetched = await fetchNightAreaObservations();
+    fetched = await fetchNightAreaObservations({ weekly: true });
   } catch (err) {
     console.error("[cron:refresh-weather] provider fetch failed:", err instanceof Error ? err.message : String(err));
     return publicApiError("Weather provider unavailable.", "PROVIDER_UNAVAILABLE", 502, { retryable: true });
@@ -56,12 +57,17 @@ export async function GET(request: Request): Promise<Response> {
     return publicApiError("Weather store unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 
+  const forecasts = await cacheForecasts(fetched.forecasts);
+  const total = observations.length + skipped.length;
+  if (forecasts < total) console.warn(`[cron:refresh-weather] incomplete week: ${forecasts}/${total} areas refreshed.`);
+  console.log(`[cron:refresh-weather] cached ${forecasts} weekly forecasts at ${generatedAt}.`);
   console.log(`[cron:refresh-weather] wrote ${outcome.written} observations at ${generatedAt} (skipped ${skipped.length}).`);
   return jsonNoStore({
     ok: true,
     feed: "weather",
     generatedAt,
     written: outcome.written,
+    forecasts,
     skipped,
   });
 }
