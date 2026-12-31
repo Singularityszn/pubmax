@@ -399,7 +399,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0 var(--space-4);
+  gap: 0 var(--space-2);
   min-height: 44px;
 }
 
@@ -418,21 +418,24 @@
 .drinkTown__name,
 .drinkTown li a {
   flex: 1 1 0;
-  min-width: 6rem;
+  min-width: min-content;
+}
+
+.drinkTown li a {
+  min-width: 9rem;
 }
 
 .drinkTown__name {
+  position: relative;
   padding-left: var(--space-5);
   font-weight: 750;
-  text-indent: calc(-1 * var(--space-5));
 }
 
 .drinkTown__name::before {
   content: "+";
-  display: inline-block;
-  width: var(--space-5);
+  position: absolute;
+  left: 0;
   color: var(--ink-soft);
-  text-indent: 0;
 }
 
 .drinkTown[open] .drinkTown__name::before {
