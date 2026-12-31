@@ -9,7 +9,7 @@ import { prefersReducedMotion } from "@/lib/reducedMotion";
 import "./londonPals.css";
 
 // The captain's own London photographs (public/landing/london-collage), each with a
-// Pal drawn from its 3D model (public/pal/london).
+// Pal drawn from its 3D model (public/landing/london-pals).
 const SCENES = [
   { photo: "parliament-big-ben", place: "Westminster", pal: "corgi", palWidth: 502, focus: "50% 62%" },
   { photo: "canary-wharf-sunset", place: "Canary Wharf", pal: "cat", palWidth: 486, focus: "50% 55%" },
@@ -75,7 +75,7 @@ export default function LondonPals() {
               <img className="londonPalsPhoto" src={`/landing/london-collage/${photo}-640.webp`} srcSet={sources(photo, "webp")} sizes={SIZES}
                 alt="" width={1280} height={1707} decoding="async" fetchPriority={index === 0 ? "high" : "auto"} style={{ objectPosition: focus }} />
             </picture>
-            <img className="londonPalsPal" src={`/pal/london/${pal}.webp`} alt="" width={palWidth} height={560} decoding="async" />
+            <img className="londonPalsPal" src={`/landing/london-pals/${pal}.webp`} alt="" width={palWidth} height={560} decoding="async" />
             <span className="londonPalsPlace">{place}</span>
           </div>
         );
