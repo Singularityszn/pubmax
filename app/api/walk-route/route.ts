@@ -7,8 +7,6 @@ import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import {
   isValidLngLat,
-  legDistances,
-  legsToLineString,
   parseStops,
   routeSource,
   VIEWER_WALK_MAX_KM,
@@ -16,6 +14,7 @@ import {
   WALK_ROUTE_RATE_WINDOW_MS,
   WALK_ROUTE_SERVER_DEADLINE_MS,
 } from "@/lib/walkRoute";
+import { legDistances, legsToLineString } from "@/lib/walkRouteDraw";
 import { resolveViewerWalk, resolveWalkLegs } from "@/lib/walkRouteService";
 
 assertServerEnv();

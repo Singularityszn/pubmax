@@ -17,9 +17,10 @@ import { spoonsValuePinFor, type SpoonsValuePinLane } from "@/lib/spoonsValue";
 import { bandAnchors } from "@/lib/storyBandGeometry";
 import type { StoryBand } from "@/lib/storyBands";
 import type { Venue } from "@/lib/venues";
+import { haversineKm } from "@/lib/haversine";
 import { walkMinutesInto, type TimedStop } from "@/lib/routeLegs";
 import { truncateStopName } from "@/lib/routeStopLabel";
-import { legDistances, straightLegs, type WalkLegDistance } from "@/lib/walkRoute";
+import { stopPairs, type WalkLegDistance } from "@/lib/walkRoute";
 import type { VenueWhatsOnSummary } from "@/lib/whatsOnBadges";
 import { pintTrustPinStanding } from "@/lib/pintTrust";
 import {
@@ -465,7 +466,12 @@ export function routeLegTimes(legs: readonly Partial<LegTime>[], stops: readonly
 // The estimated minutes, until /api/walk-route answers with the routed legs.
 export function routeToLegTimes(route: MapRouteStop[]): GeoJSON.FeatureCollection {
   if (route.some((stop) => stop.partialRouteNumber !== undefined)) return { type: "FeatureCollection", features: [] };
-  return routeLegTimes(legDistances(straightLegs(route.map((venue) => [venue.longitude, venue.latitude]))), route);
+  return routeLegTimes(stopPairs(route.map((venue) => [venue.longitude, venue.latitude])).map(({ toIndex, from, to }) => ({
+    toIndex,
+    source: "straight",
+    distanceKm: haversineKm(from, to),
+    midpoint: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2],
+  })), route);
 }
 
 export function routeToStops(route: MapRouteStop[], walk = false): GeoJSON.FeatureCollection {

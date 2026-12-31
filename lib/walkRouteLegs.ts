@@ -1,6 +1,7 @@
 import { haversineKm } from "@/lib/haversine";
 import { legMinutes, WALK_KMH } from "@/lib/routeLegs";
-import { apartKm, legCacheKey, stopPairs, type LngLat, type WalkRouteSource } from "@/lib/walkRoute";
+import { legCacheKey, stopPairs, type LngLat, type WalkRouteSource } from "@/lib/walkRoute";
+import { apartKm } from "@/lib/walkRouteDraw";
 import { consumeOrsBudget } from "@/lib/walkRouteBudget";
 import { fetchWalkLegRoute, orsApiKey, type RoutedWalkLeg } from "@/lib/walkRouteProvider";
 import { walkRouteStore } from "@/lib/walkRouteStore";

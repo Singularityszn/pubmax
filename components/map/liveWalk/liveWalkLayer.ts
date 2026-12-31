@@ -3,7 +3,8 @@ import type * as maplibregl from "maplibre-gl";
 import { addSceneLayer } from "@/components/map/canvas/addSceneLayer";
 import { basemapLabelFloor, directionsLayers, doorDots } from "@/components/map/canvas/directionsLine";
 import { readTokens } from "@/components/map/canvas/tokens";
-import { doorFeature, doorStep, drawnEnd, drawnWalkPath, type LngLat } from "@/lib/walkRoute";
+import type { LngLat } from "@/lib/walkRoute";
+import { doorFeature, doorStep, drawnEnd, drawnWalkPath } from "@/lib/walkRouteDraw";
 
 const SOURCE = "live-walk";
 const DONE = "live-walk-done";

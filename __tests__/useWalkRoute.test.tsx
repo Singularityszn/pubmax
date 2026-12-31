@@ -4,7 +4,8 @@ import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useWalkRoute } from "@/components/map/pubmap/useWalkRoute";
-import { legDistances, legsToLineString, straightLegs, type WalkLeg, type WalkRouteResponse } from "@/lib/walkRoute";
+import { straightLegs, type WalkLeg, type WalkRouteResponse } from "@/lib/walkRoute";
+import { legDistances, legsToLineString } from "@/lib/walkRouteDraw";
 
 const stops = "-0.1,51.5;-0.09,51.51";
 const leg: WalkLeg = {

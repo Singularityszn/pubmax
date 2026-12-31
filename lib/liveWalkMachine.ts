@@ -1,6 +1,7 @@
 import { haversineKm } from "@/lib/haversine";
 import { walkProgress, type WalkProgress } from "@/lib/liveWalk";
-import { apartKm, distanceToPathMetres, drawnEnd, VIEWER_WALK_MAX_KM, type LngLat, type ViewerWalk } from "@/lib/walkRoute";
+import { distanceToPathMetres, VIEWER_WALK_MAX_KM, type LngLat, type ViewerWalk } from "@/lib/walkRoute";
+import { apartKm, drawnEnd } from "@/lib/walkRouteDraw";
 
 /** The latest route request. Its attempt fences a late answer. */
 type RouteAsk = { attempt: number; askedAt: number; open: boolean };

@@ -18,7 +18,8 @@ import path from "node:path";
 
 import { openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { publishedCrawlStops } from "@/lib/publishedCrawlStops.server";
-import { legCacheKey, stopPairs, tidyWalkPath, type LngLat } from "@/lib/walkRoute";
+import { legCacheKey, stopPairs, type LngLat } from "@/lib/walkRoute";
+import { tidyWalkPath } from "@/lib/walkRouteDraw";
 import { fetchOverpass, writeJsonAtomic } from "./lib/overpassClient.mjs";
 
 const OUT = "data/curated-walks/legs.json";

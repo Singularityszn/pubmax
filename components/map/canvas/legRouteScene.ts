@@ -2,7 +2,6 @@ import type * as maplibregl from "maplibre-gl";
 
 import type { LegOption, LegPart } from "@/lib/legOptions";
 import { lineColour } from "@/lib/tfl";
-import { drawnWalkPath } from "@/lib/walkRoute";
 
 import { basemapLabelFloor } from "./directionsLine";
 import type { SceneCtx } from "./buildScene";
@@ -45,7 +44,7 @@ export function legRouteToLines(option: LegOption | null): GeoJSON.FeatureCollec
     const colour = legPartColour(part);
     features.push({
       type: "Feature",
-      geometry: { type: "LineString", coordinates: walk ? drawnWalkPath(part.path) : part.path },
+      geometry: { type: "LineString", coordinates: part.path },
       properties: {
         walk,
         colour: colour ?? "",

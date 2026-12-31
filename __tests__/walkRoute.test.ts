@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  legDistances,
-  legsToLineString,
   polylineDistanceKm,
   reachesEveryStop,
   type LngLat,
   type WalkLeg,
 } from "@/lib/walkRoute";
+import { legDistances, legsToLineString } from "@/lib/walkRouteDraw";
 import { haversineKm } from "@/lib/haversine";
 import { defined } from "@/__tests__/helpers/defined";
 
