@@ -122,7 +122,7 @@ export default function ActiveRoundChip({
         <strong>Tonight&apos;s Round</strong>
         <span>{code}</span>
       </div>
-      <RoundShare code={code} label="Share" />
+      <RoundShare code={code} label="Share" variant="secondary" />
       <Link href={`/rounds/${code}`} className="activeRoundChipBoard">
         Board
       </Link>

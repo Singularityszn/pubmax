@@ -153,6 +153,7 @@ export default function RoundPageClient({ params }: { params: Promise<{ code: st
   const [state, setState] = useState<RoundViewState | null>(null);
   const [stateOwnerKey, setStateOwnerKey] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [missing, setMissing] = useState(false);
   const [anonymousHandle, setAnonymousHandle] = useState<{
     ownerKey: string | null;
     handle: string;
@@ -208,10 +209,12 @@ export default function RoundPageClient({ params }: { params: Promise<{ code: st
       if (!completion.current) return;
       const { res, state: next } = completion.value;
       if (res.ok && next) {
+        setMissing(false);
         setState(next);
         setStateOwnerKey(roundRequestIdentityOwnerKey(roundIdentity));
       } else if (res.status === 404) {
         clearActiveRoundCode(code);
+        setMissing(true);
         setState(null);
         setStateOwnerKey(null);
       }
@@ -349,7 +352,7 @@ export default function RoundPageClient({ params }: { params: Promise<{ code: st
   );
 
   // Invalid code / not found → an honest empty state (never a crash).
-  if ((code !== null && !isValidRoundCode(code)) || (loaded && state == null)) {
+  if ((code !== null && !isValidRoundCode(code)) || (loaded && missing)) {
     return (
       <main id="main" className="roundShell">
         <SiteNav active="crawls" />
@@ -357,6 +360,22 @@ export default function RoundPageClient({ params }: { params: Promise<{ code: st
           title="No Round here"
           lede="This Round doesn’t exist, or it’s already been called and cleared. Ask your mate for the code, or start a fresh one."
           secondary={<Link href="/rounds">Start a Round</Link>}
+        />
+      </main>
+    );
+  }
+
+  if (loaded && state == null) {
+    return (
+      <main id="main" className="roundShell">
+        <SiteNav active="crawls" />
+        <Screen
+          title="Couldn’t load this Round"
+          lede="Give it a moment, then try again."
+          primary={<button type="button" onClick={() => {
+            setLoaded(false);
+            void refetch();
+          }}>Try again</button>}
         />
       </main>
     );
