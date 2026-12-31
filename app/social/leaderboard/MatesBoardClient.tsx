@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/ui/empty-state";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import Screen from "@/components/ui/screen";
-import SocialSectionTabs from "@/components/social/SocialSectionTabs";
 import { profilePath } from "@/lib/appLink";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { LEAGUES_COPY } from "@/lib/leagues";
@@ -161,9 +160,6 @@ export default function MatesBoardClient({ crewId }: { crewId?: string } = {}): 
   return (
     <div className="matesBoardShell">
       <SiteNav />
-      <div className="matesBoardTabs">
-        <SocialSectionTabs active="board" />
-      </div>
       <Screen
         as="main"
         id="main"

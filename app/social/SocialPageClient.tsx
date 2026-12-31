@@ -14,7 +14,6 @@ import MapDoorLink from "@/components/nav/MapDoorLink";
 import SiteNav from "@/components/nav/SiteNav";
 import CrewsPanelPlaceholder from "@/components/social/CrewsPanelPlaceholder";
 import ReelsPending from "@/components/social/ReelsPending";
-import SocialSectionTabs from "@/components/social/SocialSectionTabs";
 import SharedSocialPostCard from "@/components/social/SocialPostCard";
 import SocialTownTiles from "@/components/social/SocialTownTiles";
 import SocialFeedLoading from "@/components/social/SocialFeedLoading";
@@ -794,8 +793,8 @@ function SocialPageAccountState({
     ? socialHandleClaimHref("/social")
     : undefined;
   const checkingTools = checkingPosts || (showPostsControls && !showViewerCards);
-  // The head stays short on a phone: Reels and the Refresh icon ride the lanes
-  // row, so the first post shows above the dock.
+  // The head stays short on a phone: Refresh rides the bar and Reels rides the
+  // lanes, so each stays one row and the first post shows above the dock.
   const storiesShown = Boolean(showViewerCards && viewerHandle);
   const refreshButton = loadedPages > 0 ? (
     <Button type="button" variant="ghost" size="icon" className="socialRefresh" disabled={refreshing || loadingMore} onClick={requestExplicitFeedRefresh}>
@@ -860,12 +859,11 @@ function SocialPageAccountState({
   return (
     <>
       <main className={doorMode ? "socialPage socialPage--door" : "socialPage"} id="main-content">
-        {isPosts ? null : <SocialSectionTabs active={null} />}
         <Screen
           as="section"
           title={!isPosts ? "Pubs and pints" : showPostsControls ? <span className="srOnly">{surfaceName}</span> : surfaceName}
           titleId="social-title"
-          answer={isPosts ? <SocialFeedLead compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={storiesShown ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} onPostToFeed={openFeedComposer} /> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateSearch={searchMates} loadMates={showPostsControls} pending={viewerPhase === "unresolved" || checkingPosts} canRank={showPostsControls} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
+          answer={isPosts ? <SocialFeedLead compose={compose} refresh={showPostsControls ? refreshButton : null} name={showPostsControls ? surfaceName : null} stories={storiesShown ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} onPostToFeed={openFeedComposer} /> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateSearch={searchMates} loadMates={showPostsControls} pending={viewerPhase === "unresolved" || checkingPosts} canRank={showPostsControls} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
           primary={primary}
         >
         {doorMode ? (
@@ -908,7 +906,7 @@ function SocialPageAccountState({
             {isPosts && friendsLaunchEnabled && publicFeed && !showPostsControls && !checkingPosts ? <SocialPublicPanels feed={publicFeed} /> : null}
             {showPostsControls && initialState.tab === "posts" ? (
               <>
-                <SocialFeedLanes feed={initialState.feed} refresh={refreshButton} onOpenReels={feedHref ? (opener) => openReel(null, opener) : undefined} />
+                <SocialFeedLanes feed={initialState.feed} onOpenReels={feedHref ? (opener) => openReel(null, opener) : undefined} />
                 {initialState.feed === "nearby" ? <SocialAreaField area={initialState.area} /> : null}
               </>
             ) : null}

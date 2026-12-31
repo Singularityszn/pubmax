@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 import IntentLink from "@/components/nav/IntentLink";
 import type { SocialPostsShellState } from "@/lib/socialShell";
 
@@ -9,10 +7,9 @@ const LANES = [
   { feed: "discover", href: "/social?feed=discover", label: "Everyone" },
 ] as const;
 
-/** Whose posts to read, with Reels and Refresh at the end of the row. */
-export default function SocialFeedLanes({ feed, refresh, onOpenReels }: {
+/** Whose posts to read, with Reels at the end of the row. */
+export default function SocialFeedLanes({ feed, onOpenReels }: {
   feed: SocialPostsShellState["feed"];
-  refresh?: ReactNode;
   onOpenReels?: (opener: HTMLButtonElement) => void;
 }) {
   return (
@@ -25,7 +22,6 @@ export default function SocialFeedLanes({ feed, refresh, onOpenReels }: {
       {onOpenReels ? (
         <button type="button" className="socialReelsEntry" aria-haspopup="dialog" onClick={(event) => onOpenReels(event.currentTarget)}>Reels</button>
       ) : null}
-      {refresh}
     </div>
   );
 }

@@ -14,7 +14,6 @@ import SiteNav from "@/components/nav/SiteNav";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { usePassportRead, type PassportBeenRead } from "@/components/profile/PassportData";
 import PubRow from "@/components/pubs/PubRow";
-import SocialSectionTabs from "@/components/social/SocialSectionTabs";
 import { Button } from "@/components/ui/button";
 import ReadUnavailable from "@/components/ui/read-unavailable";
 import { RowList, RowListItem } from "@/components/ui/row-list";
@@ -347,7 +346,6 @@ export default function MyListClient({ tab, ranking = false, zoneIndex = null }:
     <div className="myListShell">
       <SiteNav />
       <main id="main" className="myList" aria-labelledby="my-list-title">
-        <SocialSectionTabs active="list" />
         <h1 id="my-list-title" className="myListTitle">My list</h1>
         {handle && !ranking ? <Identity handle={handle} /> : null}
         {ranking ? null : (

@@ -15,7 +15,6 @@ vi.mock("@/components/auth/AuthProvider", () => ({
 vi.mock("@/components/auth/useViewerHandle", () => ({ useViewerHandle: () => state.user }));
 vi.mock("@/components/auth/usePublicProfileCard", () => ({ usePublicProfileCard: () => null }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
-vi.mock("@/components/social/SocialSectionTabs", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }) }));
 vi.mock("@/lib/authedFetch", () => ({ authedFetch: state.read, authedActionFetch: state.read }));
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); document.body.innerHTML = ""; });
