@@ -128,9 +128,7 @@
 .palStep fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
 .palStep legend, .palField span { font-weight: 700; font-size: var(--text-sm); }
 .palStep legend { margin-bottom: var(--space-2); padding: 0; }
-.palChoiceGrid, .palStep .palChoiceList { margin: 0; display: grid; gap: var(--space-2); }
-.palChoiceGrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); }
-.palStep fieldset:last-child .palChoiceGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.palStep .palChoiceList { margin: 0; display: grid; gap: var(--space-2); }
 .palOption, .palToggleRow {
   display: flex;
   align-items: center;
@@ -143,7 +141,7 @@
   cursor: pointer;
   color: var(--ink);
 }
-.palChoiceGrid, .palStep .palChoiceList, .palToggleRow { font-size: var(--text-sm); }
+.palStep .palChoiceList, .palToggleRow { font-size: var(--text-sm); }
 .palOption { justify-content: center; font-weight: 650; }
 .palOption[aria-pressed="true"] { border-color: var(--ink); background: var(--state-selected-surface); }
 .palOption svg, .palOption i { flex-shrink: 0; }
@@ -161,7 +159,7 @@
 .palOnboardingActions p { color: var(--ink-soft); font-size: var(--text-xs); text-align: center; }
 
 @media (max-width: 959px) {
-  .palOnboarding:not([data-step="1"]) .palTicket {
+  .palOnboarding:is([data-step="3"], [data-step="4"]) .palTicket {
     --size: min(5.5rem, 22vw);
     grid-template-columns: auto minmax(0, 1fr);
     gap: var(--space-4);
@@ -169,10 +167,10 @@
     padding: var(--space-3) var(--space-5);
     text-align: left;
   }
-  .palOnboarding:not([data-step="1"]) .palTicket::before { inset: 0; }
-  .palOnboarding:not([data-step="1"]) .palTicketText { margin: 0; justify-self: start; }
-  .palOnboarding:not([data-step="1"]) .palDoodle { display: none; }
-  .palOnboarding:not([data-step="1"]) .palPortrait { width: var(--size); }
+  .palOnboarding:is([data-step="3"], [data-step="4"]) .palTicket::before { inset: 0; }
+  .palOnboarding:is([data-step="3"], [data-step="4"]) .palTicketText { margin: 0; justify-self: start; }
+  .palOnboarding:is([data-step="3"], [data-step="4"]) .palDoodle { display: none; }
+  .palOnboarding:is([data-step="3"], [data-step="4"]) .palPortrait { width: var(--size); }
   .palPostmark { width: 44px; top: calc(50% + var(--size) * .25); left: var(--size); }
   .palOnboarding .palReviewStamp .palTicketText { padding-left: var(--space-4); }
   .palOnboarding[data-step="4"] .palStep { gap: var(--space-2); }
