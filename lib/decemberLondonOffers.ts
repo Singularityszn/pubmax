@@ -4,7 +4,37 @@ import type { PubOffer } from "@/lib/operatorOffers";
 
 const kingsCrossHappyHour = { days: [1, 2, 3, 4, 5], start: "15:00", end: "19:00", fromDate: "2027-01-04" };
 
+export const portobelloPerks = {
+  title: "£5 Perks pints, wine or gin and tonic",
+  terms: "Use the Portobello Perks app. Sign up, check in and scan at the till. Choose a pint of Portobello Pilsner, Off Peak IPA, Pravha or Aspall, a selected glass of wine or a single Gordon’s gin and tonic.",
+};
+
 export const decemberLondonOffers: PubOffer[] = [
+  {
+    venueId: "venue-1dqfi1i", name: "Sylvan Post", area: "Forest Hill", town: "London",
+    address: "24-28 Dartmouth Road, London SE23 3XU", lat: 51.4380542, lng: -0.0546961,
+    checkedAt: "2026-12-31T17:32:11.713Z",
+    source: "https://sylvanpost.co.uk/portobello-perks/",
+    ...portobelloPerks,
+    windows: [{ days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00", pintDeal: true }],
+    exceptions: holidays,
+  },
+  {
+    venueId: "venue-1wtqjvr", name: "The Woodman Pub", area: "Wimbledon Park", town: "London",
+    address: "222 Durnsford Road, London SW19 8DR", lat: 51.434765, lng: -0.196272,
+    checkedAt: "2026-12-31T16:36:10.845Z",
+    source: "https://www.thewoodman.co/",
+    title: "£4 selected pints and half-price house wine",
+    terms: "Monday from 5pm until closing. The wine offer applies to glasses. Ask which pints qualify. Check availability on holidays and special dates.",
+    windows: [{ days: [1], start: "17:00", end: "23:00", pintDeal: true }],
+    dayDeals: [
+      { days: [3], title: "Buy two large house wines and get the rest of the bottle free",
+        terms: "Wednesdays. Ask about serving hours and availability on holidays and special dates." },
+      { days: [6], title: "Two cocktails for £12",
+        terms: "Saturdays from 5pm. Ask when the offer ends and check availability on holidays and special dates." },
+    ],
+    exceptions: holidays,
+  },
   {
     venueId: "venue-11iolkd",
     name: "The Lemon Tree",
@@ -376,6 +406,8 @@ export const decemberLondonOffers: PubOffer[] = [
     ],
     dayDeals: [
       { days: [0, 1], title: "Local Legends get 30% off food and drinks", terms: "From 6pm. Sign up first. For workers in Blackhorse and Beer Mile and local teaching staff.", checkedAt: "2026-12-26T07:15:24.558Z" },
+      { days: [4], title: "Burger, fries and a canned drink for £16.50", checkedAt: "2026-12-31T16:29:21.418Z",
+        terms: "Thursdays. The description specifies an East London Brewing can. The heading says pint. Confirm the drink and serving times with the pub." },
     ],
     exceptions: holidays,
   },
