@@ -217,8 +217,8 @@ export default function RoundStarter({
       )}
       <p className="roundStarterBlurb">
         {hasSeeds
-          ? "Turn this plan into a Round. Friends join with a short code, and the stops are already queued."
-          : "A group crawl that builds itself. Friends join with a short code, and the route grows as everyone drops pints."}
+          ? "Turn this plan into a Round. Friends join from a link, and the stops are already queued."
+          : "A group crawl that builds itself. Friends join from a link, and the route grows as everyone drops pints."}
       </p>
       {/* A real label above the field, never a placeholder standing in for
           one. The drawer's dense copy keeps it for screen readers alone. */}
