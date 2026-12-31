@@ -10,6 +10,7 @@ const menu = (id: string) => renderToStaticMarkup(<IrishMenuExtras id={id} />);
 it("keeps the Rearden’s class separate from the cocktail prices and the second building pin", () => {
   const text = menu("venue-ie-n13021692299");
   expect(text).toContain("Cocktail masterclass");
+  expect(text).toContain("Reardens, 26 Washington Street, Cork, T12 WNP8.");
   expect(text).toContain("€40.00");
   expect(text).toContain("two-hour session");
   expect(text).toContain("per person");
