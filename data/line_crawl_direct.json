@@ -1,5 +1,5 @@
 {
-  "about": "Station pairs next to each other on a crawl where the published timetable shows one train calling at both, with the same number of stops, through the afternoon and evening on weekdays, Saturday and Sunday. London from api.tfl.gov.uk (Timetable, and sampled JourneyResults for the Overground, the Elizabeth line and part of the DLR), Manchester from tfgm.com, Merseyside from the merseyrail.org timetables, Glasgow from spt.co.uk. It holds no times. A pair that is not here shows no train.",
+  "about": "Station pairs next to each other on a crawl where the published timetable shows one train calling at both, with the same number of stops, through the afternoon and evening on weekdays, Saturday and Sunday. London from api.tfl.gov.uk (Timetable, and sampled JourneyResults for the Overground, the Elizabeth line and part of the DLR), Manchester from tfgm.com, Merseyside from the merseyrail.org timetables, Glasgow from spt.co.uk. Euston to Camden Town is the Northern line by Bank, which takes one stop on every train. It holds no times. A pair that is not here shows no train.",
   "checkedOn": "2026-12-31",
   "lines": {
     "bakerloo-line": [
@@ -241,7 +241,8 @@
       ["Moorgate","Old Street"],
       ["Old Street","Angel"],
       ["Angel","King's Cross St. Pancras"],
-      ["King's Cross St. Pancras","Euston"]
+      ["King's Cross St. Pancras","Euston"],
+      ["Euston","Camden Town"]
     ],
     "piccadilly-line": [
       ["Cockfosters","Southgate"],
