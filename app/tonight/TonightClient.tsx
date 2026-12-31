@@ -157,8 +157,8 @@ function hasLocalCrawls(picks: LocatedTonightPick[], wholeCity: boolean): boolea
   return picks.some((pick) => pick.crawl && pick.distanceKm === null) ? null : false;
 }
 
-function NightActions({ destination, hostEnabled, menuId = "vibes-more" }: {
-  destination: TonightDestination | null; hostEnabled?: boolean; menuId?: string;
+function NightActions({ destination, hostEnabled, nightsHref, menuId = "vibes-more" }: {
+  destination: TonightDestination | null; hostEnabled?: boolean; nightsHref?: Route; menuId?: string;
 }) {
   const [open, setOpen] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
@@ -177,6 +177,7 @@ function NightActions({ destination, hostEnabled, menuId = "vibes-more" }: {
       </Button>
     </div>
     <div id={menuId} className="vibesMore" hidden={!open}>
+      {nightsHref ? <Link<string> href={nightsHref} prefetch={false}>Your nights</Link> : null}
       {hostEnabled ? <Link href="/tonight?gather=all" prefetch={false}>Host or join an event</Link> : null}
       <Link href="/tonight?import=1" prefetch={false}>Add an event link</Link>
       {open ? <TonightDestinationPicker destination={destination} /> : null}
@@ -242,29 +243,28 @@ function NightsHead({ nightsHref, actions, tabs, full, past }: {
   );
 }
 
-function useNightsSection(nights: ReturnType<typeof useVibesNights>, full: boolean, past: boolean) {
+function useNightsSection(nights: ReturnType<typeof useVibesNights>, full: boolean, past: boolean, destination: TonightDestination | null) {
   const shown = full ? nights.nights : nights.nights.slice(0, 3);
   const list = useRef<HTMLUListElement>(null);
   const wait = useNightsWait(`${full ? "all" : "top"}:${past ? "past" : "upcoming"}`, nights.status, shown.length, list);
   const loading = nights.status === "loading";
   const visible = full || past || shown.length > 0 || (loading && wait.count > 0);
-  return { shown, list, wait, visible, opening: loading && wait.initial && !visible };
+  const placeQuery = placeSearch(destination);
+  const vibesHref = `/tonight${placeQuery}` as Route;
+  const nightsHref = `${vibesHref}${placeQuery ? "&" : "?"}nights=all` as Route;
+  return { shown, list, wait, visible, vibesHref, nightsHref, opening: loading && wait.initial && !visible };
 }
 
-function YourNights({ section, nights, full, past, now, mates, destination, actions }: {
+function YourNights({ section, nights, full, past, now, mates, actions }: {
   section: ReturnType<typeof useNightsSection>;
   actions: React.ReactNode;
-  destination: TonightDestination | null;
   nights: ReturnType<typeof useVibesNights>;
   full: boolean;
   past: boolean;
   now: number;
   mates: Set<string>;
 }) {
-  const placeQuery = placeSearch(destination);
-  const vibesHref = `/tonight${placeQuery}` as Route;
-  const nightsHref = `${vibesHref}${placeQuery ? "&" : "?"}nights=all` as Route;
-  const { shown, list, wait, opening } = section;
+  const { shown, list, wait, opening, vibesHref, nightsHref } = section;
   const failed = nights.status === "error" || nights.crewError;
   const emptyLine = past ? "No past nights yet." : "No nights planned yet.";
   return (
@@ -477,8 +477,9 @@ export default function TonightClient({ opening, pubPhotos = {}, city, to, place
     : social?.failed ? "failed" : "ready";
   const matesTonight = ranked.filter((pick) => mateIsOutTonight(pick, now));
 
-  const section = useNightsSection(nights, full, past);
-  const actions = <NightActions hostEnabled={initialListings?.hostEnabled} destination={destination} />;
+  const section = useNightsSection(nights, full, past, destination);
+  const actions = <NightActions hostEnabled={initialListings?.hostEnabled} destination={destination}
+    nightsHref={viewer.signedIn && !section.visible ? section.nightsHref : undefined} />;
   return <main id="main" className="vibesPage" data-testid="tonight-screen">
     <SiteNav active="tonight" />
     <h1 className="sr-only">Vibes</h1>
@@ -486,7 +487,7 @@ export default function TonightClient({ opening, pubPhotos = {}, city, to, place
       <VibesPhotos value={pubPhotos}>
         {opening}
         {section.visible || (opening && section.opening) ? (
-          <YourNights section={section} nights={nights} full={full} past={past} now={now} mates={mates} destination={destination}
+          <YourNights section={section} nights={nights} full={full} past={past} now={now} mates={mates}
             actions={section.opening ? <NightActions hostEnabled={initialListings?.hostEnabled} destination={destination} menuId="vibes-opening-more" /> : actions} />
         ) : null}
         <NightsError nights={nights} />
