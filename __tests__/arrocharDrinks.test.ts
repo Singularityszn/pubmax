@@ -11,6 +11,8 @@ it("keeps one Talisker Skye and the separate 10 Year at the Village Inn, Arrocha
   const { rows } = await ukPriceBundleRowsFor(pub);
   const printed = rows.filter(row => row.sourceUrl?.startsWith(source));
   expect(printed).toHaveLength(106);
+  expect(printed.filter(row => row.drinkLabel === "Jura Bourbon Cask"))
+    .toMatchObject([{ priceGbp: 5.2, category: "whisky", drinkSubtype: "whisky-single-malt" }]);
   const menu = basePubMenu(pub, printed);
   expect(new Set(menuBasketItems(pub, [], menu).map(item => item.id)).size).toBe(106);
   const spirits = menu.filter(item => item.servingSize === "Not stated");
