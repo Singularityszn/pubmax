@@ -383,6 +383,12 @@
   font-size: var(--text-sm);
 }
 
+.drinkServings__note {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
 .drinkTown {
   border-top: 1px solid var(--line-soft);
 }
@@ -409,8 +415,16 @@
   display: none;
 }
 
+.drinkTown__name,
+.drinkTown li a {
+  flex: 1 1 0;
+  min-width: 6rem;
+}
+
 .drinkTown__name {
+  padding-left: var(--space-5);
   font-weight: 750;
+  text-indent: calc(-1 * var(--space-5));
 }
 
 .drinkTown__name::before {
@@ -418,6 +432,7 @@
   display: inline-block;
   width: var(--space-5);
   color: var(--ink-soft);
+  text-indent: 0;
 }
 
 .drinkTown[open] .drinkTown__name::before {
