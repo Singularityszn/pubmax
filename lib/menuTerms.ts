@@ -439,6 +439,8 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ["venue-ie-n11435282927", "These cocktails are on the Woodberry Grill menu at Arena 7. At busy times, tables have a 2½ hour limit."],
+  ["venue-ie-w826248291", "The Green Bar lists six winter warmers. Ask at the bar about seasonal availability."],
   ...decemberMenuNotes,
   ["venue-uk-n291304778", "The Gary Cooper lists two Greene King IPAs. The regular IPA is 3.4%. The guest IPA, including the third of a pint, is 3.6%. Check availability at the bar."],
   ["venue-uk-n1436288414", "The July 2026 menu shows full prices. Two for one all day, every day. Order two of the same eligible cocktail or mocktail. Sharing serves are excluded. The Lip Sharer includes six Tequila Rose shots. The December offer lists MiXR prices all day Monday to Thursday. Pay £4.45 for a pint, £4.75 for a glass of wine or £3.45 for bottled Corona. On Fridays a bottle of Vinuva Prosecco is £20. Check eligible drinks and holiday dates with the bar."],
