@@ -21,6 +21,8 @@ it("keeps the Oyster Shed wine colours and its own glass, bottle and magnum pric
   expect(price("Esprit Marin Picpoul de Pinet", "750ml bottle")).toBe(36.5);
   expect(list.find((row) => row.drinkLabel === "Viña Torcida Rioja Blanco")?.drinkSubtype).toBe("wine-white");
   expect(list.filter((row) => row.category === "alcohol-free")).toHaveLength(4);
+  expect(price("Esprit Marin Picpoul de Pinet", "125ml")).toBeUndefined();
+  expect(venueMenuNote(id)).toContain("Wine prices include VAT. You can request a 125ml glass.");
 });
 
 it("shows 16 low and soft drinks without counting the Guinness or lemonade as beer pints", async () => {
