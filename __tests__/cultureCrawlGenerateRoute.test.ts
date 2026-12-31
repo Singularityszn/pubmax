@@ -105,8 +105,18 @@ describe("Culture Crawl chips through POST /api/plans/generate", () => {
           ids.add(stop.venueId);
         }
       }
-      expect((await generate(query + " Accessible toilet.")).status).toBe(422);
-      expect((await generate(query + " £10 each.")).status).toBe(422);
+      const access = await generate(query + " Accessible toilet.");
+      expect(access.status).toBe(422);
+      expect(access.body.error).toContain("accessible toilet");
+      const budget = await generate("Surprise me in Soho. Up to 15 minutes walking. £10 each.");
+      expect(budget.status).toBe(422);
+      expect(budget.body.details.shorterRoute).toBeNull();
+      expect(budget.body.error).not.toContain("Try one stop");
+      const food = await generate("Night ideas in Shoreditch. We want food.");
+      expect(food.status).toBe(200);
+      for (const choice of [food.body, ...food.body.otherIdeas]) {
+        expect(choice.stops[choice.idea.foodPosition]).toBeDefined();
+      }
     } finally {
       priceFixture.on = false;
     }
@@ -121,6 +131,9 @@ describe("Culture Crawl chips through POST /api/plans/generate", () => {
     }
     expect((await generate("Surprise me in Shoreditch, with a gallery and step-free access")).status).toBe(422);
     expect((await generate("Surprise me in Soho under 1 minute walking")).status).toBe(422);
+    const river = await generate("Surprise me in Shoreditch with a riverside walk.");
+    if (river.status === 200) expect(river.body.cultureOpener.waypoint.kind).toBe("riverside");
+    else expect(river.status).toBe(422);
   });
 
   it.each(CULTURE_CRAWL_CHIPS)(

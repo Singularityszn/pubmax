@@ -171,7 +171,7 @@ function groundedConstraints(
     stopCount: normalizePlanStopCount(context.stopCount),
     transportConstraints: context.transportConstraints,
     maxWalkMinutes: intake?.idea?.maxWalkMinutes,
-    activityVenueIds: intake?.idea?.activityVenueIds,
+    requiredVisits: intake?.idea?.requiredVisits,
     routeWindow: intake?.routeWindow ?? null,
     now,
     streetWalkKm: pubStreetWalkKm,
@@ -217,6 +217,7 @@ function mustHaveWords(
     ...(intake?.routeWindow ? ["the time you picked"] : []),
     ...(intake?.idea?.maxWalkMinutes !== undefined ? [`up to ${intake.idea.maxWalkMinutes} minutes of walking`] : []),
     ...(intake?.idea?.activityLabel ? [intake.idea.activityLabel] : []),
+    ...(intake?.idea?.withFood ? ["a pub serving food"] : []),
     ...(intake?.exactNightArea ? ["the exact patch"] : []),
     ...(stopCount !== DEFAULT_PLAN_STOP_COUNT ? [`${stopCount} stops`] : []),
   ];
@@ -315,7 +316,8 @@ export async function selectPlanGenerationCandidates<T extends ScoredPlanCandida
   }
   if (transportOnly) return legacy();
   let shorterRoute: PlanCheapestRoute | null = null;
-  if (constraints.budgetLimitPence !== null) {
+  // A shorter fallback skips the idea's visit checks and can reduce a mystery to one pub.
+  if (constraints.budgetLimitPence !== null && !intake?.idea) {
     // Even allowing duplicates and ignoring other constraints, these are
     // the cheapest possible pints. Only the route search can confirm a fit.
     const prices = grounded

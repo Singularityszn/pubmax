@@ -1,7 +1,7 @@
 import { getCity } from "@/lib/cities";
 import { DEFAULT_PLAN_COMPOSER_TITLE } from "@/lib/planTitles";
 import { palPlanStartInput } from "@/lib/planWhen";
-import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
+import { PLAN_QUERY_PARAM, requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 import { explicitPlanArea, explicitPlanCity, replacePlanCityInLocation } from "@/lib/planDestinationCity";
 import { waitingDraftWords } from "@/lib/palPlanHandoff";
 import { parsePlanDescribeFromSearch, parsePlanHandoffQueryFromSearch } from "@/lib/planOccasion";
@@ -32,10 +32,11 @@ export const NO_URL_PREFILL: UrlPrefill = { ask: null, handoffAsk: null, manualC
 export function describeAskFromLocation(): UrlPrefill {
   if (typeof window === "undefined") return NO_URL_PREFILL;
   try {
-    const { search } = window.location;
+    const { search, hash } = window.location;
+    const source = !search && hash.startsWith(`#${PLAN_QUERY_PARAM}=`) ? hash.slice(1) : search;
     return {
-      ask: parsePlanDescribeFromSearch(search),
-      handoffAsk: parsePlanHandoffQueryFromSearch(search),
+      ask: parsePlanDescribeFromSearch(source),
+      handoffAsk: parsePlanHandoffQueryFromSearch(source),
       manualCrawl: requestsManualPlanEntry(search),
     };
   } catch {

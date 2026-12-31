@@ -63,7 +63,7 @@ describe("selectGroundedPlanRoute", () => {
     const pubs = [candidate("pool"), candidate("a"), candidate("b"), candidate("c", { score: 9 })];
     const options = constraints({
       stopCount: 2,
-      activityVenueIds: new Set(["pool"]),
+      requiredVisits: [new Set(["pool"]), new Set(["b"])],
       maxWalkMinutes: 5,
       streetWalkKm: (a, b) => [a, b].includes("c") ? 0.8 : 0.2,
     });
@@ -74,6 +74,9 @@ describe("selectGroundedPlanRoute", () => {
     expect(activity).toBeGreaterThanOrEqual(0);
     expect(result.timing.walkingMinutes).toBeLessThanOrEqual(5);
     expect(result.alternatives[activity]).toHaveLength(0);
+    expect(result.stops.map(stop => stop.venueId)).toContain("b");
+    expect(result.alternatives[1 - activity]).toHaveLength(0);
+    expect(selectGroundedPlanRoute(pubs.filter(pub => pub.venueId !== "b"), options).ok).toBe(false);
     expect(selectGroundedPlanRoute(pubs, { ...options, maxWalkMinutes: 1 }).ok).toBe(false);
     expect(selectGroundedPlanRoute(pubs.slice(1), options).ok).toBe(false);
   });
