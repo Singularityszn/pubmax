@@ -62,7 +62,7 @@ export async function POST(request: Request): Promise<Response> {
       failClosed: true,
     })
   ) {
-    return publicApiError("Too many tries. Try again in 15 minutes.", "RATE_LIMITED", 429, {
+    return publicApiError("We can't check your password right now. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -99,7 +99,7 @@ export async function POST(request: Request): Promise<Response> {
       failClosed: true,
     })
   ) {
-    return publicApiError("Too many tries. Try again in an hour.", "RATE_LIMITED", 429, {
+    return publicApiError("We can't check your password right now. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }

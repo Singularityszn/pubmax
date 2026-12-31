@@ -158,7 +158,7 @@ export async function handleProfileImageUpload(
     })
   ) {
     return publicApiError(
-      "That's a lot of photos. Try again in an hour.",
+      "You can't add a photo right now. Try again later.",
       "RATE_LIMITED",
       429,
       { retryable: true },
@@ -280,7 +280,7 @@ export async function handleProfileImageDelete(
       failClosed: true,
     })
   ) {
-    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, {
+    return publicApiError("You can't change your photo right now. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }

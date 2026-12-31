@@ -126,7 +126,7 @@ function roundBudgetFailure(budget: RoundPriceBudget): Response | null {
   if (budget.mode === "rejected") {
     return publicApiError("We've kept your round, but couldn't share the prices. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
-  return publicApiError("Your round is kept. Price logging is busy. Try those prices again.", "RATE_LIMITED", 429, { retryable: true });
+  return publicApiError("We've kept your round, but you've logged a lot of prices. Try those again later.", "RATE_LIMITED", 429, { retryable: true });
 }
 
 async function preparePendingRoundPrices(input: {

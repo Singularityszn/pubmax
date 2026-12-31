@@ -43,7 +43,7 @@ export async function shareRoundPrice(
 
   const budgetKey = roundPriceActorKey(contributor.actor);
   if (await isLimited(budgetKey, budgetKey, ROUND_PRICE_ACTOR_LIMIT, ROUND_PRICE_WINDOW_MS)) {
-    return publicApiError("Too many tries. Wait a minute.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   }
   const serving = drinkMeasureName(measure, label);
   // Only beer can enter the pint-price index. Other drinks still display their actual serving.

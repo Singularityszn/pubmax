@@ -161,7 +161,7 @@ export async function POST(request: Request): Promise<Response> {
     })
   ) {
     return publicApiError(
-      "Too many tries. Try again in 15 minutes.",
+      "We can't check your password right now. Try again later.",
       "RATE_LIMITED",
       429,
       { retryable: true },

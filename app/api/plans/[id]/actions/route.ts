@@ -18,7 +18,7 @@ const ACTIONS: PlanActionDTO["type"][] = ["arrived", "skipped", "swapped"];
 function actionFailure(error: string): Response {
   if (error === "closed") return publicApiError("This plan has ended.", "PLAN_CLOSED", 409, { retryable: false });
   const status = error === "forbidden" ? 403 : error === "not_found" ? 404 : error === "error" ? 503 : error === "conflict" ? 409 : 400;
-  const message = error === "forbidden" ? "You can't change this plan." : error === "not_found" ? "That plan doesn't exist." : "We couldn't change the plan. Try again.";
+  const message = error === "forbidden" ? "You can't change this plan." : error === "not_found" ? "That plan doesn't exist." : error === "error" ? "We couldn't change the plan. Try again." : "This plan has changed. Refresh and try again.";
   const code = error === "forbidden" ? "PLAN_ACTION_FORBIDDEN" : error === "not_found" ? "PLAN_NOT_FOUND" : error === "error" ? "PLAN_ACTION_UNAVAILABLE" : error === "conflict" ? "PLAN_IDEMPOTENCY_CONFLICT" : "PLAN_ACTION_INVALID";
   return publicApiError(message, code, status, { retryable: error === "error" });
 }
