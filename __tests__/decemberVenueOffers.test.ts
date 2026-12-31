@@ -1,9 +1,34 @@
 import { expect, it } from "vitest";
-import { dayDealsForVisit, offerSlots, slotsForVisit } from "@/lib/operatorOffers";
+import { dayDealsForVisit, offerSlotKey, offerSlots, slotsForVisit } from "@/lib/operatorOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
 
 const now = Date.parse("2027-01-04T09:00:00Z");
 const pub = (id: string) => publishedOffers.find(p => p.venueId === id)!;
+
+it("keeps the original Dartmouth cocktail link when two offers start at 3pm", () => {
+  const venue = pub("venue-uk-w516841219");
+  const when = Date.parse("2027-01-02T14:00:00Z");
+  const slots = offerSlots(venue, "2027-01-02", when);
+  const atThree = slots.filter(s => s.startsAt === Date.parse("2027-01-02T15:00:00Z"));
+  // PubSchedule uses the first match for links that only have a start time.
+  expect(atThree.map(s => s.title)).toEqual(["Two cocktails for £15", "Coffee Boat drinks from £1"]);
+  expect(atThree.map(offerSlotKey)).toEqual([
+    "1798902000000-1798909200000", "1798902000000-1798909200000-dartmouth-coffee-boat",
+  ]);
+  expect(atThree[1]?.pintDeal).toBeFalsy();
+  expect(offerSlots(venue, "2027-01-05", when)).toEqual([]);
+  expect(slotsForVisit(venue, "2027-01-09", "12:00", when)).toEqual([]);
+});
+
+it("shows the £4 Mancetter pints only during the weekday happy hour", () => {
+  const venue = pub("venue-uk-w415712940");
+  const at = (time: string) => slotsForVisit(venue, "2027-01-04", time, now);
+  expect(at("15:59")).toEqual([]);
+  expect(at("16:00")).toMatchObject([{ title: "Happy hour with selected draught pints for £4", pintDeal: true }]);
+  expect(at("17:59")).toHaveLength(1);
+  expect(at("18:00")).toEqual([]);
+  expect(offerSlots(venue, "2027-01-09", now)).toEqual([]);
+});
 
 it("keeps the two Bath meal windows separate and preserves the booking and group restrictions", () => {
   const venue = pub("venue-uk-w183474167");

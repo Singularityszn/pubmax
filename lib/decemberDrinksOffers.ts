@@ -333,6 +333,11 @@ export const decemberDrinksOffers: PubOffer[] = [
     title: "Two cocktails for £15",
     terms: "During the published winter opening hours.",
     windows: [
+      {days: [3, 4, 5, 6], start: "15:00", end: "17:00", throughDate: "2026-12-20"},
+      {days: [3, 4, 5, 6], start: "21:00", end: "22:00", throughDate: "2027-01-02"},
+      {days: [1, 2], start: "21:00", end: "22:00", fromDate: "2026-12-21", throughDate: "2026-12-30"},
+      {days: [6], start: "15:00", end: "17:00", fromDate: "2027-01-02", throughDate: "2027-01-02"},
+      // Legacy links select the first offer with this start time. Keep the cocktails first.
       {
         // Only these hours agree on the Coffee Boat page and its menu PDF.
         days: [3, 4, 5, 6], start: "15:00", end: "17:00", dealId: "dartmouth-coffee-boat",
@@ -346,10 +351,6 @@ export const decemberDrinksOffers: PubOffer[] = [
         checkedAt: "2026-12-31T12:47:26.049Z",
         source: "https://www.sailloftdartmouth.co.uk/uploads/1/0/7/7/10776260/coffe____cake_boat_men_final.pdf",
       },
-      {days: [3, 4, 5, 6], start: "15:00", end: "17:00", throughDate: "2026-12-20"},
-      {days: [3, 4, 5, 6], start: "21:00", end: "22:00", throughDate: "2027-01-02"},
-      {days: [1, 2], start: "21:00", end: "22:00", fromDate: "2026-12-21", throughDate: "2026-12-30"},
-      {days: [6], start: "15:00", end: "17:00", fromDate: "2027-01-02", throughDate: "2027-01-02"},
     ],
     dayDeals: [
       {days: [3], title: "The rest of the wine bottle free", terms: "Buy two large glasses of wine on Wednesday."},
