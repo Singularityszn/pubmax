@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { branchMenuWithPints, DrinkPricesSection } from "@/app/pubs/[id]/DrinkPricesSection";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
 import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
+import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { authoritativeBundleRows, isListedMenuRow, parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
@@ -43,6 +44,26 @@ describe("a branch menu and a rotating tap board", () => {
     expect(menu.split("<summary>Guest ales (")[0]).not.toContain("Exmoor - Beast");
     expect(show(rows.map(row => ({ ...row, sourceUrl: board.sourceUrl })))).not.toContain("Guest ales (");
     expect(show(rows.map(row => ({ ...row, venueId: board.venueId })))).not.toContain("Exmoor - Beast");
+  });
+
+  it("shows each serving at the newer price and keeps links to the superseded menu", async () => {
+    const { rows } = await ukPriceBundleRowsFor("venue-mcr-1i5dod4");
+    const name = "Wychwood - Hobgoblin Gold";
+    const show = (input: UkPriceBundleRow[]) => renderToStaticMarkup(
+      createElement(DrinkPricesSection, { prices: { status: "ready", rows: input } }),
+    );
+    const [regular, guest] = show(rows).split("<summary>Guest ales (");
+    expect(regular).not.toContain(name);
+    const ale = guest?.split(name)[1]?.split("</li>")[0];
+    expect(ale).toMatch(/Third pint[^£]*£2\.00.*Half pint[^£]*£3\.00.*Pint[^£]*£4\.10/);
+    expect(ale).toContain(pubDrinkAnchor(name, "Pint", "£2.40"));
+    const later = rows.map(row => row.drinkLabel === name && !row.guestAleVenueId && row.servingSize === "Pint"
+      ? { ...row, observedAt: "2026-12-28" } : row);
+    const [newMenu, remaining] = show(later).split("<summary>Guest ales (");
+    expect(newMenu).toContain(pubDrinkAnchor(name, "Pint", "£2.40"));
+    const sizes = remaining?.split(name)[1]?.split("</li>")[0];
+    expect(sizes).toContain("£3.00");
+    expect(sizes).not.toContain("£4.10");
   });
 
   it("shows only the extra guest measures when the pub already lists the pint", async () => {

@@ -52,7 +52,7 @@ describe("Pintchecker branch prices", () => {
     expect(guestAleRows(menu, guest, [pub]).map(row => row.priceGbp)).toEqual([1.06, 1.60, 3.19]);
     expect(() => guestAleRows(menu, guest, [{ ...pub, postcode: "N16 0NZ" }])).toThrow();
     for (const change of [{ ref: 4 }, { pageSha256: "b".repeat(64) }, { observedAt: "2026-12-25" },
-      { rates: [[0, 106, 160]] }, { rates: [[0, 106, 160, 0]] }]) {
+      { rates: [[0, 106, 319, 160]] }, { rates: [[0, 106, 160]] }, { rates: [[0, 106, 160, 0]] }]) {
       const branches = { [branch.venueId]: { ...rates, ...change } };
       expect(() => guestAleRows(menu, { ...guest, branches }, [pub])).toThrow();
     }

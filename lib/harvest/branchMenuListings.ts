@@ -236,6 +236,8 @@ export function guestAleRows(pack: BranchMenuPack, guests: GuestRates, pubs: Dir
       requireFact(drinkLabel && drinkLabel.includes(" - ") && !seen.has(drinkLabel) &&
         strength && /^\d{1,2}\.\d%$/.test(strength) && amounts.length === guests.measurements.length &&
         amounts.every(pence => Number.isSafeInteger(pence) && pence > 0), "guest serving " + venueId);
+      // The saved tables increase by size, but the amounts need not be proportional.
+      requireFact(amounts[0]! <= amounts[1]! && amounts[1]! <= amounts[2]!, "guest measure order " + venueId);
       seen.add(drinkLabel);
       return amounts.map((pence, position) => ({
         venueId, venueName: receipt.venueName, sourceUrl, observedAt: receipt.observedAt,

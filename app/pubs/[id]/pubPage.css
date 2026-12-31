@@ -364,7 +364,7 @@
 }
 
 /* The community log above the menu can collapse after a direct drink link opens. */
-.pubPage:has(.pubPage__drinks li:target) #ledger {
+.pubPage:has(.pubPage__drinks :is(li, span):target) #ledger {
   overflow-anchor: none;
 }
 
@@ -372,7 +372,7 @@
   display: none;
 }
 
-.pubPage__drinks:has(li:target) .pubPage__drinkMap {
+.pubPage__drinks:has(:is(li, span):target) .pubPage__drinkMap {
   display: inline-flex;
   position: sticky;
   top: env(safe-area-inset-top, 0px);
@@ -380,11 +380,11 @@
   overflow-wrap: anywhere;
 }
 
-.pubPage__drinks li[id] {
+.pubPage__drinks :is(li, span)[id] {
   scroll-margin-block-start: 25svh;
 }
 
-.pubPage__drinks li:target {
+.pubPage__drinks li:is(:target, :has(span:target)) {
   outline: 2px solid var(--river);
   outline-offset: var(--space-1);
   border-radius: var(--radius-sm);
@@ -653,11 +653,11 @@
 }
 
 .pubPage__mapNamed,
-.pubPage__inner--venue:has(.pubPage__drinks li:target) .pubPage__mapDefault {
+.pubPage__inner--venue:has(.pubPage__drinks :is(li, span):target) .pubPage__mapDefault {
   display: none;
 }
 
-.pubPage__inner--venue:has(.pubPage__drinks li:target) .pubPage__mapNamed {
+.pubPage__inner--venue:has(.pubPage__drinks :is(li, span):target) .pubPage__mapNamed {
   display: inline;
   overflow-wrap: anywhere;
 }
