@@ -32,7 +32,7 @@ export default function MapPhoneVenueSheet({ open, status, distances, fromReader
       <div className="mapPhoneVenueList">
         <div className="mapPhoneVenueSummary">
           <span role="status">{status}</span>
-          {distances ? <span>{fromReader ? "Distances from you." : "Distances from the map centre."}</span> : null}
+          {distances ? <span className={fromReader ? undefined : "sr-only"}>{fromReader ? "Distances from you." : "Distances from the map centre."}</span> : null}
         </div>
         {children}
       </div>

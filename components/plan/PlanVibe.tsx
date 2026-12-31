@@ -14,7 +14,7 @@ import { discardBody } from "@/lib/responseBody";
 import { trackEvent } from "@/lib/analytics";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, fetchPlanSeat } from "@/lib/planSessionCapability";
-import { VIBE_CHIPS, VIBE_SLUGS, type VibeChip, type VibeChipId } from "@/lib/vibeChips";
+import { VIBE_CHIPS, VIBE_PICTURES, VIBE_SLUGS, type VibeChip, type VibeChipId } from "@/lib/vibeChips";
 import { vibeTallyLine, type VibeTally } from "@/lib/vibeTally";
 
 // Plan-page vibe picker + share stamp wiring (docs/VIBE_LAYER_SPEC_2026-07-19
@@ -145,7 +145,7 @@ export default function PlanVibe({ planId, initialTally }: { planId: string; ini
 
   return (
     <section className="planVibe" aria-labelledby="plan-vibe-title">
-      <h2 id="plan-vibe-title">Vote on the vibe</h2>
+      <h2 id="plan-vibe-title">{canVote ? "Vote on the vibe" : "Vibe"}</h2>
       {canVote ? (
         <>
           <p className="planVibe__lede">The winner goes on the invite picture.</p>
@@ -160,7 +160,7 @@ export default function PlanVibe({ planId, initialTally }: { planId: string; ini
                 disabled={Boolean(pending)}
                 onClick={() => void vote(chip)}
               >
-                {pending === chip.id ? "Saving…" : chip.label}
+                {pending === chip.id ? "Saving…" : <><span aria-hidden="true">{VIBE_PICTURES[chip.id]}</span> {chip.label}</>}
               </button>
             ))}
           </div>

@@ -23,6 +23,7 @@ import { rememberLastCrew } from "@/lib/lastCrew";
 import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION, parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, writePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { clearPersistentPlanMutationKey, persistentPlanMutationKey } from "@/lib/planMutationKey";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
+import AskForInvite from "@/components/plan/AskForInvite";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { discardBody } from "@/lib/responseBody";
 import { readPlanMemberResult, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
@@ -37,11 +38,11 @@ function definitiveInviteRefusal(status: number, body: unknown): boolean {
 
 /** Codes for an invite that can never seat anybody again. A full crew is not one, because a place can open. */
 const DEAD_INVITE_LINES = new Map<unknown, string>([
-  ["PLAN_COLLAB_EXPIRED", "This invite has expired. Ask the host for a new one."],
-  ["PLAN_COLLAB_REPLAYED", "This invite has already been used. Ask the host for a new one."],
-  ["PLAN_COLLAB_REVOKED", "This invite no longer works. Ask the host for a new one."],
-  ["PLAN_COLLAB_NOT_FOUND", "This invite no longer works. Ask the host for a new one."],
-  ["PLAN_INVITE_INVALID", "This invite no longer works. Ask the host for a new one."],
+  ["PLAN_COLLAB_EXPIRED", "This invite has expired."],
+  ["PLAN_COLLAB_REPLAYED", "This invite has already been used."],
+  ["PLAN_COLLAB_REVOKED", "This invite no longer works."],
+  ["PLAN_COLLAB_NOT_FOUND", "This invite no longer works."],
+  ["PLAN_INVITE_INVALID", "This invite no longer works."],
 ]);
 
 function deadInviteLine(status: number, body: unknown): string | undefined {
@@ -49,12 +50,9 @@ function deadInviteLine(status: number, body: unknown): string | undefined {
   return body && typeof body === "object" ? DEAD_INVITE_LINES.get((body as { code?: unknown }).code) : undefined;
 }
 
-const MALFORMED_INVITE_LINE =
-  "This invite link doesn't work. Ask the host for a new one.";
-
 function joinNotice(closed: boolean, invite: string | null, refused: string) {
   if (closed) return { text: "Only people on the plan can see this list." };
-  if (planInviteIsMalformed(invite)) return { text: MALFORMED_INVITE_LINE };
+  if (planInviteIsMalformed(invite)) return { text: "This invite link doesn't work.", alert: true };
   if (invite) return null;
   return { text: refused || "Open the invite link from your host to join.", alert: Boolean(refused) };
 }
@@ -526,16 +524,25 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
     }
   }
 
+  if (sessionReady && !memberToken && notice?.alert) {
+    return (
+      <section id="crew" className="planInviteUnavailable">
+        <div role="alert"><h1>{notice.text}</h1></div>
+        <AskForInvite />
+      </section>
+    );
+  }
+
   return (
-    <section id="crew" className="planCrew" aria-labelledby="plan-crew-title">
-      <div className="planCrew__heading">
+    <section id="crew" className="planCrew" aria-labelledby={memberToken ? "plan-crew-title" : undefined}>
+      {memberToken ? <div className="planCrew__heading">
         <div><h2 id="plan-crew-title">Who&rsquo;s coming</h2></div>
         {crew.length > 0 ? <span>{crew.length}</span> : null}
-      </div>
+      </div> : null}
 
       {!sessionReady && !memberToken ? (
         <p className="planCrew__empty" role="status">
-          {sessionUnavailable ? "Couldn't load who's coming." : "Loading who's coming…"}{" "}
+          {sessionUnavailable ? "Couldn't check your place." : "Loading who's coming…"}{" "}
           {sessionUnavailable ? (
             <Button type="button" variant="ghost" onClick={() => {
               setSessionUnavailable(false);
@@ -544,17 +551,18 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
           ) : null}
         </p>
       ) : !memberToken && notice ? (
-        <p className="planCrew__empty" role={notice.alert ? "alert" : "status"}>
-          {notice.text}
-        </p>
+        <>
+          <p className="planCrew__empty" role="status">{notice.text}</p>
+          {!closed ? <AskForInvite /> : null}
+        </>
       ) : !memberToken ? (
         <form className="planCrew__join" onSubmit={join}>
           {account === "planner" && handle ? (
             <p>Joining as {displayHandle(handle)}</p>
           ) : null}
-          <button type="submit" disabled={pending || account === "pending" || account === "unavailable"} aria-describedby={error ? "join-error" : undefined}>
-            {account === "sign-in" ? "Sign in to join" : account === "claim" ? "Choose a handle to join" : "Join"}
-          </button>
+          <Button type="submit" size="large" shape="pill" disabled={pending || account === "pending" || account === "unavailable"} aria-describedby={error ? "join-error" : undefined}>
+            {account === "sign-in" ? "Sign in to join" : account === "claim" ? "Choose a handle to join" : <><span aria-hidden="true">🍻</span> Join</>}
+          </Button>
         </form>
       ) : accountlessSeat ? null : (
         <div className="planCrew__presence" role="group" aria-label="Update your status">
@@ -573,7 +581,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
         </div>
       )}
 
-      {crew.length ? (
+      {!memberToken ? null : crew.length ? (
         <ul className="planCrew__list">
           {crew.map((member, index) => (
             <li key={member.id} style={{ "--i": index } as CSSProperties}>
@@ -583,9 +591,6 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
           ))}
         </ul>
       ) : (
-        // Preview: the host is the only name the server will name to a
-        // non-member. The rest of the roster arrives once the fetch above
-        // confirms a member capability.
         <ul className="planCrew__list">
           <li style={{ "--i": 0 } as CSSProperties}>
             <span>{hostName}</span>

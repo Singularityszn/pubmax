@@ -343,9 +343,10 @@ describe("a withdrawn account's public profile page", () => {
 
     await visit("alice_pints");
     await vi.waitFor(() => expect(host.textContent).toContain("Couldn't load your pints."));
-    const stats = defined(host.querySelector('[aria-label="Profile statistics"]') ?? undefined);
-    expect(stats.textContent).not.toContain("None yet");
-    expect(stats.textContent).toContain("Couldn't check");
+    const header = () => defined(host.querySelector(".profileHeader") ?? undefined);
+    expect(header().textContent).not.toContain("Prices logged");
+    expect(header().textContent).not.toContain("Cheapest pint");
+    expect(header().querySelector(".firstActionsRow")).toBeNull();
 
     failed = false;
     const retry = Array.from(host.querySelectorAll("button")).find((button) => button.textContent === "Retry");
@@ -354,7 +355,7 @@ describe("a withdrawn account's public profile page", () => {
       await act(async () => {});
       expect(host.textContent).not.toContain("Couldn't load your pints.");
     });
-    expect(host.textContent).toContain("None yet");
+    expect(header().textContent).not.toContain("None yet");
   });
 
   it.each([
