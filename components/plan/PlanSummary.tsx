@@ -229,7 +229,7 @@ export default function PlanSummary({
     <p role="status">Loading the route…</p>
   </section>;
   if (!state) return (
-    <InvitePrivacyPreview planId={planId} preview={toInvitePreview(initialPreview)} allowJoin={!closed && !scope} hasPageHeading={closed} />
+    <InvitePrivacyPreview planId={planId} preview={toInvitePreview(initialPreview)} allowJoin={!closed && !scope} hasPageHeading={closed || Boolean(scope)} />
   );
 
   return <PlanSummaryMember key={`${planId}:${memberMount?.mountKey ?? ""}`} planId={planId} state={state} scope={memberScope} onAdoptCanonical={adoptFromEditor} />;

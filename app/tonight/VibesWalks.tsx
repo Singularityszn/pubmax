@@ -12,9 +12,10 @@ import { Button } from "@/components/ui/button";
 import { ChipChoice } from "@/components/ui/chip";
 import { formatGbp } from "@/lib/formatGbp";
 import type { VibesWalk } from "@/lib/vibesWalks";
-import { WALK_POSTER } from "./walkPoster";
 import PlanArch from "./PlanArch";
 import "./vibesWalks.css";
+
+const WALK_POSTER = { sizes: "(max-width: 767px) 100vw, 540px", maxWidth: 1080 } as const;
 
 function walkLine({ stops, walkMinutes }: VibesWalk): string {
   const total = formatGbp(stops.reduce((sum, stop) => sum + stop.priceGbp, 0));

@@ -253,7 +253,17 @@ function NightsHead({ nightsHref, actions, tabs, full, past }: {
   );
 }
 
-function YourNights({ nights, full, past, now, mates, destination, walks, actions }: {
+function useNightsLayout(nights: ReturnType<typeof useVibesNights>, full: boolean, past: boolean, signedIn: boolean) {
+  const visibleNights = full ? nights.nights : nights.nights.slice(0, 3);
+  const list = useRef<HTMLUListElement>(null);
+  const wait = useNightsWait(`${full ? "all" : "top"}:${past ? "past" : "upcoming"}`, nights.status, visibleNights.length, list);
+  const hold = wait.count > 0 || (signedIn && !wait.knownEmpty);
+  const first = full || past || visibleNights.length > 0 || nights.status === "error" || (nights.status === "loading" && hold);
+  return { first, list, visibleNights, wait, hold };
+}
+
+function YourNights({ layout, nights, full, past, now, mates, destination, walks, actions }: {
+  layout: ReturnType<typeof useNightsLayout>;
   actions: React.ReactNode;
   walks: VibesWalk[];
   destination: TonightDestination | null;
@@ -266,11 +276,7 @@ function YourNights({ nights, full, past, now, mates, destination, walks, action
   const placeQuery = placeSearch(destination);
   const vibesHref = `/tonight${placeQuery}` as Route;
   const nightsHref = `${vibesHref}${placeQuery ? "&" : "?"}nights=all` as Route;
-  const visibleNights = full ? nights.nights : nights.nights.slice(0, 3);
-  const list = useRef<HTMLUListElement>(null);
-  const wait = useNightsWait(`${full ? "all" : "top"}:${past ? "past" : "upcoming"}`, nights.status, visibleNights.length, list);
-  const { signedIn } = useViewerSession();
-  const hold = wait.count > 0 || (signedIn && !wait.knownEmpty);
+  const { visibleNights, list, wait, hold } = layout;
   const { signedOut, loading, early, featured, failed, showStart } = nightsView(nights, { full, past }, { shown: visibleNights.length, hold, walks: walks.length });
   const emptyLine = "No past nights yet.";
   return (
@@ -484,19 +490,19 @@ export default function TonightClient({ opening, pubPhotos = {}, city, to, place
     : social?.failed ? "failed" : "ready";
   const matesTonight = ranked.filter((pick) => mateIsOutTonight(pick, now));
 
-  const personalFirst = full || past || nights.nights.length > 0 || nights.status === "error";
+  const layout = useNightsLayout(nights, full, past, viewer.signedIn);
   const actions = <NightActions hostEnabled={initialListings?.hostEnabled} destination={destination} />;
-  const yourNights = <YourNights key="nights" actions={personalFirst ? actions : null} nights={nights} full={full} past={past} now={now} mates={mates} destination={destination} walks={walksFor(destination, walks)} />;
+  const yourNights = <YourNights key="nights" layout={layout} actions={layout.first ? actions : null} nights={nights} full={full} past={past} now={now} mates={mates} destination={destination} walks={walksFor(destination, walks)} />;
   return <main id="main" className="vibesPage" data-testid="tonight-screen">
     <SiteNav active="tonight" />
     <h1 className="sr-only">Vibes</h1>
     <div className="vibesLayout">
       <VibesPhotos value={pubPhotos}>
         {opening}
-        {personalFirst ? yourNights : null}
-        <PickedForYou actions={personalFirst ? null : actions} retainedFields={<TonightFields destination={destination} city={city} to={to} full={full} past={past} />} destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={setTag} now={now} destination={destination} joinable={joinable} onJoinable={toggleJoinable} localCrawls={localCrawls} picks={filtered} showFilters={showFilters} groups={groups} active={active} categories={categories} onSelect={setSelected} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={!filteredOffers && (listingError || coming.failed)} socialFailed={!filteredOffers && social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); coming.retry(); retrySocial(); }} />
+        {layout.first ? yourNights : null}
+        <PickedForYou actions={layout.first ? null : actions} retainedFields={<TonightFields destination={destination} city={city} to={to} full={full} past={past} />} destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={setTag} now={now} destination={destination} joinable={joinable} onJoinable={toggleJoinable} localCrawls={localCrawls} picks={filtered} showFilters={showFilters} groups={groups} active={active} categories={categories} onSelect={setSelected} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={!filteredOffers && (listingError || coming.failed)} socialFailed={!filteredOffers && social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); coming.retry(); retrySocial(); }} />
         <MatesTonightRail picks={matesTonight} status={matesStatus} retry={userId ? retrySocial : auth.retryIdentity} />
-        {!personalFirst ? yourNights : null}
+        {!layout.first ? yourNights : null}
       </VibesPhotos>
     </div>
   </main>;

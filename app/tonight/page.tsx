@@ -12,7 +12,6 @@ import { WHATS_ON_LIVE_RENDER_DEADLINE_MS } from "@/lib/whatsOnStore";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import { pubPlacePhotos } from "@/components/listing/placePhotoRules";
 import TonightClient from "./TonightClient";
-import { WALK_POSTER, walkPosterCandidates } from "./walkPoster";
 import { HostedNights, ListingImport, Unsubscribe } from "./HostedScreens";
 import { initialTonightOutAnswer } from "./initialOutAnswer";
 import { canRunHostedOutings } from "@/lib/hostedAvailability.server";
@@ -31,8 +30,6 @@ export const runtime = "nodejs";
 
 // The server cannot see a saved destination or the space taken by the last visit's nights.
 // Scope these hints to the walk beside the script, never a later client navigation.
-// A person who is about to see the walk gets its poster asked for now. A person held on the wait downloads no poster.
-// The screen height comes from a media query. `innerHeight` forces a layout here, and Chrome then paints the page half parsed.
 const walkOpening = `(function () {
   try {
     var script = document.currentScript;
@@ -50,16 +47,6 @@ const walkOpening = `(function () {
       for (var i = 0; i < localStorage.length; i++) {
         if (/^sb-.+-auth-token$/.test(localStorage.key(i))) { script.dataset.vibesHold = "wait"; break; }
       }
-    }
-    var hold = script.dataset.vibesHold;
-    if (script.dataset.poster && hold !== "wait" && !(hold === "nights" && matchMedia("(max-height: " + wait.height + "px)").matches)) {
-      var link = document.createElement("link");
-      link.rel = "preload";
-      link.as = "image";
-      link.fetchPriority = "high";
-      link.imageSrcset = script.dataset.poster;
-      link.imageSizes = script.dataset.posterSizes;
-      document.head.appendChild(link);
     }
   } catch {}
 })();`;
@@ -102,7 +89,6 @@ export default async function TonightPage(props: { searchParams?: Promise<Record
   const showWalk = walks.length > 0 && !place && !to && (!city || city === "london")
     && search?.nights !== "all" && search?.period !== "past";
   const opening = showWalk ? <script nonce={(await headers()).get("x-nonce") ?? undefined} data-city={city ?? undefined}
-    data-poster={walkPosterCandidates(walks.find((walk) => walk.stops.length > 0)?.stops[0]?.imageUrl)} data-poster-sizes={WALK_POSTER.sizes}
     suppressHydrationWarning dangerouslySetInnerHTML={{ __html: walkOpening }} /> : null;
   return <TonightClient opening={opening} pubPhotos={pubPlacePhotos()} place={place} city={city} to={to}
     initialListings={{ hostEnabled, whatsOn, out: initialTonightOutAnswer(out, now), renderedAt: now }} zoneIndex={zoneIndex} walks={walks} full={search?.nights === "all"} past={search?.period === "past"} />;

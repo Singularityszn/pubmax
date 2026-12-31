@@ -21,12 +21,12 @@ export default function PlanStopCountPicker({
     <div className="planStopCount" role="group" aria-label="Number of stops">
       <span className="planStopCount__label">Stops</span>
       <Button type="button" variant="secondary" size="icon" shape="pill" aria-label="Remove a stop"
-        disabled={!ready || !less} onClick={() => less && onChange(less)}>
+        disabled={!ready} aria-disabled={!less} onClick={() => less && onChange(less)}>
         <Minus size={18} aria-hidden="true" />
       </Button>
       <output aria-label="Pub stops">{selected}</output>
       <Button type="button" variant="secondary" size="icon" shape="pill" aria-label="Add a stop"
-        disabled={!ready || !more} onClick={() => more && onChange(more)}>
+        disabled={!ready} aria-disabled={!more} onClick={() => more && onChange(more)}>
         <Plus size={18} aria-hidden="true" />
       </Button>
     </div>

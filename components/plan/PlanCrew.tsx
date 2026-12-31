@@ -542,7 +542,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
 
       {!sessionReady && !memberToken ? (
         <p className="planCrew__empty" role="status">
-          {sessionUnavailable ? "Only friends on the plan can see the route." : "Loading who's coming…"}{" "}
+          {sessionUnavailable ? "Couldn't check your place." : "Loading who's coming…"}{" "}
           {sessionUnavailable ? (
             <Button type="button" variant="ghost" onClick={() => {
               setSessionUnavailable(false);

@@ -99,11 +99,12 @@
 .vibesNote { color: var(--muted); }
 .vibesEmpty a, .vibesBack { color: var(--ink); text-decoration: underline; text-underline-offset: var(--space-1); }
 .vibesNights + .vibesPicks, .vibesRail + .vibesNights { margin-top: var(--space-6); }
-.vibesSectionHead:has(.vibesActions) { gap: var(--space-2); }
+.vibesSectionHead:has(.vibesActions) { gap: var(--space-2) var(--space-1); }
 .vibesActions { display: contents; }
 .vibesPicks > .vibesSectionHead > div:first-child { min-width: 0; overflow-wrap: anywhere; }
 .vibesCity { margin: var(--space-1) 0 0; color: var(--ink-soft); font-size: var(--text-sm); }
 .vibesButtons, .vibesMore:not([hidden]) { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
+.vibesButtons { gap: var(--space-2); }
 .vibesMore { flex-basis: 100%; padding-block: var(--space-2); border-block: 1px solid var(--line-soft); }
 .vibesMore > a { display: inline-flex; align-items: center; min-height: var(--control-height); margin-right: var(--space-3); color: var(--ink); text-underline-offset: var(--space-1); }
 .vibesCategories {

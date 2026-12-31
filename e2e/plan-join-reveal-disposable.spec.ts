@@ -156,7 +156,7 @@ test("M01: a capability that lands after the first read still reveals the route"
     const preview = page.getByRole("region", { name: /is planning a night out$/ });
     await expect(preview).toBeVisible();
     await expect(page.getByRole("button", { name: "Join", exact: true })).toHaveCount(0);
-    await expect(page.getByText("Only friends on the plan can see the route.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Couldn't check your place.", { exact: false })).toBeVisible();
     await expect(page.getByRole("button", { name: "Ask for a new link" })).toHaveCount(0);
     for (const name of venueNames)
       await expect(page.locator("body")).not.toContainText(name);

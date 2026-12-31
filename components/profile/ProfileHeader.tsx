@@ -185,8 +185,8 @@ function ProfileHeaderCard({
   const earnedBadges: Badge[] = pintStatsUnavailable ? [] : computeBadges(drops, stats).filter((b) => b.earned);
 
   const connections = [
-    { count: followers, path: "followers", label: "Followers", hint: "See followers" },
-    { count: following, path: "following", label: "Following", hint: "See who they follow" },
+    { count: followers, path: "followers", hint: "See followers" },
+    { count: following, path: "following", hint: "See who they follow" },
   ].filter(({ count }) => positive(count));
 
   const activity = [
@@ -262,8 +262,8 @@ function ProfileHeaderCard({
             </p>
             {connections.length ? (
               <div className="profileConnections">
-                {connections.map(({ count, path, label, hint }) => (
-                  <Link<string> key={path} href={profileHref(`/people/${path}`)} aria-label={`${label}: ${count}. ${hint}.`}>
+                {connections.map(({ count, path, hint }) => (
+                  <Link<string> key={path} href={profileHref(`/people/${path}`)} aria-description={hint}>
                     <strong>{count?.toLocaleString("en-GB")}</strong> {path === "followers" && count === 1 ? "follower" : path}
                   </Link>
                 ))}

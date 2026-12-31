@@ -6,7 +6,7 @@ import Link from "next/link";
 import { MapRecoveryRows } from "./MapRecovery";
 import { useEuroLimit } from "./usePintBudgetChoices";
 import MapPhoneVenueSheet from "@/components/map/MapPhoneVenueSheet";
-import MapVenueThumbnail from "@/components/mobile/MapVenueThumbnail";
+import { MapListPhoto } from "@/components/mobile/MapVenueThumbnail";
 import { Chip } from "@/components/ui/chip";
 import MapPriceAreas, { useMapPriceAreas } from "@/components/map/MapPriceAreas";
 import CompactVenuePrice, { isStandaloneAmount } from "@/components/map/CompactVenuePrice";
@@ -39,12 +39,15 @@ function venueLabel(row: MapVenueListModel["rows"][number], phone: boolean) {
     band={row.priceBand ?? null} className="mapVenueListCompactPrice" />;
 }
 
-function RowName({ phone, name, venueId }: { phone: boolean; name: string; venueId?: string }) {
-  const label = useRef<HTMLSpanElement>(null);
+function RowName({ phone, name, venue }: {
+  phone: boolean;
+  name: string;
+  venue?: MapVenueListModel["rows"][number];
+}) {
   return (
     <>
-      {phone && venueId ? <MapVenueThumbnail venueId={venueId} name={name} photoOnlyAt={label} /> : null}
-      <span ref={label} className="mapVenueListItemName">{name}</span>
+      {phone && venue ? <MapListPhoto key={venue.id} name={name} venueId={venue.id} imageUrl={venue.imageUrl} /> : null}
+      <span className="mapVenueListItemName">{name}</span>
     </>
   );
 }
@@ -532,7 +535,7 @@ export default function MapVenueList({
                             onPointerEnter={() => { if (entry.kind === "venue") onPrefetchVenue(row.id); }}
                             onFocus={() => { if (entry.kind === "venue") onPrefetchVenue(row.id); }}>
                             <RowName phone={phone} name={row.name}
-                              venueId={entry.kind === "venue" ? entry.row.id : undefined} />
+                              venue={entry.kind === "venue" ? entry.row : undefined} />
                             <RowMeta phone={phone} label={entry.kind === "venue"
                               ? venueLabel(entry.row, phone)
                               : estimateLabel ?? row.priceLabel}>
@@ -571,7 +574,7 @@ export default function MapVenueList({
                           onPointerEnter={() => onPrefetchVenue(row.id)}
                           onFocus={() => onPrefetchVenue(row.id)}
                         >
-                          <RowName phone={phone} name={row.name} venueId={row.id} />
+                          <RowName phone={phone} name={row.name} venue={row} />
                           <RowMeta phone={phone} label={venueLabel(row, phone)}>
                             <span>{row.typeLabel}</span>
                             {typeof row.distanceKm === "number" ? (

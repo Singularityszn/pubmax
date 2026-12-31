@@ -45,11 +45,11 @@
   overflow-wrap: anywhere;
 }
 
-.mapPhoneVenueList .mapVenueListItem:has(.mapVenueThumbnail img) :is(.mapVenueListItemName, .mapVenueListItemMeta) {
+.mapPhoneVenueList .mapVenueListItem:has(.mapVenueThumbnail) :is(.mapVenueListItemName, .mapVenueListItemMeta) {
   grid-column: 2;
 }
 
-.mapPhoneVenueList .mapVenueThumbnail:not(:has(img)) { display: none; }
+.mapPhoneVenueList .mapVenueThumbnail:empty { visibility: hidden; }
 .mapPhoneVenueList .mapVenueThumbnail {
   grid-column: 1;
   grid-row: 1 / 3;

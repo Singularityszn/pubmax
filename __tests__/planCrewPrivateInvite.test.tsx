@@ -291,7 +291,7 @@ describe("the crew panel and a guest's invite link", () => {
     vi.mocked(restorePlanCapability).mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await openCrew("");
 
-    expect(host.textContent).toContain("Only friends on the plan can see the route.");
+    expect(host.textContent).toContain("Couldn't check your place.");
     expect(host.textContent).not.toMatch(/host|new link|failed to fetch/i);
     const buttons = host.querySelectorAll("button");
     expect([...buttons].map((button) => button.textContent)).toEqual(["Retry"]);

@@ -64,7 +64,9 @@ type NightsRead = { key: string; nights: VibesNight[]; status: "ready" | "error"
 export function useVibesNights(userId: string | null, handle: string | null, past: boolean, now: number) {
   const [read, setRead] = useState<NightsRead | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const key = `${userId}:${past}:${attempt}`;
+  // Refresh the same nights in place. A different account or time period starts empty.
+  const key = JSON.stringify([userId, handle, past]);
+  if (read && read.key !== key) setRead(null);
   useEffect(() => {
     if (!userId) return;
     const controller = new AbortController();
@@ -80,7 +82,7 @@ export function useVibesNights(userId: string | null, handle: string | null, pas
       setRead({ key, nights: [...byId.values()].sort((a, b) => (past ? -1 : 1) * (Date.parse(a.startsAt) - Date.parse(b.startsAt))), status: body ? "ready" : "error", crewError: crews.status === "rejected" });
     });
     return () => controller.abort();
-  }, [userId, handle, past, now, key]);
+  }, [userId, handle, past, now, key, attempt]);
   return {
     nights: userId && read?.key === key ? read.nights : [],
     status: !userId ? "signed-out" : read?.key === key ? read.status : "loading",
