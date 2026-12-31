@@ -3,7 +3,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { Clock, MapPin } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { Button } from "@/components/ui/button";
 import { useIsSample } from "@/components/ui/sample-skeleton-context";
@@ -13,8 +13,6 @@ import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
 import { clearingBell } from "@/lib/notificationBellRead";
 import { closedPubLine } from "@/lib/verifiedClosedPubs";
 import { crewInvitePath, crewPath } from "@/lib/socialCrewsUi";
-import { nativePlatform } from "@/lib/nativePlatform";
-import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { NIGHT_MODE_HASH } from "@/lib/nightCrawl";
 import { liveVibesNight, vibesDay, vibesStartsIn, vibesWhen, type VibesNight } from "@/lib/vibes";
 import VibesCover, { useVibesVenue } from "./VibesCover";
@@ -34,20 +32,13 @@ export function hasInvitation({ status, crewId, invitationId, inviteToken }: Vib
   return (status === "invited" || status === "maybe") && Boolean(crewId ? invitationId : inviteToken);
 }
 
-function LiveNightActions({ stop, href, featured }: { stop: VibesNight["nextStop"]; href: Route; featured: boolean }) {
-  const venue = useVibesVenue(stop?.venueId ?? null);
-  const destination = venue && Number.isFinite(venue.latitude) && Number.isFinite(venue.longitude)
-    ? { lat: venue.latitude, lng: venue.longitude } : null;
-  return <>
-    {destination && <Button variant={featured ? "primary" : "secondary"} shape="pill" asChild>
-      <a href={venueDirectionsUrl(destination, null, { mode: "walking", platform: nativePlatform() })}
-        target="_blank" rel="noopener noreferrer">Get directions</a>
-    </Button>}
-    <Button variant={destination ? "ghost" : featured ? "primary" : "secondary"} shape="pill" asChild>
-      <Link<string> href={href} prefetch={false}>Open Night Mode</Link>
-    </Button>
-  </>;
+function OpenNight({ href, featured }: { href: Route; featured: boolean }) {
+  return <Button variant={featured ? "primary" : "secondary"} shape="pill" asChild>
+    <Link<string> href={href} prefetch={false}>Open Night Mode</Link>
+  </Button>;
 }
+
+const LiveNightActions = lazy(() => import("./LiveNightActions").catch(() => ({ default: OpenNight })));
 
 export default function VibesNightRow({ night, now, mates, onChange, completed, lastSuccess, featured, past }: {
   featured: boolean; past: boolean; night: VibesNight; now: number; mates: Set<string>; onChange: () => number;
@@ -126,7 +117,11 @@ export default function VibesNightRow({ night, now, mates, onChange, completed, 
             {!live && night.venueName ? <p className="vibesMeta"><MapPin size={14} aria-hidden="true" /><span>{closure ? closedPubLine(night.venueName, closure) : `Start: ${night.venueName}`}</span></p> : null}
             <VibesMates handles={goingMates} />
             <div className="vibesNightActions">
-              {live && !sampled ? <LiveNightActions stop={night.nextStop} href={href} featured={featured} /> : canReply ? (
+              {live && !sampled ? (
+                <Suspense fallback={<OpenNight href={href} featured={featured} />}>
+                  <LiveNightActions stop={night.nextStop} href={href} featured={featured} />
+                </Suspense>
+              ) : canReply ? (
                 <>
                   <Button {...action} disabled={busy} onClick={() => void reply("going")}>Going</Button>
                   <Button variant="ghost" disabled={busy} onClick={() => void reply("declined")}>Can&apos;t go</Button>
