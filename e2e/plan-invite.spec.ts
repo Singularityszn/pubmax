@@ -256,7 +256,8 @@ test("Copy invite link shows for the host's own session and never for an anonymo
   const anonymous = await browser.newContext();
   const anonymousPage = await anonymous.newPage();
   await anonymousPage.goto(page.url().replace(/#.*$/, ""));
-  await expect(anonymousPage.getByRole("heading", { name: /Who.s coming/ })).toBeVisible();
+  await expect(anonymousPage.getByRole("button", { name: "Ask for a new link" })).toBeVisible();
+  await expect(anonymousPage.getByRole("heading", { name: /Who.s coming/ })).toHaveCount(0);
   await expect(anonymousPage.getByRole("button", { name: "Copy invite link" })).toHaveCount(0);
   await anonymous.close();
 });
