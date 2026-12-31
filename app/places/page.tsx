@@ -13,7 +13,7 @@ import "./places.css";
 
 const PAGE_TITLE = "How much is a pint in the UK and Ireland, by city";
 const PAGE_DESCRIPTION =
-  "See the average price of a pint in UK and Irish cities, find the cheapest city for a pint, and open the cheapest pubs in each one.";
+  "Compare the price of a pint across UK and Irish cities and towns. See what the cheapest pint averages in each place, then open its cheapest pubs.";
 
 // /places is the ONE city list, and the page the canonical names. It used to
 // ship `noindex` while /choose-city carried the canonical and the sitemap row;
