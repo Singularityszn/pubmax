@@ -57,6 +57,7 @@ import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { log } from "@/lib/log";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { isListedMenuRow } from "@/lib/ukPriceBundle";
+import { cityGuideForPub } from "@/lib/ukTownPints.server";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { iePriceBundleRowsFor } from "@/lib/iePriceBundle.server";
 import { getListedBuilding } from "@/lib/heritageListings";
@@ -87,7 +88,7 @@ import LinkedDetails from "./LinkedDetails";
 import NoiseNote from "./NoiseNote";
 import PriceRecordSection from "./PriceRecordSection";
 import SearchPageLinks from "./SearchPageLinks";
-import NextPubs, { topCheaper } from "./NextPubs";
+import NextPubs, { boroughGuide, topCheaper } from "./NextPubs";
 import { pricedTitle } from "./pricedTitle";
 import { formatRecordedPriceDay, PubPint, type ShownPintRead, type StoredPint } from "./PubPint";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
@@ -185,6 +186,15 @@ function storedPint(recorded: StoredPint | null, estimateGbp: number | null | un
   return recorded ?? (estimateGbp ? { priceGbp: estimateGbp, observedOn: null, estimated: true } : null);
 }
 
+/** The city guide that lists this pub. The page still answers without it. */
+async function cityGuide(pub: Pick<Venue, "id" | "name" | "kind">) {
+  if (!isPublicRankablePub(pub)) return null;
+  return cityGuideForPub(pub.id).catch((error) => {
+    log("error", "city_guide.unread", { error: error instanceof Error ? error.message : String(error) });
+    return null;
+  });
+}
+
 /** The figure that a share or a comparison may use. An estimate is not one. */
 async function observedPint(shown: Promise<ShownPintRead>, recorded: number | null) {
   const read = await shown;
@@ -274,7 +284,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
   const pint = pub.listedPint;
   const priceGbp = pint ? pint[0] / 100 : null;
   const shown = basePint(pub);
-  const finished = await readForRobot(shown);
+  const [finished, guide] = await Promise.all([readForRobot(shown), cityGuide(pub)]);
   const mapHref = venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng));
   return (
     <main id="main" className="pubPage">
@@ -310,7 +320,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
           </div>}
           primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
         />
-        <NextPubs borough={page?.borough} />
+        <NextPubs guide={boroughGuide(page?.borough) ?? guide} />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
         <PubWhatsOn venueId={pub.id} />
         <PubDeals venueId={pub.id} />
@@ -604,8 +614,8 @@ async function renderPub(venue: Venue) {
   const nearby = nearbyPubs(venue);
   const priced = pricedNearbyPubs(venue, nearby);
   const guides = pubGuides(venue);
-  const [listed, record, nearest, finished, finishedNearby] = await Promise.all([
-    getListedBuilding(venue.id), resolvePublishedPrice(venue), nearby, readForRobot(shown), readForRobot(priced),
+  const [listed, record, nearest, finished, finishedNearby, city] = await Promise.all([
+    getListedBuilding(venue.id), resolvePublishedPrice(venue), nearby, readForRobot(shown), readForRobot(priced), cityGuide(venue),
   ]);
   const status = venueAmenityStatus(venue);
   const amenities = AMENITIES.filter(({ key }) =>
@@ -666,7 +676,7 @@ async function renderPub(venue: Venue) {
             </ul>
           ) : null}
         </PubVisit>
-        <NextPubs borough={guides.borough} cheaper={cheaper} />
+        <NextPubs guide={boroughGuide(guides.borough) ?? city} cheaper={cheaper} />
         <div className="pubPage__lead">
           <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} station={guides.station} cheaperOnTop={cheaper !== null} />
           <PubWhatsOn venueId={venue.id} />

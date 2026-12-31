@@ -8,7 +8,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import { bundleHuntPints, type HuntPlaceResolver } from "@/lib/cheapestHunt";
-import { CITIES, enabledCityContainingPoint, parseCityId } from "@/lib/cities";
+import { CITIES, enabledCityContainingPoint, parseCityId, type CityId } from "@/lib/cities";
 import { IE_BASE_ID_PREFIX, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { isPintServingField } from "@/lib/comparablePint.mjs";
@@ -79,7 +79,7 @@ async function nationalPints(records: ReadonlyMap<string, OsmPub>) {
   });
 }
 
-export async function buildUkTownPints(now = Date.now()): Promise<{ towns: TownPints[]; passing: number }> {
+export async function buildUkTownPints(now = Date.now()): Promise<{ towns: TownPints[]; cities: CityId[]; passing: number }> {
   const [placeFile, osmFile, irishOsmFile, cityPages] = await Promise.all([
     readJson(UK_PLACE_INDEX_FILE), readJson(UK_OSM_PUBS_FILE) as Promise<{ pubs: OsmPub[] }>,
     readJson(IE_OSM_PUBS_FILE) as Promise<{ pubs: OsmPub[] }>, loadCityPages(now),
@@ -119,6 +119,7 @@ export async function buildUkTownPints(now = Date.now()): Promise<{ towns: TownP
   ];
   return {
     towns: published.map((town) => ({ ...town, nearby: nearbyTownLinks(town, guides) })),
+    cities: [...cityPages.keys()],
     passing: passing.length,
   };
 }
