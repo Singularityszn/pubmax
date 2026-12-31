@@ -5063,6 +5063,30 @@
         {"title": "Glengoyne whisky flight for £21", "terms": "Three samples of increasing age. Ask about the measures."},
         {"title": "Add a liqueur to an affogato for £3", "terms": "Order the £6 affogato. Choose Kahlua, Frangelico, Disaronno or Cointreau."}
       ]
+    },
+    "venue-uk-n6911709689": {
+      "name": "The Peacock Lounge", "address": "Derby, DE22 2QN",
+      "source": "https://thepeacocklounge.co.uk/food-drink/", "checkedAt": "2026-12-31T11:57:25.713Z",
+      "offers": [
+        {"title":"Afternoon tea with prosecco for £25 per person","terms":"Includes a glass of prosecco. Book for at least two people with 48 hours’ notice. Payment required."},
+        {"title":"Afternoon tea with champagne for £25 per person","terms":"Includes a glass of champagne. Book for at least two people with 48 hours’ notice. Payment required."}
+      ]
+    },
+    "venue-uk-w1416509738": {
+      "name": "Railway Tavern", "address": "2, Station Road, Longfield, DA3 7QD",
+      "source": "https://railwaytavernlongfield.co.uk/menus/", "checkedAt": "2026-12-31T11:59:22.816Z",
+      "offers": [
+        {"title":"Two cocktails for £14","terms":"Check which cocktails qualify and when the offer runs."}
+      ]
+    },
+    "venue-uk-w225123988": {
+      "name": "Black Bull Hotel", "address": "38, Market Street, Kirkby Stephen, CA17 4QW",
+      "source": "https://www.blackbullkirkbystephen.co.uk/drink/", "checkedAt": "2026-12-31T12:05:53.865Z",
+      "offers": [
+        {"title":"Double a listed gin for £2 extra","terms":"Pay the single price plus £2. No volume stated. The pub lists Beefeater London Dry, Pink Strawberry and Blood Orange, Warner’s Raspberry, Bombay Sapphire and Citron Presse, Whitley Neill Rhubarb & Ginger and Blackberry, and Hendrick’s."},
+        {"title":"Double a listed vodka for £2 extra","terms":"Pay the single price plus £2. No volume stated. The pub lists Absolut Original and Citron, Au Vodka Raspberry and Blue Raspberry, Eristoff Original and Passionfruit, and Grey Goose."},
+        {"title":"Double a listed rum for £2 extra","terms":"Pay the single price plus £2. No volume stated. The pub lists Bacardi Spiced and Carta Blanca, Lamb’s Navy, Sailor Jerry, Kraken Black Spiced and Black Cherry, and Bumbu."}
+      ]
     }
   }
 }
