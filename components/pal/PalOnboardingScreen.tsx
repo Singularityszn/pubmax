@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ICON_SIZE } from "@/lib/iconScale";
+import { palLookInWords } from "@/lib/palLook";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, LockKeyhole, ShieldCheck, Shuffle } from "lucide-react";
 import SignInButton from "@/components/auth/SignInButton";
 import MapDoorLink from "@/components/nav/MapDoorLink";
@@ -48,16 +49,6 @@ const voiceCopy = {
   signal: "Bright and robotic",
 } as const;
 
-const greetings: Partial<Record<PubPalAppearance["species"], string>> = {
-  robin: "You pick the patch. I’ll find the pints.",
-  greyhound: "Three stops? I’ll keep the walks short.",
-  cat: "Quiet corner? Now you’re talking.",
-  fox: "Know a shortcut? I know a few pubs.",
-  pigeon: "Meet by the station? I’m already there.",
-  badger: "A snug, a pint and a proper catch-up.",
-  corgi: "Who’s coming? I’ll make room for the lot.",
-};
-
 function PalCard({ draft, step, change }: {
   draft: PubPalDraft;
   step: number;
@@ -74,9 +65,8 @@ function PalCard({ draft, step, change }: {
     const current = Math.max(0, cast.findIndex((entry) => entry === species));
     change({ species: cast[(current + by + cast.length) % cast.length]! });
   }
-  const greeting = greetings[species] ?? note;
   const captions = [
-    greeting,
+    note,
     null,
     "I’ll only speak when you ask.",
     `${title} · ${voice.id.charAt(0).toUpperCase() + voice.id.slice(1)}`,
@@ -122,6 +112,7 @@ function PalCard({ draft, step, change }: {
         <div className="palTicketText" aria-live="polite" aria-atomic="true">
           <strong>{picking ? title : name.trim() || title}</strong>
           {captions[step - 1] ? <p>{captions[step - 1]}</p> : null}
+          {step === 2 || review ? <span className="sr-only">{palLookInWords(appearance)}</span> : null}
         </div>
       </div>
       {picking && <IconButton aria-label="Next Pal" onClick={() => move(1)}><ChevronRight size={ICON_SIZE.control} /></IconButton>}

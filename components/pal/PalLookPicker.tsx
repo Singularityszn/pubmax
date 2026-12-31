@@ -79,6 +79,8 @@ const GROUPS: Group[] = [
   ] },
 ];
 
+const SURPRISE_DRINKS = ["none", "coffee", "tea", "soft", "alcohol-free"] as const satisfies readonly PalLook["drink"][];
+
 type LookChange = Pick<PubPalAppearance, "signalAffinity" | "material" | "look">;
 
 const pick = <Value,>(values: readonly Value[]): Value => values[Math.floor(Math.random() * values.length)]!;
@@ -91,7 +93,7 @@ function surprise(): LookChange {
     material: pick(PAL_FINISHES),
     look: {
       coat: pick(PAL_LOOK_OPTIONS.coat), eyes: pick(PAL_LOOK_OPTIONS.eyes),
-      hat: wear("hat"), glasses: wear("glasses"), neck: wear("neck"), drink: wear("drink"),
+      hat: wear("hat"), glasses: wear("glasses"), neck: wear("neck"), drink: pick(SURPRISE_DRINKS),
     } as PalLook,
   };
 }

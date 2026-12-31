@@ -55,6 +55,29 @@ export function palModelLook(appearance: PubPalAppearance): PalModelLook {
   return { ...palLookFor(appearance), species: appearance.species, glow: appearance.signalAffinity, finish: appearance.material };
 }
 
+/** A hat or a drink reaches past the close crop a portrait normally has. */
+export function palLookNeedsRoom(appearance: PubPalAppearance): boolean {
+  const look = palLookFor(appearance);
+  return look.hat !== "none" || look.drink !== "none";
+}
+
+const DRINK_WORDS: Partial<Record<PalLook["drink"], string>> = {
+  red: "red wine", white: "white wine", rose: "rosé", fizz: "glass of fizz", gin: "gin and tonic",
+  soft: "soft drink", "alcohol-free": "alcohol-free drink",
+};
+
+/** The look in words, for anyone who cannot see the model. */
+export function palLookInWords(appearance: PubPalAppearance): string {
+  const { coat, eyes, hat, glasses, neck, drink } = palLookFor(appearance);
+  const words = [
+    coat === "original" ? null : `${coat} coat`,
+    eyes === "original" ? null : `${eyes} eyes`,
+    appearance.material === "hologram" ? null : `${appearance.material === "glass" ? "pearl" : appearance.material} finish`,
+    hat, glasses === "round" ? "round glasses" : glasses, neck, DRINK_WORDS[drink] ?? drink,
+  ].filter((word) => word !== null && word !== "none").map((word) => word!.replaceAll("-", " "));
+  return words.length ? words.join(", ") : "original look";
+}
+
 /** The new look laid over a stored one. A look never changes which animal the Pal is. */
 export function withPalLook(current: PubPalAppearance, value: unknown): PubPalAppearance {
   if (!value || typeof value !== "object") return current;

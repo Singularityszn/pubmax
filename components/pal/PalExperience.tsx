@@ -239,6 +239,7 @@ function PalHomeScreen({
   beginMemoryCorrection,
   removeMemory,
   error,
+  clearError,
 }: {
   pal: PubPal;
   palAnimationState: PalAnimationState;
@@ -259,6 +260,7 @@ function PalHomeScreen({
   beginMemoryCorrection: (memory: PubPalMemory) => void;
   removeMemory: (memory: PubPalMemory) => Promise<void>;
   error: string | null;
+  clearError: () => void;
 }) {
   const visiblePalState: PalAnimationState = pal.muted ? "sleeping" : palAnimationState;
   const proposalPreferences = pal.proposalPreferences ?? { memories: true, routes: true };
@@ -266,6 +268,12 @@ function PalHomeScreen({
   // them, so the head turns, leans and nods with the conversation.
   const [voiceSignal] = useState(createPalVoiceSignal);
   const [trying, setTrying] = useState<PubPalAppearance | null>(null);
+  const [lookFailed, setLookFailed] = useState(false);
+  const tryLook = (appearance: PubPalAppearance | null) => {
+    clearError();
+    setLookFailed(false);
+    setTrying(appearance);
+  };
   const { targetRef: lookButton, press } = useFocusHandoff<HTMLButtonElement>();
   // Seeded by the Pal's own id: the same genome on every device and visit.
   const genome = useMemo(() => palGenomeFor(pal.id, pal.personality), [pal.id, pal.personality]);
@@ -281,11 +289,11 @@ function PalHomeScreen({
           <h1 id="pal-home-title" tabIndex={-1}>{pal.name}</h1>
           <p className="palHomeLead">Your {pal.appearance.species}, set up for your nights out. You decide what it can do.</p>
           {trying ? (
-            <PalLookEditor trying={trying} saving={controlSaving} error={error} onTry={setTrying} onCancel={(event) => press(event, () => setTrying(null))}
-              onSave={(event) => press(event, () => void updateControl({ appearance: trying }).then((saved) => { if (saved) setTrying(null); }))} />
+            <PalLookEditor trying={trying} saving={controlSaving} error={lookFailed ? error : null} onTry={setTrying} onCancel={(event) => press(event, () => tryLook(null))}
+              onSave={(event) => press(event, () => void updateControl({ appearance: trying }).then((saved) => { setLookFailed(!saved); if (saved) setTrying(null); }))} />
           ) : pubPalMascotModelSrc(pal.appearance.species) ? (
             <Button ref={lookButton} type="button" variant="secondary" shape="pill" className="palLookOpen" disabled={controlSaving || saving}
-              onClick={() => setTrying(pal.appearance)}><Shirt size={ICON_SIZE.inline} aria-hidden="true" /> Change its look</Button>
+              onClick={() => tryLook(pal.appearance)}><Shirt size={ICON_SIZE.inline} aria-hidden="true" /> Change its look</Button>
           ) : null}
           <div className="palPrintRow">
             <PalPrint print={genome.print} />
@@ -364,7 +372,7 @@ function PalHomeScreen({
             ))}
           </ul>
         ) : <div className="palMemoryEmpty"><ShieldCheck /><p>No saved memories yet. {pal.name} can still help with tonight&apos;s route.</p></div>}
-        {error ? <p className="palError" role="alert">{error}</p> : null}
+        {error && !lookFailed ? <p className="palError" role="alert">{error}</p> : null}
       </section>
     </main>
   );
@@ -886,6 +894,7 @@ export default function PalExperience() {
           beginMemoryCorrection={beginMemoryCorrection}
           removeMemory={removeMemory}
           error={error}
+          clearError={() => setError(null)}
         />
       </>
     );

@@ -7,6 +7,7 @@ import { usePalHead3D } from "@/components/pal/usePalHead3D";
 import type { PalAnimationState, PubPalAppearance } from "@/lib/pubPal";
 import type { PalVoiceSignal } from "@/lib/palVoiceSignal";
 import { palGenomeStyle, type PalGenome } from "@/lib/palGenome";
+import { palLookNeedsRoom } from "@/lib/palLook";
 import { pubPalMascotSlugFor, pubPalMascotModelSrc, pubPalMascotModelStyle } from "@/lib/pubPalMascot";
 
 // The Pal's live head inside the voice panel. On a phone, starting voice chat
@@ -34,7 +35,7 @@ export default function PalVoiceFace({
       className="palVoiceFace"
       data-pal-state={state}
       aria-hidden="true"
-      {...(genome ? { "data-genome": "", style: palGenomeStyle(genome) as React.CSSProperties } : {})}
+      {...(genome ? { "data-genome": "", style: palGenomeStyle(genome, palLookNeedsRoom(appearance)) as React.CSSProperties } : {})}
     >
       <span className="palVoiceFaceMask">
         <PubPalMascot species={appearance.species} size={56} circular decorative className="palVoiceFaceImg" />

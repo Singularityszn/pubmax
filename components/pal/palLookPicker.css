@@ -37,6 +37,8 @@
   border-radius: var(--radius-lg);
   background: var(--panel-raised);
 }
+.palLookEditor > fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.palLookEditor > fieldset:disabled { opacity: .6; }
 .palLookEditor:focus { outline: none; }
 .palHomeCopy:has(> .palLookEditor) > :is(.palEyebrow, h1, .palHomeLead) { display: none; }
 .palHomeCopy > .palLookEditor { margin-top: 0; }

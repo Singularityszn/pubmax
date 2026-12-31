@@ -9,6 +9,7 @@ import {
   type PubPalSpecies,
 } from "@/lib/pubPal";
 import { palGenomeStyle, type PalGenome } from "@/lib/palGenome";
+import { palLookInWords, palLookNeedsRoom } from "@/lib/palLook";
 import { PubPalMascot, PubPalMascotMouth } from "@/components/pal/PubPalMascot";
 import { pubPalMascotSlugFor, pubPalMascotModelSrc, pubPalMascotModelStyle } from "@/lib/pubPalMascot";
 import type { PalVoiceSignal } from "@/lib/palVoiceSignal";
@@ -94,7 +95,7 @@ export default function PalPortrait({ appearance, name, compact = false, compact
       ref={frameRef}
       className={`palPortrait palPortrait-${appearance.signalAffinity} palPortrait-${appearance.material} ${compact ? "isCompact" : ""}`}
       data-pal-state={state}
-      {...(genome ? { "data-genome": "", style: palGenomeStyle(genome) as React.CSSProperties } : {})}
+      {...(genome ? { "data-genome": "", style: palGenomeStyle(genome, palLookNeedsRoom(appearance)) as React.CSSProperties } : {})}
       {...(legacy
         ? {
             role: "img" as const,
@@ -137,7 +138,7 @@ export default function PalPortrait({ appearance, name, compact = false, compact
             data-pal-model-host=""
             style={pubPalMascotModelStyle(appearance.species) as React.CSSProperties}
             {...(compact ? {} : { role: "img" })}
-            aria-label={compact ? undefined : `${name} in 3D. Use the arrow keys to turn. Home faces forward.`}
+            aria-label={compact ? undefined : `${name} in 3D, ${palLookInWords(appearance)}. Use the arrow keys to turn. Home faces forward.`}
             aria-hidden="true"
           >
             <span className="palOriginalModelFraming" data-pal-model-drawing="" aria-hidden="true" />

@@ -279,7 +279,7 @@ export function createPalLook(parts, model, body) {
       // The frame is a circle cut close to the original art. Step back for a hat, and aside for a drink.
       const tall = look.hat !== "none";
       const drinking = look.drink !== "none";
-      body.scale.setScalar(tall ? 0.84 : drinking ? 0.88 : 1);
+      body.scale.setScalar(tall ? 0.84 : drinking ? 0.85 : 1);
       body.position.x = drinking ? -0.06 : 0;
       body.position.y = tall ? -0.075 : 0;
     },
