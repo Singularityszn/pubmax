@@ -316,9 +316,17 @@ function EmptyNights({ loading, active, joinable, tag, destination }: {
   return <>Nothing listed tonight. <Link<string> href={href} prefetch={false}>Host a night</Link></>;
 }
 
-function PickedForYou({ actions, retainedFields, picks, showFilters, groups, active, categories, onSelect, zoneIndex, loading, listingError, socialFailed, retry, destination, destinationCity, joinable, onJoinable, localCrawls, now, tag, onTag }: {
+function FindGroupLink({ joinable, hosted }: { joinable: boolean; hosted?: boolean }) {
+  if (!joinable || !hosted) return null;
+  return <Button variant="secondary" asChild>
+    <Link href="/tonight?gather=all" prefetch={false}>Find a group</Link>
+  </Button>;
+}
+
+function PickedForYou({ actions, hosted, retainedFields, picks, showFilters, groups, active, categories, onSelect, zoneIndex, loading, listingError, socialFailed, retry, destination, destinationCity, joinable, onJoinable, localCrawls, now, tag, onTag }: {
   actions: React.ReactNode;
   retainedFields: React.ReactNode;
+  hosted?: boolean;
   picks: Pick[];
   showFilters: boolean;
   groups: Map<string, LocatedTonightPick[]>;
@@ -379,6 +387,7 @@ function PickedForYou({ actions, retainedFields, picks, showFilters, groups, act
             </div>
             {visibleGroups.length ? <h3>Other deals tonight</h3> : null}
           </> : null}
+          <FindGroupLink joinable={joinable} hosted={hosted} />
           <PubDayFacts facts={pubNights.events} date={pubNights.tonight} now={now} picks />
           {active !== "deal" && destination && !loading && !socialFailed && localCrawls === false ? <p className="vibesEmpty">No open crawls near {destinationName(destination)}. <Link<string> href={planHref(destination)} prefetch={false}>Host one here</Link></p> : null}
           {visibleGroups.map(([key, rows]) => <section className="vibesDayGroup" key={key} aria-label={key}><h3 className="vibesDayTitle">{key}</h3><ul className="vibesPickGrid">{rows.map((pick) => pick.listing
@@ -506,7 +515,7 @@ export default function TonightClient({ opening, pubPhotos = {}, city, to, place
           <YourNights section={section} nights={nights} full={full} past={past} now={now} mates={mates} signIn={signIn}
             actions={section.opening ? <NightActions menu={menu} hostEnabled={initialListings?.hostEnabled} destination={destination} menuId="vibes-opening-more" /> : actions} />
         ) : <NightsError nights={nights} />}
-        <PickedForYou actions={section.visible ? null : actions} retainedFields={<TonightFields destination={destination} city={city} to={to} full={full} past={past} />} destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={setTag} now={now} destination={destination} joinable={joinable} onJoinable={toggleJoinable} localCrawls={localCrawls} picks={filtered} showFilters={showFilters} groups={groups} active={active} categories={categories} onSelect={setSelected} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={!filteredOffers && (listingError || coming.failed)} socialFailed={!filteredOffers && social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); coming.retry(); retrySocial(); }} />
+        <PickedForYou hosted={initialListings?.hostEnabled} actions={section.visible ? null : actions} retainedFields={<TonightFields destination={destination} city={city} to={to} full={full} past={past} />} destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={setTag} now={now} destination={destination} joinable={joinable} onJoinable={toggleJoinable} localCrawls={localCrawls} picks={filtered} showFilters={showFilters} groups={groups} active={active} categories={categories} onSelect={setSelected} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={!filteredOffers && (listingError || coming.failed)} socialFailed={!filteredOffers && social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); coming.retry(); retrySocial(); }} />
         <MatesTonightRail picks={matesTonight} status={matesStatus} retry={userId ? retrySocial : auth.retryIdentity} />
         {!past && !full ? <VibesWalks walks={walksFor(destination, walks)} /> : null}
         {!section.visible ? signIn : null}
