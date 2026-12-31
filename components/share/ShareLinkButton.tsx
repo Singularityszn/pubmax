@@ -33,18 +33,21 @@ export default function ShareLinkButton({ path, title, text, surface, failed, ch
     const attempt = { since };
     pending.current = attempt;
     const isCurrent = () => pending.current === attempt;
+    let copied = false;
     setNotice("");
     const url = `${siteOrigin(window.location.href) ?? window.location.origin}${path}`;
     try {
       if (await shareLinkViaSheet({ title, text, url, surface }, { isCurrent }) !== "failed") return;
       await navigator.clipboard.writeText(url);
+      copied = true;
       if (!isCurrent()) return;
       recordShare(surface, "copy");
       setNotice("Link copied.");
     } catch {
       if (isCurrent()) setNotice(offlineOrMessage(failed));
     } finally {
-      if (isCurrent()) pending.current = null;
+      // A copy settles at once, so it keeps the hold and a double tap copies and counts once.
+      if (!copied && isCurrent()) pending.current = null;
     }
   }
 
