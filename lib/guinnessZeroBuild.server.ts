@@ -47,18 +47,24 @@ function isPubsOwnPage(sourceUrl: string, pub: { name: string; placeName: string
 }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-const FILE_MONTH = /(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[\s_-]*(?:20)?(2\d)(?!\d|[\s_-]*20\d\d)/i;
+const FILE_MONTH = /(?:(?<![a-z\d])(\d{1,2})(?:st|nd|rd|th)?[\s_-]*)?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[\s_-]*(?:20)?(2\d)(?!\d|[\s_-]*20\d\d)/i;
 
-const FILE_DAY = /(?<!\d)\d{1,2}[-_. ](0?[1-9]|1[0-2])[-_. ](?:20)?(2\d)(?!\d)/;
+const FILE_DAY = /(?<!\d)(\d{1,2})[-_. ](0?[1-9]|1[0-2])[-_. ](?:20)?(2\d)(?!\d)/;
+const FILE_ISO_DAY = /(?<!\d)20(2\d)([-_. ]?)(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])(?!\d)/;
 const FILE_YEAR = /(?<!\d)20(2\d)(?!\d)/g;
 
-/** The last day the menu file's own name can stand for: its month, or its year when it names no month. */
+/** The last day the menu file's own name can stand for: its day, else its month, else its year. */
 function menuFileLastDay(sourceUrl: string): number | null {
   const file = decodeURIComponent(new URL(sourceUrl).pathname.split("/").at(-1) ?? "").replaceAll("+", " ");
-  const [, month, monthYear] = FILE_MONTH.exec(file) ?? [];
-  if (month) return Date.UTC(2000 + Number(monthYear), MONTHS.indexOf(month.slice(0, 3).toLowerCase()) + 1, 0);
-  const [, dayMonth, dayYear] = FILE_DAY.exec(file) ?? [];
-  if (dayMonth) return Date.UTC(2000 + Number(dayYear), Number(dayMonth), 0);
+  const [, isoYear, , isoMonth, isoDay] = FILE_ISO_DAY.exec(file) ?? [];
+  if (isoYear) return Date.UTC(2000 + Number(isoYear), Number(isoMonth) - 1, Number(isoDay));
+  const [, monthDay, month, monthYear] = FILE_MONTH.exec(file) ?? [];
+  if (month) {
+    const index = MONTHS.indexOf(month.slice(0, 3).toLowerCase());
+    return Number(monthDay) ? Date.UTC(2000 + Number(monthYear), index, Number(monthDay)) : Date.UTC(2000 + Number(monthYear), index + 1, 0);
+  }
+  const [, day, dayMonth, dayYear] = FILE_DAY.exec(file) ?? [];
+  if (day) return Date.UTC(2000 + Number(dayYear), Number(dayMonth) - 1, Number(day));
   // An address that ends in a bare number names a record, not a year.
   const year = /[a-z]/i.test(file) ? [...file.matchAll(FILE_YEAR)].at(-1)?.[1] : undefined;
   return year ? Date.UTC(2000 + Number(year), 12, 0) : null;

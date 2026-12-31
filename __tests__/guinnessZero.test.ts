@@ -12,6 +12,7 @@ describe("Guinness 0.0 servings", () => {
     expect(serving("Pint (assumed)")).toBe("Size not stated");
     expect(serving("Not stated")).toBe("Size not stated");
     expect(serving(undefined)).toBe("Size not stated");
+    for (const part of ["2/3 pint", "1/3 pint", "Third of a pint"]) expect(serving(part)).toBe("Part of a pint");
     expect(serving("568ml")).toBe("Pint");
     expect(serving(undefined, "Guinness 0.0% 568ml")).toBe("Pint");
     expect(serving("568ml can")).toBe("568 ml can");
