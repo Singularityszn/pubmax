@@ -11,7 +11,7 @@ type Context = { params: Promise<{ id: string }> };
 export async function POST(request: Request, context: Context): Promise<Response> {
   const limiterKey = `night-story-publish-confirm:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   // Solo-operator emergency freeze (U15): confirming a Story publication is a social write.
@@ -19,7 +19,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   if (frozen) return frozen;
 
   const actorId = await callerUserId(request);
-  if (!actorId) return publicApiError("Sign in to confirm Story publication.", "UNAUTHENTICATED", 401);
+  if (!actorId) return publicApiError("Sign in to share this Story.", "UNAUTHENTICATED", 401);
   let body: unknown;
   try { body = await request.json(); } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
@@ -29,5 +29,5 @@ export async function POST(request: Request, context: Context): Promise<Response
   // The store asks the propose-time rule again, so anything that changed since refuses here.
   return story
     ? jsonNoStore({ story })
-    : publicApiError("This confirmation is invalid, expired, used, or a Moment in it no longer has approval, a photo description or a check-in.", "CONFLICT", 409);
+    : publicApiError("This has changed or run out. Check the Story and try again.", "CONFLICT", 409);
 }

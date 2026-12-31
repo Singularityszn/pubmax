@@ -40,7 +40,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const limiterKey = `heritage:${hashIp(clientIp(request))}`;
     if (await isLimited(limiterKey, limiterKey, HERITAGE_RATE_LIMIT, HERITAGE_RATE_WINDOW_MS, { failClosed: true })) {
-      return publicApiError("Too many questions, slow down.", "RATE_LIMITED", 429, { retryable: true });
+      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
     }
     let body: unknown;
     try {
@@ -54,7 +54,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const rawVenueName = typeof record.venueName === "string" ? record.venueName.trim() : "";
     if (!rawVenueName) {
-      return publicApiError("Add a venue name.", "INVALID_REQUEST", 400);
+      return publicApiError("Add a place name.", "INVALID_REQUEST", 400);
     }
     const venueName = rawVenueName.slice(0, MAX_VENUE_NAME_LEN);
 
@@ -112,7 +112,7 @@ export async function GET(request: Request): Promise<Response> {
 
     const rawVenueName = params.get("venueName")?.trim() ?? "";
     if (!rawVenueName) {
-      return apiError("venue_name_required", "Add a venue name.", 400);
+      return apiError("venue_name_required", "Add a pub name.", 400);
     }
     // Cap like POST so a hostile 5 kB name can't blow up retrieval.
     const venueName = rawVenueName.slice(0, MAX_VENUE_NAME_LEN);

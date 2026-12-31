@@ -27,7 +27,7 @@ let inviteMiss: { planId: string; account: AbortSignal; at: number } | null = nu
 
 export class PlanSessionUnavailableError extends Error {
   constructor() {
-    super("Plan session temporarily unavailable.");
+    super("Plans aren't working right now. Try again.");
     this.name = "PlanSessionUnavailableError";
   }
 }

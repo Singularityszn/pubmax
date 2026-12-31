@@ -44,7 +44,7 @@ function storeError(error: unknown): Response {
           : 400;
     return publicApiError(error.message, error.code, status, { headers: { "Cache-Control": "private, no-store" } });
   }
-  return publicApiError("Social posts are unavailable right now.", "SOCIAL_POSTS_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
+  return publicApiError("Posts aren't working right now. Try again.", "SOCIAL_POSTS_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
 }
 
 async function readPatchInput(request: Request): Promise<{ input: unknown; photo: File | null }> {
@@ -75,7 +75,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   if (view === "shared" || view === "gallery") {
     const rateKey = `social-post-share-read:${hashActor(access.actor.profileId)}`;
     if (await isLimited(rateKey, rateKey, 60, 60_000, { read: true })) {
-      return publicApiError("Too many Social reads. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
+      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
     }
   }
   try {
@@ -120,7 +120,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (isRemoveInput(input)) {
     const limitKey = `social-post-edit:${hashActor(access.actor.profileId)}`;
     if (await isLimited(limitKey, limitKey)) {
-      return publicApiError("Too many Social post changes. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
+      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
     }
     try {
       const idempotencyKey = request.headers.get("Idempotency-Key");
@@ -140,7 +140,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   }
   const limitKey = `social-post-edit:${hashActor(access.actor.profileId)}`;
   if (await isLimited(limitKey, limitKey)) {
-    return publicApiError("Too many Social post changes. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
   }
   let uploaded: UploadedSocialPhoto | null = null;
   let reserved: UploadedSocialPhoto | null = null;
@@ -150,8 +150,8 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
       const venue = await resolveSocialVenueId(changes.venueId);
       if (!venue.ok) {
         return venue.unavailable
-          ? publicApiError("Venue search is unavailable right now.", "VENUE_LOOKUP_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } })
-          : publicApiError("Choose a pub from Venue search.", "INVALID_VENUE", 400, { headers: { "Cache-Control": "private, no-store" } });
+          ? publicApiError("Pub search isn't working right now. Try again.", "VENUE_LOOKUP_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } })
+          : publicApiError("Choose a pub from the search.", "INVALID_VENUE", 400, { headers: { "Cache-Control": "private, no-store" } });
       }
       changes = { ...changes, venueId: venue.venueId };
     }

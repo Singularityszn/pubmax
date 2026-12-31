@@ -67,7 +67,7 @@ function photoError(error: unknown, slot: ProfileImageSlot): Response {
   if (error instanceof RequestBodyTooLargeError) {
     return publicApiError(`${spec.noun} must be ${UPLOAD_PHOTO_MAX_LABEL} or smaller.`, "TOO_LARGE", 413);
   }
-  return publicApiError(`${spec.noun} could not be processed.`, "PROCESSING_FAILED", 400);
+  return publicApiError("We couldn't use that photo. Choose another.", "PROCESSING_FAILED", 400);
 }
 
 async function requireOwnedProfile(
@@ -136,7 +136,7 @@ export async function handleProfileImageUpload(
   }
 
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
-    return publicApiError("Profile storage is not configured.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -145,7 +145,7 @@ export async function handleProfileImageUpload(
   try {
     owned = await requireOwnedProfile(request, handle, slot);
   } catch {
-    return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -158,7 +158,7 @@ export async function handleProfileImageUpload(
     })
   ) {
     return publicApiError(
-      `Too many ${spec.nounLower} uploads, slow down.`,
+      "Wait a moment, then try again.",
       "RATE_LIMITED",
       429,
       { retryable: true },
@@ -201,7 +201,7 @@ export async function handleProfileImageUpload(
     const updated = slot === "cover" ? coverResult?.profile : await profileStore().setOwnedImage(handle, slot, image);
     if (!updated) {
       await storage.remove([promoted.objectKey]);
-      return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+      return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
         retryable: true,
       });
     }
@@ -241,7 +241,7 @@ export async function handleProfileImageUpload(
     if (error instanceof ProfileImageError || error instanceof RequestBodyTooLargeError) {
       return photoError(error, slot);
     }
-    return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -259,7 +259,7 @@ export async function handleProfileImageDelete(
   }
 
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
-    return publicApiError("Profile storage is not configured.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -268,7 +268,7 @@ export async function handleProfileImageDelete(
   try {
     owned = await requireOwnedProfile(request, handle, slot);
   } catch {
-    return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -280,7 +280,7 @@ export async function handleProfileImageDelete(
       failClosed: true,
     })
   ) {
-    return publicApiError("Too many edits, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -290,7 +290,7 @@ export async function handleProfileImageDelete(
     const coverResult = slot === "cover" ? await replaceOwnerCover(owned.profile, null) : null;
     const updated = slot === "cover" ? coverResult?.profile : await profileStore().setOwnedImage(handle, slot, null);
     if (!updated) {
-      return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+      return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
         retryable: true,
       });
     }
@@ -305,7 +305,7 @@ export async function handleProfileImageDelete(
     return jsonNoStore({ profile: publicProfileFromRecord(updated) }, { status: 200 });
   } catch (error) {
     if (error instanceof ProfileImageError) return photoError(error, slot);
-    return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -349,7 +349,7 @@ export async function handleProfileImageReport(
     (await isLimited(actorKey, actorKey, REPORT_PER_ACTOR_LIMIT)) ||
     (await isLimited(handleKey, handleKey))
   ) {
-    return publicApiError("Too many reports, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -368,7 +368,7 @@ export async function handleProfileImageReport(
       route: `POST /api/profiles/[handle]/${slot}/report`,
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }

@@ -129,7 +129,7 @@ export function momentPhotoTooLargeLine(): string {
 }
 
 export const MOMENT_PHOTO_FIT_FAILED_LINE =
-  `That photo could not be resized under ${UPLOAD_PHOTO_MAX_LABEL}. Choose another one.`;
+  `That photo is over ${UPLOAD_PHOTO_MAX_LABEL}. Choose a smaller one.`;
 
 /** A draft restored from before the wire limit may still hold a heavy blob. */
 export function momentPhotoStillTooLargeLine(name: string): string {

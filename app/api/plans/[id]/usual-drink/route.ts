@@ -24,7 +24,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const limiterKey = `plan-usual-drink:${id}:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey)) {
-    return publicApiError("Too many updates, slow down.", "PLAN_USUAL_DRINK_RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "PLAN_USUAL_DRINK_RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try {
@@ -40,8 +40,8 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   if (!result.ok) {
     if (result.error === "invalid") return publicApiError("Pick beer, wine, alcohol-free or a soft drink.", "PLAN_USUAL_DRINK_INVALID", 400);
     if (result.error === "not_found") return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
-    if (result.error === "forbidden") return publicApiError("That member token isn't valid.", "PLAN_USUAL_DRINK_FORBIDDEN", 403);
-    return publicApiError("Could not save your usual.", "PLAN_USUAL_DRINK_UNAVAILABLE", 503, { retryable: true });
+    if (result.error === "forbidden") return publicApiError("Join this plan again.", "PLAN_USUAL_DRINK_FORBIDDEN", 403);
+    return publicApiError("We couldn't save your usual. Try again.", "PLAN_USUAL_DRINK_UNAVAILABLE", 503, { retryable: true });
   }
   return jsonNoStore(result.plan, { status: 200 });
 }

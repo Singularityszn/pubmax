@@ -102,7 +102,7 @@ export function publicApiErrorFromStatus(
  */
 export function authUnavailableError(): Response {
   return publicApiError(
-    "We could not check your sign-in. Try again.",
+    "We couldn't check your sign-in. Try again.",
     "AUTH_UNAVAILABLE",
     503,
     { retryable: true },

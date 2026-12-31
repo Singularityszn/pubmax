@@ -47,7 +47,7 @@ const HOUR_MS = 60 * 60 * 1000;
 const JSON_BODY_MAX_BYTES = 4 * 1024;
 
 function rateLimited(): Response {
-  return publicApiError("Too many reports, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
 }
 
 async function parseJson(request: Request): Promise<Record<string, unknown> | null> {
@@ -114,7 +114,7 @@ export async function POST(request: Request): Promise<Response> {
       route: "POST /api/venue-corrections",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }

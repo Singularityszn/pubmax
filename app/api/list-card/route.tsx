@@ -51,7 +51,7 @@ export async function GET(request: Request) {
 
   const venueLabel = formatSavedVenueCount(venueCount);
   const followerLabel = followers === null
-    ? "Followers unavailable"
+    ? "Followers didn't load"
     : `${followers} follower${followers === 1 ? "" : "s"}`;
   const title = `@${owner}'s ${list}`;
 

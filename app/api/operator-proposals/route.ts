@@ -71,7 +71,7 @@ function decisionNote(value: unknown): string | undefined {
 
 export async function POST(request: Request): Promise<Response> {
   const addressKey = `operator-proposals-admission:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown> | null;
   try { body = await boundedJson(request) as Record<string, unknown> | null; }
   catch (error) {
@@ -126,7 +126,7 @@ export async function POST(request: Request): Promise<Response> {
         route: "POST /api/operator-proposals",
         error: err instanceof Error ? err.message : String(err),
       });
-      return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
     }
   }
 
@@ -141,7 +141,7 @@ async function submitProposal(request: Request, body: Record<string, unknown>): 
   }
 
   const venueId = readString(body.venueId);
-  if (!venueId || venueId.length > 120) return publicApiError("Choose a venue.", "INVALID_PROPOSAL", 400);
+  if (!venueId || venueId.length > 120) return publicApiError("Choose a place.", "INVALID_PROPOSAL", 400);
 
   // Capability gate: the caller must be a VERIFIED operator of THIS venue. An
   // unverified or rejected/revoked claim cannot propose (fail-closed on a storage
@@ -152,7 +152,7 @@ async function submitProposal(request: Request, body: Record<string, unknown>): 
   );
   if (!verified) {
     return publicApiError(
-      "Only an approved operator of this venue can propose an update.",
+      "Only this pub's team can change this.",
       "NOT_VERIFIED_OPERATOR",
       403,
     );
@@ -162,7 +162,7 @@ async function submitProposal(request: Request, body: Record<string, unknown>): 
   const ipHash = hashIp(clientIp(request));
   const key = `operator-proposal:${identity.id}:${ipHash}`;
   if (await isLimited(key, key, PROPOSAL_LIMIT)) {
-    return publicApiError("Too many proposals, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   try {
@@ -197,7 +197,7 @@ async function submitProposal(request: Request, body: Record<string, unknown>): 
       route: "POST /api/operator-proposals",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -223,6 +223,6 @@ export async function GET(request: Request): Promise<Response> {
       route: "GET /api/operator-proposals",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

@@ -92,7 +92,7 @@ function fitPayloadBudget(
 
 export async function POST(request: Request): Promise<Response> {
   const addressKey = `weather-recommendations-admission:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown> | null;
   try { body = await parseBody(request); }
   catch (error) {
@@ -135,7 +135,7 @@ export async function POST(request: Request): Promise<Response> {
           );
     } catch {
       return publicApiError(
-        "Could not update that recommendation right now.",
+        "We couldn't update that recommendation. Try again.",
         "STORE_UNAVAILABLE",
         503,
         { retryable: true },
@@ -163,7 +163,7 @@ export async function POST(request: Request): Promise<Response> {
   const venueLookup = await lookupCanonicalVenue(validation.value.venueId);
   if (venueLookup.status === "unavailable") {
     return publicApiError(
-      "Venue list is unavailable right now. Try again shortly.",
+      "Something went wrong. Try again.",
       "VENUE_LIST_UNAVAILABLE",
       503,
       { retryable: true },
@@ -171,7 +171,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   if (venueLookup.status !== "found") {
     return publicApiError(
-      "Pick a venue from the map.",
+      "Pick a place from the map.",
       "UNKNOWN_VENUE",
       400,
     );
@@ -188,7 +188,7 @@ export async function POST(request: Request): Promise<Response> {
     )
   ) {
     return publicApiError(
-      "Too many recommendations, slow down.",
+      "Wait a moment, then try again.",
       "RATE_LIMITED",
       429,
       { retryable: true },
@@ -205,7 +205,7 @@ export async function POST(request: Request): Promise<Response> {
     )
   ) {
     return publicApiError(
-      "Too many recommendations for this pub, slow down.",
+      "Wait a moment, then try again.",
       "RATE_LIMITED",
       429,
       { retryable: true },
@@ -226,7 +226,7 @@ export async function POST(request: Request): Promise<Response> {
       error instanceof Error ? error.message : String(error),
     );
     return publicApiError(
-      "Could not save that recommendation right now.",
+      "We couldn't save that recommendation. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -237,13 +237,13 @@ export async function POST(request: Request): Promise<Response> {
 export async function GET(request: Request): Promise<Response> {
   const venueId = new URL(request.url).searchParams.get("venueId")?.trim() ?? "";
   if (!venueId) {
-    return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
+    return publicApiError("Choose a place.", "INVALID_REQUEST", 400);
   }
 
   const venueLookup = await lookupCanonicalVenue(venueId);
   if (venueLookup.status === "unavailable") {
     return publicApiError(
-      "Venue list is unavailable right now. Try again shortly.",
+      "We couldn't load the pub list. Try again.",
       "VENUE_LIST_UNAVAILABLE",
       503,
       { retryable: true },
@@ -251,7 +251,7 @@ export async function GET(request: Request): Promise<Response> {
   }
   if (venueLookup.status !== "found") {
     return publicApiError(
-      "Pick a venue from the map.",
+      "Pick a place from the map.",
       "UNKNOWN_VENUE",
       400,
     );

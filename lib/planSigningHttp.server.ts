@@ -7,7 +7,7 @@ import { isTrustedSigningKeyUnavailableError, trustedSigningKey } from "@/lib/tr
 export function planSigningUnavailableResponse(error: unknown): Response | null {
   if (!isTrustedSigningKeyUnavailableError(error)) return null;
   return publicApiError(
-    "Plan saving is temporarily unavailable. Try again.",
+    "We couldn't save this plan. Try again.",
     "PLAN_SIGNING_UNAVAILABLE",
     503,
     { retryable: true, headers: { "Retry-After": "60" } },
@@ -38,7 +38,7 @@ export function planGroundingUnmintableResponse(
 ): Response | null {
   if (!isPlanGroundingProofUnmintableError(error)) return null;
   return publicApiError(
-    "That route could not be verified. Give it another go.",
+    "We couldn't find a route. Try again.",
     "GROUNDED_VENUES_INSUFFICIENT",
     422,
     { details },

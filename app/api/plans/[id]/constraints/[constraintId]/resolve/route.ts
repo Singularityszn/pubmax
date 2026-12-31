@@ -11,7 +11,7 @@ import { planSeatToken } from "@/lib/planSeatAccount.server";
 export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/constraints/[constraintId]/resolve">): Promise<Response> {
   const limiterKey = `plan-constraint-resolve:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const { id, constraintId } = await context.params;

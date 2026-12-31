@@ -161,7 +161,7 @@ export async function POST(request: Request): Promise<Response> {
     })
   ) {
     return publicApiError(
-      "Too many password attempts. Try again shortly.",
+      "Wait a moment, then try again.",
       "RATE_LIMITED",
       429,
       { retryable: true },

@@ -42,7 +42,7 @@ function accessError(access: Exclude<Access, { ok: true }>): Response {
 }
 
 function slowDown(): Response {
-  return publicApiError("Too many summons. Slow down.", "RATE_LIMITED", 429, {
+  return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
     retryable: true,
     headers: NO_STORE,
   });
@@ -68,7 +68,7 @@ export async function GET(request: Request): Promise<Response> {
       route: "GET /api/summon",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Your friends are unavailable right now.", "UNAVAILABLE", 503, {
+    return publicApiError("We couldn't load your friends. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
       headers: NO_STORE,
     });

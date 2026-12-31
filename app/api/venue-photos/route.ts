@@ -67,7 +67,7 @@ function photoError(error: unknown): Response {
       retryable: error.code === "STORAGE_UNAVAILABLE",
     });
   }
-  return publicApiError("Photo could not be processed.", "PROCESSING_FAILED", 400);
+  return publicApiError("We couldn't use that photo. Choose another.", "PROCESSING_FAILED", 400);
 }
 
 /** The multipart body a composer sends: one JSON part and one file. */
@@ -94,7 +94,7 @@ async function deleteOwnPhoto(request: Request, body: Record<string, unknown>): 
   }
   const deleteKey = `venue-photo-delete:${hashActor(contributor.actor)}`;
   if (await isLimited(deleteKey, deleteKey, DELETE_LIMIT)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -128,7 +128,7 @@ async function deleteOwnPhoto(request: Request, body: Record<string, unknown>): 
       route: "POST /api/venue-photos",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -136,7 +136,7 @@ async function deleteOwnPhoto(request: Request, body: Record<string, unknown>): 
 
 async function handleJsonPhotoAction(request: Request): Promise<Response> {
   const addressKey = `venue-photo-action-ip:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown> | null;
   try { body = await boundedJson(request) as Record<string, unknown> | null; }
   catch (error) {
@@ -159,7 +159,7 @@ async function handleJsonPhotoAction(request: Request): Promise<Response> {
       (await isLimited(actorKey, actorKey, REPORT_PER_ACTOR_LIMIT)) ||
       (await isLimited(flagKey, flagKey))
     ) {
-      return publicApiError("Too many reports, slow down.", "RATE_LIMITED", 429, {
+      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
         retryable: true,
       });
     }
@@ -173,7 +173,7 @@ async function handleJsonPhotoAction(request: Request): Promise<Response> {
         route: "POST /api/venue-photos",
         error: err instanceof Error ? err.message : String(err),
       });
-      return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+      return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
         retryable: true,
       });
     }
@@ -211,7 +211,7 @@ async function handleJsonPhotoAction(request: Request): Promise<Response> {
         route: "POST /api/venue-photos",
         error: err instanceof Error ? err.message : String(err),
       });
-      return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+      return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
         retryable: true,
       });
     }
@@ -251,7 +251,7 @@ export async function POST(request: Request): Promise<Response> {
       failClosed: true,
     })
   ) {
-    return publicApiError("Too many photos, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -275,7 +275,7 @@ export async function POST(request: Request): Promise<Response> {
       route: "POST /api/venue-photos",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -356,7 +356,7 @@ export async function POST(request: Request): Promise<Response> {
       route: "POST /api/venue-photos",
       error: error instanceof Error ? error.message : String(error),
     });
-    return publicApiError("Storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -377,14 +377,14 @@ export async function GET(request: Request): Promise<Response> {
         route: "GET /api/venue-photos",
         error: err instanceof Error ? err.message : String(err),
       });
-      return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+      return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
         retryable: true,
       });
     }
   }
 
   const venueId = readString(params.get("venueId"));
-  if (!venueId) return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
+  if (!venueId) return publicApiError("Choose a place.", "INVALID_REQUEST", 400);
 
   // A wall is public, so the read needs no session. The viewer's own id is
   // resolved only when a session is present, purely so a tile can say "yours".

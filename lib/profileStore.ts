@@ -762,7 +762,7 @@ export class ProfileVisibilityUnavailableError extends Error {
   readonly code = "PROFILE_VISIBILITY_UNAVAILABLE" as const;
 
   constructor() {
-    super("Who can see your profile cannot be changed yet. Try again shortly.");
+    super("We couldn't change who can see your profile. Try again.");
     this.name = "ProfileVisibilityUnavailableError";
   }
 }
@@ -1012,7 +1012,7 @@ export const supabaseProfileStore: ProfileStore = {
     if (result?.ok === true) {
       const profile = await this.getByHandle(key);
       if (profile?.userId === userId) return profile;
-      throw new Error("Profile storage is unavailable.");
+      throw new Error("Something went wrong. Try again.");
     }
     if (result?.code === "already_has_handle") {
       throw new Error("That account already has a handle.");
@@ -1020,7 +1020,7 @@ export const supabaseProfileStore: ProfileStore = {
     if (result?.code === "taken") {
       throw new HandleUnavailableError();
     }
-    throw new Error("Profile storage is unavailable.");
+    throw new Error("Something went wrong. Try again.");
   },
 
   async update(handle, patch) {
@@ -1331,7 +1331,7 @@ export function renameMemoryOwnedProfile(profileId: string, userId: string, hand
   const key = normalizeHandle(handle);
   const existing = [...memoryProfiles.values()].find((profile) => profile.id === profileId);
   if (!key || !existing || existing.userId !== userId || isProfileTombstoned(existing)) {
-    throw new Error("Profile storage is unavailable.");
+    throw new Error("Something went wrong. Try again.");
   }
   if (memoryProfiles.has(key)) {
     throw new HandleUnavailableError();

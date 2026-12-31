@@ -147,7 +147,7 @@ export function validatePintDrop(input: unknown): ValidationResult {
   if (!venueId) return { ok: false, error: "Choose a pub." };
 
   const handle = normalizeViewerHandle(cleanText(raw.handle, HANDLE_MAX));
-  if (!handle) return { ok: false, error: "Add a contributor handle." };
+  if (!handle) return { ok: false, error: "Add their handle." };
 
   const note = cleanText(raw.passedDownNote, MAX_NOTE);
 

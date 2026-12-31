@@ -31,7 +31,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const limiterKey = `plan-group-prefs:${id}:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey)) {
-    return publicApiError("Too many preference saves, slow down.", "PLAN_GROUP_PREFS_RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "PLAN_GROUP_PREFS_RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try {
@@ -60,7 +60,7 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
   if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const limiterKey = `plan-group-prefs-clear:${id}:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey)) {
-    return publicApiError("Too many preference clears, slow down.", "PLAN_GROUP_PREFS_RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "PLAN_GROUP_PREFS_RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown> = {};
   try {

@@ -49,6 +49,6 @@ export async function GET(
     const lot = mutuals.filter((entry) => !hidden.has(normalizeHandle(entry)));
     return jsonNoStore({ lot }, { status: 200 });
   } catch {
-    return publicApiError("Could not read this lot. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load this group. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

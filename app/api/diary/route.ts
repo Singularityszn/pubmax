@@ -104,7 +104,7 @@ export async function GET(request: Request): Promise<Response> {
       route: "GET /api/diary",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -240,7 +240,7 @@ async function correctOwnEntry(
       }
       const lookup = await lookupCanonicalVenue(existing.venueId);
       if (lookup.status !== "found") {
-        return publicApiError("Could not check this place. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+        return publicApiError("We couldn't check this place. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
       }
       if (!isPubVenueKind(lookup.venue.kind)) {
         return publicApiError("Keep restaurant visits private.", "INVALID_DIARY_ENTRY", 400);
@@ -275,7 +275,7 @@ async function correctOwnEntry(
       route: "POST /api/diary",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -298,7 +298,7 @@ async function removeOwnEntry(
       route: "POST /api/diary",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -306,7 +306,7 @@ async function removeOwnEntry(
 
 export async function POST(request: Request): Promise<Response> {
   const addressKey = `diary-admission:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown> | null;
   try { body = await parseJson(request); }
   catch (error) {
@@ -323,7 +323,7 @@ export async function POST(request: Request): Promise<Response> {
   const ipHash = hashIp(clientIp(request));
   const key = `diary:${owner.actor}:${ipHash}`;
   if (await isLimited(key, key, undefined, CREATE_WINDOW_MS)) {
-    return publicApiError("Too many submissions, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -335,7 +335,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const shareToLot = readShareToLot(body.shareToLot);
   if (shareToLot === null) {
-    return publicApiError("Say yes or no to telling your lot.", "INVALID_DIARY_ENTRY", 400);
+    return publicApiError("Choose whether to tell your friends.", "INVALID_DIARY_ENTRY", 400);
   }
   const withWho = readWithWho(body.withWho);
   if (withWho === null) {
@@ -348,7 +348,7 @@ export async function POST(request: Request): Promise<Response> {
   // An outage of the venue index is not the drinker's mistake: say so, and let
   // the client retry, rather than call a valid pub invalid.
   if (lookup?.status === "unavailable") {
-    return publicApiError("Pubs are unavailable right now. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -425,7 +425,7 @@ export async function POST(request: Request): Promise<Response> {
       route: "POST /api/diary",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }

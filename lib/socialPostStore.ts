@@ -499,7 +499,7 @@ export function createMemorySocialPostStore(options: {
       };
       if (video) {
         const receiver = memoryVideoUploadReceiver();
-        if (!receiver || !requestDigest) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
+        if (!receiver || !requestDigest) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload isn't working right now. Try again.");
         receiver.attach(actor, post.id, video.uploadId, video.sourceBytes, video.durationSeconds);
         videoRequests.set(requestKey, { postId: post.id, digest: requestDigest });
       }
@@ -1050,7 +1050,7 @@ export const supabaseSocialPostStore: SocialPostStore = {
     const relationship = viewer.profileId === author.profileId
       ? "self"
       : await socialRelationshipBetweenProfiles(viewer.profileId, author.profileId);
-    if (relationship === "unavailable") throw new Error("Social relationship is unavailable.");
+    if (relationship === "unavailable") throw new Error("Something went wrong. Try again.");
     if (relationship === "blocked") return { posts: [], nextCursor: null, ...(!cursor ? { totalCount: 0 } : {}) };
     let query = requireSupabaseAdmin()
       .from("social_posts")

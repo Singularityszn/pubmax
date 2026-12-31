@@ -37,11 +37,11 @@ export const ACCOUNTLESS_SEAT_ROUTES = {
 } as const;
 
 function planAccountRequiredResponse(): Response {
-  return publicApiError("Keep this Plan with an account to do that.", "PLAN_ACCOUNT_REQUIRED", 401);
+  return publicApiError("Sign in to do that.", "PLAN_ACCOUNT_REQUIRED", 401);
 }
 
 function planSeatUnavailableResponse(): Response {
-  return publicApiError("Plan session temporarily unavailable.", "PLAN_SESSION_UNAVAILABLE", 503, { retryable: true });
+  return publicApiError("Plans aren't working right now. Try again.", "PLAN_SESSION_UNAVAILABLE", 503, { retryable: true });
 }
 
 /** Names no seat, so a store answers a refused seat exactly as a wrong capability. */

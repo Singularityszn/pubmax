@@ -22,7 +22,7 @@ export async function GET(
 ): Promise<Response> {
   const key = `profile-points:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, PER_IP_LIMIT, WINDOW_MS, { read: true })) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   const result = await readProfilePoints(request, (await params).handle ?? "");
   if (!result.ok) {

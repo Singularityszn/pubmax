@@ -79,7 +79,7 @@ export async function GET(request: Request): Promise<Response> {
     }
     return await shiftResponse(pub, "count", jsonNoStore(await readBusinessStock(pub.venueId)));
   } catch (error) {
-    return failed(error, "We could not load your stock just now.");
+    return failed(error, "We couldn't load your stock. Try again.");
   }
 }
 

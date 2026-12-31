@@ -39,17 +39,17 @@ export async function GET(
   const { id } = await params;
   // Per instance and with no global budget, for the reasons in harvest-overlay/route.ts.
   if (isRateLimited(`venue-detail:${hashIp(clientIp(request))}`, Date.now(), applyE2ERateLimitAllowance(120), 60_000)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   const lookup = await lookupVenueDetail(id);
   const includeRetired =
     new URL(request.url).searchParams.get(VENUE_DETAIL_INCLUDE_RETIRED_PARAM) === "1";
 
   if (lookup.status === "missing" || (lookup.status === "retired" && !includeRetired)) {
-    return publicApiError("Venue not found.", "NOT_FOUND", 404);
+    return publicApiError("We can't find that place.", "NOT_FOUND", 404);
   }
   if (lookup.status === "unavailable") {
-    return publicApiError("Venue details unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load this place. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   const { venue } = lookup;
 

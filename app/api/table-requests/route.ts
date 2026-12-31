@@ -103,7 +103,7 @@ async function requestedPub(
   if (!lookup || lookup.status === "unavailable") {
     return {
       ok: false,
-      response: publicApiError("The pub list is unavailable right now. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+      response: publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
         retryable: true,
       }),
     };
@@ -181,7 +181,7 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError("This request has changed. Start a new request.", "TABLE_REQUEST_CHANGED", 409);
   }
   if (delivery.outcome === "retryable") {
-    return publicApiError("We could not confirm delivery. Try again.", "DELIVERY_UNAVAILABLE", 503, {
+    return publicApiError("We couldn't confirm delivery. Try again.", "DELIVERY_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -199,7 +199,7 @@ async function operatedPub(accountId: string, rawVenue: string): ReturnType<type
 }
 
 function notOperator() {
-  return publicApiError("Only an approved operator of this pub can see its table requests.", "NOT_VERIFIED_OPERATOR", 403);
+  return publicApiError("Only this pub's team can see its table requests.", "NOT_VERIFIED_OPERATOR", 403);
 }
 
 // Revocation can race a queue read or a saved reply. Both contain guest details.
@@ -208,7 +208,7 @@ async function operatorReply(accountId: string, venueId: string, response: Respo
 }
 
 function tableUnavailable() {
-  return publicApiError("We could not check the tables. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  return publicApiError("We couldn't check the tables. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
 }
 
 async function forGuest(request: Request, rawVenue: string, mineOnly: boolean) {

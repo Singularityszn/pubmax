@@ -9,7 +9,7 @@ export async function GET(request: Request, context: RouteContext<"/api/night-st
   const { id } = await context.params;
   const result = await getNightStoryWorkspaceResult(actorId, id);
   if (result.ok) return jsonNoStore(result.value);
-  if (result.error === "error") return publicApiError("The Story workspace is temporarily unavailable.", "STORY_WORKSPACE_UNAVAILABLE", 503, { retryable: true });
+  if (result.error === "error") return publicApiError("Something went wrong. Try again.", "STORY_WORKSPACE_UNAVAILABLE", 503, { retryable: true });
   if (result.error === "not_found") return publicApiError("That Story was not found.", "STORY_NOT_FOUND", 404);
-  return publicApiError("That private Story workspace is not available to this account.", "STORY_WORKSPACE_FORBIDDEN", 403);
+  return publicApiError("You can't open this Story.", "STORY_WORKSPACE_FORBIDDEN", 403);
 }

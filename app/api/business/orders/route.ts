@@ -47,7 +47,7 @@ export async function GET(request: Request): Promise<Response> {
     if (new URL(request.url).searchParams.get("compare") === "1") return jsonNoStore({ prices: await readSupplierPrices(pub.venueId) });
     return jsonNoStore(await readBusinessOrders(pub.venueId));
   } catch (error) {
-    return failed(error, "We could not load your orders just now.");
+    return failed(error, "We couldn't load your orders. Try again.");
   }
 }
 

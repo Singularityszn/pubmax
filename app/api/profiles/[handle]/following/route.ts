@@ -50,6 +50,6 @@ export async function GET(
     const following = await followListEntries(handles);
     return jsonNoStore({ following }, { status: 200 });
   } catch {
-    return publicApiError("Could not read who this handle follows. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load who this handle follows. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

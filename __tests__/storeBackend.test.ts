@@ -118,7 +118,7 @@ describe("storeBackend", () => {
   });
 
   it.each([
-    ["an outage (PGRST002)", "Could not query the database for the schema cache. Retrying."],
+    ["an outage (PGRST002)", "Couldn't query the database for the schema cache. Retrying."],
     ["another table (PGRST205)", "Could not find the table 'public.plans' in the schema cache"],
     ["a missing column (PGRST204)", "Could not find the 'note' column of 'price_confirms' in the schema cache"],
     ["a missing function (PGRST202)", "Could not find the function public.confirm_price(p_id) in the schema cache"],

@@ -28,14 +28,14 @@ export async function GET(request: Request): Promise<Response> {
   if (!access.ok) return publicApiError(access.error, access.code, access.status, { retryable: access.retryable === true });
   const limiterKey = `profile-search:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, undefined, undefined, { read: true })) {
-    return publicApiError("Too many searches, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
 
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
     return publicApiError(
-      "Profile search is unavailable right now.",
+      "Profile search isn't working right now. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -57,7 +57,7 @@ export async function GET(request: Request): Promise<Response> {
     return jsonNoStore({ matches: await readProfileSearch(request, q) }, { status: 200 });
   } catch {
     return publicApiError(
-      "Profile search is unavailable right now.",
+      "Profile search isn't working right now. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },

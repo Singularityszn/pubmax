@@ -62,13 +62,13 @@ export async function POST(request: Request): Promise<Response> {
       failClosed: true,
     })
   ) {
-    return publicApiError("Too many sign-in attempts. Try again shortly.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
 
   if (!isSupabaseConfigured()) {
-    return publicApiError("Sign-in is not configured.", "UNAVAILABLE", 503, {
+    return publicApiError("Sign-in isn't working right now.", "UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -99,7 +99,7 @@ export async function POST(request: Request): Promise<Response> {
       failClosed: true,
     })
   ) {
-    return publicApiError("Too many sign-in attempts. Try again shortly.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -108,7 +108,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     email = await resolveAuthEmailForHandle(handle);
   } catch {
-    return publicApiError("Sign-in is not available right now.", "UNAVAILABLE", 503, {
+    return publicApiError("Sign-in isn't working right now. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
     });
   }

@@ -94,11 +94,11 @@ export async function prepareProfileImage(
 export const supabaseProfileImageStorage: ProfileImageStorage = {
   async upload(path, bytes, contentType) {
     if (!isSupabaseConfigured()) {
-      throw new ProfileImageError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+      throw new ProfileImageError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
     }
     // Through the shared writer, which is where the Blob wrap lives.
     const error = await uploadUploadedImageObject(path, bytes, contentType);
-    if (error) throw new ProfileImageError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+    if (error) throw new ProfileImageError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
   },
   readBack: readUploadedImageObject,
   async remove(paths) {
@@ -152,7 +152,7 @@ export async function stagePreparedProfileImage(
     stagingKey !== `${spec.prefix}/${profileId}/${generation}/staging.jpg` ||
     objectKey !== `${spec.prefix}/${profileId}/${generation}/${spec.servingFile}`
   ) {
-    throw new ProfileImageError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+    throw new ProfileImageError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
   }
   await storage.upload(stagingKey, prepared.bytes, prepared.contentType);
   return { ...prepared, slot, profileId, generation, stagingKey, objectKey };
@@ -165,7 +165,7 @@ export async function promoteStagedProfileImage(
   if (
     !isProfileImageServingKey(staged.slot, staged.profileId, staged.generation, staged.objectKey)
   ) {
-    throw new ProfileImageError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+    throw new ProfileImageError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
   }
   await storage.upload(staged.objectKey, staged.bytes, staged.contentType);
 

@@ -84,6 +84,6 @@ it("re-reads an uncertain choice when the person selects Try again", async () =>
   mocks.fetch.mockResolvedValueOnce(Response.json({ available: true, showOnline: true, online: [] }));
   await act(async () => { host.querySelector("button")!.click(); });
   expect(host.querySelector("input")?.checked).toBe(true);
-  expect(host.textContent).not.toContain("Could not confirm");
+  expect(host.textContent).not.toContain("Couldn't confirm");
   await act(async () => root.unmount());
 });

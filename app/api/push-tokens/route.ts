@@ -42,21 +42,21 @@ const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 
 export async function GET(request: Request): Promise<Response> {
   const addressKey = `push-tokens-settings:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000, { read: true })) return publicApiError("Too many requests.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000, { read: true })) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   const userId = await callerUserId(request);
   if (!userId || !messageNotificationSessionId(request, userId)) return publicApiError("Sign in to manage Plan alerts.", "UNAUTHENTICATED", 401);
   try {
     const off = await messageNotificationStore().planAlertsOff(userId);
     return jsonNoStore({ off });
   } catch {
-    return publicApiError("Could not load Plan alerts.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load plan alerts. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }
 
 export async function POST(request: Request): Promise<Response> {
   const addressKey = `push-tokens-admission:${hashIp(clientIp(request))}`;
   if (await isLimited(addressKey, addressKey, 120, 60_000)) {
-    return publicApiError("Too many registrations, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try {
@@ -73,14 +73,14 @@ export async function POST(request: Request): Promise<Response> {
 
   const limiterKey = `push-tokens:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS)) {
-    return publicApiError("Too many registrations, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   // Second boundary: the global ceiling (see GLOBAL_RATE_LIMIT_MAX above).
   // Checked after the per-IP budget so one noisy client trips its own limit
   // before it can eat into everyone else's.
   if (await isLimited(GLOBAL_LIMITER_KEY, GLOBAL_LIMITER_KEY, GLOBAL_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS)) {
-    return publicApiError("Too many registrations, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -113,7 +113,7 @@ export async function POST(request: Request): Promise<Response> {
 export async function DELETE(request: Request): Promise<Response> {
   const addressKey = `push-tokens-delete-admission:${hashIp(clientIp(request))}`;
   if (await isLimited(addressKey, addressKey, 120, 60_000)) {
-    return publicApiError("Too many registrations, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try {
@@ -130,7 +130,7 @@ export async function DELETE(request: Request): Promise<Response> {
 
   const limiterKey = `push-tokens:delete:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS)) {
-    return publicApiError("Too many registrations, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   try {
@@ -146,7 +146,7 @@ export async function DELETE(request: Request): Promise<Response> {
 /** Remove Plan ownership without changing public subscriptions. */
 export async function PATCH(request: Request): Promise<Response> {
   const addressKey = `push-tokens-owner:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests.", "RATE_LIMITED", 429);
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429);
   let body: Record<string, unknown>;
   try {
     body = requireJsonObject(await boundedJson(request));
@@ -170,6 +170,6 @@ export async function PATCH(request: Request): Promise<Response> {
     if (!result.applied) return publicApiError("Device ownership changed. Try again.", "CONFLICT", 409);
     return jsonNoStore({ ok: true, generation: result.generation });
   } catch {
-    return publicApiError("Could not update Plan alerts.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't update plan alerts. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

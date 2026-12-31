@@ -21,7 +21,7 @@ export async function GET(request: Request): Promise<Response> {
     const preference = await priceAlertStore().get(owner.accountId);
     return jsonNoStore(preference ? { enabled: true, area: preference.area, thresholdPence: preference.thresholdPence, status: preference.status } : { enabled: false });
   } catch {
-    return publicApiError("Price alerts are unavailable. Try again.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Price alerts aren't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }
 
@@ -43,7 +43,7 @@ export async function POST(request: Request): Promise<Response> {
   const owner = await resolveContributionIdentity(request);
   if (!owner.ok) return jsonNoStore(owner.body, { status: owner.httpStatus });
   const key = `price-alert:${owner.accountId}`;
-  if (await isLimited(key, key, 30, 60_000)) return publicApiError("Too many changes. Try again later.", "RATE_LIMITED", 429);
+  if (await isLimited(key, key, 30, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429);
   let body: Record<string, unknown>;
   try {
     const input: unknown = await request.json();
@@ -64,23 +64,23 @@ export async function POST(request: Request): Promise<Response> {
       return publicApiError("Invalid notification refresh.", "INVALID_REQUEST", 400);
     }
     if (!registration) {
-      return publicApiError("Choose an area and a valid notification subscription. Price alerts use a fixed £5 threshold.", "INVALID_REQUEST", 400);
+      return publicApiError("Choose an area.", "INVALID_REQUEST", 400);
     }
     if (registration.platform !== "web" && !isNativePushConfigured(registration.platform)) {
-      return publicApiError("Price alerts are unavailable on this device. Try again later.", "UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("Price alerts aren't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
     }
     if (previous) {
       const refreshed = await priceAlertStore().rotateToken(owner.accountId, previous.token, registration.token);
       return jsonNoStore({ refreshed });
     }
     if (typeof body.area !== "string" || nightAreaCityIdForSlug(body.area) !== "london" || !isPriceAlertThreshold(body.thresholdPence)) {
-      return publicApiError("Choose a London area and the fixed £5 threshold.", "INVALID_REQUEST", 400);
+      return publicApiError("Choose a London area.", "INVALID_REQUEST", 400);
     }
     await priceAlertStore().save(owner.accountId, { area: body.area, thresholdPence: body.thresholdPence, token: registration.token }, priceAlertSnapshotVersion());
     const preference = await priceAlertStore().get(owner.accountId);
     if (!preference) throw new Error("Saved price alert is unavailable");
     return jsonNoStore({ enabled: true, area: preference.area, thresholdPence: preference.thresholdPence, status: preference.status });
   } catch {
-    return publicApiError("Could not save the price alert. Try again.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't save the price alert. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }
