@@ -7,6 +7,7 @@ import { resolveLateFoodQuery } from "@/lib/ask/lateFoodQuestion";
 import { menuSearch } from "./menuDiscovery";
 import { answerMenuSearch } from "./menuDiscovery.server";
 import { answerLateFoodQuestion } from "@/lib/ask/lateFoodAnswer.server";
+import { allergyAnswer, asksNamedPubDrinks, needsUkNamedPubPrice, pickedNamesake, sharedPubNameAnswer, ukAreaPriceAnswer, ukNamedPubPriceAnswer, wholePriceAsk, withAllergyWarning } from "@/lib/ask/ukPriceAnswer.server";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { askModelConfigured, runAskModelLoop } from "@/lib/ask/modelLoop";
 import type { LatLngPoint } from "@/lib/geo";
@@ -264,11 +265,59 @@ function prepareAsk(input: RunAskInput) {
   return { ctx, turns, routedQuery, readerCalls, readerAsk, unsupported, hoursQuestion, discovery, deterministicOnly, withoutModel };
 }
 
+function askBody(
+  toolResults: AskToolResult[],
+  { hoursQuestion = false, unsupported = null }: { hoursQuestion?: boolean; unsupported?: ReturnType<typeof unsupportedPriceComparison> } = {},
+): AskResponseBody {
+  const merged = mergeToolResults(toolResults);
+  return {
+    answer: hoursQuestion && !unsupported
+      ? toolResults.flatMap((result) => result.answerHint ? [result.answerHint] : []).join(" ")
+      : composeAnswer(unsupported ? [unsupported.answer, ...merged.hints] : merged.hints, merged.cards, merged.toolsUsed),
+    cards: merged.cards,
+    proposals: merged.proposals,
+    sources: merged.sources,
+    status: merged.degraded ? "degraded" : "ready",
+    toolsUsed: merged.toolsUsed,
+  };
+}
+
+async function ukPricesFirst(ctx: AskToolContext, turns: readonly AskTurn[], said: string, unsupported: boolean): Promise<AskToolResult | null> {
+  // A question with a second part ("and how do I get there") needs every tool it asks for.
+  if (routeAskDeterministically(ctx.query).length > 1) return null;
+  const picked = unsupported ? null : await pickedNamesake("venue_prices", ctx, turns);
+  if (picked) return picked;
+  const whole = turns.length ? await wholePriceAsk([...turns.filter((turn) => turn.role === "user").map((turn) => turn.content), said]) : null;
+  const allergy = allergyAnswer("search_venues", whole ?? said, turns);
+  if (allergy) return allergy;
+  const fresh = whole ? await ukAreaPriceAnswer("cheapest_pint_near", { ...ctx, query: whole }) : null;
+  if (fresh) return fresh;
+  // "Guinness at The Harp" is whole on its own, whatever came before it.
+  if (asksNamedPubDrinks(said)) return ukNamedPubPriceAnswer("venue_drinks", { ...ctx, query: said });
+  if (asksNamedPubDrinks(ctx.query)) return ukNamedPubPriceAnswer("venue_drinks", ctx);
+  return await ukAreaPriceAnswer("cheapest_pint_near", ctx) ?? (unsupported ? null : sharedPubNameAnswer("venue_prices", ctx));
+}
+
+async function withUkPubPrice(ctx: AskToolContext, results: AskToolResult[]): Promise<AskToolResult[]> {
+  // The other parts keep their tools. Only the price part lists each pub of a shared name.
+  const price = results.length > 1 ? results.find((row) => row.tool === "venue_prices" || row.tool === "venue_drinks") : undefined;
+  const shared = price ? await sharedPubNameAnswer(price.tool, ctx) : null;
+  if (shared) return results.map((row) => row === price ? shared : row);
+  const others = results.filter((row) => row.tool === "journey" || row.tool === "city_status");
+  const elsewhere = needsUkNamedPubPrice(ctx.query, results.filter((row) => !others.includes(row))) ? await ukNamedPubPriceAnswer("venue_prices", ctx) : null;
+  return elsewhere ? [...others, elsewhere] : results;
+}
+
 /**
  * Run one Ask turn. Always returns a grounded body; never throws for soft
  * tool failures (those become degraded status + honest copy).
  */
 export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
+  const body = await answerAsk(input);
+  return { ...body, answer: withAllergyWarning(body.answer, body.cards, input.query, normaliseTurns(input.turns)) };
+}
+
+async function answerAsk(input: RunAskInput): Promise<AskResponseBody> {
   const { ctx, turns, routedQuery, readerCalls, readerAsk, unsupported, hoursQuestion, discovery, deterministicOnly, withoutModel } = prepareAsk(input);
   const { query, cityId } = ctx;
   // The Pub Pal sobriety and get-home fence applies to every Ask answer path.
@@ -285,6 +334,9 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
 
   if (discovery) return answerMenuSearch(ctx, discovery);
   const lateFood = unsupported ? null : answerLateFoodQuestion(ctx, input.turns);
+  const priceCtx = { ...ctx, query: routedQuery };
+  const ukPrices = lateFood ? null : await ukPricesFirst(priceCtx, turns, query, unsupported !== null);
+  if (ukPrices) return askBody([ukPrices]);
   let toolResults: AskToolResult[] = lateFood ? [lateFood] : deterministicOnly
     ? await Promise.all(routeAskDeterministically(query).map((call) => runAskTool(call.name, { ...call.args, query }, ctx)))
     : [];
@@ -326,17 +378,8 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
     }
   }
 
-  const merged = mergeToolResults(toolResults);
-  return {
-    answer: hoursQuestion && !unsupported
-      ? toolResults.flatMap((result) => result.answerHint ? [result.answerHint] : []).join(" ")
-      : composeAnswer(unsupported ? [unsupported.answer, ...merged.hints] : merged.hints, merged.cards, merged.toolsUsed),
-    cards: merged.cards,
-    proposals: merged.proposals,
-    sources: merged.sources,
-    status: merged.degraded ? "degraded" : "ready",
-    toolsUsed: merged.toolsUsed,
-  };
+  const priced = lateFood || unsupported ? toolResults : await withUkPubPrice(priceCtx, toolResults);
+  return askBody(priced, { hoursQuestion, unsupported });
 }
 
 export {  composeAnswer };

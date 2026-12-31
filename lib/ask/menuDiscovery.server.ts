@@ -62,7 +62,7 @@ async function alcoholFree(ctx: AskToolContext, search: Extract<MenuSearch, { ki
     : `I couldn’t confirm a matching alcohol-free beer ${description} ${place.label}.`, cards.slice(0, 4));
 }
 
-async function checkPlanActions(cards: AskCard[], cityId: AskToolContext["cityId"]) {
+export async function checkPlanActions(cards: AskCard[], cityId: AskToolContext["cityId"]) {
   if (!cards.length) return;
   const [national, city] = await Promise.all([
     lookupUkBasePubs(cards.map(card => card.venueId).filter(isNationalBaseVenueId)),

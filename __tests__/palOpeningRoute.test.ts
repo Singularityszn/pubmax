@@ -32,6 +32,7 @@ import { POST as confirm } from "@/app/api/pub-pal/memories/route";
 import { __resetPubPalStore, createPubPalResult, updatePubPalResult } from "@/lib/pubPalStore";
 import { __resetPubPalToolTurnStore, readOwnedPubPalToolTurn } from "@/lib/pubPalToolTurnStore";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
+import * as ukPrices from "@/lib/ask/ukPriceAnswer.server";
 import { isLimited } from "@/lib/pintDrops";
 import { offlineFetch } from "@/evals/pal/offlineFetch";
 import * as palStore from "@/lib/pubPalStore";
@@ -248,6 +249,9 @@ describe("configured chat request deadline", () => {
     if (path === "records") {
       const venues = await venueStore.loadConciergeVenues("london");
       vi.spyOn(venueStore, "loadConciergeVenues").mockResolvedValue(venues);
+      // Fake time cannot wait for the price files.
+      const prices = await ukPrices.ukAreaPriceAnswer("cheapest_pint_near", { cityId: "london", query: "Cheap pints near Soho" });
+      vi.spyOn(ukPrices, "ukAreaPriceAnswer").mockResolvedValue(prices);
     }
     const threadId = "conv_registrationprior01";
     await turnStore.registerPubPalToolTurn(threadId, {
