@@ -151,6 +151,34 @@ describe("the pint price on a pub page is the price on the map", () => {
     expect(view.text).toContain("Guinness (Pint) was listed at £6.60 on 11 April 2026.");
   });
 
+  it("keeps the report date when a verified join moves the listing to the curated pub", async () => {
+    const pin = "venue-uk-n3389807022", id = "venue-ferry";
+    const read = await lookupVenueDetail("venue-10j13wn");
+    if (read.status !== "found") throw new Error("Missing curated record");
+    const { rows } = await bundle.ukPriceBundleRowsFor(pin);
+    const moved = rows.map(row => ({ ...row, venueId: id }));
+    const aliases = await venueAliases.loadVenueAliasResolver({ joined: false });
+    const detail = vi.spyOn(venueDetails, "lookupVenueDetail").mockResolvedValue({
+      status: "found", venue: { ...read.venue, id, name: "Ferry Inn", prices: [], cheapestPint: "", cheapestPrice: 0 },
+    });
+    const fixture = vi.spyOn(venueAliases, "loadVenueAliasResolver").mockImplementation(async options =>
+      options?.joined === false ? aliases : { ...aliases, canonical: key => key === pin ? id : key });
+    const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: moved });
+    try {
+      const view = await pubPage(id, "Googlebot/2.1");
+      expect(view.heading).toMatch(/^£7\.80Pint(?: price)?Guinness5 Apr$/);
+      expect(view.description).toContain("£7.80 on 5 April 2026.");
+      expect(view.text).toContain("Guinness (Pint) was listed at £7.80 on 5 April 2026.");
+      fixture.mockResolvedValue(aliases);
+      const unrelated = await pubPage(id, "Googlebot/2.1");
+      expect(unrelated.text).not.toContain("5 Apr");
+    } finally {
+      prices.mockRestore();
+      detail.mockRestore();
+      fixture.mockRestore();
+    }
+  });
+
   it("resolves a recorded listing that the builder moved to a verified national alias", async () => {
     const source = "venue-uk-n3389807022";
     const id = "venue-uk-n8700123004";

@@ -16,7 +16,8 @@ import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 /** `sent` holds the prices the pub sent and we approved. They stand in place of ours. */
 export async function readPublishedPubPrice(venue: Venue, sent: readonly SentPrice[] = []) {
   const priceVenue: PricedVenue = { ...venue, sourcedPrice: null };
-  const [read, { canonical: publishedId }] = await Promise.all([ukPriceBundleRowsFor(venue.id), loadVenueAliasResolver({ joined: false })]);
+  // Read only this pub's rows. The builder can move a pin's dated report to its verified owner.
+  const [read, { canonical: publishedId }] = await Promise.all([ukPriceBundleRowsFor(venue.id), loadVenueAliasResolver()]);
   const prices = { ...read, publishedId, rows: withPubSentRows(venue, read.rows, sent) };
   let bundle = prices.status === "unavailable" ? null : runtimeBundlePricesForCategory(read.rows, BUNDLE_DEFAULT_CATEGORY);
   if (bundle && isPubVenueKind(venue.kind)) {
