@@ -64,7 +64,7 @@ import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { log } from "@/lib/log";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
-import { ukPriceBundleRowsByVenue, ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
+import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { iePriceBundleRowsFor } from "@/lib/iePriceBundle.server";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { HTML_LIMITED_BOTS } from "@/lib/htmlLimitedBots.mjs";
@@ -74,7 +74,7 @@ import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { heldPubPrices, withPubSentRows } from "@/lib/pubSentPrices.server";
 import { pintShareCardImageUrl, pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
-import { basePintDayReader } from "@/lib/ukBasePintDay.server";
+import { publishedBasePintDays } from "@/lib/ukBasePintDay.server";
 import { isIrelandBaseId, ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDetailIndex";
@@ -430,10 +430,10 @@ async function pubSearchDetails(venue: Venue, location: string) {
 
 const basePubPrices = cache(async (pub: UkBasePub) => {
   const irish = isIrelandBaseId(pub.id);
-  const [prices, sent, map] = await Promise.all([
-    irish ? iePriceBundleRowsFor(pub.id) : ukPriceBundleRowsFor(pub.id), sentPrices(pub.id), irish ? null : ukPriceBundleRowsByVenue(),
+  const [prices, sent, displayDay] = await Promise.all([
+    irish ? iePriceBundleRowsFor(pub.id) : ukPriceBundleRowsFor(pub.id), sentPrices(pub.id),
+    irish ? (_price: number, day: string | null) => day : publishedBasePintDays(pub),
   ]);
-  const displayDay = map ? basePintDayReader(pub, map.byVenue) : (_price: number, day: string | null) => day;
   return { ...prices, displayDay, rows: withPubSentRows(pub, prices.rows, sent) };
 });
 const basePint = cache(shownBasePint);

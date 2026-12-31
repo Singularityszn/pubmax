@@ -41,6 +41,8 @@ import * as bundle from "@/lib/ukPriceBundle.server";
 import * as ireland from "@/lib/iePriceBundle.server";
 import * as pubPrices from "@/lib/pubSentPrices.server";
 import * as search from "@/lib/searchPubPages.server";
+import * as ukBase from "@/lib/ukBaseIndex";
+import * as venueAliases from "@/lib/venueAliases";
 import { basePintDayReader, basePintDisplayDay } from "@/lib/ukBasePintDay.server";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { parseUkBaseShard } from "@/lib/ukBasePubs";
@@ -127,6 +129,47 @@ describe("the pint price on a pub page is the price on the map", () => {
       expect(view.description).toContain("Listed pint £7.80 on 5 April 2026.");
     } finally {
       pages.mockRestore();
+    }
+  });
+
+  it("resolves a recorded listing that the builder moved to a verified national alias", async () => {
+    const source = "venue-uk-n3389807022";
+    const id = "venue-uk-n8700123004";
+    const original = await ukBase.lookupUkBasePub(source);
+    if (original.status !== "ready") throw new Error("Missing Ferry Inn");
+    const pub = { ...original.pub, id };
+    const { rows } = await bundle.ukPriceBundleRowsFor(source);
+    const moved = rows.map(row => ({ ...row, venueId: id }));
+    const joined = { ...original.pub, curatedVenueId: "venue-ferry" };
+    const owners = new Map([["venue-ferry", rows.map(row => ({ ...row, venueId: "venue-ferry" }))]]);
+    expect(basePintDayReader(joined, owners)(7.8, "2026-04-05")).toBe("2026-04-05");
+    expect(basePintDayReader({ ...joined, id }, owners)(7.8, "2026-04-05")).toBeNull();
+    const aliases = await venueAliases.loadVenueAliasResolver({ joined: false });
+    const fixture = vi.spyOn(venueAliases, "loadVenueAliasResolver").mockResolvedValue({
+      ...aliases, canonical: key => key === source ? id : key,
+    });
+    const lookup = vi.spyOn(ukBase, "lookupUkBasePub").mockResolvedValue({ status: "ready", pub });
+    const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: moved });
+    const map = vi.spyOn(bundle, "ukPriceBundleRowsByVenue").mockResolvedValue({ status: "ready", byVenue: new Map([[id, moved]]) });
+    const pages = vi.spyOn(search, "searchPubPages").mockResolvedValue(new Map([[id, {
+      id, name: "Ferry Inn", address: "Salcombe", town: "Salcombe", nearby: [],
+      pint: { priceGbp: 7.8, pintName: "Guinness", observedOn: "2026-04-05" },
+    }]]));
+    try {
+      const view = await pubPage(id, "Googlebot/2.1");
+      expect(view.heading).toContain("£7.80Pint price5 Apr");
+      expect(view.description).toContain("Listed pint £7.80 on 5 April 2026.");
+      expect(fixture).toHaveBeenCalledWith({ joined: false });
+      fixture.mockResolvedValue(aliases);
+      const unrelated = await pubPage(id, "Googlebot/2.1");
+      expect(unrelated.heading).toBe("£7.80Pint price");
+      expect(unrelated.description).toContain("Listed pint £7.80.");
+    } finally {
+      pages.mockRestore();
+      map.mockRestore();
+      prices.mockRestore();
+      lookup.mockRestore();
+      fixture.mockRestore();
     }
   });
 

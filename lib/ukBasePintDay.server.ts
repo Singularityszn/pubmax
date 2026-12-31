@@ -8,6 +8,8 @@ import { priceRowReadDay } from "@/lib/priceReadDay.mjs";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { currentBaseListedPint, ukBasePriceRows } from "@/lib/ukBasePublishedPrices";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
+import { loadVenueAliasResolver, type VenueAliasResolver } from "@/lib/venueAliases";
 
 // The compact price rows do not carry the distinction between a page read
 // and a dated report. One venue can own more than one directory page.
@@ -16,7 +18,9 @@ const pages = new Map([
   ...gaps.rows,
 ].map(fact => [fact.sourceUrl, fact]));
 
-function canDisplayPintDay(row: UkPriceBundleRow) {
+type PublishedId = VenueAliasResolver["canonical"];
+
+function canDisplayPintDay(row: UkPriceBundleRow, publishedId: PublishedId) {
   if (!row.sourceUrl || !URL.canParse(row.sourceUrl)) return false;
   const host = new URL(row.sourceUrl).hostname;
   const publisher = row.publisher?.trim().toLowerCase();
@@ -24,12 +28,14 @@ function canDisplayPintDay(row: UkPriceBundleRow) {
   if (publisher !== directory && publisher !== directory + " uk" && !/(^|\.)guinndex\.co\.uk\.?$/.test(host)) return true;
   const fact = pages.get(row.sourceUrl);
   return !!fact && fact.dateBasis === undefined && row.lane === "listing-site" &&
-    fact.venueId === row.venueId && fact.observedAt === row.observedAt && fact.priceGbp === row.priceGbp &&
+    publishedId(fact.venueId) === row.venueId && fact.observedAt === row.observedAt && fact.priceGbp === row.priceGbp &&
     fact.drinkLabel === row.drinkLabel && fact.servingSize === row.servingSize;
 }
 
 /** Show a day only when a listed pint supports the pin and the source permits it. */
-export function basePintDisplayDay(rows: readonly UkPriceBundleRow[], priceGbp: number, day: string | null) {
+export function basePintDisplayDay(
+  rows: readonly UkPriceBundleRow[], priceGbp: number, day: string | null, publishedId: PublishedId = id => id,
+) {
   if (!day) return null;
   // The shard stores only amount and London day. Check all ties, even if
   // another drink now leads the menu. A directory read is not a price date.
@@ -37,13 +43,25 @@ export function basePintDisplayDay(rows: readonly UkPriceBundleRow[], priceGbp: 
   const matches = rows.filter((row) => Math.round(row.priceGbp * 100) === pence &&
     priceRowReadDay({ scraped_at_values: row.observedAt }) === day &&
     currentBaseListedPint([row]));
-  return matches.length && matches.every(canDisplayPintDay) ? day : null;
+  return matches.length && matches.every(row => canDisplayPintDay(row, publishedId)) ? day : null;
 }
 
 /** Reuse the shard builder's identity and rows. The menu can have different aliases. */
-export function basePintDayReader(pub: UkBasePub, byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>) {
+export function basePintDayReader(
+  pub: UkBasePub, byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>, canonical: PublishedId = id => id,
+) {
   const sourceName = pub.unnamed ? "" : pub.sourceName ?? pub.name;
   const address = pub.sourceAddress ?? pub.address;
   const pin = ukBasePriceRows({ ...pub, sourceName, address }, (id) => byVenue.get(id) ?? []);
-  return (amount: number, day: string | null) => basePintDisplayDay(pin, amount, day);
+  // A national pin can have a curated owner. The listing builder resolves
+  // that owner before applying the published venue aliases.
+  const publishedId = (id: string) => canonical(id === pub.id && pub.curatedVenueId ? pub.curatedVenueId : id);
+  return (amount: number, day: string | null) => basePintDisplayDay(pin, amount, day, publishedId);
+}
+
+export async function publishedBasePintDays(pub: UkBasePub) {
+  const [bundle, aliases] = await Promise.all([
+    ukPriceBundleRowsByVenue(), loadVenueAliasResolver({ joined: false }),
+  ]);
+  return basePintDayReader(pub, bundle.byVenue, aliases.canonical);
 }
