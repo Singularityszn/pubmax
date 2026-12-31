@@ -153,8 +153,11 @@ test("M01: a capability that lands after the first read still reveals the route"
     });
     const retry = page.getByRole("button", { name: "Retry", exact: true });
     await expect(retry).toBeVisible({ timeout: REVEAL_BUDGET_MS });
-    await expect(page.locator(".invitePreview")).toBeVisible();
-    await expect(page.locator(".invitePreview__join")).toHaveCount(0);
+    const preview = page.getByRole("region", { name: /is planning a night out$/ });
+    await expect(preview).toBeVisible();
+    await expect(page.getByRole("button", { name: "Join", exact: true })).toHaveCount(0);
+    await expect(page.getByText("Couldn't check your place.", { exact: false })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ask for a new link" })).toHaveCount(0);
     for (const name of venueNames)
       await expect(page.locator("body")).not.toContainText(name);
 
@@ -176,7 +179,7 @@ test("M01: a capability that lands after the first read still reveals the route"
         timeout: REVEAL_BUDGET_MS,
       });
     }
-    await expect(page.locator(".invitePreview")).toHaveCount(0);
+    await expect(preview).toHaveCount(0);
     expect(
       navigations(),
       "late capability reveals the route on the mounted page",

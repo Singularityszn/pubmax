@@ -1,9 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { ICON_SIZE } from "@/lib/iconScale";
-import { CalendarDays, ChevronDown, MapPin } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import InvitePageView from "@/components/plan/InvitePageView";
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { buttonVariants } from "@/components/ui/buttonVariants";
@@ -14,7 +15,10 @@ import PlanInvitationChats from "@/components/plan/PlanInvitationChats";
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
 import PlanStopDeal, { usePlanStopDeals } from "@/components/plan/PlanStopDeal";
 import InviteMeetingChange from "@/components/plan/InviteMeetingChange";
-import VibesPoster from "@/components/plan/VibesPoster";
+import InvitePhoto from "@/components/plan/InvitePhoto";
+import PlacePhoto from "@/components/listing/PlacePhoto";
+import type { PlacePhoto as Photo } from "@/components/listing/placePhotoRules";
+import VenueImage from "@/components/media/VenueImage";
 import { trackEvent } from "@/lib/analytics";
 import { formatMoneyPence, type PriceCurrency } from "@/lib/formatGbp";
 import { selectedPlanBeer } from "@/lib/planDrinkServing";
@@ -22,6 +26,7 @@ import { planCurrency } from "@/lib/planRouteView";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { numberPlanStops } from "@/lib/planStopNumbers";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
+import { fullPostcodeOutward } from "@/lib/venuePermalinkSlug";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { closedPubLine } from "@/lib/verifiedClosedPubs";
 import { planNewYearHoursNote, planStartWords } from "@/lib/planPresentation";
@@ -30,19 +35,26 @@ import { inviteDetails } from "@/lib/planInviteDetails";
 
 type InviteDetails = ReturnType<typeof inviteDetails>;
 
+function meetingDistrict(meet: InviteDetails["stops"][number] | null) {
+  if (!meet?.address || meet.shut) return null;
+  const district = fullPostcodeOutward(meet.address);
+  return district ? ` · ${district.toUpperCase()}` : null;
+}
+
 function pubsLine(count: number, costPence: number | null, currency: PriceCurrency | null, beer?: string): string {
   const pubs = `${count} ${count === 1 ? "pub" : "pubs"}`;
   if (costPence === null || !currency) return pubs;
   return `${pubs}, ${formatMoneyPence(costPence, currency)} for a pint${beer ? ` of ${beer}` : ""}${count === 1 ? "" : " in each"}`;
 }
 
-export default function PlanInviteCard({ initial, hostHandle, token, hasCover, roomForFriend, rsvp }: {
+export default function PlanInviteCard({ initial, hostHandle, token, hasCover, roomForFriend, meetingPhoto, rsvp }: {
   initial: InviteDetails;
   hostHandle: string;
   token: string;
   hasCover: boolean;
   /** Two seats were free: this guest may still take one. The guest list alone misses people who joined without a reply. */
   roomForFriend: boolean;
+  meetingPhoto?: { venueId: string; photo: Photo | null; url?: string | null } | null;
   /** Null when the replies could not be read. */
   rsvp: PlanInviteRsvpSummary | null;
 }) {
@@ -75,16 +87,27 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
   const directions = meet?.coordinates && !meet.shut
     ? venueDirectionsUrl({ lat: meet.coordinates[1], lng: meet.coordinates[0] }, null)
     : null;
+  const picture = meet && !meet.shut && meet.venueId === meetingPhoto?.venueId ? meetingPhoto : null;
+  const sizes = "(min-width: 600px) 560px, calc(100vw - 2rem)";
   const canAddToCalendar = plan.canAddToCalendar && calendarStops.length > 0;
 
   return (
     <div className="invite__mat invite__mat--plan">
-      {hasCover ? <div
-        className="invite__cover"
-        role="img"
-        aria-label={`Cover for ${plan.title}`}
-        style={{ "--invite-cover-image": `url("/api/plans/${encodeURIComponent(plan.id)}/cover?invite=${encodeURIComponent(token)}")` } as CSSProperties}
-      /> : <div className="invite__cover invite__cover--art"><VibesPoster caption={start?.weekday.toUpperCase() ?? "PUB NIGHT"} going /></div>}
+      <InvitePhoto key={picture?.venueId} className="invite__picture">
+        {hasCover ? (
+          <div className="invite__cover">
+            <Image fill src={`/api/plans/${encodeURIComponent(plan.id)}/cover?invite=${encodeURIComponent(token)}`}
+              alt={`Cover for ${plan.title}`} unoptimized loading="eager" />
+          </div>
+        ) : picture?.photo ? (
+          <PlacePhoto photo={picture.photo} sizes={sizes} priority />
+        ) : picture?.url && meet ? (
+          <div className="invite__cover">
+            <VenueImage sources={[{ url: picture.url, provenance: "chain" }]} alt={meet.venueName}
+              fill frame="cover" fit="cover" sizes={sizes} maxWidth={1080} credit="label" priority />
+          </div>
+        ) : null}
+      </InvitePhoto>
 
       <PlanInviteRsvp
         voting={!data && !problem ? "loading" : !!options}
@@ -129,6 +152,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
                   <span className="invite__stopPosition">{stop.number}</span>
                   <div className="invite__stopName">
                     <span>{stop.venueName}</span>
+                    {stop === meet && !stop.shut && stop.address ? <small>{stop.address}</small> : null}
                     {stop.closure ? <small>{stop.closure}</small> : null}
                     {stop.drinkReport ? <small>{stop.drinkReport}</small> : null}
                     {stop.closure ? null : <PlanStopDeal small deal={deals.get(stop.venueId)} />}
@@ -145,9 +169,9 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
       >
         {(directionsBelow) => (
           <>
-            <p className="invite__fact invite__start">
-              <CalendarDays size={ICON_SIZE.inline} aria-hidden="true" />
-              <span>{options ? "Vote on a time" : start?.line ?? "Time not set yet"}</span>
+            <p className="invite__start">
+              {options ? "Vote on a time" : start?.line ?? "Time not set yet"}
+              {meetingDistrict(meet)}
             </p>
             {options}
             {!options && problem && <button className="inviteRsvp__textButton" type="button" onClick={() => void run()}>Check the time again</button>}
@@ -156,13 +180,11 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
               <div className="invite__meet">
                 <InviteMeetingChange key={plan.id} planId={plan.id} venueId={meet.venueId} startTime={plan.startTime} />
                 <div className="invite__fact">
-                  <MapPin size={ICON_SIZE.inline} aria-hidden="true" />
                   <div className="invite__place">
                     <p className="invite__meetName">{meet.shut ? closedPubLine(meet.venueName, meet.shut) : meet.coordinates ? (
                       <Link<string> className="invite__meetMap" href={venueMapUrl(meet.venueId)} prefetch={false} aria-label={`${meet.venueName}, see it on the map`} onClick={() => trackEvent("invite_map_opened")}>{meet.venueName}</Link>
                     ) : meet.venueName}</p>
                     {meet.shut ? <p className="invite__meetAddress">Ask your host where to meet.</p> : null}
-                    {meet.address && !meet.shut ? <p className="invite__meetAddress">{meet.address}</p> : null}
                   </div>
                   {directions && !directionsBelow ? (
                     <a className="invite__meetDirections" href={directions} target="_blank" rel="noopener noreferrer">Directions</a>

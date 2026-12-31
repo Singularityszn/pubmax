@@ -164,7 +164,8 @@ function NearPageBody({ areas = [], guinnessPrices, rouletteFacts = [] }: NearPa
         <PosterLandingNote query={hydrated ? searchParams : null} />
         {!regional && <NearModeSwitch value={mode} onChange={setMode} />}
         {areas.length > 0 && (regional || mode === "pint") && (
-          <NearAreaPicker areas={areas} value={area?.slug ?? initialPatchId ?? ""} onChoose={leaveFound} />
+          <NearAreaPicker areas={areas} value={area?.slug ?? initialPatchId ?? ""}
+            town={regional && !searchParams.has("patch") ? searchParams.get("place") : null} onChoose={leaveFound} />
         )}
         {/* Idle-first on /near so patch chips are reachable without granting
             location. Shareable ?patch= deep links answer immediately. */}

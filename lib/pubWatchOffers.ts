@@ -1,4 +1,5 @@
 import { holidays } from "@/lib/decemberOffers";
+import { portobelloPerks } from "@/lib/decemberLondonOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
 const weekdays = [1, 2, 3, 4, 5];
@@ -218,7 +219,14 @@ export const pubWatchOffers: PubOffer[] = [
     source: "https://pubwatchuk.co.uk/london/venue/london--catford-bridge-tavern--w434179033",
     title: "Happy hour · selected pints for £4.95",
     terms: "The selection includes Off Peak IPA, Pravha and Portobello Pilsner.",
-    windows: [{ days: weekdays, start: "16:00", end: "19:00", pintDeal: true }],
+    windows: [
+      {
+        days: weekdays, start: "12:00", end: "19:00", pintDeal: true, dealId: "portobello-perks",
+        source: "https://catfordtavern.com/portobello-perks/", checkedAt: "2026-12-31T17:31:59.611Z",
+        ...portobelloPerks,
+      },
+      { days: weekdays, start: "16:00", end: "19:00", pintDeal: true },
+    ],
     exceptions: holidays,
   },
   {

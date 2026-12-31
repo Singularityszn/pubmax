@@ -637,7 +637,7 @@
       "jsDecodedKB": 1000,
       "requests": 46,
       "lcpMs": 300,
-      "weighedKB": 1336
+      "weighedKB": 1241
     },
     {
       "path": "/borough/westminster",

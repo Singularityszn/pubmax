@@ -48,7 +48,7 @@ import {
 
 /** An answer: the projection carried no invite token for this reader. */
 const INVITE_TOKEN_MISSING_LINE = "Your invite link isn’t ready yet.";
-export const NOT_IN_CREW_LINE = "Only people on the plan can share it.";
+const NOT_IN_CREW_LINE = "Only people on the plan can share it.";
 /** Not an answer: the read did not run, which is a different thing to say. */
 const INVITE_TOKEN_UNAVAILABLE_LINE = "Couldn’t load your invite link.";
 

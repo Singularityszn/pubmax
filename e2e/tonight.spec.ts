@@ -14,9 +14,31 @@ test("a signed-out reader can browse Vibes and start a plan", async ({ page }) =
   const start = page.getByRole("link", { name: "Plan a night", exact: true });
   await expect(start).toHaveAttribute("href", "/plan");
   await expect(page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Vibes", exact: true })).toHaveAttribute("href", "/tonight");
-  await expect(page.getByRole("region", { name: "Your nights", exact: true }).getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(page.locator(".vibesSignIn").getByRole("link", { name: "Sign in" })).toBeVisible();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Your nights" })).toHaveCount(0);
   await start.click();
   await expect(page.getByRole("heading", { level: 1, name: "Plan a night" })).toBeVisible();
+});
+
+test("a person with no upcoming nights can reach Past without losing the chosen place", async ({ page }) => {
+  await seedSignedIn(page, "A");
+  const place = "/tonight?place=Sheffield&lat=53.3801&lng=-1.4789";
+  await page.route("**/api/vibes/nights?**", (route) => route.fulfill({ json: { nights: [] } }));
+  const read = page.waitForResponse((response) => response.url().includes("/api/vibes/nights?period=upcoming"));
+  await page.goto(place);
+  await read;
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Your nights" })).toHaveCount(0);
+  const history = page.locator("#vibes-more").getByRole("link").first();
+  await expect(history).toHaveAccessibleName("Your nights");
+  await expect(history).toHaveAttribute("href", `${place}&nights=all`);
+  await history.click();
+  const past = page.getByRole("tab", { name: "Past" });
+  await past.click();
+  await expect(page).toHaveURL(`${place}&nights=all&period=past`);
+  await expect(past).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#vibes-more a[href*='nights=all']")).toHaveCount(0);
 });
 
 test("an invited person's failed reply stays on the night with a retryable message", async ({ page }) => {

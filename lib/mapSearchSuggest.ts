@@ -381,7 +381,7 @@ export function buildMapPlaceSuggestions(input: {
 
 /**
  * The price the map's pins already show for a venue: a contributor's verified
- * drop overrides the baseline. Mirrors lib/areaButton so the popup and the area
+ * drop overrides the baseline. Mirrors lib/areaDrinks so the popup and the area
  * sheet never disagree on a pub's price.
  */
 export function mapSearchVerifiedPrice(venue: Venue): number | null {

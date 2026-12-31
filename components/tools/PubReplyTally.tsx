@@ -165,7 +165,7 @@ function ThirdPub({ venues, when, time }: Question) {
     <div className="pubPairSign" aria-hidden="true">
       <VenueImage sources={[]} alt="" venueName={pub.name} venueArea={pub.borough} />
     </div>
-    <h3>📍 {name}</h3>
+    <h3><span aria-hidden="true">📍</span> {name}</h3>
     <p>{venues.map((venue, i) => `${Math.round(pub.distances[i]! * 1000)} m from ${label(venue, venues)}`).join(" · ")} in a straight line.</p>
     <a href={pub.mapHref} target="_blank" rel="noopener noreferrer">See on map</a>
     {items?.length ? <CheckOrder id={pub.id} items={items} /> : null}

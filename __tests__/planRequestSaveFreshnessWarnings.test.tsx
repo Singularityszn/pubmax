@@ -39,7 +39,7 @@ vi.mock("@/components/plan/PlanCultureOpener", () => ({ default: () => null }));
 vi.mock("@/components/wanted/WantedPlanChips", () => ({ default: () => null }));
 vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningfulCoreAction: () => undefined, laneSourceFromSearch: () => null }));
-import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
+import { planStopCount, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { createPlanIntakeDraft, PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata, skipRemainingPlanIntake, writePlanIntakeDraft } from "@/lib/planIntake";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planRouteDraft";
@@ -172,11 +172,11 @@ it.each([
 
   advance(2000);
   await remountComposer();
-  expect(action("3").getAttribute("aria-pressed")).toBe("true");
+  expect(planStopCount()).toBe(3);
   expect(sessionStorage.getItem(blockedKey)).toBe(blockedBefore);
   if (finalCount === 3) {
     await editInput("#plan-describe-first-query", "One pub in Clapham tonight");
-    expect(action("1").getAttribute("aria-pressed")).toBe("true");
+    expect(planStopCount()).toBe(1);
   }
 });
 
