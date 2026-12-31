@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Link from "next/link";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { samePathWithQuery } from "@/lib/appLink";
-import { replaceAnswerUrl } from "@/lib/pendingNavigation";
+import { replaceAnswerUrl, stayOnPage } from "@/lib/pendingNavigation";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ChevronRight, Footprints, LocateFixed, MapPin } from "lucide-react";
 
@@ -763,9 +763,11 @@ export default function NearMeNow({
   const { sectionRef, press, announcement } = useAnswerHandoff(answerContext?.generation ?? 0, headline);
   const onRetryPints: PressHandler | null = pintsUnread ? (event) => press(event, refreshAnswer) : null;
   const onUpdate: PressHandler = (event) => press(event, locate);
+  const choosePatch = (next: NightPatch) => { if (syncPatchToUrl) stayOnPage(router); pickPatch(next); };
+  const chooseBorough = (name: string) => { if (syncPatchToUrl) stayOnPage(router); pickBorough(name); };
   // An update that found no position keeps the answer and still offers another area.
   const areaPicker = update && update !== "waiting"
-    ? <AreaPicker activeLabel="" loadSlim={loadSlim} onPickPatch={pickPatch} onPickBorough={pickBorough} /> : null;
+    ? <AreaPicker activeLabel="" loadSlim={loadSlim} onPickPatch={choosePatch} onPickBorough={chooseBorough} /> : null;
   const onClearFilters: PressHandler = (event) => press(event, () => filter?.onClear());
 
   return (
@@ -774,7 +776,7 @@ export default function NearMeNow({
       {state === "idle" ? (
         <NearMeIdleIntro
           onLocate={locate}
-          onPickPatch={pickPatch}
+          onPickPatch={choosePatch}
           titledByHost={titledByHost}
         />
       ) : null}
@@ -799,7 +801,7 @@ export default function NearMeNow({
         <NearMeOutsideCoverage
           {...outsideCoverage}
           mapHref={resolvedMapHref}
-          onPickPatch={pickPatch}
+          onPickPatch={choosePatch}
           update={update}
           onUpdate={onUpdate}
         />
@@ -852,8 +854,8 @@ export default function NearMeNow({
           guinness={guinness}
           drinks={drinks}
           loadSlim={loadSlim}
-          onPickPatch={pickPatch}
-          onPickBorough={pickBorough}
+          onPickPatch={choosePatch}
+          onPickBorough={chooseBorough}
           onLocate={locate}
         />
       ) : null}

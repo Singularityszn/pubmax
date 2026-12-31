@@ -1,6 +1,8 @@
 import type { Route } from "next";
 import type { useRouter } from "next/navigation";
 
+import { samePathWithQuery } from "@/lib/appLink";
+
 let destination: string | null = null;
 /** The last answer address given to the router, until any later navigation takes its place. */
 let written: string | null = null;
@@ -42,4 +44,14 @@ export function replaceAnswerUrl(
   // This write is not the reader leaving, so a newer answer may replace it.
   destination = null;
   written = answer;
+}
+
+/** The reader picked an area on this page. That tap is newer than a page still on its way, so cancel that page. */
+export function stayOnPage(router: Pick<ReturnType<typeof useRouter>, "replace">): void {
+  const here = addressOf(window.location.href);
+  const pending = destination ?? written;
+  if (pending === null || pending === here) return;
+  router.replace<string>(samePathWithQuery(window.location.pathname, window.location.search.slice(1)), { scroll: false });
+  destination = null;
+  written = here;
 }

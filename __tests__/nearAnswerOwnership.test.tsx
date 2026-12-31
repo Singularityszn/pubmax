@@ -62,7 +62,7 @@ const originalGeolocation = Object.getOwnPropertyDescriptor(navigator, "geolocat
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  window.history.replaceState(null, "", "/near?src=poster");
+  arriveAt("/near?src=poster");
   localStorage.clear();
   vi.clearAllMocks();
   boundary.pathname = "/near";
@@ -217,6 +217,15 @@ it("answers in Dublin without reading a London list or asking for location again
   expect(host.textContent).not.toContain("£");
   expect(boundary.slim).not.toHaveBeenCalled();
   expect(geolocate).not.toHaveBeenCalled();
+});
+
+it("lets a pick in Change area win over an area page that is still on its way", async () => {
+  arriveAt("/near?patch=soho");
+  render("pint", "soho");
+  await completeRead();
+  noteNavigationStart("/near?patch=camden");
+  await act(async () => [...host.querySelectorAll("button")].find((entry) => entry.textContent === "Brixton")?.click());
+  expect(boundary.replace.mock.calls.map(([href]) => href)).toEqual(["/near?patch=soho", "/near?patch=brixton"]);
 });
 
 describe("pint answer telemetry", () => {
