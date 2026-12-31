@@ -28,7 +28,7 @@ const LONDON = [
 ];
 // One direction of each service, read from OpenStreetMap on 31 Dec 2026.
 const RELATIONS = [
-  { slug: "manchester-metrolink", name: "Manchester Metrolink", city: "manchester", ids: [64307, 65667, 1380620, 9332228, 9427381, 10872307] },
+  { slug: "manchester-metrolink", name: "Manchester Metrolink", city: "manchester", ids: [64307, 65667, 180999, 1380620, 9332228, 9427381, 9446632, 10872307] },
   { slug: "merseyrail", name: "Merseyrail", city: "liverpool", ids: [287295, 287847, 287848, 287849, 287850, 14095866, 14097264] },
   { slug: "glasgow-subway", name: "Glasgow Subway", city: "glasgow", ids: [225658] },
 ];
@@ -47,7 +47,7 @@ async function getJson(url, init = {}) {
 
 function londonName(name) {
   return name.replace(/&amp;/g, "&")
-    .replace(/ (Underground|DLR|Rail) Station$/, "")
+    .replace(/ (Underground|DLR|Rail) Station$/, "").replace(/^New Cross Station$/, "New Cross")
     .replace(/ \((?:H&C Line|Circle Line|London|Dist&Picc Line|Bakerloo|Central|Berks|for [^)]+)\)(?:-Underground)?$/, "")
     .replace(/^London (?=Euston|Paddington|Liverpool Street)/, "");
 }

@@ -36,9 +36,22 @@ export function lineStretch(routes: readonly (readonly number[])[], from: number
   return best;
 }
 
-/** Every station a train from this one reaches without a change. */
-export function lineReach(routes: readonly (readonly number[])[], from: number): Set<number> {
-  return new Set(routes.filter((route) => route.includes(from)).flat());
+/** Every other station a train from this one reaches without a change, with the stops on the way. */
+export function lineReach(routes: readonly (readonly number[])[], from: number): Map<number, number[]> {
+  const direct = new Set(routes.filter((route) => route.includes(from)).flat());
+  direct.delete(from);
+  return new Map([...direct].flatMap((to) => {
+    const stretch = lineStretch(routes, from, to);
+    return stretch ? [[to, stretch] as const] : [];
+  }));
+}
+
+/** The finish for a new start: the old one while a direct train still goes there, otherwise a short ride. */
+export function finishFrom(routes: readonly (readonly number[])[], from: number, to: number): number {
+  const reach = lineReach(routes, from);
+  if (reach.has(to)) return to;
+  const [nearest] = [...reach].sort(([, a], [, b]) => Math.abs(a.length - DEFAULT_LINE_STOPS) - Math.abs(b.length - DEFAULT_LINE_STOPS));
+  return nearest?.[0] ?? to;
 }
 
 /** How many stations a first crawl may span, so a quiet line does not open with an hour of riding. */

@@ -24,7 +24,7 @@ export function lineCrawlMetadata(line: Line) {
   return infoPageMetadata(
     lineCrawlPath(line.slug),
     `${line.name} pub crawl: stops and pint prices`,
-    `Plan a free ${line.name} pub crawl. Choose where to start and finish, and see a cheap pint near each stop with the price and the distance.`,
+    `Plan a free ${line.name} pub crawl. Choose where to start and finish, and see pubs near the stops with a pint price and the distance.`,
   );
 }
 
@@ -57,7 +57,7 @@ export default async function LineCrawlPage({ line }: { line: Line }) {
       <Screen
         kicker={`${getCity(line.city).displayName} crawl by train`}
         title={title}
-        lede="Choose where you start and finish. We find a cheap pint near the stops in between."
+        lede="Choose where you start and finish. We find pubs with a pint price near the stops in between."
       >
         <details className="lineCrawlLines">
           <summary>Change line</summary>
@@ -82,7 +82,7 @@ export default async function LineCrawlPage({ line }: { line: Line }) {
                 key={name}
                 href={pub ? `/pubs/${encodeURIComponent(pub.id)}` as Route : undefined}
                 title={pub ? pub.name : name}
-                meta={pub ? `${name}. ${pub.detail}` : "No recent listed pint close by."}
+                meta={pub ? `${name}. ${pub.detail}` : "No other recent listed pint close by."}
                 trailing={pub ? formatPrice(pub.price) : undefined}
               />
             ))}
@@ -90,7 +90,7 @@ export default async function LineCrawlPage({ line }: { line: Line }) {
         </details>
         <p className="listingSectionDek">
           Every pub is about ten minutes or less from its stop on foot. We never use a pub twice, so a neighbouring stop can be cheaper.
-          Check that trains are running, and the last one home, before you set off.
+          Check that your train calls at each stop, and the last one home, before you set off.
         </p>
         <p><Link href="/crawls" className="listingLink">All crawl routes</Link></p>
         <p className="listingSectionDek">{line.city === "london"

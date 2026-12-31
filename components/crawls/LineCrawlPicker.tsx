@@ -7,7 +7,7 @@ import StartPlanLink from "@/components/plan/StartPlanLink";
 import { Button } from "@/components/ui/button";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import type { CityId } from "@/lib/cities";
-import { lineReach, lineStretch, type LineCrawlStop } from "@/lib/lineCrawls";
+import { finishFrom, lineReach, type LineCrawlStop } from "@/lib/lineCrawls";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { formatPrice } from "@/lib/venues";
 
@@ -17,8 +17,8 @@ export default function LineCrawlPicker({ lineName, city, routes, stops, start }
 }) {
   const [{ from, to }, setStretch] = useState(start);
   const id = useId();
-  const stretch = lineStretch(routes, from, to) ?? [from];
   const reach = lineReach(routes, from);
+  const stretch = reach.get(to) ?? [from];
   const names = stops.map(({ name }, position) => ({ name, position })).sort((a, b) => a.name.localeCompare(b.name));
   const pubs = stretch.flatMap((position) => {
     const stop = stops[position];
@@ -26,32 +26,26 @@ export default function LineCrawlPicker({ lineName, city, routes, stops, start }
   });
   const cost = formatPrice(pubs.reduce((sum, { price }) => sum + price, 0));
 
-  function startAt(next: number) {
-    const reachable = lineReach(routes, next);
-    // The finish stays where a direct train still goes there. Otherwise take a short ride from the new start.
-    const route = routes.find((stations) => stations.includes(next)) ?? [next];
-    const at = route.indexOf(next);
-    const fallback = route[at + 4] ?? route[Math.max(0, at - 4)] ?? next;
-    setStretch({ from: next, to: to !== next && reachable.has(to) ? to : fallback });
-  }
-
   return (
     <section aria-label="Your crawl">
       <div className="lineCrawlPicker">
         <label htmlFor={`${id}-from`}>Start at
-          <select id={`${id}-from`} value={from} onChange={(event) => startAt(Number(event.target.value))}>
+          <select id={`${id}-from`} value={from} onChange={(event) => {
+            const next = Number(event.target.value);
+            setStretch({ from: next, to: finishFrom(routes, next, to) });
+          }}>
             {names.map(({ name, position }) => <option key={position} value={position}>{name}</option>)}
           </select>
         </label>
         <label htmlFor={`${id}-to`}>Finish at
           <select id={`${id}-to`} value={to} onChange={(event) => setStretch({ from, to: Number(event.target.value) })}>
-            {names.filter(({ position }) => position !== from && reach.has(position))
+            {names.filter(({ position }) => reach.has(position))
               .map(({ name, position }) => <option key={position} value={position}>{name}</option>)}
           </select>
         </label>
       </div>
       <p className="lineCrawlCost" role="status">
-        {pubs.length === 0 ? "No recent listed pint near these stops. Try another stretch."
+        {pubs.length === 0 ? "No other recent listed pint near these stops. Try another stretch."
           : pubs.length > MAX_PLAN_STOP_COUNT ? `${pubs.length} pubs, ${cost} for one pint at each. A plan holds ${MAX_PLAN_STOP_COUNT}, so pick a shorter stretch.`
           : `${pubs.length} ${pubs.length === 1 ? "pub" : "pubs"} along ${stretch.length} stops, ${cost} for one pint at each.`}
       </p>
