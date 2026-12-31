@@ -3624,9 +3624,9 @@ function PlanComposerForm({
       }}>{PLAN_STOP_COUNTS.map((count) => <option key={count} value={count}>{count}</option>)}</select></label>
   );
   const renderConcierge = (inSheet: boolean) => (
-    <section className="planComposer__concierge" {...(inSheet ? { "aria-label": "Describe your outing" } : { "aria-labelledby": "plan-concierge-title" })} aria-busy={sorting}>
+    <section className="planComposer__concierge" {...(inSheet ? { "aria-label": "Plan a night" } : { "aria-labelledby": "plan-concierge-title" })} aria-busy={sorting}>
       {inSheet ? draftSaveNotice : null}
-      {inSheet ? null : <h2 id="plan-concierge-title">Describe your outing</h2>}
+      {inSheet ? null : <h2 id="plan-concierge-title">Plan a night</h2>}
       <div className="planComposer__conciergeInput">
         <label className="planComposer__srOnly" htmlFor="plan-concierge-query">{PLAN_FIELD_LABEL}</label>
         <input id="plan-concierge-query" type="text" aria-describedby="plan-concierge-status" value={conciergeQuery} onChange={(event) => editDescription(event.target.value)} onKeyDown={inSheet ? (event) => { if (event.key === "Enter") { event.preventDefault(); if (!sorting && canSortWithCurrentGenerator) sortWithConcierge(); } } : undefined} placeholder="Add a mood, occasion or anything we missed" maxLength={500} />
@@ -3678,9 +3678,6 @@ function PlanComposerForm({
   const templatesBlock = (
     <section className="planComposer__templates" aria-labelledby="plan-templates-title">
       <h2 id="plan-templates-title">Need a starting point?</h2>
-      <p className="planComposer__templatesLead">
-        Pick a prompt to fill in the description. You can still edit it.
-      </p>
       {usualLot ? (
         <div className="planComposer__usualLot" data-testid="plan-usual-lot">
           <p>

@@ -72,7 +72,7 @@ const STEPS: readonly TourStep[] = [
   {
     eyebrow: "Been here",
     title: "Tick off your pubs",
-    body: "Open a pub and save it to Been here. No dates, just the pubs. Signed in, the list shows on your profile.",
+    body: "Save pubs to Been here. Sign in to show them on your profile.",
     phoneBody: "Tap the heart on a pub to mark it as Been here. Sign in to see the list on your profile.",
   },
   {

@@ -841,7 +841,7 @@ function SocialPageAccountState({
   );
   const feedHeading = initialState.tab === "posts" ? (
     <header className="socialFeedHeading srOnly">
-      <h2>{initialState.feed === "following" ? "Your lot, lately" : initialState.feed === "nearby" ? "Around your patch" : "Across the pub tables"}</h2>
+      <h2>{initialState.feed === "following" ? "Your lot" : initialState.feed === "nearby" ? "Near you" : "Everyone"}</h2>
       <p>{initialState.feed === "following" ? "People you follow and people who follow you. Newest first." : initialState.feed === "nearby" ? "Public posts tagged in this area. Newest first." : activeTag ? `Public posts tagged #${activeTag}. Newest first.` : "Public posts from across town. Newest first."}</p>
     </header>
   ) : null;

@@ -77,7 +77,7 @@ export default function LeagueMap({
         })}
       </div>
       <p className="leaguesNote" role="status" aria-live="polite">
-        {picked ? districtCaption(picked, self) : "Tap a district to see who leads it."}
+        {picked ? districtCaption(picked, self) : "Tap a district for its leader."}
       </p>
       <ul className="leagueMapKey" aria-label="Map key">
         <li><span className="leagueMapKeyShared" aria-hidden="true" />{LEAGUES_COPY.mapShared}</li>

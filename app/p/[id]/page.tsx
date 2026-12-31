@@ -66,8 +66,8 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
 
   if (!drop) {
     return {
-      title: "This pint isn't on the wall",
-      description: "This Pint Drop couldn't be found on PUBMAXX.",
+      title: "Post not found",
+      description: "This post couldn't be found on PUBMAXX.",
     };
   }
 
@@ -104,7 +104,7 @@ function NotOnTheWall() {
     <main id="main" className="permalink permalink--empty">
       <div className="permalink__emptyCard">
         <p className="permalink__eyebrow">Pint Drop</p>
-        <h1 className="permalink__emptyTitle">This pint isn&rsquo;t on the wall</h1>
+        <h1 className="permalink__emptyTitle">Post not found</h1>
         <p className="permalink__emptyBody">
           It may have been taken down, or the link is wrong.
         </p>

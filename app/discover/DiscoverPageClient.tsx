@@ -128,7 +128,7 @@ function buildEditorial(walks: DiscoverWalks): EditorialCardData[] {
     {
       id: "tonights-crawl",
       eyebrow: "Tonight",
-      title: "Tonight's crawl, sorted",
+      title: "Plan tonight's crawl",
       dek: "Tell the planner where you want to go and what you want to spend.",
       href: "/plan",
       cta: PLAN_HEADING,

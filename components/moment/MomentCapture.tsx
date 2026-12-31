@@ -515,7 +515,7 @@ function MomentCaptureSession({
           </p>
           <MapDoorLink door="/map?log=1" className="momentIntentLink">
             <MapPin size={ICON_SIZE.inline} aria-hidden="true" />
-            Log a Pint Drop
+            Log a pint price
             <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" />
           </MapDoorLink>
         </div>
@@ -627,7 +627,7 @@ function MomentCaptureSession({
                 onChange={(event) => update({ caption: event.target.value })}
                 maxLength={500}
                 rows={4}
-                placeholder="One line you'll still remember next year."
+                placeholder="Add a note"
               />
             </label>
             <div className="momentFieldPair">
@@ -681,7 +681,7 @@ function MomentCaptureSession({
 
         {savedMemoryId ? (
           <section className="momentSaved" aria-labelledby="moment-saved-title">
-            <h2 id="moment-saved-title">Saved. Still yours.</h2>
+            <h2 id="moment-saved-title">Saved</h2>
             <p>Add more Moments, then pick the ones you want in your Story.</p>
             <div className="momentSavedActions">
               <Link href="/u/you#night-memories" className="momentSavedPrimary">Build your Story</Link>

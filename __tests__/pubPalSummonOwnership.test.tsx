@@ -165,9 +165,9 @@ describe("mounted Pal shortcut ownership", () => {
     expect(readPendingCompletedNight()?.planId).toBe(planId);
     expect(readActivePlan()?.palContext?.id).toBe("pal-account-a");
     expect(host.querySelector(".palSummon")?.classList.contains("isCheering")).toBe(false);
-    expect(host.querySelector("small")?.textContent).toBe("Morning. Tap to plan tonight");
+    expect(host.querySelector("small")?.textContent).toBe("Morning. Plan tonight?");
     await act(async () => { vi.advanceTimersByTime(6_001); });
-    expect(host.querySelector("small")?.textContent).toBe("Morning. Tap to plan tonight");
+    expect(host.querySelector("small")?.textContent).toBe("Morning. Plan tonight?");
   });
 
   it("does not transfer a night when the next account opens Pal and returns to the map", async () => {

@@ -45,7 +45,7 @@ export function inviteCardModel(raw: string | null | undefined): InviteCardModel
     displayName,
     kicker: "Your lot on PUBMAXX",
     title: hasHandle ? `Add ${displayName} to your lot` : "Add me to your lot",
-    sub: "A lot is mutual. Add them, they add you back, and their nights land in Your lot. No follower counts, no public list.",
+    sub: "Add each other and you see each other's nights. No public follower counts.",
     cta: "Open the link, tap add",
   };
 }

@@ -63,7 +63,7 @@ type SiteNavMoreLinkItem = {
 type SiteNavMoreActionItem = {
   id: string;
   label: string;
-  description: string;
+  description?: string;
   onSelect: () => void | Promise<void>;
   href?: never;
 };
@@ -287,9 +287,7 @@ export default function SiteNavMore({
           const contents = (
             <>
               <span className="siteNavMoreLabel">{item.label}</span>
-              <span className="siteNavMoreDescription">
-                {item.description}
-              </span>
+              {item.description ? <span className="siteNavMoreDescription">{item.description}</span> : null}
             </>
           );
           if (!ready && (!item.href || item.label === "Share a Moment")) {

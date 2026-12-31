@@ -166,7 +166,7 @@ function FirstNight({ destination, signedOut, underWalk, held = false }: { desti
     <div className="vibesFirstNight">
       <VibesPoster caption="PUB NIGHT" />
       <div className="vibesFirstBody">
-        <h3>Get your lot together.</h3>
+        <h3>Get your mates out.</h3>
         <p>{area ? `Start in ${area}.` : "Pick an area."} Choose your pubs and send one link to your mates.</p>
         <Button asChild size="large" shape="pill" className="vibesPlanCard" data-primary-action="">
           <PendingLink href={planHref(destination)}>{placeSearch(destination) ? "Choose pubs on the map" : "Plan a night"} <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" /></PendingLink>
@@ -269,7 +269,7 @@ function YourNights({ nights, full, past, now, mates, destination, walks }: {
   const { signedIn } = useViewerSession();
   const hold = wait.count > 0 || (signedIn && !wait.knownEmpty);
   const { signedOut, loading, early, featured, failed, showStart } = nightsView(nights, { full, past }, { shown: visibleNights.length, hold, walks: walks.length });
-  const emptyLine = "No past nights here yet. The next one’s yours to plan.";
+  const emptyLine = "No past nights yet.";
   return (
     <section aria-labelledby="vibes-nights-title" className="vibesNights" data-early={early ? "" : undefined}>
       <NightsHead nightsHref={nightsHref} planTo={planHref(destination)} plan={showStart ? null : featured ? "ghost" : "primary"} tabs={(!signedOut && !early) || full} full={full} past={past} />
@@ -304,7 +304,7 @@ function EmptyNights({ loading, active, joinable, tag, destination }: {
   const href = planHref(destination);
   if (joinable && !active && !tag) return <>No open nights this week. <Link<string> href={href} prefetch={false}>Host your own</Link></>;
   if (active || joinable || tag) return <>No nights match this view. Try another filter or <Link<string> href={href} prefetch={false}>host your own</Link>.</>;
-  return <>The city’s having a quiet one tonight. <Link<string> href={href} prefetch={false}>Host a night</Link></>;
+  return <>Nothing listed tonight. <Link<string> href={href} prefetch={false}>Host a night</Link></>;
 }
 
 function PickedForYou({ retainedFields, picks, showFilters, groups, active, categories, onSelect, zoneIndex, loading, listingError, socialFailed, retry, destination, destinationCity, joinable, onJoinable, localCrawls, now, tag, onTag }: {

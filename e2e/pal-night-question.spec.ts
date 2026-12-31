@@ -50,7 +50,7 @@ test("once tonight's plan is saved, the Pal hands out the crew link", async ({ p
   await page.goto("/pal");
 
   const card = page.getByTestId("pal-night-question");
-  await expect(card.getByRole("status").first()).toHaveText("A big one it is. Four lively pubs, on a budget, and mind the last train.", { timeout: 60_000 });
+  await expect(card.getByRole("status").first()).toHaveText("Four lively pubs, on a budget. Mind the last train.", { timeout: 60_000 });
   const who = card.getByRole("button", { name: "Who's coming?" });
   await expect(who).toBeVisible({ timeout: 30_000 });
   await who.click();

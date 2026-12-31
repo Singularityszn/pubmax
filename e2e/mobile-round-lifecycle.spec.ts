@@ -83,7 +83,7 @@ test("mobile Round lifecycle: join, copy code, add a pub, and host closes", asyn
   await expect(money.getByText(`@${host}`, { exact: true })).toBeVisible();
   await expect(money).toContainText("No round logged yet");
 
-  await page.getByRole("button", { name: "Put this round on the mat" }).click();
+  await page.getByRole("button", { name: "Log this round" }).click();
   const spendForm = page.getByRole("region", { name: "Record this round" });
   const totalInput = spendForm.getByLabel("Round total");
   const keepButton = spendForm.getByRole("button", { name: "Keep £26.80" });

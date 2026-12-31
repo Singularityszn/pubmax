@@ -269,7 +269,7 @@ export default function MessageRecipientDialog({
         </div>
         <p className="messagesNewGroupHint">
           {selected.length >= MAX_RECIPIENTS ? "Eleven people selected. Remove someone to add another." :
-            allowDirect && selected.length === 0 ? "Tap a person to chat. Use + to start a group." :
+            allowDirect && selected.length === 0 ? "Use + to start a group." :
               allowDirect ? "Choose someone to chat, or several people for a group." :
               "Choose at least two people for your group."}
         </p>

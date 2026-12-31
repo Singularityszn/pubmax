@@ -62,7 +62,7 @@ export function tonightGlanceLine(counts: TonightGlanceCounts): string | null {
 
 /** The quiet-night line: honest, and hands the user somewhere real to go. */
 export const GLANCE_QUIET_LINE = "No listings in this view tonight.";
-export const GLANCE_QUIET_EXIT = "The map still knows where the cheap pints are.";
+export const GLANCE_QUIET_EXIT = "See pint prices on the map.";
 
 // ── Cheapest-pint glance row (judge-w2 polish item 1) ───────────────────────
 //

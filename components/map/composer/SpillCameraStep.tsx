@@ -25,8 +25,7 @@ export function SpillCameraStep({
   return (
     <div className="spillCameraStep" data-testid="spill-camera-step">
       <div className="spillCameraHeader">
-        <span className="spillStepEyebrow">Start with the shot</span>
-        <span className="spillCameraHint">9:16 Spill preview</span>
+        <span className="spillStepEyebrow">Add a photo</span>
       </div>
       {pintPhoto ? (
         <div className="spillCaptureRail hasShot">
@@ -61,14 +60,14 @@ export function SpillCameraStep({
               opens the rear camera on mobile; on desktop it's a file pick. */}
             <label className="spillCameraBtn primary">
               <Camera size={ICON_SIZE.inline} />
-              <span>Snap the pour</span>
+              <span>Take photo</span>
               <input
                 ref={pintInputRef}
                 type="file"
                 accept="image/*"
                 // eslint-disable-next-line no-restricted-syntax -- this is a camera button
                 capture="environment"
-                aria-label="Snap the pour: take a pint photo"
+                aria-label="Take photo of your pint"
                 onChange={(event) =>
                   pickPhoto("pint", event.target.files?.[0], event.target)
                 }

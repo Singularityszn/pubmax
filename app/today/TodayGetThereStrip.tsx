@@ -173,7 +173,7 @@ export default function TodayGetThereStrip() {
   return (
     <section className="todayCard" aria-labelledby="today-getthere-title" data-testid="today-get-there">
       <h2 className="todayCardTitle" id="today-getthere-title">
-        Your last train, before you commit to the night.
+        Your last train home.
       </h2>
 
       {origin && result?.kind === "summary" ? (

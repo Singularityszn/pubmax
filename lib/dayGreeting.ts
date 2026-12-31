@@ -117,9 +117,9 @@ function weatherHeadline(weather: WeatherBrief, slot: DaySlot): string {
 // Used when there is no honest verdict to lean on. Says what the page is for
 // instead of guessing at the sky.
 const HEADLINE_NO_WEATHER: Record<DaySlot, string> = {
-  morning: "Your day out, sorted.",
-  afternoon: "Your evening, sorted.",
-  evening: "Your night out, sorted.",
+  morning: "Plan your day out.",
+  afternoon: "Plan your evening.",
+  evening: "Plan your night out.",
   night: "Still time for one.",
 };
 

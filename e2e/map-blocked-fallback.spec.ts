@@ -58,7 +58,7 @@ const centreOwner = (control: Locator) =>
     );
     return String(owner?.className ?? "none");
   });
-const spilled = (page: Page) => page.getByText("Spilled.", { exact: true });
+const spilled = (page: Page) => page.getByText("We couldn’t load this page.", { exact: true });
 
 test.describe("a blocked map library keeps the pubs reachable", () => {
   for (const [label, viewport] of [

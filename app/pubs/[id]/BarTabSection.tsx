@@ -25,9 +25,7 @@ export default function BarTabSection({ venueId, venueName }: { venueId: string;
       <ShareBar url={shareUrl} title={`The Bar Tab at ${venueName}`} text={buildBarTabShareText({ venueName })} />
       {state.status === "loading" ? <p role="status">Reading the Bar Tab…</p> : !tab ? <p role="status">The Bar Tab did not answer just now. <button type="button" className="ledgerMapLink" onClick={reload}>Try again</button></p> : tab.tileCount === 0 ? (
         <EmptyState className="barTabEmpty" title="No pints on the tab yet."
-          action={<Link<string> prefetch={false} href={`${venueMapUrl(venueId)}&log=1` as Route}>Drop a pint here</Link>}>
-          Be the first to drop one here. Snap your pint, log the price, pass down a story.
-        </EmptyState>
+          action={<Link<string> prefetch={false} href={`${venueMapUrl(venueId)}&log=1` as Route}>Drop a pint here</Link>} />
       ) : (
         <ul className="barTabGrid" aria-label={`Recent pints at ${venueName}`}>
           {tab.tiles.map((tile) => <li key={tile.id} className="barTabCell"><Tile tile={tile} venueName={venueName} venueId={venueId} /></li>)}

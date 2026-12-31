@@ -199,7 +199,6 @@ export default function NewAccountSteps({
               <span className="newAccountBadgeCheck" aria-hidden="true"><Check size={ICON_SIZE.control} /></span>
             </div>
             <h2 id="new-account-step-title">{savedName ? `You're in, ${savedName}.` : "You're in."}</h2>
-            <p>That&apos;s you sorted.</p>
             <ul className="newAccountChecks">
               <li><Check size={16} aria-hidden="true" /> @{handle} is yours</li>
               {savedName ? <li><Check size={16} aria-hidden="true" /> Your mates see {savedName}</li> : null}

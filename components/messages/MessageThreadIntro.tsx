@@ -31,7 +31,7 @@ export default function MessageThreadIntro({
       {href ? <Link<string> href={href} prefetch={false} className="threadIntroProfile">View profile</Link> : null}
       {empty && acceptsMessages ? (
         <>
-          <p className="threadEmptyLine">{isGroup ? GROUP_EMPTY_THREAD_LINE : "Say hello. This one stays between the two of you."}</p>
+          <p className="threadEmptyLine">{isGroup ? GROUP_EMPTY_THREAD_LINE : "Say hello."}</p>
           <div className="threadStarters" role="group" aria-label="Start the conversation">
             <button type="button" disabled={disabled} onClick={() => onPick("venue")}>
               <MapPin size={16} aria-hidden="true" /> Share a pub

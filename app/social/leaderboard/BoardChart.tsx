@@ -77,7 +77,7 @@ function Invitation({ alone, crew, span }: { alone: boolean; crew: boolean; span
   return (
     <div className="podiumCard podiumInvitation">
       <div>
-        <strong>{alone ? copy.noMatesTitle : "It’s all to play for."}</strong>
+        <strong>{alone ? copy.noMatesTitle : "No points yet"}</strong>
         <p>{alone ? copy.noMatesBody : `Nobody has points${span || " yet"}. Log a public pint price to get on the board.`}</p>
       </div>
       {!alone ? <MapDoorLink className="podiumCardGo" door="/map?log=1">Log a price</MapDoorLink>

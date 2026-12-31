@@ -140,8 +140,8 @@ function EmptyStory({ venueName, line }: { venueName: string; line: string | und
       </div>
       <p className="description muted" role={line ? "status" : undefined}>
         {line ?? <>
-          No prices on record for {venueName}{" "}yet. Log what you paid, or pass down a memory
-          (&quot;a pint here in 1985&hellip;&quot;).
+          No prices on record for {venueName}{" "}yet. Log what you paid, or an old price you
+          remember.
         </>}
       </p>
     </section>

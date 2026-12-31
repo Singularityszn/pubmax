@@ -321,7 +321,7 @@ it("does not say that a pub has no prices when the Round could not read them", a
     root.render(createElement(AuthProvider, null, createElement(AuthProbe),
       createElement(RoundPageClient, { params })));
   });
-  await press("Put this round on the mat");
+  await press("Log this round");
   await press("Itemise drinks");
   expect(container.querySelectorAll("[role=alert]")).toHaveLength(1);
   expect(container.querySelector("[role=alert]")?.textContent).toContain("We couldn't check known prices here.");

@@ -312,10 +312,7 @@ export default async function BoroughPage({ params }: PageProps) {
             className="boroughEmpty"
             title={`No pubs mapped in ${name} yet.`}
             action={<Link href="/borough">Browse other boroughs</Link>}
-          >
-            The rest of London is on the map already. This corner just hasn&rsquo;t
-            been walked yet.
-          </EmptyState>
+          />
         ) : (
           // One row per pub, cheapest first: rank, name and the pint it is
           // priced on, then the price at the row's end. The pub opens on the
@@ -326,7 +323,6 @@ export default async function BoroughPage({ params }: PageProps) {
             <h2 id="boroughPubsHeading" className="srOnly">
               Pubs in {name}, ordered by cheapest pint price
             </h2>
-            <p className="boroughPubsNote">Tap a price for its history.</p>
             <BoroughPubList packed={packBoroughPubRows(pubs.map(boroughPubRowData))} name={name} />
             <PubDirectory places={directory} area={name} />
           </section>

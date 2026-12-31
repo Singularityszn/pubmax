@@ -238,9 +238,6 @@ export function CompanionPanel({ companion, phone, onChoose }: {
         You can name, tweak, or skip your Pal later.
       </p>
 
-      <p className="firstRunPermissionNote">
-        We won&rsquo;t ask about notifications until your first night&rsquo;s sorted.
-      </p>
     </>
   );
 }

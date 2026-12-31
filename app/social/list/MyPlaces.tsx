@@ -121,7 +121,7 @@ export default function MyPlaces({ records, saved, ranked, visited, handle, user
     <nav className="myPlacesLinks" aria-label="Manage my places">
       <Button asChild variant="secondary"><MapDoorLink>Find a place</MapDoorLink></Button>
       <Button asChild variant="secondary"><Link<string> prefetch={false} href={`${profilePath(handle)}#diary`}>Private diary</Link></Button>
-      <Button asChild variant="secondary"><Link<string> prefetch={false} href={`${profilePath(handle)}#wanted`}>Wanted</Link></Button>
+      <Button asChild variant="secondary"><Link<string> prefetch={false} href={`${profilePath(handle)}#wanted`}>Pubs to try</Link></Button>
     </nav>
   </>;
 }

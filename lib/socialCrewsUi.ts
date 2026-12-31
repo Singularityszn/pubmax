@@ -113,7 +113,7 @@ export const CREW_INVITE_LINK_NOTE =
   "Your mate can reply in Activity. You can also send this link. It only works for them.";
 
 export const CREW_LIST_UNAVAILABLE_COPY =
-  "Couldn't load your crews. That's us, not you.";
+  "Couldn't load your crews.";
 
 /**
  * The link for a named invitation. The database checks the recipient account.

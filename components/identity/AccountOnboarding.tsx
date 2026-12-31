@@ -119,7 +119,6 @@ export function AccountOnboardingForm({
         aria-describedby="account-onboarding-lead account-onboarding-privacy"
       >
         <header className="accountOnboardingHead">
-          <p className="accountOnboardingEyebrow">Welcome to PUBMAXX</p>
           <h2 id="account-onboarding-title">Let&apos;s get you in</h2>
           <p id="account-onboarding-lead">
             Pick the name people see.{" "}
@@ -200,7 +199,6 @@ export function AccountOnboardingLoadError({
       aria-labelledby="account-onboarding-error-title"
     >
       <header className="accountOnboardingHead">
-        <p className="accountOnboardingEyebrow">Your PUBMAXX identity</p>
         <h2 id="account-onboarding-error-title">Account setup paused</h2>
         <p className="accountOnboardingError" role="alert">
           {offline ? "You look offline. We will retry when you are back." : error}

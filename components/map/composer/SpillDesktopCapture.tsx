@@ -26,7 +26,6 @@ export function SpillDesktopCapture({
     <div className="photoRow instaPintRow spillDesktopCapture">
       <div className="spillCaptureIntro">
         <span className="spillFieldLabel">Photos</span>
-        <span>Shot first, story second</span>
       </div>
       <div className="photoField">
         {pintPhoto ? (
@@ -89,12 +88,12 @@ export function SpillDesktopCapture({
           <label className="photoPick">
             <SmilePlus size={16} />
             <span>You at the bar</span>
-            <small>Cheeky selfie</small>
+            <small>Add a photo</small>
             <input
               ref={venueInputRef}
               type="file"
               accept="image/*"
-              aria-label="You at the bar: Cheeky selfie"
+              aria-label="You at the bar: add a photo"
               onChange={(event) =>
                 pickPhoto("venue", event.target.files?.[0], event.target)
               }

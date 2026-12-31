@@ -59,7 +59,7 @@ export const PLAN_TIME_WINDOWS = [
 export type PlanTimeWindowId = (typeof PLAN_TIME_WINDOWS)[number]["id"];
 
 export const PLAN_BUDGET_OPTIONS = [
-  { id: "value", label: "Keep it lean", note: "Value-led stops", budget: "value" },
+  { id: "value", label: "Keep it lean", note: "Cheaper pubs", budget: "value" },
   { id: "standard", label: "Standard", note: "A balanced night", budget: "standard" },
   { id: "treat", label: "Treat night", note: "Room to spend more", budget: "treat" },
 ] as const satisfies readonly {

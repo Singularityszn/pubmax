@@ -216,8 +216,7 @@ export default async function GuidesPage() {
                 London&rsquo;s famous pubs
               </h2>
               <p className="guidesSectionDek">
-                The oldest pubs on our history list, by the date their own record gives. Tap
-                one for its story and its sources.
+                The oldest pubs on our history list.
               </p>
               <RowList>
                 {famous.map((pub) => (

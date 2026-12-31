@@ -62,7 +62,7 @@ export default function ContributorRecord({
           </EmptyState>
         </div>
       ) : board.entries.length === 0 ? (
-        <EmptyState title="The record starts with the first pint">
+        <EmptyState title="No contributors yet">
           Log a price with a public profile and it counts here.
         </EmptyState>
       ) : (

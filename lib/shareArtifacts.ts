@@ -187,7 +187,7 @@ export type PassportShareInput = {
 
 export function buildPassportShareText(input: PassportShareInput): string {
   if (input.isEmpty) {
-    return "Start a Pint Passport on PUBMAXX. Every pint stamps a page.";
+    return "Start a Pint Passport on PUBMAXX.";
   }
   const { displayName, pubs, boroughs, pints } = input;
   const areas = input.cityVisited

@@ -75,7 +75,7 @@ const QUESTION = {
   timeWindow: "When are you heading out?",
   groupSize: "How many people?",
   budget: "What should the night cost?",
-  accessibility: "Any access needs to protect?",
+  accessibility: "Any access needs?",
 } as const;
 
 type CapturedPost = { url: string; rawBody: string; body: unknown };

@@ -71,11 +71,11 @@ const DEFAULT_PRIVACY: PrivacyState = {
 };
 
 const palStateSpeech: Record<PalAnimationState, string> = {
-  idle: "Ready when you are. I'll never change anything without showing you first.",
+  idle: "Ready when you are.",
   noticing: "I hear you. Give me a second.",
   listening: "I'm listening. Nothing from this chat becomes a memory.",
   thinking: "Checking what's on record.",
-  speaking: "Here's what I found. You choose what happens next.",
+  speaking: "Here's what I found.",
   celebrating: "Saved. Nice one.",
   sleeping: "I'm on mute. Tap Muted below when you want me back.",
   waking: "Awake. I'll speak when you ask.",
@@ -171,7 +171,7 @@ function PalMeetingScreen({
         title="Plan your night with Pub Pal"
         titleId="pal-meeting-title"
         lede={yearDoor
-          ? "Your Year in Pints lives here. Your Pal reads back the nights you kept, the stops you walked and the prices you mapped. Free, always."
+          ? "See the nights, pubs and prices you logged this year."
           : "Tell me where you fancy going and what you’d pay for a pint."}
         answer={
           <>
@@ -207,7 +207,7 @@ function PalMeetingScreen({
 
 /** The Pal asks only what the screen gives a way to answer. */
 function palMeetingSpeech(yearDoor: boolean): string {
-  return yearDoor ? "There you are. Shall we read your year back?" : "There you are. What kind of night are we making?";
+  return yearDoor ? "Shall we read your year back?" : "What are you after tonight?";
 }
 
 function PalHomeScreen({
@@ -282,8 +282,7 @@ function PalHomeScreen({
       <PalQuestStamps pal={pal} print={genome.print} />
       <section className="palControls" aria-labelledby="pal-controls-title">
         <div>
-          <p className="palEyebrow">Boundaries</p>
-          <h2 id="pal-controls-title">You stay in control.</h2>
+          <h2 id="pal-controls-title">Settings</h2>
           <p>Your Pal only talks when you ask. It only remembers facts you&apos;ve approved.</p>
         </div>
         <div className="palControlGrid">

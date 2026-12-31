@@ -148,7 +148,7 @@ export function buildOptimisticSpillDrop(input: OptimisticSpillInput): PintDropD
     ...(input.lastTrainDecision ? { lastTrainDecision: input.lastTrainDecision } : {}),
     optimistic: {
       state: hasPhoto ? "uploading" : "pending",
-      message: hasPhoto ? "Posting Spill, uploading photo" : "Posting Spill",
+      message: hasPhoto ? "Posting, uploading photo" : "Posting",
       uploadProgress: hasPhoto ? 0 : null,
       canRetry: false,
       clientRequestId: input.clientRequestId,
@@ -255,7 +255,7 @@ export function markOptimisticSpillRetrying(
         ...entry.drop,
         optimistic: {
           state: hasPhoto ? "uploading" : "pending",
-          message: hasPhoto ? "Retrying Spill, uploading photo" : "Retrying Spill",
+          message: hasPhoto ? "Retrying, uploading photo" : "Retrying",
           uploadProgress: hasPhoto ? 0 : null,
           canRetry: false,
           clientRequestId,

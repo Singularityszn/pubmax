@@ -237,7 +237,7 @@ describe("POST /api/summon", () => {
       await Promise.all(notifications.work);
       if (enabled) {
         expect(notifications.send).toHaveBeenCalledOnce();
-        expect(notifications.send).toHaveBeenCalledWith([token], expect.objectContaining({ title: "New message", body: "Open PubMaxxing to read it.", data: expect.objectContaining({ recipientId: "user-summon_ann_12" }) }));
+        expect(notifications.send).toHaveBeenCalledWith([token], expect.objectContaining({ title: "New message", body: "Open PUBMAXX to read it.", data: expect.objectContaining({ recipientId: "user-summon_ann_12" }) }));
       } else expect(notifications.send).not.toHaveBeenCalled();
     } finally {
       await memoryMessageNotificationStore.release(token, Number.MAX_SAFE_INTEGER);

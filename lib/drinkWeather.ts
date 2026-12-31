@@ -103,7 +103,7 @@ export const DRINK_WEATHER_RULES: readonly DrinkWeatherRule[] = [
     when: ({ precipitationProbabilityPct }) => precipitationProbabilityPct >= RAINING_HARD_PCT,
     venueLens: "fireplace",
     drinkSuggestion: "a stout",
-    line: "Rain's set in. Stout by the fire weather.",
+    line: "Rain's set in. Stout weather.",
   },
   {
     ruleId: "cold",

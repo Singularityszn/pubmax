@@ -120,7 +120,7 @@ export function RouteEndingCard({
   recommendedId,
   onChoose,
   title = "How do you want to finish?",
-  description = "Pick what comes next. Your route won't change.",
+  description = "Your route won't change.",
   className,
 }: RouteEndingCardProps): React.JSX.Element {
   const recommendedIdForCard = recommendedEndingId(options, recommendedId);

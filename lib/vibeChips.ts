@@ -75,7 +75,7 @@ export const VIBE_CHIPS: readonly VibeChip[] = [
   },
   {
     id: "cheeky",
-    label: "Cheeky one after work",
+    label: "Quick one after work",
     ask: "Cheapest decent pint for a quick one after work",
     tonight: { type: "ask" },
     moods: [],

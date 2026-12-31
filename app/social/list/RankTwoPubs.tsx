@@ -127,7 +127,6 @@ export default function RankTwoPubs({ entries, onSaved, onLost }: {
   return (
     <section className="rankTwo" aria-labelledby="rank-two-title">
       <h2 id="rank-two-title">Which would you go back to?</h2>
-      <p>Pick one to move it up your list.</p>
       <div className="rankTwoPair" aria-busy={busy}>
         <PairCard key={pair.higher.venueId} entry={pair.higher} disabled={busy} onPick={() => void pick(pair.higher)} />
         <span className="rankTwoOr" aria-hidden="true">or</span>

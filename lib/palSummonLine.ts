@@ -21,7 +21,7 @@ export function palSummonLine(state: PalSummonState): string {
   if (state.nightOnStop !== null) return `Night's on. Stop ${state.nightOnStop + 1}`;
   if (state.nightKept && state.hour >= 5 && state.hour < 12) return "Morning. Last night's kept";
   if (state.hour < 5) return "Late one. Get home safe";
-  if (state.hour < 12) return "Morning. Tap to plan tonight";
-  if (state.hour < 17) return "Tap to talk or plan";
+  if (state.hour < 12) return "Morning. Plan tonight?";
+  if (state.hour < 17) return "Talk or plan";
   return "Where to tonight?";
 }

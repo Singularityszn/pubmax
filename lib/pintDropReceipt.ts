@@ -140,4 +140,4 @@ export const BILL_READY_LINE = "Bill ready";
 export const RECEIPT_PHOTO_LABEL = "Receipt";
 
 /** The optional second photo, offered right after the bill. One line, playful. */
-export const PINT_PHOTO_FUN_LINE = "A photo of your pint, if you fancy.";
+export const PINT_PHOTO_FUN_LINE = "Add a photo of your pint.";

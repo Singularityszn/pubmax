@@ -79,8 +79,7 @@ export default function SavedPubList({
             mascot="heart"
             action={<MapDoorLink>Open the map</MapDoorLink>}
           >
-            Save a venue from the map to start a list. Favourites, want-to-try,
-            whatever you call it.
+            Save pubs from the map to build your list.
           </EmptyState>
         </section>
         <FollowedLists lists={followedLists} />

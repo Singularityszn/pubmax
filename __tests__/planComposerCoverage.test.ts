@@ -286,7 +286,7 @@ describe("what the composer holds as Stop 1", () => {
 
   function describeFirstDraft(storage: Storage) {
     writePlanDraftEnvelope({
-      title: "Tonight, sorted",
+      title: "Our night out",
       creatorName: "K",
       startTime: "2026-07-24T18:00:00.000Z",
       conciergeQuery: "Quiet pints in Soho",

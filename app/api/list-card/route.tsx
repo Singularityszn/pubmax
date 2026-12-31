@@ -172,7 +172,7 @@ export async function GET(request: Request) {
               display: "flex",
             }}
           >
-            Authored London venues
+            London pubs
           </div>
           <div
             style={{

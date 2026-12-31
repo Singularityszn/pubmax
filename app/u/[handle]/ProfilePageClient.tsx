@@ -357,11 +357,9 @@ function EmptyProfileTimeline() {
   return (
     <EmptyState
       className="profileMomentsEmpty"
-      title="A good night deserves a place here."
+      title="No pints logged yet."
       action={<MapDoorLink door="/map?log=1">Log a pint</MapDoorLink>}
-    >
-      Your pints, photos and pub stories will fill this space.
-    </EmptyState>
+    />
   );
 }
 
@@ -1161,7 +1159,6 @@ function ProfileView({ handle, retryFor, resetAccess }: {
             {
               id: "sign-out",
               label: "Sign out",
-              description: "End this account session",
               onSelect: signOut,
             } satisfies SiteNavMoreItem,
           ]
@@ -1503,7 +1500,6 @@ function ProfileView({ handle, retryFor, resetAccess }: {
         <div className="profileLayout">
           {isOwnProfile ? (
             <div className="profileOwnerUtilities">
-              <p className="profilePageKicker">Your corner of London</p>
               <SiteNavMore
                 className="profileOptions"
                 label="Options"

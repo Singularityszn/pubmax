@@ -85,9 +85,6 @@ export default function MorningReentryCard() {
         </span>
         <div>
           <p className="morningCard__eyebrow">Last night&rsquo;s kept</p>
-          <p className="morningCard__lede">
-            Open it when you want to remember why.
-          </p>
         </div>
       </div>
 

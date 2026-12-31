@@ -6,7 +6,6 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { Check, LocateFixed, MapPin, RotateCcw } from "lucide-react";
 
 import { useDestinationIntent } from "@/components/map/useDestinationIntent";
-import Kicker from "@/components/ui/kicker";
 import SheetStepProgress from "@/components/ui/sheetStepProgress";
 import SheetStepReveal from "@/components/ui/sheetStepReveal";
 import { nearestNightPatch } from "@/lib/nearestNightPatch";
@@ -37,35 +36,30 @@ import PlanStopCountPicker from "@/components/plan/PlanStopCountPicker";
 
 const NO_TIME_OFF = { off: new Set<PlanTimeWindowId>(), line: null };
 
-const STEP_COPY: Record<PlanIntakeStep, { short: string; eyebrow: string; title: string; note: string }> = {
+const STEP_COPY: Record<PlanIntakeStep, { short: string; title: string; note: string }> = {
   area: {
     short: "Area",
-    eyebrow: "Start nearby",
     title: "Where should the night happen?",
     note: "Pick the area name your group uses. We'll remember it on this device.",
   },
   "time-window": {
     short: "Time",
-    eyebrow: "Set the rhythm",
     title: "When are you heading out?",
     note: "A broad window is enough. You can set the exact first pint later.",
   },
   "group-size": {
     short: "Group",
-    eyebrow: "Count the group",
     title: "How many people?",
     note: "We use it for the cost of the night. We do not check that a pub has room for your group.",
   },
   budget: {
     short: "Budget",
-    eyebrow: "Keep it comfortable",
     title: "What should the night cost?",
-    note: "Pick how much you want to spend, then add a limit per person if you have one.",
+    note: "Add a limit per person if you have one.",
   },
   accessibility: {
     short: "Access",
-    eyebrow: "Plan for everyone",
-    title: "Any access needs to protect?",
+    title: "Any access needs?",
     note: "Choose every need that matters. We keep unchecked details visible in the route.",
   },
 };
@@ -271,7 +265,6 @@ export default function PlanIntake({
       />
 
       <SheetStepReveal stepKey={draft.currentStep} className="planIntake__stage">
-        <Kicker>{copy.eyebrow}</Kicker>
         <h2 id="plan-intake-title" className="planIntake__question" ref={headingRef} tabIndex={-1}>{copy.title}</h2>
         <p
           id="plan-intake-note"

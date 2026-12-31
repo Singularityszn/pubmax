@@ -69,7 +69,6 @@ export function PalNightChoices({ ask, onAsk, usual, onRetry }: {
           <h3 id={usualId}>Your usual</h3>
           {budget || lines.length > 0 ? (
             <>
-              <p>Tap one to add it.</p>
               <div className="palNightChoiceRow">
                 {budget ? choice("budget", budget.replace(/\.$/, ""), budget) : null}
                 {lines.map(({ id, label, line }) => choice(id, label, line))}

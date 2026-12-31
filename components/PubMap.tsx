@@ -3691,7 +3691,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           </div>
           {routeMappedActive ? <Button variant="secondary" onClick={hideRoute}>Hide active route</Button> : null}
           <div className="mobileLayersTheme">
-            <div><strong>Map appearance</strong><small>Switching theme keeps this view and the open sheet.</small></div>
+            <div><strong>Map appearance</strong></div>
             <ThemeToggle />
           </div>
           <Button
@@ -3949,7 +3949,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           <div className="mobilePalSummon">
             <PubPalMascot size={64} circular />
             <h3>Your Pub Pal is ready</h3>
-            <p>Ask for a pub pick from what we have on record, a bit of lore, or help planning tonight.</p>
+            <p>Ask for a pub, its history or a plan for tonight.</p>
             <Link prefetch={false} href="/pal">Open Pub Pal</Link>
             <small><ShieldCheck size={14} aria-hidden="true" /> It never changes a plan or posts a memory without confirmation.</small>
           </div>

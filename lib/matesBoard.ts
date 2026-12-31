@@ -97,7 +97,7 @@ export const MATES_BOARD_COPY = {
   lede: "Ranked by points from each person's own records. Only mutual mates see each other here.",
   you: "You",
   noMatesTitle: "No mates on the board yet.",
-  noMatesBody: "A mate is someone you follow who follows you back. Find your lot on Social, and they land here.",
+  noMatesBody: "Follow friends on Social. When they follow back, you'll see each other here.",
   capped: `Showing you and your first ${MATES_BOARD_MAX_MATES} mates by handle.`,
   degraded: "Some records didn't load, so a total may be low. Try again later.",
   loading: "Reading your mates' points.",

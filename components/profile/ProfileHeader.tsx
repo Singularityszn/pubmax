@@ -237,7 +237,6 @@ function ProfileHeaderCard({
         ) : (
           <div className="profileCoverDefault">
             <span className="profileCoverWordmark">PUBMAXX</span>
-            <span className="profileCoverMotto">Good pubs.<br />Better company.</span>
           </div>
         )}
       </div>

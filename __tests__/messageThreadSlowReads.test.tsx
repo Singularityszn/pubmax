@@ -295,7 +295,7 @@ it("lands a cold read that outlasts the poll, and the reader recovers through it
 
   await answer(outage());
   expect(retryPanel()?.textContent).toContain("Try again");
-  expect(host.textContent).not.toContain("With you in a sec.");
+  expect(host.textContent).not.toContain("Loading…");
 
   // The outage clears: the next read to land draws the thread.
   await answer(thread("Meet at seven"));
@@ -350,7 +350,7 @@ it("never draws a delayed read from the previous account", async () => {
   await answer(outage(), "handle=alice");
   expect(host.textContent).not.toContain("Account A private note");
   expect(retryPanel()).toBeNull();
-  expect(host.textContent).toContain("With you in a sec.");
+  expect(host.textContent).toContain("Loading…");
 
   await answer(thread("Account B note"), "handle=bob");
   expect(host.textContent).toContain("Account B note");
@@ -367,7 +367,7 @@ it("never draws a delayed read from the previous conversation, even on the way b
   await answer(thread("Old A"), "conversation-a");
   await answer(outage(), "conversation-a");
   await answer(thread("B content", "conversation-b"), "conversation-b");
-  expect(host.textContent).toContain("With you in a sec.");
+  expect(host.textContent).toContain("Loading…");
   expect(retryPanel()).toBeNull();
 
   await answer(thread("Fresh A"), "conversation-a");

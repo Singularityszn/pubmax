@@ -99,7 +99,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const description = `@${handle}'s pint passport on PUBMAXX. Their Pint Drops, saved venues, and the crawls they've walked.`;
+  const description = `@${handle} on PUBMAXX: logged pint prices, saved pubs, and pub crawls.`;
   const url = `/u/${handle}`;
 
   return {

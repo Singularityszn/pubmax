@@ -946,13 +946,6 @@ h3 {
   color: var(--state-selected-ink);
 }
 
-.featuredHint {
-  margin: -4px 0 12px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: 1.35;
-}
-
 .featuredList {
   display: grid;
   gap: 8px;
@@ -1715,13 +1708,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   font-variation-settings: "SOFT" 0;
   color: var(--ink);
   font-size: var(--text-lg);
-}
-
-.mapOnboardingLead {
-  margin: 0 0 14px;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  line-height: 1.45;
 }
 
 .mapOnboardingList {

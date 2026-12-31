@@ -131,7 +131,7 @@ function SlidingDoorsContent({ planState, memberToken, onProposalCreated }: Prop
   return (
     <section className="slidingDoors" aria-labelledby={headingId}>
       <div className="slidingDoors__heading">
-        <div><h4 id={headingId}>How else could tonight go?</h4><p>Keep this route, try less walking, or add some pub history.</p></div>
+        <div><h4 id={headingId}>How else could tonight go?</h4></div>
         <Button type="button" variant="secondary" disabled={busy} onClick={() => void compare()}>{busy ? "Checking routes…" : options.length ? "Compare again" : "Compare routes"}</Button>
       </div>
       <p>The host checks the crew&rsquo;s must-haves before accepting a change.</p>

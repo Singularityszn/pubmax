@@ -37,8 +37,8 @@ The words `capture`, `evidence gate`, `snapshot`, `provenance`, `observation`, `
 **5. Contract everything. Start sentences with And, But, So.**
 It's how people talk. "It's not cheap being thirsty in London. But it doesn't have to cost £7.20 either."
 
-**6. One dry aside, not a pile of jokes.**
-A pinch, not a dollop. Pick your best line, drop it in, move on. "The Crown, Camden. £5.10 a pint. (Yes, in this economy.)" Skip any pun you've heard before.
+**6. Plain first. No forced jokes.**
+Write it the way you would text a mate. "The Crown, Camden. £5.10 a pint." Most screens need no aside at all.
 
 **7. Punch up, never down.**
 Take the swing at the enemy (rip-off pricing), never at the user, never at our own reliability. "Some pubs charge £8 for a lager. We think that's a crime. Here's where it isn't one."
@@ -133,48 +133,23 @@ For current area coverage messages, see [`NightAreaCoverage`](../components/nigh
 | 7 | After a hard day's work you want a cheap pint nearby — without bouncing between Google Maps, other maps, and ChatGPT. | Find a pub, check its listed prices and send your mates a plan. | `/about` lede |
 | 8 | Karan Manoharan &mdash; X | Karan Manoharan · X | `/about` press-kit founder line (no dash construction) |
 
-## Where the jokes live
+## Say it once, plainly
 
-Rule 6 says one dry aside, not a pile. This is where an aside is allowed to be an
-actual joke, because nothing is at stake on the screen: **the 404, empty states,
-loading lines, and a couple of easter eggs.** Everywhere else the aside stays a
-pinch.
+The reader is not stupid. A person who can see a button knows it is a button.
+Cut a line that does any of these:
 
-The bar a candidate has to clear, in order:
+- repeats the heading, or explains the control under it ("Tap a stop for its pubs")
+- reassures about something nobody asked ("Switching theme keeps this view")
+- closes with a slogan or a wink ("Free, always.", "Race you.", "sorted")
+- lists three things for rhythm ("Snap your pint, log the price, pass down a story")
+- speaks for the app as a character on an error ("Spilled.", "That's us, not you.")
 
-1. It lands for a 22-year-old and a 45-year-old at once. One voice, no youth mode.
-2. It survives the hundredth viewing. Funny once and grating twice is worse than nothing.
-3. It does not date inside six months. No current news, no format of the moment.
-4. A British drinker recognises it. Pub language, not internet-comedy cosplay.
-5. You could defend it to a stranger. If you cannot, cut it.
+An empty state says what is missing. An error says what failed. A button says
+what it does. If a screen reads the same without the line, delete the line.
 
-**Never within sight of** a price, a date, a source, an attribution, a
-corroboration status, a legal term, an error the reader has to act on, or an
-accessible name. The whole product rests on prices reading as honest, and a witty
-line beside a figure cheapens the figure.
-
-The accessible-name rule has a working example: the map's held loading frame shows
-`Loading London pubs…` while its `aria-label` says only `Loading the London pub
-map.` The visible line is free to carry an aside and the announced one never is,
-because a joke in an accessible name is a joke at someone's expense. This frame's
-visible line stays plain on purpose - it is the first thing a cold arrival reads
-and it says which city is loading - so the split here is one of shape rather than
-of wit.
-
-The lines under **The north star** are settled. Each already carries its aside on
-a surface that allows one, so a later sweep copies their rhythm and leaves the
-lines themselves alone rather than reopening them.
-
-## The north star (lines we already own)
-
-Copy the rhythm of these. They are the voice at its best.
-
-- `Saved. Still yours.`
-- `Every pint has a story.`
-- `You've reached the bottom of the barrel.`
-- `The city's having a quiet one tonight.`
-- `handed down from the old hands who drank them first`
-- `Be the first to drop one. Snap your pint, log the price, pass down a story.`
+Keep a sentence that changes what the reader does: what a post shows other
+people, what a delete removes, what a price covers, how to fix a refused
+permission. An accessible name is always plain.
 
 ## Page-level editing
 

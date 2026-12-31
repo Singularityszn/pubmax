@@ -1056,8 +1056,7 @@ function NightModeSheet({
           <div className="nightCard__recapInvite">
             <PalCheer moment="night-finished" stops={stops.length} />
             <p className="nightCard__recapLede">
-              That&rsquo;s the night. Keep it as a private Memory. The
-              route and any words you add, nothing posted.
+              Keep the night as a private Memory. Nothing is posted.
             </p>
             <div className="nightCard__recapActions">
               <button
@@ -1138,7 +1137,7 @@ function NightModeSheet({
         <RouteEndingCard
           className="nightCard__endingChoices"
           title="Last stop. What next?"
-          description="Choose an ending to review. PUBMAXX changes nothing until you confirm."
+          description="Nothing changes until you confirm."
           options={endingOptions}
           recommendedId={recommendedEnding}
           onChoose={chooseEnding}

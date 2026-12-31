@@ -121,7 +121,7 @@ function OwnedPubPalSummon({ ownerId, pathname }: { ownerId: string; pathname: s
   }, []);
   if (!ownerId || !pal || pal.ownerId !== ownerId || pal.hidden) return null;
   const genome = pal.id ? palGenomeFor(pal.id, pal.personality) : undefined;
-  const line = cheer ? palSummonCheerLine(cheer) : offer ? palSummonLine({ ...offer, muted: pal.muted }) : pal.muted ? "Muted" : "Tap to talk or plan";
+  const line = cheer ? palSummonCheerLine(cheer) : offer ? palSummonLine({ ...offer, muted: pal.muted }) : pal.muted ? "Muted" : "Talk or plan";
   if (!pal.muted) {
     return <MapPalTalk ownerId={ownerId} pal={pal} genome={genome} cheer={cheer !== null}
       line={palSummonOutsideLondon(pathname) ? "Talks about London for now" : line} />;

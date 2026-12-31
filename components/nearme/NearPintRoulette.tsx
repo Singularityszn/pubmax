@@ -56,7 +56,7 @@ function pintRoulettePoolLine(pick: PintRoulettePick, cap: number | null): strin
 
 function pintRouletteEmptyLine(cap: number | null, fromReader: boolean): string {
   const where = fromReader ? "of you" : `of ${CENTRAL_PATCH.label}`;
-  return `The wheel came up empty. No pub with a listed pint${capPhrase(cap)} within about ${PINT_ROULETTE_WALK_MINUTES} minutes' walk ${where}.`;
+  return `No pub with a listed pint${capPhrase(cap)} within about ${PINT_ROULETTE_WALK_MINUTES} minutes' walk ${where}.`;
 }
 
 /** The pick as a card. Exported for the render test. */

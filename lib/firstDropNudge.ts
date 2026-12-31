@@ -23,9 +23,9 @@ export type FirstDropCopy = {
 // so the same pub always speaks the same way — no reshuffling on re-render.
 const FIRST_DROP_VARIANTS: readonly [FirstDropCopy, ...FirstDropCopy[]] = [
   { line: "No pint price logged here yet. Be the first.", cta: LOG_PRICE_DOOR_LABEL },
-  { line: "Nobody has logged a pint here. Yours can mark the pin.", cta: LOG_PRICE_DOOR_LABEL },
+  { line: "Nobody has logged a pint here yet.", cta: LOG_PRICE_DOOR_LABEL },
   { line: "No pint on record here. Add yours.", cta: LOG_PRICE_DOOR_LABEL },
-  { line: "Prices here: none. Add yours.", cta: LOG_PRICE_DOOR_LABEL },
+  { line: "No price here yet. Add yours.", cta: LOG_PRICE_DOOR_LABEL },
 ];
 
 /**

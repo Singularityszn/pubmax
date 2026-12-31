@@ -69,7 +69,7 @@ function canSendClientShell(account: Awaited<ReturnType<typeof readSocialAccount
 // so it is titled as /social here.
 const SOCIAL_DISCOVER_TITLE = "Pubs and pints";
 const SOCIAL_DISCOVER_DESCRIPTION =
-  "London pubs and their listed pint prices, plus heritage crawls to walk.";
+  "London pubs, listed pint prices, and pub crawls to walk.";
 
 export async function generateMetadata(
   props: { searchParams: Promise<SearchParams> },

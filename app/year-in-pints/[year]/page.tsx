@@ -95,7 +95,7 @@ export default async function YearInPintsPage(props: Props) {
           </>
         ) : (
           <p className="yipNote">
-            Your Pub Pal reads your year back: the nights you kept, the stops you walked and the prices you mapped. Free, always.
+            See the nights, pubs and prices you logged this year.
           </p>
         )}
       </Screen>

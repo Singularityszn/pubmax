@@ -16,7 +16,7 @@ import MessagesView from "./MessagesView";
 // participant, so the inbox is noindex, follow:false.
 export const metadata: Metadata = {
   title: "Messages",
-  description: "Direct messages with the people you go out with. Signed-in only, and kept low-key.",
+  description: "Direct messages on PUBMAXX. Sign in to read them.",
   robots: { index: false, follow: false },
 };
 

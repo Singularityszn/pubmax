@@ -41,7 +41,7 @@ export default function AfterWorkPubs({ desk }: { desk: DeskCard }) {
   return (
     <div className="ndnAfterWork">
       {Array.isArray(choices) ? <>
-        <strong>Desk at four. Mates at six.</strong>
+        <strong>Pubs for after work</strong>
         <span>Check the walk and opening times. Agree a time with your mates.</span>
         {choices.map((pub) => (
           <a key={pub.venueId} href={venueDirectionsUrl(pub, desk, { mode: "walking" })}

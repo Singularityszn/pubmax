@@ -187,7 +187,7 @@ export default function ZonePintIndexStrip({
         {hasAny ? (
           taxLine(index)
         ) : (
-          <>Not enough pints logged in any zone yet. Fix that.</>
+          <>Not enough pint prices logged yet.</>
         )}
       </p>
 

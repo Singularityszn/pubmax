@@ -70,7 +70,7 @@ const publicDrop = serverDrop("existing-public-price");
 const otherPending: DropWithPhotos = {
   ...serverDrop("optimistic-other-request"),
   optimistic: {
-    state: "pending", message: "Posting Spill", uploadProgress: null,
+    state: "pending", message: "Posting", uploadProgress: null,
     canRetry: false, clientRequestId: "other-request",
   },
 };

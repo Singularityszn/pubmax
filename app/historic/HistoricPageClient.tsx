@@ -192,8 +192,7 @@ export default function HistoricPageClient({
       >
         {totalPubs === 0 ? (
           <EmptyState title="The historic index isn’t loading just now.">
-            The <Link prefetch={false} href="/map">map</Link> is still up, and it still knows where
-            the cheap pints are.
+            The <Link prefetch={false} href="/map">map</Link> still works.
           </EmptyState>
         ) : (
           <div className="historicLayout">
@@ -210,9 +209,7 @@ export default function HistoricPageClient({
                   action={
                     filtersActive ? <Link href="/historic">Clear filters</Link> : undefined
                   }
-                >
-                  We only show pubs we can cite. Nothing is invented to fill the gap.
-                </EmptyState>
+                />
               ) : (
                 <ol className="historicList">
                   {pubs.map((pub) => {

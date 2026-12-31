@@ -19,7 +19,7 @@ export default function BoardInfo({ dated }: { dated: boolean }) {
         onClick={event => { if (event.target === event.currentTarget) close(); }}>
         <div>
           <span className="podiumFace" aria-hidden="true" />
-          <h2 id="board-info-title">Prices count. Pints don’t.</h2>
+          <h2 id="board-info-title">How points work</h2>
           <p>Log a pub price and you climb. Another round at the same pub that day adds no price points.</p>
           <p>{dated
             ? "Week and Month count points from public prices. Week starts on Monday. All time counts every point you’ve earned."

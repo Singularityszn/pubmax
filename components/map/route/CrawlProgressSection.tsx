@@ -89,7 +89,7 @@ export default function CrawlProgressSection({
           <p className="crawlCelebrationCopy">
             {placeStoryBandId
               ? "Place story complete. Drop a memory, share the route, or stamp your passport."
-              : "Crawl complete. Drop a memory, share the route, or stamp your passport."}
+              : "Crawl complete."}
           </p>
           <div className="crawlCelebrationActions">
             <Link<string> className="crawlCelebrationLink" href={dropHref}>

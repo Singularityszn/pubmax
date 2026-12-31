@@ -260,7 +260,6 @@ export default function ControlRail({
           <MapPinned size={16} />
           <span>Featured routes</span>
         </div>
-        <p className="featuredHint">Ready-made crawls. Pick one to see it on the map.</p>
         <div className="featuredList">
           {discoveredCuratedCrawls(curatedCrawls).map((crawl) => (
             <button
@@ -513,7 +512,7 @@ export default function ControlRail({
         </div>
         <p className="accessibilityHint">
           Only pubs with access we can <strong>confirm</strong> from a public source. We hide
-          the rest here rather than guess. Help by spilling what you know.
+          the rest here rather than guess.
         </p>
         <label>
           <input
@@ -578,7 +577,7 @@ export default function ControlRail({
       {filteredVenues.length === 0 ? (
         <section className="emptyState">
           <strong>Nothing fits that</strong>
-          <p>You&rsquo;ve asked for something this patch hasn&rsquo;t got. Widen the pint price, or clear a story or amenity filter.</p>
+          <p>No pubs match these filters. Raise the pint price or clear a filter.</p>
           <button onClick={() => onFiltersChange(initialFilters)}>Reset filters</button>
         </section>
       ) : null}

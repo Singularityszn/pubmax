@@ -1273,12 +1273,6 @@
   line-height: 1.35;
 }
 
-.planComposer__templatesLead {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
 .planComposer__templateRow {
   display: flex;
   flex-wrap: wrap;

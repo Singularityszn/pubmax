@@ -60,7 +60,7 @@ for (const [width, theme, listings] of [
     } else {
       await expect(tonight.locator(".palGlanceLine")).toContainText("No listings in this view tonight.");
       await expect(tonight.locator(".palGlanceReceipt")).toContainText("No listing sources returned.");
-      await expect(tonight.getByRole("link", { name: "The map still knows where the cheap pints are.", exact: true })).toHaveAttribute("href", "/map/london");
+      await expect(tonight.getByRole("link", { name: "See pint prices on the map.", exact: true })).toHaveAttribute("href", "/map/london");
     }
     if (listings === "recorded") {
       expect(body.rows).toHaveLength(1);

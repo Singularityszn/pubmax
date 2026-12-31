@@ -924,7 +924,7 @@ function RoundSpendComposer({
         className="roundPrimaryBtn roundRecordOpen"
         onClick={openForm}
       >
-        <ReceiptText size={16} aria-hidden="true" /> Put this round on the mat
+        <ReceiptText size={16} aria-hidden="true" /> Log this round
       </button>
     );
   }
@@ -935,9 +935,6 @@ function RoundSpendComposer({
         <div className="roundSpendHead">
           <div>
             <p className="roundSectionTitle">Keep this round</p>
-            <p className="roundSpendIntro">
-              Choose who paid and enter the total or the drinks.
-            </p>
           </div>
           <button
             type="button"
@@ -1196,8 +1193,7 @@ function RouteList({
   if (stops.length === 0) {
     return (
       <EmptyState title="No stops yet">
-        The route builds itself as people drop pints. There&rsquo;s always one
-        person who has to name the first pub. Tonight that&rsquo;s you.
+        Add the first pub to start the route.
       </EmptyState>
     );
   }
@@ -1451,7 +1447,6 @@ function AddStop({
   return (
     <section className="roundAdd" aria-label="Add a pub to the Round">
       <h2 className="roundSectionTitle">Add this pub</h2>
-      <p className="roundAddHint">Where are you now? Add it and the route grows.</p>
       <input
         type="text"
         className="roundSearch"

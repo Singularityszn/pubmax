@@ -608,7 +608,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
     <div className="nightCrawl__enterText">
       <p className="nightCrawl__enterKicker">It&rsquo;s on tonight</p>
       <p className="nightCrawl__enterLede">{canUpdatePlan
-        ? "Big buttons, one thumb. Track the crawl and check in as you go."
+        ? "Track stops and check in as you go."
         : "Follow the route and crew. Join from your host’s invite link to check in as you go."}</p>
     </div>
   );

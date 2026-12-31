@@ -281,7 +281,8 @@ describe("device account identity", () => {
     it.each([
       ["words", { conciergeQuery: "Two" }, true],
       ["a name", { title: "Sam's birthday", entryMode: "manual" }, true],
-      ["nothing", { title: "Tonight, sorted" }, false],
+      ["nothing", { title: "Our night out" }, false],
+      ["the old default title", { title: "Tonight, sorted" }, false],
       ["an empty create sheet", { entryMode: "manual" }, false],
     ])("decides the same for a draft that holds %s, whichever door A signs in through", (_, fields, asks) => {
       const link = (local: Store, tab: Store) => bindDeviceAccountOwner("user-a", local, tab);

@@ -175,7 +175,6 @@ function AreaSheet({ state, onLocate, onClose, onPickPatch }: {
           </button>
         </header>
         <div className="firstRunAreaBody">
-          <p className="firstRunAreaLede">Choose a starting point for the walk.</p>
           {state !== "idle" && !requesting ? <p className="firstRunAreaNote" role="status">{LOCATE_NOTE[state]}</p> : null}
           <div className="firstRunAreaStrip" aria-hidden="true">
             {AREA_STRIP.map((id) => {

@@ -152,7 +152,7 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
 
   return <PlanTuneSheet open title="Import a pub list" onClose={onClose} returnFocusRef={returnFocusRef}>
     <div className="pubImport">
-      {phase === "unresolved" ? <p>With you in a sec.</p> : <>
+      {phase === "unresolved" ? <p>Loading…</p> : <>
         {!review ? <>
           <p>Turn a caption, a note or a message into a night out.</p>
           <label htmlFor="pub-import-text">Paste your pub list</label>

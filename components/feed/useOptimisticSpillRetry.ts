@@ -63,10 +63,10 @@ export function useOptimisticSpillRetry() {
       };
       if (response.status === 409 && data.code === "IDEMPOTENCY_CONFLICT") {
         keySpent = true;
-        throw new Error("An earlier try saved this Spill with other details. Retry to post it as a new one.");
+        throw new Error("An earlier try saved this post with other details. Retry to post it as a new one.");
       }
       if (!response.ok || !data.drop) {
-        throw new Error(errorMessageFrom(data, pintDropFailureFallback(response.status, "Could not save that Spill.")));
+        throw new Error(errorMessageFrom(data, pintDropFailureFallback(response.status, "Could not save that post.")));
       }
       submission = transitionPintDropSubmission(submission, {
         type: "succeeded", requestId: clientRequestId,

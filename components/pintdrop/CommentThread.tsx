@@ -246,7 +246,7 @@ function OwnedCommentThread({ dropId, variant = "default", ownerId }: ThreadProp
           {loading && !loaded ? <p className="commentStatus">Loading comments…</p> : null}
 
           {!loading && loaded && count === 0 ? (
-            <p className="commentEmpty">No comments yet. Start the story.</p>
+            <p className="commentEmpty">No comments yet.</p>
           ) : null}
 
           {count > 0 ? (
@@ -332,7 +332,7 @@ function OwnedCommentThread({ dropId, variant = "default", ownerId }: ThreadProp
               className="commentBodyInput"
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="Add to the story…"
+              placeholder="Add a comment…"
               aria-label="Your comment"
               maxLength={MAX_BODY}
               rows={2}

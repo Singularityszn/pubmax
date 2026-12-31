@@ -356,7 +356,7 @@ function LedgerLogSections({
           <LiveStatus {...live} />
         ) : state.log.entries.length === 0 ? (
           <p className="ledgerEmptyEntries">
-            No entries logged yet. The first Pint Drop here will open the logbook.
+            No entries yet.
           </p>
         ) : (
           <ol className="ledgerEntries" aria-label={`Logbook entries for ${venueName}`}>
@@ -398,11 +398,11 @@ function LedgerLogSections({
           <ShareWithFamilyButton venueName={venueName} url={ledgerUrl} />
         </div>
         <p className="ledgerFamilyIntro">
-          Some stories aren&rsquo;t for the feed. Kept here for whoever in the family reads them next.
+          Stories for the family, kept off the feed.
         </p>
         {state.status !== "ready" ? null : state.log.familyEntries.length === 0 ? (
           <p className="ledgerFamilyEmpty">
-            Some stories are kept for the family table. Log a pint and choose Legacy to leave one.
+            Log a pint and choose Legacy to leave one.
           </p>
         ) : (
           <ol className="ledgerFamilyEntries" aria-label={`Family table entries for ${venueName}`}>

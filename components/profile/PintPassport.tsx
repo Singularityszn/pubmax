@@ -120,7 +120,7 @@ export default function PintPassport({
         <div className="passportFirstRun">
           <p className="passportFirstRunLead">
             {isOwn
-              ? "Your passport is blank, for now."
+              ? "No pubs logged yet."
               : "This passport is blank, for now."}
           </p>
           {/* A stranger's blank passport is its one line. The owner gets the one first step. */}

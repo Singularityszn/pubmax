@@ -58,7 +58,7 @@ function styleLabel(style: string): string {
 // keeps its plain style label; a head that isn't overridden falls through to it.
 const HERITAGE_GROUP_LABEL = styleLabel("heritage");
 const GROUP_HEAD: Record<string, string> = {
-  [HERITAGE_GROUP_LABEL]: "Heritage routes, handed down",
+  [HERITAGE_GROUP_LABEL]: "Historic pub walks",
 };
 
 function groupHead(label: string): string {

@@ -22,7 +22,7 @@ export default function TodayQuietPintCard({ module }: Props) {
       data-testid="today-quiet-pint"
     >
       <h2 className="todayCardTitle" id="today-quiet-pint-title">
-        A quiet pint, and a bit of history.
+        A quiet, historic pub.
       </h2>
       {quietLabel ? (
         <p className="todayCardLine">

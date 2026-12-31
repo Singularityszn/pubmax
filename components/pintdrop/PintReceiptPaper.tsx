@@ -70,7 +70,7 @@ export default function PintReceiptPaper({
           <span className="pintReceipt__figure pintReceipt__totalFigure">{receipt.price}</span>
         </p>
       ) : (
-        <p className="pintReceipt__none">No price on this one. Just the pint.</p>
+        <p className="pintReceipt__none">No price logged.</p>
       )}
 
       <dl className="pintReceipt__facts">

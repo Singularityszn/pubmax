@@ -68,9 +68,7 @@ export default function PalVoiceTranscript({
   if (!lines.length && !showHearing && !thinking && !mapPending) {
     return (
       <p className="palVoiceEmpty">
-        {live
-          ? `Talk to ${palName}. Your words and the answers show up here.`
-          : "Start voice chat and the conversation shows up here, so you can read along."}
+        {live ? `Talk to ${palName}.` : null}
         <span>Try “Cheap pints near Soho” or “Show me the map”.</span>
       </p>
     );

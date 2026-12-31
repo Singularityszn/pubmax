@@ -154,21 +154,7 @@ export async function GET(request: Request): Promise<Response> {
                 {vibeLabel}
               </div>
             </div>
-          ) : (
-            <div
-              style={{
-                display: "flex",
-                color: OG.muted,
-                fontSize: 24,
-                fontWeight: 700,
-                letterSpacing: 5,
-                textTransform: "uppercase",
-                marginBottom: 14,
-              }}
-            >
-              Your night is sorted
-            </div>
-          )}
+          ) : null}
           <div
             style={{
               display: "flex",
