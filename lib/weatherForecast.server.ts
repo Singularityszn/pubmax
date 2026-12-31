@@ -49,9 +49,13 @@ export function parseForecast(
 }
 
 export async function cacheForecasts(forecasts: AreaForecast[]): Promise<number> {
-  const results = await Promise.allSettled(forecasts.map((forecast) =>
-    cache.set(forecast.nightArea, forecast, { ttl: MAX_AGE / 1000 })));
-  return results.filter((result) => result.status === "fulfilled").length;
+  // The SDK may resolve a failed write. Count only this run's readable entries.
+  const results = await Promise.allSettled(forecasts.map(async (forecast) => {
+    await cache.set(forecast.nightArea, forecast, { ttl: MAX_AGE / 1000 });
+    const stored = await cache.get(forecast.nightArea) as AreaForecast | null;
+    return stored?.nightArea === forecast.nightArea && stored.fetchedAt === forecast.fetchedAt;
+  }));
+  return results.filter((result) => result.status === "fulfilled" && result.value).length;
 }
 
 export async function forecastForPlan(
@@ -76,9 +80,9 @@ export async function forecastForPlan(
     const hour = forecast.hours[i];
     const next = forecast.hours[i + 1];
     if (!validHour(hour) || !validHour(next)) return null;
-    // Open-Meteo gives precipitation for the preceding hour.
+    // Rain probability and rain codes apply to the hour ending at the timestamp.
     kinds.add(weatherKind({
-      feelsLikeC: hour[0], precipitationProbabilityPct: next[1], condition: conditionForCode(hour[2]),
+      feelsLikeC: hour[0], precipitationProbabilityPct: next[1], condition: conditionForCode(next[2]),
     }));
   }
   const kind = (["rainy", "cold", "mild", "warm-dry"] as const).find((value) => kinds.has(value));

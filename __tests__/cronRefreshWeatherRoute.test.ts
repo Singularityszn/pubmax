@@ -20,7 +20,7 @@ function okPayload() {
     status: 200,
     json: async () => LONDON_NIGHT_AREA_SLUGS.map((_, i) => ({
       current: { time: openMeteoTime(), apparent_temperature: 10 + i, weather_code: 1, wind_speed_10m: 10 },
-      hourly: { precipitation_probability: [20] },
+      hourly: { precipitation_probability: [0, 90] },
     })),
   };
 }
@@ -53,6 +53,7 @@ describe("GET /api/cron/refresh-weather", () => {
     expect(body.ok).toBe(true);
     expect(body.written).toBe(LONDON_NIGHT_AREA_SLUGS.length);
     const snap = await memoryWeatherSnapshotStore.readSnapshot();
+    expect(snap?.observations[0]?.precipitationProbabilityPct).toBe(90);
     expect(snap?.observations.map(({ nightArea, feelsLikeC }) => [nightArea, feelsLikeC]))
       .toEqual(LONDON_NIGHT_AREA_SLUGS.map((slug, i) => [slug, 10 + i]));
   });

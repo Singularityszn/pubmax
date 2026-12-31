@@ -35,7 +35,7 @@ function openMeteoUrl(weekly: boolean): string {
     longitude: points.map(([, lng]) => lng).join(","),
     current: "apparent_temperature,weather_code,wind_speed_10m",
     hourly: weekly ? "precipitation_probability,apparent_temperature,weather_code" : "precipitation_probability",
-    forecast_hours: weekly ? String(FORECAST_POINTS) : "1",
+    forecast_hours: weekly ? String(FORECAST_POINTS) : "2",
     timezone: "UTC",
   }).toString();
   return url.toString();
@@ -56,7 +56,7 @@ function observationFor(
   const feelsLikeC = body?.current?.apparent_temperature;
   const weatherCode = body?.current?.weather_code;
   const windKph = body?.current?.wind_speed_10m;
-  const precip = body?.hourly?.precipitation_probability?.[0];
+  const precip = body?.hourly?.precipitation_probability?.[1];
   if (![observedAtMs, feelsLikeC, weatherCode, windKph, precip].every((v) => Number.isFinite(v as number))) {
     // Loud-but-soft: a payload that doesn't satisfy the contract is skipped,
     // never coerced into a fake reading.
