@@ -112,10 +112,21 @@ describe("Culture Crawl chips through POST /api/plans/generate", () => {
       expect(budget.status).toBe(422);
       expect(budget.body.details.shorterRoute).toBeNull();
       expect(budget.body.error).not.toContain("Try one stop");
+      const adventure = await generate("Give us a £20 adventure in Soho.");
+      expect(adventure.status).toBe(200);
+      for (const choice of [adventure.body, ...adventure.body.otherIdeas]) {
+        expect(choice.inferredContext.budgetLimitPence).toBe(2000);
+        expect(choice.idea.pricePence).toBeLessThanOrEqual(2000);
+      }
       const food = await generate("Night ideas in Shoreditch. We want food.");
       expect(food.status).toBe(200);
       for (const choice of [food.body, ...food.body.otherIdeas]) {
         expect(choice.stops[choice.idea.foodPosition]).toBeDefined();
+      }
+      const allergy = await generate("Night ideas in Shoreditch. I have a peanut allergy.");
+      expect(allergy.status).toBe(200);
+      for (const choice of [allergy.body, ...allergy.body.otherIdeas]) {
+        expect(choice.idea.menuWarning).toMatch(/can't check.*(?:allergens|allergies)/);
       }
     } finally {
       priceFixture.on = false;
@@ -134,6 +145,16 @@ describe("Culture Crawl chips through POST /api/plans/generate", () => {
     const river = await generate("Surprise me in Shoreditch with a riverside walk.");
     if (river.status === 200) expect(river.body.cultureOpener.waypoint.kind).toBe("riverside");
     else expect(river.status).toBe(422);
+  });
+
+  it("keeps exclusions and never fulfils only half of an activity request", async () => {
+    const ask = "Night ideas in Shoreditch. ";
+    const result = await generate(ask + "No galleries or sports pubs.");
+    expect(result.status).toBe(200);
+    for (const choice of [result.body, ...result.body.otherIdeas]) {
+      expect(["gallery", "sports"]).not.toContain(choice.idea.kind);
+    }
+    expect((await generate(ask + "A gallery and pool.")).status).toBe(422);
   });
 
   it.each(CULTURE_CRAWL_CHIPS)(

@@ -46,6 +46,7 @@ export default function PlanIdeaPreview({ ideas, selected, stops, measured, myst
       {access.length > 0 && <p>At every pub · {access.map(({ label }) => label).join(" · ")}. Check access on the walk.</p>}
       {active && ["pool", "darts", "garden", "stories", "sports"].includes(active.kind) && <p>Stop {active.position + 1} · {PLAN_IDEA_LABELS[active.kind]}</p>}
       {active?.foodPosition !== undefined && <p>Stop {active.foodPosition + 1} · Food listed. Check kitchen times.</p>}
+      {active?.menuWarning && <p>{active.menuWarning}</p>}
       <p>Check opening times, access and availability. Prices cover drinks only.</p>
     </div>
     {hidden && <>
