@@ -36,6 +36,9 @@ export function isGuinnessZero(label: string | null | undefined): boolean {
   return (label.toLowerCase().match(/[a-z]+/g) ?? []).every((word) => NAME_WORDS.has(word));
 }
 
+const HALF_WORDS = new Set(["half", "½", "1/2"]);
+const ONE_WORDS = new Set(["1", "1.0", "one", "a", "full"]);
+
 export type GuinnessZeroServing = { label: string; kind: "can" | "bottle" | "pint" | "half" | "other" };
 
 /** What the menu says the price buys. Null when it names a pint and a can or bottle at once. */
@@ -50,12 +53,11 @@ export function guinnessZeroServing(row: { drinkLabel?: string; servingSize?: st
   const size = amount ? `${unit === "cl" ? Number(amount) * 10 : amount} ml` : null;
   if (/\bpints?\b/.test(text)) {
     if (packaged) return null;
-    // Only exactly one pint is a pint. The zero in the drink's own name is not a quantity.
-    const words = text.replace(/(?<![\d.,])0(?:[.,'’]?0+)?(?![.,]?\d|\/)/g, " ");
-    const [, count] = /((?:\d+\s+)?[\d¼-¾⅐-⅞][\d.,/¼-¾⅐-⅞]*)\s*(?:of\s+)?(?:an?\s+)?pints?\b/.exec(words) ?? [];
-    if (count === "½" || count === "1/2" || (!count && /\bhalf\b|½|\b1\/2\b/.test(words))) return { label: "Half pint", kind: "half" };
-    const onePint = count ? /^1(?:[.,]0+)?$/.test(count) : !/[⅓⅔¼¾]|\b\d\/\d|\b(?:thirds?|quarters?|two|three|four)\b/.test(words);
-    return onePint ? { label: "Pint", kind: "pint" } : { label: "Not one pint", kind: "other" };
+    // One pint is only what the menu writes as one pint. Any other word or number beside it means another amount.
+    const extra = text.replace(/(?<![\d.,])0(?:[.,'’]?0+)?\s*%?(?![.,]?\d|\/)|568\s*ml|\bpints?\b/g, " ").match(/[^\s()[\],;:'’"&+–-]+/g) ?? [];
+    const others = extra.filter((word) => !NAME_WORDS.has(word));
+    if (others.length > 0 && others.every((word) => HALF_WORDS.has(word))) return { label: "Half pint", kind: "half" };
+    return others.every((word) => ONE_WORDS.has(word)) ? { label: "Pint", kind: "pint" } : { label: "Not one pint", kind: "other" };
   }
   if (can && bottle) return { label: "Can or bottle", kind: "other" };
   if (size === "568 ml" && !packaged) return { label: "Pint", kind: "pint" };
