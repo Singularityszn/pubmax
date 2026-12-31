@@ -16,8 +16,12 @@ import {
   spoonsValueCuts,
   toTableRow,
 } from "@/lib/spoonsValue";
+import { checkedTitle } from "@/lib/answerFirst";
+import { SPOONS_BEER_TITLE, spoonsBeerDescription, spoonsBeerTitle, spoonsReadDates } from "@/lib/spoonsBeerPrices";
+import { loadSpoonsBeerPrices } from "@/lib/spoonsBeerPrices.server";
 import { readSpoonsValue } from "@/lib/spoonsValue.server";
 
+import SpoonsBeerPrices from "./SpoonsBeerPrices";
 import SpoonsValueHistogram from "./SpoonsValueHistogram";
 import SpoonsValueTable from "./SpoonsValueTable";
 
@@ -25,42 +29,51 @@ import "@/components/listing/listing.css";
 import "./spoons-value.css";
 
 const SITE_URL = "https://pubmaxxing.com";
+const OG_IMAGE = "/og.png?v=20261230-uk-ireland";
 
 // A PUBLIC READING SURFACE, gated exactly as a price surface is: that is, not
 // at all. This page takes nothing from anybody.
-export const metadata: Metadata = {
-  title: SPOONS_VALUE_PAGE_TITLE,
-  description:
-    "Every UK Wetherspoon ranked by the alcohol units £10 buys, with the round beside each pub.",
-  alternates: { canonical: SPOONS_VALUE_ROUTE },
-  openGraph: {
-    title: SPOONS_VALUE_PAGE_TITLE,
-    description:
-      "Every UK Wetherspoon ranked by what £10 buys, with the round beside each pub.",
-    type: "website",
-    url: SPOONS_VALUE_ROUTE,
-    images: [{ url: "/og.png?v=20261230-uk-ireland", width: 1200, height: 630, alt: "PUBMAXX nightlife map and planner" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    images: ["/og.png?v=20261230-uk-ireland"],
-    title: SPOONS_VALUE_PAGE_TITLE,
-    description: "Every UK Wetherspoon ranked by what £10 buys.",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const beers = await loadSpoonsBeerPrices();
+  const title = beers ? checkedTitle(spoonsBeerTitle(beers), [beers.readTo]) : SPOONS_VALUE_PAGE_TITLE;
+  const description = beers
+    ? spoonsBeerDescription(beers)
+    : "Every UK Wetherspoon ranked by the alcohol units the best £10 round holds, with the round itself beside each pub.";
+  return {
+    title,
+    description,
+    alternates: { canonical: SPOONS_VALUE_ROUTE },
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      url: SPOONS_VALUE_ROUTE,
+      images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: "PUBMAXX nightlife map and planner" }],
+    },
+    twitter: { card: "summary_large_image", images: [OG_IMAGE], title, description },
+  };
+}
 
 export default async function SpoonsValuePage({ searchParams }: { searchParams?: Promise<{ cut?: string; q?: string; page?: string }> }) {
   // Per-request CSP nonce (proxy.ts) for the JSON-LD block, as every other
   // JsonLd call site passes: see components/seo/JsonLd.tsx for why a data
   // block takes one.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  const read = await readSpoonsValue();
+  const [read, beers] = await Promise.all([readSpoonsValue(), loadSpoonsBeerPrices()]);
+  const beerPrices = beers ? (
+    <>
+      <p className="spoonsBeerRead">{`Pints at ${beers.pubCount} pubs, prices read ${spoonsReadDates(beers)}`}</p>
+      <SpoonsBeerPrices summary={beers} />
+    </>
+  ) : null;
+  const noBeerPrices = <p className="spoonsBeerRead">We can’t show beer prices right now.</p>;
 
   if (read.status !== "ready" || !read.pack) {
     return (
       <>
         <SiteNav />
         <main className="spoonsPage listingShell" id="main">
+          <Screen title={SPOONS_BEER_TITLE}>{beerPrices ?? noBeerPrices}</Screen>
           <EmptyState title={SPOONS_VALUE_PAGE_TITLE}>
             {read.status === "unavailable"
               ? "Couldn't load the ranking. Reload the page."
@@ -108,8 +121,7 @@ export default async function SpoonsValuePage({ searchParams }: { searchParams?:
       <main className="spoonsPage listingShell" id="main">
         <JsonLd data={jsonLd} nonce={nonce} />
         <Screen
-          kicker="Wetherspoons, everywhere"
-          title={SPOONS_VALUE_PAGE_TITLE}
+          title={beerPrices ? SPOONS_BEER_TITLE : SPOONS_VALUE_PAGE_TITLE}
           // No lede: the table IS the answer, and one short paragraph under it
           // is all the words a phone can afford above the first row.
           // The doors go under the table too (screen.tsx, actionsAfterContent).
@@ -120,6 +132,8 @@ export default async function SpoonsValuePage({ searchParams }: { searchParams?:
             </Link>
           }
         >
+          {beerPrices ?? noBeerPrices}
+          {beerPrices ? <h2 className="listingSectionTitle">{SPOONS_VALUE_PAGE_TITLE}</h2> : null}
           {best && worst ? (
             <p className="spoonsLede">
               {spoonsValueLede(worst.milliunits, best.milliunits, modalMilliunits)}

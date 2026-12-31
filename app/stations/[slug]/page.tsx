@@ -249,6 +249,7 @@ export default async function StationPage({ params }: Props) {
         {borough && <Link<string> prefetch={false} href={`/borough/${slugifyBorough(borough)}` as Route} className="listingLink">Pubs and pints in {borough}</Link>}
         <Link href="/stations" className="listingLink">All stations</Link>
         <Link prefetch={false} href="/borough" className="listingLink">Compare pint prices across London</Link>
+        <Link prefetch={false} href="/pint-index" className="listingLink">How much is a pint in London?</Link>
       </nav>
       <p><DataCreditsLink className="listingLink" /></p>
       <p>Station data: Powered by TfL Open Data. Contains OS data © Crown copyright and database rights 2016 and Geomni UK Map data © and database rights [2019].</p>

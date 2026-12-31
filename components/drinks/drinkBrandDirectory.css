@@ -96,9 +96,10 @@
 
 .drinkBrandDirectory__sectionHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 16px;
+  gap: 0 16px;
   margin-bottom: 12px;
 }
 
@@ -344,4 +345,125 @@
   min-height: 44px;
   padding-block: var(--space-3);
   overflow-wrap: anywhere;
+}
+
+/* One drink's prices, a row for each serving. */
+.drinkServings {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.drinkServings th,
+.drinkServings td {
+  padding: var(--space-3) var(--space-3) var(--space-3) 0;
+  border-top: 1px solid var(--line-soft);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.drinkServings thead th {
+  border-top: 0;
+  padding-top: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.drinkServings th:last-child,
+.drinkServings td:last-child {
+  padding-right: 0;
+  text-align: right;
+}
+
+.drinkServings__middle {
+  display: block;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.drinkServings__note {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.drinkTown {
+  border-top: 1px solid var(--line-soft);
+}
+
+.drinkTown summary,
+.drinkTown li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  min-height: 44px;
+}
+
+.drinkTown summary {
+  box-sizing: border-box;
+  padding-block: var(--space-2);
+  cursor: pointer;
+  list-style: none;
+  touch-action: manipulation;
+}
+
+.drinkTown summary::-webkit-details-marker {
+  display: none;
+}
+
+.drinkTown__name,
+.drinkTown li a {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+
+.drinkTown li a {
+  min-width: 9rem;
+}
+
+.drinkTown__name {
+  position: relative;
+  padding-left: var(--space-5);
+  font-weight: 750;
+}
+
+.drinkTown__name::before {
+  content: "+";
+  position: absolute;
+  left: 0;
+  color: var(--ink-soft);
+}
+
+.drinkTown[open] .drinkTown__name::before {
+  content: "\2212";
+}
+
+.drinkTown__from,
+.drinkTown li span {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.drinkTown ul {
+  margin: 0;
+  padding: 0 0 var(--space-3) var(--space-5);
+  list-style: none;
+}
+
+.drinkTown a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  text-underline-offset: 4px;
+}
+
+.drinkTown summary:focus-visible {
+  outline: 3px solid var(--accent-action);
+  outline-offset: 3px;
 }

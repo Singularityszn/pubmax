@@ -37,9 +37,9 @@ import "./historic.css";
 // borough's cited heritage section so crawlers can walk the graph.
 // The layout's template adds the brand to the document title; the share card
 // is not templated, so it carries the brand itself.
-const HISTORIC_TITLE = "London's historic pubs";
+const HISTORIC_TITLE = "Historic pubs in London by borough";
 const HISTORIC_DESCRIPTION =
-  "London's historic pubs, with dates, listed grades and a short note on each. From Wikipedia and Wikidata.";
+  "Find historic pubs in London by borough. Read the story behind each pub, see which are listed buildings, then open them on the map.";
 
 const readRegister = cache(loadHistoricPubs);
 
