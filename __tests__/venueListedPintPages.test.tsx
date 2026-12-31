@@ -39,6 +39,7 @@ import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import * as liveClock from "@/lib/useLiveClock";
 import * as bundle from "@/lib/ukPriceBundle.server";
 import * as pubPrices from "@/lib/pubSentPrices.server";
+import * as search from "@/lib/searchPubPages.server";
 import { basePintDisplayDay } from "@/lib/ukBasePublishedPrices";
 import * as venueDetails from "@/lib/venueDetailIndex";
 import { venueListedPint } from "@/lib/venueListedPint";
@@ -81,6 +82,9 @@ describe("the pint price on a pub page is the price on the map", () => {
     const heldLines = heading?.querySelectorAll<HTMLElement>("[data-room] [data-line]") ?? [];
     return {
       heading: heading?.textContent ?? null,
+      menu: Array.from(root.querySelectorAll(".pubPage__drinks li"), (item) => ({
+        name: item.querySelector("div > span")?.textContent, price: item.lastElementChild?.textContent,
+      })),
       prices: headings.map((each) => each.querySelector(".priceBadge")?.textContent),
       searches: buttons.some((button) => button.textContent === "Find cheaper nearby"),
       saving: Array.from(root.querySelectorAll('[data-pub-action="cheaper"], .pubPage__nearby strong')).at(-1)?.textContent ?? null,
@@ -97,10 +101,26 @@ describe("the pint price on a pub page is the price on the map", () => {
       const view = await pubPage(id, userAgent);
       expect(view.heading).toBe(amount + "Pint price");
       expect(view.heldLines).not.toMatch(/Dec|guinndex/i);
-      expect(view.description ?? "").not.toMatch(/guinndex|\b(30|31) Dec/i);
+      expect(view.menu).toContainEqual({ name: "Guinness", price: amount });
     }
     const other = await pubPage("venue-uk-w365149560", userAgent);
     expect(other.heading).toMatch(/^£1\.99Pint price27 Dec/);
+  });
+
+  it("keeps the price sentence in search and omits only the directory day", async () => {
+    const id = "venue-uk-w684542220";
+    const pages = vi.spyOn(search, "searchPubPages").mockResolvedValue(new Map([[id, {
+      id, name: "Forbes Bar", address: "Dungannon", town: "Dungannon", nearby: [],
+      pint: { priceGbp: 5.66, pintName: "Guinness", observedOn: "2026-12-31" },
+    }]]));
+    try {
+      const view = await pubPage(id, "Googlebot/2.1");
+      expect(view.description).toContain("Listed pint £5.66.");
+      expect(view.description).not.toMatch(/guinndex|31 Dec/i);
+      expect(view.menu).toContainEqual({ name: "Guinness", price: "£5.66" });
+    } finally {
+      pages.mockRestore();
+    }
   });
 
   it.each([
@@ -115,6 +135,9 @@ describe("the pint price on a pub page is the price on the map", () => {
       const view = await pubPage("venue-uk-w684542220", userAgent);
       expect(sent).toHaveBeenCalledWith("venue-uk-w684542220");
       expect(view.heading).toBe("£5.66Pint price");
+      expect(view.menu).toContainEqual({ name: field.split(",")[0], price: `£${priceGbp.toFixed(2)}` });
+      expect(view.menu).toContainEqual({ name: "Guinness", price: "£5.66" });
+      expect(view.menu.filter((d) => d.name === "Guinness")).toHaveLength(1);
     } finally {
       sent.mockRestore();
     }
