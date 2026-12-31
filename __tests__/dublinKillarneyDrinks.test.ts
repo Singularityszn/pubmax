@@ -62,6 +62,22 @@ it("keeps the €4.20 Guinness half separate from the €6.70 assumed pint and t
   }
 });
 
+it("keeps the six Killarney bottles distinct from unmarked volumes", async () => {
+  const { rows } = await iePriceBundleRowsFor(killarney);
+  const drinks = basePubMenu(killarney, rows);
+  const bottles = drinks.filter((v) => v.servingSize?.endsWith(" bottle"));
+  expect(bottles).toHaveLength(6);
+  expect(bottles.filter((v) => v.servingSize === "330ml bottle")).toHaveLength(5);
+  expect(bottles).toEqual(expect.arrayContaining([
+    expect.objectContaining({ name: "Heineken", servingSize: "330ml bottle", priceGbp: 6.8 }),
+    expect.objectContaining({ name: "Cronin’s Cider", servingSize: "500ml bottle", priceGbp: 8.7 }),
+  ]));
+});
+
+it("shows the milk surcharge with the Killarney coffee prices", () => {
+  expect(venueMenuNote(killarney)).toContain("Oat, almond, soya and coconut milk cost extra.");
+});
+
 it("accepts the two €12 hot coffees only at the reviewed Killarney bar and price", async () => {
   const { rows } = await iePriceBundleRowsFor(killarney);
   const menu = basePubMenu(killarney, rows);
