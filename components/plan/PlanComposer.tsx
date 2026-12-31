@@ -58,7 +58,7 @@ import PlanManualArrivalNotice from "@/components/plan/PlanManualArrivalNotice";
 import { planNewYearHoursNote } from "@/lib/planPresentation";
 import PlanWhen from "@/components/plan/PlanWhen";
 import { matchingEvent, matchingEventEnd } from "@/lib/planWhen";
-import { goesByTrain } from "@/lib/trainCrawl";
+import { goesByTrain } from "@/components/plan/planWalkLeg";
 import { trackPlanStopAddition } from "@/lib/planAnalytics";
 import { planLockFailureText, serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
 import PlanNightForm, { PlanNightDescription } from "@/components/plan/PlanNightForm";

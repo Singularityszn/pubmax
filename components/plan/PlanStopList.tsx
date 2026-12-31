@@ -25,7 +25,7 @@ import {
 import { offeredPlanPubs, type PlanVenueOption } from "@/lib/planVenueOptions";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
-import type { TrainCrawl } from "@/lib/trainCrawl";
+import type { TrainCrawl } from "@/lib/planDraft";
 import type { ZonePintIndex } from "@/lib/zones";
 
 /**

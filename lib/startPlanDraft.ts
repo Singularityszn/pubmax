@@ -5,7 +5,7 @@ import { NIGHT_AREAS } from "@/lib/nightAreas";
 import type { CityId } from "@/lib/cities";
 import type { DrinkCategory } from "@/lib/drinks";
 import { planBeerById } from "@/lib/planDrinkServing";
-import { planDraftAcceptsCity, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
+import { planDraftAcceptsCity, readPlanDraftEnvelope, writePlanDraftEnvelope, type TrainCrawl } from "@/lib/planDraft";
 import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftStorage";
 import { readPlanIntakeDraftWithMetadata, type PlanIntakeDraft } from "@/lib/planIntake";
 import { planInProgress } from "@/lib/planInProgress";
@@ -14,7 +14,6 @@ import { readPlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
-import type { TrainCrawl } from "@/lib/trainCrawl";
 
 export type PlanDraftStop = { id: string; name: string };
 

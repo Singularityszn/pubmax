@@ -7,7 +7,7 @@ import PendingLink from "@/components/nav/PendingLink";
 import type { CityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { startPlanDraft, type PlanDraftStop } from "@/lib/startPlanDraft";
-import type { TrainCrawl } from "@/lib/trainCrawl";
+import type { TrainCrawl } from "@/lib/planDraft";
 
 const noSubscription = () => () => {};
 

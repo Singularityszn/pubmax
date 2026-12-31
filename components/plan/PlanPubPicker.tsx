@@ -14,7 +14,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import type { MeasuredLegMinutes } from "@/lib/planRouteView";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
-import type { TrainCrawl } from "@/lib/trainCrawl";
+import type { TrainCrawl } from "@/lib/planDraft";
 import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 import "./planPubPicker.css";

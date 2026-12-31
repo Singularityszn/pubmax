@@ -1,6 +1,6 @@
 // Pub crawls along a train line. The pages, the sitemap and the stretch picker share these rules.
 
-import type { TrainCrawl } from "@/lib/trainCrawl";
+import type { TrainCrawl } from "@/lib/planDraft";
 
 /** A first crawl offers this many stops with a pub. */
 const DEFAULT_LINE_STOPS = 5;
