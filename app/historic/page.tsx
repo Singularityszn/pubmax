@@ -30,6 +30,7 @@ import HistoricPageClient, {
   LISTED_HEADING,
   LISTED_PATH,
   type HistoricIndexSummary,
+  type HistoricPint,
 } from "./HistoricPageClient";
 
 import "./historic.css";
@@ -130,9 +131,9 @@ function buildSummary(
 }
 
 // The list prints no date, so it prints no price read before `firstDay`.
-async function recentPint(pub: HistoricPub, firstDay: string): Promise<number | null> {
+async function recentPint(pub: HistoricPub, firstDay: string): Promise<HistoricPint | null> {
   const pint = await historicListedPint(pub).catch(() => undefined);
-  return pint?.observedOn && pint.observedOn >= firstDay ? pint.priceGbp : null;
+  return pint?.observedOn && pint.observedOn >= firstDay ? { priceGbp: pint.priceGbp, pintName: pint.pintName } : null;
 }
 
 type HistoricPageProps = {

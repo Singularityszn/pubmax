@@ -24,6 +24,7 @@ import DesktopRail from "@/components/desktop/DesktopRail";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import PlacePhoto from "@/components/listing/PlacePhoto";
 import { boroughPlacePhoto, pubPlacePhoto } from "@/components/listing/placePhotoRules";
+import { displayDrinkName } from "@/components/listing/displayCase";
 import FactCreditLine from "@/components/listing/FactCreditLine";
 import PriceBadge from "@/components/PriceBadge";
 import SiteNav from "@/components/nav/SiteNav";
@@ -50,6 +51,8 @@ import "./historic.css";
 
 export const LISTED_PATH = "/historic?listed=1";
 export const LISTED_HEADING = "Listed pubs in London";
+
+export type HistoricPint = { priceGbp: number; pintName: string | null };
 
 /** The whole index, counted on the server, for the desktop side pane. */
 export type HistoricIndexSummary = {
@@ -167,8 +170,8 @@ export default function HistoricPageClient({
   summary,
 }: {
   pubs: HistoricPub[];
-  /** The listed pint price by slug. Null when we hold no recent one. */
-  pints: Record<string, number | null>;
+  /** The listed pint by slug. Null when we hold no recent one. */
+  pints: Record<string, HistoricPint | null>;
   totalPubs: number;
   matchingPubs: number;
   boroughs: string[];
@@ -179,6 +182,7 @@ export default function HistoricPageClient({
 }): React.JSX.Element {
   const filtersActive =
     filters.borough !== null || filters.listedOnly || filters.hasDate;
+  const pubWord = matchingPubs === 1 ? "pub" : "pubs";
   const firstShown = matchingPubs === 0 ? 0 : (page - 1) * INDEX_PAGE_SIZE + 1;
   const lastShown = matchingPubs === 0 ? 0 : firstShown + pubs.length - 1;
 
@@ -194,8 +198,8 @@ export default function HistoricPageClient({
         lede={
           <>
             {filters.listedOnly
-              ? `${summary.listed} listed pubs.`
-              : `${totalPubs} pubs from Wikipedia and Wikidata.`}{" "}
+              ? `${matchingPubs} listed ${pubWord}.`
+              : `${matchingPubs} ${pubWord} from Wikipedia and Wikidata.`}{" "}
             <DataCreditsLink className="historicCreditsLink" />
           </>
         }
@@ -253,12 +257,12 @@ export default function HistoricPageClient({
                             <Link href={`/historic/${pub.slug}`}>{pub.name}</Link>
                           </h2>
                           {meta ? <p className="historicEntryMeta">{meta}</p> : null}
-                          {pint != null && pub.venueId ? (
+                          {pint && pub.venueId ? (
                             <p className="historicEntryPint">
-                              <PriceBadge variant="current" band={priceBand(pint, priceBandAreaForVenue(pub.venueId))}>
-                                {formatPrice(pint)}
+                              <PriceBadge variant="current" band={priceBand(pint.priceGbp, priceBandAreaForVenue(pub.venueId))}>
+                                {formatPrice(pint.priceGbp)}
                               </PriceBadge>{" "}
-                              a pint
+                              {pint.pintName ? displayDrinkName(pint.pintName) : "Cheapest pint"}
                             </p>
                           ) : null}
                           <p className="historicHook">{pub.hook}</p>
