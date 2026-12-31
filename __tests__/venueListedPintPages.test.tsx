@@ -107,19 +107,27 @@ describe("the pint price on a pub page is the price on the map", () => {
     expect(other.heading).toMatch(/^£1\.99Pint price27 Dec/);
   });
 
-  it.each(["ready", "empty", "unavailable"] as const)("keeps the price sentence when menu evidence is %s", async (status) => {
+  it.each(["ready", "empty", "unavailable", "newer lager"] as const)("keeps the price sentence when menu evidence is %s", async (status) => {
     const id = "venue-uk-w684542220";
+    const { rows } = await bundle.ukPriceBundleRowsFor(id);
+    const stout = rows.find((row) => row.publisher === "Guinndex");
+    if (!stout) throw new Error("Missing Forbes Bar Guinness");
+    const lager = { ...stout, publisher: "PubWatch UK", sourceUrl: "https://pubwatchuk.co.uk/venue/forbes",
+      drinkLabel: "Lager", priceGbp: 6.5, observedAt: "2026-12-31T18:11:00.000Z" };
     const pages = vi.spyOn(search, "searchPubPages").mockResolvedValue(new Map([[id, {
       id, name: "Forbes Bar", address: "Dungannon", town: "Dungannon", nearby: [],
       pint: { priceGbp: 5.66, pintName: "Guinness", observedOn: "2026-12-31" },
     }]]));
-    const prices = status === "ready" ? null : vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status, rows: [] });
+    const prices = status === "ready" ? null : vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue(
+      status === "newer lager" ? { status: "ready", rows: [stout, lager] } : { status, rows: [] },
+    );
     try {
       const view = await pubPage(id, "Googlebot/2.1");
       expect(view.heading).toBe("£5.66Pint price");
       expect(view.description).toContain("Listed pint £5.66.");
       expect(view.description).not.toMatch(/guinndex|31 Dec/i);
-      if (status === "ready") expect(view.menu).toContainEqual({ name: "Guinness", price: "£5.66" });
+      if (status === "ready" || status === "newer lager") expect(view.menu).toContainEqual({ name: "Guinness", price: "£5.66" });
+      if (status === "newer lager") expect(view.menu).toContainEqual({ name: "Lager", price: "£6.50" });
     } finally {
       prices?.mockRestore();
       pages.mockRestore();
@@ -159,6 +167,9 @@ describe("the pint price on a pub page is the price on the map", () => {
     expect(basePintDisplayDay([pint], 5.8, day)).toBe(day);
     expect(basePintDisplayDay([pint], 5.66, "2026-12-30")).toBe("2026-12-30");
     const other = { ...pint, publisher: "PubWatch UK", drinkLabel: "Lager" };
+    expect(basePintDisplayDay([other, pint], 5.66, day)).toBeNull();
+    expect(basePintDisplayDay([pint, other], 5.66, day)).toBeNull();
+    expect(basePintDisplayDay([other, { ...pint, servingSize: "Half pint" }], 5.66, day)).toBe(day);
     expect(basePintDisplayDay([other, { ...pint, menuOnly: true }], 5.66, day)).toBe(day);
     expect(basePintDisplayDay([pint, other], 5.66, null)).toBeNull();
   });

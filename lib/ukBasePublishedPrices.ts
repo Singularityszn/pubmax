@@ -56,8 +56,10 @@ export function currentBaseListedPint(rows: readonly UkPriceBundleRow[]) {
 export function basePintDisplayDay(rows: readonly UkPriceBundleRow[], priceGbp: number, day: string | null) {
   // The shard alone has the amount and day, but no source to vouch for the day.
   if (!day || rows.length === 0) return null;
-  if (!rows.some((row) => row.publisher === GUINNDEX_PUBLISHER)) return day;
-  const pint = currentBaseListedPint(rows);
-  return pint?.publisher === GUINNDEX_PUBLISHER && pint.priceGbp === priceGbp &&
-    priceRowReadDay({ scraped_at_values: pint.observedAt }) === day ? null : day;
+  // Match the stored amount and London day. A newer drink may now lead the
+  // menu. A tie on both values cannot rule out the directory as the source.
+  const internal = rows.some((row) => row.publisher === GUINNDEX_PUBLISHER &&
+    row.lane === "listing-site" && row.standing === "listed" && row.priceGbp === priceGbp &&
+    listedBeerPintRow(row) && priceRowReadDay({ scraped_at_values: row.observedAt }) === day);
+  return internal ? null : day;
 }
