@@ -283,8 +283,8 @@ const supabaseRoundsStore: RoundsStore = {
         .eq("round_id", round.id)
         .order("recorded_at", { ascending: true }),
     ]);
-    // An empty list would read as "no members" or "no stops", so a failed read fails the Round.
-    const failed = members.error ?? stops.error;
+    // An empty list would read as "nobody here" or "first round", so a failed read fails the Round.
+    const failed = members.error ?? stops.error ?? spends.error;
     if (failed) throw new Error(failed.message);
     const complete = members.count === members.data?.length && spends.count === spends.data?.length;
     return {
