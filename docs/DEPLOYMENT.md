@@ -434,7 +434,9 @@ Never promote a Preview build. It keeps `VERCEL_ENV=preview` and its Preview env
 
 ### Notify IndexNow after a release
 
-Use this step only after the approved production release passes its smoke checks. A submission tells search engines which public pages changed. It does not guarantee indexing.
+The Production smoke workflow does this after each release that passes. It sends the sitemap pages dated since the last time it sent any. A submission tells search engines which public pages changed. It does not guarantee indexing.
+
+Use the steps below only for undated or copy-only changes, or when that job fails.
 
 1. Check that the root key file on pubmaxxing.com matches the file under `public/`.
 2. Preview the changed pages with `npm run indexnow -- https://pubmaxxing.com/pint-index https://pubmaxxing.com/crawls`.

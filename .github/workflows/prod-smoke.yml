@@ -48,6 +48,8 @@ jobs:
     env:
       UI_UX_BROWSER_CHANNEL: chrome
     timeout-minutes: 30
+    outputs:
+      tested: ${{ steps.bound.outputs.run }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -156,6 +158,55 @@ jobs:
             playwright-report/prod-smoke
             test-results/prod-smoke
           retention-days: 14
+
+  # Search engines hear about changed pages only after the live site passes.
+  # The start date is the last run that told them, so a release whose smoke
+  # failed is picked up by the next one that passes.
+  announce:
+    name: Tell search engines what changed
+    needs: smoke
+    if: needs.smoke.outputs.tested == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.deployment.sha || github.sha }}
+
+      - name: Setup Node
+        uses: ./.github/actions/pubmax-setup-node
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm run deps:install-scripts
+
+      - name: Find the last time search engines were told
+        id: last
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d '14 days ago' +%F)
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/prod-smoke.yml/runs?status=success&per_page=20" --jq '.workflow_runs[].id')
+          for run in $runs; do
+            day=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '
+              .jobs[] | select(.name == "Tell search engines what changed")
+              | .steps[]? | select(.name == "Send the changed pages" and .conclusion == "success")
+              | .completed_at[0:10]')
+            if [ -n "$day" ]; then since=$day; break; fi
+          done
+          echo "since=$since" >> "$GITHUB_OUTPUT"
+
+      - name: Send the changed pages
+        env:
+          SINCE: ${{ steps.last.outputs.since }}
+        run: npm run indexnow -- --sitemap --since "$SINCE" --send
 
   # Reports only. continue-on-error keeps a slow or failed score out of the
   # smoke verdict that a release waits on.
