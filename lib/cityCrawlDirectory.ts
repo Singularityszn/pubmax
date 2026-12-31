@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import { pointInCityBounds, type CityConfig, type CityId } from "@/lib/cities";
 import { getCityCapabilityProfile } from "@/lib/cityCapabilities";
+import { cityCrawlRouteForCrawl, cityCrawlRoutePath } from "@/lib/cityCrawlRoutes";
 import { curatedCrawlMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
 
 export type CityCrawlGroup = {
@@ -36,11 +37,14 @@ export function buildCityCrawlGroup(
     cityId: city.id,
     cityName: city.displayName,
     priceNote: prices.availability === "available" ? null : prices.explanation,
-    crawls: valid.map((crawl) => ({
-      id: crawl.id,
-      name: crawl.name,
-      stops: crawl.venueIds.length,
-      href: curatedCrawlMapHref(crawl, city.id),
-    })),
+    crawls: valid.map((crawl) => {
+      const page = cityCrawlRouteForCrawl(city.id, crawl.id);
+      return {
+        id: crawl.id,
+        name: crawl.name,
+        stops: crawl.venueIds.length,
+        href: page ? cityCrawlRoutePath(page.slug) : curatedCrawlMapHref(crawl, city.id),
+      };
+    }),
   };
 }

@@ -180,7 +180,7 @@ export default function HistoricPageClient({
       <Screen
         as="section"
         className="historicScreen"
-        title={<>London&rsquo;s historic pubs</>}
+        title="Historic pubs in London"
         titleId="historicHeading"
         lede={
           <>
