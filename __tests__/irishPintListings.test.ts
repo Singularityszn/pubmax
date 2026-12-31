@@ -4,6 +4,8 @@ import { harvestSource, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { iePriceRow } from "@/lib/iePriceRow";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { basePubMenu } from "@/lib/harvestOverlayPrices.server";
+import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
+import { encodeUkBaseListedPint, packUkBaseListedPints, readUkBaseListedPint } from "@/lib/ukBaseListedPrice.mjs";
 
 const prices = readFileSync("data/ie_prices/batches/2026-12-31-irish-pint-listings.jsonl", "utf8")
   .trim().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
@@ -23,6 +25,22 @@ it("preserves the directory's day, amount and pint on the Irish map", () => {
       name: "Guinness", priceGbp: entry.priceEur,
       provenance: { source: entry.host, sourceUrl: entry.sourceUrl, licence: "Third-party price report" },
     }]);
+  }
+});
+
+it("keeps the source in the selected pub detail and sends only the amount and date to the pin", () => {
+  for (const entry of prices) {
+    const row = iePriceRow(entry)!;
+    const selected = currentBaseListedPint([row])!;
+    expect(selected).toMatchObject({
+      priceGbp: entry.priceEur, observedAt: entry.observedAt, publisher: entry.host,
+      provenance: "third-party-reported", sourceUrl: entry.sourceUrl,
+    });
+    const cents = Math.round(selected.priceGbp * 100);
+    const ref = row.venueId.slice("venue-ie-".length);
+    const pin = encodeUkBaseListedPint(cents, selected.observedAt!);
+    const pack = packUkBaseListedPints({ [ref]: pin });
+    expect(readUkBaseListedPint(pack.listedPints[ref], pack.listedDays)).toEqual([cents, entry.observedAt]);
   }
 });
 
