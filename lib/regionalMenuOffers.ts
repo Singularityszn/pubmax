@@ -21,7 +21,7 @@ export const regionalMenuOffers: PubOffer[] = [
     lat: 51.5376005, lng: -0.0582678, checkedAt: "2026-12-31T12:38:37.872Z",
     source: "https://www.eldudebrothers.co.uk/",
     title: "Happy hour with £5 pints and £8 Negronis",
-    terms: "Selected draught pints only. The £8 offer is for a classic Negroni. Ask which taps are included.",
+    terms: "Over-18s only. Selected draught pints only. The £8 offer is for a classic Negroni. Ask which taps are included.",
     windows: [
       { days: [0, 1, 2, 3, 4, 5, 6], start: "16:00", end: "19:00", pintDeal: true, dealId: "el-dude-hackney-happy-hour" },
     ],
