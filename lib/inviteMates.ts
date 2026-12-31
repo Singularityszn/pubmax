@@ -1,5 +1,7 @@
 import { displayHandle } from "@/lib/handleDisplay";
 import { closedPubLine } from "@/lib/verifiedClosedPubs";
+import { londonDateTimeInputFromIso } from "@/lib/planIntake";
+import { planNightTitle } from "@/lib/planNight";
 import { planMeetingStop } from "@/lib/planStopsAhead";
 import type { PlanState } from "@/lib/plan";
 import { nightWhen } from "@/lib/repeatNight";
@@ -15,12 +17,16 @@ export function invitedNight(state: PlanState): { title: string; when: string; w
   const more = state.stops.length - 1;
   const others = more > 0 ? `, then ${more} more ${more === 1 ? "pub" : "pubs"}` : "";
   const open = meet && !meet.shut ? meet : null;
+  const start = londonDateTimeInputFromIso(plan.startTime);
+  const message = open && start && plan.title === planNightTitle(start, null, open.venueName)
+    ? `Meet at ${open.venueName} on ${when}.`
+    : `${plan.title}, ${when}.${open ? ` Meet at ${open.venueName}.` : ""}`;
   return {
     title: plan.title,
     when,
     where: open ? `${open.venueName}${others}` : meet?.shut ? closedPubLine(meet.venueName, meet.shut) : "Pub to be confirmed",
     mapVenueId: open?.venueId ?? null,
-    text: `${plan.title}, ${when}.${open ? ` Meet at ${open.venueName}.` : ""} Can you make it?`.slice(0, INVITE_TEXT_MAX),
+    text: `${message} Can you make it?`.slice(0, INVITE_TEXT_MAX),
   };
 }
 
