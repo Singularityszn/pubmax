@@ -16,11 +16,13 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { publishedCrawlStops } from "@/lib/publishedCrawlStops.server";
 import { legCacheKey, stopPairs, tidyWalkPath, type LngLat } from "@/lib/walkRoute";
 import { fetchOverpass, writeJsonAtomic } from "./lib/overpassClient.mjs";
 
 const OUT = "data/curated-walks/legs.json";
+const OVERPASS = openDataSourceUrl("osm-crawl-streets", "/api/interpreter").href;
 const METRES_PER_DEGREE = 111_320;
 const cacheFlag = process.argv.indexOf("--cache");
 const cacheDir = cacheFlag > 0 ? process.argv[cacheFlag + 1] : undefined;
@@ -62,7 +64,7 @@ function box(points: LngLat[]): string {
 async function readWays(id: string, points: LngLat[]): Promise<Way[]> {
   const file = cacheDir ? path.join(cacheDir, `${id}.json`) : null;
   if (file && existsSync(file)) return JSON.parse(readFileSync(file, "utf8")) as Way[];
-  const raw = await fetchOverpass(`[out:json][timeout:90];way[highway](${box(points)});out geom qt;`) as {
+  const raw = await fetchOverpass(`[out:json][timeout:90];way[highway](${box(points)});out geom qt;`, { endpoint: OVERPASS }) as {
     elements: { tags: Record<string, string>; nodes: number[]; geometry: { lon: number; lat: number }[] }[];
   };
   const ways = raw.elements.map((way) => ({ t: way.tags, n: way.nodes, g: way.geometry.map(({ lon, lat }): LngLat => [lon, lat]) }));

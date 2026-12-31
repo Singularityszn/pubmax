@@ -3,6 +3,22 @@ import type { HarvestSource } from "./sourceRegistry";
 /** Transport bodies whose open-data API a builder reads into a committed pack. */
 export const transportSources: readonly HarvestSource[] = [
   {
+    id: "osm-crawl-streets",
+    label: "OpenStreetMap contributors via the Overpass API",
+    url: "https://overpass-api.de/api/interpreter",
+    kind: "open-data",
+    firstParty: false,
+    nonFirstPartyException:
+      "OSM streets and paths only: their shape and who may walk them, around the crawls we publish. Publish under ODbL with attribution. Never a pub, a price or an opening time.",
+    access: {
+      allowed: true,
+      evidence:
+        "Read live on 31 Dec 2026: the Overpass API manual (dev.overpass-api.de/overpass-doc/en/preface/commons.html) opens the public server to queries and asks each user to stay under about 10,000 requests and 1 GB a day. The data is OpenStreetMap's under ODbL. The host's robots.txt disallows /api/ for crawlers. These are queries sent by hand to the documented API, so the licence and the manual govern them.",
+      checkedOn: "2026-12-31",
+    },
+    notes: "Read by scripts/build_curated_walk_legs.ts into data/curated-walks/legs.json: at most one query for each published crawl, one after another, sent by hand. The map and /credits show the attribution.",
+  },
+  {
     id: "tfl-unified-api",
     label: "Transport for London - Unified API",
     url: "https://api.tfl.gov.uk/",
