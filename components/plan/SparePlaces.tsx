@@ -111,7 +111,7 @@ function Offer({ state }: { state: PlanState }) {
           <Button size="large" shape="pill" data-primary-action="" onClick={() => { setSaid(""); setSheet("post"); }}>
             <Eye size={ICON_SIZE.inline} aria-hidden="true" />Preview in Vibes
           </Button>
-          <button type="button" className="nightAction" onClick={() => void askFriends()}>Ask mates instead</button>
+          <button type="button" className="nightAction" onClick={() => void askFriends()}>Ask friends instead</button>
         </>}
       >
         <NightSummary pub={pub} when={when} />
@@ -130,7 +130,7 @@ function Offer({ state }: { state: PlanState }) {
       {sheet === "post" ? <VibesPostSheet state={state} places={places} quiz={quiz} onClose={() => setSheet(null)} /> : null}
       {sheet === "friends" ? (
         <NightShareSheet
-          title="Ask your mates" heading={plan.title} when={when} line={line} text={`${plan.title}, ${when}. ${line}`}
+          title="Ask your friends" heading={plan.title} when={when} line={line} text={`${plan.title}, ${when}. ${line}`}
           link={link} problem={problem} busy={busy} onRetry={() => void askFriends()}
           onShared={(message) => { setSheet(null); setSaid(message); }} onClose={() => setSheet(null)}
         />

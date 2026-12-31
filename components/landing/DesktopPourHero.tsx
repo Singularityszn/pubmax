@@ -314,7 +314,7 @@ export default function DesktopPourHero({
                 </>
               ) : (
                 <>
-                  {lane.rows.length ? `No ${lane.noun} at ${formatPence(budgetPence)} among listed pubs.` : `No ${lane.label.toLowerCase()} prices listed yet.`}{" "}
+                  {lane.rows.length ? `No ${lane.noun} at ${formatPence(budgetPence)} among listed pubs.` : `No ${lane.label.toLowerCase()} prices yet.`}{" "}
                   {nextRow ? `Next starts at ${formatPence(nextRow.pricePence)}.` : ""}
                 </>
               )}
@@ -342,7 +342,7 @@ export default function DesktopPourHero({
           <PourHandoffNotes stops={crawlStops} budgetPence={budgetPence} mapPence={mapPence} />
           {priceTotals && (
             <details className="lpCoverage">
-              <summary>UK price coverage</summary>
+              <summary>Where we have prices</summary>
               <UkPriceTotalsLine totals={priceTotals} className="dpPriceTotals" />
             </details>
           )}

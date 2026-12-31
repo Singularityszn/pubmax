@@ -246,17 +246,16 @@ export default function VenueStoryTab({
       {ask}
 
       {/* Place stories / Around here (Wave D) — user-facing copy uses
-          "Place stories", never internal corridor jargon. */}
+          "Local history", never internal corridor jargon. */}
       <section className="placeStories" aria-labelledby="place-stories-title">
         <div className="inspectorTitle">
           <BookOpen size={16} />
-          <span id="place-stories-title">Place stories</span>
+          <span id="place-stories-title">Local history</span>
         </div>
-        <p className="placeStoriesLead">History</p>
         {placeStories.length === 0 ? (
           <p className="description muted">
-            No Place stories pass through {venue.name}{" "}yet. Open Place stories
-            on the map, or ask Pub Pal.
+            Nothing here for {venue.name} yet. Ask Pub Pal, or see Local history
+            on the map.
           </p>
         ) : (
           <div className="placeStoryList">

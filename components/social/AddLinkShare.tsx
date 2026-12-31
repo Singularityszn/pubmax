@@ -43,7 +43,7 @@ export default function AddLinkShare({ url, mutual = false, onShared }: { url: s
         <Button type="button" variant="secondary" onClick={() => void share()}>Share for Instagram</Button>
         <Button type="button" variant="secondary" onClick={() => void copy()}>Copy link</Button>
       </div>
-      <p className="findLot__muted">{mutual ? "You add each other when they accept." : "They add you first. Follow back to become mates."}</p>
+      <p className="findLot__muted">{mutual ? "You add each other when they accept." : "They add you first. Follow back to become friends."}</p>
       <code className="confirmFollowUrl">{url}</code>
       <QrCode url={url} label="QR code for your add link" className="confirmFollowQr" />
       {notice ? <p className="findLot__muted" role="status">{notice}</p> : null}

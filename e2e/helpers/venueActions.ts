@@ -1,7 +1,7 @@
 import { expect, type Locator } from "@playwright/test";
 
 export async function openVenueSecondaryActions(portal: Locator): Promise<Locator> {
-  const actions = portal.getByRole("group", { name: "Venue actions", exact: true });
+  const actions = portal.getByRole("group", { name: "Pub actions", exact: true });
   const more = actions.getByRole("button", { name: /^(?:Hide )?more actions for /i });
   await expect(more).toBeVisible();
   if (await more.getAttribute("aria-expanded") !== "true") await more.click();

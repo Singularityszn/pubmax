@@ -591,7 +591,7 @@ export default function VenuePriceSubmit({
         {!logged.missionReceipt && !logged.nonPint && markedProvisionally ? (
           <p className="vpsubStampHint">
             <i className="vpsubStampDot" aria-hidden="true" />
-            Its pin now has this dot.{" "}
+            This dot now shows on the pub&apos;s pin.{" "}
           </p>
         ) : null}
       </div>

@@ -19,9 +19,9 @@ export default function InviteMate({ id }: { id: string }): React.JSX.Element {
     if (Array.isArray(body?.mates) && body.mates.every((mate) => typeof mate === "string")) {
       setMates(body.mates);
       setRecipient(body.mates[0] ?? "");
-      setNote(body.mates.length ? null : "No mates to invite yet. Add mates in Social first.");
+      setNote(body.mates.length ? null : "No friends to invite yet. Add friends in Social first.");
     } else {
-      setNote(reply.kind === "refused" || reply.kind === "closed" ? reply.message : "Couldn't load your mates. Try again.");
+      setNote(reply.kind === "refused" || reply.kind === "closed" ? reply.message : "Couldn't load your friends. Try again.");
     }
   }
 
@@ -39,7 +39,7 @@ export default function InviteMate({ id }: { id: string }): React.JSX.Element {
       {mates?.length ? (
         <div className="leaguesActions">
           <label className="leaguesField">
-            <span>Invite a mate</span>
+            <span>Invite a friend</span>
             <select value={recipient} disabled={busy} onChange={(event) => setRecipient(event.target.value)}>
               {mates.map((mate) => <option key={mate} value={mate}>@{mate}</option>)}
             </select>
@@ -47,7 +47,7 @@ export default function InviteMate({ id }: { id: string }): React.JSX.Element {
           <Button type="button" variant="secondary" disabled={busy || !recipient} onClick={send}>Send invite</Button>
         </div>
       ) : (
-        <Button type="button" variant="secondary" disabled={busy} onClick={load}>Invite a mate</Button>
+        <Button type="button" variant="secondary" disabled={busy} onClick={load}>Invite a friend</Button>
       )}
       {note ? <p className="leaguesNote" role="status">{note}</p> : null}
     </div>

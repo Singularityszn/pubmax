@@ -14,7 +14,7 @@ test.afterEach(async () => {
   for (const account of accounts.splice(0)) await account.cleanup();
 });
 
-test("a phone guest checks a price, plans with the pub, signs in, corrects an incomplete plan, locks it, and invites a mate", { tag: "@disposable-plan-auth" }, async ({ page, browser, ownClientIp }, testInfo) => {
+test("a phone guest checks a price, plans with the pub, signs in, corrects an incomplete plan, locks it, and invites a friend", { tag: "@disposable-plan-auth" }, async ({ page, browser, ownClientIp }, testInfo) => {
   testInfo.setTimeout(120_000);
   const anotherDevice = {
     ...testInfo.project.use,
@@ -65,7 +65,7 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   // The kept pub has no confirmed step-free access, so the request must say so.
   await page.locator("details.planMore > summary").click();
   const description = page.getByRole("textbox", { name: "Describe your night", exact: true });
-  await description.fill("Three pubs in Clapham, all step-free, with listed pint prices.");
+  await description.fill("Three pubs in Clapham, all step-free, with pint prices.");
   const incomplete = page.waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith("/api/plans/generate"));
   await page.getByRole("button", { name: "Build a crawl", exact: true }).click();
@@ -76,8 +76,8 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
     "We can't confirm step-free access at that pub for your plan. Your draft is kept.",
   );
 
-  await expect(description).toHaveValue("Three pubs in Clapham, all step-free, with listed pint prices.");
-  await description.fill("Three pubs in Clapham with listed pint prices.");
+  await expect(description).toHaveValue("Three pubs in Clapham, all step-free, with pint prices.");
+  await description.fill("Three pubs in Clapham with pint prices.");
   const corrected = page.waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith("/api/plans/generate"));
   await page.getByRole("button", { name: "Build a crawl", exact: true }).click();

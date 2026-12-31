@@ -68,7 +68,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
         const response = await fetch(`/api/venue/${encodeURIComponent(pub.venueId)}`, { signal: controller.signal });
         if (!response.ok) {
           discardBody(response);
-          throw new Error("Venue lookup failed");
+          throw new Error("Couldn’t find that pub");
         }
         const body: unknown = await response.json();
         if (controller.signal.aborted) return;

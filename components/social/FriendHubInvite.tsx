@@ -86,7 +86,7 @@ export default function FriendHubInvite({ handle, renderLink }: {
     <>
       {renderLink?.({ url, mutual: Boolean(token), onShared })}
       <p className="findLot__muted">
-        {token ? "Anyone who accepts this link becomes your mate. It lasts 7 days, for up to 25 people. Each share makes a new link." : "With an auto-add link, you add back anyone who accepts it."}
+        {token ? "Anyone who accepts this link becomes your friend. It lasts 7 days, for up to 25 people. Each share makes a new link." : "With an auto-add link, you add back anyone who accepts it."}
       </p>
       <div className="findLot__inviteManagement">
         {token ? null : (

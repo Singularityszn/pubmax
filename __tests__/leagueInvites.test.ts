@@ -57,7 +57,7 @@ afterEach(async () => {
 });
 
 describe("league invitations", () => {
-  it("lists mutual mates and delivers the current invitation to their messages", async () => {
+  it("lists mutual friends and delivers the current invitation to their messages", async () => {
     await mate("invite_ada");
     await mate("invite_bo");
     const listed = await GET(request(), context());

@@ -81,7 +81,7 @@ export const ACCOUNT_VISIBILITY_COPY = {
     public:
       "Anyone can see your bio, city, favourite drink, interests and workplace.",
     private:
-      "Only mates can see those. Everyone can still see your handle, name and photo.",
+      "Only friends can see those. Everyone can still see your handle, name and photo.",
   },
   /**
    * The one thing the choice does NOT cover, said out loud beside it. A person
@@ -93,10 +93,10 @@ export const ACCOUNT_VISIBILITY_COPY = {
   strangerTitle: "This account is private.",
   /** What that reader may do about it. */
   strangerBody:
-    "You can see their profile once you're mates.",
+    "You can see their profile once you're friends.",
   /** The receipt after a save. */
   saved: {
     public: "Your profile is public.",
-    private: "Your profile is private. Only mates can see all of it.",
+    private: "Your profile is private. Only friends can see all of it.",
   },
 } as const;

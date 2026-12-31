@@ -24,7 +24,7 @@ export default function BoardInfo({ dated }: { dated: boolean }) {
           <p>{dated
             ? "Week and Month count public prices. Weeks start on Monday. All time counts every point."
             : "The leaderboard counts every point."}</p>
-          <p>Equal points share a place. Only mates who follow each other see each other here.</p>
+          <p>Equal points share a place. Only friends who follow each other see each other here.</p>
           <details className="boardInfoRules">
             <summary>All ways to earn</summary>
             <ul>{POINTS_COPY.how.map(rule => <li key={rule}>{rule}</li>)}</ul>

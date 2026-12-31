@@ -444,7 +444,7 @@ export default function MapVenueList({
             <CheaperNowList venues={cityVenues} signals={priceFalls} onSelectVenue={onSelectVenue} onPrefetchVenue={onPrefetchVenue} />
           )}
           {onSortModeChange && (total > 0 || (model.drinkList && budgetControl)) && (!model.drinkList || model.drinkSort) ? (
-            <div className="mapVenueListSort" role="group" aria-label="Sort venues on the map">
+            <div className="mapVenueListSort" role="group" aria-label="Sort the list">
               <Chip
                 aria-pressed={sortMode === "nearest"}
                 onClick={() => { if (sortMode !== "nearest") resetList(); onSortModeChange("nearest"); }}
@@ -641,7 +641,7 @@ export default function MapVenueList({
               ) : null}
               </>}
               {pageCount > 1 ? (
-                <nav className="mapVenueListPages" aria-label="Venue list pages">
+                <nav className="mapVenueListPages" aria-label="List pages">
                   <Button type="button" variant="secondary" disabled={currentPage === 0} onClick={() => { resetList(true); setPageState({ sort: sortMode, page: currentPage - 1 }); }}>Previous page</Button>
                   <span aria-live="polite">Page {currentPage + 1} of {pageCount}</span>
                   <Button type="button" variant="secondary" disabled={currentPage === pageCount - 1} onClick={() => { resetList(true); setPageState({ sort: sortMode, page: currentPage + 1 }); }}>Next page</Button>
@@ -657,11 +657,11 @@ export default function MapVenueList({
     </MapPhoneVenueSheet>
   );
   return (
-    <section ref={listRef} className="mapVenueList mapVenueList--open" aria-label={`${cityName} venue list`}>
-        <div className="mapVenueListPanel" id={panelId} role="group" aria-label={`${cityName} venues on the map`}>
+    <section ref={listRef} className="mapVenueList mapVenueList--open" aria-label={`${cityName} list`}>
+        <div className="mapVenueListPanel" id={panelId} role="group" aria-label={`${cityName} places on the map`}>
           <header className="mapVenueListHead">
             <div className="mapVenueListHeadMeta">
-              <h2 className="mapVenueListTitle">{mapUnavailable ? "Map unavailable" : "Venues on the map"}</h2>
+              <h2 className="mapVenueListTitle">{mapUnavailable ? "Couldn't load the map" : "Places on the map"}</h2>
               <span className="mapVenueListCount" role="status" aria-live="polite">
                 {status}
               </span>
@@ -669,7 +669,7 @@ export default function MapVenueList({
             <SurfaceNav
               backLabel={backLabel}
               onBack={onBack}
-              homeLabel={backLabel ? homeActionLabel(homeTitle) : "Close venue list"}
+              homeLabel={backLabel ? homeActionLabel(homeTitle) : "Close list"}
               onHome={onHome ?? closeList}
               closeRef={closeButtonRef}
             />

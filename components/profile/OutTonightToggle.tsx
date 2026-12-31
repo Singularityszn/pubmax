@@ -163,7 +163,7 @@ export default function OutTonightToggle({ handle }: Props) {
           {areaName ? `You're out tonight in ${areaName}.` : "You're out tonight."}
         </p>
         <p className="beaconPrivacy">
-          Only your mates can see this. It turns off after two hours.
+          Only your friends can see this. It turns off after two hours.
         </p>
         <OutTonightPlanCta variant="self" />
         {writeError ? (
@@ -200,7 +200,7 @@ export default function OutTonightToggle({ handle }: Props) {
         </select>
       </label>
       <p className="beaconPrivacy">
-        Only your mates can see this, never your exact location. It turns off after two hours.
+        Only your friends can see this, never your exact location. It turns off after two hours.
       </p>
       {writeError ? (
         <p className="beaconError" role="alert">{writeError}</p>

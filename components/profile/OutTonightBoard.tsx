@@ -112,7 +112,7 @@ export default function OutTonightBoard({ viewerHandle }: Props) {
   if (state.kind === "loading") {
     return (
       <section ref={targetRef} tabIndex={-1} className="beaconCard beaconBoard" aria-labelledby="beacon-board-title" aria-busy="true">
-        <p className="beaconKicker" id="beacon-board-title">Mates out tonight</p>
+        <p className="beaconKicker" id="beacon-board-title">Friends out tonight</p>
         <p className="beaconMuted">Checking who&rsquo;s out&hellip;</p>
       </section>
     );
@@ -121,7 +121,7 @@ export default function OutTonightBoard({ viewerHandle }: Props) {
   if (state.kind === "error") {
     return (
       <section ref={targetRef} tabIndex={-1} className="beaconCard beaconBoard" aria-labelledby="beacon-board-title">
-        <p className="beaconKicker" id="beacon-board-title">Mates out tonight</p>
+        <p className="beaconKicker" id="beacon-board-title">Friends out tonight</p>
         <div role="alert">
           <ReadUnavailable subject="who's out tonight" onRetry={(event) => press(event, retry)} />
         </div>
@@ -132,14 +132,14 @@ export default function OutTonightBoard({ viewerHandle }: Props) {
   if (state.kind === "empty") {
     return (
       <section ref={targetRef} tabIndex={-1} className="beaconCard beaconBoard" aria-labelledby="beacon-board-title">
-        <p className="beaconKicker" id="beacon-board-title">Mates out tonight</p>
-        <p className="beaconMuted">No mates are out tonight.</p>
+        <p className="beaconKicker" id="beacon-board-title">Friends out tonight</p>
+        <p className="beaconMuted">No friends are out tonight.</p>
         <p className="beaconPrivacy">
-          Only you and your mates can see each other here.
+          Only you and your friends can see each other here.
         </p>
         <p className="beaconPrivacy">
           <Link className="beaconBoardFindLot" href="/social">
-            Find mates
+            Find friends
           </Link>
         </p>
       </section>
@@ -148,7 +148,7 @@ export default function OutTonightBoard({ viewerHandle }: Props) {
 
   return (
     <section ref={targetRef} tabIndex={-1} className="beaconCard beaconBoard" aria-labelledby="beacon-board-title">
-      <p className="beaconKicker" id="beacon-board-title">Mates out tonight</p>
+      <p className="beaconKicker" id="beacon-board-title">Friends out tonight</p>
       <ul className="beaconBoardList">
         {state.rows.map((row) => (
           <li key={row.handle} className="beaconBoardRow">
@@ -179,7 +179,7 @@ export default function OutTonightBoard({ viewerHandle }: Props) {
           </li>
         ))}
       </ul>
-      <p className="beaconPrivacy">Only mates can see this. It clears after two hours.</p>
+      <p className="beaconPrivacy">Only friends can see this. It clears after two hours.</p>
     </section>
   );
 }

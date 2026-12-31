@@ -40,7 +40,7 @@ export function drinkBrandFaq(landing: DrinkBrandLanding): { question: string; a
     ...(sample
       ? [{
           question: `How much is a ${drink} in London?`,
-          answer: `The middle price is ${formatPence(sample.medianPence)}, from the cheapest listed ${drink} at each of ${landing.totalPricedVenues} pubs.`,
+          answer: `The middle price is ${formatPence(sample.medianPence)}, from the cheapest ${drink} at each of ${landing.totalPricedVenues} pubs.`,
         }]
       : []),
   ];
@@ -99,7 +99,7 @@ export default function DrinkBrandLandingContent({
       >
         <p className="drinkBrandDirectory__summary">
           {landing.totalPricedVenues} pubs with listed {landing.brandLabel} pints.
-          {sample && <> The median is <strong>{formatPence(sample.medianPence)}</strong> using the lowest listing per pub.</>}
+          {sample && <> The median is <strong>{formatPence(sample.medianPence)}</strong> using the lowest price at each pub.</>}
           {start && end && (start === end
             ? <> Prices recorded on <time dateTime={sample?.oldest ?? undefined}>{start}</time>.</>
             : ` Prices recorded from ${start} to ${end}.`)}

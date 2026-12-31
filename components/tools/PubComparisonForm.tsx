@@ -122,7 +122,7 @@ function ComparisonDetails({ catalogue, selected, onChange }: {
 }
 
 function drinkOption(drink?: PubComparisonCatalogue["drinks"][number]) {
-  return drink ? `${categoryLabel(drink.category)}: ${drink.drinkLabel}, ${drink.serving}` : "Choose a listed drink";
+  return drink ? `${categoryLabel(drink.category)}: ${drink.drinkLabel}, ${drink.serving}` : "Choose a drink";
 }
 
 function DrinkChooser({ currentCatalogue, currentCatalogueError, order, onAdd }: {
@@ -136,7 +136,7 @@ function DrinkChooser({ currentCatalogue, currentCatalogueError, order, onAdd }:
   const chosenDrink = currentCatalogue?.drinks.find((drink) => drink.key === drinkKey);
   const alreadyAdded = chosenDrink && order.some((line) => comparisonDrinkKey(line) === chosenDrink.key);
   return <>
-    {!currentCatalogue ? currentCatalogueError ? null : <p role="status">Loading listed drinks…</p> : currentCatalogue.drinks.length === 0 ? <p>These pubs have no drinks in common with a price. Choose another pub or open its menu.</p>
+    {!currentCatalogue ? currentCatalogueError ? null : <p role="status">Loading drinks…</p> : currentCatalogue.drinks.length === 0 ? <p>These pubs have no drinks in common with a price. Choose another pub or open its menu.</p>
       : <>
         {currentCatalogue.coverage === "partial" ? <p>Some prices didn’t load, so some drinks may be missing.</p> : null}
         <label htmlFor="comparison-drink">Drink and size</label>
@@ -269,7 +269,7 @@ function PubChooser({ selected, catalogue, request, prices, noListedDrinks, onAd
         <summary><span aria-hidden="true">💬 </span>{signedOut ? "Ask without signing in" : "Ask your group"}</summary>
         <PubComparisonShare venues={catalogue.venues} quick />
       </details> : null}
-      {signedOut && <p>Sign in to let your mates vote here.</p>}
+      {signedOut && <p>Sign in to let your friends vote here.</p>}
       <ComparisonVoteLink ids={request.venueIds}>Start a pub vote</ComparisonVoteLink>
     </> : null}
   </fieldset>;

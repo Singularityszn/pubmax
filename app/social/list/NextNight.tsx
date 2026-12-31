@@ -93,8 +93,8 @@ function LiveFriends({ rows, handle, muted, mute }: Mute & { rows: CheckIn[]; ha
     && Date.parse(row.createdAt) <= now && normalizeHandle(row.handle) !== handle && !muted.has(normalizeHandle(row.handle))), now);
   const expiry = Math.min(...live.map((row) => Math.min(Date.parse(row.expiresAt), Date.parse(row.createdAt) + PRESENCE_TTL_MS)));
   useExpiry(expiry, setNow);
-  if (!live.length) return <p role="status">No mates are out tonight.</p>;
-  return <RowList label="Mates out tonight">
+  if (!live.length) return <p role="status">No friends are out tonight.</p>;
+  return <RowList label="Friends out tonight">
     {live.filter((row, i) => live.findIndex((other) => other.handle === row.handle) === i).map((row) =>
       <RowListItem key={row.handle} href={profilePath(row.handle)} title={row.handle}
         meta={["Out tonight", row.areaSlug && tryGetNightArea(row.areaSlug)?.name].filter(Boolean).join(" · ")}
@@ -179,10 +179,10 @@ function AccountUpdates({ account, handle, saved }: Props & { account: string })
     if (!event.currentTarget.open) { setFriends(false); setDates(false); }
   }}>
     <summary>What’s on for you</summary>
-    <p className="myListNote">Muted places stay muted. Muted mates are muted until you leave. Nobody is told.</p>
+    <p className="myListNote">Muted places stay muted. Muted friends are muted until you leave. Nobody is told.</p>
     <div className="myPlacesLinks">
       <label><input type="checkbox" checked={dates} onChange={(e) => setDates(e.target.checked)} /> Saved places</label>
-      {social && <label><input type="checkbox" checked={friends} onChange={(e) => setFriends(e.target.checked)} /> Mates out tonight</label>}
+      {social && <label><input type="checkbox" checked={friends} onChange={(e) => setFriends(e.target.checked)} /> Friends out tonight</label>}
     </div>
     {status === "loading" && <p role="status">Loading your mutes…</p>}
     {status === "unavailable" && <ReadUnavailable subject="your mutes" onRetry={refresh} />}

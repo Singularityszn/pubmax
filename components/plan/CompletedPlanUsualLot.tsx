@@ -74,7 +74,7 @@ export default function CompletedPlanUsualLot() {
   if (!crew || crew.sourcePlanId !== member.state.plan.id || crew.names.length < 2) return null;
 
   return (
-    <section className="lastCrewInvite" aria-label="Plan another night with the same mates">
+    <section className="lastCrewInvite" aria-label="Plan another night with the same friends">
       <p className="lastCrewInvite__lede">
         Last time with <strong>{crew.names.join(", ")}</strong>
       </p>

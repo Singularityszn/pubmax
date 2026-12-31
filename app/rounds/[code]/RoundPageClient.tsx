@@ -465,7 +465,7 @@ function RoundBoard({
           latestSpend={spends.at(-1) ?? null}
         />
         <div className="roundCodeRow">
-          <span className="roundCodeLabel">Code for your mates</span>
+          <span className="roundCodeLabel">Code for your friends</span>
           <button
             type="button"
             className="roundCode"

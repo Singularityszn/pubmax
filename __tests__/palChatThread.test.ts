@@ -33,7 +33,7 @@ describe("the current Pal conversation in a tab", () => {
     const workSpot = {
       ...point, id: "desk-1", name: "Studio", kind: "coworking", kindLabel: "Coworking",
       address: "Angel", source: "osm", wifi: "unknown", laptop: "unknown", internetAccess: [],
-      amenityLines: ["Wi-Fi not stated"], walkMinutes: 4, openNow: "unknown",
+      amenityLines: ["Wi-Fi not known"], walkMinutes: 4, openNow: "unknown",
       verifiedWorkAccess: [{ statement: "Members only", sourceName: "Studio", sourceUrl: "https://example.org/", observedAt: "2026-10-01" }],
       hoursFresh: true, hoursCaption: "Weekdays", hoursRaw: "Mo-Fr 09:00-17:00", observedAt: "2026-10-01",
       finderHref: "/near?mode=desk&patch=islington", directionsHref: venueDirectionsUrl(point, null, { mode: "walking" }),

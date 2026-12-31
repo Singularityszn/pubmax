@@ -119,7 +119,7 @@ it.each([
   ["a cheap pint with a publisher and a day", 2.99, "2026-10-19", 1],
   ["a cheap pint with no day", 2.99, "", 0],
   ["a dear pint", 8.4, "2026-10-19", 0],
-])("offers Share this pint on a listed price: %s", (_case, price, observedAt, buttons) => {
+])("offers Share this pint on a price: %s", (_case, price, observedAt, buttons) => {
   const input = props();
   Object.assign(input.venue, {
     cheapestPrice: price, prices: [], priceSource: "Evidence publisher", priceObservedAt: observedAt,

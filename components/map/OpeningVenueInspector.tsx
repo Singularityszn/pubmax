@@ -35,7 +35,7 @@ function OpeningMenu({ drinks }: { drinks: Drink[] }) {
       <summary>{label} ({drinks.length})</summary>
       {drinks.map((item) => (
         <div key={drinkMenuKey(item)} className="openingPubPint">
-          <span>{pintDisplayName(item.name)}<small>{item.servingSize || "Size not listed"}</small></span>
+          <span>{pintDisplayName(item.name)}<small>{item.servingSize || "Size not known"}</small></span>
           <PriceBadge>{formatGbp(item.priceGbp)}</PriceBadge>
         </div>
       ))}

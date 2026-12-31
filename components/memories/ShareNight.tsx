@@ -37,11 +37,11 @@ const POST_CAPTION_MAX = 2000;
 
 /** The same three audiences, in the same words, as a new post on Social. */
 const AUDIENCES: Record<Audience, { label: string; line: string }> = {
-  friends: { label: "Mates only", line: "Only people you follow who follow you back can see this." },
+  friends: { label: "Friends only", line: "Only people you follow who follow you back can see this." },
   private: { label: "Only me", line: "Only you can see this." },
-  public: { label: "Everyone on Social", line: "Anyone on Social can see your words and photo. Only mates can see the pub you tag." },
+  public: { label: "Everyone on Social", line: "Anyone on Social can see your words and photo. Only friends can see the pub you tag." },
 };
-const STORY_LINE = "Your followers and people in your groups can see this for 24 hours. If your account is private, only mates can.";
+const STORY_LINE = "Your followers and people in your groups can see this for 24 hours. If your account is private, only friends can.";
 
 export function newShareDraft(title: string, photo: AlbumPhoto | undefined): ShareDraft {
   return {
@@ -205,8 +205,8 @@ export default function ShareNight({ photos, places, mates, draft, onDraft, onBu
               <input required maxLength={300} value={draft.altText} placeholder="For people who can’t see it" onChange={(event) => update({ altText: event.currentTarget.value })} />
             </label>
             {mates.length ? (
-              <div className="shareNight__row" role="group" aria-label="Tag mates">
-                <strong>Tag mates</strong>
+              <div className="shareNight__row" role="group" aria-label="Tag friends">
+                <strong>Tag friends</strong>
                 <span>
                   {mates.map((name) => {
                     const on = draft.tags.includes(name);

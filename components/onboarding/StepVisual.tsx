@@ -58,7 +58,7 @@ export default function StepVisual({ step, phone, best, appearance, companion, b
           {budget ? (budget.ceiling ? `£${budget.ceiling}` : "Any") : "£?"}
         </p>
         <p>{budget
-          ? budget.ceiling ? `A pint at ${budget.label.toLowerCase()}.` : "All listed pint prices."
+          ? budget.ceiling ? `A pint at ${budget.label.toLowerCase()}.` : "All pint prices."
           : "Set your pint budget."}</p>
       </div>
     ) : step === "result" && best ? (

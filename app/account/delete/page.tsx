@@ -28,7 +28,7 @@ import "../../legal.css";
 
 const PAGE_TITLE = "Delete your account";
 const PAGE_DESCRIPTION =
-  "How to delete your PUBMAXX account , what is removed and what stays.";
+  "How to delete your PUBMAXX account: what is removed and what stays.";
 const LAST_UPDATED = legalRevisionLabel(LEGAL_REVISION_DATES.accountDelete);
 
 export const metadata: Metadata = {
@@ -64,7 +64,7 @@ export default function AccountDeletePage() {
       <section className="legalSection" aria-labelledby="how">
         <h2 id="how" className="legalH2">How to delete it</h2>
         <ol className="legalList">
-          <li>Sign in, then open your avatar on Nearby.</li>
+          <li>Sign in, then tap your profile picture on Explore.</li>
           <li>
             Go to Settings, open Your data and choose <strong>Delete account</strong>.
           </li>

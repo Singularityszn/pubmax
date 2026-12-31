@@ -21,7 +21,7 @@ People supply the jokes. The screen supplies the facts.
 
 **2. Cut before you rewrite.** If the title, the button or the content already says it, delete the line. If people need a sentence to find their way, fix the order or the button first.
 
-**3. A button says what happens, in one to three words.** "Log a price". "Invite mates". "Get directions".
+**3. A button says what happens, in one to three words.** "Log a price". "Invite friends". "Get directions".
 
 **4. One short sentence, one idea.** Aim for 12 words or fewer. A ten year old and an eighty year old both get it the first time.
 
@@ -83,16 +83,20 @@ is. When you add a surface for one of these, print the right-hand column.
 | Drink Wall (`/wall`) | Photos from drinkers (heading), Photos (menu) |
 | Describe the outing, Sort it, Guide me instead | Plan a night, Plan it, Step by step (`lib/planCopy.ts`) |
 | Open Table (`featuredOpenTable`, `OpenTableCard`) | Open crawl. Never "Open Table" on a screen: OpenTable is a booking brand in the same trade |
-| Your lot, crew (people on one plan) | mates, your group, or who's coming |
-| Crew (the lasting group in Social) | Group |
+| Your lot, mates, crew (people) | friends, or who's coming |
+| Venue | pub, or place when it may not be a pub |
+| Destination | place, or Where to? |
+| Listed, on record, provenance | say the price or the fact, nothing more |
+| Unavailable | Couldn't load it. Try again. |
+| Crew (the group in Social, and live location) | Group. Never say friends for live location: only the group sees it |
 | Pint Drop, Spill | price, or post. The action is Log a price |
 | Bar Tab | Prices and photos |
 | Ledger, logbook, Family Table | this pub's page, Notes, Family notes |
 | Lore | History |
-| Summon | Invite mates; Ask (Pub Pal's name) |
+| Summon | Invite friends; Ask (Pub Pal's name) |
 | Moment | photo or note |
 | Pint Line, Pint Roulette | Route, Random pub |
-| PUBMAXXER (hidden name) | Anonymous |
+| PUBMAXXER (hidden name) | a visitor |
 
 ## Template patterns
 

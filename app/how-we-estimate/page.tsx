@@ -22,7 +22,7 @@ export default function HowWeEstimatePage() {
           <Kicker>Prices</Kicker>
           <h1 className="legalTitle">How prices work</h1>
           <p className="legalLede">
-            A listed price is what a pub charged for a drink when we recorded it. The price at the bar can change.
+            A price is what a pub charged for a drink when we recorded it. The price at the bar can change.
           </p>
         </header>
         <section className="legalSection" aria-labelledby="records">
@@ -31,7 +31,7 @@ export default function HowWeEstimatePage() {
             From pub menus, published price lists and prices people log. If a pub has no recorded price, the map can show a local estimate. Estimates never count in the cheapest pint rankings.
           </p>
           <p className="legalBody">
-            On the London drink guides, we count each pub once at its lowest listed price for that drink.
+            On the London drink guides, we count each pub once at its lowest price for that drink.
             The median is the middle price across the full list, even when the page shows only a shorter list.
             For an even number of pubs, we average the two middle prices.
           </p>

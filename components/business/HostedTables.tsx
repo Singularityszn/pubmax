@@ -13,7 +13,7 @@ function Group({ venueId, row, refresh }: { venueId: string; row: OperatorOuting
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const current = row.areas.find(a => a.id === row.area);
-  const labels = { sent: "New request", held: "Held, awaiting your reply", accepted: "Confirmed" };
+  const labels = { sent: "New request", held: "Held, waiting for you", accepted: "Confirmed" };
   const label = row.area && (!current || current.free < row.size) ? "Area unavailable" : labels[row.status];
 
   async function decide(type: string, changes?: { areaId: string; partySize: number }) {

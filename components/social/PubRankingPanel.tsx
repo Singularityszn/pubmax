@@ -54,7 +54,7 @@ function starRows(entries: Array<StarEntry | SocialLotRankingEntry>): Row[] {
         venueName: entry.venueName,
         stars: entry.averageRating,
         score: null,
-        note: entry.raterCount === 1 ? `@${entry.raterHandles[0] ?? "a mate"}` : `${entry.raterCount} mates`,
+        note: entry.raterCount === 1 ? `@${entry.raterHandles[0] ?? "a friend"}` : `${entry.raterCount} friends`,
       }
     : { venueId: entry.venueId, venueName: entry.venueName, stars: entry.rating, score: null, note: null });
 }
@@ -164,7 +164,7 @@ function PanelRows({ rows, scope }: { rows: Row[]; scope: Scope }) {
           {row.score !== null ? (
             <span className="pubRanking__score" aria-label={`${row.score.toFixed(1)} out of 10`}>{row.score.toFixed(1)}</span>
           ) : row.stars !== null ? (
-            <ReviewStars rating={row.stars} size={14} label={scope === "lot" ? `Your mates' average, ${row.stars} out of 5` : undefined} />
+            <ReviewStars rating={row.stars} size={14} label={scope === "lot" ? `Your friends' average, ${row.stars} out of 5` : undefined} />
           ) : null}
         </li>
       ))}
@@ -282,7 +282,7 @@ function RankingPanel(props: PanelProps) {
   return (
     <section ref={sectionRef} className="pubRanking" aria-labelledby="pub-ranking-title">
       {planningTicket(props, mine)}
-      <h2 id="pub-ranking-title" ref={headingRef} tabIndex={-1}>{scope === "mine" ? "Your pubs, ranked" : "Your mates' pubs"}</h2>
+      <h2 id="pub-ranking-title" ref={headingRef} tabIndex={-1}>{scope === "mine" ? "Your pubs, ranked" : "Your friends' pubs"}</h2>
       <div className="pubRanking__switch" role="radiogroup" aria-label="Whose ranking">
         {(["mine", "lot"] as const).map((option) => (
           <button
@@ -292,7 +292,7 @@ function RankingPanel(props: PanelProps) {
             aria-checked={scope === option}
             onClick={() => { if (scope !== option) setScope(option); setShowAll(false); }}
           >
-            {option === "mine" ? "Yours" : "Mates'"}
+            {option === "mine" ? "Yours" : "Friends'"}
           </button>
         ))}
       </div>
@@ -306,7 +306,7 @@ function RankingPanel(props: PanelProps) {
         <p className="pubRanking__empty">
           {scope === "mine"
             ? "Rank a pub you've been to."
-            : "No scores from your mates yet."}
+            : "No scores from your friends yet."}
         </p>
       ) : null}
       {rows && rows.length > 0 ? <PanelRows rows={visible} scope={scope} /> : null}

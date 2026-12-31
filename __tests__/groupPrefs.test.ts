@@ -81,7 +81,7 @@ describe("group preferences", () => {
     expect(overlap.summaryLabels).toEqual(["Budget: standard-price pints", "Most picked: Cosy corners (2/3)"]);
   });
 
-  it("keeps the newest valid preference per mate and clamps chips to the tap budget", () => {
+  it("keeps the newest valid preference per friend and clamps chips to the tap budget", () => {
     const parsed = parseMatePreference({
       mateId: "guest",
       budgetBand: "flexible",

@@ -80,7 +80,7 @@ export default function AccountMenu({
               Wrong pint price? Pick a pub on the map
             </MapDoorLink>
             <Link href="/feedback" prefetch={false} onClick={onNavigate}>
-              Send product feedback
+              Send feedback
             </Link>
             <Link href="/help" prefetch={false} onClick={onNavigate}>
               Help, safety &amp; account guide

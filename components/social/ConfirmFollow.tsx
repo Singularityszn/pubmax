@@ -174,7 +174,7 @@ function inviteLanded(result: FollowResult | null | undefined, state: FollowStat
 
 function receiptBody(landed: string, result: FollowResult | null | undefined) {
   if (landed === "mates") return ADD_LINK_COPY.mates;
-  return result?.fallback ? "This auto-add link has ended. You're mates once they add you back." : ADD_LINK_RECEIPT_BODY;
+  return result?.fallback ? "This auto-add link has ended. You're friends once they add you back." : ADD_LINK_RECEIPT_BODY;
 }
 
 export default function ConfirmFollow({
@@ -425,7 +425,7 @@ export default function ConfirmFollow({
   return (
     <section className="confirmFollow" aria-label={`Add ${displayHandle(target)}`}>
       {card}
-      {activeToken ? <p className="confirmFollowBody">You become mates straight away. If this link has ended, you just follow them.</p> : <AddOfferBody state={state} relation={relation} />}
+      {activeToken ? <p className="confirmFollowBody">You become friends straight away. If this link has ended, you just follow them.</p> : <AddOfferBody state={state} relation={relation} />}
       {errorLine}
       {state === "gone" ? null : (
         <button

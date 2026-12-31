@@ -47,11 +47,11 @@ function PubHero({ pub }: { pub: MessageVenueCard }) {
 }
 
 function matesLabel(count: number): string {
-  return count === 1 ? "1 mate" : `${count} mates`;
+  return count === 1 ? "1 friend" : `${count} friends`;
 }
 
 const ROW_LINE: Record<PubSendOutcome, string> = {
-  new: "Your mate", waiting: "Not sent yet", failed: "Didn’t send", unsure: "May have it already", sent: "Sent",
+  new: "Your friend", waiting: "Not sent yet", failed: "Didn’t send", unsure: "May have it already", sent: "Sent",
 };
 
 export default function SendPubToMates({ pub }: { pub: MessageVenueCard }) {
@@ -146,14 +146,14 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
       <PubHero pub={pub} />
       {!viewer || status === "loading" ? <InboxLoading /> : status === "failed" ? (
         <div role="alert">
-          <EmptyState title="Couldn’t load your mates." action={<button type="button" onClick={retry}>Try again</button>} />
+          <EmptyState title="Couldn’t load your friends." action={<button type="button" onClick={retry}>Try again</button>} />
         </div>
       ) : mates.length === 0 ? (
-        <EmptyState title="No mates to send to yet." action={<Link<string> href={ADD_FRIENDS_HREF} prefetch={false}>Add mates</Link>}>
-          You’re mates when you follow each other.
+        <EmptyState title="No friends to send to yet." action={<Link<string> href={ADD_FRIENDS_HREF} prefetch={false}>Add friends</Link>}>
+          You’re friends when you follow each other.
         </EmptyState>
       ) : (
-        <ul className="mateList" aria-label="Your mates">
+        <ul className="mateList" aria-label="Your friends">
           {mates.map((person) => {
             const outcome = pubSendRow(batch, person.handle)?.outcome ?? "new";
             const wasSent = outcome === "sent";
@@ -189,7 +189,7 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
           <Button type="button" size="large" shape="pill" data-primary-action=""
             disabled={chosen.length === 0} aria-disabled={sending || undefined} onClick={() => void send()}>
             <SendHorizontal size={ICON_SIZE.inline} aria-hidden="true" />
-            {sending ? "Sending…" : chosen.length === 0 ? "Choose mates" : resuming ? `Finish sending to ${matesLabel(chosen.length)}` : `Send to ${matesLabel(chosen.length)}`}
+            {sending ? "Sending…" : chosen.length === 0 ? "Choose friends" : resuming ? `Finish sending to ${matesLabel(chosen.length)}` : `Send to ${matesLabel(chosen.length)}`}
           </Button>
         ) : null}
       </div>

@@ -96,7 +96,7 @@ function PriceChangedDoor({ onPriceChanged }: { onPriceChanged: () => void }) {
         type="button"
         className="vpsChangedBtn"
         onClick={onPriceChanged}
-        aria-label="Log a new price for this pub"
+        aria-label="It’s changed. Log a new price"
       >
         It&rsquo;s changed
       </button>
@@ -150,7 +150,7 @@ function EmptyStory({ venueName, line }: { venueName: string; line: string | und
 function StoryFootnote({ named, pair, compared }: { named: boolean; pair: boolean; compared: boolean }) {
   if (named && !pair) return <p className="vpsFootnote">No earlier price for this drink.</p>;
   if (pair && !compared) {
-    return <p className="vpsFootnote">Can&apos;t compare. The earlier price was for a different drink or size.</p>;
+    return <p className="vpsFootnote">We can&apos;t compare the earlier price with this one.</p>;
   }
   return null;
 }

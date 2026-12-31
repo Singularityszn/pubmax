@@ -61,7 +61,7 @@ describe("GET /api/venue/[id]", () => {
     expect(body.priceDatasetDigest).toBe(manifest.priceDatasetDigest);
   });
 
-  it("prices a shared stop from its own listed pint before the map cell arrives", async () => {
+  it("prices a shared stop from its own pint before the map cell arrives", async () => {
     const id = "venue-1vle947";
     const pin = defined(slim.find((row) => row.id === id));
     expect(pin.bundlePint).toBe(true);

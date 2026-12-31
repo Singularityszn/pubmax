@@ -59,7 +59,7 @@ export default function MessageMateRows({ viewer, mates, beside }: {
   return (
     <>
       {error ? <p className="sendPubError" role="alert">{error}</p> : null}
-      {mates.length > 0 ? <ul className="mateList" aria-label="Mates to message">
+      {mates.length > 0 ? <ul className="mateList" aria-label="Friends to message">
         {mates.map((person) => (
           <li key={person.handle}>
             <button type="button" className="mateRow" aria-disabled={opening ? true : undefined}
@@ -72,7 +72,7 @@ export default function MessageMateRows({ viewer, mates, beside }: {
       </ul> : null}
       <div className="messagesFoot">
         <Button asChild size="large" shape="pill" variant={beside ? "secondary" : "primary"}>
-          <Link<string> href={ADD_FRIENDS_HREF} prefetch={false}><UserPlus size={ICON_SIZE.inline} aria-hidden="true" />Add mates</Link>
+          <Link<string> href={ADD_FRIENDS_HREF} prefetch={false}><UserPlus size={ICON_SIZE.inline} aria-hidden="true" />Add friends</Link>
         </Button>
       </div>
     </>

@@ -242,7 +242,7 @@ function Identity({ handle }: { handle: string }) {
           {card?.displayName ? <span>@{handle}</span> : null}
         </span>
       </Link>
-      <Link<string> prefetch={false} href={invite} className="myListAdd" aria-label="Invite your mates">
+      <Link<string> prefetch={false} href={invite} className="myListAdd" aria-label="Invite your friends">
         <UserPlus size={ICON_SIZE.control} aria-hidden="true" />
       </Link>
     </header>
@@ -252,7 +252,7 @@ function Identity({ handle }: { handle: string }) {
 function Doors({ handle }: { handle: string }) {
   const doors = [
     { title: "Pint Passport", line: "See your stamps", href: `${profilePath(handle)}#passport-been`, icon: Stamp },
-    { title: "Leaderboard", line: "You and your mates", href: "/social/leaderboard", icon: Trophy },
+    { title: "Leaderboard", line: "You and your friends", href: "/social/leaderboard", icon: Trophy },
     { title: "Year in Pints", line: "Your year so far", href: "/pal#year-in-pints", icon: CalendarHeart },
   ];
   return (

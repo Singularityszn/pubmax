@@ -63,10 +63,10 @@ export default function MatesActivity() {
       .then(async (response) => {
         if (!response.ok) {
           discardBody(response);
-          throw new Error("Mates' pints unavailable");
+          throw new Error("Friends' pints unavailable");
         }
         const items = parseMatesActivity(await response.json());
-        if (!items) throw new Error("Mates' pints malformed");
+        if (!items) throw new Error("Friends' pints malformed");
         if (!controller.signal.aborted) setState({ status: "ready", items });
       })
       .catch((error: unknown) => {
@@ -84,7 +84,7 @@ export default function MatesActivity() {
       aria-busy={state.status === "loading"}
     >
       <header>
-        <h2 id="mates-activity-title">Your mates</h2>
+        <h2 id="mates-activity-title">Your friends</h2>
         <Link prefetch={false} href="/social/leaderboard" className="matesActivityBoard">
           Leaderboard
         </Link>
@@ -105,11 +105,11 @@ export default function MatesActivity() {
         />
       ) : state.items.length === 0 ? (
         <p className="matesActivityLine" role="status">
-Nothing from your mates yet.
+Nothing from your friends yet.
         </p>
       ) : (
         <>
-          <RowList label="Prices and challenges from your mates">
+          <RowList label="Prices and challenges from your friends">
             {(showAll ? state.items : state.items.slice(0, FIRST_ROWS)).map((item) => (
               item.kind === "challenge_finished" ? (
                 <RowListItem key={item.id} href={`/u/${encodeURIComponent(item.handle)}` as Route}

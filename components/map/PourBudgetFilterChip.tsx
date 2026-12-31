@@ -25,7 +25,7 @@ export default function PourBudgetFilterChip({ lane, maxPence, readStatus = "rea
       </Chip>
       <span role="status" className="sr-only">{statusLabel}</span>
       {lane !== "beer" && onRetry && readStatus === "degraded" ? (
-        <Button type="button" variant="secondary" onClick={onRetry} aria-label="Try again to load drink prices">Retry</Button>
+        <Button type="button" variant="secondary" onClick={onRetry} aria-label="Retry loading drink prices">Retry</Button>
       ) : null}
     </div>
   );

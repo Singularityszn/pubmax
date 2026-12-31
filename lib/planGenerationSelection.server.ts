@@ -366,7 +366,7 @@ export async function selectAnchoredPlanGenerationCandidates<T extends ScoredPla
       switch (selection.failure.requirement) {
         case "safety": message = "That pub fails the safety check."; break;
         case "exclusions": message = "That pub is excluded from plan suggestions."; break;
-        case "budgetCeiling": message = `That pub's listed price is above your ${budget} budget.`; break;
+        case "budgetCeiling": message = `That pub's price is above your ${budget} budget.`; break;
         case "budgetEvidence": message = `We can't confirm that pub's price within your ${budget} budget.`; break;
         case "accessibility": {
           const need = selection.failure.need;

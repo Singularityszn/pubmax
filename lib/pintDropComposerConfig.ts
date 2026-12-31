@@ -5,7 +5,7 @@ import type { Visibility } from "@/lib/spill";
 // drift apart.
 export const VISIBILITY_COPY: Record<Visibility, { label: string; helper: string }> = {
   public: { label: "Public", helper: "Everyone can see it." },
-  friends: { label: "Mates", helper: "Only people who follow you back." },
+  friends: { label: "Friends", helper: "Only people who follow you back." },
   legacy: {
     label: "Pub notes",
     helper: "Not in the feed. Others see the entry on the pub's page, not your note or price.",

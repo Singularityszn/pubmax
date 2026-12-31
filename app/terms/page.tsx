@@ -52,7 +52,7 @@ export default function TermsPage() {
         <h2 id="what" className="legalH2">What PUBMAXX is</h2>
         <p className="legalBody">
           A map of pubs with prices on it, plus tools to plan a night with your
-          mates. Prices come from three places: baseline records, prices logged
+          friends. Prices come from three places: baseline records, prices logged
           by people standing in the pub, and old prices read out of dated
           archives. That last lot is history. It is what a pint cost years ago,
           never a price for tonight, and it never moves the map. Heritage facts
@@ -140,21 +140,21 @@ export default function TermsPage() {
         <h2 id="crews" className="legalH2">Social groups</h2>
         <p className="legalBody">
           A social group takes its name from the linked Planned Night title. Its
-          owner chooses one visibility setting: private, mates-only, or open.
+          owner chooses one visibility setting: private, friends-only, or open.
           The <Link href="/privacy#crews" className="legalLink">Social groups privacy notice</Link>{" "}
           lists the details that anyone can see while a plan is open. Close
           the plan and it drops out of the public list. The owner, and active
           members without a block between them and the owner, can read the full
           roster and group Plan. An active member does not need a mutual
           follow with the owner. A current invite link gives a limited private
-          or mates-only group preview without an account. A named invitee can
+          or friends-only group preview without an account. A named invitee can
           also read a limited preview after sign-in while their invitation
           remains pending and unexpired.
-          Mates visibility gives the owner&rsquo;s current mates a limited
-          preview, not the roster or full Plan.
+          Friends are people who follow each other. Friends visibility gives the
+          owner&rsquo;s current friends a limited preview, not the roster or full Plan.
         </p>
         <p className="legalBody">
-          Owners and cohosts can invite eligible mates and decide Join
+          Owners and cohosts can invite eligible friends and decide Join
           Requests. An invitation is for its named recipient and ends at its
           expiry. A request is for its requester. Blocks stop access in either
           direction. Do not invite people who do not want to join, share group

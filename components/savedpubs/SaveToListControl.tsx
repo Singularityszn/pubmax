@@ -311,7 +311,7 @@ export default function SaveToListControl({
   const allLists = [...eligibleBuiltInListTypes(venueKind), ...customLists];
 
   return (
-    <section className="saveToList" aria-label="Save this venue to a list">
+    <section className="saveToList" aria-label="Save to a list">
       <div className="saveToListChips">
         {allLists.map((name) => {
           const bookmark = name === WANT_TO_VISIT_LIST ? visit : null;

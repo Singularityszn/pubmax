@@ -28,7 +28,7 @@ async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first
       builtIds: stops, activeCrawl,
       syncUrl: useCrawlUrlSync(useMemo(() => ({ mode: "build", filters: initialFilters, builtIds: stops, selectedVenueId }), [stops, selectedVenueId])),
     });
-    const near = (ids: string[]) => replaceRoute("Pubs near me", ids, () => { onLoad(ids); setStops(ids); });
+    const near = (ids: string[]) => replaceRoute("A route near you", ids, () => { onLoad(ids); setStops(ids); });
     const planArrives = () => loadPlan(["p1", "p2"], () => setStops(["p1", "p2"]));
     return <>
       <button onClick={() => replaceRoute(crawl!.name, crawl!.venueIds, () => onLoad(crawl))}>Walk</button>
@@ -65,13 +65,13 @@ it("asks before a featured crawl replaces a route the reader made", async () => 
   expect(focusAtLoad).toBe(button("Walk"));
 });
 
-it("asks before Pubs near me replaces a route the reader made, and not over its own untouched stops", async () => {
+it("asks before a route near you replaces a route the reader made, and not over its own untouched stops", async () => {
   const onLoad = await press([], null, "Near");
   await act(async () => button("Near, further on")!.click());
   expect(onLoad).toHaveBeenLastCalledWith(["n3", "n4"]);
   await act(async () => button("Add stop")!.click());
   await act(async () => { button("Near")!.click(); await vi.dynamicImportSettled(); });
-  expect(document.querySelector("[role=alertdialog]")?.textContent).toContain("Pubs near me replaces your 3 stops.");
+  expect(document.querySelector("[role=alertdialog]")?.textContent).toContain("A route near you replaces your 3 stops.");
   expect(onLoad).toHaveBeenCalledTimes(2);
   await answer(() => button("Keep mine")!.click());
 });

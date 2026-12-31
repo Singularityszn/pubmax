@@ -69,7 +69,7 @@ test.describe("profile saved venues after a full reload", () => {
     expect(local).toContainEqual(expect.objectContaining({ venueId: COMMUNITY_SHEET_FIXTURE_VENUE_ID, listType: LIST }));
 
     const openLists = page.getByRole("button", { name: "Save to a list", exact: true });
-    const picker = page.getByRole("region", { name: "Save this venue to a list" });
+    const picker = page.getByRole("region", { name: "Save to a list" });
     const wantToVisit = picker.getByRole("button", { name: /^✓?Want to Visit$/ });
     await page.getByText("More actions", { exact: true }).click();
     await openLists.click();
@@ -124,7 +124,7 @@ test.describe("profile saved venues after a full reload", () => {
           response.request().method() === "POST" && new URL(response.url()).pathname === "/api/saved-pubs",
       ),
       sheet
-        .getByRole("region", { name: "Save this venue to a list" })
+        .getByRole("region", { name: "Save to a list" })
         .getByRole("button", { name: LIST, exact: true })
         .click(),
     ]);

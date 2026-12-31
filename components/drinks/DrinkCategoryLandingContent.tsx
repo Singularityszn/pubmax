@@ -35,13 +35,13 @@ export function drinkCategoryFaq(landing: DrinkCategoryLanding): { question: str
     { question: `Where is the cheapest ${serving} in ${place}?`, answer: drinkCategoryAnswer(landing).text },
     {
       question: `How many ${place} pubs list a price for a ${serving}?`,
-      answer: `${landing.totalPricedVenues} ${place} pubs have a listed price for a ${serving} on PUBMAXX.`,
+      answer: `${landing.totalPricedVenues} ${place} pubs have a price for a ${serving} on PUBMAXX.`,
     },
     ...(landing.medianPence === null
       ? []
       : [{
           question: `How much is a ${serving} in a ${place} pub?`,
-          answer: `The middle price is ${formatPence(landing.medianPence)}, from the cheapest listed ${serving} at each of ${landing.totalPricedVenues} pubs. Glass sizes differ, so each price names its own.`,
+          answer: `The middle price is ${formatPence(landing.medianPence)}, from the cheapest ${serving} at each of ${landing.totalPricedVenues} pubs. Glass sizes differ, so each price names its own.`,
         }]),
   ];
 }

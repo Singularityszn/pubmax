@@ -162,6 +162,6 @@ function DrinkPicker({ venueKey, selected, onSelect }: {
           </option>)}
         </select>
       </label>
-    ) : <p>No prices for these pubs yet.</p>}
+    ) : catalogue.coverage === "partial" ? null : <p>No drinks with a price and size at these pubs yet.</p>}
   </div>;
 }

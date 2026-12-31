@@ -288,7 +288,7 @@ function getHomeEndingSelection(
       ...(!leaveByIso
         ? {
             warnings: [
-              "Live leave-by evidence was unavailable when this ending was confirmed.",
+              "Live train times weren't available when you confirmed this.",
             ],
           }
         : {}),

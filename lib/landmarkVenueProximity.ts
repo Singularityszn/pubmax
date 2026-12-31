@@ -6,7 +6,7 @@ import type { Venue } from "@/lib/venues";
 export type NearbyStoryPub = { venue: Venue; km: number };
 
 /** The section head every story surface prints over its nearest story pubs. */
-export const STORY_PUBS_NEARBY_HEADING = "Story pubs nearby";
+export const STORY_PUBS_NEARBY_HEADING = "Historic pubs nearby";
 
 /**
  * Said ONCE, in the section head, never on every row. A distance here is a

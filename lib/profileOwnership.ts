@@ -31,6 +31,7 @@ import { callerUserId, verifyCallerAuth } from "@/lib/authServer";
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { normalizeHandle } from "@/lib/profiles";
+import { HandleUnavailableError } from "@/lib/handleUnavailableError";
 import { isProfileTombstoned, profileStore } from "@/lib/profileStore";
 
 export type OwnershipDecision =
@@ -242,7 +243,7 @@ export async function gateHandleAction(
             error: "This account already has a handle. Use that handle, or rename it first.",
           };
         }
-        if (/isn't available/i.test(message)) {
+        if (err instanceof HandleUnavailableError) {
           return {
             allowed: false,
             status: 409,

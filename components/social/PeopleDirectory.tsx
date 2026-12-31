@@ -305,7 +305,7 @@ export default function PeopleDirectory({
       </h2>
       {directoryEmpty ? null : (
         <p className="peopleDir__body">
-          You&apos;re mates once you follow each other.
+          You&apos;re friends once you follow each other.
         </p>
       )}
 

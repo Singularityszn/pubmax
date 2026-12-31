@@ -59,7 +59,7 @@ export default function VenueGettingThere({
           {locationStatusMessage}
         </span>
         <p className="venueGettingThere__privacy">
-          We don&rsquo;t save your location. We send an approximate point to CityMCP for routes.
+          We don&rsquo;t save your location. We send your rough location to CityMCP for routes.
         </p>
         <button
           type="button"
@@ -154,7 +154,7 @@ export default function VenueGettingThere({
         </button>
       ) : null}
       <p className="venueGettingThere__privacy">
-        We don&rsquo;t save your location. We send an approximate point to CityMCP for each route.
+        We don&rsquo;t save your location. We send your rough location to CityMCP for each route.
         Forget clears it here, but not requests already sent or your browser permission.
         Google gets it only if you open Maps.
       </p>

@@ -120,7 +120,7 @@ function PrivatePoll({ venues, handle, either, when, time, attemptId, report, un
 
   if (!poll) return null;
   return <div className="pubComparisonPoll">
-    <h3>Ask your mates</h3>
+    <h3>Ask your friends</h3>
     <p>{poll.question}</p>
     <ul>{poll.options.map((option) => <li key={option}>{option}</li>)}</ul>
     <p>Only the question, choices and pub links go into the chat.</p>
@@ -174,12 +174,12 @@ function HostedVote({ venues }: { venues: PubChoice[] }) {
         setVotePreview(true);
       }
     }}>
-      Let my mates choose
+      Let my friends choose
     </Button>
     {votePreview ? <div className="pubComparisonVotePreview">
       <h3>Preview your vote</h3>
       <ul>{venues.map((venue) => <li key={venue.id}>{comparisonPubLabel(venue)}</li>)}</ul>
-      <p>{session.signedIn && handle ? "Make a vote to share with your mates." : "You need an account to share the vote."}</p>
+      <p>{session.signedIn && handle ? "Make a vote to share with your friends." : "You need an account to share the vote."}</p>
       <ComparisonVoteLink ids={venues.map((venue) => venue.id)}>Continue to vote</ComparisonVoteLink>
     </div> : null}
   </div>;
@@ -310,7 +310,7 @@ export default function PubComparisonShare({ venues, quick = false }: { venues: 
   }
 
   return <section className="pubComparisonShare" aria-labelledby="comparison-share-title">
-    <h2 id="comparison-share-title">{quick ? "Which pub works?" : "Choose with mates"}</h2>
+    <h2 id="comparison-share-title">{quick ? "Which pub works?" : "Choose with friends"}</h2>
     {!quick ? <p>Your order, totals and meeting point stay private.</p> : null}
     {!quick && venues.length === 2 ? <div className="pubComparisonActions">
       <Button type="button" variant={either ? "primary" : "secondary"} aria-pressed={either} disabled={locked}

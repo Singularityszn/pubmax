@@ -48,7 +48,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const duty = (await searchParams)?.duty;
   if (duty !== undefined) {
     const pair = await sharedDutyPair(duty);
-    if (!pair) return { title: "Comparison unavailable", robots: { index: false } };
+    if (!pair) return { title: "Couldn't compare prices", robots: { index: false } };
     const { title, description, url } = dutyCardCopy(pair);
     return {
       title, description, alternates: { canonical: url }, robots: { index: false, follow: true },
@@ -104,7 +104,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
     return (
       <main id="main" className="pintIndexPage listingShell">
         <SiteNav />
-        <PintIndexScreen title={pair ? "February duty comparison" : "Comparison unavailable"}>
+        <PintIndexScreen title={pair ? "February duty comparison" : "Couldn't compare prices"}>
           {pair ? <DutyCard pair={pair} /> : null}
           <Link className="listingLink" href="/pint-index#duty-comparisons">Back to the Pint Index</Link>
         </PintIndexScreen>
@@ -176,7 +176,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
         <section className="pintIndexSection" aria-labelledby="zoneHeading">
           <h2 id="zoneHeading" className="listingSectionTitle">By fare zone</h2>
           <p className="listingSectionDek">
-            The middle price of each pub&rsquo;s cheapest listed pint. Each pub takes its nearest station&rsquo;s TfL fare zone, which is approximate.
+            The middle price of each pub&rsquo;s cheapest pint. Each pub takes its nearest station&rsquo;s TfL fare zone, which is approximate.
           </p>
           <ZonePintIndexStrip index={zoneIndex ?? computeZonePintIndex([])} />
         </section>

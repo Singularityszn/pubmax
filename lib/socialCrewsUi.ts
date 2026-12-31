@@ -85,7 +85,7 @@ export const CREW_ROLE_LABEL: Record<SocialCrewRole, string> = {
 
 export const CREW_VISIBILITY_LABEL: Record<SocialCrewVisibility, string> = {
   private: "Unlisted",
-  friends: "Mates",
+  friends: "Friends",
   open: "Public",
 };
 
@@ -107,7 +107,7 @@ export const CREW_OWNER_LEAVE_NOTE =
 
 /** Why a stranger cannot be invited. The database refuses it, so the copy owns it. */
 export const CREW_MUTUALS_ONLY_NOTE =
-  "You can only invite mates.";
+  "You can only invite friends.";
 
 export const CREW_INVITE_LINK_NOTE =
   "They can reply in Activity, or you can send this link. It only works for them.";

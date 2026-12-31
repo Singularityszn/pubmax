@@ -23,7 +23,7 @@ describe("price standings", () => {
     expect(decision.priceGbp).toBe(5.4);
   });
 
-  it("keeps an April listing as the listed price in November, ahead of an estimate", () => {
+  it("keeps an April listing as the price in November, ahead of an estimate", () => {
     const april = { priceGbp: 5.85, sourceUrl: "https://guinndex.example/pub", observedAt: "2026-04-11", publisher: "Guinndex" };
     const estimate = { priceGbp: 5.5, basis: "postcode_area:LL", sampleSize: 26, computedAt: "2026-11-23T07:45:21.844Z" };
 
@@ -33,7 +33,7 @@ describe("price standings", () => {
     expect(decision.sourceUrl).toBe(april.sourceUrl);
   });
 
-  it("refuses a listed price whose source is not a public http(s) URL", () => {
+  it("refuses a price whose source is not a public http(s) URL", () => {
     for (const sourceUrl of ["", "javascript:alert(1)", "file:///menu", "https://user:pw@pub.example/menu"]) {
       const decision = priceStandingFor(
         { listed: { priceGbp: 5.9, sourceUrl, observedAt: daysAgo(1) } },

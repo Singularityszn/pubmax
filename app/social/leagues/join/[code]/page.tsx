@@ -7,7 +7,7 @@ import JoinLeagueClient from "./JoinLeagueClient";
 // An invite link. The code is the invite, so a crawler must never keep one.
 export const metadata: Metadata = {
   title: "Join a league",
-  description: "Join a mate's league on PUBMAXX.",
+  description: "Join a friend's league on PUBMAXX.",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

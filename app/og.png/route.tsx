@@ -164,7 +164,7 @@ export async function GET() {
               marginTop: 26,
             }}
           >
-            Compare prices near you, plan a crawl and send it to your mates.
+            Compare prices near you, plan a crawl and send it to your friends.
           </div>
         </div>
 

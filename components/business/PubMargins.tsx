@@ -114,7 +114,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
             {showDrinks && data.drinks.length > SHORT_LIST && !all ? (
               <button type="button" className="businessLink" onClick={() => setAll(true)}>Show all {data.drinks.length}</button>
             ) : null}
-            {nearby.size > 0 ? <p className="businessCostHint">Nearby means within {around.data?.withinKm} km. We count listed prices only, never estimates.</p> : null}
+            {nearby.size > 0 ? <p className="businessCostHint">Nearby means within {around.data?.withinKm} km. We use real prices, never estimates.</p> : null}
             {data.products.length > 0 ? (
               <details>
                 <summary>Costs from your invoices</summary>

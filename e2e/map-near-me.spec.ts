@@ -36,7 +36,7 @@ for (const action of ["map", "crawl"] as const) {
       await expect(sheet.locator(".nmnList > li .nmnCard").first()).toBeVisible();
       await expect(nearMe).toBeEnabled();
     } else {
-      const nearby = page.getByRole("button", { name: "Plan a night near me", exact: true });
+      const nearby = page.getByRole("button", { name: "Plan a route near me", exact: true });
       await expect(nearby).toBeVisible();
       await nearby.click();
       await page.getByRole("button", { name: "Edit stops", exact: true }).click();

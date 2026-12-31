@@ -71,18 +71,18 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
     await storeThemeChoice(page, theme);
     await page.emulateMedia({ reducedMotion: "reduce" });
     const fixture = await open(page);
-    const choose = fixture.section.getByRole("button", { name: `See @${candidate.handle} again as a mate` });
+    const choose = fixture.section.getByRole("button", { name: `See @${candidate.handle} again as a friend` });
     await expect(choose).toBeDisabled();
     if (width === 390 && hasTouch) await fixture.section.getByRole("checkbox").tap();
     else { await fixture.section.getByRole("checkbox").focus(); await page.keyboard.press("Space"); }
     await choose.click();
     await expect(fixture.section.getByRole("button", { name: `Undo choice for @${candidate.handle}` })).toBeVisible();
     expect(fixture.writes).toEqual([{ memberId: BEA, context: "friendship", action: "choose", consent: true }]);
-    await expect(fixture.section.getByRole("link", { name: "Add mate" })).toHaveCount(0);
+    await expect(fixture.section.getByRole("link", { name: "Add friend" })).toHaveCount(0);
   });
 }
 
-test("the private mutual reaches the existing Add mate confirmation without an automatic follow", async ({ page }) => {
+test("the private mutual reaches the existing Add friend confirmation without an automatic follow", async ({ page }) => {
   const fixture = await open(page);
   let follows = 0;
   await page.route(`**/api/profiles/${candidate.handle}**`, route => {
@@ -94,9 +94,9 @@ test("the private mutual reaches the existing Add mate confirmation without an a
   });
   fixture.set({ open: true, closesAt: "2099-11-20T08:00:00Z", items: [{ ...candidate, choice: "chosen", mutual: true }] });
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await fixture.section.getByRole("button", { name: `Add @${candidate.handle} as a mate` }).click();
+  await fixture.section.getByRole("button", { name: `Add @${candidate.handle} as a friend` }).click();
   const destination = page.waitForResponse(response => new URL(response.url()).pathname === `/add/${candidate.handle}`);
-  await fixture.section.getByRole("link", { name: "Add mate" }).click();
+  await fixture.section.getByRole("link", { name: "Add friend" }).click();
   await destination;
   await expect(page).toHaveURL(new RegExp(`/add/${candidate.handle}$`));
   const add = page.getByRole("button", { name: `Add @${candidate.handle}`, exact: true });

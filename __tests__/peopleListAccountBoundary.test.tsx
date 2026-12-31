@@ -167,7 +167,7 @@ describe("a suspended owner's people list at the account boundary", () => {
     expect(document.activeElement).toBe(host.querySelector("section"));
   });
 
-  it("says nothing about following back when it could not read who is a mate", async () => {
+  it("says nothing about following back when it could not read who is a friend", async () => {
     session.userId = "user-suspended";
     const read = vi.spyOn(followStore(), "listMutuals").mockRejectedValue(new Error("down"));
     await renderFollowing();

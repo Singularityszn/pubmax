@@ -86,7 +86,7 @@ async function click(label: string) {
 }
 
 describe("live location consent at the account boundary", () => {
-  it("offers off-screen mates only on the crew link and moves once on request without sharing", async () => {
+  it("offers off-screen friends only on the crew link and moves once on request without sharing", async () => {
     const mate = { memberId: "a", name: "Bea", latitude: 51.482, longitude: 0.008, updatedAt: new Date().toISOString() };
     const people = [mate, { ...mate, memberId: "b", name: "Eli", latitude: 51.461, longitude: -0.303,
       updatedAt: new Date(Date.now() - 240_000).toISOString() }];
@@ -390,17 +390,17 @@ describe("live location consent at the account boundary", () => {
       on: vi.fn(), off: vi.fn(), project: () => ({ x: 50, y: 50 }),
       getContainer: () => canvas,
     } as unknown as LiveMap;
-    const person = { memberId: "mate", name: "Private mate", latitude: 51.5, longitude: -0.13, accuracyM: 10, updatedAt: new Date().toISOString() };
+    const person = { memberId: "mate", name: "Private friend", latitude: 51.5, longitude: -0.13, accuracyM: 10, updatedAt: new Date().toISOString() };
     fetcher.mockResolvedValue(Response.json({ ...view(), people: [person] }));
     rememberLiveLocationNight({ ...SEAT, endsAt: view().endsAt });
     await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" })));
-    expect(canvas.textContent).toContain("Private mate");
+    expect(canvas.textContent).toContain("Private friend");
     let finish!: (value: Response) => void;
     fetcher.mockImplementation(() => new Promise<Response>((resolve) => { finish = resolve; }));
     await act(async () => setProviderIdentity("supabase", "component-owner-b"));
-    expect(canvas.textContent).not.toContain("Private mate");
+    expect(canvas.textContent).not.toContain("Private friend");
     await act(async () => finish(Response.json({}, { status: 404 })));
-    expect(canvas.textContent).not.toContain("Private mate");
+    expect(canvas.textContent).not.toContain("Private friend");
   });
 
   it.each(["plan", "map"])("ignores superseded %s reads and errors after a newer empty result", async (surface) => {
@@ -411,7 +411,7 @@ describe("live location consent at the account boundary", () => {
       getContainer: () => canvas,
     } as unknown as LiveMap;
     const target = surface === "map" ? canvas : container;
-    const person = { memberId: "mate", name: "Private mate", latitude: 51.5, longitude: -0.13, accuracyM: 10, updatedAt: new Date().toISOString() };
+    const person = { memberId: "mate", name: "Private friend", latitude: 51.5, longitude: -0.13, accuracyM: 10, updatedAt: new Date().toISOString() };
     const pending: { resolve: (response: Response) => void; reject: (error: Error) => void; signal?: AbortSignal | null }[] = [];
     fetcher.mockImplementation((_input: unknown, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
       pending.push({ resolve, reject, signal: init?.signal });
@@ -425,13 +425,13 @@ describe("live location consent at the account boundary", () => {
     expect(pending[0]!.signal?.aborted).toBe(true);
     await act(async () => pending[1]!.resolve(Response.json(view())));
     await act(async () => pending[0]!.resolve(Response.json({ ...view(), sharing: true, people: [person] })));
-    expect(target.textContent).not.toContain("Private mate");
+    expect(target.textContent).not.toContain("Private friend");
     if (surface === "plan") expect(target.textContent).not.toContain("Resume sharing");
     await act(async () => document.dispatchEvent(new Event("visibilitychange")));
     await act(async () => document.dispatchEvent(new Event("visibilitychange")));
     await act(async () => pending[3]!.resolve(Response.json({ ...view(), people: [person] })));
     await act(async () => pending[2]!.reject(new Error("offline")));
-    expect(target.textContent).toContain("Private mate");
+    expect(target.textContent).toContain("Private friend");
     expect(target.textContent).not.toContain("Couldn't load who's sharing");
   });
 

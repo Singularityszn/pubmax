@@ -834,7 +834,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const [nearbyError, setNearbyError] = useState<string | null>(null);
   const nearMeNotice = useNearMeNotice({ error: nearbyError, planningOpen, onDismiss: () => setNearbyError(null) });
   // Purpose-limited copy used only after the viewer explicitly asks for travel
-  // times. A location granted for "Pubs near me" must not silently become a
+  // times. A location granted for "Plan a route near me" must not silently become a
   // precise journey request for every venue they inspect.
   const [venueJourneyLocation, setVenueJourneyLocation] =
     useState<UserLocation | null>(null);
@@ -1709,7 +1709,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         setNearbyError(noCrawlNearCopy(location.lat, location.lng, pubVenues));
         return;
       }
-      replaceRoute("Pubs near me", ids, () => {
+      replaceRoute("A route near you", ids, () => {
         setMode("build");
         setBuiltIds(ids);
         mapRoute(request.requestToken);
@@ -2348,7 +2348,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     },
   });
 
-  // "Pubs near me": ask for location, build a crawl from the nearest matching
+  // "Plan a route near me": ask for location, build a crawl from the nearest matching
   // venues. Event handler (not an effect) so setState here is fine. Degrades
   // gracefully — feature-detect geolocation, catch denial, never throws.
   const requestVenueLocation = useCallback(() => {
@@ -3656,12 +3656,12 @@ function MapApplication({ model }: { model: LiveMapModel }) {
               type="button"
               variant="secondary"
               className="w-full uiButton--start"
-              aria-label="List view of venues on the map"
+              aria-label="List view of places on the map"
               aria-pressed={mapListOpen}
               onClick={toggleMobileMapList}
             >
               <List size={16} aria-hidden="true" />
-              {mapListOpen ? "Hide venue list" : "List view"}
+              {mapListOpen ? "Hide list" : "List view"}
             </Button>
             {/* Log a price without a pub picked yet: the map asks which pub. */}
             <MapPriceLogDoor />

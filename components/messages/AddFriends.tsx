@@ -54,7 +54,7 @@ function FriendCode({ handle, url, mutual, onShared }: { handle: string; url: st
         </div>
       </div>
       <p className="friendCodeNote">
-        {mutual ? "You become mates when they accept." : "When they add you, add them back to become mates."}
+        {mutual ? "You become friends when they accept." : "When they add you, add them back to become friends."}
       </p>
       <div className="friendCodeActions">
         <Button type="button" size="large" shape="pill" data-primary-action="" onClick={() => void share()}>Share link</Button>
@@ -71,19 +71,19 @@ function MatesList({ viewer }: { viewer: string }) {
   if (status === "failed") {
     return (
       <p className="sendPubNote" role="alert">
-        Couldn’t load your mates. <button type="button" className="threadRetryBtn" onClick={retry}>Try again</button>
+        Couldn’t load your friends. <button type="button" className="threadRetryBtn" onClick={retry}>Try again</button>
       </p>
     );
   }
   if (mates.length === 0) return null;
   return (
     <section aria-labelledby="your-mates-title">
-      <h2 id="your-mates-title" className="addFriendsTitle">Your mates</h2>
+      <h2 id="your-mates-title" className="addFriendsTitle">Your friends</h2>
       <ul className="mateList">
         {mates.map((person) => (
           <li key={person.handle}>
             <Link href={`/u/${encodeURIComponent(person.handle)}`} prefetch={false} className="mateRow">
-              <MateRow person={person} line="You’re mates" />
+              <MateRow person={person} line="You’re friends" />
             </Link>
           </li>
         ))}
@@ -103,7 +103,7 @@ export default function AddFriends() {
       {enabled ? (
         <section className="friendCode" aria-labelledby="friend-code-title">
           <h2 id="friend-code-title">Your code</h2>
-          <p className="friendCodeNote">Mates scan this to add you.</p>
+          <p className="friendCodeNote">Friends scan this to add you.</p>
           <FriendHubInvite handle={viewer} renderLink={(link) => <FriendCode handle={viewer} {...link} />} />
         </section>
       ) : null}

@@ -149,7 +149,7 @@ function packReads(): string[] {
 describe("VenueMenuTab draws its venue's own price updates", () => {
   it.each([
     ["Pint", true], ["Half pint", false], ["Bottle", false], [null, false],
-  ] as const)("offers an exact comparison for a named listed pint only (%s)", async (servingSize, showPint) => {
+  ] as const)("offers an exact comparison for a named pint only (%s)", async (servingSize, showPint) => {
     const pub = {
       ...venue(null),
       bundlePrices: {

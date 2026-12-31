@@ -308,7 +308,7 @@ function SignInUnavailable({ signedIn, from }: { signedIn: boolean; from: string
     <main id="main" className="loginPage">
       <div className="loginPageInner">
         <PageHead
-          title="Sign-in is temporarily unavailable"
+          title="Sign-in isn't working right now"
           lead={signedIn ? "You are still signed in." : "You can still browse the map."}
           primary={signedIn
             ? <Link href="/map" prefetch={false}>Open the map</Link>

@@ -57,16 +57,16 @@ export function signInReason(from: string | null, pubName: string | null = null)
     return { ask: "vote", title: "Sign in to host the vote", lead: "You choose when to share the link." };
   }
   if (pathname === "/plan" && new URLSearchParams(path.split(/[?#]/)[1]).has("shortlist")) {
-    return { ask: "shortlist", title: "Sign in to make a shortlist", lead: "Choose up to three pubs. Mates vote from your link." };
+    return { ask: "shortlist", title: "Sign in to make a shortlist", lead: "Choose up to three pubs. Friends vote from your link." };
   }
   if (under(pathname, ["/plan"])) {
     return { ask: "plan", title: "Sign in to keep your plan", lead: PLAN_ACCOUNT_LEAD };
   }
   if (under(pathname, ["/crawls", "/p"])) {
-    return { ask: "crawl", title: "Sign in to send your plan", lead: "Your mates get a link. They don't need the app." };
+    return { ask: "crawl", title: "Sign in to send your plan", lead: "Your friends get a link. They don't need the app." };
   }
   if (under(pathname, ["/social", "/u", "/messages", "/activity", "/add", "/rounds", "/profile"])) {
-    return { ask: "mates", title: "Sign in to see your mates", lead: "Choose a handle so mates can find you." };
+    return { ask: "mates", title: "Sign in to see your friends", lead: "Choose a handle so friends can find you." };
   }
-  return { ask: "general", title: "Sign in", lead: "Save pubs, log prices and plan with mates." };
+  return { ask: "general", title: "Sign in", lead: "Save pubs, log prices and plan with friends." };
 }

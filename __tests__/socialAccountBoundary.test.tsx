@@ -407,7 +407,7 @@ describe("Social account boundary", () => {
     transport.authedActionFetch.mockImplementation(async () => json({ posts: [cached] }));
     await show(null);
     await show({ ...A_FEED_POST, visibility: "friends", mutationVersion: 2 });
-    expect(host.querySelector("strong")?.textContent).toBe("Mates");
+    expect(host.querySelector("strong")?.textContent).toBe("Friends");
     await show({ ...A_FEED_POST, visibility: "private", mutationVersion: 3 });
     expect(host.querySelector("strong")?.textContent).toBe("Private");
     expect(transport.authedActionFetch).toHaveBeenCalledTimes(3);

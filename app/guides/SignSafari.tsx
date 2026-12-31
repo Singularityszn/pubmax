@@ -129,12 +129,12 @@ function Walk({ trails }: { trails: SignTrail[] }) {
         {total === 3 && <Postcard key={city} area={area} signs={signs} />}
       </div>
       <div className="signSafariActions">
-        <GuideShare key={city} label="Challenge a mate" title={`Pub Sign Safari · ${area}`}
+        <GuideShare key={city} label="Challenge a friend" title={`Pub Sign Safari · ${area}`}
           path={`/guides#sign-safari-${city}`}
           text={`Pub Sign Safari · ${area}. Can you spot all three? ${signs.map((sign) => names[sign]).join(", ")}.`} />
         {total > 0 && <Button type="button" variant="secondary" onClick={() => update(0)}>Clear my ticks</Button>}
       </div>
-      <p className="guidesSectionDek">Your mate gets the trail. Your ticks stay in this tab.</p>
+      <p className="guidesSectionDek">Your friend gets the trail. Your ticks stay in this tab.</p>
     </div>
   );
 }

@@ -88,7 +88,7 @@ export function RecapWordsLeftOut({ blank, memory, choices, busy, onRepair }: Om
   if (!memory) {
     return (
       <div className="recapWords">
-        <NightNote icon={PenLine}>Your Memory has no pubs yet.</NightNote>
+        <NightNote icon={PenLine}>No pubs here yet.</NightNote>
         {fromDevice(choices) ? <p>Someone else may have written these notes.</p> : null}
         {choices.map((choice) => (
           <Choice key={choice.from} blank={blank} choice={choice} busy={busy} onChoose={onRepair}

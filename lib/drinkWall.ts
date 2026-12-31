@@ -59,7 +59,7 @@ export function validateDrinkWallSubmission(input: unknown): DrinkWallValidation
   const drinkCategory =
     wallCategory === "pint" ? parseVenuePhotoDrinkCategory(raw.drinkCategory) : null;
   if (wallCategory === "pint" && drinkCategory === undefined) {
-    return { ok: false, error: "Choose a listed drink." };
+    return { ok: false, error: "Choose a drink." };
   }
 
   return {

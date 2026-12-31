@@ -11,14 +11,14 @@ const LANDING_FAQ: readonly Question[] = [
     id: "how-it-works",
     question: `How does ${BRAND_NAME} work?`,
     answer:
-      "Find nearby pubs, compare drink prices and share a plan with mates.",
+      "Find nearby pubs, compare drink prices and share a plan with friends.",
     link: { href: "/borough", label: "Compare cheap drinks in London" },
   },
   {
     id: "cheap-pints",
     question: "How do I find cheap pints near me?",
     answer:
-      "Choose a London area or use your location to compare listed pint prices. The cheapest come first.",
+      "Choose a London area or use your location to compare pint prices. The cheapest come first.",
     link: { href: "/near", label: "Find my pint" },
   },
   {
@@ -47,7 +47,7 @@ export default function LandingFaq() {
   return (
     <section className="lpFaq" id="faq" aria-labelledby="lp-faq-title">
       <h2 className="lpFaqTitle" id="lp-faq-title">
-        Common questions
+        Questions
       </h2>
       <div className="lpFaqList">
         {LANDING_FAQ.map((entry) => (

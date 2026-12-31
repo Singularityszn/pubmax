@@ -46,7 +46,7 @@ describe("MapVenueList", () => {
     } finally { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); vi.useRealTimers(); }
   });
 
-  it("shows one listed price on a phone while the linked base pin retires, and keeps a different pub with the same name", () => {
+  it("shows one price on a phone while the linked base pin retires, and keeps a different pub with the same name", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
     const host = document.createElement("div");

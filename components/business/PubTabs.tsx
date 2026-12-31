@@ -128,7 +128,7 @@ function TabsBoard({ board, tabs, shown, onPrices, handle }: { board: Board; tab
   const noDrinks = prices.data?.drinks.length === 0 ? (
     <p>
       {checking > 0 ? "You can open a tab once we confirm a price." : "You have no prices yet."}{" "}
-      {onPrices ? <button type="button" className="businessLink" onClick={onPrices}>{checking > 0 ? "See them in Prices" : "Add them in Prices"}</button> : "Ask the operator to add prices."}
+      {onPrices ? <button type="button" className="businessLink" onClick={onPrices}>{checking > 0 ? "See them in Prices" : "Add them in Prices"}</button> : "Ask a manager to add prices."}
     </p>
   ) : null;
   const gone = opened && !tab && !board.troubles.some((trouble) => trouble.tab.id === opened.id) ? `${opened.label} is no longer open.` : null;

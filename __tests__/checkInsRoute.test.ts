@@ -314,7 +314,7 @@ describe("GET /api/check-ins", () => {
     ["the reader could not be checked", "/api/check-ins", () => {
       routeState.access = { ok: false, status: 503, code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Social access checks are unavailable right now.", retryable: true };
     }],
-    ["a mate cannot be checked", "/api/check-ins", async () => {
+    ["a friend cannot be checked", "/api/check-ins", async () => {
       await mutual("reader", "amy");
       const read = memoryProfileStore.getByHandle.bind(memoryProfileStore);
       vi.spyOn(memoryProfileStore, "getByHandle").mockImplementation((handle) =>

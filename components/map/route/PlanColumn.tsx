@@ -120,7 +120,7 @@ export default function PlanColumn({
     <>
       <Button type="button" variant="secondary" aria-disabled={host.nearby.loading || undefined}
         onClick={host.nearby.loading ? undefined : host.nearby.onPlan}>
-        {host.nearby.loading ? "Finding your location…" : "Plan a night near me"}
+        {host.nearby.loading ? "Finding your location…" : "Plan a route near me"}
       </Button>
       {host.nearby.error ? <p role="alert">{host.nearby.error}</p> : null}
     </>

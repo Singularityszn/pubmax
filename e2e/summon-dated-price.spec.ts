@@ -64,7 +64,7 @@ async function focusedName(page: Page): Promise<string | null> {
 }
 
 function summonDialog(page: Page): Locator {
-  return page.getByRole("dialog", { name: "Invite mates to The Lamb" });
+  return page.getByRole("dialog", { name: "Invite friends to The Lamb" });
 }
 
 async function openSummon(page: Page): Promise<void> {
@@ -92,7 +92,7 @@ async function openSummon(page: Page): Promise<void> {
     await expect(expand).toBeVisible();
     await expand.click();
   }
-  const summon = page.getByRole("button", { name: "Invite mates to The Lamb", exact: true });
+  const summon = page.getByRole("button", { name: "Invite friends to The Lamb", exact: true });
   const dialog = summonDialog(page);
   // A tap before hydration is dropped, and the dialog's chunk loads on first open.
   await expect(async () => {

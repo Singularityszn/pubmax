@@ -499,7 +499,11 @@ describe("map key inventory", () => {
     expect(legend.hint).toContain("not pint prices");
     expect(legend.hint).toContain(SPOONS_VALUE_RESPONSIBLE_LINE);
     // The disc carries no band under the lens either; the pins do.
-    expect(legend.cluster?.note).toContain("Zoom in to see each pub");
+    expect(legend.cluster).toEqual({
+      note: "The number is how many places are here. Zoom in to see each pub.",
+      sample: "12",
+      samplePriced: false,
+    });
     expect(legend.priceCapFilter).toBe(false);
     expect(legend.noAlcoholNote).toBeNull();
     expect(

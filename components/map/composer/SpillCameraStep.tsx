@@ -36,7 +36,7 @@ export function SpillCameraStep({
               alt="Preview of your pint photo"
               decoding="async"
             />
-            <span className="spillShotStamp">Shot ready</span>
+            <span className="spillShotStamp">Photo ready</span>
           </div>
           <button
             type="button"

@@ -7,6 +7,7 @@ import {
   profileStore,
   renameMemoryOwnedProfile,
 } from "@/lib/profileStore";
+import { HandleUnavailableError } from "@/lib/handleUnavailableError";
 import {
   assessPubmaxxHandle,
   evaluateHandleRename,
@@ -248,7 +249,7 @@ export const memoryIdentityHandleStore: IdentityHandleStore = {
             : "Your account already has a PUBMAXX handle. Rename it instead.",
         };
       }
-      return /not available/i.test(message)
+      return error instanceof HandleUnavailableError
         ? { ok: false, code: "taken", error: "That handle is already taken." }
         : { ok: false, code: "storage", error: "Profile storage is unavailable." };
     }
@@ -302,8 +303,7 @@ export const memoryIdentityHandleStore: IdentityHandleStore = {
     try {
       renameMemoryOwnedProfile(owned.profileId, ownerId, handle);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      return /not available/i.test(message)
+      return error instanceof HandleUnavailableError
         ? { ok: false, code: "taken", error: "That handle is already taken." }
         : { ok: false, code: "storage", error: "Profile storage is unavailable." };
     }

@@ -4693,7 +4693,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     // hides Retry, since a re-init can't conjure a context that doesn't exist);
     // every other kind gets an honest one-liner and a Retry that fully re-inits.
     const heading = error.noWebgl
-      ? "Map unavailable"
+      ? "Couldn't load the map"
       : error.kind === "tiles"
         ? "Map couldn't load"
         : error.kind === "no-frame"

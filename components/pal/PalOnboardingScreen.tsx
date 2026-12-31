@@ -29,8 +29,8 @@ const speciesCopy = {
   pigeon: { title: "Pigeon", note: "Knows everyone" },
   badger: { title: "Badger", note: "Steady and kind" },
   corgi: { title: "Corgi", note: "Lively" },
-  hound: { title: "Hound", note: "An older Pal" },
-  raven: { title: "Raven", note: "An older Pal" },
+  hound: { title: "Hound", note: "Relaxed" },
+  raven: { title: "Raven", note: "Clever" },
   rabbit: { title: "Rabbit", note: "Keen" },
   turtle: { title: "Turtle", note: "Slow and steady" },
   squirrel: { title: "Squirrel", note: "Chatty" },
@@ -307,7 +307,7 @@ export default function PalOnboardingScreen({
                 <span><strong>Suggest memories</strong><small>{privacy.proposeMemories ? "You approve each one" : "Pal won't suggest any"}</small></span>
               </label>
               <div className="palPrivacyFacts"><ShieldCheck /><p>You can see, edit or delete any memory.</p></div>
-              <label className="palToggleRow"><input type="checkbox" checked={privacy.visible} onChange={(event) => setPrivacy((current) => ({ ...current, visible: event.target.checked }))} /><span><strong>Show Pal buttons</strong><small>On Home, Plan and Map</small></span></label>
+              <label className="palToggleRow"><input type="checkbox" checked={privacy.visible} onChange={(event) => setPrivacy((current) => ({ ...current, visible: event.target.checked }))} /><span><strong>Show Pal buttons</strong><small>On Explore and Plan</small></span></label>
               <label className="palToggleRow"><input type="checkbox" checked={!privacy.muted} onChange={(event) => setPrivacy((current) => ({ ...current, muted: !event.target.checked }))} /><span><strong>Allow voice</strong><small>Pal only speaks when you ask.</small></span></label>
               {showPalAccountGate && <PalAccountGate configured={configured} title="Sign in to save this Pal" body="Nothing is saved to an account until you sign in." />}
               {error && <p className="palError" role="alert">{error}</p>}

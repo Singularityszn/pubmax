@@ -29,7 +29,7 @@ export function useEventRsvp(occurrence: ListingOccurrence) {
           headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
         });
         const body = await response.json();
-        if (!response.ok || !body.summaries?.[0]) throw new Error(body.error ?? "Could not check this listing.");
+        if (!response.ok || !body.summaries?.[0]) throw new Error(body.error ?? "Couldn't check this event.");
         if (!controller.signal.aborted && current.current === scope) dispatch({ scope, event: { type: "received", summary: body.summaries[0] } });
       } catch {
         if (!controller.signal.aborted && current.current === scope) dispatch({ scope, event: { type: "failed", message: "Could not check who's going. Try again." } });

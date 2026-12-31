@@ -230,7 +230,7 @@ describe("PlanStopList prices", () => {
     expect(cards()[0]!.textContent).not.toContain(priceStandingLabel("none"));
   });
 
-  it("withholds a listed pint for a non-pint plan", async () => {
+  it("withholds a pint price for a non-pint plan", async () => {
     await mount({
       stops: [picked], allowPintPrices: false,
       venues: [{ id: picked.venueId, name: picked.venueName, hasRecordedPrice: true,
@@ -240,7 +240,7 @@ describe("PlanStopList prices", () => {
     expect(cards()[0]!.textContent).not.toContain("1 pint");
   });
 
-  it("shows the index's listed pint for a picked stop that carries no price", async () => {
+  it("shows the index's pint for a picked stop that carries no price", async () => {
     await mount({
       stops: [picked],
       venues: [{

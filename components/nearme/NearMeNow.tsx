@@ -1491,7 +1491,7 @@ function AreaPicker({
                   }}
                 >
                   {entry.label}
-                  {lightly ? <span className="nmnChipTier">Lightly covered</span> : null}
+                  {lightly ? <span className="nmnChipTier">Few prices</span> : null}
                 </ReadyButton>
               </li>
             );

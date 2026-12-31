@@ -333,7 +333,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
             {sentChatId ? (
               <Link<string> href={planChatHref(sentChatId, planId)} prefetch={false}>Open the chat</Link>
             ) : (
-              <a href="#share" onClick={(event) => { if (askToInviteMates(planId)) event.preventDefault(); }}>Invite mates</a>
+              <a href="#share" onClick={(event) => { if (askToInviteMates(planId)) event.preventDefault(); }}>Invite friends</a>
             )}
           </Button>
           <Button asChild variant="secondary" size="large" className="planCard__secondary">

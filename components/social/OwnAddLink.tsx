@@ -64,7 +64,7 @@ export default function OwnAddLink({ target, accountId }: { target: string; acco
       if (!response.ok) throw new Error(errorMessageFrom(data, "Couldn't change your link. Try again."));
       setToken(action === "create_invite" ? data.token : null);
       setHasActiveLinks(action === "create_invite");
-      if (action === "revoke_all_invites") setNotice("All auto-add links are off. You keep your mates.");
+      if (action === "revoke_all_invites") setNotice("All auto-add links are off. You keep your friends.");
     } catch (error) {
       // If a renewal fails, the link on screen still works.
       if (!renewal) setNotice(error instanceof Error ? error.message : "Couldn't change your link. Try again.");
@@ -106,7 +106,7 @@ export default function OwnAddLink({ target, accountId }: { target: string; acco
         <h1 className="confirmFollowTitle">Share your link</h1>
         <p className="confirmFollowBody">This is your own link.</p>
         <p className="confirmFollowBody">
-          {ownToken ? "Anyone who accepts this link becomes your mate. It lasts 7 days, for up to 25 people. Each share makes a new link." : "With an auto-add link, you add back anyone who accepts it. With your normal link, you add them back yourself."}
+          {ownToken ? "Anyone who accepts this link becomes your friend. It lasts 7 days, for up to 25 people. Each share makes a new link." : "With an auto-add link, you add back anyone who accepts it. With your normal link, you add them back yourself."}
         </p>
         {ownToken ? null : (
           <Button type="button" variant="secondary" disabled={inviteBusy || loadingLinks} onClick={() => void manageInvite("create_invite")}>

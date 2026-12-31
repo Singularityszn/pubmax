@@ -107,7 +107,7 @@ describe("the round forecast", () => {
     { id: "m4", name: "Viv" },
   ];
 
-  it("reads a listed pint and a stated 175 ml glass, says not listed for the rest, and totals what it read", () => {
+  it("reads a pint price and a stated 175 ml glass, says not listed for the rest, and totals what it read", () => {
     const pub = venue({
       cheapestPrice: 5.4,
       bundlePrices: { listed: { priceGbp: 5.4, sourceUrl: "https://example.com", observedAt: RECENT } },

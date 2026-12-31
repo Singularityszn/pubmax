@@ -58,7 +58,7 @@ function accountRows(profile: string): AccountRow[] {
   return [
     { href: `${profile}#passport-been` as Route, icon: Stamp, title: "Pint Passport" },
     { href: "/social/list", icon: ListOrdered, title: "My pubs" },
-    { href: "/social", icon: UsersRound, title: "Find mates" },
+    { href: "/social", icon: UsersRound, title: "Find friends" },
     { href: "/pal", icon: MessageCircle, title: "Pub Pal" },
     { href: "/social/leaderboard", icon: ChartNoAxesColumn, title: "Leaderboard" },
     { href: "/pal#year-in-pints", icon: Film, title: "Year in Pints" },

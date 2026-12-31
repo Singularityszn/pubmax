@@ -238,7 +238,7 @@ export default function MessagesInboxClient({
       ) : null}
 
       {viewerSession.signedOut && (needsSignIn || !user) ? (
-        <EmptyState title="Chat with your mates" />
+        <EmptyState title="Chat with your friends" />
       ) : !accountDataReady ? (
         <InboxLoading />
       ) : viewerSession.unresolved ? (

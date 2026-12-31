@@ -55,7 +55,7 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
     if (identityUnavailable || (viewer.signedIn && !user)) {
       retryIdentity();
       setPhase("idle");
-      return report("Couldn’t check your account. Tap Invite mates here to retry.");
+      return report("Couldn’t check your account. Tap Invite friends here to retry.");
     }
     if (!viewer.signedOut && !handle) {
       setPhase("leaving");

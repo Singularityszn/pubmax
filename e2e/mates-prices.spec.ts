@@ -35,7 +35,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const width of WIDTHS) {
-  test(`signed out, the venue sheet shows no "Your mates paid" block at ${width}px`, async ({
+  test(`signed out, the venue sheet shows no "Your friends paid" block at ${width}px`, async ({
     page,
   }) => {
     test.slow();
@@ -55,9 +55,9 @@ for (const width of WIDTHS) {
 
     await expect(page.locator(".matesPrices")).toHaveCount(0);
     await expect(page.locator(".matesPricesFact")).toHaveCount(0);
-    await expect(page.getByText("Your mates paid", { exact: true })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Your mates paid" })).toHaveCount(0);
-    expect(matesReads, "a signed-out sheet must not read mates' prices").toEqual([]);
+    await expect(page.getByText("Your friends paid", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Your friends paid" })).toHaveCount(0);
+    expect(matesReads, "a signed-out sheet must not read friends' prices").toEqual([]);
 
     expect(errors).toEqual([]);
   });

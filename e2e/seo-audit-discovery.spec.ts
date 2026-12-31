@@ -64,7 +64,7 @@ test.describe("completed public discovery documents without JavaScript", () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://pubmaxxing.com/area/victoria");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index, follow/);
     await expect(page.locator(".drinkBrandDirectory__from")).toHaveText(
-      /^The cheapest listed pint in Victoria is £\d+\.\d{2} at .+ \(.+, checked \d{1,2} [A-Z][a-z]+ \d{4}\)\.$/,
+      /^The cheapest pint in Victoria is £\d+\.\d{2} at .+ \(.+, checked \d{1,2} [A-Z][a-z]+ \d{4}\)\.$/,
     );
     await expect(page.getByRole("link", { name: "Open Victoria on the map" })).toHaveAttribute("href", "/map?area=victoria");
     expect(sitemap).toContain("<loc>https://pubmaxxing.com/area/victoria</loc>");

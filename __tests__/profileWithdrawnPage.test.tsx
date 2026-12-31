@@ -410,10 +410,10 @@ describe("a withdrawn account's public profile page", () => {
       session.user = { id: "viewer-bob" };
       session.handle = "bob_bitter";
       profileResponse = Promise.resolve(json({
-        profile: { ...LIVE_PROFILE, visibility: "private", bio: "For mates only" },
+        profile: { ...LIVE_PROFILE, visibility: "private", bio: "For friends only" },
         projection: "full",
       }));
-      expect(await visit("alice_pints")).toContain("For mates only");
+      expect(await visit("alice_pints")).toContain("For friends only");
 
       let finish!: (response: Response) => void;
       profileResponse = new Promise((resolve) => { finish = resolve; });
@@ -427,7 +427,7 @@ describe("a withdrawn account's public profile page", () => {
 
       const pending = await visit(handle);
       expect(pending).toContain("Loading profile");
-      expect(pending).not.toContain("For mates only");
+      expect(pending).not.toContain("For friends only");
       expect(pending).not.toContain("Alice");
       expect(pending).not.toContain("isn’t taken");
       expect(host.querySelector('[data-primary-action]')).toBeNull();
@@ -439,7 +439,7 @@ describe("a withdrawn account's public profile page", () => {
         }));
       });
       expect(host.querySelector("h1")?.textContent).toBe("Alice");
-      expect(host.textContent).not.toContain("For mates only");
+      expect(host.textContent).not.toContain("For friends only");
       expect(host.textContent).not.toContain("isn’t taken");
       expect(host.querySelector("#saved-pubs")).toBeNull();
     },

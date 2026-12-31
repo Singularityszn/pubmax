@@ -134,8 +134,8 @@ export default function OperatorTableRequests({ venueId }: { venueId: string }) 
   }, [venueId, attempt]);
 
   return (
-    <section className="operatorRailRequests" aria-label="Venue insights">
-      <h3 className="operatorRailRequestsHeading">Your venue this week</h3>
+    <section className="operatorRailRequests" aria-label="Your pub this week">
+      <h3 className="operatorRailRequestsHeading">Your pub this week</h3>
       {read === undefined ? <p className="operatorRailBody" role="status">Checking your requests…</p>
         : read ? <InboxView {...read} />
           : <p className="operatorRailBody" role="status">We could not load your table requests just now.</p>}

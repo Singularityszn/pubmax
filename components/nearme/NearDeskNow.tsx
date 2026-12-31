@@ -31,6 +31,7 @@ import {
   type DeskCard,
   type DeskKindFilter,
   type DeskPatchReason,
+  DESK_WIFI_UNKNOWN,
 } from "@/lib/nearDesk";
 import { loadDeskVenues, type DeskVenueLoad } from "@/lib/nearDeskVenues";
 import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
@@ -141,7 +142,7 @@ function DeskFacts({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean }
     <>
       <ul className="ndnFacts">
         {card.address ? <li>{card.address}</li> : null}
-        {card.amenityLines.filter((line) => !(hasListedWifi && line === "Wi-Fi not stated")).map((line) => (
+        {card.amenityLines.filter((line) => !(hasListedWifi && line === DESK_WIFI_UNKNOWN)).map((line) => (
           <li key={line}>{line}</li>
         ))}
         {card.verifiedWorkAccess.length > 0

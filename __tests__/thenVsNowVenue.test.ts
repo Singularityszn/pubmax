@@ -73,7 +73,7 @@ describe("a selected drink's price story", () => {
     lens: { category: price?.category ?? "coffee", price, status: "ready" },
   }));
 
-  it("shows an exact logged pint without a listed price or a fabricated change", () => {
+  it("shows an exact logged pint without a price or a fabricated change", () => {
     const markup = renderToStaticMarkup(createElement(VenuePriceStory, {
       venue: listedVenue(), lens: { category: "beer", noun: "Guinness", price: null, status: "ready" },
       drops: [
@@ -142,7 +142,7 @@ describe("computeVenuePriceStory", () => {
       expect(markup).toContain(`£${priceGbp.toFixed(2)}`);
       expect(markup).not.toContain("Logged");
       expect(markup).not.toContain("15 September 2026");
-      expect(markup).toContain("Can&#x27;t compare. The earlier price was for a different drink or size.");
+      expect(markup).toContain("We can&#x27;t compare the earlier price with this one.");
       expect(markup).not.toContain("vpsArrow");
       expect(markup).not.toContain("vpsBars");
       expect(markup).not.toContain("vpsDelta");
@@ -308,7 +308,7 @@ describe("computeVenuePriceStory", () => {
     expect(story.baseline).toEqual({
       gbp: 4,
       provenance: "sourced",
-      label: "Price on record",
+      label: "Last known price",
       evidence: {
         drink: null,
         serving: null,

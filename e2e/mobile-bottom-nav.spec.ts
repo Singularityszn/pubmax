@@ -39,10 +39,10 @@ test.describe("Nearby price evidence on a phone", () => {
           priceSource: "Venue website", priceObservedAt: "2026-11-29" },
       ] }));
       await page.goto("/nearby");
-      const map = page.getByRole("region", { name: "Map of listed pint prices" });
+      const map = page.getByRole("region", { name: "Map of pint prices" });
       await expect(map).toHaveCount(0);
       await page.getByRole("searchbox", { name: "Search pubs or areas" }).fill("Westminster");
-      const list = page.getByRole("list", { name: "Listed pint prices" });
+      const list = page.getByRole("list", { name: "Pint prices" });
       await expect(list.getByRole("link")).toHaveCount(2);
       for (const view of ["list", "map"] as const) {
         if (view === "map") {

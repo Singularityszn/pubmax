@@ -276,7 +276,7 @@ describe("ConfirmFollow", () => {
     const html = render();
 
     expect(html).toContain("Add @karan");
-    expect(html).toContain("You&#x27;re mates once they add you back.");
+    expect(html).toContain("You&#x27;re friends once they add you back.");
     expect(html).not.toContain("Create account and add");
   });
 
@@ -359,7 +359,7 @@ describe("ConfirmFollow", () => {
     // The door marker is one-shot. A second account on the same tab cannot
     // inherit the first account's return and auto-follow.
     expect(followAction.request).toHaveBeenCalledTimes(1);
-    expect(container?.textContent).toContain("You become mates");
+    expect(container?.textContent).toContain("You become friends");
     expect(container?.textContent).not.toContain("You added @karan");
   });
 
@@ -376,7 +376,7 @@ describe("ConfirmFollow", () => {
     const kept = new URL(String(vi.mocked(window.history.replaceState).mock.lastCall?.[2]));
     expect(kept.searchParams.get("t")).toBe(props.token);
     expect(kept.searchParams.has("auto")).toBe(false);
-    expect(container?.textContent).toContain("You become mates");
+    expect(container?.textContent).toContain("You become friends");
   });
 
   it("does not auto-add a crafted auto=1 that never took a door", async () => {
@@ -437,7 +437,7 @@ describe("ConfirmFollow", () => {
       expect(container?.textContent).toContain("That account isn't here any more.");
     });
     expect(container?.textContent).not.toContain("is in your lot.");
-    expect(container?.textContent).not.toContain("You&#x27;re mates once they add you back.");
+    expect(container?.textContent).not.toContain("You&#x27;re friends once they add you back.");
     // The card still asks "Add @karan?"; the BUTTON that would retry is gone.
     expect(container?.textContent ?? "").not.toMatch(/Add @karan(?!\?)/);
   });
@@ -466,7 +466,7 @@ describe("ConfirmFollow", () => {
       });
     }
 
-    it("tells a mate they are already each other's lot, with no Add to press", async () => {
+    it("tells a friend they are already each other's lot, with no Add to press", async () => {
       const stub = stubEdges({ viewerFollowing: true, followsViewer: true });
       mountEnvironment();
       await openAddLink();
@@ -508,7 +508,7 @@ describe("ConfirmFollow", () => {
       expect(container?.textContent).not.toContain("is in your lot.");
     });
 
-    it("makes the pair mates, and says so, when the add lands on somebody who added them first", async () => {
+    it("makes the pair friends, and says so, when the add lands on somebody who added them first", async () => {
       stubEdges({ viewerFollowing: false, followsViewer: true });
       const storage = mountEnvironment();
       markAddLinkDoorTaken(storage, Date.now(), "karan");

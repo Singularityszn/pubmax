@@ -203,7 +203,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
             setMapError(false);
           }}><MapIcon size={16} aria-hidden="true" />{mapToggleLabel}</Chip>
         </div>
-        {mapError ? <p role="status">Map unavailable.</p> : null}
+        {mapError ? <p role="status">Couldn&apos;t load the map.</p> : null}
         {showingMap ? (
           <NearbyPriceMap rows={rows} center={mapCenter} onUnavailable={onMapUnavailable} onSearch={onMapSearch} />
         ) : (

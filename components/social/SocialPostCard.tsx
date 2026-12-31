@@ -117,7 +117,7 @@ function PostHeader({ post, area, venueId, venueName, score }: {
 }) {
   const when = relativeTime(post.createdAt);
   const mates = [...new Set([...(post.tags ?? []), ...(post.photo?.tags ?? [])].map((tag) => tag.handle))];
-  const audience = { friends: "Mates", private: "Only you", public: "Public" }[post.visibility];
+  const audience = { friends: "Friends", private: "Only you", public: "Public" }[post.visibility];
   const avatar = (
     <HandleAvatar
       handle={post.author.handle ?? HIDDEN_NAME_AUTHOR_LABEL}
@@ -208,7 +208,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
     <article className="socialPostCard" data-has-media={hasMedia ? "true" : undefined}>
       <PostHeader post={post} area={area} venueId={exactVenueId} venueName={venueName} score={hasMedia ? null : score} />
       {post.kind === "feature_request" ? (
-        <p className="socialPostKind">Feature request</p>
+        <p className="socialPostKind">App idea</p>
       ) : null}
       <SocialPostMedia post={post} score={score} ticket={ticket} onOpenVideo={onOpenVideo} onPhotoCheer={interactive ? () => reactionRef.current?.cheer() : undefined} />
       {post.video && post.moderationState !== undefined && post.moderationState !== "approved" ? <SocialMediaReview kind="Video" /> : null}

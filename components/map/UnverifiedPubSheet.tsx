@@ -536,7 +536,7 @@ function PubSheet({
 
       {priceRequested && priceEntry}
 
-      <div className="unverifiedPubActions" aria-label="Public venue actions">
+      <div className="unverifiedPubActions" aria-label="Pub actions">
         <Button variant="secondary" asChild>
           <a href={venueDirectionsUrl(pub, null)} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${pub.name}`}
             onClick={(event) => {

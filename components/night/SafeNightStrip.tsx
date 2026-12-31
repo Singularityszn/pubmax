@@ -188,7 +188,7 @@ export function SafeNightStrip({ planId, venue, cityId }: SafeNightStripProps) {
       {open ? (
         <div className="nightSafe__body" id={bodyId}>
           <p className="nightSafe__line">
-            Watch your drink. If you feel unwell, tell your mates and the bar staff.
+            Watch your drink. If you feel unwell, tell your friends and the bar staff.
           </p>
           <p className="nightSafe__line">
             <a className="nightSafe__tel" href="tel:999">

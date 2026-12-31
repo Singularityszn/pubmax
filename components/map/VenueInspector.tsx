@@ -68,8 +68,8 @@ import "./accessibilityFilters.css";
 const VenueOverviewTab = lazyPanel(loadVenueOverview, "Couldn't load the details.", PARENT_SUSPENSE);
 const VenueStoryTab = lazyPanel(
   () => import("./inspector/VenueStoryTab"),
-  "Couldn't load the story.",
-  <span role="status">Loading story…</span>,
+  "Couldn't load the history.",
+  <span role="status">Loading history…</span>,
 );
 const VenueMenuTab = lazyPanel(
   () => import("./inspector/VenueMenuTab"),

@@ -5,7 +5,7 @@ test.describe("withdrawn and blocked public profile URLs", () => {
     const response = await page.goto("/u/karansdad");
     expect(response?.status()).toBe(404);
 
-    await expect(page.getByRole("heading", { name: "Page not found." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Claim this handle" })).toHaveCount(0);
     await expect(page.getByText("@karansdad")).toHaveCount(0);
   });

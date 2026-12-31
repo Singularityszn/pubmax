@@ -84,7 +84,7 @@ async function startCompass(page: Page) {
 }
 
 for (const theme of ["light", "dark"] as const) {
-  test(`${theme}: the needle points at the cheapest listed pint and says when you face it`, async ({ page }) => {
+  test(`${theme}: the needle points at the cheapest pint and says when you face it`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     await quietFirstRun(page, theme);
     await stubPosition(page, "soho");

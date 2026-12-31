@@ -102,7 +102,7 @@ export default function ChooseAreaSheet({
         <SheetStepProgress steps={OPENING_STEPS} label="Opening progress" variant="map" />
       ) : null}
       {spots ? <MapSpotChoices cityId={cityId} {...spots} /> : null}
-      {destination ? <button type="button" className="chooseAreaRow" onClick={() => clearMapChosenArea()}>Clear destination</button> : null}
+      {destination ? <button type="button" className="chooseAreaRow" onClick={() => clearMapChosenArea()}>Clear place</button> : null}
       <SavedMapChoices cityId={cityId} drinkLane={drinkLane} noAlcoholView={noAlcoholView} onShowDrink={onShowDrink} onPick={onPick} />
       <div className="chooseAreaSearch">
         <label htmlFor="choose-area-search">Search areas</label>

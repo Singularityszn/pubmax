@@ -180,7 +180,7 @@ export default function CrawlReceipt({ crawl }: { crawl: WildCrawl }) {
                   </p>
                   {listedUnpriced > 0 ? (
                     <p className="crawlReceipt__warn">
-                      {listedUnpriced} {listedUnpriced === 1 ? "stop has" : "stops have"} no listed price, so the
+                      {listedUnpriced} {listedUnpriced === 1 ? "stop has" : "stops have"} no price, so the
                       total leaves {listedUnpriced === 1 ? "it" : "them"} out.
                     </p>
                   ) : null}
@@ -250,7 +250,7 @@ export default function CrawlReceipt({ crawl }: { crawl: WildCrawl }) {
                   </p>
                   {listedUnpriced > 0 ? (
                     <p className="crawlReceipt__warn">
-                      {listedUnpriced} {listedUnpriced === 1 ? "stop has" : "stops have"} no listed price.
+                      {listedUnpriced} {listedUnpriced === 1 ? "stop has" : "stops have"} no price.
                     </p>
                   ) : null}
                   {missingWarn}

@@ -143,7 +143,7 @@ export function ResultPanel({
     return (
       <>
         <p className="firstRunEyebrow">Your answer</p>
-        <h1 className="firstRunQuestion">No listed prices {areaLabel} yet.</h1>
+        <h1 className="firstRunQuestion">No prices {areaLabel} yet.</h1>
         <p className="firstRunLead">Choose another London area.</p>
       </>
     );
@@ -207,10 +207,9 @@ export function CompanionPanel({ companion, phone, onChoose }: {
 }) {
   return (
     <>
-      <p className="firstRunEyebrow">Your companion</p>
       <h1>Pick your Pub Pal.</h1>
       <p className="firstRunLead">
-        {phone ? "They all give the same prices and routes." : "They all give the same prices and routes."}
+        They all give the same prices and routes.
       </p>
 
       <div className="firstRunCompanionGrid" role="group" aria-label="Choose your Pub Pal">

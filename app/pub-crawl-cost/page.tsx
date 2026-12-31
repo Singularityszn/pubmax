@@ -96,7 +96,7 @@ export default async function PubCrawlCostPage() {
         </p>
         <p className="legalBody">
           Check{" "}
-          <Link href="/map" prefetch={false} className="legalLink">listed prices on the map</Link>{" "}
+          <Link href="/map" prefetch={false} className="legalLink">prices on the map</Link>{" "}
           or <Link href="/borough" className="legalLink">compare London boroughs</Link>.
         </p>
       </section>

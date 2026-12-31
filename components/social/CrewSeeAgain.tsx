@@ -165,23 +165,23 @@ function PrivateReconnection({ crewId, scope }: Props & { scope: string }) {
         <p className="crews__memberHandle">{displayHandle(item.handle)}</p>
         {item.mutual ? <>
           <p>You both chose each other.</p>
-          <Button variant="secondary" aria-disabled={waiting} onClick={() => void offerMate(item)}>Add {displayHandle(item.handle)} as a mate</Button>
+          <Button variant="secondary" aria-disabled={waiting} onClick={() => void offerMate(item)}>Add {displayHandle(item.handle)} as a friend</Button>
           {adding === item.memberId ? <div>
-            <p>Adding a mate follows them, and that can show on public lists. Your choice here stays private.</p>
+            <p>Adding a friend follows them, and that can show on public lists. Your choice here stays private.</p>
             <div className="crews__formActions">
-              <Button asChild variant="secondary"><a aria-disabled={waiting} href={`/add/${encodeURIComponent(item.handle)}`} onClick={event => void continueToMate(event, item)}>Add mate</a></Button>
+              <Button asChild variant="secondary"><a aria-disabled={waiting} href={`/add/${encodeURIComponent(item.handle)}`} onClick={event => void continueToMate(event, item)}>Add friend</a></Button>
               <Button variant="ghost" aria-disabled={waiting} onClick={() => { if (!waiting) setAdding(null); }}>Keep this private</Button>
             </div>
           </div> : null}
         </> : item.choice === "chosen" ? <p>Saved. Only you can see it.</p> : null}
         {item.choice === "none" && !item.mutual && view.data.open ? <Button variant="secondary" disabled={!consent} aria-disabled={waiting}
-          onClick={() => void change(item, "choose")}>See {displayHandle(item.handle)} again as a mate</Button> : null}
+          onClick={() => void change(item, "choose")}>See {displayHandle(item.handle)} again as a friend</Button> : null}
         {item.choice === "chosen" || item.mutual ? <Button variant="ghost" aria-disabled={waiting}
           onClick={() => void change(item, "withdraw")}>{item.mutual ? `Dismiss ${displayHandle(item.handle)}` : `Undo choice for ${displayHandle(item.handle)}`}</Button> : null}
       </li>)}
     </ul> : <p>No one to choose right now.</p>}
     <p>You can undo a choice, but you can’t make it again for this night.</p>
-    <p>This doesn’t add them as a mate or change who can message you.</p>
+    <p>This doesn’t add them as a friend or change who can message you.</p>
     <ReportPerson handles={view.data.items.map(item => item.handle)} />
     <p role="status" aria-live="polite">{view.notice === "saved" ? "Only you can see your choice." : ""}</p>
   </section>;

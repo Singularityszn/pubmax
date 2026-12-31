@@ -123,7 +123,7 @@ export function useFairPintPlan(cityId: string, area: string, onGenerated: (valu
         type: "failed",
         request,
         error:
-          error instanceof Error && /start time|route details/.test(error.message)
+          error instanceof Error && /start time|check the route/.test(error.message)
             ? error.message
             : "No connection. Your budget is saved. Try again.",
         retryAt: 0,

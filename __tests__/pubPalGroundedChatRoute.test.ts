@@ -58,7 +58,7 @@ import type { AskResponseBody } from "@/lib/ask/types";
 
 const REQUESTS = [
   { query: "Cheap pints near Soho", count: 4 },
-  { query: "Find me three pubs near Soho with listed pint prices. Show the source dates and the map.", count: 3 },
+  { query: "Find me three pubs near Soho with pint prices. Show the source dates and the map.", count: 3 },
 ];
 
 describe("configured Pub Pal local record answers", () => {

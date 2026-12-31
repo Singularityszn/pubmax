@@ -23,7 +23,7 @@ export default function StreetRoundComparison({ round, path }: { round: StreetRo
   const { title, totals, difference, period } = streetRoundCopy(round);
   const pick = round.venues.find((pub) => pub.id === picked);
   const invitation = pick ? `I'd pick ${pick.name}. What do you think?` : "Which pub works for everyone?";
-  const text = `${invitation}\n${title}. ${totals} Prices listed ${period}.`;
+  const text = `${invitation}\n${title}. ${totals} Prices from ${period}.`;
   const busy = status === "sharing";
 
   async function share() {
@@ -40,7 +40,7 @@ export default function StreetRoundComparison({ round, path }: { round: StreetRo
   return (
     <section ref={roundRef} id="street-round" className="streetRound" aria-labelledby="street-round-title">
       <h2 id="street-round-title">{title}</h2>
-      <p>{difference} Prices listed {period}.</p>
+      <p>{difference} Prices from {period}.</p>
       <div className="streetRoundPubs">
         {round.venues.map((pub) => {
           const selected = pub.id === picked;

@@ -207,7 +207,7 @@ export default function PeopleListClient({
                   </span>
                 </Link>
                 {mate ? (
-                  <span className="peopleDir__self">Mates</span>
+                  <span className="peopleDir__self">Friends</span>
                 ) : null}
               </li>
             );

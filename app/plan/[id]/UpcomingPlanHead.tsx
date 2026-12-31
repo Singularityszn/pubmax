@@ -63,7 +63,7 @@ export default function UpcomingPlanHead({ planId, title, stopCount, hostName, c
         : reader === "invited" ? `${pubs}. Join to see them.`
           : reader === "outsider" ? `${pubs}. Ask ${hostName === "Your host" ? "your host" : hostName} for the invite link to join.`
             : `${pubs} on the plan.`}
-      primary={reader === "crew" ? <a href="#share">Invite mates</a>
+      primary={reader === "crew" ? <a href="#share">Invite friends</a>
         : reader === "invited" ? <a href="#plan-crew-title" onClick={showPlanCrew}>Join</a>
           : <Link prefetch={false} href="/plan">Plan a night</Link>}
       secondary={own

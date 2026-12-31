@@ -58,7 +58,7 @@ export function tonightDistanceLine(distanceKm: number | null): string | undefin
 }
 
 export function tonightPickGroup(pick: LocatedTonightPick, hasDestination: boolean): string {
-  if (pick.mate) return "Mates’ nights";
+  if (pick.mate) return "Friends’ nights";
   if (!hasDestination) return "What’s on";
   if (pick.distanceKm === null) return "More nights";
   return pick.distanceKm <= TONIGHT_NEAR_KM ? "Near your destination" : "Further away";

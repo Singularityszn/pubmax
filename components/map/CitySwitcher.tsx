@@ -264,7 +264,7 @@ function CitySwitcherTrigger({
         aria-haspopup={destination ? "dialog" : "listbox"}
         aria-expanded={destination ? undefined : open}
         aria-controls={destination ? undefined : listId}
-        aria-label={destination ? `Destination: ${destination.name}. Change destination` : `Map area: ${namedArea ?? current.displayName}. Change city`}
+        aria-label={destination ? `Destination: ${destination.name}. Change place` : `Map area: ${namedArea ?? current.displayName}. Change city`}
         onClick={() => destination && onOpenDestination ? onOpenDestination() : setOpen((value) => !value)}
       >
         <span className="citySwitcherLabel citySwitcherLabelFull">

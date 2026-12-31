@@ -202,7 +202,7 @@ describe("GET/POST /api/wanted", () => {
     const res = await POST(
       post({
         action: "pending",
-        rawPaste: "mystery riverside from a mate",
+        rawPaste: "mystery riverside from a friend",
         sourceUrl: "https://www.tiktok.com/@x/video/1",
       }),
     );

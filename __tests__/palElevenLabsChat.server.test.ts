@@ -171,7 +171,7 @@ const toolTurnPayload = {
         venueId: "london-a",
         title: "The Crown",
         place: "Soho",
-        note: "Listed pint.",
+        note: "Pint.",
         price: 4.8,
       },
     ],
@@ -279,7 +279,7 @@ describe("runPalElevenLabsChatTurn", () => {
   it.each([
     "Cheap pints near Soho",
     "Cheapest decent pint for a quick one after work",
-    "Find me three pubs near Soho with listed pint prices. Show the source dates and the map.",
+    "Find me three pubs near Soho with pint prices. Show the source dates and the map.",
   ])("answers local pint discovery when the provider is unavailable: %s", async (query) => {
     vi.stubEnv("TYPESAFE_API_KEY", "unused-test-key");
     const deniedFetch = vi.fn(offlineFetch);

@@ -263,7 +263,7 @@ beforeEach(() => {
         return Response.json({
           visibility: "member", live: true, sharing: state.sharing && String(input).includes("60000000-0000-4000-8000-000000000001"),
           endsAt: new Date(Date.now() + 60_000).toISOString(),
-          people: init?.method === "DELETE" ? [] : [{ memberId: "mate", name: "Private mate", latitude: 51.5, longitude: -0.13, accuracyM: 10, updatedAt: new Date().toISOString() }],
+          people: init?.method === "DELETE" ? [] : [{ memberId: "mate", name: "Private friend", latitude: 51.5, longitude: -0.13, accuracyM: 10, updatedAt: new Date().toISOString() }],
         });
       }
       if (String(input).endsWith("/attendance")) {
@@ -336,10 +336,10 @@ it.each([403, 404, "preview"] as const)("keeps account Stop after the Crew refre
   await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
   expect(state.sharing).toBe(true);
   expect(geolocation.watchPosition).toHaveBeenCalledTimes(1);
-  expect(container.textContent).toContain("Private mate");
+  expect(container.textContent).toContain("Private friend");
   state.crewReadResult = result;
   await act(async () => window.dispatchEvent(new Event("focus")));
-  expect(container.textContent).not.toContain("Private mate");
+  expect(container.textContent).not.toContain("Private friend");
   expect(container.textContent).not.toContain("@alice");
   expect(button("Stop sharing")).toBeDefined();
   await act(async () => button("Stop sharing")!.click());
@@ -363,14 +363,14 @@ it.each([403, 404, "preview"] as const)("restores account Stop after navigation 
   await act(async () => root.render(null));
   state.crewReadResult = result;
   await act(async () => root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null })));
-  expect(container.textContent).not.toContain("Private mate");
+  expect(container.textContent).not.toContain("Private friend");
   expect(button("Stop sharing")).toBeDefined();
   await act(async () => root.render(null));
   vi.mocked(fetch).mockResolvedValueOnce(Response.json({}, { status: 503 }));
   await stopLiveLocationShare({ planId: "60000000-0000-4000-8000-000000000001", via: "crew" });
   expect(liveShareSnapshot("60000000-0000-4000-8000-000000000001").status).toBe("failed");
   await act(async () => root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null })));
-  expect(container.textContent).not.toContain("Private mate");
+  expect(container.textContent).not.toContain("Private friend");
   expect(button("Stop sharing")).toBeDefined();
   await act(async () => button("Stop sharing")!.click());
   expect(state.sharing).toBe(false);

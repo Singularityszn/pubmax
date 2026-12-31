@@ -118,7 +118,7 @@ test("a legacy price with no read day does not invent a pint total", async ({ pa
   const card = page.locator(".planStop");
   await expect(card.locator(".planStop__price")).toHaveText("£5.60");
   await expect(page.getByTestId("plan-route-summary")).toContainText("£5.60 a head");
-  await expect(page.locator(".planBudgetLedger")).toContainText("£5.60 in listed prices");
+  await expect(page.locator(".planBudgetLedger")).toContainText("£5.60 in prices");
   await expect(page.locator(".planBudgetLedger__title")).not.toContainText("One pint a stop");
   await expect(card.locator(".planStop__price")).toHaveAttribute("class", "planStop__price");
 });

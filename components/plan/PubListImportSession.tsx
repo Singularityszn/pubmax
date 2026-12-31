@@ -156,7 +156,7 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
         {!review ? <>
           <label htmlFor="pub-import-text">Paste your pub list</label>
           <textarea id="pub-import-text" rows={6} maxLength={4000} value={text} onChange={(event) => setText(event.target.value)} disabled={busy} aria-describedby="pub-import-privacy" />
-          <p id="pub-import-privacy">Up to 4,000 characters. We delete the text after matching. Some text may go to our matching provider.</p>
+          <p id="pub-import-privacy">Up to 4,000 characters. We delete the text after matching. Another company may see some of it to match pub names.</p>
           <label htmlFor="pub-import-source">Link to the post (optional)</label>
           <input id="pub-import-source" type="url" inputMode="url" value={sourceUrl} maxLength={2048} onChange={(event) => setSourceUrl(event.target.value)} disabled={busy} aria-describedby="pub-import-link-help" />
           <p id="pub-import-link-help">Saved as credit. We never open it.</p>

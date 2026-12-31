@@ -113,7 +113,7 @@ test("Explore search, drink filters and map layers are tappable", async ({
     before === "true" ? "false" : "true",
   );
 
-  const stories = layers.getByRole("group", { name: "Place stories" });
+  const stories = layers.getByRole("group", { name: "Local history" });
   await expect(stories).toBeVisible();
   const riverHistory = stories.getByRole("button", { name: "River history" });
   await expectTapTarget(riverHistory, "place story layer chip");

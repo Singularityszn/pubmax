@@ -121,9 +121,9 @@ export function planBudgetLedger(
     if (evidence?.serving !== "pint") allPintServingsKnown = false;
   }
   const fits = totalPence === null ? null : totalPence <= limitPence;
-  const basis = allPintServingsKnown ? "for one pint at each stop" : "in listed prices";
+  const basis = allPintServingsKnown ? "for one pint at each stop" : "in prices";
   const summary = totalPence === null
-    ? `No total yet. One stop has no pint price.`
+    ? "No total yet. Some stops have no pint price."
     : `${formatGbp(totalPence / 100)} ${basis}, ${fits ? "inside" : "over"} your ${limit}.`;
   return { limit, totalPence, fits, allPintServingsKnown, summary };
 }
@@ -145,7 +145,7 @@ export function planBudgetMissLine(input: {
   const limit = formatGbp(input.limitPence / 100);
   const head = `No ${input.stopCount}-stop route in ${input.areaName} fits ${limit} for one pint at each stop.`;
   if (!input.cheapest || input.cheapest.length === 0) {
-    return head;
+    return `${head} Some pubs have no price, so we can't be sure.`;
   }
   const total = input.cheapest.reduce((sum, stop) => sum + stop.pricePence, 0);
   const names = input.cheapest.map((stop) => stop.venueName);

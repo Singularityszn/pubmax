@@ -150,7 +150,7 @@ export default function DrinkLanePicker({
           ? "drinkLanePicker drinkLanePicker--sheet"
           : "drinkLanePicker"
       }
-      aria-label="Drink lane"
+      aria-label="Drink"
     >
       {/* The phone sheet's chrome already prints the one heading this surface
           gets (MAP_SHEET_TITLES), so the panel copy carries it only where there

@@ -34,7 +34,7 @@ function ordinal(rank: number) {
 function lead(rows: Standing[], period: Period) {
   const me = rows.find(row => row.self);
   if (rows.length === 1 && me) return "Your points";
-  if (!me) return "You and your mates";
+  if (!me) return "You and your friends";
   if (rows.every(row => row.total === 0)) return `No points${spans[period]} yet`;
   const ahead = rows[me.place - 2];
   const shared = rows.filter(row => row.place === me.place).length > 1;
@@ -81,7 +81,7 @@ function Invitation({ alone, crew, span }: { alone: boolean; crew: boolean; span
         <p>{alone ? copy.noMatesBody : `Nobody has points${span || " yet"}. Log a price to get points.`}</p>
       </div>
       {!alone ? <MapDoorLink className="podiumCardGo" door="/map?log=1">Log a price</MapDoorLink>
-        : !crew && <Link className="podiumCardGo" prefetch={false} href="/social">Find mates</Link>}
+        : !crew && <Link className="podiumCardGo" prefetch={false} href="/social">Find friends</Link>}
     </div>
   );
 }
@@ -252,10 +252,10 @@ function CrewPicker({ current }: { current?: string }) {
         if (event.key === "Escape") { setOpen(false); wrapper.current?.querySelector("button")?.focus(); }
       }}>
       <button type="button" aria-expanded={open} onClick={() => { setChoices(undefined); setOpen(!open); }}>
-        <UsersRound size={ICON_SIZE.inline} /><span>{current ?? "Mates"}</span><ChevronDown size={16} />
+        <UsersRound size={ICON_SIZE.inline} /><span>{current ?? "Friends"}</span><ChevronDown size={16} />
       </button>
       {open && <nav aria-label="Choose a leaderboard">
-        <Link href="/social/leaderboard" prefetch={false} onClick={() => setOpen(false)}>Mates</Link>
+        <Link href="/social/leaderboard" prefetch={false} onClick={() => setOpen(false)}>Friends</Link>
         {choices === undefined && <p role="status">Loading groups…</p>}
         {choices === null && <p role="status">Couldn’t load your groups.</p>}
         {choices?.items.map(item => <Link<string> key={item.crewId} href={crewBoardPath(item.crewId)}

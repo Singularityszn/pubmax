@@ -277,10 +277,10 @@ export function FindYourLotBody({
       aria-labelledby="find-lot-title"
     >
       <h2 id="find-lot-title" className="findLot__title">
-        {searchOnly ? "Find a mate" : "Find mates"}
+        {searchOnly ? "Find a friend" : "Find friends"}
       </h2>
       <p className="findLot__body">
-        Follow each other to become mates.
+        Follow each other to become friends.
       </p>
 
       <div className="findLot__search">
@@ -393,12 +393,12 @@ export default function FindYourLot(props: Parameters<typeof FindYourLotBody>[0]
   if (!enabled) return null;
   return (
     <>
-      <button className="findLot__follow" type="button" onClick={() => setOpen(true)}>Find mates</button>
+      <button className="findLot__follow" type="button" onClick={() => setOpen(true)}>Find friends</button>
       {open ? (
-        <StoryDialog label="Find mates" className="friendHubSheet" onClose={() => setOpen(false)}>
+        <StoryDialog label="Find friends" className="friendHubSheet" onClose={() => setOpen(false)}>
           <header className="friendHubSheet__header">
-            <h2>Find mates</h2>
-            <SurfaceNav backLabel={null} homeLabel="Close find mates" onHome={() => setOpen(false)} />
+            <h2>Find friends</h2>
+            <SurfaceNav backLabel={null} homeLabel="Close find friends" onHome={() => setOpen(false)} />
           </header>
           <FindYourLotBody {...props} />
         </StoryDialog>

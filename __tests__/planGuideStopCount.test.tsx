@@ -262,14 +262,14 @@ it("saves the selected pubs in order through Plan creation", async () => {
     await press(await waitForControl<HTMLButtonElement>(`[aria-label="Add ${name}"]`));
   }
   const start = `${new Date().getUTCFullYear() + 1}-01-05T19:00`;
-  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-title"), "crawl name"), "Camden with mates");
+  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-title"), "crawl name"), "Camden with friends");
   await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-time"), "start time"), start);
   await press(prerequisite(buttonByText("Create plan"), "save action"));
 
   await vi.waitFor(() => {
     const calls = fetchPlan.mock.calls.filter(([url]) => requestUrl(url) === "/api/plans");
     expect(calls.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([{
-      title: "Camden with mates",
+      title: "Camden with friends",
       creatorName: "@test_host",
       startTime: `${start}:00.000Z`,
       cityId: "london",

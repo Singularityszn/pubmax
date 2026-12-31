@@ -64,16 +64,16 @@ function TrialTable({ event, send }: Props) {
   const areaName = table.areas.find((area) => area.id === table.area)?.name;
   const act = (type: string) => send({ type: "table", command: { type, revision: table.revision } });
   const labels = {
-    unrequested: "No request yet", pending: "Awaiting delivery", sent: "Awaiting venue reply", held: "Held for review",
+    unrequested: "No request yet", pending: "Waiting to send", sent: "Waiting for the pub", held: "Places held",
     accepted: table.secured ? "Table confirmed in this trial" : "Table unavailable",
-    declined: "Venue declined", cancelled: "Table cancelled", expired: "Request expired",
+    declined: "The pub declined", cancelled: "Table cancelled", expired: "Request expired",
   };
   return <details><summary>Table trial · {labels[table.status]}</summary><div className="outingStack">
-    <p>This is a practice venue. No pub will receive a request.</p>
+    <p>This is a practice pub. No real pub gets a request.</p>
     {table.status === "unrequested" ? <Button onClick={() => send({ type: "table", command: { type: "request" } })}>
       Request a table for {table.size}
     </Button> : ["sent", "held", "accepted"].includes(table.status) && <>
-      <h3>Simulate the venue reply</h3>
+      <h3>Test the pub’s reply</h3>
       <p>{areaName ? `${areaName} · ` : ""}{table.size} places</p>
       <form key={table.revision} className="outingStack" onSubmit={(e) => {
         e.preventDefault();

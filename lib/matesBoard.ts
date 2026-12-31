@@ -93,25 +93,25 @@ export function parseMateNames(value: unknown): MateNamesAnswer | null {
 
 export const MATES_BOARD_COPY = {
   kicker: "Points",
-  title: "You and your mates",
-  lede: "Ranked by points. Only mates see each other here.",
+  title: "You and your friends",
+  lede: "Ranked by points. Only friends see each other here.",
   you: "You",
-  noMatesTitle: "No mates here yet.",
+  noMatesTitle: "No friends here yet.",
   noMatesBody: "You see each other here once you follow each other.",
-  capped: `Showing you and your first ${MATES_BOARD_MAX_MATES} mates by handle.`,
+  capped: `Showing you and your first ${MATES_BOARD_MAX_MATES} friends by handle.`,
   degraded: "Some points didn't load, so totals may be low. Try again later.",
   loading: "Loading points…",
   error: "Couldn't load the leaderboard.",
-  signIn: "Sign in to see your mates' points.",
+  signIn: "Sign in to see your friends' points.",
   /** The door from the profile's points card and from Social. */
   door: "Leaderboard",
 } as const;
 
 export const CREW_BOARD_COPY = {
   title: "Group leaderboard",
-  lede: "All-time points for you and your mates in this group.",
+  lede: "All-time points for you and your friends in this group.",
   noMatesTitle: "Just you on this board.",
   noMatesBody: "People in the group appear here once you follow each other.",
-  capped: `Showing you and your first ${MATES_BOARD_MAX_MATES} mates in this group by handle.`,
+  capped: `Showing you and your first ${MATES_BOARD_MAX_MATES} friends in this group by handle.`,
   signIn: "Sign in to see this group’s points.",
 } as const;

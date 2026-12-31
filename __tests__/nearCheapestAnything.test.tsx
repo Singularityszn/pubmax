@@ -48,7 +48,7 @@ const nearer = point("nearer", 0.001);
 const far = point("far", 0.02);
 
 describe("cheapestDrinksNearby", () => {
-  it("answers the cheapest listed row within the walk, nearer on a tie", () => {
+  it("answers the cheapest row within the walk, nearer on a tie", () => {
     const rows: NearDrinkRow[] = [
       ["near", 4.2, "2026-10-02", "pub.co.uk", "Espresso", "175ml"],
       ["nearer", 4.2, "2026-10-01", "pub.co.uk", "Americano", "175ml"],
@@ -162,7 +162,7 @@ describe("buildNearDrinkLanes (the server half)", () => {
     }
   });
 
-  it("keeps the cheapest listed row per measure, with its publisher, day and stated size", () => {
+  it("keeps the cheapest row per measure, with its publisher, day and stated size", () => {
     const lanes = buildNearDrinkLanes([venue], [], new Map([["venue-crown", [
       bundle({ drinkLabel: "Merlot", priceGbp: 7.5, servingSize: "175ml" }),
       bundle({ drinkLabel: "Shiraz", priceGbp: 6.8, servingSize: "175 ml" }),

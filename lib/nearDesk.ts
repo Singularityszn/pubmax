@@ -216,14 +216,16 @@ export function isDeskEligible(input: { kind: VenueKind; wifi: WifiState }): boo
   return input.kind === "pub" && input.wifi === "yes";
 }
 
+export const DESK_WIFI_UNKNOWN = "Wi-Fi not known";
+
 function deskWifiCaption(wifi: WifiState): string {
   if (wifi === "yes") return "Wi-Fi listed";
   if (wifi === "no") return "No Wi-Fi";
-  return "Wi-Fi not known";
+  return DESK_WIFI_UNKNOWN;
 }
 
 function deskLaptopCaption(laptop: LaptopState): string {
-  return laptop === "allowed" ? "Laptop use listed" : "Laptops: not known";
+  return laptop === "allowed" ? "Laptop use listed" : "Laptop use not known";
 }
 
 export function deskAmenityLines(

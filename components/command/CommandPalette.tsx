@@ -194,7 +194,7 @@ export default function CommandPalette({
         className="cmdkPanel"
         role="dialog"
         aria-modal="true"
-        aria-label="Command palette"
+        aria-label="Quick search"
         onKeyDown={onKeyDown}
       >
         <div className="cmdkInputRow">

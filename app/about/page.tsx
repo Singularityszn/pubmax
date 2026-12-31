@@ -148,7 +148,7 @@ export default async function AboutPage() {
         titleId="about-title"
         lede={
           <>
-            Find a pub, check its listed prices and send your mates a plan.
+            Find a pub, check its prices and send your friends a plan.
           </>
         }
         primary={<Link prefetch={false} href="/map">Open the map</Link>}
@@ -164,7 +164,7 @@ export default async function AboutPage() {
         </p>
         {round !== null && stats ? (
           <p className="aboutBody">
-            Taking the lowest listed pint price at {fmtInt(stats.pubsTracked)}{" "}
+            Taking the lowest pint price at {fmtInt(stats.pubsTracked)}{" "}
             {stats.pubsTracked === 1 ? "pub" : "pubs"} in {PUB_LIST_BASE}, a round of four costs <Figure>{fmtGbp(round)}</Figure> on average.
           </p>
         ) : null}
@@ -191,7 +191,7 @@ export default async function AboutPage() {
           Read pub histories. Share a plan with each stop and the walking route.
         </p>
         <p className="aboutBody">
-          You can browse, save pubs and plan a crawl on this device without an account. Sign in to keep the crawl, invite mates, sync saves, log prices and use Social.
+          You can browse, save pubs and plan a crawl on this device without an account. Sign in to keep the crawl, invite friends, sync saves, log prices and use Social.
         </p>
         <p className="aboutBody">
           You can also find coffee, food and alcohol-free drinks.
@@ -211,8 +211,8 @@ export default async function AboutPage() {
             prices in London.{" "}
             {ukCoverage ? (
               <>
-                The UK directory has {fmtInt(ukCoverage.pubListings)} pub listings
-                and {fmtInt(ukCoverage.barListings)} bar listings from OpenStreetMap.{" "}
+                The UK directory has {fmtInt(ukCoverage.pubListings)} pubs
+                and {fmtInt(ukCoverage.barListings)} bars from OpenStreetMap.{" "}
               </>
             ) : null}
             We may not have a listed pub&rsquo;s prices or know if it&rsquo;s open.{" "}
@@ -265,9 +265,9 @@ export default async function AboutPage() {
             </p>
             <p className="aboutPriceLine">
               Across <Figure>{fmtInt(stats.boroughsCovered)}</Figure> London
-              boroughs and neighbourhoods, {stats.cheapestPint === null ? "the dearest pint in our London records is " : <>the cheapest London pint listed in the past 12 months is{" "}
-              <Pint gbp={stats.cheapestPint} after="." /> The dearest pint in our London records is{" "}</>}
-              <Pint gbp={stats.dearestPint} after="." /> The average listed pint across{" "}
+              boroughs and neighbourhoods, {stats.cheapestPint === null ? "the dearest pint we have found in London is " : <>the cheapest London pint in the past 12 months is{" "}
+              <Pint gbp={stats.cheapestPint} after="." /> The dearest pint we have found in London is{" "}</>}
+              <Pint gbp={stats.dearestPint} after="." /> The average pint across{" "}
               {averageBasePhrase(stats.pubsTracked)} is{" "}
               <Pint gbp={stats.averagePint} after="," /> taken from each pub&rsquo;s cheapest pint.
             </p>

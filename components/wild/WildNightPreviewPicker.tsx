@@ -8,7 +8,7 @@ import { writeWildNightPreview, type WildNightPreview } from "@/lib/wildNightPre
 
 const choices: ReadonlyArray<{ key: WildNightPreview | null; label: string }> = [
   { key: null, label: "Previews off" },
-  { key: "round-rota", label: "Round Rota" },
+  { key: "round-rota", label: "Whose round" },
   { key: "borough-bingo", label: "Borough Bingo" },
 ];
 

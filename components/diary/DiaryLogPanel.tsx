@@ -129,14 +129,14 @@ function VenueDiaryLog({ venueId, venueName, restaurant }: DiaryLogPanelProps) {
         const lotLine = restaurant || !tellYourLot
           ? ""
           : result.shared
-            ? " Your mates can see you were here."
-            : " Couldn’t tell your mates, so it stays private.";
+            ? " Your friends can see you were here."
+            : " Couldn’t tell your friends, so it stays private.";
         const tagLine =
           result.tagsSent === undefined
             ? ""
             : result.tagsSent
               ? " Tags saved."
-              : " Couldn’t save your tags. You need a Social account to tag.";
+              : " Couldn’t save your tags. Sign in to tag friends.";
         setFeedback({
           kind: "ok",
           text: `Logged ${venueName} for ${diaryVisitedOnLabel(result.entry.visitedOn)}.${lotLine}${tagLine}`,
@@ -280,7 +280,7 @@ function VenueDiaryLog({ venueId, venueName, restaurant }: DiaryLogPanelProps) {
               onChange={(event) => setTellYourLot(event.currentTarget.checked)}
             />
             <span>
-              Tell your mates
+              Tell your friends
               <small>
                 They only see that you were here. Your rating, note, drink and
                 who you were with stay private.

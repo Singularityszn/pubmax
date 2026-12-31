@@ -69,13 +69,13 @@ describe("private check-in client reads", () => {
     expect(container.textContent).not.toContain("I'm out tonight");
   });
 
-  it("shows the verified reader's mate board rather than a false empty state", async () => {
+  it("shows the verified reader's friend board rather than a false empty state", async () => {
     await act(async () => root.render(createElement(OutTonightBoard, { viewerHandle: "ben" })));
     expect(container.querySelector('a[href="/u/alice"]')).not.toBeNull();
     expect(container.textContent).toContain("Meeting the crew");
   });
 
-  it("shows a mate's current mark on their profile", async () => {
+  it("shows a friend's current mark on their profile", async () => {
     await act(async () => root.render(createElement(OutTonightCrewLine, { ownerHandle: "alice", viewerHandle: "ben" })));
     expect(container.textContent).toContain("Piccadilly & Soho");
   });

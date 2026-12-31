@@ -64,7 +64,7 @@ describe("tableRequestPartySizeInText", () => {
     ["Book a table for eight o’clock", null],
     ["Book a table for six pm for eight people", 8],
     ["Book a table for 6 pm for 8 people", 8],
-    ["Book a table for six o'clock for eight mates", 8],
+    ["Book a table for six o'clock for eight friends", 8],
     ["Can I book a table?", null],
     ["", null],
   ] as const;

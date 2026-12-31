@@ -26,7 +26,7 @@ export function invitedNight(state: PlanState): { title: string; when: string; w
 
 /** "@maya and @tom", then "3 mates". */
 export function mateNames(handles: readonly string[]): string {
-  return handles.length > 2 ? `${handles.length} mates` : handles.map(displayHandle).join(" and ");
+  return handles.length > 2 ? `${handles.length} friends` : handles.map(displayHandle).join(" and ");
 }
 
 /**

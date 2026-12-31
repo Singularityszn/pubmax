@@ -285,7 +285,7 @@ function PalHomeScreen({
           </button>
           <button type="button" disabled={controlSaving || saving} onClick={() => void updateControl({ hidden: !pal.hidden })} aria-pressed={pal.hidden}>
             {pal.hidden ? <EyeOff size={ICON_SIZE.inline} /> : <Eye size={ICON_SIZE.inline} />}
-            <span><strong>{pal.hidden ? "Hidden" : "Visible"}</strong><small>{pal.hidden ? "Pal buttons are hidden" : "Pal buttons show on Home, Plan and Map"}</small></span>
+            <span><strong>{pal.hidden ? "Hidden" : "Visible"}</strong><small>{pal.hidden ? "Pal buttons are hidden" : "Pal buttons show on Explore and Plan"}</small></span>
           </button>
           {/* Pals walk together (lib/crewPals.ts): off until the person turns it
               on, and only crew members of the same plan ever see it. */}

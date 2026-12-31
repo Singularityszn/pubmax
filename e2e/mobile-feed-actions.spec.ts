@@ -13,7 +13,7 @@ const socialRoutes = [
   { path: "/activity", name: "Activity" },
   { path: "/messages", name: "Messages" },
   { path: `/messages/${id}`, name: "Conversation", role: "region" as const },
-  { path: "/social/leaderboard", name: "You and your mates" },
+  { path: "/social/leaderboard", name: "You and your friends" },
   { path: "/social/leagues", name: "Your leagues" },
   { path: `/social/leagues/${id}`, name: "League" },
   { path: "/social/leagues/join/ABCDEFGH", name: "Join a league" },

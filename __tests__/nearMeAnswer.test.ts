@@ -131,7 +131,7 @@ describe("nearSavingLine: what the first answer is worth against the doorstep pu
     at("no-price", 0.0001, 0.0001, null), // closer still, but unpriced: never the comparison
   ];
 
-  it("states the per-pint gap between two listed prices and where the doorstep pub is", () => {
+  it("states the per-pint gap between two prices and where the doorstep pub is", () => {
     const answer = rankNearMe(here.lat, here.lng, venues);
     expect(nearSavingLine(answer.cards, answer.nearest)).toBe(
       "Pub cheap-far is £2.70 a pint less than Pub dear-close, the nearest pub with a price (£7.20, 0.1 km).",

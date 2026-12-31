@@ -160,7 +160,7 @@ describe("GET /api/social/crews/:crewId/public", () => {
     expect((await response.json()).spendBand).toBeNull();
   });
 
-  it("prints no band when one stop has no listed price, and Full at the cap", async () => {
+  it("prints no band when one stop has no price, and Full at the cap", async () => {
     store.readShareCard.mockResolvedValueOnce({
       ...shareSource,
       memberCount: 9,

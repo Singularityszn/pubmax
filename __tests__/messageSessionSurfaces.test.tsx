@@ -310,7 +310,7 @@ describe("message sign-in doors", () => {
     expect(link()?.textContent).toContain(createdGroup.title);
     expect(host.querySelector(".emptyState")).toBeNull();
     expect(host.textContent).not.toContain("Couldn’t");
-    expect(host.textContent).not.toContain("Chat with your mates");
+    expect(host.textContent).not.toContain("Chat with your friends");
     expect(host.textContent).not.toContain("Loading…");
     if (cancel) expect(cancel).toHaveBeenCalledOnce();
   });
@@ -358,13 +358,13 @@ describe("message sign-in doors", () => {
 
   it("ignores an old anonymous inbox result once the session is signed in", async () => {
     await render(createElement(MessagesInboxClient));
-    expect(host.textContent).toContain("Chat with your mates");
+    expect(host.textContent).toContain("Chat with your friends");
 
     fetchState.pending = true;
     signedIn();
     await render(createElement(MessagesInboxClient));
 
-    expect(host.textContent).not.toContain("Chat with your mates");
+    expect(host.textContent).not.toContain("Chat with your friends");
     await releaseFetch();
   });
 

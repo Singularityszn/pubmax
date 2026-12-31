@@ -36,7 +36,7 @@ function SharedSaves({ friend, places }: { friend: string; places: Places }) {
   const overlap = usePassportRead<PassportOverlapRead>("overlap", friend);
   if (overlap.status === "loading") return <p role="status">Loading…</p>;
   if (overlap.status === "unavailable") return <ReadUnavailable subject="your shared saves" onRetry={overlap.retry} />;
-  if (!overlap.body) return <p role="status">You need to be mates to compare saves.</p>;
+  if (!overlap.body) return <p role="status">You need to be friends to compare saves.</p>;
   const saved = new Set(places.filter((row) => row.saved).map((row) => row.venueId));
   const common = overlap.body.wantToTry.filter((row) => saved.has(row.venueId) && !isVerifiedClosedVenue(row.venueId));
   if (common.length < 2) return <p role="status">
@@ -67,10 +67,10 @@ function CompareSaves({ places, handle }: { places: Places; handle: string }) {
   const [friend, setFriend] = useState("");
   const target = normalizeHandle(query);
   return <details className="myPlacesSection">
-    <summary>Compare saves with a mate</summary>
+    <summary>Compare saves with a friend</summary>
     <p className="myListNote">You can vote on pubs you both saved. Your diary stays private.</p>
     <form onSubmit={(event) => { event.preventDefault(); setFriend(target); }}>
-      <SearchField label="Mate’s handle" placeholder="Mate’s handle" autoComplete="off" value={query}
+      <SearchField label="Friend’s handle" placeholder="Friend’s handle" autoComplete="off" value={query}
         onChange={(next) => { setQuery(next); setFriend(""); }} />
       <Button type="submit" variant="secondary" disabled={!target || target === handle || target !== query.trim().toLowerCase().replace(/^@/, "")}>Compare</Button>
     </form>

@@ -91,7 +91,7 @@ function StaffList({ pub, onClose }: { pub: BusinessPub; onClose: () => void }) 
                 {Object.entries(STAFF_ROLES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
             </label>
-            <p>{duties(role)} Only operators see costs and manage staff.</p>
+            <p>{duties(role)} Only managers see costs and manage staff.</p>
             <Button type="submit" shape="pill" disabled={busy || !handle.trim()}>Invite {STAFF_ROLES[role].toLowerCase()}</Button>
           </form>
           {message && <p role="status">{message}</p>}

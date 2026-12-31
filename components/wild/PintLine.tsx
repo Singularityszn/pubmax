@@ -268,7 +268,7 @@ export default function PintLine({ crawl, presentation = false, onDrawn }: { cra
         name: stop.name,
         price: stop.pint ? formatPence(toPence(stop.pint.priceGbp)) : null,
         drink: stop.pint?.drink ?? null,
-        missingText: "No price listed",
+        missingText: "No price",
         leg: stop.legMinutes !== null ? `~${stop.legMinutes} min` : null,
       })),
     [crawl.stops],
@@ -488,7 +488,7 @@ export default function PintLine({ crawl, presentation = false, onDrawn }: { cra
 
       <p className="pintLine__note">
         {listedUnpriced > 0
-          ? `${listedUnpriced} ${listedUnpriced === 1 ? "stop has" : "stops have"} no listed price. `
+          ? `${listedUnpriced} ${listedUnpriced === 1 ? "stop has" : "stops have"} no price. `
           : null}
         {round.missingStops > 0 ? `${missingStopsText(round.missingStops)} ` : null}
         {crawl.totalMinutes !== null

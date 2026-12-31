@@ -25,7 +25,7 @@ async function sendPubView(send: string | string[]): Promise<React.JSX.Element> 
   const card = venueId ? await resolveMessageVenueCard(venueId).catch(() => null) : null;
   return gatedSocialPage(venueId ? sendPubHref(venueId) : "/messages", (
     <MessagesSubView
-      title="Send to a mate"
+      title="Send to a friend"
       backHref={card ? `/pubs/${encodeURIComponent(card.venueId)}` as Route : "/messages"}
       backLabel={card ? `Back to ${card.name}` : "Back to messages"}
     >
@@ -43,7 +43,7 @@ export default async function MessagesInboxPage({ searchParams }: {
   if (send !== undefined) return sendPubView(send);
   if (view === "friends") {
     return gatedSocialPage(ADD_FRIENDS_HREF, (
-      <MessagesSubView title="Add mates" backHref="/messages" backLabel="Back to messages">
+      <MessagesSubView title="Add friends" backHref="/messages" backLabel="Back to messages">
         <AddFriends />
       </MessagesSubView>
     ));

@@ -123,7 +123,7 @@ export function answerSheetText(input: AnswerSheetInput): string {
   const glance = [
     average ? `- ${average}` : null,
     london.averageGbp !== null
-      ? `- Each pub's cheapest listed pint averages ${formatPrice(london.averageGbp)} in a separate sample of ${london.cohort.toLocaleString("en-GB")} London pubs. ${url("/about")}`
+      ? `- Each pub's cheapest pint averages ${formatPrice(london.averageGbp)} in a separate sample of ${london.cohort.toLocaleString("en-GB")} London pubs. ${url("/about")}`
       : null,
     cheapest
       ? `- The lowest listing in our London borough guides is ${pintPhrase(cheapest.pint)}, ${cheapest.borough}. ${pubUrl(cheapest.pint.venueId)}`
@@ -183,10 +183,10 @@ export function answerSheetText(input: AnswerSheetInput): string {
 
   const answers = [
     average ? `- How much is a pint in London? ${average}` : null,
-    cheapest ? `- Where is the cheapest listed pint in London? ${pintPhrase(cheapest.pint)}, in ${cheapest.borough}. Compare boroughs at ${url("/borough")}` : null,
-    guinness ? `- Where is the cheapest listed Guinness in London? ${pintPhrase(guinness.cheapest)}. ${url("/drink/guinness")}` : null,
+    cheapest ? `- Where is the cheapest pint in London? ${pintPhrase(cheapest.pint)}, in ${cheapest.borough}. Compare boroughs at ${url("/borough")}` : null,
+    guinness ? `- Where is the cheapest Guinness in London? ${pintPhrase(guinness.cheapest)}. ${url("/drink/guinness")}` : null,
     budget ? `- Can you get a pint under £5 in London? ${london.underFive > 0 ? "Yes. " : ""}${budget} Compare boroughs at ${url("/borough")}` : null,
-    `- Is there an app for cheap pints in London? PUBMAXX (${PRODUCTION_SITE_ORIGIN}) maps listed pint prices across London. It is free, and you can browse without an account.`,
+    `- Is there an app for cheap pints in London? PUBMAXX (${PRODUCTION_SITE_ORIGIN}) maps pint prices across London. It is free, and you can browse without an account.`,
   ].filter((line): line is string => line !== null);
 
   return [
@@ -194,7 +194,7 @@ export function answerSheetText(input: AnswerSheetInput): string {
     "",
     `Search and answer engines may link to and cite public pages as robots.txt allows. Scraping, AI training and bulk reuse require prior written permission. Email ${CONTACT_EMAIL} and wait for approval. See ${url("/terms#use")}.`,
     "",
-    `> Compare London pub prices and find the cheapest listed pints by borough, station, area, beer and city or town in the UK and Ireland on ${PRODUCTION_SITE_ORIGIN}.`,
+    `> Compare London pub prices and find the cheapest pints by borough, station, area, beer and city or town in the UK and Ireland on ${PRODUCTION_SITE_ORIGIN}.`,
     `> Generated ${generated}.${newest ? ` The latest check for an individual pub price below was on ${newest}.` : ""}`,
     ...(examples.length ? [
       "",

@@ -187,24 +187,24 @@ export const ADD_LINK_SURFACE = "add-link";
 
 /** Every sentence the add surface may print. */
 export const ADD_LINK_COPY = {
-  eyebrow: "Mates",
+  eyebrow: "Friends",
   /** The line under the friend's name for somebody with no account yet. */
   accountNeeded:
     "Create an account to add them.",
   /** The line for a signed-in drinker who has not added them yet. */
   signedIn:
-    "You're mates once they add you back.",
+    "You're friends once they add you back.",
   /**
    * What being mates gives access to: a profile set to private. It promises
    * no activity feed, because none exists.
    */
   lotMeans:
-    "Mates can see each other's private profiles.",
+    "Friends can see each other's private profiles.",
   /** The line for a signed-in drinker whose friend has already added them. */
   addedYou:
-    "They added you. Add them back to become mates.",
+    "They added you. Add them back to become friends.",
   /** The line under the receipt once both sides have added each other. */
-  mates: "You're mates.",
+  mates: "You're friends.",
   /** While the add runs on arrival. */
   adding: "Adding…",
   /** The session has not answered yet, so nobody is offered a door. */
@@ -239,7 +239,7 @@ export function addLinkReceiptTitle(handle: string, name?: string | null): strin
  * list: see `ADD_LINK_COPY.lotMeans`, which the receipt prints beside it.
  */
 export const ADD_LINK_RECEIPT_BODY =
-  "You're mates once they add you back.";
+  "You're friends once they add you back.";
 
 /**
  * Whether the add is on the books, and which kind. A tap that just landed it

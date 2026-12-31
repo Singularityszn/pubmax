@@ -283,8 +283,8 @@ export function venueDrinksAnswerLine(input: {
     return venueDrinksEmptyLine(input.venueName, input.read);
   }
   const counted = `${input.venueName}: ${input.figures} drink ${
-    input.figures === 1 ? "figure" : "figures"
-  } on record.`;
+    input.figures === 1 ? "price" : "prices"
+  }.`;
   return input.read === "unavailable"
     ? `${venueDrinksUnavailableLine(input.venueName)} ${counted}`
     : counted;

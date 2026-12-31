@@ -92,7 +92,7 @@ function stopMeta(stop: NamedRouteStop) {
   const place = `${[stop.address, stop.area].filter(Boolean).join(", ")}.`;
   const pint = stop.pint
     ? `${displayDrinkName(stop.pint.drinkName)}.`
-    : "No listed price.";
+    : "No price.";
   const leg = stop.legKm !== null ? `${straightLineMinutesLabel(stop.legKm)} from the stop before.` : null;
   return [place, pint, leg].filter(Boolean).join(" ");
 }
@@ -138,7 +138,7 @@ export default async function NamedRoutePage({ params }: PageProps) {
         lede={<>
           {plainDashes(crawl.blurb)}{" "}
           {cost.pricedStops === stopCount && stopCount > 0
-            ? `One listed pint at each stop comes to ${formatPence(cost.eachPence)} per person.`
+            ? `One pint at each stop comes to ${formatPence(cost.eachPence)} per person.`
             : null}
         </>}
         primary={

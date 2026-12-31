@@ -19,11 +19,11 @@ import { isSupabaseConfigured } from "@/lib/supabase";
 
 export const metadata: Metadata = {
   title: "Vibes",
-  description: "Your nights, your mates and what’s on at the pub.",
+  description: "Your nights, your friends and what’s on at the pub.",
   alternates: { canonical: "/tonight" },
   robots: { index: false, follow: false },
-  openGraph: { title: "Vibes", description: "Plan a night with your mates.", type: "website", url: "/tonight", images: [{ url: "/tonight/opengraph-image", width: 1200, height: 630, alt: "Vibes on PUBMAXX" }] },
-  twitter: { card: "summary_large_image", title: "Vibes", description: "Plan a night with your mates.", images: ["/tonight/opengraph-image"] },
+  openGraph: { title: "Vibes", description: "Plan a night with your friends.", type: "website", url: "/tonight", images: [{ url: "/tonight/opengraph-image", width: 1200, height: 630, alt: "Vibes on PUBMAXX" }] },
+  twitter: { card: "summary_large_image", title: "Vibes", description: "Plan a night with your friends.", images: ["/tonight/opengraph-image"] },
 };
 
 export const runtime = "nodejs";

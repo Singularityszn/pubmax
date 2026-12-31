@@ -23,7 +23,7 @@ import {
 } from "@/lib/pubPalToolTurnStore";
 
 const OWNER = "11111111-1111-4111-8111-111111111111";
-const SOHO_CARD = { key: "v1", venueId: "london-a", title: "The Crown", place: "Soho", note: "Listed pint.", price: 4.8 };
+const SOHO_CARD = { key: "v1", venueId: "london-a", title: "The Crown", place: "Soho", note: "Pint.", price: 4.8 };
 
 function reply(content: Anthropic.ContentBlock[], stopReason: Anthropic.StopReason): Anthropic.Message {
   return {

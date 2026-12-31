@@ -26,7 +26,7 @@ import { nightWhen, repeatNightInviteText, repeatNightPlanBody } from "@/lib/rep
 
 import "./meetHereSheet.css";
 
-const TITLE = "Invite mates here";
+const TITLE = "Invite friends here";
 const PHOTO_TIME = "2026-12-31T20:26";
 const PHOTO_AT = Date.parse(PHOTO_TIME + ":00Z");
 const PHOTO_LINE = "One last photo together in 2026?";

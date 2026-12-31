@@ -227,7 +227,7 @@ function BadgeDialog({ badges, mates, count, initial, onClose }: Props & {
             <HatGlasses size={ICON_SIZE.inline} /> {wearing ? "Take it off" : "Wear it"}
           </Button>
           {mates.length > 0 && <Button type="button" variant="secondary" size="large" shape="pill" onClick={() => setMode("share")}>
-            <UserRoundPlus size={ICON_SIZE.inline} /> Show a mate
+            <UserRoundPlus size={ICON_SIZE.inline} /> Show a friend
           </Button>}
         </div>}
         {mode === "share" && item.earned && badges.handle && badges.owner && (

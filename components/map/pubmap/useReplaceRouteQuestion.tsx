@@ -11,7 +11,7 @@ import { MAP_ROUTE_DOOR_EVENT, NEW_PLAN, type MapRouteDoor } from "@/lib/mapRout
 
 const ConfirmDialog = lazyPanel(() => import("@/components/messages/MessageConfirmDialog"), "That didn't open. Check your signal.");
 
-/** Loads a ready-made route, or asks first and returns true. `name` starts the question: "Pubs near me replaces your 3 stops." */
+/** Loads a ready-made route, or asks first and returns true. `name` starts the question: "A route near you replaces your 3 stops." */
 export type ReplaceRoute = (name: string, venueIds: readonly string[], load: () => void) => boolean;
 
 /**

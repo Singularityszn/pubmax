@@ -190,7 +190,7 @@ export const LEAGUES_COPY = {
   title: "Your leagues",
   lede: "A league is you and the people you invite, ranked by points. Only members see it.",
   none: "You're not in a league yet.",
-  noneBody: "Start one and send your mates the code, or join with a code.",
+  noneBody: "Start one and send your friends the code, or join with a code.",
   create: "Start a league",
   nameLabel: "League name",
   joinLabel: "Invite code",

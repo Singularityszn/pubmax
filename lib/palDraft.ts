@@ -89,11 +89,14 @@ export function isPalDraftStopCard(card: PalCard): boolean {
   return card.key === card.venueId && /^Stop \d+: /.test(card.note);
 }
 
+const DRAFT_LINE = "Here's a route. Swap any stop you don't want.";
+
 /** What the Pal says above a draft. The list under it names the pubs, so the sentence does not. */
 export function palDraftMessage(message: string, proposals: readonly AskProposal[]): string {
   return proposals.filter(isPalDraft).reduce(
-    (line, draft) => line.replace(palDraftHint(draft.stopNames), "Here's a route. Swap any stop you don't want."),
-    message,
+    (line, draft) => line.replace(palDraftHint(draft.stopNames), DRAFT_LINE),
+    // Chats saved before the wording changed keep the older line.
+    message.replace(/^Proposed draft: .*?\. Open in Plan to (?:check the route|keep these pubs)\./, DRAFT_LINE),
   );
 }
 

@@ -446,7 +446,7 @@ export default function CrewDetailClient({
       }
       setNotice({
         identityKey,
-        text: "You're in. Everyone going is now your mate.",
+        text: "You're in. Everyone going is now your friend.",
       });
       setAttempt((value) => value + 1);
     });
@@ -485,7 +485,7 @@ export default function CrewDetailClient({
         | { profile?: { id?: string } | null }
         | null;
       const profileId = body?.profile?.id;
-      if (typeof profileId !== "string") throw new Error("Couldn't find that mate.");
+      if (typeof profileId !== "string") throw new Error("Couldn't find that friend.");
       await invite(profileId, handle);
     });
 
@@ -636,7 +636,7 @@ export default function CrewDetailClient({
         <section className="crews__notice" role="status">
           <h1>You can&apos;t see this group.</h1>
           <p className="crews__muted">
-            Only people going and the host&apos;s mates can. Ask them for a link.
+            Only people going and the host&apos;s friends can. Ask them for a link.
           </p>
           <Link className="crews__button" href="/social">
             Back to Social
@@ -803,7 +803,7 @@ export default function CrewDetailClient({
         {manages ? (
           <section aria-labelledby="crew-invite-title">
             <h2 id="crew-invite-title" className="crews__title">
-Invite mates
+Invite friends
             </h2>
             <p className="crews__note">{CREW_MUTUALS_ONLY_NOTE}</p>
 

@@ -187,12 +187,12 @@ export default function VenueBuzz({
   return (
     <section
       className="venueBuzz"
-      aria-label="Around the web: AI summary of press and reviews"
+      aria-label="Press and reviews, summed up by AI"
     >
       <div className="venueBuzzHead">
         <span className="venueBuzzEyebrow">
           <Newspaper size={14} aria-hidden="true" />
-          Around the web: AI summary of press &amp; reviews
+          Press and reviews, summed up by AI
         </span>
       </div>
       {buzz.summary ? (

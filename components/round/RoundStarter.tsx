@@ -236,8 +236,8 @@ export default function RoundStarter({
       )}
       <p className="roundStarterBlurb">
         {hasSeeds
-          ? "Mates join with a code. The pubs are already added."
-          : "Mates join with a code. Keep track of who paid for each round."}
+          ? "Friends join with a code. The pubs are already added."
+          : "Friends join with a code. Keep track of who paid for each round."}
       </p>
       {/* A real label above the field, never a placeholder standing in for
           one. The drawer's dense copy keeps it for screen readers alone. */}

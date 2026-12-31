@@ -253,7 +253,7 @@ describe("first-run location ask", () => {
     await tap("Soho");
     await settle();
 
-    expect(container.textContent).toContain("Cheapest listed around Soho");
+    expect(container.textContent).toContain("Cheapest around Soho");
     expect(title()).toBe("£4.90 at The Crown.");
     // "Your location is never stored" has to stay true: neither the fix nor the picked
     // patch is written anywhere.
@@ -299,7 +299,7 @@ describe("first-run answers that arrive late or not at all", () => {
     await settle();
 
     expect(title()).toBe("Couldn't load prices.");
-    expect(container.textContent).not.toContain("No listed prices around Soho");
+    expect(container.textContent).not.toContain("No prices around Soho");
   });
 });
 

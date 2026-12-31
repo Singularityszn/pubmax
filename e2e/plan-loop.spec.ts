@@ -3,7 +3,7 @@ import { expect, test } from "./helpers/realPlanHost";
 import { sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { pinLondonEvening, setFirstPintIn } from "./helpers/planFirstPint";
 
-test("concierge picks become a public Plan that a mate answers as their account", { tag: "@disposable-plan-auth" }, async ({
+test("concierge picks become a public Plan that a friend answers as their account", { tag: "@disposable-plan-auth" }, async ({
   browser,
   page,
   planHost,

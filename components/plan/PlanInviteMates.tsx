@@ -63,7 +63,7 @@ export default function PlanInviteMates({ state, inviteToken, link, open, voting
 
   return (
     <>
-      <Button type="button" variant="secondary" size="large" onClick={() => onOpenChange(true)}>Invite mates</Button>
+      <Button type="button" variant="secondary" size="large" onClick={() => onOpenChange(true)}>Invite friends</Button>
       {open && user ? (
         <InviteSheet
           state={state} inviteToken={inviteToken} link={link} invited={invited} voting={voting}
@@ -283,7 +283,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
 
   return (
     <NightSheet
-      title={view === "link" ? "Invite link" : "Invite mates"}
+      title={view === "link" ? "Invite link" : "Invite friends"}
       onClose={onClose}
       actions={view === "link" ? <>
         {outcome}
@@ -293,7 +293,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
         {outcome}
         {choices.kind === "ready" && choices.handles.length ? (
           <Button size="large" shape="pill" disabled={busy || !checked || !picked.length} aria-busy={busy} onClick={() => void invite()}>
-            {busy ? "Inviting…" : picked.length ? `Invite ${mateNames(picked)}` : "Choose mates"}
+            {busy ? "Inviting…" : picked.length ? `Invite ${mateNames(picked)}` : "Choose friends"}
           </Button>
         ) : (
           <Button size="large" shape="pill" onClick={() => show("link")}>Show QR code and link</Button>
@@ -301,7 +301,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
       </>}
     >
       {view === "link" ? <>
-        <button type="button" className="nightAction inviteMates__back" onClick={() => show("mates")}><ArrowLeft size={ICON_SIZE.inline} aria-hidden="true" />Back to mates</button>
+        <button type="button" className="nightAction inviteMates__back" onClick={() => show("mates")}><ArrowLeft size={ICON_SIZE.inline} aria-hidden="true" />Back to friends</button>
         <div className="inviteMates__qr"><InviteQr url={link} label="QR code for your invite link" /></div>
       </> : null}
       <div className="nightSheet__card">
@@ -330,7 +330,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
         ) : groups.length ? (
           <label className="nightSheet__field">Pick from
             <select disabled={busy} value={source} onChange={event => { setPicked([]); setSource(event.target.value); }}>
-              <option value="">Your mates</option>
+              <option value="">Your friends</option>
               {groups.map(chat => <option key={chat.id} value={chat.id}>{conversationRowName(chat, handle ?? "")}</option>)}
             </select>
           </label>
@@ -370,14 +370,14 @@ function MateList({ mates, picked, invited, busy, onToggle, onRetry, previous, f
   mates: Mates; picked: readonly string[]; invited: ReadonlySet<string>; busy: boolean;
   onToggle: (mate: string) => void; onRetry: () => void;
 }) {
-  if (mates.kind === "loading") return <p className="nightScreen__soft" role="status">Loading mates…</p>;
+  if (mates.kind === "loading") return <p className="nightScreen__soft" role="status">Loading friends…</p>;
   if (mates.kind === "failed") {
-    return <div><p role="status">Couldn’t load your mates.</p><button type="button" className="nightAction" onClick={onRetry}>Try again</button></div>;
+    return <div><p role="status">Couldn’t load your friends.</p><button type="button" className="nightAction" onClick={onRetry}>Try again</button></div>;
   }
-  if (!mates.handles.length) return <p className="nightScreen__soft">No mates yet. Mates follow each other. Anyone can use the link.</p>;
+  if (!mates.handles.length) return <p className="nightScreen__soft">No friends yet. Friends follow each other. Anyone can use the link.</p>;
   return (
     <fieldset className="inviteMates__mates" disabled={busy}>
-      <legend>{fromGroup ? "Current members" : "Your mates"}</legend>
+      <legend>{fromGroup ? "Current members" : "Your friends"}</legend>
       <ul className="nightSheet__list">
         {mates.handles.map((mate) => (
           <li key={mate}>

@@ -31,7 +31,7 @@ export function OwnPhotos({ mine, busy, onDecide, onFiles }: {
         <button type="button" role="switch" className="nightAlbum__switch" aria-checked={shown === mine.length} disabled={busy}
           onClick={() => shown === mine.length ? onDecide(mine, "withdrawn") : onDecide(mine.filter((item) => !item.shown), "approved")}>
           <i aria-hidden="true" />
-          <span><strong>{shown === mine.length ? `Mates can see my ${plural(mine.length, "photo")}` : `Show mates my ${plural(mine.length, "photo")}`}</strong>
+          <span><strong>{shown === mine.length ? `Friends can see my ${plural(mine.length, "photo")}` : `Show friends my ${plural(mine.length, "photo")}`}</strong>
             <small>{shown && shown < mine.length ? `${shown} of ${mine.length} shown so far.` : "The host can also use them in the recap."}</small></span>
         </button>
       ) : null}
@@ -70,7 +70,7 @@ export function PhotoViewer({ photo, index, total, canShow, busy, onStep, onShow
       {photo.mine ? (
         <div className="nightAlbum__own">
           {photo.shown && !canShow ? <Button variant="secondary" type="button" disabled={busy} onClick={onRemove}>Remove from recap</Button> : null}
-          {photo.shown || !canShow ? null : <Button variant="secondary" type="button" disabled={busy} onClick={onShow}>Show mates</Button>}
+          {photo.shown || !canShow ? null : <Button variant="secondary" type="button" disabled={busy} onClick={onShow}>Show friends</Button>}
           {photo.url ? <Button type="button" disabled={busy} onClick={onShare}><Send size={16} aria-hidden="true" />Share photo</Button> : null}
         </div>
       ) : null}

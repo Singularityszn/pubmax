@@ -62,7 +62,7 @@ function stateLabel(item: OutboxItem): string {
   if (!isPost(item)) return "Approved";
   return {
     private: "Private",
-    friends: "Mates",
+    friends: "Friends",
     public: "Public",
   }[item.visibility];
 }

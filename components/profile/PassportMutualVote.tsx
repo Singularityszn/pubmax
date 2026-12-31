@@ -117,7 +117,7 @@ const VoteChoice = memo(function VoteChoice({ venue, duplicate, picked, disabled
             if (!needsAddress) onToggle(venue.venueId);
           }}
         />
-        <span>{venue.venueName || "Unnamed pub"}{!available && " (unavailable)"}
+        <span>{venue.venueName || "Unnamed pub"}{!available && " (not available)"}
           {available && duplicate && <small aria-live={request === "focused" ? "polite" : undefined}>{addressText}</small>}
         </span>
       </label>

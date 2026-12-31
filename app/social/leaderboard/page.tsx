@@ -9,8 +9,8 @@ import MatesBoardClient from "./MatesBoardClient";
 // A per-reader board of the reader and their mates, so there is nothing here
 // for a crawler.
 export const metadata: Metadata = {
-  title: "You and your mates",
-  description: "You and your mates, ranked by points.",
+  title: "You and your friends",
+  description: "You and your friends, ranked by points.",
   robots: { index: false, follow: false },
 };
 

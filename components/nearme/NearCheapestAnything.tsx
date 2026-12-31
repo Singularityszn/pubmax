@@ -88,7 +88,7 @@ function OtherListedPrices({ answers }: { answers: readonly NearDrinkAnswer[] })
   );
   return (
     <details className="nmnUnrankedPrices">
-      <summary>Other listed prices ({answers.length})</summary>
+      <summary>Other prices ({answers.length})</summary>
       <p className="nmnAnythingNote">Not ranked, because sizes differ.</p>
       <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
         <mask id={maskId} style={{ maskType: "alpha" }}>
@@ -185,7 +185,7 @@ function NearbyDrinkPrices({
         )}
         {chip === "guinness" ? (
           <p className="nmnAnythingMore">
-            <Link<typeof NEAR_GUINNESS_HREF> prefetch={false} href={NEAR_GUINNESS_HREF}>Every listed Guinness</Link>
+            <Link<typeof NEAR_GUINNESS_HREF> prefetch={false} href={NEAR_GUINNESS_HREF}>Every Guinness</Link>
           </p>
         ) : null}
       </div>

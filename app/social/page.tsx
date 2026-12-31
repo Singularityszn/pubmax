@@ -21,7 +21,7 @@ import SocialClientShell, { SharedSocialPost } from "./SocialClientShell";
 import type { PublicFeed } from "./SocialPublicPanels";
 
 const SOCIAL_DESCRIPTION =
-  "See your mates' posts, prices and pub plans.";
+  "See your friends' posts, prices and pub plans.";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

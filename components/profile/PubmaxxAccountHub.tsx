@@ -152,9 +152,9 @@ function ReferralInviteCard({
   const mark = status?.mark ?? null;
   return (
     <div className="accountHubReferral">
-      <h3>Invite a mate</h3>
+      <h3>Invite a friend</h3>
       <p>
-        An invite counts once your mate signs up and logs something we accept.
+        An invite counts once your friend signs up and logs a price or visit we accept.
       </p>
       {status ? (
         <p className="accountHubReferralProgress">
@@ -175,7 +175,7 @@ function ReferralInviteCard({
       <small>{REFERRAL_RECOGNITION_NOTE}</small>
       {!link ? (
         <Button variant="secondary" type="button" disabled={busy} onClick={onInvite}>
-          {busy ? "Loading…" : "Invite a mate"}
+          {busy ? "Loading…" : "Invite a friend"}
         </Button>
       ) : (
         <>
@@ -667,7 +667,7 @@ export default function PubmaxxAccountHub() {
     navigator
       .share({
         title: "PUBMAXX",
-        text: "Find drink prices and plan a night with mates.",
+        text: "Find drink prices and plan a night with friends.",
         url: referralLink,
       })
       .then(() => setReferralNotice("Invite link shared."))
@@ -829,7 +829,7 @@ export default function PubmaxxAccountHub() {
             <div className="accountHubGrid"><AppearancePref /></div>
           </SettingsRow>
           {socialFriendsLaunchEnabled ? (
-            <SettingsRow id="invite-a-mate" title="Invite a mate" detail="Your link and how many joined">
+            <SettingsRow id="invite-a-mate" title="Invite a friend" detail="Your link and how many joined">
               <div className="accountHubGrid">
                 <ReferralInviteCard
                   status={visibleReferralStatus}

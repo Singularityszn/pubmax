@@ -252,7 +252,7 @@ export default async function BoroughPage({ params }: PageProps) {
     const { first, total } = rounds;
     faq.push({
       question: `How much is a round for five in ${name}?`,
-      answer: `Five pints of ${first.drink} at ${first.pub.name} would cost ${total} at the listed price.`,
+      answer: `Five pints of ${first.drink} at ${first.pub.name} would cost ${total} at that price.`,
     });
   }
   // Every pub, cheapest first. Each entry uses its canonical venue URL (/pubs/{id}).
@@ -370,13 +370,13 @@ export default async function BoroughPage({ params }: PageProps) {
         {storyPubs.length > 0 ? (
           <section className="boroughSection" aria-labelledby="boroughStoryHeading">
             <h2 id="boroughStoryHeading" className="listingSectionTitle">
-              Story pubs in {name}
+              Historic pubs in {name}
             </h2>
             <p className="listingSectionDek">
               {storyPubs.length} {storyPubs.length === 1 ? "pub here has" : "pubs here have"} a history
               note or a drinker&rsquo;s story.
             </p>
-            <ul className="boroughChipList" aria-label={`Story pubs in ${name}`}>
+            <ul className="boroughChipList" aria-label={`Historic pubs in ${name}`}>
               {storyPubs.slice(0, STORY_CHIP_CAP).map((pub) => (
                 <li key={pub.id}>
                   <Link<string> prefetch={false} href={venueMapUrl(pub.id)} className="boroughChip">
@@ -422,7 +422,7 @@ export default async function BoroughPage({ params }: PageProps) {
               Historic pubs in {name}
             </h2>
             <p className="listingSectionDek">
-              {heritage.count} notable {heritage.count === 1 ? "pub" : "pubs"} on record
+              {heritage.count} notable {heritage.count === 1 ? "pub" : "pubs"}
               {heritage.oldest ? (
                 <>
                   {". The oldest is "}
@@ -448,7 +448,7 @@ export default async function BoroughPage({ params }: PageProps) {
                 );
               })}
             </RowList>
-            <p className="boroughHeritageProvenance">Cited from Wikipedia.</p>
+            <p className="boroughHeritageProvenance">From Wikipedia.</p>
             <p className="boroughHeritageFoot">
               <Link href="/historic" className="listingLink">See all historic pubs</Link>
             </p>

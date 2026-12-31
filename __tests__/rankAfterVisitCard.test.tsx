@@ -210,7 +210,7 @@ describe("RankAfterVisitCard", () => {
     expect(host.querySelector('[data-band]')).toBeNull();
     await act(async () => check.resolve(json({ entries: [{ ...LIST[0], venueId: "seven-stars" }] })));
     expect(host.querySelector('[data-testid="rank-after-visit"]')?.textContent).toContain("is ranked.");
-    expect(host.textContent).not.toContain("Your mates can see that.");
+    expect(host.textContent).not.toContain("Your friends can see that.");
     expect(host.textContent).not.toContain("Only you can see that.");
     expect(shares).toBe(1);
     expect(net.post).toHaveBeenCalledTimes(1);
@@ -263,7 +263,7 @@ describe("RankAfterVisitCard", () => {
     expect(net.get).not.toHaveBeenCalled();
   });
 
-  it("sends shareToLot only when Tell your mates is on, and remembers it on this device", async () => {
+  it("sends shareToLot only when Tell your friends is on, and remembers it on this device", async () => {
     await render();
     const toggle = host.querySelector<HTMLInputElement>('.rankAfterVisit__lot input')!;
     expect(toggle.checked).toBe(false);
@@ -282,6 +282,6 @@ describe("RankAfterVisitCard", () => {
     await flush();
     const sent = JSON.parse(String(net.post.mock.calls[0]![1].body));
     expect(sent.shareToLot).toBe(true);
-    expect(host.textContent).toContain("Your mates can see that.");
+    expect(host.textContent).toContain("Your friends can see that.");
   });
 });

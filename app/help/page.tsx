@@ -33,7 +33,7 @@ export default function HelpPage() {
         </section>
         <section className="legalSection">
           <h2 className="legalH2">Stay safe</h2>
-          <p className="legalBody">Meet in a public place, tell a mate where you are going and drink within your limits. In an emergency, call 999.</p>
+          <p className="legalBody">Meet in a public place, tell a friend where you are going and drink within your limits. In an emergency, call 999.</p>
         </section>
         <section className="legalSection">
           <h2 className="legalH2">Report a post or person</h2>

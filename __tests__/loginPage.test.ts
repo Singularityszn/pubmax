@@ -139,7 +139,7 @@ describe("login page", () => {
   it("offers recovery instead of sign-in actions when configured auth is unavailable", () => {
     authState.current.supabaseAuthState = "unavailable";
     const html = renderToStaticMarkup(createElement(LoginPage));
-    expect(html).toContain("Sign-in is temporarily unavailable");
+    expect(html).toContain("Sign-in isn&#x27;t working right now");
     expect(html).toContain('role="alert"');
     expect(html).toMatch(/<button[^>]*type="button"[^>]*>Try again<\/button>/);
     expect(html).toContain("Browse without signing in");
@@ -153,7 +153,7 @@ describe("login page", () => {
     authState.current.loading = true;
     const html = renderToStaticMarkup(createElement(LoginPageWithProps, { sessionHint: true }));
     expect(html).toContain("loginPageSkeleton");
-    expect(html).not.toContain("Sign-in is temporarily unavailable");
+    expect(html).not.toContain("Sign-in isn&#x27;t working right now");
     expect(html).not.toContain("email form");
   });
 

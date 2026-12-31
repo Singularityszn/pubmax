@@ -126,10 +126,10 @@ export default function MatesBoardClient({ crewId }: { crewId?: string } = {}): 
         }
         if (!response.ok) {
           discardBody(response);
-          throw new Error("Mates' board unavailable");
+          throw new Error("Friends' board unavailable");
         }
         const board = parseMatesBoard(await response.json());
-        if (!board || (crewId && !board.crewTitle)) throw new Error("Mates' board malformed");
+        if (!board || (crewId && !board.crewTitle)) throw new Error("Friends' board malformed");
         update({ status: "ready", board });
       })
       .catch((error: unknown) => {

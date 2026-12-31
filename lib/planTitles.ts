@@ -2,7 +2,7 @@ export const DEFAULT_PLAN_COMPOSER_TITLE = "Our night out";
 // The default until December 2026. Saved drafts still carry it.
 const EARLIER_PLAN_COMPOSER_TITLE = "Tonight, sorted";
 export const DEFAULT_PLAN_SHORTLIST_TITLE = "Group night";
-export const USUAL_LOT_PLAN_TITLE = "Mates · tonight";
+export const USUAL_LOT_PLAN_TITLE = "Friends · tonight";
 // Saved plans still carry it.
 const EARLIER_USUAL_LOT_PLAN_TITLE = "Usual lot · tonight";
 export const CHEAP_ROUND_PLAN_TITLE = "Cheap round tonight";

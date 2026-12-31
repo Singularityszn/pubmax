@@ -59,7 +59,7 @@ export const ACCOUNT_EXPORT_TITLE = "Download your data";
 
 /** One line under the heading. */
 export const ACCOUNT_EXPORT_LEDE =
-  "A JSON file with your profile and private details, memories, saved photos and notes, prices, visit reports, crowd reports, posts and photos, saved pubs and messages you sent. It leaves out plans, comments, quotes, recommendations or standalone ratings.";
+  "A JSON file with your profile and private details, memories, photo details and notes, prices, visit reports, crowd reports, posts, saved pubs and messages you sent. It leaves out plans, comments, quotes, recommendations or standalone ratings.";
 
 /** The control that prepares the file. */
 export const ACCOUNT_EXPORT_LABEL = "Download JSON";

@@ -133,7 +133,7 @@ function VenueEditor({
         </div>
       ) : (
         <label>
-Pub, only mates see it
+Pub, only friends see it
           <input
             role="combobox" aria-autocomplete="list" aria-expanded={results.length > 0}
             aria-controls={listId} aria-activedescendant={activeIndex >= 0 ? `${listId}-option-${activeIndex}` : undefined}
@@ -159,7 +159,7 @@ Pub, only mates see it
       )}
       <p className="srOnly" role="status" aria-live="polite">{announcement}</p>
       {results.length > 0 && !draft.venueId ? (
-        <ul id={listId} className="socialVenueResults" role="listbox" aria-label="Venue results">
+        <ul id={listId} className="socialVenueResults" role="listbox" aria-label="Pubs found">
           {results.map((venue, index) => (
             <li key={venue.id} role="presentation"><button id={`${listId}-option-${index}`} type="button" role="option" aria-selected={activeIndex === index} tabIndex={-1} onMouseDown={(event) => event.preventDefault()} onClick={() => onSelect(venue)}>{venue.name}, {venue.borough}</button></li>
           ))}
@@ -368,7 +368,7 @@ function PolicyFields({ draft, canTag, onDraft }: { draft: Draft; canTag: boolea
     <>
       <label>Hashtags<input value={draft.hashtags} onChange={(event) => onDraft({ ...draft, hashtags: event.currentTarget.value })} /></label>
       {canTag ? <label>Tag people<input value={draft.tagHandles} onChange={(event) => onDraft({ ...draft, tagHandles: event.currentTarget.value })} /></label> : null}
-      <label>Post type<select value={draft.kind} onChange={(event) => onDraft({ ...draft, kind: event.currentTarget.value as Draft["kind"] })}><option value="standard">Post</option><option value="feature_request">Feature request</option></select></label>
+      <label>Post type<select value={draft.kind} onChange={(event) => onDraft({ ...draft, kind: event.currentTarget.value as Draft["kind"] })}><option value="standard">Post</option><option value="feature_request">App idea</option></select></label>
     </>
   );
 }
@@ -386,15 +386,17 @@ function AudienceField({ draft, nameHidden, onDraft }: { draft: Draft; nameHidde
           onChange={(event) => onDraft({ ...draft, visibility: event.currentTarget.value as Draft["visibility"] })}
         >
           <option value="private">Private</option>
-          <option value="friends">Mates</option>
+          <option value="friends">Friends</option>
           <option value="public">Public</option>
         </select>
       </label>
       <p id={hintId}>
-        {nameHidden || draft.visibility === "public"
-          ? "Anyone can see your words and photos. People you follow, or who follow you, can see your score. Only mates can see the pub."
+        {nameHidden
+          ? "Anyone can see your words and photos."
+          : draft.visibility === "public"
+          ? "Anyone can see your words and photos. People you follow, or who follow you, can see your score. Only friends can see the pub."
           : draft.visibility === "friends"
-            ? "Only your mates can see this."
+            ? "Only your friends can see this."
             : "Only you can see this."}
       </p>
     </div>

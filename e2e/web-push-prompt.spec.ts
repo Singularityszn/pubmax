@@ -172,7 +172,7 @@ test("installed PWA asks for the honest London brief only after a useful plan ac
 
   await expect(page.getByRole("heading", { name: "Hand-built plan", exact: true })).toBeVisible();
   await page.keyboard.press("Control+k");
-  const palette = page.getByRole("dialog", { name: "Command palette", exact: true });
+  const palette = page.getByRole("dialog", { name: "Quick search", exact: true });
   await expect(palette).toBeVisible();
   await expect(webPrompt).toHaveCount(0);
   const search = palette.getByRole("combobox", { name: "Search commands", exact: true });

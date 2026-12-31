@@ -26,7 +26,7 @@ describe("the landing hero", () => {
       createElement(LandingHero, { pourLanes: [beer], priceTotals: { listed: 12_345, estimates: 456, venues: 789 }, socialFriendsLaunchEnabled: true }),
     )).window.document;
     const phone = rendered.querySelector(".lpHero")?.textContent;
-    const summary = "12,345 listed drink prices and 456 estimates across 789 UK venues.";
+    const summary = "12,345 drink prices and 456 estimates across 789 UK pubs and bars.";
     expect(phone).toContain(summary);
     expect(rendered.querySelector(".dpPriceTotals")?.textContent).toBe(summary);
     expect(phone).not.toMatch(/£\d/);

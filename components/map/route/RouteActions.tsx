@@ -119,7 +119,7 @@ export default function RouteActions({
       {route.length >= 2 ? (
         <div className="planRoundBridge" data-testid="plan-round-bridge">
           <p className="roundStarterHelper">
-            Invite mates to this route.
+            Invite friends to this route.
           </p>
           <RoundStarter
             compact

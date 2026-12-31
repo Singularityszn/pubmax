@@ -74,7 +74,7 @@ export default function MusicTonightLane({ rows: providedRows, cachedRows }: Mus
       <p className="dealsTonightLead">
         {thin
           ? `${rows.length} listing${rows.length === 1 ? "" : "s"}. `
-          : "Check with the venue."}
+          : "Check with the pub."}
       </p>
       <ul className="dealsTonightList">
         {rows.map((row) => {

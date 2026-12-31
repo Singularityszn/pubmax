@@ -81,7 +81,7 @@ describe("selected serving evidence in the published price packs", () => {
     expect(row).toEqual(unpriced());
   });
 
-  it("uses the sheet's listed pint and its own evidence even on an already priced pin", () => {
+  it("uses the sheet's pint and its own evidence even on an already priced pin", () => {
     const row: SlimVenue = {
       ...unpriced(), cheapestPrice: 6.2, cheapestPint: "Pale Ale", priceSource: "Pint Prices",
       priceObservedAt: "2026-09-01", measure: "pint", fairPint: [620, "https://prices.example/pale", "2026-09-01"],

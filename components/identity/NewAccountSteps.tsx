@@ -145,7 +145,7 @@ export default function NewAccountSteps({
           <form className="newAccountStep" onSubmit={(event) => void submitName(event)}>
             <progress className="newAccountProgress" max={3} value={1} aria-label="Step 1 of 3" />
             <h2 id="new-account-step-title">What should we call you?</h2>
-            <p>Your mates see this name.</p>
+            <p>Your friends see this name.</p>
             <input
               className="newAccountInput"
               aria-label="First name"
@@ -201,7 +201,7 @@ export default function NewAccountSteps({
             <h2 id="new-account-step-title">{savedName ? `You're set up, ${savedName}.` : "You're set up."}</h2>
             <ul className="newAccountChecks">
               <li><Check size={16} aria-hidden="true" /> @{handle} is yours</li>
-              {savedName ? <li><Check size={16} aria-hidden="true" /> Your mates see {savedName}</li> : null}
+              {savedName ? <li><Check size={16} aria-hidden="true" /> Your friends see {savedName}</li> : null}
               {birthdaySaved ? <li><Check size={16} aria-hidden="true" /> Birthday saved. Only you can see it</li> : null}
             </ul>
             <div className="newAccountActions">

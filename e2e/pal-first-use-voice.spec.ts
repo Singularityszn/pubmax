@@ -144,7 +144,7 @@ for (const query of [
       expect(body.cards).toEqual([]);
       expect(body.proposals).toEqual([]);
     }
-    if (!namedPrice || query.startsWith("Wine")) expect(body.cards.every((card: { note: string }) => !/listed pint|recorded pint/i.test(card.note))).toBe(true);
+    if (!namedPrice || query.startsWith("Wine")) expect(body.cards.every((card: { note: string }) => !/pint|recorded pint/i.test(card.note))).toBe(true);
     await expect(page.getByText(body.answer, { exact: true })).toBeVisible();
     await expect(page.getByText(query, { exact: true })).toBeVisible();
   });

@@ -86,7 +86,7 @@ describe("POST /api/plans/generate", () => {
       generatedVenue("outside-patch", { lat: 51.514, lng: -0.102 }),
     ];
     const input = {
-      query: "Three pubs in the City of London with listed pint prices.",
+      query: "Three pubs in the City of London with pint prices.",
       intake: generationIntake({ area: { kind: "night-patch", id: "london-bridge" }, groupSize: 3 }),
     };
     loadConciergeVenuesMock.mockResolvedValueOnce([...city, ...outside]);

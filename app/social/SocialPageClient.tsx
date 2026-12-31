@@ -71,8 +71,8 @@ const CreatorListsLane = socialLazy(() => import("@/components/social/CreatorLis
 const PeopleDirectory = socialLazy(() => import("@/components/social/PeopleDirectory"), "People", <p className="sr-only" role="status">Loading people…</p>);
 const SocialPublicPanels = socialLazy(() => import("./SocialPublicPanels"), "London pubs", <p className="sr-only" role="status">Loading pubs…</p>);
 const StarterPacks = socialLazy(() => import("@/components/social/StarterPacks"), "Starter packs", <p className="sr-only" role="status">Loading starter packs…</p>);
-const FindYourLot = socialLazy(() => import("@/components/social/FindYourLot"), "Find mates", <p className="sr-only" role="status">Loading…</p>);
-const MatesActivity = socialLazy(() => import("./MatesActivity"), "Mates’ activity", <p className="sr-only" role="status">Loading mates’ activity…</p>);
+const FindYourLot = socialLazy(() => import("@/components/social/FindYourLot"), "Find friends", <p className="sr-only" role="status">Loading…</p>);
+const MatesActivity = socialLazy(() => import("./MatesActivity"), "Friends’ activity", <p className="sr-only" role="status">Loading friends’ activity…</p>);
 const POST_LABEL = "Write a post";
 const pendingComposer = <button type="button" className="socialAskField" disabled>{POST_LABEL}</button>;
 const SocialComposer = socialLazy(() => import("./SocialComposer"), "Post controls", pendingComposer);
@@ -841,20 +841,20 @@ function SocialPageAccountState({
   );
   const feedHeading = initialState.tab === "posts" ? (
     <header className="socialFeedHeading srOnly">
-      <h2>{initialState.feed === "following" ? "Mates" : initialState.feed === "nearby" ? "Near you" : "Everyone"}</h2>
+      <h2>{initialState.feed === "following" ? "Following" : initialState.feed === "nearby" ? "Near you" : "Everyone"}</h2>
       <p>{initialState.feed === "following" ? "People you follow and people who follow you." : initialState.feed === "nearby" ? "Public posts tagged in this area." : activeTag ? `Public posts tagged #${activeTag}.` : "Public posts."}</p>
     </header>
   ) : null;
   const emptyFeedState = initialState.tab !== "posts" ? null : initialState.feed === "following" ? (
     <div className="socialCircleStart">
-      <EmptyState title="No posts from mates yet" action={<Link prefetch={false} href="/social?feed=discover">See everyone&apos;s posts</Link>}>
+      <EmptyState title="No posts yet" action={<Link prefetch={false} href="/social?feed=discover">See everyone&apos;s posts</Link>}>
         Choose an area to see public posts there.
       </EmptyState>
       {showPostsControls ? <SocialAreaField area={null} /> : null}
     </div>
   ) : (
     <EmptyState title={activeTag ? `No public posts tagged #${activeTag} yet.` : initialState.feed === "nearby" ? "Nobody has posted from here yet" : "No public posts yet"}
-      action={<Link prefetch={false} href="/social">See mates&apos; posts</Link>} />
+      action={<Link prefetch={false} href="/social">See friends&apos; posts</Link>} />
   );
 
   // Until the account answers, the posts tab has no feed to lay beside a rail,

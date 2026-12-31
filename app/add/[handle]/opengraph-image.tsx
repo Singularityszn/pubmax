@@ -14,7 +14,7 @@ import { CrossingMark, OG_CACHE_HEADERS } from "@/lib/ogBrand";
 // itself uses, so the preview and the page never drift.
 
 export const runtime = "nodejs";
-export const alt = "Add me as a mate on PUBMAXX";
+export const alt = "Add me as a friend on PUBMAXX";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

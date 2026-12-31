@@ -266,7 +266,7 @@ describe("Pub Pal voice controls", () => {
     const session = defined(voice.startSession.mock.calls[0])[0] as { onConnect?: () => void; onDisconnect?: () => void };
     await act(async () => { vi.advanceTimersByTime(20_000); });
     expect(voice.endSession).toHaveBeenCalledOnce();
-    expect(container.querySelector('[role="alert"]')?.textContent).toMatch(/Couldn't start voice/);
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Couldn't start voice. Type instead or try again.");
     expect(requests.authedActionFetch).toHaveBeenCalledTimes(2);
     await act(async () => { session.onConnect?.(); session.onDisconnect?.(); });
     expect(requests.authedActionFetch).toHaveBeenCalledTimes(2);

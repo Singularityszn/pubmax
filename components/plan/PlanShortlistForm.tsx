@@ -103,7 +103,7 @@ export default function ShortlistForm({ areas, anchor, initialArea, matchDay }: 
   }
 
   return (
-    <Screen title={matchDay ? "Match day" : "Pub vote"} lede={matchDay ? "Find pubs that confirmed they show your match." : "Pick up to three pubs. Your mates vote."}>
+    <Screen title={matchDay ? "Match day" : "Pub vote"} lede={matchDay ? "Find pubs that confirmed they show your match." : "Pick up to three pubs. Your friends vote."}>
       <div className="planShortlist">
         <form onSubmit={findPubs} className="planShortlist__fields" onChange={(event) => {
           if (!(event.target instanceof HTMLElement) || !event.target.getAttribute("name")) return;

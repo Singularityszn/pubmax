@@ -193,7 +193,7 @@ describe("GET been", () => {
 });
 
 describe("GET overlap", () => {
-  it("refuses overlap when the live mate check is blocked", async () => {
+  it("refuses overlap when the live friend check is blocked", async () => {
     const result = await readPassportOverlap(request(), "owner", deps("mate", "public", {
       liveMutual: async () => false,
     }));
@@ -201,11 +201,11 @@ describe("GET overlap", () => {
       ok: false,
       status: 403,
       code: "MATES_ONLY",
-      error: "Only mates see this.",
+      error: "Only friends see this.",
     });
   });
 
-  it("gives a mate the two name lists and nothing else", async () => {
+  it("gives a friend the two name lists and nothing else", async () => {
     const result = await readPassportOverlap(request(), "owner", deps("mate", "private"));
     expect(result).toEqual({
       ok: true,
@@ -227,7 +227,7 @@ describe("GET overlap", () => {
     });
   });
 
-  it("compares the viewer's whole Been list with only the mate's shared one", async () => {
+  it("compares the viewer's whole Been list with only the friend's shared one", async () => {
     const askedFor: string[] = [];
     const result = await readPassportOverlap(
       request(),
@@ -271,7 +271,7 @@ describe("GET overlap", () => {
     }
   });
 
-  it("counts a mate's pub that fell off their capped drop timeline", async () => {
+  it("counts a friend's pub that fell off their capped drop timeline", async () => {
     // The timeline read stops at its cap, so the mate's old drop at the Anchor is
     // missing from it. The complete venue read still has it, so the Anchor is a
     // pub you have both been to, never "only you".
@@ -369,7 +369,7 @@ describe("a former venue id and its successor are one pub", () => {
   const ALIASES: Record<string, string> = { "lamb-old": "lamb" };
   const canonical = async () => (id: string) => ALIASES[id] ?? id;
 
-  it("finds the overlap when one mate ranked the old id and the other the new one", async () => {
+  it("finds the overlap when one friend ranked the old id and the other the new one", async () => {
     const result = await readPassportOverlap(
       request(),
       "owner",

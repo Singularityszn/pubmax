@@ -189,7 +189,7 @@ it("keeps an edited anchored route and its stop count after reload", async () =>
   expect(document.body.textContent).not.toContain("The George");
 
   const start = `${new Date().getUTCFullYear() + 1}-01-05T19:00`;
-  await typeInto(document.querySelector<HTMLInputElement>("#plan-title")!, "Clapham with mates");
+  await typeInto(document.querySelector<HTMLInputElement>("#plan-title")!, "Clapham with friends");
   await typeInto(document.querySelector<HTMLInputElement>("#plan-time")!, start);
   await press(buttonByText("Create plan")!);
   await act(async () => { await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(`/plan/${PLAN_ID}#share`)); });

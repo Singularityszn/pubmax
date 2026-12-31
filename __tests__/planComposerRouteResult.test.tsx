@@ -2625,13 +2625,17 @@ describe("the Plan result", () => {
     await submitRecoveredRoute();
     await vi.waitFor(() => expect(notice()?.textContent).toContain(line), { timeout: 4000 });
     expect(notice()?.querySelector("button")?.textContent).toBe("Regenerate route");
-    const routeStatus = () => ["#plan-composer-error", "#plan-route-status"].map((id) => document.querySelector(id)?.textContent);
-    expect(routeStatus()).toContain("Refresh the route before you save.");
+    const refresh = "Refresh the route before you save.";
+    const shown = (id: string) => document.querySelector(id)?.textContent ?? "";
+    // The alert already says to refresh when the server gave no reason, so the status line stays empty.
+    const reason = status === 422 ? body.error : refresh;
+    expect(shown("#plan-composer-error")).toBe(reason);
+    expect(shown("#plan-route-status")).toBe(reason === refresh ? "" : refresh);
     // Nothing on the surface may keep claiming the route is ready once the
     // server refused it (issue #3177).
     expect(document.body.textContent).not.toContain("Route ready");
     await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
-    expect(routeStatus()).toContain("Refresh the route before you save.");
+    expect(shown("#plan-composer-error")).toBe(refresh);
     expect(document.body.textContent).not.toContain("Route ready");
   });
 });

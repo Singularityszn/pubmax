@@ -115,7 +115,7 @@ export default function StoryComposer({ onClose, onPublish, onPostToFeed }: {
           }} /> : <button className="storyCompose__tag" type="button" onClick={() => setSearching(true)}><MapPin size={16} /> Tag a pub</button>}
         </fieldset>
         {error ? <p role="alert">{error}</p> : null}
-        <p className="storyCompose__audience">Your followers and people in your groups can see this for 24 hours. If your account is private, only mates can.</p>
+        <p className="storyCompose__audience">Your followers and people in your groups can see this for 24 hours. If your account is private, only friends can.</p>
         {discarding ? (
           <div className="storyCompose__discard" role="alertdialog" aria-label="Discard this story?">
             <strong>Discard this story?</strong>

@@ -258,7 +258,7 @@ test.describe("signed-in journeys", () => {
       await expect(heading).toBeInViewport();
     }).toPass();
     await openOverviewFold(sheet, "record");
-    const picker = sheet.getByRole("region", { name: "Save this venue to a list" });
+    const picker = sheet.getByRole("region", { name: "Save to a list" });
     if (await picker.isVisible()) {
       await picker.getByRole("button", { name: "Close", exact: true }).click();
     }
@@ -269,7 +269,7 @@ test.describe("signed-in journeys", () => {
   async function tapSaveChip(target: Page) {
     const sheet = await openSavePicker(target);
     const chip = sheet
-      .getByRole("region", { name: "Save this venue to a list" })
+      .getByRole("region", { name: "Save to a list" })
       .getByRole("button", { name: new RegExp(`^\\s*(?:✓\\s*)?${SAVE_LIST}\\s*$`) });
     await expect(chip).toBeEnabled();
     const wasSaved = await chip.getAttribute("aria-pressed");

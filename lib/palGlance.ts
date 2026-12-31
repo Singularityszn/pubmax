@@ -50,7 +50,7 @@ const KIND_WORDS: ReadonlyArray<{
 /**
  * One line for the glance panel, or null when there is nothing honest to say
  * (no rows). Only non-zero kinds are named, in evening order, e.g.
- * "Tonight in London: 12 pub quizzes, 3 matches on, 31 deals running."
+ * "Tonight in London: 12 pub quizzes, 3 matches, 31 deals."
  */
 export function tonightGlanceLine(counts: TonightGlanceCounts): string | null {
   const parts = KIND_WORDS.filter(({ kind }) => counts[kind] > 0).map(

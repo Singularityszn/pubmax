@@ -4,7 +4,7 @@ import IntentLink from "@/components/nav/IntentLink";
 import type { SocialPostsShellState } from "@/lib/socialShell";
 
 const LANES = [
-  { feed: "following", href: "/social", label: "Mates" },
+  { feed: "following", href: "/social", label: "Following" },
   { feed: "nearby", href: "/social?feed=nearby", label: "Nearby" },
   { feed: "discover", href: "/social?feed=discover", label: "Everyone" },
 ] as const;

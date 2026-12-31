@@ -122,7 +122,7 @@ export default function UnsupportedAreaPreview({
   }, [effectiveArea, email, nearest, source, state]);
 
   return (
-    <section className="uap" aria-label={onMap ? "Try the map" : "Area not covered yet"}>
+    <section className="uap" aria-label={onMap ? "Try the map" : "Not in this area yet"}>
       {/* ── Value first: the honest fact + the live alternative ─────────────── */}
       <p className="uapFact">{factLine}</p>
 

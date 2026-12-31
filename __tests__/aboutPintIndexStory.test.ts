@@ -126,7 +126,7 @@ describe("About founder story", () => {
     const start = html.indexOf('aria-labelledby="why"');
     const story = html.slice(start, html.indexOf("</section>", start));
     // Fixture: average £6, so a round of four is £24.
-    expect(story).toContain("lowest listed pint price");
+    expect(story).toContain("lowest pint price");
     expect(story).toContain("2,796 pubs in our London pub list");
     expect(story).toContain("a round of four");
     expect(story).toContain("£24.00");

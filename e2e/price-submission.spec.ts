@@ -426,7 +426,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
   // price on it. "Marked on the map" closes the loop in-session (captain
   // decision 2026-07-26), and the receipt carries no corroboration hedge.
   await expect(stamp).toContainText("Marked on the map");
-  await expect(submit.getByText("Its pin now has this dot.")).toBeVisible();
+  await expect(submit.getByText("This dot now shows on the pub's pin.")).toBeVisible();
   await expect(submit).not.toContainText(/second independent drinker/i);
 
   // Under the wine lens the sheet gives one beer figure, the pin's. The lone

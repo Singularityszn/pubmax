@@ -68,7 +68,7 @@ export default function ComparisonShortlist({ comparison }: { comparison: string
     }
   }
 
-  return <Screen title="Your pub vote" lede="Your mates see the pubs, not your order or prices.">
+  return <Screen title="Your pub vote" lede="Your friends see the pubs, not your order or prices.">
     <div className="planShortlist">
       {!valid ? <p>Pick two or three different pubs.</p> : null}
       {options ? <ShortlistDrinkComparison options={options}>{(priceFor, labelFor) => (

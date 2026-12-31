@@ -230,7 +230,7 @@ export default function MapLayersControl({
                   }}
                 >
                   <List size={16} aria-hidden="true" />
-                  <span>{listOpen ? "Hide venue list" : "List view"}</span>
+                  <span>{listOpen ? "Hide list" : "List view"}</span>
                   {listCount > 0 ? (
                     <span className="mapLayersReaderCount">{listCount}</span>
                   ) : null}
@@ -264,8 +264,8 @@ export default function MapLayersControl({
           {cityId === "london" ? <BeenHerePostcodesToggle /> : null}
 
           {onBandChange ? (
-            <div className="mapLayersStories" role="group" aria-label="Place stories">
-              <p className="mapLayersSectionLabel">Place stories</p>
+            <div className="mapLayersStories" role="group" aria-label="Local history">
+              <p className="mapLayersSectionLabel">Local history</p>
               <div className="mapLayersBandRow">
                 {storyBands.map((band) => {
                   const on = activeBandId === band.id;

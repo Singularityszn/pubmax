@@ -78,11 +78,11 @@ async function cityPriceExample(page: Page, city: string) {
   };
 }
 
-test("Manchester pub sheet, pin and pin card agree on the published listed pint", async ({ page }) => {
+test("Manchester pub sheet, pin and pin card agree on the published pint", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const example = await cityPriceExample(page, "manchester");
   expect(example).not.toBeNull();
-  if (!example) throw new Error("Manchester has no current listed pint");
+  if (!example) throw new Error("Manchester has no current pint");
   const { name, id, price } = example;
   await page.goto(example.href, { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();

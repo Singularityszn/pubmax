@@ -80,14 +80,14 @@ export default function PubCompare({ handle, zoneIndex }: { handle: string; zone
   if (own) {
     return (
       <EmptyState pageHeading title="This is your profile" action={<Link<string> prefetch={false} href={myListPath("been")}>Open my list</Link>}>
-        Open a mate&rsquo;s profile to compare pubs.
+        Open a friend&rsquo;s profile to compare pubs.
       </EmptyState>
     );
   }
   if (overlap.status === "refused") {
     return (
       <EmptyState pageHeading title="Follow each other first" action={<Link<string> prefetch={false} href={profilePath(handle)}>Open the profile</Link>}>
-        You can compare pubs once you&rsquo;re mates.
+        You can compare pubs once you&rsquo;re friends.
       </EmptyState>
     );
   }

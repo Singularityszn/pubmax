@@ -44,11 +44,11 @@ export default function PubLotReviews({ venueId, venueName }: { venueId: string;
   const { summary } = answer;
   return (
     <section className="pubPage__section" aria-labelledby="pub-lot-title">
-      <h2 id="pub-lot-title">Your mates on {venueName}</h2>
+      <h2 id="pub-lot-title">Your friends on {venueName}</h2>
       {summary ? (
         <p className="pubLot__summary">
-          <ReviewStars rating={summary.average} size={16} label={`Your mates’ average: ${formatSocialReviewRating(summary.average)} out of 5`} />
-          <span>from {summary.raters === 1 ? "one mate" : `${summary.raters} mates`}</span>
+          <ReviewStars rating={summary.average} size={16} label={`Your friends’ average: ${formatSocialReviewRating(summary.average)} out of 5`} />
+          <span>from {summary.raters === 1 ? "one friend" : `${summary.raters} friends`}</span>
         </p>
       ) : null}
       <ul className="pubLot__list">

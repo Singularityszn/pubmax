@@ -63,7 +63,7 @@ export function socialBoundaryCopy(
  * 320x568 and 32px type a lede pushes that primary off the first screen.
  */
 export const SOCIAL_SIGNED_OUT_VALUE_LINE =
-  "See posts and plans from your mates, and start a group.";
+  "See posts and plans from your friends, and start a group.";
 
 /** Body dataset written by root layout (`data-social-friends-launch`). */
 export function readSocialFriendsLaunchFromDocument(): boolean {

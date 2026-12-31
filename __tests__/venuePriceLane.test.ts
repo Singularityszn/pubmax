@@ -353,7 +353,7 @@ describe("the bundle lanes", () => {
     computedAt: new Date(Date.now() - 86_400_000).toISOString(),
   };
 
-  it("puts a listed price above the baseline", () => {
+  it("puts a price above the baseline", () => {
     expect(
       venuePriceLane(makeVenue({ cheapestPrice: 6.2 }), null, null, { listed: LISTED }),
     ).toEqual({ lane: "listed", listed: LISTED });
@@ -741,7 +741,7 @@ describe("the base-pub price summary", () => {
     expect(view.textContent).not.toContain("Nobody has logged");
   });
 
-  it("waits for listed prices even after an empty community read", () => {
+  it("waits for prices even after an empty community read", () => {
     const ready = renderPrice([], "ready");
     expect(ready.textContent).not.toContain("No price yet");
     expect(ready.textContent).not.toContain("Nobody has logged");

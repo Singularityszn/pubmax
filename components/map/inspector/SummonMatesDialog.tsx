@@ -179,7 +179,7 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
         if (!live()) return;
         if (!response.ok) {
           openGate(accessGate(body), null);
-          setMates({ kind: "unavailable", text: errorMessageFrom(body, "Couldn't load your mates.") });
+          setMates({ kind: "unavailable", text: errorMessageFrom(body, "Couldn't load your friends.") });
           return;
         }
         setMates({ kind: "ready", handles: readHandles(body, "mates") });
@@ -230,7 +230,7 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
       return;
     }
     if (picked.size === 0) {
-      setError("Pick at least one mate.");
+      setError("Pick at least one friend.");
       return;
     }
     setError(null);
@@ -326,7 +326,7 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
         tabIndex={-1}
         data-summon-dialog=""
       >
-        <h2 id={titleId}>Invite mates to {venue.name}</h2>
+        <h2 id={titleId}>Invite friends to {venue.name}</h2>
         {stage.kind === "sent" ? (
           <div className="tableRequestOutcome" data-summon-outcome="sent">
             <p className="tableRequestOutcomeLead" role="status">
@@ -388,7 +388,7 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
             ) : null}
             {choosing ? null : listed.kind === "loading" ? (
               <p className="tableRequestHint" role="status">
-                Finding your mates…
+                Finding your friends…
               </p>
             ) : listed.kind === "signed-out" ? (
               canInvite ? null : <p className="tableRequestHint">{SUMMON_SIGNED_OUT_LINE}</p>

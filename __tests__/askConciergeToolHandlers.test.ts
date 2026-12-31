@@ -186,7 +186,7 @@ describe("place-based pub search", () => {
     expect(refineRoutedAskQuery("Pubs near Bank", prior)).not.toContain("£20");
   });
 
-  it("prices one listed pint each for the whole round and keeps conversation a preference", async () => {
+  it("prices one pint each for the whole round and keeps conversation a preference", async () => {
     const soho = { area: "Soho", lat: 51.5136, lng: -0.136 };
     state.venues = [
       venue({ ...soho, id: "over", name: "Over", cheapestPrice: 5.01 }),
@@ -667,7 +667,7 @@ describe("cheapest_pint_near", () => {
     expect(result.cards.map((card) => card.venueId)).toEqual(["future", "valid"]);
   });
 
-  it("ranks the listed pints round a named pub and leaves the anchor out", async () => {
+  it("ranks the pints round a named pub and leaves the anchor out", async () => {
     state.venues = [
       venue({ id: "anchor", name: "The Lamb", cheapestPrice: 4 }),
       venue({ id: "near-cheap", name: "The Crown", lat: 51.5005, cheapestPrice: 4.5 }),
@@ -878,7 +878,7 @@ describe("venue_drinks", () => {
     [{ priceObservedAt: "2026-07-03" }, "Pub menu."],
     [{ priceSource: undefined, priceObservedAt: undefined }, "On record"],
     [{ priceObservedAt: "2026-08-16" }, "Pub menu."],
-  ])("labels the listed pint card from its own row: %o", async (evidence, label) => {
+  ])("labels the pint card from its own row: %o", async (evidence, label) => {
     state.venues = [venue({ id: "v1", name: "The Lamb", cheapestPrice: 5, ...evidence })];
     const result = await runAskTool("venue_drinks", { venueName: "The Lamb" }, ctx({ query: "Drink prices at The Lamb" }));
     expect(result.cards.find((card) => card.key === "v1:listed")?.provenance).toEqual({ kind: "directory", label });
@@ -949,7 +949,7 @@ describe("venue_drinks", () => {
     expect(result.priceEvidence).toMatchObject([{ kind: "community-category", category: "beer", priceGbp: 5.4, reportedAt: NOW - 86_400_000, serving: null }]);
   });
 
-  it("answers the listed pint, not a report that nobody confirmed", async () => {
+  it("answers the pint, not a report that nobody confirmed", async () => {
     state.venues = [venue({ id: "v1", name: "The Lamb", cheapestPrice: 6.15 })];
     state.prices = { prices: [price({ drinkCategory: "beer", priceGbp: 4.21, corroborations: 1 })], degraded: false };
     for (const tool of ["venue_drinks", "venue_prices"] as const) expect((await runAskTool(tool, { venueId: "v1" }, ctx())).cards.map((card) => card.price)).toEqual([6.15]);

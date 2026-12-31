@@ -433,7 +433,7 @@ export function DiscoverBody({
                   Free
                 </span>
                 <span className="catShowcase__labelWrap">
-                  <span className="catShowcase__label">Alcohol-free and low</span>
+                  <span className="catShowcase__label">Low or no alcohol</span>
                   <span className="catShowcase__hint">Open on map</span>
                 </span>
               </Link>

@@ -39,13 +39,13 @@ export type InviteCardModel = {
 export function inviteCardModel(raw: string | null | undefined): InviteCardModel {
   const normalized = normalizeHandle(raw).slice(0, INVITE_HANDLE_MAX);
   const hasHandle = normalized.length > 0;
-  const displayName = hasHandle ? displayHandle(normalized) : "a mate";
+  const displayName = hasHandle ? displayHandle(normalized) : "a friend";
   return {
     handle: normalized,
     displayName,
-    kicker: "Mates on PUBMAXX",
-    title: hasHandle ? `Add ${displayName} as a mate` : "Add me as a mate",
-    sub: "Add each other to become mates.",
+    kicker: "Friends on PUBMAXX",
+    title: hasHandle ? `Add ${displayName} as a friend` : "Add me as a friend",
+    sub: "Add each other to become friends.",
     cta: "Open the link to add",
   };
 }

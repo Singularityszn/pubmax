@@ -565,10 +565,12 @@ export function minutesUntilLeaveBy(leaveByIso: string | null, now: Date = new D
 //   1 min      -> "in 1 min"
 //   0 min      -> "right about now"
 //   < 0 min    -> "leave-by time has passed"
+export const LEAVE_TIME_PASSED = "that time has passed";
+
 export function describeLeaveCountdown(minutesRemaining: number | null): string | null {
   if (minutesRemaining === null) return null;
   if (minutesRemaining >= 90) return null;
-  if (minutesRemaining < 0) return "that time has passed";
+  if (minutesRemaining < 0) return LEAVE_TIME_PASSED;
   if (minutesRemaining === 0) return "now";
   if (minutesRemaining === 1) return "in 1 min";
   return `in ${minutesRemaining} min`;

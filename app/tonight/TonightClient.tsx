@@ -167,7 +167,7 @@ function FirstNight({ destination, signedOut, underWalk, held = false }: { desti
       <VibesPoster caption="PUB NIGHT" />
       <div className="vibesFirstBody">
         <h3>Plan a night</h3>
-        <p>{area ? `Pick pubs in ${area}` : "Pick the pubs"}, then send your mates one link.</p>
+        <p>{area ? `Pick pubs in ${area}` : "Pick the pubs"}, then send your friends one link.</p>
         <Button asChild size="large" shape="pill" className="vibesPlanCard" data-primary-action="">
           <PendingLink href={planHref(destination)}>{placeSearch(destination) ? "Choose pubs on the map" : "Start"} <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" /></PendingLink>
         </Button>
@@ -186,16 +186,16 @@ function MatesTonightRail({ picks, status, retry }: {
   status: "signed-out" | "checking" | "failed" | "ready";
   retry: () => void;
 }) {
-  return <aside className="vibesRail" aria-label="Mates out tonight">
+  return <aside className="vibesRail" aria-label="Friends out tonight">
     <section className="vibesMatesTonight" aria-labelledby="vibes-mates-title">
-      <h2 id="vibes-mates-title">Mates out tonight</h2>
+      <h2 id="vibes-mates-title">Friends out tonight</h2>
       {status === "ready" && picks.length ? (
         <ul>{picks.map((pick) => <VibesCrawlRow key={pick.key} crawl={pick.crawl!} mate />)}</ul>
       ) : <p className="vibesEmpty" role="status">
-        {status === "signed-out" && "Sign in to see your mates’ nights."}
+        {status === "signed-out" && "Sign in to see your friends’ nights."}
         {status === "checking" && "Loading…"}
-        {status === "failed" && <>Couldn’t load your mates’ nights. <Button variant="ghost" onClick={retry}>Try again</Button></>}
-        {status === "ready" && "None of your mates have an open night tonight."}
+        {status === "failed" && <>Couldn’t load your friends’ nights. <Button variant="ghost" onClick={retry}>Try again</Button></>}
+        {status === "ready" && "None of your friends have an open night tonight."}
       </p>}
     </section>
   </aside>;
@@ -351,7 +351,7 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
             {retainedFields}
             <Chip type="submit" variant="category" aria-pressed={active === null}>All</Chip>
             <Chip variant="category" popoverTarget="vibes-filter" aria-label={tag ? `Vibe: ${OPEN_CRAWL_TAG_LABELS[tag]}` : "Vibe"}>{tag ? "Vibe (1)" : "Vibe"} <ChevronDown size={14} aria-hidden="true" /></Chip>
-            <Chip variant="category" aria-pressed={joinable} onClick={onJoinable}>Joinable</Chip>
+            <Chip variant="category" aria-pressed={joinable} onClick={onJoinable}>Open to join</Chip>
             {categories.map((kind) => kind === "deal"
               ? <Chip variant="category" key={kind} type="submit" name="view" value="offers" onPointerDown={warmOffers} aria-pressed={active === kind}>{LABELS[kind]}</Chip>
               : <Chip variant="category" key={kind} aria-pressed={active === kind} onClick={() => onSelect(kind)}>{LABELS[kind]}</Chip>)}

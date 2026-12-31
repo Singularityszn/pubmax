@@ -21,7 +21,7 @@ export default function PalWorkSpotDetails({ workSpot }: { workSpot: AskWorkSpot
         </details>
       ) : null}
       <div className="palChatWorkSpotActions">
-        <a href={workSpot.finderHref} target="_blank" rel="noopener noreferrer">Work Finder</a>
+        <a href={workSpot.finderHref} target="_blank" rel="noopener noreferrer">More places to work</a>
         <a href={workSpot.directionsHref} target="_blank" rel="noopener noreferrer">Walking directions</a>
       </div>
     </section>

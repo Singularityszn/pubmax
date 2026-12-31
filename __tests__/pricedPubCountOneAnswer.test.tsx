@@ -111,7 +111,7 @@ describe("one priced-pub count", () => {
     const landing = strangerSavingLine({ averageGbp: 5.54, cheapAverageGbp: 4.3, sampleSize: 939 });
     expect(landing).toContain(`across ${averageBasePhrase(939)} is £5.54`);
     const about = text(renderToStaticMarkup(await AboutPage()));
-    expect(about).toContain(`The average listed pint across ${averageBasePhrase(939)} is`);
+    expect(about).toContain(`The average pint across ${averageBasePhrase(939)} is`);
   });
 
   it("shows the unavailable league on both pages for a controlled empty snapshot", async () => {
@@ -125,7 +125,7 @@ describe("one priced-pub count", () => {
     expect(pintIndexLeagueReady(null)).toBe(false);
   });
 
-  it("averages over pubs with their own listed pint, never a venue that is not a pub", () => {
+  it("averages over pubs with their own pint, never a venue that is not a pub", () => {
     const cohort = listedPriceCohort([
       { kind: "pub", cheapestPrice: 5 },
       { kind: undefined, cheapestPrice: 4.5 },

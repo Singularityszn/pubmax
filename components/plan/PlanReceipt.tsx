@@ -66,7 +66,7 @@ function ReceiptOffer({ title, drinkName, stops, prices }: ReceiptInput) {
     link.href = current.url;
     link.download = fileName(current.receipt.title);
     link.click();
-    setStatus("Receipt saved");
+    setStatus("Saved");
   }
 
   async function share(current: Shot) {

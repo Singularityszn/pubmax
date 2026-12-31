@@ -56,7 +56,7 @@ function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; ear
             Each link has its own slot, so the one that stays is the same node: focus and a press in flight survive. */}
         {early || primary ? plan(true, early ? "vibesWalkLead" : undefined) : null}
         {early || !primary ? plan(false, early ? "vibesWalkHeld" : undefined) : null}
-        <Button asChild variant="ghost"><Link href="/social" prefetch={false}><UsersRound size={ICON_SIZE.inline} aria-hidden="true" /> See mates’ plans</Link></Button>
+        <Button asChild variant="ghost"><Link href="/social" prefetch={false}><UsersRound size={ICON_SIZE.inline} aria-hidden="true" /> See friends’ plans</Link></Button>
       </div>
     </div>
   </div>;

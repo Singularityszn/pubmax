@@ -658,7 +658,7 @@ describe("POST /api/crawls", () => {
     const response = await post([{ venueId: "unavailable-a" }]);
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({
-      error: "Venue list is unavailable right now, try again shortly.",
+      error: "Couldn't load the pubs. Try again.",
       code: "UNAVAILABLE",
       retryable: true,
     });

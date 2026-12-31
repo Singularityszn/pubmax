@@ -78,7 +78,7 @@ export default async function Image({
             marginBottom: 14,
           }}
         >
-          Cheapest listed {subject} in London
+          Cheapest {subject} in London
         </div>
         <div
           style={{

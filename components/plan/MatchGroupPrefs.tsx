@@ -205,7 +205,7 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
   const meta = overlap.mateCount > 1
     ? `${overlap.scoreLabel}, ${overlap.softScore}%`
     : overlap.mateCount === 1
-      ? "Waiting for another mate's picks."
+      ? "Waiting for another friend's picks."
       : "No picks yet.";
   const mustHaves = overlap.mustHaveLabels.join(", ");
 

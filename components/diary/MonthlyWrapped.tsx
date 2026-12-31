@@ -104,7 +104,7 @@ function MonthRead({ month }: { month: string }) {
       <p>From your diary, check-ins and the prices you logged.</p>
       {source && <p>{source} <Link prefetch={false} href={`/pint-index/${month}`}>See the Pint Index</Link></p>}
       {wrap.crewDays.length > 0 && (
-        <label>Best night with mates
+        <label>Best night with friends
           <select value={crewDay} onChange={(event) => setCrewDay(event.target.value)}>
             <option value="">Leave off my card</option>
             {wrap.crewDays.map((day) => <option key={day} value={day}>{new Date(day + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}</option>)}

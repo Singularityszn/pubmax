@@ -230,16 +230,16 @@ describe("the follow control says where the friendship stands", () => {
     );
   }
 
-  it("calls a two-sided follow Mates, and says so", () => {
+  it("calls a two-sided follow Friends, and says so", () => {
     const html = markup({ initialFollowing: true, followsViewer: true });
-    expect(html).toContain("Mates");
+    expect(html).toContain("Friends");
     expect(html).toContain("You follow each other");
   });
 
   it("keeps a one-sided follow honestly one-sided", () => {
     const html = markup({ initialFollowing: true, followsViewer: false });
     expect(html).toContain("Following");
-    expect(html).not.toContain("Mates");
+    expect(html).not.toContain("Friends");
     expect(html).toMatch(/haven(?:'|&#x27;)t followed back/);
   });
 });

@@ -105,7 +105,7 @@ export default function CommunityOffers({ area, destination, ...visit }: {
 }) {
   const scope = scopeFor(area, destination);
   if (!scope) return <p className="pubOfferNote">
-    {area === "near" && !visit.listed ? "No listed deals nearby. " : ""}Choose an area to see community deals.
+    {area === "near" && !visit.listed ? "No deals nearby. " : ""}Choose an area to see community deals.
   </p>;
   const query = new URLSearchParams({ day: visit.date, [scope[0]]: scope[1] }).toString();
   return <CommunityResults key={query} query={query} city={scope[0] === "city"} {...visit} />;

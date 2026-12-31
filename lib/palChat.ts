@@ -72,7 +72,7 @@ export function palCardHasPriceAttribution(card: PalCard): boolean {
 }
 
 // Internal provenance label for a first-party directory row.
-export const DIRECTORY_PROVENANCE_LABEL = "On record";
+export const DIRECTORY_PROVENANCE_LABEL = "From PUBMAXX";
 
 // Curated, house-voice fallback when even the request itself fails. Reused by
 // the chat session so no raw JS error text ever reaches the UI.
@@ -145,7 +145,7 @@ function whatsOnCard(raw: unknown, index: number): PalCard | null {
 }
 
 // Shape a deterministically-ranked venue into a card. These are first-party
-// rows from our own directory, so their provenance is "On record"; the leading
+// rows from our own directory, so their provenance is "From PUBMAXX"; the leading
 // grounded reason (e.g. "In Soho", "£4.50 is within budget") becomes the note.
 function venueCard(raw: unknown, index: number): PalCard | null {
   const item = isRecord(raw) ? raw : {};
@@ -178,7 +178,7 @@ function venueMessage(count: number): string {
  * Normalise either concierge response shape into a grounded chat answer.
  *
  * Both paths stay honest: venue ranking returns first-party rows with their
- * "On record" provenance; the What's-On path returns verified listings carrying
+ * "From PUBMAXX" provenance; the What's-On path returns verified listings carrying
  * their own {label, url}. The engine always supplies its own honest message for
  * refusals and the What's-On path, so we defer to `record.message` whenever it
  * is present and only synthesise house-voice copy for the venue happy path.

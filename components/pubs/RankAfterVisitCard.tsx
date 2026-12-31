@@ -52,7 +52,7 @@ import "./rankAfterVisit.css";
 export type RankVisit = { venueId: string; venueName: string };
 
 function priceLine(price: number | null | undefined): string {
-  return typeof price === "number" ? formatGbp(price) : "No price listed";
+  return typeof price === "number" ? formatGbp(price) : "No price";
 }
 
 async function readList(venueId: string, signal: AbortSignal): Promise<VisitRankingRead> {
@@ -300,7 +300,7 @@ function VisitRanking({ visit, nextVisit, onSkip, accountRevision }: {
         <>
           <p id={headingId} className="rankAfterVisit__lede" role="status">
             {venueName} is ranked.
-            {phase.shared === true ? " Your mates can see that." : null}
+            {phase.shared === true ? " Your friends can see that." : null}
             {phase.shared === false ? " Only you can see that." : null}
           </p>
           {nextVisit ? (
@@ -321,7 +321,7 @@ function VisitRanking({ visit, nextVisit, onSkip, accountRevision }: {
               onChange={(event) => setTellYourLot(event.currentTarget.checked)}
             />
             <span>
-              Tell your mates
+              Tell your friends
               <small>They see one line saying you ranked it.</small>
             </span>
           </label>

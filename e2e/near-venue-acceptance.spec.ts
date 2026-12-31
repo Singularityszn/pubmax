@@ -38,7 +38,7 @@ test("Near separates browsing from permanent Venue acceptance", async ({ page })
   // The patch answer resolves to real cards.
   const firstCard = page.locator(".nmnCard").first();
   await expect(firstCard).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Cheapest listed around Soho" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cheapest around Soho" })).toBeVisible();
   await expect(page.getByText("Finding the cheapest", { exact: false })).toHaveCount(0);
 
   const accept = page.locator(".nmnAccept").first();

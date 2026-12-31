@@ -134,7 +134,7 @@ export default function VibesPostSheet({ state, places, quiz, onClose }: {
       </details>
       <div className="nightSheet__notes">
         <NightNote icon={Eye}>Your host name, pub and time will be public. Only people you accept see who’s going.</NightNote>
-        <NightNote icon={Globe2}>Your old invite link will open this {quiz ? "team" : "group"} page, where people ask to join. Mates already going keep their place.</NightNote>
+        <NightNote icon={Globe2}>Your old invite link will open this {quiz ? "team" : "group"} page, where people ask to join. Friends already going keep their place.</NightNote>
         {later ? <NightNote icon={CalendarDays}>It shows in Vibes from a week before.</NightNote> : null}
       </div>
     </NightSheet>

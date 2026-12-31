@@ -51,14 +51,24 @@ type ShortlistMutationResult =
   | { status: "saved" | "unchanged"; shortlist: PlanShortlist }
   | { status: "invalid" | "closed" | "expired" | "full" };
 
+/** Saved shortlists hold the older wording, so both forms count. */
+export const SHORTLIST_LIMIT_REASONS = {
+  under: "Under your pint limit",
+  over: "Over your pint limit",
+  unknown: "No price to check against your pint limit",
+} as const;
+
+export function isPintLimitReason(reason: string): boolean {
+  return reason.includes("pint limit") || reason === "No current pint to check against the limit";
+}
+
 export function shortlistOptionView(option: ShortlistOption): ShortlistOption {
   if (option.listedPint?.publisher) return option;
   return {
     ...option,
     listedPint: null,
     reasons: option.reasons.map((reason) =>
-      reason === "Listed pint meets the per-pint limit" || reason === "Listed pint exceeds the per-pint limit"
-        ? "No pint price to check against your limit" : reason),
+      isPintLimitReason(reason) ? SHORTLIST_LIMIT_REASONS.unknown : reason),
   };
 }
 

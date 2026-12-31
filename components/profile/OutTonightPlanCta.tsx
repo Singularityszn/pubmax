@@ -13,7 +13,7 @@ type Props = {
  */
 export default function OutTonightPlanCta({ variant }: Props) {
   const href = planOccasionHref("quiet", { src: "out-tonight" });
-  const label = variant === "self" ? "Plan with mates" : "Plan tonight";
+  const label = variant === "self" ? "Plan with friends" : "Plan tonight";
 
   return (
     <p className="beaconPlanCta">

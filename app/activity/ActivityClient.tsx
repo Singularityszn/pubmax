@@ -289,7 +289,7 @@ function ActivityGridBody({
                 <Link<string> href={profilePath(n.actorHandle)} prefetch={prefetch} className="activityActor">
                   @{n.actorHandle}
                 </Link>{" "}
-                <span className="activityVerb">{mates ? "and you are mates" : verb(n.kind)}</span>
+                <span className="activityVerb">{mates ? "and you are friends" : verb(n.kind)}</span>
                 {n.subjectLabel ? <span className="activitySubject">: {n.subjectLabel}</span> : null}
                 <span className="activityTime">{followBack || mates ? null : " · "}{relativeTime(n.createdAt)}</span>
               </span>
@@ -482,7 +482,7 @@ export default function ActivityClient(): React.JSX.Element {
         title="Activity"
         titleId="activity-title"
         primary={visibleHandle.trim() ? <MapDoorLink>Open the map</MapDoorLink> : undefined}
-        secondary={<Link href="/social">Find mates</Link>}
+        secondary={<Link href="/social">Find friends</Link>}
       >
         {/* Quest chips (IDEAS B2-lite): "next badge" progress for the claimed
             handle. Renders nothing without a handle, so the signed-out empty

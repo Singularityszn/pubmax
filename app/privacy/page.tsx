@@ -554,17 +554,17 @@ export default function PrivacyPage() {
         <p className="legalBody">
           A social group uses its linked Planned Night title as its name. We
           store its visibility, owner, and roster. Visibility is private,
-          mates-only, or open. Roster data includes each member&rsquo;s account,
+          friends-only, or open. Roster data includes each member&rsquo;s account,
           role, join time and current state.
           The owner, and active members without a block between them and the owner, can
           read the full roster and group Plan, including its stops, night
           details, actions and ending. An active member does not need a mutual follow with the owner.
         </p>
         <p className="legalBody">
-          Private groups appear as Unlisted. A current invite link reveals a private or mates-only group preview without an account.
+          Private groups appear as Unlisted. A current invite link reveals a private or friends-only group preview without an account.
           This preview can show the title, phase, start time, host handle and meeting pub name.
           A named invitee can also read a limited preview after sign-in while their invitation remains pending and unexpired.
-          Mates visibility lets current mates of the owner read a limited preview with the Planned Night title,
+          Friends visibility lets people the owner follows, who follow them back, read a limited preview with the Planned Night title,
           phase, area, start time and their own Join Request state. That preview
           does not show the roster or full group Plan. Eligible signed-in readers can request a place when the host accepts requests.
           A shared link does not grant membership. A block between the reader and owner in either
@@ -1226,7 +1226,7 @@ export default function PrivacyPage() {
         <p className="legalBody">
           A portable copy you can take yourself, without asking us: open your
           avatar on Nearby, go to Settings, open Your data and choose Download JSON. It is one
-          JSON file of your memories, photos and notes, the prices
+          JSON file of your memories, photo details and notes, the prices
           you logged, and the messages you sent.
         </p>
         <p className="legalBody">

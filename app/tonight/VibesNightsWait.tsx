@@ -8,7 +8,7 @@ import VibesNightRow from "./VibesNightRow";
 const KEY = "pubmax:vibes-nights-wait";
 const SAMPLE_NOW = Date.parse("2000-01-01T12:00:00Z");
 const SAMPLE_NIGHT: VibesNight = {
-  id: "loading", title: "A night with your mates", startsAt: "2000-01-01T19:00:00Z", status: "going", host: "Your crew",
+  id: "loading", title: "A night with your friends", startsAt: "2000-01-01T19:00:00Z", status: "going", host: "Your group",
   venueId: null, venueName: "The pub", coverUrl: null, inviteToken: null, mates: [],
 };
 const NO_MATES = new Set<string>();

@@ -123,7 +123,7 @@ export function cityMapOgDescription(
     const base = lastSpace > 80 ? cut.slice(0, lastSpace) : cut;
     return `${base.replace(/[.,;:\s]+$/u, "")}…`;
   }
-  return `${city.tagline}. See pubs in ${city.displayName}, plan a crawl and share it with your mates.`;
+  return `${city.tagline}. See pubs in ${city.displayName}, plan a crawl and share it with your friends.`;
 }
 
 /**

@@ -22,11 +22,11 @@ const SUMMON_TIME_PARAM = "meet";
 /** The most mates one summon reaches. */
 export const SUMMON_MAX_MATES = 12;
 
-export const SUMMON_ACTION_LABEL = "Invite mates";
+export const SUMMON_ACTION_LABEL = "Invite friends";
 export const SUMMON_SEND_FAILED_LINE = "Couldn't send that. Try again.";
 export const SUMMON_NO_MATES_LINE =
-  "No mates to invite yet. Mates are people you follow who follow you back.";
-export const SUMMON_SIGNED_OUT_LINE = "Sign in to invite mates here, or share a link.";
+  "No friends to invite yet. Friends are people you follow who follow you back.";
+export const SUMMON_SIGNED_OUT_LINE = "Sign in to invite friends here, or share a link.";
 
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 

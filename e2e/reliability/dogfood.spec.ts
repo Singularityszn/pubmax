@@ -194,7 +194,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await contract(await capturedAction(page, `/api/profiles/${guestHandle}/follow`, ownClientIp, () =>
         page.getByRole("button", { name: /Follow back/ }).first().click()), 200, { following: true });
       await guest.reload();
-      await expect(guest.locator(".followBtn")).toHaveText("Mates");
+      await expect(guest.locator(".followBtn")).toHaveText("Friends");
       await contract(await capturedAction(guest, "/api/messages", ownClientIp, () =>
         guest.getByRole("button", { name: "Message", exact: true }).click()), 200, { conversationId: expect.any(String) });
       await expect(guest).toHaveURL(/\/messages\/[a-f0-9-]+/);

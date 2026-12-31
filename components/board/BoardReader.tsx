@@ -118,7 +118,7 @@ function SignedInReader({ venueId, venueName, onLogged }: ReaderProps) {
           {busy ? "Reading the menu…" : "Read the menu"}
         </Button> : null}
       </div>
-      <p className="boardReaderHint">An AI model reads your photo.</p>
+      <p className="boardReaderHint">AI reads your photo.</p>
     </> : null}
     {review ? <>
       <h3 className="boardReaderHeading">{review.rows.length ? "Check the menu prices" : "No drink prices found"}</h3>

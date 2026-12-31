@@ -83,7 +83,7 @@ export function wrappedLines(wrap: MonthlyWrapped, crewDay: string) {
   if (wrap.savings) lines.push({ label: "Below the London average", value: formatGbp(wrap.savings.amountGbp) });
   if (wrap.crewDays.includes(crewDay)) {
     const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-    lines.push({ label: "Best night with mates", value: date.format(new Date(`${crewDay}T12:00:00Z`)) });
+    lines.push({ label: "Best night with friends", value: date.format(new Date(`${crewDay}T12:00:00Z`)) });
   }
   return lines;
 }

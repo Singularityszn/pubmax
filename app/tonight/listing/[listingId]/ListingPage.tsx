@@ -47,7 +47,7 @@ export default function ListingPage({ listing, event, pubs = [], imports }: { li
       <h2 id="listing-where">Where</h2>
       <h3>{venue ? <Link<string> href={`/pubs/${encodeURIComponent(venue.id)}` as Route} prefetch={false}>{venue.name}</Link> : row.placeName}</h3>
       <div className="listingAddress">{venue?.address ? <span>{venue.address}</span> : null}
-        {venue?.price != null ? <span className="listingPint">Pint from <PintPriceBadge priceGbp={venue.price} venueId={venue.id} place={venue} /></span> : <span>No pint price listed</span>}
+        {venue?.price != null ? <span className="listingPint">Pint from <PintPriceBadge priceGbp={venue.price} venueId={venue.id} place={venue} /></span> : <span>No pint price</span>}
       </div>
       {mapHref && venue ? <ListingMap href={mapHref} lat={venue.lat} lng={venue.lng} price={venue.price} venueId={venue.id} />
         : <p className="listingMuted">This place isn’t on our map.</p>}

@@ -50,7 +50,7 @@ export default function DestinationSummonPicker({
   const pubs = rankedPubs.filter((venue) => isPubVenueKind(venue.kind));
   const selected = pubs.find((venue) => venue.id === selectedId);
   if (selected) return <SummonMatesDialog venue={selected} onClose={onClose} />;
-  const title = `Invite mates to ${destinationName}`;
+  const title = `Invite friends to ${destinationName}`;
   const content = <>
       <p className="type-meta">Choose a pub.</p>
       {pubs.length ? (

@@ -246,7 +246,7 @@ describe("SummonMatesDialog", () => {
     expect(document.querySelector('[data-gate]')?.getAttribute("data-gate")).toBe(gate);
   });
 
-  it("sends the ticked mates and names only the ones the server reached", async () => {
+  it("sends the ticked friends and names only the ones the server reached", async () => {
     state.mates = ["ann", "bo", "cy"];
     state.answer = { sent: ["ann"], failed: ["cy"] };
     act(() => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
@@ -268,9 +268,9 @@ describe("SummonMatesDialog", () => {
     expect(document.querySelector('[role="alert"]')?.textContent).toContain("@cy");
   });
 
-  it("offers a link, and no send, to a reader with no mates or no account", async () => {
+  it("offers a link, and no send, to a reader with no friends or no account", async () => {
     act(() => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
-    await until(() => document.body.textContent?.includes("No mates to invite yet."));
+    await until(() => document.body.textContent?.includes("No friends to invite yet."));
     expect(document.querySelector('input[type="checkbox"]')).toBeNull();
     expect(() => button(/^Send/)).toThrow();
     expect(button(/^Share a link$/)).toBeTruthy();
@@ -423,7 +423,7 @@ describe("SummonMatesDialog", () => {
     expect(state.posted).toEqual([]);
   });
 
-  it("posts only the pub, the time and the mates, whatever the preview showed", async () => {
+  it("posts only the pub, the time and the friends, whatever the preview showed", async () => {
     state.mates = ["ann"];
     state.warm = lambDetail();
     state.answer = { sent: ["ann"], failed: [] };

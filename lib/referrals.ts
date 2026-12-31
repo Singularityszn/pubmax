@@ -42,17 +42,17 @@ export type ReferralMilestone = (typeof REFERRAL_MILESTONES)[number];
  */
 const REFERRAL_MARKS = {
   1: {
-    mark: "Brought a mate in",
+    mark: "Brought a friend in",
     detail:
       "One person they invited signed up and logged a first contribution.",
   },
   3: {
-    mark: "Brought 3 mates in",
+    mark: "Brought 3 friends in",
     detail:
       "Three people they invited signed up and logged a first contribution.",
   },
   5: {
-    mark: "Brought 5 mates in",
+    mark: "Brought 5 friends in",
     detail:
       "Five people they invited signed up and logged a first contribution.",
   },

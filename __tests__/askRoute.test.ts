@@ -126,7 +126,7 @@ describe("POST /api/ask", () => {
     const body = await response.json();
     expect(body.toolsUsed).toEqual(["venue_drinks"]);
     expect(body.answer).toContain(canonical);
-    expect(body.cards.every((card: { note: string }) => !/listed pint/i.test(card.note))).toBe(true);
+    expect(body.cards.every((card: { note: string }) => !/pint/i.test(card.note))).toBe(true);
     const result = await runAskTool("venue_prices", { query: "pints", venueName: "The Lamb" }, { cityId: "london", query, skipModel: true });
     expect(result.data).toMatchObject({ venueId });
     expect(result.priceEvidence?.every((price) => price.category === "wine")).toBe(true);
@@ -139,7 +139,7 @@ describe("POST /api/ask", () => {
     if (["lit", "match", "quiz"].includes(chip.id)) {
       const kind = { lit: "music", match: "sport", quiz: "quiz" }[chip.id as "lit" | "match" | "quiz"];
       expect(result.data).toMatchObject({ kind, window: "tonight" });
-      expect(result.answerHint).toMatch(/(?:couldn't find|listed|on ).*tonight/i);
+      expect(result.answerHint).toMatch(/(?:Found \d+ |I couldn't find any ).*tonight/);
       expect(result.cards.every((card) => card.provenance?.kind === "whats-on")).toBe(true);
     } else {
       expect(result.data).toMatchObject({ intent: { mood: expect.arrayContaining([...chip.moods]) } });
@@ -152,7 +152,7 @@ describe("POST /api/ask", () => {
       if (chip.id === "bender") expect(result.data).toMatchObject({ intent: { groupSize: 4 } });
       if (chip.id === "date") {
         const venues = (result.data as { venues: Array<{ reasons: string[] }> }).venues;
-        expect(venues.every((venue) => venue.reasons.includes("Good date-night fit") && venue.reasons.includes("Venue heritage on record") && venue.reasons.includes("Quietness not checked"))).toBe(true);
+        expect(venues.every((venue) => venue.reasons.includes("Good date-night fit") && venue.reasons.includes("Known pub history") && venue.reasons.includes("Quietness not checked"))).toBe(true);
       }
 
     }
@@ -208,7 +208,7 @@ describe("POST /api/ask", () => {
     expect(result.toolsUsed).not.toContain("venue_prices");
     expect(result.toolsUsed).not.toContain("cheapest_pint_near");
     for (const card of result.cards) {
-      expect(card.note).not.toMatch(/recorded pint|listed pint/i);
+      expect(card.note).not.toMatch(/recorded pint|pint/i);
     }
     expect(modelLoopMock).not.toHaveBeenCalled();
   });

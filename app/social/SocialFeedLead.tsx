@@ -89,10 +89,10 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
 
   async function inviteMates() {
     const url = new URL("/social", window.location.origin).toString();
-    const text = "See your mates' prices and pub plans on PUBMAXX.";
+    const text = "See your friends' prices and pub plans on PUBMAXX.";
     try {
       if (navigator.share) {
-        await navigator.share({ title: "Join your mates on PUBMAXX", text, url });
+        await navigator.share({ title: "Join your friends on PUBMAXX", text, url });
         setInviteStatus("Invite shared.");
       } else {
         await navigator.clipboard.writeText(`${text} ${url}`);
@@ -111,7 +111,7 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
     <>
       {tonight.status === "error" ? (
         <section className="socialTonight" aria-labelledby="social-tonight-title">
-          <h2 id="social-tonight-title">Tonight with your mates</h2>
+          <h2 id="social-tonight-title">Tonight with your friends</h2>
           <div className="socialTonightNote" role="status">
             <b>Couldn&rsquo;t load tonight&rsquo;s plans</b>
             <button type="button" onClick={retry}>Try again</button>
@@ -119,7 +119,7 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
         </section>
       ) : plans.length > 0 ? (
         <section className="socialTonight" aria-labelledby="social-tonight-title">
-          <h2 id="social-tonight-title">Tonight with your mates</h2>
+          <h2 id="social-tonight-title">Tonight with your friends</h2>
           <ul>
             {plans.map((plan) => {
               const closure = crawlMeetingClosure(plan.meetingVenueId, plan.startTime);
@@ -145,7 +145,7 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
       ) : null}
       <div className="socialInviteRow">
         <button type="button" className="socialInviteButton" onClick={() => void inviteMates()}>
-          <Share2 size={16} aria-hidden="true" /> Invite mates
+          <Share2 size={16} aria-hidden="true" /> Invite friends
         </button>
         {inviteStatus ? <p className="socialInviteStatus" role="status">{inviteStatus}</p> : null}
       </div>
@@ -174,7 +174,7 @@ export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, o
     const query = searchQuery.trim();
     if (query.startsWith("@")) {
       if (!loadMates) {
-        setSearchStatus("Sign in to search for mates.");
+        setSearchStatus("Sign in to search for friends.");
         return;
       }
       onMateQueryChange(query.slice(1));
@@ -193,7 +193,7 @@ export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, o
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.currentTarget.value)}
           placeholder="Search"
-          aria-label="Search pubs or mates"
+          aria-label="Search pubs or friends"
         />
       </form>
       {searchStatus ? <p className="socialInviteStatus" role="status">{searchStatus}</p> : null}

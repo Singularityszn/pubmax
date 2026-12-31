@@ -140,7 +140,7 @@ export default function PintPassport({
           header's own zeros said the same nothing twice (taste plan, 18 Oct
           2026). The grid arrives with the first pint. */}
       {isEmpty ? null : (
-      <div className="passportGrid" role="group" aria-label="Passport statistics">
+      <div className="passportGrid" role="group" aria-label="Your numbers">
         <Stat label="Pubs" value={pubs} />
         <Stat label={areaLabel} value={boroughs.length} />
         <Stat label="Beers" value={beers} />

@@ -236,7 +236,7 @@ export default function PourRightFlipCard({
                   const isLit = litBoroughs.has(tile.name);
                   const hasSample = allLaneBoroughs.has(tile.name);
                   const state = isLit ? "lit" : hasSample ? "above" : "none";
-                  const label = `${tile.name}: ${isLit ? "within budget" : hasSample ? "above budget" : "no listed prices"}`;
+                  const label = `${tile.name}: ${isLit ? "within budget" : hasSample ? "above budget" : "no prices"}`;
                   const props = {
                     className: `prfcBoroughTile prfcBoroughTile--${state}`,
                     style: { gridColumn: tile.col + 1, gridRow: tile.row + 1 },
@@ -319,7 +319,7 @@ export default function PourRightFlipCard({
                 <p className="prfcEmpty">
                   {cheapestLaneRow
                     ? `${lane.label} start at ${formatPence(cheapestLaneRow.pricePence)} (${cheapestLaneRow.drink} at ${cheapestLaneRow.pub})`
-                    : `No ${lane.label.toLowerCase()} prices listed yet.`}
+                    : `No ${lane.label.toLowerCase()} prices yet.`}
                 </p>
               )}
             </div>

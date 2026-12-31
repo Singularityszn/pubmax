@@ -82,7 +82,7 @@ vi.mock("@/lib/log", () => ({
 vi.mock("@/lib/venueWriteTarget.server", () => ({
   resolveWritableVenueId: async (venueId: string) =>
     venueId === "venue-unknown"
-      ? { ok: false, status: 400, error: "Pick a venue from the map." }
+      ? { ok: false, status: 400, error: "Pick a pub from the map." }
       : { ok: true, venueId: venueId === "venue-old-alias" ? "venue-abc" : venueId },
 }));
 

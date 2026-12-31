@@ -405,7 +405,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   const names = labels.filter(plainDrinkName).slice(0, 2);
 
   const summary = [venue.menuUrl ? `View the menu for ${location}.` : `${location}.`];
-  if (listed) summary.push(`Listed pint ${formatPrice(listed.priceGbp)} on ${day}.`);
+  if (listed) summary.push(`Pint ${formatPrice(listed.priceGbp)} on ${day}.`);
   const examples = menuExamples(rows);
   if (examples.length) summary.push(`See prices for ${englishList.format([...names, ...examples])}.`);
   else if (names.length) summary.push(`See pint prices for ${englishList.format(names)}.`);
@@ -457,7 +457,7 @@ async function basePubSearchDetails(pub: UkBasePub, page: SearchPubPage) {
   const drinks = [...beers, ...menuExamples(rows)];
   const shown = listedPintShown(pint, read);
   const listed = shown
-    ? ` Listed pint ${formatPrice(pint.priceGbp, pub.currency ?? "GBP")} on ${formatRecordedPriceDay(pint.observedOn, true)}.` : "";
+    ? ` Pint ${formatPrice(pint.priceGbp, pub.currency ?? "GBP")} on ${formatRecordedPriceDay(pint.observedOn, true)}.` : "";
   return {
     title: shown ? pricedTitle({ name: pub.name, area, postcode, priceGbp: shown.priceGbp })
       : `${pub.name}, ${area} ${postcode} | Pint & drink prices`,
@@ -628,7 +628,7 @@ function MoreActions({ venue }: { venue: Venue }) {
       <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
       {shortlistArea ? (
         <PendingLink className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`}>
-          Vote with mates
+          Vote with friends
         </PendingLink>
       ) : null}
       {venue.website ? (

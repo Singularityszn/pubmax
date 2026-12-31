@@ -137,7 +137,7 @@ export default async function GuidesPage() {
             <section className="guidesSection" aria-labelledby="pub-swap">
               <h2 id="pub-swap" className="guidesSectionTitle">Walks to share</h2>
               <p className="guidesSectionDek">
-                Send a mate a walk, and ask for one back.
+                Send a friend a walk, and ask for one back.
               </p>
               {swaps.map(({ city, cityName, name, pub, placeHref, pubHref, walkHref }) => (
                 <details key={city}>

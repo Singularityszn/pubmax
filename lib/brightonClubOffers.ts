@@ -7,7 +7,7 @@ export const musicHallDeals = {
   checkedAt: musicHall.checkedAt,
   source: musicHall.menu,
   venueName: musicHall.name,
-  notice: "Check times with the venue before you go.",
+  notice: "Check times with the club before you go.",
   deals: [
     { title: "Two cocktails for £17", terms: "Choose Caribbean Sunrise or Passion Fruit Cooler." },
     { title: "Cocktail carafe for £29.50", terms: "One carafe serves four." },

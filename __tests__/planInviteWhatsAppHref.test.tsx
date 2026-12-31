@@ -396,7 +396,7 @@ it("asks again for the invite link when the signed-in viewer settles after the f
   expect(container.querySelector("a.planInviteNext__whatsapp")?.getAttribute("href")).toContain("https://wa.me/");
 });
 
-describe("inviting particular mates", () => {
+describe("inviting particular friends", () => {
   const night = { plan: { id: PLAN, title: "One quick pint", startTime: "2099-01-09T19:30:00Z", status: "draft" }, stops: [{ position: 0, venueId: "venue-1f5ygjb", venueName: "The Crown" }], crew: [], actions: [] };
   const sends: Array<{ other: string; body: string; clientMessageId: string }> = [];
   let voting = false;
@@ -445,9 +445,9 @@ describe("inviting particular mates", () => {
     }));
   });
 
-  it("sends nothing until the host presses Invite, and a retry reaches only the mate who was missed, under the same key", async () => {
+  it("sends nothing until the host presses Invite, and a retry reaches only the friend who was missed, under the same key", async () => {
     await renderMember();
-    await press("Invite mates");
+    await press("Invite friends");
     await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
     for (const box of [...container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")].slice(0, 2)) await act(async () => box.click());
     expect(sends).toEqual([]);
@@ -465,7 +465,7 @@ describe("inviting particular mates", () => {
   });
 
   async function inviteTom(messages = 1) {
-    await press("Invite mates");
+    await press("Invite friends");
     await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
     await act(async () => container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")[1]!.click());
     await press("Invite @tom", messages);
@@ -474,7 +474,7 @@ describe("inviting particular mates", () => {
 
   it("clears a previous selection when the host changes group and sends only to the ticked member", async () => {
     await renderMember();
-    await press("Invite mates");
+    await press("Invite friends");
     await press("Pick from a group chat");
     const choose = async (group: string) => {
       const picker = container.querySelector<HTMLSelectElement>("dialog select")!;
@@ -493,7 +493,7 @@ describe("inviting particular mates", () => {
     expect(sends[0]).toMatchObject({ sourceGroup: "group-b", other: "zed" });
   });
 
-  it("asks a selected mate to vote instead of presenting a proposed time as settled", async () => {
+  it("asks a selected friend to vote instead of presenting a proposed time as settled", async () => {
     voting = true;
     failTom = false;
     await renderMember();
@@ -503,7 +503,7 @@ describe("inviting particular mates", () => {
     expect(sends[0]!.body).toContain(`/invite/${TOKEN}`);
   });
 
-  it("gives the mate a link that opens this invite", async () => {
+  it("gives the friend a link that opens this invite", async () => {
     failTom = false;
     await renderMember();
     await inviteTom();
@@ -534,7 +534,7 @@ describe("inviting particular mates", () => {
     expect(new Set(sends.map((sent) => sent.clientMessageId)).size).toBe(3);
   });
 
-  it("sends a new message when the mate's earlier invite was unsent", async () => {
+  it("sends a new message when the friend's earlier invite was unsent", async () => {
     answer = () => Response.json({ message: { id: `m${sends.length}`, unsent: sends.length === 1 } }, { status: 201 });
     await renderMember();
     await inviteTom(2);
@@ -543,7 +543,7 @@ describe("inviting particular mates", () => {
     expect(container.textContent).toContain("Invited @tom.");
   });
 
-  it("offers every mate again once a new link retires the one they hold", async () => {
+  it("offers every friend again once a new link retires the one they hold", async () => {
     failTom = false;
     await renderMember();
     await inviteTom();
@@ -562,17 +562,17 @@ describe("inviting particular mates", () => {
     expect(sends[0]!.body).toContain("Friday 9 January at 8:30pm");
   });
 
-  it("keeps the mates door from a host with no account: there it is a sign-in wall in front of the link", async () => {
+  it("keeps the friends door from a host with no account: there it is a sign-in wall in front of the link", async () => {
     viewer.user = null;
     viewer.state = "signed-out";
     await renderMember();
     expect(sharedPayload(container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!.href)).toContain(`/invite/${TOKEN}`);
-    expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain("Invite mates");
+    expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain("Invite friends");
   });
 
   it("shows an accessible QR code and copies or shares the invite message with its absolute link", async () => {
     await renderMember();
-    await press("Invite mates");
+    await press("Invite friends");
     await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
     const linkView = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent?.includes("QR code or invite link"));
     await act(async () => linkView!.click());

@@ -323,7 +323,7 @@ export function validateVenuePhotoSubmission(input: unknown): VenuePhotoValidati
   const wallCategory: VenuePhotoWallCategory = raw.wallCategory === "dog" ? "dog" : "pint";
   const drinkCategory = parseVenuePhotoDrinkCategory(raw.drinkCategory);
   if (drinkCategory === undefined) {
-    return { ok: false, error: "Choose a listed drink." };
+    return { ok: false, error: "Choose a drink." };
   }
   return {
     ok: true,

@@ -220,7 +220,7 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
     // The fake microphone plays a steady tone, so the live "hearing you" row
     // can sit under the final line; the final line is what is asserted.
     await expect(log.locator(".palVoiceLine--you:not(.palVoiceLine--live)").last()).toHaveText("YouCheap pints near Soho for four of us");
-    say(socket, "The Toucan on Carlisle Street has a listed pint at £5.20. Want me to plan a route from there?");
+    say(socket, "The Toucan on Carlisle Street has a pint price at £5.20. Want me to plan a route from there?");
     await expect(log.locator(".palVoiceLine--pal").last()).toContainText("The Toucan");
 
     hear(socket, "Show me the map");

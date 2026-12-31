@@ -50,7 +50,7 @@ vi.mock("@/lib/authedFetch", () => ({
 import FindYourLot from "@/components/social/FindYourLot";
 
 const MATCHES = [
-  { id: "1", handle: "sam_mate", displayName: "Sam Mate", relation: "mates" },
+  { id: "1", handle: "sam_mate", displayName: "Sam Friend", relation: "mates" },
   { id: "2", handle: "sam_followed", relation: "following" },
   { id: "3", handle: "sam_fan", relation: "follows_you" },
   { id: "4", handle: "sam_new", relation: "none" },
@@ -123,7 +123,7 @@ afterEach(() => {
 });
 
 describe("FindYourLot relation", () => {
-  it("lists people you may know with the mates you share, and hides them while searching", async () => {
+  it("lists people you may know with the friends you share, and hides them while searching", async () => {
     follow.mayKnow.mockResolvedValue(
       json({ people: [{ handle: "cat", via: ["amy", "ben"], relation: "follows_you" }] }),
     );
@@ -131,15 +131,15 @@ describe("FindYourLot relation", () => {
     root = createRoot(host);
     await act(async () => root?.render(createElement(FindYourLot)));
     await act(async () => host.querySelector<HTMLButtonElement>("button")?.click());
-    await vi.waitFor(() => expect(rowFor("cat").textContent).toContain("Mates with @amy and @ben"));
+    await vi.waitFor(() => expect(rowFor("cat").textContent).toContain("Friends with @amy and @ben"));
     expect(follow.mayKnow).toHaveBeenCalledWith("/api/profiles/may-know", expect.anything(), { requiresIdentity: true });
     expect(buttonIn("cat").textContent).toBe("Follow back");
     await act(async () => buttonIn("cat").click());
-    await vi.waitFor(() => expect(buttonIn("cat").textContent).toBe("Mates"));
+    await vi.waitFor(() => expect(buttonIn("cat").textContent).toBe("Friends"));
 
     await typeQuery("sam");
     await vi.waitFor(() => expect(host.querySelectorAll("li.findLot__row")).toHaveLength(4));
-    expect(host.textContent).not.toContain("Mates with @amy");
+    expect(host.textContent).not.toContain("Friends with @amy");
   });
 });
 

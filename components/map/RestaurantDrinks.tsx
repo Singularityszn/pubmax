@@ -41,7 +41,7 @@ function MenuRows({ items }: { items: RestaurantDrink[] }) {
             )}
             {(newTerms || previous?.section !== item.section) && <h4>{item.section}</h4>}
             <div className="restaurantDrinkRow">
-              <span>{label}<small>{item.size ?? "Size not listed"}</small></span>
+              <span>{label}<small>{item.size ?? "Size not known"}</small></span>
               <strong>{money.format(item.pricePence / 100)}</strong>
             </div>
           </li>

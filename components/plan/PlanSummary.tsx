@@ -617,7 +617,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         const reseeded = await reseedFromCanonical();
         closeEditor();
         if (reseeded) announce(ROUTE_SAVED_LINE);
-        else refuse("Saved. Refresh the plan to see it.");
+        else refuse("Couldn't confirm the save. Refresh the plan to check.");
         return;
       }
       adoptCanonical(canonical);

@@ -35,7 +35,7 @@ export function MapOnboardingOverlay({
       <button
         type="button"
         className="mapOnboardingScrim"
-        aria-label="Close"
+        aria-label="Back to the map"
         onClick={onDismiss}
       />
       <div className="mapOnboardingCard">

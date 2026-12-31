@@ -74,7 +74,7 @@ const KIND_LABEL: Record<SocialTagKind, string> = {
 };
 const AUDIENCE_LABEL: Record<SocialPostVisibility, string> = {
   private: "Only the author can see this",
-  friends: "Only their mates can see this",
+  friends: "Only their friends can see this",
   public: "Anyone can see this",
 };
 const LANE_KEYS: readonly LaneKey[] = ["photo:approved", "with:approved"];

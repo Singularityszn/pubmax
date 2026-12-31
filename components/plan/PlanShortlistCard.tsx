@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { PintPriceBadge } from "@/components/PriceBadge";
 
-import { shortlistOptionView, type ShortlistOption, type ShortlistView } from "@/lib/planShortlist";
+import { isPintLimitReason, shortlistOptionView, type ShortlistOption, type ShortlistView } from "@/lib/planShortlist";
 import { londonMatchTime, type MatchFixture } from "@/lib/sport/matchDay";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import PlanShortlistPrice from "./PlanShortlistPrice";
@@ -19,7 +19,7 @@ export function FixtureKickoff({ fixture, confirmed }: { fixture: MatchFixture; 
 
 export function ShortlistOptionDetails({ option, price }: { option: ShortlistOption; price?: ReactNode }) {
   const current = shortlistOptionView(option);
-  const reasons = price ? current.reasons.filter((reason) => !reason.includes("pint limit") && !reason.includes("pint to check")) : current.reasons;
+  const reasons = price ? current.reasons.filter((reason) => !isPintLimitReason(reason)) : current.reasons;
   return <>
     {current.screening ? <p>{current.venueName} confirmed on <time dateTime={current.screening.confirmedAt}>
       {new Date(current.screening.confirmedAt).toLocaleDateString("en-GB", { timeZone: "Europe/London", dateStyle: "medium" })}

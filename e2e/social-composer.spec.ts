@@ -141,7 +141,7 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
   await expect(page.getByText("Unpublished")).toBeVisible();
   const photoTags = page.getByRole("region", { name: "Photo tags", exact: true });
   await expect(photoTags.getByRole("img", { name: "Friends outside" })).toBeVisible();
-  await expect(photoTags.getByText("Only their mates can see this", { exact: true })).toBeVisible();
+  await expect(photoTags.getByText("Only their friends can see this", { exact: true })).toBeVisible();
   await expect(page.getByText("POST BODY MUST STAY PRIVATE", { exact: true })).toHaveCount(0);
   await expect(photoTags.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
   await photoTags.getByRole("button", { name: "Remove tag", exact: true }).click();
@@ -152,10 +152,10 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
   let dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("textbox", { name: "Post", exact: true })).toBeFocused();
   await dialog.getByRole("textbox", { name: "Post", exact: true }).fill("Photo draft survives reload");
-  const venueCombobox = dialog.getByRole("combobox", { name: "Pub, only mates see it" });
+  const venueCombobox = dialog.getByRole("combobox", { name: "Pub, only friends see it" });
   await venueCombobox.fill("Proof");
   await expect(venueCombobox).toHaveAttribute("aria-expanded", "true");
-  await expect(dialog.getByRole("listbox", { name: "Venue results" })).toBeVisible();
+  await expect(dialog.getByRole("listbox", { name: "Pubs found" })).toBeVisible();
   await expect(dialog.getByRole("status")).toContainText("1 venue found");
   await venueCombobox.press("ArrowDown");
   await venueCombobox.press("Enter");
@@ -370,7 +370,7 @@ test("private visibility and comment policy survive create, owner outbox, and ed
 
   await page.getByRole("button", { name: "Write a post", exact: true, disabled: false }).click();
   dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Visibility").locator("option")).toHaveText(["Private", "Mates", "Public"]);
+  await expect(dialog.getByLabel("Visibility").locator("option")).toHaveText(["Private", "Friends", "Public"]);
   // Posts take no comments yet, so the composer offers no Comments setting.
   await expect(dialog.getByLabel("Comments")).toHaveCount(0);
 });

@@ -108,7 +108,7 @@ export default function PlanAccountGate({ children, quiet = false }: {
       {state === "sign-in" ? (
         <>
           <EmptyState pageHeading title={signInTitle(vote)}>
-            {vote ? <VotePreview key={plannerPath} path={plannerPath} /> : "Pick up to three pubs. Your mates vote from a link."}
+            {vote ? <VotePreview key={plannerPath} path={plannerPath} /> : "Pick up to three pubs. Your friends vote from a link."}
           </EmptyState>
           <Button asChild variant="primary" shape="pill">
             <Link<string>

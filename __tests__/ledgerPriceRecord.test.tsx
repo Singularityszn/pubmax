@@ -241,7 +241,7 @@ describe("Ledger price record", () => {
     expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe("5");
     expect(container.textContent).not.toContain("No pint price");
   });
-  it("shows an old listed price when it is the pub's only price", async () => {
+  it("shows an old price when it is the pub's only price", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => answer(null)));
     const bundle = { listed: { priceGbp: 4.2, sourceUrl: "https://example.com/drinks", publisher: "example.com", observedAt: "2024-01-01" } };
     await act(async () => root.render(view(null, "venue-19mn6ss", bundle)));

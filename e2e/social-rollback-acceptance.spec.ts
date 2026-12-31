@@ -30,7 +30,7 @@ test("the Social launch flag controls actions and protected reads", async ({ pag
   await post.evaluate((button: HTMLButtonElement) => button.click());
   await expect(page.getByRole("dialog", { name: "New post", exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Your groups", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Find mates", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Find friends", exact: true })).toHaveCount(0);
   expect(protectedReads).toBe(0);
   await page.screenshot({ path: info.outputPath("rollback-preview.png") });
 });

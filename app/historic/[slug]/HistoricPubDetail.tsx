@@ -224,7 +224,7 @@ export default function HistoricPubDetail({
             the citations are sentences. */}
         <section className="hdStory" aria-labelledby="hdStoryHeading">
           <h2 id="hdStoryHeading" className="listingSectionTitle">
-            On record
+            Facts
           </h2>
 
           {dateLabel || grade || status || pub.borough ? (
@@ -268,7 +268,7 @@ export default function HistoricPubDetail({
             <p className="hdIntroSource">
               {introCredit.kind === "cited" ? (
                 <>
-                  The lead above is cited from{" "}
+                  The text above is from{" "}
                   <a className="hdCite" href={introCredit.href} target="_blank" rel="noopener noreferrer">
                     {introCredit.source}
                     <ExternalLink size={14} aria-hidden="true" />

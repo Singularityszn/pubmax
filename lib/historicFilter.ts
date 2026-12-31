@@ -77,7 +77,7 @@ export function venueStatusBadge(
 // Canonical human label for a heritage fact's `source`, shared by every heritage
 // surface (the map venue sheet + /historic) so the chip reads identically
 // everywhere. Named public sources get their real brand; our own seed curation
-// and any unrecognised token degrade to the honest generic "On record" rather
+// and any unrecognised token degrade to the honest generic "Notable" rather
 // than leaking a raw source value. A pure string→string map — safe in both
 // client and server components. Needs a different case somewhere? Use CSS
 // text-transform, not a divergent copy of this function.
@@ -95,7 +95,7 @@ export function heritageSourceLabel(source: string): string {
       return "Web";
     case "seed":
     default:
-      return "On record";
+      return "Notable";
   }
 }
 
@@ -134,7 +134,7 @@ export function hookCredit(pub: Pick<HistoricPub, "hook" | "facts">): FactCredit
 
 /** The credit as plain text, for a surface that cannot hold a link. */
 export function creditText(credit: FactCredit): string {
-  if (credit.kind === "cited") return `Cited from ${credit.source}`;
+  if (credit.kind === "cited") return `From ${credit.source}`;
   return credit.author === OUR_NOTE ? OUR_NOTE : `From ${credit.author}`;
 }
 

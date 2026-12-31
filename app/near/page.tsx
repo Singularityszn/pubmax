@@ -15,7 +15,7 @@ import { loadPintRouletteFacts } from "@/lib/pintRouletteFacts.server";
 export const metadata: Metadata = {
   title: "Near me. Pint prices nearby in the UK and Ireland",
   description:
-    "PUBMAXX compares listed pint prices near you, cheapest first. Use your location or pick a town or area.",
+    "PUBMAXX compares pint prices near you, cheapest first. Use your location or pick a town or area.",
   robots: { index: false, follow: true },
   alternates: { canonical: "/near" },
 };

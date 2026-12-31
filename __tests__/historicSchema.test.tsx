@@ -38,7 +38,7 @@ async function historicSchema(slug: string) {
 describe("historic pub identity markup", () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it("shows the dated listed pint from the pub menu when the historic record has no price", async () => {
+  it("shows the dated pint from the pub menu when the historic record has no price", async () => {
     const venueId = "venue-7m6z5y";
     const lookup = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({
       status: "ready",
