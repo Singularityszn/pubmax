@@ -4,6 +4,8 @@ const sameCocktail = "The July 2026 menu shows full prices. Two for one all day,
 const askAboutCocktails = "The July 2026 menu shows full prices. Ask when two for one applies. Order two of the same eligible cocktail or mocktail. Sharing serves are excluded.";
 
 export const decemberMenuNotes: readonly [string, string][] = [
+  ["venue-ie-n6551427836", "Zozimus says prices can change. The Dublin list gives no currency symbol. We show euros. The two wine prices keep the order on the menu. It gives no sizes for them."],
+  ["venue-ie-n12178833840", "The paired wine prices keep the order on the menu. Browne’s Bar gives no sizes for those wines. The first draught price assumes a pint. The menu marks each half pint."],
   ["venue-uk-n823564051", "These are sample dessert prices. The menu changes daily. Check today’s choices and prices. Decaf is available."],
   ["venue-uk-n13845442142", "Drinks start at 9am. Syrups cost 80p extra. Oat or soya milk also costs 80p extra."],
   ["venue-uk-w237794203", "These prices come from the dessert menu. Switching the Espresso Martini to Baileys costs £1 extra."],
