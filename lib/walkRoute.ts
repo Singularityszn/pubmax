@@ -171,18 +171,9 @@ export type WalkLegDistance = {
   source: WalkRouteSource;
   /** The point halfway along the drawn polyline, where the map's time bubble sits. */
   midpoint?: LngLat;
+  /** The line stops too far from a pub at one end. `distanceKm` counts that gap in a straight line. */
+  apart?: true;
 };
-
-/** Per-leg measured distances, in leg order — polylineDistanceKm per leg. */
-export function legDistances(legs: WalkLeg[]): WalkLegDistance[] {
-  return legs.map((leg) => ({
-    fromIndex: leg.fromIndex,
-    toIndex: leg.toIndex,
-    distanceKm: polylineDistanceKm(leg.coordinates),
-    source: leg.source,
-    midpoint: polylineMidpoint(leg.coordinates),
-  }));
-}
 
 /** The point halfway along a polyline by distance, so it lies on the drawn path. */
 function polylineMidpoint(coordinates: LngLat[]): LngLat {
@@ -278,10 +269,10 @@ export function drawnWalkPath(path: readonly LngLat[]): LngLat[] {
 
 /** Two legs that end further apart than this at a stop are on different streets. */
 const JOIN_METRES = 5;
-/** The last steps from the street to a pub's door. A longer gap is a walk nobody has checked. */
-const DOOR_METRES = [5, 50] as const;
+/** Dots are straight and nobody has checked what they cross, so they stay short. No published stop is over 30 m from its street. */
+const DOOR_METRES = [5, 30] as const;
 
-function nearestOnPath(point: LngLat, path: readonly LngLat[]): LngLat {
+export function nearestOnPath(point: LngLat, path: readonly LngLat[]): LngLat {
   let nearest = path[0]!;
   for (let index = 1; index < path.length; index += 1) {
     const [a, b] = [path[index - 1]!, path[index]!];
@@ -297,13 +288,25 @@ function nearestOnPath(point: LngLat, path: readonly LngLat[]): LngLat {
   return nearest;
 }
 
-/**
- * The line the map draws: street paths only. A leg with no street path is left
- * out, because a straight line would run through buildings. Neighbouring
- * street legs are one feature, so the line has no seam at a stop. Where the
- * street stops short of a pub, a `door` feature joins the two, drawn as dots.
- */
-export function legsToLineString(legs: WalkLeg[], stops: readonly LngLat[] = []): GeoJSON.FeatureCollection<GeoJSON.LineString> {
+/** The last steps from the end of a street path to a pub. The dots, the missing-route words and the minutes all ask this. */
+export function doorStep(street: LngLat, pub: LngLat): "there" | "dots" | "apart" {
+  const metres = metresBetween(street, pub);
+  return metres < DOOR_METRES[0] ? "there" : metres <= DOOR_METRES[1] ? "dots" : "apart";
+}
+
+/** The straight distance a street path leaves out where it ends too far from its pub, or 0. */
+export function apartKm(street: LngLat | undefined, pub: LngLat | undefined): number {
+  return street && pub && doorStep(street, pub) === "apart" ? haversineKm(street, pub) : 0;
+}
+
+export function doorFeature(street: LngLat, pub: LngLat): GeoJSON.Feature<GeoJSON.LineString> {
+  return { type: "Feature", properties: { source: "ors", door: true }, geometry: { type: "LineString", coordinates: [street, pub] } };
+}
+
+type Door = { stop: number; street: LngLat; pub: LngLat };
+
+/** The street paths as they are drawn, and where each one ends beside a pub. */
+function drawnRuns(legs: readonly WalkLeg[], stops: readonly LngLat[]): { path: LngLat[]; legs: WalkLeg[]; doors: Door[] }[] {
   const runs: WalkLeg[][] = [];
   for (const leg of legs) {
     if (leg.source !== "ors" || leg.coordinates.length < 2) continue;
@@ -311,22 +314,53 @@ export function legsToLineString(legs: WalkLeg[], stops: readonly LngLat[] = [])
     if (before?.toIndex === leg.fromIndex && metresBetween(before.coordinates.at(-1)!, leg.coordinates[0]!) <= JOIN_METRES) runs.at(-1)!.push(leg);
     else runs.push([leg]);
   }
-  const feature = (properties: { source: "ors"; door?: true }, coordinates: LngLat[]) =>
-    ({ type: "Feature" as const, properties, geometry: { type: "LineString" as const, coordinates } });
-  const drawn = runs.map((run) => ({ run, path: drawnWalkPath(stitchLegCoordinates(run.map((leg) => leg.coordinates))) }))
-    .filter(({ path }) => path.length >= 2);
-  const doors = drawn.flatMap(({ run, path }) => {
+  return runs.map((run) => {
+    const path = drawnWalkPath(stitchLegCoordinates(run.map((leg) => leg.coordinates)));
     const ends: [number, LngLat][] = [[run[0]!.fromIndex, run[0]!.coordinates[0]!], ...run.map((leg): [number, LngLat] => [leg.toIndex, leg.coordinates.at(-1)!])];
-    return ends.flatMap(([index, end]) => {
-      const pub = stops[index];
-      if (!pub) return [];
-      // Tidying can take the end of a dead-end alley off the line, so the dots start on the line itself.
-      const street = nearestOnPath(end, path);
-      const metres = metresBetween(street, pub);
-      return metres < DOOR_METRES[0] || metres > DOOR_METRES[1] ? [] : [feature({ source: "ors", door: true }, [street, pub])];
-    });
+    // Tidying can take the end of a dead-end alley off the line, so a door is measured from the line itself.
+    const doors = ends.flatMap(([stop, end]) => stops[stop] ? [{ stop, street: nearestOnPath(end, path), pub: stops[stop] }] : []);
+    return { path, legs: run, doors };
   });
-  return { type: "FeatureCollection", features: [...drawn.map(({ path }) => feature({ source: "ors" }, path)), ...doors] };
+}
+
+/**
+ * The line the map draws: street paths only. A leg with no street path is left
+ * out, because a straight line would run through buildings. Neighbouring
+ * street legs are one feature, so the line has no seam at a stop. Where the
+ * street stops short of a pub, a `door` feature joins the two, drawn as dots.
+ */
+export function legsToLineString(legs: WalkLeg[], stops: readonly LngLat[] = []): GeoJSON.FeatureCollection<GeoJSON.LineString> {
+  const runs = drawnRuns(legs, stops);
+  return {
+    type: "FeatureCollection",
+    features: [
+      ...runs.filter(({ path }) => path.length >= 2).map(({ path }) => ({ type: "Feature" as const, properties: { source: "ors" }, geometry: { type: "LineString" as const, coordinates: path } })),
+      ...runs.flatMap(({ doors }) => doors.filter(({ street, pub }) => doorStep(street, pub) === "dots").map(({ street, pub }) => doorFeature(street, pub))),
+    ],
+  };
+}
+
+/** Per-leg distances in leg order. A leg whose line stops too far from its pub counts that gap and says so. */
+export function legDistances(legs: WalkLeg[], stops: readonly LngLat[] = []): WalkLegDistance[] {
+  const runs = drawnRuns(legs, stops);
+  return legs.map((leg) => {
+    const doors = runs.find((run) => run.legs.includes(leg))?.doors ?? [];
+    const gapKm = doors.filter(({ stop }) => stop === leg.fromIndex || stop === leg.toIndex)
+      .reduce((km, { street, pub }) => km + apartKm(street, pub), 0);
+    return {
+      fromIndex: leg.fromIndex,
+      toIndex: leg.toIndex,
+      distanceKm: polylineDistanceKm(leg.coordinates) + gapKm,
+      source: leg.source,
+      midpoint: polylineMidpoint(leg.coordinates),
+      ...(gapKm > 0 ? { apart: true as const } : {}),
+    };
+  });
+}
+
+/** True when the drawn line and its dots reach every stop. */
+export function reachesEveryStop({ source, legs }: Pick<WalkRouteResponse, "source"> & { legs?: readonly Partial<WalkLegDistance>[] }): boolean {
+  return source === "ors" && !legs?.some((leg) => leg.apart);
 }
 
 /** One turn of a routed walk: what to do at `coordinates[at]`. */

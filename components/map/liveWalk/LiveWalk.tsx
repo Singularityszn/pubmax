@@ -80,22 +80,22 @@ export default function LiveWalk({ map, target, onFocus }: {
 
   useEffect(() => {
     latest.current = path;
-    drawLiveWalk(map, path);
+    drawLiveWalk(map, path, [target.longitude, target.latitude]);
     if (ahead && !framed.current) {
       framed.current = true;
       frame(ahead);
     }
-  }, [map, path, ahead, frame]);
+  }, [map, path, ahead, frame, target]);
 
   // A theme or basemap swap drops every layer, so the walk is drawn again.
   useEffect(() => {
-    const redraw = () => drawLiveWalk(map, latest.current);
+    const redraw = () => drawLiveWalk(map, latest.current, [target.longitude, target.latitude]);
     map.on("style.load", redraw);
     return () => {
       map.off("style.load", redraw);
       removeLiveWalk(map);
     };
-  }, [map]);
+  }, [map, target]);
 
   // The map credit stands above the card.
   useLayoutEffect(() => {

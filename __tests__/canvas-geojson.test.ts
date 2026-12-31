@@ -84,8 +84,9 @@ describe("route time bubbles", () => {
       { distanceKm: 0.5, source: "straight", midpoint: [-0.12, 51.51] },
       { distanceKm: 0.5, source: "ors" },
       { distanceKm: 0, source: "ors", midpoint: [-0.11, 51.51] },
+      { distanceKm: 0.5, source: "ors", midpoint: [-0.1, 51.51], apart: true },
     ]);
-    expect(fc.features.map((feature) => feature.properties?.label)).toEqual(["7 min", "~7 min"]);
+    expect(fc.features.map((feature) => feature.properties?.label)).toEqual(["7 min", "~7 min", "~7 min"]);
   });
 });
 

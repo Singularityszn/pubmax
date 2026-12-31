@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
-import type { WalkLegDistance, WalkRouteResponse } from "@/lib/walkRoute";
+import { reachesEveryStop, type WalkLegDistance, type WalkRouteResponse } from "@/lib/walkRoute";
 
 import {
   lineCoordsFromFeatureCollection,
@@ -243,7 +243,7 @@ export default function PlanRouteMiniMap({
         if (controller.signal.aborted || !body.line || routed.length < 2) return;
         setDrawn({
           line: routed,
-          source: body.source === "ors" ? "ors" : "straight",
+          source: reachesEveryStop({ source: body.source ?? "straight", legs: body.legs }) ? "ors" : "straight",
           segments: body.line,
         });
         setDrawnKey(stopsKey);

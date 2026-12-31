@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { liveWalkLines } from "@/components/map/liveWalk/liveWalkLayer";
 import { LIVE_WALK_START, transitionLiveWalk, type LiveWalkEvent, type LiveWalkState } from "@/lib/liveWalkMachine";
 import type { LngLat, ViewerWalk } from "@/lib/walkRoute";
 
@@ -60,5 +61,16 @@ describe("the live walk machine", () => {
     ["a fix after a refusal", refused, fix(START)],
   ])("ignores %s", (_name, state, event) => {
     expect(transitionLiveWalk(state, event, PUB).state).toBe(state);
+  });
+});
+
+describe("the live walk line", () => {
+  it("puts dots from the end of the street to the pub, and none across a long gap", () => {
+    const south = (metres: number): LngLat => [PUB[0], PUB[1] - metres / 111_320];
+    const doors = (metres: number) => liveWalkLines({ walked: [START, START], ahead: [START, south(metres)] }, PUB).features.filter((feature) => feature.properties?.door);
+    expect(doors(20)).toHaveLength(1);
+    expect(doors(20)[0]?.geometry).toMatchObject({ coordinates: [south(20).map((n) => expect.closeTo(n, 5)), PUB] });
+    expect(doors(3)).toEqual([]);
+    expect(doors(40)).toEqual([]);
   });
 });

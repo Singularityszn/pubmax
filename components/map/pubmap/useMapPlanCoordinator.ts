@@ -16,7 +16,7 @@ import { mapSeedNeedsCuratedCrawlLookup } from "@/lib/mapSeedCrawlPolicy";
 import { buildRouteLegs, type TimedStop } from "@/lib/routeLegs";
 import { legKey, plannedLegMinutes, type MeasuredLegMinutes, type TimedPlanStop } from "@/lib/planRouteView";
 import { upgradeRouteSummary } from "@/lib/planRouteTotalsClient";
-import { encodeStops } from "@/lib/walkRoute";
+import { encodeStops, reachesEveryStop } from "@/lib/walkRoute";
 import { useWalkRoute } from "./useWalkRoute";
 import type { NightAreaSlug } from "@/lib/nightAreas";
 import { isPubVenue } from "@/lib/venueKindFilters";
@@ -276,7 +276,7 @@ export function useMapPlanPresentation({
 
   const walkRouteNote = walkForMap || mappedWithGaps || routeForMap.length < 2 ? undefined
     : mapRouting === undefined ? "Finding walking route"
-    : mapRouting?.source === "ors" ? undefined
+    : mapRouting && reachesEveryStop(mapRouting) ? undefined
     : mapRouting?.legs?.some((leg) => leg.source === "ors") ? "Part of the walking route is missing"
     : "Walking route unavailable";
   /** The same words once the router has answered and a street path is missing. */

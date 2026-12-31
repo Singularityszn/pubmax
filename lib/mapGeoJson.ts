@@ -433,7 +433,7 @@ export function poisToGeoJSON(pois: Poi[], landmarks: readonly Landmark[]): GeoJ
   };
 }
 
-type LegTime = Pick<WalkLegDistance, "distanceKm" | "source"> & Partial<Pick<WalkLegDistance, "toIndex">> & Required<Pick<WalkLegDistance, "midpoint">>;
+type LegTime = Pick<WalkLegDistance, "distanceKm" | "source"> & Partial<Pick<WalkLegDistance, "toIndex" | "apart">> & Required<Pick<WalkLegDistance, "midpoint">>;
 
 function isLegTime(leg: Partial<LegTime> | null | undefined): leg is LegTime {
   const mid = leg?.midpoint;
@@ -448,14 +448,14 @@ function isLegTime(leg: Partial<LegTime> | null | undefined): leg is LegTime {
 
 // One time bubble per leg of the crawl route, at the middle of the drawn leg
 // (buildScene.buildRouteLegTimes): "6 min" on foot along a routed leg, and
-// "~6 min" on a straight-line leg, because that one is an estimate.
+// "~6 min" where any of it is a straight line, because that one is an estimate.
 export function routeLegTimes(legs: readonly Partial<LegTime>[], stops: readonly TimedStop[] = []): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
     features: legs.filter(isLegTime).map((leg) => ({
       type: "Feature" as const,
       properties: {
-        label: `${leg.source === "ors" ? "" : "~"}${walkMinutesInto(stops[leg.toIndex ?? -1], leg.distanceKm)} min`,
+        label: `${leg.source === "ors" && !leg.apart ? "" : "~"}${walkMinutesInto(stops[leg.toIndex ?? -1], leg.distanceKm)} min`,
       },
       geometry: { type: "Point" as const, coordinates: leg.midpoint },
     })),
