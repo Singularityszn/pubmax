@@ -285,3 +285,24 @@
   color: var(--muted);
   font-size: var(--text-sm);
 }
+
+.chatPassport summary {
+  cursor: pointer;
+  padding-block: var(--space-3);
+  font-weight: 600;
+}
+
+.chatPassportStamp {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+  text-decoration: none;
+}
+
+.chatPassportStamp svg {
+  flex: none;
+  color: var(--pint);
+}
