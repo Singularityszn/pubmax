@@ -29,9 +29,16 @@ const emptyGlass = new Map<string, number>([
 type Item = Record<string, unknown>;
 
 export function reviewedIrishWineMeasure(row: Item): boolean {
-  if (row.observedAt !== "2026-12-29" || row.category !== "wine" || row.menuOnly !== true ||
+  if (row.category !== "wine" || row.menuOnly !== true ||
       row.priceColumn !== undefined || typeof row.drinkLabel !== "string" || typeof row.priceGbp !== "number" ||
       row.lane !== "site-harvest" || row.standing !== "listed") return false;
+  if (row.venueId === "venue-ie-w466122827") {
+    return row.observedAt === "2026-12-31" && row.publisher === "thethatchedcottage.ie" &&
+      row.sourceUrl === "https://thethatchedcottage.ie/wp-content/uploads/2026/09/Thatch-Menu-Final-17.5.26-V1.1.pdf" &&
+      (row.drinkLabel === "Teresa Rizzi Prosecco" || row.drinkLabel === "Teresa Rizzi Rose Prosecco") &&
+      row.servingSize === "Snipe" && row.priceGbp === 11;
+  }
+  if (row.observedAt !== "2026-12-29") return false;
   if (row.venueId === "venue-ie-n697570678" && row.publisher === "hangedmans.ie") {
     return row.sourceUrl === "https://hangedmans.ie/" && row.drinkLabel === "PROSECCO SPUMANTE" &&
       row.servingSize === "Snipe" && row.priceGbp === 9.5;

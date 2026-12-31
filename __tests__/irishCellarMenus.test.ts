@@ -30,14 +30,21 @@ it("uses the reviewed wine and shot names without admitting a changed price, ven
 it("keeps the printed pb and Snipe wine sizes off the comparison list", () => {
   const selected = additions.filter((row) => row.servingSize === "pb" || row.servingSize === "Snipe");
   expect(selected).toHaveLength(11);
-  for (const input of selected) {
+  const cottage = readFileSync("data/ie_prices/batches/2026-12-31-dublin-tipperary-menus.jsonl", "utf8")
+    .trimEnd().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>)
+    .filter((row) => row.venueId === "venue-ie-w466122827" && row.servingSize === "Snipe");
+  expect(cottage).toHaveLength(2);
+  for (const input of [...selected, ...cottage]) {
     const row = iePriceRow(input)!;
     expect(row).not.toBeNull();
     expect(row.servingSize).toBe(input.servingSize);
     expect(isListedMenuRow(row)).toBe(true);
     expect(isAuthoritativeBundleRow(row)).toBe(false);
     expect(venueDisplayMenuUpdates([row])).toHaveLength(1);
-    for (const patch of [{ venueId: "venue-ie-n1" }, { sourceUrl: "https://example.invalid" }, { priceGbp: 8.5 }]) {
+    for (const patch of [
+      { venueId: "venue-ie-n1" }, { sourceUrl: "https://example.invalid" }, { priceGbp: 8.5 },
+      { observedAt: "2026-12-30" }, { publisher: "example.invalid" }, { drinkLabel: "House wine" },
+    ]) {
       expect(isListedMenuRow({ ...row, ...patch })).toBe(false);
     }
     if (input.servingSize === "pb") {
