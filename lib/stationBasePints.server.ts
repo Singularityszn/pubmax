@@ -50,7 +50,8 @@ export async function stationBasePints(station: Station, foundIds: readonly stri
   const ids = [...new Set([...(reviewed[station.name] ?? []), ...foundIds])];
   if (!ids.length) return [];
   const [pubs, bundle] = await Promise.all([lookupUkBasePubs(ids), ukPriceBundleReader()]);
-  if (bundle.status !== "ready") return [];
+  // A guide built without these prices would name the wrong cheapest pint for an hour, so keep the last good page.
+  if (bundle.status !== "ready" || ids.some((id) => pubs.get(id)?.status === "unavailable")) throw new Error("station pints: a price read is unavailable");
 
   return ids.flatMap((id) => {
     const lookup = pubs.get(id);
