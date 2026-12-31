@@ -1,5 +1,9 @@
 # PubMaxxing
 
+PUBMAXX exists so anyone can be the mate who gets everyone together.
+When you make a product decision, ask whether it helps someone get their friends round a pub table.
+Read the [product vision](docs/factory/vision.md) for the reasons and limits.
+
 PubMaxxing (pubmaxxing.com) is a price-aware London pub-crawl planner. It is one Next.js 16 app (App Router,
 React 19, TypeScript) with a MapLibre 3-D map, Supabase, and a Capacitor shell for iOS and Android.
 
