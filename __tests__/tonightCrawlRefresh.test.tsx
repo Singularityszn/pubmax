@@ -78,6 +78,7 @@ it("keeps previous group nights when only that read fails", async () => {
   container = document.createElement("div");
   root = createRoot(container);
   await act(async () => root?.render(createElement(Reader)));
+  await act(async () => { await vi.dynamicImportSettled(); });
   expect(read.nights.map((night) => night.id)).toEqual(["old", "group"]);
   fail = true;
   await act(async () => read.retry());
