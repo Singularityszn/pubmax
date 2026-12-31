@@ -37,6 +37,8 @@ export function nationalBrowseCopy(placeName: string) {
   };
 }
 
+export const NATIONAL_SEARCH_PLACEHOLDER = "Search pubs or towns";
+
 export const UK_NATIONAL_ENTRY_LABEL = "Browse pubs across the UK and Ireland";
 
 /** Below the pin zoom the map draws no count bubbles while pubs or bars are off. */

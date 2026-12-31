@@ -48,7 +48,7 @@ export function useMapPlaceName({ cityId, center, bounds, arrival, unsettledName
     const timer = window.setTimeout(() => setLapsed(wanted), HOLD_LAST_NAME_MS);
     return () => { cancelRead(); window.clearTimeout(timer); };
   }, [wanted]);
-  const mapPlaceName = !view ? unsettledName : wanted && lapsed !== wanted && last ? last : view.name;
+  const placeName = !view ? unsettledName : wanted && lapsed !== wanted && last ? last : view.name;
 
   // Until the map settles somewhere new, a fresh choice has met no view yet
   // (the camera is still flying to it), so it keeps the button.
@@ -58,9 +58,11 @@ export function useMapPlaceName({ cityId, center, bounds, arrival, unsettledName
   const chosenNamesView = chosen !== null && rememberedAreaNamesView(chosen, bounds, center, viewer);
   const flying = seen.key !== chosenKey || seen.bounds === bounds;
   const mapChipLabel = mapChipLabelFor({
-    chosen, chosenInView: chosenNamesView || flying, cityId, center, placeName: mapPlaceName,
+    chosen, chosenInView: chosenNamesView || flying, cityId, center, placeName,
   });
 
+  // A choice names the view once the camera reaches it.
+  const mapPlaceName = chosenNamesView && !flying && chosen.kind !== "near-me" ? mapChipLabel : placeName;
   const settled = bounds !== null;
   useEffect(() => {
     publishShownPlace(settled ? { name: mapPlaceName, away } : null);
@@ -71,8 +73,6 @@ export function useMapPlaceName({ cityId, center, bounds, arrival, unsettledName
   return {
     mapPlaceName,
     mapChipLabel,
-    /** The settled place, for local news. A choice the camera has not reached says nothing about the view. */
-    cityStatusArea: chosenNamesView && chosen.kind !== "near-me" ? mapChipLabel : mapPlaceName,
     readerInView: Boolean(here && bounds && here.lng >= bounds.west && here.lng <= bounds.east &&
       here.lat >= bounds.south && here.lat <= bounds.north),
   };

@@ -2755,7 +2755,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     ],
   );
 
-  const { mapPlaceName, mapChipLabel, cityStatusArea, readerInView } = useMapPlaceName({
+  const { mapPlaceName, mapChipLabel, readerInView } = useMapPlaceName({
     cityId, center: mapViewport.center, bounds: mapBounds, arrival: ukPlaceArrival, unsettledName: mapContextName,
     chosen: mapChosenArea, viewer: userLocation, reader: readerPosition, away: outsideCuratedBounds,
   });
@@ -4183,7 +4183,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         <CityStatusBanner
           cityId={cityId}
           viewedArea={mapBounds && settledMapBoundsCityId === cityId
-            ? cityStatusArea
+            ? mapPlaceName
             : null}
           allowCitywideStatus={ambientBannerLaneOpen}
         />

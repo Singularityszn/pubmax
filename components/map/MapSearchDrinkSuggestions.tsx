@@ -2,9 +2,11 @@
 
 import { Beer as Pint } from "lucide-react";
 import type { Beer } from "@/lib/beers";
+import { NATIONAL_SEARCH_PLACEHOLDER } from "@/lib/ukNationalBrowse";
 
 export function mapSearchFieldPlaceholder(placeholder: string, pints: boolean): string {
   if (!pints) return placeholder;
+  if (placeholder === NATIONAL_SEARCH_PLACEHOLDER) return "Search pubs, towns or drinks";
   return placeholder === "Search" ? "Pub, area or drink" : "Search London pubs, areas or drinks";
 }
 

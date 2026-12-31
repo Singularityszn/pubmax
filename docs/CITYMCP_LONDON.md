@@ -98,7 +98,7 @@ leak into the client.
 
   - Local signals must match the normalised settled map area or a named part
     of a combined area label. Existing borough aliases match in either direction.
-    The caller sends `cityStatusArea` from
+    The caller sends `mapPlaceName` from
     `components/map/pubmap/useMapPlaceName.ts`, the name of the settled view.
     Local context requires settled bounds reported by the current city map.
   - The caller checks a remembered choice with `rememberedAreaNamesView` against

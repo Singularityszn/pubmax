@@ -8,6 +8,7 @@ import {
   dismissMapFirstVisitArrival,
   setMapFirstVisitArrivalCardVisible,
 } from "@/lib/mapFirstVisitArrival";
+import { WHOLE_MAP_NAME } from "@/lib/mapDisplayName";
 import { requestFirstRunTour } from "@/lib/firstRunTourRequest";
 import { suppressMapFirstVisitPrompts } from "@/lib/mapFirstVisitArrivalGate";
 import { buttonVariants } from "@/components/ui/button";
@@ -72,7 +73,7 @@ export default function MapArrivalCard({
       tabIndex={-1}
     >
       <div className="mapArrivalCardSay">
-        <h2 className="mapArrivalCardTitle">{hereName ?? "Where to?"}</h2>
+        <h2 className="mapArrivalCardTitle">{hereName === WHOLE_MAP_NAME ? "Near you" : hereName ?? "Where to?"}</h2>
         {/* The visible half of a pair with the iOS purpose string. See
             docs/proof/mobile-app-design/STORE_READINESS.md. */}
         <p id={leadId} className="mapArrivalCardLead">

@@ -124,7 +124,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
         <div className="mapSearchSuggestPanel"><p className="mapSearchSuggestEmpty" role="status">{heading}</p></div>
       ) : rows.length > 0 ? (
         <div className="mapSearchSuggestPanel">
-          <div className="mapSearchSuggestScroll" role="listbox" id={listId} aria-label="London search results"
+          <div className="mapSearchSuggestScroll" role="listbox" id={listId} aria-label="Search results"
             onPointerDown={() => setChoice(query)}
             onPointerCancel={() => setChoice(null)}
             onPointerUp={() => requestAnimationFrame(() => setChoice(null))}>
