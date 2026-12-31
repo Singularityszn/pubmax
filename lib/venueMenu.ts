@@ -1,5 +1,6 @@
 import {
   applyDrinkPriceUpdatesToMenu,
+  withEarlierCanScores,
   type DrinkPriceUpdate,
 } from "@/lib/drinkPriceUpdates";
 import { legacyPricesToDrinks, type Drink } from "@/lib/drinks";
@@ -49,7 +50,8 @@ export function venueMenuForInspector(
   // a menu drink no longer knows which row the pub's own page showed.
   const menuRows = venue.prices.filter((row) => !legacyPriceReadOnlyOffBoroughMap(row));
   const base = legacyPricesToDrinks(newestPintRowPrices(menuRows));
-  return newestMenuBeerPrices(applyDrinkUpdatesForKeys(base, venueMenuLookupKeys(venue), updates));
+  const menu = newestMenuBeerPrices(applyDrinkUpdatesForKeys(base, venueMenuLookupKeys(venue), updates));
+  return withEarlierCanScores(venue.id, menu);
 }
 
 export type VenueMenuVenue = Pick<Venue, "id" | "prices"> &

@@ -299,11 +299,31 @@ team members while keeping Preview deployments reviewable.
 #### Passwordless email (magic link)
 
 1. Supabase → Authentication → Providers → **Email**: enable Email and confirm-password/email links. The app intentionally calls `shouldCreateUser: true`, so a valid first-time address creates an account through the same flow.
-2. Supabase → Project Settings → Auth → SMTP: configure a production sender, verified domain, and reply-to address. Supabase's development sender is not a production delivery guarantee. Review the dashboard's email rate limits against expected launch traffic.
-3. Authentication → Email Templates → **Magic Link**: keep the action URL based on `{{ .ConfirmationURL }}`. Preserve the [browser sign-in callback contract](#3-browser-sign-in-email-magic-link--google--apple--microsoft); a custom `token_hash` template needs a separate server-cookie verification route and must not be switched on silently.
+2. Supabase → Project Settings → Auth → SMTP: emails are delivered through Resend SMTP. Keep the production sender, verified domain and reply-to address set. Supabase's development sender is not a production delivery guarantee. Review the dashboard's email rate limits against expected launch traffic.
+3. Authentication → Email Templates: **Confirm signup** must use [supabase/templates/confirm-signup.html](../supabase/templates/confirm-signup.html), and **Magic Link** must use [supabase/templates/magic-link.html](../supabase/templates/magic-link.html). A new address gets the first and a known address gets the second. Follow the [install order](#email-sign-in-templates).
 4. Make the template name PUBMAXX, state that the link signs the recipient in, include an expiry/help line, and do not include account-existence language. Test delivery, expiry, duplicate clicks, a new address, an existing address, and spam placement before launch.
 
 The UI deliberately gives the same success message for every address and replaces provider failures with normalized retry/rate-limit copy. This prevents the client from becoming an account-enumeration oracle. Supabase remains the enforcement point for actual email sending and rate limits.
+
+<a id="email-sign-in-templates"></a>
+
+**Install order for the sign-in templates.** Committing a template does not install it in Supabase. Dashboard changes require the captain's authorisation.
+
+1. Deploy the release that serves `/auth/email-link`. Open `https://pubmaxxing.com/auth/email-link` and check that it says "Ask for a new link".
+2. Save the live subject and body of **Confirm signup** and **Magic Link** outside the dashboard. Supabase keeps no earlier version.
+3. Copy both repository templates into the dashboard, unchanged.
+4. Request one link for a new address and one for a known address. Open each link and tap **Sign in**.
+
+If the templates go first, every emailed link opens a missing page.
+
+To roll back:
+
+1. Restore the saved subjects and bodies.
+2. Wait until the last link sent from the new templates has expired. The email link expiry is in Authentication → Providers → **Email**.
+3. Remove the page. Links already sent need it until then.
+
+Do not link an email straight to `{{ .ConfirmationURL }}`: Supabase spends its one-use token on a GET, so a mail scanner that opens the link uses it up before the person taps.
+The [email sign-in link contract](rules/app-auth-and-account-routes.md#email-sign-in-link) owns what the page accepts.
 
 **Wrapped shell / deep links:** the [iPhone email-return contract](rules/ios-native-email-return.md) owns return-to-app authentication and its device acceptance requirements. Android and browser email keep the [browser sign-in callback contract](#3-browser-sign-in-email-magic-link--google--apple--microsoft). Browser completion does not establish a session inside the shell. Supabase still redirects to the canonical HTTPS callback. Do not change the dashboard redirect to a custom scheme.
 
@@ -323,7 +343,7 @@ Committing this file does not install it in Supabase.
 
 1. Open Authentication → Email Templates → **Reset Password** in the Supabase dashboard.
 2. Copy the repository template into that template, preserving its fragment-based `token_hash` link.
-3. Keep **Magic Link** unchanged and retain the Site URL and redirect URLs specified in [URL configuration](#captain-owned-supabase-url-config).
+3. Retain the Site URL and redirect URLs specified in [URL configuration](#captain-owned-supabase-url-config).
 
 The default recovery confirmation link does not match this app's reset flow.
 The repository template uses Supabase's Site URL, so reset links open that origin regardless of the request's `redirectTo`.

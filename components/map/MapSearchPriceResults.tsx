@@ -63,6 +63,10 @@ type PintBudget = { maxPence: number; clear: () => void };
 function priceSearchLimit(local: LocalPrices | undefined, typed: SearchPriceLimit | null, budget?: PintBudget) {
   const euro = local?.euroLimit;
   const maxPence = searchBudgetPence(typed, budget?.maxPence ?? null);
+  const selected = local?.answer.euroBudget;
+  if (!euro && local?.pints && selected?.maxCents != null) {
+    return { maxPence, limit: `up to ${formatMoneyPence(selected.maxCents, "EUR")}`, clear: () => selected.change(null), conflict: false };
+  }
   if (euro) {
     return {
       maxPence, limit: `${euro.kind} ${formatMoneyPence(euro.cents, "EUR")}`,
@@ -103,7 +107,7 @@ function localPriceMessage(local: LocalPrices | undefined, drink: string, limit:
   if (local?.status === "zoom_required") return "Zoom in to see pub prices.";
   if (retry || local?.status === "unavailable") return `We couldn't load ${drink} prices.`;
   if (local?.euroLimit && local.rows.length && local.rows.every(({ pub }) => !pub.currency)) return "Prices here are in pounds. Clear the euro limit to compare them.";
-  if (!local?.euroLimit && limit && local?.pints && onlyEuroPubs(local.rows)) return "Prices here are in euros. Clear the pound limit to compare them.";
+  if (!local?.euroLimit && !local?.answer.euroBudget && limit && local?.pints && onlyEuroPubs(local.rows)) return "Prices here are in euros. Clear the pound limit to compare them.";
   return limit ? `No prices for ${drink} ${limit} here.` : `No prices for ${drink} here.`;
 }
 

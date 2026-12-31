@@ -4,8 +4,9 @@ import { useMemo, type ReactNode } from "react";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { List } from "lucide-react";
 
+import { useEuroLimit } from "@/components/map/usePintBudgetChoices";
 import { Chip } from "@/components/ui/chip";
-import { formatGbp } from "@/lib/formatGbp";
+import { formatMoney } from "@/lib/formatGbp";
 import { drinkComparePair, drinkCompareRows } from "@/lib/mapDrinkCompare";
 import { formatLogNearbyDistance } from "@/lib/mapLogIntent";
 import type { PhoneMapVenueListInput } from "@/lib/mapPhoneVenueList";
@@ -42,7 +43,8 @@ export default function MapCompareShelf({ compare, onList, fallback }: {
   fallback: ReactNode;
 }) {
   const { input, base, pintLabel, maxPence, located, sort, onSort, onVenue, onBasePub, onPrefetch } = compare;
-  const live = useMemo(() => ({ input, base, pintLabel, maxPence }), [base, input, maxPence, pintLabel]);
+  const { limit } = useEuroLimit();
+  const live = useMemo(() => ({ input, base, pintLabel, maxPence, limit }), [base, input, limit, maxPence, pintLabel]);
   const settled = useDebouncedValue(live, SETTLE_MS);
   const rows = useMemo(() => drinkCompareRows({
     venues: settled.input[0], origin: settled.input[1], lensPrices: settled.input[3] ?? null,
@@ -52,7 +54,7 @@ export default function MapCompareShelf({ compare, onList, fallback }: {
   const from = located ? "" : " from map centre";
   const picks = useMemo(() => drinkComparePair(rows, sort), [rows, sort]);
   // A pan can wait. Never offer the previous drink or price range during that wait.
-  if (picks.length === 0 || settled.pintLabel !== pintLabel || settled.maxPence !== maxPence) return fallback;
+  if (picks.length === 0 || settled.pintLabel !== pintLabel || settled.maxPence !== maxPence || settled.limit !== limit) return fallback;
   return (
     <div className="mapCompareShelf">
       <div className="mapCompareControls">
@@ -77,7 +79,7 @@ export default function MapCompareShelf({ compare, onList, fallback }: {
                 <small><span>{formatLogNearbyDistance(pick.distanceKm)}{from}{pick.serving ? " ·" : ""}</span>{pick.serving ? <> <span>{pick.serving}</span></> : null}</small>
               </span>
               <span className="mapComparePrice">
-                <strong>{formatGbp(pick.priceGbp)}</strong>
+                <strong>{formatMoney(pick.price, pick.basePub?.currency)}</strong>
                 <small>{pick.note}</small>
               </span>
             </button>

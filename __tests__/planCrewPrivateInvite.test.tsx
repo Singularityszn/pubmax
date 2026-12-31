@@ -21,7 +21,7 @@ const NO_LINK_LINE = "Open the invite link your host sent to join this crew.";
 
 const seams = vi.hoisted(() => ({
   joins: [] as Array<{ url: string; body: unknown }>,
-  joinAnswer: null as (() => Response) | null,
+  joinAnswer: null as (() => Response | Promise<Response>) | null,
   writeCapability: vi.fn(),
   account: { userId: "user-priya" as string | null, handle: "priya" as string | null },
 }));
@@ -60,7 +60,8 @@ vi.mock("@/lib/planSessionCapability", () => ({
   writePlanCapability: seams.writeCapability,
 }));
 // The join request is the boundary: what the form sends, and the route's answer.
-vi.mock("@/lib/authedFetch", () => ({
+vi.mock("@/lib/authedFetch", async (original) => ({
+  ...await original<typeof import("@/lib/authedFetch")>(),
   authedActionFetch: vi.fn(async (url: string, init: RequestInit) => {
     seams.joins.push({ url, body: JSON.parse(String(init.body)) });
     return seams.joinAnswer?.() ?? Response.json({ memberToken: "guest-token", collaborationAuthorized: true });
@@ -85,9 +86,13 @@ async function settle(): Promise<void> {
 
 async function openCrew(hash: string): Promise<void> {
   window.history.replaceState(null, "", `/plan/${PLAN}${hash}`);
-  await act(async () => {
-    root.render(createElement(PlanCrew, { planId: PLAN, hostName: "Sam" }));
-  });
+  await act(async () => root.render(createElement(Fragment, null,
+    createElement(InvitePrivacyPreview, { planId: PLAN, allowJoin: true, preview: {
+      hostName: "Sam", areaName: null, startLabel: "19:00", stopCount: 3,
+      vibeLabel: null, accessibilitySummary: null,
+    } }),
+    createElement(PlanCrew, { planId: PLAN, hostName: "Sam" }),
+  )));
   await settle();
 }
 
@@ -157,15 +162,7 @@ describe("the crew panel and a guest's invite link", () => {
   it.each([["classic", CLASSIC_TOKEN], ["one-use", ONE_USE_TOKEN]])("keeps a signed-out guest's %s invite when the preview opens the crew", async (_kind, token) => {
     seams.account.userId = null;
     seams.account.handle = null;
-    window.history.replaceState(null, "", `/plan/${PLAN}#invite=${token}`);
-    await act(async () => root.render(createElement(Fragment, null,
-      createElement(InvitePrivacyPreview, { preview: {
-        hostName: "Sam", areaName: null, startLabel: "19:00", stopCount: 3,
-        vibeLabel: null, accessibilitySummary: null,
-      } }),
-      createElement(PlanCrew, { planId: PLAN, hostName: "Sam" }),
-    )));
-    await settle();
+    await openCrew(`#invite=${token}`);
     expect(joinButton()?.textContent).toBe("Sign in to join");
     const crew = host.querySelector<HTMLElement>("#crew")!;
     const heading = host.querySelector<HTMLElement>("#plan-crew-title")!;
@@ -245,7 +242,7 @@ describe("the crew panel and a guest's invite link", () => {
     }
   });
 
-  it("offers the held invite on the bare Plan page once the guest is back with a handle, then lets it go", async () => {
+  it("keeps the held invite through a lost connection and releases it only after the guest joins", async () => {
     seams.account.userId = null;
     seams.account.handle = null;
     await openCrew(`#invite=${ONE_USE_TOKEN}`);
@@ -257,9 +254,19 @@ describe("the crew panel and a guest's invite link", () => {
 
     expect(host.textContent).not.toContain(NO_LINK_LINE);
     expect(joinButton()?.textContent).toBe("I’m in");
+    seams.joinAnswer = () => { throw new TypeError("Failed to fetch"); };
+    await join();
+    expect(host.querySelector('[role="alert"]')?.textContent).toMatch(/connection.*tap.*again/i);
+    expect(host.querySelector(".invitePreview__join")).not.toBeNull();
+    expect(joinButton()?.disabled).toBe(false);
+    expect(seams.writeCapability).not.toHaveBeenCalled();
+
+    await remount("");
+    seams.joinAnswer = null;
     await join();
 
     expect(seams.joins).toEqual([
+      { url: `/api/plans/${PLAN}/join`, body: { inviteToken: ONE_USE_TOKEN } },
       { url: `/api/plans/${PLAN}/join`, body: { inviteToken: ONE_USE_TOKEN } },
     ]);
     await remount("");
@@ -285,6 +292,72 @@ describe("the crew panel and a guest's invite link", () => {
     expect(seams.joins).toHaveLength(1);
     await remount("");
     expect(host.textContent).toContain(NO_LINK_LINE);
+  });
+
+  it("stops offering an expired invite and says what to do next, also on the next visit", async () => {
+    seams.joinAnswer = () => Response.json(
+      { error: "That has expired. Open the plan again.", code: "PLAN_COLLAB_EXPIRED" },
+      { status: 410 },
+    );
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    await join();
+
+    expect(host.textContent).toContain("This invite has expired. Ask the host for a new one.");
+    expect(host.textContent).not.toContain(NO_LINK_LINE);
+    expect(host.querySelector(".invitePreview__join")).toBeNull();
+    expect(host.querySelector(".invitePreview")?.textContent).toMatch(/ask the host for a new link/i);
+    expect(host.textContent).not.toContain("need an account");
+    expect(seams.writeCapability).not.toHaveBeenCalled();
+    expect(joinButton()).toBeNull();
+    expect(window.location.hash).toBe("");
+
+    await remount(window.location.hash);
+    expect(joinButton()).toBeNull();
+    expect(host.querySelector(".invitePreview__join")).toBeNull();
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+
+    seams.joinAnswer = null;
+    await openCrew(`#invite=${"4e".repeat(32)}`);
+    await act(async () => window.dispatchEvent(new HashChangeEvent("hashchange")));
+    expect(joinButton()?.textContent).toBe("I’m in");
+    expect(host.querySelector(".invitePreview__join")).not.toBeNull();
+    expect(host.textContent).not.toContain("need an account");
+  });
+
+  it("keeps a newer invite that arrives before the refusal of the old one", async () => {
+    let refuse: () => void = () => undefined;
+    const refused = new Promise<void>((resolve) => { refuse = resolve; });
+    seams.joinAnswer = async () => {
+      await refused;
+      return Response.json({ error: "That has expired.", code: "PLAN_COLLAB_EXPIRED" }, { status: 410 });
+    };
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    await join();
+    const fresh = `#invite=${"4e".repeat(32)}`;
+    window.history.replaceState(null, "", fresh);
+    await act(async () => window.dispatchEvent(new HashChangeEvent("hashchange")));
+    await act(async () => refuse());
+
+    expect(window.location.hash).toBe(fresh);
+    expect(host.textContent).not.toContain("This invite has expired.");
+    await vi.waitFor(() => expect(joinButton()?.textContent).toBe("I’m in"));
+  });
+
+  it("keeps the join on offer when the crew is full, because a place can open", async () => {
+    seams.account.userId = null;
+    seams.account.handle = null;
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    await tapAccountDoor();
+
+    seams.account.userId = "user-priya";
+    seams.account.handle = "priya";
+    seams.joinAnswer = () => Response.json({ error: "This Plan's crew is full.", code: "PLAN_CREW_FULL" }, { status: 409 });
+    await remount("");
+    await join();
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe("This Plan's crew is full.");
+
+    await remount("");
+    expect(joinButton()?.textContent).toBe("I’m in");
   });
 
   it("keeps a held invite through a refusal that asks for the account first", async () => {
@@ -340,6 +413,7 @@ describe("the crew panel and a guest's invite link", () => {
     await openCrew(`#invite=${token}`);
 
     expect(host.textContent).toContain(MALFORMED_LINE);
+    expect(host.querySelector(".invitePreview__join")).toBeNull();
     expect(joinButton()).toBeNull();
     expect(seams.joins).toEqual([]);
   });

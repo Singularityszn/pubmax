@@ -3,6 +3,7 @@
 import { DealsChip } from "@/components/map/deals/MapDeals";
 import { useMapBudget } from "@/components/map/twentyBuys/BudgetContext";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useEuroLimit } from "@/components/map/usePintBudgetChoices";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronDown, Ellipsis, LocateOff, SlidersHorizontal, X } from "lucide-react";
 
@@ -14,7 +15,7 @@ import { buildFiltersChip, buildNearMeChip } from "@/lib/mapChromeTiers";
 import { CHOOSE_AREA_OPENING_HEADING, MAP_SHEET_TITLES, type MapOverlay, type MapSheetKind } from "@/lib/mobileShell";
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
-import { formatGbp } from "@/lib/formatGbp";
+import { formatMoney } from "@/lib/formatGbp";
 import { budgetLabel } from "@/lib/drinkBudgetChoices";
 
 import type { MapCompare } from "./MapCompareShelf";
@@ -252,11 +253,12 @@ export default function MobileMapShell({
   // sheet offered "Back to Search" and the browser's first Back did nothing.
   const set = (next: MapOverlay) => (overlay === next ? onBack() : onOverlayChange(next));
   const nearMe = buildNearMeChip(nearMeStatus, nearbyCount);
+  const { euro, currency, maximum } = useEuroLimit(priceCap);
   const filtersChip = buildFiltersChip({
     drinkFiltersActive,
     experienceLabel: experienceFilterLabel,
-    priceCapActive: priceCap !== null,
-    priceLabel: priceCap === null ? "" : `≤${formatGbp(priceCap)}`,
+    priceCapActive: maximum !== null,
+    priceLabel: maximum === null ? "" : `≤${formatMoney(maximum, currency)}`,
     zoneActive,
     savedOnlyActive,
     openNowActive,
@@ -315,7 +317,12 @@ export default function MobileMapShell({
             onClear={activeQuery ? onClearQuery : undefined}
             filters={filtersButton}
           >
-            <MapChipRow label="Map filters">
+            <MapChipRow label="Map filters" endAction={limitedCoverage ? null : (
+              <button type="button" className="exploreFilter" aria-label="More map controls" aria-expanded={overlay === "layers"}
+                onClick={() => overlay === "layers" ? onBack() : onOpenControls("key")}>
+                <Ellipsis size={20} aria-hidden="true" />
+              </button>
+            )}>
               {limitedCoverage ? null : (
                 <ExploreFilter label={`More drinks. ${twentyBuys ? `${budget} buys. ` : ""}Drink shown on the map: ${drinkLabel}`}
                   expanded={overlay === "drink"} pressed={twentyBuys || (!pintsActive && !experienceFilterLabel)} onClick={() => set("drink")}>
@@ -325,22 +332,16 @@ export default function MobileMapShell({
                   <ChevronDown size={16} aria-hidden="true" />
                 </ExploreFilter>
               )}
-              {budgetContent && !limitedCoverage ? (
-                <ExploreFilter label={`Price per drink: ${budgetLabel(budgetPence)}`}
+              {budgetContent && (!limitedCoverage || euro) ? (
+                <ExploreFilter label={`Price per drink: ${budgetLabel(budgetPence, currency)}`}
                   expanded={overlay === "budget"} pressed={budgetPence !== null} onClick={() => set("budget")}>
-                  <span>{budgetLabel(budgetPence)}</span>
+                  <span>{budgetLabel(budgetPence, currency)}</span>
                   <ChevronDown size={16} aria-hidden="true" />
                 </ExploreFilter>
               ) : null}
               <DealsChip mobile />
               {activeQuery ? filtersButton : null}
               <DestinationMapChip cityLabel={cityLabel} overlay={overlay} onOpen={set} />
-              {limitedCoverage ? null : (
-                <button type="button" className="exploreFilter" aria-label="More map controls" aria-expanded={overlay === "layers"}
-                  onClick={() => overlay === "layers" ? onBack() : onOpenControls("key")}>
-                  <Ellipsis size={20} aria-hidden="true" />
-                </button>
-              )}
             </MapChipRow>
           </MapTopBar>
         )}

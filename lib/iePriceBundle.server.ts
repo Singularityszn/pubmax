@@ -3,6 +3,7 @@ import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
 
+import { keepIrishMenuRatings } from "@/lib/irishMenuRatings.server";
 import { irishPricesByVenue } from "@/lib/iePriceRow";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
@@ -24,6 +25,8 @@ async function load(): Promise<IePriceBundleRead> {
   try {
     const raw = JSON.parse(await fs.readFile(/* turbopackIgnore: true */ BUNDLE_PATH, "utf8")) as { rows?: unknown };
     const byVenue = irishPricesByVenue(Array.isArray(raw?.rows) ? raw.rows : []);
+    // Keep the previous menu identities on the server. Only the selected outlet returns its score links.
+    for (const rows of byVenue.values()) for (const row of rows) keepIrishMenuRatings(row);
     const read: IePriceBundleRead = {
       status: byVenue.size > 0 ? "ready" : "empty",
       rowsFor: (venueId) => byVenue.get(venueId) ?? [],

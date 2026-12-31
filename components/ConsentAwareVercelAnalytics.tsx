@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useSyncExternalStore } from "react";
 import type { BeforeSendEvent } from "@vercel/analytics/next";
 
 import { analyticsStartupReady, subscribeAnalyticsStartup } from "@/lib/analyticsStartup";
-import { isPasswordRecoveryUrl } from "@/lib/passwordRecovery";
+import { isOneUseLinkUrl } from "@/lib/oneUseLink";
 
 import { analyticsCollectionAllowed, flushVerifiedAnalyticsOutbox, subscribeAnalyticsConsent } from "@/lib/analytics";
 
@@ -45,7 +45,7 @@ export function vercelTelemetryUrlAllowed(eventUrl: string, route?: string): boo
 export function consentAwareBeforeSend(
   event: BeforeSendEvent,
 ): BeforeSendEvent | null {
-  if (!analyticsCollectionAllowed() || isPasswordRecoveryUrl(event.url) ||
+  if (!analyticsCollectionAllowed() || isOneUseLinkUrl(event.url) ||
       event.type !== "pageview" || !vercelTelemetryUrlAllowed(event.url)) return null;
   return { type: event.type, url: event.url };
 }

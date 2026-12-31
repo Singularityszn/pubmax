@@ -1,7 +1,8 @@
+import { deepStrictEqual } from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { expect } from "vitest";
-import { isValidUkPriceBundleRow, ukPriceBundleStorageRow } from "../../lib/ukPriceBundle";
-import { ownSiteLaneRows, regionHarvestBundleRowTest } from "../../scripts/build_uk_price_bundle.mjs";
+import { isValidUkPriceBundleRow, ukPriceBundleStorageRow, type UkPriceBundleRow } from "../../lib/ukPriceBundle";
+import { ownSiteLaneAudit } from "../../scripts/build_uk_price_bundle.mjs";
 
 type Bundle = { rowCount: number; siteHarvestRows: number };
 type Ledger = { sha256: string; rowCount: number; rowIdentitySetSha256: string };
@@ -35,25 +36,28 @@ export function latestAuditedBundle(
   return latest.currentBundle;
 }
 
-type BundleRow = { lane: string; sourceUrl?: string | null; observedAt?: string };
-
-/** The site-harvest bundle rows the ledger accounts for. Region scrape pack rows are not ledger rows. */
-export function ledgerSiteHarvestRows<Row extends BundleRow>(rows: readonly Row[]): Row[] {
-  const fromRegionPack = regionHarvestBundleRowTest();
-  return rows.filter((row) => row.lane === "site-harvest" && !fromRegionPack(row));
+function storageFields(row: UkPriceBundleRow) {
+  if (!isValidUkPriceBundleRow(row)) throw new Error("Invalid region price row");
+  // JSON stores neither the audit's source symbol nor undefined optional fields.
+  return Object.fromEntries(Object.entries(ukPriceBundleStorageRow(row)).filter(([, value]) => value !== undefined));
 }
 
-export function expectRegionHarvestRows(rows: readonly BundleRow[]): void {
-  const fromRegionPack = regionHarvestBundleRowTest();
+export function expectSiteHarvestRows(rows: readonly UkPriceBundleRow[], ledgerCount: number | undefined): void {
   const report = { droppedInvalidRow: 0 };
-  const selected = ownSiteLaneRows(report, new Date().toISOString());
+  const { regionWinner, regionWinners } = ownSiteLaneAudit(report);
   expect(report.droppedInvalidRow).toBe(0);
-  const identities = (items: readonly BundleRow[]) => items.filter(fromRegionPack)
-    .map((row) => {
-      if (!isValidUkPriceBundleRow(row)) throw new Error("Invalid region price row");
-      const entries = Object.entries(ukPriceBundleStorageRow(row));
-      return JSON.stringify(Object.fromEntries(entries.sort(([a], [b]) => a.localeCompare(b))));
-    })
-    .sort();
-  expect(identities(rows)).toEqual(identities(selected));
+  const remaining = regionWinners();
+  let ledgerRows = 0;
+  for (const row of rows) {
+    if (row.lane !== "site-harvest") continue;
+    const winner = regionWinner(row);
+    if (!winner) {
+      ledgerRows++;
+      continue;
+    }
+    if (!remaining.delete(winner)) throw new Error(`Duplicate regional price at ${row.venueId}`);
+    deepStrictEqual(storageFields(row), storageFields(winner));
+  }
+  expect(remaining.size).toBe(0);
+  expect(ledgerRows).toBe(ledgerCount);
 }

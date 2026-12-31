@@ -42,7 +42,7 @@ export function socialPostReason(lane: SocialPostLane, post: ReasonPost): Social
 
 function ownAudience(visibility: SocialPostVisibility): string {
   if (visibility === "public") return "Anyone on Social can see it.";
-  if (visibility === "friends") return "Only your mutuals can see it.";
+  if (visibility === "friends") return "Only your mates can see it.";
   return "Only you can see it.";
 }
 
@@ -57,7 +57,7 @@ export function socialPostReasonLine(
     case "you_follow":
       return `You follow @${context.handle} or they follow you. This post is public.`;
     case "mutuals_only":
-      return `You and @${context.handle} follow each other, and this one is for mutuals only.`;
+      return `You and @${context.handle} follow each other, and this one is for mates only.`;
     case "area_tag":
       return context.areaName
         ? `It's a public post tagged ${context.areaName}.`

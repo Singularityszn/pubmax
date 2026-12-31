@@ -14,7 +14,7 @@ import {
   socialHandleClaimHref,
 } from "@/lib/accountClaimReturnTo";
 import { arrivalDestination } from "@/lib/arrivalWelcome";
-import { safeAuthNext as safeNext } from "@/lib/authRedirect";
+import { buildAuthCallbackUrl, safeAuthNext as safeNext } from "@/lib/authRedirect";
 import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
 import { safeMessagesViewReturnTo } from "@/lib/messageVenueId";
@@ -160,6 +160,15 @@ function staysOnSite(path: string): boolean {
 }
 
 describe("every return address stays on the site", () => {
+  it.each(["/auth/email-link", "/auth/email-link/?x=1", "/auth/reset-password", "/x/../auth/reset-password#a"])(
+    "never returns a sign-in to a page that reads its own one-use link: %s", (path) => {
+      expect(safeNext(path, ORIGIN)).toBe("/");
+      expect(arrivalDestination("signin", path, "/u/you")).toBe("/u/you");
+      // The header's provider buttons return to the page they were pressed on.
+      expect(buildAuthCallbackUrl(`${ORIGIN}${path}`)).not.toContain("next=");
+    },
+  );
+
   it("answers nothing or an address a browser follows without leaving", async () => {
     for (const [name, check, admits] of RETURN_CHECKS) expect(check(admits), `${name} admits its own example`).not.toBeNull();
     await fc.assert(fc.property(hostileReturn, (raw) => {

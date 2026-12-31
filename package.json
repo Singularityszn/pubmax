@@ -224,6 +224,7 @@
     "@supabase/supabase-js": "^2.121.0",
     "@typesafe-ai/sdk": "^0.7.0",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/functions": "4.0.10",
     "@vercel/speed-insights": "^2.1.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -286,7 +287,7 @@
   "overrides": {
     "uuid": "14.0.2",
     "rimraf": {
-      "glob": "14.0.6"
+      "glob": "15.0.20"
     },
     "minimatch@^10.0.0": "11.0.31",
     "browserslist": "^4.29.3",

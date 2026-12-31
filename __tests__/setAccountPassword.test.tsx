@@ -93,6 +93,26 @@ async function submit() {
 
 const alertText = () => host.querySelector('[role="alert"]')?.textContent ?? null;
 
+it("keeps the form and what was typed when a later check of the same account fails", async () => {
+  identity({ handle: "karan", hasPassword: false });
+  await mount();
+  await type("new-password", GOOD);
+
+  identity(null);
+  auth.state = { ...auth.state, user: { id: "account-a" } };
+  await mount();
+  expect(field("new-password")?.value).toBe(GOOD);
+
+  auth.state = { ...auth.state, user: { id: "account-b" } };
+  await mount();
+  expect(host.innerHTML).toBe("");
+
+  identity({ handle: "sam", hasPassword: false });
+  auth.state = { ...auth.state, user: { id: "account-b" } };
+  await mount();
+  expect(field("new-password")?.value).toBe("");
+});
+
 describe("the password surface waits for an answer", () => {
   it("renders nothing and reads nothing before the live identity answers", async () => {
     auth.state = { ...auth.state, identityResolved: false };
