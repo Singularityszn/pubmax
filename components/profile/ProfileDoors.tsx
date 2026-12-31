@@ -28,11 +28,11 @@ export default function ProfileDoors({ handle, social }: { handle: string; socia
       icon: Stamp,
     },
     ...(social ? [
-      { title: "My pubs", line: "Been, ranked and want to visit", href: myListPath("all"), icon: ListOrdered },
+      { title: "My list", line: "Been, ranked and want to visit", href: myListPath("all"), icon: ListOrdered },
+      { title: "Leaderboard", line: "You and your mates", href: "/social/leaderboard" as Route, icon: Trophy },
       { title: "Invite your mates", line: "Share your add link", href: `/add/${encodeURIComponent(handle)}` as Route, icon: UserPlus },
     ] : []),
     { title: "Pub Pal", line: "Plan the next one", href: "/pal", icon: MessageCircleHeart },
-    ...(social ? [{ title: "Leaderboard", line: "You and your mates", href: "/social/leaderboard" as Route, icon: Trophy }] : []),
     { title: "Memories", line: "Photos from your nights", href: `${own}#night-memories` as Route, icon: Images },
     { title: "Year in Pints", line: "Your year so far", href: "/pal#year-in-pints" as Route, icon: CalendarHeart },
   ];

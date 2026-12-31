@@ -57,10 +57,10 @@ type AccountRow = { href: Route; icon: LucideIcon; title: string; note?: string 
 function accountRows(profile: string): AccountRow[] {
   return [
     { href: `${profile}#passport-been` as Route, icon: Stamp, title: "Pint Passport" },
-    { href: "/social/list", icon: ListOrdered, title: "My pubs", note: "Rank your visits and plan the next one" },
+    { href: "/social/list", icon: ListOrdered, title: "My list", note: "Rank your visits and plan the next one" },
+    { href: "/social/leaderboard", icon: ChartNoAxesColumn, title: "Leaderboard" },
     { href: "/social", icon: UsersRound, title: "Find your mates" },
     { href: "/pal", icon: MessageCircle, title: "Pub Pal" },
-    { href: "/social/leaderboard", icon: ChartNoAxesColumn, title: "Leaderboard" },
     { href: "/pal#year-in-pints", icon: Film, title: "Year in Pints" },
   ];
 }
