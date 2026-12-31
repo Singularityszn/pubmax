@@ -50,6 +50,7 @@ export default function LiveWalk({ map, target, onFocus }: {
   const [view, setView] = useState<LiveWalkView>({ status: "finding" });
   // With no street path there is no line: a straight one would cross buildings.
   const path = view.status === "walking" && !view.estimate ? view : null;
+  const ahead = view.status === "walking" ? view.ahead : null;
   const card = useRef<HTMLDivElement>(null);
   const framed = useRef(false);
   const latest = useRef<LiveWalkPath | null>(null);
@@ -80,11 +81,11 @@ export default function LiveWalk({ map, target, onFocus }: {
   useEffect(() => {
     latest.current = path;
     drawLiveWalk(map, path);
-    if (path && !framed.current) {
+    if (ahead && !framed.current) {
       framed.current = true;
-      frame(path.ahead);
+      frame(ahead);
     }
-  }, [map, path, frame]);
+  }, [map, path, ahead, frame]);
 
   // A theme or basemap swap drops every layer, so the walk is drawn again.
   useEffect(() => {
@@ -125,7 +126,7 @@ export default function LiveWalk({ map, target, onFocus }: {
       <span className="sr-only" role="status">{view.status === "walking" ? `Walking to ${target.name}` : `${title}. ${line ?? ""}`}</span>
       {maps ? (
         <div className="liveWalkActions">
-          {path ? <Button type="button" variant="secondary" shape="pill" onClick={() => frame(path.ahead)}>Show the walk</Button> : null}
+          {ahead ? <Button type="button" variant="secondary" shape="pill" onClick={() => frame(ahead)}>Show the walk</Button> : null}
           <Button asChild variant="secondary" shape="pill">
             <a href={venueDirectionsUrl({ lat: target.latitude, lng: target.longitude }, null, {
               mode: view.status === "far" ? "transit" : "walking", platform: nativePlatform(),
