@@ -36,37 +36,17 @@ export function planCrawlRouteFitBounds(
   return boundsFromCoords([...stopCoords, ...lineCoords]);
 }
 
-export function planCrawlRouteGeoJSON(
+/** The numbered stops of a small route map. */
+export function planCrawlRouteStops(
   resolved: ResolvedPlanCrawlRoute,
   lineCoords: readonly LngLat[],
-  source: "ors" | "straight",
-): {
-  routeLine: GeoJSON.FeatureCollection;
-  routeStops: GeoJSON.FeatureCollection;
-} {
-  const routeLine: GeoJSON.FeatureCollection =
-    lineCoords.length >= 2
-      ? {
-          type: "FeatureCollection",
-          features: [
-            {
-              type: "Feature",
-              properties: { source },
-              geometry: {
-                type: "LineString",
-                coordinates: lineCoords.map(([lng, lat]) => [lng, lat]),
-              },
-            },
-          ],
-        }
-      : { type: "FeatureCollection", features: [] };
-
+): GeoJSON.FeatureCollection {
   // The preview fits the whole route into a small card, so an end stop sits on
   // its edge. Its name faces the route's middle, or the card edge clips it.
   const bounds = planCrawlRouteFitBounds(resolved.coords, lineCoords);
   const midLng = bounds ? (bounds.minLng + bounds.maxLng) / 2 : 0;
 
-  const routeStops: GeoJSON.FeatureCollection = {
+  return {
     type: "FeatureCollection",
     features: resolved.coords.map((coord, index) => ({
       type: "Feature" as const,
@@ -80,6 +60,4 @@ export function planCrawlRouteGeoJSON(
       geometry: { type: "Point" as const, coordinates: coord },
     })),
   };
-
-  return { routeLine, routeStops };
 }

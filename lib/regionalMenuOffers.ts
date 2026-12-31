@@ -16,6 +16,41 @@ const pairHours = { days: [0, 1, 2, 3, 4], start: "16:00", end: "19:00" };
 
 export const regionalMenuOffers: PubOffer[] = [
   {
+    venueId: "venue-uk-n13537441485", name: "El Dude Brothers",
+    area: "Hackney", town: "London", address: "Archway 355, Westgate Street, Hackney, E8 3RL",
+    lat: 51.5376005, lng: -0.0582678, checkedAt: "2026-12-31T12:38:37.872Z",
+    source: "https://www.eldudebrothers.co.uk/",
+    title: "Happy hour with £5 pints and £8 Negronis",
+    terms: "Over-18s only. Selected draught pints only. The £8 offer is for a classic Negroni. Ask which taps are included.",
+    windows: [
+      { days: [0, 1, 2, 3, 4, 5, 6], start: "16:00", end: "19:00", pintDeal: true, dealId: "el-dude-hackney-happy-hour" },
+    ],
+  },
+  {
+    venueId: "venue-uk-n414097698", name: "The Wheatsheaf",
+    area: "Bakewell", town: "Bakewell", address: "Bridge Street, Bakewell, DE45 1DS",
+    lat: 53.2139209, lng: -1.6742164, checkedAt: "2026-12-31T12:27:24.853Z",
+    source: "https://www.wheatsheaf-bakewell.co.uk/_files/ugd/cf0a5f_514810070e27466ba3a523ea906613e1.pdf",
+    title: "Breakfast drinks from £1.75 on the sample menu",
+    terms: "Prices may vary. Fruit juice £1.75 a half or £3.50 a pint. Espresso £3 single or £3.95 double. Americano £3.50, flat white £3.80, latte or cappuccino £3.95, mocha £4.30. Breakfast tea for one or speciality tea £3.50. Hot chocolate £4 or luxury £4.50. Liquor coffee £8.50.",
+    windows: [
+      { days: [1, 2, 3, 4, 5, 6], start: "09:30", end: "11:30", dealId: "wheatsheaf-bakewell-breakfast" },
+      { days: [0], start: "09:30", end: "11:00", dealId: "wheatsheaf-bakewell-breakfast" },
+    ],
+  },
+  {
+    venueId: "venue-uk-w237794203", name: "The Malthouse",
+    area: "Ironbridge", town: "Telford", address: "The Wharfage, Ironbridge, Telford, TF8 7NH",
+    lat: 52.6294042, lng: -2.4905817, checkedAt: "2026-12-31T12:22:01.879Z",
+    source: "https://themalthouseironbridge.co.uk/wp-content/uploads/2026/02/Malthouse-Breakfast-2026-A5.pdf",
+    title: "Breakfast drinks from £2.40",
+    terms: "Espresso £2.40 or double £2.70. Americano or assorted teas £2.95. Flat white £3.40, latte or cappuccino £3.60, hot chocolate £3.70, mocha £3.80. These prices apply at breakfast.",
+    windows: [
+      { days: [1, 2, 3, 4, 5], start: "07:00", end: "09:30", dealId: "malthouse-ironbridge-breakfast" },
+      { days: [0, 6], start: "08:00", end: "10:00", dealId: "malthouse-ironbridge-breakfast" },
+    ],
+  },
+  {
     venueId: "venue-uk-w1534692609", name: "The Angel Inn",
     area: "Shoeburyness", town: "Southend-on-Sea", address: "Parsons Corner, North Shoebury Road, Shoeburyness, SS3 8UD",
     lat: 51.5448921, lng: 0.7782707, checkedAt: "2026-12-28T09:48:59Z",

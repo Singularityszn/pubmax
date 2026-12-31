@@ -16,7 +16,7 @@ import { mapSeedNeedsCuratedCrawlLookup } from "@/lib/mapSeedCrawlPolicy";
 import { buildRouteLegs, type TimedStop } from "@/lib/routeLegs";
 import { legKey, plannedLegMinutes, type MeasuredLegMinutes, type TimedPlanStop } from "@/lib/planRouteView";
 import { upgradeRouteSummary } from "@/lib/planRouteTotalsClient";
-import { encodeStops } from "@/lib/walkRoute";
+import { encodeStops, reachesEveryStop, WALK_ROUTE_MISSING, WALK_ROUTE_PART_MISSING } from "@/lib/walkRoute";
 import { useWalkRoute } from "./useWalkRoute";
 import type { NightAreaSlug } from "@/lib/nightAreas";
 import { isPubVenue } from "@/lib/venueKindFilters";
@@ -276,9 +276,11 @@ export function useMapPlanPresentation({
 
   const walkRouteNote = walkForMap || mappedWithGaps || routeForMap.length < 2 ? undefined
     : mapRouting === undefined ? "Finding walking route"
-    : mapRouting?.source === "ors" ? undefined
-    : mapRouting?.legs?.some((leg) => leg.source === "ors") ? "Dashed legs are straight-line estimates"
-    : "Walking route unavailable";
+    : mapRouting && reachesEveryStop(mapRouting) ? undefined
+    : mapRouting?.legs?.some((leg) => leg.source === "ors") ? WALK_ROUTE_PART_MISSING
+    : WALK_ROUTE_MISSING;
+  /** The same words once the router has answered and a street path is missing. */
+  const walkRouteGap = mapRouting === undefined ? undefined : walkRouteNote;
 
-  return { route, routePending, routeIncomplete, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs: crawlRouting?.legs, walkRouteNote };
+  return { route, routePending, routeIncomplete, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs: crawlRouting?.legs, walkRouteNote, walkRouteGap };
 }

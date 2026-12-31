@@ -122,12 +122,12 @@ export function isFreshOverpassSnapshot(raw, nowMs = Date.now()) {
  * with exponential backoff. Throws when every attempt is spent.
  *
  * @param {string} query
- * @param {{ allowStale?: boolean }} [options]
+ * @param {{ allowStale?: boolean, endpoint?: string }} [options] `endpoint` keeps every attempt on the one host a source row names.
  */
-export async function fetchOverpass(query, { allowStale = false } = {}) {
+export async function fetchOverpass(query, { allowStale = false, endpoint: only } = {}) {
   let lastError = null;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-    const endpoint = endpointForAttempt(attempt);
+    const endpoint = only ?? endpointForAttempt(attempt);
     try {
       const response = await fetch(endpoint, {
         method: "POST",
@@ -137,6 +137,7 @@ export async function fetchOverpass(query, { allowStale = false } = {}) {
           "User-Agent": USER_AGENT,
         },
         body: `data=${encodeURIComponent(query)}`,
+        ...(only ? { redirect: "error" } : {}),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       if (!response.ok) {

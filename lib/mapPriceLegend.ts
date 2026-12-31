@@ -189,15 +189,9 @@ const ROUTE_MARKS: MapKeyEntry[] = [
     colour: "var(--route-line)",
   },
   {
-    id: "straight-route",
-    label: "Dashed line",
-    detail: "Straight estimate while a road route is unavailable.",
-    colour: "var(--route-line)",
-  },
-  {
     id: "leg-time",
     label: "Small time bubble",
-    detail: "Minutes on foot for that leg. A ~ before the minutes marks a straight-line estimate.",
+    detail: "Minutes on foot for that leg. A ~ marks an estimate.",
   },
   {
     id: "chosen-way",

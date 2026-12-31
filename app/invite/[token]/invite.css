@@ -158,6 +158,17 @@
   gap: var(--space-2);
 }
 
+.inviteRsvp__passOn {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.inviteRsvp__passOn .shareLinkNotice {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
 /* ── The reply (components/plan/InviteReplyForm.tsx) ─────────────────────── */
 .inviteRsvp__form {
   display: flex;

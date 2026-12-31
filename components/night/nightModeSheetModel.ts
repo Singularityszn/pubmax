@@ -21,6 +21,7 @@ export type VenueCoord = {
 export type KeepGoingExtension = VenueCoord & { distanceKm: number };
 
 export type LastTrainSlim = {
+  generatedAt?: string;
   station?: { name?: string } | null;
   decision?: LastPintDecision | null;
 };

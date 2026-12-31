@@ -37,14 +37,15 @@ export function stopsParam(coords: readonly LngLat[]): string {
   return coords.map(([lng, lat]) => `${lng},${lat}`).join(";");
 }
 
-/** Read each route segment in travel order for bounds and route previews. */
+/** The street segments in travel order. The dots to a pub's door are no part of the path, so they are left out. */
 export function lineCoordsFromFeatureCollection(value: unknown): LngLat[] {
   if (!value || typeof value !== "object") return [];
   const features = (value as { features?: unknown }).features;
   if (!Array.isArray(features)) return [];
   const coords: LngLat[] = [];
   for (const feature of features) {
-    const geometry = (feature as { geometry?: unknown })?.geometry;
+    const { geometry, properties } = (feature ?? {}) as { geometry?: unknown; properties?: { door?: unknown } | null };
+    if (properties?.door) continue;
     if (!geometry || typeof geometry !== "object") continue;
     const geom = geometry as { type?: unknown; coordinates?: unknown };
     if (geom.type !== "LineString" || !Array.isArray(geom.coordinates)) continue;

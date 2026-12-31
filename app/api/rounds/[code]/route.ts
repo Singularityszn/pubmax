@@ -94,7 +94,13 @@ export async function GET(request: Request, ctx: Ctx): Promise<Response> {
   if (await isRoundsReadLimited(request)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
   }
-  const state = await roundsStore().getByCode(code);
+  let state: RoundState | null;
+  try {
+    state = await roundsStore().getByCode(code);
+  } catch (error) {
+    console.error("[rounds] read failed:", error instanceof Error ? error.message : error);
+    return publicApiError("Couldn't load this Round. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  }
   if (!state) return publicApiError("That Round doesn't exist.", "NOT_FOUND", 404);
   return roundStateResponse(request, state);
 }
@@ -235,7 +241,7 @@ async function promoteReadyRoundPrices(input: {
   if (completed !== ready.length) {
     return publicApiError("Your round is kept, but some prices need another try.", "UNAVAILABLE", 503, { retryable: true });
   }
-  const state = await input.store.getByCode(input.code);
+  const state = await input.store.getByCode(input.code).catch(() => null);
   if (!state) return errorResponse("error");
   return roundStateResponse(input.request, state);
 }
@@ -433,7 +439,13 @@ export async function POST(request: Request, ctx: Ctx): Promise<Response> {
   }
 
   const store = roundsStore();
-  const state = await store.getByCode(code);
+  let state: RoundState | null;
+  try {
+    state = await store.getByCode(code);
+  } catch (error) {
+    console.error("[rounds] read failed:", error instanceof Error ? error.message : error);
+    return errorResponse("error");
+  }
   const memberHandle = state
     ? (await projectRoundView(request, state)).viewerMemberHandle ?? handle
     : handle;
