@@ -3,6 +3,8 @@ const selectedCocktails = "The July 2026 menu shows full prices. Two for one all
 const sameCocktail = "The July 2026 menu shows full prices. Two for one all day, every day. Order two of the same eligible cocktail or mocktail. Sharing serves are excluded.";
 const askAboutCocktails = "The July 2026 menu shows full prices. Ask when two for one applies. Order two of the same eligible cocktail or mocktail. Sharing serves are excluded.";
 
+const wineSizes = "Wine glasses come in 125ml, 175ml or 250ml. A bottle is 750ml and a magnum is 1.5 litres. Ask for a 125ml pour and check the vintage.";
+
 export const decemberMenuNotes: readonly [string, string][] = [
   ["venue-uk-n3016494341", "Groups of six or more can decline the 10% service charge. Prices exclude it."],
   ["venue-uk-n3093157304", "Switch to decaf for £0.20 extra. Groups of six or more can decline the 10% service charge. Prices exclude it."],
@@ -40,6 +42,9 @@ export const decemberMenuNotes: readonly [string, string][] = [
   ["venue-uk-w118488985", sameCocktail],
   ["venue-uk-n376042680", sameCocktail],
   ["venue-uk-n352650635", askAboutCocktails],
+  ["venue-1aibna", wineSizes],
+  ["venue-17nbxyh", wineSizes],
+  ["venue-7fc3xi", "The wine list shows one price per wine. Check the size with the pub before ordering."],
   ["venue-mn77vs", askAboutCocktails],
   ["venue-uk-n369119286", askAboutCocktails],
   ["venue-liv-1r7f0hm", "Menu checked on 29 December 2026. It gives no effective date. Any service charge is discretionary. A 25ml spirit measure excludes the mixer. Wine prices follow the printed order. The menu offers 125ml glasses without assigning them a price column."],
