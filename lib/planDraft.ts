@@ -27,9 +27,14 @@ const PLAN_DRAFT_ORIGINS = [
 
 export type PlanDraftOrigin = (typeof PLAN_DRAFT_ORIGINS)[number];
 
+/** One train line and its direct stops: `stops[a][b]` counts them from pub a to pub b. 0 when no direct train runs. */
+export type TrainCrawl = { line: string; pubs: string[]; stops: number[][] };
+
 export type StoredPlanDraft = {
   cityId?: CityId;
   eventSchedule?: EventSchedule;
+  /** The train line this crawl follows. A saved plan does not keep it. */
+  trainCrawl?: TrainCrawl;
   title: string;
   creatorName: string;
   startTime: string;
@@ -114,7 +119,6 @@ const DRAFT_KEYS = [
   "conciergeQuery",
   "stops",
 ] as const;
-const DRAFT_KEYS_WITH_ANCHOR = [...DRAFT_KEYS, "acceptedAnchor"] as const;
 const STOP_KEYS = ["key", "venueId", "venueName"] as const;
 const LEGACY_ACCEPTED_ANCHOR_KEYS = ["venueId", "source", "cityId", "acceptedArea", "startsAt"] as const;
 const ACCEPTED_ANCHOR_KEYS = ["venueId", "source", "cityId", "acceptedArea", "startsAt", "expiresAt"] as const;
@@ -149,12 +153,19 @@ function parseAcceptedArea(area: unknown): PlanningIntentArea | undefined {
         : undefined;
 }
 
+const OPTIONAL_DRAFT_KEYS = [
+  "requestedStopCount", "requestedStopCountSource", "routeReference", "explicitNightContext", "requestIntake", "eventSchedule", "trainCrawl",
+  "entryMode", "provisionalStop", "provisionalSavedAt", "handPickedVenueId", "handPickedSource", "cityId", "acceptedAnchor",
+];
+
+/** The planner reads this by pub, so a wrong shape only loses the train. */
+function isTrainCrawl(value: unknown): value is TrainCrawl {
+  return isRecord(value) && typeof value.line === "string" && Array.isArray(value.pubs) && Array.isArray(value.stops);
+}
+
 function hasDraftKeys(value: Record<string, unknown>): boolean {
-  const keys = Object.keys(value).filter((key) => key !== "requestedStopCount" && key !== "requestedStopCountSource"
-    && key !== "routeReference" && key !== "explicitNightContext" && key !== "requestIntake" && key !== "eventSchedule"
-    && key !== "entryMode" && key !== "provisionalStop" && key !== "provisionalSavedAt" && key !== "handPickedVenueId" && key !== "handPickedSource" && key !== "cityId");
-  return [DRAFT_KEYS, DRAFT_KEYS_WITH_ANCHOR].some((allowed) =>
-    keys.length === allowed.length && keys.every((key) => (allowed as readonly string[]).includes(key)));
+  const keys = Object.keys(value).filter((key) => !OPTIONAL_DRAFT_KEYS.includes(key));
+  return keys.length === DRAFT_KEYS.length && keys.every((key) => (DRAFT_KEYS as readonly string[]).includes(key));
 }
 
 export function parsePlanRouteReference(value: unknown): StoredPlanDraft["routeReference"] {
@@ -250,6 +261,7 @@ function parseStoredPlanDraft(value: unknown, exactKeys: boolean, now: number): 
     ...provisional,
     ...handPicked,
     ...(eventSchedule && { eventSchedule }),
+    ...(isTrainCrawl(value.trainCrawl) && { trainCrawl: value.trainCrawl }),
   };
   if (value.acceptedAnchor !== undefined) {
     const anchor = value.acceptedAnchor;

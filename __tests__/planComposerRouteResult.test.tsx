@@ -3146,7 +3146,12 @@ describe("an accepted place the venue index has no name for", () => {
     const order = heldFirst ? [existing, b, accepted] : [accepted, existing, b];
 
     await mountHeld();
-    await click([...document.querySelectorAll("button")].find((node) => node.textContent === (heldFirst ? "Add The Accepted Arms" : "Start at The Accepted Arms"))!);
+    // The choice is its own chunk too.
+    await click(await vi.waitFor(() => {
+      const choice = [...document.querySelectorAll("button")].find((node) => node.textContent === (heldFirst ? "Add The Accepted Arms" : "Start at The Accepted Arms"));
+      if (!choice) throw new Error("the event choice has not mounted");
+      return choice;
+    }, { timeout: 4000 }));
     expect(stopNames()).toEqual(order.map((venue) => venue.name));
     expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
       startTime: "", ...(held ? { acceptedAnchor: { venueId: existing.id } } : {}), stops: order.map((venue) => ({ venueId: venue.id })),

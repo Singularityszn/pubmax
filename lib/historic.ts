@@ -4,8 +4,9 @@
 // dataset (see scripts/build_historic_index.mjs).
 //
 // Provenance contract mirrors lib/heritage.ts: every fact here was retrieved
-// server-side and carries its source. The date fields and `listed` are
-// extracted from the cited fact text only — nothing is invented. This module
+// server-side and carries its source. The date fields are extracted from the
+// cited fact text only, and `listed` is the official register's grade
+// alone, so it is null without a register match — nothing is invented. This module
 // never writes, never calls the network, and returns [] on any read/parse error
 // so a missing or malformed file can never take a page down.
 //
@@ -55,7 +56,11 @@ export type HistoricPub = {
   /** The public label. It names the type, so a year never stands bare. */
   dateLabel?: string | null;
   listed: string | null;
+  /** The Historic England list entry the grade comes from. */
+  listedRef?: string;
   venueStatus?: HistoricVenueStatus | null;
+  /** Set when a reviewed correction says the building is a restaurant now. */
+  venueKind?: "restaurant";
   sourced: true;
 };
 
@@ -106,9 +111,10 @@ const PLACE_LABEL_MAX = 60;
 /**
  * False when the record only labels the place ("pub in London, UK"). Such a page
  * says less than the pub's own page, so search engines are not sent to it.
+ * A listing grade adds one word, so it does not count as history either.
  */
 export function hasOwnHistory(pub: HistoricPub): boolean {
-  return Boolean(pub.dateValue || pub.listed) || pub.facts.some(({ fact }) => {
+  return Boolean(pub.dateValue) || pub.facts.some(({ fact }) => {
     const text = fact.trim();
     return text.endsWith(".") || text.length >= PLACE_LABEL_MAX;
   });

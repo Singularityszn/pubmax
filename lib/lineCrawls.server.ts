@@ -1,5 +1,6 @@
 import "server-only";
 
+import directPack from "@/data/line_crawl_direct.json";
 import pack from "@/data/line_crawls.json";
 import { formatDistance } from "@/lib/formatDistance";
 import { getCity, type CityId } from "@/lib/cities";
@@ -22,6 +23,13 @@ export const lineCrawls: ReadonlyArray<Omit<Line, "city"> & { city: CityId }> = 
 
 export function lineCrawlFromSlug(slug: string) {
   return lineCrawls.find((line) => line.slug === slug) ?? null;
+}
+
+/** The station pairs, as positions, that a timetable shows one train calling at through the afternoon and evening. */
+export function directPairs(line: (typeof lineCrawls)[number]): number[][] {
+  const pairs: Record<string, string[][]> = directPack.lines;
+  const at = (name: string) => line.stations.findIndex((station) => station.name === name);
+  return (pairs[line.slug] ?? []).map((pair) => pair.map(at)).filter((pair) => !pair.includes(-1));
 }
 
 export function lineCrawlPath(slug: string) {

@@ -88,8 +88,8 @@ the Savoy Court development, to the design of architect T. E. Collcutt.
 ## The Lyceum Tavern
 
 The Lyceum Tavern, 354 Strand, takes its name from the neighbouring Lyceum
-Theatre; a tavern has stood here since the 1840s and the present Grade II listed
-building dates from 1906.
+Theatre; a tavern has stood here since the 1840s and the present building
+dates from 1906.
 — Source: CAMRA — https://camra.org.uk/pubs/lyceum-tavern-london-128972
 
 ## The Seven Stars

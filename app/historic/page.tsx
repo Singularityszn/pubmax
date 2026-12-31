@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 
-import { loadHistoricPubs } from "@/lib/historic";
+import { loadHistoricPubs, type HistoricPub } from "@/lib/historic";
 import { indexPageMetadata } from "@/lib/infoPageMetadata";
 import {
   allBoroughHeritageCounts,
@@ -11,19 +11,27 @@ import { boroughFromSlug } from "@/lib/boroughs";
 import {
   availableBoroughs,
   filterAndSortHistoric,
+  isOpenListed,
 } from "@/lib/historicFilter";
 import {
   historicIndexHref,
   paginateIndexRows,
   parseHistoricFilterQuery,
+  type HistoricFilterQuery,
 } from "@/lib/pageFilters";
+import { historicListedPint } from "@/lib/historicListedPint.server";
+import { londonDayKey } from "@/lib/londonHour";
+import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import HistoricBoroughLinks, {
   type HistoricBoroughLink,
 } from "@/components/seo/HistoricBoroughLinks";
 import { PUB_PHOTOS } from "@/lib/landingImagery";
 import HistoricPageClient, {
+  LISTED_HEADING,
+  LISTED_PATH,
   type HistoricIndexSummary,
+  type HistoricPint,
 } from "./HistoricPageClient";
 
 import "./historic.css";
@@ -43,8 +51,21 @@ const HISTORIC_DESCRIPTION =
 
 const readRegister = cache(loadHistoricPubs);
 
+// The listed pubs are the one filtered view with its own address in search.
+async function listedMetadata(filters: HistoricFilterQuery): Promise<Metadata> {
+  const listed = (await readRegister()).filter(isOpenListed);
+  const plain = historicIndexHref(filters, 1) === LISTED_PATH;
+  return indexPageMetadata(
+    LISTED_PATH,
+    plain ? paginateIndexRows(listed, filters.page).page : 1,
+    LISTED_HEADING,
+    `${listed.length} listed pubs in London, each with its grade and a pint price where we have one.`,
+  );
+}
+
 export async function generateMetadata({ searchParams }: HistoricPageProps): Promise<Metadata> {
   const filters = parseHistoricFilterQuery((await searchParams) ?? {});
+  if (filters.listedOnly) return listedMetadata(filters);
   const page = filters.page > 1 && historicIndexHref(filters, 1) === "/historic"
     ? paginateIndexRows(await readRegister(), filters.page).page
     : 1;
@@ -93,7 +114,7 @@ function buildSummary(
   return {
     total: pubs.length,
     boroughs: new Set(pubs.map((pub) => pub.borough).filter(Boolean)).size,
-    listed: pubs.filter((pub) => pub.listed).length,
+    listed: pubs.filter(isOpenListed).length,
     oldest:
       oldest && oldest.dateLabel
         ? { name: oldest.name, slug: oldest.slug, dateLabel: oldest.dateLabel }
@@ -108,6 +129,14 @@ function buildSummary(
         }
       : null,
   };
+}
+
+// The list prints no date, so it prints no price read before `firstDay` or after `today`, and none without its drink.
+async function recentPint(pub: HistoricPub, firstDay: string, today: string): Promise<HistoricPint | null> {
+  const pint = await historicListedPint(pub).catch(() => undefined);
+  const pintName = pint?.pintName?.trim();
+  if (!pint?.observedOn || !pintName || pint.observedOn < firstDay || pint.observedOn > today) return null;
+  return { priceGbp: pint.priceGbp, pintName };
 }
 
 type HistoricPageProps = {
@@ -134,10 +163,17 @@ export default async function HistoricPage({
   const pageResult = paginateIndexRows(matching, filters.page);
   const resolvedFilters = { ...filters, page: pageResult.page };
   const boroughLinks = buildBoroughLinks(pubs, venues);
+  const now = new Date().getTime();
+  const today = londonDayKey(now);
+  const firstDay = regionalWindowFirstDay(now, REGIONAL_PRICE_WINDOW_DAYS);
+  const pints = Object.fromEntries(await Promise.all(
+    pageResult.rows.map(async (pub) => [pub.slug, await recentPint(pub, firstDay, today)] as const),
+  ));
   return (
     <>
       <HistoricPageClient
         pubs={pageResult.rows}
+        pints={pints}
         totalPubs={pubs.length}
         matchingPubs={matching.length}
         boroughs={boroughs}

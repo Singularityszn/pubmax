@@ -21,7 +21,7 @@ import { offeredPlanPubs, type PlanVenueOption } from "@/lib/planVenueOptions";
 type Prices = Pick<PlanStopListProps, "publicPriceAbsent" | "zoneIndex" | "allowPintPrices">;
 
 export default function PlanManualStops({
-  stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, swapVenueId, areaCityId, areaPricedCounts, initialArea, perHead,
+  stops, displayStops = stops, venues, measured, train, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, swapVenueId, areaCityId, areaPricedCounts, initialArea, perHead,
 }: {
   /** The create sheet passes its city, which supplies the area choices. */
   areaCityId?: CityId;
@@ -35,6 +35,7 @@ export default function PlanManualStops({
   displayStops?: readonly DraftStop[];
   venues: readonly PlanVenueOption[];
   measured: PlanStopListProps["measured"];
+  train?: PlanStopListProps["train"];
   onChange: (stops: DraftStop[], status: string) => void;
   indexStatus: "reading" | "read" | "failed";
   onRetry: () => void;
@@ -127,7 +128,7 @@ export default function PlanManualStops({
         <PlanAreaStep areas={areas} pubs={offered} indexStatus={indexStatus} pricedCounts={areaPricedCounts} chosen={stops.map((stop) => stop.venueId)}
           selected={areaSlug ?? initialArea ?? null} initialArea={areaSlug === null ? initialArea : null} canAdd={canAdd} allowPintPrices={allowPintPrices}
           renderPicker={(area, options) => (
-            <PlanPubPicker key={area.slug} area={area.name} pubs={options} venues={venues} measured={measured} stops={stops} perHead={perHead}
+            <PlanPubPicker key={area.slug} area={area.name} pubs={options} venues={venues} measured={measured} train={train} stops={stops} perHead={perHead}
               canAdd={canAdd} allowPintPrices={allowPintPrices} firstLocked={Boolean(lockedFirstVenueId)}
               replacing={replacement?.venueName} onToggle={toggle} onRemove={remove} onReorder={reorder}
               onReview={() => {
@@ -151,7 +152,7 @@ export default function PlanManualStops({
     <fieldset key="route" ref={routeRef} tabIndex={-1} className="planComposer__stops">
       <legend>Stops</legend>
       {stops.length > 1 ? <p className="planOwnCrawl__dragHint">Drag to reorder.</p> : null}
-      <PlanStopList stops={displayStops} ownCrawl heldVenueId={lockedFirstVenueId} removeDisabled={(_, index) => Boolean(lockedFirstVenueId && index === 0)} measured={measured} venues={venues} refreshKey={0} removable {...prices}
+      <PlanStopList stops={displayStops} ownCrawl heldVenueId={lockedFirstVenueId} removeDisabled={(_, index) => Boolean(lockedFirstVenueId && index === 0)} measured={measured} train={train} venues={venues} refreshKey={0} removable {...prices}
         onManualSwap={(key) => {
           setReplacementKey(key);
           requestAnimationFrame(focusFinder);

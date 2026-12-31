@@ -138,6 +138,7 @@ export default function PlanRouteMiniMap({
   mapHref,
   variant = "card",
   drawKey,
+  orderOnly,
   onLegs,
   sealedVenueIds = NOTHING_SEALED,
 }: {
@@ -147,6 +148,8 @@ export default function PlanRouteMiniMap({
   variant?: "card" | "strip";
   /** A route that has just arrived, so its line draws itself once. */
   drawKey?: string;
+  /** Part of the route goes by train, so the map draws the stop order and no walk. */
+  orderOnly?: boolean;
   /** The measured walk between stops, once the walking route answers. */
   onLegs?: (venueIds: readonly string[], legs: readonly WalkLegDistance[]) => void;
   /** Stops still in their mystery envelope. The map keeps their number and never their name. */
@@ -267,7 +270,8 @@ export default function PlanRouteMiniMap({
     [resolved, resolvedKey, stopsKey],
   );
   const activeResolved = noWebGl ? null : resolvedKey === stopsKey ? resolved : localRoute;
-  const activeDrawn = drawnKey === stopsKey ? drawn : localRoute ? STOPS_ONLY : null;
+  const answered = drawnKey === stopsKey ? drawn : localRoute ? STOPS_ONLY : null;
+  const activeDrawn = orderOnly && answered ? STOPS_ONLY : answered;
 
   const sealedKey = sealedVenueIds.join(",");
   const routeStops = useMemo(() => {

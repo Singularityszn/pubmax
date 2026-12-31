@@ -29,16 +29,16 @@ export function infoPageMetadata(
   };
 }
 
-// Only the default listing has a sequence of distinct pages. Filter and sort
-// variants still consolidate at the start of that listing.
+// Only the default listing and the listed pubs have a sequence of distinct
+// pages. Other filter and sort variants consolidate at the start of a listing.
 export function indexPageMetadata(
-  path: "/historic" | "/pubs",
+  path: "/historic" | "/historic?listed=1" | "/pubs",
   page: number,
   title: string,
   description: string,
 ): Metadata {
   return infoPageMetadata(
-    page > 1 ? `${path}?page=${page}` : path,
+    page > 1 ? `${path}${path.includes("?") ? "&" : "?"}page=${page}` : path,
     page > 1 ? `${title}, page ${page}` : title,
     description,
     ["/og.png"],

@@ -33,7 +33,9 @@ export async function savePubPint(venueId: string): Promise<void> {
   if (venue && !updates) throw new Error("menu updates unavailable");
 
   const held = own.observations.find((row) => row.drinkCategory === "beer");
-  const pint = pubPint(sent, venue, bundle.rows, updates?.drink);
+  const ownPint = pubPint(sent, venue, bundle.rows, updates?.drink);
+  // The map holds a price and no drink, so a new drink at the same price is no report from the pub.
+  const pint = ownPint?.samePrice ? null : ownPint;
   if (pint && (!held || held.priceGbp !== pint.priceGbp || pint.at > held.submittedAt)) {
     // The store keeps the newer row, so a price that a decline brings back is dated just after the one it replaces.
     const at = Math.max(pint.at, held ? held.submittedAt + 1 : 0);

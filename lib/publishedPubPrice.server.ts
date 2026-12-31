@@ -23,7 +23,7 @@ export async function readPublishedPubPrice(venue: Venue, sent: readonly SentPri
   }
   const own = pubPint(sent, venue, read.rows);
   if (bundle && own) {
-    const listed = {
+    const listed = own.listed ?? {
       priceGbp: own.priceGbp, drinkLabel: own.name, servingSize: "pint",
       sourceUrl: pubPageUrl(venue.id), publisher: venue.name, observedAt: new Date(own.at).toISOString(),
     };

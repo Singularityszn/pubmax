@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import type { MeasuredLegMinutes } from "@/lib/planRouteView";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
+import type { TrainCrawl } from "@/lib/planDraft";
 import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 import "./planPubPicker.css";
@@ -22,6 +23,7 @@ type PickerProps = {
   pubs: readonly PlanVenueOption[];
   venues: readonly PlanVenueOption[];
   measured: MeasuredLegMinutes;
+  train?: TrainCrawl;
   stops: readonly DraftStop[];
   perHead?: string;
   canAdd: boolean;
@@ -87,7 +89,7 @@ function cardHint(props: PickerProps, pub: PlanVenueOption, stop: number, byId: 
   if (!props.canAdd) return `Your plan is full`;
   const previous = props.stops.at(-1);
   if (previous && !props.replacing) {
-    const leg = planWalkLeg(previous, { venueId: pub.id, venueName: pub.name }, props.measured, byId);
+    const leg = planWalkLeg(previous, { venueId: pub.id, venueName: pub.name }, props.measured, byId, props.train);
     if (leg) return planWalkText(leg);
   }
   return props.pubs.length > 1 ? "Swipe for more pubs" : props.area;
@@ -103,7 +105,7 @@ function PickerDialog(props: PickerProps & { onClose: (review: boolean) => void 
   const dragged = useRef(false);
   const back = useRef<HTMLButtonElement>(null);
   const byId = useMemo(() => new Map(props.venues.map((venue) => [venue.id, venue])), [props.venues]);
-  const legs = stops.slice(1).map((stop, i) => planWalkLeg(stops[i]!, stop, props.measured, byId));
+  const legs = stops.slice(1).map((stop, i) => planWalkLeg(stops[i]!, stop, props.measured, byId, props.train));
   const walking = crawlWalkSummary(legs);
   const [position, setPosition] = useState(0);
   const [preview, setPreview] = useState(false);
