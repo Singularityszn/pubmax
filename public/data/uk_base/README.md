@@ -19,16 +19,9 @@ and the `bar` kind of `data/osm/uk/uk_osm_venues_drink.json`, and then
 manifest.json                         # active { version, urlPrefix, grid, generatedFrom, shards[] }
 packs/<generation>/<lat>_<lon>.json  # immutable cell: { version, cell, pubs[] }
 places.json                           # lazy chooser search index from pub locality tags
-names/<lat>_<lon>.json                # place names in one half-degree cell; names/index.json lists the cells
 overview.json                         # zoomed-out counts: [lat, lng, named rows] per shard, and its lowest listed pint
 curated-reviewed-keys.json            # reviewed price keys for uniquely matched curated venues
 ```
-
-A name row is `[name, lat, lng, reach in km]`, with a trailing 1 for an area of a big
-city. `lib/localPlaceName.ts` reads them to name a view that no night area claims. The
-names come from the OSM place points in `data/osm/uk/uk_place_nodes.json`. They change
-only when `npm run fetch:uk-places` and `npm run build:uk-names` run, not in a build.
-The map asks for a cell, never for the reader's exact point.
 
 A shard row is a tuple, not an object:
 `[osmRef, name, address, lat, lng, curatedVenueId]`, plus trailing flags

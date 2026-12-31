@@ -6,7 +6,7 @@ import type { PlaceNameRow } from "@/lib/localPlaceName";
  * on the device: a request names only its cell.
  */
 const CELL_DEGREES = 0.5;
-const NAMES_PATH = "/data/uk_base/names/";
+const NAMES_PATH = "/data/uk_place_names/";
 const NO_NAMES: readonly PlaceNameRow[] = [];
 
 const held = new Map<string, readonly PlaceNameRow[]>();
@@ -34,7 +34,7 @@ export function loadPlaceNames(cellId: string): Promise<readonly PlaceNameRow[]>
   if (known) return Promise.resolve(known);
   const pending = reading.get(cellId);
   if (pending) return pending;
-  const read = import("@/public/data/uk_base/names/index.json")
+  const read = import("@/public/data/uk_place_names/index.json")
     .then(async ({ cells }): Promise<readonly PlaceNameRow[]> => {
       // The sea has no file.
       if (!cells.includes(cellId)) return NO_NAMES;

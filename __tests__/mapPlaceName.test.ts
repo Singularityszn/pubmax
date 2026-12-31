@@ -11,7 +11,7 @@ function named(center: [number, number], half = HALF_VIEW): string {
   const [lng, lat] = center;
   let rows: PlaceNameRow[] = [];
   try {
-    rows = JSON.parse(readFileSync(`public/data/uk_base/names/${placeNameCellId(center)}.json`, "utf8"));
+    rows = JSON.parse(readFileSync(`public/data/uk_place_names/${placeNameCellId(center)}.json`, "utf8"));
   } catch {
     // The sea has no file.
   }

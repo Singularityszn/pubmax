@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { buildUkPlaceNameCells } from "./lib/ukPlaceNameCells.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const OUTPUT_DIR = path.join(ROOT, "public", "data", "uk_base", "names");
+const OUTPUT_DIR = path.join(ROOT, "public", "data", "uk_place_names");
 /** A phone reads one cell after a pan. */
 const CELL_BUDGET_BYTES = 40 * 1024;
 

@@ -27,6 +27,13 @@ data/osm/uk/
   uk_place_nodes.json                   # named UK and Irish places: [name, lat, lng, kind, people]
 ```
 
+`npm run build:uk-names` cuts `uk_place_nodes.json` into `public/data/uk_place_names/`,
+one file for each half-degree cell and an `index.json` that lists them. A row is
+`[name, lat, lng, reach in km]`, with a trailing 1 for an area of a big city.
+`lib/localPlaceName.ts` reads them to name a view that no night area claims. The map
+asks for a cell, never for the reader's exact point. The names change only when
+`npm run fetch:uk-places` and `npm run build:uk-names` run, not in a build.
+
 `uk_osm_unnamed_pubs.json` holds the pubs `uk_osm_pubs.json` drops for want of a
 `name` tag: OSM id, position and address, and no name key at all. It is a
 separate file so no reader of the named pack ever meets a nameless pub. Only the
