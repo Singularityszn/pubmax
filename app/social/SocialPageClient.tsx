@@ -16,7 +16,7 @@ import CrewsPanelPlaceholder from "@/components/social/CrewsPanelPlaceholder";
 import ReelsPending from "@/components/social/ReelsPending";
 import SocialSectionTabs from "@/components/social/SocialSectionTabs";
 import SharedSocialPostCard from "@/components/social/SocialPostCard";
-import SocialMediaTiles from "@/components/social/SocialMediaTiles";
+import SocialTownTiles from "@/components/social/SocialTownTiles";
 import SocialFeedLoading from "@/components/social/SocialFeedLoading";
 import PubRankingPlaceholder from "@/components/social/PubRankingPlaceholder";
 import {
@@ -1018,7 +1018,7 @@ function SocialPageAccountState({
                   <PeopleDirectory myHandle={viewerHandle} />
                 </div>
               ) : initialState.feed === "discover" ? (
-                <SocialMediaTiles posts={posts} layout="discover" />
+                <SocialTownTiles posts={posts} />
               ) : (
                 <div className="socialPostList">
                   {posts.map((post) => (
