@@ -1,3 +1,4 @@
+import { greenBarMenu } from "@/lib/irishMenuReadings";
 import { crownMarnhullMenu, hasReviewedServing, norLoftMenu, princeWilliamMenu, sirHenrysMenu } from "@/lib/menuTerms";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
@@ -322,31 +323,41 @@ function isReviewedIrishName(row: UkPriceBundleRow, label: string): boolean {
       (row.category === "alcohol-free" && label === "Gordons Zero Gin" && row.priceGbp === 5.8));
 }
 
-export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boolean {
-  if (row.lane === "listing-site" && row.publisher === "Out In Chester" && row.category === "coffee" &&
-      row.menuOnly && row.servingSize === "Not stated" && row.priceColumn === undefined) {
-    const coffee = chesterCoffees.get(row.venueId);
-    return !!coffee && row.sourceUrl === "https://outinchester.com/venues/" + coffee[0] &&
-      label === coffee[1] && row.priceGbp === coffee[2];
+function isChesterCoffee(row: UkPriceBundleRow, label: string): boolean {
+  if (row.publisher !== "Out In Chester" || row.category !== "coffee" || !row.menuOnly ||
+      row.servingSize !== "Not stated" || row.priceColumn !== undefined) return false;
+  const coffee = chesterCoffees.get(row.venueId);
+  return !!coffee && row.sourceUrl === "https://outinchester.com/venues/" + coffee[0] &&
+    label === coffee[1] && row.priceGbp === coffee[2];
+}
+
+function isReviewedDecemberCoffee(row: UkPriceBundleRow, label: string): boolean {
+  if (row.category !== "coffee" || row.servingSize !== "Not stated" || row.assumedPint ||
+      row.observedAt !== "2026-12-31" || label !== row.drinkLabel) return false;
+  if (row.venueId === "venue-ie-w383974974" && row.publisher === "lmulligangrocer.com") {
+    return row.sourceUrl === "https://www.lmulligangrocer.com/menu.html" && label === "Irish Coffee" && row.priceGbp === 10.5;
   }
+  if (row.venueId === "venue-ie-w466122827" && row.publisher === "thethatchedcottage.ie") {
+    return row.sourceUrl === "https://thethatchedcottage.ie/wp-content/uploads/2026/09/Thatch-Menu-Final-17.5.26-V1.1.pdf" &&
+      (label === "Jameson Irish Coffee" || label === "Baileys Coffee") && row.priceGbp === 9;
+  }
+  if (row.venueId === "venue-ie-w826248291" && row.publisher === "thegreen1918.ie") {
+    if (row.sourceUrl === greenBarMenu) {
+      return (label === "Baileys Latte" || label === "Irish Coffee") && row.priceGbp === 8;
+    }
+    return row.sourceUrl === "https://www.thegreen1918.ie/_files/ugd/365b05_5a4493a05700446c978386ec9577ba13.pdf" &&
+      ((label === "Banana Bread Latte" && row.priceGbp === 5.5) || (label === "Iced White Chocolate Pistachio Latte" && row.priceGbp === 6.5));
+  }
+  return false;
+}
+
+export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boolean {
+  if (row.lane === "listing-site") return isChesterCoffee(row, label);
   if (row.lane !== "site-harvest") return false;
   if (!row.servingSize) return isReviewedIrishName(row, label);
   if (servesReviewedWine(row, label)) return true;
   if (!row.menuOnly || row.priceColumn !== undefined) return false;
-  if (row.category === "coffee" && row.servingSize === "Not stated" && !row.assumedPint &&
-      row.observedAt === "2026-12-31" && label === row.drinkLabel) {
-    if (row.venueId === "venue-ie-w383974974" && row.publisher === "lmulligangrocer.com") {
-      return row.sourceUrl === "https://www.lmulligangrocer.com/menu.html" && label === "Irish Coffee" && row.priceGbp === 10.5;
-    }
-    if (row.venueId === "venue-ie-w466122827" && row.publisher === "thethatchedcottage.ie") {
-      return row.sourceUrl === "https://thethatchedcottage.ie/wp-content/uploads/2026/09/Thatch-Menu-Final-17.5.26-V1.1.pdf" &&
-        (label === "Jameson Irish Coffee" || label === "Baileys Coffee") && row.priceGbp === 9;
-    }
-    if (row.venueId === "venue-ie-w826248291" && row.publisher === "thegreen1918.ie") {
-      return row.sourceUrl === "https://www.thegreen1918.ie/_files/ugd/365b05_5a4493a05700446c978386ec9577ba13.pdf" &&
-        ((label === "Banana Bread Latte" && row.priceGbp === 5.5) || (label === "Iced White Chocolate Pistachio Latte" && row.priceGbp === 6.5));
-    }
-  }
+  if (isReviewedDecemberCoffee(row, label)) return true;
   // The Doyen prints a single price under Mocktails. “Rum” is part of the drink name.
   if (row.venueId === "venue-uk-w155000474" && row.category === "alcohol-free" && label === row.drinkLabel) {
     return row.priceGbp === 6.95 && row.publisher === "thedoyenbelfast.com" && hasReviewedServing(row);

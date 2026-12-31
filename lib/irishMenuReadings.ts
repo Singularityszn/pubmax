@@ -27,7 +27,7 @@ const emptyGlass = new Map<string, number>([
 ]);
 
 type Item = Record<string, unknown>;
-const greenBarMenu = "https://www.thegreen1918.ie/_files/ugd/365b05_64797772f9d64649893a0dfd6ee700a6.pdf";
+export const greenBarMenu = "https://www.thegreen1918.ie/_files/ugd/365b05_64797772f9d64649893a0dfd6ee700a6.pdf";
 
 export function reviewedIrishWineMeasure(row: Item): boolean {
   if (row.category !== "wine" || row.menuOnly !== true ||

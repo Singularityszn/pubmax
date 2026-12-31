@@ -8,7 +8,7 @@
 // "straight-line estimate" beside them.
 
 import { formatObservedDate } from "@/lib/dataFreshness";
-import type { NamedRoute } from "@/lib/namedRoutes";
+import type { CrawlRoute } from "@/lib/namedRoutes";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { WALK_KMH } from "@/lib/routeLegs";
 import type { Venue } from "@/lib/venues";
@@ -32,7 +32,7 @@ function readDayLabel(readDay: string | null, now = Date.now()): string | null {
 }
 
 export function wildCrawlFromNamedRoute(
-  route: NamedRoute,
+  route: CrawlRoute,
   venues: readonly Venue[],
   drinkName: (raw: string) => string = (raw) => raw,
   now = Date.now(),

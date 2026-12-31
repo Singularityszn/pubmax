@@ -32,7 +32,21 @@ it("uses the reviewed wine and shot names without admitting a changed price, ven
   }
 });
 
+const decemberMenus = readFileSync("data/ie_prices/batches/2026-12-31-dublin-tipperary-menus.jsonl", "utf8")
+  .trimEnd().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
+
 it("keeps the six seasonal drinks on the reviewed Green Bar menu only", () => {
+  const rows = irishPricesByVenue([...greenMenu, ...decemberMenus]).get("venue-ie-w826248291")!;
+  expect(rows).toHaveLength(85);
+  const menu = venueDisplayMenuUpdates(rows);
+  expect(menu).toHaveLength(rows.length);
+  for (const drinkLabel of ["Baileys Latte", "Irish Coffee"]) {
+    const coffee = rows.find((row) => row.drinkLabel === drinkLabel)!;
+    expect(menu).toContainEqual(expect.objectContaining({ drinkName: drinkLabel, priceGbp: 8, menuOnly: true }));
+    for (const patch of [{ sourceUrl: "https://example.invalid" }, { priceGbp: 7 }, { servingSize: "Pint" }]) {
+      expect(venueDisplayMenuUpdates([{ ...coffee, ...patch }])).toEqual([]);
+    }
+  }
   const warmers = greenMenu.filter((row) => row.sourceSection === "Winter Warmers");
   expect(warmers).toHaveLength(6);
   for (const source of warmers) {
@@ -46,9 +60,6 @@ it("keeps the six seasonal drinks on the reviewed Green Bar menu only", () => {
     }
   }
 });
-
-const decemberMenus = readFileSync("data/ie_prices/batches/2026-12-31-dublin-tipperary-menus.jsonl", "utf8")
-  .trimEnd().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
 
 it("shows the Dublin and Tipperary menus on the map without promoting them to comparisons", () => {
   const rows = decemberMenus.map((input) => iePriceRow(input)!);
