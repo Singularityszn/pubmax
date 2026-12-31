@@ -15,7 +15,7 @@ function placeAverages(landings: readonly CityPintLanding[]): PlaceAverage[] {
 }
 
 /** The guide row's figures: one place, one currency. */
-export function placeGuideLine({ averageGbp, rows, totalPricedVenues }: CityPintLanding): string {
+function placeGuideLine({ averageGbp, rows, totalPricedVenues }: CityPintLanding): string {
   const currency = currencyForVenueId(rows[0].venueId);
   const from = `from ${formatPrice(rows[0].priceGbp, currency)}`;
   const pubs = `${totalPricedVenues} ${totalPricedVenues === 1 ? "pub" : "pubs"}`;
