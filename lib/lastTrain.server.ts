@@ -685,7 +685,6 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
       : tflGet<ArrivalPrediction[]>(arrivalsPath, { signal: routeController.signal }),
     lineDisruptions(lineIds, nowInstant, routeController.signal),
   ]);
-  if (Date.now() >= serviceDayEnd(nowInstant)) return withoutTimes(nearest);
   const spanOf = new Map(timedLines.map((line, index) => [line.id as string, copies[index]!.span]));
   const schedulesOf = new Map(timedLines.map((line, index) => [line.id as string, copies[index]!.schedules]));
   const lastTrainResults = timedLines.map((line, index) =>
@@ -731,8 +730,11 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     (d) => d.times.length > 0 && !status.closedNowLineIds.has(d.lineId) && (d.live || onTimetable(d.lineId)),
   );
 
+  // Check after serialization. Even formatting the answer can cross 04:00.
+  const end = serviceDayEnd(nowInstant);
+  const forCurrentService = (response: Response) => Date.now() < end ? response : withoutTimes(nearest);
   if (stableOnly) {
-    return json(
+    return forCurrentService(json(
       {
         station: {
           id: nearest.id,
@@ -745,7 +747,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
         generatedAt: new Date().toISOString(),
       },
       { cacheControl: trains.length > 0 ? stableCacheControl(nowInstant, Date.now()) : "no-store" },
-    );
+    ));
   }
 
   const { walkMinutesEstimate, walkBasis } = walkToStation({ lat, lng }, nearest);
@@ -789,7 +791,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     generatedAt: new Date().toISOString(),
     walkBasis,
   };
-  return json(result);
+  return forCurrentService(json(result));
   } finally {
     clearTimeout(routeTimer);
   }
