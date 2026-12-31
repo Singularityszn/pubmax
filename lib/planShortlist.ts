@@ -59,7 +59,7 @@ export const SHORTLIST_LIMIT_REASONS = {
 } as const;
 
 export function isPintLimitReason(reason: string): boolean {
-  return reason.includes("pint limit") || reason === "No current pint to check against the limit";
+  return reason.includes("pint limit") || reason === "No current listed pint to check against the limit";
 }
 
 export function shortlistOptionView(option: ShortlistOption): ShortlistOption {

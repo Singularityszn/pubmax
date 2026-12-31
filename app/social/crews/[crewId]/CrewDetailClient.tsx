@@ -446,7 +446,7 @@ export default function CrewDetailClient({
       }
       setNotice({
         identityKey,
-        text: "You're in. Everyone going is now your friend.",
+        text: "You're in.",
       });
       setAttempt((value) => value + 1);
     });

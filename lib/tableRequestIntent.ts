@@ -24,7 +24,7 @@ export function tableRequestPartySizeInText(text: string): number | null {
   // A number followed by a time tail ("for 20:00", "for 8 pm") is a time,
   // never a crew.
   for (const match of text.matchAll(new RegExp(
-    `\\b(?:for|party of|group of)\\s+(${COUNT_EXPRESSION})\\b|\\b(${COUNT_EXPRESSION})\\s+(?:of us|people|mates)\\b`,
+    `\\b(?:for|party of|group of)\\s+(${COUNT_EXPRESSION})\\b|\\b(${COUNT_EXPRESSION})\\s+(?:of us|people|friends|mates)\\b`,
     "gi",
   ))) {
     const tail = text.slice(match.index + match[0].length);

@@ -194,7 +194,7 @@ describe("place-based pub search", () => {
       venue({ ...soho, id: "half", name: "Half", cheapestPrice: 3, measure: "half" }),
       venue({ ...soho, id: "fits", name: "Fits", cheapestPrice: 5 }),
     ];
-    const query = "Find somewhere near Soho where four of us can get a round for £20 and actually hear each other.";
+    const query = "Find somewhere near Soho where four friends can get a round for £20 and actually hear each other.";
     const result = await runAskTool("search_venues", {}, ctx({ query }));
     expect(result.cards.map((card) => card.venueId)).toEqual(["fits"]);
     expect(result.cards[0]?.note).toContain("4 pints £20.00");

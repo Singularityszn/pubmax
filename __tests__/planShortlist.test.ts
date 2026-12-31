@@ -8,7 +8,7 @@ const option: ShortlistOption = {
     priceGbp: 5, pintName: "Lager", observedOn: "2026-01-01",
     publisher: { label: "Pub menu", url: "https://example.com/menu" },
   },
-  reasons: ["In the Bank search area", "Pint meets the per-pint limit"],
+  reasons: ["In the Bank search area", "Listed pint meets the per-pint limit"],
 };
 
 afterEach(() => vi.useRealTimers());

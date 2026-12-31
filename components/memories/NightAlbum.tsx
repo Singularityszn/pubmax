@@ -139,7 +139,7 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
       setGathered(false);
       const added = items.length - failed.length;
       if (failed.length) return `${added ? `${plural(added, "photo")} added. ` : ""}${plural(failed.length, "photo")} not added. ${reason}`;
-      return `${plural(added, "photo")} added. Only you can see ${added === 1 ? "it" : "them"} until you show friends.`;
+      return `${plural(added, "photo")} added. Only you can see ${added === 1 ? "it" : "them"} until you show everyone here.`;
     });
   }
 

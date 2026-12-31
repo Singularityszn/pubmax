@@ -98,7 +98,7 @@ export default function DrinkBrandLandingContent({
         secondary={<Link<string> href={contribution.href}>{contribution.label}</Link>}
       >
         <p className="drinkBrandDirectory__summary">
-          {landing.totalPricedVenues} pubs with listed {landing.brandLabel} pints.
+          {landing.totalPricedVenues} pubs with {landing.brandLabel} pints.
           {sample && <> The median is <strong>{formatPence(sample.medianPence)}</strong> using the lowest price at each pub.</>}
           {start && end && (start === end
             ? <> Prices recorded on <time dateTime={sample?.oldest ?? undefined}>{start}</time>.</>

@@ -22,7 +22,7 @@ export default function HowWeEstimatePage() {
           <Kicker>Prices</Kicker>
           <h1 className="legalTitle">How prices work</h1>
           <p className="legalLede">
-            A price is what a pub charged for a drink when we recorded it. The price at the bar can change.
+            We show what a drink cost when we last recorded it. The price at the bar can change.
           </p>
         </header>
         <section className="legalSection" aria-labelledby="records">

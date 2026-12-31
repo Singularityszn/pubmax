@@ -29,7 +29,7 @@ function mapVenueSuggestionGroup(page: Page) {
 async function dismissVenueIndexRetryIfPresent(page: Page): Promise<boolean> {
   const retry = page
     .getByRole("status")
-    .filter({ hasText: /pub list/i })
+    .filter({ hasText: /couldn't load pubs|still loading pubs/i })
     .getByRole("button", { name: "Retry" });
   if (!(await retry.isVisible().catch(() => false))) return false;
   await retry.click();

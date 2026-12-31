@@ -131,9 +131,9 @@ test("hiding the author keeps the public projection anonymous and removes pub fi
   await expect(post.locator('a[href^="/u/"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Write a post", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "New post", exact: true });
-  await dialog.getByRole("combobox", { name: "Visibility", exact: true }).selectOption("private");
+  await dialog.getByRole("combobox", { name: "Who can see it", exact: true }).selectOption("private");
   await dialog.getByRole("checkbox", { name: "Hide my name on this post", exact: true }).check();
-  await expect(dialog.getByRole("combobox", { name: "Visibility", exact: true })).toHaveValue("public");
-  await expect(dialog.getByRole("combobox", { name: "Visibility", exact: true })).toBeDisabled();
-  await expect(dialog.getByRole("textbox", { name: "Pub, only friends see it", exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole("combobox", { name: "Who can see it", exact: true })).toHaveValue("public");
+  await expect(dialog.getByRole("combobox", { name: "Who can see it", exact: true })).toBeDisabled();
+  await expect(dialog.getByRole("combobox", { name: "Pub, only friends see it", exact: true })).toHaveCount(0);
 });

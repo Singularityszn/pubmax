@@ -98,7 +98,7 @@ it("lets the owner take a published photo out of the recap and keeps the private
   expect(server.choices).toEqual([{ momentId: "mine", status: "withdrawn" }]);
   expect(container.textContent).not.toContain("Remove from recap");
   expect(container.textContent).toContain("Share photo");
-  expect(container.textContent).not.toContain("Show friends");
+  expect(container.textContent).not.toContain("Show everyone here");
 });
 
 it("offers the night's pubs to a photo added without one, and a search when there are none", async () => {
@@ -121,7 +121,7 @@ it("keeps a way to finish hiding a photo when the Story was published meanwhile"
   await open([moment("a", { consent: "approved" })]);
   server.refuse = "This Moment is not out of the Story yet. Try again.";
   server.workspace = { ...(server.workspace as StoryWorkspace), story: { ...(server.workspace as StoryWorkspace).story, status: "published" } };
-  await press("Friends can see my 1 photo");
+  await press("Everyone here can see my 1 photo");
   expect(container.querySelector("[role=status]")?.textContent).toBe(server.refuse);
   expect(container.querySelector("[role=switch]")).toBeNull();
 

@@ -145,7 +145,7 @@ export function planBudgetMissLine(input: {
   const limit = formatGbp(input.limitPence / 100);
   const head = `No ${input.stopCount}-stop route in ${input.areaName} fits ${limit} for one pint at each stop.`;
   if (!input.cheapest || input.cheapest.length === 0) {
-    return `${head} Some pubs have no price, so we can't be sure.`;
+    return `${head} We couldn't find a route with a price at every pub.`;
   }
   const total = input.cheapest.reduce((sum, stop) => sum + stop.pricePence, 0);
   const names = input.cheapest.map((stop) => stop.venueName);

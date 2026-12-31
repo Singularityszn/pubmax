@@ -519,9 +519,9 @@ export function requirementScarcityLine(input: {
   const area = input.area?.trim();
   const where = input.within ? ` ${input.within}` : area && area.toLocaleLowerCase("en-GB") !== "london" ? ` in ${area}` : "";
   const line = input.found === 0
-    ? `No pub${where} has ${named} that we know of.`
-    : `Only ${input.found} ${input.found === 1 ? "pub" : "pubs"}${where} ${input.found === 1 ? "has" : "have"} ${named} that we know of.`;
+    ? `We don't know of a pub${where} with ${named}.`
+    : `We only know of ${input.found} ${input.found === 1 ? "pub" : "pubs"}${where} with ${named}.`;
   return input.outdoorSeatingOnly
-    ? `${line} More have outdoor seating but no garden. Ask to sit outside to see them.${tagged}`
+    ? `${line} More have outdoor seating. Ask to sit outside to see them.${tagged}`
     : `${line}${tagged}`;
 }

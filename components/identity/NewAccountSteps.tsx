@@ -145,7 +145,7 @@ export default function NewAccountSteps({
           <form className="newAccountStep" onSubmit={(event) => void submitName(event)}>
             <progress className="newAccountProgress" max={3} value={1} aria-label="Step 1 of 3" />
             <h2 id="new-account-step-title">What should we call you?</h2>
-            <p>Your friends see this name.</p>
+            <p>Other people see this name.</p>
             <input
               className="newAccountInput"
               aria-label="First name"

@@ -692,7 +692,7 @@ export default function SocialComposer({
           setVenueResults(venues);
           setActiveVenueIndex(-1);
           setVenueAnnouncement(
-            `${venues.length} venue${venues.length === 1 ? "" : "s"} found.`,
+            `${venues.length} pub${venues.length === 1 ? "" : "s"} found.`,
           );
         })
         .catch(() => undefined);

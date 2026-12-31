@@ -167,7 +167,7 @@ const STORE_LISTING_DESCRIPTION = [
   "",
   "Privacy",
   "",
-  "Your exact location is shared only with your friends while you choose to share, for one night. " +
+  "Your exact location is shared only with the people in your plan while you choose to share, for one night. " +
     "Ask for something nearby and the app sends a rounded point for that one request. " +
     "Analytics stay off until you turn them on. There " +
     "are no adverts, and nothing is sold on. A photo is public only where you post it: a " +

@@ -63,7 +63,7 @@ export default function AreaPintAnswer({ landing }: { landing: Landing }) {
         <CheapestAnswerText answer={areaPintAnswer(landing)} />
       </p>
       <p className="drinkBrandDirectory__summary">
-        {typical ?? `${landing.totalPricedVenues} pubs with listed ${drinks}.`}
+        {typical ?? `${landing.totalPricedVenues} pubs with ${drinks}.`}
         {"averageGbp" in landing && landing.averageGbp !== null ? ` The average is ${formatPrice(landing.averageGbp, landingCurrency(landing))}.` : null}
       </p>
     </>

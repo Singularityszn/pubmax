@@ -156,7 +156,7 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
   await venueCombobox.fill("Proof");
   await expect(venueCombobox).toHaveAttribute("aria-expanded", "true");
   await expect(dialog.getByRole("listbox", { name: "Pubs found" })).toBeVisible();
-  await expect(dialog.getByRole("status")).toContainText("1 venue found");
+  await expect(dialog.getByRole("status")).toContainText("1 pub found");
   await venueCombobox.press("ArrowDown");
   await venueCombobox.press("Enter");
   await expect(dialog.getByLabel("Selected venue")).toContainText("The Proof Arms");
@@ -220,7 +220,7 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
   await dialog.getByRole("button", { name: "Load latest" }).click();
   await expect(dialog.getByText("Latest post loaded. Check it, then save.")).toBeVisible();
   await expect(dialog.getByRole("textbox", { name: "Post", exact: true })).toHaveValue("Changed in another tab");
-  await expect(dialog.getByLabel("Visibility")).toHaveValue("private");
+  await expect(dialog.getByLabel("Who can see it")).toHaveValue("private");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Changed in another tab")).toBeVisible();
   expect(editPayloads[1]).toMatchObject({ expectedMutationVersion: 2, body: "Changed in another tab", visibility: "private", commentPolicy: "locked" });
@@ -352,7 +352,7 @@ test("private visibility and comment policy survive create, owner outbox, and ed
   await page.getByRole("button", { name: "Write a post", exact: true, disabled: false }).click();
   let dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Post", exact: true }).fill("Private plan");
-  await dialog.getByLabel("Visibility").selectOption("private");
+  await dialog.getByLabel("Who can see it").selectOption("private");
   await dialog.getByRole("button", { name: "Post", exact: true }).click();
 
   const outbox = page.getByRole("region", { name: "Your posts" });
@@ -363,14 +363,14 @@ test("private visibility and comment policy survive create, owner outbox, and ed
 
   await page.getByRole("button", { name: "Edit" }).click();
   dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Visibility")).toHaveValue("private");
+  await expect(dialog.getByLabel("Who can see it")).toHaveValue("private");
   await dialog.getByRole("textbox", { name: "Post", exact: true }).fill("Private plan updated");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => editPayloads[0]).toMatchObject({ visibility: "private", commentPolicy: "locked" });
 
   await page.getByRole("button", { name: "Write a post", exact: true, disabled: false }).click();
   dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Visibility").locator("option")).toHaveText(["Private", "Friends", "Public"]);
+  await expect(dialog.getByLabel("Who can see it").locator("option")).toHaveText(["Private", "Friends", "Public"]);
   // Posts take no comments yet, so the composer offers no Comments setting.
   await expect(dialog.getByLabel("Comments")).toHaveCount(0);
 });
