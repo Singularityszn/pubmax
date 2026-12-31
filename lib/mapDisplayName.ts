@@ -27,6 +27,18 @@ export function resolveMapDisplayName(input: {
   return input.cityDisplayName;
 }
 
+/**
+ * The first-visit card's heading. It names the place when the reader stands in
+ * it or the address names one. Otherwise nobody has said where they want to go.
+ */
+export function arrivalCardTitle(placeName: string, { readerHere, addressNamesPlace }: {
+  readerHere: boolean;
+  addressNamesPlace: boolean;
+}): string {
+  if (placeName === WHOLE_MAP_NAME) return readerHere ? "Near you" : "Where to?";
+  return readerHere || addressNamesPlace ? placeName : "Where to?";
+}
+
 /** The heading of the pub list. A list of an older view, or of no map, names no place. */
 export function pubListHeading(placeName?: string | null): string {
   return placeName && placeName !== WHOLE_MAP_NAME ? `Pubs near ${placeName}` : "Pubs in this view";

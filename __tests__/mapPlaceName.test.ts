@@ -1,13 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { rememberedAreaNamesView } from "@/lib/areaButton";
 import type { PlaceNameRow } from "@/lib/localPlaceName";
+import { arrivalCardTitle } from "@/lib/mapDisplayName";
 import { mapChipLabelFor, mapPlaceNameFor } from "@/lib/mapPlaceName";
 import { placeNameCellId } from "@/lib/placeNameCells";
 
 const HALF_VIEW = 0.008;
 
-function named(center: [number, number], half = HALF_VIEW): string {
+function named(center: [number, number], half = HALF_VIEW, read = true): string {
   const [lng, lat] = center;
   let rows: PlaceNameRow[] = [];
   try {
@@ -16,7 +18,7 @@ function named(center: [number, number], half = HALF_VIEW): string {
     // The sea has no file.
   }
   return mapPlaceNameFor({
-    cityId: "london", center, arrival: null, rows,
+    cityId: "london", center, arrival: null, rows: read ? rows : null,
     bounds: { west: lng - half, east: lng + half, south: lat - half, north: lat + half },
   }).name;
 }
@@ -39,6 +41,34 @@ describe("the name of the settled view", () => {
     expect(named([-4.9, 53.6])).toBe("UK and Ireland");
     expect(named([-3.95, 50.61])).toBe("UK and Ireland");
     expect(named([-2.754, 52.7079], 3)).toBe("UK and Ireland");
+  });
+
+  it("names a city only where that city is when the names cannot be read", () => {
+    const unread = (center: [number, number]) => named(center, HALF_VIEW, false);
+    expect(unread([-0.396, 51.655])).toBe("UK and Ireland"); // Watford
+    expect(unread([-2.29, 53.483])).toBe("UK and Ireland"); // Salford
+    expect(unread([-0.168, 51.403])).toBe("London"); // Mitcham
+    expect(unread([-1.2577, 51.752])).toBe("Oxford");
+  });
+
+  it("names the first-visit card for a shared location or an address that names a place", () => {
+    const title = (name: string, readerHere: boolean, addressNamesPlace: boolean) =>
+      arrivalCardTitle(name, { readerHere, addressNamesPlace });
+    expect(title("Bristol", false, true)).toBe("Bristol");
+    expect(title("Shrewsbury", true, false)).toBe("Shrewsbury");
+    expect(title("London", false, false)).toBe("Where to?");
+    expect(title("UK and Ireland", true, false)).toBe("Near you");
+    expect(title("UK and Ireland", false, true)).toBe("Where to?");
+  });
+
+  it("drops Near me once no location is shared", () => {
+    const bounds = { west: -0.2, east: 0, south: 51.45, north: 51.55 };
+    const nearMe = (viewer: { lat: number; lng: number } | null, settled: typeof bounds | null = bounds) =>
+      rememberedAreaNamesView({ kind: "near-me" }, settled, [-0.1, 51.5], viewer);
+    expect(nearMe({ lat: 51.5, lng: -0.1 })).toBe(true);
+    expect(nearMe({ lat: 52.7, lng: -2.75 })).toBe(false);
+    expect(nearMe(null)).toBe(false);
+    expect(nearMe(null, null)).toBe(false);
   });
 
   it("keeps a chosen name while the view is over it, and names the place behind Near me", () => {

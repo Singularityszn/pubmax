@@ -3758,7 +3758,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       <>
       {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive || outsideCuratedBounds} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, stops, rows) => { mergeSlimVenues(rows); loadPlan(stops.map((stop) => stop.venueId), () => { activateGeneratedPlan(area, stops); setActiveCrawl(null); }); }} onCommit={(maxPrice) => setFilters((held) => withPintBudget(held, maxPrice))} /> : null}
       {showMapWelcome && !detailOpen && !planningOpen && !explorePin && mapOverlay === "none" ? (
-        <MapArrivalCard hereName={readerInView ? mapPlaceName : null} onUseLocation={() => runNearMe("arrival")} onChooseArea={() => openChooseArea(null, true)} />
+        <MapArrivalCard placeName={mapPlaceName} readerHere={readerInView} onUseLocation={() => runNearMe("arrival")} onChooseArea={() => openChooseArea(null, true)} />
       ) : null}
       <ChooseAreaDesktopDialog
         open={!mobileViewport && (mapOverlay === "choose-area" || mapOverlay === "area")}

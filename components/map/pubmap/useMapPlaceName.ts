@@ -50,13 +50,14 @@ export function useMapPlaceName({ cityId, center, bounds, arrival, unsettledName
   }, [wanted]);
   const placeName = !view ? unsettledName : wanted && lapsed !== wanted && last ? last : view.name;
 
+  const here = reader ?? viewer;
   // Until the map settles somewhere new, a fresh choice has met no view yet
   // (the camera is still flying to it), so it keeps the button.
   const chosenKey = chosen ? `${chosen.cityId}:${chosen.slug}` : "";
   const [seen, setSeen] = useState<{ key: string; bounds: MapBounds | null }>({ key: "", bounds: null });
   if (seen.key !== chosenKey) setSeen({ key: chosenKey, bounds });
-  const chosenNamesView = chosen !== null && rememberedAreaNamesView(chosen, bounds, center, viewer);
-  const flying = seen.key !== chosenKey || seen.bounds === bounds;
+  const chosenNamesView = chosen !== null && rememberedAreaNamesView(chosen, bounds, center, here);
+  const flying = (seen.key !== chosenKey || seen.bounds === bounds) && (chosen?.kind !== "near-me" || here !== null);
   const mapChipLabel = mapChipLabelFor({
     chosen, chosenInView: chosenNamesView || flying, cityId, center, placeName,
   });
@@ -69,7 +70,6 @@ export function useMapPlaceName({ cityId, center, bounds, arrival, unsettledName
   }, [settled, mapPlaceName, away]);
   useEffect(() => () => publishShownPlace(null), []);
 
-  const here = reader ?? viewer;
   return {
     mapPlaceName,
     mapChipLabel,

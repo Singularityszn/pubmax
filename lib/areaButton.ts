@@ -564,7 +564,7 @@ const REMEMBERED_AREA_CENTRAL_SHARE = 0.4;
  * is a claim about what is on screen, so it holds only while its own centre is
  * in view and near the middle of it; a reader who pans or jumps to a crawl, a
  * pub or another town no longer sees it. A "near me" marker keeps no point, so
- * it holds while the reader's live fix, when this session has one, is in view.
+ * it holds only while the reader's live fix is in view, and never without one.
  * The city row holds always. With no usable bounds yet (before the first
  * settle) the remembered label stands, so the chip does not flash the city name
  * on arrival.
@@ -575,11 +575,12 @@ export function rememberedAreaNamesView(
   viewCenter: [number, number],
   viewer?: { lat: number; lng: number } | null,
 ): boolean {
+  if (remembered.kind === "near-me" && !viewer) return false;
   if (!bounds || !boundsAreUsable(bounds)) return true;
   if (remembered.kind === "city") return true;
   const inView = (lng: number, lat: number) =>
     lng >= bounds.west && lng <= bounds.east && lat >= bounds.south && lat <= bounds.north;
-  if (remembered.kind === "near-me") return viewer ? inView(viewer.lng, viewer.lat) : true;
+  if (remembered.kind === "near-me" && viewer) return inView(viewer.lng, viewer.lat);
   if (!remembered.center) return true;
   const [lng, lat] = remembered.center;
   if (!inView(lng, lat)) return false;

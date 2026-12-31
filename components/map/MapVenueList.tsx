@@ -27,6 +27,7 @@ import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import SurfaceNav from "@/components/ui/surface-nav";
 import { Button } from "@/components/ui/button";
 import { homeActionLabel } from "@/lib/surfaceStack";
+import { pubListHeading } from "@/lib/mapDisplayName";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import type { MapSplitListMap } from "./MapSplitList";
 import { useMapSplitListInspectionHold } from "./useMapSplitListInspectionHold";
@@ -667,7 +668,7 @@ export default function MapVenueList({
         <div className="mapVenueListPanel" id={panelId} role="group" aria-label={`${cityName} venues on the map`}>
           <header className="mapVenueListHead">
             <div className="mapVenueListHeadMeta">
-              <h2 className="mapVenueListTitle">{mapUnavailable ? "Map unavailable" : "Venues on the map"}</h2>
+              <h2 className="mapVenueListTitle">{mapUnavailable ? "Map unavailable" : pubListHeading(cityName)}</h2>
               <span className="mapVenueListCount" role="status" aria-live="polite">
                 {status}
               </span>

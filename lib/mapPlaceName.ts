@@ -9,6 +9,12 @@ import type { MapBounds } from "@/lib/slimShards";
 
 /** Past this, a view shows far more than the city in the middle of it. */
 const CITY_VIEW_KM = 100;
+/**
+ * Our city boxes are square and hold other towns, such as Watford and Salford.
+ * Within this distance of its centre a point is the city itself. 15 km is the
+ * widest circle that stays inside Greater London.
+ */
+const cityCoreKm = (id: CityId) => id === "london" ? 15 : 1.5;
 
 /**
  * What the settled view is called: the link's own place, the area, the town,
@@ -40,7 +46,8 @@ export function mapPlaceNameFor({ cityId, center, bounds, arrival, rows }: {
       return settled(city.displayName);
     }
   }
-  const fallback = city?.displayName ?? WHOLE_MAP_NAME;
+  const fallback = city && haversineKm(center, city.mapView.center) <= cityCoreKm(city.id)
+    ? city.displayName : WHOLE_MAP_NAME;
   if (!rows) return { name: fallback, waiting: true };
   // Our own areas already answered here: a view across two of them is neither.
   const overOwnArea = city !== null && getNightAreasForCity(city.id)
