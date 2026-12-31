@@ -19,6 +19,8 @@ it("publishes each Scottish main and drink price only at the participating pub",
     expect(packs[offerPackOf(pub.venueId)]![pub.venueId]?.pub).toEqual(pub);
     expect(liveIds.has(pub.venueId)).toBe(false);
     expect(pub.terms).toContain("Extras cost more");
+    expect(pub.terms).toContain("haggis or vegetarian haggis with swede and tatties");
+    expect(pub.terms).toContain("Only pubs whose licence allows the offer can take part.");
     expect(pub.terms).toContain("25 ml or 35 ml by pub");
     expect(pub.terms).toContain("Cannot be combined with other offers, promotions or discounts.");
     expect(pub.title).toMatch(/^Burns Night main and drink for £\d+\.\d{2}$/);
