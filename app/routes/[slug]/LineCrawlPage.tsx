@@ -47,7 +47,7 @@ export default async function LineCrawlPage({ line }: { line: Line }) {
         ],
         listName: `${title} stops`,
         rows: priced.map((pub, index) => ({ rank: index + 1, venueId: pub.id, venueName: pub.name, observedAt: pub.observedAt })),
-        faq: [{
+        faq: priced.length === 0 ? [] : [{
           question: `How much does the whole ${title} cost?`,
           answer: `We list a recent pint price close to ${priced.length} of the ${stops.length} stops. One pint at each of those pubs comes to ${total}.`,
         }],

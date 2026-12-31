@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { expect } from "vitest";
-import { isValidUkPriceBundleRow, ukPriceBundleStorageRow } from "../../lib/ukPriceBundle";
+import { isValidUkPriceBundleRow, ukPriceBundleStorageRow, type UkPriceBundleRow } from "../../lib/ukPriceBundle";
 import { ownSiteLaneRows, regionHarvestBundleRowTest } from "../../scripts/build_uk_price_bundle.mjs";
 
 type Bundle = { rowCount: number; siteHarvestRows: number };
@@ -35,7 +35,7 @@ export function latestAuditedBundle(
   return latest.currentBundle;
 }
 
-type BundleRow = { lane: string; sourceUrl?: string | null; observedAt?: string };
+type BundleRow = UkPriceBundleRow;
 
 /** The site-harvest bundle rows the ledger accounts for. Region scrape pack rows are not ledger rows. */
 export function ledgerSiteHarvestRows<Row extends BundleRow>(rows: readonly Row[]): Row[] {
@@ -46,7 +46,7 @@ export function ledgerSiteHarvestRows<Row extends BundleRow>(rows: readonly Row[
 export function expectRegionHarvestRows(rows: readonly BundleRow[]): void {
   const fromRegionPack = regionHarvestBundleRowTest();
   const report = { droppedInvalidRow: 0 };
-  const selected = ownSiteLaneRows(report, new Date().toISOString());
+  const selected = ownSiteLaneRows(report);
   expect(report.droppedInvalidRow).toBe(0);
   const identities = (items: readonly BundleRow[]) => items.filter(fromRegionPack)
     .map((row) => {

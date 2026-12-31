@@ -192,7 +192,7 @@
       "jsDecodedKB": 1080,
       "requests": 56,
       "lcpMs": 900,
-      "weighedKB": 1611
+      "weighedKB": 1503
     },
     {
       "path": "/out",
@@ -467,7 +467,7 @@
       "jsDecodedKB": 960,
       "requests": 44,
       "lcpMs": 400,
-      "weighedKB": 1342
+      "weighedKB": 1214
     },
     {
       "path": "/stations/liverpool-street",
@@ -647,7 +647,7 @@
       "jsDecodedKB": 1050,
       "requests": 54,
       "lcpMs": 1100,
-      "weighedKB": 1364
+      "weighedKB": 1251
     },
     {
       "path": "/historic/prospect-of-whitby",

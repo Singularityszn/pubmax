@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { requestNearMePosition, type NearMeFix } from "@/lib/nearMeLocation";
 import type { NearMeUpdate } from "@/components/nearme/useNearMeLocate";
 import NearMeUpdateButton, { NearMeUpdateNote, nearMeUpdateLine } from "@/components/nearme/NearMeUpdateButton";
@@ -53,6 +54,10 @@ import AfterWorkPubs from "./AfterWorkPubs";
 import WorkSessionCheck from "./WorkSessionCheck";
 import "./nearMeNow.css";
 import "./nearDeskNow.css";
+
+// The café list grows with every menu, so it loads with the first card, not with the page.
+// A failed download hides the link. Without the catch it takes the whole page down.
+const DeskMenuLink = dynamic(() => import("./DeskMenuLink").then((module) => module.default, () => () => null), { ssr: false });
 
 type LocateState = "idle" | "requesting" | "ready";
 type PatchReason = DeskPatchReason | null;
@@ -166,7 +171,7 @@ function DeskHero({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean })
       <h3 className="ndnHeroName">{card.name}</h3>
       {walk ? <p className="ndnCardFact">{walk}</p> : null}
       <DeskFacts card={card} hoursFresh={hoursFresh} />
-      <DeskDirections card={card} />
+      <div className="ndnActions"><DeskDirections card={card} /><DeskMenuLink card={card} /></div>
     </article>
   );
 }
@@ -183,7 +188,7 @@ function DeskCardList({ cards, hoursFresh }: { cards: DeskCard[]; hoursFresh: bo
           <p className="ndnCardFact">About {card.walkMinutes} min walk</p>
         ) : null}
         <DeskFacts card={card} hoursFresh={hoursFresh} />
-        <DeskDirections card={card} />
+        <div className="ndnActions"><DeskDirections card={card} /><DeskMenuLink card={card} /></div>
       </article>
     </li>
   ));

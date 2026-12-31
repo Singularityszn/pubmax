@@ -5,27 +5,28 @@
 
 .socialStories__rings {
   display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  padding: 8px 4px 12px;
+  gap: 14px;
   margin: 0;
-  list-style: none;
-  scrollbar-width: thin;
+  padding: 4px 0;
+  overflow-x: auto;
   overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+  list-style: none;
 }
+
+.socialStories__rings::-webkit-scrollbar { display: none; }
 
 .socialStories__ring {
   display: grid;
   justify-items: center;
   gap: 6px;
-  width: 72px;
+  width: 80px;
   padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: var(--text-2xs);
-  font-weight: 600;
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 
@@ -36,32 +37,57 @@
   white-space: nowrap;
 }
 
+/* The ring, a gap of page, then the face. A story you have not seen glows. */
 .socialStories__avatar {
+  position: relative;
   display: grid;
+  box-sizing: border-box;
+  width: 80px;
+  height: 80px;
   place-items: center;
-  width: 58px;
-  height: 58px;
-  border: 2px solid var(--color-border);
-  padding: 3px;
+  padding: 5px;
   border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--color-surface) calc(100% - 3px), transparent calc(100% - 2px)),
+    var(--color-border);
 }
 
-.socialStories__avatar[data-unread="true"] { border-color: var(--color-accent); }
+.socialStories__avatar[data-unread="true"] {
+  background:
+    radial-gradient(closest-side, var(--color-surface) calc(100% - 3px), transparent calc(100% - 2px)),
+    linear-gradient(45deg, var(--amber), var(--brass) 45%, color-mix(in srgb, var(--brass) 45%, #7a2bf0));
+}
 
-.socialStories__avatar > span {
+.socialStories__avatar--add { background: none; }
+
+.socialStories__avatar > span:not(.socialStories__plus) {
   display: grid;
   width: 100%;
   height: 100%;
   place-items: center;
   overflow: hidden;
   border-radius: 50%;
+  background: var(--color-surface-panel);
   color: var(--color-text);
-  background: var(--color-surface-raised);
-  font-size: var(--text-md);
+  font-size: var(--text-lg);
+  font-weight: 700;
 }
 
-.socialStories__avatar img, .storyViewer__author img { width: 100%; height: 100%; object-fit: cover; }
-.socialStories__avatar--add { border-style: dashed; }
+.socialStories__avatar img, .storyViewer__author img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+
+.socialStories__plus {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 3px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-text);
+  color: var(--color-surface);
+}
 
 .storyCompose {
   width: min(440px, calc(100% - 24px));
