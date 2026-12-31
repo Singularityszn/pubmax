@@ -21,10 +21,7 @@ const names = new Map<string, PrintedNames>([
   ["venue-uk-w518013387", {
     source: "https://www.gargunnockinn.co.uk/_files/ugd/ff43f0_401fde79f2c04554be71745da448c898.pdf",
     observedAt: "2026-12-31T12:38:15.665Z", category: "coffee", sizes: ["Not stated"],
-    names: [
-      "Regular tea", "Earl Grey tea", "Decaf tea", "Peppermint tea", "Red berries tea", "Camomile tea",
-      "Assam tea", "Green tea", "Black coffee / Americano", "Hot Chocolate with whipped cream", "Irish coffee", "Gaelic coffee",
-    ],
+    names: ["Black coffee / Americano", "Irish coffee", "Gaelic coffee"],
   }],
   ["venue-glw-19g4ua", {
     source: "https://thegateglasgow.com",

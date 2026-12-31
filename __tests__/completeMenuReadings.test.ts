@@ -105,7 +105,7 @@ describe("published measures and restrictions", () => {
 
   it.each([
     ["venue-uk-n624518337", "percivalsrest.com", "995a14_98572b6d56bd4492b158ca9a00f33f4d", "2026-12-31T12:36:37.380Z", "Cappaccino", 3.5],
-    ["venue-uk-w518013387", "gargunnockinn.co.uk", "ff43f0_401fde79f2c04554be71745da448c898", "2026-12-31T12:38:15.665Z", "Assam tea", 3],
+    ["venue-uk-w518013387", "gargunnockinn.co.uk", "ff43f0_401fde79f2c04554be71745da448c898", "2026-12-31T12:38:15.665Z", "Gaelic coffee", 7.75],
   ] as const)("keeps reviewed hot drinks on the menu and map only for %s", (venueId, publisher, file, observedAt, drinkLabel, priceGbp) => {
     const hot = {
       ...old, venueId, publisher, sourceUrl: `https://www.${publisher}/_files/ugd/${file}.pdf`,
@@ -118,6 +118,20 @@ describe("published measures and restrictions", () => {
       { venueId: old.venueId }, { sourceUrl: old.sourceUrl }, { observedAt: old.observedAt },
       { servingSize: "Pint" }, { category: "beer" }, { menuOnly: undefined },
     ]) expect(hasReviewedMenuName({ ...hot, ...change }, drinkLabel)).toBe(false);
+  });
+
+  it("keeps the eight Gargunnock teas and the hot chocolate outside coffee and pint comparisons", async () => {
+    const id = "venue-uk-w518013387";
+    const { rows } = await ukPriceBundleRowsFor(id);
+    const drinks = basePubMenu(id, rows);
+    const teas = ["Regular", "Earl Grey", "Decaf", "Peppermint", "Red berries", "Camomile", "Assam", "Green"];
+    const expected = [...teas.map((name) => [name + " tea", 3] as const), ["Hot Chocolate with whipped cream", 4.5] as const];
+    for (const [name, priceGbp] of expected) {
+      const match = rows.filter((row) => row.drinkLabel === name);
+      expect(match).toMatchObject([{ category: "other", priceGbp, menuOnly: true }]);
+      expect(isAuthoritativeBundleRow(match[0]!)).toBe(false);
+      expect(drinks.filter((drink) => drink.name === name)).toMatchObject([{ category: "other", priceGbp }]);
+    }
   });
 
   it("shows both strengths from the Havn coffee menu without applying them elsewhere", () => {
