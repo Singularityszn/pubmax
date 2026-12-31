@@ -26,11 +26,13 @@ import {
 } from "@/lib/namedRoutes";
 import { getCity } from "@/lib/cities";
 import { pricedLandingJsonLd } from "@/lib/pricedLanding";
+import { lineCrawlFromSlug, lineCrawls } from "@/lib/lineCrawls.server";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { wildCrawlFromNamedRoute } from "@/lib/wildPintLineRoute";
 import { crawlRound, missingStopsText } from "@/lib/wildPintLineCrawl";
 
+import LineCrawlPage, { lineCrawlMetadata } from "./LineCrawlPage";
 import "@/components/listing/listing.css";
 
 // A named route page (SEO audit #2126, findings 15, 16 and 26): one curated
@@ -51,7 +53,7 @@ export const revalidate = 3600;
 export const dynamicParams = false;
 
 export function generateStaticParams(): Array<{ slug: string }> {
-  return NAMED_ROUTES.map(({ slug }) => ({ slug }));
+  return [...NAMED_ROUTES, ...lineCrawls].map(({ slug }) => ({ slug }));
 }
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -62,6 +64,8 @@ function isNamedRouteSlug(slug: string): slug is NamedRouteSlug {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
+  const line = lineCrawlFromSlug(slug);
+  if (line) return lineCrawlMetadata(line);
   const crawl = isNamedRouteSlug(slug) ? namedRouteCrawl(slug) : null;
   if (!crawl || !isNamedRouteSlug(slug)) {
     return { title: "Pub crawl route", robots: { index: false, follow: false } };
@@ -99,6 +103,8 @@ function stopMeta(stop: NamedRouteStop) {
 
 export default async function NamedRoutePage({ params }: PageProps) {
   const { slug } = await params;
+  const line = lineCrawlFromSlug(slug);
+  if (line) return <LineCrawlPage line={line} />;
   if (!isNamedRouteSlug(slug)) notFound();
   const [venues, listings] = await Promise.all([loadGroupedVenues(), readCityVenueIndex(getCity("london"))]);
   // A dataset we could not read is never held: the page throws, so ISR keeps

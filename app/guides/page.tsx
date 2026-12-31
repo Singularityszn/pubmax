@@ -234,7 +234,7 @@ export default async function GuidesPage() {
           <section id="plan" className="guidesSection" aria-labelledby="guides-plan-title">
             <h2 id="guides-plan-title" className="guidesSectionTitle">Compare prices</h2>
             <div className="guidesMore guidesLinks">
-              <Link prefetch={false} href="/pub-crawl-cost">Estimate your crawl cost</Link>
+              <Link prefetch={false} href="/pub-crawl-cost">Crawl cost calculator</Link>
               <Link prefetch={false} href="/price-pulse">London pint price trends</Link>
             </div>
             <details id="london-landmarks">
