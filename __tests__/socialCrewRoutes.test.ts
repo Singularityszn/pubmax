@@ -402,12 +402,14 @@ describe("Social Crew route authority and HTTP policy", () => {
     expect(store.create).not.toHaveBeenCalled();
   });
 
-  it("rate-limits mutations by verified profile without reading request data", async () => {
+  it.each([
+    ["creation", createCrew],
+    ["invitation", (req: Request) => inviteMember(req, context({ crewId: CREW_ID }))],
+  ] as const)("rate-limits %s by verified profile before reading request data", async (_, invoke) => {
     state.limited = true;
-    const response = await createCrew(new Request("http://localhost/api/social/crews", {
-      method: "POST",
-      body: "{not-json",
-    }));
+    const request = new Request("http://localhost/api/social/crews", { method: "POST", body: "{not-json" });
+    const response = await invoke(request);
+    expect(request.bodyUsed).toBe(false);
 
     expect(response.status).toBe(429);
     expectPrivate(response);
@@ -416,13 +418,10 @@ describe("Social Crew route authority and HTTP policy", () => {
       error: "Wait a moment, then try again.",
       retryable: true,
     });
-    expect(vi.mocked(isLimited)).toHaveBeenCalledWith(
-      `social-crew:hashed-${ALICE_PROFILE_ID}`,
-      `social-crew:hashed-${ALICE_PROFILE_ID}`,
-      30,
-      60_000,
-    );
+    const key = `social-crew:hashed-${ALICE_PROFILE_ID}`;
+    expect(isLimited).toHaveBeenCalledWith(key, key, 30, 60_000);
     expect(store.create).not.toHaveBeenCalled();
+    expect(store.invite).not.toHaveBeenCalled();
   });
 });
 
