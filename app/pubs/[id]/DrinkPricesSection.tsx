@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Route } from "next";
-import { Suspense, type ComponentProps } from "react";
+import { Suspense, type ComponentProps, type ReactNode } from "react";
 import PriceBadge from "@/components/PriceBadge";
 import { venueMenuNote } from "@/lib/menuTerms";
 import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
@@ -37,6 +37,7 @@ export type MenuLine = {
   abv?: number;
   observedAt?: string;
   id?: string;
+  aliases?: string[];
 };
 type Rows = MenuLine[];
 
@@ -122,10 +123,11 @@ const PINTS_ANCHOR = "pub-pints-title";
 function DrinkList({ rows, id, label }: { rows: Rows; id?: string; label?: string }) {
   return (
     <ul className="pubPage__pints" id={id} aria-label={label}>
-      {rows.map(({ id, name, category, abv, serving, price }, index) => (
+      {rows.map(({ id, aliases, name, category, abv, serving, price }, index) => (
         <li key={index} id={id}>
           <div>
-            <span>{menuDrinkName({ name, category, abv })}</span>
+            <span>{(aliases ?? []).reduceRight<ReactNode>((label, anchor) =>
+              <span id={anchor}>{label}</span>, menuDrinkName({ name, category, abv }))}</span>
             {serving ? <p>{serving}</p> : null}
           </div>
           <PriceBadge>{price}</PriceBadge>

@@ -11,8 +11,19 @@ import LinkedDetails from "./LinkedDetails";
 
 type Measure = { label: string; anchors: string[] };
 
+// Compare the full name, including the beer after the brewery. Preserve
+// word boundaries except for the two printed forms of Woodforde's 4.4% ale.
+function beerName(name: string) {
+  const words = name.normalize().toLowerCase().replace(/['’]/g, "").replace(/[\s\p{Dash_Punctuation}]+/gu, " ").trim();
+  return words === "woodfordes tinsel toes" ? "woodfordes tinseltoes" : words;
+}
+
 function servingKey(name: string, size: string | null) {
-  return JSON.stringify([name.trim().toLowerCase(), size?.trim().toLowerCase()]);
+  return JSON.stringify([beerName(name), size?.trim().toLowerCase()]);
+}
+
+function readingTime(line: MenuLine) {
+  return observationOrderOf(line.pintListDate ?? line.observedAt);
 }
 
 // Only the pub's own dated menu can unlock its rotating taps. Reconcile the
@@ -33,20 +44,37 @@ export function splitGuestAles(prices: readonly UkPriceBundleRow[], menu: MenuLi
     listed.set(key, [...(listed.get(key) ?? []), line]);
   }
   const replaced = new Set<MenuLine>();
+  const aliases = new Map<MenuLine, string[]>();
+  const seen = new Set<string>();
   const ales = new Map<string, { strength: string; measures: Measure[] }>();
   for (const row of prices) {
     if (row.guestAleVenueId !== first.venueId || row.sourceUrl !== first.sourceUrl || row.observedAt !== observedAt ||
         !isValidUkPriceBundleRow(row) || !row.drinkLabel || !row.servingSize || !row.abv) continue;
     const name = row.drinkLabel;
     const price = formatGbp(row.priceGbp);
-    const matches = listed.get(servingKey(name, row.servingSize)) ?? [];
-    if (matches.some(line => line.price === price || observationOrderOf(line.pintListDate ?? line.observedAt) >= guestTime)) continue;
-    for (const line of matches) replaced.add(line);
+    const key = servingKey(name, row.servingSize);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const matches = listed.get(key) ?? [];
+    const latest = matches.sort((a, b) => readingTime(b) - readingTime(a))[0];
+    const keep = latest && (latest.price === price || readingTime(latest) >= guestTime) ? latest : null;
+    const anchors: string[] = [];
+    for (const line of matches) {
+      if (line === keep) continue;
+      replaced.add(line);
+      if (line.id) anchors.push(line.id);
+    }
+    if (keep) {
+      if (anchors.length) aliases.set(keep, anchors);
+      continue;
+    }
     const ale = ales.get(name) ?? { strength: row.abv.toFixed(1) + "%", measures: new Array<Measure>() };
-    ale.measures.push({ label: `${row.servingSize}\u00a0${price}`, anchors: matches.flatMap(line => line.id ? [line.id] : []) });
+    ale.measures.push({ label: `${row.servingSize}\u00a0${price}`, anchors });
     ales.set(name, ale);
   }
-  if (!ales.size) return { rows: menu, guests: null };
+  const rows = menu.filter(line => !replaced.has(line)).map(line =>
+    aliases.has(line) ? { ...line, aliases: aliases.get(line) } : line);
+  if (!ales.size) return { rows, guests: null };
   const guests = (
     <LinkedDetails className="pubPage__drinkGroup" summary={`Guest ales (${ales.size})`}>
       <p className="pubPage__note">
@@ -67,5 +95,5 @@ export function splitGuestAles(prices: readonly UkPriceBundleRow[], menu: MenuLi
       </ul>
     </LinkedDetails>
   );
-  return { rows: menu.filter(line => !replaced.has(line)), guests };
+  return { rows, guests };
 }

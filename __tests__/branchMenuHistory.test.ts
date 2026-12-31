@@ -66,6 +66,26 @@ describe("a branch menu and a rotating tap board", () => {
     expect(sizes).not.toContain("£4.10");
   });
 
+  it("matches punctuation and spacing across menus without merging another beer or size", async () => {
+    const { rows } = await ukPriceBundleRowsFor("venue-uk-w402155606");
+    const show = (input: UkPriceBundleRow[]) => renderToStaticMarkup(
+      createElement(DrinkPricesSection, { prices: { status: "ready", rows: input } }),
+    );
+    const [regular, guest] = show(rows).split("<summary>Guest ales (");
+    expect(regular).not.toContain("Thornbridge Jaipur");
+    expect(regular).toContain(pubDrinkAnchor("Thornbridge - Jaipur", "Third pint", "£0.80"));
+    const ale = guest?.split("Thornbridge - Jaipur")[1]?.split("</li>")[0];
+    expect(ale).toContain(pubDrinkAnchor("Thornbridge Jaipur", "Pint", "£2.69"));
+    expect(ale).toMatch(/Half pint[^£]*£1\.20.*Pint[^£]*£2\.40/);
+    const pint = rows.find(row => row.drinkLabel === "Thornbridge Jaipur" && row.servingSize === "Pint")!;
+    const spaced = show([...rows.filter(row => row !== pint), { ...pint, drinkLabel: "Thornbridge  –   Jaipur" },
+      { ...pint, drinkLabel: "Thornbridge Jaipur IPA" }]);
+    expect(spaced).not.toContain("Thornbridge  –   Jaipur");
+    expect(spaced).toContain("Thornbridge Jaipur IPA");
+    const oak = await ukPriceBundleRowsFor("venue-uk-w1194233515");
+    expect(show(oak.rows).match(/Twickenham - Small Batch Stout/g)).toHaveLength(1);
+  });
+
   it("shows only the extra guest measures when the pub already lists the pint", async () => {
     const { rows } = await ukPriceBundleRowsFor("venue-1dyrfr0");
     const combined = branchMenuWithPints(rows, [
