@@ -12,7 +12,7 @@
 
 import { listCaption, sharedLists } from "@/lib/chatCollections";
 import { groupPicks } from "@/lib/groupPicks";
-import { sharedRoute, wherePoll, groupMemories, groupPalPrompt } from "@/lib/groupChatIdeas";
+import { activityPoll, pollActivity, sharedRoute, wherePoll, groupMemories, groupPalPrompt } from "@/lib/groupChatIdeas";
 import type { MessageDTO } from "@/lib/messages";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -339,6 +339,21 @@ it("only prepares a walk and poll from current, distinct places and never pulls 
   const rows: MessageDTO[] = [photo, { ...photo, id: "b", flagged: true }, { ...photo, id: "c", unsent: true },
     { ...photo, id: "d", conversationId: "other" }];
   expect(groupMemories("group", rows).photos).toEqual([photo]);
+  const activity = (votes: number[], labels: readonly string[] = activityPoll.options): MessageDTO => ({
+    ...photo, id: "vote", attachment: { kind: "poll", poll: {
+      question: activityPoll.question, totalVotes: votes.reduce((sum, count) => count + sum, 0), viewerOptionIndex: 0,
+      options: labels.map((label, index) => ({ index, label, votes: votes[index] ?? 0 })),
+    } },
+  });
+  const lead = activity([0, 2, 1]);
+  const choice = pollActivity([lead]);
+  expect(choice).toBe("Live music");
+  expect(groupPalPrompt(cards, ["venue-114"], choice)).toContain("Live music");
+  expect(pollActivity([activity([1, 2, 2]), lead])).toBeNull();
+  expect(pollActivity([activity([0, 1])])).toBeNull();
+  expect(pollActivity([activity([3, 1], ["Private detail", "Walk"])])).toBeNull();
+  expect(pollActivity(groupMemories("group", [{ ...lead, unsent: true }, { ...lead, flagged: true },
+    { ...lead, conversationId: "another" }]).polls)).toBeNull();
 });
 
 it("keeps list names and distinct supporters with the same visible pub card and group", () => {

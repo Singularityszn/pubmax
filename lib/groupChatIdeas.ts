@@ -20,6 +20,28 @@ export function groupMemories(conversationId: string, messages: readonly Message
   return { photos, polls };
 }
 
+export const activityPoll = {
+  question: "What shall we do next?",
+  options: ["Pub quiz", "Live music", "Walk and a coffee", "Dinner", "Alcohol-free evening"],
+} as const;
+type Activity = typeof activityPoll.options[number];
+
+/** Only the latest unedited activity ballot counts. Do not carry a chat label into Pal. */
+export function pollActivity(polls: readonly MessageDTO[]): Activity | null {
+  for (const { attachment } of polls) {
+    if (attachment?.kind !== "poll" || attachment.poll.question !== activityPoll.question) continue;
+    const { options, totalVotes } = attachment.poll;
+    if (options.length !== activityPoll.options.length ||
+        options.some(({ index, label, votes }, i) => index !== i || label !== activityPoll.options[i] ||
+          !Number.isSafeInteger(votes) || votes < 0) ||
+        options.reduce((sum, option) => sum + option.votes, 0) !== totalVotes) return null;
+    const best = Math.max(...options.map(option => option.votes));
+    const winners = options.filter(option => option.votes === best);
+    return best >= 2 && winners.length === 1 ? activityPoll.options[winners[0]!.index] ?? null : null;
+  }
+  return null;
+}
+
 export function groupStopCity(card: MessageVenueCard) {
   if (!card.planUrl || !isPlannablePubId(card.venueId) || isNationalBaseVenueId(card.venueId) ||
     isVerifiedClosedVenue(card.venueId)) return null;
@@ -56,13 +78,14 @@ export function wherePoll(cards: readonly MessageVenueCard[]) {
   return options ? { question: "Where shall we meet?", options } : null;
 }
 
-/** Only place labels from the cards the reader chose go into Pal's editable draft. */
-export function groupPalPrompt(cards: readonly MessageVenueCard[], selected: readonly string[]) {
+/** The reader chooses public place labels and optionally one built-in activity. */
+export function groupPalPrompt(cards: readonly MessageVenueCard[], selected: readonly string[], activity?: Activity | null) {
   const route = sharedRoute(cards, selected);
   if (!route) return null;
   const byId = new Map(cards.map(card => [card.venueId, card]));
   const places = route.stops.map(stop => pubChoice(byId.get(stop.id)!));
   if (new Set(places.map(label => label.toLowerCase())).size !== places.length) return null;
-  const ask = `Plan a night in ${CITIES[route.cityId].displayName}. ${places.join(" then ")}. What’s on nearby and what do drinks cost?`;
+  const idea = activity && activityPoll.options.includes(activity) ? `Our pick is ${activity}. ` : "";
+  const ask = `Plan a night in ${CITIES[route.cityId].displayName}. ${places.join(" then ")}. ${idea}What’s on nearby and what do drinks cost?`;
   return ask.length <= PAL_ASK_LIMIT ? ask : null;
 }

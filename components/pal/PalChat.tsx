@@ -324,9 +324,11 @@ function PalChatBody({ owner }: { owner: string }) {
   const [query, setQuery] = useState("");
   const [searchDraft, setSearchDraft] = useState("");
   useEffect(() => {
-    const draft = new URLSearchParams(window.location.search).get("draft")?.trim() ?? "";
+    const shared = new URLSearchParams(window.location.hash.slice(1)).get("draft");
+    const draft = (shared ?? new URLSearchParams(window.location.search).get("draft"))?.trim() ?? "";
     if (!draft || draft.length > 500) return;
     const timer = setTimeout(() => {
+      if (shared) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
       setSearchDraft(draft);
       setQuery((current) => current || draft);
     }, 0);

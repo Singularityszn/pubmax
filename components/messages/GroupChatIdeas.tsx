@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { groupPalPrompt, groupMemories, groupStopCity, pubChoice, sharedRoute, wherePoll } from "@/lib/groupChatIdeas";
+import { activityPoll, pollActivity, groupPalPrompt, groupMemories, groupStopCity, pubChoice, sharedRoute, wherePoll } from "@/lib/groupChatIdeas";
 import { ICON_SIZE } from "@/lib/iconScale";
 import type { MessageVenueCard } from "@/lib/messageAttachments";
 import type { MessagePollWrite } from "@/lib/messagePoll";
@@ -28,12 +28,16 @@ function IdeaTitle({ icon: Icon, children }: { icon: LucideIcon; children: React
   </summary>;
 }
 
-function ChoosePubs({ cards, close }: { cards: MessageVenueCard[]; close: () => void }) {
+function ChoosePubs({ cards, close, activity }: {
+  cards: MessageVenueCard[]; close: () => void; activity: ReturnType<typeof pollActivity>;
+}) {
   const router = useRouter();
   const [chosen, choose] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const route = sharedRoute(cards, chosen);
-  const prompt = groupPalPrompt(cards, chosen);
+  const [include, check] = useState(false);
+  const extra = activity && groupPalPrompt(cards, chosen, activity);
+  const prompt = include && extra ? extra : groupPalPrompt(cards, chosen);
   function start() {
     if (!route) return;
     const result = startPlanDraft(route.stops, () => window.confirm("Replace the plan you started? Cancel to keep it."),
@@ -61,18 +65,17 @@ function ChoosePubs({ cards, close }: { cards: MessageVenueCard[]; close: () => 
       {route && cards.some(card => groupStopCity(card) !== route.cityId) &&
         <p className="messageConfirmLine">Pick pubs in one city for each plan.</p>}
       <Button disabled={!route} onClick={start}>Review plan</Button>
+      {extra && <label>
+        <input type="checkbox" checked={include} onChange={event => check(event.target.checked)} />
+        <span>Ask Pal about the top vote · {activity}</span>
+      </label>}
       {prompt && <Button asChild variant="ghost">
-        <Link prefetch={false} href={`/pal/chat?draft=${encodeURIComponent(prompt)}`}>Draft a question for Pal</Link>
+        <Link prefetch={false} href={`/pal/chat#draft=${encodeURIComponent(prompt)}`}>Draft a question for Pal</Link>
       </Button>}
       {notice && <p role="alert">{notice}</p>}
     </div>
   </details>;
 }
-
-const preferences: MessagePollWrite = {
-  question: "What shall we do next?",
-  options: ["Pub quiz", "Live music", "Walk and a coffee", "Dinner", "Alcohol-free evening"],
-};
 
 function GroupPoll({ cards, attach }: { cards: MessageVenueCard[]; attach: (poll: MessagePollWrite) => void }) {
   const [draft, edit] = useState<MessagePollWrite | null>(null);
@@ -82,7 +85,7 @@ function GroupPoll({ cards, attach }: { cards: MessageVenueCard[]; attach: (poll
     {draft ? <MessagePollComposer initial={draft} onPick={attach} onCancel={() => edit(null)} />
       : <div className="groupChatOptions">
         {where && <Button variant="secondary" onClick={() => edit(where)}>Vote on a pub</Button>}
-        <Button variant="secondary" onClick={() => edit(preferences)}>Choose an activity</Button>
+        <Button variant="secondary" onClick={() => edit(activityPoll)}>Choose an activity</Button>
         <Button variant="ghost" onClick={() => edit({ question: "", options: ["", ""] })}>Write a poll</Button>
       </div>}
   </details>;
@@ -106,10 +109,11 @@ export default function GroupChatIdeas({ conversationId, messages, cards, contro
 }) {
   const { photos, polls } = groupMemories(conversationId, messages);
   const eligible = cards.filter(card => groupStopCity(card));
+  const activity = pollActivity(polls);
   const key = JSON.stringify(eligible.map(card => card.venueId));
   const attach = controls.attachPoll;
   return <div className="groupChatIdeas">
-    {eligible.length > 1 && <ChoosePubs key={key} cards={eligible} close={close} />}
+    {eligible.length > 1 && <ChoosePubs key={JSON.stringify([key, activity])} cards={eligible} activity={activity} close={close} />}
     {attach && <GroupPoll key={"poll" + key} cards={eligible} attach={poll => { close(); attach(poll); }} />}
     <SharedMedia title="Recent polls" rows={polls} render={controls.render} />
     <SharedMedia title="Recent photos" rows={photos} render={controls.render} />
