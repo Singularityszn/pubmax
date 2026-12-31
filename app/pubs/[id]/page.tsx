@@ -2,7 +2,6 @@ import DogPolicy from "@/components/map/DogPolicy";
 import { placesRecordForVenue } from "@/lib/placesEnrichment.server";
 import { osmFactsForOsmIds } from "@/lib/osmPubFacts.server";
 import { listedZeroDrink } from "@/lib/listedZeroDrink";
-import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
@@ -64,7 +63,7 @@ import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { log } from "@/lib/log";
 import { slimVenueToPin } from "@/lib/slimPins";
-import { isListedMenuRow } from "@/lib/ukPriceBundle";
+import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { iePriceBundleRowsFor } from "@/lib/iePriceBundle.server";
 import { getListedBuilding } from "@/lib/heritageListings";
@@ -75,6 +74,7 @@ import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { heldPubPrices, withPubSentRows } from "@/lib/pubSentPrices.server";
 import { pintShareCardImageUrl, pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
+import { basePintDisplayDay } from "@/lib/ukBasePublishedPrices";
 import { isIrelandBaseId, ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDetailIndex";
@@ -321,7 +321,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
               <p className="pubPage__note">The November 2025 menu lists separate day and late-night prices. Check today’s rates with the bar.</p>
             )}
             <PubPint venueId={pub.id} place={pub} shown={shown} finished={finished} currency={currency} stored={storedPint(
-              pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null, pub.estimate?.priceGbp,
+              pint && priceGbp !== null ? { priceGbp, observedOn: basePintDisplayDay(prices.rows, priceGbp, pint[1]) } : null, pub.estimate?.priceGbp,
             )} />
             {pub.kind === "pub" && !pub.unnamed && (
               <PubVisitProvider venueId={pub.id} venueName={pub.name}>
@@ -457,8 +457,8 @@ async function basePubSearchDetails(pub: UkBasePub, page: SearchPubPage) {
   const beers = [...new Set(pints.map((row) => pintDisplayName(row.drinkLabel ?? "")).filter(plainDrinkName))].slice(0, 2);
   const drinks = [...beers, ...menuExamples(rows)];
   const shown = listedPintShown(pint, read);
-  const listed = shown
-    ? ` Listed pint ${formatPrice(pint.priceGbp, pub.currency ?? "GBP")} on ${formatRecordedPriceDay(pint.observedOn, true)}.` : "";
+  const day = formatRecordedPriceDay(basePintDisplayDay(rows, pint.priceGbp, pint.observedOn), true);
+  const listed = shown ? ` Listed pint ${formatPrice(pint.priceGbp, pub.currency ?? "GBP")}${day ? ` on ${day}` : ""}.` : "";
   return {
     title: shown ? pricedTitle({ name: pub.name, area, postcode, priceGbp: shown.priceGbp })
       : `${pub.name}, ${area} ${postcode} | Pint & drink prices`,

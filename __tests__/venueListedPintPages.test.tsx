@@ -38,6 +38,7 @@ import InvitePage, { generateMetadata as inviteMetadata } from "@/app/invite/[to
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import * as liveClock from "@/lib/useLiveClock";
 import * as bundle from "@/lib/ukPriceBundle.server";
+import { basePintDisplayDay } from "@/lib/ukBasePublishedPrices";
 import * as venueDetails from "@/lib/venueDetailIndex";
 import { venueListedPint } from "@/lib/venueListedPint";
 import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
@@ -87,6 +88,32 @@ describe("the pint price on a pub page is the price on the map", () => {
       ...await pubMetadata(props).then(({ title, description }) => ({ title, description })),
     };
   }
+
+  it.each(["", "Googlebot/2.1"])("keeps Guinness directory dates off the national pint heading for %s", async (userAgent) => {
+    for (const [id, amount] of [
+      ["venue-uk-w684542220", "£5.66"], ["venue-uk-w326328749", "£7.90"],
+    ] as const) {
+      const view = await pubPage(id, userAgent);
+      expect(view.heading).toBe(amount + "Pint price");
+      expect(view.heldLines).not.toMatch(/Dec|guinndex/i);
+      expect(view.description ?? "").not.toMatch(/guinndex|\b(30|31) Dec/i);
+    }
+    const other = await pubPage("venue-uk-w365149560", userAgent);
+    expect(other.heading).toMatch(/^£1\.99Pint price27 Dec/);
+  });
+
+  it("does not hide a different amount, date or source at the same pub", async () => {
+    const { rows } = await bundle.ukPriceBundleRowsFor("venue-uk-w684542220");
+    const pint = rows.find((r) => r.publisher === "Guinndex");
+    if (!pint) throw new Error("The Dungannon listing is missing");
+    const day = "2026-12-31";
+    expect(basePintDisplayDay([pint], 5.66, day)).toBeNull();
+    expect(basePintDisplayDay([pint], 5.8, day)).toBe(day);
+    expect(basePintDisplayDay([pint], 5.66, "2026-12-30")).toBe("2026-12-30");
+    const other = { ...pint, publisher: "PubWatch UK", drinkLabel: "Lager" };
+    expect(basePintDisplayDay([other, { ...pint, menuOnly: true }], 5.66, day)).toBe(day);
+    expect(basePintDisplayDay([pint, other], 5.66, null)).toBeNull();
+  });
 
   it("shows the reviewed club pages without a pub claim or a pint card", async () => {
     for (const [id, city] of [

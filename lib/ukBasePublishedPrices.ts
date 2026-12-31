@@ -1,4 +1,6 @@
 import { reviewedBaseClub } from "@/lib/ukBaseClubs";
+import { GUINNDEX_PUBLISHER } from "@/lib/harvest/guinndex";
+import { priceRowReadDay } from "@/lib/priceReadDay.mjs";
 import { listedBeerPintRow } from "@/lib/beerPintServing";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { stableVenueIdFromKey, venueCoordsGroupingKey } from "@/lib/venues";
@@ -48,4 +50,12 @@ export function currentBaseListedPint(rows: readonly UkPriceBundleRow[]) {
     strongestBundleRow([row]).standing === "listed" &&
     listedBeerPintRow(row));
   return runtimeBundlePricesForCategory(currentPints, BUNDLE_DEFAULT_CATEGORY).listed;
+}
+
+/** Guinndex can date a page read. Keep its day internal only for the matching pin. */
+export function basePintDisplayDay(rows: readonly UkPriceBundleRow[], priceGbp: number, day: string | null) {
+  if (!day || !rows.some((row) => row.publisher === GUINNDEX_PUBLISHER)) return day;
+  const pint = currentBaseListedPint(rows);
+  return pint?.publisher === GUINNDEX_PUBLISHER && pint.priceGbp === priceGbp &&
+    priceRowReadDay({ scraped_at_values: pint.observedAt }) === day ? null : day;
 }
