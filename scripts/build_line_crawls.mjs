@@ -81,6 +81,8 @@ for (const [id, name] of LONDON) {
   if (id === "circle") routes = routes.map((stops) => stops.slice(stops.findIndex((stop) => stop.name === "Edgware Road")));
   // Trains reach Terminal 4 from Hatton Cross and leave it by Terminals 2 & 3, so the service runs out and back round that loop.
   if (id === "piccadilly") {
+    // These trains call at Turnham Green early in the morning and late at night only, so a crawl cannot use it.
+    routes = routes.map((stops) => stops.filter(({ name }) => name !== "Turnham Green"));
     routes = routes.map((stops) => {
       if (stops[0].name !== "Heathrow Terminal 4") return stops;
       const [terminal4, , ...inland] = stops;

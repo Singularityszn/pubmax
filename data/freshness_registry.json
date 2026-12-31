@@ -187,6 +187,20 @@
       "gate": "none (keyless); the TfL and OpenStreetMap reads go through lib/harvest/sourcePolicy.ts"
     },
     {
+      "id": "line_crawl_direct",
+      "label": "Direct trains between neighbouring crawl stops",
+      "class": "episodic",
+      "artifact": "data/line_crawl_direct.json",
+      "stamp": {
+        "kind": "field",
+        "pointer": "checkedOn"
+      },
+      "cadence": "episodic: the station pairs that each operator's timetable shows one train calling at through the afternoon and evening, checked by hand. No job runs it. A timetable change can make a pair wrong, so check the pairs again when a line changes its stopping pattern. It holds no times.",
+      "stalenessBudgetHours": 2160,
+      "refreshWorkflow": "manual. A pair that is not listed shows walking directions, so a missing pair is safe.",
+      "gate": "none (keyless); the TfL reads go through lib/harvest/sourcePolicy.ts"
+    },
+    {
       "id": "tfl_nearby_buses",
       "label": "TfL nearby bus departures (live)",
       "class": "live",
