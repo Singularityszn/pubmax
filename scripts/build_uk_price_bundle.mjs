@@ -180,7 +180,9 @@ export function regionHarvestRows() {
 // The symbol stays in this audit run, including on copies with corrected names.
 export function regionHarvestBundleRowTest() {
   const packs = regionHarvestRows();
-  return packs.length ? ownSiteLaneAudit({}, packs).fromRegionPack : () => false;
+  if (!packs.length) return () => false;
+  const { regionWinner } = ownSiteLaneAudit({}, packs);
+  return (row) => regionWinner(row) !== undefined;
 }
 
 export function ownSiteLaneAudit(report, packs = regionHarvestRows()) {
@@ -190,14 +192,15 @@ export function ownSiteLaneAudit(report, packs = regionHarvestRows()) {
     row[pack] = true;
     push(row);
   });
-  const fromRegionPack = (row) => {
-    if (row.lane !== "site-harvest") return false;
+  const regionWinner = (row) => {
+    if (row.lane !== "site-harvest") return;
     const winner = held.get(ukPriceBundleCollectKey(row));
     return winner?.[pack] === true && winner.sourceUrl === row.sourceUrl && winner.observedAt === row.observedAt &&
       winner.priceGbp === row.priceGbp && winner.drinkLabel === row.drinkLabel && winner.servingSize === row.servingSize &&
-      winner.priceColumn === row.priceColumn && winner.menuOnly === row.menuOnly && winner.publisher === row.publisher;
+      winner.priceColumn === row.priceColumn && winner.menuOnly === row.menuOnly && winner.publisher === row.publisher
+      ? winner : undefined;
   };
-  return { fromRegionPack, regionWinners: () => [...held.values()].filter((row) => row[pack]) };
+  return { regionWinner, regionWinners: () => new Set([...held.values()].filter((row) => row[pack])) };
 }
 
 function jsonLines(file) {

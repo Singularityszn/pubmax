@@ -3,8 +3,8 @@ import type { BranchIdentity } from "../lib/harvest/ukPriceCrawl.ts";
 import type { UkPriceBundleRow } from "../lib/ukPriceBundle.ts";
 
 export declare function ownSiteLaneAudit(report: Record<string, number>): {
-  fromRegionPack: (row: UkPriceBundleRow) => boolean;
-  regionWinners: () => UkPriceBundleRow[];
+  regionWinner: (row: UkPriceBundleRow) => UkPriceBundleRow | undefined;
+  regionWinners: () => Set<UkPriceBundleRow>;
 };
 
 /** The drop counts the site-harvest lane writes into the build report. */

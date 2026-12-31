@@ -1,3 +1,4 @@
+import { deepStrictEqual } from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { expect } from "vitest";
 import { isValidUkPriceBundleRow, ukPriceBundleStorageRow, type UkPriceBundleRow } from "../../lib/ukPriceBundle";
@@ -35,21 +36,28 @@ export function latestAuditedBundle(
   return latest.currentBundle;
 }
 
-type BundleRow = UkPriceBundleRow;
+function storageFields(row: UkPriceBundleRow) {
+  if (!isValidUkPriceBundleRow(row)) throw new Error("Invalid region price row");
+  // JSON stores neither the audit's source symbol nor undefined optional fields.
+  return Object.fromEntries(Object.entries(ukPriceBundleStorageRow(row)).filter(([, value]) => value !== undefined));
+}
 
-export function expectSiteHarvestRows(rows: readonly BundleRow[], ledgerCount: number | undefined): void {
+export function expectSiteHarvestRows(rows: readonly UkPriceBundleRow[], ledgerCount: number | undefined): void {
   const report = { droppedInvalidRow: 0 };
-  const { fromRegionPack, regionWinners } = ownSiteLaneAudit(report);
+  const { regionWinner, regionWinners } = ownSiteLaneAudit(report);
   expect(report.droppedInvalidRow).toBe(0);
-  const identities = (items: readonly BundleRow[]) => items
-    .map((row) => {
-      if (!isValidUkPriceBundleRow(row)) throw new Error("Invalid region price row");
-      const entries = Object.entries(ukPriceBundleStorageRow(row));
-      return JSON.stringify(Object.fromEntries(entries.sort(([a], [b]) => a.localeCompare(b))));
-    })
-    .sort();
-  const published = rows.filter((row) => row.lane === "site-harvest");
-  const regional = published.filter(fromRegionPack);
-  expect(identities(regional)).toEqual(identities(regionWinners()));
-  expect(published.length - regional.length).toBe(ledgerCount);
+  const remaining = regionWinners();
+  let ledgerRows = 0;
+  for (const row of rows) {
+    if (row.lane !== "site-harvest") continue;
+    const winner = regionWinner(row);
+    if (!winner) {
+      ledgerRows++;
+      continue;
+    }
+    if (!remaining.delete(winner)) throw new Error(`Duplicate regional price at ${row.venueId}`);
+    deepStrictEqual(storageFields(row), storageFields(winner));
+  }
+  expect(remaining.size).toBe(0);
+  expect(ledgerRows).toBe(ledgerCount);
 }
