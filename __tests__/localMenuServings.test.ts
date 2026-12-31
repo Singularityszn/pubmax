@@ -37,6 +37,7 @@ it("keeps both espresso sizes at Cork & Coffee without counting add-ons as drink
     expect.objectContaining({ servingSize: "Single", priceGbp: 2.95 }),
     expect.objectContaining({ servingSize: "Double", priceGbp: 3.55 }),
   ]));
+  expect(list.find((drink) => drink.name === "Pot of Tea")).toMatchObject({ servingSize: "Pot", priceGbp: 3.4 });
   expect(list.some((drink) => drink.priceGbp === 0.8)).toBe(false);
   expect(list.find((drink) => drink.name === "Hot Chocolate")?.category).toBe("other");
 });
