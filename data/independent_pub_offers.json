@@ -5110,10 +5110,10 @@
       "name": "Teds Place", "address": "305a, North End Road, London, W14 9NS",
       "source": "https://tedsplaceuk.co.uk/", "checkedAt": "2026-12-31T12:34:59.448Z",
       "offers": [
-        {"title":"Beer and cider at Teds Place","terms":"Entry is usually £6 extra. Tuesday’s Unwrapped lists free entry for ages 18 to 29 with ID. Check event rules. Lagers in cans or bottles £5.50. John Smiths £5, London Pride £6, Guinness or cider £5.50, alcohol-free beer £5."},
-        {"title":"Spirits and shots at Teds Place","terms":"Entry is usually £6 extra. Tuesday’s Unwrapped lists free entry for ages 18 to 29 with ID. Check event rules. Vodka, gin, whiskey or Bacardi £4.50. Other spirits £5, premium spirits £5.50, shots or liqueurs £5. Smirnoff Ice £5.50. Mixers £1."},
-        {"title":"Wine and fizz at Teds Place","terms":"Entry is usually £6 extra. Tuesday’s Unwrapped lists free entry for ages 18 to 29 with ID. Check event rules. Red, white or rosé wine £6.50 a glass or £20 a bottle. Prosecco £25 a bottle. Champagne £45 a bottle."},
-        {"title":"Soft drinks at Teds Place","terms":"Entry is usually £6 extra. Tuesday’s Unwrapped lists free entry for ages 18 to 29 with ID. Check event rules. Still or sparkling water £2.50, soft drinks £3, J20, ginger beer or Red Alert £3.50."}
+        {"title":"Beer and cider at Teds Place","terms":"Entry usually £6 extra. Men only on Tuesday and Friday. Tuesday’s Unwrapped is free for ages 18 to 29 with ID. Lagers in cans or bottles £5.50. John Smiths £5, London Pride £6, Guinness or cider £5.50, alcohol-free beer £5."},
+        {"title":"Spirits and shots at Teds Place","terms":"Entry usually £6 extra. Men only on Tuesday and Friday. Tuesday’s Unwrapped is free for ages 18 to 29 with ID. Vodka, gin, whiskey or Bacardi £4.50. Other spirits £5, premium spirits £5.50, shots or liqueurs £5. Smirnoff Ice £5.50. Mixers £1."},
+        {"title":"Wine and fizz at Teds Place","terms":"Entry usually £6 extra. Men only on Tuesday and Friday. Tuesday’s Unwrapped is free for ages 18 to 29 with ID. Red, white or rosé wine £6.50 a glass or £20 a bottle. Prosecco £25 a bottle. Champagne £45 a bottle."},
+        {"title":"Soft drinks at Teds Place","terms":"Entry usually £6 extra. Men only on Tuesday and Friday. Tuesday’s Unwrapped is free for ages 18 to 29 with ID. Still or sparkling water £2.50, soft drinks £3, J20, ginger beer or Red Alert £3.50."}
       ]
     }
   }
