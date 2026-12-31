@@ -15,8 +15,9 @@
 //      the SAME key the app uses (venueGroupingKey → stableVenueIdFromKey), so
 //      output keys are the exact venue-… ids the map + /api/heritage link by.
 //   3. Match conservatively via scripts/lib/heritageMatch.mjs — a listed point
-//      must carry the pub's core name AND sit on it. False positives are worse
-//      than misses (owner rule), so most pubs get nothing and that is correct.
+//      must carry the pub's core name, sit on it AND call itself a public house,
+//      or be hand-checked in VERIFIED_LISTINGS. False positives are worse than
+//      misses (owner rule), so most pubs get nothing and that is correct.
 //   3b. Run the same match for every London OSM pub no curated venue owns,
 //      keyed by the `venue-uk-<osmRef>` id its base-layer sheet opens under
 //      (scripts/lib/heritageBaseVenues.mjs), so a listed pub off the curated
@@ -214,15 +215,13 @@ function listedYearOf(listDate) {
   return Number.isFinite(year) ? year : null;
 }
 
-// A curated venue whose kept name no longer carries the listing's core name,
-// so the name matcher cannot find a listing it found before. Each one is a
-// duplicate pair canonicalize:venues merged on 17 Oct 2026 (commit 7b19ec84,
-// VERIFIED_VENUE_ALIASES in scripts/lib/venueCanonicalization.mjs): the
-// merged-away record carried the official name and matched, and the record
-// kept carries the street address and a shorter or misspelt name. The pin
-// names the list entry only. Grade, name and year still come from the NHLE
-// read, and the point must still sit within STRONG_MATCH_M of the venue.
+// Listings the name matcher cannot prove, each hand-checked against its
+// register entry. The pin names the list entry only. Grade, name and year still
+// come from the NHLE read, and the point must still sit within STRONG_MATCH_M
+// of the venue. Leave a doubtful pub out: no grade beats a wrong one.
 export const VERIFIED_LISTINGS = Object.freeze({
+  // The kept name lost the listing's core name when duplicates were merged
+  // (VERIFIED_VENUE_ALIASES in scripts/lib/venueCanonicalization.mjs).
   "venue-168ndjw": 1079501, // Crown & Horseshoe, EN2 <- Crown & Horseshoes
   "venue-1lj3hj4": 1078950, // The Trafalgar, Park Row SE10 <- Trafalgar Tavern
   "venue-1xmac": 1065528, // The Grapes SW18 <- The Grapes
@@ -230,6 +229,51 @@ export const VERIFIED_LISTINGS = Object.freeze({
   "venue-68ns7y": 1078281, // Ye Old Mitre, EC1N 6SJ <- Ye Olde Mitre
   // Listed by its address. By name it takes the listing of 29 Greek Street.
   "venue-uk-w157771389": 1247739, // The Coach & Horses, 2 Old Compton Street
+  // The public house stands further than CONTAIN_MATCH_M from our pin.
+  "venue-ege2qq": 1186787, // Bulls Head, Royal Parade, Chislehurst
+  "venue-uk-w885138737": 1182267, // The Bull, Theydon Bois
+  // The entry's own text or address is this pub, but its name does not say so.
+  "venue-159lkk9": 1064623, // The Centre Page: "public house front"
+  "venue-18tzld0": 1079156, // Jamaica Wine House, St Michael's Alley
+  "venue-1cqvy8g": 1426765, // Royal Oak: "Public house, built 1923"
+  "venue-1k0kfv7": 1251180, // The Wilton Arms: "Public house, 1825-6"
+  "venue-1k92g4d": 1064393, // The Kings Arms, Leaves Green Road
+  "venue-1nkx1mo": 1358692, // Mawson Arms: "No 110 converted to a public house"
+  "venue-1qlxpu1": 1079026, // Enderby House, Telegraph Avenue, a pub since 2021
+  "venue-1wgjxs6": 1478155, // The Albion, 10 Thornhill Road, N1 1HW
+  "venue-1ye0ic4": 1096066, // Railway Hotel, Station Road: "Public house"
+  "venue-2z5s36": 1322088, // Plough, 27 Museum Street
+  "venue-6yj07d": 1427801, // Duke of Edinburgh, Ferndale Road
+  "venue-ak3588": 1391758, // Duke's Head, 8 Lower Richmond Road
+  "venue-fe38n8": 1079777, // Hammersmith Fire Station, Shepherds Bush Road
+  "venue-gugv4t": 1381202, // Paxtons Head, 153 Knightsbridge
+  "venue-hly7k3": 1342046, // Royal George, 8-14 Eversholt Street
+  "venue-ie4fsn": 1427431, // Queen's Head, Cranford: "public house c1931"
+  "venue-j7ktuq": 1250279, // The White Cross, Riverside, Richmond
+  "venue-lrlyh8": 1192681, // The Old Bank of England, 194 Fleet Street
+  "venue-phqazo": 1235282, // The Coach & Horses, 29 Greek Street
+  "venue-t50gi2": 1079594, // Tabard, Bath Road: "now a public house"
+  "venue-veok33": 1298839, // Swan and Mitre, 260-262 High Street, Bromley
+  "venue-w7l1f0": 1065597, // Orford House Social Club, 73 Orford Road
+  "venue-ynhgke": 1066160, // The Warrington Hotel, Warrington Crescent
+  "venue-zc795r": 1359197, // The Olde Wine Shades, 6 Martin Lane
+  "venue-uk-n11626222191": 1264650, // The Bull Hotel, Wrotham: "Public house"
+  "venue-uk-n240624074": 1079700, // Queen's Head, Pinner: "A public house"
+  "venue-uk-n520017940": 1147279, // The Royal Hotel, London Road, Purfleet
+  "venue-uk-w1073688538": 1350210, // Ye Olde Leather Bottel, Dover Road: "inn"
+  "venue-uk-w1101796861": 1337100, // Crown and Anchor, High Street, Aveley
+  "venue-uk-w1178273512": 1085785, // Sir John Franklin, High Street, DA9 9NN
+  "venue-uk-w147927710": 1377457, // Hand and Spear Hotel, Weybridge
+  "venue-uk-w147997976": 1223091, // The Jackalope, 43 Weymouth Mews
+  "venue-uk-w148011247": 1381201, // The Barley Mow, 8 Dorset Street
+  "venue-uk-w169137575": 1079322, // Coombe Lodge, Coombe Road, Croydon
+  "venue-uk-w211040152": 1100913, // The Kings Lodge, 28 Bridge Road
+  "venue-uk-w266251131": 1274760, // Lion Hotel, High Street, Farningham
+  "venue-uk-w354074632": 1240928, // The Waterman's Arms, 1 Glenaffric Avenue
+  "venue-uk-w383103312": 1216827, // The Duke of Kendal, 38 Kendal Street
+  "venue-uk-w85817497": 1113257, // The Big Chill House, 259 Pentonville Road
+  "venue-uk-w966535578": 1103566, // The Duke of York, Ganwick Corner
+  "venue-uk-w99379749": 1292546, // Old China Hand, 8 Tysoe Street
 });
 
 function verifiedMatch(venue, candidates) {
