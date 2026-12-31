@@ -89,10 +89,13 @@ describe("device account identity", () => {
   it.each(["switch", "sign-out", "tab-departure"])("clears a pending Plan intent on %s", (transition) => {
     const local = fakeStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a" });
     const session = fakeStorage({ [PLANNING_INTENT_STORAGE_KEY]: "account-a intent" });
+    const hint = "pubmax:vibes-nights-wait";
+    local.setItem(hint, '{"top:upcoming":{"count":3,"height":880}}');
     if (transition === "switch") bindDeviceAccountOwner("user-b", local, session);
     else if (transition === "sign-out") releaseDeviceAccountOwner(local, session);
     else clearDepartedTabSession(session);
     expect(session.getItem(PLANNING_INTENT_STORAGE_KEY)).toBeNull();
+    expect(local.getItem(hint) === null).toBe(transition !== "tab-departure");
   });
 
   it("keeps a guest add intent through first sign-in but removes it on account switch", () => {

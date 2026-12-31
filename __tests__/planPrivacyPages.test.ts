@@ -55,11 +55,11 @@ describe("plan page client components — anonymous render is preview-only", () 
     expect(html).not.toContain("First pint");
   });
 
-  it("PlanCrew names only the host, never the guest list", () => {
+  it("PlanCrew keeps the guest list private and leaves the host to the preview", () => {
     const html = renderToStaticMarkup(
       React.createElement(PlanCrew, { planId: state.plan.id, hostName: preview.hostDisplayName }),
     );
-    expect(html).toContain("Dave");
+    expect(html).not.toContain("Dave");
     expect(html).not.toContain(GUEST);
     assertNoLeak(html);
   });

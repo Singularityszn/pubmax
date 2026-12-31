@@ -133,7 +133,8 @@ test("a host capability cookie without its bound account shows no Night Receipt"
     expect(await refusedArrival.json()).toMatchObject({ code: "PLAN_SIGN_IN_REQUIRED" });
     await openPlan(signedOutPage, planId, false);
     await expect(signedOutPage.getByRole("heading", { level: 1, name: /^Your night out/ })).toBeVisible();
-    await expect(signedOutPage.getByRole("heading", { name: /Who.s coming/ })).toBeVisible();
+    await expect(signedOutPage.locator("#crew").getByRole("status")).toHaveText(/Only people on the plan can see this list|Open the invite link from your host/);
+    await expect(signedOutPage.getByRole("heading", { name: /Who.s coming/ })).toHaveCount(0);
     await expect(signedOutPage.getByRole("region", { name: "Your receipt" })).toHaveCount(0);
 
     const publicContext = await browser.newContext({ ...testInfo.project.use });

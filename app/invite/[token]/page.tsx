@@ -3,6 +3,9 @@ import Link from "next/link";
 import SiteNav from "@/components/nav/SiteNav";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import AskForInvite from "@/components/plan/AskForInvite";
+import { pubPlacePhoto } from "@/components/listing/placePhotoRules";
+import { buttonVariants } from "@/components/ui/buttonVariants";
 import PlanInviteCard from "./PlanInviteCard";
 import { inviteDetails } from "@/lib/planInviteDetails";
 
@@ -88,6 +91,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const lookup = await readInviteToken(token);
   const planId = lookup.ok ? lookup.planId : null;
   if (!planId) {
+    if (lookup.ok && lookup.expired) {
+      return { title: CLOSED_TITLES.closed, description: "Open the map to find a pub.", robots: INVITE_ROBOTS };
+    }
     return {
       title: "This invite link isn't valid",
       description: "Ask whoever sent it for a new link.",
@@ -145,22 +151,30 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 // ── Empty states ─────────────────────────────────────────────────────────────
-function ClosedInvite({ title = "This invite link isn’t valid", message = "Ask whoever sent it for a new link." }: {
-  title?: string;
-  message?: string;
-}) {
+const CLOSED_TITLES = {
+  closed: "This plan has closed",
+  expired: "This invite link has expired",
+  cancelled: CANCELLED_INVITE_TITLE,
+  invalid: "This invite link isn’t valid",
+};
+
+function ClosedInvite({ reason = "invalid" }: { reason?: keyof typeof CLOSED_TITLES }) {
   return (
     <>
-    <SiteNav />
-    <main id="main" className="invite invite--empty">
-      <div className="invite__emptyCard">
-        <h1 className="invite__emptyTitle">{title}</h1>
-        <p className="invite__emptyBody">{message}</p>
-        <Link className="invite__primary" href="/map" prefetch={false}>
-          Open the map
-        </Link>
-      </div>
-    </main>
+      <SiteNav />
+      <main id="main" className="invite invite--empty">
+        <div className="invite__emptyCard">
+          <h1 className="invite__emptyTitle">{CLOSED_TITLES[reason]}</h1>
+          {reason === "expired" ? <AskForInvite /> : (
+            <>
+              {reason !== "closed" ? <p className="invite__emptyBody">
+                {reason === "cancelled" ? "You don’t need to reply." : "Ask whoever sent it for a new link."}
+              </p> : null}
+              <Link className={buttonVariants({ size: "large", shape: "pill" })} href="/map" prefetch={false}>Open the map</Link>
+            </>
+          )}
+        </div>
+      </main>
     </>
   );
 }
@@ -186,9 +200,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
   if (!lookup.ok) return <InviteUnavailable />;
   // A Plan that no account took closes a few days after its night (lib/guestPlan.ts). Its link says so.
   if (!lookup.planId) {
-    return lookup.expired
-      ? <ClosedInvite title="This invite link has expired" message="This night has already happened." />
-      : <ClosedInvite />;
+    return <ClosedInvite reason={lookup.expired ? "closed" : "invalid"} />;
   }
 
   const stateResult = await readInvitePlan(lookup.planId);
@@ -199,13 +211,13 @@ export default async function PlanInvitePage({ params }: PageProps) {
 
   const state = stateResult.plan;
   if (state.plan.status === "abandoned") {
-    return <ClosedInvite title={CANCELLED_INVITE_TITLE} message="You don’t need to reply." />;
+    return <ClosedInvite reason="cancelled" />;
   }
   const shortlist = await readInviteShortlist(lookup.planId);
   if (shortlist.status === "unavailable") return <InviteUnavailable />;
   if (shortlist.status === "found") {
     if (shortlist.inviteToken !== token.toLowerCase()) return <ClosedInvite />;
-    if (shortlist.expired) return <ClosedInvite title="This invite link has expired" message="Ask whoever sent it for a new link." />;
+    if (shortlist.expired) return <ClosedInvite reason="expired" />;
     return (
       <>
         <SiteNav />
@@ -222,6 +234,8 @@ export default async function PlanInvitePage({ params }: PageProps) {
     loadReplies(lookup.planId),
     readPlanCover(lookup.planId, { inviteToken: token }),
   ]);
+  const initial = inviteDetails(state, stops, "initial");
+  const meet = stops.find((stop) => stop.position === initial.meetingPosition);
 
   return (
     <>
@@ -230,7 +244,8 @@ export default async function PlanInvitePage({ params }: PageProps) {
         <PlanInviteCard
           key={token}
           token={token}
-          initial={inviteDetails(state, stops, "initial")}
+          initial={initial}
+          meetingPhoto={meet ? { venueId: meet.venueId, photo: pubPlacePhoto(meet.venueId), url: meet.imageUrl } : null}
           hostHandle={state.crew[0]?.name || "Your host"}
           roomForFriend={state.crew.length + 1 < CREW_MAX_MEMBERS}
           hasCover={Boolean(cover.ok && cover.coverId)}
