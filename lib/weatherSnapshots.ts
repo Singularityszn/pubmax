@@ -25,9 +25,18 @@ export type WeatherSnapshot = {
   observations: NightAreaWeatherObservation[];
 };
 
-export type PlanningWeather = NightAreaWeatherObservation & {
+export type PlanningForecast = {
+  nightArea: NightAreaSlug;
+  fetchedAt: string;
+  validFrom: string;
+  validUntil: string;
+  source: { publisher: string; sourceUrl: string };
+  condition: string;
   kind: "warm-dry" | "rainy" | "cold" | "mild";
 };
+
+type PlanningObservation = NightAreaWeatherObservation & { kind: PlanningForecast["kind"] };
+export type PlanningWeather = PlanningForecast | PlanningObservation;
 
 function iso(value: unknown): string | null {
   if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) return null;
@@ -149,7 +158,7 @@ export function validateWeatherSnapshot(value: unknown): WeatherSnapshot | null 
   return { version: WEATHER_SNAPSHOT_VERSION, generatedAt, observations };
 }
 
-function weatherKind(observation: NightAreaWeatherObservation): PlanningWeather["kind"] {
+export function weatherKind(observation: Pick<NightAreaWeatherObservation, "condition" | "feelsLikeC" | "precipitationProbabilityPct">): PlanningWeather["kind"] {
   const condition = observation.condition.toLocaleLowerCase("en-GB");
   if (observation.precipitationProbabilityPct >= 40 || /rain|drizzle|storm|shower|snow/.test(condition)) return "rainy";
   if (observation.feelsLikeC < 10) return "cold";
@@ -162,7 +171,7 @@ export function planningWeatherForArea(
   value: unknown,
   nightArea: NightAreaSlug,
   now = Date.now(),
-): PlanningWeather | null {
+): PlanningObservation | null {
   const read = latestWeatherForArea(value, nightArea, now);
   if (!read || read.stale) return null;
   return { ...read.observation, kind: weatherKind(read.observation) };
