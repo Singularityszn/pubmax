@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 
 import type { Venue } from "@/lib/venues";
 import type { TabKey } from "@/lib/venueInspectorTabs";
@@ -78,7 +79,16 @@ export default function VenueInspectorHeader({
               Couldn’t load your lists.
               <Button variant="secondary" size="sm" onClick={lists.retry}>Try again</Button>
             </div>
-          ) : lists.notice && <div className="pubSaveReceipt" role="status">{lists.notice}</div>)}
+          ) : lists.notice && (
+            <div className="pubSaveReceipt">
+              <span role="status">{lists.notice}</span>
+              {lists.shareHref && (
+                <Button asChild variant="secondary" shape="pill">
+                  <Link href={lists.shareHref} prefetch={false}>Share with friends</Link>
+                </Button>
+              )}
+            </div>
+          ))}
         </>}
         priceSlotRef={priceSlotRef}
         priceFall={priceFall}
