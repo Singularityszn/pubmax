@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { mapDrinkDeals } from "@/lib/mapDrinkDeals";
+import { matchesOfferFilter, offerFacts } from "@/lib/offerFacts";
 import { dayDealsForVisit, offerSlotKey, slotsForVisit } from "@/lib/operatorOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
 import { offerPacks } from "@/lib/publishedOfferPacks";
@@ -71,9 +72,11 @@ it("uses the Woodman closing time only where the pub promises the offer until cl
 
 it("shows the Tavern on the Hill can with its Thursday meal and leaves the pint schedule alone", () => {
   const pub = byId("venue-1l88ur9");
-  expect(dayDealsForVisit(pub, "2027-01-07", now)).toMatchObject([{
-    title: "Burger, fries and a can for £16.50", terms: expect.stringContaining("East London Brewing can"),
+  const thursday = dayDealsForVisit(pub, "2027-01-07", now);
+  expect(thursday.filter(deal => matchesOfferFilter(deal, "meal"))).toMatchObject([{
+    title: "Burger, fries and a canned drink for £16.50", terms: expect.stringContaining("East London Brewing can"),
   }]);
+  expect(offerFacts(thursday[0]!).total).toBe(1650);
   expect(slotsForVisit(pub, "2027-01-07", "17:30", now)).toMatchObject([{ title: "£6 Tommy’s margaritas" }]);
   expect(dayDealsForVisit(pub, monday, now)).toMatchObject([{ title: "Local Legends get 30% off food and drinks" }]);
   expect(slotsForVisit(pub, monday, "17:30", now)).toMatchObject([{ title: "£5 East London Brewing pints" }]);

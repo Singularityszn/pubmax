@@ -406,7 +406,7 @@ export const decemberLondonOffers: PubOffer[] = [
     ],
     dayDeals: [
       { days: [0, 1], title: "Local Legends get 30% off food and drinks", terms: "From 6pm. Sign up first. For workers in Blackhorse and Beer Mile and local teaching staff.", checkedAt: "2026-12-26T07:15:24.558Z" },
-      { days: [4], title: "Burger, fries and a can for £16.50", checkedAt: "2026-12-31T16:29:21.418Z",
+      { days: [4], title: "Burger, fries and a canned drink for £16.50", checkedAt: "2026-12-31T16:29:21.418Z",
         terms: "Thursdays. The description specifies an East London Brewing can. The heading says pint. Confirm the drink and serving times with the pub." },
     ],
     exceptions: holidays,
