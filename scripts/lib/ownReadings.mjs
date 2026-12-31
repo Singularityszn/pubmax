@@ -1,3 +1,4 @@
+import { bridgwaterTariff } from "@/lib/datedMenuServings";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { isBranchBeerMenu, isNamedDirectoryPint, isTapBoardCategory, isUnmeasuredPinPint } from "@/lib/branchPriceSource";
 import { isComparablePintServing, isPintServingField } from "../../lib/comparablePint.mjs";
@@ -27,7 +28,19 @@ export function ownReadingDays(heldRows, curatedDays) {
     if (day && !(days.get(key) >= day)) days.set(key, day);
   }
   for (const row of heldRows) {
-    if (row.menuOnly || row.standing !== "listed" || (row.lane !== "site-harvest" && row.lane !== "drink-price-update")) continue;
+    if (row.standing !== "listed" || (row.lane !== "site-harvest" && row.lane !== "drink-price-update")) continue;
+    if (row.menuOnly) {
+      // Retire older directory reports for the categories covered by this full club
+      // tariff. These prices belong on the venue menu, outside public rankings.
+      if (row.lane === "site-harvest" && row.venueId === bridgwaterTariff.venue &&
+          row.sourceUrl === bridgwaterTariff.url && row.observedAt === bridgwaterTariff.observedAt) {
+        const day = row.observedAt.slice(0, 10);
+        if (row.category === "beer" && row.servingSize === "Pint") record(ownReadingKey(row.venueId, "beer"), day);
+        if (row.category === "other" && row.servingSize === "Pint") record(ownReadingKey(row.venueId, "cider-pint"), day);
+        if (row.category === "wine" && row.servingSize === "187ml") record(ownReadingKey(row.venueId, "wine"), day);
+      }
+      continue;
+    }
     if (row.category === "beer" && !pricesAPin(row)) continue;
     const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
     record(ownReadingKey(row.venueId, row.category), day);

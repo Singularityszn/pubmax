@@ -304,6 +304,26 @@ export function appendDecemberVenueOffers(pub: PubOffer): PubOffer {
 
 export const decemberVenueOffers: PubOffer[] = [
   {
+    venueId: "venue-uk-n1436288414", name: "Slug & Lettuce Bournemouth",
+    area: "Bournemouth", town: "Bournemouth",
+    address: "12 Richmond Hill, Bournemouth, Dorset, BH2 6HT",
+    lat: 50.72073, lng: -1.8794,
+    title: "Two-for-one cocktails and mocktails",
+    terms: "All day, every day. Order two of the same eligible cocktail or mocktail. Sharing serves are excluded.",
+    source: "https://www.slugandlettuce.co.uk/bars/bournemouth-the-square/menus", checkedAt: "2026-12-28T11:42:15.644Z",
+    windows: [],
+    dayDeals: [
+      { days: [0, 1, 2, 3, 4, 5, 6] },
+      {
+        days: [1, 2, 3, 4], title: "Bottled Corona for £3.45",
+        terms: "Use the MiXR app all day Monday to Thursday. The offer also lists £4.45 for a pint and £4.75 for a glass of wine. Ask which drinks qualify.",
+        source: "https://www.slugandlettuce.co.uk/bars/bournemouth-the-square/offers/beer-and-wine-offers",
+        checkedAt: "2026-12-28T11:42:18.520Z",
+      },
+      { ...friday, source: "https://www.slugandlettuce.co.uk/bars/bournemouth-the-square/offers/prosecco", checkedAt: "2026-12-28T11:42:25.968Z" },
+    ],
+  },
+  {
     venueId: "venue-glw-15hq6s", name: "Walkabout Glasgow",
     area: "Glasgow", town: "Glasgow",
     address: "128 Renfield St, Glasgow, Glasgow City, G2 3AL",

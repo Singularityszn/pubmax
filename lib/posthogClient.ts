@@ -7,7 +7,7 @@ import {
 } from "@/lib/analyticsIdentity";
 import { analyticsCollectionAllowed, posthogDropsAutomatedBrowser } from "@/lib/analytics";
 import { afterAnalyticsStartup } from "@/lib/analyticsStartup";
-import { isPasswordRecoveryUrl } from "@/lib/passwordRecovery";
+import { isOneUseLinkUrl } from "@/lib/oneUseLink";
 import {
   analyticsPageviewSurfaceFromPath,
   analyticsReferrerFromUrl,
@@ -304,7 +304,7 @@ function layoutShiftElement(attribution: unknown): string | null {
 function allowedBrowserSurface(event: CaptureResult): boolean {
   const rawPath = event.properties.$pathname;
   if (typeof rawPath === "string" && /^(?:\/account|\/settings|\/login|\/signin|\/auth|\/admin)(?:\/|$)/.test(rawPath)) return false;
-  if (typeof event.properties.$current_url === "string" && isPasswordRecoveryUrl(event.properties.$current_url)) return false;
+  if (typeof event.properties.$current_url === "string" && isOneUseLinkUrl(event.properties.$current_url)) return false;
   if (typeof rawPath === "string" && /^(?:\/activity|\/messages|\/u|\/you|\/profile)(?:\/|$)/.test(rawPath) && event.event !== "$pageview") return false;
   return true;
 }

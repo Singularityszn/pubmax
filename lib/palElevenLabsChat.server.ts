@@ -16,6 +16,7 @@ import {
   palMemoryPreamble,
   type PalRecalledMemory,
 } from "@/lib/palConfirmedMemories.server";
+import { withAllergyWarning } from "@/lib/ask/ukPriceAnswer.server";
 import { PAL_RECORDS_UNREAD, palNoRecordLookup, palNoRecordReply, palProposalReply } from "@/lib/palRecordReply";
 import { palSessionSummaryTurn, windowPalSessionTurns } from "@/lib/palSessionSummary";
 import { asksForSomewhereNew, palTastePreamble, type PalTaste } from "@/lib/palTaste";
@@ -324,7 +325,7 @@ export async function preparePalChatProviderTurn(
   let result: Awaited<ReturnType<typeof runAsk>>;
   try {
     // "Somewhere new" on the record path leaves out the owner's own visits, as the tool does.
-    result = await beforePalChatDeadline(deadline, () => palRecordAsk(recordQuery, cityId, input.ownerId, input.near));
+    result = await beforePalChatDeadline(deadline, () => palRecordAsk(recordQuery, cityId, input.ownerId, [...prior.turns, { role: "user", content: query }], input.near));
   } catch (error) {
     const code = error instanceof PalChatDeadlineExceeded ? "TIMEOUT" : "UNAVAILABLE";
     recordFailure(code, "tool_result");
@@ -370,11 +371,12 @@ export async function preparePalChatProviderTurn(
   };
 }
 
-async function palRecordAsk(query: string, cityId: ReturnType<typeof resolveAskCityId>, ownerId: string, near?: LatLngPoint | null) {
+async function palRecordAsk(query: string, cityId: ReturnType<typeof resolveAskCityId>, ownerId: string, said: readonly { role: string; content: string }[], near?: LatLngPoint | null) {
   const tasteFit = palTasteFitForAsk(query, async () => ownerId);
   const scope = asksForSomewhereNew(query) ? await palOnlyNewScope(ownerId) : null;
   const answer = await runAsk({ query, cityId, near, skipModel: true, excludeVenueIds: scope?.exclude, tasteFit });
-  return scope?.hint ? { ...answer, answer: `${scope.hint} ${answer.answer}` } : answer;
+  const warned = withAllergyWarning(answer.answer, answer.cards, query, said);
+  return { ...answer, answer: scope?.hint ? `${scope.hint} ${warned}` : warned };
 }
 
 export async function palChatLookupAnswer(
@@ -387,7 +389,7 @@ export async function palChatLookupAnswer(
   if (!turn || !lookup) return palChatAnswer(turn, conversationId, context.memories);
   context.onTool?.(lookup.tool);
   try {
-    const result = await beforePalChatDeadline(context.deadline, () => palRecordAsk(lookup.query, turn.cityId, context.ownerId));
+    const result = await beforePalChatDeadline(context.deadline, () => palRecordAsk(lookup.query, turn.cityId, context.ownerId, [...turn.turns, { role: "user", content: turn.query }]));
     const recorded = { cards: result.cards, proposals: result.proposals, hints: [result.answer], toolsUsed: result.toolsUsed };
     await beforePalChatDeadline(context.deadline, async () => appendPubPalToolTurn(conversationId, recorded)).catch(() => {});
     return { ok: true, message: result.answer, cards: result.cards, proposals: result.proposals, conversationId, toolsUsed: result.toolsUsed };

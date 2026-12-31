@@ -1,6 +1,6 @@
 import { hasIrishPintSize, meetsPublishedPintBand } from "@/lib/priceRowEligibility.mjs";
 import { currentIrishMenuRows } from "@/lib/iePriceRow";
-import { beerPintServing, effectiveBeerServing } from "@/lib/beerPintServing";
+import { beerPintServing, effectiveBeerServing, listedBeerPintRow } from "@/lib/beerPintServing";
 import { bundlePricesForCategory, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 export function runtimePintBundleRows(rows: readonly UkPriceBundleRow[]): UkPriceBundleRow[] {
@@ -9,7 +9,7 @@ export function runtimePintBundleRows(rows: readonly UkPriceBundleRow[]): UkPric
     if (row.menuOnly || row.priceColumn !== undefined) return [];
     if (!meetsPublishedPintBand(row)) return [];
     if (!row.drinkLabel?.trim() && row.servingSize == null) return [row];
-    if (hasIrishPintSize(row)) return beerPintServing(row.category, "pint", row.drinkLabel) ? [row] : [];
+    if (hasIrishPintSize(row)) return listedBeerPintRow(row) ? [row] : [];
     if (!beerPintServing(row.category, row.servingSize, row.drinkLabel)) return [];
     const servingSize = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
     return [{ ...row, servingSize: servingSize ?? undefined }];

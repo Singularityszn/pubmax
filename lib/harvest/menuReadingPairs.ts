@@ -1,5 +1,5 @@
 import { bundleDrinkFieldsFromPrintedName } from "@/lib/bundleDrinkFields";
-import { isCategoryQuarantined, isValidUkPriceBundleRow, ukPriceBundleCollectKey, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { isCategoryQuarantined, isListedMenuRow, isValidUkPriceBundleRow, ukPriceBundleCollectKey, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 type PrintedItem = {
   category: string;
@@ -35,6 +35,51 @@ function matchingKey(
       row.drinkLabel !== item.drinkLabel || row.servingSize !== item.servingSize ||
       row.sourceUrl !== sourceUrl || row.observedAt !== observedAt || row.priceGbp !== priceGbp) return null;
   return key;
+}
+
+type PricedItem = PrintedItem & { priceGbp: number; priceColumn?: number };
+
+export type MenuReadingGroup = Pick<MenuReadingPair, "venueId" | "sourceUrl" | "earlier" | "later"> & {
+  publisher: string;
+  before: PricedItem;
+  after: PricedItem[];
+};
+
+function exactMenuKey(
+  held: ReadonlyMap<string, UkPriceBundleRow>,
+  { venueId, sourceUrl, publisher }: MenuReadingGroup,
+  item: PricedItem,
+  observedAt: string,
+): string | null {
+  const key = ukPriceBundleCollectKey({ ...item, venueId, lane: "site-harvest" });
+  const row = held.get(key);
+  if (!row || row.lane !== "site-harvest" || row.standing !== "listed" || row.venueId !== venueId ||
+      row.sourceUrl !== sourceUrl || row.publisher !== publisher || row.observedAt !== observedAt ||
+      row.category !== item.category || row.drinkLabel !== item.drinkLabel || row.priceGbp !== item.priceGbp ||
+      row.servingSize !== item.servingSize || row.priceColumn !== item.priceColumn || row.menuOnly !== item.menuOnly ||
+      row.assumedPint || row.printedStyle !== undefined || row.abv !== undefined) return null;
+  return key;
+}
+
+/** A heading or label fragment can refer to several drinks. Keep the source
+ * reading until every named option is available. Never assign it to a drink. */
+export function removeReplacedMenuGroups(held: Map<string, UkPriceBundleRow>, groups: readonly MenuReadingGroup[]): void {
+  for (const group of groups) {
+    const { before, after, earlier, later } = group;
+    if (!after.length || !(Date.parse(earlier) <= Date.parse(later))) continue;
+    const oldKey = exactMenuKey(held, group, before, earlier);
+    if (!oldKey) continue;
+    const keys = new Set<string>();
+    const complete = after.every((item) => {
+      const key = exactMenuKey(held, group, item, later);
+      if (!key || key === oldKey || !item.menuOnly || keys.has(key)) return false;
+      const reading = held.get(key);
+      if (!reading || !isListedMenuRow(reading)) return false;
+      keys.add(key);
+      return true;
+    });
+    if (complete) held.delete(oldKey);
+  }
 }
 
 /** Apply after venue resolution and row validation, before estimating or adding directories.
