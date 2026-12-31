@@ -118,7 +118,7 @@ export default async function DrinkBrandLandingPage({ params }: PageProps) {
         areaPages={pricedLandingBrandAreaLinks(landing.slug, areaLandings)}
       />
       {regions && <RegionalDrinkPrices regions={regions} brand={landing.brandLabel} slug={landing.slug} cityPages={cityBeerPages} />}
-      {landing.slug === "guinness" ? (
+      {landing.slug === "guinness" && await loadGuinnessZeroLanding() ? (
         <p className="drinkBrandDirectory__context">
           <Link<string> prefetch={false} href={GUINNESS_ZERO_ROUTE}>Guinness 0.0 prices in UK pubs</Link>
         </p>

@@ -112,12 +112,13 @@ export default function GuinnessZeroPage({ landing }: { landing: GuinnessZeroLan
                     <td>{count(row.pubs)}</td>
                     <td>
                       {range(row.lowPence, row.highPence)}
-                      {row.medianPence === null ? null : <span className="drinkServings__middle">Middle {formatPence(row.medianPence)}</span>}
+                      {row.medianPence === null ? null : <span className="drinkServings__middle">Middle price {formatPence(row.medianPence)}</span>}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            <p className="drinkBrandDirectory__context">A size alone means the menu does not say can or bottle.</p>
           </section>
 
           {lists.map(({ id, heading, list }) => (
@@ -141,10 +142,10 @@ export default function GuinnessZeroPage({ landing }: { landing: GuinnessZeroLan
                     <span className="drinkTown__name">{town.name}</span>
                     <span className="drinkTown__from">{pricedLandingCountLabel(town.total, town.total)}, from {priceWithServing(town.pubs[0]!.price)}</span>
                   </summary>
-                  <ul>
-                    {town.pubs.map(({ id, name, price }) => (
+                  <ul role="list">
+                    {town.pubs.map(({ id, name, street, price }) => (
                       <li key={id}>
-                        <Link prefetch={false} href={`/pubs/${encodeURIComponent(id)}#ledger`}>{name}</Link>
+                        <Link prefetch={false} href={`/pubs/${encodeURIComponent(id)}#ledger`}>{street ? `${name}, ${street}` : name}</Link>
                         <span>{priceWithServing(price)}</span>
                       </li>
                     ))}

@@ -44,14 +44,16 @@ export function guinnessZeroServing(row: { drinkLabel?: string; servingSize?: st
   const text = `${stated} ${row.drinkLabel ?? ""}`.toLowerCase();
   const can = /\bcans?\b/.test(text);
   const bottle = /\bbottle[sd]?\b/.test(text);
+  // MicroDraught is poured from a can.
+  const packaged = can || bottle || /\bmicro/.test(text);
+  const [, amount, unit] = /(\d{2,3})\s*(ml|cl)\b/.exec(text) ?? [];
+  const size = amount ? `${unit === "cl" ? Number(amount) * 10 : amount} ml` : null;
   if (/\bpints?\b/.test(text)) {
-    // MicroDraught is poured from a can.
-    if (can || bottle || /\bmicro/.test(text)) return null;
+    if (packaged) return null;
     return /\bhalf\b|½|1\/2/.test(text) ? { label: "Half pint", kind: "half" } : { label: "Pint", kind: "pint" };
   }
   if (can && bottle) return { label: "Can or bottle", kind: "other" };
-  const [, amount, unit] = /(\d{2,3})\s*(ml|cl)\b/.exec(text) ?? [];
-  const size = amount ? `${unit === "cl" ? Number(amount) * 10 : amount} ml` : null;
+  if (size === "568 ml" && !packaged) return { label: "Pint", kind: "pint" };
   if (can) return { label: size ? `${size} can` : "Can", kind: "can" };
   if (bottle) return { label: size ? `${size} bottle` : "Bottle", kind: "bottle" };
   return { label: size ?? SIZE_NOT_STATED, kind: "other" };
@@ -80,8 +82,11 @@ export function pricesByServing(prices: readonly GuinnessZeroPrice[]): GuinnessZ
       held.set(price.label, price);
     }
   }
-  // A line that gives its serving answers for the same menu's line that does not.
-  if (held.size > 1) held.delete(SIZE_NOT_STATED);
+  // An unstated line stays when it is newer or cheaper than every stated one, so "from" is the pub's lowest price.
+  const unstated = held.get(SIZE_NOT_STATED);
+  if (unstated && [...held.values()].some((price) => price !== unstated && price.observedOn >= unstated.observedOn && price.pence <= unstated.pence)) {
+    held.delete(SIZE_NOT_STATED);
+  }
   return [...held.values()];
 }
 
@@ -100,12 +105,20 @@ export type GuinnessZeroLanding = {
   servings: GuinnessZeroServingSummary[];
   cans: RankedServing;
   pints: RankedServing;
-  towns: { name: string; total: number; pubs: { id: string; name: string; price: GuinnessZeroPrice }[] }[];
+  towns: { name: string; total: number; pubs: { id: string; name: string; street: string | null; price: GuinnessZeroPrice }[] }[];
   newestOn: string;
 };
 
 const byPrice = (a: Priced, b: Priced) =>
   a.price.pence - b.price.pence || a.pub.name.localeCompare(b.pub.name, "en-GB") || a.pub.id.localeCompare(b.pub.id);
+
+const nameKey = (name: string) => name.toLowerCase().replace(/^the\s+/, "").replace(/[^a-z0-9]/g, "");
+
+/** The street an address opens with, without its number. */
+function streetOf(address: string | null): string | null {
+  const part = address?.split(",").find((text) => /[a-z]{3}/i.test(text));
+  return part?.trim().replace(/^\d[\d\s–-]*[a-z]?\s+/i, "") || null;
+}
 
 function ranked(priced: readonly Priced[], kind: GuinnessZeroServing["kind"], towns: readonly string[]): RankedServing {
   const cheapest = new Map<string, Priced>();
@@ -153,10 +166,17 @@ export function buildGuinnessZeroLanding(pubs: readonly GuinnessZeroPub[], towns
   const townRows = [...Map.groupBy(pubs.filter(({ town }) => town !== null), ({ town }) => town!)].flatMap(([index, members]) => {
     if (members.length < TOWN_FLOOR) return [];
     const cheapest = members.map((pub) => pub.prices.map((price) => ({ pub, price })).sort(byPrice)[0]!).sort(byPrice);
+    const shown = cheapest.slice(0, TOWN_LIST_LIMIT);
+    const named = Map.groupBy(shown, ({ pub }) => nameKey(pub.name));
     return [{
       name: towns[index]!,
       total: members.length,
-      pubs: cheapest.slice(0, TOWN_LIST_LIMIT).map(({ pub, price }) => ({ id: pub.id, name: pub.name, price })),
+      pubs: shown.map(({ pub, price }) => ({
+        id: pub.id,
+        name: pub.name,
+        street: named.get(nameKey(pub.name))!.length > 1 ? streetOf(pub.address) ?? pub.locality : null,
+        price,
+      })),
     }];
   });
 

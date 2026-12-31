@@ -12,7 +12,11 @@ describe("Guinness 0.0 servings", () => {
     expect(serving("Pint (assumed)")).toBe("Size not stated");
     expect(serving("Not stated")).toBe("Size not stated");
     expect(serving(undefined)).toBe("Size not stated");
-    expect(serving("568ml")).toBe("568 ml");
+    expect(serving("568ml")).toBe("Pint");
+    expect(serving(undefined, "Guinness 0.0% 568ml")).toBe("Pint");
+    expect(serving("568ml can")).toBe("568 ml can");
+    expect(serving("568ml", "Guinness 0.0 Micro Draught")).toBe("568 ml");
+    expect(serving("538ml")).toBe("538 ml");
     expect(serving("538ml can")).toBe("538 ml can");
     expect(serving("Not stated", "Guinness 0.0% Micro Draught Can")).toBe("Can");
     for (const both of ["Pint Can", "Pint/Can", "Pint bottle"]) expect(serving(both)).toBeNull();

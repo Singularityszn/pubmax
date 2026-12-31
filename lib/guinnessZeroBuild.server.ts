@@ -14,6 +14,7 @@ import {
 } from "@/lib/guinnessZero";
 import { isPublicHttpUrl } from "@/lib/harvest/sourcePolicy";
 import { londonDayKey } from "@/lib/londonHour";
+import { REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
 import { UK_OSM_PUBS_FILE } from "@/lib/ukOsmPubsFile.mjs";
@@ -29,16 +30,32 @@ import { readCityVenueIndex } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { confirmedPubClosure, isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
+type PrintedProduct = { drinkLabel: string; servingSize: string; printedVolume?: string };
 type Place = Omit<GuinnessZeroPub, "locality" | "town" | "prices">;
 
-const squash = (text: string) => text.toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z0-9]/g, "").replace(/^the/, "");
+const PINTCHECKER_FILE = "data/uk_prices/pintchecker.json";
+
+/** Letters only, with the spellings an address and a pub sign differ by made one. */
+const squash = (text: string) => text.toLowerCase().replace(/\(.*?\)/g, "").replace(/&/g, " and ").replace(/\bst\b/g, "saint")
+  .replace(/\s(?:inn|hotel|ph|pub)\s*$/, "").replace(/[^a-z0-9]/g, "").replace(/^the/, "");
 
 /** The address is this pub's page. Some operators run the pub's name and town into one word, which the shared rule cannot read. */
 function isPubsOwnPage(sourceUrl: string, pub: { name: string; placeName: string; address: string | null }): boolean {
   if (huntPriceIsCorroborated({ lane: "uk-bundle", sourceUrl, pub })) return true;
-  const page = new URL(sourceUrl).pathname.split("/").filter(Boolean).at(-1) ?? "";
   const name = squash(pub.name);
-  return name.length > 3 && squash(page).startsWith(name);
+  return name.length > 3 && new URL(sourceUrl).pathname.split("/").some((part) => squash(part).startsWith(name));
+}
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const FILE_MONTH = /(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[\s_-]*(?:20)?(2\d)(?!\d|[\s_-]*20\d\d)/i;
+
+/** The menu file's own name gives a month that was already outside the price window when it was read. */
+function isDatedMenu(sourceUrl: string, observedOn: string): boolean {
+  const file = decodeURIComponent(new URL(sourceUrl).pathname.split("/").at(-1) ?? "");
+  const [, month, year] = FILE_MONTH.exec(file) ?? [];
+  if (!month) return false;
+  const monthEnd = Date.UTC(2000 + Number(year), MONTHS.indexOf(month.slice(0, 3).toLowerCase()) + 1, 0);
+  return Date.parse(observedOn) - monthEnd > REGIONAL_PRICE_WINDOW_DAYS * 86_400_000;
 }
 
 /** Every open public pub the site can name, by id: the map cities' own list, then the national list. */
@@ -60,11 +77,20 @@ async function openPubs(): Promise<Map<string, Place>> {
 }
 
 export async function buildGuinnessZero(): Promise<{ towns: string[]; pubs: GuinnessZeroPub[] }> {
-  const [bundle, aliases, open, places, osm] = await Promise.all([
+  const [bundle, aliases, open, places, osm, pintchecker] = await Promise.all([
     ukPriceBundleRowsByVenue(), loadVenueAliasResolver({ joined: false }), openPubs(),
     readJson(UK_PLACE_INDEX_FILE), readJson(UK_OSM_PUBS_FILE) as Promise<{ pubs: OsmPub[] }>,
+    readJson(PINTCHECKER_FILE) as Promise<{ products: Record<string, PrintedProduct> }>,
   ]);
   if (bundle.status !== "ready" || aliases.status !== "ready") throw new Error("guinness zero: a price read is unavailable");
+
+  // The bundle keeps this source's "Can" and leaves out the volume printed beside it.
+  const printed = Object.values(pintchecker.products).filter(({ drinkLabel }) => isGuinnessZero(drinkLabel));
+  const printedServing = (row: { sourceUrl: string | null; drinkLabel?: string; servingSize?: string }) => {
+    const product = row.sourceUrl?.startsWith("https://pintchecker.co.uk/")
+      ? printed.find(({ drinkLabel, servingSize }) => drinkLabel === row.drinkLabel && servingSize === row.servingSize) : undefined;
+    return product?.printedVolume ? `${product.printedVolume} ${product.servingSize}` : row.servingSize;
+  };
 
   const records = new Map(osm.pubs.map((pub) => [venueIdForOsm(pub.osmId, false), pub]));
   const found: Omit<GuinnessZeroPub, "town">[] = [];
@@ -77,10 +103,11 @@ export async function buildGuinnessZero(): Promise<{ towns: string[]; pubs: Guin
     const address = pub.address ?? ((await venueDetailAddress(id))?.trim() || null);
     const city = enabledCityContainingPoint(pub.lat, pub.lng);
     const prices = pricesByServing(authoritativeBundleRows(rows).flatMap((row) => {
-      const serving = guinnessZeroServing(row);
+      const serving = guinnessZeroServing({ ...row, servingSize: printedServing(row) });
+      const observedOn = londonDayKey(Date.parse(row.observedAt));
       const ownPage = isPublicHttpUrl(row.sourceUrl) &&
         isPubsOwnPage(row.sourceUrl!, { name: pub.name, placeName: city?.displayName ?? "", address });
-      return serving && ownPage ? [{ ...serving, pence: Math.round(row.priceGbp * 100), observedOn: londonDayKey(Date.parse(row.observedAt)) }] : [];
+      return serving && ownPage && !isDatedMenu(row.sourceUrl!, observedOn) ? [{ ...serving, pence: Math.round(row.priceGbp * 100), observedOn }] : [];
     }));
     if (prices.length > 0) found.push({ ...pub, address, locality: records.get(id)?.locality?.trim() || null, prices });
   }
