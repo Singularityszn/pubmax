@@ -1,9 +1,11 @@
 "use client";
 
+import { ChartNoAxesColumn, ChevronDown, Images, MessagesSquare, Route, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { groupMemories, groupStopCity, pubChoice, sharedRoute, wherePoll } from "@/lib/groupChatIdeas";
+import { ICON_SIZE } from "@/lib/iconScale";
 import type { MessageVenueCard } from "@/lib/messageAttachments";
 import type { MessagePollWrite } from "@/lib/messagePoll";
 import type { MessageDTO } from "@/lib/messages";
@@ -16,6 +18,14 @@ export type GroupControls = {
   render: (message: MessageDTO, sending: boolean) => ReactNode;
   attachPoll?: (poll: MessagePollWrite) => void;
 };
+
+function IdeaTitle({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return <summary>
+    <Icon size={ICON_SIZE.control} aria-hidden="true" />
+    <span>{children}</span>
+    <ChevronDown size={ICON_SIZE.inline} aria-hidden="true" />
+  </summary>;
+}
 
 function ChoosePubs({ cards, close }: { cards: MessageVenueCard[]; close: () => void }) {
   const router = useRouter();
@@ -32,10 +42,10 @@ function ChoosePubs({ cards, close }: { cards: MessageVenueCard[]; close: () => 
     }
     if (result === "unsaved") setNotice("Couldn’t save your plan. Check your browser’s storage settings.");
   }
-  return <details className="groupChatIdea">
-    <summary>Plan from these pubs</summary>
+  return <details name="chat-ideas" className="groupChatIdea">
+    <IdeaTitle icon={Route}>Plan from these pubs</IdeaTitle>
     <div className="groupChatOptions">
-      <p className="messageConfirmLine">Pick the stops in order. You can edit them before inviting anyone.</p>
+      <p className="messageConfirmLine">Pick the stops in order. You can change them later.</p>
       {cards.map(card => {
         const index = chosen.indexOf(card.venueId);
         return <label key={card.venueId}>
@@ -62,8 +72,8 @@ const preferences: MessagePollWrite = {
 function GroupPoll({ cards, attach }: { cards: MessageVenueCard[]; attach: (poll: MessagePollWrite) => void }) {
   const [draft, edit] = useState<MessagePollWrite | null>(null);
   const where = wherePoll(cards);
-  return <details className="groupChatIdea">
-    <summary>Ask the group</summary>
+  return <details name="chat-ideas" className="groupChatIdea">
+    <IdeaTitle icon={MessagesSquare}>Ask the group</IdeaTitle>
     {draft ? <MessagePollComposer initial={draft} onPick={attach} onCancel={() => edit(null)} />
       : <div className="groupChatOptions">
         {where && <Button variant="secondary" onClick={() => edit(where)}>Vote on a pub</Button>}
@@ -77,8 +87,8 @@ function SharedMedia({ title, rows, render }: { title: string; rows: MessageDTO[
   const [open, setOpen] = useState(false);
   const [limit, show] = useState(4);
   if (!rows.length) return null;
-  return <details className="groupChatIdea" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>{title} ({rows.length})</summary>
+  return <details name="chat-ideas" className="groupChatIdea" onToggle={event => setOpen(event.currentTarget.open)}>
+    <IdeaTitle icon={rows[0]?.attachment?.kind === "photo" ? Images : ChartNoAxesColumn}>{title} ({rows.length})</IdeaTitle>
     {open && <div className="groupChatOptions">
       {rows.slice(0, limit).map(message => <div key={message.id}>{render(message, false)}</div>)}
       {rows.length > limit && <Button variant="secondary" onClick={() => show(limit + 4)}>Show more</Button>}
