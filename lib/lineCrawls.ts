@@ -1,5 +1,7 @@
 // Pub crawls along a train line. The pages, the sitemap and the stretch picker share these rules.
 
+import type { TrainCrawl } from "@/lib/trainCrawl";
+
 /** A first crawl offers this many stops with a pub. */
 const DEFAULT_LINE_STOPS = 5;
 
@@ -41,6 +43,18 @@ export function lineReach(routes: readonly (readonly number[])[], from: number):
     const stretch = lineStretch(routes, from, to);
     return stretch ? [[to, stretch] as const] : [];
   }));
+}
+
+/** The direct stops between each pair of these pubs, for the planner to show in place of a walk. */
+export function trainCrawl(line: string, routes: readonly (readonly number[])[], pubs: readonly { id: string; station: number }[]): TrainCrawl {
+  return {
+    line,
+    pubs: pubs.map(({ id }) => id),
+    stops: pubs.map(({ station }) => {
+      const reach = lineReach(routes, station);
+      return pubs.map((other) => (reach.get(other.station)?.length ?? 1) - 1);
+    }),
+  };
 }
 
 /** The finish for a new start: the old one while a direct train still goes there, otherwise a short ride. */

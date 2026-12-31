@@ -12,6 +12,7 @@ import { PLANNING_INTENT_SOURCES, type PlanningIntentArea, type PlanningIntentSo
 
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
 import { isRecord } from "@/lib/isRecord";
+import { cleanTrainCrawl, type TrainCrawl } from "@/lib/trainCrawl";
 
 export { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
 const PLAN_DRAFT_STORAGE_VERSION = 2 as const;
@@ -30,6 +31,8 @@ export type PlanDraftOrigin = (typeof PLAN_DRAFT_ORIGINS)[number];
 export type StoredPlanDraft = {
   cityId?: CityId;
   eventSchedule?: EventSchedule;
+  /** The train line this crawl follows. A saved plan does not keep it. */
+  trainCrawl?: TrainCrawl;
   title: string;
   creatorName: string;
   startTime: string;
@@ -151,7 +154,7 @@ function parseAcceptedArea(area: unknown): PlanningIntentArea | undefined {
 
 function hasDraftKeys(value: Record<string, unknown>): boolean {
   const keys = Object.keys(value).filter((key) => key !== "requestedStopCount" && key !== "requestedStopCountSource"
-    && key !== "routeReference" && key !== "explicitNightContext" && key !== "requestIntake" && key !== "eventSchedule"
+    && key !== "routeReference" && key !== "explicitNightContext" && key !== "requestIntake" && key !== "eventSchedule" && key !== "trainCrawl"
     && key !== "entryMode" && key !== "provisionalStop" && key !== "provisionalSavedAt" && key !== "handPickedVenueId" && key !== "handPickedSource" && key !== "cityId");
   return [DRAFT_KEYS, DRAFT_KEYS_WITH_ANCHOR].some((allowed) =>
     keys.length === allowed.length && keys.every((key) => (allowed as readonly string[]).includes(key)));
@@ -239,6 +242,7 @@ function parseStoredPlanDraft(value: unknown, exactKeys: boolean, now: number): 
       ...(value.handPickedSource === "map-search" ? { handPickedSource: "map-search" as const } : {}),
     } : {};
   const eventSchedule = cleanEventSchedule(value.eventSchedule);
+  const trainCrawl = cleanTrainCrawl(value.trainCrawl);
   const draft: StoredPlanDraft = {
     ...(cityId ? { cityId } : {}),
     title,
@@ -250,6 +254,7 @@ function parseStoredPlanDraft(value: unknown, exactKeys: boolean, now: number): 
     ...provisional,
     ...handPicked,
     ...(eventSchedule && { eventSchedule }),
+    ...(trainCrawl && { trainCrawl }),
   };
   if (value.acceptedAnchor !== undefined) {
     const anchor = value.acceptedAnchor;

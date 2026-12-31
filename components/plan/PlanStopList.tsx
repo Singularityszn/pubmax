@@ -25,6 +25,7 @@ import {
 import { offeredPlanPubs, type PlanVenueOption } from "@/lib/planVenueOptions";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
+import type { TrainCrawl } from "@/lib/trainCrawl";
 import type { ZonePintIndex } from "@/lib/zones";
 
 /**
@@ -159,6 +160,8 @@ export type PlanStopListProps = {
   ownCrawl?: boolean;
   onManualSwap?: (key: number) => void;
   measured: MeasuredLegMinutes;
+  /** The train line the crawl follows. */
+  train?: TrainCrawl;
   venues: readonly PlanVenueOption[];
   /** The fare-zone medians, or null when the plan is not priced in pints. */
   zoneIndex?: ZonePintIndex | null;
@@ -197,6 +200,7 @@ export default function PlanStopList({
   ownCrawl = false,
   onManualSwap,
   measured,
+  train,
   venues,
   zoneIndex = null,
   allowPintPrices,
@@ -281,7 +285,7 @@ export default function PlanStopList({
   const legs = stops.slice(1).map((stop, previousIndex) => {
     const previous = stops[previousIndex]!;
     if (!isCard(previous, previousIndex) || !isCard(stop, previousIndex + 1)) return null;
-    return planWalkLeg(previous, stop, measured, ownCrawl ? venueById : undefined);
+    return planWalkLeg(previous, stop, measured, ownCrawl ? venueById : undefined, train);
   });
   const walking = ownCrawl ? crawlWalkSummary(legs) : null;
   const cost = ownCrawl ? routePriceLabel(routePriceTotals(stops.map((stop, index) => routeStopPricePence(stop, prices[index])), stops)) : null;
@@ -302,14 +306,14 @@ export default function PlanStopList({
         key={refreshKey}
         className="planStops__list"
         data-fresh={refreshKey > 0 ? "true" : undefined}
-        aria-label="Stops, in walking order"
+        aria-label={legs.some((leg) => leg?.train !== undefined) ? "Stops, in order" : "Stops, in walking order"}
       >
         {stops.map((stop, index) => {
           const resolved = isCard(stop, index);
           const leg = legs[index - 1];
           const venue = venueById.get(stop.venueId);
           const walk = planWalkText(leg);
-          const longWalk = (leg?.minutes ?? 0) > LONG_WALK_MINUTES;
+          const longWalk = leg?.train === undefined && (leg?.minutes ?? 0) > LONG_WALK_MINUTES;
           const shownStamp = prices[index];
           const closure = draftStopClosure(stop);
           const lifted = gestures.liftedIndex === index;
