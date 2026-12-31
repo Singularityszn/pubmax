@@ -31,14 +31,15 @@ export function resolveMapDisplayName(input: {
 
 /**
  * The first-visit card's heading. It names the place when the reader stands in
- * it or the address names one. Otherwise nobody has said where they want to go.
+ * it, chose it, or opened an address that names it. Otherwise nobody has said
+ * where they want to go.
  */
-export function arrivalCardTitle(placeName: string, { readerHere, addressNamesPlace }: {
+export function arrivalCardTitle(placeName: string, { readerHere, placeNamed }: {
   readerHere: boolean;
-  addressNamesPlace: boolean;
+  placeNamed: boolean;
 }): string {
   if (placeName === WHOLE_MAP_NAME) return readerHere ? "Near you" : "Where to?";
-  return readerHere || addressNamesPlace ? placeName : "Where to?";
+  return readerHere || placeNamed ? placeName : "Where to?";
 }
 
 /** The heading of the pub list. A list of an older view, or of no map, names no place. */

@@ -1,11 +1,20 @@
+// @vitest-environment jsdom
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { describe, expect, it, vi } from "vitest";
 
+import MapArrivalCard from "@/components/map/MapArrivalCard";
+import { useMapPlaceName } from "@/components/map/pubmap/useMapPlaceName";
 import { rememberedAreaNamesView } from "@/lib/areaButton";
 import { localPlaceName, type PlaceNameRow } from "@/lib/localPlaceName";
 import { arrivalCardTitle } from "@/lib/mapDisplayName";
+import type { MapChosenArea } from "@/lib/mapChosenArea";
 import { mapChipLabelFor, mapPlaceNameFor } from "@/lib/mapPlaceName";
 import { placeNameCellId } from "@/lib/placeNameCells";
+
+const route = vi.hoisted((): { city?: string } => ({}));
+vi.mock("next/navigation", () => ({ useParams: () => route }));
 
 const HALF_VIEW = 0.008;
 
@@ -52,14 +61,45 @@ describe("the name of the settled view", () => {
     expect(unread([-1.2577, 51.752])).toBe("Oxford");
   });
 
-  it("names the first-visit card for a shared location or an address that names a place", () => {
-    const title = (name: string, readerHere: boolean, addressNamesPlace: boolean) =>
-      arrivalCardTitle(name, { readerHere, addressNamesPlace });
-    expect(title("Bristol", false, true)).toBe("Bristol");
+  it("names the first-visit card only for a place the reader stands in, chose or opened", () => {
+    const title = (name: string, readerHere: boolean, placeNamed: boolean) =>
+      arrivalCardTitle(name, { readerHere, placeNamed });
     expect(title("Shrewsbury", true, false)).toBe("Shrewsbury");
-    expect(title("London", false, false)).toBe("Where to?");
     expect(title("UK and Ireland", true, false)).toBe("Near you");
     expect(title("UK and Ireland", false, true)).toBe("Where to?");
+
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const willesden = { cityId: "london", kind: "locality", label: "Willesden", slug: "willesden", center: [-0.2296, 51.5468] } as const;
+    const view = ([lng, lat]: readonly [number, number]) => ({
+      center: [lng, lat] as [number, number],
+      bounds: { west: lng - 0.02, east: lng + 0.02, south: lat - 0.02, north: lat + 0.02 },
+    });
+    const london = view([-0.1276, 51.5072]);
+    function Card({ at, chosen }: { at: typeof london; chosen: MapChosenArea | null }) {
+      const { mapPlaceName, placeChosen, readerInView } = useMapPlaceName({
+        cityId: "london", ...at, arrival: null, unsettledName: "London", chosen, viewer: null, reader: null, away: false,
+      });
+      return createElement(MapArrivalCard, {
+        placeName: mapPlaceName, placeChosen, readerHere: readerInView, onUseLocation: () => {}, onChooseArea: () => {},
+      });
+    }
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    const card = (at: typeof london, chosen: MapChosenArea | null = null) => {
+      act(() => root.render(createElement(Card, { at, chosen })));
+      return host.querySelector("h2")?.textContent;
+    };
+    try {
+      expect(card(london)).toBe("Where to?"); // `/map` and `/map/arrival`
+      expect(card(london, { ...willesden, center: [...willesden.center] })).toBe("Where to?"); // still flying
+      expect(card(view(willesden.center), { ...willesden, center: [...willesden.center] })).toBe("Willesden");
+      route.city = "london";
+      expect(card(london)).not.toBe("Where to?");
+    } finally {
+      delete route.city;
+      act(() => root.unmount());
+      host.remove();
+    }
   });
 
   it("drops Near me once no location is shared", () => {

@@ -63,7 +63,8 @@ export function useMapPlaceName({ cityId, center, bounds, arrival, unsettledName
   });
 
   // A choice names the view once the camera reaches it.
-  const mapPlaceName = chosenNamesView && !flying && chosen.kind !== "near-me" ? mapChipLabel : placeName;
+  const placeChosen = chosenNamesView && !flying && chosen.kind !== "near-me";
+  const mapPlaceName = placeChosen ? mapChipLabel : placeName;
   const settled = bounds !== null;
   useEffect(() => {
     publishShownPlace(settled ? { name: mapPlaceName, away } : null);
@@ -73,6 +74,8 @@ export function useMapPlaceName({ cityId, center, bounds, arrival, unsettledName
   return {
     mapPlaceName,
     mapChipLabel,
+    /** The reader chose the place that names this view. */
+    placeChosen,
     readerInView: Boolean(here && bounds && here.lng >= bounds.west && here.lng <= bounds.east &&
       here.lat >= bounds.south && here.lat <= bounds.north),
   };

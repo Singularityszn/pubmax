@@ -2581,6 +2581,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       searchQueryCameraOwnedRef.current = trimmedMapQuery;
       // Already on that curated city guide → fly in place (no remount).
       if (place.placeKind === "curated" && place.cityId === cityId) {
+        dismissMapFirstVisitArrivalOnMapUse();
         moveMapCameraTo({ center: place.center, zoom: place.flyZoom });
         clearLogIntent();
         setMapOverlay("none");
@@ -2600,6 +2601,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     (targetCityId: CityId) => {
       if (targetCityId === cityId) {
         setMapOverlay("none");
+        dismissMapFirstVisitArrivalOnMapUse();
         changeMapSearchQuery("");
         return;
       }
@@ -2755,7 +2757,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     ],
   );
 
-  const { mapPlaceName, mapChipLabel, readerInView } = useMapPlaceName({
+  const { mapPlaceName, mapChipLabel, placeChosen, readerInView } = useMapPlaceName({
     cityId, center: mapViewport.center, bounds: mapBounds, arrival: ukPlaceArrival, unsettledName: mapContextName,
     chosen: mapChosenArea, viewer: userLocation, reader: readerPosition, away: outsideCuratedBounds,
   });
@@ -3758,7 +3760,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       <>
       {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive || outsideCuratedBounds} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, stops, rows) => { mergeSlimVenues(rows); loadPlan(stops.map((stop) => stop.venueId), () => { activateGeneratedPlan(area, stops); setActiveCrawl(null); }); }} onCommit={(maxPrice) => setFilters((held) => withPintBudget(held, maxPrice))} /> : null}
       {showMapWelcome && !detailOpen && !planningOpen && !explorePin && mapOverlay === "none" ? (
-        <MapArrivalCard placeName={mapPlaceName} readerHere={readerInView} onUseLocation={() => runNearMe("arrival")} onChooseArea={() => openChooseArea(null, true)} />
+        <MapArrivalCard placeName={mapPlaceName} placeChosen={placeChosen} readerHere={readerInView} onUseLocation={() => runNearMe("arrival")} onChooseArea={() => openChooseArea(null, true)} />
       ) : null}
       <ChooseAreaDesktopDialog
         open={!mobileViewport && (mapOverlay === "choose-area" || mapOverlay === "area")}
