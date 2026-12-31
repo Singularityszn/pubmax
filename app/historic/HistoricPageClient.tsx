@@ -25,6 +25,7 @@ import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import PlacePhoto from "@/components/listing/PlacePhoto";
 import { boroughPlacePhoto, pubPlacePhoto } from "@/components/listing/placePhotoRules";
 import FactCreditLine from "@/components/listing/FactCreditLine";
+import PriceBadge from "@/components/PriceBadge";
 import SiteNav from "@/components/nav/SiteNav";
 import EmptyState from "@/components/ui/empty-state";
 import Screen from "@/components/ui/screen";
@@ -40,10 +41,15 @@ import {
   INDEX_PAGE_SIZE,
   type HistoricFilterQuery,
 } from "@/lib/pageFilters";
+import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
+import { formatPrice } from "@/lib/venues";
 import HistoricFilters from "./HistoricFilters";
 
 import "@/components/listing/listing.css";
 import "./historic.css";
+
+export const LISTED_PATH = "/historic?listed=1";
+export const LISTED_HEADING = "Listed pubs in London";
 
 /** The whole index, counted on the server, for the desktop side pane. */
 export type HistoricIndexSummary = {
@@ -121,7 +127,7 @@ function HistoricPane({
           </div>
           <div>
             <dt>Listed buildings</dt>
-            <dd>{summary.listed}</dd>
+            <dd><Link href={LISTED_PATH}>{summary.listed}</Link></dd>
           </div>
         </dl>
         {summary.oldest ? (
@@ -151,6 +157,7 @@ function dateParts(pub: HistoricPub): { figure: string; kind: string } | null {
 
 export default function HistoricPageClient({
   pubs,
+  pints,
   totalPubs,
   matchingPubs,
   boroughs,
@@ -160,6 +167,8 @@ export default function HistoricPageClient({
   summary,
 }: {
   pubs: HistoricPub[];
+  /** The listed pint price by venue id. Null when we hold none. */
+  pints: Record<string, number | null>;
   totalPubs: number;
   matchingPubs: number;
   boroughs: string[];
@@ -180,11 +189,14 @@ export default function HistoricPageClient({
       <Screen
         as="section"
         className="historicScreen"
-        title={<>London&rsquo;s historic pubs</>}
+        title={filters.listedOnly ? LISTED_HEADING : <>London&rsquo;s historic pubs</>}
         titleId="historicHeading"
         lede={
           <>
-            {totalPubs} pubs from Wikipedia and Wikidata. <DataCreditsLink className="historicCreditsLink" />
+            {filters.listedOnly
+              ? `${summary.listed} listed pubs.`
+              : `${totalPubs} pubs from Wikipedia and Wikidata.`}{" "}
+            <DataCreditsLink className="historicCreditsLink" />
           </>
         }
         primary={<Link prefetch={false} href="/map">Open the map</Link>}
@@ -225,6 +237,7 @@ export default function HistoricPageClient({
                     const meta = [pub.borough, looseDate, grade, status].filter(Boolean).join(", ");
                     // Only a photograph OF this pub, matched by venue id.
                     const photo = pubPlacePhoto(pub.venueId);
+                    const pint = pub.venueId && !status ? pints[pub.venueId] : null;
                     return (
                       <li key={pub.slug} className="historicEntry">
                         <p className="historicDate">
@@ -240,6 +253,14 @@ export default function HistoricPageClient({
                             <Link href={`/historic/${pub.slug}`}>{pub.name}</Link>
                           </h2>
                           {meta ? <p className="historicEntryMeta">{meta}</p> : null}
+                          {pint != null && pub.venueId ? (
+                            <p className="historicEntryPint">
+                              <PriceBadge variant="current" band={priceBand(pint, priceBandAreaForVenue(pub.venueId))}>
+                                {formatPrice(pint)}
+                              </PriceBadge>{" "}
+                              a pint
+                            </p>
+                          ) : null}
                           <p className="historicHook">{pub.hook}</p>
                           {photo ? (
                             <PlacePhoto

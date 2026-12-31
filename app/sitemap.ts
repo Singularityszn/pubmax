@@ -180,6 +180,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/stations", priority: 0.8, changeFrequency: "weekly", lastModified: pricesModified },
     { path: "/pint-index", priority: 0.8, changeFrequency: "monthly", lastModified: pintIndexPublished },
     { path: "/historic", priority: 0.8, changeFrequency: "weekly", lastModified: historicModified },
+    { path: "/historic?listed=1", priority: 0.7, changeFrequency: "weekly", lastModified: historicModified },
     // Pub of the week turns each Monday through the same cited history list.
     { path: "/guides", priority: 0.6, changeFrequency: "weekly", lastModified: historicModified },
     // The pint price time machine. Its own history file dates it: the rows are

@@ -238,7 +238,18 @@ export default function HistoricPubDetail({
               {grade ? (
                 <div>
                   <dt>Listing</dt>
-                  <dd>{grade}</dd>
+                  <dd>
+                    <Link href="/historic?listed=1" className="hdBoroughLink">{grade}</Link>
+                    {pub.listedRef ? (
+                      <>
+                        {", "}
+                        <a className="hdCite" href={pub.listedRef} target="_blank" rel="noopener noreferrer">
+                          Historic England
+                          <ExternalLink size={14} aria-hidden="true" />
+                        </a>
+                      </>
+                    ) : null}
+                  </dd>
                 </div>
               ) : null}
               {status ? (

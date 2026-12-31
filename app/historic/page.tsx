@@ -16,13 +16,20 @@ import {
   historicIndexHref,
   paginateIndexRows,
   parseHistoricFilterQuery,
+  type HistoricFilterQuery,
 } from "@/lib/pageFilters";
+import { getCity } from "@/lib/cities";
+import { comparableVenuePint } from "@/lib/comparableVenuePint";
+import { stationPintVenues } from "@/lib/stationPages";
 import { loadGroupedVenues } from "@/lib/venueDataset";
+import { readCityVenueIndex } from "@/lib/venueIndex";
 import HistoricBoroughLinks, {
   type HistoricBoroughLink,
 } from "@/components/seo/HistoricBoroughLinks";
 import { PUB_PHOTOS } from "@/lib/landingImagery";
 import HistoricPageClient, {
+  LISTED_HEADING,
+  LISTED_PATH,
   type HistoricIndexSummary,
 } from "./HistoricPageClient";
 
@@ -43,8 +50,21 @@ const HISTORIC_DESCRIPTION =
 
 const readRegister = cache(loadHistoricPubs);
 
+// The listed pubs are the one filtered view with its own address in search.
+async function listedMetadata(filters: HistoricFilterQuery): Promise<Metadata> {
+  const listed = (await readRegister()).filter((pub) => pub.listed);
+  const plain = historicIndexHref(filters, 1) === LISTED_PATH;
+  return indexPageMetadata(
+    LISTED_PATH,
+    plain ? paginateIndexRows(listed, filters.page).page : 1,
+    LISTED_HEADING,
+    `${listed.length} listed pubs in London, each with its grade and a pint price where we have one.`,
+  );
+}
+
 export async function generateMetadata({ searchParams }: HistoricPageProps): Promise<Metadata> {
   const filters = parseHistoricFilterQuery((await searchParams) ?? {});
+  if (filters.listedOnly) return listedMetadata(filters);
   const page = filters.page > 1 && historicIndexHref(filters, 1) === "/historic"
     ? paginateIndexRows(await readRegister(), filters.page).page
     : 1;
@@ -117,9 +137,10 @@ type HistoricPageProps = {
 export default async function HistoricPage({
   searchParams,
 }: HistoricPageProps) {
-  const [pubs, venues] = await Promise.all([
+  const [pubs, venues, index] = await Promise.all([
     readRegister(),
     loadGroupedVenues(),
+    readCityVenueIndex(getCity("london")),
   ]);
   const boroughs = availableBoroughs(pubs);
   const parsedFilters = parseHistoricFilterQuery((await searchParams) ?? {});
@@ -134,10 +155,16 @@ export default async function HistoricPage({
   const pageResult = paginateIndexRows(matching, filters.page);
   const resolvedFilters = { ...filters, page: pageResult.page };
   const boroughLinks = buildBoroughLinks(pubs, venues);
+  const shown = new Set(pageResult.rows.map((pub) => pub.venueId));
+  const pints = Object.fromEntries(
+    stationPintVenues(venues.filter((venue) => shown.has(venue.id)), index)
+      .map((venue) => [venue.id, comparableVenuePint(venue)]),
+  );
   return (
     <>
       <HistoricPageClient
         pubs={pageResult.rows}
+        pints={pints}
         totalPubs={pubs.length}
         matchingPubs={matching.length}
         boroughs={boroughs}
