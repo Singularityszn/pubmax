@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import type { Drink } from "@/lib/drinks";
 import { haversineKm } from "@/lib/haversine";
 import { localBeerCell } from "@/lib/localBeerCell";
-import { nearDrinkListsFor, nearDrinkSize } from "@/lib/nearDrinkMenu";
+import { nearDrinkListsFor, nearDrinkSize, pinnedMenuPint } from "@/lib/nearDrinkMenu";
 import { cheapestNearDrinks, findNearDrinks, type NearDrinkArea, type NearDrinkPubRow } from "@/lib/nearDrinks";
 
 const pub = (id: string, lat: number, lng: number, prices: NearDrinkPubRow[4] = [[500, "Lager", "Pint", "2026-12-01"]]): NearDrinkPubRow =>
@@ -65,4 +66,29 @@ it("calls only a stated pint a pint", () => {
   expect(["pint", "568ml", "half", "draught", "bottle", "330 ml", ""].map((text) => nearDrinkSize(text)))
     .toEqual(["Pint", "Pint", "Half", null, "Bottle", "330 ml", null]);
   expect(nearDrinkSize("pint", true)).toBeNull();
+});
+
+describe("the pint behind a map pin", () => {
+  const line = (name: string, servingSize: string | undefined, category = "beer") => ({
+    name, category, servingSize, priceGbp: 5, provenance: { source: "venue-menu", observedAt: "2026-12-01T12:00:00Z" },
+  }) as unknown as Drink;
+  const pin = { amount: 500, day: "2026-12-01" };
+  const bothOrders = (menu: Drink[], name?: string) => {
+    const [first, second] = [menu, menu.toReversed()].map((lines) => pinnedMenuPint(lines, { ...pin, name }));
+    expect(second).toEqual(first);
+    return first;
+  };
+
+  it("takes the beer the pin names, never another at the same price on the same day", () => {
+    expect(bothOrders([line("Stella", "pint"), line("GUINNESS", "pint")], "Guinness")).toEqual({ name: "GUINNESS", size: "Pint" });
+    expect(bothOrders([line("Stella", "pint"), line("Guinness", undefined)], "Guinness")).toEqual({ name: "Guinness", size: null });
+    expect(bothOrders([line("Stella", "pint"), line("Guinness", "half")], "Guinness")).toBeNull();
+    expect(bothOrders([line("Stella", "pint"), line("Amstel", "pint")], "Guinness")).toBeNull();
+  });
+
+  it("names a beer for an unnamed pin only when the menu settles it", () => {
+    expect(bothOrders([line("Stella", "pint"), line("Amstel", "pint"), line("Strongbow", "pint")])).toEqual({ name: "Amstel", size: "Pint" });
+    expect(bothOrders([line("Strongbow", "pint"), line("Corona", "bottle")])).toBeNull();
+    expect(bothOrders([line("Stella", undefined), line("Amstel", undefined)])).toBeNull();
+  });
 });

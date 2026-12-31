@@ -4,6 +4,7 @@ import { isComparablePintServing, isPintServingField } from "@/lib/comparablePin
 import { isDemoDrinkProvenance, type Drink } from "@/lib/drinks";
 import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
 import { genuineTeaListing } from "@/lib/genuineTea";
+import { londonDayKey } from "@/lib/londonHour";
 import { nearDrinkForBeer, type NearDrinkId } from "@/lib/nearDrinks";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 
@@ -84,4 +85,30 @@ export function isListedNearDrink(drink: Drink): boolean {
   const { provenance, priceGbp } = drink;
   return Number.isFinite(priceGbp) && priceGbp > 0 && !provenance.menuOnly && provenance.priceColumn === undefined
     && !isDemoDrinkProvenance(provenance) && provenance.source !== "app-dataset" && Boolean(provenance.observedAt);
+}
+
+export function isSameDrinkName(a: string, b: string): boolean {
+  const plain = (name: string) => name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g, "");
+  return plain(a) === plain(b);
+}
+
+/**
+ * The menu line behind a map pin's pint. A pin that names its beer takes that beer only.
+ * One that names none takes a stated pint at its price, or the one beer there with no stated size.
+ */
+export function pinnedMenuPint(
+  menu: readonly Drink[],
+  pin: { amount: number; day: string; name?: string },
+): { name: string; size: string | null } | null {
+  const lines = menu
+    .filter((drink) => isListedNearDrink(drink) && Math.round(drink.priceGbp * 100) === pin.amount
+      && londonDayKey(Date.parse(drink.provenance.observedAt!)) === pin.day
+      && nearDrinkListsFor(drink, true).includes("pint")
+      && (!pin.name || isSameDrinkName(drink.name, pin.name)))
+    .map(({ name, servingSize, provenance }) => ({ name, size: nearDrinkSize(servingSize, provenance.assumedPint) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const pint = lines.find(({ size }) => size === "Pint");
+  if (pint) return pint;
+  const unstated = lines.filter(({ size }) => size === null);
+  return unstated[0] && unstated.every(({ name }) => isSameDrinkName(name, unstated[0]!.name)) ? unstated[0] : null;
 }

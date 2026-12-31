@@ -13,7 +13,7 @@ import { currentIrishMenuRows } from "@/lib/iePriceRow";
 import { localBeerCell } from "@/lib/localBeerCell";
 import { londonDayKey } from "@/lib/londonHour";
 import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
-import { isListedNearDrink, nearDrinkListsFor, nearDrinkSize } from "@/lib/nearDrinkMenu";
+import { isListedNearDrink, isSameDrinkName, nearDrinkListsFor, nearDrinkSize, pinnedMenuPint } from "@/lib/nearDrinkMenu";
 import { NEAR_DRINKS, type NearDrinkArea, type NearDrinkId, type NearDrinkPrice, type NearDrinkPubRow } from "@/lib/nearDrinks";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
@@ -90,22 +90,23 @@ class Lists {
   }
 }
 
-type SlimPint = { cheapestPrice: number | null; cheapestPint?: string; priceObservedAt?: string };
+type SlimPint = { cheapestPrice: number | null; cheapestPint?: string; measure?: string; priceObservedAt?: string };
 
-/** The menu line that gave a pin its price. It holds the drink's own name, and its size only where the menu states one. */
-function pinnedLine(menu: readonly Drink[], amount: number, day: string): Listed | null {
-  const lines = menu.filter((drink) => isListedNearDrink(drink) && drink.category === "beer" && Math.round(drink.priceGbp * 100) === amount
-    && londonDayKey(Date.parse(drink.provenance.observedAt!)) === day)
-    .map(({ name, servingSize, provenance }) => ({ amount, day, name: shortName(name), size: nearDrinkSize(servingSize, provenance.assumedPint) }));
-  return lines.find(({ size }) => size === "Pint") ?? lines.find(({ size }) => size === null) ?? null;
+function pinnedLine(menu: readonly Drink[], amount: number, day: string, name?: string): Listed | null {
+  const line = pinnedMenuPint(menu, { amount, day, name });
+  return line && { amount, day, name: shortName(line.name), size: line.size };
 }
 
 function curatedPin(slim: SlimPint, menu: readonly Drink[]): Listed | null {
   if (comparablePint(slim) === null || !slim.priceObservedAt) return null;
+  const { cheapestPint: name, measure } = slim;
   const amount = Math.round(slim.cheapestPrice! * 100);
   const day = slim.priceObservedAt.slice(0, 10);
-  // With no menu line the price came from the pint dataset, which holds pints only.
-  return pinnedLine(menu, amount, day) ?? { amount, day, name: shortName(slim.cheapestPint || "Pint"), size: "Pint" };
+  const line = pinnedLine(menu, amount, day, name);
+  // Some pint surveys never reach the menu. Their pin counts only when it names the beer and states a pint.
+  const otherSize = menu.some((drink) => Math.round(drink.priceGbp * 100) === amount && isSameDrinkName(drink.name, name ?? ""));
+  if (line || !name || measure !== "pint" || otherSize) return line;
+  return { amount, day, name: shortName(name), size: "Pint" };
 }
 
 function baseMenu(id: string, rows: readonly UkPriceBundleRow[]): Drink[] {
