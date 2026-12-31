@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
+import { listCaption, sharedLists } from "@/lib/chatCollections";
 import { groupPicks } from "@/lib/groupPicks";
 import { isGroupMember } from "@/lib/messageGroupThread";
 import type { PickedVenue } from "./MessageVenuePicker";
@@ -21,7 +22,7 @@ import MessageVenueCard from "./MessageVenueCard";
 export default function GroupChatPicks({ controls, title, messages, conversationId, viewer, older, onClose, onAdd }: {
   controls: GroupControls;
   title: string; messages: readonly MessageDTO[]; conversationId: string; viewer: string; older: boolean;
-  onClose: () => void; onAdd?: (venue?: PickedVenue) => void;
+  onClose: () => void; onAdd?: (venue?: PickedVenue, caption?: string) => void;
 }) {
   const heading = useId();
   const card = useRef<HTMLDivElement>(null);
@@ -39,7 +40,6 @@ export default function GroupChatPicks({ controls, title, messages, conversation
         </div>
         <SharedCards controls={controls} key={messages[0]?.id} messages={messages} conversationId={conversationId} viewer={viewer}
           older={older} onClose={onClose} onAdd={onAdd} />
-        {onAdd && <Button type="button" variant="secondary" onClick={() => { onClose(); onAdd(); }}>Suggest a pub</Button>}
       </div>
     </div>, document.body,
   );
@@ -47,7 +47,7 @@ export default function GroupChatPicks({ controls, title, messages, conversation
 
 function SharedCards({ controls, messages, conversationId, viewer, older, onClose, onAdd }: {
   controls: GroupControls;
-  messages: readonly MessageDTO[]; conversationId: string; viewer: string; older: boolean; onClose: () => void; onAdd?: (venue?: PickedVenue) => void;
+  messages: readonly MessageDTO[]; conversationId: string; viewer: string; older: boolean; onClose: () => void; onAdd?: (venue?: PickedVenue, caption?: string) => void;
 }) {
   const [extra, setExtra] = useState<{ rows: MessageDTO[]; more: boolean }>({ rows: [], more: older });
   const [busy, setBusy] = useState(false);
@@ -55,7 +55,13 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
   const rows = [...extra.rows, ...messages];
-  const { places, nights } = groupPicks(conversationId, rows);
+  const [collection, select] = useState("");
+  const lists = sharedLists(conversationId, rows);
+  const selected = lists.get(collection);
+  const all = groupPicks(conversationId, rows);
+  const { nights } = all;
+  const places = selected ? groupPicks(conversationId, selected.messages).places : all.places;
+  const caption = selected ? listCaption(selected.name) : undefined;
   async function loadEarlier() {
     if (request.current) return;
     const controller = request.current = new AbortController();
@@ -92,7 +98,13 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
   }
 
   return <>
-    <GroupChatIdeas messages={messages} conversationId={conversationId} cards={places.map(place => place.card)}
+    {lists.size > 0 && <label className="groupCollection">Shared list
+      <select value={selected ? collection : ""} onChange={event => select(event.target.value)}>
+        <option value="">All places</option>
+        {[...lists].map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}
+      </select>
+    </label>}
+    <GroupChatIdeas key={collection} messages={messages} conversationId={conversationId} cards={places.map(place => place.card)}
       controls={controls} close={onClose} />
     {!!places.length && <h3>Places to try</h3>}
     {!places.length && !nights.length && <p className="messageConfirmLine">Pubs you send in this chat appear here.</p>}
@@ -103,11 +115,14 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
         {onAdd && !people.has(viewer) && (
           <Button variant="ghost" onClick={() => {
             onClose();
-            onAdd({ id: card.venueId, name: card.name, area: card.area });
+            onAdd({ id: card.venueId, name: card.name, area: card.area }, caption);
           }}>Suggest this too</Button>
         )}
       </div>
     ))}
+    {onAdd && <Button type="button" variant="secondary" onClick={() => { onClose(); onAdd(undefined, caption); }}>
+      {selected ? "Add a pub to the list" : "Suggest a pub"}
+    </Button>}
     {nights.length > 0 && <>
       <GroupPassport key={JSON.stringify(nights.slice(0, 8).map(night => night.planId))}
         nights={nights} groupId={conversationId} viewer={viewer} />

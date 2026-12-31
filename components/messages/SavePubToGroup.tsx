@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
+import { COLLECTION_NAME_LIMIT, listCaption } from "@/lib/chatCollections";
 import { canInviteGroup } from "@/lib/groupNightView";
 import { groupPickStep } from "@/lib/groupPicks";
 import { newMessageClientId } from "@/lib/messageComposer";
@@ -17,6 +18,8 @@ export default function SavePubToGroup({ viewer, account, venueId, name, onClose
 }) {
   const router = useRouter();
   const [state, dispatch] = useReducer(groupPickStep, { step: "loading" });
+  const [list, setList] = useState("");
+  const caption = listCaption(list);
   const sending = useRef<AbortController | null>(null);
   useEffect(() => () => sending.current?.abort(), []);
   useEffect(() => {
@@ -36,7 +39,7 @@ export default function SavePubToGroup({ viewer, account, venueId, name, onClose
     const controller = sending.current = new AbortController();
     const signal = AbortSignal.any([controller.signal, readProviderAccountSignal(), AbortSignal.timeout(15_000)]);
     dispatch({ type: "send" });
-    const result = await sendPubToChat({ viewer, conversationId: state.chat.id, venueId, clientMessageId: state.key, signal });
+    const result = await sendPubToChat({ viewer, conversationId: state.chat.id, venueId, clientMessageId: state.key, signal, caption });
     if (controller.signal.aborted || (signal.aborted && signal.reason?.name !== "TimeoutError")) return;
     if (result.outcome === "sent") {
       invalidateMessagesInbox(viewer);
@@ -64,6 +67,15 @@ export default function SavePubToGroup({ viewer, account, venueId, name, onClose
       </>}
       {"chat" in state && <>
         <p>Send <strong>{name}</strong> to <strong>{conversationRowName(state.chat, viewer)}</strong>?</p>
+        <details className="groupCollection">
+          <summary>{caption || "Name a shared list"}</summary>
+          <label>List name
+            <input value={list} onChange={event => setList(event.target.value)}
+              maxLength={COLLECTION_NAME_LIMIT} disabled={state.step !== "confirm"}
+              placeholder="Summer ideas" autoComplete="off" />
+          </label>
+          <p>The list name appears in the group message.</p>
+        </details>
         {state.step === "retry" && <p role="alert">{state.message}</p>}
         <Button disabled={state.step === "sending"} onClick={() => void send()}>
           {state.step === "sending" ? "Sending…" : state.step === "retry" ? "Try again" : "Send to group"}

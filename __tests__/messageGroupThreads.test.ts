@@ -10,6 +10,7 @@
 // membership is still its own pair columns, nothing was backfilled into the
 // members table, and every refusal a 1:1 made it still makes.
 
+import { listCaption, sharedLists } from "@/lib/chatCollections";
 import { groupPicks } from "@/lib/groupPicks";
 import { sharedRoute, wherePoll, groupMemories } from "@/lib/groupChatIdeas";
 import type { MessageDTO } from "@/lib/messages";
@@ -331,4 +332,26 @@ it("only prepares a walk and poll from current, distinct places and never pulls 
   const rows: MessageDTO[] = [photo, { ...photo, id: "b", flagged: true }, { ...photo, id: "c", unsent: true },
     { ...photo, id: "d", conversationId: "other" }];
   expect(groupMemories("group", rows).photos).toEqual([photo]);
+});
+
+it("keeps list names and distinct supporters with the same visible pub card and group", () => {
+  const card = { venueId: "venue-114", name: "The Angel", area: "Islington", priceGbp: null, mapUrl: "/map" } as const;
+  const saved: MessageDTO = {
+    id: "a", conversationId: "group", senderHandle: "ken", createdAt: "2026-12-01", read: true, flagged: false,
+    body: listCaption("  Summer  ideas  "), attachment: { kind: "venue", venueId: card.venueId, card },
+  };
+  const rows: MessageDTO[] = [saved,
+    { ...saved, id: "b", body: listCaption("SUMMER ideas"), senderHandle: "jo" },
+    { ...saved, id: "c", body: listCaption("Other group"), conversationId: "other" },
+    { ...saved, id: "d", body: listCaption("Old"), unsent: true },
+    { ...saved, id: "e", body: listCaption("Text"), attachment: undefined },
+    { ...saved, id: "f", body: listCaption("Hidden"), flagged: true },
+    { ...saved, id: "g", body: "Fancy summer ideas?", senderHandle: "sam" },
+  ];
+  expect(listCaption(" ")).toBe("");
+  const lists = sharedLists("group", rows);
+  expect([...lists.keys()]).toEqual(["summer ideas"]);
+  expect(lists.get("summer ideas")?.name).toBe("Summer ideas");
+  expect(groupPicks("group", lists.get("summer ideas")!.messages).places[0]?.people.size).toBe(2);
+  expect(groupPicks("group", rows).places[0]?.people.size).toBe(3);
 });

@@ -306,3 +306,25 @@
   flex: none;
   color: var(--pint);
 }
+
+.groupCollection {
+  display: grid;
+  gap: var(--space-2);
+  font-weight: 600;
+  min-width: 0;
+}
+.groupCollection summary { cursor: pointer; padding-block: var(--space-3); }
+.groupCollection :is(input, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  background: var(--panel-raised);
+  border: var(--field-border);
+  color: var(--ink);
+  border-radius: var(--radius);
+  padding-inline: var(--space-3);
+  font: inherit;
+  font-weight: 400;
+}
+.groupCollection p { color: var(--ink-soft); font-size: var(--text-sm); font-weight: 400; }
