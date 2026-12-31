@@ -169,7 +169,7 @@ test("mobile Plan flow stays tappable and usable at 390px", { tag: "@disposable-
 
   // Lock lands on the plan page at its share step (#share since #816).
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(#share)?$/);
-  await expect(page.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Who.s coming/ })).toBeVisible();
   await expect(page.locator("#crew").getByText(`@${planHost.handle}`, { exact: true })).toBeVisible();
   await expectTouchHeight(page.getByRole("button", { name: "In", exact: true }));
   await expectTouchHeight(page.getByRole("button", { name: "On the way", exact: true }));

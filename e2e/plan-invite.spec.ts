@@ -94,7 +94,7 @@ test("a signed-out visitor sees the crawl and who's in, replies with a first nam
   // which must never render as if it were a real figure.
   await expect(page.locator(".invite")).not.toContainText("No price");
 
-  // Who's in stays public.
+  // Who's coming stays public.
   await expect(page.locator(".inviteRsvp__who")).toHaveCount(0);
   await expect(page.locator(".inviteRsvp__as")).toHaveCount(0);
 
@@ -256,7 +256,7 @@ test("Copy invite link shows for the host's own session and never for an anonymo
   const anonymous = await browser.newContext();
   const anonymousPage = await anonymous.newPage();
   await anonymousPage.goto(page.url().replace(/#.*$/, ""));
-  await expect(anonymousPage.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
+  await expect(anonymousPage.getByRole("heading", { name: /Who.s coming/ })).toBeVisible();
   await expect(anonymousPage.getByRole("button", { name: "Copy invite link" })).toHaveCount(0);
   await anonymous.close();
 });

@@ -98,14 +98,14 @@ test("a host capability cookie without its bound account shows no Night Receipt"
     expect(hostCookie).toBeDefined();
 
     await openPlan(page, planId, true);
-    await expect(page.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Who.s coming/ })).toBeVisible();
     const receipt = page.getByRole("region", { name: "Receipt" });
     await expect(receipt).toBeVisible();
     await expect(receipt.getByText("Receipt night", { exact: true })).toBeVisible();
     await expect(receipt.getByText(`@${guestHandle}`, { exact: true })).toHaveCount(0);
 
     await openPlan(guestPage, planId, true);
-    await expect(guestPage.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
+    await expect(guestPage.getByRole("heading", { name: /Who.s coming/ })).toBeVisible();
     await expect(guestPage.getByText(`@${guestHandle}`, { exact: true }).first()).toBeVisible();
     await expect(guestPage.getByRole("region", { name: "Receipt" })).toHaveCount(0);
     await expectPrivateReceipt(guestPage.request, planId, guest.accessToken);
@@ -133,7 +133,7 @@ test("a host capability cookie without its bound account shows no Night Receipt"
     expect(await refusedArrival.json()).toMatchObject({ code: "PLAN_SIGN_IN_REQUIRED" });
     await openPlan(signedOutPage, planId, false);
     await expect(signedOutPage.getByRole("heading", { level: 1, name: /^Your night out/ })).toBeVisible();
-    await expect(signedOutPage.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
+    await expect(signedOutPage.getByRole("heading", { name: /Who.s coming/ })).toBeVisible();
     await expect(signedOutPage.getByRole("region", { name: "Receipt" })).toHaveCount(0);
 
     const publicContext = await browser.newContext({ ...testInfo.project.use });

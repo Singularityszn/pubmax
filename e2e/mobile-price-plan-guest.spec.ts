@@ -27,7 +27,7 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   const account = await seedRealPlanHost(firstPage);
   accounts.push(account);
   const handle = await completeRealPlanHostOnboarding(firstPage);
-  for (const step of ["What should we call you?", "When's your birthday?", "You're in."]) {
+  for (const step of ["What should we call you?", "When's your birthday?", "You're set up."]) {
     await firstPage.getByRole("dialog", { name: step, exact: true }).getByRole("button", { name: "Skip", exact: true }).click();
   }
   await firstDevice.close();

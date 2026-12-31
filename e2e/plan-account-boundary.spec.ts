@@ -560,7 +560,7 @@ async function finishNewAccount(page: Page) {
   // The link signs in on one page and asks for the handle on the next, so each page has its own wait.
   await expect(page).toHaveURL(/\/u\/you\?/);
   await claimPublicHandle(page);
-  for (const step of ['What should we call you?', "When's your birthday?", "You're in."]) {
+  for (const step of ['What should we call you?', "When's your birthday?", "You're set up."]) {
     await page.getByRole('dialog', { name: step, exact: true }).getByRole('button', { name: 'Skip', exact: true }).click();
   }
   await page.waitForURL(/\/plan(\?|$)/, { waitUntil: 'load', timeout: 30_000 });
