@@ -29,6 +29,37 @@ const emptyGlass = new Map<string, number>([
 type Item = Record<string, unknown>;
 export const greenBarMenu = "https://www.thegreen1918.ie/_files/ugd/365b05_64797772f9d64649893a0dfd6ee700a6.pdf";
 
+// These two tap lists use “Stem” without a volume. Preserve the printed serving.
+// The 33cl pours and non-beer pints also stay on their menus, outside pint comparisons.
+type TapReading = readonly [label: string, category: string, size: string, eur: number];
+const galwayBay = new Map<string, { slug: string; items: readonly TapReading[] }>([
+  ["venue-ie-n10267923714", { slug: "oslo", items: [
+    ["Foam & Fury", "beer", "Stem", 6], ["Forbidden Cats", "beer", "Stem", 6],
+    ["Old Crows", "beer", "Stem", 6], ["Slurp", "beer", "Stem", 6.1],
+    ["Orange Velvet", "beer", "Stem", 6.5], ["Jackrabbit (Alcoholic Ginger Beer)", "other", "Pint", 6.9],
+  ] }],
+  ["venue-ie-w270805425", { slug: "brewdock", items: [["Delirium Tremens", "beer", "Stem", 6.5]] }],
+  ["venue-ie-n922793345", { slug: "thedewdrop", items: [["Zingibeer (Alcoholic Ginger Beer)", "other", "Pint", 6.5]] }],
+  ["venue-ie-n9925226608", { slug: "salthouse", items: [
+    ["Of Foam And Fury", "beer", "33cl", 5.8], ["Cave 'n' Castle", "beer", "33cl", 5.1], ["Suria", "beer", "33cl", 4.4],
+  ] }],
+  ["venue-ie-w683240615", { slug: "blacksheep", items: [
+    ["Kriek", "beer", "33cl", 6.2], ["Best Kind of Correct", "beer", "33cl", 6],
+    ["ZINGIBEER - GLUTEN FREE (Hard Ginger Beer)", "other", "Pint", 7.5],
+    ["Fullsail ZERO (0.50% IPA)", "alcohol-free", "Pint", 6],
+  ] }],
+]);
+
+export function reviewedIrishTapMeasure(row: Item): boolean {
+  if (row.observedAt !== "2026-12-31" || row.publisher !== "galwaybaybrewery.com" ||
+      row.menuOnly !== true || row.priceColumn !== undefined || row.assumedPint !== undefined ||
+      row.lane !== "site-harvest" || row.standing !== "listed" || typeof row.venueId !== "string") return false;
+  const venue = galwayBay.get(row.venueId);
+  return !!venue && row.sourceUrl === `https://galwaybaybrewery.com/${venue.slug}/` &&
+    venue.items.some(([name, category, serving, eur]) => row.drinkLabel === name &&
+      row.category === category && row.servingSize === serving && row.priceGbp === eur);
+}
+
 export function reviewedIrishWineMeasure(row: Item): boolean {
   if (row.category !== "wine" || row.menuOnly !== true ||
       row.priceColumn !== undefined || typeof row.drinkLabel !== "string" || typeof row.priceGbp !== "number" ||
@@ -60,8 +91,15 @@ function exactEdition(row: Item): boolean {
     row.priceColumn === undefined && row.assumedPint === undefined;
 }
 
-/** Preserve "pb" verbatim. The Limerick list does not define the abbreviation. */
+/** Keep the menu's own units when the exact source confirms a nonstandard serving. */
 export function isReviewedIrishServing(row: Item): boolean {
+  if (row.servingSize === "Stem" && row.originalServing === "Stem") {
+    return row.country === "IE" && row.currency === "EUR" && row.sourceType === "official_menu" &&
+      row.package === undefined && row.sourceSection === undefined && row.sourceOutlet === undefined &&
+      row.sizeBasis === undefined && reviewedIrishTapMeasure({
+        ...row, publisher: row.host, lane: "site-harvest", standing: "listed", priceGbp: row.priceEur,
+      });
+  }
   if (!exactEdition(row) || row.menuOnly !== true || row.category !== "wine") return false;
   if (row.servingSize === "pb") {
     return reviewedIrishWineMeasure({
