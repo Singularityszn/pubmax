@@ -37,7 +37,7 @@ test("keyless mobile priced submit refuses an unverified handle without saving",
 
   // The story is optional, behind the disclosure.
   await form.getByRole("button", { name: "Add a photo or note" }).click();
-  await form.getByLabel("Story").fill(story);
+  await form.getByLabel("Note").fill(story);
 
   await attachSpillBill(form);
   const submitted = page.waitForResponse(

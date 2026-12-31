@@ -131,7 +131,7 @@ async function openComposer(page: Page, account: 'A' | 'B' | null = 'A', writeSt
   // A signed-out person can type a price only.
   if (account) await form.getByRole('button', { name: 'Add a photo or note' }).click();
   if (writeStory) {
-    await form.getByRole('textbox', { name: 'Story', exact: true }).fill('A private typed story');
+    await form.getByRole('textbox', { name: 'Note', exact: true }).fill('A private typed story');
     await expect.poll(() => page.evaluate(key => JSON.parse(sessionStorage.getItem(key)!).form.note, DRAFT)).toBe('A private typed story');
   }
   return form;
@@ -155,7 +155,7 @@ for (const [departure, width] of [['provider sign-out', 390], ['provider sign-ou
     await page.evaluate(key => sessionStorage.setItem(key, '["old-mission"]'), MISSION);
     await form.getByRole('button', { name: 'Add note by voice' }).click();
     await page.evaluate(() => (window as HarnessWindow).g13Speech.deliver('A dictated secret'));
-    await expect(form.getByRole('textbox', { name: 'Story', exact: true })).toHaveValue('A private typed story A dictated secret');
+    await expect(form.getByRole('textbox', { name: 'Note', exact: true })).toHaveValue('A private typed story A dictated secret');
     if (departure === 'switch') await switchRememberedAccount(page, 'A', 'B');
     else if (departure === 'provider sign-out') await provider(page, null);
     else {
@@ -177,7 +177,7 @@ for (const [departure, width] of [['provider sign-out', 390], ['provider sign-ou
     await expect(newForm).toBeVisible();
     const extras = newForm.getByRole('button', { name: 'Add a photo or note' });
     if (await extras.isVisible()) await extras.click();
-    const story = newForm.getByRole('textbox', { name: 'Story', exact: true });
+    const story = newForm.getByRole('textbox', { name: 'Note', exact: true });
     await expect(story).toHaveValue('');
     await story.fill('B own story');
     await expect.poll(() => page.evaluate(key => JSON.parse(sessionStorage.getItem(key)!).form.note, DRAFT)).toBe('B own story');

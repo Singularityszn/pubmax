@@ -315,7 +315,7 @@ describe("first-run result and companion choice", () => {
 
   it("opens the map on the area just answered, and never carries a coordinate", async () => {
     await reachResult();
-    await tap("Explore the map");
+    await tap("Open the map");
     await historySettles();
     expect(router.push).toHaveBeenCalledWith("/map?to=piccadilly-soho");
     expect(hasSeenTour()).toBe(true);

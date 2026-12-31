@@ -132,7 +132,7 @@ for (const size of SIZES) {
     await expect(confirm).toBeVisible({ timeout: 45_000 });
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^£\d+\.\d{2} at .+\.$/);
     await expect(page.getByText(/Cheapest around Soho|Nearest priced pubs around Soho/)).toBeVisible();
-    await expectTouchTarget(page.getByRole("button", { name: "Explore the map" }));
+    await expectTouchTarget(page.getByRole("button", { name: "Open the map" }));
     await expectNoHorizontalOverflow(page);
     await saveShot(page, `web-3-result-${size.name}`);
 

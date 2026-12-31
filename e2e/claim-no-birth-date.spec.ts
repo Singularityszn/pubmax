@@ -164,7 +164,7 @@ async function typeAndLog(sheet: Locator, price: string): Promise<void> {
   await sheet.getByLabel("Price has changed").check();
   await sheet.getByRole("button", { name: "Log a price" }).click();
   // A pint goes through the one Pint Drop composer.
-  const composer = sheet.getByRole("form", { name: "Pint Drop composer" });
+  const composer = sheet.getByRole("form", { name: "Log a price" });
   await expect(composer).toBeVisible();
   await expect(composer).toContainText(`Posting as @${HANDLE}`);
   await composer.getByLabel("What did you pay?").fill(price);

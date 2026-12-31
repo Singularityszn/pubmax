@@ -47,7 +47,7 @@ test.describe("log intent doors", () => {
     await stub.signedInAs("A");
 
     await page.goto(SHARED_LINK);
-    const composer = page.getByRole("form", { name: "Pint Drop composer" });
+    const composer = page.getByRole("form", { name: "Log a price" });
     await expect(composer).toBeVisible({ timeout: 45_000 });
     await expect(composer.getByLabel("What did you pay?")).toHaveValue("6.50");
     await expect(composer.getByRole("button", { name: "Log it" })).toBeVisible();
@@ -58,7 +58,7 @@ test.describe("log intent doors", () => {
     test.slow();
     await quietMap(page, PHONE);
     await page.goto(SHARED_LINK);
-    const composer = page.getByRole("form", { name: "Pint Drop composer" });
+    const composer = page.getByRole("form", { name: "Log a price" });
     await expect(composer).toBeVisible({ timeout: 45_000 });
 
     await page.locator(".mobileSheetPortal .surfaceNavHome").click();
@@ -73,7 +73,7 @@ test.describe("log intent doors", () => {
     test.slow();
     await quietMap(page, DESKTOP);
     await page.goto(SHARED_LINK);
-    const composer = page.getByRole("form", { name: "Pint Drop composer" });
+    const composer = page.getByRole("form", { name: "Log a price" });
     await expect(composer).toBeVisible({ timeout: 45_000 });
     await expectSoleDesktopDrawer(page, "venue");
     await expect(composer.getByLabel("What did you pay?")).toHaveValue("6.50");

@@ -118,7 +118,7 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await first.check();
   await pick.getByRole("checkbox", { name: /^6 prices logged across 2 boroughs\./ }).uncheck();
 
-  await card.getByRole("button", { name: "Share the card" }).click();
+  await card.getByRole("button", { name: "Share", exact: true }).click();
   await expect(card.getByRole("status")).toHaveText("Sent.");
   const shared = await page.evaluate(() => (window as unknown as { __yearShared?: { title: string; text: string; url: string } }).__yearShared);
   expect(shared?.text).toBe(`My ${year} ${december ? "in pints" : "so far"}: 4 pubs visited, 3 nights out, 5 stops walked. Read yours on PUBMAXX.`);

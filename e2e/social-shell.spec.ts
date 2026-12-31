@@ -266,7 +266,7 @@ test("a reader can report a post and separately confirm a block on its author", 
   await page.getByText("Mute or block", { exact: true }).click();
   const block = page.getByRole("button", { name: `Block @${author}`, exact: true });
   await block.click();
-  await page.getByRole("button", { name: "Keep them" }).click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
   expect(writes).toEqual([submission, submission]);
   await block.click();
   const confirm = page.getByRole("button", { name: `Yes, block @${author}` });

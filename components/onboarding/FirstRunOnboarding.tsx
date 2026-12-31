@@ -493,7 +493,7 @@ export default function FirstRunOnboarding({
             </button>
           ) : canExplore ? (
             <button type="button" className="firstRunBack pressable" onClick={exploreMap}>
-              <MapPinned size={16} aria-hidden="true" /> Explore the map
+              <MapPinned size={16} aria-hidden="true" /> Open the map
             </button>
           ) : null}
           <button type="button" className="firstRunPrimary pressable" disabled={primaryDisabled} onClick={advance}>

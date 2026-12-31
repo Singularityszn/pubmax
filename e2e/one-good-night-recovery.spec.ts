@@ -59,7 +59,7 @@ test("fixture-backed normal bingo keeps count, sharing and visitor privacy with 
   await expect(board).toHaveCount(1);
   await expect(board.getByTestId("borough-bingo-count")).toContainText("11 of 33 boroughs");
   await expect(board.locator("li")).toHaveCount(33);
-  await board.getByRole("button", { name: "Share your card" }).click();
+  await board.getByRole("button", { name: "Share card" }).click();
   await expect(board.getByRole("status")).toHaveText("Link copied.");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`/u/${ACCOUNTS.A.handle}/boroughs/fixture`);
   await expect.poll(() => beenReads).toBeGreaterThan(0);

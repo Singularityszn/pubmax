@@ -170,14 +170,14 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await contract(await capturedAction(page, `/api/plans/${planId}/open-crew`, ownClientIp, () =>
         page.getByRole("button", { name: /^Post \d+ places? in Vibes$/ }).click()), 201, { crewId: uuid });
       await expect(page).toHaveURL(/\/social\/crews\/[a-f0-9-]{36}/);
-      const hostRoster = page.getByRole("region", { name: "Who is in" });
+      const hostRoster = page.getByRole("region", { name: "Who’s coming" });
       const hostGuest = hostRoster.getByRole("listitem").filter({ hasText: `@${guestHandle}` });
       await expect(hostGuest).toBeVisible();
       await expect(hostGuest.getByText("In", { exact: true })).toBeVisible();
       await guest.goto(`/invite/${invite}`);
       await expect(guest).toHaveURL(/\/social\/crews\/[a-f0-9-]{36}/);
       await expect(guest.getByRole("heading", { level: 1, name: "You’re in", exact: true })).toBeVisible();
-      const guestRoster = guest.getByRole("region", { name: "Who is in" });
+      const guestRoster = guest.getByRole("region", { name: "Who’s coming" });
       const guestEntry = guestRoster.getByRole("listitem").filter({ hasText: `@${guestHandle}` });
       await expect(guestEntry).toBeVisible();
       await expect(guestEntry.getByText("In", { exact: true })).toBeVisible();

@@ -159,14 +159,14 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
   await expect(dialog.getByRole("status")).toContainText("1 pub found");
   await venueCombobox.press("ArrowDown");
   await venueCombobox.press("Enter");
-  await expect(dialog.getByLabel("Selected venue")).toContainText("The Proof Arms");
+  await expect(dialog.getByLabel("Selected pub")).toContainText("The Proof Arms");
   await dialog.getByLabel("Post type").selectOption("feature_request");
   await dialog.getByLabel("Add photo", { exact: true }).setInputFiles({ name: "proof.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
   await expect(dialog.getByRole("img", { name: "Selected photo preview" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Remove selected photo" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Post", exact: true })).toBeDisabled();
   await dialog.getByLabel("Photo description").fill("Friends outside The Proof Arms");
-  await dialog.getByLabel("Person tags", { exact: true }).fill("bob");
+  await dialog.getByLabel("Tag people", { exact: true }).fill("bob");
   await dialog.getByRole("button", { name: "Post", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("Moderation unavailable");
   await expect(dialog.getByRole("alert")).toBeFocused();
@@ -203,7 +203,7 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
 
   await page.getByRole("button", { name: "Edit post" }).click();
   dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Selected venue")).toContainText("The Proof Arms");
+  await expect(dialog.getByLabel("Selected pub")).toContainText("The Proof Arms");
   await expect(dialog.getByRole("button", { name: "Remove pub" })).toBeVisible();
   await expect(dialog.getByLabel("Photo description")).toHaveValue("Friends outside");
   await dialog.getByLabel("Add photo", { exact: true }).setInputFiles({ name: "replacement.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
@@ -227,7 +227,7 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
   await page.getByRole("button", { name: "Edit post" }).click();
   dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("textbox", { name: "Post", exact: true })).toHaveValue("Changed in another tab");
-  await expect(dialog.getByLabel("Selected venue")).toBeVisible();
+  await expect(dialog.getByLabel("Selected pub")).toBeVisible();
   await expect(dialog.getByLabel("Photo description")).toHaveValue("Friends outside");
   await dialog.getByRole("button", { name: "Remove photo" }).click();
   await dialog.getByRole("button", { name: "Save" }).click();

@@ -165,7 +165,7 @@ describe("crews stay behind the Social gate", () => {
     auth.identityResolved = true;
     await mount(detail());
     expect(transport.action).toHaveBeenCalled();
-    expect(host.textContent).not.toContain("Who is in");
+    expect(host.textContent).not.toContain("Who’s coming");
     expect(host.textContent).not.toContain("Leave group");
   });
 
