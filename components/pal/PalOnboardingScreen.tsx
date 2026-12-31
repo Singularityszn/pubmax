@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ICON_SIZE } from "@/lib/iconScale";
+import { palLookInWords } from "@/lib/palLook";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, LockKeyhole, ShieldCheck, Shuffle } from "lucide-react";
 import SignInButton from "@/components/auth/SignInButton";
 import MapDoorLink from "@/components/nav/MapDoorLink";
@@ -10,12 +12,14 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Chip } from "@/components/ui/chip";
 import {
-  DEFAULT_PAL_DRAFT, PAL_ONBOARDING_SPECIES, PAL_VOICES, SIGNAL_FAMILIES,
+  DEFAULT_PAL_DRAFT, PAL_ONBOARDING_SPECIES, PAL_VOICES,
   type PubPalAppearance, type PubPalDraft, type PalOnboardingPrivacy,
 } from "@/lib/pubPal";
 import PalPortrait from "./PalPortrait";
 import { PubPalMascot } from "./PubPalMascot";
 import "./palOnboarding.css";
+
+const PalLookPicker = dynamic(() => import("./PalLookPicker"));
 
 export const PAL_SETUP_STEPS = [1, 2, 3, 4] as const;
 export const PAL_FIRST_STEP = PAL_SETUP_STEPS[0];
@@ -45,45 +49,13 @@ const voiceCopy = {
   signal: "Bright and robotic",
 } as const;
 
-const signalCopy = {
-  beer: "Amber",
-  gin: "Crystal",
-  rum: "Copper",
-  whisky: "Faceted",
-  brandy: "Polished",
-  vodka: "Ice",
-} as const;
-
-const materialCopy: Record<PubPalAppearance["material"], string> = {
-  hologram: "Hologram",
-  chrome: "Chrome",
-  glass: "Glass",
-};
-
-const accessoryCopy: Record<PubPalAppearance["accessory"], string> = {
-  none: "None",
-  collar: "Collar",
-  monocle: "Monocle",
-  "signal-ring": "Ring",
-};
-
-const greetings: Partial<Record<PubPalAppearance["species"], string>> = {
-  robin: "Pick an area. I’ll find the pubs.",
-  greyhound: "I’ll keep the walks short.",
-  cat: "I’ll find you somewhere quiet.",
-  fox: "I know a few pubs.",
-  pigeon: "I can find pubs by the station.",
-  badger: "I’ll find somewhere to talk.",
-  corgi: "Tell me how many are coming.",
-};
-
 function PalCard({ draft, step, change }: {
   draft: PubPalDraft;
   step: number;
   change: (patch: Partial<PubPalAppearance>) => void;
 }) {
   const { appearance, voice, name } = draft;
-  const { species, signalAffinity, material, accessory } = appearance;
+  const { species, signalAffinity } = appearance;
   const { title, note } = speciesCopy[species];
   const picking = step === 1;
   const review = step === PAL_STEP_COUNT;
@@ -93,13 +65,11 @@ function PalCard({ draft, step, change }: {
     const current = Math.max(0, cast.findIndex((entry) => entry === species));
     change({ species: cast[(current + by + cast.length) % cast.length]! });
   }
-  const greeting = greetings[species] ?? note;
-  const look = [signalCopy[signalAffinity], materialCopy[material], accessory === "none" ? null : accessoryCopy[accessory]].filter(Boolean).join(" · ");
   const captions = [
-    greeting,
-    look,
+    note,
+    null,
     "I’ll only speak when you ask.",
-    `${title} · ${look} · ${voice.id.charAt(0).toUpperCase() + voice.id.slice(1)}`,
+    `${title} · ${voice.id.charAt(0).toUpperCase() + voice.id.slice(1)}`,
   ];
   return (
     <div className="palDeck" data-species={species}>
@@ -123,8 +93,9 @@ function PalCard({ draft, step, change }: {
         <PalPortrait
           key={species}
           compact={picking}
+          compactModel
           sizes={picking ? "(min-width: 960px) 256px, 176px" : "(min-width: 960px) 256px, 88px"}
-          appearance={{ ...appearance, accessory: "none" }}
+          appearance={appearance}
           name={name.trim() || title}
           state={step === 3 ? "speaking" : "noticing"}
         />
@@ -140,7 +111,8 @@ function PalCard({ draft, step, change }: {
         )}
         <div className="palTicketText" aria-live="polite" aria-atomic="true">
           <strong>{picking ? title : name.trim() || title}</strong>
-          <p>{captions[step - 1]}</p>
+          {captions[step - 1] ? <p>{captions[step - 1]}</p> : null}
+          {step === 2 || review ? <span className="sr-only">{palLookInWords(appearance)}</span> : null}
         </div>
       </div>
       {picking && <IconButton aria-label="Next Pal" onClick={() => move(1)}><ChevronRight size={ICON_SIZE.control} /></IconButton>}
@@ -148,16 +120,14 @@ function PalCard({ draft, step, change }: {
   );
 }
 
-function ChoiceButton({ selected, title, note, onClick, colour }: {
+function ChoiceButton({ selected, title, note, onClick }: {
   selected: boolean;
   title: string;
   note?: string;
   onClick: () => void;
-  colour?: PubPalAppearance["signalAffinity"];
 }) {
   return (
     <button type="button" className="palOption" aria-pressed={selected} onClick={onClick}>
-      {colour && <i className={`palPortrait-${colour}`} aria-hidden="true" />}
       <span>{title}{note && <small>{note}</small>}</span>
       {note && <svg className="palWave" viewBox="0 0 66 32" aria-hidden="true" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
         <path d="M3 14v4m6-10v16m6-21v26m6-17v8m6-11v14m6-17v20m6-13v6m6-10v14m6-18v22m6-16v10m6-7v4" />
@@ -248,37 +218,7 @@ export default function PalOnboardingScreen({
               </div>
             </>
           )}
-          {step === 2 && (
-            <>
-              <fieldset>
-                <legend>Colour</legend>
-                <div className="palChoiceGrid">
-                  {SIGNAL_FAMILIES.map((signal) => (
-                    <ChoiceButton key={signal} colour={signal} selected={draft.appearance.signalAffinity === signal}
-                      title={signalCopy[signal]} onClick={() => updateAppearance({ signalAffinity: signal })} />
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend>Material</legend>
-                <div className="palChoiceGrid">
-                  {(["hologram", "chrome", "glass"] as const).map((material) => (
-                    <ChoiceButton key={material} selected={draft.appearance.material === material}
-                      title={materialCopy[material]} onClick={() => updateAppearance({ material })} />
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend>Accessory</legend>
-                <div className="palChoiceGrid">
-                  {(["none", "collar", "monocle", "signal-ring"] as const).map((accessory) => (
-                    <ChoiceButton key={accessory} selected={draft.appearance.accessory === accessory}
-                      title={accessoryCopy[accessory]} onClick={() => updateAppearance({ accessory })} />
-                  ))}
-                </div>
-              </fieldset>
-            </>
-          )}
+          {step === 2 && <PalLookPicker appearance={draft.appearance} onChange={updateAppearance} />}
           {step === 3 && (
             <>
               {(draft.personality.relationship !== DEFAULT_PAL_DRAFT.personality.relationship ||

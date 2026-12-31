@@ -2,6 +2,7 @@
 import MapDoorLink from "@/components/nav/MapDoorLink";
 import { useClientReady } from "@/lib/useClientReady";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ICON_SIZE } from "@/lib/iconScale";
 import {
@@ -10,6 +11,7 @@ import {
   EyeOff,
   MapPinned,
   ShieldCheck,
+  Shirt,
   Trash2,
   UsersRound,
   Volume2,
@@ -47,15 +49,20 @@ import PalQuestStamps from "./PalQuestStamps";
 import PalYear from "./PalYear";
 import { useYearDoor } from "./useYearDoor";
 import { palGenomeFor } from "@/lib/palGenome";
+import { pubPalMascotModelSrc } from "@/lib/pubPalMascot";
 import { createPalVoiceSignal } from "@/lib/palVoiceSignal";
 import PubPalVoice from "@/components/pubpal/PubPalVoice";
 import { revokePalVoiceCall } from "@/lib/palVoiceHost";
+import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
+import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import { setActivePlanPalContext } from "@/lib/activePlan";
 import { readFirstRunCompanion } from "@/lib/firstRunTour";
 import { announceLocalPalChange, LOCAL_PAL_KEY, readLocalPal } from "@/lib/localPal";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { useStepHistory } from "@/lib/useStepHistory";
+
+const PalLookEditor = dynamic(() => import("./PalLookEditor"));
 
 // How long the wake-up stretch plays after the person unmutes their Pal.
 const PAL_WAKE_MS = 1_400;
@@ -208,6 +215,8 @@ function palMeetingSpeech(yearDoor: boolean): string {
   return yearDoor ? "Do you want to see your year?" : "What do you want to do tonight?";
 }
 
+type PalControlPatch = Partial<Pick<PubPal, "muted" | "hidden" | "crewVisible" | "appearance">>;
+
 function PalHomeScreen({
   pal,
   palAnimationState,
@@ -234,7 +243,7 @@ function PalHomeScreen({
   setPalAnimationState: Dispatch<SetStateAction<PalAnimationState>>;
   controlSaving: boolean;
   saving: boolean;
-  updateControl: (patch: Partial<Pick<PubPal, "muted" | "hidden" | "crewVisible">>) => Promise<void>;
+  updateControl: (patch: PalControlPatch, report?: (error: string | null) => void) => Promise<boolean>;
   updateProposalPreference: (kind: "memories" | "routes" | "taste", enabled: boolean) => Promise<void>;
   removePal: () => Promise<void>;
   exportMemories: () => Promise<void>;
@@ -254,18 +263,32 @@ function PalHomeScreen({
   // The voice panel publishes its live levels here and the portrait reads
   // them, so the head turns, leans and nods with the conversation.
   const [voiceSignal] = useState(createPalVoiceSignal);
+  const [trying, setTrying] = useState<PubPalAppearance | null>(null);
+  const [lookError, setLookError] = useState<string | null>(null);
+  const tryLook = (appearance: PubPalAppearance | null) => {
+    setLookError(null);
+    setTrying(appearance);
+  };
+  const { targetRef: lookButton, press } = useFocusHandoff<HTMLButtonElement>();
   // Seeded by the Pal's own id: the same genome on every device and visit.
   const genome = useMemo(() => palGenomeFor(pal.id, pal.personality), [pal.id, pal.personality]);
   return (
     <main id="main" className="palExperience palHome">
       <section className="palHomeHero" aria-labelledby="pal-home-title">
         <div className="palHomePortrait">
-          <PalPortrait appearance={pal.appearance} name={pal.name} state={visiblePalState} genome={genome} signal={voiceSignal} />
-          <p className="palSpeech">{palStateSpeech[visiblePalState]}</p>
+          <PalPortrait appearance={trying ?? pal.appearance} name={pal.name} state={visiblePalState} genome={genome} signal={voiceSignal} />
+          {trying ? null : <p className="palSpeech">{palStateSpeech[visiblePalState]}</p>}
         </div>
         <div className="palHomeCopy">
           <p className="palEyebrow">Your Pub Pal</p>
           <h1 id="pal-home-title" tabIndex={-1}>{pal.name}</h1>
+          {trying ? (
+            <PalLookEditor trying={trying} saving={controlSaving} blocked={saving} error={lookError} onTry={setTrying} onCancel={(event) => press(event, () => tryLook(null))}
+              onSave={(event) => press(event, () => void updateControl({ appearance: trying }, setLookError).then((saved) => { if (saved) setTrying(null); }))} />
+          ) : pubPalMascotModelSrc(pal.appearance.species) ? (
+            <Button ref={lookButton} type="button" variant="secondary" shape="pill" className="palLookOpen" disabled={controlSaving || saving}
+              onClick={() => tryLook(pal.appearance)}><Shirt size={ICON_SIZE.inline} aria-hidden="true" /> Change its look</Button>
+          ) : null}
           <PalHomeAsk palName={pal.name} memories={memories} />
           <PubPalVoice muted={pal.muted} onStateChange={setPalAnimationState} palName={pal.name} signal={voiceSignal} appearance={pal.appearance} genome={genome} onMemoryChange={onMemoryChange} />
         </div>
@@ -593,12 +616,13 @@ export default function PalExperience() {
     }
   };
 
-  const updateControl = async (patch: Partial<Pick<PubPal, "muted" | "hidden" | "crewVisible">>) => {
-    if (!pal || controlSavingRef.current || palMutationRef.current) return;
+  const updateControl = async (patch: PalControlPatch, report: (error: string | null) => void = setError): Promise<boolean> => {
+    if (!pal || controlSavingRef.current || palMutationRef.current) return false;
     const ownerId = pal.ownerId;
     const lock = { ownerId, requestId: ++controlRequestIdRef.current };
     controlSavingRef.current = lock;
     setControlSaving(true);
+    report(null);
     const optimistic = { ...pal, ...patch, updatedAt: new Date().toISOString() };
     setPal(optimistic);
     writeStored(LOCAL_PAL_KEY, optimistic);
@@ -612,23 +636,25 @@ export default function PalExperience() {
       if (!response.ok || !body.pal) {
         throw new Error(errorMessageFrom(body, "Couldn't save that setting. Try again."));
       }
-      if (activeOwnerRef.current !== ownerId || body.pal.ownerId !== ownerId) return;
+      if (activeOwnerRef.current !== ownerId || body.pal.ownerId !== ownerId) return false;
       setPal(body.pal);
       writeStored(LOCAL_PAL_KEY, body.pal);
       // A Pal the person just unmuted stretches awake. Any other setting
       // gets the plain "saved" celebration.
       const woke = patch.muted === false && !body.pal.muted;
       playPalAnimation(woke ? "waking" : "celebrating", woke ? PAL_WAKE_MS : 900);
+      return true;
     } catch (cause) {
-      if (activeOwnerRef.current !== ownerId) return;
+      if (activeOwnerRef.current !== ownerId) return false;
       setPalAnimationState("error");
       setPal(pal);
       writeStored(LOCAL_PAL_KEY, pal);
-      setError(
+      report(
         offlineOrMessage(cause instanceof Error
             ? cause.message
             : "Couldn't save that setting. Try again.")
       );
+      return false;
     } finally {
       if (controlSavingRef.current === lock) {
         controlSavingRef.current = null;
