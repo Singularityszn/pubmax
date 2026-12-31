@@ -11,7 +11,7 @@ import { BRAND_NAME } from "@/lib/brandNaming";
 import { getCity } from "@/lib/cities";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import { openingStretch } from "@/lib/lineCrawls";
-import { lineCrawlPath, lineCrawls, loadLineCrawl } from "@/lib/lineCrawls.server";
+import { lineCrawlPath, lineCrawls, lineCrawlLoader } from "@/lib/lineCrawls.server";
 import { pricedLandingJsonLd } from "@/lib/pricedLanding";
 import { formatPrice } from "@/lib/venues";
 
@@ -29,7 +29,7 @@ export function lineCrawlMetadata(line: Line) {
 }
 
 export default async function LineCrawlPage({ line }: { line: Line }) {
-  const stops = await loadLineCrawl(line);
+  const stops = await lineCrawlLoader()(line);
   const priced = stops.flatMap(({ pub, observedAt }) => pub ? [{ ...pub, observedAt }] : []);
   const start = openingStretch(line.routes, stops);
   const total = formatPrice(priced.reduce((sum, { price }) => sum + price, 0));
@@ -82,7 +82,7 @@ export default async function LineCrawlPage({ line }: { line: Line }) {
                 key={name}
                 href={pub ? `/pubs/${encodeURIComponent(pub.id)}` as Route : undefined}
                 title={pub ? pub.name : name}
-                meta={pub ? `${name}. ${pub.detail}` : "No other recent listed pint close by."}
+                meta={pub ? `${name}. ${pub.detail}` : "No pub to add here."}
                 trailing={pub ? formatPrice(pub.price) : undefined}
               />
             ))}

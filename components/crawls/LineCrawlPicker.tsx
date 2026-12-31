@@ -45,7 +45,7 @@ export default function LineCrawlPicker({ lineName, city, routes, stops, start }
         </label>
       </div>
       <p className="lineCrawlCost" role="status">
-        {pubs.length === 0 ? "No other recent listed pint near these stops. Try another stretch."
+        {pubs.length === 0 ? "No pubs to add on this stretch. Try another."
           : pubs.length > MAX_PLAN_STOP_COUNT ? `${pubs.length} pubs, ${cost} for one pint at each. A plan holds ${MAX_PLAN_STOP_COUNT}, so pick a shorter stretch.`
           : `${pubs.length} ${pubs.length === 1 ? "pub" : "pubs"} along ${stretch.length} stops, ${cost} for one pint at each.`}
       </p>

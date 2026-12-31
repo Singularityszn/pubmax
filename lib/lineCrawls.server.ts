@@ -6,13 +6,15 @@ import { getCity, type CityId } from "@/lib/cities";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import type { LineCrawlStop } from "@/lib/lineCrawls";
+import { samePremises } from "@/lib/londonBasePubs.server";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { readRegionalPubs, REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
 import { stationBasePints } from "@/lib/stationBasePints.server";
 import { stationListedPints } from "@/lib/stationListedPints.server";
 import { stationMapPubs } from "@/lib/stationMapPubs.server";
-import { stations, stationSlug, type Station } from "@/lib/stationPages";
+import { stationPintVenues, stations, stationSlug, type Station } from "@/lib/stationPages";
 import { readCityVenueIndex } from "@/lib/venueIndex";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
 
 type Line = (typeof pack.lines)[number];
 
@@ -42,51 +44,71 @@ function londonStation(stop: Line["stations"][number]): Station {
   return nearest?.station ?? { ...stop, zone: 0 };
 }
 
-type StopPint = { id: string; name: string; price: number; drink: string | null; observedAt: string; metres: number; walk: boolean };
+type StopPint = { id: string; name: string; lat: number; lng: number; price: number; drink: string | null; observedAt: string; metres: number; walk: boolean };
+type PintsNear = (stop: Line["stations"][number]) => Promise<StopPint[]>;
 
 function stopDistance(metres: number) {
   return formatDistance(metres, { roundToMetres: 10, metres: (value) => `${value} m`, kilometres: (value) => `${value.toFixed(1)} km` });
 }
 
-async function londonPints() {
+async function londonPints(): Promise<PintsNear> {
   const [details, index] = await Promise.all([loadPintPriceLandingVenuesOrThrow(), readCityVenueIndex(getCity("london"))]);
   if (!index?.size) throw new Error("venue dataset unavailable");
-  return async (stop: Line["stations"][number]): Promise<StopPint[]> =>
-    (await stationListedPints(londonStation(stop), details, index, STOP_METRES)).map(({ venue, price, evidence, distanceMetres, street }) => ({
-      id: venue.id, name: venue.name, price, drink: evidence?.drinkLabel ?? null, observedAt: evidence?.observedAt ?? "", metres: distanceMetres, walk: street,
+  const venues = stationPintVenues(details, index);
+  const pintsAt = new Map<Station, Promise<StopPint[]>>();
+  // The planner takes pubs only, so a bar that a station guide lists stays off a crawl.
+  const readPints = async (station: Station) => (await stationListedPints(station, venues, null, STOP_METRES))
+    .filter(({ venue }) => isPublicRankablePub(venue)).map(({ venue, price, evidence, distanceMetres, street }) => ({
+      id: venue.id, name: venue.name, ...("lat" in venue ? { lat: venue.lat, lng: venue.lng } : { lat: venue.latitude, lng: venue.longitude }),
+      price, drink: evidence?.drinkLabel ?? null, observedAt: evidence?.observedAt ?? "", metres: distanceMetres, walk: street,
     }));
+  return (stop) => {
+    const station = londonStation(stop);
+    const pints = pintsAt.get(station) ?? readPints(station);
+    pintsAt.set(station, pints);
+    return pints;
+  };
 }
 
-async function regionalPints(city: CityId) {
-  const region = (await readRegionalPubs({ days: REGIONAL_PRICE_WINDOW_DAYS }))?.find((entry) => entry.city === city);
+async function regionalPints(city: CityId, regions: ReturnType<typeof readRegionalPubs>): Promise<PintsNear> {
+  const region = (await regions)?.find((entry) => entry.city === city);
   if (!region) throw new Error(`line crawl: ${city} prices unavailable`);
   const held = region.pubs.map(({ venue }) => venue);
-  return async (stop: Line["stations"][number]): Promise<StopPint[]> => {
+  return async (stop) => {
     const own = region.pubs.flatMap(({ pint, venue }) => {
       const metres = haversineMeters(stop.lat, stop.lng, venue.latitude, venue.longitude);
       return metres <= STOP_METRES
-        ? [{ id: pint.id, name: pint.name, price: pint.priceGbp, drink: pint.pintName ? formatDrinkTagName(pint.pintName) : null, observedAt: pint.observedOn, metres, walk: false }]
+        ? [{ id: pint.id, name: pint.name, lat: venue.latitude, lng: venue.longitude, price: pint.priceGbp, drink: pint.pintName ? formatDrinkTagName(pint.pintName) : null, observedAt: pint.observedOn, metres, walk: false }]
         : [];
     });
     const station = { ...stop, zone: 0 };
     const mapPubs = await stationMapPubs(station, held, STOP_METRES);
-    const further = await stationBasePints(station, mapPubs.filter((pub) => pub.listedPint).map((pub) => pub.id), STOP_METRES);
+    const further = await stationBasePints(station, mapPubs, STOP_METRES);
     return [...own, ...further.map(({ venue, price, evidence, distanceMetres }) => ({
-      id: venue.id, name: venue.name, price, drink: evidence.drinkLabel, observedAt: evidence.observedAt, metres: distanceMetres, walk: false,
+      id: venue.id, name: venue.name, lat: venue.lat, lng: venue.lng, price, drink: evidence.drinkLabel, observedAt: evidence.observedAt, metres: distanceMetres, walk: false,
     }))].sort((a, b) => a.price - b.price || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   };
 }
 
+/** One read of the price packs, shared by every line that a caller loads. */
+export function lineCrawlLoader() {
+  let london: ReturnType<typeof londonPints> | undefined;
+  let regions: ReturnType<typeof readRegionalPubs> | undefined;
+  return async (line: (typeof lineCrawls)[number]) => lineCrawlStops(line, line.city === "london"
+    ? await (london ??= londonPints())
+    : await regionalPints(line.city, regions ??= readRegionalPubs({ days: REGIONAL_PRICE_WINDOW_DAYS })));
+}
+
 /** Each station with its cheapest recent pint close by, at a pub no earlier stop used. */
-export async function loadLineCrawl(line: (typeof lineCrawls)[number]) {
-  const pintsNear = line.city === "london" ? await londonPints() : await regionalPints(line.city);
+async function lineCrawlStops(line: (typeof lineCrawls)[number], pintsNear: PintsNear) {
   const firstDay = regionalWindowFirstDay(Date.now(), REGIONAL_PRICE_WINDOW_DAYS);
-  const used = new Set<string>();
+  const used: StopPint[] = [];
   const stops: (LineCrawlStop & { observedAt: string })[] = [];
   for (const station of line.stations) {
-    const pub = (await pintsNear(station)).find(({ id, metres, walk, observedAt }) =>
-      metres <= (walk ? STOP_WALK_METRES : STOP_METRES) && !used.has(id) && observedAt.slice(0, 10) >= firstDay);
-    if (pub) used.add(pub.id);
+    const pub = (await pintsNear(station)).find((pint) =>
+      pint.metres <= (pint.walk ? STOP_WALK_METRES : STOP_METRES) && pint.observedAt.slice(0, 10) >= firstDay
+      && !used.some((other) => other.id === pint.id || samePremises(other, pint)));
+    if (pub) used.push(pub);
     stops.push({
       name: station.name,
       observedAt: pub?.observedAt ?? "",

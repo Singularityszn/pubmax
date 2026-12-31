@@ -33,8 +33,7 @@ function straightMetres(station: Station, venue: Venue | { lat: number; lng: num
 }
 
 async function mapPints(station: Station, details: readonly Venue[], metres: number) {
-  const mapPubs = await stationMapPubs(station, details, metres);
-  return stationBasePints(station, mapPubs.filter((pub) => pub.listedPint).map((pub) => pub.id), metres);
+  return stationBasePints(station, await stationMapPubs(station, details, metres), metres);
 }
 
 /**

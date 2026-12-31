@@ -17,7 +17,7 @@ import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { drinkCategoryRoute } from "@/lib/drinkCategoryLanding";
 import { loadDrinkCategoryBoroughLandings, loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
-import { lineCrawlPath, lineCrawls, loadLineCrawl } from "@/lib/lineCrawls.server";
+import { lineCrawlPath, lineCrawls, lineCrawlLoader } from "@/lib/lineCrawls.server";
 import { buildNamedRoute, NAMED_ROUTES, namedRoutePath, type NamedRouteSlug } from "@/lib/namedRoutes";
 import { areaCanonicalRoute, areaLandingRoute, listAreaLandings } from "@/lib/areaLanding";
 import { readSpoonsValue } from "@/lib/spoonsValue.server";
@@ -102,6 +102,7 @@ async function dataFileModified(name: string): Promise<Date | undefined> {
 }
 
 async function lineCrawlEntries(): Promise<MetadataRoute.Sitemap> {
+  const loadLineCrawl = lineCrawlLoader();
   return Promise.all(lineCrawls.map(async (line) => ({
     url: `${SITE_URL}${lineCrawlPath(line.slug)}`,
     lastModified: newestReadDate((await loadLineCrawl(line)).map(({ observedAt }) => observedAt || undefined)),

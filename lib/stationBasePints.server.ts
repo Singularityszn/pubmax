@@ -6,6 +6,7 @@ import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { isStatedLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
 import { STATION_RADIUS_METRES, type Station } from "@/lib/stationPages";
 import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
+import type { UkBasePub } from "@/lib/ukBasePubs";
 import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
@@ -46,18 +47,19 @@ const reviewed: Readonly<Record<string, readonly string[]>> = {
   "West Harrow": ["venue-uk-n896383686"],
 };
 
-export async function stationBasePints(station: Station, foundIds: readonly string[] = [], withinMetres = STATION_RADIUS_METRES) {
-  const ids = [...new Set([...(reviewed[station.name] ?? []), ...foundIds])];
+export async function stationBasePints(station: Station, found: readonly UkBasePub[] = [], withinMetres = STATION_RADIUS_METRES) {
+  const listed = new Map(found.filter((pub) => pub.listedPint).map((pub) => [pub.id, pub]));
+  const unread = (reviewed[station.name] ?? []).filter((id) => !listed.has(id));
+  const ids = [...unread, ...listed.keys()];
   if (!ids.length) return [];
-  const [pubs, bundle] = await Promise.all([lookupUkBasePubs(ids), ukPriceBundleReader()]);
+  const [pubs, bundle] = await Promise.all([lookupUkBasePubs(unread), ukPriceBundleReader()]);
   // A guide built without these prices would name the wrong cheapest pint for an hour, so keep the last good page.
-  if (bundle.status !== "ready" || ids.some((id) => pubs.get(id)?.status === "unavailable")) throw new Error("station pints: a price read is unavailable");
+  if (bundle.status !== "ready" || unread.some((id) => pubs.get(id)?.status === "unavailable")) throw new Error("station pints: a price read is unavailable");
 
   return ids.flatMap((id) => {
     const lookup = pubs.get(id);
-    if (lookup?.status !== "ready") return [];
-    const pub = lookup.pub;
-    if (pub.id !== id || pub.curatedVenueId || pub.unnamed || !isPublicRankablePub(pub) || !pub.listedPint) return [];
+    const pub = listed.get(id) ?? (lookup?.status === "ready" ? lookup.pub : null);
+    if (!pub || pub.id !== id || pub.curatedVenueId || pub.unnamed || !isPublicRankablePub(pub) || !pub.listedPint) return [];
     const distanceMetres = haversineMeters(station.lat, station.lng, pub.lat, pub.lng);
     if (!Number.isFinite(distanceMetres) || distanceMetres > withinMetres) return [];
 

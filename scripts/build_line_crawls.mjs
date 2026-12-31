@@ -80,6 +80,15 @@ for (const [id, name] of LONDON) {
   }));
   // The crawl is the loop, so the branch to Hammersmith stays off it.
   if (id === "circle") routes = routes.map((stops) => stops.slice(stops.findIndex((stop) => stop.name === "Edgware Road")));
+  // Trains reach Terminal 4 from Hatton Cross and leave it by Terminals 2 & 3, so the service runs out and back round that loop.
+  if (id === "piccadilly") {
+    routes = routes.map((stops) => {
+      if (stops[0].name !== "Heathrow Terminal 4") return stops;
+      const [terminal4, , ...inland] = stops;
+      return [...inland.toReversed(), terminal4, ...stops.slice(1)];
+    });
+    if (!routes.some((stops) => stops[0].name === "Cockfosters")) throw new Error("piccadilly: the Terminal 4 loop is gone");
+  }
   lines.push(network({ slug: name === "DLR" ? "dlr" : name.toLowerCase().replace(/ & /g, "-and-").replace(/ /g, "-"), name, city: "london" }, routes));
   await sleep(DELAY_MS);
 }
