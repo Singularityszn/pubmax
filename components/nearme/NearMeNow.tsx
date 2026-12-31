@@ -515,7 +515,7 @@ export default function NearMeNow({
               );
               params.set("patch", next.id);
               const query = params.toString();
-              replaceAnswerUrl(router, samePathWithQuery(pathname, query));
+              replaceAnswerUrl(samePathWithQuery(pathname, query));
             } catch {
               // URL sync is best-effort — never block the answer.
             }
@@ -533,7 +533,7 @@ export default function NearMeNow({
           setState("ready");
         });
     },
-    [beginAnswer, loadRanked, ownsAnswer, pathname, router, setNearDrinks, syncPatchToUrl],
+    [beginAnswer, loadRanked, ownsAnswer, pathname, setNearDrinks, syncPatchToUrl],
   );
 
   const pickBorough = useCallback(
@@ -762,9 +762,11 @@ export default function NearMeNow({
   const headline = landedHeadline(cards.length, { scope, borough, patchLabel: patch?.label }, areaLabel, filter, pintsUnread, emptyLine);
   const { sectionRef, press, announcement } = useAnswerHandoff(answerContext?.generation ?? 0, headline);
   const onRetryPints: PressHandler | null = pintsUnread ? (event) => press(event, refreshAnswer) : null;
-  const onUpdate: PressHandler = (event) => press(event, locate);
-  const choosePatch = (next: NightPatch) => { if (syncPatchToUrl) stayOnPage(router); pickPatch(next); };
-  const chooseBorough = (name: string) => { if (syncPatchToUrl) stayOnPage(router); pickBorough(name); };
+  const stay = () => { if (syncPatchToUrl) stayOnPage(); };
+  const choosePatch = (next: NightPatch) => { stay(); pickPatch(next); };
+  const chooseBorough = (name: string) => { stay(); pickBorough(name); };
+  const tapLocate = () => { stay(); locate(); };
+  const onUpdate: PressHandler = (event) => press(event, tapLocate);
   // An update that found no position keeps the answer and still offers another area.
   const areaPicker = update && update !== "waiting"
     ? <AreaPicker activeLabel="" loadSlim={loadSlim} onPickPatch={choosePatch} onPickBorough={chooseBorough} /> : null;
@@ -775,7 +777,7 @@ export default function NearMeNow({
       <p className="sr-only" role="status">{nearMeUpdateLine(update) || announcement}</p>
       {state === "idle" ? (
         <NearMeIdleIntro
-          onLocate={locate}
+          onLocate={tapLocate}
           onPickPatch={choosePatch}
           titledByHost={titledByHost}
         />
@@ -856,7 +858,7 @@ export default function NearMeNow({
           loadSlim={loadSlim}
           onPickPatch={choosePatch}
           onPickBorough={chooseBorough}
-          onLocate={locate}
+          onLocate={tapLocate}
         />
       ) : null}
     </section>
