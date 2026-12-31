@@ -191,7 +191,7 @@ function VisitRanking({ visit, nextVisit, onSkip, accountRevision }: {
       if (outcome === "refused") { retire(saving.requestId); return; }
       if (outcome === "rejected") {
         send({ type: "rejected", requestId: saving.requestId,
-          notice: errorMessageFrom(body, "That ranking did not save. Try again.") });
+          notice: errorMessageFrom(body, "Couldn’t save that. Try again.") });
         return;
       }
       await reconcile({ ...pending, uncertain: outcome !== "stale" });
@@ -201,13 +201,13 @@ function VisitRanking({ visit, nextVisit, onSkip, accountRevision }: {
         const outcome = socialPubRankingSaveAnswer(cause.status, null);
         if (outcome === "refused") { retire(saving.requestId); return; }
         if (outcome === "rejected") {
-          send({ type: "rejected", requestId: saving.requestId, notice: "That ranking did not save. Try again." });
+          send({ type: "rejected", requestId: saving.requestId, notice: "Couldn’t save that. Try again." });
           return;
         }
       }
       if ((cause as { code?: unknown } | null)?.code === "AUTH_SESSION_WAKING") {
         send({ type: "rejected", requestId: saving.requestId,
-          notice: cause instanceof Error ? cause.message : "Still waking your session. Try again." });
+          notice: cause instanceof Error ? cause.message : "Still signing you in. Try again." });
         return;
       }
       await reconcile(pending);
@@ -243,7 +243,7 @@ function VisitRanking({ visit, nextVisit, onSkip, accountRevision }: {
       {phase.kind === "band" ? (
         <>
           <h3 id={headingId} className="rankAfterVisit__title">How was {venueName}?</h3>
-          <p className="rankAfterVisit__lede">Rank it against your other pubs. Only you see your list.</p>
+          <p className="rankAfterVisit__lede">Only you see your list.</p>
           <div className="rankAfterVisit__bands">
             {SOCIAL_PUB_BANDS.map((band) => (
               <button key={band} type="button" data-band={band} onClick={() => begin(band)}>
@@ -280,7 +280,7 @@ function VisitRanking({ visit, nextVisit, onSkip, accountRevision }: {
       {phase.kind === "unavailable" || phase.kind === "recover" ? (
         <>
           <p id={headingId} className="rankAfterVisit__lede" role="status">
-            {phase.kind === "recover" ? "We could not confirm your ranking. Check your list before ranking again." : "Your ranking is unavailable right now."}
+            {phase.kind === "recover" ? "That may not have saved. Check your list." : "Couldn’t load your ranking."}
           </p>
           <button type="button" className="rankAfterVisit__quiet" data-testid="rank-after-visit-retry" onClick={() => {
             if (visitRankingBusy(currentPhase.current) || !ownsRequest()) return;
@@ -299,9 +299,9 @@ function VisitRanking({ visit, nextVisit, onSkip, accountRevision }: {
       {phase.kind === "done" ? (
         <>
           <p id={headingId} className="rankAfterVisit__lede" role="status">
-            {venueName} is in your pubs, ranked.
-            {phase.shared === true ? " Your lot will see it." : null}
-            {phase.shared === false ? " It stayed private this time." : null}
+            {venueName} is ranked.
+            {phase.shared === true ? " Your mates can see that." : null}
+            {phase.shared === false ? " Only you can see that." : null}
           </p>
           {nextVisit ? (
             <button type="button" className="rankAfterVisit__quiet" onClick={skip}>
@@ -321,8 +321,8 @@ function VisitRanking({ visit, nextVisit, onSkip, accountRevision }: {
               onChange={(event) => setTellYourLot(event.currentTarget.checked)}
             />
             <span>
-              Tell your lot
-              <small>Your mutuals see one line saying you ranked it.</small>
+              Tell your mates
+              <small>They see one line saying you ranked it.</small>
             </span>
           </label>
           <button type="button" className="rankAfterVisit__quiet" data-testid="rank-after-visit-skip" onClick={skip}>

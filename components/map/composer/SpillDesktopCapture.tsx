@@ -51,12 +51,12 @@ export function SpillDesktopCapture({
           <label className="photoPick">
             <ImagePlus size={16} />
             <span>Your pint</span>
-            <small>Snap or upload</small>
+            <small>Add a photo</small>
             <input
               ref={pintInputRef}
               type="file"
               accept="image/*"
-              aria-label="Your pint: Snap or upload"
+              aria-label="Your pint: Add a photo"
               onChange={(event) =>
                 pickPhoto("pint", event.target.files?.[0], event.target)
               }
@@ -70,7 +70,7 @@ export function SpillDesktopCapture({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={venuePhoto.previewUrl}
-              alt="Preview of your cheeky selfie at the bar"
+              alt="Selfie preview"
               width={120}
               height={120}
               decoding="async"
@@ -87,13 +87,13 @@ export function SpillDesktopCapture({
         ) : (
           <label className="photoPick">
             <SmilePlus size={16} />
-            <span>You at the bar</span>
+            <span>Selfie</span>
             <small>Add a photo</small>
             <input
               ref={venueInputRef}
               type="file"
               accept="image/*"
-              aria-label="You at the bar: add a photo"
+              aria-label="Selfie: Add a photo"
               onChange={(event) =>
                 pickPhoto("venue", event.target.files?.[0], event.target)
               }

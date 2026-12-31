@@ -76,12 +76,12 @@ export default function PintReceiptPaper({
       <dl className="pintReceipt__facts">
         {receipt.rating !== undefined ? (
           <div className="pintReceipt__row">
-            <dt>Pint rating</dt>
-            <dd><StarRating value={receipt.rating} label="Pint rating" size="sm" /></dd>
+            <dt>Rating</dt>
+            <dd><StarRating value={receipt.rating} label="Rating" size="sm" /></dd>
           </div>
         ) : null}
         <div className="pintReceipt__row">
-          <dt>Drinker</dt>
+          <dt>Logged by</dt>
           <dd className={verifiedContributor ? "verifiedContributorAuthor" : undefined}>
             {receipt.drinker}
             {verifiedContributor ? <VerifiedContributorMark /> : null}
@@ -98,7 +98,7 @@ export default function PintReceiptPaper({
 
       {full ? (
         <footer className="pintReceipt__foot">
-          <p>Cheers. pubmaxxing.com</p>
+          <p>pubmaxxing.com</p>
         </footer>
       ) : null}
     </article>

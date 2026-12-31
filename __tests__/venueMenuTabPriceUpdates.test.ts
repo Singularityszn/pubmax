@@ -246,7 +246,7 @@ describe("VenueMenuTab draws its venue's own price updates", () => {
     });
     const food = element.querySelector<HTMLButtonElement>('[data-menu-door="food"]');
     expect(food, "a visible Food door for recorded dishes").not.toBeNull();
-    expect(food?.textContent).toContain("1 dish on record");
+    expect(food?.textContent).toContain("1 dish");
     expect(element.querySelector('[aria-label="Food at The Test Arms"]')).toBeNull();
     await act(async () => { food?.click(); });
     expect(element.querySelector(".menuHub")).toBeNull();
@@ -344,7 +344,7 @@ describe("VenueMenuTab draws its venue's own price updates", () => {
 });
 
 describe("the Menu tab only says that we have no drinks after a finished read", () => {
-  const NO_DRINKS = "We don’t have this pub’s drinks yet.";
+  const NO_DRINKS = "No drinks listed for this pub yet.";
   const draw = (detailStatus: VenueDetailStatus, retryDetail = () => {}) => act(async () => {
     root?.render(createElement(VenueMenuTab, { venue: venue(null), tab: "menu", detailStatus, retryDetail }));
   });
@@ -358,7 +358,7 @@ describe("the Menu tab only says that we have no drinks after a finished read", 
     const retryDetail = vi.fn(() => void draw("loading"));
     await draw("unavailable", retryDetail);
     expect(element.textContent).not.toContain(NO_DRINKS);
-    expect(element.querySelector("[role=alert]")?.textContent).toContain("We couldn't check this pub's drinks.");
+    expect(element.querySelector("[role=alert]")?.textContent).toContain("Couldn't load this pub's drinks.");
     const retry = element.querySelector<HTMLButtonElement>("[role=alert] button")!;
     retry.focus();
     await act(async () => retry.click());

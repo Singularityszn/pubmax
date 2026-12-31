@@ -116,7 +116,7 @@ describe("buildMapVenueListModel — ordering (mirrors the eye)", () => {
       "soft-dear",
       "no-soft",
     ]);
-    expect(defined(model.rows[2]).priceLabel).toBe("No matching soft drink price");
+    expect(defined(model.rows[2]).priceLabel).toBe("No soft drink price");
   });
 
   it("cheapest sort order matches the visible pint price label from venueSignals", () => {
@@ -178,7 +178,7 @@ describe("buildMapVenueListModel — selection wiring + labels", () => {
     );
     const byId = new Map(model.rows.map((row) => [row.id, row.priceLabel]));
     expect(byId.get("soft")).toBe("Soft drink · £3.20");
-    expect(byId.get("unknown")).toBe("No matching whisky price");
+    expect(byId.get("unknown")).toBe("No whisky price");
   });
 
   it("does not expose a bare non-pub price without complete provenance", () => {
@@ -274,8 +274,8 @@ describe("buildMapVenueListModel — the accessible parallel to the pins", () =>
       "Whisky",
       "degraded",
     );
-    expect(model.coverageNote).toContain("could not read the whisky prices");
-    expect(defined(model.rows[0]).priceLabel).toBe("Whisky price could not be read");
+    expect(model.coverageNote).toContain("Couldn't load whisky prices");
+    expect(defined(model.rows[0]).priceLabel).toBe("Whisky price didn't load");
     expect(defined(model.rows[0]).priceLabel).not.toContain("logged");
   });
 });
@@ -295,7 +295,7 @@ describe("buildLondonRestaurantListModel", () => {
   it("lists the restaurants in view nearest the centre first, with no price", () => {
     const model = buildLondonRestaurantListModel([far, near], [-0.127, 51.5125]);
     expect(model.rows.map((row) => row.id)).toEqual(["venue-osm-n1", "venue-osm-n2"]);
-    expect(model.rows.every((row) => row.priceLabel === "Restaurant · no listed price")).toBe(
+    expect(model.rows.every((row) => row.priceLabel === "Restaurant · no price")).toBe(
       true,
     );
     expect(model.rows[0]?.distanceKm).toBeLessThan(0.05);

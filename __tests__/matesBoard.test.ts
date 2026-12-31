@@ -246,14 +246,14 @@ describe("crew board access", () => {
     try {
       const ask = (query: string) => GET(new Request(`http://localhost/api/social/mates-board?${query}`));
       const preview = await ask(`crew=${id}`);
-      read.mockRejectedValue(new crews.SocialCrewStoreError("NOT_FOUND", 404, "Social Crew not found."));
+      read.mockRejectedValue(new crews.SocialCrewStoreError("NOT_FOUND", 404, "Crawl not found."));
       const former = await ask(`crew=${id}`);
       const invalid = await ask("crew=");
       const duplicate = await ask(`crew=${id}&crew=${id}`);
       for (const response of [preview, former, invalid, duplicate]) {
         expect(response.status).toBe(404);
         expect(response.headers.get("cache-control")).toBe("private, no-store");
-        expect(await response.json()).toEqual({ code: "SOCIAL_CREW_NOT_FOUND", error: "Social Crew not found.", retryable: false });
+        expect(await response.json()).toEqual({ code: "SOCIAL_CREW_NOT_FOUND", error: "Group not found.", retryable: false });
       }
     } finally {
       factory.mockRestore();

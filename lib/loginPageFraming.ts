@@ -52,7 +52,7 @@ export function guestBrowseHref(from: string | null): Route {
  * borrowed the sign-in door title told first-timers they had been here.
  */
 
-export const LOGIN_FIRST_TIME_TITLE = "Sign in or create your account";
+export const LOGIN_FIRST_TIME_TITLE = "Sign in or create an account";
 
 /** The browser tab's title for each door. */
 export function loginPageTitle(intent: ArrivalIntent): string {
@@ -64,11 +64,11 @@ export function loginPageDoorIntent(intent: ArrivalIntent, returning: boolean): 
   return returning ? "signin" : intent;
 }
 
-const LOGIN_SIGNED_IN_TITLE = "Your pubs";
+const LOGIN_SIGNED_IN_TITLE = "Your account";
 
 const LOGIN_ADD_ACCOUNT_TITLE = "Add another account";
 const LOGIN_ADD_ACCOUNT_LEAD =
-  "Sign in to the other account. This device keeps both, and you can switch between them whenever you like.";
+  "This device keeps both accounts. You can switch between them.";
 
 /** Supabase's persisted session. The PKCE verifier key is a different suffix. */
 const SUPABASE_SESSION_STORAGE_KEY = /^sb-.+-auth-token$/;
@@ -208,7 +208,7 @@ export function loginPageHeadCopy({
   if (returning && !(reason.ask === "save" && pubName)) return door;
   if (reason.ask === "general") return intent === "signup" ? door : { title: LOGIN_FIRST_TIME_TITLE };
   if (intent === "signup" && reason.ask === "save") {
-    return { title: door.title, lead: `We’ll add ${pubName || "this pub"} to your list once you pick a handle.` };
+    return { title: door.title, lead: `Choose a handle and we’ll add ${pubName || "this pub"} to your list.` };
   }
   if (intent === "signup" && reason.ask !== "visit") return { title: door.title, lead: reason.lead };
   return { title: reason.title, lead: reason.lead };

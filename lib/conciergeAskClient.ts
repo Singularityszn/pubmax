@@ -216,7 +216,7 @@ export function answerFromBody(body: unknown): AskResult {
     str(record.message) ||
     (cards.length > 0
       ? `${cards.length} ${cards.length === 1 ? "pick" : "picks"} from our records, each with its source.`
-      : "Nothing listed matches that. Try a nearby area or a broader ask.");
+      : "No matches. Try another area.");
 
   return {
     status: "answered",

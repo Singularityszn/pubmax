@@ -26,8 +26,6 @@ function scopeFor(area: string, destination: TonightDestination | null) {
   return null;
 }
 
-const reportDate = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" });
-
 function CommunityResults({ query, date, time, now, city, listed }: {
   query: string; date: string; time: string; now: number; city: boolean; listed: boolean;
 }) {
@@ -71,21 +69,21 @@ function CommunityResults({ query, date, time, now, city, listed }: {
   const communityList = useOfferList("community", true);
   if (data === undefined) return <p role="status">Checking community deals…</p>;
   if (!data) return <p role="status">Couldn’t check community deals. <Button type="button" variant="secondary"
-    onClick={() => { setData(undefined); setAttempt((value) => value + 1); }}>Retry</Button></p>;
+    onClick={() => { setData(undefined); setAttempt((value) => value + 1); }}>Try again</Button></p>;
   const slots = data.offers.flatMap((offer) => localSlots(offer, date, time, now))
     .sort((a, b) => a.startsAt - b.startsAt || a.endsAt - b.endsAt
       || currencyForVenueId(a.report.venueId).localeCompare(currencyForVenueId(b.report.venueId))
       || a.report.priceGbp - b.report.priceGbp);
 
   return <>
-    {data.partial && <p className="pubOfferNote">Showing matches from the 100 latest reports.</p>}
+    {data.partial && <p className="pubOfferNote">Only the 100 newest deals are searched.</p>}
     {!slots.length && !listed && !data.partial && <p role="status">No matching deals. Try another day, time or area.</p>}
     {slots.length > 0 && <section aria-label="Community deals">
       <h4>{city ? "Community deals" : "Community deals within 3 km"}</h4>
       <ul ref={communityList} className="pubOfferGrid">
         {slots.map((slot) => {
           const { report, date: day } = slot;
-          const { venueId, name, lat, lng, priceGbp, drink, measure, measureLabel, conditions, reportedAt } = report;
+          const { venueId, name, lat, lng, priceGbp, drink, measure, measureLabel, conditions } = report;
           const query = { sel: venueId, at: lat + "," + lng };
           return <li className="pubOfferBlock" key={JSON.stringify([report, day])}>
             <Link<string> onClick={() => trackOffer("community", "map")} href={{ pathname: cityMapShareUrl(cityIdFromVenueId(venueId)), query }} prefetch={false} className="pubOfferPub">
@@ -94,7 +92,7 @@ function CommunityResults({ query, date, time, now, city, listed }: {
             <OfferTime slot={slot} now={now} />
             <strong className="pubOfferTitle">{formatMoney(priceGbp, currencyForVenueId(venueId))} · {drink} · {drinkMeasureName(measure, measureLabel)}</strong>
             {conditions && <p className="pubOfferTerms">{conditions}</p>}
-            <p className="pubOfferNote">Reported {reportDate.format(new Date(reportedAt))} · Check with the pub</p>
+            <p className="pubOfferNote">Check with the pub</p>
           </li>;
         })}
       </ul>
@@ -107,7 +105,7 @@ export default function CommunityOffers({ area, destination, ...visit }: {
 }) {
   const scope = scopeFor(area, destination);
   if (!scope) return <p className="pubOfferNote">
-    {area === "near" && !visit.listed ? "No listed deals nearby. " : ""}Choose a named area to include community deals.
+    {area === "near" && !visit.listed ? "No listed deals nearby. " : ""}Choose an area to see community deals.
   </p>;
   const query = new URLSearchParams({ day: visit.date, [scope[0]]: scope[1] }).toString();
   return <CommunityResults key={query} query={query} city={scope[0] === "city"} {...visit} />;

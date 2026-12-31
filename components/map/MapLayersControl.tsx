@@ -32,28 +32,28 @@ function mapLayersCopy(cityId: CityId = DEFAULT_CITY_ID): {
   switch (cityId) {
     case "london":
       return {
-        ariaLabelClosed: "Map layers: Tube, Rail, parks, and place stories",
-        title: "Tube, Rail, parks & place stories",
+        ariaLabelClosed: "Map layers: Tube, Rail, parks, and stories",
+        title: "Tube, Rail, parks & stories",
       };
     case "manchester":
       return {
-        ariaLabelClosed: "Map layers: Tram, parks, landmarks, and place stories",
-        title: "Tram, parks, landmarks & place stories",
+        ariaLabelClosed: "Map layers: Tram, parks, landmarks, and stories",
+        title: "Tram, parks, landmarks & stories",
       };
     case "glasgow":
       return {
-        ariaLabelClosed: "Map layers: Subway, parks, landmarks, and place stories",
-        title: "Subway, parks, landmarks & place stories",
+        ariaLabelClosed: "Map layers: Subway, parks, landmarks, and stories",
+        title: "Subway, parks, landmarks & stories",
       };
     case "liverpool":
       return {
-        ariaLabelClosed: "Map layers: Rail, parks, landmarks, and place stories",
-        title: "Rail, parks, landmarks & place stories",
+        ariaLabelClosed: "Map layers: Rail, parks, landmarks, and stories",
+        title: "Rail, parks, landmarks & stories",
       };
     default:
       return {
-        ariaLabelClosed: "Map layers: parks, landmarks, and place stories",
-        title: "Parks, landmarks & place stories",
+        ariaLabelClosed: "Map layers: parks, landmarks, and stories",
+        title: "Parks, landmarks & stories",
       };
   }
 }
@@ -209,7 +209,7 @@ export default function MapLayersControl({
           <ContinuePlan cityId={cityId} />
 
           {cameraActions || conditions ? (
-            <div className="mapLayersView" role="group" aria-label="Map position and conditions">
+            <div className="mapLayersView" role="group" aria-label="Position and weather">
               {cameraActions}
               {conditions}
             </div>
@@ -243,7 +243,7 @@ export default function MapLayersControl({
             </div>
           ) : null}
 
-          <div className="mapLayersGroup" role="group" aria-label="Points of interest">
+          <div className="mapLayersGroup" role="group" aria-label="Places">
             {POI_TOGGLE_GROUPS.map((group) => {
               const on = isPoiGroupOn(poiHidden, group);
               return (

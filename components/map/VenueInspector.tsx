@@ -73,11 +73,11 @@ const VenueStoryTab = lazyPanel(
 );
 const VenueMenuTab = lazyPanel(
   () => import("./inspector/VenueMenuTab"),
-  "The menu did not open. Check your signal.",
+  "The menu didn't open. Check your signal.",
 );
 const VenuePintsTab = lazyPanel(
   () => import("./inspector/VenuePintsTab"),
-  "Prices did not open. Check your signal.",
+  "Prices didn't open. Check your signal.",
 );
 
 // TabKey is imported by other modules from this file — keep it re-exported here.

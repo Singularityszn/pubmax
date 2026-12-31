@@ -261,7 +261,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
               className="planLeadPhoto"
               photo={leadPhoto}
               sizes="(min-width: 900px) 24rem, calc(100vw - 2.5rem)"
-              caption={<p className="planLeadPhotoCaption">Every stop is a short walk from here.</p>}
+              caption={<p className="planLeadPhotoCaption">The pubs are all near here.</p>}
             />
           ) : null}
           {!completed ? (

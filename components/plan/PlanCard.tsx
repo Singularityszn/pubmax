@@ -45,7 +45,7 @@ import { directVenueImageUrl } from "@/lib/venueImages";
 // shared read the route and the crew spend (usePlanMemberRead, F-34). A read
 // that comes back as the preview takes the card down again.
 //
-// Coral is spent once here. Before the night, "Send to the crew" is the card's
+// Coral is spent once here. Before the night, "Invite mates" is the card's
 // one filled action, and once the host sent the plan to a group chat
 // (PlanChatSend.tsx) "Open the chat" takes its place. While the night is on, "Night mode" takes it and the
 // invite is ink. While the card stands the page head (which paints the same
@@ -242,7 +242,7 @@ function PlanCardHeading({ state }: { state: PlanState }) {
       <h1 id="plan-card-title" className="planCard__title" tabIndex={-1}>{state.plan.title}</h1>
       {hoursNote ? <p className="planCard__when">{hoursNote}</p> : null}
       {crew.length ? (
-        <ul className="planCard__crew" aria-label="The crew">
+        <ul className="planCard__crew" aria-label="Who's coming">
           {crew.map((member) => (
             <li key={member.id} className="planCard__handle">{member.name}</li>
           ))}
@@ -333,11 +333,11 @@ export default function PlanCard({ planId, completed = false }: { planId: string
             {sentChatId ? (
               <Link<string> href={planChatHref(sentChatId, planId)} prefetch={false}>Open the chat</Link>
             ) : (
-              <a href="#share" onClick={(event) => { if (askToInviteMates(planId)) event.preventDefault(); }}>Send to the crew</a>
+              <a href="#share" onClick={(event) => { if (askToInviteMates(planId)) event.preventDefault(); }}>Invite mates</a>
             )}
           </Button>
           <Button asChild variant="secondary" size="large" className="planCard__secondary">
-            <a href={`#${PLAN_CREW_ANCHOR}`}>Who&rsquo;s in</a>
+            <a href={`#${PLAN_CREW_ANCHOR}`}>Who&rsquo;s coming</a>
           </Button>
           {openStop && directionCover?.point ? (
             <Button asChild variant="secondary" size="large" className="planCard__secondary">

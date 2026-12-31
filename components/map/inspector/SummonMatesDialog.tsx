@@ -179,14 +179,14 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
         if (!live()) return;
         if (!response.ok) {
           openGate(accessGate(body), null);
-          setMates({ kind: "unavailable", text: errorMessageFrom(body, "Your mates are unavailable right now.") });
+          setMates({ kind: "unavailable", text: errorMessageFrom(body, "Couldn't load your mates.") });
           return;
         }
         setMates({ kind: "ready", handles: readHandles(body, "mates") });
       })
       .catch(() => {
         if (live()) {
-          setMates({ kind: "unavailable", text: "We couldn't reach PUBMAXX. Check your signal." });
+          setMates({ kind: "unavailable", text: "No connection. Check your signal." });
         }
       });
     return () => {
@@ -260,7 +260,7 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
     } catch {
       if (!live()) return;
       setStage({ kind: "form" });
-      setError("We couldn't reach PUBMAXX. Check your signal and try again.");
+      setError("No connection. Check your signal and try again.");
     }
   }
 
@@ -272,7 +272,7 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
       return;
     }
     const result = startPlanDraft([{ id: venue.id, name: venue.name }], () =>
-      window.confirm("Replace your unfinished plan with this pub and time? Cancel to keep your plan."), { cityId: cityIdFromVenueId(venue.id) ?? "london", startTime: start });
+      window.confirm("Replace your unfinished plan? Cancel to keep it."), { cityId: cityIdFromVenueId(venue.id) ?? "london", startTime: start });
     if (result === "started") window.location.assign(PLAN_MANUAL_ENTRY_HREF);
     if (result === "withheld") setError("Sign in to finish the plan already on this device.");
     if (result === "unsaved") setError("Couldn’t save this plan. You can still share a link.");
@@ -301,7 +301,7 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
     try {
       await navigator.clipboard.writeText(price && !question ? text : `${text}\n${url}`);
       recordShare("summon", "copy");
-      setShareNote("Sharing didn't open, so we copied the invite and link.");
+      setShareNote("Couldn't share, so we copied the link.");
     } catch {
       setError("Couldn't copy the link. Try Share again.");
     }
@@ -326,7 +326,7 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
         tabIndex={-1}
         data-summon-dialog=""
       >
-        <h2 id={titleId}>Summon your mates to {venue.name}</h2>
+        <h2 id={titleId}>Invite mates to {venue.name}</h2>
         {stage.kind === "sent" ? (
           <div className="tableRequestOutcome" data-summon-outcome="sent">
             <p className="tableRequestOutcomeLead" role="status">
@@ -363,7 +363,7 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
                 <p>{question}</p>
                 <a href={venueMapUrl(venue.id)}>Open the pub on the map</a>
               </div> : null}
-              <p className="tableRequestHint">Ask in your group chat. When you agree, pick one time for the invite.</p>
+              <p className="tableRequestHint">Agree a time in your group chat, then pick it here.</p>
               {question ? [time, otherTime].map((choice) =>
                 <Button key={choice} type="button" variant="secondary" onClick={() => editTimes(choice, null)}>
                   Use {formatSummonTime(choice)}
@@ -384,7 +384,7 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
               </div>
             ) : null}
             {price && validTime && canSend ? (
-              <p className="tableRequestHint">A message sent from here reads the price again first, so it can change or go without one.</p>
+              <p className="tableRequestHint">We check the price again before sending.</p>
             ) : null}
             {choosing ? null : listed.kind === "loading" ? (
               <p className="tableRequestHint" role="status">
@@ -398,7 +398,7 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
               <p className="tableRequestHint">{SUMMON_NO_MATES_LINE}</p>
             ) : (
               <fieldset className="summonMates">
-                <legend>Who to summon</legend>
+                <legend>Who to invite</legend>
                 <ul className="summonMatesList">
                   {listed.handles.map((handle) => (
                     <li key={handle}>
@@ -443,7 +443,7 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
             {canInvite ? (
               <>
                 <p className="tableRequestHint">
-                  {start ? inviteHint(start, signedOut) : "Choose a valid meeting time for your invite."}
+                  {start ? inviteHint(start, signedOut) : "Choose a time."}
                 </p>
                 <Button type="button" variant="primary" className="tableRequestPrimary" disabled={!start} onClick={inviteWithReplies}>
                   Invite with replies

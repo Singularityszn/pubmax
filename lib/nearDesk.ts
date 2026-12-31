@@ -218,12 +218,12 @@ export function isDeskEligible(input: { kind: VenueKind; wifi: WifiState }): boo
 
 function deskWifiCaption(wifi: WifiState): string {
   if (wifi === "yes") return "Wi-Fi listed";
-  if (wifi === "no") return "Internet access marked no";
-  return "Wi-Fi not stated";
+  if (wifi === "no") return "No Wi-Fi";
+  return "Wi-Fi not known";
 }
 
 function deskLaptopCaption(laptop: LaptopState): string {
-  return laptop === "allowed" ? "Laptop use listed" : "Laptop use not stated";
+  return laptop === "allowed" ? "Laptop use listed" : "Laptops: not known";
 }
 
 export function deskAmenityLines(
@@ -236,14 +236,14 @@ export function deskAmenityLines(
     : wifi === "yes" ? ["wlan"]
       : wifi === "no" ? ["no"]
         : [];
-  const wifiNote = evidence.includes("wlan") ? "" : ", Wi-Fi not stated";
+  const wifiNote = evidence.includes("wlan") ? "" : ", Wi-Fi not known";
   const lines: string[] = [...new Set(evidence)].map((item) => {
     if (item === "wlan") return "Wi-Fi listed";
     if (item === "internet") return `Internet access listed${wifiNote}`;
     if (item === "wired") return `Wired internet listed${wifiNote}`;
     if (item === "terminal") return `Internet terminal listed${wifiNote}`;
-    if (item === "customers") return `Internet access for customers listed${wifiNote}`;
-    return "Internet access marked no";
+    if (item === "customers") return `Internet for customers${wifiNote}`;
+    return "No internet";
   });
   if (lines.length === 0) lines.push(deskWifiCaption(wifi));
   if (laptop === "allowed") lines.push(deskLaptopCaption(laptop));
@@ -415,9 +415,9 @@ export function deskEmptyLine(
 ): string {
   const area = patchLabel ? ` of ${patchLabel}` : "";
   if (kindFilter === "all") {
-    return `No work spots listed within 2.5 km${area}. Try another area or work spot type.`;
+    return `No work spots within 2.5 km${area}. Try another area or type.`;
   }
-  return `No ${deskKindFilterNoun(kindFilter)} listed within 2.5 km${area}. Try another type or area.`;
+  return `No ${deskKindFilterNoun(kindFilter)} within 2.5 km${area}. Try another area or type.`;
 }
 
 /** Why a desk answer is about an area rather than about the reader. */
@@ -439,8 +439,8 @@ export function deskPatchReasonLine(
   const label = typeof areaLabel === "string" ? areaLabel.trim() : "";
   if (!label || !reason) return null;
   return reason === "denied"
-    ? `Location's off, so here's ${label}.`
-    : `No location on this device, so here's ${label}.`;
+    ? `Location is off. Showing ${label}.`
+    : `No location. Showing ${label}.`;
 }
 
 /**
@@ -457,17 +457,17 @@ export function deskAnswerHeadline(input: {
   const kind = deskKindFilterNoun(kindFilter);
   const place = input.patchLabel ?? null;
   const title = `${kind[0]?.toUpperCase()}${kind.slice(1)}`;
-  if (place) return kindFilter === "all" ? `Somewhere to sit around ${place}` : `${title} around ${place}`;
+  if (place) return kindFilter === "all" ? `Work spots around ${place}` : `${title} around ${place}`;
   if (input.scope === "widened") {
-    return kindFilter === "all" ? "Nearest work spots, a bit further out" : `Nearest ${kind}, a bit further out`;
+    return kindFilter === "all" ? "Nearest work spots" : `Nearest ${kind}`;
   }
-  return kindFilter === "all" ? "Somewhere to sit near you" : `${title} near you`;
+  return kindFilter === "all" ? "Work spots near you" : `${title} near you`;
 }
 
 export function deskWidenCaption(kindFilter: DeskKindFilter = "all"): string {
   return kindFilter === "all"
-    ? "Not many work spots on your doorstep. These are a bit further out."
-    : `Not many ${deskKindFilterNoun(kindFilter)} close by. These are a bit further out.`;
+    ? "Not many close by. These are further away."
+    : `Not many close by. These are further away.`;
 }
 
 function deskKindLabel(kind: VenueKind): string {

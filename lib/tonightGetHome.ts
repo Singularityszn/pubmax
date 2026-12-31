@@ -120,7 +120,7 @@ export function summariseGetHome(
   );
   if (countdown === "leave-by time has passed") {
     // Grammar guard: this phrasing is a sentence of its own, not "Leave <x>".
-    trainLine = `${trainLine} Leave-by time has passed.`;
+    trainLine = `${trainLine} The time to leave has passed.`;
   } else if (countdown) {
     trainLine = `${trainLine} Leave ${countdown}.`;
   }

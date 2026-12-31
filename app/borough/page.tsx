@@ -109,7 +109,7 @@ export default async function BoroughIndexPage() {
         {boroughs.length === 0 ? (
           <EmptyState
             className="boroughEmpty"
-            title="We couldn’t load the boroughs just now."
+            title="Couldn’t load the boroughs."
             action={<Link prefetch={false} href="/map">Open the map instead</Link>}
           />
         ) : (

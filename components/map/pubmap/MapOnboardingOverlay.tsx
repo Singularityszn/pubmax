@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { curatedCrawlStopCount, discoveredCuratedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 
-// §4.5 onboarding overlay: a dismissible "Start with a story" card that offers
+// §4.5 onboarding overlay: a dismissible "Suggested crawls" card that offers
 // curated crawls on a clean first paint. It's the mobile onboarding (control
 // rail is hidden on small screens) and never blocks the map — the backdrop and
 // the link both close it. Global CSS (mapOnboarding*) is already imported by
@@ -35,7 +35,7 @@ export function MapOnboardingOverlay({
       <button
         type="button"
         className="mapOnboardingScrim"
-        aria-label="Dismiss and explore the map"
+        aria-label="Close"
         onClick={onDismiss}
       />
       <div className="mapOnboardingCard">
@@ -47,7 +47,7 @@ export function MapOnboardingOverlay({
         >
           <X size={ICON_SIZE.control} />
         </button>
-        <h2 id="onboardingTitle">Start with a story</h2>
+        <h2 id="onboardingTitle">Suggested crawls</h2>
         <div className="mapOnboardingList">
           {discoveredCuratedCrawls(crawls).slice(0, 4).map((crawl) => (
             <button
@@ -67,13 +67,6 @@ export function MapOnboardingOverlay({
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          className="mapOnboardingDismiss"
-          onClick={onDismiss}
-        >
-          Dismiss / explore the map
-        </button>
       </div>
     </div>
   );

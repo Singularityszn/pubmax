@@ -193,7 +193,7 @@ function RankedSection({ account, handle, onShown }: {
   const retrying = retryingRanking(state);
   // The first read of a page says nothing until it has something to say.
   const quiet = state.phase === "ready" || state.phase === "refused" || (state.phase === "reading" && held === null && !retrying);
-  const statusText = quiet ? "" : state.phase === "unavailable" ? "Your ranking is unavailable right now." : "Checking your ranking…";
+  const statusText = quiet ? "" : state.phase === "unavailable" ? "Couldn't load your ranking." : "Loading your ranking…";
   const announcement = <p className="sr-only" role="status">{statusText}</p>;
   if (state.phase === "refused") {
     return state.retired ? (
@@ -201,7 +201,7 @@ function RankedSection({ account, handle, onShown }: {
         <h2 id="passport-ranked-title" className="passportSectionTitle" ref={headingRef} tabIndex={-1}>
           {PASSPORT_COPY.rankedTitle}
         </h2>
-        <p className="passportQuiet" role="status">Your ranking is not available to this account right now.</p>
+        <p className="passportQuiet" role="status">You can&rsquo;t rank pubs on this account yet.</p>
       </section>
     ) : announcement;
   }

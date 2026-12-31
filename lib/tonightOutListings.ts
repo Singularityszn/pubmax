@@ -10,7 +10,7 @@ import {
 
 type TonightWhatsOnStatus = "idle" | "ready" | "empty" | "error";
 
-export const TONIGHT_CACHED_LISTINGS_LINE = "Cached listings. Check with the pub before you travel.";
+export const TONIGHT_CACHED_LISTINGS_LINE = "May be out of date. Check with the pub.";
 
 export type TonightOutAnswer = {
   body:

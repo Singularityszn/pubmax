@@ -208,7 +208,7 @@ export default function CommandPalette({
             aria-controls={listId}
             aria-activedescendant={activeOptionId}
             aria-label="Search commands"
-            placeholder="Search commands or jump to a page…"
+            placeholder="Search pages and actions"
             value={query}
             autoComplete="off"
             autoCorrect="off"

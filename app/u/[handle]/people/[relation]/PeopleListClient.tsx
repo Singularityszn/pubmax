@@ -41,12 +41,12 @@ const TITLE: Record<PeopleRelation, string> = {
 };
 
 const EMPTY: Record<PeopleRelation, string> = {
-  followers: "Nobody follows this handle yet.",
-  following: "This handle follows nobody yet.",
+  followers: "No followers yet.",
+  following: "Not following anyone yet.",
 };
 
 const PEOPLE_SNAPSHOT_MAX_AGE_MS = 60_000;
-const OFFLINE_ERROR = "You look offline. We will retry when you are back.";
+const OFFLINE_ERROR = "You're offline. We'll try again when you're back.";
 
 type PeopleListResponse = Record<string, unknown>;
 type PeopleLotResponse = { lot?: unknown };

@@ -22,11 +22,11 @@ const SUMMON_TIME_PARAM = "meet";
 /** The most mates one summon reaches. */
 export const SUMMON_MAX_MATES = 12;
 
-export const SUMMON_ACTION_LABEL = "Summon mates";
-export const SUMMON_SEND_FAILED_LINE = "We couldn't send that just now. Try again.";
+export const SUMMON_ACTION_LABEL = "Invite mates";
+export const SUMMON_SEND_FAILED_LINE = "Couldn't send that. Try again.";
 export const SUMMON_NO_MATES_LINE =
-  "No mates to summon yet. Mates are people you follow who follow you back.";
-export const SUMMON_SIGNED_OUT_LINE = "Sign in to send it to your mates on PUBMAXX, or share a link.";
+  "No mates to invite yet. Mates are people you follow who follow you back.";
+export const SUMMON_SIGNED_OUT_LINE = "Sign in to invite mates here, or share a link.";
 
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -100,7 +100,7 @@ export function summonSentLine(handles: readonly string[]): string {
     named.length <= 1
       ? named.join("")
       : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
-  return `Sent to ${list}. They'll find it in Messages.`;
+  return `Sent to ${list}. It's in their Messages.`;
 }
 
 /**

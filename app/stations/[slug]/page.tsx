@@ -97,7 +97,7 @@ const stationGuide = cache(async (slug: string) => {
   const searchTitle = first?.evidence?.observedAt && !stale ? pricedTitle(plainTitle, first.price) : plainTitle;
   const answer = cheapest
     ? `${cheapest.text}${stale ? " Check this older price at the bar." : ""}`
-    : `We have no listed pint prices within 1 km of ${stationDisplayName(station.name)} yet.`;
+    : `No pint prices within 1 km of ${stationDisplayName(station.name)} yet.`;
   const typical = median(pubs.map((row) => row.price));
   const faq = cheapest ? [
     { question: `What is the cheapest pint near ${stationDisplayName(station.name)}?`, answer: cheapest.text },
@@ -188,7 +188,7 @@ export default async function StationPage({ params }: Props) {
     >
       {!quiet && places.length > 0 && <a href="#nearby-bars" className="listingLink">Nearby bars</a>}
       {pubs.length > 0 && <>
-        <p>We measure the 1 km radius in a straight line. The walk can be longer.</p>
+        <p>Distances are straight lines. The walk can be longer.</p>
         <RowList label={`Pubs near ${station.name}`} className="boroughRows listingRead">
           {pubs.map(({ venue, price, distanceMetres, street, evidence }, index) => {
             const share = index < GUIDE_SHARE_LIMIT ? guidePintShare(venue, evidence) : null;
@@ -199,7 +199,7 @@ export default async function StationPage({ params }: Props) {
               meta={`${distance} ${street ? "estimated walk" : "straight line"} · about ${minutes} min${street ? " on foot" : " (straight-line estimate)"}`}
               detail={evidence ? <>
                 <p>{evidence.drinkLabel ?? "Drink not recorded"}{evidence.servingSize ? ` · ${evidence.servingSize}` : ""}</p>
-                {share && <SharePintButton share={share} label="Send to mates" />}
+                {share && <SharePintButton share={share} label="Share" />}
               </> : undefined}
               trailing={formatPrice(price)} />;
           })}

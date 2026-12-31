@@ -345,8 +345,8 @@ describe("admin moderation queues", () => {
 
     await click(findButton("Load reported drops"));
     expect(host.textContent).toContain("Some queues could not be loaded.");
-    expect(host.textContent).toContain("We couldn't check reported Pint Drops.");
-    expect(host.textContent).toContain("We couldn't check hidden comments.");
+    expect(host.textContent).toContain("Couldn't load reported Pint Drops.");
+    expect(host.textContent).toContain("Couldn't load hidden comments.");
     expect(host.textContent).not.toContain("Queue clear");
     expect(host.textContent).not.toContain("No hidden comments");
     expect(host.textContent).toContain("No reported visit reports");

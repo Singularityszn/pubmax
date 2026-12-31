@@ -166,14 +166,14 @@ describe.each([
       if (failure !== "manifest") writeFileSync(indexFile, index);
       if (failure !== "detail rows") writeFileSync(rowsFile, detail);
       const failed = await render(page, venue.id);
-      expect(failed).toContain("We could not load this pub");
+      expect(failed).toContain("Couldn&#x27;t load this pub");
       expect(failed).toContain("Try again");
       expect(failed).not.toContain(notFoundLine);
       writeFileSync(indexFile, index);
       writeFileSync(rowsFile, detail);
       const recovered = await render(page, venue.id);
       expect(recovered).toContain(venue.name);
-      expect(recovered).not.toContain("We could not load this pub");
+      expect(recovered).not.toContain("Couldn&#x27;t load this pub");
     } finally {
       resetVenueDetailCachesForTests();
       vi.unstubAllEnvs();
@@ -188,15 +188,14 @@ describe.each([
     // not-found card.
     aliases.fail = true;
     const markup = await render(page, venue.id);
-    expect(markup).toContain("We could not load this pub");
+    expect(markup).toContain("Couldn&#x27;t load this pub");
     // One route family, one heading structure: the not-found card on these two
     // routes ships an h1, and this document must ship one too.
     expect(markup).toMatch(
-      new RegExp(`<h1 class="${titleClass}">We could not load this pub</h1>`),
+      new RegExp(`<h1 class="${titleClass}">Couldn&#x27;t load this pub</h1>`),
     );
-    expect(markup).toContain("did not answer just now");
+    expect(markup).toContain(">Try again</a>");
     expect(markup).toContain(`href="${href}"`);
-    expect(markup).toContain("Try again");
     expect(markup).not.toContain(notFoundLine);
     expect(markup).not.toContain("moved");
     // docs/VOICE.md: never a closed door.
@@ -242,7 +241,7 @@ describe.each([
       ["House red", "125ml", "£4.50", "drinks", "2026-11-22", "Pub menu"],
       ["House red", "Btl", "£24.00", "wine", "2026-08-21", "Wine menu"],
       ["Coffee", "", "£3.00", "drinks", "2026-11-22", "https://example.com/drinks"],
-      ["Sample lager", "pint", "£5.25", "drinks", "2026-11-22", "Pub menu"],
+      ["Sample lager", "Pint", "£5.25", "drinks", "2026-11-22", "Pub menu"],
     ] as const) {
       const row = defined(drinks.find((item) => item.textContent?.includes(name) && item.textContent?.includes(serving)));
       expect(row.textContent).toContain(price);
@@ -266,16 +265,16 @@ describe.each([
   ])("distinguishes unavailable and empty drink records for $id", async ({ id, emptyLine }) => {
     bundleRead.fail = true;
     const failed = await render(page, id);
-    expect(failed).toContain("The price record did not answer just now");
+    expect(failed).toContain("Couldn’t load drink prices");
     expect(failed).not.toContain('href="#pub-drinks-title"');
-    expect(failed).not.toContain("No regular drink prices listed yet");
+    expect(failed).not.toContain("No drink prices yet");
     bundleRead.fail = false;
     bundleRead.rows = [];
     const recovered = await render(page, id);
-    expect(recovered.includes("No regular drink prices listed yet")).toBe(emptyLine);
+    expect(recovered.includes("No drink prices yet")).toBe(emptyLine);
     expect(recovered).not.toContain('href="#pub-drinks-title"');
     expect(recovered).not.toContain("No published drink prices recorded here yet");
-    expect(recovered).not.toContain("The price record did not answer just now");
+    expect(recovered).not.toContain("Couldn’t load drink prices");
   });
 
   it.each([

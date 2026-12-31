@@ -307,11 +307,11 @@ export default function WantedListBody(): React.JSX.Element {
         <p className="wantedPanel__empty">Loading your pubs to try…</p>
       ) : null}
       {loadStatus === "error" ? (
-        <p className="wantedPanel__empty">Could not load your pubs to try right now.</p>
+        <p className="wantedPanel__empty">Couldn&apos;t load your list. Try again.</p>
       ) : null}
 
       {loadStatus === "ready" && open.length === 0 && anonymousOpen.length === 0 ? (
-        <p className="wantedPanel__empty">Nothing on your list yet.</p>
+        <p className="wantedPanel__empty">No pubs saved yet.</p>
       ) : null}
 
       {open.length > 0 ? (
@@ -320,7 +320,7 @@ export default function WantedListBody(): React.JSX.Element {
       {anonymousOpen.length > 0 ? <WantedOpenList anonymous wanteds={anonymousOpen} /> : null}
 
       {fulfilled.length > 0 ? (
-        <ul className="wantedList" aria-label="Pubs you made it to">
+        <ul className="wantedList" aria-label="Pubs you have been to">
           {fulfilled.slice(0, 5).map((wanted) => (
             <li key={wanted.id} className="wantedRow">
               <div>
@@ -364,10 +364,10 @@ function WantedOpenList({
               <p className="wantedRow__name">{title}</p>
               <p className="wantedRow__meta">
                 {wanted.venueKind === "uk_base"
-                  ? "UK pub · no pint price on record"
+                  ? "No pint price yet"
                   : wanted.venueKind === "pending"
                     ? "Still matching"
-                    : "On the priced map"}
+                    : "On the map"}
                 {wanted.sourceUrl ? " · source link saved" : ""}
                 {wanted.note ? ` · ${wanted.note}` : ""}
               </p>

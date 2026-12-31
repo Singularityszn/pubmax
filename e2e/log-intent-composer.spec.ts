@@ -103,7 +103,7 @@ async function newDrinkerLogsFirstPint(page: Page): Promise<string[]> {
   const composer = page.getByRole("form", { name: "Pint Drop composer" });
   const venueName = (await composer.locator(".spillComposerIntro strong").textContent())?.trim();
   expect(venueName, "the composer names the pub").toBeTruthy();
-  const price = priceStep.getByLabel("What did it cost?");
+  const price = priceStep.getByLabel("What did you pay?");
   await tap(price, "price field");
   await price.fill(NEW_DRINKER_PRICE);
   const pint = priceStep.getByRole("radio", { name: "Pint", exact: true });
@@ -115,17 +115,17 @@ async function newDrinkerLogsFirstPint(page: Page): Promise<string[]> {
   await tapUntil(
     savedPrice.getByRole("link", { name: "Sign in" }),
     "Sign in",
-    page.getByRole("dialog", { name: "Sign in to keep your prices", exact: true }),
+    page.getByRole("dialog", { name: "Sign in to log a price", exact: true }),
   );
   await tapUntil(
     page.getByRole("link", { name: "More ways to sign in", exact: true }),
     "More ways to sign in",
-    page.getByRole("heading", { name: "Make an account", level: 1, exact: true }),
+    page.getByRole("heading", { name: "Create an account", level: 1, exact: true }),
   );
   await expect(page).toHaveURL(/\/login\?/);
-  await expect(page.getByRole("tab", { name: "New here", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Create account", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(
-    page.getByText("A free account lets you post your price. Pint prices earn points.", { exact: true }),
+    page.getByText("Pint prices earn points.", { exact: true }),
     "the sign-up page keeps the reason for the ask",
   ).toBeVisible();
   const emailForm = page.locator("form.authMagicLink");
@@ -153,7 +153,7 @@ async function newDrinkerLogsFirstPint(page: Page): Promise<string[]> {
   const [claimed] = await Promise.all([
     returned.waitForResponse((response) => response.request().method() === "POST"
       && new URL(response.url()).pathname === "/api/identity/onboarding"),
-    tap(onboarding.getByRole("button", { name: "Claim handle", exact: true }), "Claim handle"),
+    tap(onboarding.getByRole("button", { name: "Save handle", exact: true }), "Save handle"),
   ]);
   expect(claimed.ok(), "the new account claims its handle").toBe(true);
   await expect(onboarding).toBeHidden();
@@ -165,7 +165,7 @@ async function newDrinkerLogsFirstPint(page: Page): Promise<string[]> {
   await expectMapLoadingFrameReleased(returned);
   const returnedComposer = returned.getByRole("form", { name: "Pint Drop composer" });
   await expect(returnedComposer.locator(".spillComposerIntro")).toContainText(venueName!);
-  await expect(returnedComposer.getByLabel("What did it cost?")).toHaveValue(NEW_DRINKER_PRICE);
+  await expect(returnedComposer.getByLabel("What did you pay?")).toHaveValue(NEW_DRINKER_PRICE);
   await expect(returnedComposer.getByRole("radio", { name: "Pint", exact: true }))
     .toHaveAttribute("aria-checked", "true");
   await expect(returnedComposer.getByText(`@${handle}`)).toBeVisible();

@@ -4,7 +4,7 @@ import { addSessionHint } from "@/e2e/helpers/authDoubles";
 
 const SOCIAL_TITLE = "Social";
 const SOCIAL_PREVIEW_BOUNDARY =
-  "Social is invite-only for now. It opens more widely soon.";
+  "Social is invite-only for now.";
 
 const post = (id: string, body: string, createdAt: string) => ({
   id,
@@ -150,7 +150,7 @@ test("preview shows one safe boundary and never requests or leaks protected post
     page.getByRole("link", { name: "Feed", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("Protected words")).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Post lanes" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Which posts" })).toHaveCount(0);
   expect(postReads).toBe(0);
   expect(activityReads).toBe(0);
 
@@ -253,9 +253,9 @@ test("a reader can report a post and separately confirm a block on its author", 
     await reasons.getByRole("button", { name: "Harassment" }).click();
   };
   await send();
-  await expect(page.getByText("That report did not send. Try again.")).toBeVisible();
+  await expect(page.getByText("Couldn't send that report. Try again.")).toBeVisible();
   await send();
-  await expect(page.getByText("Reported. The team reads every report.")).toBeVisible();
+  await expect(page.getByText("Reported. We read every report.")).toBeVisible();
   const submission = { method: "POST", payload: { action: "report", kind: "post", id: item.id, reason: "harassment" } };
   expect(writes).toEqual([submission, submission]);
 

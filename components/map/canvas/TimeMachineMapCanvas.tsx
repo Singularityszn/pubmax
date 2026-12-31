@@ -146,10 +146,10 @@ export default function TimeMachineMapCanvas({
         className="tmMapCanvas maplibreMap"
         ref={host}
         role="group"
-        aria-label="Map of London pubs in the price history. The list below gives each lit pub."
+        aria-label="Map of London pubs in the price history. The same pubs are listed below."
       />
       <p className="tmMapLoading" role="status">
-        Loading the streets…
+        Loading map…
       </p>
     </div>
   );

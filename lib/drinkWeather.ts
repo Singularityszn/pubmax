@@ -103,17 +103,17 @@ export const DRINK_WEATHER_RULES: readonly DrinkWeatherRule[] = [
     when: ({ precipitationProbabilityPct }) => precipitationProbabilityPct >= RAINING_HARD_PCT,
     venueLens: "fireplace",
     drinkSuggestion: "a stout",
-    line: "Rain's set in. Stout weather.",
+    line: "Rain likely. Better indoors.",
   },
   {
     ruleId: "cold",
     when: ({ tempC }) => tempC < COLD_C,
     venueLens: "fireplace",
     drinkSuggestion: "a stout or a dark ale",
-    line: "Cold one tonight. Stout weather.",
+    line: "Cold tonight. Better indoors.",
     dayPartLine: {
-      morning: "Cold one today. Stout weather.",
-      afternoon: "Cold out. Stout weather.",
+      morning: "Cold today. Better indoors.",
+      afternoon: "Cold today. Better indoors.",
     },
   },
   {
@@ -125,7 +125,7 @@ export const DRINK_WEATHER_RULES: readonly DrinkWeatherRule[] = [
       isDay !== false,
     venueLens: "beer-garden",
     drinkSuggestion: "a cold lager or cider",
-    line: "Beer garden weather. Lager or cider.",
+    line: "Warm and dry. Beer garden weather.",
   },
   {
     ruleId: "warm-dry",
@@ -152,11 +152,11 @@ export const DRINK_WEATHER_RULES: readonly DrinkWeatherRule[] = [
     when: ({ tempC, month }) => tempC >= COLD_C && tempC < WARM_C && WINTER_MONTHS.has(month),
     venueLens: "fireplace",
     drinkSuggestion: "a porter",
-    line: "Winter evening, dark early. Porter weather.",
+    line: "Dark early. Better indoors.",
     dayPartLine: {
-      morning: "Winter day, dark early. Porter weather.",
-      afternoon: "Winter afternoon, dark early. Porter weather.",
-      night: "Winter night. Porter weather.",
+      morning: "Dark early today. Better indoors.",
+      afternoon: "Dark early today. Better indoors.",
+      night: "Better indoors tonight.",
     },
   },
   {
@@ -165,7 +165,7 @@ export const DRINK_WEATHER_RULES: readonly DrinkWeatherRule[] = [
       tempC >= WARM_C && precipitationProbabilityPct < DRY_PCT && isDay === false,
     venueLens: "any",
     drinkSuggestion: "a pale ale or lager",
-    line: "Warm and dry after dark. Terrace or open-window weather.",
+    line: "Warm and dry tonight. Good for sitting outside.",
   },
   {
     ruleId: "mild-riverside",
@@ -173,18 +173,18 @@ export const DRINK_WEATHER_RULES: readonly DrinkWeatherRule[] = [
       tempC >= MILD_FLOOR_C && tempC < WARM_C && precipitationProbabilityPct < CALM_PCT,
     venueLens: "riverside",
     drinkSuggestion: "a pale ale",
-    line: "Mild and calm. Riverside pint weather.",
+    line: "Mild and dry. Good for sitting by the river.",
   },
   {
     ruleId: "crisp-autumn",
     when: ({ tempC, month }) => tempC >= COLD_C && tempC < MILD_FLOOR_C && AUTUMN_MONTHS.has(month),
     venueLens: "any",
     drinkSuggestion: "an amber ale",
-    line: "Crisp autumn evening. Amber ale weather.",
+    line: "Cool this evening.",
     dayPartLine: {
-      morning: "Crisp autumn morning. Amber ale weather.",
-      afternoon: "Crisp autumn afternoon. Amber ale weather.",
-      night: "Crisp autumn night. Amber ale weather.",
+      morning: "Cool this morning.",
+      afternoon: "Cool this afternoon.",
+      night: "Cool tonight.",
     },
   },
   {
@@ -192,11 +192,11 @@ export const DRINK_WEATHER_RULES: readonly DrinkWeatherRule[] = [
     when: ({ tempC, month }) => tempC >= COLD_C && tempC < MILD_FLOOR_C && SPRING_MONTHS.has(month),
     venueLens: "any",
     drinkSuggestion: "a best bitter",
-    line: "Cool spring evening. Bitter weather.",
+    line: "Cool this evening.",
     dayPartLine: {
-      morning: "Cool spring morning. Bitter weather.",
-      afternoon: "Cool spring afternoon. Bitter weather.",
-      night: "Cool spring night. Bitter weather.",
+      morning: "Cool this morning.",
+      afternoon: "Cool this afternoon.",
+      night: "Cool tonight.",
     },
   },
   {
@@ -205,7 +205,7 @@ export const DRINK_WEATHER_RULES: readonly DrinkWeatherRule[] = [
       tempC >= COLD_C && tempC < MILD_FLOOR_C && precipitationProbabilityPct < UNSETTLED_PCT,
     venueLens: "any",
     drinkSuggestion: "a session bitter",
-    line: "Cool and settled. Bitter weather.",
+    line: "Cool and mostly dry.",
   },
 ];
 

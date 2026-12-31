@@ -18,12 +18,12 @@ export const MESSAGE_UNSENT_LINE = "Message unsent";
 export const MESSAGE_UNSEND_LABEL = "Unsend";
 export const MESSAGE_UNSEND_CONFIRM_TITLE = "Unsend this message?";
 export const MESSAGE_UNSEND_CONFIRM_LINE =
-  "It comes off the thread for everybody in it.";
+  "It is removed for everyone in the chat.";
 export const MESSAGE_UNSEND_FAILED_LINE = "Couldn't unsend that. Try again.";
 
 export const CHAT_DELETE_LABEL = "Delete chat";
 export const CHAT_DELETE_CONFIRM_TITLE = "Delete this chat?";
 export const CHAT_DELETE_CONFIRM_LINE =
-  "It goes from your inbox only. Anyone else in it keeps it, and a new message brings it back.";
+  "Only you lose it. Others keep it, and a new message brings it back.";
 export const CHAT_DELETED_LINE = "Chat deleted.";
 export const CHAT_DELETE_FAILED_LINE = "Couldn't delete that chat. Try again.";

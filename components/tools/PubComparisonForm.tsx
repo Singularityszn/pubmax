@@ -73,8 +73,8 @@ function NearbyResults({ result, budget, busy, compare }: {
   result: NearbyPubComparisonResult | null; budget: string; busy: boolean; compare: (id: string) => void;
 }) {
   if (!result) return null;
-  return <section aria-label="Nearby complete orders">
-    <p>Within 2 km of {result.origin.name}, measured in a straight line. Ranked by complete order price.</p>
+  return <section aria-label="Nearby pubs with your full order">
+    <p>Within 2 km of {result.origin.name} in a straight line. Cheapest first.</p>
     {result.origin.items.filter((item) => item.substituted).map(({ requested, evidence }) => (
       <p key={comparisonDrinkKey(requested)}>At {result.origin.name}, the total uses {evidence?.drinkLabel}, {evidence?.serving} instead of {requested.drinkLabel}.</p>
     ))}
@@ -91,7 +91,7 @@ function NearbyResults({ result, budget, busy, compare }: {
         <p key={comparisonDrinkKey(requested)}>Second choice: {evidence?.drinkLabel}, {evidence?.serving} instead of {requested.drinkLabel}.</p>
       ))}
       <Button variant="secondary" type="button" disabled={busy} onClick={() => compare(venue.id)}>Compare {venue.name}</Button>
-    </li>)}</ul> : <p>No other complete orders found in this area{budget ? " within your budget" : ""}.</p>}
+    </li>)}</ul> : <p>No nearby pub has prices for your full order{budget ? " within your budget" : ""}.</p>}
   </section>;
 }
 
@@ -110,14 +110,14 @@ function ComparisonDetails({ catalogue, selected, onChange }: {
   return <fieldset disabled={sending}>
     <legend>{points.length ? "Compare the walk" : "Your comparison"}</legend>
     {points.length ? <>
-      <label htmlFor="comparison-meeting-point">Public meeting point, optional</label>
+      <label htmlFor="comparison-meeting-point">Meeting point (optional)</label>
       <select id="comparison-meeting-point" value={selected} onChange={(event) => onChange(event.target.value)}>
         <option value="">Compare prices only</option>
         {points.map((point) => <option key={point.id} value={point.id}>{point.name}</option>)}
       </select>
     </> : null}
-    <p>Your last submitted order stays in this tab for up to two hours, so you can return from the map. PUBMAXX sends your choices to its comparison service but does not save an order on its servers or create a round.</p>
-    <p>If your browser blocks tab storage, keep this page open to retain your choices.</p>
+    <p>Your order stays in this tab for up to two hours. It goes to our servers to compare prices, but we don’t save it.</p>
+    <p>If your browser blocks storage, keep this page open.</p>
   </fieldset>;
 }
 
@@ -136,15 +136,15 @@ function DrinkChooser({ currentCatalogue, currentCatalogueError, order, onAdd }:
   const chosenDrink = currentCatalogue?.drinks.find((drink) => drink.key === drinkKey);
   const alreadyAdded = chosenDrink && order.some((line) => comparisonDrinkKey(line) === chosenDrink.key);
   return <>
-    {!currentCatalogue ? currentCatalogueError ? null : <p role="status">Loading listed drinks…</p> : currentCatalogue.drinks.length === 0 ? <p>No comparable named drinks and servings are recorded for these pubs. Choose another pub or open its menu.</p>
+    {!currentCatalogue ? currentCatalogueError ? null : <p role="status">Loading listed drinks…</p> : currentCatalogue.drinks.length === 0 ? <p>These pubs have no drinks in common with a price. Choose another pub or open its menu.</p>
       : <>
-        {currentCatalogue.coverage === "partial" ? <p>Some price records could not be read. The available choices may be incomplete.</p> : null}
-        <label htmlFor="comparison-drink">Drink and serving</label>
+        {currentCatalogue.coverage === "partial" ? <p>Some prices didn’t load, so some drinks may be missing.</p> : null}
+        <label htmlFor="comparison-drink">Drink and size</label>
         <DrinkSelect id="comparison-drink" value={chosenDrink ? drinkKey : ""} label={drinkOption(chosenDrink)} onChange={setDrinkKey}>
           <option value="">{drinkOption()}</option>
           {currentCatalogue.drinks.map((drink) => <option key={drink.key} value={drink.key}>{drinkOption(drink)}</option>)}
         </DrinkSelect>
-        <label htmlFor="comparison-quantity">Number in your order</label>
+        <label htmlFor="comparison-quantity">How many</label>
         <div className="pubComparisonQuantity">
           <input id="comparison-quantity" type="number" min={1} max={PUB_COMPARISON_MAX_QUANTITY} step={1} value={quantity}
             onChange={(event) => setQuantity(Number(event.target.value))} />
@@ -201,7 +201,7 @@ function PubChooser({ selected, catalogue, request, prices, noListedDrinks, onAd
       void fetch(`/api/venue-search?q=${encodeURIComponent(trimmed)}&scope=pub-comparison`, { signal: controller.signal })
         .then(async (response) => {
           const body = await response.json();
-          if (!response.ok) throw new Error(errorMessageFrom(body, "Could not search pubs."));
+          if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn’t search pubs. Try again."));
           const hits: SearchHit[] = Array.isArray(body.venues) ? body.venues.filter((hit: SearchHit) =>
             typeof hit.id === "string" && typeof hit.name === "string" && typeof hit.area === "string") : [];
           if (!controller.signal.aborted) {
@@ -215,7 +215,7 @@ function PubChooser({ selected, catalogue, request, prices, noListedDrinks, onAd
             setSearch(next);
           }
         }).catch(() => {
-          if (!controller.signal.aborted) setSearch({ query: trimmed, hits: [], message: offlineOrMessage("Could not search pubs. Try another search.") });
+          if (!controller.signal.aborted) setSearch({ query: trimmed, hits: [], message: offlineOrMessage("Couldn’t search pubs. Try again.") });
         });
     }, 100);
     return () => { clearTimeout(timer); controller.abort(); };
@@ -225,19 +225,19 @@ function PubChooser({ selected, catalogue, request, prices, noListedDrinks, onAd
   return <fieldset disabled={sending}>
     <legend>{drink ? `${drink.drinkLabel} · ${drink.serving}` : "Choose two or three pubs"}</legend>
     {selected.length < PUB_COMPARISON_MAX_VENUES ? <>
-      {!drink && <p>Search by pub name. Add a town to find the right branch.</p>}
+      {!drink && <p>Add a town to find the right branch.</p>}
       <label htmlFor="comparison-pub-search">Pub name</label>
       <input id="comparison-pub-search" type="search" maxLength={80} value={query} autoComplete="off"
         onChange={(event) => setQuery(event.target.value)} />
       {query.trim().length >= 2 ? <div aria-live="polite">
         {visibleSearch.query !== query.trim() ? <p>Searching pubs…</p> : visibleSearch.message ? <p role="alert">{visibleSearch.message}</p>
-          : visibleSearch.hits.length === 0 ? <p>No pubs matched that name. Try the pub name on its own.</p> : <ul className="pubComparisonChoices" aria-label="Pub search results">
+          : visibleSearch.hits.length === 0 ? <p>No pubs found. Try just the pub’s name.</p> : <ul className="pubComparisonChoices" aria-label="Pub search results">
             {visibleSearch.hits.map((hit) => {
               const currency = currencyForVenueId(hit.id);
               const label = hit.area ? `${hit.name}, ${hit.area}` : hit.name;
               if (selected[0] && currencyForVenueId(selected[0].id) !== currency) {
                 return <li key={hit.id}>{label}
-                  <p className="pubComparisonMeta">Prices in {currency === "EUR" ? "euros" : "pounds"}. Choose pubs that use the same currency.</p>
+                  <p className="pubComparisonMeta">Prices in {currency === "EUR" ? "euros" : "pounds"}. Pubs must use the same currency.</p>
                 </li>;
               }
               return <li key={hit.id}><Button variant="secondary" type="button"
@@ -262,8 +262,8 @@ function PubChooser({ selected, catalogue, request, prices, noListedDrinks, onAd
       })}
     </ul>
     {noListedDrinks ? <p role="status">{catalogue?.coverage === "partial"
-      ? "We couldn’t check all the drink prices here."
-      : "We have no listed drinks to compare here."}</p> : null}
+      ? "Couldn’t load all the prices here."
+      : "No drink prices to compare here."}</p> : null}
     {catalogue && selected.length >= 2 && !request.order.length ? <>
       {catalogue.venues.length === 2 ? <details key={request.venueIds.join(",")} className="pubPairQuick">
         <summary><span aria-hidden="true">💬 </span>{signedOut ? "Ask without signing in" : "Ask your group"}</summary>
@@ -355,7 +355,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
         cache: "no-store", body: JSON.stringify({ seed }), signal: controller.signal })
         .then(async (response) => {
           const body = await response.json();
-          if (!response.ok) throw new Error(errorMessageFrom(body, "Could not start the comparison."));
+          if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn’t compare. Try again."));
           return body as PubComparisonSeedResult;
         }).then((body) => {
           if (controller.signal.aborted) return;
@@ -366,13 +366,13 @@ function ComparisonSession({ owner }: { owner: string | null }) {
           if (body.status === "ready") setInitialMenu(body);
           setSelected(body.venues.map((venue) => ({ id: venue.id, name: venue.name, area: venue.address ?? venue.borough })));
           setOrder(body.request.order);
-          if (!body.request.order.length) setError("Choose a listed drink and serving for this pub.");
+          if (!body.request.order.length) setError("Choose a drink and size for this pub.");
         }).catch((cause: unknown) => {
           if (controller.signal.aborted) return;
           if (!retrySeed) clearComparisonSeed();
           restoredOwnerRef.current = owner;
           if (inputsChangedRef.current) return;
-          const message = offlineOrMessage(cause instanceof Error ? cause.message : "Could not start the comparison.");
+          const message = offlineOrMessage(cause instanceof Error ? cause.message : "Couldn’t compare. Try again.");
           setStartFailure({ seed, message });
         }).finally(() => { if (!controller.signal.aborted) setStarting(false); });
       return () => controller.abort();
@@ -425,10 +425,10 @@ function ComparisonSession({ owner }: { owner: string | null }) {
           ...(amount !== undefined ? { budgetPence: amount } : {}),
         } }) });
       const body = await response.json();
-      if (!response.ok) throw new Error(errorMessageFrom(body, "Could not find nearby pubs."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn’t find nearby pubs. Try again."));
       if (!controller.signal.aborted) setNearby({ key: nearbyKey, value: body as NearbyPubComparisonResult });
     } catch (cause) {
-      if (!controller.signal.aborted) setError(offlineOrMessage(cause instanceof Error ? cause.message : "Could not find nearby pubs."));
+      if (!controller.signal.aborted) setError(offlineOrMessage(cause instanceof Error ? cause.message : "Couldn’t find nearby pubs. Try again."));
     } finally {
       if (!controller.signal.aborted) setNearbyBusy(false);
       if (nearbyRef.current === controller) nearbyRef.current = null;
@@ -446,7 +446,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
         setAlternative({ key: nearbyKey, value });
       }
     } catch (cause) {
-      if (!controller.signal.aborted) setError(offlineOrMessage(cause instanceof Error ? cause.message : "Could not compare these pubs."));
+      if (!controller.signal.aborted) setError(offlineOrMessage(cause instanceof Error ? cause.message : "Couldn’t compare these pubs. Try again."));
     } finally {
       if (!controller.signal.aborted) setBusy(false);
       if (submitRef.current === controller) submitRef.current = null;
@@ -468,7 +468,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
       if (owner) saveComparisonDraft(draftWithBudget(request, budget), owner);
       trackEvent(body.completeVenueCount >= 2 ? "pub_comparison_ready" : "pub_comparison_incomplete");
     } catch (cause) {
-      if (!controller.signal.aborted) setError(offlineOrMessage(cause instanceof Error ? cause.message : "Could not compare this order. Try again."));
+      if (!controller.signal.aborted) setError(offlineOrMessage(cause instanceof Error ? cause.message : "Couldn’t compare this order. Try again."));
     } finally {
       if (!controller.signal.aborted) setBusy(false);
       if (submitRef.current === controller) submitRef.current = null;
@@ -489,10 +489,9 @@ function ComparisonSession({ owner }: { owner: string | null }) {
           setSelected((rows) => rows.filter((row) => row.id !== id));
         })} />
 
-      {currentCatalogueError ? <div role="alert"><p>{currentCatalogueError}</p><p>Try again, or remove a pub that didn’t load.</p><Button variant="secondary" type="button" onClick={retryCatalogue}>Retry listed drinks</Button></div> : null}
+      {currentCatalogueError ? <div role="alert"><p>{currentCatalogueError}</p><p>Or remove a pub that didn’t load.</p><Button variant="secondary" type="button" onClick={retryCatalogue}>Try again</Button></div> : null}
       {selected.length > 0 && !noListedDrinks ? <fieldset disabled={sending}>
         <legend>Compare your order</legend>
-        <p>Choose exact drinks and servings. Alcohol-free drinks, soft drinks and coffee appear when a menu records them.</p>
         <DrinkChooser currentCatalogue={currentCatalogue} currentCatalogueError={currentCatalogueError} order={order}
           onAdd={(line) => changeInputs(() => setOrder((lines) => [...lines, line]))} />
         <ul className="pubComparisonSelected" aria-label="Your order">
@@ -506,7 +505,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
               onClick={() => changeInputs(() => setOrder((lines) => lines.filter((row) => comparisonDrinkKey(row) !== comparisonDrinkKey(line))))}>Remove</Button>
           </li>)}
         </ul>
-        <label htmlFor="comparison-budget">Maximum order total per pub, optional ({currencySymbol(currency)})</label>
+        <label htmlFor="comparison-budget">Most you want to spend at one pub, optional ({currencySymbol(currency)})</label>
         <input id="comparison-budget" type="number" min="0.01" max="10000" step="0.01" value={budget}
           onChange={(event) => changeInputs(() => setBudget(event.target.value))} />
         <p><Button variant="secondary" type="button" disabled={!order.length || nearbyBusy}

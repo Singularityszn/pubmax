@@ -12,7 +12,6 @@ import { crawlWalkSummary, planWalkLeg, planWalkText } from "@/components/plan/p
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import type { MeasuredLegMinutes } from "@/lib/planRouteView";
-import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import { prefersReducedMotion } from "@/lib/reducedMotion";
 
@@ -83,15 +82,15 @@ function Route({ stops, firstLocked, onRemove, onReorder, pubs, legs }: PickerPr
 }
 
 function cardHint(props: PickerProps, pub: PlanVenueOption, stop: number, byId: Map<string, PlanVenueOption>) {
-  if (props.firstLocked && stop === 0) return "Meet here · First stop";
+  if (props.firstLocked && stop === 0) return "First stop";
   if (stop >= 0) return `Stop ${stop + 1} in your plan`;
-  if (!props.canAdd) return `Your plan has all ${MAX_PLAN_STOP_COUNT} stops`;
+  if (!props.canAdd) return `Your plan is full`;
   const previous = props.stops.at(-1);
   if (previous && !props.replacing) {
     const leg = planWalkLeg(previous, { venueId: pub.id, venueName: pub.name }, props.measured, byId);
     if (leg) return planWalkText(leg);
   }
-  return props.pubs.length > 1 ? "Swipe to see another pub" : props.area;
+  return props.pubs.length > 1 ? "Swipe for more pubs" : props.area;
 }
 
 function PickerDialog(props: PickerProps & { onClose: (review: boolean) => void }) {
@@ -190,13 +189,13 @@ function PickerDialog(props: PickerProps & { onClose: (review: boolean) => void 
       <div className="planPick__panels" data-preview={preview}>
         <section className="planPick__panel planPick__browse">
           <div className="planPick__bar">
-            <IconButton type="button" aria-label="Back to map and list" onClick={() => dialog.current?.close()}><ArrowLeft size={ICON_SIZE.control} /></IconButton>
+            <IconButton type="button" aria-label="Back" onClick={() => dialog.current?.close()}><ArrowLeft size={ICON_SIZE.control} /></IconButton>
             <strong><MapPin size={16} /> {area}</strong>
             <Button ref={plan} type="button" variant="ghost" onClick={() => showPreview(true)}>Plan <Ticket size={ICON_SIZE.inline} /></Button>
           </div>
           <div className="planPick__title">
             <small>{replacing ? `Replace ${replacing}` : `Pub ${current + 1} of ${pubs.length}`}</small>
-            <h2>{replacing ? "Swap for this pub?" : stops.length ? <>Where to<br />next?</> : allowPintPrices ? "Where’s your first pint?" : "Where shall we start?"}</h2>
+            <h2>{replacing ? "Swap for this pub?" : stops.length ? "Next stop" : "First stop"}</h2>
           </div>
           <div className="planPick__cards"
             onPointerDown={(event) => {
@@ -218,7 +217,7 @@ function PickerDialog(props: PickerProps & { onClose: (review: boolean) => void 
               return (
                 <div key={position + offset} ref={offset === 0 ? card : undefined} data-side={offset} className="planPick__face">
                   <button type="button" className="planPick__hit" tabIndex={offset ? -1 : 0}
-                    aria-label={offset ? `Show ${option.name}` : `${unavailable ? "View" : added ? "Remove" : "Add"} ${pub.name} on card`}
+                    aria-label={offset ? `Show ${option.name}` : `${unavailable ? "View" : added ? "Remove" : "Add"} ${pub.name}`}
                     aria-disabled={offset === 0 && unavailable}
                     onClick={(event) => {
                       if (event.detail && dragged.current) return;
@@ -246,17 +245,17 @@ function PickerDialog(props: PickerProps & { onClose: (review: boolean) => void 
               disabled={unavailable}>
               {added ? locked || replacing ? "In plan" : <>Remove <Minus size={ICON_SIZE.inline} /></> : replacing ? "Swap pub" : <>Add to plan <Plus size={ICON_SIZE.inline} /></>}
             </Button>
-            {stops.length > 0 && <Button type="button" variant={added ? "inverse" : "secondary"} shape="pill" size="large" onClick={finish} aria-label={`Review plan with ${count}`}>Next · {count} <ArrowRight size={ICON_SIZE.inline} /></Button>}
+            {stops.length > 0 && <Button type="button" variant={added ? "inverse" : "secondary"} shape="pill" size="large" onClick={finish} >Review · {count} <ArrowRight size={ICON_SIZE.inline} /></Button>}
           </div>
         </section>
         <section className="planPick__panel planPick__preview">
           <div className="planPick__bar">
             <Button ref={back} type="button" variant="ghost" onClick={() => showPreview(false)}><ArrowLeft size={ICON_SIZE.inline} /> Pubs</Button>
-            <strong>Plan preview</strong>
+            <strong>Your plan</strong>
             <IconButton type="button" aria-label="Close picker" onClick={() => dialog.current?.close()}><X size={ICON_SIZE.control} /></IconButton>
           </div>
           <div className="planPick__title">
-            <small>{route && stops.length ? "Your route" : "Live preview"}</small>
+            <small>{route && stops.length ? "Route" : "Pub"}</small>
             <h2>{stops.length ? inArea ? `${count} in ${area}` : `${count} in your plan` : "Your plan"}</h2>
           </div>
           {route && stops.length ? <Route {...props} legs={legs} /> : (
@@ -271,11 +270,11 @@ function PickerDialog(props: PickerProps & { onClose: (review: boolean) => void 
             </div>
           )}
           <div className="planPick__hint" role="status">
-            {perHead ? <strong>{perHead} a head</strong> : stops.length ? count : "Pick a pub to start your plan."}
+            {perHead ? <strong>{perHead} a head</strong> : stops.length ? count : "Add a pub to start."}
             {walking && <div>{walking}</div>}
           </div>
           <div className="planPick__actions">
-            {stops.length > 0 && <Button type="button" variant="secondary" shape="pill" onClick={() => setRoute(!route)}><RefreshCw size={16} /> {route ? "Flip to pub" : "Flip to route"}</Button>}
+            {stops.length > 0 && <Button type="button" variant="secondary" shape="pill" onClick={() => setRoute(!route)}><RefreshCw size={16} /> {route ? "See pub" : "See route"}</Button>}
             {stops.length > 0 && preview && <Button type="button" variant="inverse" shape="pill" onClick={finish}>Review plan</Button>}
           </div>
         </section>

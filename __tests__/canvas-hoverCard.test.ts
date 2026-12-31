@@ -63,7 +63,7 @@ describe("hoverCardCopy", () => {
     );
 
     expect(copy.price).toBeNull();
-    expect(copy.availabilityNote).toBe("No price logged for this view");
+    expect(copy.availabilityNote).toBe("No price");
     expect(JSON.stringify(copy)).not.toContain("cheapest pint");
   });
 });

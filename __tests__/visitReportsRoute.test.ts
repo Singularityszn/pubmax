@@ -143,7 +143,7 @@ describe("POST /api/visit-reports (create)", () => {
       ok: false,
       body: {
         status: "sign_in_required",
-        error: "Sign in to contribute.",
+        error: "Sign in first.",
       },
       httpStatus: 401,
     };
@@ -160,7 +160,7 @@ describe("POST /api/visit-reports (create)", () => {
     expect(rejected.status).toBe(401);
     expect(await rejected.json()).toMatchObject({
       status: "sign_in_required",
-      error: "Sign in to contribute.",
+      error: "Sign in first.",
     });
     const legacyRead = await GET(get("?venueId=venue-legacy"));
     expect(await legacyRead.json()).toMatchObject({

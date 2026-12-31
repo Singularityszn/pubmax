@@ -20,7 +20,7 @@ function useChange(refresh: () => void) {
     if (busy) return false;
     setBusy(true);
     setError("");
-    const fallback = "We could not confirm that change. Check the list and try again.";
+    const fallback = "That may not have saved. Check the list and try again.";
     try {
       const response = await authedActionFetch("/api/business/pubs", {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ venueId, ...next }),
@@ -78,7 +78,7 @@ function StaffList({ pub, onClose }: { pub: BusinessPub; onClose: () => void }) 
             event.preventDefault();
             setMessage("");
             if (await save(pub.venueId, { action: "invite", handle, role })) {
-              setMessage("Invitation ready. Ask them to open Business on their own account to accept.");
+              setMessage("Invited. They accept in Business on their own account.");
               setHandle("");
             }
           }}>

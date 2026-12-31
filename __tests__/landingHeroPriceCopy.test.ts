@@ -32,6 +32,6 @@ describe("the landing hero", () => {
     expect(phone).not.toMatch(/£\d/);
     const answer = rendered.querySelector(".dpBudgetAnswer");
     expect(answer?.querySelector("strong")?.textContent).toBe("2 London pubs at £5.00 or less");
-    expect(answer?.textContent).toContain("Latest listed pint price at each of 3 pubs checked in the past 12 months.");
+    expect(answer?.textContent).toContain("Latest pint price at each of 3 pubs checked in the past 12 months.");
   });
 });

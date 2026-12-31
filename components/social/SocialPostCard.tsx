@@ -117,7 +117,7 @@ function PostHeader({ post, area, venueId, venueName, score }: {
 }) {
   const when = relativeTime(post.createdAt);
   const mates = [...new Set([...(post.tags ?? []), ...(post.photo?.tags ?? [])].map((tag) => tag.handle))];
-  const audience = { friends: "Mutual friends", private: "Only you", public: "Public" }[post.visibility];
+  const audience = { friends: "Mates", private: "Only you", public: "Public" }[post.visibility];
   const avatar = (
     <HandleAvatar
       handle={post.author.handle ?? HIDDEN_NAME_AUTHOR_LABEL}
@@ -216,7 +216,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
       {interactive ? (
         <div className="socialPostOnward">
           <button type="button" aria-haspopup="dialog" onClick={(event) => reactionRef.current?.openComments(event.currentTarget)}>View comments</button>
-          {planHref ? <Link<string> prefetch={false} href={planHref}><CalendarPlus size={ICON_SIZE.inline} aria-hidden="true" /> Plan here</Link> : null}
+          {planHref ? <Link<string> prefetch={false} href={planHref}><CalendarPlus size={ICON_SIZE.inline} aria-hidden="true" /> Plan a night here</Link> : null}
         </div>
       ) : null}
       {lane ? <PostWhy lane={lane} post={post} areaName={area?.name ?? null} /> : null}

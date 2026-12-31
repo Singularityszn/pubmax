@@ -131,7 +131,7 @@ describe("what a city's price capability may claim", () => {
     for (const city of listEnabledCities()) {
       if (city.id === "london") continue;
       expect(getCityCapabilityProfile(city.id).prices.explanation, city.id).toBe(
-        "Price coverage varies by place.",
+        "Some places have no prices yet.",
       );
     }
   });

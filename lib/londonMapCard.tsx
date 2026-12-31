@@ -46,7 +46,7 @@ async function renderCard() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", fontSize: 38, fontWeight: 500, letterSpacing: -1.5 }}>
           <span>Compare pint prices.</span>
-          <span>Plan a crawl with friends.</span>
+          <span>Plan a crawl with mates.</span>
         </div>
       </div>
       <div style={{ display: "flex", width: 630, height: 630, position: "relative" }}>

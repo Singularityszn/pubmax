@@ -54,7 +54,7 @@ export default function PlanWhen({ startInput, live, stopCount, eventEnd, walkMi
       <div id={panelId} className="planWhen__pick" hidden={!shown}>
         {live ? chips("Day", planDayChoices(startInput)) : null}
         {live ? chips("Time", planTimeChoices(startInput)) : null}
-        <button type="button" className="planWhen__custom" aria-expanded={custom || invalid} onClick={() => setCustom(!custom)}>Pick another time</button>
+        <button type="button" className="planWhen__custom" aria-expanded={custom || invalid} onClick={() => setCustom(!custom)}>Other time</button>
         <div hidden={!custom && !invalid}>{children}</div>
       </div>
     </div>

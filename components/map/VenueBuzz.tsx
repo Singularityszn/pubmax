@@ -213,8 +213,7 @@ export default function VenueBuzz({
         </ul>
       ) : null}
       <small className="venueBuzzNote">
-        AI wrote this from press and reviews on other sites.
-        It isn&apos;t from us or from drinkers here.
+        Written by AI from press and reviews on other sites.
       </small>
     </section>
   );

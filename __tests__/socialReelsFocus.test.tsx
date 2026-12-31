@@ -152,7 +152,7 @@ it.each([
   const root = createRoot(host);
   try {
     await act(async () => { root.render(<SharedSocialPost postId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" />); });
-    expect(host.textContent).toContain("This post is unavailable.");
+    expect(host.textContent).toContain("This post isn’t available.");
     expect(host.textContent).not.toContain("A night at the Lamb");
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   } finally {

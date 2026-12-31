@@ -75,7 +75,7 @@ export default function AreaNewsRail({ area }: { area: string | null }) {
     return (
       <section className="areaNewsRail" aria-label="New round here">
         <h2 className="areaNewsRailTitle">New round here</h2>
-        <p className="areaNewsRailEmpty">Area updates are unavailable right now.</p>
+        <p className="areaNewsRailEmpty">Couldn’t load area updates.</p>
       </section>
     );
   }

@@ -12,8 +12,8 @@ import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { carryMapPlan, type PlanDraftStop } from "@/lib/startPlanDraft";
 
 const PLAN_REFUSED: Record<"withheld" | "unsaved", string> = {
-  withheld: "Another plan is waiting on this device. Sign in to finish it first.",
-  unsaved: "Your browser could not keep this plan. Copy the link instead.",
+  withheld: "You have an unfinished plan. Sign in to finish it first.",
+  unsaved: "Couldn't save this plan. Copy the link instead.",
 };
 
 export default function MapPlanHandoff({

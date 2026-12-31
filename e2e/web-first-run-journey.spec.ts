@@ -139,7 +139,7 @@ for (const size of SIZES) {
     // The join ask names what it keeps, stands over the answer, and Not now
     // gives the same answer back.
     await page.getByRole("link", { name: "Join free" }).click();
-    const join = page.getByRole("dialog", { name: "Make it yours" });
+    const join = page.getByRole("dialog", { name: "Sign in" });
     await expect(join).toBeVisible({ timeout: 30_000 });
     await expect(page).toHaveURL(/\/login\?mode=signup&from=%2Fnear%3Fpatch%3Dsoho$/);
     await saveShot(page, `web-4-join-${size.name}`);
@@ -147,7 +147,7 @@ for (const size of SIZES) {
     await expect(confirm).toBeVisible();
 
     await page.getByRole("button", { name: "Set a budget" }).click();
-    await expect(page.getByRole("heading", { name: "What's a fair pint to you?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How much for a pint?" })).toBeVisible();
     await expect(page.getByText("Your budget is saved on this device. When you plan a night, it goes in the planner link and to our server.")).toBeVisible();
     const next = page.getByRole("button", { name: "Continue" });
     await expect(next).toBeDisabled();

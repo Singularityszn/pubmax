@@ -23,7 +23,7 @@ test("fixture-backed cross-tab account switch clears mounted private turn names"
   await expectBothAccountsRemembered(page);
   await auth.signedInAs("A");
   await page.goto("/rounds/BCDFGH?wild=1&wildpreview=round-rota");
-  const tracker = page.getByRole("region", { name: "Your turn order", exact: true });
+  const tracker = page.getByRole("region", { name: "Whose round", exact: true });
   await tracker.getByLabel("Add a name").fill("Private Sam");
   await tracker.getByLabel("Add a name").press("Enter");
   await page.reload();

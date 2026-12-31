@@ -206,12 +206,12 @@ describe("Pub Pal startup with the installed React SDK", () => {
       await settle();
       expect(container.querySelector('.palVoiceBar [role="status"]')?.textContent).toBe("Ripley ended the call");
       expect(container.querySelector('[role="alert"]')).toBeNull();
-      expect(buttonContaining("Carry on").disabled).toBe(false);
+      expect(buttonContaining("Continue").disabled).toBe(false);
     };
 
     await closeNormally(defined(client.startSession.mock.calls[0])[0]);
     expect(releasedIds).toEqual(["conv_sdkfixture01"]);
-    await click("Carry on");
+    await click("Continue");
     expect(client.startSession).toHaveBeenCalledTimes(2);
     expect(container.querySelector(".palVoiceBar")?.getAttribute("data-live")).toBe("true");
     await closeNormally(defined(client.startSession.mock.calls[1])[0]);

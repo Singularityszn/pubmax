@@ -94,7 +94,7 @@ export function followActionDescription(
 ): string {
   switch (relation) {
     case "mates":
-      return `Stop following @${handle}. You'd no longer be mates.`;
+      return `Stop following @${handle}. You will no longer be mates.`;
     case "following":
       return `Stop following @${handle}.`;
     case "follows_you":

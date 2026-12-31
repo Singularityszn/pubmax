@@ -46,7 +46,7 @@ type HandleActionIntent = "read" | "write" | "delete";
 const NOT_OWNER_ERROR =
   "This handle belongs to a signed-in account. Sign in as its owner to continue.";
 
-const HANDLE_NOT_AVAILABLE_ERROR = "That handle is not available.";
+const HANDLE_NOT_AVAILABLE_ERROR = "That handle isn't available.";
 
 export type HandleActionOptions = {
   /**
@@ -242,7 +242,7 @@ export async function gateHandleAction(
             error: "This account already has a handle. Use that handle, or rename it first.",
           };
         }
-        if (/not available/i.test(message)) {
+        if (/isn't available/i.test(message)) {
           return {
             allowed: false,
             status: 409,

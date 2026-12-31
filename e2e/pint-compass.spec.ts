@@ -74,7 +74,7 @@ async function settleHeading(page: Page, heading: number) {
 }
 
 async function startCompass(page: Page) {
-  const start = page.getByRole("button", { name: "Start the compass" });
+  const start = page.getByRole("button", { name: "Start" });
   const card = page.locator(".pcCard");
   await expect(async () => {
     await start.click();
@@ -104,8 +104,8 @@ for (const theme of ["light", "dark"] as const) {
     page.on("request", (request) => requests.push(`${request.url()} ${request.postData() ?? ""}`));
 
     await page.goto("/compass");
-    await expect(page.getByRole("heading", { level: 1, name: "Point me at a cheap pint" })).toBeVisible();
-    await expect(page.getByText("We do not send your location to our server")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Pint compass" })).toBeVisible();
+    await expect(page.getByText("We do not send or store it")).toBeVisible();
 
     const card = await startCompass(page);
     // The iOS ask ran from the tap.
@@ -122,7 +122,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.locator(".pcDial")).toHaveAttribute("data-aligned", "false");
 
     await settleHeading(page, bearing);
-    await expect(page.getByTestId("compass-direction")).toHaveText("You are facing it.");
+    await expect(page.getByTestId("compass-direction")).toHaveText("Straight ahead.");
     await expect(page.locator(".pcDial")).toHaveAttribute("data-aligned", "true");
     // Facing it means the needle stands straight up from the hub on screen.
     await expect(async () => {

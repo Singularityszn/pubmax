@@ -185,12 +185,12 @@ it.each(["leave", "late GET", "same ballot", "late success", "late failure", "ch
     await act(async () => transport.writes.shift()!.resolve(Response.json({ poll: ballot(0, 1) })));
     expect(host.querySelector(".messagePoll [aria-busy=true]")?.textContent).toContain("Ship");
     await act(async () => transport.writes.shift()!.resolve(outage()));
-    expect(host.querySelector(".messagePoll [role=alert]")?.textContent).toContain("confirm");
+    expect(host.querySelector(".messagePoll [role=alert]")?.textContent).toContain("Couldn’t save your answer");
     return;
   }
   await act(async () => transport.writes.shift()!.resolve(outage()));
   expect(host.querySelector(".messagePoll [aria-pressed=true]")?.textContent).toContain("Ship");
-  expect(host.querySelector(".messagePoll [role=alert]")?.textContent).toContain("confirm");
+  expect(host.querySelector(".messagePoll [role=alert]")?.textContent).toContain("Couldn’t save your answer");
   await poll(history(1, 1));
   expect(host.querySelector(".messagePoll [role=alert]")).toBeNull();
   await poll(history(1));
@@ -471,7 +471,7 @@ it.each(["success", "failed", "account-switch"] as const)("loads older history b
   if (outcome !== "success") {
     expect(transport.writes).toHaveLength(0);
     expect(host.textContent).not.toContain(older.body);
-    if (outcome === "failed") expect(document.querySelector('[role="alertdialog"] [role="alert"]')?.textContent).toBe("Couldn't load the full chat. Refresh it and try again.");
+    if (outcome === "failed") expect(document.querySelector('[role="alertdialog"] [role="alert"]')?.textContent).toBe("Couldn't load the full chat. Refresh and try again.");
     return;
   }
   expect(host.textContent).toContain(older.body);

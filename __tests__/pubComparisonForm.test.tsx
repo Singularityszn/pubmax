@@ -67,7 +67,7 @@ async function selectChat() {
   session.messages.mockResolvedValueOnce({ response: { ok: true }, body: {
     status: "ready", conversations: [{ id: "thread-one", kind: "group", title: "Our group" }],
   } });
-  await click("Load my conversations");
+  await click("Choose a chat");
   const select = container.querySelector<HTMLSelectElement>("#comparison-conversation")!;
   expect(select.value).toBe("");
   await act(async () => { select.value = "thread-one"; select.dispatchEvent(new Event("change", { bubbles: true })); });
@@ -120,7 +120,7 @@ describe("comparison request lifecycle", () => {
     };
     await removeDrink();
     const first = await send(true);
-    expect(container.textContent).toContain("Check the conversation");
+    expect(container.textContent).toContain("Check the chat");
     const drinks = container.querySelector<HTMLSelectElement>("#comparison-drink")!;
     await act(async () => { drinks.selectedIndex = 1; drinks.dispatchEvent(new Event("change", { bubbles: true })); });
     await click("Add to order");
@@ -130,10 +130,10 @@ describe("comparison request lifecycle", () => {
       await reply(latest("POST"), result(700));
       await click("Ask if either pub works");
     }
-    expect(container.textContent).toContain("Check the conversation");
+    expect(container.textContent).toContain("Check the chat");
     expect(await send(false)).toEqual(first);
     expect(container.textContent).toContain("Poll sent.");
-    expect(container.textContent).not.toContain("Check the conversation");
+    expect(container.textContent).not.toContain("Check the chat");
   });
 
   it("starts a fresh private poll when the same order is compared with a different nearby pub", async () => {

@@ -39,7 +39,7 @@ import { changedTagHandles, postTagHandles } from "./composerTags";
 import { draftHasChanges, initialDraft, narrowerAudience, restoreDraft, type Draft } from "./composerDraft";
 import SocialVideoEditor from "./SocialVideoEditor";
 
-const STALE_DRAFT = "This post changed. Copy any words you want to keep before loading the latest post.";
+const STALE_DRAFT = "This post changed. Copy what you want to keep, then load the latest.";
 
 type VenueChoice = { id: string; name: string; borough: string };
 type DraftChannelMessage = {
@@ -127,13 +127,13 @@ function VenueEditor({
   return (
     <>
       {draft.venueId ? (
-        <div className="socialSelectedVenue" aria-label="Selected venue">
+        <div className="socialSelectedVenue" aria-label="Selected pub">
           <span>{draft.venueName}</span>
-          <button type="button" onClick={() => onDraft({ ...draft, venueId: null, venueName: "" })}>Remove venue</button>
+          <button type="button" onClick={() => onDraft({ ...draft, venueId: null, venueName: "" })}>Remove pub</button>
         </div>
       ) : (
         <label>
-          Venue, friends only
+Pub, only mates see it
           <input
             role="combobox" aria-autocomplete="list" aria-expanded={results.length > 0}
             aria-controls={listId} aria-activedescendant={activeIndex >= 0 ? `${listId}-option-${activeIndex}` : undefined}
@@ -217,10 +217,10 @@ async function prepareVideo(
   if (duration !== null && duration > SOCIAL_VIDEO_MAX_SECONDS) return { error: SOCIAL_VIDEO_LENGTH_ERROR };
   try {
     const poster = await captureSocialVideoPoster(video);
-    if (!poster) throw new Error("The video cover could not be made.");
+    if (!poster) throw new Error("Couldn't make the video cover.");
     return { file: video, poster, uploadId: await uploadSocialVideo(video) };
   } catch (cause) {
-    return { error: cause instanceof Error ? cause.message : "That video did not finish uploading. Try again." };
+    return { error: cause instanceof Error ? cause.message : "Couldn't upload the video. Try again." };
   }
 }
 
@@ -238,7 +238,7 @@ async function prepareNewPostMedia(input: {
   onUploading: () => void;
 }): Promise<{ video: StagedVideo | null } | { error: string }> {
   if (input.photo && input.extraPhotos.some((extra) => !extra.altText.trim())) {
-    return { error: "Describe every photo before you post." };
+    return { error: "Add a description to every photo." };
   }
   if (!input.video || input.editing) return { video: null };
   if (input.stagedVideo?.file === input.video) return { video: input.stagedVideo };
@@ -367,7 +367,7 @@ function PolicyFields({ draft, canTag, onDraft }: { draft: Draft; canTag: boolea
   return (
     <>
       <label>Hashtags<input value={draft.hashtags} onChange={(event) => onDraft({ ...draft, hashtags: event.currentTarget.value })} /></label>
-      {canTag ? <label>Person tags<input value={draft.tagHandles} onChange={(event) => onDraft({ ...draft, tagHandles: event.currentTarget.value })} /></label> : null}
+      {canTag ? <label>Tag people<input value={draft.tagHandles} onChange={(event) => onDraft({ ...draft, tagHandles: event.currentTarget.value })} /></label> : null}
       <label>Post type<select value={draft.kind} onChange={(event) => onDraft({ ...draft, kind: event.currentTarget.value as Draft["kind"] })}><option value="standard">Post</option><option value="feature_request">Feature request</option></select></label>
     </>
   );
@@ -378,7 +378,7 @@ function AudienceField({ draft, nameHidden, onDraft }: { draft: Draft; nameHidde
   return (
     <div className="socialComposerAudience">
       <label>
-        Visibility
+        Who can see it
         <select
           value={nameHidden ? "public" : draft.visibility}
           disabled={nameHidden}
@@ -386,15 +386,15 @@ function AudienceField({ draft, nameHidden, onDraft }: { draft: Draft; nameHidde
           onChange={(event) => onDraft({ ...draft, visibility: event.currentTarget.value as Draft["visibility"] })}
         >
           <option value="private">Private</option>
-          <option value="friends">Friends</option>
+          <option value="friends">Mates</option>
           <option value="public">Public</option>
         </select>
       </label>
       <p id={hintId}>
         {nameHidden || draft.visibility === "public"
-          ? "Anyone on Social can see your words and photos. Your circle can see your score. Only mutual friends can see the pub you tag."
+          ? "Anyone can see your words and photos. People you follow, or who follow you, can see your score. Only mates can see the pub."
           : draft.visibility === "friends"
-            ? "Only people you follow who follow you back can see this."
+            ? "Only your mates can see this."
             : "Only you can see this."}
       </p>
     </div>
@@ -405,7 +405,6 @@ function PostPrompts({ editing, ready, body, onChoose }: { editing: boolean; rea
   if (editing || !ready || body) return null;
   return (
     <div className="socialComposerPrompts" aria-label="Post prompts">
-      <span>Start with a thought</span>
       {["A pub I like", "Who's about?"].map((prompt) => (
         <button key={prompt} type="button" onClick={() => onChoose(prompt === "Who's about?" ? "Who's about? " : `${prompt}: `)}>{prompt}</button>
       ))}
@@ -718,15 +717,15 @@ export default function SocialComposer({
         if (fileInputRef.current) fileInputRef.current.value = "";
         setConflict(null);
         setFeedbackIsStatus(true);
-        setFeedback("Latest post loaded. Review it before saving.");
+        setFeedback("Latest post loaded. Check it, then save.");
         return;
       }
       setFeedbackIsStatus(false);
-      setFeedback("Latest post could not be loaded.");
+      setFeedback("Couldn't load the latest post. Try again.");
     } catch (cause) {
       if (isAbortError(cause)) return;
       setFeedbackIsStatus(false);
-      setFeedback("Latest post could not be loaded.");
+      setFeedback("Couldn't load the latest post. Try again.");
     }
   }
 
@@ -791,16 +790,16 @@ export default function SocialComposer({
         if (result.code === "VIDEO_NOT_FOUND") stagedVideoRef.current = null;
         if (editing && response.status === 409 && result.code === "EDIT_CONFLICT") {
           setConflict({ baseMutationVersion: mutationVersion });
-          throw new Error("Post changed. Your draft is still here. Load latest before retrying.");
+          throw new Error("This post changed. Your draft is still here. Load the latest, then try again.");
         }
         if (!editing && response.status === 409 && result.code === "IDEMPOTENCY_CONFLICT") {
           setDraft((current) => ({
             ...current,
             requestKey: initialDraft().requestKey,
           }));
-          throw new Error("That post already went through once. Your draft is still here. Try posting again.");
+          throw new Error("That post was already sent. Your draft is still here. Try posting again.");
         }
-        throw new Error(errorMessageFrom(result, "Couldn't save that post."));
+        throw new Error(errorMessageFrom(result, "Couldn't save your post. Try again."));
       }
       forgetStoredDraft();
       const savedPost = editing ? result.post ?? basePost : undefined;
@@ -819,7 +818,7 @@ export default function SocialComposer({
       setFeedback(
         offlineOrMessage(cause instanceof Error
             ? cause.message
-            : "Couldn't save that post.")
+            : "Couldn't save your post. Try again.")
       );
       setFeedbackIsStatus(false);
       setOpen(true);
@@ -926,11 +925,11 @@ export default function SocialComposer({
                 </button>
               ) : null}
 
-              {temporary ? <p>Cancel discards this copy. Your original contribution stays saved.</p> : null}
+              {temporary ? <p>Cancel deletes this copy. Your original stays saved.</p> : null}
               <AudienceField draft={draft} nameHidden={nameHidden} onDraft={setDraft} />
 
               <label className="socialComposerBody">
-                Write post
+Post
                 <textarea
                   ref={bodyRef}
                   maxLength={2000}

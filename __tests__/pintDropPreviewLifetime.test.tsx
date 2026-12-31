@@ -174,7 +174,7 @@ describe("Pint Drop preview URL lifetime", () => {
     await act(async () => { pending = drops.submitDrop({ preventDefault() {} } as never, "venue-1"); });
     const optimisticId = drops.dropsByVenueId.get("venue-1")?.[0]?.id;
     expect(optimisticId).toMatch(/^optimistic-/);
-    expect(drops.dropMsg?.text).toBe("Cheers. Saving your Pint Drop…");
+    expect(drops.dropMsg?.text).toBe("Saving…");
     await act(async () => { setProviderIdentity("supabase", "preview-account-b"); });
     const expectedPreviews = withBill ? ["blob:preview-1", "blob:preview-2"] : ["blob:preview-1"];
     expect(drops.dropsByVenueId.get("venue-1")).toEqual([]);
@@ -226,7 +226,7 @@ describe("Pint Drop preview URL lifetime", () => {
     expect(newDrop?.pintPhotoUrl).toBe("blob:preview-3");
     expect(newDrop?.receiptPhotoUrl).toBe("blob:preview-4");
     const newMessage = drops.dropMsg;
-    expect(newMessage?.text).toBe("Cheers. Saving your Pint Drop…");
+    expect(newMessage?.text).toBe("Saving…");
     await act(async () => {
       answerOld(new Response(JSON.stringify({
         error: "Old account refusal",
@@ -307,6 +307,6 @@ describe("Pint Drop preview URL lifetime", () => {
     })).toContain("original bill bytes");
     expect(readOptimisticSpills(localStorage)[0]?.drop.id).toBe("recovered-drop");
     expect(revoked()).toEqual(["blob:preview-1"]);
-    await expect(buildOptimisticSpillRetryFormData(entry.retry!)).rejects.toThrow("Photo preview is no longer available.");
+    await expect(buildOptimisticSpillRetryFormData(entry.retry!)).rejects.toThrow("Your photo is gone. Add it again.");
   });
 });

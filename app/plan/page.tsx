@@ -40,7 +40,7 @@ export const revalidate = 3600;
 
 const PAGE_TITLE = PLAN_HEADING;
 const PAGE_DESCRIPTION =
-  "Put the pubs in order, pick a time, and send one link to the crew.";
+  "Pick the pubs and a time, then send your mates one link.";
 /** The site card. There is no per-plan card until a plan exists. */
 const SITE_CARD = "/og.png?v=20261230-uk-ireland";
 

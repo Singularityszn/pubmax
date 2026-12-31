@@ -103,33 +103,33 @@ function buildEditorial(walks: DiscoverWalks): EditorialCardData[] {
   return [
     walks.goldenDays && {
       id: "golden-days",
-      eyebrow: "Golden days",
+      eyebrow: "Historic pubs",
       title: "Victorian Soho pubs",
-      dek: "Victorian gin palaces, listed snugs, and the bar Dickens leaned on.",
+      dek: "Victorian gin palaces and listed snugs.",
       href: curatedCrawlMapHref(walks.goldenDays, DEFAULT_CITY_ID),
-      cta: "Walk Victorian Soho",
+      cta: "Open the walk",
     },
     walks.codingPint && {
       id: "coding-pint",
-      eyebrow: "Coding pint",
-      title: "A quiet table and a slow pint",
-      dek: "Pubs with sockets, listed Wi-Fi and quieter afternoon notes.",
+      eyebrow: "Work spots",
+      title: "Pubs to work in",
+      dek: "Pubs with sockets, Wi-Fi and quieter afternoons.",
       href: curatedCrawlMapHref(walks.codingPint, DEFAULT_CITY_ID),
-      cta: "Find a working pint",
+      cta: "Open the walk",
     },
     walks.cheapCrawl && {
       id: "then-vs-now",
-      eyebrow: "Then vs now",
-      title: "What a pint used to cost",
-      dek: "Listed pints around £4, mapped into a walk.",
+      eyebrow: "Cheap pints",
+      title: "A cheap pub crawl",
+      dek: "Pints around £4, on one walk.",
       href: curatedCrawlMapHref(walks.cheapCrawl, DEFAULT_CITY_ID),
-      cta: "Build a cheap crawl",
+      cta: "Open the walk",
     },
     {
       id: "tonights-crawl",
       eyebrow: "Tonight",
-      title: "Plan tonight's crawl",
-      dek: "Tell the planner where you want to go and what you want to spend.",
+      title: "Plan a night out",
+      dek: "Say where, when and how much to spend.",
       href: "/plan",
       cta: PLAN_HEADING,
     },
@@ -141,8 +141,8 @@ function buildEditorial(walks: DiscoverWalks): EditorialCardData[] {
 const GUIDES_CARD: EditorialCardData = {
   id: "guides",
   eyebrow: "Pub of the week",
-  title: "One old pub a week, and walks to go with it",
-  dek: "A cited historic pub each Monday, short crawl guides and London's oldest pubs.",
+  title: "Pub guides",
+  dek: "A historic pub each Monday, crawl guides and London's oldest pubs.",
   href: "/guides",
   cta: "Open the guides",
 };
@@ -183,9 +183,9 @@ function pickDrops(raw: unknown): TonightDrop[] {
 // (like buildEditorial) we omit an explicit city and let the venue-derived city
 // win via DEFAULT_CITY_ID.
 const HERITAGE_CTA_LABELS: Readonly<Record<string, string>> = {
-  "heritage-oldest-pubs": "Start with the oldest",
-  "heritage-riverside-taverns": "Walk the Thames taverns",
-  "heritage-grade-listed": "See the listed classics",
+  "heritage-oldest-pubs": "Open the walk",
+  "heritage-riverside-taverns": "Open the walk",
+  "heritage-grade-listed": "Open the walk",
 };
 
 function heritageCrawlCards(crawls: CuratedCrawl[]): EditorialCardData[] {
@@ -195,7 +195,7 @@ function heritageCrawlCards(crawls: CuratedCrawl[]): EditorialCardData[] {
     title: crawl.name,
     dek: crawl.blurb,
     href: curatedCrawlMapHref(crawl, DEFAULT_CITY_ID),
-    cta: HERITAGE_CTA_LABELS[crawl.id] ?? "Open this heritage route",
+    cta: HERITAGE_CTA_LABELS[crawl.id] ?? "Open the walk",
   }));
 }
 
@@ -409,11 +409,6 @@ export function DiscoverBody({
         <h2 id="explore-title" className="discoverSectionTitle">
           Choose your drink
         </h2>
-        <p className="discoverSectionDek">
-          Each drink family has a map colour. Pick the family you want in hand. A cheap
-          pint, a house red, a gin and tonic, or the low/no option for one more
-          stop before the last train.
-        </p>
         <CategoryShowcase
           title=""
           hrefFor={(category) => exploreHref(category, preferredCity)}
@@ -438,7 +433,7 @@ export function DiscoverBody({
                   Free
                 </span>
                 <span className="catShowcase__labelWrap">
-                  <span className="catShowcase__label">Low / No</span>
+                  <span className="catShowcase__label">Alcohol-free and low</span>
                   <span className="catShowcase__hint">Open on map</span>
                 </span>
               </Link>
@@ -452,13 +447,9 @@ export function DiscoverBody({
         >
           <div className="discoverBrandHead">
             <h3 id="discover-brand-title" className="discoverBrandTitle">
-              Jump by brand
+              Choose a brand
             </h3>
           </div>
-          <p className="discoverBrandDek">
-            Open a drink family on the map, or jump by brand. Beer and wine
-            have the best coverage today.
-          </p>
           <ul className="discoverBrandChips">
             {JUMP_BY_BRAND_CATEGORIES.flatMap((category) =>
               brandsForCategory(category).map((brand) => (
@@ -479,17 +470,13 @@ export function DiscoverBody({
 
       <section className="discoverSection" aria-labelledby="hungry-title">
         <h2 id="hungry-title" className="discoverSectionTitle">
-          Hungry?
+          Pubs with food
         </h2>
-        <p className="discoverSectionDek">
-          Pubs that serve food. Light cuisine tags only, not full menus. Open
-          the map already filtered, or jump to a plate style.
-        </p>
         <div className="discoverHungryRow">
           <Link<string> prefetch={false} className="discoverHungryCta" href={hungryMapHref}>
-            Show pubs that serve food
+            Show on map
           </Link>
-          <ul className="discoverCuisineChips" aria-label="Cuisine filters">
+          <ul className="discoverCuisineChips" aria-label="Type of food">
             {DISCOVER_CUISINE_CHIPS.map((tag) => (
               <li key={tag}>
                 <Link<string>
@@ -520,13 +507,10 @@ export function DiscoverBody({
           <h2 id="tonight-title" className="discoverSectionTitle">
             Cheap pints
           </h2>
-          <p className="discoverSectionDek">
-            Pint prices, cheapest first.
-          </p>
           {status === "loading" ? (
             <>
               <span className="srOnly" role="status">
-                Loading tonight&rsquo;s prices…
+                Loading prices…
               </span>
               <div className="discoverSkelList" aria-hidden="true">
                 {Array.from({ length: 4 }).map((_, i) => (
@@ -540,9 +524,8 @@ export function DiscoverBody({
             </>
           ) : status === "error" ? (
             <p className="discoverEmpty" role="status">
-              Couldn&rsquo;t load tonight&rsquo;s prices just now.{" "}
-              <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>{" "}
-              instead.
+              Couldn&rsquo;t load prices.{" "}
+              <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>
             </p>
           ) : (
             <TonightBoard entries={tonight} />
@@ -564,20 +547,16 @@ export function DiscoverBody({
       {status === "error" || status === "loading" || entries.length > 0 ? (
         <section className="discoverSection" aria-labelledby="cheap-title">
           <h2 id="cheap-title" className="discoverSectionTitle">
-            Cheap pint leaderboard
+            Pubs with the cheapest pints
           </h2>
-          <p className="discoverSectionDek">
-            The lowest pint prices we can trace to each pub.
-          </p>
           {status === "loading" ? (
             <p className="discoverEmpty" role="status">
-              Counting the cheapest pints…
+              Loading prices…
             </p>
           ) : status === "error" ? (
             <p className="discoverEmpty" role="status">
-              Couldn&rsquo;t load the leaderboard just now.{" "}
-              <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>{" "}
-              instead.
+              Couldn&rsquo;t load prices.{" "}
+              <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>
             </p>
           ) : (
             <LeaderboardTable entries={entries} />
@@ -588,23 +567,19 @@ export function DiscoverBody({
       {status === "error" || status === "loading" || thenVsNow.length > 0 ? (
         <section className="discoverSection" aria-labelledby="thenVsNow-title">
           <h2 id="thenVsNow-title" className="discoverSectionTitle">
-            Then vs now
+            How pint prices have changed
           </h2>
           <p className="discoverSectionDek">
-            Compare pint prices then and now. The biggest movers first.
-          </p>
-          <p className="discoverSectionNote">
-            See how each pub’s pint price has changed.
+            Biggest changes first.
           </p>
           {status === "loading" ? (
             <p className="discoverEmpty" role="status">
-              Comparing earlier prices…
+              Loading prices…
             </p>
           ) : status === "error" ? (
             <p className="discoverEmpty" role="status">
-              Couldn&rsquo;t load price comparisons just now.{" "}
-              <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>{" "}
-              instead.
+              Couldn&rsquo;t load prices.{" "}
+              <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>
             </p>
           ) : (
             <div className="tvnGrid">
@@ -631,14 +606,10 @@ export function DiscoverBody({
       {heritageCards.length > 0 && (
         <section className="discoverSection" aria-labelledby="heritage-title">
           <h2 id="heritage-title" className="discoverSectionTitle">
-            Historic London
+            Historic pub walks
           </h2>
-          <p className="discoverSectionDek">
-            Pub walks built from cited histories: the oldest pubs, the riverside
-            pubs, and the listed buildings.
-          </p>
           <p className="discoverSectionNote">
-            Cited from Wikipedia.
+            Pub histories from Wikipedia.
           </p>
           <div className="editorialGrid">
             {heritageCards.map((card) => (

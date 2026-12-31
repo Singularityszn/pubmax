@@ -16,14 +16,14 @@ export default function MessageOnlineSetting({ conversationId }: { conversationI
   const shownError = error;
   if (conversationId || (!online.available && !shownError)) return null;
   return <>
-    {saving ? <p role="status">Checking online status…</p> : online.available ? <><label><input type="checkbox" checked={online.showOnline} onChange={(event) => {
+    {saving ? <p role="status">Loading…</p> : online.available ? <><label><input type="checkbox" checked={online.showOnline} onChange={(event) => {
       requested.current = event.target.checked;
       const attempt = { id: ++sequence.current, revision: readProviderAccountRevision() };
       dispatch({ type: "save", ...attempt });
       void updateMessageOnline("setting", requested.current).then((confirmed) => dispatch(confirmed && messageOnlineSettingMatches(requested.current) ? { type: "confirmed", ...attempt } : { type: "failed", kind: confirmed ? "limited" : "unknown", ...attempt })).catch((cause: unknown) => dispatch({ type: "failed", kind: cause instanceof MessageOnlineRateLimitError ? "limited" : "unknown", ...attempt }));
-    }} /> Show when you&apos;re online</label><p className="messageAlertsHint">Turn this off and you won&apos;t see when others are online either.</p></> : null}
+    }} /> Show when you&apos;re online</label><p className="messageAlertsHint">If this is off, you can&apos;t see who else is online.</p></> : null}
     {shownError ? <>
-      <p role="status">{shownError === "limited" ? "That change didn't save. Try again." : "Could not confirm online status. Try again."}</p>
+      <p role="status">{shownError === "limited" ? "Couldn't save that. Try again." : "Couldn't check online status. Try again."}</p>
       <Button variant="secondary" disabled={saving} onClick={() => {
         const attempt = { id: ++sequence.current, revision: readProviderAccountRevision() };
         dispatch({ type: "retry", ...attempt });

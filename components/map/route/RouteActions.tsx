@@ -48,8 +48,8 @@ export default function RouteActions({
       {route.length === 0 ? (
         <p className="emptyRoute">
           {mode === "build"
-            ? "No stops yet. Tap pubs on the map or use the Add stops list below."
-            : "No suggested route matches these filters. Reset filters or widen the route window."}
+            ? "No stops yet. Tap pubs on the map."
+            : "No routes match. Clear the filters."}
         </p>
       ) : null}
 
@@ -66,7 +66,7 @@ export default function RouteActions({
       ) : null}
 
       {legSummary.legs.length > 0 ? (
-        <div className="routePace" role="group" aria-label="Walking or running pace">
+        <div className="routePace" role="group" aria-label="Walk or run">
           <button
             type="button"
             className={pace === "walk" ? "routePaceBtn active" : "routePaceBtn"}
@@ -89,8 +89,7 @@ export default function RouteActions({
 
       {legSummary.legs.length > 0 && pace === "run" ? (
         <p className="routeSafetyNote" role="note">
-          Run pace is for getting between stops. Drink water, keep to well-lit routes, and
-          never treat running as a reason to drink more.
+          Drink water and keep to well-lit streets. Running is not a reason to drink more.
         </p>
       ) : null}
 
@@ -120,7 +119,7 @@ export default function RouteActions({
       {route.length >= 2 ? (
         <div className="planRoundBridge" data-testid="plan-round-bridge">
           <p className="roundStarterHelper">
-            Invite friends to walk this plan as a Round.
+            Invite mates to this route.
           </p>
           <RoundStarter
             compact
@@ -151,7 +150,7 @@ export default function RouteActions({
           data-testid="check-last-train"
         >
           <TrainFront size={ICON_SIZE.inline} style={{ verticalAlign: "-2px", marginRight: "6px" }} />
-          Check last train at final stop
+          Last train from the final stop
         </button>
       ) : null}
     </>

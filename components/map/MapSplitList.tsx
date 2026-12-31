@@ -201,7 +201,7 @@ type EmptyListState = "failed" | "awaiting" | "unavailable" | "zoom" | "nothing"
 const EMPTY_LIST_STATUS: Record<EmptyListState, string> = {
   failed: VENUE_LIST_READ_FAILED.status,
   awaiting: MAP_LIST_COUNTING,
-  unavailable: "Unlisted pubs unavailable",
+  unavailable: "Couldn't load more pubs",
   zoom: "Zoom in to list pubs",
   nothing: "Nothing in view",
 };
@@ -245,10 +245,10 @@ function listStatusLine(
 }
 
 const GROUP_TITLES = {
-  venue: "Listed pubs and venues",
-  cafe: "Cafés with coffee prices",
+  venue: "Pubs and bars with prices",
+  cafe: "Cafés with prices",
   base: "Other pubs and bars",
-  restaurant: "Restaurants · no listed price",
+  restaurant: "Restaurants · no price",
   all: "Places",
 } as const;
 
@@ -745,10 +745,10 @@ export default function MapSplitList({
           ) : (
             <p className="mapSplitListEmpty">
               {ukBaseStatus === "unavailable"
-                ? "Unlisted pubs could not load. Try the map again."
+                ? "Couldn't load more pubs. Move the map to try again."
                 : drinkList && lensPrices !== null
                   ? lensStatus === "ready" ? `No ${lensNoun ? drinkNounInSentence(lensNoun) : "drink"} prices in view.` : (coverageNote ?? "Loading…")
-                : "No places in view. Move the map to look somewhere else."}
+                : "No places here. Move the map."}
             </p>
           )
         ) : (

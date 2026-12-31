@@ -160,7 +160,7 @@ describe("PlanComposer route preview seam", () => {
       ...generatedOneStop,
       planAnchor: { venueId: "venue-b", source: "near", outcome: "anchor-only" as const },
     })).toEqual({
-      message: "Sort this pub again before locking it in.",
+      message: "Refresh the route before you save.",
       focus: null,
     });
     expect(planLockValidationError({

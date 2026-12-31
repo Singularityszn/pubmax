@@ -59,14 +59,14 @@ describe("private check-in client reads", () => {
   it("restores the signed-in owner's active mark instead of offering to turn it on again", async () => {
     await act(async () => root.render(createElement(OutTonightToggle, { handle: "alice" })));
     expect(container.querySelector(".beaconOnLine")?.textContent).toContain("You're out tonight");
-    expect(container.textContent).not.toContain("Turn on out tonight");
+    expect(container.textContent).not.toContain("I'm out tonight");
   });
 
   it("does not offer Turn on when owned status is unknown", async () => {
     vi.stubGlobal("fetch", async () => Response.json({ retryable: true }, { status: 503 }));
     await act(async () => root.render(createElement(OutTonightToggle, { handle: "alice" })));
     expect(container.querySelector(".beaconButton")).toBeNull();
-    expect(container.textContent).not.toContain("Turn on out tonight");
+    expect(container.textContent).not.toContain("I'm out tonight");
   });
 
   it("shows the verified reader's mate board rather than a false empty state", async () => {

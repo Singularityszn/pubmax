@@ -254,7 +254,7 @@ describe("ConfirmFollow", () => {
 
     expect(html).toContain("Create account and add @karan");
     expect(html).toContain('href="/login?mode=signup&amp;from=%2Fadd%2Fkaran%3Fauto%3D1"');
-    expect(html).toContain("I have an account, sign in");
+    expect(html).toContain("Sign in");
     expect(html).toContain('href="/login?mode=signin&amp;from=%2Fadd%2Fkaran%3Fauto%3D1"');
     // The old device-handle path is gone: nobody adds a friend off localStorage.
     expect(html).not.toContain("Claim a handle to add them");
@@ -276,7 +276,7 @@ describe("ConfirmFollow", () => {
     const html = render();
 
     expect(html).toContain("Add @karan");
-    expect(html).toContain("A lot is mutual.");
+    expect(html).toContain("You&#x27;re mates once they add you back.");
     expect(html).not.toContain("Create account and add");
   });
 
@@ -285,9 +285,9 @@ describe("ConfirmFollow", () => {
 
     const html = render();
 
-    expect(html).toContain("Checking your session.");
+    expect(html).toContain("Checking your account…");
     expect(html).not.toContain("Create account and add");
-    expect(html).not.toContain("I have an account, sign in");
+    expect(html).not.toContain("Sign in");
   });
 
   it("turns your own link into the share surface", () => {
@@ -297,8 +297,8 @@ describe("ConfirmFollow", () => {
     const html = render();
 
     expect(html).toContain("Share your link");
-    expect(html).not.toContain("Revoke all mutual links");
-    expect(html).toContain("You can&#x27;t add yourself");
+    expect(html).not.toContain("Turn off all auto-add links");
+    expect(html).toContain("This is your own link.");
     expect(html).not.toContain("Create account and add");
   });
 
@@ -308,7 +308,7 @@ describe("ConfirmFollow", () => {
 
     const html = render({ token: "a".repeat(64) });
 
-    expect(html).not.toContain("Revoke all mutual links");
+    expect(html).not.toContain("Turn off all auto-add links");
   });
 
   it("does not treat a signed-out cached handle as the target account", () => {
@@ -333,7 +333,7 @@ describe("ConfirmFollow", () => {
       await Promise.resolve();
     });
     await vi.waitFor(() => {
-      expect(container?.textContent).toContain("@karan is in your lot.");
+      expect(container?.textContent).toContain("You added @karan");
     });
 
     auth.user = { id: "account-b" };
@@ -343,8 +343,8 @@ describe("ConfirmFollow", () => {
       root?.render(createElement(ConfirmFollow, { targetHandle: "karan", auto: true, token: "a".repeat(64) }));
     });
 
-    expect(container?.textContent).toContain("Checking your session.");
-    expect(container?.textContent).not.toContain("@karan is in your lot.");
+    expect(container?.textContent).toContain("Checking your account…");
+    expect(container?.textContent).not.toContain("You added @karan");
 
     auth.identityResolved = true;
     viewer.handle = "viewer-b";
@@ -359,8 +359,8 @@ describe("ConfirmFollow", () => {
     // The door marker is one-shot. A second account on the same tab cannot
     // inherit the first account's return and auto-follow.
     expect(followAction.request).toHaveBeenCalledTimes(1);
-    expect(container?.textContent).toContain("mates at once");
-    expect(container?.textContent).not.toContain("@karan is in your lot.");
+    expect(container?.textContent).toContain("You become mates");
+    expect(container?.textContent).not.toContain("You added @karan");
   });
 
   it("keeps the invite but never adds by itself when the account changes before handle setup completes", async () => {
@@ -376,7 +376,7 @@ describe("ConfirmFollow", () => {
     const kept = new URL(String(vi.mocked(window.history.replaceState).mock.lastCall?.[2]));
     expect(kept.searchParams.get("t")).toBe(props.token);
     expect(kept.searchParams.has("auto")).toBe(false);
-    expect(container?.textContent).toContain("mates at once");
+    expect(container?.textContent).toContain("You become mates");
   });
 
   it("does not auto-add a crafted auto=1 that never took a door", async () => {
@@ -437,7 +437,7 @@ describe("ConfirmFollow", () => {
       expect(container?.textContent).toContain("That account isn't here any more.");
     });
     expect(container?.textContent).not.toContain("is in your lot.");
-    expect(container?.textContent).not.toContain("A lot is mutual.");
+    expect(container?.textContent).not.toContain("You&#x27;re mates once they add you back.");
     // The card still asks "Add @karan?"; the BUTTON that would retry is gone.
     expect(container?.textContent ?? "").not.toMatch(/Add @karan(?!\?)/);
   });
@@ -472,7 +472,7 @@ describe("ConfirmFollow", () => {
       await openAddLink();
 
       await vi.waitFor(() => {
-        expect(container?.textContent).toContain("@karan is in your lot.");
+        expect(container?.textContent).toContain("You added @karan");
       });
       expect(container?.textContent).toContain(ADD_LINK_COPY.mates);
       expect(container?.textContent).not.toContain("Add @karan");
@@ -490,7 +490,7 @@ describe("ConfirmFollow", () => {
       await openAddLink();
 
       await vi.waitFor(() => {
-        expect(container?.textContent).toContain("@karan is in your lot.");
+        expect(container?.textContent).toContain("You added @karan");
       });
       expect(container?.textContent).toContain(ADD_LINK_RECEIPT_BODY);
       expect(container?.textContent).not.toContain(ADD_LINK_COPY.mates);

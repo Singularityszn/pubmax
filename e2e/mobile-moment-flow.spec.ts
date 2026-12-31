@@ -13,8 +13,8 @@ test.describe("mobile Moment journey", () => {
     await page.goto("/moment");
 
     await expect(page).toHaveURL(/\/moment$/);
-    await expect(page.getByRole("heading", { name: "Save a moment" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Log a pint price/ })).toHaveAttribute("href", "/map?log=1");
+    await expect(page.getByRole("heading", { name: "Save a photo" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Log a price/ })).toHaveAttribute("href", "/map?log=1");
     // Since #1547 the picker opens the photo library as well as the camera, so
     // a phone names it "Add a photo", never "Take a photo". Find the control by
     // role and accessible name, then measure the visible name in the label that
@@ -39,6 +39,6 @@ test.describe("mobile Moment journey", () => {
     await page.reload();
 
     await expect(caption).toHaveValue("We followed the music and found the tiny room upstairs.");
-    await expect(page.getByText("Your unfinished Moment is back.")).toBeVisible();
+    await expect(page.getByText("Your draft is back.")).toBeVisible();
   });
 });

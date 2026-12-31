@@ -49,7 +49,7 @@ function ExportImage({ month, crewDay }: { month: string; crewDay: string }) {
 
   if (asset) return (
     <div className="monthlyWrapped__export">
-      <Image unoptimized width={1200} height={630} src={asset.url} alt={`Your ${pintIndexMonthLabel(month)} Wrapped share image`} />
+      <Image unoptimized width={1200} height={630} src={asset.url} alt={`Your ${pintIndexMonthLabel(month)} image`} />
       <Button type="button" onClick={async () => {
         try {
           setSaved((await shareOrDownloadImage(asset.file, `My ${pintIndexMonthLabel(month)} Wrapped`)) === "saved");
@@ -62,8 +62,8 @@ function ExportImage({ month, crewDay }: { month: string; crewDay: string }) {
     <div>
       <Button type="button" variant="secondary" disabled={Boolean(attempt && !error)} onClick={() => {
         setError(false); setAttempt((value) => value + 1);
-      }}>{error ? "Try image again" : attempt ? "Preparing image…" : "Preview share image"}</Button>
-      {error && <p role="status">Couldn&apos;t prepare the image. Reopen your month if the Diary changed.</p>}
+      }}>{error ? "Try again" : attempt ? "Making image…" : "Make an image"}</Button>
+      {error && <p role="status">Couldn&apos;t make the image.</p>}
     </div>
   );
 }
@@ -89,22 +89,22 @@ function MonthRead({ month }: { month: string }) {
     })();
     return () => controller.abort();
   }, [month, retry]);
-  if (error) return <p role="status">Couldn&apos;t open this month. <Button type="button" variant="ghost" onClick={() => {
+  if (error) return <p role="status">Couldn&apos;t load this month. <Button type="button" variant="ghost" onClick={() => {
     setError(false); setRetry((value) => value + 1);
   }}>Try again</Button></p>;
-  if (!wrap) return <p role="status">Reading your month…</p>;
+  if (!wrap) return <p role="status">Loading…</p>;
   const lines = wrappedLines(wrap, crewDay);
-  if (lines.length === 0 && !wrap.crewDays.length) return <p>No figures to show for {pintIndexMonthLabel(month)}.</p>;
+  if (lines.length === 0 && !wrap.crewDays.length) return <p>Nothing logged in {pintIndexMonthLabel(month)}.</p>;
   const source = wrappedSavingsSource(wrap);
   return (
     <>
       <dl className="monthlyWrapped__facts">
         {lines.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
-      <p>Visits come from your Diary and first nearby check-ins. Your priced Pint Drops name your top drink.</p>
-      {source && <p>{source} <Link prefetch={false} href={`/pint-index/${month}`}>See the edition</Link></p>}
+      <p>From your diary, check-ins and the prices you logged.</p>
+      {source && <p>{source} <Link prefetch={false} href={`/pint-index/${month}`}>See the Pint Index</Link></p>}
       {wrap.crewDays.length > 0 && (
-        <label>Best crew night from your Diary visits with company
+        <label>Best night with mates
           <select value={crewDay} onChange={(event) => setCrewDay(event.target.value)}>
             <option value="">Leave off my card</option>
             {wrap.crewDays.map((day) => <option key={day} value={day}>{new Date(day + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}</option>)}
@@ -122,12 +122,12 @@ export default function MonthlyWrapped() {
   const [month, setMonth] = useState(latest);
   return (
     <details className="monthlyWrapped" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>Monthly Wrapped</summary>
+      <summary>Your month</summary>
       {open && <div className="monthlyWrapped__body">
         <label>Month
           <input type="month" value={month} min="2000-01" max={latest} onChange={(event) => setMonth(event.target.value)} />
         </label>
-        {month >= "2000-01" && month <= latest ? <MonthRead key={month} month={month} /> : <p>Choose a completed month.</p>}
+        {month >= "2000-01" && month <= latest ? <MonthRead key={month} month={month} /> : <p>Pick a month that has ended.</p>}
       </div>}
     </details>
   );

@@ -78,12 +78,12 @@ test("keeps location private, supports forgetting, and shows useful routes", asy
 
   const gettingThere = await openGettingThere(venueSheet);
   const shareLocation = page.getByRole("button", {
-    name: "Share location for travel times",
+    name: "Use my location",
   });
   await expect(shareLocation).toBeVisible();
-  await expect(gettingThere).toContainText("approximate point is sent to CityMCP");
+  await expect(gettingThere).toContainText("approximate point to CityMCP");
   const venueOnlyMaps = gettingThere.getByRole("link", {
-    name: "Open venue in Google Maps without sharing your location",
+    name: "Open in Google Maps without sharing your location",
   });
   await expect(venueOnlyMaps).toBeVisible();
   expect(new URL((await venueOnlyMaps.getAttribute("href"))!).searchParams.get("origin"))
@@ -103,13 +103,13 @@ test("keeps location private, supports forgetting, and shows useful routes", asy
 
   await gettingThere.getByRole("button", { name: "Forget" }).click();
   await expect(
-    gettingThere.getByRole("button", { name: "Share location for travel times" }),
+    gettingThere.getByRole("button", { name: "Use my location" }),
   ).toBeVisible();
   await expect(gettingThere).not.toContainText("14 min");
   await expect(gettingThere).toContainText("without sharing your location");
 
   await gettingThere
-    .getByRole("button", { name: "Share location for travel times" })
+    .getByRole("button", { name: "Use my location" })
     .click();
   await expect.poll(() => journeyRequests).toBe(2);
 });

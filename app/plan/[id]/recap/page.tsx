@@ -48,7 +48,7 @@ export default async function PlanRecapPage({ params }: Props) {
   // The retry address is the reader's OWN, so a recap link returns to the
   // recap rather than to the plan.
   if (read.status === "unavailable") {
-    return <PlanReadUnavailable href={`/plan/${id}/recap`} title="We could not load this recap" />;
+    return <PlanReadUnavailable href={`/plan/${id}/recap`} title="Couldn’t load this recap" />;
   }
   if (read.status !== "found") notFound();
 

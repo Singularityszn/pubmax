@@ -165,7 +165,7 @@ describe("Wanted row controls", () => {
     const [, init] = authedActionFetch.mock.calls[0]! as [string, { body: string }];
     expect(JSON.parse(init.body)).toEqual({ action: "delete", id: "wanted-1" });
     expect(container.querySelectorAll("li.wantedRow")).toHaveLength(0);
-    expect(container.textContent).toContain("Nothing on your list yet.");
+    expect(container.textContent).toContain("No pubs saved yet.");
   });
 
   it("says so, and keeps the row, when the removal fails", async () => {

@@ -59,27 +59,27 @@ const STEPS: readonly TourStep[] = [
   {
     eyebrow: "The map",
     title: ORIENTATION_LEGEND_TITLE,
-    body: "Pin colour is the pint price band. Grey means there is no pint price on the map yet.",
+    body: "Pin colour shows how cheap the pint is. Grey means no price yet.",
     phoneBody: "Tap a pin for details or a circle to zoom in.",
     legend: true,
   },
   {
-    eyebrow: "Log a pint",
-    title: "Paid for a pint? Log it",
-    body: "Open a pub and log what you paid. A bill that matches your price puts a mark on the pin. At a pub with no other price, yours goes on the map.",
-    phoneBody: "Open the pub and tap “Log what you paid”. If it’s the first price for that pub, it goes on the map.",
+    eyebrow: "Log a price",
+    title: "Log a price",
+    body: "Open a pub and log what you paid. Your price shows on its page.",
+    phoneBody: "Open a pub and tap “Log a price”. Your price shows on its page.",
   },
   {
     eyebrow: "Been here",
-    title: "Tick off your pubs",
-    body: "Save pubs to Been here. Sign in to show them on your profile.",
-    phoneBody: "Tap the heart on a pub to mark it as Been here. Sign in to see the list on your profile.",
+    title: "Save pubs",
+    body: "Mark pubs you have been to. Sign in to show them on your profile.",
+    phoneBody: "Tap the heart to mark a pub as Been here. Sign in to see the list on your profile.",
   },
   {
     eyebrow: "Plan",
-    title: "One link for your mates",
-    body: "Plan a night on listed prices and send one link to the group chat. Nobody needs an account to open it.",
-    phoneBody: "Tap “Add to plan” on your first pub. Add the next stop and share one link in the group chat.",
+    title: "Plan a night",
+    body: "Pick the pubs and share one link. Nobody needs an account to open it.",
+    phoneBody: "Tap “Add to plan” on each pub, then share one link.",
   },
 ];
 

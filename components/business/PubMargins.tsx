@@ -102,7 +102,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
               </>
             ) : null}
             {data.drinks.length === 0 ? <p>Add your drinks under Prices first.</p>
-              : !showDrinks ? <p>Add what you pay for a drink and we show the profit on it.</p> : (
+              : !showDrinks ? <p>Add what you pay for a drink to see its profit.</p> : (
               <ul>
                 {(all ? data.drinks : data.drinks.slice(0, SHORT_LIST)).map((drink) => (
                   <MarginRow key={drink.field} drink={drink} currency={currency} products={data.products} nearby={nearby.get(drink.field)} failed={failedAt === drink.field}

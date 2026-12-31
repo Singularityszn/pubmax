@@ -37,9 +37,9 @@ type DateProps = Mute & { city: CityId; day: OutDayWindow; saved: Set<string> };
 
 function SavedDate(props: DateProps) {
   const { body, failed, pending, retry } = useOutListings(props.day, props.city);
-  if (pending) return <p role="status">Checking dates at your saved places.</p>;
+  if (pending) return <p role="status">Loading events…</p>;
   if (failed || !body || !Array.isArray(body.events) || body.venueMatch === "unavailable" ||
-    outListingsHealth(body).status !== "ready") return <ReadUnavailable subject="confirmed dates" onRetry={retry} />;
+    outListingsHealth(body).status !== "ready") return <ReadUnavailable subject="events" onRetry={retry} />;
   return <ConfirmedDate {...props} listings={body.events} />;
 }
 
@@ -55,13 +55,13 @@ function ConfirmedDate({ day, saved, muted, mute, listings }: DateProps & { list
   const choice = nightSuggestion(events, { enabled: true, saved, muted, seen }, now);
   const next = events.find((item) => item.id === choice?.id);
   useExpiry(next?.startsAt ?? Infinity, setNow);
-  if (!next) return <p role="status">No more confirmed dates at your saved places for this time.</p>;
-  return <RowList label="A date at a saved place">
+  if (!next) return <p role="status">No more events at your saved places.</p>;
+  return <RowList label="An event at a saved place">
     <RowListItem title={normaliseEventTitle(next.row.title)} href={venueMapUrl(next.venueId)}
       meta={`${when.format(next.startsAt)} · You saved ${next.row.placeName}`}
       detail={<div className="myPlacesLinks">
         <a href={next.row.source.url} target="_blank" rel="noopener noreferrer">Details from {next.row.source.label}</a>
-        <Button variant="secondary" size="sm" onClick={() => setSeen(new Set(seen).add(next.id))}>Next date</Button>
+        <Button variant="secondary" size="sm" onClick={() => setSeen(new Set(seen).add(next.id))}>Next event</Button>
         <Button variant="ghost" size="sm" onClick={() => mute(next.venueId)}>Mute this place</Button>
       </div>} />
   </RowList>;
@@ -82,7 +82,7 @@ function FriendsOut({ handle, muted, mute, retry }: Mute & { handle: string; ret
       .catch(() => { if (!controller.signal.aborted) setRows(null); });
     return () => controller.abort();
   }, []);
-  if (rows === undefined) return <p role="status">Checking who’s out.</p>;
+  if (rows === undefined) return <p role="status">Loading…</p>;
   if (!rows) return <ReadUnavailable subject="who’s out" onRetry={retry} />;
   return <LiveFriends rows={rows} handle={handle} muted={muted} mute={mute} />;
 }
@@ -93,8 +93,8 @@ function LiveFriends({ rows, handle, muted, mute }: Mute & { rows: CheckIn[]; ha
     && Date.parse(row.createdAt) <= now && normalizeHandle(row.handle) !== handle && !muted.has(normalizeHandle(row.handle))), now);
   const expiry = Math.min(...live.map((row) => Math.min(Date.parse(row.expiresAt), Date.parse(row.createdAt) + PRESENCE_TTL_MS)));
   useExpiry(expiry, setNow);
-  if (!live.length) return <p role="status">No new check-ins from friends.</p>;
-  return <RowList label="Friends out tonight">
+  if (!live.length) return <p role="status">No mates are out tonight.</p>;
+  return <RowList label="Mates out tonight">
     {live.filter((row, i) => live.findIndex((other) => other.handle === row.handle) === i).map((row) =>
       <RowListItem key={row.handle} href={profilePath(row.handle)} title={row.handle}
         meta={["Out tonight", row.areaSlug && tryGetNightArea(row.areaSlug)?.name].filter(Boolean).join(" · ")}
@@ -151,7 +151,7 @@ function AccountUpdates({ account, handle, saved }: Props & { account: string })
       briefingPreferences: { ...prefs, mutedTopics },
     });
     if (!input || mutedTopics.some((topic, i) => input.briefingPreferences.mutedTopics[i] !== topic)) {
-      setMessage("This place did not fit in your night preferences. Your saved mutes are unchanged.");
+      setMessage("You can't mute any more places. Clear some mutes first.");
       return;
     }
     const controller = new AbortController();
@@ -165,10 +165,10 @@ function AccountUpdates({ account, handle, saved }: Props & { account: string })
         body: JSON.stringify({ profile: input, expectedUpdatedAt: profile?.updatedAt ?? null }),
       }, { requiresIdentity: true });
       discardBody(result);
-      if (result.status === 409) setMessage("Your settings changed on another device. Check the latest mutes and try again.");
+      if (result.status === 409) setMessage("Your mutes changed on another device. Check them and try again.");
       else if (!result.ok) throw new Error();
     } catch {
-      if (!controller.signal.aborted) setMessage("We couldn’t confirm your mutes. Check them and try again.");
+      if (!controller.signal.aborted) setMessage("Couldn’t save your mutes. Check them and try again.");
     } finally {
       write.current = null;
       if (!controller.signal.aborted) { setSaving(false); refresh(); }
@@ -178,17 +178,17 @@ function AccountUpdates({ account, handle, saved }: Props & { account: string })
   return <details className="myPlacesSection" onToggle={(event) => {
     if (!event.currentTarget.open) { setFriends(false); setDates(false); }
   }}>
-    <summary>Your next night</summary>
-    <p className="myListNote">Place mutes save to your night preferences. Friend mutes last for this visit. No messages are sent.</p>
+    <summary>What’s on for you</summary>
+    <p className="myListNote">Muted places stay muted. Muted mates are muted until you leave. Nobody is told.</p>
     <div className="myPlacesLinks">
       <label><input type="checkbox" checked={dates} onChange={(e) => setDates(e.target.checked)} /> Saved places</label>
-      {social && <label><input type="checkbox" checked={friends} onChange={(e) => setFriends(e.target.checked)} /> Friends out tonight</label>}
+      {social && <label><input type="checkbox" checked={friends} onChange={(e) => setFriends(e.target.checked)} /> Mates out tonight</label>}
     </div>
-    {status === "loading" && <p role="status">Checking your mutes.</p>}
+    {status === "loading" && <p role="status">Loading your mutes…</p>}
     {status === "unavailable" && <ReadUnavailable subject="your mutes" onRetry={refresh} />}
-    {saving && <p role="status">Saving your mutes.</p>}
+    {saving && <p role="status">Saving…</p>}
     {active && message && <p role="status">{message}</p>}
-    {active && prefs.muteAll && <p role="status">Updates are muted in your night preferences.</p>}
+    {active && prefs.muteAll && <p role="status">Updates are off in your night preferences.</p>}
     {ready && dates && (saved.size ? <>
       <div className="myPlacesLinks">
         <select aria-label="Event city" value={city} onChange={(e) => setCity(e.target.value as CityId)}>
@@ -199,11 +199,11 @@ function AccountUpdates({ account, handle, saved }: Props & { account: string })
         </select>
       </div>
       <SavedDate key={`${city}:${day}:${revision}`} city={city} day={day} saved={saved} muted={places} mute={saveMutes} />
-    </> : <p>Save a place to check its dates.</p>)}
+    </> : <p>Save a place to see its events.</p>)}
     {ready && social && friends && <FriendsOut key={revision} handle={handle} muted={quietFriends}
       mute={(name) => setQuietFriends(new Set(quietFriends).add(normalizeHandle(name)))} retry={refresh} />}
     {active && !saving && <div className="myPlacesLinks">
-      <Button variant="ghost" onClick={refresh}>Refresh updates</Button>
+      <Button variant="ghost" onClick={refresh}>Refresh</Button>
       {ready && (places.size > 0 || quietFriends.size > 0) &&
         <Button variant="ghost" onClick={() => void saveMutes()}>Clear mutes</Button>}
     </div>}

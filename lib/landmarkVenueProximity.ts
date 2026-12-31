@@ -13,7 +13,7 @@ export const STORY_PUBS_NEARBY_HEADING = "Story pubs nearby";
  * straight line between two points, not a walk, and a row that repeats the
  * caveat three times reads as three warnings where one sentence will do.
  */
-export const STORY_PUBS_DISTANCE_CAVEAT = "As the crow flies. The walk is a bit longer.";
+export const STORY_PUBS_DISTANCE_CAVEAT = "Straight line. The walk is a bit longer.";
 
 export function nearestStoryPubs(
   landmark: Landmark,

@@ -111,9 +111,9 @@ function venueListStatus({
     : readFailed
       ? VENUE_LIST_READ_FAILED.status
       : ukBaseStatus === "unavailable" && total === 0
-      ? "Unlisted pubs unavailable"
+      ? "Couldn't load more pubs"
       : awaitingRows
-        ? "Counting them up…"
+        ? "Loading…"
         : zoomRequired && total === 0
           ? "Zoom in to list pubs"
           : total === 0
@@ -126,12 +126,12 @@ function venueListStatus({
     : readFailed
       ? VENUE_LIST_READ_FAILED.line
       : ukBaseStatus === "unavailable"
-      ? "Unlisted pubs could not load. Try the map again."
+      ? "Couldn't load more pubs. Move the map to try again."
       : zoomRequired
-        ? "Zoom in on the map to load pubs in this view."
+        ? "Zoom in to load pubs."
         : loaded
-          ? "No places in view. Move the map to look somewhere else."
-          : "Counting them up…";
+          ? "No places here. Move the map."
+          : "Loading…";
 
   return { status, emptyMessage };
 }
@@ -436,7 +436,7 @@ export default function MapVenueList({
             <>
               {open ? <MapRecoveryRows /> : null}
               <p className="mapVenueListEmpty">
-                You can still browse every pub in the directory. <Button variant="secondary" asChild><Link href="/pubs">Browse all pubs</Link></Button>
+                <Button variant="secondary" asChild><Link href="/pubs">Browse all pubs</Link></Button>
               </p>
             </>
           ) : <>
@@ -468,7 +468,7 @@ export default function MapVenueList({
           ) : null}
           {ukBaseStatus === "unavailable" && total > 0 ? (
             <p className="mapVenueListCoverage" role="status">
-              Some unlisted pubs could not load.
+              Couldn&apos;t load some pubs.
             </p>
           ) : null}
 
@@ -546,11 +546,11 @@ export default function MapVenueList({
                 </section>
               ) : <>
               {[
-                { title: "Pints within your cap", rows: rows.filter((row) => row.capQualification === "match") },
-                { title: "Cap not verified · no comparable pint price", rows: rows.filter((row) => row.capQualification === "unknown") },
-                { title: "Outside your pint cap", rows: rows.filter((row) => row.capQualification === "over") },
-                { title: "Other drinks and food · pint cap does not apply", rows: rows.filter((row) => row.capQualification === "not-pint") },
-                { title: "Listed pubs and venues", rows: rows.filter((row) => !row.capQualification || row.capQualification === "off") },
+                { title: "Within your limit", rows: rows.filter((row) => row.capQualification === "match") },
+                { title: "No pint price to compare", rows: rows.filter((row) => row.capQualification === "unknown") },
+                { title: "Over your limit", rows: rows.filter((row) => row.capQualification === "over") },
+                { title: "Other drinks and food", rows: rows.filter((row) => row.capQualification === "not-pint") },
+                { title: "Pubs and bars with prices", rows: rows.filter((row) => !row.capQualification || row.capQualification === "off") },
               ].filter((group) => group.rows.length > 0).map((group) => (
                 <section key={group.title} className="mapVenueListGroup" aria-label={group.title}>
                   <h3 className="mapVenueListGroupTitle">{group.title}</h3>
@@ -612,9 +612,9 @@ export default function MapVenueList({
                 </section>
               ) : null}
               {restaurantRows.length > 0 ? (
-                <section className="mapVenueListGroup mapVenueListGroup--unverified" aria-label="Restaurants with no listed price">
-                  <h3 className="mapVenueListGroupTitle">Restaurants · no listed price</h3>
-                  <ul className="mapVenueListItems" aria-label="Restaurants with no listed price">
+                <section className="mapVenueListGroup mapVenueListGroup--unverified" aria-label="Restaurants with no price">
+                  <h3 className="mapVenueListGroupTitle">Restaurants · no price</h3>
+                  <ul className="mapVenueListItems" aria-label="Restaurants with no price">
                     {restaurantRows.map((row) => (
                       <li key={row.id}>
                         <button

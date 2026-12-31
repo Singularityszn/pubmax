@@ -137,27 +137,27 @@ export default function TermsPage() {
       </section>
 
       <section className="legalSection" aria-labelledby="crews">
-        <h2 id="crews" className="legalH2">Social Crews</h2>
+        <h2 id="crews" className="legalH2">Social groups</h2>
         <p className="legalBody">
-          A Social Crew takes its name from the linked Planned Night title. Its
-          owner chooses one visibility setting: private, friends-only, or open.
-          The <Link href="/privacy#crews" className="legalLink">Social Crews privacy notice</Link>{" "}
+          A social group takes its name from the linked Planned Night title. Its
+          owner chooses one visibility setting: private, mates-only, or open.
+          The <Link href="/privacy#crews" className="legalLink">Social groups privacy notice</Link>{" "}
           lists the details that anyone can see while a plan is open. Close
           the plan and it drops out of the public list. The owner, and active
           members without a block between them and the owner, can read the full
-          roster and Crew-bound Plan. An active member does not need a mutual
+          roster and group Plan. An active member does not need a mutual
           follow with the owner. A current invite link gives a limited private
-          or friends-only Crew preview without an account. A named invitee can
+          or mates-only group preview without an account. A named invitee can
           also read a limited preview after sign-in while their invitation
           remains pending and unexpired.
-          Friends visibility gives the owner&rsquo;s current Mutuals a limited
+          Mates visibility gives the owner&rsquo;s current mates a limited
           preview, not the roster or full Plan.
         </p>
         <p className="legalBody">
-          Owners and cohosts can invite eligible Mutuals and decide Join
+          Owners and cohosts can invite eligible mates and decide Join
           Requests. An invitation is for its named recipient and ends at its
           expiry. A request is for its requester. Blocks stop access in either
-          direction. Do not invite people who do not want to join, share Crew
+          direction. Do not invite people who do not want to join, share group
           details outside its visibility, or use another person&rsquo;s account.
         </p>
         <p className="legalBody">
@@ -166,8 +166,8 @@ export default function TermsPage() {
           within their authority. Members can leave, but an owner must transfer
           ownership first.
           Leaving or removal doesn&rsquo;t erase the membership, invitation or
-          decision history. Current members can still read Crew-bound Plan data
-          under the Crew rules.
+          decision history. Current members can still read group Plan data
+          under the group rules.
         </p>
       </section>
 

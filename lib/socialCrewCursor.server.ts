@@ -25,7 +25,7 @@ export type SocialCrewCursorEnvelope = {
 
 export class SocialCrewCursorInvalidError extends Error {
   constructor() {
-    super("Social Crew page is not valid.");
+    super("Crawl not found.");
     this.name = "SocialCrewCursorInvalidError";
   }
 }

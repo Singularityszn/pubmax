@@ -166,10 +166,10 @@ function FirstNight({ destination, signedOut, underWalk, held = false }: { desti
     <div className="vibesFirstNight">
       <VibesPoster caption="PUB NIGHT" />
       <div className="vibesFirstBody">
-        <h3>Get your mates out.</h3>
-        <p>{area ? `Start in ${area}.` : "Pick an area."} Choose your pubs and send one link to your mates.</p>
+        <h3>Plan a night</h3>
+        <p>{area ? `Pick pubs in ${area}` : "Pick the pubs"}, then send your mates one link.</p>
         <Button asChild size="large" shape="pill" className="vibesPlanCard" data-primary-action="">
-          <PendingLink href={planHref(destination)}>{placeSearch(destination) ? "Choose pubs on the map" : "Plan a night"} <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" /></PendingLink>
+          <PendingLink href={planHref(destination)}>{placeSearch(destination) ? "Choose pubs on the map" : "Start"} <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" /></PendingLink>
         </Button>
         {signIn ? <p className="vibesSignIn">{signIn}</p> : null}
       </div>
@@ -189,14 +189,13 @@ function MatesTonightRail({ picks, status, retry }: {
   return <aside className="vibesRail" aria-label="Mates out tonight">
     <section className="vibesMatesTonight" aria-labelledby="vibes-mates-title">
       <h2 id="vibes-mates-title">Mates out tonight</h2>
-      <p className="vibesNote">Ask to join and the host gets a ping.</p>
       {status === "ready" && picks.length ? (
         <ul>{picks.map((pick) => <VibesCrawlRow key={pick.key} crawl={pick.crawl!} mate />)}</ul>
       ) : <p className="vibesEmpty" role="status">
         {status === "signed-out" && "Sign in to see your mates’ nights."}
-        {status === "checking" && "Checking your mates’ nights…"}
-        {status === "failed" && <>Couldn’t check your mates’ nights. <Button variant="ghost" onClick={retry}>Try again</Button></>}
-        {status === "ready" && "No open nights from your mates tonight."}
+        {status === "checking" && "Loading…"}
+        {status === "failed" && <>Couldn’t load your mates’ nights. <Button variant="ghost" onClick={retry}>Try again</Button></>}
+        {status === "ready" && "None of your mates have an open night tonight."}
       </p>}
     </section>
   </aside>;
@@ -286,7 +285,7 @@ function YourNights({ nights, full, past, now, mates, destination, walks }: {
       ) : null}
       {failed ? (
         <p className="vibesNote" role="status">
-          {nights.status === "error" ? "Couldn’t load your nights." : "Couldn’t check your crews."} <Button variant="ghost" onClick={nights.retry}>Try again</Button>
+          {nights.status === "error" ? "Couldn’t load your nights." : "Couldn’t load your groups."} <Button variant="ghost" onClick={nights.retry}>Try again</Button>
         </p>
       ) : null}
       {showStart || (!full && !past && (!loading || wait.count > 0)) ? <VibesWalks walks={walks} primary={showStart} early={early} /> : null}
@@ -300,10 +299,10 @@ function YourNights({ nights, full, past, now, mates, destination, walks }: {
 function EmptyNights({ loading, active, joinable, tag, destination }: {
   loading: boolean; active: Category | null; joinable: boolean; tag: OpenCrawlTag | null; destination: TonightDestination | null;
 }) {
-  if (loading) return "Checking what’s on…";
+  if (loading) return "Loading what’s on…";
   const href = planHref(destination);
   if (joinable && !active && !tag) return <>No open nights this week. <Link<string> href={href} prefetch={false}>Host your own</Link></>;
-  if (active || joinable || tag) return <>No nights match this view. Try another filter or <Link<string> href={href} prefetch={false}>host your own</Link>.</>;
+  if (active || joinable || tag) return <>No nights match. Try another filter or <Link<string> href={href} prefetch={false}>host your own</Link>.</>;
   return <>Nothing listed tonight. <Link<string> href={href} prefetch={false}>Host a night</Link></>;
 }
 
@@ -341,7 +340,7 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
   const totalPicks = [...groups.values()].reduce((count, rows) => count + rows.length, 0);
   return (<section className="vibesPicks" aria-labelledby="vibes-picks-title">
           <header className="vibesSectionHead"><h2 id="vibes-picks-title">{destination || picks.some((pick) => pick.mate) ? "Picked for you" : "What’s on"}</h2>{active !== "deal" && destinationCity ? <p className="vibesCity">{destinationCity}</p> : null}</header>
-          <p className="vibesEmpty"><Link href="/tonight?import=1" prefetch={false}>Use an event link or calendar entry</Link></p>
+          <p className="vibesEmpty"><Link href="/tonight?import=1" prefetch={false}>Add an event link</Link></p>
           <TonightDestinationPicker destination={destination} />
           {showFilters ? <form className="vibesCategories" aria-label="Filter nights" action="/tonight#vibes-picks-title" method="get"
             onSubmit={(event) => {
@@ -362,16 +361,16 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
             <div key={JSON.stringify(destination)} className="pubOfferSlot" ref={holdOfferSpace}>
               <OfferFinder now={now} destination={destination} />
             </div>
-            {visibleGroups.length ? <h3>Other offers tonight · All times</h3> : null}
+            {visibleGroups.length ? <h3>Other deals tonight</h3> : null}
           </> : null}
           <PubDayFacts facts={pubNights.events} date={pubNights.tonight} now={now} picks />
-          {active !== "deal" && destination && !loading && !socialFailed && localCrawls === false ? <p className="vibesEmpty">No open crawls listed near {destinationName(destination)}. <Link<string> href={planHref(destination)} prefetch={false}>Host one here</Link></p> : null}
+          {active !== "deal" && destination && !loading && !socialFailed && localCrawls === false ? <p className="vibesEmpty">No open crawls near {destinationName(destination)}. <Link<string> href={planHref(destination)} prefetch={false}>Host one here</Link></p> : null}
           {visibleGroups.map(([key, rows]) => <section className="vibesDayGroup" key={key} aria-label={key}><h3 className="vibesDayTitle">{key}</h3><ul className="vibesPickGrid">{rows.map((pick) => pick.listing
             ? <VibesListingRow key={pick.key} row={pick.listing} zoneIndex={zoneIndex} distance={tonightDistanceLine(pick.distanceKm)} day={listingHasStarted(pick.listing, now) ? "On now" : vibesDay(pick.at, now).label} />
             : pick.crawl ? <VibesCrawlRow key={pick.key} crawl={pick.crawl} mate={pick.mate} distance={tonightDistanceLine(pick.distanceKm)} day={vibesDay(pick.at, now).label} /> : null)}</ul></section>)}
           {active !== "deal" && !picks.length && !pubNights.events.length && !listingError && !socialFailed && (loading || !destination || localCrawls !== false || active || joinable || tag) ? <p className="vibesEmpty" role="status"><EmptyNights loading={loading || !pubNights.settled} active={active} joinable={joinable} tag={tag} destination={destination} /></p> : null}
           {totalPicks > visibleCount ? <Button variant="ghost" onClick={() => setVisibleState((state) => ({ active, count: (state.active === active ? state.count : PICKS_SHOWN) + PICKS_SHOWN }))}>Show more</Button> : null}
-          {listingError || socialFailed ? <p className="vibesNote" role="status">{active === "deal" ? "Couldn’t check other offers." : picks.length ? "Some nights couldn’t load." : "Couldn’t check the listings just now."} <Button variant="ghost" onClick={retry}>Try again</Button></p> : null}
+          {listingError || socialFailed ? <p className="vibesNote" role="status">{active === "deal" ? "Couldn’t load other deals." : picks.length ? "Some nights couldn’t load." : "Couldn’t load what’s on."} <Button variant="ghost" onClick={retry}>Try again</Button></p> : null}
         </section>);
 }
 

@@ -15,7 +15,7 @@ import "./share.css";
 
 export const metadata: Metadata = {
   title: "Save a pub to try",
-  description: "Save a pub someone shared with you to your pubs to try.",
+  description: "Add a pub to your list of pubs to try.",
   robots: { index: false, follow: false },
 };
 

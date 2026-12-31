@@ -310,7 +310,7 @@ export default function DesktopPourHero({
                   <strong>
                     {matchingCount.toLocaleString("en-GB")} London {matchingCount === 1 ? "pub" : "pubs"} at {formatPence(budgetPence)} or less
                   </strong>{" "}
-                  Latest listed {lane.noun} price at {totalCount === 1 ? "one pub" : `each of ${totalCount.toLocaleString("en-GB")} pubs`} checked in the past 12 months.
+                  Latest {lane.noun} price at {totalCount === 1 ? "one pub" : `each of ${totalCount.toLocaleString("en-GB")} pubs`} checked in the past 12 months.
                 </>
               ) : (
                 <>
@@ -353,7 +353,7 @@ export default function DesktopPourHero({
             className={pouring ? "dpArchSvg isPouring" : "dpArchSvg"}
             viewBox="510 110 480 790"
             role="group"
-            aria-label={`Interactive ${lane.label} glass poured to ${formatPence(budgetPence)}`}
+            aria-label={`${lane.label} budget glass set to ${formatPence(budgetPence)}`}
             onPointerDown={handleStagePointerDown}
             onPointerMove={handleStagePointerMove}
             onPointerUp={handleStagePointerUp}
@@ -379,7 +379,7 @@ export default function DesktopPourHero({
               fill="#F0DCCB"
               className="dpPlinthCaption"
             >
-              DRAG TO POUR · ↑ ↓ TO ADJUST
+              DRAG TO SET YOUR BUDGET · OR USE ↑ ↓
             </text>
             <path d="M738,116V144a12,12 0 0 0 24,0V116Z" fill="#0B2E28" />
             <path ref={tmpPathRef} fill="none" stroke="none" />
@@ -615,7 +615,7 @@ export default function DesktopPourHero({
               </Link>
             ) : null}
             {nextRow ? (
-              <div className="dpNextRow" aria-label={`Next threshold ${formatPence(nextRow.pricePence)}`}>
+              <div className="dpNextRow" aria-label={`Next price ${formatPence(nextRow.pricePence)}`}>
                 <span className="dpNextTag">Over budget</span>
                 <div className="dpRowCopy">
                   <strong>{nextRow.pub}</strong>
@@ -679,7 +679,7 @@ function PourHandoffNotes({ stops, budgetPence, mapPence }: {
     <>
       {mapPence !== budgetPence ? (
         <p id="pour-map-limit" className="dpRouteSummary" role="status">
-          {mapPence === null ? "The map opens without a pint limit." : `The map opens with a ${formatPence(mapPence)} pint limit.`}
+          {mapPence === null ? "The map opens with no price limit." : `The map opens with a ${formatPence(mapPence)} pint limit.`}
         </p>
       ) : null}
       <p className="dpRouteSummary" role="status">

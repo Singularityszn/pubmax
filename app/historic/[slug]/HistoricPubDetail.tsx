@@ -74,7 +74,7 @@ function HistoricListedPint({
     return (
       <section className="hdPrice" aria-label="Pint price">
         <p className="hdPriceNone">
-          No price logged here yet.
+          No price yet.
           {venueId ? (
             <>
               {" "}
@@ -138,7 +138,7 @@ export default function HistoricPubDetail({
   const mapHref: Route | null = actionVenueId ? `/map?sel=${actionVenueId}` : null;
   const canonical = `/historic/${pub.slug}`;
   const shareText = meetupPub
-    ? `The Lost Pub Society. Start near the site of ${pub.name}, now demolished. Meet at ${meetupPub.name}. Check opening times first.`
+    ? `Start near the site of ${pub.name}, now demolished. Meet at ${meetupPub.name}. Check opening times first.`
     : buildHistoricPubShareText({ name: pub.name, hook: pub.hook });
   // The intro is the pub's own cited hook, so the record leaves it out and only
   // names its source, and a fact another fact already says is printed once.
@@ -184,23 +184,23 @@ export default function HistoricPubDetail({
         {meetupPub ? (
           <section id="lost-pub-society" className="hdMeetup" aria-labelledby="hdMeetupHeading">
             <h2 id="hdMeetupHeading" className="listingSectionTitle">The Lost Pub Society</h2>
-            <p>{pub.name} was demolished. Start near the old site and stay on public streets.</p>
+            <p>{pub.name} was demolished. Start near the old site. Stay on public streets.</p>
             <details>
-              <summary>Reveal our version of the sign</summary>
+              <summary>Show a new drawing of the sign</summary>
               <figure className="hdLostSign">
                 <strong>
                   <span aria-hidden="true"><Music size={24} /></span>
                   {pub.name.startsWith("The ") ? <><small>The</small>{" "}{pub.name.slice(4)}</> : pub.name}
                 </strong>
-                <figcaption>A new illustration inspired by the name.</figcaption>
+                <figcaption>A new drawing based on the name.</figcaption>
               </figure>
             </details>
-            <p>Meet at this separate pub. Check opening times before you go.</p>
+            <p>This is a different pub. Check opening times before you go.</p>
             <p>
               <Link<string> href={meetupPub.href as Route}>{meetupPub.name}</Link>
             </p>
             <a href={meetupPub.walkHref} target="_blank" rel="noopener noreferrer">
-              Check the walk in Google Maps
+              Open walk in Google Maps
             </a>
             <p className="hdMeetupSource">
               Pub record listed by {meetupPub.source}, collected {collectedDay(meetupPub.observedOn)}.
@@ -295,10 +295,7 @@ export default function HistoricPubDetail({
 
           {record.facts.length === 0 ? (
             record.introSource ? null : (
-              <EmptyState title="No fuller story on record.">
-                Every claim here is cited, and we won&rsquo;t invent one to fill the
-                gap.
-              </EmptyState>
+              <EmptyState title="No more history found." />
             )
           ) : (
             <ol className="hdFacts">
@@ -319,7 +316,7 @@ export default function HistoricPubDetail({
             <div className="hdActionRow">
               <Link prefetch={false} className="hdAction" href="/pal/chat">
                 <PubPalMascot size={14} circular lazy />
-                Ask your Pub Pal
+                Ask Pub Pal
               </Link>
             </div>
           ) : null}

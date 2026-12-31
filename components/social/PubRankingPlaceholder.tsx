@@ -3,8 +3,8 @@ export default function PubRankingPlaceholder() {
     <h2>Your pubs, ranked</h2>
     <div className="pubRanking__switch">
       <button type="button" disabled>Yours</button>
-      <button type="button" disabled>Your lot&rsquo;s</button>
+      <button type="button" disabled>Mates&rsquo;</button>
     </div>
-    <p className="pubRanking__empty">Compare the pubs you have visited.</p>
+    <p className="pubRanking__empty">Loading your ranking…</p>
   </section>;
 }

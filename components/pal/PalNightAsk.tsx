@@ -60,7 +60,7 @@ export function PalNightChoices({ ask, onAsk, usual, onRetry }: {
           {/* A full load: the map reads its drink and area only then. */}
           <a href={discoveryIntentHref("coffee")}>
             <Coffee size={ICON_SIZE.inline} aria-hidden="true" />
-            Meet for coffee in Shoreditch
+            Coffee in Shoreditch
           </a>
         </Button>
       </div>
@@ -75,13 +75,13 @@ export function PalNightChoices({ ask, onAsk, usual, onRetry }: {
               </div>
             </>
           ) : null}
-          {usual?.status === "loading" ? <p role="status">Getting what you saved…</p> : null}
+          {usual?.status === "loading" ? <p role="status">Loading…</p> : null}
           {usual?.status === "ready" && lines.length === 0 && !budget ? (
-            <p>Nothing saved yet. Pal only remembers what you approve.</p>
+            <p>Nothing saved yet.</p>
           ) : null}
           {usual?.status === "failed" ? (
             <p role="status">
-              We couldn&apos;t get what you saved.{" "}
+              Couldn&apos;t load what you saved.{" "}
               <button type="button" className="palNightRetry" onClick={onRetry}>Try again</button>
             </p>
           ) : null}

@@ -43,8 +43,8 @@ test("Near separates browsing from permanent Venue acceptance", async ({ page })
 
   const accept = page.locator(".nmnAccept").first();
   await expect(accept).toBeVisible();
-  await expect(accept).toHaveText("Keep for tonight");
-  // Keep for tonight is a secondary text button, so it reads the --control-* row
+  await expect(accept).toHaveText("Save for tonight");
+  // Save for tonight is a secondary text button, so it reads the --control-* row
   // (docs/DESIGN_SYSTEM.md, "Text buttons", #1508): the control height, and the
   // secondary surface, border and ink.
   const appearance = await accept.evaluate((button) => {
@@ -85,9 +85,6 @@ test("Near separates browsing from permanent Venue acceptance", async ({ page })
     return doc.scrollWidth - doc.clientWidth;
   });
   expect(horizontalOverflow).toBeLessThanOrEqual(0);
-  await expect(page.locator(".nmnAcceptReceipt")).toHaveText(
-    "Choose a pub to keep for tonight.",
-  );
 
   // Nothing was written just by rendering the answer.
   const beforeClick = await page.evaluate(
@@ -115,7 +112,7 @@ test("Near separates browsing from permanent Venue acceptance", async ({ page })
   await expect(page.locator(".nmnAccept").first()).toBeVisible();
   await page.locator(".nmnAccept").first().click();
   await expect(page).toHaveURL(/\/map(\/[a-z-]+)?\?[^#]*\bsel=[^&]+&accept=1&src=near/);
-  await expect(page.getByText("Kept for tonight. Add it to your crawl when you are ready.")).toBeVisible();
+  await expect(page.getByText("Saved for tonight. Tap Add to plan when you are ready.")).toBeVisible();
   const acceptStop1 = page
     .locator('.mobileSheetPortal[data-sheet-kind="venue"] .venueActionCard')
     .getByRole("button", { name: /^Add to plan: .+$/ });
@@ -142,7 +139,7 @@ test("Near separates browsing from permanent Venue acceptance", async ({ page })
   // the first arrival above does; the receipt lives inside it.
   await openVenueSecondaryActions(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]'));
   await expect(acceptStop1).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Kept for tonight. Add it to your crawl when you are ready.")).toBeVisible();
+  await expect(page.getByText("Saved for tonight. Tap Add to plan when you are ready.")).toBeVisible();
   await expect(acceptStop1).toHaveText("Add to plan");
   await page.evaluate(async () => {
     await document.fonts.ready;

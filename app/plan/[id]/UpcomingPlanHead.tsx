@@ -59,13 +59,13 @@ export default function UpcomingPlanHead({ planId, title, stopCount, hostName, c
       className="planDetailScreen"
       title={title}
       titleId="plan-title"
-      lede={reader === "crew" ? `${pubs} and one link.`
-        : reader === "invited" ? `${pubs}. Join the crew to see them.`
+      lede={reader === "crew" ? `${pubs} on the plan.`
+        : reader === "invited" ? `${pubs}. Join to see them.`
           : reader === "outsider" ? `${pubs}. Ask ${hostName === "Your host" ? "your host" : hostName} for the invite link to join.`
             : `${pubs} on the plan.`}
-      primary={reader === "crew" ? <a href="#share">Send to the crew</a>
-        : reader === "invited" ? <a href="#plan-crew-title" onClick={showPlanCrew}>Join the crew</a>
-          : <Link prefetch={false} href="/plan">Plan your own night</Link>}
+      primary={reader === "crew" ? <a href="#share">Invite mates</a>
+        : reader === "invited" ? <a href="#plan-crew-title" onClick={showPlanCrew}>Join</a>
+          : <Link prefetch={false} href="/plan">Plan a night</Link>}
       secondary={own
         ? <MapDoorLink>Open the map</MapDoorLink>
         : <Link prefetch={false} href="/plan">Make another plan</Link>}

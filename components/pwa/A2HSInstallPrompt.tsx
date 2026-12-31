@@ -312,15 +312,14 @@ export default function A2HSInstallPrompt(): React.JSX.Element | null {
         <X size={20} aria-hidden="true" />
       </button>
 
-      <p className="a2hsEyebrow">Add to home screen</p>
       <h2 id="a2hsTitle" className="a2hsTitle">
-        {surface === "android" ? "Install PUBMAXX" : "Put PUBMAXX on your home screen"}
+        {surface === "android" ? "Install PUBMAXX" : "Add to home screen"}
       </h2>
 
       {surface === "android" ? (
         <>
           <p id="a2hsBody" className="a2hsBody">
-            Add PUBMAXX to your home screen.
+            Open it from your home screen.
           </p>
           {installError ? (
             <p className="a2hsError" role="status">
@@ -343,7 +342,7 @@ export default function A2HSInstallPrompt(): React.JSX.Element | null {
       ) : (
         <>
           <p id="a2hsBody" className="a2hsBody">
-            Safari has no install button, so it&apos;s three taps:
+            In Safari:
           </p>
           <ol className="a2hsSteps">
             <li className="a2hsStep">
@@ -367,13 +366,13 @@ export default function A2HSInstallPrompt(): React.JSX.Element | null {
                 3
               </span>
               <span>
-                Tap <strong>Add</strong>. PUBMAXX lands on your home screen.
+                Tap <strong>Add</strong>.
               </span>
             </li>
           </ol>
           <div className="a2hsActions">
             <button type="button" className="a2hsPrimary pressable" onClick={() => close(true)}>
-              Got it
+              Done
             </button>
           </div>
           <button type="button" className="a2hsNever" onClick={onNeverAsk}>

@@ -309,7 +309,7 @@ describe("other saved Plan invite handoffs", () => {
       canPropose: false, onProposalCreated: () => undefined,
     })));
     await act(async () => [...container.querySelectorAll<HTMLButtonElement>("button")]
-      .find((button) => button.textContent === "Create private invite")!.click());
+      .find((button) => button.textContent === "Create invite")!.click());
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(`${window.location.origin}/plan/${planId}#invite=private-one-use`);
     expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(!success);
   });
@@ -321,7 +321,7 @@ describe("other saved Plan invite handoffs", () => {
       settings: { acceptsRequests: true, capacity: 6, shareToken: "693fb655a1c34e7d8b0f2a1c4d5e6f70" },
     })));
     await act(async () => [...container.querySelectorAll<HTMLButtonElement>("button")]
-      .find((button) => button.textContent === "Copy crawl link")!.click());
+      .find((button) => button.textContent === "Copy link")!.click());
     expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(!success);
   });
 });
@@ -366,6 +366,6 @@ describe("ShareBar intent shares", () => {
     await render("/plan/abc");
     await clickShare("Share on X");
     expect(sharedSurfaces()).toEqual([]);
-    expect(status()).toBe("Could not open sharing app. Try again.");
+    expect(status()).toBe("Couldn't open that app. Try again.");
   });
 });

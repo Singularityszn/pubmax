@@ -54,7 +54,7 @@ function starRows(entries: Array<StarEntry | SocialLotRankingEntry>): Row[] {
         venueName: entry.venueName,
         stars: entry.averageRating,
         score: null,
-        note: entry.raterCount === 1 ? `@${entry.raterHandles[0] ?? "a friend"}` : `${entry.raterCount} of your lot`,
+        note: entry.raterCount === 1 ? `@${entry.raterHandles[0] ?? "a mate"}` : `${entry.raterCount} mates`,
       }
     : { venueId: entry.venueId, venueName: entry.venueName, stars: entry.rating, score: null, note: null });
 }
@@ -164,7 +164,7 @@ function PanelRows({ rows, scope }: { rows: Row[]; scope: Scope }) {
           {row.score !== null ? (
             <span className="pubRanking__score" aria-label={`${row.score.toFixed(1)} out of 10`}>{row.score.toFixed(1)}</span>
           ) : row.stars !== null ? (
-            <ReviewStars rating={row.stars} size={14} label={scope === "lot" ? `Your lot average ${row.stars} out of 5` : undefined} />
+            <ReviewStars rating={row.stars} size={14} label={scope === "lot" ? `Your mates' average, ${row.stars} out of 5` : undefined} />
           ) : null}
         </li>
       ))}
@@ -270,7 +270,7 @@ function RankingPanel(props: PanelProps) {
     return state.retired ? (
       <section className="pubRanking" aria-labelledby="pub-ranking-title">
         <h2 id="pub-ranking-title" ref={headingRef} tabIndex={-1}>Your pubs, ranked</h2>
-        <p className="pubRanking__empty" role="status">Your ranking is not available to this account right now.</p>
+        <p className="pubRanking__empty" role="status">Ranking isn&rsquo;t available on this account.</p>
       </section>
     ) : null;
   }
@@ -282,7 +282,7 @@ function RankingPanel(props: PanelProps) {
   return (
     <section ref={sectionRef} className="pubRanking" aria-labelledby="pub-ranking-title">
       {planningTicket(props, mine)}
-      <h2 id="pub-ranking-title" ref={headingRef} tabIndex={-1}>{scope === "mine" ? "Your pubs, ranked" : "Your lot's pubs"}</h2>
+      <h2 id="pub-ranking-title" ref={headingRef} tabIndex={-1}>{scope === "mine" ? "Your pubs, ranked" : "Your mates' pubs"}</h2>
       <div className="pubRanking__switch" role="radiogroup" aria-label="Whose ranking">
         {(["mine", "lot"] as const).map((option) => (
           <button
@@ -292,12 +292,12 @@ function RankingPanel(props: PanelProps) {
             aria-checked={scope === option}
             onClick={() => { if (scope !== option) setScope(option); setShowAll(false); }}
           >
-            {option === "mine" ? "Yours" : "Your lot's"}
+            {option === "mine" ? "Yours" : "Mates'"}
           </button>
         ))}
       </div>
       <p className={!sampled && phase !== "ready" ? "pubRanking__empty" : "sr-only"} role="status">
-        {sampled || phase === "ready" ? "" : phase === "unavailable" ? "Your ranking is unavailable right now." : "Checking your ranking…"}
+        {sampled || phase === "ready" ? "" : phase === "unavailable" ? "Couldn't load your ranking." : "Loading your ranking…"}
       </p>
       {phase === "unavailable" || retrying ? (
         <button type="button" className="pubRanking__more" aria-disabled={retrying} onClick={() => { if (phase === "unavailable") send({ type: "read", retrying: true }); }}>Try again</button>
@@ -305,8 +305,8 @@ function RankingPanel(props: PanelProps) {
       {rows && rows.length === 0 ? (
         <p className="pubRanking__empty">
           {scope === "mine"
-            ? "Start with a pub you've visited."
-            : "No scores from your lot yet."}
+            ? "Rank a pub you've been to."
+            : "No scores from your mates yet."}
         </p>
       ) : null}
       {rows && rows.length > 0 ? <PanelRows rows={visible} scope={scope} /> : null}

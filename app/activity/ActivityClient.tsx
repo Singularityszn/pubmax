@@ -57,9 +57,9 @@ function verb(kind: NotificationKind): string {
     case "follow":
       return "started following you";
     case "reaction":
-      return "reacted to your Pint Drop";
+      return "reacted to your price";
     case "comment":
-      return "commented on your Pint Drop";
+      return "commented on your price";
     case "crawl_save":
       return "saved your crawl";
     case "crew_join_request":
@@ -482,7 +482,7 @@ export default function ActivityClient(): React.JSX.Element {
         title="Activity"
         titleId="activity-title"
         primary={visibleHandle.trim() ? <MapDoorLink>Open the map</MapDoorLink> : undefined}
-        secondary={<Link href="/social">Find your lot</Link>}
+        secondary={<Link href="/social">Find mates</Link>}
       >
         {/* Quest chips (IDEAS B2-lite): "next badge" progress for the claimed
             handle. Renders nothing without a handle, so the signed-out empty
@@ -518,7 +518,7 @@ export default function ActivityClient(): React.JSX.Element {
           <EmptyState title="Your notifications" action={viewerSession.signedIn
             ? undefined
             : <Link href="/login?mode=signin&from=%2Factivity">Sign in</Link>}>
-            {viewerSession.signedIn ? "Choose a handle in the setup dialog." : "Sign in and choose a handle."}
+            {viewerSession.signedIn ? "Choose a handle." : "Sign in and choose a handle."}
           </EmptyState>
         ) : failed ? (
           <div role="alert">
@@ -534,7 +534,7 @@ export default function ActivityClient(): React.JSX.Element {
         ) : accountItems.length === 0 && (mapFixList || accountInvitations.length > 0) ? (
           mapFixList
         ) : accountItems.length === 0 ? (
-          // No way onward of its own: the head's quiet "Find your lot" already
+          // No way onward of its own: the head's quiet "Find mates" already
           // goes to /social, and a second door to the same place is noise.
           <EmptyState title="No notifications yet." mascot="empty" />
         ) : (

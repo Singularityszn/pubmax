@@ -50,8 +50,8 @@ export default function PintDropRecovery({ handle }: { handle: string }) {
   if (!unsent.length) return null;
 
   return (
-    <section className="socialOutbox" aria-label="Unsent Pint Drops">
-      <h2>Unsent Pint Drops</h2>
+    <section className="socialOutbox" aria-label="Unsent prices">
+      <h2>Unsent prices</h2>
       <ul>
         {unsent.map(({ clientRequestId, drop }) => (
           <li key={clientRequestId} className="socialOutboxItem">

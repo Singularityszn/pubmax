@@ -93,7 +93,7 @@ describe("gateHandleAction", () => {
       expect(gate).toMatchObject({
         allowed: false,
         status: 409,
-        error: "That handle is not available.",
+        error: "That handle isn't available.",
       });
       expect((await memoryProfileStore.getByHandle(handle))?.userId).toBeUndefined();
     },
@@ -124,7 +124,7 @@ describe("gateHandleAction", () => {
     mockedCaller.mockResolvedValue("user-new");
     const createSpy = vi
       .spyOn(memoryProfileStore, "createOwned")
-      .mockRejectedValueOnce(new Error("That handle is not available."));
+      .mockRejectedValueOnce(new Error("That handle isn't available."));
     const gate = await gateHandleAction(req({ method: "POST" }), "racy");
     expect(gate.allowed).toBe(false);
     if (!gate.allowed) expect(gate.status).toBe(409);
@@ -177,7 +177,7 @@ describe("gateHandleAction on a reserved handle", () => {
     for (const caller of [null, "user-other", "user-renamed"]) {
       mockedCaller.mockResolvedValue(caller);
       const gate = await gateHandleAction(req({ method }), "old_name");
-      expect(gate).toEqual({ allowed: false, status: 409, error: "That handle is not available." });
+      expect(gate).toEqual({ allowed: false, status: 409, error: "That handle isn't available." });
     }
     expect(await memoryProfileStore.getByHandle("old_name")).toBeNull();
   });

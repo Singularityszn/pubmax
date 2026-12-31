@@ -127,7 +127,7 @@ export default function HandlePasswordSignIn({
         typeof session.access_token !== "string" ||
         typeof session.refresh_token !== "string"
       ) {
-        setError("Sign-in did not finish. Try again.");
+        setError("Sign-in didn't finish. Try again.");
         return;
       }
 
@@ -143,7 +143,7 @@ export default function HandlePasswordSignIn({
         refresh_token: session.refresh_token as string,
       }));
       if (sessionError) {
-        setError("Sign-in did not finish. Try again.");
+        setError("Sign-in didn't finish. Try again.");
         return;
       }
 
@@ -158,7 +158,7 @@ export default function HandlePasswordSignIn({
       navigateAfterHandlePasswordSignIn(redirectTo, window.location, data?.session?.user.id);
     } catch {
       setError(
-        offlineOrMessage("Sign-in did not finish. Try again.")
+        offlineOrMessage("Sign-in didn't finish. Try again.")
       );
     } finally {
       setBusy(false);

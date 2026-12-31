@@ -176,7 +176,7 @@ describe("gateHandleAction — shared route ownership seam", () => {
       expect(gate).toEqual({
         allowed: false,
         status: 409,
-        error: "That handle is not available.",
+        error: "That handle isn't available.",
       });
       expect(await memoryProfileStore.getByHandle(handle)).toBeNull();
     },

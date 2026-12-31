@@ -74,7 +74,7 @@ describe("POST /api/ask", () => {
     const query = "Cheapest pint";
     const body = await (await post({ query, cityId: "london" }, "203.0.113.82")).json();
     expect(body.toolsUsed).toEqual(["venue_prices"]);
-    expect(body.answer).toBe("Name a listed pub to check a price.");
+    expect(body.answer).toBe("Name a pub to check a price.");
     expect(body.cards).toEqual([]);
     const result = await runAskTool("search_venues", { query }, { query, cityId: "london", skipModel: true });
     expect(result.cards).toEqual([]);
@@ -108,7 +108,7 @@ describe("POST /api/ask", () => {
     const body = await (await post({ query, cityId: "london" }, "203.0.113.82")).json();
     expect(body.toolsUsed).toEqual([tool]);
     expect(body.answer).toContain("Fox and Anchor");
-    expect(body.answer).not.toMatch(/can't verify|can't compare|not prices for that item/i);
+    expect(body.answer).not.toMatch(/don't have a price for|can't compare|only compare pint prices/i);
     const result = await runAskTool("venue_prices", { venueName: "The Lamb", query: "pints" }, { query, cityId: "london", skipModel: true });
     expect(result).toMatchObject({ tool, data: { venueId: "venue-phg4ss" } });
     if (category) expect(result.priceEvidence?.filter((price) => price.category !== category)).toEqual([]);
@@ -139,7 +139,7 @@ describe("POST /api/ask", () => {
     if (["lit", "match", "quiz"].includes(chip.id)) {
       const kind = { lit: "music", match: "sport", quiz: "quiz" }[chip.id as "lit" | "match" | "quiz"];
       expect(result.data).toMatchObject({ kind, window: "tonight" });
-      expect(result.answerHint).toMatch(/sourced.*tonight/i);
+      expect(result.answerHint).toMatch(/(?:couldn't find|listed|on ).*tonight/i);
       expect(result.cards.every((card) => card.provenance?.kind === "whats-on")).toBe(true);
     } else {
       expect(result.data).toMatchObject({ intent: { mood: expect.arrayContaining([...chip.moods]) } });
@@ -232,7 +232,7 @@ describe("POST /api/ask", () => {
   ])("requests a pub identity for ambiguous named Coke pricing: %s", async (query) => {
     process.env.ANTHROPIC_API_KEY = "test-key";
     const result = await runAsk({ query, cityId: "london" });
-    expect(result.answer).toMatch(/listed pub/i);
+    expect(result.answer).toMatch(/Name a pub/i);
     expect(result.cards).toEqual([]);
     expect(result.proposals).toEqual([]);
     expect(result.toolsUsed).toEqual(["venue_drinks"]);

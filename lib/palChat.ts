@@ -81,7 +81,7 @@ export const PAL_ERROR_FALLBACK = "Couldn't answer that. Try again.";
 // Honest empty-state line for a grounded venue ask with zero matches. No
 // apology slop, no invented venues — a plain "nothing sourced" and a next step.
 export const PAL_EMPTY_MESSAGE =
-  "Nothing sourced for that. Try a nearby area or a broader ask.";
+  "I couldn't find that. Try another area.";
 
 // Web-search grounding seam (PRD Lane C / owner decision 3). Live web grounding
 // (Exa/Firecrawl at query time, answers clearly marked as web-sourced) is a
@@ -194,8 +194,8 @@ export function palAnswerFromBody(body: unknown): PalAnswer {
     const message =
       str(record.message) ||
       (cards.length
-        ? `${cards.length} ${cards.length === 1 ? "listing from a named source" : "listings from named sources"}.`
-        : "No sourced listings for that yet.");
+        ? `${cards.length} ${cards.length === 1 ? "result" : "results"}.`
+        : "Nothing listed for that yet.");
     return { status: cards.length ? "answered" : "empty", message, cards };
   }
 

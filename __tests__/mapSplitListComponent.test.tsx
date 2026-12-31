@@ -175,7 +175,7 @@ describe("the list beside the map, at desktop width", () => {
         truncated: false,
       },
       restaurantModel: {
-        rows: [{ id: "restaurant-kitchen", name: "The Kitchen", priceLabel: "Restaurant · no listed price", lng: -0.13, lat: 51.513 }],
+        rows: [{ id: "restaurant-kitchen", name: "The Kitchen", priceLabel: "Restaurant · no price", lng: -0.13, lat: 51.513 }],
         total: 1,
         shown: 1,
         truncated: false,
@@ -189,7 +189,7 @@ describe("the list beside the map, at desktop width", () => {
     expect(onSelectUkBasePub).toHaveBeenCalledWith(BASE_PUB);
     expect(onSelectVenue).toHaveBeenCalledTimes(1);
     const restaurant = rows().find((row) => row.dataset.venueId === "restaurant-kitchen")!;
-    expect(restaurant.textContent).toContain("Restaurant · no listed price");
+    expect(restaurant.textContent).toContain("Restaurant · no price");
     act(() => restaurant.click());
     expect(onSelectVenue).toHaveBeenLastCalledWith("restaurant-kitchen");
     expect(onSelectUkBasePub).toHaveBeenCalledTimes(1);
@@ -206,7 +206,7 @@ describe("the list beside the map, at desktop width", () => {
 
     // The retry's read is in flight: the list waits rather than repeating either claim.
     render({ visibleVenues: [], loaded: false, venueDataFailed: false, onRetryVenueData });
-    expect(status()).toBe("Counting them up…");
+    expect(status()).toBe("Loading…");
     render({ visibleVenues: [CROWN], loaded: true, venueDataFailed: false, onRetryVenueData });
     act(() => vi.advanceTimersByTime(MAP_SPLIT_LIST_DEBOUNCE_MS));
     expect(status()).toBe("1 place in view, cheapest first");

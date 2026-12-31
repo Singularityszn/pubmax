@@ -21,13 +21,13 @@ export default function BarTabSection({ venueId, venueName }: { venueId: string;
   const shareUrl = `/pubs/${encodeURIComponent(venueId)}#tab`;
   return (
     <section id="tab" className="pubPage__section" aria-labelledby="pub-tab-title">
-      <h2 id="pub-tab-title">The Bar Tab</h2>
-      <ShareBar url={shareUrl} title={`The Bar Tab at ${venueName}`} text={buildBarTabShareText({ venueName })} />
-      {state.status === "loading" ? <p role="status">Reading the Bar Tab…</p> : !tab ? <p role="status">The Bar Tab did not answer just now. <button type="button" className="ledgerMapLink" onClick={reload}>Try again</button></p> : tab.tileCount === 0 ? (
-        <EmptyState className="barTabEmpty" title="No pints on the tab yet."
-          action={<Link<string> prefetch={false} href={`${venueMapUrl(venueId)}&log=1` as Route}>Drop a pint here</Link>} />
+      <h2 id="pub-tab-title">Prices and photos</h2>
+      <ShareBar url={shareUrl} title={`Prices and photos at ${venueName}`} text={buildBarTabShareText({ venueName })} />
+      {state.status === "loading" ? <p role="status">Loading…</p> : !tab ? <p role="status">Couldn’t load prices and photos. <button type="button" className="ledgerMapLink" onClick={reload}>Try again</button></p> : tab.tileCount === 0 ? (
+        <EmptyState className="barTabEmpty" title="Nothing logged yet."
+          action={<Link<string> prefetch={false} href={`${venueMapUrl(venueId)}&log=1` as Route}>Log a price</Link>} />
       ) : (
-        <ul className="barTabGrid" aria-label={`Recent pints at ${venueName}`}>
+        <ul className="barTabGrid" aria-label={`Recent posts at ${venueName}`}>
           {tab.tiles.map((tile) => <li key={tile.id} className="barTabCell"><Tile tile={tile} venueName={venueName} venueId={venueId} /></li>)}
         </ul>
       )}
@@ -49,7 +49,6 @@ function Tile({ tile, venueName, venueId }: { tile: BarTabTile; venueName: strin
 
   if (tile.menuPriceCount) {
     return <Link className="barTabTile barTabTile--receipt" href={`/p/${tile.id}`}>
-      <span className="barTabTileEyebrow">Pint Drop</span>
       <span className="barTabTileDrink">{tile.menuPriceCount} {tile.menuPriceCount === 1 ? "drink price" : "drink prices"}</span>
       {author}
     </Link>;
@@ -60,7 +59,7 @@ function Tile({ tile, venueName, venueId }: { tile: BarTabTile; venueName: strin
         <Image
           className="barTabTilePhoto"
           src={tile.photoUrl}
-          alt={`Pint at ${venueName}, shared by ${tile.handle}`}
+          alt={`Photo at ${venueName}, shared by ${tile.handle}`}
           width={480}
           height={480}
           loading="lazy"
@@ -75,8 +74,8 @@ function Tile({ tile, venueName, venueId }: { tile: BarTabTile; venueName: strin
   // Text-only drop → a mini typographic receipt tile, so the grid is never a gap.
   return (
     <Link className="barTabTile barTabTile--receipt" href={`/p/${tile.id}`}>
-      <span className="barTabTileEyebrow">Pint Drop</span>
-      {price ?? <span className="barTabTileMemory">A memory</span>}
+      <span className="barTabTileEyebrow">{price ? "Price" : "Note"}</span>
+      {price}
       {tile.drink ? <span className="barTabTileDrink">{tile.drink}</span> : null}
       {tile.note ? <span className="barTabTileNote">{tile.note}</span> : null}
       {author}

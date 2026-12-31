@@ -59,7 +59,7 @@ export const ACCOUNT_EXPORT_TITLE = "Download your data";
 
 /** One line under the heading. */
 export const ACCOUNT_EXPORT_LEDE =
-  "A JSON file with your profile and private details, Memories and Moments, prices, Pint Drops, visit reports, crowd reports, posts and photos, saved pubs and messages you sent. It does not include Plans, comments, quotes, recommendations or standalone ratings.";
+  "A JSON file with your profile and private details, memories, saved photos and notes, prices, visit reports, crowd reports, posts and photos, saved pubs and messages you sent. It leaves out plans, comments, quotes, recommendations or standalone ratings.";
 
 /** The control that prepares the file. */
 export const ACCOUNT_EXPORT_LABEL = "Download JSON";
@@ -71,7 +71,7 @@ export const ACCOUNT_EXPORT_BUSY_LINE = "Preparing your file.";
 export const ACCOUNT_EXPORT_DONE_LINE = "Your file is ready.";
 
 /** Said when the request could not be sent or the server could not answer. */
-export const ACCOUNT_EXPORT_FAILED_LINE = "Your data could not be prepared. Try again.";
+export const ACCOUNT_EXPORT_FAILED_LINE = "Couldn’t prepare your data. Try again.";
 
 /** Said when the browser session went away before the request could be signed. */
 export const ACCOUNT_EXPORT_SESSION_LINE = "Sign in again, then download your data.";

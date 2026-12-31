@@ -490,11 +490,11 @@ describe("hard evidence fences", () => {
       startsAt: "2026-07-20T16:30:00.000Z",
       endsAt: "2026-07-20T17:20:00.000Z",
     }, NOW.getTime());
-    expect(assessed).toMatchObject({ state: "listed_open", warning: expect.stringContaining("holiday") });
+    expect(assessed).toMatchObject({ state: "listed_open", warning: expect.stringContaining("Holiday hours may differ") });
     expect(assessOpeningSchedule({ ...schedule, source: { ...SOURCE, observedAt: "2026-01-01T00:00:00.000Z" } }, {
       startsAt: "2026-07-20T16:30:00.000Z",
       endsAt: "2026-07-20T17:20:00.000Z",
-    }, NOW.getTime())).toMatchObject({ state: "unknown", warning: expect.stringContaining("stale") });
+    }, NOW.getTime())).toMatchObject({ state: "unknown", warning: expect.stringContaining("out of date") });
   });
 });
 

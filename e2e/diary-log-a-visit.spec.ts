@@ -132,7 +132,7 @@ test("log a visit from the pub sheet, see it on the profile, and a repeat is ref
   await expect(card.getByText("4.5 / 5")).toBeVisible();
 
   // An emoji is one character here, as it is on the server: 200 of them leave 80.
-  const line = card.getByLabel("One short line");
+  const line = card.getByLabel("Note");
   await line.fill("🍺".repeat(200));
   await expect(card.getByText("80 characters left")).toBeVisible();
   await line.fill("🍺".repeat(300));

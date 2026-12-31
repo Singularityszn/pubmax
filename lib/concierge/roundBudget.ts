@@ -33,7 +33,7 @@ export function roundClarification(round: RoundBudget | undefined, query: string
   if (!round) return null;
   if (beer) return round.people ? null : "How many people are in the round?";
   if (namedDrink || NON_PINT_DRINK_RE.test(query) || /\b(?:round of (?!pints?\b|beers?\b)|ciders?|halves|bottles?|cans|mocktails?|mixed round|softs?)\b/i.test(query)) {
-    return "For specific drinks, compare your order in Plan. Choose each drink and serving to check the total.";
+    return "For specific drinks, choose them in Plan to see the total.";
   }
   if (!round.people) return "How many people are in the round? Try “Four of us in Soho, £20 for a round”.";
   return null;

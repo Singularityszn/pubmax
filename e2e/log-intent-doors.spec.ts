@@ -49,7 +49,7 @@ test.describe("log intent doors", () => {
     await page.goto(SHARED_LINK);
     const composer = page.getByRole("form", { name: "Pint Drop composer" });
     await expect(composer).toBeVisible({ timeout: 45_000 });
-    await expect(composer.getByLabel("What did it cost?")).toHaveValue("6.50");
+    await expect(composer.getByLabel("What did you pay?")).toHaveValue("6.50");
     await expect(composer.getByRole("button", { name: "Log it" })).toBeVisible();
     await expect(composer.getByRole("link", { name: "Sign in to post" })).toHaveCount(0);
   });
@@ -76,7 +76,7 @@ test.describe("log intent doors", () => {
     const composer = page.getByRole("form", { name: "Pint Drop composer" });
     await expect(composer).toBeVisible({ timeout: 45_000 });
     await expectSoleDesktopDrawer(page, "venue");
-    await expect(composer.getByLabel("What did it cost?")).toHaveValue("6.50");
+    await expect(composer.getByLabel("What did you pay?")).toHaveValue("6.50");
 
     await page.keyboard.press("Escape");
     await expect(composer).toHaveCount(0);

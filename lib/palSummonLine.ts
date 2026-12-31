@@ -18,10 +18,10 @@ export type PalSummonState = {
 
 export function palSummonLine(state: PalSummonState): string {
   if (state.muted) return "Muted";
-  if (state.nightOnStop !== null) return `Night's on. Stop ${state.nightOnStop + 1}`;
-  if (state.nightKept && state.hour >= 5 && state.hour < 12) return "Morning. Last night's kept";
-  if (state.hour < 5) return "Late one. Get home safe";
-  if (state.hour < 12) return "Morning. Plan tonight?";
+  if (state.nightOnStop !== null) return `Stop ${state.nightOnStop + 1}`;
+  if (state.nightKept && state.hour >= 5 && state.hour < 12) return "Last night is saved";
+  if (state.hour < 5) return "Get home safe";
+  if (state.hour < 12) return "Plan tonight?";
   if (state.hour < 17) return "Talk or plan";
-  return "Where to tonight?";
+  return "Plan tonight?";
 }

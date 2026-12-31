@@ -27,7 +27,7 @@ function Group({ venueId, row, refresh }: { venueId: string; row: OperatorOuting
       discardBody(response);
       if (!response.ok) setError("Check the latest request and available seats.");
     } catch {
-      setError("Could not check the reply. Refresh before trying again.");
+      setError("That may not have saved. Refresh before trying again.");
     } finally {
       setSaving(false);
       refresh();
@@ -73,7 +73,7 @@ export default function HostedTables({ venueId, rows, refresh }: {
 }) {
   return <section className="businessRequests businessHosted">
     <h2>Hosted groups</h2>
-    <p>{rows.length ? "Holds expire at the start. Confirm each table before then." : "No groups waiting or booked."}</p>
+    <p>{rows.length ? "Confirm each table before its start time, or the hold ends." : "No groups waiting or booked."}</p>
     <ul>{rows.map(row => <Group key={row.id + ":" + row.revision} venueId={venueId} row={row} refresh={refresh} />)}</ul>
   </section>;
 }

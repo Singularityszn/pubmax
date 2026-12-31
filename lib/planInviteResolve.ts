@@ -15,14 +15,14 @@ export type ResolvedInvitePlan =
 export async function resolveClassicInvitePlan(token: string, expectedStart?: unknown): Promise<ResolvedInvitePlan> {
   const lookup = await resolvePlanIdByInviteToken(token);
   if (!lookup.ok) {
-    return { response: publicApiError("This invite is unavailable.", "UNAVAILABLE", 503, { retryable: true }) };
+    return { response: publicApiError("This invite can't be opened.", "UNAVAILABLE", 503, { retryable: true }) };
   }
   if (!lookup.planId) {
     return { response: publicApiError("This invite link isn't valid.", "NOT_FOUND", 404) };
   }
   const state = await planStateResult(lookup.planId);
   if (!state.ok) {
-    return { response: publicApiError("This invite is unavailable.", "UNAVAILABLE", 503, { retryable: true }) };
+    return { response: publicApiError("This invite can't be opened.", "UNAVAILABLE", 503, { retryable: true }) };
   }
   if (!state.plan) {
     return { response: publicApiError("This invite link isn't valid.", "NOT_FOUND", 404) };

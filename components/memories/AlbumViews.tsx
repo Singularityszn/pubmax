@@ -32,7 +32,7 @@ export function OwnPhotos({ mine, busy, onDecide, onFiles }: {
           onClick={() => shown === mine.length ? onDecide(mine, "withdrawn") : onDecide(mine.filter((item) => !item.shown), "approved")}>
           <i aria-hidden="true" />
           <span><strong>{shown === mine.length ? `Mates can see my ${plural(mine.length, "photo")}` : `Show mates my ${plural(mine.length, "photo")}`}</strong>
-            <small>{shown && shown < mine.length ? `${shown} of ${mine.length} shown so far.` : "The host can then use them in the Story."}</small></span>
+            <small>{shown && shown < mine.length ? `${shown} of ${mine.length} shown so far.` : "The host can also use them in the recap."}</small></span>
         </button>
       ) : null}
       <label className="nightAlbum__pick" data-busy={busy || undefined}>
@@ -70,8 +70,8 @@ export function PhotoViewer({ photo, index, total, canShow, busy, onStep, onShow
       {photo.mine ? (
         <div className="nightAlbum__own">
           {photo.shown && !canShow ? <Button variant="secondary" type="button" disabled={busy} onClick={onRemove}>Remove from recap</Button> : null}
-          {photo.shown || !canShow ? null : <Button variant="secondary" type="button" disabled={busy} onClick={onShow}>Show this one to mates</Button>}
-          {photo.url ? <Button type="button" disabled={busy} onClick={onShare}><Send size={16} aria-hidden="true" />Share this photo</Button> : null}
+          {photo.shown || !canShow ? null : <Button variant="secondary" type="button" disabled={busy} onClick={onShow}>Show mates</Button>}
+          {photo.url ? <Button type="button" disabled={busy} onClick={onShare}><Send size={16} aria-hidden="true" />Share photo</Button> : null}
         </div>
       ) : null}
     </div>
@@ -84,7 +84,7 @@ export function PeoplePhotos({ people, onOpen }: { people: AlbumPerson[]; onOpen
     <div className="nightAlbum__people">
       {people.map((person) => (
         <section key={person.key} aria-label={person.name}>
-          <h3>{person.name}<span>{person.photos.length ? plural(person.photos.length, "photo") : "Nothing here yet"}</span></h3>
+          <h3>{person.name}<span>{person.photos.length ? plural(person.photos.length, "photo") : "No photos yet"}</span></h3>
           {person.photos.length ? (
             <ul>
               {person.photos.map((item, index) => (

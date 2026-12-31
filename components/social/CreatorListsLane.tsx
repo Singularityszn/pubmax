@@ -55,14 +55,14 @@ function CreatorListFollowAction({
       }, { requiresIdentity: true });
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setError(errorMessageFrom(body, "Could not follow this list. Try again."));
+        setError(errorMessageFrom(body, "Couldn't follow this list. Try again."));
         return;
       }
       setFollowing(true);
       trackEvent("creator_list_followed");
     } catch {
       setError(
-        offlineOrMessage("Could not follow this list. Try again.")
+        offlineOrMessage("Couldn't follow this list. Try again.")
       );
     } finally {
       setBusy(false);
@@ -149,10 +149,10 @@ function CreatorListsContent({
   if (status === "loading" || (status === "ready" && lists.length === 0)) return null;
   return (
     <section className="creatorListsLane" aria-labelledby="creator-lists-title">
-      <h2 id="creator-lists-title">Creator lists</h2>
+      <h2 id="creator-lists-title">Pub lists</h2>
       {status === "unavailable" ? (
         <div className="creatorListsState" role="status">
-          <p>We could not reach creator lists.</p>
+          <p>Couldn&rsquo;t load pub lists.</p>
           <button type="button" onClick={onRetry}>Try again</button>
         </div>
       ) : (
@@ -205,7 +205,7 @@ function CreatorListsContent({
                     href={list.planUrl}
                     onClick={() => trackEvent("creator_list_plan_started")}
                   >
-                    Plan night
+                    Plan a night
                   </Link>
                   <CreatorListFollowAction list={list} viewerHandle={viewerHandle} />
                 </div>

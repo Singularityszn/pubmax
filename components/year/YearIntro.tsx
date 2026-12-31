@@ -28,7 +28,7 @@ export default function YearIntro({ read, titleId, titleRef, playRef, onPlay }: 
       <div className="yearIntroHero">
         <span className="yearMark" aria-hidden="true"><Beer size={26} /></span>
         <h2 id={titleId} ref={titleRef} tabIndex={-1}>Your year, <span>{finished ? "in pints" : "so far"}<i>.</i></span></h2>
-        <p>{missing ? "Part of your year didn't load. Try again below." : empty
+        <p>{missing ? "Part of your year didn't load. Try again." : empty
           ? "Nothing logged yet."
           : "Your pubs, your days out and the drinks you logged."}</p>
       </div>
@@ -39,7 +39,7 @@ export default function YearIntro({ read, titleId, titleRef, playRef, onPlay }: 
           ? <MapDoorLink className="yearGo">Find your first pub</MapDoorLink>
           : (
             <button ref={playRef} type="button" className="yearGo" onClick={onPlay} disabled={reading}>
-              {reading ? "Reading your year…" : <><Play size={16} fill="currentColor" aria-hidden="true" />Play my year</>}
+              {reading ? "Loading…" : <><Play size={16} fill="currentColor" aria-hidden="true" />Play my year</>}
             </button>
           )}
         <small>{span} {journey.year}</small>

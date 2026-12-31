@@ -234,7 +234,7 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
 
             <nav className="routePackNav" aria-labelledby="routePacksHeading">
               <p className="crawlEyebrow" id="routePacksHeading">
-                Jump to a route pack
+                Browse by theme
               </p>
               <ul className="routePackChipRow">
                 {routePacks.map((pack) => {
@@ -258,7 +258,6 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
               </ul>
               {activePack ? (
                 <p className="routePackActiveNote">
-                  Showing {activePack.title} routes.{" "}
                   <Link href="/crawls">Show all crawls</Link>
                 </p>
               ) : null}
@@ -296,15 +295,15 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
 
             <CityCrawlLinks groups={cityCrawlGroups} />
 
-            <nav className="crawlPlanLinks" aria-label="Plan your budget">
-              <Link prefetch={false} href="/pub-crawl-cost">Estimate your crawl cost</Link>
+            <nav className="crawlPlanLinks" aria-label="Crawl costs and prices">
+              <Link prefetch={false} href="/pub-crawl-cost">Crawl cost calculator</Link>
               <Link prefetch={false} href="/guides#plan">Pint prices and city maps</Link>
             </nav>
 
             <RoundStarter />
 
             <Link prefetch={false} href="/map" className="crawlSecondaryBtn">
-              <MapPin size={16} aria-hidden="true" /> Build your own crawl on the map
+              <MapPin size={16} aria-hidden="true" /> Build your own crawl
             </Link>
           </div>
         </Screen>
@@ -324,13 +323,13 @@ function CrawlPriceEvidence({ range, status }: {
 }) {
   if (!range) return status === "loading" ? null : (
     <p className="crawlPriceCoverage">
-      {status === "error" ? "We couldn't load the prices." : "No comparable listed pint prices recorded for these stops."}
+      {status === "error" ? "Couldn't load prices." : "No pint prices for these stops yet."}
     </p>
   );
   const endpoints = range.minGbp === range.maxGbp ? [range.min] : [range.min, range.max];
   return (
     <div className="crawlPriceEvidence">
-      <ul className="crawlPriceEndpoints" aria-label="Price range endpoints">
+      <ul className="crawlPriceEndpoints" aria-label="Lowest and highest pint price">
         {endpoints.map((point) => (
           <li key={point.venueId}>
             <p className="crawlPriceEndpointSummary">
@@ -344,7 +343,7 @@ function CrawlPriceEvidence({ range, status }: {
         ))}
       </ul>
       {range.pricedStops < range.totalStops ? (
-        <p className="crawlPriceCoverage">Listed pint prices for {range.pricedStops} of {range.totalStops} stops.</p>
+        <p className="crawlPriceCoverage">Pint prices for {range.pricedStops} of {range.totalStops} stops.</p>
       ) : null}
     </div>
   );
@@ -372,7 +371,7 @@ function FeaturedCrawlCard({
   const hostStops = curatedStops(crawl, slimById);
   const meta = [
     `${stops} stop${stops === 1 ? "" : "s"}${originName ? ` from ${originName}` : ""}`,
-    routeSummary ? `about ${routeSummary.totalMinutes} min (straight-line estimate)` : null,
+    routeSummary ? `about ${routeSummary.totalMinutes} min walk` : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -406,7 +405,7 @@ function FeaturedCrawlCard({
           {meta}
           {priceRange ? (
             <>
-              {". Listed pints "}
+              {". Pints "}
               <span className="curatedPriceRange">{formatPriceRange(priceRange)}</span>
             </>
           ) : null}
@@ -508,7 +507,7 @@ function CrawlPoster({
         }
       >
         {story.vibeTags.length ? (
-          <ul className="crawlTags" aria-label="Crawl vibe tags">
+          <ul className="crawlTags" aria-label="Tags">
             {story.vibeTags.map((tag) => (
               <li key={tag} className="crawlTag">
                 {tag}
@@ -561,7 +560,6 @@ function CrawlPoster({
           returnPath="/crawls"
         />
 
-        <p className="crawlFootnote">Pubs, prices and the route between them.</p>
       </Screen>
     </article>
   );

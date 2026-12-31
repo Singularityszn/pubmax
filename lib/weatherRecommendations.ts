@@ -40,9 +40,9 @@ export const WEATHER_RECOMMENDATION_ERRORS = {
   missing: "Missing recommendation.",
   venue: "Choose a venue.",
   condition: "Pick the weather this suits.",
-  handle: "Add your Pubmaxx handle.",
+  handle: "Add your handle.",
   reasonTooShort: `Say why in at least ${WEATHER_RECOMMENDATION_REASON_MIN} characters.`,
-  reasonUnclear: "Say plainly why you would pick this pub.",
+  reasonUnclear: "Say why you would pick this pub.",
 } as const;
 
 export type WeatherRecommendationErrorField = "handle" | "reason" | null;

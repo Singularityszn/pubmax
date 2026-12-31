@@ -22,16 +22,13 @@ export default function HowWeEstimatePage() {
           <Kicker>Prices</Kicker>
           <h1 className="legalTitle">How prices work</h1>
           <p className="legalLede">
-            A listed price is what we found for a particular drink at a pub.
-            The date tells you when we recorded it. The price at the bar can change.
+            A listed price is what a pub charged for a drink when we recorded it. The price at the bar can change.
           </p>
         </header>
         <section className="legalSection" aria-labelledby="records">
           <h2 id="records" className="legalH2">Where do the prices come from?</h2>
           <p className="legalBody">
-            We use published price lists, pub menus and prices people log after a visit.
-            If a pub has no recorded price, the map can use a local estimate.
-            Estimates never count towards the cheapest pint rankings.
+            From pub menus, published price lists and prices people log. If a pub has no recorded price, the map can show a local estimate. Estimates never count in the cheapest pint rankings.
           </p>
           <p className="legalBody">
             On the London drink guides, we count each pub once at its lowest listed price for that drink.
@@ -39,7 +36,7 @@ export default function HowWeEstimatePage() {
             For an even number of pubs, we average the two middle prices.
           </p>
           <p className="legalBody">
-            Found a different price? Find the pub on the <Link className="legalLink" href="/map" prefetch={false}>London map</Link> and log what you paid.
+            Paid a different price? Find the pub on the <Link className="legalLink" href="/map" prefetch={false}>London map</Link> and log what you paid.
           </p>
         </section>
         <section className="legalSection" aria-labelledby="prices">

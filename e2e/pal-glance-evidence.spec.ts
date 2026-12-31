@@ -50,24 +50,23 @@ for (const [width, theme, listings] of [
     }).toPass({ timeout: 20_000 });
     await composer.fill("");
     await expect(ask).toBeDisabled();
-    const tonight = page.getByRole("note", { name: "Tonight at a glance", exact: true });
+    const tonight = page.getByRole("note", { name: "Tonight", exact: true });
     const price = page.getByRole("note", { name: "Cheapest pint nearby", exact: true });
     await expect(tonight).toBeVisible();
     if (hasListings) {
-      await expect(tonight.locator(".palGlanceLine")).toContainText("In our London listings tonight:");
-      await expect(tonight.locator(".palGlanceReceipt")).toContainText(/Sources: .+\./);
-      await expect(tonight.locator(".palGlanceReceipt")).toContainText(/Oldest listing observed|Listing read date unknown/);
+      await expect(tonight.locator(".palGlanceLine")).toContainText("Tonight in London:");
+      await expect(tonight.locator(".palGlanceReceipt")).toContainText(/From .+\./);
     } else {
-      await expect(tonight.locator(".palGlanceLine")).toContainText("No listings in this view tonight.");
-      await expect(tonight.locator(".palGlanceReceipt")).toContainText("No listing sources returned.");
-      await expect(tonight.getByRole("link", { name: "See pint prices on the map.", exact: true })).toHaveAttribute("href", "/map/london");
+      await expect(tonight.locator(".palGlanceLine")).toContainText("Nothing listed tonight.");
+      await expect(tonight.locator(".palGlanceReceipt")).not.toContainText("From");
+      await expect(tonight.getByRole("link", { name: "See prices on the map.", exact: true })).toHaveAttribute("href", "/map/london");
     }
     if (listings === "recorded") {
       expect(body.rows).toHaveLength(1);
       await expect(tonight.locator(".palGlanceLine")).toHaveText("In our London listings tonight: 1 deal running.");
       await expect(tonight.locator(".palGlanceReceipt")).toContainText("Sources: J D Wetherspoon - Food & drink. Oldest listing observed 2 October 2026.");
     }
-    await expect(tonight.getByRole("link", { name: "See listings and sources.", exact: true })).toHaveAttribute("href", "/tonight");
+    await expect(tonight.getByRole("link", { name: "See what's on.", exact: true })).toHaveAttribute("href", "/tonight");
     const venue = price.getByRole("link", { name: "Venue details.", exact: true });
     await expect(venue).toHaveAttribute("href", /^\/map\?sel=venue-[a-z0-9]+$/);
     const venueHref = (await venue.getAttribute("href"))!;
@@ -119,7 +118,7 @@ for (const [width, theme, listings] of [
       }).toPass({ timeout: 20_000 });
       await composer.fill("");
       await expect(ask).toBeDisabled();
-      const listingsLink = tonight.getByRole("link", { name: "See listings and sources.", exact: true });
+      const listingsLink = tonight.getByRole("link", { name: "See what's on.", exact: true });
       await listingsLink.scrollIntoViewIfNeeded();
       await listingsLink.click();
       await expect(page).toHaveURL(/\/tonight$/, { timeout: 20_000 });

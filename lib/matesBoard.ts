@@ -94,24 +94,24 @@ export function parseMateNames(value: unknown): MateNamesAnswer | null {
 export const MATES_BOARD_COPY = {
   kicker: "Points",
   title: "You and your mates",
-  lede: "Ranked by points from each person's own records. Only mutual mates see each other here.",
+  lede: "Ranked by points. Only mates see each other here.",
   you: "You",
-  noMatesTitle: "No mates on the board yet.",
-  noMatesBody: "Follow friends on Social. When they follow back, you'll see each other here.",
+  noMatesTitle: "No mates here yet.",
+  noMatesBody: "You see each other here once you follow each other.",
   capped: `Showing you and your first ${MATES_BOARD_MAX_MATES} mates by handle.`,
-  degraded: "Some records didn't load, so a total may be low. Try again later.",
-  loading: "Reading your mates' points.",
-  error: "We could not read the board.",
-  signIn: "Sign in to see where you stand with your mates.",
+  degraded: "Some points didn't load, so totals may be low. Try again later.",
+  loading: "Loading points…",
+  error: "Couldn't load the leaderboard.",
+  signIn: "Sign in to see your mates' points.",
   /** The door from the profile's points card and from Social. */
-  door: "See you and your mates",
+  door: "Leaderboard",
 } as const;
 
 export const CREW_BOARD_COPY = {
-  title: "Crew leaderboard",
-  lede: "All-time points for you and the crew mates you follow who also follow you.",
+  title: "Group leaderboard",
+  lede: "All-time points for you and your mates in this group.",
   noMatesTitle: "Just you on this board.",
-  noMatesBody: "Crew members appear here when you follow each other.",
-  capped: `Showing you and your first ${MATES_BOARD_MAX_MATES} mutual crew mates by handle.`,
-  signIn: "Sign in to see this crew’s points.",
+  noMatesBody: "People in the group appear here once you follow each other.",
+  capped: `Showing you and your first ${MATES_BOARD_MAX_MATES} mates in this group by handle.`,
+  signIn: "Sign in to see this group’s points.",
 } as const;

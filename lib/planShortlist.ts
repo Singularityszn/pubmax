@@ -58,7 +58,7 @@ export function shortlistOptionView(option: ShortlistOption): ShortlistOption {
     listedPint: null,
     reasons: option.reasons.map((reason) =>
       reason === "Listed pint meets the per-pint limit" || reason === "Listed pint exceeds the per-pint limit"
-        ? "No current listed pint to check against the limit" : reason),
+        ? "No pint price to check against your limit" : reason),
   };
 }
 

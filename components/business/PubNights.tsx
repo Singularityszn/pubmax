@@ -84,7 +84,6 @@ export default function PubNights({ venueId }: { venueId: string }) {
   return (
     <section className="businessNights" aria-labelledby="business-nights">
       <h2 id="business-nights">What’s on</h2>
-      <p>Share an event, a deal or an opening with people looking for a pub.</p>
       <p role="status">{!sent || open ? null : sent === "live" ? "Deal published." : "Sent. We check it before it shows."}</p>
       <PubSentNights venueId={venueId} read={sentList} />
       {open ? (
@@ -101,7 +100,7 @@ export default function PubNights({ venueId }: { venueId: string }) {
           {kind === "match" ? <MatchFixturePicker value={fixture} onChange={setFixture} disabled={sending} /> : null}
           {opening && <fieldset key={kind} className="businessNightFields">
             <legend>Confirm an opening</legend>
-            <p>We check it before it shows. It expires 30 minutes after you send it, or at the start time if sooner. Guests must contact you to book.</p>
+            <p>We check it first. It ends 30 minutes after you send it, or at the start time if sooner. Guests contact you to book.</p>
             <label className="businessField">{kind === "room" ? "Maximum guests" : "Table for"}
               <input type="number" min="1" max="999" name="seats" required />
             </label>

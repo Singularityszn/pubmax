@@ -4,7 +4,7 @@ import { signInForPlanner } from "./helpers/authDoubles";
 import { describeFirstQuery, openPlanSuggestions, openDescribeFirstOptions } from "./helpers/planDescribeFirst";
 
 // #1402 seated /plan's opening question on the Screen primitive, which
-// renders the head this asserts. The old "What’s the plan?" h2 went with it.
+// renders the head this asserts. The old "What's the plan" h2 went with it.
 
 async function continueIntake(page: Page): Promise<void> {
   const continueButton = page.getByRole("button", { name: "Continue" });
@@ -20,7 +20,7 @@ async function openWizard(page: Page): Promise<void> {
 async function chooseEveningWithoutArea(page: Page): Promise<void> {
   await openWizard(page);
   // Choosing an area would tie these clock checks to this week's verified opening hours.
-  await page.getByRole("button", { name: "Skip for now" }).click();
+  await page.getByRole("button", { name: "Skip" }).click();
   await page.getByRole("button", { name: /Evening/ }).click();
 }
 
@@ -45,7 +45,7 @@ test("a suggestion chip generates a real priced route end to end, keyless", asyn
   await expect(
     page.getByText("3 stops planned."),
   ).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText("This route needs a refresh")).toHaveCount(0);
+  await expect(page.getByText("Refresh the route")).toHaveCount(0);
   await expect(page.locator(".planComposer__error")).toHaveCount(0);
 });
 
@@ -117,7 +117,7 @@ async function generateEveningPreview(page: Page): Promise<void> {
   await page.goto("/plan");
   await chooseEveningWithoutArea(page);
   await continueIntake(page);
-  await page.getByRole("button", { name: "Describe instead" }).click();
+  await page.getByRole("button", { name: "Describe it" }).click();
   await describeFirstQuery(page).fill("Three pubs in Clapham");
   await page.getByRole("button", { name: "Make a plan" }).click();
   await expect(page.getByText("3 stops planned.")).toBeVisible();
@@ -128,8 +128,8 @@ test("editing the exact start marks a generated preview stale", async ({ page })
   await generateEveningPreview(page);
   const firstPint = page.getByLabel("First pint");
   await firstPint.fill("2026-07-22T20:00");
-  await expect(page.getByText("This route needs a refresh")).toBeVisible();
-  await expect(page.locator("#plan-route-status")).toContainText("exact start time changed");
+  await expect(page.getByText("Refresh the route")).toBeVisible();
+  await expect(page.locator("#plan-route-status")).toContainText("start time changed");
 });
 
 test("submission revalidates that the exact start is still in the future", async ({ page }) => {
@@ -142,7 +142,7 @@ test("submission revalidates that the exact start is still in the future", async
   await generateEveningPreview(page);
   await page.clock.setFixedTime(new Date("2026-07-20T18:00:00.000Z"));
   // Any redraw after the clock moves sets aria-disabled, and a press must still say why.
-  await page.getByRole("button", { name: "Lock it in" }).click({ force: true });
-  await expect(page.locator(".planComposer__error")).toContainText("valid future London start time");
+  await page.getByRole("button", { name: "Save plan" }).click({ force: true });
+  await expect(page.locator(".planComposer__error")).toContainText("London start time in the future");
   expect(createRequests).toBe(0);
 });

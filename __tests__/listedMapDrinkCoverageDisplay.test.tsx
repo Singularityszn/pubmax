@@ -20,7 +20,7 @@ it("reports a failed listed read without inventing zero", async () => {
   const target = await mount("alcohol-free");
   await vi.waitFor(async () => {
     await act(async () => {});
-    expect(target.textContent).toContain("Listed menu coverage could not be read.");
+    expect(target.textContent).toContain("Couldn't load menus.");
   });
   expect(target.textContent).not.toContain("0 loaded pubs have a listed");
 });

@@ -356,7 +356,7 @@ describe("Social account boundary", () => {
     await vi.waitFor(async () => {
       await act(async () => { await Promise.resolve(); });
       expect(host.textContent).toContain(B_FEED_POST.body);
-      expect(host.textContent).toContain("Reading your mates' pints.");
+      expect(host.textContent).toContain("Loading…");
     });
     expect(host.textContent).not.toContain(`@${A_MATES_PINT.handle} · `);
     expect(host.textContent).not.toContain(`@${B_MATES_PINT.handle} · `);
@@ -407,7 +407,7 @@ describe("Social account boundary", () => {
     transport.authedActionFetch.mockImplementation(async () => json({ posts: [cached] }));
     await show(null);
     await show({ ...A_FEED_POST, visibility: "friends", mutationVersion: 2 });
-    expect(host.querySelector("strong")?.textContent).toBe("Friends");
+    expect(host.querySelector("strong")?.textContent).toBe("Mates");
     await show({ ...A_FEED_POST, visibility: "private", mutationVersion: 3 });
     expect(host.querySelector("strong")?.textContent).toBe("Private");
     expect(transport.authedActionFetch).toHaveBeenCalledTimes(3);

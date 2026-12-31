@@ -41,7 +41,7 @@ export default function SpoonsValueFilters({ cuts, cut, query }: {
 
   return <>
     <div className="spoonsSearch">
-      <label htmlFor={searchId}>Find a Spoons</label>
+      <label htmlFor={searchId}>Find a Wetherspoon</label>
       <input id={searchId} type="search" placeholder="Pub, town or postcode" value={input}
         onChange={(event) => {
           const value = event.target.value;
@@ -51,7 +51,7 @@ export default function SpoonsValueFilters({ cuts, cut, query }: {
           timer.current = setTimeout(() => navigate(selection, value), 200);
         }} />
     </div>
-    <div className="spoonsTableCuts" role="group" aria-label="Narrow the ranking">
+    <div className="spoonsTableCuts" role="group" aria-label="Filters">
       {cuts.map((option) => <button key={option.id} type="button"
         className={option.id === selection ? "spoonsTableCut isSelected" : "spoonsTableCut"}
         aria-pressed={option.id === selection}

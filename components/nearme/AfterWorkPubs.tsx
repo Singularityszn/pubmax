@@ -42,16 +42,15 @@ export default function AfterWorkPubs({ desk }: { desk: DeskCard }) {
     <div className="ndnAfterWork">
       {Array.isArray(choices) ? <>
         <strong>Pubs for after work</strong>
-        <span>Check the walk and opening times. Agree a time with your mates.</span>
         {choices.map((pub) => (
           <a key={pub.venueId} href={venueDirectionsUrl(pub, desk, { mode: "walking" })}
             target="_blank" rel="noopener noreferrer">Walk to {pub.venueName}</a>
         ))}
         <Link<string> href={`/plan?shortlist=1&comparison=${comparison}`} prefetch={false}>Start a pub vote</Link>
       </> : <>
-        {choices === "unavailable" ? <span role="status">Couldn’t confirm both pubs nearby.</span> : null}
+        {choices === "unavailable" ? <span role="status">Couldn&apos;t load these pubs.</span> : null}
         <Button type="button" variant="secondary" disabled={choices === "loading"} onClick={() => void findPubs()}>
-          {choices === "loading" ? "Checking pubs…" : choices === "unavailable" ? "Try the pubs again" : "Pick a pub for 6 pm"}
+          {choices === "loading" ? "Checking pubs…" : choices === "unavailable" ? "Try again" : "Pick a pub for 6 pm"}
         </Button>
       </>}
     </div>

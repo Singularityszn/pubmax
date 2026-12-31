@@ -89,7 +89,7 @@ export default function PalVoiceTranscript({
       ))}
       {showHearing ? (
         <li className="palVoiceLine palVoiceLine--you palVoiceLine--live" aria-live="off">
-          <span className="palVoiceSpeaker">You · hearing you</span>
+          <span className="palVoiceSpeaker">You</span>
           <p>
             {tentative}
             <span className="palVoiceDots" aria-hidden="true"><i /><i /><i /></span>

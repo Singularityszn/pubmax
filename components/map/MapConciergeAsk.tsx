@@ -160,7 +160,7 @@ export default function MapConciergeAsk({
             router.push(`/plan?city=${encodeURIComponent(cityId)}&${PLAN_QUERY_PARAM}=${encodeURIComponent(proposal.query)}`);
             return;
           }
-          setProposalError("This plan could not be saved. Ask again.");
+          setProposalError("Couldn't save this plan. Ask again.");
           return;
         }
         router.push(`/plan?city=${encodeURIComponent(cityId)}`);
@@ -282,7 +282,7 @@ export default function MapConciergeAsk({
             <p className="mapConciergeAskMsg">{state.message}</p>
             {state.responseStatus === "degraded" ? (
               <p className="mapConciergeAskMsg mapConciergeAskMsg--degraded">
-                Some live city facts could not be checked just now.
+                Some live details couldn&apos;t be checked.
               </p>
             ) : null}
             {proposalError ? (
@@ -291,7 +291,7 @@ export default function MapConciergeAsk({
               </p>
             ) : null}
             {state.proposals.length > 0 ? (
-              <ul className="mapConciergeAskProposals" aria-label="Confirm an action">
+              <ul className="mapConciergeAskProposals" aria-label="Confirm">
                 {state.proposals.map((proposal) => (
                   <li key={proposal.id} className="mapConciergeAskProposal">
                     <button

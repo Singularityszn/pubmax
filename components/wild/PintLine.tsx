@@ -345,7 +345,7 @@ export default function PintLine({ crawl, presentation = false, onDrawn }: { cra
       <header className="pintLine__head">
         <p className="pintLine__kicker">
           <span className="pintLine__kickerMark" aria-hidden="true" />
-          The Pint Line
+          Route
         </p>
         <h2 className="pintLine__title" id={titleId}>
           {crawl.name}
@@ -492,16 +492,16 @@ export default function PintLine({ crawl, presentation = false, onDrawn }: { cra
           : null}
         {round.missingStops > 0 ? `${missingStopsText(round.missingStops)} ` : null}
         {crawl.totalMinutes !== null
-          ? "Walk times are straight-line estimates, so allow for the streets."
-          : "We cannot place every stop, so there is no walking total."}
+          ? "Walk times are straight-line estimates. The walk can be longer."
+          : "No walking total. Some stops have no location."}
       </p>
 
       {!presentation ? <div className="pintLine__actions">
         <Button type="button" variant="ghost" onClick={replay}>
-          Run the line again
+          Replay
         </Button>
         <Button type="button" variant="secondary" onClick={() => void share()}>
-          Share the line
+          Share
         </Button>
         <p className="pintLine__shared" role="status">
           {shared}

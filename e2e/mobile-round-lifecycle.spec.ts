@@ -51,20 +51,20 @@ test("mobile Round lifecycle: join, copy code, add a pub, and host closes", asyn
 
   await expect(page.locator(".roundBoard")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Codex mobile Round" })).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "1 out · still going" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "1 out" })).toBeVisible();
 
-  await page.getByRole("button", { name: `Copy the Round code ${code}` }).click();
+  await page.getByRole("button", { name: `Copy the round code ${code}` }).click();
   await expect.poll(() => page.evaluate(() => window.sessionStorage.getItem("pubmax-e2e-round-code"))).toBe(code);
   await expect(page.getByRole("status").filter({ hasText: "Code copied." })).toBeVisible();
 
-  await expect(page.getByRole("heading", { name: "Join this Round" })).toBeVisible();
-  await page.getByRole("button", { name: "I'm out too. Join the Round" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "2 out · still going" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Join this round" })).toBeVisible();
+  await page.getByRole("button", { name: "Join" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "2 out" })).toBeVisible();
   await expect(page.getByRole("link", { name: `@${mate}` })).toBeVisible();
 
-  const addSection = page.getByRole("region", { name: "Add a pub to the Round" });
+  const addSection = page.getByRole("region", { name: "Add a pub" });
   await expect(addSection).toBeVisible();
-  await addSection.getByPlaceholder("Search a pub by name…").fill("Arnos");
+  await addSection.getByPlaceholder("Pub name").fill("Arnos");
   const arnos = addSection.getByRole("button", { name: /Arnos Arms/i }).first();
   await expect(arnos).toBeVisible();
   await expect
@@ -72,14 +72,14 @@ test("mobile Round lifecycle: join, copy code, add a pub, and host closes", asyn
     .toBeGreaterThanOrEqual(44);
   await arnos.click();
 
-  const route = page.getByRole("region", { name: "The Round's route" });
+  const route = page.getByRole("region", { name: "Route" });
   await expect(route).toBeVisible();
   await expect(route).toContainText("Arnos Arms");
   await expect(route).toContainText(`added by @${mate}`);
 
-  const money = page.getByRole("region", { name: "Whose round and what it cost" });
+  const money = page.getByRole("region", { name: "Whose round it is and the last round" });
   await expect(money).toBeVisible();
-  await expect(money.getByText("Up now")).toBeVisible();
+  await expect(money.getByText("Whose round")).toBeVisible();
   await expect(money.getByText(`@${host}`, { exact: true })).toBeVisible();
   await expect(money).toContainText("No round logged yet");
 
@@ -99,11 +99,11 @@ test("mobile Round lifecycle: join, copy code, add a pub, and host closes", asyn
   await expect(money.getByText("£26.80", { exact: true })).toBeVisible();
   await expect(money.getByText(`@${mate}`, { exact: true })).toBeVisible();
   await expect(money).toContainText(`paid by @${host}`);
-  await expect(page.getByRole("region", { name: "Rounds kept tonight" })).toContainText(
+  await expect(page.getByRole("region", { name: "Rounds so far" })).toContainText(
     "Arnos Arms",
   );
 
-  const groupTab = page.getByRole("region", { name: "Group tab" });
+  const groupTab = page.getByRole("region", { name: "What everyone paid" });
   await expect(groupTab.getByRole("listitem").filter({ hasText: host })).toContainText("Gets back £13.40");
   await expect(groupTab.getByRole("listitem").filter({ hasText: mate })).toContainText("Owes £13.40");
 
@@ -130,14 +130,14 @@ test("mobile Round lifecycle: join, copy code, add a pub, and host closes", asyn
   await hostPage.goto(`/rounds/${code}`);
   await expect(hostPage.locator(".roundBoard")).toBeVisible();
   // Closing is a two-tap confirm (irreversible, crew-wide): arm, then commit.
-  await hostPage.getByRole("button", { name: "Call the Round (close it)" }).click();
-  await hostPage.getByRole("button", { name: "Yes, call it" }).click();
+  await hostPage.getByRole("button", { name: "Close round" }).click();
+  await hostPage.getByRole("button", { name: "Close round" }).click();
   await expect(
     hostPage
       .getByRole("status")
-      .filter({ hasText: "This Round has been called. It's closed." }),
+      .filter({ hasText: "This round is closed." }),
   ).toBeVisible();
-  await expect(hostPage.getByRole("region", { name: "Group tab" })).toContainText("£26.80");
+  await expect(hostPage.getByRole("region", { name: "What everyone paid" })).toContainText("£26.80");
   const settlement = hostPage.getByRole("region", { name: "Settle up" });
   await expect(settlement.getByRole("listitem")).toHaveText(`@${mate} pays @${host}£13.40`);
   await expect(settlement.getByRole("link", { name: "Sign in to share your payment link" })).toBeVisible();
@@ -169,7 +169,7 @@ test("a signed-in recipient can share their link for one payer after the Round c
   });
   await page.goto("/rounds/BCDFGH");
   const summary = page.getByRole("region", { name: "Settle up" });
-  await summary.getByText("Share a payment request").click();
+  await summary.getByText("Ask for the money").click();
   const profile = summary.getByRole("textbox", { name: "Your Monzo or Revolut profile link" });
   await summary.getByLabel("Request from").selectOption(otherPayer);
   await profile.fill("https://example.test/fake-tab");
@@ -188,5 +188,5 @@ test("a signed-in recipient can share their link for one payer after the Round c
   await auth.signedInAs("B");
   await page.goto("/rounds/BCDFGH");
   await expect(summary.getByRole("listitem")).toHaveCount(2);
-  await expect(summary.getByText("Share a payment request")).toHaveCount(0);
+  await expect(summary.getByText("Ask for the money")).toHaveCount(0);
 });

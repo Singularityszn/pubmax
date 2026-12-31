@@ -109,7 +109,7 @@ export const PAID_SPEND_DEFAULT_DAILY_BUDGET: Record<PaidSpendLane, number> = {
 };
 
 /** One sentence for every lane, so a refusal cannot say which lane it was. */
-export const PAID_SPEND_REFUSAL_LINE = "We have answered as much as we can today.";
+export const PAID_SPEND_REFUSAL_LINE = "We've reached today's limit. Try again tomorrow.";
 
 /** One code, read by every caller and by the route tests. */
 export const PAID_SPEND_REFUSAL_CODE = "DAILY_BUDGET_SPENT";

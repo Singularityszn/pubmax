@@ -81,7 +81,7 @@ export default function NearDrinkLimits({
         {saved && <Button type="button" variant="secondary" onClick={() => remember(null)}>Forget saved filters</Button>}
       </div>}
       <p role="status" className="nmnAnythingNote">
-        {failed ? "Couldn’t change saved filters. You can still search." : same ? "Drink, limit and walk time saved on this device." : ""}
+        {failed ? "Couldn't save filters." : same ? "Saved on this device." : ""}
       </p>
     </details>
   );

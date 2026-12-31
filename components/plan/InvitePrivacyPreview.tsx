@@ -27,9 +27,8 @@ export default function InvitePrivacyPreview({ preview }: { preview: InvitePriva
 
   return (
     <div className="invitePreview" aria-labelledby="invite-preview-title">
-      <p className="planPage__eyebrow">You&rsquo;ve been invited</p>
       <h2 id="invite-preview-title">
-        {hostName} is planning a night out
+        {hostName} invited you out
       </h2>
 
       <dl className="invitePreview__details">
@@ -62,7 +61,7 @@ export default function InvitePrivacyPreview({ preview }: { preview: InvitePriva
       </dl>
 
       <p className="invitePreview__hint">
-        You&apos;ll see the full route once you join the crew. You&apos;ll need an account to join.
+        You need an account to join.
       </p>
 
       <a
@@ -70,7 +69,7 @@ export default function InvitePrivacyPreview({ preview }: { preview: InvitePriva
         className="invitePreview__join"
         onClick={showPlanCrew}
       >
-        Join the crew to see the route
+        Join to see the pubs
       </a>
     </div>
   );

@@ -365,7 +365,7 @@ export function drinkLaneLogInvite(
   status: CategoryPriceIndexStatus,
 ): string | null {
   if (status !== "ready" && status !== "partial") return null;
-  return `Log a ${noun} price when you are at the bar. It shows on that pub's page straight away.`;
+  return `Log a ${noun} price at the bar. It shows on the pub's page.`;
 }
 
 /** The action on that invitation, named for the drink it logs. */

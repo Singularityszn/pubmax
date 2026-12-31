@@ -45,7 +45,7 @@ it("carries a reviewed quiz from the bundled file to search and a signed-out Lon
   const page = await listingPage.default(props);
   await act(async () => root.render(page));
   expect(readPlanDraftEnvelope(sessionStorage)).toBeNull();
-  const start = [...host.querySelectorAll("button")].find(button => button.textContent === "Start a private Plan");
+  const start = [...host.querySelectorAll("button")].find(button => button.textContent === "Plan this");
   await act(async () => start!.click());
   await act(async () => root.unmount());
   expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
@@ -154,7 +154,7 @@ it("requires a preview and a separate Plan action for the selected occurrence", 
   input.value = quiz.source.url;
   await act(async () => host.querySelector("form")!.requestSubmit());
   const link = host.querySelector("a");
-  expect(link?.textContent, host.textContent ?? "").toBe("Use this date");
+  expect(link?.textContent, host.textContent ?? "").toBe("Use this event");
   expect(host.textContent).toContain("Sunday quiz at The Lamb");
   expect(input.value).toBe("");
   expect(readPlanDraftEnvelope(sessionStorage)).toBeNull();
@@ -163,7 +163,7 @@ it("requires a preview and a separate Plan action for the selected occurrence", 
   await act(async () => root.render(page));
   for (const box of host.querySelectorAll<HTMLInputElement>("input[type=checkbox]")) await act(async () => box.click());
   expect(readPlanDraftEnvelope(sessionStorage)).toBeNull();
-  const start = [...host.querySelectorAll("button")].find(button => button.textContent === "Start a private Plan");
+  const start = [...host.querySelectorAll("button")].find(button => button.textContent === "Plan this");
   await act(async () => start!.click());
   await act(async () => root.unmount());
   host.remove();

@@ -266,7 +266,7 @@ describe("Pub Pal voice controls", () => {
     const session = defined(voice.startSession.mock.calls[0])[0] as { onConnect?: () => void; onDisconnect?: () => void };
     await act(async () => { vi.advanceTimersByTime(20_000); });
     expect(voice.endSession).toHaveBeenCalledOnce();
-    expect(container.querySelector('[role="alert"]')?.textContent).toMatch(/too long/i);
+    expect(container.querySelector('[role="alert"]')?.textContent).toMatch(/Couldn't start voice/);
     expect(requests.authedActionFetch).toHaveBeenCalledTimes(2);
     await act(async () => { session.onConnect?.(); session.onDisconnect?.(); });
     expect(requests.authedActionFetch).toHaveBeenCalledTimes(2);
@@ -688,7 +688,7 @@ describe("Pub Pal voice controls", () => {
 
       if (ending === "unmount") unmount();
       else if (ending === "cancel") {
-        await act(async () => { container.querySelector<HTMLButtonElement>('button[aria-label="Cancel voice startup"]')?.click(); });
+        await act(async () => { container.querySelector<HTMLButtonElement>('button[aria-label="Cancel voice"]')?.click(); });
       } else {
         await act(async () => { await vi.advanceTimersByTimeAsync(PAL_VOICE_START_TIMEOUT_MS); });
         expect(container.textContent).toContain(PAL_VOICE_START_TIMEOUT_ERROR);
@@ -873,7 +873,7 @@ describe("Pub Pal voice transcript", () => {
       });
       await endLiveCall(session, "cap");
       const clickCarryOn = async () => {
-        const button = [...container.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent?.includes("Carry on"));
+        const button = [...container.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent?.includes("Continue"));
         expect(button).toBeTruthy();
         await act(async () => { button?.click(); });
         await act(async () => { await vi.dynamicImportSettled(); });
@@ -901,7 +901,7 @@ describe("Pub Pal voice transcript", () => {
           retry?.onDisconnect?.({ reason: "error", closeCode: 1006 });
         }
         else if (failure === "sdk-timeout") vi.advanceTimersByTime(PAL_VOICE_START_TIMEOUT_MS);
-        else if (failure.endsWith("cancel")) container.querySelector<HTMLButtonElement>('button[aria-label="Cancel voice startup"]')?.click();
+        else if (failure.endsWith("cancel")) container.querySelector<HTMLButtonElement>('button[aria-label="Cancel voice"]')?.click();
       });
       await settle();
       if (failure === "grant-cancel") await act(async () => { grant.resolve(Response.json({ signedUrl: "wss://voice.example/retry", conversationId: "conv_failedRetry", usedMinutes })); });
@@ -992,7 +992,7 @@ describe("Pub Pal voice transcript", () => {
     });
     await settle();
     expect(container.querySelector('[role="alert"]')).toBeNull();
-    expect(container.textContent).toContain("Carry on");
+    expect(container.textContent).toContain("Continue");
   });
 
   it("opens the next stop of a night that is on, by name", async () => {
@@ -1010,7 +1010,7 @@ describe("Pub Pal voice transcript", () => {
       await Promise.resolve();
     });
     expect(planRead.read).toHaveBeenCalledWith(NIGHT_PLAN_ID, "refresh");
-    expect(container.querySelector(".palVoiceMapCard")?.textContent).toContain("Opening The Crown, your next stop");
+    expect(container.querySelector(".palVoiceMapCard")?.textContent).toContain("Opening The Crown");
     await act(async () => { vi.advanceTimersByTime(PAL_VOICE_MAP_DELAY_MS); });
     expect(navigation.push).toHaveBeenCalledExactlyOnceWith("/map?sel=venue-b");
   });

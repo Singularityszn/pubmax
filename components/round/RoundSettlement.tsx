@@ -34,8 +34,8 @@ export default function RoundSettlement({ transfers, leftOut, viewer, signedIn, 
           ))}
         </ul>
       )}
-      {leftOut && <p>Payments with a deleted account are left out.</p>}
-      {transfers.length > 0 && <p>Check any transfers you’ve already made.</p>}
+      {leftOut && <p>Deleted accounts are left out.</p>}
+      {transfers.length > 0 && <p>Check what’s already been paid.</p>}
       {incoming.length > 0 && (signedIn ? (
         <PaymentRequest incoming={incoming} />
       ) : (
@@ -61,7 +61,7 @@ function PaymentRequest({ incoming }: { incoming: Transfers }) {
     setStatus("");
     const url = paymentProfileLink(link);
     if (!url) {
-      setError("Use your personal monzo.me or revolut.me link without an amount.");
+      setError("Enter your monzo.me or revolut.me link without an amount.");
       return;
     }
     setBusy(true);
@@ -69,9 +69,9 @@ function PaymentRequest({ incoming }: { incoming: Transfers }) {
       const result = await shareNightObject({ title: "Round tab", text: `${personLabel(from)}, your share to pay ${personLabel(to)} is ${amount}.`, url, surface: "round" });
       if (result === "shared") setStatus("Request shared.");
       if (result === "whatsapp") setStatus("Request ready in WhatsApp.");
-      if (result === "failed") setStatus("Could not open sharing. Try again.");
+      if (result === "failed") setStatus("Couldn’t open sharing. Try again.");
     } catch {
-      setStatus("Could not open sharing. Try again.");
+      setStatus("Couldn’t open sharing. Try again.");
     } finally {
       setBusy(false);
     }
@@ -79,7 +79,7 @@ function PaymentRequest({ incoming }: { incoming: Transfers }) {
 
   return (
     <details>
-      <summary>Share a payment request</summary>
+      <summary>Ask for the money</summary>
       <form onSubmit={share}>
         {incoming.length > 1 && (
           <label className="roundField">
@@ -95,7 +95,7 @@ function PaymentRequest({ incoming }: { incoming: Transfers }) {
             onChange={event => { setLink(event.target.value); setError(""); setStatus(""); }}
             aria-invalid={Boolean(error)} aria-describedby={error ? "payment-link-error payment-link-hint" : "payment-link-hint"} />
         </label>
-        <p id="payment-link-hint">Use your own profile link without an amount. It goes in the request you share.</p>
+        <p id="payment-link-hint">Leave out the amount. The person you send it to will see this link.</p>
         {error && <p role="alert" id="payment-link-error">{error}</p>}
         <Button type="submit" variant="secondary" disabled={busy}>Share {amount} request for {personLabel(from)}</Button>
         <p role="status">{status}</p>

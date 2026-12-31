@@ -91,7 +91,7 @@ describe("resolveTonightConditions (hermetic weather seam)", () => {
     held.readThrough = WARM_DRY;
     const summary = await resolveTonightConditions({ point: null, now: NOW });
     expect(summary?.drinkLine).toBe(buildWeatherBrief(WARM_DRY, NOW)?.verdictLine);
-    expect(summary?.drinkLine).toBe("Beer garden weather. Lager or cider.");
+    expect(summary?.drinkLine).toBe("Warm and dry. Beer garden weather.");
   });
 
   it("empty fixture -> summary null (never invents weather)", async () => {
@@ -108,8 +108,8 @@ describe("resolveTonightConditions (hermetic weather seam)", () => {
     });
     expect(summary).toMatchObject({
       dateLabel: "Saturday 18 Jul",
-      drinkLine: "Beer garden weather. Lager or cider.",
-      venueClaim: "2 gardens near you with a pint under 6 quid",
+      drinkLine: "Warm and dry. Beer garden weather.",
+      venueClaim: "2 gardens near you with a pint under £6",
     });
   });
 

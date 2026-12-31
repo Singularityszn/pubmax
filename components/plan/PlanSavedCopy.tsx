@@ -58,9 +58,9 @@ function PlanNotLoaded() {
     <Screen
       className="planDetailScreen"
       kicker="The plan"
-      title="This plan did not load"
+      title="Couldn't load this plan"
       titleId="plan-title"
-      lede={<span role="status">Part of the page is missing. Check your signal, then try again.</span>}
+      lede={<span role="status">Check your signal and try again.</span>}
       primary={<button type="button" onClick={() => window.location.reload()}>Try again</button>}
     />
   );
@@ -100,7 +100,7 @@ function PlanSavedCopy({ copy }: { copy: PlanCopy }) {
         kicker="Saved copy"
         title={copy.plan.title}
         titleId="plan-title"
-        lede={<span role="status">Saved on this device {formatPlanStartLabel(new Date(copy.savedAt).toISOString())}. We can&rsquo;t reach the live plan, so it may have changed since.</span>}
+        lede={<span role="status">Saved {formatPlanStartLabel(new Date(copy.savedAt).toISOString())}. No signal, so it may have changed.</span>}
       />
       {finished ? null : <NightCrawlMode planId={copy.plan.id} initialState={night} savedStops={night.stops} copy={copy} />}
       <div className="planPage__grid">

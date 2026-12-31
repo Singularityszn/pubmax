@@ -107,11 +107,11 @@ export function legOptionsSourceNote(departure: LegDeparture | null, options: re
     notes.push("Walking times and distances from TfL.");
   }
   if (options.some((option) => option.kind === "transit" && option.farePence !== null)) {
-    notes.push("A fare is TfL's listed pay as you go fare. Your final charge can differ.");
+    notes.push("Pay as you go fares. Your final charge can differ.");
   }
-  if (options.some((option) => option.estimate)) notes.push("A straight-line time is our own estimate.");
+  if (options.some((option) => option.estimate)) notes.push("Straight-line times are estimates.");
   if (options.some((option) => estimatedRouteSteps(option.walkMetres) !== null)) {
-    notes.push(`Steps are estimated from distance at ${ESTIMATED_STRIDE_METRES * 100} cm a step, not counted.`);
+    notes.push(`Steps are an estimate.`);
   }
   return notes.join(" ");
 }

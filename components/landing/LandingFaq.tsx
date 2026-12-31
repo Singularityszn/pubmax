@@ -11,7 +11,7 @@ const LANDING_FAQ: readonly Question[] = [
     id: "how-it-works",
     question: `How does ${BRAND_NAME} work?`,
     answer:
-      "Find nearby pubs, compare pint prices and share a plan with friends.",
+      "Find nearby pubs, compare drink prices and share a plan with mates.",
     link: { href: "/borough", label: "Compare cheap drinks in London" },
   },
   {

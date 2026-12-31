@@ -194,7 +194,7 @@ export default function ControlRail({
         </div>
         <div>
           <p className="eyebrow">PUBMAXX</p>
-          <h2>Design the right {cityDisplayName} pub crawl.</h2>
+          <h2>Plan a crawl</h2>
         </div>
       </div>
 
@@ -218,7 +218,7 @@ export default function ControlRail({
       <button
         type="button"
         className="nearbyBtn"
-        aria-label="Plan a night at the pubs nearest to me"
+        aria-label="Plan a night near me"
         // Not `disabled`: that drops the focus, and the route question then has no button to give it back to.
         onClick={nearbyLoading ? undefined : onNearbyCrawl}
         aria-disabled={nearbyLoading || undefined}
@@ -234,7 +234,7 @@ export default function ControlRail({
 
       {mode === "build" ? (
         <p className="buildHint">
-          Tap pubs on the map or use the Add stops list in the route panel.{" "}
+          Tap pubs on the map.{" "}
           {builtCount} stop{builtCount === 1 ? "" : "s"} picked.
           {builtCount > 0 ? (
             <button className="clearBtn" onClick={onClearBuilt}>
@@ -356,7 +356,7 @@ export default function ControlRail({
               max="30"
               step="5"
               value={filters.routeWindow}
-              aria-label="Route window in minutes"
+              aria-label="Crawl length in minutes"
               onChange={(event) =>
                 onFiltersChange({ ...filters, routeWindow: Number(event.target.value) })
               }
@@ -368,7 +368,7 @@ export default function ControlRail({
       <section className="panelSection toggles">
         <div className="sectionTitle">
           <Landmark size={16} />
-          <span>Story filters</span>
+          <span>Filters</span>
           {filtersDirty ? (
             <button className="resetBtn" style={{ marginLeft: "auto" }} onClick={resetFilters}>
               <Trash2 size={ICON_SIZE.inline} /> Reset
@@ -410,7 +410,7 @@ export default function ControlRail({
               onFiltersChange({ ...filters, requirePintDrops: event.target.checked })
             }
           />
-          Has Pint Drops
+          Has logged prices
         </label>
         <label>
           <input
@@ -468,11 +468,8 @@ export default function ControlRail({
               onFiltersChange({ ...filters, canonicalOnly: event.target.checked })
             }
           />
-          Verified listings only
+          Hide pins from pub guides
         </label>
-        <p className="accessibilityHint" style={{ marginTop: 4 }}>
-          Off by default, so pins from Young&apos;s, Nicholson&apos;s and pub guides stay on the map.
-        </p>
         <label>
           <input
             type="checkbox"
@@ -496,7 +493,7 @@ export default function ControlRail({
               onFiltersChange({ ...filters, lastOrders: event.target.checked })
             }
           />
-          Last orders: open 30 more minutes
+          Open for 30 more minutes
         </label>
         {filters.lastOrders ? (
           <p className="accessibilityHint" style={{ marginTop: 4 }} role="status">
@@ -508,11 +505,10 @@ export default function ControlRail({
       <section className="panelSection toggles accessibilityFilters">
         <div className="sectionTitle">
           <Accessibility size={16} />
-          <span>Accessible venues</span>
+          <span>Access</span>
         </div>
         <p className="accessibilityHint">
-          Only pubs with access we can <strong>confirm</strong> from a public source. We hide
-          the rest here rather than guess.
+          Only shows pubs with confirmed access.
         </p>
         <label>
           <input
@@ -576,8 +572,8 @@ export default function ControlRail({
 
       {filteredVenues.length === 0 ? (
         <section className="emptyState">
-          <strong>Nothing fits that</strong>
-          <p>No pubs match these filters. Raise the pint price or clear a filter.</p>
+          <strong>No matching pubs</strong>
+          <p>Raise the price or clear a filter.</p>
           <button onClick={() => onFiltersChange(initialFilters)}>Reset filters</button>
         </section>
       ) : null}

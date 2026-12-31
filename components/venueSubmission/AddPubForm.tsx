@@ -180,7 +180,7 @@ export default function AddPubForm({
       <section className="addPubDone" role="status" aria-live="polite" data-testid="add-pub-done">
         <h2 className="addPubDoneTitle">Thanks. {sent.submission.name} is waiting for a check.</h2>
         <p className="addPubHint">
-          A person reads every pub before it goes on the map, so it will not show straight away.
+          We check every pub, so it will not show straight away.
         </p>
         {sent.fileErrors.length > 0 ? (
           <ul className="addPubErrors" role="alert">
@@ -273,7 +273,7 @@ export default function AddPubForm({
           />
         </label>
         <p className="addPubHint">
-          Up to {VENUE_SUBMISSION_MAX_FILES} photos. A clear photo of the drinks board works.
+          Up to {VENUE_SUBMISSION_MAX_FILES} photos. 
         </p>
         {files.length > 0 ? (
           <ul className="addPubFiles">
@@ -313,12 +313,11 @@ export default function AddPubForm({
             placeholder="thecrown.co.uk/drinks"
           />
         </label>
-        <p className="addPubHint">We don&apos;t open links automatically. A person looks at them during the check.</p>
       </fieldset>
 
       <fieldset className="addPubFieldset" disabled={sending}>
         <legend className="addPubSectionTitle">Prices you saw</legend>
-        <p className="addPubHint">Only figures you saw yourself. We check each one before it shows anywhere.</p>
+        <p className="addPubHint">Only prices you saw yourself. We check them first.</p>
         {draft.prices.length > 0 ? (
           <label className="addPubField addPubField--short">
             <span>Currency</span>
@@ -431,7 +430,7 @@ export default function AddPubForm({
             disabled={sending}
             onClick={() => void submit(true)}
           >
-            It&apos;s a different pub. Send it
+            No, send it
           </Button>
         </section>
       ) : null}
@@ -447,7 +446,7 @@ export default function AddPubForm({
         >
           {/* Never "Sign in": the form is the value, and the gate asks for an
               account at the send (docs/design/LAUNCH_SCREENS.md). */}
-          {sending ? "Sending" : "Send it for a check"}
+          {sending ? "Sending" : "Send"}
         </Button>
       </div>
       {contributionGateDialog}

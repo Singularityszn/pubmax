@@ -6,7 +6,7 @@ const sample: SocialPostDTO = {
   id: "loading",
   kind: "standard",
   visibility: "friends",
-  body: "A message from your lot at the pub.",
+  body: "Loading posts",
   area: null,
   venueId: null,
   venueName: null,

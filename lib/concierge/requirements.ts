@@ -512,7 +512,7 @@ export function requirementScarcityLine(input: {
   const tagged = unverified
     ? ` ${unverified}${input.found ? " more" : ""} listed ${unverified === 1 ? "pub has" : "pubs have"} an unchecked tag for it, which is not proof either way.`
     : "";
-  if (gaps.length) return `${gaps.map(coverageGapReason).join(". ")}, so I won't name a pub as confirmed.${tagged}`;
+  if (gaps.length) return `${gaps.map(coverageGapReason).join(". ")}.${tagged}`;
   const named = listed(input.requirements.map(item =>
     item.kind === "quiz" && input.quizWhen ? requirementLabel(item) + input.quizWhen : requirementLabel(item),
   ));
@@ -520,7 +520,7 @@ export function requirementScarcityLine(input: {
   const where = input.within ? ` ${input.within}` : area && area.toLocaleLowerCase("en-GB") !== "london" ? ` in ${area}` : "";
   const record = unverified ? `a dated record of ${named}` : `${named} on record`;
   const line = input.found === 0
-    ? `No listed pub${where} has ${record}, so I won't guess.`
+    ? `No listed pub${where} has ${record}.`
     : `Only ${input.found} listed ${input.found === 1 ? "pub" : "pubs"}${where} ${input.found === 1 ? "has" : "have"} ${record}.`;
   return input.outdoorSeatingOnly
     ? `${line} More have outdoor seating on record but no garden. Ask to sit outside to see them.${tagged}`

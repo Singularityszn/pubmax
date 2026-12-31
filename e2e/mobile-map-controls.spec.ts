@@ -101,7 +101,7 @@ test("Explore search, drink filters and map layers are tappable", async ({
   // the Layers tab.
   await layers.getByRole("tab", { name: "Layers" }).click();
 
-  const poiGroup = layers.getByRole("group", { name: "Points of interest" });
+  const poiGroup = layers.getByRole("group", { name: "Places" });
   await expect(poiGroup).toBeVisible();
   const firstPoiToggle = poiGroup.locator("button.mapLayersChip").first();
   await expectTapTarget(firstPoiToggle, "POI layer chip");
@@ -139,7 +139,7 @@ test("Wine and More stay usable while the city Pint Drops read fails", async ({ 
     return route.fulfill({ status: available ? 200 : 503, json: { drops: [] } });
   });
   await page.goto("/map?drink=wine");
-  const warning = page.locator("aside").filter({ hasText: "Pint Drops could not load" });
+  const warning = page.locator("aside").filter({ hasText: "Couldn't load recent prices" });
   await expect(warning).toBeVisible();
   await page.setViewportSize({ width: 375, height: 667 });
   const largeText = await page.addStyleTag({ content: "html { font-size: 150% !important; }" });

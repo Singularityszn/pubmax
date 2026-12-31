@@ -138,7 +138,7 @@ describe("mounted Pal shortcut ownership", () => {
     expect(cues).toHaveLength(1);
     expect(cues[0]?.paused).toBe(false);
     if (action === "cancel") {
-      await act(async () => { host.querySelector<HTMLButtonElement>('[aria-label="Cancel voice startup"]')!.click(); });
+      await act(async () => { host.querySelector<HTMLButtonElement>('[aria-label="Cancel voice"]')!.click(); });
       expect(cues[0]?.paused).toBe(true);
     }
     await act(async () => { permission.resolve({ getTracks: () => [{ stop: vi.fn() }] } as unknown as MediaStream); });
@@ -153,9 +153,9 @@ describe("mounted Pal shortcut ownership", () => {
     writeActivePlan({ ownerId: "account-a", id: planId, startTime: new Date(2026, 9, 17, 23, 0).toISOString(), stopIndex: 6, palContext: { id: "pal-account-a", name: "Robin" } });
     recordCompletedNight({ version: 1, planId, title: "A's night", completedAt: new Date(2026, 9, 18, 1, 0).toISOString() });
     await render();
-    expect(host.querySelector("small")?.textContent).toBe("Morning. Last night's kept");
+    expect(host.querySelector("small")?.textContent).toBe("Last night is saved");
     await act(async () => { announcePalMoment({ kind: "crawl-finished", stops: 7 }); });
-    expect(host.querySelector("small")?.textContent).toBe("Walked all 7 stops");
+    expect(host.querySelector("small")?.textContent).toBe("Finished all 7 stops");
 
     auth.user = { id: "account-b" };
     localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "account-b");
@@ -165,9 +165,9 @@ describe("mounted Pal shortcut ownership", () => {
     expect(readPendingCompletedNight()?.planId).toBe(planId);
     expect(readActivePlan()?.palContext?.id).toBe("pal-account-a");
     expect(host.querySelector(".palSummon")?.classList.contains("isCheering")).toBe(false);
-    expect(host.querySelector("small")?.textContent).toBe("Morning. Plan tonight?");
+    expect(host.querySelector("small")?.textContent).toBe("Plan tonight?");
     await act(async () => { vi.advanceTimersByTime(6_001); });
-    expect(host.querySelector("small")?.textContent).toBe("Morning. Plan tonight?");
+    expect(host.querySelector("small")?.textContent).toBe("Plan tonight?");
   });
 
   it("does not transfer a night when the next account opens Pal and returns to the map", async () => {
@@ -178,19 +178,19 @@ describe("mounted Pal shortcut ownership", () => {
     setActivePlanStopIndex(4);
     setActivePlanPalContext({ id: "pal-account-a", name: "Robin" }, "account-a");
     await render();
-    expect(host.querySelector("small")?.textContent).toBe("Night's on. Stop 5");
+    expect(host.querySelector("small")?.textContent).toBe("Stop 5");
     auth.user = { id: "account-b" };
     localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "account-b");
     savePal("account-b", "Pip");
     await render();
-    expect(host.querySelector("small")?.textContent).toBe("Where to tonight?");
+    expect(host.querySelector("small")?.textContent).toBe("Plan tonight?");
     expect(readActivePlan()?.stopIndex).toBe(4);
     await act(async () => {
       setActivePlanPalContext({ id: "pal-account-b", name: "Pip" }, "account-b");
     });
     expect(readActivePlan()?.ownerId).toBe("account-a");
     expect(readActivePlan()?.palContext?.id).toBe("pal-account-a");
-    expect(host.querySelector("small")?.textContent).toBe("Where to tonight?");
+    expect(host.querySelector("small")?.textContent).toBe("Plan tonight?");
   });
 
   it("removes the previous account's shortcut during an account switch on the same route", async () => {

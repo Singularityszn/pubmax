@@ -30,7 +30,7 @@ export function palWalkLine(legLabel: string | null, key: string): string | null
 
 /** Beside a pin painted in the cheapest band, where the Pal already lands with a hop. */
 function palCheapPerchLine(key: string): string {
-  return pick(["In the cheapest band.", "This one's cheap.", "Green pin. Cheap pint."], key);
+  return pick(["One of the cheapest.", "This one's cheap.", "Cheap pint."], key);
 }
 
 /**

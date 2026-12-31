@@ -9,7 +9,7 @@ import ActivityClient from "./ActivityClient";
 // is nothing here for a crawler to see.
 export const metadata: Metadata = {
   title: "Activity",
-  description: "Who followed you, cheered a pint, left a comment, or saved your crawl on PUBMAXX.",
+  description: "New followers, reactions, comments and saved crawls.",
   robots: { index: false, follow: false },
 };
 

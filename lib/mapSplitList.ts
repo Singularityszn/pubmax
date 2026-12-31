@@ -54,7 +54,7 @@ export const MAP_SPLIT_LIST_PAGE_SIZE = 40;
 export type MapSplitListSort = "cheapest" | "nearest";
 
 /** The words a row prints when the map holds no price for the venue at all. */
-const MAP_SPLIT_LIST_NO_PRICE = "No price on the map yet";
+const MAP_SPLIT_LIST_NO_PRICE = "No price yet";
 
 export type MapSplitListPrice = {
   /** The selected anchor details, when the row displays an anchor. */
@@ -124,7 +124,7 @@ function anchorPresentation(venue: Venue, label: string): CompactVenueAnchor {
 
 function mapSplitListFavoritePintPrice(venue: Venue, beer: Beer): MapSplitListPrice {
   const price = favoritePintPriceEvidence(venue, beer.id);
-  if (!price) return { ...NO_PRICE, caption: `${beer.label} price unavailable` };
+  if (!price) return { ...NO_PRICE, caption: `No ${beer.label} price` };
   return {
     ...NO_PRICE,
     figure: formatPrice(price.priceGbp),

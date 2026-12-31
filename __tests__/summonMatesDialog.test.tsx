@@ -264,13 +264,13 @@ describe("SummonMatesDialog", () => {
 
     expect(state.posted).toEqual([{ venueId: "pub-lamb", time: time.value, mates: ["ann", "cy"] }]);
     expect(state.recorded).toEqual([["summon", "message"]]);
-    expect(document.querySelector('[role="status"]')?.textContent).toBe("Sent to @ann. They'll find it in Messages.");
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Sent to @ann. It's in their Messages.");
     expect(document.querySelector('[role="alert"]')?.textContent).toContain("@cy");
   });
 
   it("offers a link, and no send, to a reader with no mates or no account", async () => {
     act(() => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
-    await until(() => document.body.textContent?.includes("No mates to summon yet."));
+    await until(() => document.body.textContent?.includes("No mates to invite yet."));
     expect(document.querySelector('input[type="checkbox"]')).toBeNull();
     expect(() => button(/^Send/)).toThrow();
     expect(button(/^Share a link$/)).toBeTruthy();
@@ -378,7 +378,7 @@ describe("SummonMatesDialog", () => {
     expect(state.copied[0]).toContain(PRICE_SENTENCE);
     expect(state.copied[0]).toContain(shared.url);
     expect(state.copied[0]).not.toContain(SOURCE);
-    expect(document.querySelector('[role="status"]')?.textContent).toBe("Sharing didn't open, so we copied the invite and link.");
+    expect(document.querySelector('[role="status"]')?.textContent).toBe("Couldn't share, so we copied the link.");
   });
 
   it("shares no price from a saved device copy or when the detail cannot be read", async () => {

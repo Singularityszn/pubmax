@@ -88,9 +88,9 @@ afterEach(async () => {
 // no elapsed-time error, and success after an 80-second native subscription.
 // A removed timeout alone cannot satisfy the rendered pending-state contract.
 describe.each([
-  { name: "weekly nudge", Component: StepOutNudgePref, label: "Turn weekly nudge on" },
-  { name: "London brief", Component: WebPushPrompt, label: "Turn on" },
-  { name: "cheap-pint ping", Component: CheapPintPingPrompt, label: "Yes, ping me" },
+  { name: "weekly nudge", Component: StepOutNudgePref, label: "Turn on" },
+  { name: "Get a pub pick each day?", Component: WebPushPrompt, label: "Turn on" },
+  { name: "cheap-pint ping", Component: CheapPintPingPrompt, label: "Turn on alerts" },
 ])("$name slow push setup", ({ Component, label }) => {
   async function start(): Promise<HTMLButtonElement> {
     await act(async () => { root!.render(createElement(Component)); });
@@ -115,9 +115,9 @@ describe.each([
   it("shows calm pending from 60 seconds and enables after 80.6 seconds", async () => {
     const button = await start();
     await act(async () => { await vi.advanceTimersByTimeAsync(59_999); });
-    expect(button.textContent).not.toBe("Still setting up notifications...");
+    expect(button.textContent).not.toBe("Still turning on…");
     await act(async () => { await vi.advanceTimersByTimeAsync(1); });
-    expect(button.textContent).toBe("Still setting up notifications...");
+    expect(button.textContent).toBe("Still turning on…");
     expect(button.disabled).toBe(true);
     expect(container.textContent).not.toContain("Could not");
     expect(container.textContent).not.toContain("Couldn't");
@@ -127,7 +127,7 @@ describe.each([
       finishSubscription(subscription);
     });
     expectEnabled();
-    expect(button.textContent).not.toBe("Still setting up notifications...");
+    expect(button.textContent).not.toBe("Still turning on…");
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -135,7 +135,7 @@ describe.each([
     tokenFetch.mockResolvedValue(new Response(null, { status: 503 }));
     const button = await start();
     await act(async () => { finishSubscription(subscription); });
-    expect(container.textContent).toMatch(/Could not turn on web push|Couldn't turn on alerts/);
+    expect(container.textContent).toMatch(/Could not turn on web push|Couldn't turn on (alerts|notifications)/);
     expect(button.disabled).toBe(false);
     expect(harness.actionFetch.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
     expect(harness.webEnabled).not.toHaveBeenCalled();

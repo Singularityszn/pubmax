@@ -42,10 +42,10 @@ describe("Find our table at its rendered boundary", () => {
     expect(fetcher.mock.calls[0]?.[1]).toMatchObject({ cache: "no-store", credentials: "same-origin" });
     expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("authorization")).toBe("Bearer member-a");
     expect(container.textContent).toContain("Upstairs, by the window");
-    expect(container.querySelector('a[href="/map?sel=venue-first"]')?.textContent).toBe("Meet us at The First Pub");
-    expect(container.querySelector('a[href="/map?sel=venue-next"]')?.textContent).toBe("Meet us next at The Next Pub");
+    expect(container.querySelector('a[href="/map?sel=venue-first"]')?.textContent).toBe("The First Pub on the map");
+    expect(container.querySelector('a[href="/map?sel=venue-next"]')?.textContent).toBe("Next: The Next Pub");
     expect(container.querySelector("form")).toBeNull();
-    await click("Show table sign full screen");
+    await click("Full screen");
     const dialog = document.querySelector('[role="dialog"]');
     expect(dialog?.textContent).toContain("Star at The First Pub");
     expect(dialog?.getAttribute("aria-modal")).toBe("true");
@@ -69,7 +69,7 @@ describe("Find our table at its rendered boundary", () => {
     await render({ ...props, ownerKey: "account-c:session-three" });
     await act(async () => finish(answer()));
     expect(container.textContent).not.toContain("Upstairs, by the window");
-    expect(container.textContent).toContain("No table sign is set here.");
+    expect(container.textContent).toContain("No sign yet.");
   });
 
   it("expires the full-screen sign, then hides the private stop while a slow poll catches up", async () => {
@@ -79,14 +79,14 @@ describe("Find our table at its rendered boundary", () => {
     const poll = Promise.withResolvers<Response>();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json(first)).mockReturnValueOnce(poll.promise));
     await render();
-    await click("Show table sign full screen");
+    await click("Full screen");
 
     await act(() => vi.advanceTimersByTimeAsync(1_249));
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain(first.beacon.note);
     await act(() => vi.advanceTimersByTimeAsync(1));
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(container.textContent).not.toContain(first.beacon.note);
-    expect(container.textContent).toContain("No table sign is set here.");
+    expect(container.textContent).toContain("No sign yet.");
 
     await act(() => vi.advanceTimersByTimeAsync(35_000 - 1_250));
     expect(container.textContent).toContain(first.current.venueName);
@@ -98,12 +98,12 @@ describe("Find our table at its rendered boundary", () => {
   });
 
   it("clears a sign after an unsuccessful refresh and shows a retry", async () => {
-    const fetcher = vi.fn().mockResolvedValueOnce(Response.json(answer())).mockResolvedValueOnce(Response.json({ error: "The table sign could not be read." }, { status: 503 }));
+    const fetcher = vi.fn().mockResolvedValueOnce(Response.json(answer())).mockResolvedValueOnce(Response.json({ error: "Couldn't load the table sign." }, { status: 503 }));
     vi.stubGlobal("fetch", fetcher);
     await render();
     await act(async () => window.dispatchEvent(new Event("focus")));
     expect(container.textContent).not.toContain("Upstairs, by the window");
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain("The table sign could not be read.");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load the table sign.");
     expect([...container.querySelectorAll("button")].some((button) => button.textContent === "Try again")).toBe(true);
   });
 });

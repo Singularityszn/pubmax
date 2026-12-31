@@ -253,7 +253,7 @@ test("a fresh national overview loads the overview without pub shards and lists 
   await layers.getByRole("button", { name: "List view of venues on the map" }).click();
   const list = page.locator('.mobileSheetPortal[data-sheet-kind="venue-list"]');
   await expect(list.getByRole("status").filter({ hasText: /areas in view/ })).toBeVisible();
-  await expect(list.getByRole("list", { name: "Areas with listed pints" }).getByRole("button").first()).toContainText(/from £\d+\.\d{2}/);
+  await expect(list.getByRole("list", { name: "Areas with pint prices" }).getByRole("button").first()).toContainText(/from £\d+\.\d{2}/);
   await list.getByRole("button", { name: "Close and return to the UK and Ireland map", exact: true }).click();
   await expect(list).toHaveCount(0);
 

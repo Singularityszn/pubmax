@@ -2,7 +2,7 @@
 
 // Rank at the moment: the card below a receipt. It never renders for a
 // signed-out viewer, it asks "Which did you prefer?" at most three times per
-// visit, it shows names and listed prices but no score, and "Tell your lot"
+// visit, it shows names and listed prices but no score, and "Tell your mates"
 // rides the save only when the person turned it on.
 
 import { act } from "react";
@@ -209,9 +209,9 @@ describe("RankAfterVisitCard", () => {
     await click('[data-band="loved"]');
     expect(host.querySelector('[data-band]')).toBeNull();
     await act(async () => check.resolve(json({ entries: [{ ...LIST[0], venueId: "seven-stars" }] })));
-    expect(host.querySelector('[data-testid="rank-after-visit"]')?.textContent).toContain("is in your pubs, ranked.");
-    expect(host.textContent).not.toContain("Your lot will see it.");
-    expect(host.textContent).not.toContain("It stayed private this time.");
+    expect(host.querySelector('[data-testid="rank-after-visit"]')?.textContent).toContain("is ranked.");
+    expect(host.textContent).not.toContain("Your mates can see that.");
+    expect(host.textContent).not.toContain("Only you can see that.");
     expect(shares).toBe(1);
     expect(net.post).toHaveBeenCalledTimes(1);
   });
@@ -225,7 +225,7 @@ describe("RankAfterVisitCard", () => {
     expect(host.querySelector('[data-testid="rank-after-visit-retry"]')).not.toBeNull();
     net.get.mockResolvedValue(json({ entries: [{ ...LIST[0], venueId: "seven-stars", band: "not_for_me" }] }));
     await click('[data-testid="rank-after-visit-retry"]');
-    expect(host.textContent).toContain("is in your pubs, ranked.");
+    expect(host.textContent).toContain("is ranked.");
     expect(net.post).toHaveBeenCalledTimes(1);
   });
 
@@ -253,7 +253,7 @@ describe("RankAfterVisitCard", () => {
     await act(async () => { band.click(); band.click(); });
     expect(placements).toBe(1);
     await act(async () => answer.resolve({ response: json({}), body: { entries: [{ ...LIST[0], venueId: "seven-stars", band: "not_for_me" }] } }));
-    expect(host.textContent).toContain("is in your pubs, ranked.");
+    expect(host.textContent).toContain("is ranked.");
   });
 
   it("renders nothing for a signed-out viewer and never asks the list", async () => {
@@ -263,7 +263,7 @@ describe("RankAfterVisitCard", () => {
     expect(net.get).not.toHaveBeenCalled();
   });
 
-  it("sends shareToLot only when Tell your lot is on, and remembers it on this device", async () => {
+  it("sends shareToLot only when Tell your mates is on, and remembers it on this device", async () => {
     await render();
     const toggle = host.querySelector<HTMLInputElement>('.rankAfterVisit__lot input')!;
     expect(toggle.checked).toBe(false);
@@ -282,6 +282,6 @@ describe("RankAfterVisitCard", () => {
     await flush();
     const sent = JSON.parse(String(net.post.mock.calls[0]![1].body));
     expect(sent.shareToLot).toBe(true);
-    expect(host.textContent).toContain("Your lot will see it.");
+    expect(host.textContent).toContain("Your mates can see that.");
   });
 });

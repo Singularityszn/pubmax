@@ -38,14 +38,13 @@ import {
 } from "@/lib/pubPal";
 import PalPortrait from "./PalPortrait";
 import PalHomeAsk from "./PalHomeAsk";
-import PalOnboardingScreen, { PAL_FIRST_STEP, PAL_SETUP_STEPS, signalCopy } from "./PalOnboardingScreen";
+import PalOnboardingScreen, { PAL_FIRST_STEP, PAL_SETUP_STEPS } from "./PalOnboardingScreen";
 import PalMeetingAsk from "./PalMeetingAsk";
 import PalNightQuestion from "./PalNightQuestion";
 import PalSignInGate from "./PalSignInGate";
 import SiteNav from "@/components/nav/SiteNav";
 import PalQuestStamps from "./PalQuestStamps";
 import PalYear from "./PalYear";
-import PalPrint from "./PalPrint";
 import { useYearDoor } from "./useYearDoor";
 import { palGenomeFor } from "@/lib/palGenome";
 import { createPalVoiceSignal } from "@/lib/palVoiceSignal";
@@ -71,15 +70,15 @@ const DEFAULT_PRIVACY: PrivacyState = {
 };
 
 const palStateSpeech: Record<PalAnimationState, string> = {
-  idle: "Ready when you are.",
-  noticing: "I hear you. Give me a second.",
+  idle: "Ready.",
+  noticing: "One moment.",
   listening: "I'm listening. Nothing from this chat becomes a memory.",
-  thinking: "Checking what's on record.",
+  thinking: "Looking that up.",
   speaking: "Here's what I found.",
-  celebrating: "Saved. Nice one.",
-  sleeping: "I'm on mute. Tap Muted below when you want me back.",
-  waking: "Awake. I'll speak when you ask.",
-  error: "That failed. Text chat still works, and nothing was saved.",
+  celebrating: "Saved.",
+  sleeping: "I'm muted. Tap Muted below to turn me back on.",
+  waking: "I'm back. I'll speak when you ask.",
+  error: "That didn't work and nothing was saved. You can still type.",
 };
 
 // The stored Pal is a cached copy. A full or blocked localStorage costs that
@@ -129,8 +128,8 @@ function PalTasteToggle({
   return (
     <button type="button" disabled={disabled} onClick={() => onToggle(!on)} aria-pressed={on}>
       <span>
-        <strong>Taste read {on ? "on" : "off"}</strong>
-        <small>{on ? "Your favourite drink, diary, drops and saves shape picks" : "Pal won't read your favourite drink, diary, drops or saves"}</small>
+        <strong>Personal picks {on ? "on" : "off"}</strong>
+        <small>{on ? "Uses your favourite drink, diary, prices and saved pubs" : "Pal won't use your favourite drink, diary, prices or saved pubs"}</small>
       </span>
     </button>
   );
@@ -160,7 +159,7 @@ function PalMeetingScreen({
   const speech = palMeetingSpeech(yearDoor);
   const meet = (
     <button type="button" onClick={onMeet} disabled={!clientReady || pending} aria-busy={pending || undefined}>
-      Meet your Pub Pal
+      Set up Pub Pal
     </button>
   );
   return (
@@ -168,15 +167,15 @@ function PalMeetingScreen({
       <Screen
         as="section"
         className="palMeetingStage"
-        title="Plan your night with Pub Pal"
+        title="Pub Pal"
         titleId="pal-meeting-title"
         lede={yearDoor
-          ? "See the nights, pubs and prices you logged this year."
-          : "Tell me where you fancy going and what you’d pay for a pint."}
+          ? "See your nights, pubs and prices this year."
+          : "Say where you want to go and what you want to spend."}
         answer={
           <>
             <PalMeetingAsk question={speech} />
-            {pending ? <p role="status">Opening your Pub Pal…</p> : null}
+            {pending ? <p role="status">Loading…</p> : null}
           </>
         }
         // This is a form screen: its one painted control is the chat box's
@@ -184,13 +183,12 @@ function PalMeetingScreen({
         secondary={
           <>
             {meet}
-            <p>You choose your Pal’s look, voice and what it can remember.</p>
             <MapDoorLink>Back to the map</MapDoorLink>
           </>
         }
       >
         <div className="palMeetingPortrait">
-          <PalPortrait appearance={appearance} name="Unclaimed Pub Pal" state="noticing" priority sizes="(max-width: 1023px) 136px, min(25.6rem, 35.2vw)" />
+          <PalPortrait appearance={appearance} name="Pub Pal" state="noticing" priority sizes="(max-width: 1023px) 136px, min(25.6rem, 35.2vw)" />
           <svg className="palNote" viewBox="0 0 84 80" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true">
             <path d="m15 29 20-6 6 32-15 5zM18 35l17-5m7-7 21 6-11 31-14-4m5-26 18 6M35 16l-4-5m11 4 1-8m5 10 5-4M19 69q22-4 44-1" />
           </svg>
@@ -207,7 +205,7 @@ function PalMeetingScreen({
 
 /** The Pal asks only what the screen gives a way to answer. */
 function palMeetingSpeech(yearDoor: boolean): string {
-  return yearDoor ? "Shall we read your year back?" : "What are you after tonight?";
+  return yearDoor ? "Do you want to see your year?" : "What do you want to do tonight?";
 }
 
 function PalHomeScreen({
@@ -268,61 +266,55 @@ function PalHomeScreen({
         <div className="palHomeCopy">
           <p className="palEyebrow">Your Pub Pal</p>
           <h1 id="pal-home-title" tabIndex={-1}>{pal.name}</h1>
-          <p>Your {signalCopy[pal.appearance.signalAffinity].toLowerCase()} {pal.appearance.species}, set up for your nights out. You decide what it can do.</p>
-          <div className="palPrintRow">
-            <PalPrint print={genome.print} />
-            <span>{pal.name}&apos;s print</span>
-          </div>
           <PalHomeAsk palName={pal.name} memories={memories} />
           <PubPalVoice muted={pal.muted} onStateChange={setPalAnimationState} palName={pal.name} signal={voiceSignal} appearance={pal.appearance} genome={genome} onMemoryChange={onMemoryChange} />
         </div>
       </section>
       <PalNightQuestion muted={pal.muted} palName={pal.name} />
-      <PalYear palName={pal.name} print={genome.print} readsAccount={palTasteAllowed(proposalPreferences)} />
+      <PalYear print={genome.print} readsAccount={palTasteAllowed(proposalPreferences)} />
       <PalQuestStamps pal={pal} print={genome.print} />
       <section className="palControls" aria-labelledby="pal-controls-title">
         <div>
           <h2 id="pal-controls-title">Settings</h2>
-          <p>Your Pal only talks when you ask. It only remembers facts you&apos;ve approved.</p>
+          <p>Pal only talks when you ask and only remembers what you approve.</p>
         </div>
         <div className="palControlGrid">
           <button type="button" disabled={controlSaving || saving} onClick={() => void updateControl({ muted: !pal.muted })} aria-pressed={pal.muted}>
             {pal.muted ? <VolumeX size={ICON_SIZE.inline} /> : <Volume2 size={ICON_SIZE.inline} />}
-            <span><strong>{pal.muted ? "Muted" : "Voice allowed"}</strong><small>{pal.muted ? "Tap to allow voice" : "Tap to mute everywhere"}</small></span>
+            <span><strong>{pal.muted ? "Muted" : "Voice allowed"}</strong><small>{pal.muted ? "Tap to allow voice" : "Tap to mute Pal everywhere"}</small></span>
           </button>
           <button type="button" disabled={controlSaving || saving} onClick={() => void updateControl({ hidden: !pal.hidden })} aria-pressed={pal.hidden}>
             {pal.hidden ? <EyeOff size={ICON_SIZE.inline} /> : <Eye size={ICON_SIZE.inline} />}
-            <span><strong>{pal.hidden ? "Hidden" : "Visible"}</strong><small>{pal.hidden ? "Pal shortcuts are off" : "Pal can appear in shortcuts"}</small></span>
+            <span><strong>{pal.hidden ? "Hidden" : "Visible"}</strong><small>{pal.hidden ? "Pal buttons are hidden" : "Pal buttons show on Home, Plan and Map"}</small></span>
           </button>
           {/* Pals walk together (lib/crewPals.ts): off until the person turns it
               on, and only crew members of the same plan ever see it. */}
           <button type="button" disabled={controlSaving || saving} onClick={() => void updateControl({ crewVisible: pal.crewVisible !== true })} aria-pressed={pal.crewVisible === true}>
             <UsersRound size={ICON_SIZE.inline} />
-            <span><strong>{pal.crewVisible ? "Shown to your crew" : "Private to you"}</strong><small>{pal.crewVisible ? "Your crew sees it walk on a plan's map" : "Tap to let your crew see it walk on a plan's map"}</small></span>
+            <span><strong>{pal.crewVisible ? "Shown on plans" : "Private to you"}</strong><small>{pal.crewVisible ? "Everyone on your plan sees your Pal on its map" : "Tap to show your Pal to everyone on your plan"}</small></span>
           </button>
           <button type="button" disabled={controlSaving || saving} onClick={() => void updateProposalPreference("memories", !proposalPreferences.memories)} aria-pressed={proposalPreferences.memories}>
             <ShieldCheck size={ICON_SIZE.inline} />
-            <span><strong>Memory proposals {proposalPreferences.memories ? "on" : "off"}</strong><small>{proposalPreferences.memories ? "Every suggestion still needs your approval" : "Pal won't suggest facts to remember"}</small></span>
+            <span><strong>Memory suggestions {proposalPreferences.memories ? "on" : "off"}</strong><small>{proposalPreferences.memories ? "You approve each one" : "Pal won't suggest facts to remember"}</small></span>
           </button>
           <button type="button" disabled={controlSaving || saving} onClick={() => void updateProposalPreference("routes", !proposalPreferences.routes)} aria-pressed={proposalPreferences.routes}>
             <MapPinned size={ICON_SIZE.inline} />
-            <span><strong>Route proposals {proposalPreferences.routes ? "on" : "off"}</strong><small>{proposalPreferences.routes ? "Only suggests. You confirm every change" : "Pal won't suggest route changes"}</small></span>
+            <span><strong>Route suggestions {proposalPreferences.routes ? "on" : "off"}</strong><small>{proposalPreferences.routes ? "You confirm every change" : "Pal won't suggest route changes"}</small></span>
           </button>
           <PalTasteToggle on={palTasteAllowed(proposalPreferences)} disabled={controlSaving || saving} onToggle={(next) => void updateProposalPreference("taste", next)} />
           <button className="palDanger" type="button" disabled={controlSaving || saving} onClick={() => void removePal()}>
             <Trash2 size={ICON_SIZE.inline} />
-            <span><strong>Delete {pal.name}</strong><small>Deletes the Pal and every confirmed memory</small></span>
+            <span><strong>Delete {pal.name}</strong><small>Deletes your Pal and all its memories</small></span>
           </button>
         </div>
       </section>
       <section className="palMemoryControls" aria-labelledby="pal-memory-title">
         <div className="palMemoryControls__header">
           <div>
-            <p className="palEyebrow">Memories</p>
-            <h2 id="pal-memory-title">What {pal.name} remembers.</h2>
-            <p>Only facts you approve shape suggestions. Correct or delete any of them. Your audio and full chat transcripts never become memories.</p>
+            <h2 id="pal-memory-title">What {pal.name} remembers</h2>
+            <p>Pal only uses facts you approve. You can edit or delete them. Audio and chat transcripts are never saved as memories.</p>
           </div>
-          <button type="button" onClick={() => void exportMemories()} disabled={saving}><Download size={16} /> Download my memories</button>
+          <button type="button" onClick={() => void exportMemories()} disabled={saving}><Download size={16} /> Download memories</button>
         </div>
         {memories.length ? (
           <ul className="palMemoryList">
@@ -331,20 +323,20 @@ function PalHomeScreen({
                 <div className="palMemoryList__meta"><span>{memory.kind.replaceAll("_", " ")}</span><small>{memory.provenance.replaceAll("_", " ")}</small></div>
                 {editingMemoryId === memory.id ? (
                   <div className="palMemoryList__edit">
-                    <label><span>Correct this memory</span><textarea value={editingMemoryValue} onChange={(event) => setEditingMemoryValue(event.target.value)} maxLength={500} rows={3} disabled={saving} /></label>
-                    <div><button type="button" disabled={saving || !editingMemoryValue.trim()} onClick={() => void saveMemoryCorrection(memory.id)}>Save correction</button><button type="button" className="palSecondary" disabled={saving} onClick={() => { setEditingMemoryId(""); setEditingMemoryValue(""); }}>Cancel</button></div>
+                    <label><span>Edit this memory</span><textarea value={editingMemoryValue} onChange={(event) => setEditingMemoryValue(event.target.value)} maxLength={500} rows={3} disabled={saving} /></label>
+                    <div><button type="button" disabled={saving || !editingMemoryValue.trim()} onClick={() => void saveMemoryCorrection(memory.id)}>Save</button><button type="button" className="palSecondary" disabled={saving} onClick={() => { setEditingMemoryId(""); setEditingMemoryValue(""); }}>Cancel</button></div>
                   </div>
                 ) : (
                   <p>{memory.value}</p>
                 )}
                 <div className="palMemoryList__actions">
-                  {editingMemoryId !== memory.id ? <button type="button" disabled={saving} onClick={() => beginMemoryCorrection(memory)}>Correct</button> : null}
+                  {editingMemoryId !== memory.id ? <button type="button" disabled={saving} onClick={() => beginMemoryCorrection(memory)}>Edit</button> : null}
                   <button type="button" className="palDanger" disabled={saving} onClick={() => void removeMemory(memory)}><Trash2 size={16} /> Delete</button>
                 </div>
               </li>
             ))}
           </ul>
-        ) : <div className="palMemoryEmpty"><ShieldCheck /><p>No saved memories yet. {pal.name} can still help with tonight&apos;s route.</p></div>}
+        ) : <div className="palMemoryEmpty"><ShieldCheck /><p>No memories yet.</p></div>}
         {error ? <p className="palError" role="alert">{error}</p> : null}
       </section>
     </main>
@@ -579,7 +571,7 @@ export default function PalExperience() {
         }),
       }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { pal?: PubPal; error?: string };
-      if (!response.ok || !body.pal) throw new Error(errorMessageFrom(body, "We couldn't create your Pal."));
+      if (!response.ok || !body.pal) throw new Error(errorMessageFrom(body, "Couldn't create your Pal. Try again."));
 
       const next = body.pal;
       if (activeOwnerRef.current !== ownerId || next.ownerId !== ownerId) return;
@@ -592,7 +584,7 @@ export default function PalExperience() {
       clearPalOnboardingDraft(draftOwner);
     } catch (cause) {
       if (activeOwnerRef.current !== ownerId) return;
-      setError(cause instanceof Error ? cause.message : "We couldn't create your Pal.");
+      setError(cause instanceof Error ? cause.message : "Couldn't create your Pal. Try again.");
     } finally {
       if (palMutationRef.current === lock) {
         palMutationRef.current = null;
@@ -618,7 +610,7 @@ export default function PalExperience() {
       }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { pal?: PubPal; error?: unknown };
       if (!response.ok || !body.pal) {
-        throw new Error(errorMessageFrom(body, "We couldn't save that Pal setting."));
+        throw new Error(errorMessageFrom(body, "Couldn't save that setting. Try again."));
       }
       if (activeOwnerRef.current !== ownerId || body.pal.ownerId !== ownerId) return;
       setPal(body.pal);
@@ -635,7 +627,7 @@ export default function PalExperience() {
       setError(
         offlineOrMessage(cause instanceof Error
             ? cause.message
-            : "We couldn't save that Pal setting.")
+            : "Couldn't save that setting. Try again.")
       );
     } finally {
       if (controlSavingRef.current === lock) {
@@ -664,7 +656,7 @@ export default function PalExperience() {
         body: JSON.stringify({ proposalPreferences }),
       }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { pal?: PubPal; error?: string };
-      if (!response.ok || !body.pal) throw new Error(errorMessageFrom(body, "We couldn't save your suggestion settings."));
+      if (!response.ok || !body.pal) throw new Error(errorMessageFrom(body, "Couldn't save that setting. Try again."));
       if (activeOwnerRef.current !== ownerId || body.pal.ownerId !== ownerId) return;
       setPal(body.pal);
       writeStored(LOCAL_PAL_KEY, body.pal);
@@ -674,7 +666,7 @@ export default function PalExperience() {
       setPal(previous);
       setPrivacy((current) => ({ ...current, proposeMemories: previous.proposalPreferences.memories }));
       writeStored(LOCAL_PAL_KEY, previous);
-      setError(cause instanceof Error ? cause.message : "We couldn't save your suggestion settings.");
+      setError(cause instanceof Error ? cause.message : "Couldn't save that setting. Try again.");
       setPalAnimationState("error");
     } finally {
       if (controlSavingRef.current === lock) {
@@ -703,7 +695,7 @@ export default function PalExperience() {
         body: JSON.stringify({ value: editingMemoryValue }),
       }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { memory?: PubPalMemory; error?: string };
-      if (!response.ok || !body.memory) throw new Error(errorMessageFrom(body, "We couldn't save that correction."));
+      if (!response.ok || !body.memory) throw new Error(errorMessageFrom(body, "Couldn't save that memory. Try again."));
       if (activeOwnerRef.current !== ownerId) return;
       setMemories((current) => current.map((memory) => memory.id === memoryId ? body.memory! : memory));
       setEditingMemoryId("");
@@ -711,7 +703,7 @@ export default function PalExperience() {
       playPalAnimation("celebrating", 900);
     } catch (cause) {
       if (activeOwnerRef.current !== ownerId) return;
-      setError(cause instanceof Error ? cause.message : "We couldn't save that correction.");
+      setError(cause instanceof Error ? cause.message : "Couldn't save that memory. Try again.");
       setPalAnimationState("error");
     } finally {
       if (palMutationRef.current === lock) {
@@ -722,7 +714,7 @@ export default function PalExperience() {
   };
 
   const removeMemory = async (memory: PubPalMemory) => {
-    if (!pal || palMutationRef.current || controlSavingRef.current || !window.confirm(`Delete this confirmed memory?\n\n${memory.value}`)) return;
+    if (!pal || palMutationRef.current || controlSavingRef.current || !window.confirm(`Delete this memory?\n\n${memory.value}`)) return;
     const ownerId = pal.ownerId;
     const lock = { ownerId, requestId: ++controlRequestIdRef.current };
     palMutationRef.current = lock;
@@ -731,7 +723,7 @@ export default function PalExperience() {
     try {
       const response = await authedActionFetch(`/api/pub-pal/memories/${encodeURIComponent(memory.id)}`, { method: "DELETE" }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { error?: string };
-      if (!response.ok) throw new Error(errorMessageFrom(body, "We couldn't delete that memory."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't delete that memory. Try again."));
       if (activeOwnerRef.current !== ownerId) return;
       setMemories((current) => current.filter((item) => item.id !== memory.id));
       if (editingMemoryId === memory.id) {
@@ -740,7 +732,7 @@ export default function PalExperience() {
       }
     } catch (cause) {
       if (activeOwnerRef.current !== ownerId) return;
-      setError(cause instanceof Error ? cause.message : "We couldn't delete that memory.");
+      setError(cause instanceof Error ? cause.message : "Couldn't delete that memory. Try again.");
     } finally {
       if (palMutationRef.current === lock) {
         palMutationRef.current = null;
@@ -761,7 +753,7 @@ export default function PalExperience() {
       const response = await authedActionFetch("/api/pub-pal/memories/export", {}, { requiresIdentity: true });
       if (!response.ok) {
         const body = await response.json().catch(() => ({})) as { error?: string };
-        throw new Error(errorMessageFrom(body, "We couldn't download your Pal's memories."));
+        throw new Error(errorMessageFrom(body, "Couldn't download memories. Try again."));
       }
       const blob = await response.blob();
       if (activeOwnerRef.current !== ownerId) return;
@@ -773,7 +765,7 @@ export default function PalExperience() {
       URL.revokeObjectURL(href);
     } catch (cause) {
       if (activeOwnerRef.current !== ownerId) return;
-      setError(cause instanceof Error ? cause.message : "We couldn't download your Pal's memories.");
+      setError(cause instanceof Error ? cause.message : "Couldn't download memories. Try again.");
     } finally {
       if (palMutationRef.current === lock) {
         palMutationRef.current = null;
@@ -783,7 +775,7 @@ export default function PalExperience() {
   };
 
   const removePal = async () => {
-    if (!pal || palMutationRef.current || controlSavingRef.current || !window.confirm(`Delete ${pal.name} and every confirmed memory?`)) return;
+    if (!pal || palMutationRef.current || controlSavingRef.current || !window.confirm(`Delete ${pal.name} and all its memories?`)) return;
     const ownerId = pal.ownerId;
     const lock = { ownerId, requestId: ++controlRequestIdRef.current };
     palMutationRef.current = lock;
@@ -792,7 +784,7 @@ export default function PalExperience() {
     try {
       const response = await authedActionFetch("/api/pub-pal", { method: "DELETE" }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { error?: string };
-      if (!response.ok) throw new Error(errorMessageFrom(body, "We couldn't delete your Pal."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't delete your Pal. Try again."));
       if (activeOwnerRef.current !== ownerId) return;
       revokePalVoiceCall();
       removeStored(LOCAL_PAL_KEY);
@@ -807,7 +799,7 @@ export default function PalExperience() {
       clearPalOnboardingDraft(draftOwner);
     } catch (cause) {
       if (activeOwnerRef.current !== ownerId) return;
-      setError(cause instanceof Error ? cause.message : "We couldn't delete your Pal.");
+      setError(cause instanceof Error ? cause.message : "Couldn't delete your Pal. Try again.");
     } finally {
       if (palMutationRef.current === lock) {
         palMutationRef.current = null;

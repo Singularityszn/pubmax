@@ -150,7 +150,7 @@ import { cleanText } from "./textClean";
  * rather than closing the door, which is the friction rule in docs/VOICE.md.
  */
 export const MEASURE_ASK_LINE =
-  "Pick the measure first, so a half never reads as a pint.";
+  "Pick the size first.";
 
 /**
  * Where a non-pint figure reaches, said once. The pint lane holds it out by
@@ -159,7 +159,7 @@ export const MEASURE_ASK_LINE =
  * worded rather than stored.
  */
 export const NON_PINT_PRICE_REACH_LINE =
-  "Kept on this pub’s page with its measure. Nothing but a pint sets a pint price.";
+  "Shows on this pub’s page with its size, not as a pint price.";
 
 /**
  * The measure a SOURCE'S OWN serving field states, or null when it states

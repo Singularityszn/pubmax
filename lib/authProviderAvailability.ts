@@ -213,7 +213,7 @@ function unavailableMessage(provider: SocialAuthProvider): string {
       : provider === "apple"
         ? "Apple"
         : "Microsoft";
-  return `${name} sign-in isn't available right now. Use email instead.`;
+  return `${name} sign-in isn't available. Use email.`;
 }
 
 /**

@@ -97,16 +97,16 @@ export default function OutTonightToggle({ handle }: Props) {
       if (!res.ok) {
         const status = readContributionGateStatus(body?.status);
         if (status) {
-          return { status, error: errorMessageFrom(body, "That didn't send. Give it another go.") };
+          return { status, error: errorMessageFrom(body, "Couldn't save that. Try again.") };
         }
       }
-      if (!res.ok) throw new Error(errorMessageFrom(body, "That didn't send. Give it another go."));
+      if (!res.ok) throw new Error(errorMessageFrom(body, "Couldn't save that. Try again."));
       trackEvent("out_tonight_beacon_on");
       haptic("selection-kept");
       setState({ kind: "on", areaSlug: (body.checkIn?.areaSlug as NightAreaSlug) ?? null });
     } catch (err) {
       haptic("action-refused");
-      setWriteError(err instanceof Error ? err.message : "That didn't send. Give it another go.");
+      setWriteError(err instanceof Error ? err.message : "Couldn't save that. Try again.");
     } finally {
       setBusy(false);
     }
@@ -122,13 +122,13 @@ export default function OutTonightToggle({ handle }: Props) {
         body: JSON.stringify({ handle }),
       }, { requiresIdentity: true });
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) throw new Error(errorMessageFrom(body, "That didn't send. Give it another go."));
+      if (!res.ok) throw new Error(errorMessageFrom(body, "Couldn't save that. Try again."));
       trackEvent("out_tonight_beacon_off");
       haptic("selection-released");
       setState({ kind: "off" });
     } catch (err) {
       haptic("action-refused");
-      setWriteError(err instanceof Error ? err.message : "That didn't send. Give it another go.");
+      setWriteError(err instanceof Error ? err.message : "Couldn't save that. Try again.");
     } finally {
       setBusy(false);
     }
@@ -163,7 +163,7 @@ export default function OutTonightToggle({ handle }: Props) {
           {areaName ? `You're out tonight in ${areaName}.` : "You're out tonight."}
         </p>
         <p className="beaconPrivacy">
-          Only your crew can see this. It switches off on its own in two hours.
+          Only your mates can see this. It turns off after two hours.
         </p>
         <OutTonightPlanCta variant="self" />
         {writeError ? (
@@ -189,7 +189,7 @@ export default function OutTonightToggle({ handle }: Props) {
           value={areaChoice}
           onChange={(e) => setAreaChoice(e.target.value)}
         >
-          <option value="">No area named</option>
+          <option value="">No area</option>
           {AREA_GROUPS.map((group) => (
             <optgroup key={group.cityId} label={group.cityName}>
               {group.areas.map((area) => (
@@ -200,13 +200,13 @@ export default function OutTonightToggle({ handle }: Props) {
         </select>
       </label>
       <p className="beaconPrivacy">
-        Only your crew can see this. No exact location. It switches off on its own in two hours.
+        Only your mates can see this, never your exact location. It turns off after two hours.
       </p>
       {writeError ? (
         <p className="beaconError" role="alert">{writeError}</p>
       ) : null}
       <button type="button" className="beaconButton" disabled={busy} onClick={() => void requestContribution(turnOn)}>
-        {busy ? "Turning on…" : "Turn on out tonight"}
+        {busy ? "Turning on…" : "I'm out tonight"}
       </button>
     </section>
   );

@@ -31,18 +31,16 @@ import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { usePublicWallContent } from "@/lib/usePublicWallContent";
 import { FOCUS_TRAP_EXEMPT_ATTRIBUTE } from "@/lib/useFocusTrap";
 
+const SAVE_PHOTO_LABEL = "Save a photo";
+
 const SITE_NAV_MORE_LINKS: readonly SiteNavMoreLinkItem[] = [
-  { href: "/wall", label: "Photos", description: "Pints, pubs and London in photos" },
-  { href: "/near", label: "Near", description: "Find priced pubs close to you" },
-  { href: "/guides", label: "Guides", description: "Pub of the week, short guides and famous pubs" },
-  { href: "/historic", label: "Historic", description: "Read the stories behind old pubs" },
-  {
-    href: "/spoons-value",
-    label: "Spoons",
-    description: "Every UK Wetherspoon ranked by what a tenner buys",
-  },
-  { href: "/pal", label: "Pal", description: "Ask for a pub that fits tonight" },
-  { href: "/business", label: "For pubs", description: "Run a pub? Get more people in" },
+  { href: "/wall", label: "Photos" },
+  { href: "/near", label: "Near me" },
+  { href: "/guides", label: "Guides" },
+  { href: "/historic", label: "Historic pubs" },
+  { href: "/spoons-value", label: "Wetherspoons" },
+  { href: "/pal", label: "Pub Pal" },
+  { href: "/business", label: "For pubs" },
 ];
 
 /** The More links as menu items, each a fresh copy. */
@@ -53,7 +51,7 @@ export function siteNavMoreItems(): SiteNavMoreItem[] {
 type SiteNavMoreLinkItem = {
   href: Route;
   label: string;
-  description: string;
+  description?: string;
   /** Path prefixes that mark this item current (defaults to href). */
   match?: readonly string[];
   id?: never;
@@ -100,9 +98,9 @@ export default function SiteNavMore({
   const theme = useThemeChoice();
   const { open: openPalette } = useCommandPalette();
   const utilities: SiteNavMoreItem[] = includeUtilities ? [
-    { href: momentHref(ready ? returnToFromLocation(window.location, pathname) : pathname), label: "Share a Moment", description: "Share a photo or update" },
-    { id: "search", label: "Search", description: "Find a page or action", onSelect: openPalette },
-    { id: "theme", label: ready ? themeSwitchLabel(theme) : "Theme", description: "Change the appearance on this device", onSelect: toggleThemeChoice },
+    { href: momentHref(ready ? returnToFromLocation(window.location, pathname) : pathname), label: SAVE_PHOTO_LABEL },
+    { id: "search", label: "Search", onSelect: openPalette },
+    { id: "theme", label: ready ? themeSwitchLabel(theme) : "Theme", onSelect: toggleThemeChoice },
   ] : [];
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -290,14 +288,14 @@ export default function SiteNavMore({
               {item.description ? <span className="siteNavMoreDescription">{item.description}</span> : null}
             </>
           );
-          if (!ready && (!item.href || item.label === "Share a Moment")) {
+          if (!ready && (!item.href || item.label === SAVE_PHOTO_LABEL)) {
             return <button key={item.label} type="button" role="menuitem" disabled className="siteNavMoreItem">{contents}</button>;
           }
           if (item.href) {
             const active = navPathMatches(pathname, item.match ?? [item.href]);
             return (
               <Link<string>
-                // Share a Moment's href is recomputed once the client is
+                // Save a photo's href is recomputed once the client is
                 // ready; keying by it would remount the focused item and
                 // drop the press it was about to take. Identity is the item.
                 key={item.id ?? item.label}
@@ -310,17 +308,17 @@ export default function SiteNavMore({
                 className={active ? "siteNavMoreItem isActive" : "siteNavMoreItem"}
                 aria-current={active ? "page" : undefined}
                 onPointerDown={(event) => {
-                  if (includeUtilities && item.label === "Share a Moment") event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
+                  if (includeUtilities && item.label === SAVE_PHOTO_LABEL) event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
                 }}
                 onContextMenu={(event) => {
-                  if (includeUtilities && item.label === "Share a Moment") event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
+                  if (includeUtilities && item.label === SAVE_PHOTO_LABEL) event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
                 }}
                 onClick={(event) => {
-                  if (includeUtilities && item.label === "Share a Moment") event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
+                  if (includeUtilities && item.label === SAVE_PHOTO_LABEL) event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
                   close();
                 }}
                 onNavigate={(event) => {
-                  if (!includeUtilities || item.label !== "Share a Moment") return;
+                  if (!includeUtilities || item.label !== SAVE_PHOTO_LABEL) return;
                   event.preventDefault();
                   router.push<string>(momentHref(returnToFromLocation(window.location, pathname)));
                 }}

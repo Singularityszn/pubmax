@@ -32,7 +32,7 @@ const PLAN_BUDGET_CRAWL_PENCE = 2_000;
 export const PLAN_BUDGET_CRAWL_LABEL = "£20 crawl";
 
 /** What the chip says it does, under the chip. */
-export const PLAN_BUDGET_CRAWL_NOTE = "Stops whose listed pints add up to £20 or less, one pint a stop.";
+export const PLAN_BUDGET_CRAWL_NOTE = "One pint a stop, £20 or less in total.";
 
 /**
  * The words the chip adds to an ask, or the ask itself when it already names a
@@ -110,7 +110,7 @@ export function planBudgetLedger(
   const limit = formatGbp(limitPence / 100);
   if (stops.some((stop) => currencyForVenueId(stop.venueId) !== "GBP")) {
     return { limit, totalPence: null, fits: null, allPintServingsKnown: false,
-      summary: "This budget is in pounds. We can’t check it against prices in euros." };
+      summary: "Your budget is in pounds. These prices are in euros." };
   }
   let totalPence: number | null = 0;
   let allPintServingsKnown = stops.length > 0;
@@ -123,7 +123,7 @@ export function planBudgetLedger(
   const fits = totalPence === null ? null : totalPence <= limitPence;
   const basis = allPintServingsKnown ? "for one pint at each stop" : "in listed prices";
   const summary = totalPence === null
-    ? `No total yet: a stop has no listed pint price, so we cannot say it fits ${limit}.`
+    ? `No total yet. One stop has no pint price.`
     : `${formatGbp(totalPence / 100)} ${basis}, ${fits ? "inside" : "over"} your ${limit}.`;
   return { limit, totalPence, fits, allPintServingsKnown, summary };
 }
@@ -143,9 +143,9 @@ export function planBudgetMissLine(input: {
   cheapest: readonly PlanBudgetMissStop[] | null;
 }): string {
   const limit = formatGbp(input.limitPence / 100);
-  const head = `No ${input.stopCount}-stop route in ${input.areaName} fits ${limit} for one listed pint at each stop.`;
+  const head = `No ${input.stopCount}-stop route in ${input.areaName} fits ${limit} for one pint at each stop.`;
   if (!input.cheapest || input.cheapest.length === 0) {
-    return `${head} We could not find a fully priced route to compare.`;
+    return head;
   }
   const total = input.cheapest.reduce((sum, stop) => sum + stop.pricePence, 0);
   const names = input.cheapest.map((stop) => stop.venueName);

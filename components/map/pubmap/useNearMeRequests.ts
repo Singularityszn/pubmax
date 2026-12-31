@@ -164,7 +164,7 @@ export function useNearMeRequests({
     if (carried?.cityId !== cityId) {
       if (trip?.cityId === cityId && Date.now() - Number(trip.at) < TRIP_LASTS_MS) {
         const button = trip.crawl ? "Pubs near me" : isMobileViewport() ? "Near me" : "Use my location";
-        setNearbyError(`${getCity(cityId).displayName} didn’t load the first time. Press “${button}” again.`);
+        setNearbyError(`${getCity(cityId).displayName} didn’t load. Tap “${button}” again.`);
         if (trip.crawl) openPlanning();
       }
       return;

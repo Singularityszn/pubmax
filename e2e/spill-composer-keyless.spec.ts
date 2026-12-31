@@ -36,7 +36,7 @@ test("keyless mobile priced submit refuses an unverified handle without saving",
   await form.getByRole("textbox", { name: "Drink", exact: true }).fill("Codex test pint");
 
   // The story is optional, behind the disclosure.
-  await form.getByRole("button", { name: "Add a photo or story" }).click();
+  await form.getByRole("button", { name: "Add a photo or note" }).click();
   await form.getByLabel("Story").fill(story);
 
   await attachSpillBill(form);

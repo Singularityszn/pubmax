@@ -47,22 +47,22 @@ describe("verified Social post card", () => {
 
     expect(html).toContain('<details class="socialPostWhy">');
     expect(html).toContain("<summary>Why this post?</summary>");
-    expect(html).toContain("You and @alice follow each other, and this one is for mutuals only.");
-    expect(html).toContain("Newest first. We don&#x27;t rank posts by likes, and nobody can pay to be here.");
-    expect(html).toContain("Mute or block someone on their profile to stop seeing their posts.");
+    expect(html).toContain("You and @alice are mates. Only mates can see this post.");
+    expect(html).toContain("Newest first. Nobody can pay to be here.");
+    expect(html).toContain("To stop seeing someone&#x27;s posts, mute or block them on their profile.");
     expect(html).not.toContain("<button");
     expect(html).not.toContain("For You");
 
     const own = renderToStaticMarkup(
       createElement(SocialPostCard, { post: protectedPost, lane: "following" }),
     );
-    expect(own).toContain("It&#x27;s your post. Only your mutuals can see it.");
+    expect(own).toContain("It&#x27;s your post. Only your mates can see it.");
     expect(own).not.toContain("Mute or block");
 
     const nearby = renderToStaticMarkup(
       createElement(SocialPostCard, { post: { ...theirs, visibility: "public" }, lane: "nearby" }),
     );
-    expect(nearby).toContain("It&#x27;s a public post tagged Camden.");
+    expect(nearby).toContain("This public post is tagged Camden.");
   });
 });
 

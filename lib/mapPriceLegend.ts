@@ -93,21 +93,21 @@ export type MapPriceLegendContext = (
 // shows the cheapest price in that price's band colour and its venue count
 // under it; a disc with no listed pint prints its count.
 const PRICE_CLUSTER_NOTE =
-  "A cluster is a plain disc. When a pub in it lists a pint price, it shows the cheapest one, in that price's own band colour, with how many venues it holds underneath. Otherwise it shows the venue count.";
+  "Pubs close together share a circle. It shows the cheapest pint and how many places.";
 
 // Where no pub lists a PINT price on a disc (a drink view, or a map of non-pub
 // venues only), the disc says its count.
 const COUNT_CLUSTER_NOTE =
-  "A cluster is a plain disc. The number is every venue in it. Zoom in to see each one's band.";
+  "The number is how many places are here. Zoom in to see them.";
 
 const SPOONS_CLUSTER_NOTE =
-  "A cluster is a plain disc. The number is every venue in it. Zoom in to see each pub's value band.";
+  "The number is how many places are here. Zoom in to see each pub.";
 
 const SPOONS_EMPTY_CLUSTER_NOTE =
-  "No pub in view is in the ranking. A cluster shows every venue in it.";
+  "No ranked pubs here. The number is how many places are here.";
 
 const FOOD_CLUSTER_NOTE =
-  "Food prices do not colour this map. A cluster shows every venue in it.";
+  "The number is how many places are here.";
 
 const PRICE_CLUSTER: MapKeyCluster = { note: PRICE_CLUSTER_NOTE, sample: "£4.00", samplePriced: true };
 
@@ -120,7 +120,7 @@ const MAP_SHAPES: MapKeyEntry[] = [
     id: "pub-drink",
     label: "Pint, wine, cocktail or spirit glass",
     detail:
-      "Pub. The glass follows its recorded drinks or the drink view you chose. Where there is room, a priced pub shows its price on a pill. The dots on the pill give its band: one for the cheapest band, three for the dearest.",
+      "Pub. Dots by the price: one is cheap, three is expensive.",
   },
   { id: "bar", label: "Coupe glass", detail: "Bar." },
   { id: "late-food", label: "Skewer", detail: "Late food." },
@@ -128,7 +128,7 @@ const MAP_SHAPES: MapKeyEntry[] = [
   {
     id: "base-pub",
     label: "Hollow circle and dot",
-    detail: "Pub on the UK base map. No map price.",
+    detail: "Pub with no price yet.",
   },
   {
     id: "landmark",
@@ -146,12 +146,12 @@ const MAP_MARKS: [MapKeyEntry, ...MapKeyEntry[]] = [
   {
     id: "tonight-opportunity",
     label: "Amber point with a blue halo",
-    detail: "Place in the Events overlay for tonight.",
+    detail: "Event tonight.",
   },
   {
     id: "pint-drop",
     label: "Blue ring",
-    detail: "This pub has a visible Pint Drop.",
+    detail: "Someone logged a price here.",
   },
   { id: "quiz", label: "Amber ring", detail: "Quiz on tonight." },
   { id: "sport", label: "Bright blue ring", detail: "Live sport shown here." },
@@ -160,12 +160,12 @@ const MAP_MARKS: [MapKeyEntry, ...MapKeyEntry[]] = [
   {
     id: "public-listing",
     label: "Thin brass ring",
-    detail: "Pub added from a public listing.",
+    detail: "Pub from a pub guide.",
   },
   {
     id: "base-selected",
     label: "Single selection ring",
-    detail: "UK base pub you selected.",
+    detail: "Pub you selected, no price yet.",
   },
   {
     // A selection reads in ink, never coral: a solid ink pill, or two ink
@@ -191,24 +191,24 @@ const ROUTE_MARKS: MapKeyEntry[] = [
   {
     id: "straight-route",
     label: "Dashed line",
-    detail: "Straight estimate while a road route is unavailable.",
+    detail: "Straight line. No street route.",
     colour: "var(--route-line)",
   },
   {
     id: "leg-time",
     label: "Small time bubble",
-    detail: "Minutes on foot for that leg. A ~ before the minutes marks a straight-line estimate.",
+    detail: "Minutes on foot. ~ means a straight-line estimate.",
   },
   {
     id: "chosen-way",
     label: "Dotted line, then a coloured line",
-    detail: "The way you chose to the next stop in Night Mode. Dots are on foot. A ride wears its TfL line colour.",
+    detail: "Your way to the next stop. Dots are walking. Colours are TfL lines.",
     colour: "var(--route-line)",
   },
 ];
 
 const NO_ALCOHOL_NOTE =
-  "The no-alcohol view has no separate pin shape. It uses alcohol-free and soft drink prices. Missing prices stay grey.";
+  "No-alcohol shows alcohol-free and soft drink prices. Grey means no price.";
 
 // The band rows print the thresholds lib/priceBand.ts cut, never a typed
 // figure, so the legend and the pin cannot name two different £s.
@@ -218,7 +218,7 @@ function priceRows(noun: string, area?: PriceBandArea): MapPriceLegendRow[] {
     { label: priceBandLegendLabel("average", area), symbol: "££", tone: "amber" },
     { label: priceBandLegendLabel("expensive", area), symbol: "£££", tone: "red" },
     {
-      label: `No ${noun} price on the map`,
+      label: `No ${noun} price`,
       symbol: "?",
       tone: "grey",
     },
@@ -258,7 +258,7 @@ function otherLimitsNote(
   others: readonly PriceBandArea[],
 ): string | null {
   if (others.length === 0) return null;
-  if (others.length > 2) return "Other places in this view have their own limits. Zoom in to see them.";
+  if (others.length > 2) return "Other places have their own limits. Zoom in to see them.";
   return others
     .map((other) => {
       const place = other?.city ? `In ${getCity(other.city).displayName}` : `Outside ${getCity(area?.city).displayName}`;
@@ -271,22 +271,22 @@ function otherLimitsNote(
 function mixedPriceRows(area?: PriceBandArea): MapPriceLegendRow[] {
   return [
     {
-      label: `${priceBandLegendLabel("cheap", area)}; low for its venue type`,
+      label: `${priceBandLegendLabel("cheap", area)}; low for its type`,
       symbol: "£",
       tone: "green",
     },
     {
-      label: `${priceBandLegendLabel("average", area)}; middle for its venue type`,
+      label: `${priceBandLegendLabel("average", area)}; middle for its type`,
       symbol: "££",
       tone: "amber",
     },
     {
-      label: `${priceBandLegendLabel("expensive", area)}; high for its venue type`,
+      label: `${priceBandLegendLabel("expensive", area)}; high for its type`,
       symbol: "£££",
       tone: "red",
     },
     {
-      label: "No pint or venue price on the map",
+      label: "No price",
       symbol: "?",
       tone: "grey",
     },
@@ -296,22 +296,22 @@ function mixedPriceRows(area?: PriceBandArea): MapPriceLegendRow[] {
 function typeRelativePriceRows(): MapPriceLegendRow[] {
   return [
     {
-      label: "Low for its venue type",
+      label: "Low for its type",
       symbol: "£",
       tone: "green",
     },
     {
-      label: "Middle for its venue type",
+      label: "Middle for its type",
       symbol: "££",
       tone: "amber",
     },
     {
-      label: "High for its venue type",
+      label: "High for its type",
       symbol: "£££",
       tone: "red",
     },
     {
-      label: "No venue price on the map",
+      label: "No price",
       symbol: "?",
       tone: "grey",
     },
@@ -390,7 +390,7 @@ function mapMarks(
           {
             id: "story-band",
             label: "Coloured ring",
-            detail: "Pub in the place story you chose.",
+            detail: "Pub in the story you chose.",
             colour: storyColour,
           },
         ]
@@ -407,7 +407,7 @@ function routeMarks(storyColour: string | null): MapKeyEntry[] {
             id: "story-corridor",
             label: "Broad translucent line",
             detail:
-              "Line joining the landmarks in the place story you chose.",
+              "Landmarks in the story you chose.",
             colour: storyColour,
           },
         ]
@@ -422,20 +422,20 @@ function drinkHint(
 ): string {
   if (status === "idle" || status === "loading") {
     if (hasKnownBand) {
-      return `Loading… Pin colours show prices already loaded; pubs without one stay unknown.`;
+      return `Loading… Grey means no price yet.`;
     }
-    return `Loading… Pubs without a price stay unknown.`;
+    return `Loading…`;
   }
   if (status === "degraded") {
     if (hasKnownBand) {
-      return `We could not refresh the ${drink} prices just now. Pin colours still show prices already loaded; pubs without one stay unknown.`;
+      return `Couldn't refresh ${drink} prices. Some may be missing.`;
     }
-    return `We could not read the ${drink} prices just now, so no pub is coloured by one yet.`;
+    return `Couldn't load ${drink} prices.`;
   }
   if (status === "partial") {
-    return `Pin colours follow ${drink} prices, read from part of the list. Pubs without one stay unknown.`;
+    return `Colours show ${drink} prices. Some are missing.`;
   }
-  return `Pin colours follow ${drink} prices. Pubs without one stay unknown.`;
+  return `Colours show ${drink} prices. Grey means no price.`;
 }
 
 function drinkCluster(
@@ -447,11 +447,11 @@ function drinkCluster(
   if (buckets.some((bucket) => bucket !== 3)) return countCluster(COUNT_CLUSTER_NOTE);
   if (status === "degraded") {
     return countCluster(
-      `We could not read the ${drink} prices just now. A cluster shows every venue in it.`,
+      `Couldn't load ${drink} prices. The number is how many places are here.`,
     );
   }
   return countCluster(
-    `No ${drink} price is shown for the current venues. A cluster shows every venue in it.`,
+    `No ${drink} prices here. The number is how many places are here.`,
   );
 }
 
@@ -469,7 +469,7 @@ function defaultCluster(
     return clusterPrices ? PRICE_CLUSTER : countCluster(COUNT_CLUSTER_NOTE);
   }
   return countCluster(
-    "No current venue has a known map price. A cluster shows every venue in it.",
+    "No prices here. The number is how many places are here.",
   );
 }
 
@@ -532,7 +532,7 @@ export function mapPriceLegend(
         // WHAT THE COLOUR MEANS, AND WHAT IT DOES NOT. The figure is units in
         // a £10 round somebody else costed off a Wetherspoon menu, so the key
         // says so rather than letting a green pin read as a cheap pint.
-        hint: `Pin colours follow the units in the best £10 round at each Wetherspoon, not a pint price. ${SPOONS_VALUE_RESPONSIBLE_LINE}`,
+        hint: `Colours show units for £10 at each Wetherspoon, not pint prices. ${SPOONS_VALUE_RESPONSIBLE_LINE}`,
       },
       {
         // The cap chips filter on PINT PRICE, which is not what these pins are
@@ -546,7 +546,7 @@ export function mapPriceLegend(
               ),
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A Pint Drop at this pub. It doesn't set a pin's value band. A UK base pub keeps only the dot.",
+          "Someone logged a price here.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -560,23 +560,23 @@ export function mapPriceLegend(
         rows: priceBuckets.includes(3)
           ? [
               {
-                label: "Food pins and clusters stay grey",
+                label: "Food places",
                 symbol: "?" as const,
                 tone: "grey" as const,
               },
             ]
           : [],
-        ariaLabel: "Food map key: pins and clusters do not show prices",
+        ariaLabel: "Food map key",
         title: "Food view",
         hint:
-          "Pins and clusters stay grey. Menu prices stay on venue cards and sheets.",
+          "Open a place to see menu prices.",
       },
       {
         cluster:
           priceBuckets.length === 0 ? null : countCluster(FOOD_CLUSTER_NOTE),
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A Pint Drop at this pub. It doesn't set a food pin's colour. A UK base pub keeps only the dot.",
+          "Someone logged a price here.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -598,7 +598,7 @@ export function mapPriceLegend(
           : `${context.label} price colour key`,
         title: unreadable
           ? `${context.label} prices unavailable`
-          : `${context.label} price bands`,
+          : `${context.label} prices`,
         hint: drinkHint(drink, context.status, hasKnownBand),
       },
       {
@@ -610,7 +610,7 @@ export function mapPriceLegend(
         ),
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A Pint Drop at this pub. It doesn't set the selected drink band. A UK base pub keeps only the dot.",
+          "Someone logged a price here.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -629,8 +629,8 @@ export function mapPriceLegend(
     return declaredLegend(
       {
         rows: renderedRows(priceRows("pint", area), priceBands, "pint"),
-        ariaLabel: "Pint price key and filters",
-        title: "Pint price key and filters",
+        ariaLabel: "Pint prices",
+        title: "Pint prices",
         hint: "Show pubs at or under this pint price.",
       },
       {
@@ -638,7 +638,7 @@ export function mapPriceLegend(
         cluster: defaultCluster(priceBuckets, clusterPrices),
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A Pint Drop at this pub. A UK base pub keeps only the dot.",
+          "Someone logged a price here.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -654,15 +654,15 @@ export function mapPriceLegend(
           priceBands,
           "type-relative",
         ),
-        ariaLabel: "Venue type price colour key",
-        title: "Venue price bands",
-        hint: "Each venue pin is low, middle, or high within its own type.",
+        ariaLabel: "Price key by type of place",
+        title: "Prices",
+        hint: "Low, middle or high for its type of place.",
       },
       {
         cluster: defaultCluster(priceBuckets, clusterPrices),
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A Pint Drop at this pub. It doesn't set a non-pub venue's band. A UK base pub keeps only the dot.",
+          "Someone logged a price here.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -676,13 +676,13 @@ export function mapPriceLegend(
         rows: [],
         ariaLabel: "Map price colour key",
         title: "Map price key",
-        hint: "No venue price colours are currently drawn.",
+        hint: "No prices here.",
       },
       {
         cluster: null,
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A Pint Drop at this pub. A UK base pub keeps only the dot.",
+          "Someone logged a price here.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -694,17 +694,17 @@ export function mapPriceLegend(
     {
       rows: mixedRenderedRows(priceBands, area),
       ariaLabel:
-        "Price colour key: pub pints use pound thresholds; other venue types use relative low, middle, and high bands",
-      title: "Pint prices and other venue price bands",
+        "Price key: pints, and other places by type",
+      title: "Pints and other prices",
       hint:
-        "Pub pins use pint thresholds. Each other venue pin is low, middle, or high within its own type.",
+        "Pubs use pint prices. Other places are low, middle or high for their type.",
     },
     {
       otherLimits,
       cluster: defaultCluster(priceBuckets, clusterPrices),
       shapes: MAP_SHAPES,
       marks: mapMarks(
-        "A Pint Drop at this pub. A UK base pub keeps only the dot.",
+        "Someone logged a price here.",
         storyColour,
       ),
       routeMarks: routeMarks(storyColour),

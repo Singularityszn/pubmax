@@ -54,7 +54,7 @@ export function rankTonightPicks(
 }
 
 export function tonightDistanceLine(distanceKm: number | null): string | undefined {
-  return distanceKm === null ? undefined : `${distanceKm.toFixed(distanceKm < 9.95 ? 1 : 0)} km from destination, straight-line`;
+  return distanceKm === null ? undefined : `${distanceKm.toFixed(distanceKm < 9.95 ? 1 : 0)} km away in a straight line`;
 }
 
 export function tonightPickGroup(pick: LocatedTonightPick, hasDestination: boolean): string {

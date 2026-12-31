@@ -297,15 +297,15 @@ test.describe("Step Out weekly nudge opt-in (390x844)", () => {
     const registration = page.waitForRequest(
       (request) => request.method() === "POST" && new URL(request.url()).pathname === "/api/push-tokens",
     );
-    await panel.getByRole("button", { name: "Turn weekly nudge on" }).click();
-    await expect(panel.getByText("Weekly nudge on · one push a week maximum.")).toBeVisible({ timeout: 10_000 });
+    await panel.getByRole("button", { name: "Turn on" }).click();
+    await expect(panel.getByText("On. One a week at most.")).toBeVisible({ timeout: 10_000 });
     expect(state.enabled).toBe(true);
     const registrationRequest = await registration;
     expect(registrationRequest.postDataJSON()).toMatchObject({ platform: "web", token: expect.stringMatching(/^webpush:/) });
     expect((await registrationRequest.response())?.status()).toBe(200);
 
-    await panel.getByRole("button", { name: "Turn weekly nudge off" }).click();
-    await expect(panel.getByText("Weekly nudge off.", { exact: true })).toBeVisible({ timeout: 10_000 });
+    await panel.getByRole("button", { name: "Turn off" }).click();
+    await expect(panel.getByText("Off.", { exact: true })).toBeVisible({ timeout: 10_000 });
     expect(state.enabled).toBe(false);
     expect(state.pushTokenMethods).toEqual(["POST"]);
     await expect.poll(() => page.evaluate(() => (
@@ -327,12 +327,12 @@ test.describe("Step Out weekly nudge opt-in (390x844)", () => {
 
     await page.goto("/u/you#alerts", { waitUntil: "domcontentloaded" });
     const panel = page.getByTestId("step-out-nudge-pref");
-    await expect(panel.getByRole("button", { name: "Turn weekly nudge off" })).toBeVisible({
+    await expect(panel.getByRole("button", { name: "Turn off" })).toBeVisible({
       timeout: 20_000,
     });
 
-    await panel.getByRole("button", { name: "Turn weekly nudge off" }).click();
-    await expect(panel.getByText("Weekly nudge off.", { exact: true })).toBeVisible({ timeout: 10_000 });
+    await panel.getByRole("button", { name: "Turn off" }).click();
+    await expect(panel.getByText("Off.", { exact: true })).toBeVisible({ timeout: 10_000 });
     expect(state.enabled).toBe(false);
     expect(state.cheapPintEnabled).toBe(true);
     await expect.poll(() => page.evaluate(() => (

@@ -124,7 +124,7 @@ async function openProfile(page: Page, fixture: Fixture, account: AccountKey = "
 }
 
 function card(page: Page) {
-  return page.getByRole("group", { name: "Rank your first ten" });
+  return page.getByRole("group", { name: "Rank ten pubs" });
 }
 
 function dialog(page: Page) {
@@ -162,7 +162,7 @@ test.describe("first ten ranking", () => {
     await startSession(page);
     await pickPub(page, "anch", "The Anchor");
     await dialog(page).getByRole("button", { name: "Loved it" }).click();
-    await expect(dialog(page).getByRole("heading", { name: "Which did you prefer?" })).toBeVisible();
+    await expect(dialog(page).getByRole("heading", { name: "Which do you prefer?" })).toBeVisible();
     await preferNew(page, "The Anchor", ["The Crown"]);
     await expect(dialog(page).getByRole("heading", { name: "The Anchor is in" })).toBeVisible();
     await expect(dialog(page)).toContainText("3 of 10 ranked");
@@ -195,7 +195,7 @@ test.describe("first ten ranking", () => {
     // The reread fails too, as it would with the connection gone.
     fixture.next.GET = (route) => route.abort("internetdisconnected");
     await dialog(page).getByRole("button", { name: "It was fine" }).click();
-    await expect(dialog(page).getByRole("heading", { name: "We lost the answer" })).toBeVisible();
+    await expect(dialog(page).getByRole("heading", { name: "Couldn't check that" })).toBeVisible();
     await expect(dialog(page).getByRole("button", { name: "It was fine" })).toHaveCount(0);
     await expect(card(page)).toContainText("1 of 10 ranked");
 

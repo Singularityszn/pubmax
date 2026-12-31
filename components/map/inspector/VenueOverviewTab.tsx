@@ -124,12 +124,12 @@ import SunChaserVenueLine from "@/components/map/sunChaser/SunChaserVenueLine";
 
 const NearbyPints = lazyPanel(
   () => import("./NearbyPints"),
-  "The pint comparison did not open. Check your signal.",
+  "Couldn't open the comparison. Check your signal.",
 );
 
 const VisitReportPanel = lazyPanel(
   loadVisitReports,
-  "Visit notes did not open. Check your signal.",
+  "Couldn't open notes. Check your signal.",
 );
 
 /**
@@ -496,7 +496,7 @@ function UnpricedPubBlock({
   }
   return (
     <div className="firstDropNudge" role="note">
-      <p className="firstDropNudgeLine">{firstDropNudgeMayClaimAbsence(dropReadStatus) ? "No regular pint price logged here yet." : DROP_READ_UNAVAILABLE_LINE}</p>
+      <p className="firstDropNudgeLine">{firstDropNudgeMayClaimAbsence(dropReadStatus) ? "No pint price yet." : DROP_READ_UNAVAILABLE_LINE}</p>
       {door}
     </div>
   );
@@ -733,7 +733,7 @@ function cuisineRow(servesFood: boolean, cuisineTags: readonly string[], venueId
         <p className="cuisineServes">
           <strong>Serves food</strong>
           {cuisineTags.length === 0
-            ? ". Plates available; check the board for tonight’s kitchen."
+            ? ". Check the board for tonight’s food."
             : null}
         </p>
       ) : null}
@@ -816,7 +816,7 @@ function PubPageLink({ venue }: { venue: Venue }) {
   if (!isPubVenueKind(venue.kind)) return null;
   return (
     <Link<string> prefetch={false} className="venuePubPageLink" href={`/pubs/${encodeURIComponent(venue.id)}` as Route}>
-      See the full page
+      See more
     </Link>
   );
 }

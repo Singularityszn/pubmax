@@ -421,7 +421,7 @@ export const VENUE_PHOTO_CROSSPOST_LABEL = "Also share to your feed";
 export function venuePhotoCrosspostNote(state: VenuePhotoCrosspostState): string | null {
   if (state === "posted") return "Shared to your feed.";
   if (state === "unavailable") {
-    return "On the wall. Your feed did not take it, so nothing was shared.";
+    return "Photo added, but not shared to your feed.";
   }
   return null;
 }
@@ -432,12 +432,12 @@ export function venuePhotoCrosspostNote(state: VenuePhotoCrosspostState): string
 
 export function venuePhotoWallEmptyLine(status: VenuePhotoReadStatus): string {
   return status === "degraded"
-    ? "We could not read this wall just now. Try again in a moment."
-    : "No photos on this wall yet. Yours would be the first.";
+    ? "Couldn’t load photos. Try again."
+    : "No photos yet.";
 }
 
 export const VENUE_PHOTO_SIGN_IN_LINE =
-  "Sign in and pick a handle to add a photo to this wall.";
+  "Sign in and pick a handle to add a photo.";
 
 /**
  * An empty wall that NAMES an action has to OFFER it. The sentence above was
@@ -463,8 +463,7 @@ export function venuePhotoSignInHref(from?: string | null): Route {
  * because the write path knows the venue id and not its name.
  */
 export function venuePhotoCapLine(venueName?: string): string {
-  const where = venueName ? `on ${venueName}` : "on this pub's wall";
-  return `You have all ${VENUE_PHOTO_CAP_PER_ACCOUNT} of your photos ${where}. That is one account's limit for one pub.`;
+  return `You can add ${VENUE_PHOTO_CAP_PER_ACCOUNT} photos to ${venueName ?? "one pub"}.`;
 }
 
 /**

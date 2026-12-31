@@ -39,10 +39,10 @@ export default function AreaNewsList({
       </h2>
       {status === "unavailable" ? (
         <p className="areaNewsUnavailable" role="status">
-          Area updates are unavailable right now.
+          Couldn’t load area news.
         </p>
       ) : shown.length === 0 ? (
-        <p className="areaNewsEmpty">No current updates here.</p>
+        <p className="areaNewsEmpty">No news here right now.</p>
       ) : (
         <ul className="areaNewsList">
           {shown.map((entry) => (

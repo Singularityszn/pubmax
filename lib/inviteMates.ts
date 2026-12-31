@@ -18,7 +18,7 @@ export function invitedNight(state: PlanState): { title: string; when: string; w
   return {
     title: plan.title,
     when,
-    where: open ? `${open.venueName}${others}` : meet?.shut ? closedPubLine(meet.venueName, meet.shut) : "Meeting pub to be confirmed",
+    where: open ? `${open.venueName}${others}` : meet?.shut ? closedPubLine(meet.venueName, meet.shut) : "Pub to be confirmed",
     mapVenueId: open?.venueId ?? null,
     text: `${plan.title}, ${when}.${open ? ` Meet at ${open.venueName}.` : ""} Can you make it?`.slice(0, INVITE_TEXT_MAX),
   };

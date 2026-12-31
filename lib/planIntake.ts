@@ -59,9 +59,9 @@ export const PLAN_TIME_WINDOWS = [
 export type PlanTimeWindowId = (typeof PLAN_TIME_WINDOWS)[number]["id"];
 
 export const PLAN_BUDGET_OPTIONS = [
-  { id: "value", label: "Keep it lean", note: "Cheaper pubs", budget: "value" },
-  { id: "standard", label: "Standard", note: "A balanced night", budget: "standard" },
-  { id: "treat", label: "Treat night", note: "Room to spend more", budget: "treat" },
+  { id: "value", label: "Cheap", note: "Cheaper pubs", budget: "value" },
+  { id: "standard", label: "Standard", note: "Mid-price pubs", budget: "standard" },
+  { id: "treat", label: "Treat", note: "Pricier pubs", budget: "treat" },
 ] as const satisfies readonly {
   id: string;
   label: string;
@@ -72,7 +72,7 @@ export const PLAN_BUDGET_OPTIONS = [
 export const PLAN_ACCESSIBILITY_NEEDS = [
   { id: "step-free", label: "Step-free access" },
   { id: "accessible-toilet", label: "Accessible toilet" },
-  { id: "seating", label: "Reliable seating" },
+  { id: "seating", label: "Seating" },
   { id: "low-noise", label: "Quieter spaces" },
 ] as const;
 export type PlanAccessibilityNeed = (typeof PLAN_ACCESSIBILITY_NEEDS)[number]["id"];

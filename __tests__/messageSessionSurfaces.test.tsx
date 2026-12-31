@@ -265,7 +265,7 @@ describe("message sign-in doors", () => {
     expect(fetchState.requests).toHaveLength(0);
     expect(host.textContent).not.toContain("Loading…");
     if (outcome === "success") expect(host.textContent).toContain(createdGroup.title);
-    else expect(host.querySelector('[role="alert"]')?.textContent).toContain("Couldn’t load your conversations.");
+    else expect(host.querySelector('[role="alert"]')?.textContent).toContain("Couldn’t load your chats.");
 
     await act(async () => { await vi.advanceTimersByTimeAsync(1_400); });
     expect(fetchState.calls).toBe(2);
@@ -310,7 +310,7 @@ describe("message sign-in doors", () => {
     expect(link()?.textContent).toContain(createdGroup.title);
     expect(host.querySelector(".emptyState")).toBeNull();
     expect(host.textContent).not.toContain("Couldn’t");
-    expect(host.textContent).not.toContain("Chat with friends.");
+    expect(host.textContent).not.toContain("Chat with your mates");
     expect(host.textContent).not.toContain("Loading…");
     if (cancel) expect(cancel).toHaveBeenCalledOnce();
   });
@@ -358,13 +358,13 @@ describe("message sign-in doors", () => {
 
   it("ignores an old anonymous inbox result once the session is signed in", async () => {
     await render(createElement(MessagesInboxClient));
-    expect(host.textContent).toContain("Chat with friends.");
+    expect(host.textContent).toContain("Chat with your mates");
 
     fetchState.pending = true;
     signedIn();
     await render(createElement(MessagesInboxClient));
 
-    expect(host.textContent).not.toContain("Chat with friends.");
+    expect(host.textContent).not.toContain("Chat with your mates");
     await releaseFetch();
   });
 
@@ -473,9 +473,9 @@ describe("message sign-in doors", () => {
 
       expect(host.textContent).toContain("@demo_drinker isn’t linked to your account.");
       expect(host.querySelector('a[href="/u/you#your-details"]')?.textContent).toBe(
-        "Claim a handle",
+        "Choose a handle",
       );
-      expect(host.textContent).not.toContain("Couldn’t load your conversations.");
+      expect(host.textContent).not.toContain("Couldn’t load your chats.");
       expect(host.querySelector(".threadRetryBtn")).toBeNull();
       expect(host.querySelector('[role="alert"]')).toBeNull();
       expect(host.querySelector<HTMLButtonElement>('button[aria-label="New message"]')?.disabled).toBe(true);

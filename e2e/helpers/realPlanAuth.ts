@@ -132,7 +132,7 @@ export async function claimPublicHandle(page: Page): Promise<string> {
   const handle = `plan_test_${randomBytes(6).toString("hex")}`;
   await dialog.getByRole("textbox", { name: "Your handle", exact: true }).fill(handle);
   await expect(dialog.getByText("Handle available.", { exact: true })).toBeVisible();
-  const claimButton = dialog.getByRole("button", { name: "Claim handle", exact: true });
+  const claimButton = dialog.getByRole("button", { name: "Save handle", exact: true });
   await expect(claimButton).toBeEnabled();
   const [claimed] = await Promise.all([
     page.waitForResponse((response) => response.request().method() === "POST"

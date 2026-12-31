@@ -473,12 +473,12 @@ for (const action of ["mute", "delete", "leave", "sign out"] as const) {
     const socket = await openLiveVoice(page);
     let closed = false;
     socket.onClose(() => { closed = true; });
-    if (action === "mute") await page.getByRole("button", { name: "Voice allowed Tap to mute everywhere", exact: true }).click();
+    if (action === "mute") await page.getByRole("button", { name: "Voice allowed Tap to mute Pal everywhere", exact: true }).click();
     if (action === "delete") {
       page.once("dialog", dialog => dialog.accept());
-      await page.getByRole("button", { name: "Delete Ripley Deletes the Pal and every confirmed memory", exact: true }).click();
+      await page.getByRole("button", { name: "Delete Ripley Deletes your Pal and all its memories", exact: true }).click();
     }
-    if (action === "leave") await page.getByRole("link", { name: "Pick the pubs yourself", exact: true }).click();
+    if (action === "leave") await page.getByRole("link", { name: "Choose pubs yourself", exact: true }).click();
     if (action === "sign out") {
       hear(socket, "Show me the map");
       await expect(page).toHaveURL(/\/map(?:\?|$)/);

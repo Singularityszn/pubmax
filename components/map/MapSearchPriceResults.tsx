@@ -98,10 +98,10 @@ function resultChoices(rows: readonly SearchPriceResult[], banded: boolean, onSe
 }
 
 function localPriceMessage(local: LocalPrices | undefined, drink: string, limit: string, retry: boolean) {
-  if (local && !local.pints) return drink === "pints" ? "Try a pint price or a pub name." : `We can’t compare ${drink} prices here yet.`;
-  if (local?.status === "suspended") return "Your filters hide local pub prices.";
+  if (local && !local.pints) return drink === "pints" ? "Try a pint price or a pub name." : `No ${drink} prices to compare here.`;
+  if (local?.status === "suspended") return "Your filters hide the prices here.";
   if (local?.status === "zoom_required") return "Zoom in to see pub prices.";
-  if (retry || local?.status === "unavailable") return `We couldn't load ${drink} prices.`;
+  if (retry || local?.status === "unavailable") return `Couldn't load ${drink} prices.`;
   if (local?.euroLimit && local.rows.length && local.rows.every(({ pub }) => !pub.currency)) return "Prices here are in pounds. Clear the euro limit to compare them.";
   if (!local?.euroLimit && limit && local?.pints && onlyEuroPubs(local.rows)) return "Prices here are in euros. Clear the pound limit to compare them.";
   return limit ? `No prices for ${drink} ${limit} here.` : `No prices for ${drink} here.`;
@@ -141,7 +141,7 @@ export default function MapSearchPriceResults({ rows, local, laneLabel, beerLabe
   const waiting = local ? local.pints && (local.status === "loading" || beer?.waiting) : loading;
   const showPubs = local?.pints && local.status === "suspended" ? local.clearFilters : undefined;
   const recovery = waiting ? undefined : retry ?? showPubs ?? clear;
-  const noPrices = conflict ? "Clear the pound limit to compare prices in euros."
+  const noPrices = conflict ? "Clear the pound limit to see euro prices."
     : localPriceMessage(local, drink, limit, Boolean(retry));
   return (<>
     <div role="group" aria-label={head} className="mapSearchSuggestGroup" data-map-search-price-results="">

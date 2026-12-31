@@ -319,7 +319,7 @@ export default function PlanDescribeFirst({
             {PLAN_STEP_BY_STEP_LABEL}
           </button>
           {onMakeOwnCrawl ? (
-            <button type="button" disabled={!ready} onClick={onMakeOwnCrawl}>Pick your own pubs</button>
+            <button type="button" disabled={!ready} onClick={onMakeOwnCrawl}>Pick pubs</button>
           ) : null}
         </>
       }
@@ -359,7 +359,7 @@ export default function PlanDescribeFirst({
         ) : null}
         {ready ? null : <>
           <p id={PLAN_EARLY_BUSY_ID} className="planDescribeFirst__oneTapNote" role="status" hidden suppressHydrationWarning>Finding pubs…</p>
-          <p id={PLAN_EARLY_FAILED_ID} className="planDescribeFirst__empty" role="alert" hidden suppressHydrationWarning>The planner hasn’t loaded. Check your signal, then tap Plan it again or reload.</p>
+          <p id={PLAN_EARLY_FAILED_ID} className="planDescribeFirst__empty" role="alert" hidden suppressHydrationWarning>The planner hasn’t loaded. Check your signal and try again.</p>
           <script dangerouslySetInnerHTML={{ __html: PLAN_EARLY_SUBMIT_SCRIPT }} />
         </>}
       </div>
@@ -422,12 +422,12 @@ export default function PlanDescribeFirst({
               >
                 {/* The same two marks the step-by-step area question uses. */}
                 {rememberedArea ? <MapPin size={16} aria-hidden="true" /> : <LocateFixed size={16} aria-hidden="true" />}
-                {locating ? "Finding where you are…" : oneTapLabel(rememberedArea)}
+                {locating ? "Finding you…" : oneTapLabel(rememberedArea)}
               </button>
             </div>
           )}
           <WantedPlanChips ready={ready} onPick={submitChip} />
-          <div className="planDescribeFirst__chips" role="group" aria-label="Try an example">
+          <div className="planDescribeFirst__chips" role="group" aria-label="Examples">
             {DESCRIBE_FIRST_SHOWN_EXAMPLES.map((example) => (
               <button
                 key={example.key}

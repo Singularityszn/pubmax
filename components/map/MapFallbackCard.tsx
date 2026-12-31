@@ -56,7 +56,7 @@ export default function MapFallbackCard({
   return (
     <div className="mapFallback" role="alert">
       <strong>{heading}</strong>
-      <p>{message}{hasRecovery ? null : venues.length ? " Pick a pub from the list below." : " Browse all pubs instead."}</p>
+      <p>{message}{hasRecovery ? null : venues.length ? " Pick a pub below." : " Browse all pubs."}</p>
       <Link className="mapFallbackBrowse" href="/pubs">
         Browse all pubs
       </Link>
@@ -80,7 +80,7 @@ export default function MapFallbackCard({
         </div>
       ) : null}
       {hasRecovery ? <MapRecoveryRows /> : venues.length > 0 ? (
-        <ul className="mapFallbackVenues" aria-label="Pubs you can still browse">
+        <ul className="mapFallbackVenues" aria-label="Pubs">
           {venues.map((venue) => {
             const price = comparableVenuePint(venue, null, false);
             const evidence = mapVenueListPriceEvidence(venue, null, null, null);

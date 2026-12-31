@@ -302,8 +302,7 @@ export default async function BoroughPage({ params }: PageProps) {
       >
         {pubs.length > 0 && pubs.length < BOROUGH_COVERAGE_FLOOR ? (
           <p className="boroughThinBanner" role="status">
-            Only {pubs.length} pubs mapped in {name} so far. Every pin&rsquo;s a real
-            pub. We just haven&rsquo;t covered every street yet.
+            Only {pubs.length} pubs mapped in {name} so far.
           </p>
         ) : null}
 

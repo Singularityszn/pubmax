@@ -127,7 +127,7 @@ function TabsBoard({ board, tabs, shown, onPrices, handle }: { board: Board; tab
   const checking = prices.data?.sent.filter((row) => row.status === "pending").length ?? 0;
   const noDrinks = prices.data?.drinks.length === 0 ? (
     <p>
-      {checking > 0 ? "We’re checking the prices you sent. You can open a tab once one is confirmed." : "You have no prices yet."}{" "}
+      {checking > 0 ? "You can open a tab once we confirm a price." : "You have no prices yet."}{" "}
       {onPrices ? <button type="button" className="businessLink" onClick={onPrices}>{checking > 0 ? "See them in Prices" : "Add them in Prices"}</button> : "Ask the operator to add prices."}
     </p>
   ) : null;
@@ -237,7 +237,7 @@ function OpenTab({ onOpen, onOpened }: { onOpen: Board["open"]; onOpened: (tab: 
         <label htmlFor="business-tab-place">Table or place</label>
         <input id="business-tab-place" value={label} onChange={(event) => setLabel(event.target.value)} aria-describedby="business-tab-place-help"
           required pattern=".*\S.*" maxLength={TAB_LABEL_MAX} placeholder="Table 4" autoComplete="off" autoFocus />
-        <small id="business-tab-place-help">Say where it is, not who it’s for.</small>
+        <small id="business-tab-place-help">Don’t use the guest’s name.</small>
       </div>
       <div className="businessActions">
         <Button shape="pill" type="submit" variant="secondary" size="large" disabled={sending}>{sending ? "Opening…" : "Open"}</Button>

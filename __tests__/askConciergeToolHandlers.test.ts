@@ -207,7 +207,7 @@ describe("place-based pub search", () => {
     state.venues = [venue({ id: "pub", name: "Pub", ...CAMDEN_TOWN })];
     for (const [query, hint] of [
       ["A round for 20 quid near Camden", "How many people"],
-      ["A £20 round of cocktails for four in Camden", "compare your order"],
+      ["A £20 round of cocktails for four in Camden", "choose them in Plan"],
     ] as const) {
       const result = await runAskTool("search_venues", {}, ctx({ query }));
       expect(result.cards).toEqual([]);
@@ -785,7 +785,7 @@ describe("tonight_now", () => {
     expect(result.ok).toBe(true);
     expect(result.answerHint).toContain("1 on right now");
     expect(result.answerHint).toContain("1 still to start tonight");
-    expect(result.answerHint).toContain("No live crowd reading yet");
+    expect(result.answerHint).toContain("can't tell how busy it is");
     expect(result.cards[0]?.note).toBe("On right now");
   });
 
@@ -858,17 +858,17 @@ describe("tonight_now", () => {
     // still-to-start, and the answer is not "nothing sourced" either.
     expect(result.answerHint).toContain("1 listed tonight with no start time");
     expect(result.answerHint).not.toContain("still to start");
-    expect(result.answerHint).not.toContain("Nothing sourced");
+    expect(result.answerHint).not.toContain("Nothing listed");
   });
 
   it("degrades on a read that answered degraded, not only on one that threw", async () => {
     // The bundled read stopped throwing and started reporting itself. Zero rows
-    // from a read that did not run must not answer "Nothing sourced tonight".
+    // from a read that did not run must not answer "Nothing listed tonight".
     state.whatsOnReadStatus = "degraded";
     const result = await runAskTool("tonight_now", { area: "Soho" }, ctx());
     expect(result.degraded).toBe(true);
-    expect(result.answerHint).toContain("couldn't read tonight's listings");
-    expect(result.answerHint).not.toContain("Nothing sourced");
+    expect(result.answerHint).toContain("couldn't load what's on tonight");
+    expect(result.answerHint).not.toContain("Nothing listed");
   });
 });
 
@@ -904,7 +904,7 @@ describe("venue_drinks", () => {
     state.venues = [venue({ id: "v1", name: "The Lamb", cheapestPrice: 5 })];
     const result = await runAskTool("venue_prices", { venueId: "v1" }, ctx({ query }));
     expect(result).toMatchObject({ ok: false, cards: [], proposals: [], priceEvidence: [] });
-    expect(result.answerHint).toMatch(/can't|cannot|not prices for that item/i);
+    expect(result.answerHint).toMatch(/can't|cannot|only compare pint prices/i);
   });
 
   it.each(["How much is a pint at The Lamb?", "How much is a pint at The Lamb now?", "How much is a pint later at The Lamb?"])("states the one pint price that the map shows and excludes wine evidence: %s", async (query) => {
@@ -966,7 +966,7 @@ describe("venue_drinks", () => {
 
     const areaWord = await runAskTool("venue_drinks", { venueName: "Camden" }, ctx());
     expect(areaWord.ok).toBe(false);
-    expect(areaWord.answerHint).toContain("Name a listed pub");
+    expect(areaWord.answerHint).toContain("Name a pub");
     expect(areaWord.cards).toHaveLength(0);
   });
 
@@ -974,7 +974,7 @@ describe("venue_drinks", () => {
     state.venues = [venue({ id: "v1", name: "The Lamb", cheapestPrice: null })];
     const result = await runAskTool("venue_drinks", { venueId: "v1" }, ctx());
     expect(result.cards).toHaveLength(0);
-    expect(result.answerHint).toContain("No drink prices recorded at The Lamb yet");
+    expect(result.answerHint).toContain("No drink prices at The Lamb yet");
   });
 });
 
@@ -983,7 +983,7 @@ describe("find_desk", () => {
     const result = await runAskTool("find_desk", { area: "Angel" }, ctx({ cityId: "manchester" }));
     expect(result.ok).toBe(true);
     expect(result.cards).toHaveLength(0);
-    expect(result.answerHint).toContain("No seat data yet");
+    expect(result.answerHint).toContain("I don't know anywhere with a desk");
     expect(result.answerHint).not.toContain("Tyburnia");
   });
 
@@ -1021,7 +1021,7 @@ describe("report_occupancy", () => {
       { venueName: "Angel", level: "it's rammed" },
       ctx(),
     );
-    expect(occ.answerHint).toContain("Name the pub");
+    expect(occ.answerHint).toContain("Which pub are you in");
     expect(occ.answerHint).not.toContain("The Angel Hillingdon");
 
     const drinks = await runAskTool("venue_drinks", { venueName: "Mayfair" }, ctx());
@@ -1033,7 +1033,7 @@ describe("report_occupancy", () => {
       ctx(),
     );
     expect(clapham.answerHint).not.toContain("The Clapham North");
-    expect(clapham.answerHint).toContain("Name the pub");
+    expect(clapham.answerHint).toContain("Which pub are you in");
   });
 });
 
@@ -1047,9 +1047,9 @@ describe("venue_prices read availability", () => {
     if (degraded) {
       expect(estimate).toBeNull();
       expect(result.degraded).toBe(true);
-      expect(result.answerHint).toContain("could not be read");
+      expect(result.answerHint).toContain("I couldn't load some pint prices");
       expect(result.answerHint).not.toContain("no corroborated");
-      expect(result.cards[0]?.note).toContain("couldn't read");
+      expect(result.cards[0]?.note).toContain("couldn't load");
       expect(result.cards[0]?.note).not.toContain("No recorded pint");
     } else {
       const index = JSON.parse(readFileSync("public/data/venues_slim.json", "utf8")) as {
@@ -1075,7 +1075,7 @@ describe("venue_prices read availability", () => {
     const result = await runAskTool("venue_prices", { venueId: "priced-test-pub" }, ctx());
     expect(result.data).toMatchObject({ curatedPrice: 5, estimate: null });
     expect(result.cards[0]?.price).toBe(5);
-    expect(result.answerHint).toContain("could not be read");
+    expect(result.answerHint).toContain("I couldn't load some pint prices");
     expect(result.answerHint).toContain("pint £5.00");
     expect(result.answerHint).not.toContain("no corroborated");
   });

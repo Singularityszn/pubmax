@@ -154,7 +154,7 @@ test("M01: a capability that lands after the first read still reveals the route"
     const retry = page.getByRole("button", { name: "Retry", exact: true });
     await expect(retry).toBeVisible({ timeout: REVEAL_BUDGET_MS });
     await expect(
-      page.getByRole("link", { name: "Join the crew to see the route" }),
+      page.getByRole("link", { name: "Join to see the pubs" }),
     ).toBeVisible();
     for (const name of venueNames)
       await expect(page.locator("body")).not.toContainText(name);
@@ -178,7 +178,7 @@ test("M01: a capability that lands after the first read still reveals the route"
       });
     }
     await expect(
-      page.getByRole("link", { name: "Join the crew to see the route" }),
+      page.getByRole("link", { name: "Join to see the pubs" }),
     ).toHaveCount(0);
     expect(
       navigations(),

@@ -11,12 +11,12 @@ import { AuthActionJsonParseError, AuthActionSessionError, authedActionJson } fr
 import { initialPubPageRanking, transitionPubPageRanking, type PubPageRankingRead } from "@/lib/pubPageRankingSession";
 import { socialPubRankingPayload, socialPubRankingReadFailure } from "@/lib/socialPubRankings";
 
-const RANKING_UNAVAILABLE = "Your ranking is unavailable right now.";
-const RANKING_ACCESS_REFUSED = "We could not confirm access to your ranking.";
+const RANKING_UNAVAILABLE = "Couldn’t load your ranking. Try again.";
+const RANKING_ACCESS_REFUSED = "Couldn’t open your ranking.";
 
 const ComparePubFlow = lazyPanel(
   () => import("@/components/social/ComparePubFlow"),
-  "The ranking did not open.",
+  "Couldn’t open your ranking.",
   <p className="pubPage__rankingStatus pubPage__note" role="status">Opening your ranking…</p>,
 );
 

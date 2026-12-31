@@ -89,7 +89,7 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
 
   async function inviteMates() {
     const url = new URL("/social", window.location.origin).toString();
-    const text = "See your mates' pints and pub plans on PUBMAXX.";
+    const text = "See your mates' prices and pub plans on PUBMAXX.";
     try {
       if (navigator.share) {
         await navigator.share({ title: "Join your mates on PUBMAXX", text, url });
@@ -100,7 +100,7 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
       }
     } catch (error) {
       if ((error as { name?: unknown } | null)?.name !== "AbortError") {
-        setInviteStatus("Could not prepare the invite. Try copying the page link.");
+        setInviteStatus("Couldn't make the invite. Copy the page link instead.");
       }
     }
   }
@@ -135,7 +135,7 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
                 </p>
                 <p className="socialTonightFoot">
                   <span><span className="socialTonightFigure">{plan.memberCount}</span> going</span>
-                  <Link<string> prefetch={false} href={crewPath(plan.crewId)}>{plan.mine ? "Open" : "Ask to join"}</Link>
+                  <Link<string> prefetch={false} href={crewPath(plan.crewId)}>{plan.mine ? "Open" : "View crawl"}</Link>
                 </p>
               </li>
               );
@@ -193,7 +193,7 @@ export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, o
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.currentTarget.value)}
           placeholder="Search"
-          aria-label="Search a pub or a mate"
+          aria-label="Search pubs or mates"
         />
       </form>
       {searchStatus ? <p className="socialInviteStatus" role="status">{searchStatus}</p> : null}

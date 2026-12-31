@@ -96,7 +96,7 @@ function PriceChangedDoor({ onPriceChanged }: { onPriceChanged: () => void }) {
         type="button"
         className="vpsChangedBtn"
         onClick={onPriceChanged}
-        aria-label="The price has changed. Log the new price for this pub"
+        aria-label="Log a new price for this pub"
       >
         It&rsquo;s changed
       </button>
@@ -140,8 +140,7 @@ function EmptyStory({ venueName, line }: { venueName: string; line: string | und
       </div>
       <p className="description muted" role={line ? "status" : undefined}>
         {line ?? <>
-          No prices on record for {venueName}{" "}yet. Log what you paid, or an old price you
-          remember.
+          No prices for {venueName}{" "}yet.
         </>}
       </p>
     </section>
@@ -149,9 +148,9 @@ function EmptyStory({ venueName, line }: { venueName: string; line: string | und
 }
 
 function StoryFootnote({ named, pair, compared }: { named: boolean; pair: boolean; compared: boolean }) {
-  if (named && !pair) return <p className="vpsFootnote">No earlier price for this drink on record here.</p>;
+  if (named && !pair) return <p className="vpsFootnote">No earlier price for this drink.</p>;
   if (pair && !compared) {
-    return <p className="vpsFootnote">Price comparison unavailable. These records do not establish a change for the same drink and serving.</p>;
+    return <p className="vpsFootnote">Can&apos;t compare. The earlier price was for a different drink or size.</p>;
   }
   return null;
 }

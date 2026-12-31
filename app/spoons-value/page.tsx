@@ -31,12 +31,12 @@ const SITE_URL = "https://pubmaxxing.com";
 export const metadata: Metadata = {
   title: SPOONS_VALUE_PAGE_TITLE,
   description:
-    "Every UK Wetherspoon ranked by the alcohol units the best £10 round holds, with the round itself beside each pub.",
+    "Every UK Wetherspoon ranked by the alcohol units £10 buys, with the round beside each pub.",
   alternates: { canonical: SPOONS_VALUE_ROUTE },
   openGraph: {
     title: SPOONS_VALUE_PAGE_TITLE,
     description:
-      "Every UK Wetherspoon ranked by what a tenner actually buys, with the round beside each pub.",
+      "Every UK Wetherspoon ranked by what £10 buys, with the round beside each pub.",
     type: "website",
     url: SPOONS_VALUE_ROUTE,
     images: [{ url: "/og.png?v=20261230-uk-ireland", width: 1200, height: 630, alt: "PUBMAXX nightlife map and planner" }],
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     images: ["/og.png?v=20261230-uk-ireland"],
     title: SPOONS_VALUE_PAGE_TITLE,
-    description: "Every UK Wetherspoon ranked by what a tenner actually buys.",
+    description: "Every UK Wetherspoon ranked by what £10 buys.",
   },
 };
 
@@ -63,7 +63,7 @@ export default async function SpoonsValuePage({ searchParams }: { searchParams?:
         <main className="spoonsPage listingShell" id="main">
           <EmptyState title={SPOONS_VALUE_PAGE_TITLE}>
             {read.status === "unavailable"
-              ? "The ranking would not load. Reload the page."
+              ? "Couldn't load the ranking. Reload the page."
               : "Nothing is ranked here yet."}
           </EmptyState>
         </main>
@@ -127,7 +127,7 @@ export default async function SpoonsValuePage({ searchParams }: { searchParams?:
           ) : null}
 
           <p className="spoonsSourceNote">
-            <Link<string> prefetch={false} href={SPOONS_VALUE_MAP_HREF}>Open the Spoons map</Link>
+            <Link<string> prefetch={false} href={SPOONS_VALUE_MAP_HREF}>See it on the map</Link>
           </p>
           <SpoonsValueTable rows={rows} cuts={cuts} cut={cut} query={query} page={Number.isFinite(page) ? page : 1} />
 

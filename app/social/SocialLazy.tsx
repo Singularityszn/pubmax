@@ -84,7 +84,7 @@ export function socialLazy<P extends object>(
           // once, and never replace a newer download that has not failed.
           if (Current === Tool) Current = fresh();
         }}
-        fallback={place(<SocialToolFocus key="failed" label={label} transfer={transfer}><div role="alert">{label} could not load. <button type="button" onClick={retry}>Try again</button></div></SocialToolFocus>)}
+        fallback={place(<SocialToolFocus key="failed" label={label} transfer={transfer}><div role="alert">{label} didn&rsquo;t load. <button type="button" onClick={retry}>Try again</button></div></SocialToolFocus>)}
       >
         <Suspense fallback={place(<SocialToolFocus key="loading" label={label} transfer={transfer}>{loading}</SocialToolFocus>)}>
           <SocialToolFocus key="ready" label={label} transfer={transfer}><Tool {...props} /></SocialToolFocus>

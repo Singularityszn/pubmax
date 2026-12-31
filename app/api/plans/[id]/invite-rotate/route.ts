@@ -25,7 +25,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
 
   const { id: planId } = await context.params;
   if (!isPlanId(planId)) {
-    return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   }
 
   const state = await planStateResult(planId);
@@ -33,7 +33,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
     return publicApiError("Couldn't make a new link.", "PLAN_INVITE_ROTATE_UNAVAILABLE", 503, { retryable: true });
   }
   if (!state.plan) {
-    return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   }
 
   let body: Record<string, unknown>;

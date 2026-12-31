@@ -72,7 +72,7 @@ export default function BoroughRound({ rounds, comparison }: {
         Five pints of {first.drink} at <Link prefetch={false} href={`/pubs/${first.pub.id}`}>{first.pub.name}</Link>
         {" "}would cost <strong>{total}</strong> at the listed price.
         {" "}{withinBudget === 0
-          ? `None of the ${count} pubs in this comparison listed a pint at £5 or less.`
+          ? `None of the ${count} pubs here listed a pint at £5 or less.`
           : `${withinBudget} of ${count} pubs listed a pint at £5 or less. That puts a round within £25.`}
         {" "}Prices recorded {start === end ? `on ${start}.` : `from ${start} to ${end}.`}
       </p>
@@ -80,7 +80,7 @@ export default function BoroughRound({ rounds, comparison }: {
         <Link<string> prefetch={false} href={comparison.href}>{copy.title}</Link>. {copy.totals} Prices listed {copy.period}.
       </p>}
       <div className="boroughRoundLinks">
-        <Link className="listingLink" href="/pub-crawl-cost" prefetch={false}>Set your group budget</Link>
+        <Link className="listingLink" href="/pub-crawl-cost" prefetch={false}>Work out your budget</Link>
         {nearby && <Link className="listingLink" prefetch={false} href={`/stations/${stationSlug(nearby.name)}`}>Pubs near {stationDisplayName(nearby.name)}</Link>}
       </div>
     </section>

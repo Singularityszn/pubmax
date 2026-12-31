@@ -209,8 +209,8 @@ export default function DrinkLanePicker({
       {twentyBuys && lane !== "tea" ? <TwentyBuysChip drink={mapDrinkPickLane(lane)} /> : null}
       <p className="drinkLanePickerNote">
         {active?.isDefault && !pintLabel
-          ? "Pin colours follow the cheapest pint on record."
-          : `Pin colours follow ${pintLabel ?? active?.noun ?? "drink"} prices. Pubs without a price stay grey.`}
+          ? "Colours show the cheapest pint."
+          : `Colours show ${pintLabel ?? active?.noun ?? "drink"} prices. Grey means no price.`}
       </p>
       {coverage ? <DrinkCoverage category={lane} coverage={coverage} /> : null}
       {!coverage && note ? (

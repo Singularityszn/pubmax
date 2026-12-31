@@ -146,33 +146,33 @@ describe("FindYourLot relation", () => {
 it("creates a mutual link only after consent, revokes it, and clears it on an account switch", async () => {
   const token = "a".repeat(64);
   expect(follow.request).not.toHaveBeenCalled();
-  expect(host.textContent).not.toContain("Revoke all mutual links");
+  expect(host.textContent).not.toContain("Turn off all auto-add links");
   follow.request.mockImplementation(async (_href: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body));
     return json(body.action === "create_invite" ? { token, maxAccepts: 25, expiresAt: "2099-01-01" } : { status: "ok" });
   });
   function consentButton() {
-    const button = [...host.querySelectorAll("button")].find((item) => item.textContent?.includes("create mutual link"));
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent?.includes("make auto-add link"));
     if (!button) throw new Error("Consent button missing.");
     expect(button.classList.contains("uiButton--secondary")).toBe(true);
     return button;
   }
   await act(async () => consentButton().click());
   expect(host.querySelector("code")?.textContent).toContain(`?t=${token}`);
-  expect(host.textContent).toContain("Revoke all mutual links");
-  expect(host.textContent).not.toContain("Agree and create mutual link");
-  const revokeAll = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke all mutual links");
+  expect(host.textContent).toContain("Turn off all auto-add links");
+  expect(host.textContent).not.toContain("Agree and make auto-add link");
+  const revokeAll = [...host.querySelectorAll("button")].find((item) => item.textContent === "Turn off all auto-add links");
   if (!revokeAll) throw new Error("Revoke-all button missing.");
   expect(revokeAll.classList.contains("uiButton--ghost")).toBe(true);
   await act(async () => revokeAll.click());
-  expect(host.textContent).toContain("All mutual links revoked");
-  expect(host.textContent).not.toContain("Revoke all mutual links");
+  expect(host.textContent).toContain("All auto-add links are off");
+  expect(host.textContent).not.toContain("Turn off all auto-add links");
   identity.handle = "bob";
   identity.revision += 1;
   await act(async () => root?.render(createElement(FindYourLot)));
   expect(host.querySelector("code")?.textContent).toContain("/add/bob");
   expect(host.textContent).not.toContain(token);
-  expect(host.textContent).not.toContain("Revoke all mutual links");
+  expect(host.textContent).not.toContain("Turn off all auto-add links");
   expect(follow.request.mock.calls.map((call) => JSON.parse(String(call[1]?.body)).action)).toEqual(["create_invite", "revoke_all_invites"]);
 });
 
@@ -193,7 +193,7 @@ it("gives each person a new mutual link after each share", async () => {
     await press("Copy link");
     expect(copied[0]).not.toContain("?t=");
     expect(made).toBe(0);
-    await press("Agree and create mutual link");
+    await press("Agree and make auto-add link");
     await press("Copy link");
     await press("Copy link");
     expect(copied.slice(1).map((url) => new URL(url).searchParams.get("t"))).toEqual(tokens.slice(0, 2));
@@ -217,9 +217,9 @@ it("makes no new link when a share finishes after every link is revoked", async 
     if (!button) throw new Error(`${label} missing.`);
     await act(async () => button.click());
   };
-  await press("Agree and create mutual link");
+  await press("Agree and make auto-add link");
   await press("Copy link");
-  await press("Revoke all mutual links");
+  await press("Turn off all auto-add links");
   await act(async () => finishShare());
   expect(follow.request.mock.calls.map((call) => JSON.parse(String(call[1]?.body)).action)).toEqual(["create_invite", "revoke_all_invites"]);
   expect(host.querySelector("code")?.textContent).not.toContain("?t=");
@@ -232,14 +232,14 @@ it("still offers a new mutual link on a later visit, while an earlier one is act
   await act(async () => root?.render(createElement(FindYourLot)));
   await act(async () => host.querySelector<HTMLButtonElement>("button")?.click());
   const labels = [...host.querySelectorAll("button")].map((item) => item.textContent);
-  expect(labels).toContain("Agree and create mutual link");
-  expect(labels).toContain("Revoke all mutual links");
+  expect(labels).toContain("Agree and make auto-add link");
+  expect(labels).toContain("Turn off all auto-add links");
 });
 
 it("drops a create-invite response that arrives after an account switch", async () => {
   let release: (response: Response) => void = () => undefined;
   follow.request.mockImplementationOnce(() => new Promise<Response>((resolve) => { release = resolve; }));
-  const button = [...host.querySelectorAll("button")].find((item) => item.textContent?.includes("create mutual link"));
+  const button = [...host.querySelectorAll("button")].find((item) => item.textContent?.includes("make auto-add link"));
   if (!button) throw new Error("Consent button missing.");
   await act(async () => button.click());
   identity.handle = "bob";
@@ -253,15 +253,15 @@ it("drops a create-invite response that arrives after an account switch", async 
 it("keeps the shown mutual link when the server refuses revoke-all", async () => {
   const token = "b".repeat(64);
   follow.request.mockResolvedValueOnce(json({ token, maxAccepts: 25, expiresAt: "2099-01-01" }));
-  const consent = [...host.querySelectorAll("button")].find((item) => item.textContent?.includes("create mutual link"));
+  const consent = [...host.querySelectorAll("button")].find((item) => item.textContent?.includes("make auto-add link"));
   if (!consent) throw new Error("Consent button missing.");
   await act(async () => consent.click());
   expect(host.querySelector("code")?.textContent).toContain(`?t=${token}`);
   follow.request.mockResolvedValueOnce(json({ error: { message: "Unavailable" } }, 503));
-  const revokeAll = [...host.querySelectorAll("button")].find((item) => item.textContent === "Revoke all mutual links");
+  const revokeAll = [...host.querySelectorAll("button")].find((item) => item.textContent === "Turn off all auto-add links");
   if (!revokeAll) throw new Error("Revoke-all button missing.");
   await act(async () => revokeAll.click());
-  expect(host.textContent).not.toContain("All mutual links revoked");
+  expect(host.textContent).not.toContain("All auto-add links are off");
   expect(host.querySelector('[role="status"]')?.textContent).toBeTruthy();
   expect(host.querySelector("code")?.textContent).toContain(`?t=${token}`);
 });

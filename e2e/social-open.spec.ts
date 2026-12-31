@@ -166,7 +166,7 @@ test.describe("social open dress rehearsal", () => {
 
     await page.getByLabel("Your handle").fill(access.handle!);
     await expect(page.getByText("Handle available.")).toBeVisible();
-    await page.getByRole("button", { name: "Claim handle" }).click();
+    await page.getByRole("button", { name: "Save handle" }).click();
 
     const feed = page.getByRole("link", { name: "Feed", exact: true });
     await expect(feed).toBeVisible();
@@ -361,12 +361,12 @@ test.describe("crawl preview journeys", () => {
         await page.getByRole("button", { name: "Ask to join", exact: true }).click();
         await page.getByRole("button", { name: "Send request" }).click();
       } else {
-        await expect(page.getByRole("heading", { name: "Create your handle" })).toBeVisible();
-        await page.getByRole("link", { name: "Create handle" }).click();
+        await expect(page.getByRole("heading", { name: "Choose a handle" })).toBeVisible();
+        await page.getByRole("link", { name: "Choose handle" }).click();
       }
       await page.getByLabel("Your handle").fill("night_owl");
       await expect(page.getByText("Handle available.")).toBeVisible();
-      await page.getByRole("button", { name: "Claim handle", exact: true }).click();
+      await page.getByRole("button", { name: "Save handle", exact: true }).click();
       await expect(page.getByRole("heading", { name: preview.title })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Choose a handle to use Social." })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Ask to join", exact: true })).toBeVisible();

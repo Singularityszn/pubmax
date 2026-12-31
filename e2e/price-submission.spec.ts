@@ -347,7 +347,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
   await expect(handleField).toHaveValue("night_owl");
   await expect(onboarding.getByRole("status")).toHaveText("Handle available.");
   const claimHandle = onboarding.getByRole("button", {
-    name: "Claim handle",
+    name: "Save handle",
   });
   await expect(claimHandle).toBeEnabled();
   await claimHandle.click();
@@ -409,7 +409,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
   await expect(stamp.locator("xpath=following-sibling::*[1]")).toContainText(
     "@night_owl",
   );
-  const impactLink = submit.getByRole("link", { name: "See your impact" });
+  const impactLink = submit.getByRole("link", { name: "See your prices" });
   await expect(impactLink).toHaveAttribute(
     "href",
     "/u/night_owl#contribution-impact",
@@ -426,7 +426,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
   // price on it. "Marked on the map" closes the loop in-session (captain
   // decision 2026-07-26), and the receipt carries no corroboration hedge.
   await expect(stamp).toContainText("Marked on the map");
-  await expect(submit.getByText("Its pin now shows this dot.")).toBeVisible();
+  await expect(submit.getByText("Its pin now has this dot.")).toBeVisible();
   await expect(submit).not.toContainText(/second independent drinker/i);
 
   // Under the wine lens the sheet gives one beer figure, the pin's. The lone

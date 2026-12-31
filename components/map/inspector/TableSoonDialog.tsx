@@ -60,8 +60,8 @@ function MyTable({ venueId, row, onRefresh, checking }: { venueId: string; row: 
   return (
     <div className="tableRequestForm">
       <strong>{tableRequestDayLabel(row.date)} at {row.time} · {row.partySize} people</strong>
-      <span role="status">{uncertain && checking ? "Checking your table…" : description}</span>
-      {uncertain && !checking && <span role="alert">Your request is still active. Try cancelling again.</span>}
+      <span role="status">{uncertain && checking ? "Loading…" : description}</span>
+      {uncertain && !checking && <span role="alert">Couldn&apos;t cancel. Your request is still active. Try again.</span>}
       {canCancel(row) && stage !== "cancelled" && !(uncertain && checking) ? (
         stage === "sure" ? <div className="tableRequestRow">
           <Button type="button" variant="secondary" onClick={() => void withdraw()}>Yes, cancel</Button>
@@ -100,8 +100,8 @@ export default function TableSoonDialog({ origin, venue, onClose, data, onReques
         {data?.requests.map(row => <MyTable key={row.id} venueId={venue.id} row={row} onRefresh={onRefresh} checking={checking} />)}
         {data?.open ? <Button type="button" variant="secondary" onClick={onRequest}>Ask for another table</Button> :
           <p className="tableRequestSoon" role="status">
-            {data === undefined ? "Checking tables…" : data === null ? "We could not check tables just now."
-              : "This pub does not take new requests here."}
+            {data === undefined ? "Checking tables…" : data === null ? "Couldn't check tables."
+              : "This pub isn't taking requests here."}
           </p>}
         {data === null && <Button type="button" variant="secondary" onClick={onRefresh} disabled={checking}>
           {checking ? "Checking…" : "Try again"}

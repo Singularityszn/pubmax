@@ -122,7 +122,7 @@ test("an unpriced Manchester pub shows its estimate as a plain price", async ({ 
   await page.goto(`/map/manchester?sel=${encodeURIComponent(id)}&at=${venue.lat},${venue.lng}`, { waitUntil: "domcontentloaded" });
   await expectMapLoadingFrameReleased(page);
   await expect(page.getByRole("heading", { name: venue.name, exact: true })).toBeVisible();
-  await expect(page.getByText("Loading full pub details…", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Loading…", { exact: true })).toHaveCount(0);
   // The hero prints the estimate as a figure without a hedge or legend.
   await expect(page.locator('[data-venue-hero-price] [data-price-estimate]')).toHaveText(/^£\d+\.\d{2}$/);
   await expect(page.locator(".venueActionCard")).not.toContainText(/est\.|Estimat/);

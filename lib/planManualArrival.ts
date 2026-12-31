@@ -33,7 +33,7 @@ export function resolvePlanManualArrival(input: {
     || Boolean(input.recoveredRoute && input.recoveredDraft?.entryMode !== "manual");
   const currentStops = arrivalSpent ? input.recoveredRoute?.stops : input.recoveredDraft?.stops;
   const repeatedNotice = intent && input.recoveredRoute && currentStops?.some((stop) => stop.venueId === intent.acceptedVenueId)
-    ? "That pub is already on your plan. Nothing changed." : null;
+    ? "That pub is already on your plan." : null;
   if (intent && arrivalSpent && repeatedNotice) return {
     active: false, acceptedVenueId: null, cityId: null, draft: input.recoveredDraft, intent: null, rejectedIntent: intent, rejectedVenueId: intent.acceptedVenueId,
     notice: repeatedNotice,
@@ -45,8 +45,8 @@ export function resolvePlanManualArrival(input: {
   if (input.recoveredDraft?.stops.length && cityId && !planDraftAcceptsCity(input.recoveredDraft, cityId)) {
     const draftCityId = planDraftCityId(input.recoveredDraft);
     const notice = draftCityId
-      ? `That pub is in ${getCity(cityId).displayName}, a different city, so it wasn’t added. Your plan stays in ${getCity(draftCityId).displayName}.`
-      : "We couldn’t check which city your plan is in, so this pub wasn’t added.";
+      ? `That pub is in ${getCity(cityId).displayName}. Your plan is in ${getCity(draftCityId).displayName}, so we didn’t add it.`
+      : "Couldn’t add this pub. We don’t know your plan’s city.";
     return {
       active: false, acceptedVenueId: null, cityId: null, draft: input.recoveredDraft, intent: null, rejectedIntent: intent, rejectedVenueId: acceptedVenueId,
       notice,

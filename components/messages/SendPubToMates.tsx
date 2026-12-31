@@ -138,7 +138,7 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
   const summary = unfinished ? [
     sent.length > 0 ? `Sent to ${matesLabel(sent.length)}.` : "",
     error,
-    unsure.length > 0 ? `${unsure.length === 1 ? nameOf(unsure[0]!) : matesLabel(unsure.length)} may have it already. Finishing won’t send it twice.` : "",
+    unsure.length > 0 ? `${unsure.length === 1 ? nameOf(unsure[0]!) : matesLabel(unsure.length)} may have it already. It won’t send twice.` : "",
   ].filter(Boolean).join(" ") : error;
 
   return (
@@ -149,7 +149,7 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
           <EmptyState title="Couldn’t load your mates." action={<button type="button" onClick={retry}>Try again</button>} />
         </div>
       ) : mates.length === 0 ? (
-        <EmptyState title="No mates to send to yet." action={<Link<string> href={ADD_FRIENDS_HREF} prefetch={false}>Add friends</Link>}>
+        <EmptyState title="No mates to send to yet." action={<Link<string> href={ADD_FRIENDS_HREF} prefetch={false}>Add mates</Link>}>
           You’re mates when you follow each other.
         </EmptyState>
       ) : (
@@ -174,10 +174,10 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
           })}
         </ul>
       )}
-      {full ? <p className="sendPubNote" role="status">That’s the most you can pick at once.</p> : null}
+      {full ? <p className="sendPubNote" role="status">You can’t pick any more.</p> : null}
       <div className="messagesFoot">
         {summary ? <p className="sendPubError" role="alert">{summary}</p> : null}
-        {unfinished && !kept ? <p className="sendPubNote">Don’t reload before you finish. This browser can’t remember who has it.</p> : null}
+        {unfinished && !kept ? <p className="sendPubNote">Don’t reload until you finish. You could send it twice.</p> : null}
         {done ? (
           <>
             <p className="sendPubNote" role="status">Sent to {matesLabel(sent.length)}.</p>
@@ -209,7 +209,7 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
           setShareNotice("");
           void sharePubLink({ id: pub.venueId, name: pub.name, priceGbp: null }).then((line) => setShareNotice(line ?? ""));
         }}>
-          Share a link instead
+          Share link
         </Button>
         {shareNotice ? <p className="sendPubNote" role="status">{shareNotice}</p> : null}
       </div>

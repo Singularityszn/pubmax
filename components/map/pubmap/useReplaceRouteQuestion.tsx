@@ -9,7 +9,7 @@ import { nextCameraRequestToken } from "@/lib/cameraIntent";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import { MAP_ROUTE_DOOR_EVENT, NEW_PLAN, type MapRouteDoor } from "@/lib/mapRouteDoor";
 
-const ConfirmDialog = lazyPanel(() => import("@/components/messages/MessageConfirmDialog"), "The question did not open. Check your signal.");
+const ConfirmDialog = lazyPanel(() => import("@/components/messages/MessageConfirmDialog"), "That didn't open. Check your signal.");
 
 /** Loads a ready-made route, or asks first and returns true. `name` starts the question: "Pubs near me replaces your 3 stops." */
 export type ReplaceRoute = (name: string, venueIds: readonly string[], load: () => void) => boolean;
@@ -98,7 +98,7 @@ export function useReplaceRouteQuestion({ builtIds, activeCrawl, syncUrl }: {
     replaceRouteQuestion: asked ? <ConfirmDialog
       title="Replace your route?"
       line={`${asked.name} replaces your ${ownStops === 1 ? "1 stop" : `${ownStops} stops`}.`}
-      confirmLabel="Replace my route" cancelLabel="Keep my route" busy={false} error=""
+      confirmLabel="Replace" cancelLabel="Keep mine" busy={false} error=""
       onConfirm={() => { agreed.current = asked.load; answer(); }} onCancel={answer}
     /> : null,
   };

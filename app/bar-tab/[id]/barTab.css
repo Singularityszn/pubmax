@@ -102,13 +102,6 @@
   letter-spacing: 0.01em;
 }
 
-.barTabTileMemory {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--ink);
-}
 
 .barTabTileDrink {
   color: var(--ink);

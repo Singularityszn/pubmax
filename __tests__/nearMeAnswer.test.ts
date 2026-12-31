@@ -119,7 +119,7 @@ describe("rankNearMe — widening when nearby is thin", () => {
     expect(nearestListedPub(here.lat, here.lng, only)?.id).toBe(named ? "only" : undefined);
     // A crawl blames the filters only where a pub of ours is near.
     expect(noCrawlNearCopy(here.lat, here.lng, [{ id: "only", latitude: here.lat + north, longitude: here.lng }]))
-      .toMatch(named ? /those filters/ : /don’t plan crawls here yet/);
+      .toMatch(named ? /Clear a filter/ : /No crawls here yet/);
   });
 });
 
@@ -134,7 +134,7 @@ describe("nearSavingLine: what the first answer is worth against the doorstep pu
   it("states the per-pint gap between two listed prices and where the doorstep pub is", () => {
     const answer = rankNearMe(here.lat, here.lng, venues);
     expect(nearSavingLine(answer.cards, answer.nearest)).toBe(
-      "Pub cheap-far is £2.70 a pint less than Pub dear-close, the nearest pub with a listed price (£7.20, 0.1 km).",
+      "Pub cheap-far is £2.70 a pint less than Pub dear-close, the nearest pub with a price (£7.20, 0.1 km).",
     );
   });
 });

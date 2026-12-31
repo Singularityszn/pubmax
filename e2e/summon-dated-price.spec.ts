@@ -64,7 +64,7 @@ async function focusedName(page: Page): Promise<string | null> {
 }
 
 function summonDialog(page: Page): Locator {
-  return page.getByRole("dialog", { name: "Summon your mates to The Lamb" });
+  return page.getByRole("dialog", { name: "Invite mates to The Lamb" });
 }
 
 async function openSummon(page: Page): Promise<void> {
@@ -92,7 +92,7 @@ async function openSummon(page: Page): Promise<void> {
     await expect(expand).toBeVisible();
     await expand.click();
   }
-  const summon = page.getByRole("button", { name: "Summon mates to The Lamb", exact: true });
+  const summon = page.getByRole("button", { name: "Invite mates to The Lamb", exact: true });
   const dialog = summonDialog(page);
   // A tap before hydration is dropped, and the dialog's chunk loads on first open.
   await expect(async () => {
@@ -123,7 +123,7 @@ test("the committed row states no measure, so the invite goes without a price", 
   await expect.poll(() => served()?.length ?? 0).toBeGreaterThan(0);
   expect(served()!.every((row) => row.measure == null)).toBe(true);
   await dialog.getByRole("button", { name: "Share a link", exact: true }).click();
-  await expect(dialog.getByRole("status")).toHaveText("Sharing didn't open, so we copied the invite and link.");
+  await expect(dialog.getByRole("status")).toHaveText("Couldn't share, so we copied the link.");
   expect(await copied(page)).toBe(`Come to The Lamb at 2:30pm? It's on the PUBMAXX map.\n${mapLink(page)}`);
   await expect(dialog.locator("[data-summon-preview]")).toHaveCount(0);
 });
@@ -150,7 +150,7 @@ for (const { width, height, theme } of [
     const share = dialog.getByRole("button", { name: "Share a link", exact: true });
     await share.focus();
     await page.keyboard.press("Enter");
-    await expect(dialog.getByRole("status")).toHaveText("Sharing didn't open, so we copied the invite and link.");
+    await expect(dialog.getByRole("status")).toHaveText("Couldn't share, so we copied the link.");
     const text = await copied(page);
     expect(text).toBe(`Come to The Lamb at 2:30pm? It's on the PUBMAXX map: ${mapLink(page)} ${SENTENCE}`);
     const overflow = await dialog.evaluate((node) => node.scrollWidth - node.clientWidth);

@@ -8,7 +8,7 @@ import RoundPageClient from "./RoundPageClient";
 // noindex, follow:false.
 export const metadata: Metadata = {
   title: "Round",
-  description: "Join the round and see where the crew is heading next on PUBMAXX.",
+  description: "See who is out, whose round it is and which pub is next.",
   robots: { index: false, follow: false },
 };
 

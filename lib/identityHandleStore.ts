@@ -155,7 +155,7 @@ export const memoryIdentityHandleStore: IdentityHandleStore = {
 
   async claim(ownerId, handle) {
     if (isReservedContributorHandle(handle)) {
-      return { ok: false, code: "taken", error: "That handle is not available." };
+      return { ok: false, code: "taken", error: "That handle isn't available." };
     }
     const owned = currentByOwner.get(ownerId);
     if (owned) {
@@ -274,7 +274,7 @@ export const memoryIdentityHandleStore: IdentityHandleStore = {
       return { ok: true, profileId: owned.profileId, previousHandle: handle, handle };
     }
     if (isReservedContributorHandle(handle)) {
-      return { ok: false, code: "taken", error: "That handle is not available." };
+      return { ok: false, code: "taken", error: "That handle isn't available." };
     }
     const decision = evaluateHandleRename({ changedAt: owned.changedAt });
     if (!decision.allowed) {
@@ -503,7 +503,7 @@ export const supabaseIdentityHandleStore: IdentityHandleStore = {
 
   async claim(ownerId, handle) {
     if (isReservedContributorHandle(handle)) {
-      return { ok: false, code: "taken", error: "That handle is not available." };
+      return { ok: false, code: "taken", error: "That handle isn't available." };
     }
     const { data, error } = await requireSupabaseAdmin().rpc("claim_pubmaxx_handle", {
       p_user_id: ownerId,
@@ -524,7 +524,7 @@ export const supabaseIdentityHandleStore: IdentityHandleStore = {
       };
     }
     if (isReservedContributorHandle(handle)) {
-      return { ok: false, code: "taken", error: "That handle is not available." };
+      return { ok: false, code: "taken", error: "That handle isn't available." };
     }
     const { data, error } = await requireSupabaseAdmin().rpc("rename_pubmaxx_handle", {
       p_user_id: ownerId,

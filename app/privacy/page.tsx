@@ -210,7 +210,7 @@ export default function PrivacyPage() {
 
         <h3 className="legalH3">What you post</h3>
         <p className="legalBody">
-          Pint Drops (a price, a note, sometimes a photo), plans and crawl
+          Posts (a price, a note, sometimes a photo), plans and crawl
           routes, presence taps (&ldquo;I&rsquo;m here tonight&rdquo;), ratings,
           messages to other people, Visit Reports, Recommendations, and your
           memories. We keep these because they are the product. A price with no
@@ -232,7 +232,7 @@ export default function PrivacyPage() {
         </p>
         <p className="legalBody">
           You can hide your name on a public Social post. Other people then see
-          &ldquo;a PUBMAXXER&rdquo; instead of your handle, with no picture and
+          &ldquo;a visitor&rdquo; instead of your handle, with no picture and
           no link to your profile. We still store your account and handle with
           the post. Moderators can see them, and a report on the post reaches
           your account. A post with your name hidden can name a pub and tag
@@ -392,7 +392,7 @@ export default function PrivacyPage() {
           &ldquo;Find my pint&rdquo; asks your browser for your location and
           ranks nearby pubs there, so those coordinates never leave your
           device. Viewer coordinates never leave your device at full precision,
-          except when you share your live location with your crew or check in
+          except when you share your live location with your group or check in
           nearby.
           Other location features work like this:
         </p>
@@ -442,8 +442,8 @@ export default function PrivacyPage() {
             departures.
           </li>
           <li>
-            <strong>Sharing where you are with your crew:</strong>{" "}this is
-            off until you turn it on for one night, in a Plan or an Open Crew you
+            <strong>Sharing where you are with your group:</strong>{" "}this is
+            off until you turn it on for one night, in a Plan or an open group you
             are part of. Your browser asks for your location when you tap to
             share, never before. While the app is open, it sends your exact
             position to our <code>/api/plans/[id]/live-location</code> route
@@ -456,7 +456,7 @@ export default function PrivacyPage() {
             first. A confirmed Stop stops uploads from every tab and device
             for that night. Only a new tap after Stop can start sharing again,
             even if you leave and rejoin. Reloading does not resume uploads.
-            If your phone loses its signal, your crew sees where you
+            If your phone loses its signal, your group sees where you
             were last, with the time. The app does not send your location while
             it is closed or in the background.
           </li>
@@ -550,23 +550,23 @@ export default function PrivacyPage() {
       <HostedEventNotes />
 
       <section className="legalSection" aria-labelledby="crews">
-        <h2 id="crews" className="legalH2">Social Crews</h2>
+        <h2 id="crews" className="legalH2">Social groups</h2>
         <p className="legalBody">
-          A Social Crew uses its linked Planned Night title as its name. We
+          A social group uses its linked Planned Night title as its name. We
           store its visibility, owner, and roster. Visibility is private,
-          friends-only, or open. Roster data includes each member&rsquo;s account,
+          mates-only, or open. Roster data includes each member&rsquo;s account,
           role, join time and current state.
           The owner, and active members without a block between them and the owner, can
-          read the full roster and Crew-bound Plan, including its stops, night
+          read the full roster and group Plan, including its stops, night
           details, actions and ending. An active member does not need a mutual follow with the owner.
         </p>
         <p className="legalBody">
-          Private Crews appear as Unlisted. A current invite link reveals a private or friends-only Crew preview without an account.
+          Private groups appear as Unlisted. A current invite link reveals a private or mates-only group preview without an account.
           This preview can show the title, phase, start time, host handle and meeting pub name.
           A named invitee can also read a limited preview after sign-in while their invitation remains pending and unexpired.
-          Friends visibility lets current Mutuals of the owner read a limited preview with the Planned Night title,
+          Mates visibility lets current mates of the owner read a limited preview with the Planned Night title,
           phase, area, start time and their own Join Request state. That preview
-          does not show the roster or full Crew-bound Plan. Eligible signed-in readers can request a place when the host accepts requests.
+          does not show the roster or full group Plan. Eligible signed-in readers can request a place when the host accepts requests.
           A shared link does not grant membership. A block between the reader and owner in either
           direction closes the read. While a plan is open, anyone can see its
           title, your handle as host, the message and labels you post with it, its meeting pub or place, and its start
@@ -589,27 +589,27 @@ export default function PrivacyPage() {
           deciding member remain as decision history.
         </p>
         <p className="legalBody">
-          Private Crew write receipts record the actor account, action,
+          Private group write receipts record the actor account, action,
           idempotency key, content digest and returned result. They exist for
           safe retries and audit only. These write receipts are never public.
         </p>
         <p className="legalBody">
-          A moderator can correct a mistaken Crew removal. The private
-          correction record names the Crew, membership, account, reason,
+          A moderator can correct a mistaken group removal. The private
+          correction record names the group, membership, account, reason,
           moderator and date. Your data export includes your correction outcome
           and date, but excludes private review notes and staff identities.
           Deleting your account removes its correction records.
         </p>
         <p className="legalBody">
-          On an open Crew night, the host or a co-host can mark you Here or Not
+          On an open group night, the host or a co-host can mark you Here or Not
           here. It&rsquo;s their word, not a check, and it earns no points. The
-          record names the Crew, you, who marked you, the mark, its time and
+          record names the group, you, who marked you, the mark, its time and
           each change. It holds no location and nothing you bought. In the app,
-          only you and the Crew&rsquo;s hosts see it. Moderators who handle
+          only you and the group&rsquo;s hosts see it. Moderators who handle
           reports and corrections, and the operators who run PubMaxxing, can
           also see it. After the night closes, only a moderator who has never
-          been in that Crew can change it, with a reason. If a mark is wrong,
-          report it from the Crew page. Your data export includes your marks,
+          been in that group can change it, with a reason. If a mark is wrong,
+          report it from the group page. Your data export includes your marks,
           without who recorded them or why.
         </p>
         <p className="legalBody">
@@ -633,28 +633,28 @@ export default function PrivacyPage() {
           that connection and keeps only a short no-reoffer marker until choices
           close. After that close, dismissal deletes the connection at once. Blocks, mutes, suspension, removal and attendance
           corrections prevent access and invalidate affected outcomes. Account or
-          Crew deletion removes these private records in the same transaction.
+          group deletion removes these private records in the same transaction.
           Expired records stop appearing immediately. Physical cleanup can be
           delayed. A 24-hour deletion target applies only after the scheduled
           cleanup is running and verified.
         </p>
         <p className="legalBody">
           If one person blocks another while both hold a place on the same
-          Crew night, a private safety case opens for a moderator. The night
+          group night, a private safety case opens for a moderator. The night
           goes on, and nobody on it is told about the case. The case names the
-          Crew, who blocked whom, and any moderator decision with its reason.
-          Moderators who own that Crew or have ever held a place on it cannot
-          read the case. A pending request or invitation to the Crew also
+          group, who blocked whom, and any moderator decision with its reason.
+          Moderators who own that group or have ever held a place on it cannot
+          read the case. A pending request or invitation to the group also
           prevents access. So does a block with either person. The operators
           who run PubMaxxing can also read it. Guests and co-hosts can still
-          leave the Crew themselves. Your data export does not include the case.
+          leave the group themselves. Your data export does not include the case.
         </p>
         <p className="legalBody">
           After account deletion, we free your guest places and cancel the
-          Crew nights you own during cleanup. Cleanup can be delayed. Crew and roster records stay with the Crew-bound Plan. A left or
+          group nights you own during cleanup. Cleanup can be delayed. Group and roster records stay with the group Plan. A left or
           removed member keeps a terminal membership row as history rather than
           disappearing. Invitations and Join Requests keep their final states
-          until the Crew-bound Plan is deleted. Pending rows become expired
+          until the group Plan is deleted. Pending rows become expired
           rather than being rewritten as accepted or declined. Private write
           receipts stay until an account deletion request is carried out,
           unless a legal or security hold needs a narrower record for longer.
@@ -798,7 +798,7 @@ export default function PrivacyPage() {
               Person profiles and session recordings are off. Events never link
               to your account and visitor identifiers change each day.
               It also reads a small read-only slice of our database: daily counts
-              of Plans and Pint Drops by city, pub prices and pub history with
+              of Plans and logged prices by city, pub prices and pub history with
               nothing that says who sent them, and the pseudonymous account days
               described under If you make an account. We never join that
               slice to events.
@@ -909,7 +909,7 @@ export default function PrivacyPage() {
               an access need, up to forty, with the ones about what you just
               asked first. Past forty, the ones about what you asked go and the
               oldest of the rest wait for a question about them. So does a short read of your taste that we work out
-              from your profile&rsquo;s favourite drink and what you logged yourself: your usual patches, the pubs you
+              from your profile&rsquo;s favourite drink and what you logged yourself: your usual areas, the pubs you
               go back to or rated, the usual you noted for a pub in your diary, the drinks you logged a price for,
               what you usually pay for a pint, the vibes you tag and the pubs you saved. A usual or a logged price is not
               treated as a record of what you drank. Our server keeps
@@ -958,13 +958,13 @@ export default function PrivacyPage() {
               We keep that stored row until the push service reports it dead or
               you ask us to remove it.
               If you add a device for Plan alerts, we link its push token to your account and sign-in session. Eligible devices with message alerts can
-              also receive host RSVP, Plan start-change and Crew alerts unless you
+              also receive host RSVP, Plan start-change and group alerts unless you
               turn off Plan alerts for your account. We store that account preference.
               Your device stores the binding and session ordering records.
               Removing the device from Plan alerts or leaving the account detaches its Plan binding.
               We retain a hash of its token, account and session IDs, and ordering numbers to
               reject delayed requests. Plan decision IDs are kept to prevent duplicate alerts.
-              Plan start-change alerts show the host&rsquo;s name or the Plan name. Phone host RSVP alerts show the Plan name you typed on the lock screen. Crew alerts
+              Plan start-change alerts show the host&rsquo;s name or the Plan name. Phone host RSVP alerts show the Plan name you typed on the lock screen. Group alerts
               show the sender&rsquo;s name. To stop a repeated start-change alert, we keep a hash of the start pub and
               time from the last start-change alert we tried for each Plan. Deleting your account removes its Plan device bindings and session records.
               People you have exchanged messages with can see when you are online unless you turn off “Show when you’re online” in message settings. When it is off, you cannot see when others are online either. We keep only the time you were last online, replace it each time you are online, and delete it with your account. Other people never see that time.
@@ -992,7 +992,7 @@ export default function PrivacyPage() {
               The separate weekly nudge is off by default. If you turn it on,
               we store that preference against your account, bind it to the
               same web push subscription, and may send at most one push a week
-              about a pub on your list to try near your night patch, an open
+              about a pub on your list to try near your night area, an open
               plan for tonight, or a sourced deal. Turning it off stops weekly
               alerts. Other alerts can still use the browser subscription.
               Price alerts are off by default. If you turn one on, we store
@@ -1065,7 +1065,7 @@ export default function PrivacyPage() {
             do not keep the audio.
           </li>
           <li>
-            <strong>Live location shared with your crew:</strong>{" "}only your
+            <strong>Live location shared with your group:</strong>{" "}only your
             latest position, and only until you stop sharing, the Plan ends or
             6am London time, whichever is first. A confirmed Stop, leaving the
             night or the host ending the night deletes it at once. When you
@@ -1079,7 +1079,7 @@ export default function PrivacyPage() {
             profile, your Social posts, comments, quotes and stories with their
             photos and videos, your follows, cheers and saves, your memories,
             your saved lists, check-ins and Pubs to try list, and your places in
-            plans, crews and leagues. The words and photos you sent in messages
+            plans, groups and leagues. The words and photos you sent in messages
             are removed, and the people you talked to see Deleted user. The
             prices and reports you logged stay up with your handle taken off
             them. Round amounts you paid stay so other people&rsquo;s shares
@@ -1101,26 +1101,26 @@ export default function PrivacyPage() {
             link stays with the Social account until deletion. Your private date of birth stays until you clear it or delete your profile.
           </li>
           <li>
-            <strong>Social Crews:</strong>{" "}the Crew, membership history,
-            invitations and Join Requests stay with the Crew-bound Plan until
+            <strong>Social groups:</strong>{" "}the group, membership history,
+            invitations and Join Requests stay with the group Plan until
             that Plan is deleted. After account deletion, we free your guest
-            places and cancel the Crew nights you own during cleanup. Cleanup can be delayed. Private write receipts stay for safe retries
+            places and cancel the group nights you own during cleanup. Cleanup can be delayed. Private write receipts stay for safe retries
             and audit until the actor&rsquo;s account deletion request is carried
-            out, unless a legal or security hold applies. Crew removal correction
+            out, unless a legal or security hold applies. Group removal correction
             records are deleted with the affected account. Your data export includes
             the correction outcome and date, without private review notes or
-            staff identities. Crew attendance marks and their corrections
+            staff identities. Group attendance marks and their corrections
             expire 30 days after the night closes. If you report your mark,
-            only a moderator who was not in that crew reads the report, and your
+            only a moderator who was not in that group reads the report, and your
             export says when you reported it. From expiry the app stops
             showing them and leaves them out of your export, and an operator
             cleanup deletes them with your reports in batches. Deleting your
             account deletes them, your reports and the write receipts that name
-            you, at once. Crew safety cases receive a fixed expiry when they
+            you, at once. Group safety cases receive a fixed expiry when they
             open, set to 30 days after the night&apos;s planned close. From then
             no moderator can see them.
-            Deleting either account deletes them at once. Deleting the Crew
-            deletes them, except that a block made while the Crew is being
+            Deleting either account deletes them at once. Deleting the group
+            deletes them, except that a block made while the group is being
             deleted can leave one that no moderator can see. Expired and
             left-over cases are deleted when an operator runs a manual cleanup.
           </li>
@@ -1226,7 +1226,7 @@ export default function PrivacyPage() {
         <p className="legalBody">
           A portable copy you can take yourself, without asking us: open your
           avatar on Nearby, go to Settings, open Your data and choose Download JSON. It is one
-          JSON file of your memories and Moments, the prices and Pint Drops
+          JSON file of your memories, photos and notes, the prices
           you logged, and the messages you sent.
         </p>
         <p className="legalBody">

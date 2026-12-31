@@ -90,8 +90,16 @@ export function isPalDraftStopCard(card: PalCard): boolean {
 }
 
 /** What the Pal says above a draft. The list under it names the pubs, so the sentence does not. */
-export function palDraftMessage(message: string): string {
-  return message.replace(/^Proposed draft: .*?\. Open in Plan to (?:check the route|keep these pubs)\./, "Here's a draft. Swap any stop you don't fancy. Open in Plan to check the route.");
+export function palDraftMessage(message: string, proposals: readonly AskProposal[]): string {
+  return proposals.filter(isPalDraft).reduce(
+    (line, draft) => line.replace(palDraftHint(draft.stopNames), "Here's a route. Swap any stop you don't want."),
+    message,
+  );
+}
+
+/** The spoken form of a draft, for an answer with no list under it. */
+export function palDraftHint(stopNames: readonly string[]): string {
+  return `${stopNames.join(" \u2192 ")}. Open in Plan to check and save it.`;
 }
 
 /** Take the server's new route, keeping the old one for Undo. Null when it is not a swap of that one stop. */

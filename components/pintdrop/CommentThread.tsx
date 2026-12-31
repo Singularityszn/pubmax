@@ -166,7 +166,7 @@ function OwnedCommentThread({ dropId, variant = "default", ownerId }: ThreadProp
           discardBody(res);
           setError(
             res.status === 429
-              ? "You're commenting too fast. Give it a sec."
+              ? "Too many comments. Wait a moment."
               : res.status === 400
                 ? "Couldn't post that reply."
                 : "Couldn't post that comment.",

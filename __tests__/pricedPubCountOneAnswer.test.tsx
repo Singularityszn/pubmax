@@ -120,7 +120,7 @@ describe("one priced-pub count", () => {
       const output = text(renderToStaticMarkup(await page({})));
       expect(output).toContain(PINT_INDEX_NOT_READY_LINE);
       expect(output).not.toContain("No borough league yet");
-      expect(output).not.toContain("The Pint Index currently ranks");
+      expect(output).not.toContain("The Pint Index ranks");
     }
     expect(pintIndexLeagueReady(null)).toBe(false);
   });

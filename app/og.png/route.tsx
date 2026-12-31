@@ -164,8 +164,7 @@ export async function GET() {
               marginTop: 26,
             }}
           >
-            Compare listed prices at pubs near you, plan a crawl and send it to
-            your mates.
+            Compare prices near you, plan a crawl and send it to your mates.
           </div>
         </div>
 
@@ -183,7 +182,7 @@ export async function GET() {
               fontSize: 30,
             }}
           >
-            Nobody pays to rank.
+            No pub can pay to rank higher.
           </div>
           <div
             style={{

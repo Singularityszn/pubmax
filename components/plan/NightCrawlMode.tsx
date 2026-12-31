@@ -290,7 +290,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
       });
       if (target === "arrival_required") {
         setNote({
-          text: "Check in at one stop before finishing the night.",
+          text: "Check in at one stop first.",
           tone: "guidance",
         });
       } else if (target === "ending") {
@@ -383,7 +383,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
       }
       setOptimistic((previous) => ({ ...previous, ...restored }));
       setNote({
-        text: "Held on this phone. We'll try again when you've got signal.",
+        text: "Saved on this phone. It sends when you have signal.",
         tone: "pending",
       });
     });
@@ -606,10 +606,10 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
 
   const enterText = (
     <div className="nightCrawl__enterText">
-      <p className="nightCrawl__enterKicker">It&rsquo;s on tonight</p>
+      <p className="nightCrawl__enterKicker">Tonight</p>
       <p className="nightCrawl__enterLede">{canUpdatePlan
-        ? "Track stops and check in as you go."
-        : "Follow the route and crew. Join from your host’s invite link to check in as you go."}</p>
+        ? "Check in at each stop."
+        : "To check in, join from your host’s invite link."}</p>
     </div>
   );
 
@@ -640,7 +640,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
   const doneMeta: Record<"arrived" | "skipped" | "none", string> = {
     arrived: "Checked in",
     skipped: "Skipped",
-    none: "Behind you",
+    none: "Done",
   };
 
   return (
@@ -666,7 +666,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
           ) : null}
         </div>
         <button type="button" className="nightCrawl__exit" onClick={collapse}>
-          View full plan
+          Full plan
         </button>
       </div>
 
@@ -693,13 +693,13 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
             return (
               <div key={`hero-${view.index}`} className="nightCrawl__hero">
                 <NightGlance at={at} hero={hero} next={nextStop} heroPosition={heroPosition} stopCount={stops.length} visited={visitedPositions} homeHref={copy ? null : TFL_JOURNEY_PLANNER} />
-                <p className="nightCrawl__eyebrow">{finalStop ? "Last stop" : "Next up"}{closure ? null : " · head here"}</p>
+                <p className="nightCrawl__eyebrow">{finalStop ? "Last stop" : "Next up"}{closure ? null : ""}</p>
                 <h2 id="night-crawl-stop-name" className="nightCrawl__heroName"><MysteryStopTitle venueId={view.stop.venueId} name={view.stop.venueName} position={view.stop.position} alreadyVisited={visitedPositions.includes(view.stop.position)} /></h2>
-                {closure ? <p className="nightCrawl__closed"><strong>{closure}.</strong> {copy ? "Skip it." : changeTarget?.stop.venueId === view.stop.venueId ? "Skip it, or ask for another pub below." : "Skip it, or change the route in the full plan."}</p> : null}
+                {closure ? <p className="nightCrawl__closed"><strong>{closure}.</strong> {copy ? "Skip it." : changeTarget?.stop.venueId === view.stop.venueId ? "Skip it or ask for another pub." : "Skip it or change the route in the full plan."}</p> : null}
 
                 {crewChips.length > 0 ? (
                   <div className="nightCrawl__crew">
-                    <p className="nightCrawl__crewLabel">Who is where</p>
+                    <p className="nightCrawl__crewLabel">Where everyone is</p>
                     <div className="nightCrawl__crewRow">
                       {crewChips.map(({ member, chip }) => (
                         <span key={member.id} className="nightCrawl__who" data-tone={chip.tone}>
@@ -730,10 +730,10 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
                     disabled={busy !== null}
                   >
                     Skip it
-                    <small>{finalStop ? "wrap the crawl" : "jump to the next"}</small>
+                    <small>{finalStop ? "finish the night" : "go to the next stop"}</small>
                   </button>
                 </div> : <p className="nightCrawl__note" data-tone="guidance">
-                  Follow the route here. Join the crew from your host&rsquo;s invite link to check in and skip stops.
+                  To check in or skip, join from your host&rsquo;s invite link.
                 </p>}
 
                 {note ? (
@@ -764,19 +764,19 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
         <PlanLiveLocation seat={{ planId, via: "plan", memberToken: memberToken ?? undefined }} ownerKey={ownerKey} />
         <OutingSteps planId={planId} />
         <details className="nightCrawl__extras">
-          <summary>Clues and mystery stops</summary>
+          <summary>Clues and hidden stops</summary>
           <PlanMysteryControls />
           <PlanNightClues planId={planId} ownerKey={ownerKey} stops={stops} />
         </details>
         </>}
         {stops.length === 0 ? (
-          <p className="nightCrawl__final">This plan has no stops yet. Open the full plan to build the route.</p>
+          <p className="nightCrawl__final">No stops yet. Add them in the full plan.</p>
         ) : null}
       </div>
 
       {copy ? null : <a className="nightCrawl__escape" href={TFL_JOURNEY_PLANNER} target="_blank" rel="noreferrer">
         <span aria-hidden="true">&#9166;</span> Get me home
-        <small>last train or a cab</small>
+        <small>TfL journey planner</small>
       </a>}
     </section>
     </PlanNightPresentation>

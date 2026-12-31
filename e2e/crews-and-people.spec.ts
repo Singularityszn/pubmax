@@ -20,6 +20,6 @@ test.describe("Signed-out Social", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     // Either "not open to you" or the load failure. Never a member view.
     await expect(page.getByRole("heading", { name: "Who is in" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Leave this crew/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Leave group/ })).toHaveCount(0);
   });
 });

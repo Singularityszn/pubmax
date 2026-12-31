@@ -25,16 +25,16 @@ const speciesCopy = {
   robin: { title: "Robin", note: "Cheerful and sensible" },
   greyhound: { title: "Greyhound", note: "Loyal and sharp" },
   cat: { title: "Black Cat", note: "Calm and cheeky" },
-  fox: { title: "Fox", note: "Nosy and quick" },
+  fox: { title: "Fox", note: "Quick" },
   pigeon: { title: "Pigeon", note: "Knows everyone" },
   badger: { title: "Badger", note: "Steady and kind" },
-  corgi: { title: "Corgi", note: "Always up for it" },
+  corgi: { title: "Corgi", note: "Lively" },
   hound: { title: "Hound", note: "An older Pal" },
   raven: { title: "Raven", note: "An older Pal" },
-  rabbit: { title: "Rabbit", note: "Quick to say yes" },
+  rabbit: { title: "Rabbit", note: "Keen" },
   turtle: { title: "Turtle", note: "Slow and steady" },
   squirrel: { title: "Squirrel", note: "Chatty" },
-  bot: { title: "Robot", note: "Exact and chirpy" },
+  bot: { title: "Robot", note: "Exact" },
 } as const;
 
 const names = ["Miso", "Nova", "Pixel", "Chilli", "Ripley", "Bowie", "Gizmo", "Trinity", "Mabel", "Teddy", "Bonnie", "Arthur"];
@@ -45,7 +45,7 @@ const voiceCopy = {
   signal: "Bright and robotic",
 } as const;
 
-export const signalCopy = {
+const signalCopy = {
   beer: "Amber",
   gin: "Crystal",
   rum: "Copper",
@@ -68,13 +68,13 @@ const accessoryCopy: Record<PubPalAppearance["accessory"], string> = {
 };
 
 const greetings: Partial<Record<PubPalAppearance["species"], string>> = {
-  robin: "You pick the patch. I’ll find the pints.",
-  greyhound: "Three stops? I’ll keep the walks short.",
-  cat: "Quiet corner? Now you’re talking.",
-  fox: "Know a shortcut? I know a few pubs.",
-  pigeon: "Meet by the station? I’m already there.",
-  badger: "A snug, a pint and a proper catch-up.",
-  corgi: "Who’s coming? I’ll make room for the lot.",
+  robin: "Pick an area. I’ll find the pubs.",
+  greyhound: "I’ll keep the walks short.",
+  cat: "I’ll find you somewhere quiet.",
+  fox: "I know a few pubs.",
+  pigeon: "I can find pubs by the station.",
+  badger: "I’ll find somewhere to talk.",
+  corgi: "Tell me how many are coming.",
 };
 
 function PalCard({ draft, step, change }: {
@@ -171,7 +171,7 @@ function PalAccountGate({ configured, title, body }: { configured: boolean; titl
   return (
     <div className="palAccountGate">
       <LockKeyhole />
-      <div><strong>{title}</strong><p>{body}</p>{configured ? <SignInButton /> : <MapDoorLink>Explore the map</MapDoorLink>}</div>
+      <div><strong>{title}</strong><p>{body}</p>{configured ? <SignInButton /> : <MapDoorLink>Open the map</MapDoorLink>}</div>
     </div>
   );
 }
@@ -219,17 +219,17 @@ export default function PalOnboardingScreen({
       <div className="palTopbar">
         <button type="button" onClick={() => step <= PAL_FIRST_STEP ? setMode("meeting") : setStep((current) => current - 1)}><ArrowLeft size={16} /> Back</button>
         <span>{step} of {PAL_STEP_COUNT}</span>
-        <Link href="/pal/chat" prefetch={false}>Ask in writing</Link>
+        <Link href="/pal/chat" prefetch={false}>Type instead</Link>
       </div>
       <section className="palSetup" aria-labelledby="pal-step-title">
         <h1 id="pal-step-title" ref={heading} tabIndex={-1}>
-          {["Choose your Pub Pal", "Choose its look", "Choose a voice.", "You decide what stays."][step - 1]}
+          {["Choose your Pub Pal", "Choose its look", "Choose a voice", "Memory and settings"][step - 1]}
         </h1>
         <PalCard draft={draft} step={step} change={updateAppearance} />
         <div className="palStep" key={step}>
           {step === 1 && (
             <>
-              {showPalAccountGate && <PalAccountGate configured={configured} title="Pub Pal needs an account" body="Sign in now or set it up first. Your choices stay on this device until you sign in." />}
+              {showPalAccountGate && <PalAccountGate configured={configured} title="Sign in to use Pub Pal" body="You can set it up first. Your choices stay on this device until you sign in." />}
               <div className="palCast" role="group" aria-label="Pub Pals">
                 {PAL_ONBOARDING_SPECIES.map((species) => (
                   <button key={species} type="button" aria-pressed={draft.appearance.species === species} onClick={() => updateAppearance({ species })}>
@@ -285,7 +285,7 @@ export default function PalOnboardingScreen({
                 draft.personality.playfulness !== DEFAULT_PAL_DRAFT.personality.playfulness ||
                 draft.personality.energy !== DEFAULT_PAL_DRAFT.personality.energy ||
                 draft.personality.storytelling !== DEFAULT_PAL_DRAFT.personality.storytelling) ? (
-                <p>Character settings do not change replies yet. Your saved choices stay with your Pal.</p>
+                <p>Character settings don&apos;t change replies yet.</p>
               ) : null}
               <fieldset>
                 <legend className="palCastLabel">Voice</legend>
@@ -301,15 +301,15 @@ export default function PalOnboardingScreen({
           )}
           {step === 4 && (
             <>
-              <p>Pal can suggest facts to remember. You approve each one. Audio and transcripts stay out of memory.</p>
+              <p>Pal can suggest facts to remember. You approve each one. Audio and transcripts are never saved as memories.</p>
               <label className="palToggleRow">
                 <input type="checkbox" checked={privacy.proposeMemories} onChange={(event) => setPrivacy((current) => ({ ...current, proposeMemories: event.target.checked }))} />
-                <span><strong>Allow memory proposals</strong><small>{privacy.proposeMemories ? "Show each suggested fact for approval" : "Never suggest facts to remember"}</small></span>
+                <span><strong>Suggest memories</strong><small>{privacy.proposeMemories ? "You approve each one" : "Pal won't suggest any"}</small></span>
               </label>
-              <div className="palPrivacyFacts"><ShieldCheck /><p>You can see, edit or delete any memory. Safety and accuracy checks stay on.</p></div>
-              <label className="palToggleRow"><input type="checkbox" checked={privacy.visible} onChange={(event) => setPrivacy((current) => ({ ...current, visible: event.target.checked }))} /><span><strong>Show Pal shortcuts</strong><small>On Home, Plan and Map</small></span></label>
-              <label className="palToggleRow"><input type="checkbox" checked={!privacy.muted} onChange={(event) => setPrivacy((current) => ({ ...current, muted: !event.target.checked }))} /><span><strong>Allow voice controls</strong><small>Pal only speaks when you ask.</small></span></label>
-              {showPalAccountGate && <PalAccountGate configured={configured} title="Sign in to make this Pal yours" body="Your preview stays on this screen until you sign in. Nothing's saved to an account yet." />}
+              <div className="palPrivacyFacts"><ShieldCheck /><p>You can see, edit or delete any memory.</p></div>
+              <label className="palToggleRow"><input type="checkbox" checked={privacy.visible} onChange={(event) => setPrivacy((current) => ({ ...current, visible: event.target.checked }))} /><span><strong>Show Pal buttons</strong><small>On Home, Plan and Map</small></span></label>
+              <label className="palToggleRow"><input type="checkbox" checked={!privacy.muted} onChange={(event) => setPrivacy((current) => ({ ...current, muted: !event.target.checked }))} /><span><strong>Allow voice</strong><small>Pal only speaks when you ask.</small></span></label>
+              {showPalAccountGate && <PalAccountGate configured={configured} title="Sign in to save this Pal" body="Nothing is saved to an account until you sign in." />}
               {error && <p className="palError" role="alert">{error}</p>}
             </>
           )}
@@ -322,7 +322,7 @@ export default function PalOnboardingScreen({
           ) : (
             <Button variant="secondary" type="button" onClick={() => setStep(PAL_FIRST_STEP)}>Start over</Button>
           )}
-          {step === 1 && <p>Every Pal plans the same way.</p>}
+          {step === 1 && <p>All Pals plan the same way.</p>}
         </div>
       </section>
     </main>

@@ -114,7 +114,7 @@ describe("live location consent at the account boundary", () => {
       visibility.mockReturnValue("visible");
       fetcher.mockRejectedValueOnce(new Error("offline"));
       await act(async () => document.dispatchEvent(new Event("visibilitychange")));
-      expect(document.body.textContent).toContain("Couldn’t check");
+      expect(document.body.textContent).toContain("Couldn’t load locations");
       expect(document.body.textContent).not.toContain("Show everyone");
       await act(async () => vi.advanceTimersByTimeAsync(15_000));
       visibility.mockRestore();
@@ -172,7 +172,7 @@ describe("live location consent at the account boundary", () => {
 
   it.each(["503", "offline"])("withholds Resume until an unconfirmed Stop succeeds after %s", async (failure) => {
     await mountPlan();
-    await click("Share my location tonight");
+    await click("Share my location");
     await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
     let finishStop!: () => void;
     let failStop = true;
@@ -196,7 +196,7 @@ describe("live location consent at the account boundary", () => {
     failStop = false;
     await click("Stop sharing");
     expect(sharing).toBe(false);
-    await click("Share my location tonight");
+    await click("Share my location");
     expect(watch).toHaveBeenCalledTimes(2);
   });
 
@@ -205,7 +205,7 @@ describe("live location consent at the account boundary", () => {
     fetcher.mockImplementation(async (_input: unknown, init?: RequestInit) => init?.method === "PUT"
       ? Response.json({}, { status: 503 })
       : Response.json(view()));
-    await click("Share my location tonight");
+    await click("Share my location");
     const firstTap = Date.now();
     await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
     expect(clearWatch).toHaveBeenCalledWith(7);
@@ -227,7 +227,7 @@ describe("live location consent at the account boundary", () => {
 
   it("keeps the known deadline after leaving the Plan without a GPS fix", async () => {
     await mountPlan();
-    await click("Share my location tonight");
+    await click("Share my location");
     await act(async () => root.render(null));
     await act(async () => vi.advanceTimersByTimeAsync(60_000));
     expect(clearWatch).toHaveBeenCalledWith(7);
@@ -237,7 +237,7 @@ describe("live location consent at the account boundary", () => {
 
   it.each(["plan", "map"])("ends the watch when an authorised %s read closes the night", async (surface) => {
     await mountPlan();
-    await click("Share my location tonight");
+    await click("Share my location");
     await act(async () => fail?.({ code: 2 } as GeolocationPositionError));
     if (surface === "map") {
       const map = { on: vi.fn(), off: vi.fn(), getCanvasContainer: () => container } as unknown as LiveMap;
@@ -253,14 +253,14 @@ describe("live location consent at the account boundary", () => {
     const otherSeat = { ...SEAT, planId: "22222222-2222-4222-8222-222222222222" };
     fetcher.mockImplementation(async () => Response.json(view()));
     await act(async () => root.render(createElement(PlanLiveLocation, { seat: otherSeat, ownerKey: "owner-a" })));
-    await click("Share my location tonight");
+    await click("Share my location");
     expect(watch).toHaveBeenCalledTimes(2);
     await act(async () => stopLiveLocationShare(otherSeat));
   });
 
   it("does not restore sharing after a person starts, polls, then stops", async () => {
     await mountPlan();
-    await click("Share my location tonight");
+    await click("Share my location");
     await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
     await act(async () => vi.advanceTimersByTimeAsync(15_000));
     await click("Stop sharing");
@@ -294,7 +294,7 @@ describe("live location consent at the account boundary", () => {
 
   it("clears a stored sharing view after another client stops", async () => {
     await mountPlan();
-    await click("Share my location tonight");
+    await click("Share my location");
     await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
     await act(async () => vi.advanceTimersByTimeAsync(15_000));
     sharing = false;
@@ -304,7 +304,7 @@ describe("live location consent at the account boundary", () => {
     vi.setSystemTime(Date.now() + 60_000);
     await act(async () => fix({ coords: { latitude: 51.6, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
     expect(clearWatch).toHaveBeenCalledWith(7);
-    expect(container.textContent).toContain("Share my location tonight");
+    expect(container.textContent).toContain("Share my location");
     expect(container.textContent).not.toContain("Resume sharing");
     expect(container.textContent).not.toContain("Stop sharing");
   });
@@ -321,13 +321,13 @@ describe("live location consent at the account boundary", () => {
       createElement(PlanLiveLocation, { seat: SEAT, ownerKey: "owner-a" }),
       createElement(PlanLiveLocation, { seat: otherSeat, ownerKey: "owner-a" }),
     )));
-    await click("Share my location tonight");
+    await click("Share my location");
     await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
-    await click("Share my location tonight");
+    await click("Share my location");
     const panels = container.querySelectorAll("section");
-    expect(panels[0]!.textContent).toContain("You're sharing your live location");
+    expect(panels[0]!.textContent).toContain("Your group can see your live location");
     expect(panels[0]!.textContent).not.toContain("Resume sharing");
-    expect(panels[1]!.textContent).toContain("already sharing with another night");
+    expect(panels[1]!.textContent).toContain("already sharing on another plan");
     expect(watch).toHaveBeenCalledTimes(1);
     expect(clearWatch).not.toHaveBeenCalled();
   });
@@ -343,7 +343,7 @@ describe("live location consent at the account boundary", () => {
       return Response.json(view());
     });
     await mountPlan();
-    await click("Share my location tonight");
+    await click("Share my location");
     await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
     await act(async () => fail?.({ code: 1 } as GeolocationPositionError));
     expect(sharing).toBe(true);
@@ -358,7 +358,7 @@ describe("live location consent at the account boundary", () => {
 
   it.each(["asking", "on", "no-signal", "failed"])("keeps Stop available after remounting a %s share during a read failure", async (status) => {
     await mountPlan();
-    await click("Share my location tonight");
+    await click("Share my location");
     if (status !== "asking") {
       await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
     }
@@ -374,7 +374,7 @@ describe("live location consent at the account boundary", () => {
       return Response.json(view());
     });
     await mountPlan();
-    expect(container.textContent).toContain("We couldn't check who's sharing");
+    expect(container.textContent).toContain("Couldn't load who's sharing");
     await click("Stop sharing");
     expect(clearWatch).toHaveBeenCalledWith(7);
     expect(sharing).toBe(false);
@@ -432,7 +432,7 @@ describe("live location consent at the account boundary", () => {
     await act(async () => pending[3]!.resolve(Response.json({ ...view(), people: [person] })));
     await act(async () => pending[2]!.reject(new Error("offline")));
     expect(target.textContent).toContain("Private mate");
-    expect(target.textContent).not.toContain("We couldn't check who's sharing");
+    expect(target.textContent).not.toContain("Couldn't load who's sharing");
   });
 
   it("keeps map polling at 15 seconds through unrelated parent renders", async () => {

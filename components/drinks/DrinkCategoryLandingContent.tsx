@@ -71,7 +71,7 @@ export default function DrinkCategoryLandingContent({
         primary={<Link<string> prefetch={false} href="/map">Open the map</Link>}
       >
         <p className="drinkBrandDirectory__summary">
-          {landing.totalPricedVenues} pubs with a listed {landing.page.serving}. Each pub counts once, at the cheapest glass its menu names, so sizes differ.
+          {landing.totalPricedVenues} pubs with a listed {landing.page.serving}. Glass sizes differ.
           {landing.medianPence !== null && <> The middle price is <strong>{formatPence(landing.medianPence)}</strong>.</>}
         </p>
 

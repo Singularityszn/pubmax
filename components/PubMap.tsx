@@ -114,8 +114,8 @@ const DrinkShapeChips = dynamic(() => import("@/components/map/DrinkShapeChips")
 function MoreSheetPanelReserve() {
   return <div className="mobileSheetPanelReserve" aria-hidden="true" />;
 }
-const MapKey = lazyPanel(() => import("@/components/map/MapKey"), "The map key could not load.", <MoreSheetPanelReserve />, MAP_CONTROLS_CHUNK_RELOAD_KEY);
-const MapCredits = lazyPanel(() => import("@/components/map/MapCredits"), "Map credits could not load.", <MoreSheetPanelReserve />, MAP_CONTROLS_CHUNK_RELOAD_KEY);
+const MapKey = lazyPanel(() => import("@/components/map/MapKey"), "The map key didn't load.", <MoreSheetPanelReserve />, MAP_CONTROLS_CHUNK_RELOAD_KEY);
+const MapCredits = lazyPanel(() => import("@/components/map/MapCredits"), "Map credits didn't load.", <MoreSheetPanelReserve />, MAP_CONTROLS_CHUNK_RELOAD_KEY);
 
 const MapExperienceLensControl = dynamic(
   () => import("@/components/map/MapExperienceLens"),
@@ -1742,7 +1742,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         slimLoaderRef.current !== loader ||
         slimLoaderGenerationRef.current !== loaderGeneration
       ) return;
-      setNearbyError("Nearby venues are unavailable right now.");
+      setNearbyError("Couldn't load nearby pubs. Try again.");
       request.finish();
     };
     void loader.nearPoint(location.lat, location.lng, radiusKm)
@@ -3300,7 +3300,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     return (
       <section className="venueInspector" style={{ textAlign: "center" }}>
         <p className="description" style={{ marginTop: 0 }}>
-          No pubs match these filters. Try widening your price or clearing your story filters.
+          No pubs match these filters. Raise the price or clear a filter.
         </p>
         <button type="button" className="addStopBtn" onClick={() => setFilters(seedCrawlState("").filters)}>
           Clear filters
@@ -3488,7 +3488,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           sheetNotices={
             <>
               {showsAcceptedArrivalReceipt && (
-                <p className="venueAcceptanceReceipt" role="status">Kept for tonight. Add it to your crawl when you are ready.</p>
+                <p className="venueAcceptanceReceipt" role="status">Saved for tonight. Tap Add to plan when you are ready.</p>
               )}
               {selectedDetailStatus === "loading" && (
                 <VenueSheetSkeleton
@@ -3948,16 +3948,15 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         palContent={
           <div className="mobilePalSummon">
             <PubPalMascot size={64} circular />
-            <h3>Your Pub Pal is ready</h3>
+            <h3>Pub Pal</h3>
             <p>Ask for a pub, its history or a plan for tonight.</p>
             <Link prefetch={false} href="/pal">Open Pub Pal</Link>
-            <small><ShieldCheck size={14} aria-hidden="true" /> It never changes a plan or posts a memory without confirmation.</small>
+            <small><ShieldCheck size={14} aria-hidden="true" /> Asks before it changes a plan or posts anything.</small>
           </div>
         }
         momentContent={
           <LogIntentFallback
             candidates={logNearbyCandidates}
-            categoryPriceIntent={hasCategoryPriceIntent}
             origin={logNearbyOrigin?.source ?? null}
             locating={logPickerLocating}
             loading={!loaded}
@@ -4265,7 +4264,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       {!mobileViewport && logIntentFallbackVisible ? (
         <LogIntentFallback
           candidates={logNearbyCandidates}
-          categoryPriceIntent={hasCategoryPriceIntent}
           origin={logNearbyOrigin?.source ?? null}
           locating={logPickerLocating}
           loading={!loaded}

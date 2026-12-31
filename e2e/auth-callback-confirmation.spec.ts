@@ -132,7 +132,7 @@ test("owned callback in a signed-out tab is greeted and counted once; a reload i
     if (typeof body.name === "string") events.push(body.name);
     await route.fulfill({ status: 204, headers: { "cache-control": "no-store" } });
   });
-  const greeting = page.getByText(`Welcome back, @${ACCOUNTS.A.handle}.`);
+  const greeting = page.getByText(`Signed in as @${ACCOUNTS.A.handle}.`);
   await page.goto("/about");
   const attemptId = "b".repeat(32);
   await page.evaluate((id) => {

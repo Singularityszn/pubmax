@@ -63,7 +63,7 @@ export default function FirstStopTicket({ viewerHandle, posts, compared, rows }:
         <span className="firstStopTicket__stamp">First stop?</span>
       </div>
       <h2 id="first-stop-pub">{venueName}</h2>
-      <p>{mine} {mate ? `They gave it ${mate.rating}/5.` : "Fancy going back?"}</p>
+      <p>{mine} {mate ? `They gave it ${mate.rating}/5.` : "Go back?"}</p>
       <div className="firstStopTicket__foot">
         <Button asChild shape="pill">
           <Link<string> prefetch={false} href={href}>Plan a night <ArrowRight aria-hidden="true" size={ICON_SIZE.inline} /></Link>

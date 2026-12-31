@@ -99,7 +99,7 @@ const VoteChoice = memo(function VoteChoice({ venue, duplicate, picked, disabled
     row.current?.querySelector("input")?.focus({ preventScroll: true });
   }
 
-  const addressText = deferred ? "Focus to check address"
+  const addressText = deferred ? "Check address"
     : address === undefined ? "Checking address…" : address || "Address unavailable";
   return (
     <li ref={observe ? row : undefined} className={retry === "offered" ? "passportVoteRetry" : undefined}>
@@ -172,13 +172,13 @@ export default function PassportMutualVote({ venues, children, stillShared }: {
       if (controller.signal.aborted) return;
       controller.abort();
       setChecking(false);
-      setMessage("Checking these pubs took too long. Try again.");
+      setMessage("Couldn't check these pubs. Try again.");
     }, 8_000);
     setChecking(true);
     setMessage("");
     try {
       if (stillShared && !await stillShared(selected, controller.signal)) {
-        if (!controller.signal.aborted) setMessage("These saves are no longer shared. Check your common pubs again.");
+        if (!controller.signal.aborted) setMessage("One of you no longer has these pubs saved. Check your list again.");
         return;
       }
       if (controller.signal.aborted) return;
@@ -186,17 +186,17 @@ export default function PassportMutualVote({ venues, children, stillShared }: {
       if (controller.signal.aborted) return;
       const missing = picks.find((pick) => !pubs.some((pub) => pub.venueId === pick.venueId));
       if (missing) {
-        setMessage(`${missing.venueName} isn’t available for this vote. Choose another pub.`);
+        setMessage(`${missing.venueName} can’t be in this vote. Choose another pub.`);
         return;
       }
       if (pubs.length !== picks.length || picks.some((pick, i) => pubs[i]?.venueId !== pick.venueId ||
         pubs[i]?.venueName?.trim().toLowerCase() !== pick.venueName.trim().toLowerCase())) {
-        setMessage("These listings have changed. Check the pubs on the map before choosing again.");
+        setMessage("These pubs have changed. Check them on the map, then choose again.");
         return;
       }
       router.push(`/plan?shortlist=1&comparison=${encodeURIComponent(comparison)}`);
     } catch {
-      if (!controller.signal.aborted) setMessage("Could not check these pubs. Try again.");
+      if (!controller.signal.aborted) setMessage("Couldn't check these pubs. Try again.");
     } finally {
       window.clearTimeout(timer);
       if (!controller.signal.aborted) setChecking(false);
@@ -207,10 +207,10 @@ export default function PassportMutualVote({ venues, children, stillShared }: {
 
   return <>
     <Button type="button" variant="secondary" aria-expanded={open} onClick={toggle}>
-      {open ? "Back to pub links" : "Choose together"}
+      {open ? "Back" : "Choose together"}
     </Button>
     {!open ? children : <>
-      <p className="passportQuiet">Pick two or three pubs. You decide when to share the vote.</p>
+      <p className="passportQuiet">Pick two or three pubs. Nothing is shared yet.</p>
       <ul className="passportList">
         {choices.map(({ venue, duplicate }) => {
           const picked = selected.includes(venue.venueId);

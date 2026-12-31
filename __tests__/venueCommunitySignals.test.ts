@@ -50,6 +50,6 @@ describe("VenueCommunitySignals", () => {
     expect(html).toContain("Access unknown");
     expect(html).not.toContain("Access reported");
     expect(html).not.toContain("Entrance unknown");
-    expect(html).toContain("Needs a fresh check.");
+    expect(html).toContain("This may have changed.");
   });
 });

@@ -278,7 +278,7 @@ export function useMapPlanPresentation({
     : mapRouting === undefined ? "Finding walking route"
     : mapRouting?.source === "ors" ? undefined
     : mapRouting?.legs?.some((leg) => leg.source === "ors") ? "Dashed legs are straight-line estimates"
-    : "Walking route unavailable";
+    : "No walking route";
 
   return { route, routePending, routeIncomplete, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs: crawlRouting?.legs, walkRouteNote };
 }

@@ -16,7 +16,7 @@ import {
   type ContributionGateStatus,
 } from "@/lib/contributionGateStatus";
 
-const READ_FAILED = "The Pal could not read that board. Try again.";
+const READ_FAILED = "Couldn't read that menu. Try again.";
 const WRITE_FAILED = "Could not save the menu. Try again.";
 
 export type BoardReadResult =

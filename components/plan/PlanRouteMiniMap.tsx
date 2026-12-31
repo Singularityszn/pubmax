@@ -308,7 +308,7 @@ export default function PlanRouteMiniMap({
       <p id={titleId} className="planRouteMiniMap__title">
         {title}
       </p>{" "}
-      <p id={accuracyId} className="planRouteMiniMap__accuracy">{activeDrawn.source === "ors" ? "Solid lines follow the walking route." : mixed ? "Dashed legs are straight-line estimates." : "Dashed lines show stop order only."}</p>
+      <p id={accuracyId} className="planRouteMiniMap__accuracy">{activeDrawn.source === "ors" ? "Solid lines show the walk." : mixed ? "Dashed lines are straight-line estimates." : "Dashed lines show the order, not the walk."}</p>
       {" "}
       <p id={descId} className="planRouteMiniMap__srOnly">
         {description}

@@ -85,8 +85,8 @@ it("sends a stranger from a shortlist or a vote to sign in and back to the same 
   document.body.append(host);
   const root = createRoot(host);
   for (const [address, title] of [
-    ["/plan?shortlist=1&area=soho", "Sign in to make a shortlist"],
-    ["/plan?shortlist=1&comparison=venue-a%2Cvenue-b", "Sign in to host the vote"],
+    ["/plan?shortlist=1&area=soho", "Sign in to start a pub vote"],
+    ["/plan?shortlist=1&comparison=venue-a%2Cvenue-b", "Sign in to start a vote"],
   ] as const) {
     history.replaceState(null, "", address);
     await act(async () => { root.render(<PlanAccountGate key={address}>Plan</PlanAccountGate>); });

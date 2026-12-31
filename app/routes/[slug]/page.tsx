@@ -153,8 +153,7 @@ export default async function NamedRoutePage({ params }: PageProps) {
           {stopCount} stops, first to last.{" "}
           {totalKm !== null
             ? `The whole route is ${straightLineMinutesLabel(totalKm)}.`
-            : "We cannot place every stop, so we show no route total."}{" "}
-          Free to follow, and nobody leads it.
+            : "No route total. Some stops have no location."}
         </p>
         {missingStopsText(route.missingVenueIds.length) ? (
           <p className="listingSectionDek">{missingStopsText(route.missingVenueIds.length)}</p>

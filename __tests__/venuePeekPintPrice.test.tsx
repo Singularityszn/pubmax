@@ -140,8 +140,7 @@ describe("held pint evidence while venue details load", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ deals: [deal] }))));
     await render({ detailLoading: false });
     expect(host.textContent).not.toContain("No price yet");
-    expect(host.textContent).not.toContain("Be the first");
-    expect(host.textContent).toContain("regular");
+    expect(host.textContent).toContain("No regular price yet.");
   });
   it.each(["loading", "unavailable"])("does not claim absence while deals are %s", async (status) => {
     vi.stubGlobal("fetch", status === "loading"
@@ -150,7 +149,7 @@ describe("held pint evidence while venue details load", () => {
     await render({ detailLoading: false });
     expect(host.querySelector('[role="status"]')).not.toBeNull();
     expect(host.textContent).not.toContain("No price yet");
-    expect(host.textContent).not.toContain("Be the first");
+    expect(host.textContent).not.toContain("Log a price");
   });
   it.each(HELD)("preserves the $name figure without attribution before and after detail settlement", async (fixture) => {
     for (const detailLoading of [true, false]) {
@@ -196,7 +195,7 @@ describe("held pint evidence while venue details load", () => {
       expect(host.querySelector('strong')?.textContent).toBe("£6.50");
       expect(host.querySelector(".priceBadge")).toBeNull();
     } else {
-      expect(host.textContent).toBe("No price yet.Be the first →");
+      expect(host.textContent).toBe("No price yet.Log a price →");
       await act(async () => host.querySelector("button")?.click());
       expect(onLog).toHaveBeenCalledOnce();
     }
@@ -207,10 +206,10 @@ describe("held pint evidence while venue details load", () => {
       ? { lane: { lane: "estimate", estimate }, bundle: { estimate } }
       : {};
     await render({ ...evidence, detailLoading: false, dropReadStatus: "unavailable" });
-    expect(host.textContent).toContain("could not read");
+    expect(host.textContent).toContain("Couldn’t load prices");
     expect(host.textContent).not.toContain(PRICE_PENDING_LINE);
     expect(host.textContent).not.toContain("No price yet");
-    expect(host.textContent).not.toContain("Be the first");
+    expect(host.textContent).not.toContain("Log a price");
     expect(host.querySelector("button")).toBeNull();
   });
 
@@ -244,7 +243,7 @@ describe("price summaries keep publishers and observation dates internal", () =>
     expect(host.querySelector("a")).toBeNull();
   });
 
-  it.each([true, false])("distinguishes an assumed operator serving from a measured pint with compact=%s", async (compact) => {
+  it.each([true, false])("shows a beer with no stated size as a pint with compact=%s", async (compact) => {
     const listed = { priceGbp: 6, sourceUrl: "https://example.com/menu", publisher: "example.com",
       drinkLabel: "Amstel", servingSize: "pint", observedAt: NOW };
     const update = { drinkName: "Amstel", category: "beer" as const, venueKey: "venue-1137z1c",
@@ -256,7 +255,7 @@ describe("price summaries keep publishers and observation dates internal", () =>
       await render({ lane, bundle: { listed }, detailLoading: false, compact });
       return host.textContent;
     };
-    expect(await view([update])).toBe("£6.00Amstel · Pint (assumed)");
+    expect(await view([update])).toBe("£6.00Amstel · Pint");
     const stated = { ...update, servingSize: "Pint" };
     for (const row of [
       stated, { ...update, drinkName: "Amstel Unfiltered" }, { ...update, observedAt: "2026-10-09" },
@@ -306,7 +305,7 @@ describe("other action-card prices omit attribution", () => {
     await act(async () => root.render(createElement(VenueActionFavoritePintPrice, {
       venue, beer: { id: "camden-hells", label: "Camden Hells" }, checking: false, compact: false,
     })));
-    expect(host.textContent).toBe("Camden Hells price unavailable");
+    expect(host.textContent).toBe("No Camden Hells price");
     expect(host.textContent).not.toContain("£6.50");
   });
 

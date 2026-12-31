@@ -178,9 +178,9 @@ describe("rendered poster arrivals", () => {
   }
 
   it.each([
-    ["h4jyp", "beer mat", "beermat"],
-    ["kx7mp", "pub poster", "poster"],
-  ])("renders and records the minted %s arrival once", async (code, noun, medium) => {
+    ["h4jyp", "beermat"],
+    ["kx7mp", "poster"],
+  ])("renders and records the minted %s arrival once", async (code, medium) => {
     setAnalyticsConsent(true);
     const response = await getPosterCode(new Request(`https://pubmaxxing.com/get/${code}`), {
       params: Promise.resolve({ code }),
@@ -188,7 +188,7 @@ describe("rendered poster arrivals", () => {
     const destination = new URL(response.headers.get("location") ?? "");
     await renderArrival(destination.pathname + destination.search);
 
-    expect(host.textContent).toContain(`You scanned a ${noun}.`);
+    expect(host.textContent).toContain("Pint prices near you");
     expect(sessionStorage.getItem(POSTER_LANDING_SESSION_KEY)).toBe(medium);
     expect(deliveredEvents()).toEqual([{
       url: "/api/events",
@@ -201,7 +201,7 @@ describe("rendered poster arrivals", () => {
     }]);
 
     await renderArrival("/near?patch=soho");
-    expect(host.textContent).toContain(`You scanned a ${noun}.`);
+    expect(host.textContent).toContain("Pint prices near you");
     expect(sessionStorage.getItem(POSTER_LANDING_SESSION_KEY)).toBe(medium);
     expect(send).toHaveBeenCalledTimes(1);
 
@@ -222,7 +222,7 @@ describe("rendered poster arrivals", () => {
         vi.stubGlobal("navigator", { doNotTrack: "1" });
       }
       await renderArrival("/near?src=poster&utm_content=h4jyp");
-      expect(host.textContent).toContain("You scanned a beer mat.");
+      expect(host.textContent).toContain("Pint prices near you");
       expect(send).not.toHaveBeenCalled();
     },
   );

@@ -30,7 +30,7 @@ function useDrinkPrices(selection: Selection | null) {
       if (!controller.signal.aborted) setResult({ selection, answer });
     }).catch((cause: unknown) => {
       if (!controller.signal.aborted) setResult({
-        selection, error: offlineOrMessage(cause instanceof Error ? cause.message : "Could not read the prices."),
+        selection, error: offlineOrMessage(cause instanceof Error ? cause.message : "Couldn't load prices."),
       });
     });
     return () => controller.abort();
@@ -89,13 +89,13 @@ export default function ShortlistDrinkComparison({ options, children }: Props) {
     }}>
       <summary>{children && selection
         ? `${selection.drink.drinkLabel} · ${selection.drink.serving} · Change drink`
-        : children && different ? "Different pints shown. Compare the same drink" : "Compare drink prices"}</summary>
+        : children && different ? "Compare the same drink" : "Compare prices"}</summary>
       {open || selection ? <DrinkPicker key={venueKey} venueKey={venueKey} selected={selection?.drink.key ?? ""}
         onSelect={(drink) => {
           setChoice(drink ? { venueKey, drink } : null);
         }} /> : null}
       {selection && result?.error ? <div role="alert"><p>{result.error}</p>
-        <Button type="button" variant="secondary" onClick={() => setChoice({ ...selection })}>Retry prices</Button>
+        <Button type="button" variant="secondary" onClick={() => setChoice({ ...selection })}>Try again</Button>
       </div> : null}
       {selection && !result?.error && options[0] ? <RoundDifference key={selection.drink.key} prices={prices}
         venueId={options[0].venueId}
@@ -128,7 +128,7 @@ function RoundDifference({ prices, labels, loading, venueId }: {
   const [a, b] = prices;
   // The comparison reader only accepts pubs in the same currency.
   const roundCost = (price: number) => comparisonMoney(price * quantity, venueId);
-  const message = loading ? "Loading prices…" : prices.includes(undefined) ? "Some prices are unknown for this serving." : null;
+  const message = loading ? "Loading prices…" : prices.includes(undefined) ? "Some pubs have no price for this size." : null;
   if (prices.length !== 2) return message ? <p role="status">{message}</p> : null;
   return <div className="shortlistComparison__round">
     <label>Drinks
@@ -149,12 +149,12 @@ function DrinkPicker({ venueKey, selected, onSelect }: {
   venueKey: string; selected: string; onSelect: (drink: PubComparisonDrink | undefined) => void;
 }) {
   const { catalogue, error, retry } = usePubComparisonCatalogue(venueKey);
-  if (error) return <div role="alert"><p>{error}</p><Button type="button" variant="secondary" onClick={retry}>Retry listed drinks</Button></div>;
-  if (!catalogue) return <p role="status">Loading listed drinks…</p>;
+  if (error) return <div role="alert"><p>{error}</p><Button type="button" variant="secondary" onClick={retry}>Try again</Button></div>;
+  if (!catalogue) return <p role="status">Loading drinks…</p>;
   return <div className="planShortlist__fields">
-    {catalogue.coverage === "partial" ? <p role="status">Some price records could not be read. <button type="button" onClick={() => { onSelect(undefined); retry(); }}>Try again</button></p> : null}
+    {catalogue.coverage === "partial" ? <p role="status">Couldn&apos;t load every price. <button type="button" onClick={() => { onSelect(undefined); retry(); }}>Try again</button></p> : null}
     {catalogue.drinks.length ? (
-      <label>Drink and serving
+      <label>Drink and size
         <select value={selected} onChange={(event) => onSelect(catalogue.drinks.find((choice) => choice.key === event.target.value))}>
           <option value="">Choose a drink</option>
           {catalogue.drinks.map((choice) => <option key={choice.key} value={choice.key}>
@@ -162,6 +162,6 @@ function DrinkPicker({ venueKey, selected, onSelect }: {
           </option>)}
         </select>
       </label>
-    ) : <p>{catalogue.coverage === "partial" ? "Prices unknown for these pubs." : "Prices unknown. No drinks with a stated serving are listed for these pubs."}</p>}
+    ) : <p>No prices for these pubs yet.</p>}
   </div>;
 }

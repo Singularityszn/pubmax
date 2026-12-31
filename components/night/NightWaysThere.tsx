@@ -139,11 +139,11 @@ export default function NightWaysThere({
       </button>
       {ask.state === "loading" ? <p className="nightWays__note" role="status">Asking TfL…</p> : null}
       {ask.state === "none" ? (
-        <p className="nightWays__note" role="status">TfL has no way to show for this leg right now.</p>
+        <p className="nightWays__note" role="status">No TfL route for this part.</p>
       ) : null}
       {ask.state === "failed" ? (
         <p className="nightWays__note" role="status">
-          TfL didn&apos;t answer.{" "}
+          Couldn&apos;t reach TfL.{" "}
           <button type="button" className="nightWays__retry" onClick={() => setAttempt((count) => count + 1)}>
             Ask again
           </button>

@@ -24,7 +24,7 @@ let container: HTMLDivElement;
 let root: Root;
 const report: LedgerPintPrice = {
   dropId: "hatton-report", drink: "Lager", measure: "pint", priceGbp: 4.7,
-  createdAt: "2026-09-06T01:22:18.585Z", handle: "a PUBMAXXER", state: "logged-once", split: null,
+  createdAt: "2026-09-06T01:22:18.585Z", handle: "a visitor", state: "logged-once", split: null,
 };
 function priceVenue(listedPint: VenueListedPint | null, venueId: string): LedgerPriceVenue {
   return {
@@ -79,7 +79,7 @@ describe("Ledger price record", () => {
     await render();
     expect(container.textContent).toContain("£4.70");
     expect(container.textContent).toContain("Lager · Pint");
-    expect(container.textContent).not.toContain("a PUBMAXXER");
+    expect(container.textContent).not.toContain("a visitor");
     expect(container.querySelector("time")).toBeNull();
     expect(container.textContent).not.toContain("6 September 2026");
     expect(container.querySelector("a")?.getAttribute("href")).toBe("/p/hatton-report");
@@ -94,8 +94,8 @@ describe("Ledger price record", () => {
     expect(container.querySelector("a")?.getAttribute("href")).toBe("/p/hatton-report");
   });
   it.each([
-    ["unknown", /did not answer just now\. Try again.*A drinker logged £4\.70\./],
-    ["present", /A public price is on record\..*A drinker logged £4\.70\./],
+    ["unknown", /Couldn’t load prices\. Try again.*A drinker logged £4\.70\./],
+    ["present", /Someone has logged a price here\..*A drinker logged £4\.70\./],
   ])("does not give an unconfirmed report the price's place while another price is %s", async (presence, shown) => {
     const estimate = { priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z" };
     vi.stubGlobal("fetch", vi.fn(async () => answer(report, presence)));
@@ -134,7 +134,7 @@ describe("Ledger price record", () => {
       priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z",
     } })));
     await act(async () => rejectRead(new Error("unavailable")));
-    expect(container.textContent).toContain("did not answer");
+    expect(container.textContent).toContain("Couldn’t load prices");
     expect(container.textContent).not.toContain("£6.50");
     expect(container.textContent).not.toContain("Nobody has published");
     await act(async () => container.querySelector("button")?.click());
@@ -143,7 +143,7 @@ describe("Ledger price record", () => {
     await act(async () => resolveRetry(answer(null)));
     expect(container.textContent).not.toContain("Estimated pint price");
     expect(container.textContent).toContain("£6.50");
-    expect(container.textContent).not.toContain("did not answer");
+    expect(container.textContent).not.toContain("Couldn’t load prices");
   });
   it.each([undefined, "unknown", "present"])("withholds an estimate when shared price presence is %s", async (publicPricePresence) => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ pintPrice: null, publicPricePresence, claims: [], entries: [], familyEntries: [] })));
@@ -172,13 +172,13 @@ describe("Ledger price record", () => {
     await render();
     expect(container.textContent).toContain("Loading…");
     await act(async () => rejectRead(new Error("unavailable")));
-    expect(container.textContent).toContain("did not answer");
+    expect(container.textContent).toContain("Couldn’t load prices");
     expect(container.textContent).not.toContain("No pint price");
   });
   it("states absence only after a successful empty read", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => answer(null)));
     await render();
-    expect(container.textContent).toContain("No pint price is on record yet");
+    expect(container.textContent).toContain("No pint price yet");
   });
   it.each(["logged-once", "corroborated", "confirmed"] as const)("uses the %s report before the baseline, unless nobody confirmed it", async (state) => {
     const fresh = { ...report, priceGbp: 6, createdAt: "2026-10-23T16:00:00Z", state };
@@ -208,7 +208,7 @@ describe("Ledger price record", () => {
     expect(container.textContent).not.toMatch(/smallbeern8\.co\.uk, source read \d/);
     expect(container.textContent).not.toContain("Public pint report");
     expect(container.querySelector('a[href="https://www.smallbeern8.co.uk/drinks"]')).toBeNull();
-    expect(container.querySelector('a[href="/p/small-beer-report"]')?.textContent).toBe("View Pint Drop");
+    expect(container.querySelector('a[href="/p/small-beer-report"]')?.textContent).toBe("See post");
     expect(container.querySelectorAll("time")).toHaveLength(0);
   });
   it("omits the publisher and unsafe link", async () => {

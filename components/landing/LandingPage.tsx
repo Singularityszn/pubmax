@@ -102,7 +102,7 @@ export default function LandingPage({
               <h2>More</h2>
               <Link prefetch={false} href="/social">{socialLabel}</Link>
               <Link prefetch={false} href="/pal">Pub Pal</Link>
-              <Link prefetch={false} href="/spoons-value">Spoons</Link>
+              <Link prefetch={false} href="/spoons-value">Wetherspoons</Link>
               <Link prefetch={false} href="/places">Cheapest drinks in the UK and Ireland by city</Link>
               <Link prefetch={false} href="/pint-index">London Pint Index</Link>
               <Link prefetch={false} href="/connect">Use in Claude and ChatGPT</Link>

@@ -42,7 +42,6 @@
 }
 
 .planNightReceipt__when,
-.planNightReceipt__note,
 .planNightReceipt__privacy {
   font-size: var(--text-sm);
   line-height: var(--leading-snug);

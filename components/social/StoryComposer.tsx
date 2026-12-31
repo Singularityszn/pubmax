@@ -104,7 +104,7 @@ export default function StoryComposer({ onClose, onPublish, onPostToFeed }: {
           {media && venue ? <span className="storyCompose__sticker" aria-hidden="true"><MapPin size={16} /> {venue.name}</span> : null}
           </div>
           <label className="storyCompose__caption">
-            <span>How was the night? <small>Optional</small></span>
+            <span>Add a caption <small>Optional</small></span>
             <textarea rows={2} maxLength={SOCIAL_STORY_CAPTION_MAX} value={caption}
               onChange={(event) => { setCaption(event.currentTarget.value); attempt.current = null; }} />
           </label>
@@ -115,7 +115,7 @@ export default function StoryComposer({ onClose, onPublish, onPostToFeed }: {
           }} /> : <button className="storyCompose__tag" type="button" onClick={() => setSearching(true)}><MapPin size={16} /> Tag a pub</button>}
         </fieldset>
         {error ? <p role="alert">{error}</p> : null}
-        <p className="storyCompose__audience">Your followers and crewmates can see it for 24 hours. On a private account, only mutual friends can.</p>
+        <p className="storyCompose__audience">Your followers and people in your groups can see this for 24 hours. If your account is private, only mates can.</p>
         {discarding ? (
           <div className="storyCompose__discard" role="alertdialog" aria-label="Discard this story?">
             <strong>Discard this story?</strong>
@@ -124,7 +124,7 @@ export default function StoryComposer({ onClose, onPublish, onPostToFeed }: {
           </div>
         ) : (
           <footer className="storyCompose__footer">
-            {onPostToFeed && !drafted ? <Button type="button" variant="ghost" onClick={onPostToFeed}>Post to the Feed instead</Button> : <span />}
+            {onPostToFeed && !drafted ? <Button type="button" variant="ghost" onClick={onPostToFeed}>Post to feed instead</Button> : <span />}
             <Button type="submit" disabled={!media || busy}>{busy ? "Sharing…" : "Share story"}</Button>
           </footer>
         )}

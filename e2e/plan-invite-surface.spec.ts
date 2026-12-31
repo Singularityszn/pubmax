@@ -51,12 +51,12 @@ test("M04: rotating the invite link re-points the WhatsApp share href", { tag: "
     window.localStorage.setItem("pubmax:identityNudge:dismissedAt:v1", String(Date.now()));
   });
   await describeAPlan(page);
-  await expect(page.getByText(`Shown on the invite as @${handle}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`Invite from @${handle}`, { exact: true })).toBeVisible();
   await setFirstPintIn(page, 3 * 60);
   await page.getByRole("button", { name: "Regenerate route" }).click();
   await expect(page.getByText("Route refreshed.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
-  await page.getByRole("button", { name: "Lock it in" }).click();
+  await expect(page.getByRole("button", { name: "Save plan" })).toBeEnabled();
+  await page.getByRole("button", { name: "Save plan" }).click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}/);
 
   const share = page.getByRole("link", { name: "Send on WhatsApp" });
@@ -67,7 +67,7 @@ test("M04: rotating the invite link re-points the WhatsApp share href", { tag: "
   page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "New link" }).click();
   await expect(page.locator(".planHostInviteLink__status")).toHaveText(
-    "New link ready. The old one stopped working.",
+    "New link ready. The old one no longer works.",
     { timeout: HOST_ACTION_BUDGET_MS },
   );
 

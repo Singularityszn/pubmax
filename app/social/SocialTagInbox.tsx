@@ -8,6 +8,7 @@ import {
   AuthActionSessionError,
   authedActionFetch,
 } from "@/lib/authedFetch";
+import { HIDDEN_NAME_AUTHOR_LABEL } from "@/lib/socialHiddenName";
 import type { SocialTagKind } from "@/lib/pintDropWithTags";
 import type { SocialPostVisibility } from "@/lib/socialPosts";
 import { discardBody } from "@/lib/responseBody";
@@ -69,12 +70,12 @@ const EMPTY_LANE: LaneState = {
 };
 const KIND_LABEL: Record<SocialTagKind, string> = {
   photo: "Photo tags",
-  with: "Pint Drop tags",
+  with: "Price tags",
 };
 const AUDIENCE_LABEL: Record<SocialPostVisibility, string> = {
-  private: "Private audience",
-  friends: "Friends audience",
-  public: "Public audience",
+  private: "Only the author can see this",
+  friends: "Only their mates can see this",
+  public: "Anyone can see this",
 };
 const LANE_KEYS: readonly LaneKey[] = ["photo:approved", "with:approved"];
 
@@ -147,7 +148,7 @@ export default function SocialTagInbox() {
             error:
               caught instanceof AuthActionSessionError
                 ? caught.message
-                : `${laneLabel(key)} are unavailable right now.`,
+                : `Couldn't load ${laneLabel(key).toLowerCase()}. Try again.`,
             retryCursor: cursor,
           },
         }));
@@ -180,7 +181,7 @@ export default function SocialTagInbox() {
       }, { requiresIdentity: true });
       if (!response.ok) {
         discardBody(response);
-        setError("Couldn't save that tag choice.");
+        setError("Couldn't save that. Try again.");
         return;
       }
       await loadAll();
@@ -188,7 +189,7 @@ export default function SocialTagInbox() {
       setError(
         caught instanceof AuthActionSessionError
           ? caught.message
-          : "Couldn't save that tag choice.",
+          : "Couldn't save that. Try again.",
       );
     } finally {
       setBusyId(null);
@@ -232,7 +233,7 @@ export default function SocialTagInbox() {
               <article key={item.id} className="socialTagItem">
                 {isWith(item) ? (
                   <>
-                    <strong>{item.taggerHandle ? `@${item.taggerHandle}` : "a PUBMAXXER"}</strong>
+                    <strong>{item.taggerHandle ? `@${item.taggerHandle}` : HIDDEN_NAME_AUTHOR_LABEL}</strong>
                     <p>
                       {item.venueName && item.venueId ? (
                         <>
@@ -243,20 +244,20 @@ export default function SocialTagInbox() {
                           .
                         </>
                       ) : item.subject === "diary" ? (
-                        "Says you were with them, in their diary."
+                        "Says you were with them in their diary."
                       ) : (
-                        "Says you were with them on a Pint Drop."
+                        "Says you were with them when they logged a price."
                       )}
                     </p>
                     <p>
                       {item.subject === "diary"
-                        ? "Your handle shows in their diary. Only they can read it."
-                        : "Your handle shows on their drop."}
+                        ? "Only they can see your handle there."
+                        : "Your handle shows on their price."}
                     </p>
                   </>
                 ) : (
                   <>
-                    <strong>{item.authorHandle ? `@${item.authorHandle}` : "a PUBMAXXER"}</strong>
+                    <strong>{item.authorHandle ? `@${item.authorHandle}` : HIDDEN_NAME_AUTHOR_LABEL}</strong>
                     {item.mediaId && item.photoAltText ? (
                       <figure>
                         {/* eslint-disable-next-line @next/next/no-img-element -- private tag-photo delivery route. */}

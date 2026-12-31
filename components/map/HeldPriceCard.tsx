@@ -57,9 +57,9 @@ export default function HeldPriceCard({ held, returnTo, onSignIn, onRemove, logH
     if (focusOnShow) status.current?.focus();
   }, [focusOnShow]);
 
-  let next = "Sign in with a free account before midnight, then tap once to put it on this pub’s page.";
-  if (!held.fromToday) next = `Typed on ${typedDay(held.typedAt)}, so it can’t go up as today’s price. Paid again? Log the new price.`;
-  else if (!guest) next = logHref ? "Tap once to put it on this pub’s page." : "Choose a handle to put it on this pub’s page.";
+  let next = "Sign in before midnight to put it on this pub’s page. Accounts are free.";
+  if (!held.fromToday) next = `Typed on ${typedDay(held.typedAt)}, so it can’t post as today’s price. Log a new one.`;
+  else if (!guest) next = logHref ? "Tap to put it on this pub’s page." : "Choose a handle to put it on this pub’s page.";
   else if (earlier) next = `If it’s yours: ${next.charAt(0).toLowerCase()}${next.slice(1)}`;
 
   return (
@@ -67,7 +67,7 @@ export default function HeldPriceCard({ held, returnTo, onSignIn, onRemove, logH
       <p ref={status} tabIndex={-1} className="heldPriceCardPrice" role="status">
         <span>{earlier ? "Saved here earlier:" : guest ? "Your price" : "Saved price"}</span> <strong>{priceLine(held, currency)}</strong>
       </p>
-      <p>Saved on this device. It isn’t on this pub’s page yet.</p>
+      <p>Saved on this device. Not on this pub’s page yet.</p>
       {guest && held.declined && held.fromToday ? null : <p>{next}</p>}
       <div className="heldPriceCardActions">
         {guest && held.fromToday ? (
@@ -122,9 +122,9 @@ export function HeldPriceNote({ held, posting, onRemove }: { held: HeldPriceHere
     <div className="heldPriceNote" role="status">
       {held.unsure || (held.sending && !posting) ? (
         <p>
-          This price may already be up. <Link href={`/pubs/${encodeURIComponent(held.venueId)}`}>Check this pub’s prices</Link> before you log it again.
+          This price may already be posted. <Link href={`/pubs/${encodeURIComponent(held.venueId)}`}>Check this pub’s prices</Link> before you log it again.
         </p>
-      ) : <p>This price was saved on this device earlier. It goes up when you tap Log it.</p>}
+      ) : <p>Saved on this device. Tap Log it to post.</p>}
       <Button type="button" variant="ghost" onClick={() => { removeHeldPrice(held.id); onRemove(); }}>Remove</Button>
     </div>
   );

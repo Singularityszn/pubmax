@@ -103,20 +103,19 @@ export default async function GuidesPage() {
                 {pubMeta(pick.pub) ? <p className="guidesPickMeta">{pubMeta(pick.pub)}</p> : null}
                 <p className="guidesPickHook">{pick.pub.hook}</p>
                 <p className="guidesNote">
-                  <FactCreditLine credit={pick.credit} />. Each Monday we move to the next pub on our cited history list. It&rsquo;s
-                  a turn, not a ranking.
+                  <FactCreditLine credit={pick.credit} />. The next pub on our history list follows on Monday.
                 </p>
               </article>
             ) : (
               <p className="guidesNote">
-                No pub of the week just now. Our history list did not load.
+                Couldn&rsquo;t load the pub of the week.
               </p>
             )
           }
           primary={
             pick ? (
               <Link<string> prefetch={false} href={guidePubMapHref(pick.pub.venueId)}>
-                Open it on the map
+                Open on the map
               </Link>
             ) : (
               <Link prefetch={false} href="/map">
@@ -127,7 +126,7 @@ export default async function GuidesPage() {
           secondary={
             pick ? (
               <Link<string> prefetch={false} href={guidePubStoryHref(pick.pub.slug)}>
-                Read its story
+                Read its history
               </Link>
             ) : undefined
           }
@@ -136,9 +135,9 @@ export default async function GuidesPage() {
           <LondonNights sections={nights} />
           {swaps.length > 0 && (
             <section className="guidesSection" aria-labelledby="pub-swap">
-              <h2 id="pub-swap" className="guidesSectionTitle">The Pub Swap</h2>
+              <h2 id="pub-swap" className="guidesSectionTitle">Walks to share</h2>
               <p className="guidesSectionDek">
-                Send a mate your Saturday walk. Ask for one in their town.
+                Send a mate a walk, and ask for one back.
               </p>
               {swaps.map(({ city, cityName, name, pub, placeHref, pubHref, walkHref }) => (
                 <details key={city}>
@@ -146,10 +145,10 @@ export default async function GuidesPage() {
                   <div id={`swap-${city}`} className="guidesWalk">
                     <Link<string> prefetch={false} href={placeHref}>Start at {name}</Link>
                     <Link<string> prefetch={false} href={pubHref}>Meet at {pub}</Link>
-                    <a href={walkHref} target="_blank" rel="noopener noreferrer">Check the walk in Google Maps</a>
-                    <GuideShare label="Share this walk" title={`The Pub Swap · ${cityName}`}
+                    <a href={walkHref} target="_blank" rel="noopener noreferrer">Open walk in Google Maps</a>
+                    <GuideShare label="Share this walk" title={`Pub walk in ${cityName}`}
                       path={`/guides#swap-${city}`}
-                      text={`My Saturday in ${cityName}. Start at ${name}, then walk to ${pub}. Send yours back?`} />
+                      text={`A walk in ${cityName}: start at ${name}, then walk to ${pub}. Send me one back?`} />
                   </div>
                 </details>
               ))}
@@ -161,8 +160,7 @@ export default async function GuidesPage() {
               Challenges
             </h2>
             <p className="guidesSectionDek">
-              Built from the pubs we list in London. Each one you finish earns points, and the
-              challenge of the month earns double when you finish it inside its month.
+              Finish one to earn points. The challenge of the month earns double if you finish it that month.
             </p>
             <RowList>
               {challenges.map((id) => (
@@ -189,7 +187,7 @@ export default async function GuidesPage() {
                 Short guides
               </h2>
               <p className="guidesSectionDek">
-                Routes we picked by hand. Each one opens on the map with its stops in order.
+                Routes we picked by hand.
               </p>
               <RowList>
                 {guides.map((guide) => (
@@ -215,9 +213,6 @@ export default async function GuidesPage() {
               <h2 id="guides-famous-title" className="guidesSectionTitle">
                 London&rsquo;s famous pubs
               </h2>
-              <p className="guidesSectionDek">
-                The oldest pubs on our history list.
-              </p>
               <RowList>
                 {famous.map((pub) => (
                   <RowListItem
@@ -237,7 +232,7 @@ export default async function GuidesPage() {
           ) : null}
 
           <section id="plan" className="guidesSection" aria-labelledby="guides-plan-title">
-            <h2 id="guides-plan-title" className="guidesSectionTitle">Plan your round</h2>
+            <h2 id="guides-plan-title" className="guidesSectionTitle">Compare prices</h2>
             <div className="guidesMore guidesLinks">
               <Link prefetch={false} href="/pub-crawl-cost">Estimate your crawl cost</Link>
               <Link prefetch={false} href="/price-pulse">London pint price trends</Link>
@@ -265,7 +260,6 @@ export default async function GuidesPage() {
             {regions.length > 0 ? (
               <details id="regional-pubs">
                 <summary>Find pint prices outside London</summary>
-                <p>Start with a few pubs in and around each city. Each pub shows when we saw the price.</p>
                 {regions.map(({ city, displayName, hasPage, pubs }) => (
                   <div key={city} className="guidesMore">
                     <strong>{displayName}</strong>

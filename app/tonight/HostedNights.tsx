@@ -23,10 +23,10 @@ const allNights = "/tonight?gather=all";
 const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short",
   hour: "numeric", minute: "2-digit" });
 const notices: Record<string, string> = {
-  updated: "Saved.", rotated: "The old link no longer works.", reminded: "Eligible guests can see the reminder here.",
-  attended: "Checked in.", used: "Already checked in.", full: "There’s no room for that party. Try the waiting list.",
-  closed: "That window has closed.", invalid: "Check those details.", denied: "You can’t do that.", stale: "That offer has changed.",
-  expired: "That offer has expired.", "wrong-date": "This code is for a different date.", unavailable: "Check the booking with the host.",
+  updated: "Saved.", rotated: "The old link no longer works.", reminded: "Guests can see the reminder here.",
+  attended: "Checked in.", used: "Already checked in.", full: "Not enough places. Try the waiting list.",
+  closed: "Too late for that.", invalid: "Check the details.", denied: "You can’t do that.", stale: "That offer changed. Check it again.",
+  expired: "That offer has expired.", "wrong-date": "This code is for a different date.", unavailable: "Check with the host.",
 };
 type Fields = NonNullable<OutingView["edit"]>;
 type Send = (action: Record<string, unknown>) => void;
@@ -66,29 +66,29 @@ function Editor({ current, save, account, partners = [] }: {
         {partners.map(pub => <option key={pub.id} value={pub.id}>{pub.name}</option>)}
       </select></label>
       {venue && <p className="outingHint">{edit
-        ? "Changing the pub, meeting point or times releases your table. Ask the pub again after saving."
-        : "Choose at least six places. Send the request after creating your event. Guests can join once the pub accepts."}</p>}
+        ? "If you change the pub, meeting point or times, you lose your table and must ask again."
+        : "Six places or more. Create the event, then send the request. Guests can join once the pub accepts."}</p>}
     </>}
-    <label>{venue ? "Where to meet inside the pub" : "Meeting point for confirmed guests"}<input name="meeting" required maxLength={80} defaultValue={edit?.meetingPoint} /></label>
-    <label>Start in London<input name="start" type="datetime-local" required defaultValue={start ?? ""} /></label>
-    <label>Finish, if known<input name="finish" type="datetime-local" defaultValue={finish ?? ""} /></label>
+    <label>{venue ? "Where to meet inside the pub" : "Meeting point (confirmed guests see this)"}<input name="meeting" required maxLength={80} defaultValue={edit?.meetingPoint} /></label>
+    <label>Start (London time)<input name="start" type="datetime-local" required defaultValue={start ?? ""} /></label>
+    <label>Finish (optional)<input name="finish" type="datetime-local" defaultValue={finish ?? ""} /></label>
     {!edit && <div className="outingPair">
       <label>Places, including you<input name="capacity" type="number" min={venue ? 6 : 4} max={20} defaultValue={8} required /></label>
-      <label>Weekly dates<input name="weeks" type="number" min={1} max={12} defaultValue={1} required /></label>
+      <label>Number of weeks<input name="weeks" type="number" min={1} max={12} defaultValue={1} required /></label>
     </div>}
     <details><summary>More details</summary><div className="outingStack">
-      <label>Pub afterwards<input name="after" maxLength={120} defaultValue={edit?.after} /></label>
-      <label>Wet weather plan<input name="fallback" maxLength={120} defaultValue={edit?.fallback} /></label>
+      <label>Pub after<input name="after" maxLength={120} defaultValue={edit?.after} /></label>
+      <label>If it rains<input name="fallback" maxLength={120} defaultValue={edit?.fallback} /></label>
       {!edit && <>
-        <label>Optional yes or no question<input name="question" maxLength={120} /></label>
-        <label>Voluntary group pot (£)<input name="target" inputMode="decimal" type="number" step=".01" min={0} max={10000} /></label>
-        <p>Leave blank for no pot. Guests can share costs outside PUBMAXX. Joining is always free.</p>
+        <label>Yes or no question for guests<input name="question" maxLength={120} /></label>
+        <label>Group pot (£)<input name="target" inputMode="decimal" type="number" step=".01" min={0} max={10000} /></label>
+        <p>Paying in is optional and happens outside PUBMAXX. Joining is free.</p>
         {!account && <label><input name="table" type="checkbox" /> Try a table request for 6 or more. Guests see the place an hour before.</label>}
       </>}
     </div></details>
     <label><input type="checkbox" name="public" defaultChecked={edit?.visibility === "public"} /> List this on my public calendar</label>
-    <label><input type="checkbox" name="names" defaultChecked={!!edit && !edit.hideGuests} /> Show names to confirmed guests</label>
-    <Button type="submit" size="large">{edit ? "Save this date" : "Create event"}</Button>
+    <label><input type="checkbox" name="names" defaultChecked={!!edit && !edit.hideGuests} /> Let confirmed guests see names</label>
+    <Button type="submit" size="large">{edit ? "Save" : "Create event"}</Button>
   </form>;
 }
 
@@ -103,8 +103,8 @@ function Dates({ home, club, send, visitor }: { home: OutingHome; club?: string;
   return <>
     <h1>{club ? [...home.publicDates, ...home.past ?? []].find(d => d.club === club)?.organiser ?? "Club calendar" : "Events"}</h1>
     {!club && <Button asChild size="large"><Link href="/tonight?gather=new"><Plus size={ICON_SIZE.inline} />Host an event</Link></Button>}
-    {!!home.mine.length && <section><h2>Your dates</h2><ul>{dates(home.mine)}</ul></section>}
-    <section><h2>Coming up</h2>{shared.length ? <ul>{dates(shared)}</ul> : <p>No public dates coming up.</p>}</section>
+    {!!home.mine.length && <section><h2>Your events</h2><ul>{dates(home.mine)}</ul></section>}
+    <section><h2>Coming up</h2>{shared.length ? <ul>{dates(shared)}</ul> : <p>No public events yet.</p>}</section>
     {!!home.past?.length && <section><h2>Recent events</h2><ul>{dates(home.past)}</ul></section>}
     {club && home.canFollow && <section className="outingStack">
       <a href={feed} download="events.ics">Download public calendar</a>
@@ -114,8 +114,8 @@ function Dates({ home, club, send, visitor }: { home: OutingHome; club?: string;
         {home.subscription ? "Stop following" : "Follow this calendar"}
       </Button>}
       {home.publishing != null && <>
-        <h2>Share your public dates</h2>
-        <p>The organiser invited you to list your public events here. Private dates and guest lists stay separate.</p>
+        <h2>Share your events</h2>
+        <p>The organiser invited you to list your public events here. Private events and guest lists are not shared.</p>
         <Button onClick={() => send({ type: "publish", enabled: !home.publishing })}>
           {home.publishing ? "Stop sharing my events" : "Share my public events"}
         </Button>
@@ -130,8 +130,8 @@ function Dates({ home, club, send, visitor }: { home: OutingHome; club?: string;
         </li>)}</ul>
       </section>}
       {home.subscription && <>
-        <p>Subscribe in your calendar app to see changed and cancelled dates. Stopping revokes this link. The calendar closes when the last event record expires.</p>
-        <CopyLink path={feed + "&subscription=" + home.subscription} label="Copy subscription link" />
+        <p>Add this link to your calendar app to get changes. It stops working if you stop following.</p>
+        <CopyLink path={feed + "&subscription=" + home.subscription} label="Copy calendar app link" />
       </>}
     </section>}
   </>;
@@ -142,7 +142,7 @@ function Night({ event, send, embedded, account }: { event: OutingView; send: Se
   const [editing, setEditing] = useState(false);
   const [revision, setRevision] = useState(date.revision);
   if (editing && revision === date.revision && !date.cancelled && event.edit) return <>
-    <h1>Change this date</h1>
+    <h1>Edit event</h1>
     <Editor current={event} account={account} partners={event.table?.partners} save={(edit) => send({ type: "edit", edit, revision })} />
     <Button variant="ghost" onClick={() => setEditing(false)}>Back to event</Button>
   </>;
@@ -154,9 +154,9 @@ function Night({ event, send, embedded, account }: { event: OutingView; send: Se
         {date.finish && <> to {when.format(Date.parse(date.finish))}</>} · London</p>
     </header>
     {date.cancelled ? <h2>This event was cancelled.</h2> : <>
-      {event.reminded && <p role="status">A reminder from your host. Check the time and meeting point before you set off.</p>}
-      {event.reveal?.status === "scheduled" && <p>The meeting point appears {when.format(event.reveal.revealAt)} London time.</p>}
-      {event.awaitingTable && !event.owner && <p role="status">No table confirmed. Check with the host before travelling.</p>}
+      {event.reminded && <p role="status">Reminder from your host. Check the time and meeting point.</p>}
+      {event.reveal?.status === "scheduled" && <p>You’ll see the meeting point at {when.format(event.reveal.revealAt)} London time.</p>}
+      {event.awaitingTable && !event.owner && <p role="status">No table confirmed. Check with the host before you go.</p>}
       {details && <section className="outingPlace">
         {event.reveal?.status === "revealed" && event.reveal.pub && <>
           <h2>{event.reveal.pub}</h2>
@@ -168,17 +168,17 @@ function Night({ event, send, embedded, account }: { event: OutingView; send: Se
       </section>}
       {event.owner && !embedded && <Button variant="secondary" onClick={() => {
         setRevision(date.revision); setEditing(true);
-      }}>Edit this date</Button>}
+      }}>Edit event</Button>}
       {!embedded && event.roster && <HostTools event={event} send={send} account={account} />}
       <GuestTools event={event} send={send} embedded={embedded} />
       {!embedded && <OutingActivities event={event} send={send} account={account} />}
     </>}
     {account && !embedded && event.me && (!event.owner || event.ended || date.cancelled) &&
       <Button variant="ghost" onClick={() => {
-        const message = event.owner ? "Delete this date and its guest list for everyone?"
-          : "Delete your party, answers and attendance for this date? Your entry codes will stop working.";
+        const message = event.owner ? "Delete this event and its guest list for everyone?"
+          : "Delete your booking, answers and attendance? Your entry codes will stop working.";
         if (window.confirm(message)) send({ type: "forget" });
-      }}>{event.owner ? "Delete this event" : "Delete my registration"}</Button>}
+      }}>{event.owner ? "Delete event" : "Delete my booking"}</Button>}
   </>;
 }
 
@@ -197,8 +197,8 @@ export default function HostedNights(props: Props) {
     <Link href="/tonight">Back to Vibes</Link>
     {viewer.signedOut ? <>
       <h1>{props.id === "new" ? "Host an event" : "Your events"}</h1>
-      <p>Sign in to manage your guest list or find your place on another device.</p>
-      <Button asChild><Link<string> href={signInPageHref(path)} prefetch={false} onClick={() => holdInvitation(path)}>Sign in to continue</Link></Button>
+      <p>Sign in to see your events and guest lists.</p>
+      <Button asChild><Link<string> href={signInPageHref(path)} prefetch={false} onClick={() => holdInvitation(path)}>Sign in</Link></Button>
     </> : <p role="status">Checking your account…</p>}
   </main>;
 }
@@ -240,7 +240,7 @@ function OutingScreen({ id, club, embedded, account, partners, user, visitor = f
       const answer = await response.json();
       if (controller.signal.aborted) return;
       if (!response.ok) {
-        setError(answer.error ?? "Could not load the event.");
+        setError(answer.error ?? "Couldn’t load the event.");
         if (action.type === "read" || [401, 403, 404, 409].includes(response.status)) setData(null);
       } else if (answer.removed) location.replace(allNights);
       else if (answer.calendar) router.push(`/tonight?gather=all&club=${encodeURIComponent(answer.calendar)}`);
@@ -249,7 +249,7 @@ function OutingScreen({ id, club, embedded, account, partners, user, visitor = f
     } catch {
       if (!controller.signal.aborted) {
         if (action.type === "table" || action.type === "read") setData(null);
-        setError("Could not reach the event. Refresh to check the latest details.");
+        setError("Couldn’t load the event. Refresh to try again.");
       }
     } finally {
       if (request.current === controller) { request.current = null; setBusy(false); }
@@ -296,7 +296,7 @@ function OutingScreen({ id, club, embedded, account, partners, user, visitor = f
         {id !== "new" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void load()}><RefreshCw size={16} />Refresh</Button>}
       </div>
       {!visitor && <p className="outingHint">{account
-        ? "We delete registrations 30 days after the event ends or is cancelled. You can delete yours sooner."
+        ? "We delete bookings 30 days after an event ends or is cancelled. You can delete yours sooner."
         : "Local trial · Use sample details only. Nothing will be sent."}</p>}
       {error && <p role="alert">{error}</p>}
       {!error && notice && <p role="status">{notice}</p>}
@@ -304,9 +304,9 @@ function OutingScreen({ id, club, embedded, account, partners, user, visitor = f
         {id === "new" ? <><h1>Host an event</h1><Editor account={account} partners={partners} save={(fields) => void load(fields)} /></>
           : data && "mine" in data ? <Dates home={data} club={club} visitor={visitor} send={(action) => void load(action)} />
           : data ? <Night event={data} send={(action) => void load(action)} embedded={embedded} account={account} />
-          : busy && <p role="status">Checking dates…</p>}
+          : busy && <p role="status">Loading…</p>}
       </fieldset>
-      {id !== "new" && <Link href="/plan" prefetch={false}>Plan a night with friends</Link>}
+      {id !== "new" && <Link href="/plan" prefetch={false}>Plan a night</Link>}
     </div>
   </main>;
 }

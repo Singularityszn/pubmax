@@ -71,12 +71,12 @@ const CreatorListsLane = socialLazy(() => import("@/components/social/CreatorLis
 const PeopleDirectory = socialLazy(() => import("@/components/social/PeopleDirectory"), "People", <p className="sr-only" role="status">Loading people…</p>);
 const SocialPublicPanels = socialLazy(() => import("./SocialPublicPanels"), "London pubs", <p className="sr-only" role="status">Loading pubs…</p>);
 const StarterPacks = socialLazy(() => import("@/components/social/StarterPacks"), "Starter packs", <p className="sr-only" role="status">Loading starter packs…</p>);
-const FindYourLot = socialLazy(() => import("@/components/social/FindYourLot"), "Find your mates", <p className="sr-only" role="status">Loading find your mates…</p>);
+const FindYourLot = socialLazy(() => import("@/components/social/FindYourLot"), "Find mates", <p className="sr-only" role="status">Loading…</p>);
 const MatesActivity = socialLazy(() => import("./MatesActivity"), "Mates’ activity", <p className="sr-only" role="status">Loading mates’ activity…</p>);
 const POST_LABEL = "Write a post";
 const pendingComposer = <button type="button" className="socialAskField" disabled>{POST_LABEL}</button>;
 const SocialComposer = socialLazy(() => import("./SocialComposer"), "Post controls", pendingComposer);
-const CrewsPanel = socialLazy(() => import("@/components/social/CrewsPanel"), "Your crews", <p role="status">Loading your crews…</p>);
+const CrewsPanel = socialLazy(() => import("@/components/social/CrewsPanel"), "Your groups", <p role="status">Loading your groups…</p>);
 const PubRankingPanel = socialLazy(() => import("@/components/social/PubRankingPanel"), "Your pub ranking", <p role="status">Loading your pub ranking…</p>);
 const SocialTagInbox = socialLazy(() => import("./SocialTagInbox"), "Tags", <p role="status" className="sr-only">Loading tags…</p>);
 const SocialOutbox = socialLazy(() => import("./SocialOutbox"), "Your posts", <p role="status" className="sr-only">Loading your posts…</p>);
@@ -789,18 +789,18 @@ function SocialPageAccountState({
   const showPublicSocialHub =
     isPosts && !checkingPosts && viewerPhase === "resolved" && access !== "checking" && !showPostsControls;
   const rankUnavailableReason = !friendsLaunchEnabled
-    ? "Social is in preview right now."
+    ? "Social isn't open yet."
     : viewerPhase === "unresolved"
-      ? "Checking your account."
+      ? "Checking your account…"
       : access === "checking"
-        ? "Checking your Social access."
+        ? "Checking your account…"
         : access === "onboarding_required"
           ? "Choose a handle to rank pubs."
           : access === "suspended"
             ? "This account is suspended."
             : access === "unavailable"
-              ? "Ranking is unavailable right now."
-              : "Ranking is not available here.";
+              ? "Couldn't load ranking. Try again later."
+              : "You can't rank pubs here.";
   const rankClaimHandleHref: Route | undefined = viewerPhase === "resolved" && access === "onboarding_required"
     ? socialHandleClaimHref("/social")
     : undefined;
@@ -841,22 +841,20 @@ function SocialPageAccountState({
   );
   const feedHeading = initialState.tab === "posts" ? (
     <header className="socialFeedHeading srOnly">
-      <h2>{initialState.feed === "following" ? "Your lot" : initialState.feed === "nearby" ? "Near you" : "Everyone"}</h2>
-      <p>{initialState.feed === "following" ? "People you follow and people who follow you. Newest first." : initialState.feed === "nearby" ? "Public posts tagged in this area. Newest first." : activeTag ? `Public posts tagged #${activeTag}. Newest first.` : "Public posts from across town. Newest first."}</p>
+      <h2>{initialState.feed === "following" ? "Mates" : initialState.feed === "nearby" ? "Near you" : "Everyone"}</h2>
+      <p>{initialState.feed === "following" ? "People you follow and people who follow you." : initialState.feed === "nearby" ? "Public posts tagged in this area." : activeTag ? `Public posts tagged #${activeTag}.` : "Public posts."}</p>
     </header>
   ) : null;
   const emptyFeedState = initialState.tab !== "posts" ? null : initialState.feed === "following" ? (
     <div className="socialCircleStart">
-      <EmptyState title="No posts in your circle yet" action={<Link prefetch={false} href="/social?feed=discover">See posts across town</Link>}>
-        Pick an area to find public posts and people to follow.
+      <EmptyState title="No posts from mates yet" action={<Link prefetch={false} href="/social?feed=discover">See everyone&apos;s posts</Link>}>
+        Choose an area to see public posts there.
       </EmptyState>
       {showPostsControls ? <SocialAreaField area={null} /> : null}
     </div>
   ) : (
     <EmptyState title={activeTag ? `No public posts tagged #${activeTag} yet.` : initialState.feed === "nearby" ? "Nobody has posted from here yet" : "No public posts yet"}
-      action={<Link prefetch={false} href="/social">Back to your circle</Link>}>
-      {initialState.feed === "nearby" ? "Try the next area along, or post the first one." : null}
-    </EmptyState>
+      action={<Link prefetch={false} href="/social">See mates&apos; posts</Link>} />
   );
 
   // Until the account answers, the posts tab has no feed to lay beside a rail,
@@ -926,7 +924,7 @@ function SocialPageAccountState({
               </>
             ) : null}
             {checkingPosts && initialState.tab === "posts" ? (
-              <SampleSkeleton label="Loading post lanes"><SocialFeedLanes feed={initialState.feed} /></SampleSkeleton>
+              <SampleSkeleton label="Loading posts"><SocialFeedLanes feed={initialState.feed} /></SampleSkeleton>
             ) : null}
             {showViewerCards && viewerHandle ? <PintDropRecovery handle={viewerHandle} /> : null}
             {showViewerCards ? <SocialOutbox draftScope={draftScope} submittedPost={submittedPost} onPostChanged={acceptPostEdit} /> : null}
@@ -945,7 +943,7 @@ function SocialPageAccountState({
               friendsLaunchEnabled={false}
             />
           ) : access === "checking" ? (
-            <SocialFeedLoading checking={`Checking ${surfaceName} access…`} />
+            <SocialFeedLoading checking={"Checking your account…"} />
           ) : access !== "verified" ? (
             <>
               <SocialAccessBoundary
@@ -966,7 +964,7 @@ function SocialPageAccountState({
             </>
           ) : !feedHref ? (
             <section className="socialFeed" role="status">
-              <EmptyState title="Choose a nearby area.">Posts tagged there show up here, newest first.</EmptyState>
+              <EmptyState title="Choose an area.">You&apos;ll see posts tagged there.</EmptyState>
             </section>
           ) : (
             <>
@@ -983,7 +981,7 @@ function SocialPageAccountState({
             >
               {feedHeading}
               {loadedPages > 0 && (newPostsWaiting || !showPostsControls) ? <div className="socialFeedControls">
-                {newPostsWaiting ? <p className="socialFeedNewPosts" role="status">New posts are waiting. Refresh to see them.</p> : null}
+                {newPostsWaiting ? <p className="socialFeedNewPosts" role="status">New posts. Refresh to see them.</p> : null}
                 {showPostsControls ? null : refreshButton}
               </div> : null}
               <p
@@ -1069,7 +1067,7 @@ function SocialPageAccountState({
           <aside id="social-friends" className="socialControlRail" aria-label={`${surfaceName} views`}>
             {showPostsControls && isPosts ? <div ref={setTicketTarget} className="socialFirstStop" /> : null}
             {checkingTools ? (
-              <SampleSkeleton className="socialViewerCards" label="Loading your Social tools">
+              <SampleSkeleton className="socialViewerCards" label="Loading">
                 <PubRankingPlaceholder />
                 {/* A static shape, not the lazy panel: the wait reserves the
                     crews card without its download or data read. */}

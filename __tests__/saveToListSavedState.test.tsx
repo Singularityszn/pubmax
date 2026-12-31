@@ -185,7 +185,7 @@ describe("SaveToListControl as the inspector moves between pubs", () => {
 
     await rerenderWith("venue-2");
 
-    // venue-2 is in no list, so nothing is pressed, and "Create & save" with the
+    // venue-2 is in no list, so nothing is pressed, and "Create" with the
     // name venue-1 holds would write for venue-2 rather than skip it.
     expect(
       [...container.querySelectorAll(".saveToListChips > button.saveToListChip")].every(
@@ -303,7 +303,7 @@ describe("SaveToListControl as the inspector moves between pubs", () => {
     });
 
     expect(container.querySelector(".saveToList > .saveToListToast")?.textContent).toBe(
-      "Could not confirm that just now.",
+      "Couldn't save. Try again.",
     );
     expect(chip("Date Night").getAttribute("aria-pressed")).toBe("false");
     const stored = JSON.parse(window.localStorage.getItem("pubmax:savedPubs:v1") ?? "[]") as {
@@ -374,7 +374,7 @@ describe("SaveToListControl as the inspector moves between pubs", () => {
     });
 
     expect(container.querySelector(".saveToList > .saveToListToast")?.textContent).toBe(
-      "Could not confirm that just now.",
+      "Couldn't save. Try again.",
     );
     expect(chip("Date Night").getAttribute("aria-pressed")).toBe("false");
     expect(chip("Date Night").disabled).toBe(false);

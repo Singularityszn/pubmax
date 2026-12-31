@@ -47,7 +47,7 @@ export function BudgetPanel({
       <h1 className="firstRunQuestion">{BUDGET_QUESTION.title}</h1>
       <p className="firstRunLead">{BUDGET_QUESTION.why}</p>
 
-      <div className="firstRunChoiceGrid" role="group" aria-label="What a fair pint costs">
+      <div className="firstRunChoiceGrid" role="group" aria-label="Your pint budget">
         {BUDGET_CHOICES.map((choice) => {
           const selected = budget === choice.id;
           return (
@@ -116,7 +116,7 @@ export function ResultPanel({
           <PixelMascot pose="tunes" motion="nod" flush className="firstRunWaitMascot" />
           Your answer
         </p>
-        <h1 className="firstRunQuestion">Working out your nearest pints.</h1>
+        <h1 className="firstRunQuestion">Finding pubs near you…</h1>
         <p className="firstRunLead">Loading prices {areaLabel}.</p>
       </>
     );
@@ -127,7 +127,7 @@ export function ResultPanel({
     return (
       <>
         <p className="firstRunEyebrow">Your answer</p>
-        <h1 className="firstRunQuestion">We couldn&rsquo;t load prices just now.</h1>
+        <h1 className="firstRunQuestion">Couldn&apos;t load prices.</h1>
         <p className="firstRunLead">Check your connection and try again.</p>
         <div className="firstRunQuietRow">
           <button type="button" className="firstRunQuiet pressable" onClick={onChangeArea}>
@@ -144,7 +144,7 @@ export function ResultPanel({
       <>
         <p className="firstRunEyebrow">Your answer</p>
         <h1 className="firstRunQuestion">No listed prices {areaLabel} yet.</h1>
-        <p className="firstRunLead">Choose another London area and we&rsquo;ll look there.</p>
+        <p className="firstRunLead">Choose another London area.</p>
       </>
     );
   }
@@ -178,7 +178,7 @@ export function ResultPanel({
       ) : null}
 
       <div className="firstRunQuietRow">
-        <button type="button" className="firstRunQuiet pressable" onClick={onExtendWalk}>Make a walking plan</button>
+        <button type="button" className="firstRunQuiet pressable" onClick={onExtendWalk}>Plan a night</button>
         <button type="button" className="firstRunQuiet pressable" onClick={onChoosePal}>Choose a Pub Pal</button>
       </div>
       {keepError ? <p role="alert">{keepError}</p> : null}
@@ -193,7 +193,7 @@ export function ResultPanel({
       </div>
       {joinHref ? (
         <p className="firstRunJoin">
-          Want to keep this for next time? <Link<string> href={joinHref} prefetch={false} onClick={rememberFirstRunJoin}>Join free</Link>
+          Save this for next time? <Link<string> href={joinHref} prefetch={false} onClick={rememberFirstRunJoin}>Join free</Link>
         </p>
       ) : null}
     </>
@@ -210,7 +210,7 @@ export function CompanionPanel({ companion, phone, onChoose }: {
       <p className="firstRunEyebrow">Your companion</p>
       <h1>Pick your Pub Pal.</h1>
       <p className="firstRunLead">
-        {phone ? "Same prices and routes, different personalities." : "They all use the same prices and routes. Pick the one you like."}
+        {phone ? "They all give the same prices and routes." : "They all give the same prices and routes."}
       </p>
 
       <div className="firstRunCompanionGrid" role="group" aria-label="Choose your Pub Pal">
@@ -235,7 +235,7 @@ export function CompanionPanel({ companion, phone, onChoose }: {
 
       <p className="firstRunPrivacy">
         <ShieldCheck size={16} aria-hidden="true" />
-        You can name, tweak, or skip your Pal later.
+        You can change this later.
       </p>
 
     </>

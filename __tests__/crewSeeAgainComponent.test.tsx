@@ -55,7 +55,7 @@ describe("private see-again mounted component", () => {
     expect(host.querySelector('a[href="/add/bea"]')).toBeNull();
     expect([...host.querySelectorAll("button")].some(b => b.textContent === "Add @bea as a mate")).toBe(false);
     fixture.fail = false;
-    await act(async () => button("Retry reconnection").click());
+    await act(async () => button("Try again").click());
     expect(button("Add @bea as a mate")).toBeDefined();
   });
   it("cannot carry an old account's choice intent across a switch during its fresh read", async () => {
@@ -73,7 +73,7 @@ describe("private see-again mounted component", () => {
     fixture.data = { open: false, closesAt: "2026-11-17T00:00:00Z", items: [{ ...row(true), choice: "none" }] };
     await mount();
     expect(host.querySelector('input[type="checkbox"]')).toBeNull();
-    await act(async () => button("Dismiss reconnection with @bea").click());
+    await act(async () => button("Dismiss @bea").click());
     expect(fixture.writes).toEqual([{ memberId, context: "friendship", action: "withdraw", consent: false }]);
   });
 
@@ -105,6 +105,6 @@ describe("private see-again mounted component", () => {
     control.focus(); fixture.fail = true;
     await act(async () => control.click());
     expect(fixture.writes).toEqual([]);
-    expect(document.activeElement).toBe(button("Retry reconnection"));
+    expect(document.activeElement).toBe(button("Try again"));
   });
 });

@@ -67,7 +67,7 @@ describe("crawl catalogue price evidence", () => {
     const featured = host.querySelector("#pint-park-view");
     expect(featured?.textContent).toContain("£2.99-£6.65");
     expect(featured?.textContent).toContain("4 of 5 stops");
-    const endpoints = featured?.querySelector('ul[aria-label="Price range endpoints"]');
+    const endpoints = featured?.querySelector('ul[aria-label="Lowest and highest pint price"]');
     expect(endpoints?.children).toHaveLength(2);
     expect(endpoints?.children[0]?.textContent).toContain("Kings Arms");
     expect(endpoints?.children[0]?.textContent).toContain("£2.99");
@@ -90,7 +90,7 @@ describe("crawl catalogue price evidence", () => {
     expect(soho?.textContent).toContain("The Nellie Dean lager");
     expect(soho?.textContent).not.toContain("Soho low menu. Source read 3 August 2025.");
     expect(soho?.textContent).not.toContain("Soho high menu. Source read 4 July 2025.");
-    expect(soho?.querySelector('ul[aria-label="Price range endpoints"]')?.closest("a")).toBeNull();
+    expect(soho?.querySelector('ul[aria-label="Lowest and highest pint price"]')?.closest("a")).toBeNull();
     expect(new URL(sohoLink!.getAttribute("href")!, "https://pubmaxxing.com").searchParams.get("pubs"))
       .toBe("venue-1ufn31x,venue-1t8siin,venue-xiesdn,venue-phqazo,venue-15i2wst");
 
@@ -109,30 +109,30 @@ describe("crawl catalogue price evidence", () => {
     rows = [{ ...fixtures[0]!, cheapestPint: undefined, measure: undefined }, fixtures[1]!];
     await act(async () => root.render(createElement(CrawlsPageClient, { pack: "quiet-table" })));
     const featured = host.querySelector("#pint-park-view");
-    const low = featured?.querySelector('ul[aria-label="Price range endpoints"] > li');
+    const low = featured?.querySelector('ul[aria-label="Lowest and highest pint price"] > li');
     expect(low?.textContent).toContain("£2.99 at Kings Arms.");
     expect(low?.textContent).not.toContain("lager");
     expect(low?.textContent).not.toContain("Pint ·");
     expect(featured?.textContent).not.toContain("not recorded");
     expect(low?.textContent).not.toContain("Low directory. Source read 2 October 2025.");
-    expect(featured?.querySelectorAll('ul[aria-label="Price range endpoints"] > li')).toHaveLength(2);
+    expect(featured?.querySelectorAll('ul[aria-label="Lowest and highest pint price"] > li')).toHaveLength(2);
   });
 
   it("states when none of the stops has comparable price evidence", async () => {
     rows = [{ ...fixtures[0]!, priceSource: undefined }, fixtures[3]!];
     await act(async () => root.render(createElement(CrawlsPageClient, { pack: "quiet-table" })));
     const featured = host.querySelector("#pint-park-view");
-    expect(featured?.textContent).toContain("No comparable listed pint prices recorded for these stops.");
+    expect(featured?.textContent).toContain("No pint prices for these stops yet.");
     expect(featured?.textContent).not.toMatch(/£\d/);
-    expect(featured?.querySelector('ul[aria-label="Price range endpoints"]')).toBeNull();
+    expect(featured?.querySelector('ul[aria-label="Lowest and highest pint price"]')).toBeNull();
   });
 
   it("keeps a failed price read distinct from recorded missing coverage", async () => {
     priceReadFails = true;
     await act(async () => root.render(createElement(CrawlsPageClient, { pack: "quiet-table" })));
     const featured = host.querySelector("#pint-park-view");
-    expect(featured?.textContent).toContain("We couldn't load the prices.");
-    expect(featured?.textContent).not.toContain("No comparable listed pint prices recorded");
+    expect(featured?.textContent).toContain("Couldn't load prices.");
+    expect(featured?.textContent).not.toContain("No pint prices for these stops yet");
     expect(featured?.textContent).not.toMatch(/£\d/);
   });
 
@@ -146,11 +146,11 @@ describe("crawl catalogue price evidence", () => {
     const cards = host.querySelectorAll(".curatedFeaturedCard, .crawlCompactRow");
     expect(cards.length).toBeGreaterThan(1);
     for (const card of cards) {
-      expect(card.textContent).toContain("We couldn't load the prices.");
-      expect(card.textContent).not.toContain("No comparable listed pint prices recorded");
-      expect(card.textContent).not.toContain("Listed pint prices for");
+      expect(card.textContent).toContain("Couldn't load prices.");
+      expect(card.textContent).not.toContain("No pint prices for these stops yet");
+      expect(card.textContent).not.toContain("Pint prices for");
       expect(card.textContent).not.toMatch(/£\d/);
-      expect(card.querySelector('ul[aria-label="Price range endpoints"]')).toBeNull();
+      expect(card.querySelector('ul[aria-label="Lowest and highest pint price"]')).toBeNull();
     }
   });
 

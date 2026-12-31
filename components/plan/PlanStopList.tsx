@@ -45,7 +45,7 @@ function stopKeyHints(
     canDelete ? "Delete Backspace" : null,
   ].filter(Boolean).join(" ");
   const howTo = [
-    movable ? "Press and hold to drag to a new place. Alt and the arrow keys move it." : null,
+    movable ? "Press and hold to move. Alt and the arrow keys also move it." : null,
     canDelete ? "Delete removes it." : null,
   ].filter(Boolean).join(" ");
   return { shortcuts, howTo };

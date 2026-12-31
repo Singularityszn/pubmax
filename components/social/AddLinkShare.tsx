@@ -15,7 +15,7 @@ export default function AddLinkShare({ url, mutual = false, onShared }: { url: s
   const text = "Add me on PUBMAXX.";
   async function share() {
     const outcome = await shareLinkViaSheet({ title: "Add me on PUBMAXX", text, url, surface: "add_link" });
-    setNotice(outcome === "failed" ? "Share is unavailable here. Copy your link below." : "");
+    setNotice(outcome === "failed" ? "Couldn't share. Copy your link below." : "");
     if (outcome === "shared") onShared?.();
   }
   async function copy() {
@@ -25,14 +25,14 @@ export default function AddLinkShare({ url, mutual = false, onShared }: { url: s
       setNotice("Link copied.");
       onShared?.();
     } catch {
-      setNotice("Could not copy. Select the link below to copy it.");
+      setNotice("Couldn't copy. Select the link below.");
     }
   }
   function intent(href: string, channel: "whatsapp" | "x") {
     if (openExternalTab(href)) {
       recordShare("add_link", channel);
       onShared?.();
-    } else setNotice("Could not open sharing. Copy your link below.");
+    } else setNotice("Couldn't share. Copy your link below.");
   }
   return (
     <section className="findLot__invite" aria-label="Your add link">
@@ -43,7 +43,7 @@ export default function AddLinkShare({ url, mutual = false, onShared }: { url: s
         <Button type="button" variant="secondary" onClick={() => void share()}>Share for Instagram</Button>
         <Button type="button" variant="secondary" onClick={() => void copy()}>Copy link</Button>
       </div>
-      <p className="findLot__muted">Share it in a chat, or copy it for your Instagram bio. {mutual ? "You agreed to add them back when they accept." : "They add you first. Follow back to become mates."}</p>
+      <p className="findLot__muted">{mutual ? "You add each other when they accept." : "They add you first. Follow back to become mates."}</p>
       <code className="confirmFollowUrl">{url}</code>
       <QrCode url={url} label="QR code for your add link" className="confirmFollowQr" />
       {notice ? <p className="findLot__muted" role="status">{notice}</p> : null}

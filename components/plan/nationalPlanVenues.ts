@@ -7,7 +7,7 @@ import { linkedPlanPubId } from "@/lib/venuePlanDoor";
 
 async function resolveStop(id: string, signal?: AbortSignal) {
   const { pub, failure } = await fetchUkBasePubById(id, signal);
-  if (failure === "unavailable") throw new Error("Could not load this pub");
+  if (failure === "unavailable") throw new Error("Couldn't load this pub");
   return pub && pub.id === id && linkedPlanPubId(pub) === id ? pub : null;
 }
 

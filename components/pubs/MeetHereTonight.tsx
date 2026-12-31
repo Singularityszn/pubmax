@@ -55,7 +55,7 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
     if (identityUnavailable || (viewer.signedIn && !user)) {
       retryIdentity();
       setPhase("idle");
-      return report("Couldn’t check your account. Tap Invite friends here to retry.");
+      return report("Couldn’t check your account. Tap Invite mates here to retry.");
     }
     if (!viewer.signedOut && !handle) {
       setPhase("leaving");
@@ -68,7 +68,7 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
       setPhase("shown");
     }, () => {
       setPhase("idle");
-      report("Couldn’t open that. Check your connection and try again.");
+      report("Couldn’t open that. Try again.");
     });
   }
   const goOnAnswer = useEffectEvent(go);

@@ -28,7 +28,7 @@ function FriendCode({ handle, url, mutual, onShared }: { handle: string; url: st
     const outcome = await shareLinkViaSheet({
       title: "Add me on PUBMAXX", text: "Add me on PUBMAXX.", url, surface: "add_link",
     });
-    setNotice(outcome === "failed" ? "Sharing isn’t available here. Copy the link." : "");
+    setNotice(outcome === "failed" ? "Can’t share here. Copy the link." : "");
     if (outcome === "shared") onShared();
   }
   async function copy() {
@@ -54,10 +54,10 @@ function FriendCode({ handle, url, mutual, onShared }: { handle: string; url: st
         </div>
       </div>
       <p className="friendCodeNote">
-        {mutual ? "You add each other when they accept." : "They follow you. Follow back to be mates."}
+        {mutual ? "You become mates when they accept." : "When they add you, add them back to become mates."}
       </p>
       <div className="friendCodeActions">
-        <Button type="button" size="large" shape="pill" data-primary-action="" onClick={() => void share()}>Share your link</Button>
+        <Button type="button" size="large" shape="pill" data-primary-action="" onClick={() => void share()}>Share link</Button>
         <Button type="button" variant="ghost" onClick={() => void copy()}>Copy link</Button>
       </div>
       {notice ? <p className="friendCodeNote" role="status">{notice}</p> : null}
@@ -102,8 +102,8 @@ export default function AddFriends() {
     <div className="addFriends" key={`${accountRevision}:${viewer}`}>
       {enabled ? (
         <section className="friendCode" aria-labelledby="friend-code-title">
-          <h2 id="friend-code-title">Your friend code</h2>
-          <p className="friendCodeNote">Scan to add a mate. Plans stay separate.</p>
+          <h2 id="friend-code-title">Your code</h2>
+          <p className="friendCodeNote">Mates scan this to add you.</p>
           <FriendHubInvite handle={viewer} renderLink={(link) => <FriendCode handle={viewer} {...link} />} />
         </section>
       ) : null}

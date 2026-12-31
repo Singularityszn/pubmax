@@ -163,10 +163,10 @@ describe("the get-there card, as a reader uses it", () => {
       await tap(LOCATION_MANUAL_OPEN_LABEL);
       await tap("Soho");
       await act(async () => vi.dynamicImportSettled());
-      expect(text()).toContain("Couldn’t load last train times.");
+      expect(text()).toContain("Couldn’t load last trains.");
       await tap("Change area");
       expect(text()).toContain(LOCATION_MANUAL_OPEN_LABEL);
-      expect(text()).not.toContain("Couldn’t load last train times.");
+      expect(text()).not.toContain("Couldn’t load last trains.");
     } finally {
       vi.doUnmock("@/lib/tonightGetHome");
     }

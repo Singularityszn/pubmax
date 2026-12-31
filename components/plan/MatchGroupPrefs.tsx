@@ -128,7 +128,7 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
       weatherShelterRequired: nextWeather,
     });
     if (!nextBudget || !nextAtmosphere) {
-      setStatus("Pick a budget and a vibe to save.");
+      setStatus("Pick a budget and a vibe.");
       return;
     }
     setPending(true);
@@ -155,18 +155,18 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
         error?: unknown;
       };
       if (!response.ok) {
-        setStatus(errorMessageFrom(body, "Could not share these picks yet."));
+        setStatus(errorMessageFrom(body, "Couldn't save your picks. Try again."));
         return;
       }
       const saved = body.pref;
       if (saved) setPrefs((current) => [...current.filter((pref) => pref.mateId !== saved.mateId), saved]);
       setShared(true);
       setDraft({});
-      setStatus("Saved and shared with this plan.");
+      setStatus("Saved. Everyone on this plan can see it.");
       writingRef.current = false;
       await refresh();
     } catch {
-      setStatus("Could not share these picks yet.");
+      setStatus("Couldn't save your picks. Try again.");
     } finally {
       writingRef.current = false;
       setPending(false);
@@ -184,17 +184,17 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
       }, { seat: memberToken });
       const body = await response.json().catch(() => ({})) as { error?: unknown };
       if (!response.ok) {
-        setStatus(errorMessageFrom(body, "Could not clear shared picks."));
+        setStatus(errorMessageFrom(body, "Couldn't clear your picks. Try again."));
         return;
       }
       setPrefs((current) => current.filter((pref) => pref.mateId !== memberId));
       setShared(false);
       setDraft({});
-      setStatus("Shared picks cleared.");
+      setStatus("Picks cleared.");
       writingRef.current = false;
       await refresh();
     } catch {
-      setStatus("Could not clear shared picks.");
+      setStatus("Couldn't clear your picks. Try again.");
     } finally {
       writingRef.current = false;
       setPending(false);
@@ -205,20 +205,20 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
   const meta = overlap.mateCount > 1
     ? `${overlap.scoreLabel}, ${overlap.softScore}%`
     : overlap.mateCount === 1
-      ? "Waiting for another mate to save shared picks."
-      : "No shared picks on this plan yet.";
+      ? "Waiting for another mate's picks."
+      : "No picks yet.";
   const mustHaves = overlap.mustHaveLabels.join(", ");
 
   return (
     <section className="matchGroupPrefs" aria-labelledby="match-group-prefs-title">
       <div className="matchGroupPrefs__heading">
         <div>
-          <h4 id="match-group-prefs-title">Match the group</h4>
+          <h4 id="match-group-prefs-title">What everyone wants</h4>
         </div>
-        <span>{shared ? "Shared with this plan" : "Not shared yet"}</span>
+        <span>{shared ? "Shared" : "Not shared yet"}</span>
       </div>
       <p className="matchGroupPrefs__intro">
-        Pick a budget, a vibe and optional needs. Everyone on this plan sees the picks you save.
+        Everyone on this plan sees your picks.
       </p>
 
       <div className="matchGroupPrefs__field">
@@ -265,7 +265,7 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
           disabled={pending}
           onClick={() => void save({ zeroProof: !zeroProof })}
         >
-          Alcohol-free needed
+          Alcohol-free
         </button>
         <button
           type="button"
@@ -283,7 +283,7 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
           disabled={pending}
           onClick={() => void save({ weatherShelterRequired: !weatherShelterRequired })}
         >
-          Covered shelter
+          Cover from rain
         </button>
         <button type="button" className="planCollab__quiet" onClick={() => void clearPrefs()} disabled={pending}>
           Clear my picks
@@ -292,12 +292,12 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
 
       {isHost && mustHaves ? (
         <output className="matchGroupPrefs__mustHaves" aria-live="polite">
-          Must-haves for this plan: {mustHaves}. Shared with the crew for this night.
+          Must-haves for this plan: {mustHaves}.
         </output>
       ) : null}
 
       <output className="matchGroupPrefs__summary" aria-live="polite">
-        Crew overlap: {summary || "waiting on mate picks"}. {meta}
+        In common: {summary || "nothing yet"}. {meta}
       </output>
       {status ? <p className="matchGroupPrefs__status" role="status">{status}</p> : null}
       {/* Keyed on the plan and member, so a change of either drops every chosen area. */}

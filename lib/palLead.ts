@@ -23,11 +23,11 @@ export function palLeadPath(option: LegOption): LngLat[] {
 
 /** The Pal's one line about the way the reader chose. */
 export function palLeadLine(option: LegOption): string {
-  if (option.estimate) return "No street map for this one, so it's a straight line.";
+  if (option.estimate) return "Straight line. No street route.";
   if (option.fastest && option.cheapest) return "Fastest and cheapest.";
   if (option.cheapest) return option.farePence === 0 ? "Free, and the cheapest." : "Cheapest way.";
   if (option.fastest) return "Fastest way.";
-  if (option.farePence === null) return "TfL doesn't give a fare for this one.";
+  if (option.farePence === null) return "No TfL fare.";
   return "This way.";
 }
 

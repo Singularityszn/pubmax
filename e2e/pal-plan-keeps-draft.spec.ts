@@ -31,7 +31,7 @@ type DraftStop = { venueId: string; name: string };
 async function stubPalDraft(page: import("@playwright/test").Page, draft: readonly DraftStop[]) {
   await page.route("**/api/pub-pal/chat", async (route) => {
     const body = {
-      answer: `Proposed draft: ${draft.map((stop) => stop.name).join(" → ")}. Open in Plan to keep these pubs. Plan checks every stop, and nothing is saved until you do.`,
+      answer: `${draft.map((stop) => stop.name).join(" → ")}. Open in Plan to check and save it.`,
       cards: draft.map((stop, index) => ({
         key: stop.venueId,
         venueId: stop.venueId,
@@ -96,7 +96,7 @@ async function expectPalDraft(page: import("@playwright/test").Page, handle: str
   expect(first.anchor?.venueIds).toEqual(DRAFT.map((stop) => stop.venueId));
   expect(first.context?.stopCount).toBe(3);
 
-  await expect(page.getByText(`Shown on the invite as @${handle}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`Invite from @${handle}`, { exact: true })).toBeVisible();
 }
 
 test("Open in Plan keeps the pubs the Pal drafted, and says so", async ({ page }) => {
@@ -111,7 +111,7 @@ test("a signed-in host locks in the Pal's pubs", { tag: "@disposable-plan-auth" 
   try {
     const handle = await completeRealPlanHostOnboarding(page);
     await expectPalDraft(page, handle);
-    await page.getByRole("button", { name: "Lock it in" }).first().click();
+    await page.getByRole("button", { name: "Save plan" }).first().click();
     await expect(page).toHaveURL(/\/plan\/[^/?#]+/);
     await expect(page.getByText(`First up: ${DRAFT[0]!.name}`)).toBeVisible();
   } finally {
@@ -131,7 +131,7 @@ test("a draft Plan cannot walk says so, and never claims to have kept it", async
   ]);
   const generations = await openDraftInPlan(page);
   const status = page.locator("#plan-route-status");
-  await expect(status).toContainText(/Your Pub Pal's pubs could not (all make one|make a) route Plan can vouch for/, { timeout: 30_000 });
+  await expect(status).toContainText(/Your Pub Pal's pubs could not (all fit|make a) one route/, { timeout: 30_000 });
   await expect(status).not.toContainText("Kept your Pub Pal's pubs");
   const first = generations[0]!.postDataJSON() as { anchor?: { venueIds?: string[] } };
   expect(first.anchor?.venueIds).toEqual(["venue-1fz0jhj", "venue-1ros0mx", "venue-ywzy0i"]);

@@ -53,7 +53,7 @@ export function pintCapMatchLines(matches: PintCapMatches): { priced: PintCapMat
   // view or the list beside the control, so the copy names that scope. "In
   // these results" read as the list on screen and contradicted it.
   const priced = matches.priced === 0
-    ? ["No pub in the full results has a recorded pint at or under ", cap, ". Try a higher limit or fewer filters."]
+    ? ["No pubs with a pint at or under ", cap, ". Raise the limit or clear a filter."]
     : [{ figure: matches.priced.toLocaleString("en-GB") }, ` ${matches.priced === 1 ? "pub in the full results has" : "pubs in the full results have"} a recorded pint at or under `, cap, "."];
   if (matches.unknown === 0) return { priced, unknown: null };
   return {

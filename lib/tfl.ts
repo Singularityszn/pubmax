@@ -568,8 +568,8 @@ export function minutesUntilLeaveBy(leaveByIso: string | null, now: Date = new D
 export function describeLeaveCountdown(minutesRemaining: number | null): string | null {
   if (minutesRemaining === null) return null;
   if (minutesRemaining >= 90) return null;
-  if (minutesRemaining < 0) return "leave-by time has passed";
-  if (minutesRemaining === 0) return "right about now";
+  if (minutesRemaining < 0) return "that time has passed";
+  if (minutesRemaining === 0) return "now";
   if (minutesRemaining === 1) return "in 1 min";
   return `in ${minutesRemaining} min`;
 }
@@ -599,23 +599,6 @@ export type LastPintShareInput = {
   operator?: string;
 };
 
-// One calm home-logistics line per state. None of these nudge "one more" as an
-// instruction — order_one_more just states there's time in hand.
-function shareToneTag(kind: LastPintDecisionKind): string {
-  switch (kind) {
-    case "order_one_more":
-      return "Time in hand. No rush yet.";
-    case "half_pint_only":
-      return "Start thinking about home.";
-    case "settle_up_now":
-      return "Time to settle up.";
-    case "train_risk":
-      return "Cutting it fine. Sort a backup way home.";
-    case "live_data_unavailable":
-      return "Couldn't check live times. Check before you head out.";
-  }
-}
-
 // Build the crew message text. Pure — no window, no navigator.
 export function buildLastPintShareText(input: LastPintShareInput): string {
   const { decision, stationName, leaveByClock, lastServiceClock, lineLabel, oneDirection, modeWord, operator = "TfL" } = input;
@@ -623,10 +606,9 @@ export function buildLastPintShareText(input: LastPintShareInput): string {
   const lines: string[] = [];
 
   if (decision === "train_risk" && !leaveByClock) {
-    lines.push(`No last ${mode} time from ${stationName} tonight. Check ${operator} and sort a backup way home.`);
+    lines.push(`No last ${mode} time from ${stationName} tonight. Check ${operator} and have another way home ready.`);
   } else if (decision === "live_data_unavailable" || !leaveByClock) {
-    lines.push(`Last ${mode} home from ${stationName}. Couldn't check live times.`);
-    lines.push(shareToneTag("live_data_unavailable"));
+    lines.push(`Last ${mode} home from ${stationName}. Couldn't check live times. Check before you go.`);
   } else {
     const service = lineLabel ? `Last ${lineLabel} ${mode}` : `Last ${mode} home`;
     const anchor = lastServiceClock
@@ -634,7 +616,7 @@ export function buildLastPintShareText(input: LastPintShareInput): string {
       : `Last ${mode} home from ${stationName}.`;
     lines.push(anchor);
     lines.push(`Leave by ${leaveByClock}.`);
-    lines.push(shareToneTag(decision));
+    if (decision === "train_risk") lines.push("It's tight. Have another way home ready.");
   }
 
   lines.push("via PUBMAXX");

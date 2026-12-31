@@ -54,7 +54,7 @@ async function open(page: Page) {
     return route.abort("blockedbyclient");
   });
   await page.goto(path);
-  const section = page.getByRole("region", { name: "See a mate again" });
+  const section = page.getByRole("region", { name: "Meet someone again" });
   await expect(section).toBeVisible();
   return { section, writes, holdNextRead: () => {
     let requested!: () => void, release!: () => void;
@@ -76,9 +76,9 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
     if (width === 390 && hasTouch) await fixture.section.getByRole("checkbox").tap();
     else { await fixture.section.getByRole("checkbox").focus(); await page.keyboard.press("Space"); }
     await choose.click();
-    await expect(fixture.section.getByRole("button", { name: `Withdraw choice for @${candidate.handle}` })).toBeVisible();
+    await expect(fixture.section.getByRole("button", { name: `Undo choice for @${candidate.handle}` })).toBeVisible();
     expect(fixture.writes).toEqual([{ memberId: BEA, context: "friendship", action: "choose", consent: true }]);
-    await expect(fixture.section.getByRole("link", { name: "Continue to Add mate" })).toHaveCount(0);
+    await expect(fixture.section.getByRole("link", { name: "Add mate" })).toHaveCount(0);
   });
 }
 
@@ -96,7 +96,7 @@ test("the private mutual reaches the existing Add mate confirmation without an a
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await fixture.section.getByRole("button", { name: `Add @${candidate.handle} as a mate` }).click();
   const destination = page.waitForResponse(response => new URL(response.url()).pathname === `/add/${candidate.handle}`);
-  await fixture.section.getByRole("link", { name: "Continue to Add mate" }).click();
+  await fixture.section.getByRole("link", { name: "Add mate" }).click();
   await destination;
   await expect(page).toHaveURL(new RegExp(`/add/${candidate.handle}$`));
   const add = page.getByRole("button", { name: `Add @${candidate.handle}`, exact: true });
@@ -114,7 +114,7 @@ test("a visible connection remains dismissible after its own choices expire", as
   await expect(fixture.section.getByRole("checkbox")).toHaveCount(0);
   await Promise.all([
     page.waitForResponse(response => response.url().endsWith("/see-again") && response.request().method() === "POST"),
-    fixture.section.getByRole("button", { name: `Dismiss reconnection with @${candidate.handle}` }).click(),
+    fixture.section.getByRole("button", { name: `Dismiss @${candidate.handle}` }).click(),
   ]);
   expect(fixture.writes).toEqual([{ memberId: BEA, context: "friendship", action: "withdraw", consent: false }]);
   await expect(fixture.section.getByRole("button", { name: /Add @/ })).toHaveCount(0);

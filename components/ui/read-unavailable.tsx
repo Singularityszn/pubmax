@@ -8,7 +8,7 @@ import EmptyState from "./empty-state";
 export default function ReadUnavailable({ subject, onRetry, pending = false }: { subject: string; onRetry: (event: MouseEvent<HTMLButtonElement>) => void; pending?: boolean }) {
   return (
     <EmptyState
-      title={`We couldn't check ${subject}.`}
+      title={`Couldn't load ${subject}.`}
       action={<Button type="button" variant="secondary" disabled={pending} aria-busy={pending} onClick={onRetry}>Retry</Button>}
     />
   );

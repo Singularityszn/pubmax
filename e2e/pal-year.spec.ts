@@ -81,7 +81,7 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await expect(card).toContainText("We walked 5 stops.");
   await expect(card).toContainText(/You kept coming back to .+\. 2 crawls in all\./);
   await expect(card).toContainText(/Our first night was 1 January, starting at .+\./);
-  await expect(card).toContainText("You have mapped 6 prices across 2 boroughs so far. Every one helps the next person.");
+  await expect(card).toContainText("You have logged 6 prices across 2 boroughs so far.");
   await expect(card).not.toContainText(/streak|rank|points/i);
 
   // The story, by keyboard: what was recorded, chapter by chapter, and focus returns to its door.
@@ -110,16 +110,16 @@ test("the Pal reads the year back from this device", async ({ page }) => {
     await open.click();
     await expect(open).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
-  const pick = card.getByRole("group", { name: "What goes on the card" });
+  const pick = card.getByRole("group", { name: "Choose what to share" });
   await expect(pick.getByRole("checkbox", { name: "3 nights out." })).toBeChecked();
-  await expect(pick.getByRole("checkbox", { name: /^Kept coming back to .+\. 2 crawls in all\.$/ })).not.toBeChecked();
+  await expect(pick.getByRole("checkbox", { name: /^Most visited: .+, on 2 crawls\.$/ })).not.toBeChecked();
   const first = pick.getByRole("checkbox", { name: /^First night out: 1 January, at .+\.$/ });
   await expect(first).not.toBeChecked();
   await first.check();
-  await pick.getByRole("checkbox", { name: /^6 prices mapped across 2 boroughs\./ }).uncheck();
+  await pick.getByRole("checkbox", { name: /^6 prices logged across 2 boroughs\./ }).uncheck();
 
   await card.getByRole("button", { name: "Share the card" }).click();
-  await expect(card.getByRole("status")).toHaveText("Sent. Only the lines you ticked went with it.");
+  await expect(card.getByRole("status")).toHaveText("Sent.");
   const shared = await page.evaluate(() => (window as unknown as { __yearShared?: { title: string; text: string; url: string } }).__yearShared);
   expect(shared?.text).toBe(`My ${year} ${december ? "in pints" : "so far"}: 4 pubs visited, 3 nights out, 5 stops walked. Read yours on PUBMAXX.`);
   const link = new URL(shared!.url);
@@ -139,7 +139,7 @@ test("the Pal reads the year back from this device", async ({ page }) => {
     "5 stops walked.",
     /^First night out: 1 January, at .+\.$/,
   ]);
-  await expect(page.getByRole("link", { name: "Read your own year" })).toHaveAttribute("href", "/pal#year-in-pints");
+  await expect(page.getByRole("link", { name: "See your year" })).toHaveAttribute("href", "/pal#year-in-pints");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   const cardUrl = await page.locator('meta[property="og:image"]').getAttribute("content");
   expect(cardUrl).toContain(`/api/year-card?y=${year}&${link.search.slice(1)}`);

@@ -18,6 +18,6 @@ describe("shortlist prices", () => {
     const candidate = { ...option, listedPint: { ...option.listedPint!, publisher: null } };
     const view = shortlistOptionView(candidate);
     expect(view.listedPint).toBeNull();
-    expect(view.reasons).toEqual(["In the Bank search area", "No current listed pint to check against the limit"]);
+    expect(view.reasons).toEqual(["In the Bank search area", "No pint price to check against your limit"]);
   });
 });

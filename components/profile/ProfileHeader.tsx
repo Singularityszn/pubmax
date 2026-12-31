@@ -186,7 +186,7 @@ function ProfileHeaderCard({
           label="Followers"
           value={followers}
           href={profileHref("/people/followers")}
-          hint="See who follows this handle"
+          hint="See followers"
         />
       ) : null}
       {typeof following === "number" ? (
@@ -194,7 +194,7 @@ function ProfileHeaderCard({
           label="Following"
           value={following}
           href={profileHref("/people/following")}
-          hint="See who this handle follows"
+          hint="See who they follow"
         />
       ) : null}
       {typeof points === "number" ? (
@@ -202,7 +202,7 @@ function ProfileHeaderCard({
           label="Points"
           value={points.toLocaleString("en-GB")}
           href={profileHref("#points-level")}
-          hint="Open your points"
+          hint="Open points"
         />
       ) : null}
     </>
@@ -314,7 +314,7 @@ function ProfileHeaderCard({
       {socialRow ? (
         <div className="profileStats profileSocialStats" role="list" aria-label="Social statistics">
           {typeof posts === "number" ? (
-            <ProfileStatTile label="Posts" value={posts} href={profileHref("#posts")} hint="Open Social posts" />
+            <ProfileStatTile label="Posts" value={posts} href={profileHref("#posts")} hint="Open posts" />
           ) : null}
           {followStats}
         </div>
@@ -324,29 +324,29 @@ function ProfileHeaderCard({
           absent sections keep their figures without a destination. */}
       <div className="profileStats" role="list" aria-label="Profile statistics">
         <ProfileStatTile
-          label="Pints logged"
+          label="Prices logged"
           value={pintStatsUnavailable ? "Couldn't check" : stats.pintsLogged}
           href={sectionLinks?.timeline ? profileHref("#timeline") : undefined}
-          hint="Open the pint timeline"
+          hint="Open prices"
         />
         <ProfileStatTile
           label="Cheapest pint"
           value={pintStatsUnavailable ? "Couldn't check" : formatCheapestPint(stats.cheapestPintGbp)}
           href={sectionLinks?.timeline ? profileHref("#timeline") : undefined}
-          hint="Open the pint timeline"
+          hint="Open prices"
         />
         {socialRow ? null : followStats}
         <ProfileStatTile
           label="Crawls"
           value={formatStatCount(crawlsPosted)}
           href={sectionLinks?.crawls ? profileHref(`#${PROFILE_CRAWLS_SECTION}`) : undefined}
-          hint="Open the crawls"
+          hint="Open crawls"
         />
         <ProfileStatTile
-          label="Memories"
+          label="Saved nights"
           value={pintStatsUnavailable ? "Couldn't check" : memoriesPosted}
           href={sectionLinks?.memories ? profileHref("#night-memories") : undefined}
-          hint="Open night memories"
+          hint="Open saved nights"
         />
       </div>
     </header>

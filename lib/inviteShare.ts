@@ -43,9 +43,9 @@ export function inviteCardModel(raw: string | null | undefined): InviteCardModel
   return {
     handle: normalized,
     displayName,
-    kicker: "Your lot on PUBMAXX",
-    title: hasHandle ? `Add ${displayName} to your lot` : "Add me to your lot",
-    sub: "Add each other and you see each other's nights.",
-    cta: "Open the link, tap add",
+    kicker: "Mates on PUBMAXX",
+    title: hasHandle ? `Add ${displayName} as a mate` : "Add me as a mate",
+    sub: "Add each other to become mates.",
+    cta: "Open the link to add",
   };
 }

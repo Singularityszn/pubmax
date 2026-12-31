@@ -322,14 +322,14 @@ it("does not say that a pub has no prices when the Round could not read them", a
       createElement(RoundPageClient, { params })));
   });
   await press("Log this round");
-  await press("Itemise drinks");
+  await press("Drink by drink");
   expect(container.querySelectorAll("[role=alert]")).toHaveLength(1);
-  expect(container.querySelector("[role=alert]")?.textContent).toContain("We couldn't check known prices here.");
-  expect(container.textContent).not.toContain("No known prices here");
+  expect(container.querySelector("[role=alert]")?.textContent).toContain("Couldn't load known prices here.");
+  expect(container.textContent).not.toContain("No prices here yet");
 
   pub = () => new Response(null, { status: 404 });
   await press("Retry");
   expect(container.querySelector("[role=alert]")).toBeNull();
-  expect(container.textContent).toContain("No known prices here");
+  expect(container.textContent).toContain("No prices here yet");
   expect(document.activeElement?.className).toBe("roundItems");
 });

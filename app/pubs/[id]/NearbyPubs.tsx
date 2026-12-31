@@ -151,7 +151,7 @@ export default function NearbyPubs({ nearest, priced, finished, station, cheaper
   return (
     <section className="pubPage__section" aria-labelledby="pub-nearby-title">
       <h2 id="pub-nearby-title">Pubs nearby</h2>
-      {nearest.length ? <p className="pubPage__note">Distances are as the crow flies.</p> : null}
+      {nearest.length ? <p className="pubPage__note">Straight-line distances.</p> : null}
       {nearest.length ? finished ? <PubRows pubs={listedPubs(finished, cheaperOnTop)} /> : (
         <Suspense fallback={<div className="pubPage__held" aria-hidden="true"><PubRows pubs={nearest.slice(0, SHOWN_PUBS)} held /></div>}>
           <PricedRows priced={priced} cheaperOnTop={cheaperOnTop} />

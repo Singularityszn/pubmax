@@ -94,7 +94,7 @@ function VenueDiaryLog({ venueId, venueName, restaurant }: DiaryLogPanelProps) {
     if (!visitedOn || visitedOn > latest || visitedOn < DIARY_EARLIEST_VISITED_ON) {
       setFeedback({
         kind: "error",
-        text: "Pick the day you were there. It cannot be in the future.",
+        text: "Pick the day you went. It can’t be in the future.",
       });
       return;
     }
@@ -129,17 +129,17 @@ function VenueDiaryLog({ venueId, venueName, restaurant }: DiaryLogPanelProps) {
         const lotLine = restaurant || !tellYourLot
           ? ""
           : result.shared
-            ? " Your lot will see you were here."
-            : " It stayed private: we could not tell your lot this time.";
+            ? " Your mates can see you were here."
+            : " Couldn’t tell your mates, so it stays private.";
         const tagLine =
           result.tagsSent === undefined
             ? ""
             : result.tagsSent
-              ? " Your tags were saved."
-              : " We could not save your tags. Tagging needs your Social account.";
+              ? " Tags saved."
+              : " Couldn’t save your tags. You need a Social account to tag.";
         setFeedback({
           kind: "ok",
-          text: `Logged ${venueName} for ${diaryVisitedOnLabel(result.entry.visitedOn)}. It's in your diary.${lotLine}${tagLine}`,
+          text: `Logged ${venueName} for ${diaryVisitedOnLabel(result.entry.visitedOn)}.${lotLine}${tagLine}`,
         });
         setLogged(true);
       } catch (error) {
@@ -148,7 +148,7 @@ function VenueDiaryLog({ venueId, venueName, restaurant }: DiaryLogPanelProps) {
           text:
             error instanceof Error
               ? error.message
-              : "Couldn't log this visit just now.",
+              : "Couldn’t log this visit. Try again.",
         });
       } finally {
         setSaving(false);
@@ -195,12 +195,11 @@ function VenueDiaryLog({ venueId, venueName, restaurant }: DiaryLogPanelProps) {
           <div className="visitReportCardHead">
             <div>
               <span className="visitReportCardTitle">How was {venueName}?</span>
-              <p>Pick a rating if you want one. Add a line if it helps.</p>
             </div>
             <button
               type="button"
               className="visitReportDismiss"
-              aria-label="Close diary entry"
+              aria-label="Close"
               onClick={() => setOpenAuth(null)}
             >
               ×
@@ -208,7 +207,7 @@ function VenueDiaryLog({ venueId, venueName, restaurant }: DiaryLogPanelProps) {
           </div>
 
           <label className="visitReportDate">
-            <span>When were you there?</span>
+            <span>When?</span>
             <input
               type="date"
               value={visitedOn}
@@ -247,7 +246,7 @@ function VenueDiaryLog({ venueId, venueName, restaurant }: DiaryLogPanelProps) {
           <DiaryNote value={review} onChange={(next) => setDraft((current) => ({ ...current, review: next }))} />
 
           {!restaurant && <label className="visitReportNoteWrap">
-            <span>Your usual here</span>
+            <span>Your usual drink here</span>
             <input
               className="diaryUsualInput"
               data-testid="diary-usual"
@@ -260,7 +259,7 @@ function VenueDiaryLog({ venueId, venueName, restaurant }: DiaryLogPanelProps) {
                   usualDrink: clampDiaryUsualDrinkInput(event.target.value),
                 }))
               }
-              placeholder="A drink name, if you have one"
+              placeholder="Optional"
               autoComplete="off"
             />
           </label>}
@@ -281,10 +280,10 @@ function VenueDiaryLog({ venueId, venueName, restaurant }: DiaryLogPanelProps) {
               onChange={(event) => setTellYourLot(event.currentTarget.checked)}
             />
             <span>
-              Tell your lot
+              Tell your mates
               <small>
-                Your mutuals see one line saying you were here. Your rating,
-                words, usual and names stay private.
+                They only see that you were here. Your rating, note, drink and
+                who you were with stay private.
               </small>
             </span>
           </label>
@@ -300,8 +299,7 @@ function VenueDiaryLog({ venueId, venueName, restaurant }: DiaryLogPanelProps) {
             {saving ? "Saving…" : "Log visit"}
           </button>
           <p className="visitReportTrust">
-            Only you can see your diary. It is a record of where you went and what
-            you thought, not of what you drank.
+            Only you can see your diary.
           </p>
         </div>
       ) : null}

@@ -135,7 +135,7 @@ export default function RoundStarter({
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
       setError(
-        offlineOrMessage("Could not copy Round code. Try again.")
+        offlineOrMessage("Couldn’t copy the code. Try again.")
       );
     }
   }
@@ -144,7 +144,7 @@ export default function RoundStarter({
     event.preventDefault();
     const clean = normalizeHandle(handle);
     if (!clean) {
-      setError("Pick a handle to start a Round.");
+      setError("Enter a handle to start a round.");
       return;
     }
     if (!roundIdentity) {
@@ -202,12 +202,9 @@ export default function RoundStarter({
     return (
       <div className={`${formClass} roundStarterSuccess`} role="status" aria-live="polite">
         <span className="roundStarterBadge">
-          <Users size={14} aria-hidden="true" /> Round is live
+          <Users size={14} aria-hidden="true" /> Round started
         </span>
         <h2 className="roundStarterTitle">Share the code</h2>
-        <p className="roundStarterBlurb">
-          Friends join with this code. You stay on the map. Open the Round board anytime.
-        </p>
         <p className="roundStarterCode" data-testid="round-starter-code">
           {startedCode}
         </p>
@@ -217,10 +214,10 @@ export default function RoundStarter({
             className="crawlPrimaryBtn"
             onClick={() => void copyCode(startedCode)}
           >
-            <Copy size={16} aria-hidden="true" /> {copied ? "Copied" : "Copy"}
+            <Copy size={16} aria-hidden="true" /> {copied ? "Copied" : "Copy code"}
           </button>
           <Link href={`/rounds/${startedCode}`} className="crawlPrimaryBtn roundStarterBoardLink">
-            Open Round board
+            Open round
           </Link>
         </div>
         {error ? <p role="status">{error}</p> : null}
@@ -234,13 +231,13 @@ export default function RoundStarter({
           tell, and the heading already says what this is. */}
       {bare ? null : (
         <h2 className="roundStarterTitle">
-          {hasSeeds ? "Invite friends to this plan" : "Start a round"}
+          {hasSeeds ? "Start a round for this plan" : "Start a round"}
         </h2>
       )}
       <p className="roundStarterBlurb">
         {hasSeeds
-          ? "Turn this plan into a Round. Friends join with a short code, and the stops are already queued."
-          : "A group crawl that builds itself. Friends join with a short code, and the route grows as everyone drops pints."}
+          ? "Mates join with a code. The pubs are already added."
+          : "Mates join with a code. Keep track of who paid for each round."}
       </p>
       {/* A real label above the field, never a placeholder standing in for
           one. The drawer's dense copy keeps it for screen readers alone. */}

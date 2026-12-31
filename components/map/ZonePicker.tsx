@@ -133,7 +133,7 @@ export default function ZonePicker({
         <span>{active === null ? "Zone" : `Zone ${active}`}</span>
       </button>
       {open ? (
-        <div className="zonePickerPanel" id={panelId} role="group" aria-label="Fare zone lens">
+        <div className="zonePickerPanel" id={panelId} role="group" aria-label="Fare zones">
           {body}
         </div>
       ) : null}

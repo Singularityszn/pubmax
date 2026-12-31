@@ -89,7 +89,7 @@ export default async function PublicRecapPage({ params }: Props) {
   // (astra-review P1-1). The retry address is the reader's own.
   const read = await readRecapSource(storyId);
   if (read.status === "unavailable") {
-    return <PlanReadUnavailable href={`/recap/${storyId}`} title="We could not load this recap" />;
+    return <PlanReadUnavailable href={`/recap/${storyId}`} title="Couldn’t load this recap" />;
   }
   if (read.status === "absent") notFound();
   const src = read.source;
@@ -170,7 +170,7 @@ export default async function PublicRecapPage({ params }: Props) {
         <PubmaxxNightSeal className="recapHero__seal" size={64} title="Night sealed" />
         <p className="type-meta recapHero__eyebrow">A night out</p>
         <h1 className="recapHero__title type-section-title">{view.title}</h1>
-        <div className="recapHero__stats" aria-label="Night at a glance">
+        <div className="recapHero__stats" aria-label="Summary">
           <span className="recapStat">
             <b>{view.stats.stopCount}</b> {view.stats.stopCount === 1 ? "stop" : "stops"}
           </span>
@@ -211,7 +211,7 @@ export default async function PublicRecapPage({ params }: Props) {
       {view.photos.length > 0 ? (
         <section className="recapSection" style={step()} aria-labelledby="recap-photos-title">
           <h2 id="recap-photos-title" className="type-card-title recapSection__title">
-            Moments the crew shared
+            Photos
           </h2>
           {washingLinePhotos.length > 1 ? (
             // Two or more photos hang on the line; one keeps the plain figure.
@@ -225,7 +225,7 @@ export default async function PublicRecapPage({ params }: Props) {
                     {/* Approved photos only — every one cleared the consent gate. */}
                     {url ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img className="recapPhoto__img" src={url} alt={photo.caption ?? "A moment from the night"} loading="lazy" />
+                      <img className="recapPhoto__img" src={url} alt={photo.caption ?? "Photo from the night"} loading="lazy" />
                     ) : null}
                     {photo.caption ? <figcaption className="recapPhoto__caption type-meta">{photo.caption}</figcaption> : null}
                   </figure>
@@ -258,7 +258,7 @@ export default async function PublicRecapPage({ params }: Props) {
             ))}
           </ul>
           {everyPintRead ? null : (
-            <p className="recapPint__note">We could not read every pint price, so we have left out the total.</p>
+            <p className="recapPint__note">Some prices are missing, so there’s no total.</p>
           )}
         </section>
       ) : null}
@@ -268,7 +268,7 @@ export default async function PublicRecapPage({ params }: Props) {
         <div className="recapFooter__actions">
           <RecapShareButton planId={storyId} shareText={shareText} shareUrl={`/recap/${storyId}`} />
           <Link className="recapFooter__plan" href="/plan">
-            Plan your own night
+            Plan a night
           </Link>
         </div>
       </footer>

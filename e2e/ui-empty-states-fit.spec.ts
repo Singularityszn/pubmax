@@ -87,7 +87,7 @@ test.describe("UI empty states and layout fit", () => {
         .poll(
           async () =>
             (await dialog.locator(".nightCard__now").count()) +
-            (await dialog.getByText("Tonight's route isn't open here yet.").count()),
+            (await dialog.getByText("Couldn't load tonight's route.").count()),
           { message: "the panel shows the route or says it is not open", timeout: 15_000 },
         )
         .toBeGreaterThan(0);

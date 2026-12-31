@@ -40,9 +40,9 @@ export function shouldShowPubPalSummon(pathname: string): boolean {
 
 /** What the chip says while it celebrates: what happened, never a score. */
 function palSummonCheerLine(moment: PalMoment): string {
-  if (moment.kind === "price-added") return "Thanks for the price";
-  if (moment.kind === "night-finished") return "That's the night";
-  return moment.stops > 1 ? `Walked all ${moment.stops} stops` : "Walked it";
+  if (moment.kind === "price-added") return "Price saved";
+  if (moment.kind === "night-finished") return "Night finished";
+  return moment.stops > 1 ? `Finished all ${moment.stops} stops` : "Crawl finished";
 }
 
 /** Voice talks about London today, so a map of another city says so on the chip. */
@@ -124,13 +124,13 @@ function OwnedPubPalSummon({ ownerId, pathname }: { ownerId: string; pathname: s
   const line = cheer ? palSummonCheerLine(cheer) : offer ? palSummonLine({ ...offer, muted: pal.muted }) : pal.muted ? "Muted" : "Talk or plan";
   if (!pal.muted) {
     return <MapPalTalk ownerId={ownerId} pal={pal} genome={genome} cheer={cheer !== null}
-      line={palSummonOutsideLondon(pathname) ? "Talks about London for now" : line} />;
+      line={palSummonOutsideLondon(pathname) ? "London only for now" : line} />;
   }
-  return <Link className={cheer ? "palSummon isCheering" : "palSummon"} data-pal-state={pal.muted ? "sleeping" : undefined} href="/pal" prefetch={false} aria-label={`Summon ${pal.name}, your Pub Pal`} onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}><PubPalAvatar appearance={pal.appearance} name={pal.name} compact genome={genome}/><span><strong>{pal.name}</strong><small role="status">{line}</small></span></Link>;
+  return <Link className={cheer ? "palSummon isCheering" : "palSummon"} data-pal-state={pal.muted ? "sleeping" : undefined} href="/pal" prefetch={false} aria-label={`Ask ${pal.name}, your Pub Pal`} onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}><PubPalAvatar appearance={pal.appearance} name={pal.name} compact genome={genome}/><span><strong>{pal.name}</strong><small role="status">{line}</small></span></Link>;
 }
 
-const PAL_SUMMON_WARMING_LINE = "Warming up voice";
-const PAL_SUMMON_LOAD_FAILED_LINE = "Voice didn't load. Tap again.";
+const PAL_SUMMON_WARMING_LINE = "Starting voice";
+const PAL_SUMMON_LOAD_FAILED_LINE = "Couldn't start voice. Tap again.";
 
 const readVoiceTap = () => {
   const host = readPalVoiceHost();
@@ -164,7 +164,7 @@ function MapPalTalk({ ownerId, pal, genome, cheer, line }: {
   const words = <span><strong>{pal.name}</strong><small role="status">{said}</small></span>;
   const className = cheer ? "palSummon isCheering" : "palSummon";
   if (availability === "unavailable") {
-    return <Link className={className} href="/pal" prefetch={false} aria-label={`Summon ${pal.name}, your Pub Pal`}
+    return <Link className={className} href="/pal" prefetch={false} aria-label={`Ask ${pal.name}, your Pub Pal`}
       onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}>{face}{words}</Link>;
   }
   return <button type="button" className={className} aria-label={`Talk to ${pal.name}, your Pub Pal`}

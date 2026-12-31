@@ -67,14 +67,14 @@ export function vibeTallyLine(tally: VibeTally): string | null {
   if (leaders.length > 1) {
     // No top vibe — state the split honestly, no jab (humour must not misfire).
     const split = leaders.slice(0, 3).map((entry) => `${entry.count} ${labelOf(entry.vibe)}`).join(", ");
-    return `The lot's split: ${split}`;
+    return `Split vote: ${split}`;
   }
 
-  const line = `${top.count} of the lot voted ${labelOf(top.vibe)}`;
+  const line = `${top.count} voted ${labelOf(top.vibe)}`;
   const dissent = ranked.slice(1);
   const dissentTotal = dissent.reduce((sum, entry) => sum + entry.count, 0);
   // Exactly one dissenting vote (a single member out of step) earns the jab.
   const [dissenter] = dissent;
-  if (dissentTotal === 1 && dissenter) return `${line}, 1 person voted ${labelOf(dissenter.vibe)}`;
+  if (dissentTotal === 1 && dissenter) return `${line}, 1 voted ${labelOf(dissenter.vibe)}`;
   return line;
 }

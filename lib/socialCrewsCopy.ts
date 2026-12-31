@@ -2,7 +2,7 @@
 // Social access-check placeholder can draw the card's shape without loading
 // the crews code (lib/socialCrewsUi.ts re-exports both).
 
-/** What a crew is, in one line, on the surface that offers to start one. */
-export const CREW_WHAT_IT_IS = "A crew is your group for the night.";
+/** The line on the surface that offers to start one. */
+export const CREW_WHAT_IT_IS = "Plan a night and choose who can join.";
 
-export const CREW_EMPTY_COPY = "No crews yet.";
+export const CREW_EMPTY_COPY = "No groups yet.";

@@ -4,9 +4,9 @@ import IntentLink from "@/components/nav/IntentLink";
 import type { SocialPostsShellState } from "@/lib/socialShell";
 
 const LANES = [
-  { feed: "following", href: "/social", label: "Your circle" },
+  { feed: "following", href: "/social", label: "Mates" },
   { feed: "nearby", href: "/social?feed=nearby", label: "Nearby" },
-  { feed: "discover", href: "/social?feed=discover", label: "Across town" },
+  { feed: "discover", href: "/social?feed=discover", label: "Everyone" },
 ] as const;
 
 /** Whose posts to read, with Reels and Refresh at the end of the row. */
@@ -17,7 +17,7 @@ export default function SocialFeedLanes({ feed, refresh, onOpenReels }: {
 }) {
   return (
     <div className="socialLaneRow">
-      <nav className="socialLaneNav" aria-label="Post lanes">
+      <nav className="socialLaneNav" aria-label="Which posts">
         {LANES.map((lane) => (
           <IntentLink key={lane.feed} href={lane.href} aria-current={feed === lane.feed ? "page" : undefined}>{lane.label}</IntentLink>
         ))}

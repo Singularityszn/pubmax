@@ -118,7 +118,7 @@ export default function SocialStoriesRow({ viewerHandle, onPostToFeed }: { viewe
   return (
     <section aria-label="Stories" className="socialStories">
       {failed ? (
-        <p className="socialStories__failed" role="status">Stories could not load. <button type="button" onClick={() => void refresh()}>Try again</button></p>
+        <p className="socialStories__failed" role="status">Couldn&rsquo;t load stories. <button type="button" onClick={() => void refresh()}>Try again</button></p>
       ) : (
         <ul className="socialStories__rings">
           <li><button ref={fallback} type="button" className="socialStories__ring" aria-label={`${ownStory ? "Add story" : "Your night"}, create a story`} onClick={() => setComposing(true)}>

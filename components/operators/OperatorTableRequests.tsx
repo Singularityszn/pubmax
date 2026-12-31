@@ -42,7 +42,7 @@ function VisitFeedback({ feedback }: Pick<OperatorBrief, "feedback">) {
                 <div key={topic}><dt>{feedbackLabels[topic]}</dt><dd>{count} of {answers}</dd></div>
               ))}
             </dl>
-            <p className="operatorRailBody">Each topic shows the latest answer from at least five different people.</p>
+            <p className="operatorRailBody">Each answer comes from at least five people.</p>
           </>
         )}
     </section>

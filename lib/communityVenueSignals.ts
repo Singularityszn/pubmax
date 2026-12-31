@@ -345,7 +345,7 @@ export function communityVenueSignalText(
     return {
       primary: "Unknown",
       detail: stale
-        ? `${olderText(signalKey, signal.signalValue)} Needs a fresh check.`
+        ? `${olderText(signalKey, signal.signalValue)} This may have changed.`
         : onePersonText(signalKey, signal.signalValue),
       trust: "unknown",
     };
@@ -354,7 +354,7 @@ export function communityVenueSignalText(
   if (stale) {
     return {
       primary: olderText(signalKey, signal.signalValue),
-      detail: "Needs a fresh check.",
+      detail: "This may have changed.",
       trust: "reported",
     };
   }

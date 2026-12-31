@@ -43,7 +43,7 @@ vi.mock("@/lib/contributionIdentity.server", () => ({
         }
       : {
           ok: false,
-          body: { status: "sign_in_required", error: "Sign in to contribute." },
+          body: { status: "sign_in_required", error: "Sign in first." },
           httpStatus: 401,
         },
 }));

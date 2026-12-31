@@ -20,7 +20,7 @@ export default function PubRankCompareModal({ canRank, unavailableReason, claimH
       <div className="socialRankCard" aria-live="polite">
         <span className="socialRankCardDisc" aria-hidden="true"><Plus size={ICON_SIZE.large} /></span>
         <span className="socialRankCardText">
-          <b>{viewer.unresolved ? "Checking your account…" : "Log a pub visit"}</b>
+          <b>{viewer.unresolved ? "Checking your account…" : "Rank a pub"}</b>
           <small>{claimHandleHref ? <Link<string> href={claimHandleHref}>{unavailableReason}</Link> : unavailableReason}</small>
         </span>
       </div>
@@ -30,8 +30,7 @@ export default function PubRankCompareModal({ canRank, unavailableReason, claimH
     <button type="button" className="socialRankCard" onClick={askToRankAPub}>
       <span className="socialRankCardDisc" aria-hidden="true"><Plus size={ICON_SIZE.large} /></span>
       <span className="socialRankCardText">
-        <b>Log a pub visit</b>
-        <small>Rank a favourite for tonight</small>
+        <b>Rank a pub</b>
       </span>
     </button>
   );

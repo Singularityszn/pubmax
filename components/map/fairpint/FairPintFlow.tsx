@@ -278,7 +278,7 @@ export default function FairPintFlow({
         drawUnavailable={plannerFailed || (plan?.retrying ?? false)}
         loadFailed={plannerFailed}
         pending={!plannerFailed && firstDraw !== null && (!plan || plan.state.phase === "drawing")}
-        error={plannerFailed ? "Could not load your night. Try again." : plan?.state.error ?? ""}
+        error={plannerFailed ? "Couldn't load your night. Try again." : plan?.state.error ?? ""}
         // A cancelled touch hands back the held price, which is not a move.
         onInput={(pence) => setFairPintSession(true, pence, pence !== committed ? true : undefined)}
         onCommit={(pence) => {

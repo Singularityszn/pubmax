@@ -19,10 +19,10 @@ import "./nightAlbum.css";
 
 type View = { name: "gather" | "people" | "share" } | { name: "photo"; id: string };
 
-const LOAD_FAILED = "These photos could not be loaded.";
+const LOAD_FAILED = "Couldn’t load the photos.";
 
 function albumHeading(view: View, workspace: StoryWorkspace | null, owner: string | undefined, title: string) {
-  if (view.name === "share") return "Share a night";
+  if (view.name === "share") return "Share photos";
   return owner || workspace?.story.title || title;
 }
 
@@ -75,7 +75,7 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
       setWorkspace(next);
       if (!startSharing) return;
       const own = albumPeople(next)[0]?.photos.find((item) => item.url);
-      if (!own) return setMessage("Add a photo of yours first. Then you can share the night.");
+      if (!own) return setMessage("Add a photo first.");
       setDraft(newShareDraft(title, own));
       setView({ name: "share" });
     }, (cause) => {
@@ -99,7 +99,7 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
     try {
       line = await work(signal);
     } catch (cause) {
-      line = failureLine(cause, "That did not save. Try again.");
+      line = failureLine(cause, "Couldn’t save that. Try again.");
     }
     if (signal.aborted) return;
     await reload(signal);
@@ -128,18 +128,18 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
           const { response, body } = await authedActionJson<{ error?: string }>(
             `${base}/moments`, { method: "POST", body: form, signal }, { requiresIdentity: true },
           );
-          if (!response.ok) throw new Error(errorMessageFrom(body, "That photo could not be added."));
+          if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn’t add that photo."));
         } catch (cause) {
           if (signal.aborted) return "";
           failed.push(item);
-          reason = failureLine(cause, "That photo could not be added.");
+          reason = failureLine(cause, "Couldn’t add that photo.");
         }
       }
       setFailedUploads(failed);
       setGathered(false);
       const added = items.length - failed.length;
-      if (failed.length) return `${added ? `${plural(added, "photo")} added. ` : ""}${plural(failed.length, "photo")} did not go up. ${reason}`;
-      return `${plural(added, "photo")} added. Only you can see ${added === 1 ? "it" : "them"} until you show ${added === 1 ? "it" : "them"}.`;
+      if (failed.length) return `${added ? `${plural(added, "photo")} added. ` : ""}${plural(failed.length, "photo")} not added. ${reason}`;
+      return `${plural(added, "photo")} added. Only you can see ${added === 1 ? "it" : "them"} until you show mates.`;
     });
   }
 
@@ -155,15 +155,15 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
             body: JSON.stringify({ momentId: photo.id, status }),
             signal,
           }, { requiresIdentity: true });
-          if (!response.ok) throw new Error(errorMessageFrom(body, "That choice could not be saved."));
+          if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn’t save that. Try again."));
           done += 1;
         }
       } catch (cause) {
         if (status === "withdrawn" && !signal.aborted) setStillShown(targets.slice(done));
         throw cause;
       }
-      if (!draftStory && view.name === "photo" && status === "withdrawn") return "Removed from this recap. Your private photo is still in the album.";
-      return status === "approved" ? "Everyone in this night can see them now." : "Only you can see your photos now.";
+      if (!draftStory && view.name === "photo" && status === "withdrawn") return "Removed from the recap. You still have it in the album.";
+      return status === "approved" ? "Everyone on this night can see your photos now." : "Only you can see your photos now.";
     });
   }
 
@@ -202,7 +202,7 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
       <div className="nightAlbum__views" onErrorCapture={refreshPhotos}>
       {!workspace ? (
         <div className="nightAlbum__wait" role="status">
-          <p>{message || "Opening the photos..."}</p>
+          <p>{message || "Loading photos…"}</p>
           {message ? <Button variant="secondary" type="button" onClick={() => { setMessage(""); void reload(closed.current.signal); }}>Try again</Button> : null}
         </div>
       ) : view.name === "share" && draft ? (
@@ -225,19 +225,19 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
                 <Button variant="secondary" shape="pill" type="button" onClick={() => setView({ name: "people" })}>
                   <Images size={16} aria-hidden="true" />See {photos.length === 1 ? "the photo" : `all ${photos.length} photos`}
                 </Button>
-                <IconButton type="button" aria-label="Scatter the photos again" onClick={() => setGathered(false)}><RotateCcw size={ICON_SIZE.control} aria-hidden="true" /></IconButton>
+                <IconButton type="button" aria-label="Hide the photos" onClick={() => setGathered(false)}><RotateCcw size={ICON_SIZE.control} aria-hidden="true" /></IconButton>
               </>
             ) : null}
           </div>
           <p className="nightAlbum__stats">
-            {!photos.length ? "No photos yet. Add yours to start the album."
+            {!photos.length ? "No photos yet."
               : gathered && most && withPhotos.length > 1 ? <><strong>{most.name}</strong> added the most, <strong>{most.photos.length}</strong></>
                 : <><strong>{withPhotos.length === 1 ? most?.name : `${withPhotos.length} people`}</strong> added <strong>{plural(photos.length, "photo")}</strong></>}
           </p>
           {draftStory ? <OwnPhotos mine={mine} busy={busy} onDecide={decide} onFiles={upload} /> : null}
           {stillShown.length && !busy ? <Button variant="secondary" type="button" onClick={() => decide(stillShown, "withdrawn")}>Try hiding {stillShown.length === 1 ? "that photo" : "those photos"} again</Button> : null}
           {failedUploads.length && !busy ? <Button variant="secondary" type="button" onClick={() => upload(failedUploads)}>Try {failedUploads.length === 1 ? "that photo" : "those photos"} again</Button> : null}
-          {mine.some((item) => item.url) ? <Button size="large" type="button" disabled={busy} onClick={() => openShare()}><Send size={16} aria-hidden="true" />Share a night</Button> : null}
+          {mine.some((item) => item.url) ? <Button size="large" type="button" disabled={busy} onClick={() => openShare()}><Send size={16} aria-hidden="true" />Share photos</Button> : null}
         </div>
       )}
       </div>

@@ -24,10 +24,10 @@ export default function FirstActionsRow() {
           Open the map
         </MapDoorLink>
         <MapDoorLink className="firstActionsLink" door="/map?log=1">
-          Log your first pint
+          Log a price
         </MapDoorLink>
         <Link className="firstActionsLink" href="/plan">
-          Start a plan
+          Plan a night
         </Link>
         <Link className="firstActionsLink" href="/social">
           {socialLabel}

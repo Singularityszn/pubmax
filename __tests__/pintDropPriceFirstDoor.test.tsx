@@ -233,7 +233,7 @@ describe("price-first Pint Drop door", () => {
       const history = container.querySelector(".venuePriceStory")!;
       if (status === "ready") {
         expect(reports.textContent).toMatch(/no (?:prices logged|pint drops)/i);
-        expect(history.textContent).toMatch(/no prices on record/i);
+        expect(history.textContent).toMatch(/no prices for/i);
       } else {
         for (const panel of [history, reports]) {
           expect(panel.querySelector('[role="status"]')?.textContent).toBe(
@@ -284,7 +284,7 @@ describe("price-first Pint Drop door", () => {
     expect(container.querySelector('.venuePriceStory [role="status"]')?.textContent).toBe(
       status === "idle" ? PRICE_PENDING_LINE : DROP_READ_UNAVAILABLE_LINE,
     );
-    expect(container.textContent).not.toMatch(/no prices on record/i);
+    expect(container.textContent).not.toMatch(/no prices for/i);
   });
 
   it("signed out logs the price on this device first, then offers sign-in once", async () => {
@@ -298,7 +298,7 @@ describe("price-first Pint Drop door", () => {
     expect(submitDrop).not.toHaveBeenCalled();
     expect(heldPriceFor(VENUE_ID, "beer", null)).toMatchObject({ priceGbp: "4.80", serving: { drink: "Guinness" } });
     const card = container.querySelector(".heldPriceCard")!;
-    expect(card.textContent).toContain("It isn’t on this pub’s page yet.");
+    expect(card.textContent).toContain("Not on this pub’s page yet.");
     expect(document.activeElement?.textContent).toContain("Your price £4.80");
     const press = (name: string) => act(async () => Array.from(container.querySelectorAll("button")).find((item) => item.textContent === name)!.click());
     await press("Not now");
@@ -312,8 +312,8 @@ describe("price-first Pint Drop door", () => {
   it("keeps the entered price and drink when the reader chooses the sign-in action", async () => {
     localStorage.clear();
     await render(makeState({ authConfigured: true, dropForm: { price: "5.20", drink: "Guinness", measure: "pint", measureLabel: "" } }));
-    expect(container.textContent).toContain("Add a bill or photo after you sign in.");
-    await act(async () => extrasToggle("Add a story").click());
+    expect(container.textContent).toContain("Sign in to add a photo.");
+    await act(async () => extrasToggle("Add a note").click());
     expect(container.querySelector('input[type="file"]')).toBeNull();
     expect(container.querySelector("textarea")).toBeTruthy();
     await act(async () => container.querySelector<HTMLButtonElement>('button[type="submit"]')!.click());

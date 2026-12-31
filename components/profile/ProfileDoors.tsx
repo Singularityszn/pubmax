@@ -23,18 +23,18 @@ export default function ProfileDoors({ handle, social }: { handle: string; socia
   const doors: Door[] = [
     {
       title: "Pint Passport",
-      line: been?.count === 0 ? "Get your first stamp" : been ? `${been.count} ${been.count === 1 ? "pub" : "pubs"}` : "See your stamps",
+      line: been?.count === 0 ? "No stamps yet" : been ? `${been.count} ${been.count === 1 ? "pub" : "pubs"}` : "See your stamps",
       href: `${own}#passport-been` as Route,
       icon: Stamp,
     },
     ...(social ? [
-      { title: "My pubs", line: "Been, ranked and want to visit", href: myListPath("all"), icon: ListOrdered },
-      { title: "Invite your mates", line: "Share your add link", href: `/add/${encodeURIComponent(handle)}` as Route, icon: UserPlus },
+      { title: "My pubs", line: "Been, ranked and saved", href: myListPath("all"), icon: ListOrdered },
+      { title: "Invite mates", line: "Share your add link", href: `/add/${encodeURIComponent(handle)}` as Route, icon: UserPlus },
     ] : []),
-    { title: "Pub Pal", line: "Plan the next one", href: "/pal", icon: MessageCircleHeart },
-    ...(social ? [{ title: "Leaderboard", line: "You and your mates", href: "/social/leaderboard" as Route, icon: Trophy }] : []),
-    { title: "Memories", line: "Photos from your nights", href: `${own}#night-memories` as Route, icon: Images },
-    { title: "Year in Pints", line: "Your year so far", href: "/pal#year-in-pints" as Route, icon: CalendarHeart },
+    { title: "Pub Pal", line: "Plan a night", href: "/pal", icon: MessageCircleHeart },
+    ...(social ? [{ title: "Leaderboard", line: "Points, you and your mates", href: "/social/leaderboard" as Route, icon: Trophy }] : []),
+    { title: "Saved nights", line: "Photos from your nights", href: `${own}#night-memories` as Route, icon: Images },
+    { title: "Year in Pints", line: "Your year in numbers", href: "/pal#year-in-pints" as Route, icon: CalendarHeart },
   ];
   return (
     <nav className="profileDoors" aria-label="Your pubs">
@@ -52,7 +52,7 @@ export default function ProfileDoors({ handle, social }: { handle: string; socia
       </RowList>
       <div className="profileDoorsMap">
         <Button asChild variant="secondary">
-          <MapDoorLink><MapIcon size={ICON_SIZE.inline} aria-hidden="true" />Explore the map</MapDoorLink>
+          <MapDoorLink><MapIcon size={ICON_SIZE.inline} aria-hidden="true" />Open the map</MapDoorLink>
         </Button>
       </div>
     </nav>

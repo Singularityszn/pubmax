@@ -154,7 +154,7 @@ export default function SocialPostActions({
       if (!response.ok) throw new Error("refused");
     } catch {
       publishSummary(previous);
-      setNotice(kind === "cheer" ? "Cheers did not go through. Try again." : "Save did not go through. Try again.");
+      setNotice(kind === "cheer" ? "Couldn't send cheers. Try again." : "Couldn't save that. Try again.");
     } finally {
       reactionInFlight.current = false;
       setReactionPending(false);
@@ -176,9 +176,9 @@ export default function SocialPostActions({
         body: JSON.stringify({ action: "report", kind: "post", id: postId, reason }),
       }, { requiresIdentity: true });
       discardBody(response);
-      setNotice(response.ok ? "Reported. The team reads every report." : "That report did not send. Try again.");
+      setNotice(response.ok ? "Reported. We read every report." : "Couldn't send that report. Try again.");
     } catch {
-      setNotice("That report did not send. Try again.");
+      setNotice("Couldn't send that report. Try again.");
     }
   }
 
@@ -242,11 +242,11 @@ export default function SocialPostActions({
       ) : null}
       {summaryError ? (
         <div role="alert">
-          <p>Reactions could not load.</p>
+          <p>Couldn&rsquo;t load reactions.</p>
           <Button type="button" variant="secondary" shape="pill" onClick={() => {
             setSummaryError(false);
             setSummaryAttempt((attempt) => attempt + 1);
-          }}>Retry reactions</Button>
+          }}>Try again</Button>
         </div>
       ) : null}
       {reportOpen ? (

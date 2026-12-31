@@ -102,10 +102,10 @@ describe("a selected drink's price story", () => {
   it("never puts another drink of the same kind beside it", () => {
     const markup = story(flatWhite, [pricedReport({ priceGbp: 3.1, drink: "Latte", measure: null })]);
     expect(markup).not.toContain("Latte");
-    expect(markup).toContain("No earlier price for this drink on record here.");
+    expect(markup).toContain("No earlier price for this drink.");
     const teaOnly = story(tea, [pricedReport({ priceGbp: 3.5, drink: "Coca-Cola", measure: "pint" })]);
     expect(teaOnly).toContain('class="vpsPriceDrink">Tea - free refills, Cup<');
-    expect(teaOnly).toContain("No earlier price for this drink on record here.");
+    expect(teaOnly).toContain("No earlier price for this drink.");
     expect(teaOnly).not.toMatch(/Coca-Cola|£3\.50|soft drink/);
   });
 });
@@ -142,7 +142,7 @@ describe("computeVenuePriceStory", () => {
       expect(markup).toContain(`£${priceGbp.toFixed(2)}`);
       expect(markup).not.toContain("Logged");
       expect(markup).not.toContain("15 September 2026");
-      expect(markup).toContain("Price comparison unavailable. These records do not establish a change for the same drink and serving.");
+      expect(markup).toContain("Can&#x27;t compare. The earlier price was for a different drink or size.");
       expect(markup).not.toContain("vpsArrow");
       expect(markup).not.toContain("vpsBars");
       expect(markup).not.toContain("vpsDelta");
@@ -185,8 +185,8 @@ describe("computeVenuePriceStory", () => {
   it("ignores another venue's reports and keeps public-safe attribution", () => {
     const venue = listedVenue();
     expect(computeVenuePriceStory(venue, [pricedReport({ venueId: "another-pub" })], NOW).now).toBeNull();
-    const report = pricedReport({ handle: "a PUBMAXXER" });
-    expect(computeVenuePriceStory(venue, [report], NOW).now?.evidence.publisher).toBe("Reported by a PUBMAXXER");
+    const report = pricedReport({ handle: "a visitor" });
+    expect(computeVenuePriceStory(venue, [report], NOW).now?.evidence.publisher).toBe("Reported by a visitor");
   });
 
   it.each(["1985", "Old memory", "Family story", "Told since the 1960s"])(
@@ -281,7 +281,7 @@ describe("computeVenuePriceStory", () => {
     expect(markup).not.toContain("Pint Prices");
     expect(markup.match(/£3\.00/g)).toHaveLength(1);
     expect(markup).not.toContain("Reported by @reporter");
-    expect(markup).not.toContain("Price comparison unavailable");
+    expect(markup).not.toContain("Can&#x27;t compare");
   });
 
   it("resolves separate price records without dating a price from a memory's era", () => {

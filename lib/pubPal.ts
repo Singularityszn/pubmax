@@ -381,7 +381,7 @@ export function palMasteryProgress(masteryPoints: number): PalMasteryProgress {
       next: null,
       pointsToNext: 0,
       fraction: 1,
-      line: "Every mastery item earned.",
+      line: "You have everything.",
     };
   }
   const earnedFloor = ordered

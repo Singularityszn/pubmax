@@ -17,13 +17,13 @@ export default function MapHeroCard({
   if (!heritageNote) return null;
 
   return (
-    <aside className="mapHeroCard" aria-label="Featured story pub">
+    <aside className="mapHeroCard" aria-label="Featured pub">
       <div className="mapHeroCardHead">
         <span>{venue.curation.heritageEra ?? "Story pub"}</span>
         <button
           type="button"
           onClick={onDismiss}
-          aria-label="Dismiss featured story pub"
+          aria-label="Close"
         >
           <X size={ICON_SIZE.control} />
         </button>

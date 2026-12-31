@@ -140,7 +140,7 @@ for (const query of [
       expect(body.answer).toContain(query.includes("Black Friar") ? "The Blackfriar" : "Fox and Anchor");
       if (query.startsWith("Wine")) expect(body.answer).toMatch(/wine/i);
     } else {
-      expect(body.answer).toMatch(/other drinks across pubs|meal prices|not prices for that item/i);
+      expect(body.answer).toMatch(/only compare pint prices|meal prices/i);
       expect(body.cards).toEqual([]);
       expect(body.proposals).toEqual([]);
     }

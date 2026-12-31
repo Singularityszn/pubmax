@@ -161,7 +161,7 @@ test.describe("Guinness landing cross-surface journey", () => {
     await logLink.click();
     const price = mobileVenueSheet(page)
       .getByTestId("spill-price-step")
-      .getByRole("textbox", { name: "What did it cost?" });
+      .getByRole("textbox", { name: "What did you pay?" });
     await expect(price).toBeInViewport();
     await expect(price).toBeEditable();
     await expect(price).toHaveValue("");

@@ -6,7 +6,7 @@ import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 // handful of aborted tiles used to sit as a permanent hole: on a cold load,
 // four of them inside the burst window spent the mount's one style reload and
 // printed `[pubmap] tile failure burst, reloading style`, and a second round
-// put "Map background couldn't load" over a map that was one retry from fine.
+// put "Couldn't load the map" over a map that was one retry from fine.
 //
 // The contract this spec holds (lib/mapTileFailure.ts owns the decision):
 //   • aborted tiles that succeed on the next attempt reload the SOURCE alone,
@@ -16,7 +16,7 @@ import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 // Runs under `chromium-gl`: only a real WebGL2 context builds the scene whose
 // error path this is about.
 const STYLE_RELOAD_WARNING = /tile failure burst, reloading style/i;
-const BASEMAP_BANNER = "Map background couldn't load";
+const BASEMAP_BANNER = "Couldn't load the map";
 
 function collectPubmapWarnings(page: Page): string[] {
   const seen: string[] = [];

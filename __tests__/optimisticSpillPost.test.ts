@@ -139,7 +139,7 @@ describe("optimistic Spill posting", () => {
     expect(stored.drop.pintPhotoUrl).toBeNull();
     expect(stored.retry).toMatchObject({ pintPhotoUrl: null, photoNotKept: true });
     await expect(buildOptimisticSpillRetryFormData(stored.retry!)).rejects.toThrow(
-      "Photo preview is no longer available.",
+      "Your photo is gone. Add it again.",
     );
 
     // An entry written before the rule is cleaned on the way back in.
@@ -199,7 +199,7 @@ describe("optimistic Spill posting", () => {
       const freshStorage = memoryStorage();
       freshStorage.setItem("pubmax:optimistic-spill-posts:v1", storage.getItem("pubmax:optimistic-spill-posts:v1")!);
       const [restored] = readOptimisticSpills(freshStorage);
-      expect(restored?.drop).toMatchObject({ rating: 4, handle: visibility === "anonymous" ? "a PUBMAXXER" : "owl" });
+      expect(restored?.drop).toMatchObject({ rating: 4, handle: visibility === "anonymous" ? "a visitor" : "owl" });
       const form = await buildOptimisticSpillRetryFormData(restored!.retry!);
       expect(form.get("rating")).toBe("4");
       expect(form.get("visibility")).toBe(visibility);
@@ -222,7 +222,7 @@ describe("optimistic Spill posting", () => {
 
       await expect(
         buildOptimisticSpillRetryFormData(readOptimisticSpills(storage)[0]!.retry!),
-      ).rejects.toThrow("Open the map and post it again.");
+      ).rejects.toThrow("Open the pub and post it again.");
     });
   });
 });

@@ -21,7 +21,7 @@ import SocialClientShell, { SharedSocialPost } from "./SocialClientShell";
 import type { PublicFeed } from "./SocialPublicPanels";
 
 const SOCIAL_DESCRIPTION =
-  "Sign in and choose a handle to read and share pub-night posts.";
+  "See your mates' posts, prices and pub plans.";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -69,7 +69,7 @@ function canSendClientShell(account: Awaited<ReturnType<typeof readSocialAccount
 // so it is titled as /social here.
 const SOCIAL_DISCOVER_TITLE = "Pubs and pints";
 const SOCIAL_DISCOVER_DESCRIPTION =
-  "London pubs, listed pint prices, and pub crawls to walk.";
+  "London pubs, pint prices and pub crawls.";
 
 export async function generateMetadata(
   props: { searchParams: Promise<SearchParams> },

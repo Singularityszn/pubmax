@@ -107,7 +107,7 @@ describe("the ledger total", () => {
       2000,
     );
     expect(ledger).toMatchObject({ totalPence: null, fits: null });
-    expect(ledger.summary).toBe("No total yet: a stop has no listed pint price, so we cannot say it fits £20.00.");
+    expect(ledger.summary).toBe("No total yet. One stop has no pint price.");
   });
 });
 

@@ -72,7 +72,7 @@ export default function VenuePriceSignInGate({
       aria-labelledby="venuePriceSignInTitle"
     >
       <h3 ref={title} id="venuePriceSignInTitle" tabIndex={-1}>
-        {loading ? "Checking your account" : saved ? (held.owner || held.typedHere ? "Your price is saved" : "A price is saved here") : "What did you pay?"}
+        {loading ? "Loading…" : saved ? (held.owner || held.typedHere ? "Your price is saved" : "A price is saved here") : "What did you pay?"}
       </h3>
       {loading ? null : (
         <>

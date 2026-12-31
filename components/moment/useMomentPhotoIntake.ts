@@ -17,7 +17,7 @@ type Current<T> = { current: T };
 
 /** A photo that takes the tab down on every open must not hold the composer for good. */
 const REOPENS_PER_PHOTO = 2;
-const MOMENT_PHOTO_UNFINISHED_LINE = "We couldn't finish reading 1 photo. Choose it again.";
+const MOMENT_PHOTO_UNFINISHED_LINE = "Couldn’t read 1 photo. Choose it again.";
 
 type MomentPhotoIntakeOptions = {
   isCurrent: () => boolean;
@@ -147,7 +147,7 @@ export function useMomentPhotoIntake({
     }));
     if (latestDraft.current.pending?.length) return;
     const count = latestDraft.current.media.length;
-    setMessage(refusal.current || (count === 1 ? "Photo added. It's still private." : `${count} photos added. They're still private.`));
+    setMessage(refusal.current || (count === 1 ? "Photo added. Only you can see it." : `${count} photos added. Only you can see them.`));
   });
 
   const next = draft.pending?.[0];

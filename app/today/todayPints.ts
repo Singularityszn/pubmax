@@ -122,7 +122,7 @@ export function buildTodayPintsForPatch(
 export function todayPintsHeading(module: Pick<TodayPintsModule, "areaName" | "rows">): string {
   const outside = module.rows.filter((row) => row.areaRelation !== "inside").length;
   const preposition = outside * 2 > module.rows.length ? "around" : "in";
-  return `The cheap ones ${preposition} ${module.areaName}.`;
+  return `Cheap pints ${preposition} ${module.areaName}`;
 }
 
 /**

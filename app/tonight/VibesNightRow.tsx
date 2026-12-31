@@ -38,14 +38,14 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
     && Boolean(night.crewId ? night.invitationId : night.inviteToken);
   const [failedCover, setFailedCover] = useState<string | null>(null);
   const action = { variant: featured ? "primary" : "inverse", shape: "pill", "data-primary-action": featured ? "" : undefined } as const;
-  const host = night.host || "your crew";
+  const host = night.host || "your group";
   const byline = {
     hosting: "You’re hosting",
     going: `Going · Hosted by ${host}`,
     invited: `Invited by ${host}`,
     maybe: `Maybe · Hosted by ${host}`,
   }[night.status];
-  const openLabel = past ? "View night" : night.status === "hosting" ? "Manage night" : night.crewId ? "Open crew" : "Open plan";
+  const openLabel = past ? "View night" : night.status === "hosting" ? "Manage night" : night.crewId ? "Open group" : "Open plan";
   const goingMates = night.mates.filter((name) => mates.has(name.replace(/^@/, "").toLowerCase()));
 
   async function reply(status: "going" | "declined") {
@@ -69,7 +69,7 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
     try {
       if (navigator.share) await navigator.share({ title: night.title, url });
       else { await navigator.clipboard.writeText(url); setMessage("Invite copied"); }
-    } catch (error) { if ((error as { name?: string }).name !== "AbortError") setMessage("Couldn’t share the invite. Open the night to try again."); }
+    } catch (error) { if ((error as { name?: string }).name !== "AbortError") setMessage("Couldn’t share the invite. Try again."); }
   }
 
   return (
@@ -84,7 +84,7 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
           <div className="vibesRowBody">
             <p className="vibesWho">
               {night.host ? <HandleAvatar handle={night.host} size={18} className="vibesHostAvatar" /> : null}
-              <span>{featured ? byline : night.status === "hosting" ? "You" : night.host || "Your crew"}</span>
+              <span>{featured ? byline : night.status === "hosting" ? "You" : night.host || "Your group"}</span>
               {startsIn && !past ? <span className="vibesStartsIn">{startsIn}</span> : null}
             </p>
             <h3 className="vibesRowTitle">{sampled ? <span>{night.title}</span> : <Link<string> href={href} prefetch={false}>{night.title}</Link>}</h3>
@@ -94,7 +94,7 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
             <div className="vibesNightActions">
               {canReply ? (
                 <>
-                  <Button {...action} disabled={busy} onClick={() => void reply("going")}>Count me in</Button>
+                  <Button {...action} disabled={busy} onClick={() => void reply("going")}>Going</Button>
                   <Button variant="ghost" disabled={busy} onClick={() => void reply("declined")}>Can&apos;t go</Button>
                 </>
               ) : (

@@ -111,11 +111,11 @@ it("offers to keep the night after a first-name reply, and keeps the reply on th
   const send = await guestReply("Priya", "Going");
   expect(send).toHaveBeenCalledTimes(1);
   const sheet = container!.querySelector("dialog");
-  expect(sheet?.textContent).toContain("Keep this night");
+  expect(sheet?.textContent).toContain("Save this night");
   expect(sheet?.textContent).toContain("Friday");
   expect(sheet?.textContent).toContain("You’re going, Priya");
-  expect(sheet?.textContent).toContain("Your reply is already in. Save the plan to find it again.");
-  await act(async () => namedButton("Sign in or create a free account").click());
+  expect(sheet?.textContent).toContain("Your reply is sent. Sign in to find this plan again.");
+  await act(async () => namedButton("Sign in or join").click());
   expect(doors.signIn).toHaveBeenLastCalledWith(`/invite/${token}?rsvp=going`);
   expect(peekPendingPlanInviteRsvp("?rsvp=going", token, localStorage, Date.now())).toBe("going");
   expect(send).toHaveBeenCalledTimes(1);
@@ -129,7 +129,7 @@ it("continues as a guest without an account and does not ask a decline to keep t
   expect(document.activeElement).toBe(container!.querySelector("h1"));
   expect(doors.signIn).not.toHaveBeenCalled();
   const next = container!.querySelector('a[href*="via=repeat"]');
-  expect(next?.textContent).toBe("Plan another night at The Lamb");
+  expect(next?.textContent).toBe("Plan a night at The Lamb");
   expect(next?.getAttribute("href")).toBe("/plan?build=1&via=repeat&add=venue-1yd70c7&addCity=london");
   await act(async () => namedButton("Change reply").click());
   expect(container!.querySelector('a[href*="via=repeat"]')).toBeNull();

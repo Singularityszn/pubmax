@@ -354,7 +354,6 @@ body:has(.palExperience) {
 @keyframes palVoiceWordIn { from { opacity: 0; transform: translateY(.25rem); filter: blur(2px); } }
 @keyframes palVoiceDot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 @keyframes palVoiceCountdown { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.palPrintRow { margin-top: 1rem; display: flex; align-items: center; gap: .65rem; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.35; }
 .palPrint { width: 1.9rem; height: 1.9rem; flex: none; padding: .2rem; border-radius: .45rem; background: var(--panel); fill: var(--pal-paper); }
 
 /* The Pal genome (lib/palGenome.ts): how this Pal's photograph is held.

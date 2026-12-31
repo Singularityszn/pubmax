@@ -27,12 +27,12 @@ export default function MessageThreadIntro({
       {otherHandle ? (
         <MessageAvatar handle={otherHandle} avatarUrl={card?.avatarUrl} label={card?.displayName} size={72} />
       ) : null}
-      <p className="threadEmptyTitle">{name ?? "Nothing here yet."}</p>
+      <p className="threadEmptyTitle">{name ?? "No messages yet"}</p>
       {href ? <Link<string> href={href} prefetch={false} className="threadIntroProfile">View profile</Link> : null}
       {empty && acceptsMessages ? (
         <>
           <p className="threadEmptyLine">{isGroup ? GROUP_EMPTY_THREAD_LINE : "Say hello."}</p>
-          <div className="threadStarters" role="group" aria-label="Start the conversation">
+          <div className="threadStarters" role="group" aria-label="Start the chat">
             <button type="button" disabled={disabled} onClick={() => onPick("venue")}>
               <MapPin size={16} aria-hidden="true" /> Share a pub
             </button>

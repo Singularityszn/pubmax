@@ -87,8 +87,8 @@ function PastMenu({ venueId, dates }: { venueId: string; dates: string[] }) {
         )}
       </div>
       <p className="pubPage__note">{view === "offers"
-        ? "Each price covered the full set. Buying separately could cost less."
-        : "These prices come from an earlier menu. Today’s prices may differ."}</p>
+        ? "Each price was for the full set."
+        : "Old prices. Today’s may differ."}</p>
       <input type="search" aria-label="Search this earlier menu" placeholder="Find a drink"
         value={search} maxLength={EARLIER_SEARCH_LENGTH} onChange={event => {
           setSearch(event.target.value);

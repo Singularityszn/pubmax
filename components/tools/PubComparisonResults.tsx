@@ -33,17 +33,17 @@ function walkingDifferenceCopy(start: PubComparisonResultVenue, difference: numb
 
 function completePriceCopy(venue: PubComparisonResultVenue, bestTotal: number, tied: boolean): string {
   if (venue.totalPence === bestTotal) return tied
-    ? "Tied for the lowest complete total."
-    : "Lowest complete total.";
-  return `${comparisonMoney(venue.totalPence! - bestTotal, venue.id)} above the lowest complete total.`;
+    ? "Joint cheapest."
+    : "Cheapest.";
+  return `${comparisonMoney(venue.totalPence! - bestTotal, venue.id)} more than the cheapest.`;
 }
 
 function startingPubCopy(start: PubComparisonResultVenue, bestVenues: PubComparisonResultVenue[], bestTotal: number): string {
-  if (start.totalPence === null) return "The starting pub has an incomplete order, so there is no saving to compare against it.";
+  if (start.totalPence === null) return "The starting pub is missing a price, so we can’t work out a saving.";
   const saving = start.totalPence - bestTotal;
   if (saving === 0) return bestVenues.length > 1
-    ? "Your starting pub ties for the lowest total."
-    : "Your starting pub has the lowest total.";
+    ? "Your starting pub is joint cheapest."
+    : "Your starting pub is cheapest.";
   return `Your round costs ${comparisonMoney(saving, start.id)} less at ${joinPubLabels(bestVenues.map(comparisonPubLabel))} than at your starting pub, ${comparisonPubLabel(start)}.`;
 }
 
@@ -56,8 +56,8 @@ function MissingDrink({ venue }: { venue: PubComparisonResultVenue }) {
   const href = priceContributionMapHref(drink.category === "beer" ? map : `${map}&drink=${drink.category}`, map);
   return (
     <div className="pubComparisonSource">
-      <p>Had this here? A photo of the bill can help confirm the drink and size. Crop out personal details.</p>
-      <a href={href}>Log what you paid for {drink.drinkLabel}, {drink.serving}</a>
+      <p>Had this here? Add a photo of the bill. Crop out personal details.</p>
+      <a href={href}>Log a price for {drink.drinkLabel}, {drink.serving}</a>
     </div>
   );
 }
@@ -84,23 +84,23 @@ export default function PubComparisonResults({ result }: { result: PubComparison
   return <section className="pubComparisonResults" aria-labelledby="comparison-result-title">
     <h2 id="comparison-result-title" tabIndex={-1}>Your order, pub by pub</h2>
     <section className="pubComparisonOutcome" aria-labelledby="comparison-outcome-title">
-      <h3 id="comparison-outcome-title">{completeVenues.length > 1 ? "Lowest complete total"
-        : completeVenues.length === 1 ? "Complete order total" : "Round total"}</h3>
+      <h3 id="comparison-outcome-title">{completeVenues.length > 1 ? "Cheapest total"
+        : completeVenues.length === 1 ? "Order total" : "Round total"}</h3>
       {result.venues.some((venue) => venue.items.some((item) => item.substituted))
         ? <p>Some totals use your second choice. Check the drinks at each pub.</p> : null}
-      {bestTotal === null ? <p>No pub has prices for your full order. There is no complete total to compare.</p> : <>
+      {bestTotal === null ? <p>No pub has prices for your full order.</p> : <>
         <p className="pubComparisonBestTotal">{comparisonMoney(bestTotal, bestVenues[0]!.id)}</p>
         {bestVenues.length > 1
-          ? <p>The lowest total is tied at {comparisonMoney(bestTotal, bestVenues[0]!.id)} between {joinPubLabels(bestLabels)}.</p>
+          ? <p>Joint cheapest at {comparisonMoney(bestTotal, bestVenues[0]!.id)}: {joinPubLabels(bestLabels)}.</p>
           : first?.totalPence == null || first.totalPence === bestTotal
             ? <p>At {joinPubLabels(bestLabels)}.</p> : null}
         {completeVenues.length > 1 && first ? <p className="pubComparisonPriceDifference">
           {startingPubCopy(first, bestVenues, bestTotal)}
         </p> : completeVenues.length === 1
-          ? <p>Only one pub has prices for your full order. No saving can be compared between pubs.</p> : null}
+          ? <p>Only one pub has prices for your full order.</p> : null}
       </>}
     </section>
-    {result.meetingPoint ? <p>Walks start at {result.meetingPoint.name}. Times use the same walking pace and do not include stops.</p> : null}
+    {result.meetingPoint ? <p>Walks start at {result.meetingPoint.name}. Times don’t include stops.</p> : null}
     <ol className="pubComparisonResultList">
       {result.venues.map((venue, index) => {
         const walkDifference = first && index > 0 ? comparisonWalkDifference(first, venue) : null;
@@ -109,7 +109,7 @@ export default function PubComparisonResults({ result }: { result: PubComparison
           {index === 0 ? <p className="pubComparisonStartingLabel">Starting pub</p> : null}
           <h3>{comparisonPubLabel(venue)}</h3>
           <p className="pubComparisonTotal">{venue.totalPence === null
-            ? hasKnownPrice ? `Known subtotal ${comparisonMoney(venue.knownSubtotalPence, venue.id)}. Order incomplete.` : "No complete total for this order. Order incomplete."
+            ? hasKnownPrice ? `${comparisonMoney(venue.knownSubtotalPence, venue.id)} so far. Some prices are missing.` : "No prices for this order."
             : `Order total ${comparisonMoney(venue.totalPence, venue.id)}`}</p>
           {completeVenues.length > 1 && venue.totalPence !== null
             ? <p className="pubComparisonPriceDifference">{completePriceCopy(venue, bestTotal!, bestVenues.length > 1)}</p> : null}
@@ -118,19 +118,18 @@ export default function PubComparisonResults({ result }: { result: PubComparison
               <p>{item.requested.quantity} × {item.substituted ? item.evidence?.drinkLabel : item.requested.drinkLabel}, {item.requested.serving}
                 {item.lineTotalPence !== null ? `: ${comparisonMoney(item.lineTotalPence, venue.id)}` : ""}</p>
 
-              {item.substituted ? <p>Second choice. No matching price for {item.requested.drinkLabel} here.</p> : null}
+              {item.substituted ? <p>Second choice. No price for {item.requested.drinkLabel} here.</p> : null}
               {item.reason ? <p>{item.reason}</p> : null}
             </li>)}
           </ul>
           <MissingDrink venue={venue} />
-          {venue.walk.status === "routed" ? <p>{venue.walk.minutes} {venue.walk.minutes === 1 ? "minute" : "minutes"} on a walking route.</p>
-            : venue.walk.status === "unavailable" ? <p>The walking comparison is unavailable for this pub.</p> : null}
+          {venue.walk.status === "routed" ? <p>{venue.walk.minutes} {venue.walk.minutes === 1 ? "minute" : "minutes"} walk.</p>
+            : venue.walk.status === "unavailable" ? <p>No walking time for this pub.</p> : null}
           {walkDifference !== null && first ? <p className="pubComparisonWalkDifference">{walkingDifferenceCopy(first, walkDifference)}</p> : null}
           <div className="pubComparisonActions">
-            <a href={venue.mapHref} aria-label={`Open this pub to plan: ${comparisonPubLabel(venue)}`} onClick={() => trackEvent("pub_comparison_map_requested")}>Open this pub to plan</a>
-            <a href={`/pubs/${encodeURIComponent(venue.id)}#ledger`} aria-label={`Read the pub record: ${comparisonPubLabel(venue)}`}>Read the pub record</a>
+            <a href={venue.mapHref} aria-label={`Open on the map: ${comparisonPubLabel(venue)}`} onClick={() => trackEvent("pub_comparison_map_requested")}>Open on the map</a>
+            <a href={`/pubs/${encodeURIComponent(venue.id)}#ledger`} aria-label={`See pub page: ${comparisonPubLabel(venue)}`}>See pub page</a>
           </div>
-          <p>On the map, keep this pub for your plan. Your comparison order stays here. The planner uses its own drink choices and invitation.</p>
         </li>;
       })}
     </ol>

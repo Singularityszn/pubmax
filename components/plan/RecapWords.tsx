@@ -10,7 +10,7 @@ import type { NightWords, WordChoice } from "@/lib/recapNightWords";
 
 const HEADING = {
   memory: "Saved in Memories",
-  device: "Draft on this device",
+  device: "On this device",
   account: "Account draft",
   plan: "No notes",
 };
@@ -43,7 +43,7 @@ function ReadOnlyNotes({ blank, words, from }: { blank: PendingPlanRecap; words:
     <section className="recapWords__copy" aria-labelledby={heading}>
       <h3 id={heading}><Icon size={16} aria-hidden="true" />{HEADING[from]}</h3>
       <Words blank={blank} words={words} />
-      {from === "device" ? <p>Someone else may have written this draft on your device.</p> : null}
+      {from === "device" ? <p>Someone else may have written this on your device.</p> : null}
     </section>
   );
 }
@@ -68,10 +68,10 @@ export function RecapWordChoice({ blank, choices, busy, onChoose, onCancel }: Pr
   return (
     <div className="recapWords">
       <h2 ref={title} tabIndex={-1}>Which notes do you want to keep?</h2>
-      <p>The notes on this device are not on your account. Someone else who used this browser may have typed them. Nothing is saved until you choose.</p>
+      <p>These notes are only on this device. Someone else may have typed them. Nothing is saved until you choose.</p>
       {choices.map((choice) => (
         <Choice key={choice.from} blank={blank} choice={choice} busy={busy} onChoose={onChoose}
-          action={choice.from === "plan" ? "Keep the night without notes" : "Keep these notes"} />
+          action={choice.from === "plan" ? "Save without notes" : "Save these notes"} />
       ))}
       <button type="button" className="nightAction" disabled={busy} onClick={onCancel}>Not now</button>
     </div>
@@ -88,20 +88,20 @@ export function RecapWordsLeftOut({ blank, memory, choices, busy, onRepair }: Om
   if (!memory) {
     return (
       <div className="recapWords">
-        <NightNote icon={PenLine}>Your Memory has no pubs yet. Adding them keeps its saved name.</NightNote>
-        {fromDevice(choices) ? <p>Someone else may have written the draft on this device.</p> : null}
+        <NightNote icon={PenLine}>Your Memory has no pubs yet.</NightNote>
+        {fromDevice(choices) ? <p>Someone else may have written these notes.</p> : null}
         {choices.map((choice) => (
           <Choice key={choice.from} blank={blank} choice={choice} busy={busy} onChoose={onRepair}
-            action={choice.from === "plan" ? "Add the pubs to my Memory" : "Add the pubs and these notes"} />
+            action={choice.from === "plan" ? "Add pubs" : "Add pubs and notes"} />
         ))}
       </div>
     );
   }
   return (
     <>
-      <NightNote icon={PenLine}>You have other notes for this night.</NightNote>
+      <NightNote icon={PenLine}>You have more notes for this night.</NightNote>
       <button type="button" className="nightAction" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}>
-        {open ? "Hide the notes" : "See the notes"}
+        {open ? "Hide notes" : "See notes"}
       </button>
       <div className="recapWords" id={panel} hidden={!open}>
         <ReadOnlyNotes blank={blank} from="memory" words={memory} />

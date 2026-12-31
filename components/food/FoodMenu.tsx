@@ -155,7 +155,7 @@ export default function FoodMenu({ items, venueName, onBack }: FoodMenuProps) {
         />
       ))}
       <p className="drinkMenuFootnote">
-        Explore the menu.
+        Choose a menu section.
       </p>
     </div>
   );

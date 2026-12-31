@@ -16,9 +16,9 @@ import { scrollMotionBehavior } from "@/lib/scrollMotion";
 
 const LastTrainCard = lazyPanel(
   () => import("../LastTrainCard"),
-  "Train times did not open. Check your signal.",
+  "Couldn't open train times. Check your signal.",
   <section className="venueGettingHomeTrainLoading" role="status">
-    <span>Loading travel options…</span>
+    <span>Loading…</span>
     <div className="venueGettingHomeTrainSkeleton" aria-hidden="true">
       <span />
       <span />
@@ -29,8 +29,8 @@ const LastTrainCard = lazyPanel(
 );
 const NearbyBusDepartures = lazyPanel(
   () => import("../NearbyBusDepartures"),
-  "Bus departures did not open. Check your signal.",
-  <div className="venueGettingHomeBusLoading" role="status">Loading nearby buses…</div>,
+  "Couldn't open bus times. Check your signal.",
+  <div className="venueGettingHomeBusLoading" role="status">Loading buses…</div>,
 );
 
 /**
@@ -87,7 +87,6 @@ export default function VenueGettingHomeSection({
             lng={venue.longitude}
             venueName={venue.name}
             cityId={cityId}
-            venueKind={venue.kind}
             onSelectVenue={onSelectVenue}
             onDecision={(decision) => {
               setLastPintDecision(decision);

@@ -30,7 +30,7 @@ import "./yearInPints.css";
 type Search = Record<string, string | string[] | undefined>;
 type Props = { params: Promise<{ year: string }>; searchParams: Promise<Search> };
 
-const DESCRIPTION = "A year of nights out, read back on PUBMAXX.";
+const DESCRIPTION = "Nights, pubs and prices logged on PUBMAXX in a year.";
 
 function firstValues(search: Search): URLSearchParams {
   const params = new URLSearchParams();
@@ -48,7 +48,7 @@ async function readShare({ params, searchParams }: Props): Promise<YearShare | n
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const share = await readShare(props);
-  const title = share ? yearShareHeading(share) : "A Year in Pints";
+  const title = share ? yearShareHeading(share) : "Year in Pints";
   const image = share ? yearShareCardPath(share) : "/api/year-card";
   return {
     title,
@@ -74,12 +74,12 @@ export default async function YearInPintsPage(props: Props) {
       <Screen
         className="yipScreen"
         kicker="Year in Pints"
-        title={share ? yearShareHeading(share) : "A Year in Pints"}
+        title={share ? yearShareHeading(share) : "Year in Pints"}
         titleId="yip-title"
-        lede={share ? yearShareSpan(share) : "This link holds no year we can read."}
+        lede={share ? yearShareSpan(share) : "This link doesn’t work."}
         actionsAfterContent
-        primary={<IntentLink href="/pal#year-in-pints">Read your own year</IntentLink>}
-        secondary={<Link href="/">Find a pint tonight</Link>}
+        primary={<IntentLink href="/pal#year-in-pints">See your year</IntentLink>}
+        secondary={<Link href="/">Open PUBMAXX</Link>}
       >
         {lines.length > 0 ? (
           <>
@@ -91,7 +91,7 @@ export default async function YearInPintsPage(props: Props) {
                 <li key={line}>{line}</li>
               ))}
             </ol>
-            <p className="yipNote">They chose these lines. Nothing else came with the link.</p>
+            <p className="yipNote">They chose what to share here.</p>
           </>
         ) : (
           <p className="yipNote">

@@ -36,10 +36,10 @@ import { DRINK_MEASURES, type DrinkMeasure } from "@/lib/drinkMeasure";
 import type { NearDrinkRow } from "@/lib/nearCheapestAnything";
 
 /** The chip's name, on the planner and on Tonight. */
-export const DRY_ROUND_LABEL = "Dry round";
+export const DRY_ROUND_LABEL = "Alcohol-free";
 
 /** What the chip does, under the chip. */
-export const DRY_ROUND_NOTE = "Only pubs that list an alcohol-free price, with the pint price beside it.";
+export const DRY_ROUND_NOTE = "Only pubs with an alcohol-free price.";
 
 /** The words the chip adds to an ask. "dry round" is what the generator reads. */
 const DRY_ROUND_WORDS = "an alcohol-free dry round";
@@ -158,20 +158,20 @@ export function dryRoundTooFewLine(input: {
 }): string {
   const count = input.listedNames.length;
   if (count === 0) {
-    return `No pub in ${input.areaName} lists an alcohol-free price yet, so there is no dry round to plan there. Try another area.`;
+    return `No pub in ${input.areaName} has an alcohol-free price yet. Try another area.`;
   }
   const verb = count === 1 ? "lists" : "list";
   const fewer = count === 1 ? "1 stop" : `${count} stops`;
-  return `Only ${namesInWords(input.listedNames)} in ${input.areaName} ${verb} an alcohol-free price, too few for a ${input.stopCount}-stop dry round. Try ${fewer}, or another area.`;
+  return `Only ${namesInWords(input.listedNames)} in ${input.areaName} ${verb} an alcohol-free price. Try ${fewer}, or another area.`;
 }
 
 /** The answer when the alcohol-free prices could not be read. A failed read is not an empty area. */
 export const DRY_ROUND_UNREAD_LINE =
-  "We could not read the alcohol-free prices just now, so we cannot plan a dry round. Try again.";
+  "Couldn't load alcohol-free prices. Try again.";
 
 /** The answer when a kept pub lists no alcohol-free price. */
 export const DRY_ROUND_ANCHOR_UNLISTED_LINE =
-  "That pub lists no alcohol-free price, so it cannot be a dry round stop. Pick a pub that does, or plan without the dry round.";
+  "That pub has no alcohol-free price. Pick another pub, or turn off Alcohol-free.";
 
 /** The prices a generated dry round carries, as the wire holds them. */
 export type DryRoundWire = {

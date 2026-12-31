@@ -38,7 +38,7 @@ test("concierge picks become a public Plan that a mate answers as their account"
   await expect(page.getByText("3 stops planned.")).toBeVisible();
   // The route names the area it understood (the area picker itself is behind Tune details).
   await expect(page.getByRole("heading", { name: /^(Tonight|Today|Tomorrow night) in Clapham$/ })).toBeVisible();
-  await page.getByRole("button", { name: "Tune details" }).click();
+  await page.getByRole("button", { name: "Edit details" }).click();
   await expect(page.getByRole("spinbutton", { name: /People/i })).toHaveValue("4");
   await page.keyboard.press("Escape");
   await expect
@@ -58,7 +58,7 @@ test("concierge picks become a public Plan that a mate answers as their account"
       },
     });
   });
-  await page.getByRole("button", { name: "Lock it in" }).click();
+  await page.getByRole("button", { name: "Save plan" }).click();
   await expect.poll(() => createIdempotencyKey).toMatch(/^create-[0-9a-f-]{36}$/);
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/);
   await expect(page.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
@@ -146,8 +146,8 @@ test("host sends the invite first after Lock and meets Night mode on the next vi
   await setFirstPintIn(page, 30);
   await page.getByRole("button", { name: "Regenerate route" }).click();
   await expect(page.getByText("3 stops planned.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
-  await page.getByRole("button", { name: "Lock it in" }).click();
+  await expect(page.getByRole("button", { name: "Save plan" })).toBeEnabled();
+  await page.getByRole("button", { name: "Save plan" }).click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}#share$/);
   await expect(page.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
 

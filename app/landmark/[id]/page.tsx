@@ -123,7 +123,7 @@ export default async function LandmarkChapterPage({ params }: PageProps) {
       ) : null}
 
       <p className="landmarkChapterFoot">
-        Cited pub stories mapped into walks. <Link href="/crawls">Browse route packs →</Link>
+        <Link href="/crawls">See pub routes</Link>
       </p>
       </div>
       </Screen>

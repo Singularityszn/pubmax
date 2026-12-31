@@ -24,7 +24,7 @@ import {
   type MessageRecipient,
 } from "./useMessageRecipientSearch";
 
-const OPEN_FAILURE = "Couldn't start that conversation. Try again.";
+const OPEN_FAILURE = "Couldn't start that chat. Try again.";
 const MAX_RECIPIENTS = GROUP_MAX_MEMBERS - 1;
 
 type DialogProps = {
@@ -268,9 +268,9 @@ export default function MessageRecipientDialog({
           ))}
         </div>
         <p className="messagesNewGroupHint">
-          {selected.length >= MAX_RECIPIENTS ? "Eleven people selected. Remove someone to add another." :
+          {selected.length >= MAX_RECIPIENTS ? "A group can have 12 people. Remove someone to add another." :
             allowDirect && selected.length === 0 ? "Use + to start a group." :
-              allowDirect ? "Choose someone to chat, or several people for a group." :
+              allowDirect ? "Choose one person, or more for a group." :
               "Choose at least two people for your group."}
         </p>
         <SearchStatus status={busy ? "opening" : search.status} error={search.error} count={rows.length}

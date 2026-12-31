@@ -96,7 +96,7 @@ function Walk({ trails }: { trails: SignTrail[] }) {
   return (
     <div className="signSafari" ref={walk}>
       {unavailable && <p role="status">That trail is unavailable. Try the UK clues or pick another town.</p>}
-      <p>Play in daylight. No need to go in.</p>
+      <p>Go in daylight. No need to go in.</p>
       <label>Choose a trail
         <select value={city} onChange={(event) => choose(event.target.value)}>
           <option value="anywhere">Anywhere in the UK</option>

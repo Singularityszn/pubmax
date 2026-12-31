@@ -61,9 +61,9 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
   // A move can change the pub and directions too. The ballot only carries the time.
   if (data && (!edited || data.confirmed) && Date.parse(data.startTime) !== Date.parse(plan.startTime)) {
     return <div className="invite__mat invite__mat--plan">
-      <p role="status">The meeting time has changed. Check the latest Plan before you reply.</p>
+      <p role="status">The meeting time has changed. Check it before you reply.</p>
       <button className={buttonVariants({ size: "large", shape: "pill" })} onClick={() => window.location.reload()}>
-        Reload the invitation
+        Show the new time
       </button>
     </div>;
   }
@@ -144,11 +144,11 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
           <>
             <p className="invite__fact invite__start">
               <CalendarDays size={ICON_SIZE.inline} aria-hidden="true" />
-              <span>{options ? "Time up for a vote" : start?.line ?? "Time to be confirmed"}</span>
+              <span>{options ? "Vote on a time" : start?.line ?? "Time not set yet"}</span>
             </p>
             {options}
-            {!options && problem && <button className="inviteRsvp__textButton" type="button" onClick={() => void run()}>Check meeting time again</button>}
-            {data?.confirmed && <p role="status">The host has chosen the time. Please confirm your reply below.</p>}
+            {!options && problem && <button className="inviteRsvp__textButton" type="button" onClick={() => void run()}>Check the time again</button>}
+            {data?.confirmed && <p role="status">The host has set the time. Can you still make it?</p>}
             {meet ? (
               <div className="invite__meet">
                 <InviteMeetingChange key={plan.id} planId={plan.id} venueId={meet.venueId} startTime={plan.startTime} />
@@ -158,7 +158,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
                     <p className="invite__meetName">{meet.shut ? closedPubLine(meet.venueName, meet.shut) : meet.coordinates ? (
                       <Link<string> className="invite__meetMap" href={venueMapUrl(meet.venueId)} prefetch={false} aria-label={`${meet.venueName}, see it on the map`} onClick={() => trackEvent("invite_map_opened")}>{meet.venueName}</Link>
                     ) : meet.venueName}</p>
-                    {meet.shut ? <p className="invite__meetAddress">Ask your host where to meet instead.</p> : null}
+                    {meet.shut ? <p className="invite__meetAddress">Ask your host where to meet.</p> : null}
                     {meet.address && !meet.shut ? <p className="invite__meetAddress">{meet.address}</p> : null}
                   </div>
                   {directions && !directionsBelow ? (

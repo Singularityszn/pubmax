@@ -55,8 +55,8 @@ export type MapVenueListVenueSignals = ReadonlyMap<
  */
 export const VENUE_LIST_READ_FAILED = {
   status: "Pubs didn’t load",
-  line: "The pub list hasn’t loaded, so we can’t say what’s in view.",
-  partialLine: "The pub list hasn’t loaded, so pubs with prices are missing here.",
+  line: "Couldn’t load pubs.",
+  partialLine: "Some pubs with prices are missing.",
 } as const;
 
 /** How List view orders the pubs currently in view. Default stays nearest. */
@@ -353,7 +353,7 @@ export function buildMapVenueListModel(
             ...row,
             anchor: mapVenueListPintAnchor(item, venueSignals, lane),
             pintFigure: figure,
-            priceLabel: figure !== null ? formatGbp(figure) : hasPintPriceCap(maxPrice) ? "No comparable pint price"
+            priceLabel: figure !== null ? formatGbp(figure) : hasPintPriceCap(maxPrice) ? "No pint price to compare"
               : (!lane && pendingPintLabel(item, zoneIndex)) || "Price TBD",
             priceBand: priceBand(pint, priceBandAreaForVenue(item.id, item)),
           };
@@ -525,7 +525,7 @@ export function buildUkBasePubListModel(
 type LondonRestaurantListRow = {
   id: string;
   name: string;
-  priceLabel: "Restaurant · no listed price";
+  priceLabel: "Restaurant · no price";
   distanceKm?: number;
   /** Where the pin is, so the list beside the map can point at it (MapSplitList). */
   lng?: number;
@@ -560,7 +560,7 @@ export function buildLondonRestaurantListModel(
   const rows = restaurants.map<LondonRestaurantListRow>((restaurant) => ({
     id: restaurant.id,
     name: restaurant.name,
-    priceLabel: "Restaurant · no listed price",
+    priceLabel: "Restaurant · no price",
     lng: restaurant.lng,
     lat: restaurant.lat,
     ...(origin

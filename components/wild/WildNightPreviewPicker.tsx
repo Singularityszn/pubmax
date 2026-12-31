@@ -19,7 +19,7 @@ export default function WildNightPreviewPicker() {
     ...choices.map(({ key, label }) => ({
       id: `preview-${key ?? "off"}`,
       label,
-      description: selection === key ? "Selected on this browser" : "Select this public preview",
+      description: selection === key ? "On" : "Off",
       onSelect: () => writeWildNightPreview(key),
     })),
   ]} />;

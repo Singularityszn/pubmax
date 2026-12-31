@@ -53,8 +53,8 @@ function viewFor(
 
 function sectionLine(hasRememberedLocality: boolean): string {
   const scope = hasRememberedLocality
-    ? "Lowest prices near you"
-    : "Lowest prices in central London";
+    ? "Cheapest near you"
+    : "Cheapest in central London";
   // The bundle is named as a snapshot, never dressed up as tonight's reading:
   // "Last collected" invited a reader to take a months-old figure as current.
   return `${scope}.`;
@@ -114,7 +114,7 @@ export default function TodayPintsCard({ index }: Props) {
               </PriceBadge>
             </Link>
             <p className="todayPriceEvidence">
-              {row.priceEvidence?.drinkLabel || "Drink not recorded"}{row.priceEvidence?.servingSize ? ` · ${row.priceEvidence?.servingSize}` : ""}
+              {[row.priceEvidence?.drinkLabel, row.priceEvidence?.servingSize].filter(Boolean).join(" · ") || "Drink not listed"}
             </p>
 
           </li>
@@ -127,7 +127,7 @@ export default function TodayPintsCard({ index }: Props) {
           <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" />
         </Link>
         <Link prefetch={false} href="/price-pulse" className={TODAY_TEXT_BUTTON_CLASS}>
-          Price Pulse
+          What’s in a pint price
           <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" />
         </Link>
       </p>

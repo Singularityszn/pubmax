@@ -108,7 +108,7 @@ export default async function DrinkBrandLandingPage({ params }: PageProps) {
       />
       {regions && <RegionalDrinkPrices regions={regions} brand={landing.brandLabel} slug={landing.slug} cityPages={cityBeerPages} />}
       <p className="drinkBrandDirectory__context">
-        Choosing with friends? <Link href="/plan#compare-pubs" prefetch={false}>Compare the same order at up to three pubs</Link>.
+        Choosing with mates? <Link href="/plan#compare-pubs" prefetch={false}>Compare up to three pubs</Link>.
       </p>
     </main>
   );

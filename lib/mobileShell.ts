@@ -64,7 +64,7 @@ export const MAP_SHEET_TITLES: Partial<Record<MapSheetKind, string>> = {
  */
 export const CHOOSE_AREA_OPENING_HEADING = {
   kicker: "Your map",
-  title: "Which area should we open on?",
+  title: "Pick an area",
 } as const;
 
 export type MapViewportSnapshot = {

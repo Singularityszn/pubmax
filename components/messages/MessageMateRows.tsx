@@ -17,7 +17,7 @@ import type { MessageRecipient } from "./useMessageRecipientSearch";
 
 const OPEN_FAILED = "Couldn’t open that chat. Try again.";
 
-/** The end of the inbox: mates with no chat yet, then Add friends. A tap on a mate opens the chat and sends nothing. */
+/** The end of the inbox: mates with no chat yet, then Add mates. A tap on a mate opens the chat and sends nothing. */
 export default function MessageMateRows({ viewer, mates, beside }: {
   viewer: string;
   mates: readonly MessageRecipient[];
@@ -72,7 +72,7 @@ export default function MessageMateRows({ viewer, mates, beside }: {
       </ul> : null}
       <div className="messagesFoot">
         <Button asChild size="large" shape="pill" variant={beside ? "secondary" : "primary"}>
-          <Link<string> href={ADD_FRIENDS_HREF} prefetch={false}><UserPlus size={ICON_SIZE.inline} aria-hidden="true" />Add friends</Link>
+          <Link<string> href={ADD_FRIENDS_HREF} prefetch={false}><UserPlus size={ICON_SIZE.inline} aria-hidden="true" />Add mates</Link>
         </Button>
       </div>
     </>

@@ -118,7 +118,7 @@ export default function ChooseAreaSheet({
       {query.trim() && filtered.length === 0 ? (
         <div className="chooseAreaNote" role="status">
           <p>{isMapPostcodeDistrict(query) || pubPostalCode(query)
-            ? "Try an area name here, or a full postcode or Eircode in map search."
+            ? "Try an area name. For a postcode or Eircode, use map search."
             : "No match. Try a nearby area."}</p>
           <button type="button" className="chooseAreaRow" onClick={() => setQuery("")}>Show all areas</button>
         </div>

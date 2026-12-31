@@ -35,7 +35,7 @@ import "@/components/seo/factLayer.css";
 import "./pint-index.css";
 
 const SITE_URL = "https://pubmaxxing.com";
-const NO_AVERAGE_LEDE = "We don't have a London average to show right now.";
+const NO_AVERAGE_LEDE = "No London average right now.";
 
 type PageProps = { searchParams?: Promise<{ duty?: string | string[] }> };
 
@@ -176,10 +176,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
         <section className="pintIndexSection" aria-labelledby="zoneHeading">
           <h2 id="zoneHeading" className="listingSectionTitle">By fare zone</h2>
           <p className="listingSectionDek">
-            A pint in Zone 1 costs more than Zone 3. Here&rsquo;s how much more. Each pub
-            is placed in its nearest station&rsquo;s TfL fare zone (a documented
-            approximation, not an area boundary), then we take the median of every
-            zone&rsquo;s listed cheapest pint.
+            The middle price of each pub&rsquo;s cheapest listed pint. Each pub takes its nearest station&rsquo;s TfL fare zone, which is approximate.
           </p>
           <ZonePintIndexStrip index={zoneIndex ?? computeZonePintIndex([])} />
         </section>
@@ -207,11 +204,9 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
 
         {dearestPint ? (
           <section className="pintIndexSection" id="dearest" aria-labelledby="dearestHeading">
-            <h2 id="dearestHeading" className="listingSectionTitle">The dearest end</h2>
+            <h2 id="dearestHeading" className="listingSectionTitle">Dearest pints</h2>
             <p className="listingSectionDek">
-              Cheapest first is the default above, because that is what you want
-              on a Friday. This is the same table the other way up, ranked on the
-              priciest pint each borough has on record. At the top of this list:{" "}
+              Boroughs ranked by their dearest pint. The highest is{" "}
               {formatPrice(dearestPint.maxGbp)} at {dearestPint.maxPubName},{" "}
               {dearestPint.name}.
             </p>
@@ -228,13 +223,13 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
 
         {national.length > 0 ? (
           <section className="pintIndexSection" aria-labelledby="nationalHeading">
-            <h2 id="nationalHeading" className="listingSectionTitle">Against the national figures</h2>
+            <h2 id="nationalHeading" className="listingSectionTitle">National prices</h2>
             <NationalPintBenchmarks rows={national} headingId="nationalHeading" />
           </section>
         ) : null}
 
         <section className="pintIndexSection" aria-labelledby="editionsHeading">
-          <h2 id="editionsHeading" className="listingSectionTitle">Dated editions</h2>
+          <h2 id="editionsHeading" className="listingSectionTitle">Past months</h2>
           <p className="listingSectionDek">
             {pintIndexMonthLabel(openMonth)} closes on {formatPintIndexDate(pintIndexMonthCloseDay(openMonth))}.
           </p>
@@ -250,7 +245,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
         </section>
 
         <p className="pintIndexFootnote">
-          <Link href="/historic" className="listingLink">Explore cited historic pubs</Link>
+          <Link href="/historic" className="listingLink">See historic pubs</Link>
         </p>
       </PintIndexScreen>
     </main>

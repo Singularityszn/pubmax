@@ -201,7 +201,7 @@ it("skips a member who turned Plan alerts off in a proposal decision push", asyn
   try {
     expect((await notifyPlanUpdate({ planId: id, reason: "proposal_rejected", title: "Plan", body: "Updated" })).targeted).toBe(1);
     expect(sendMock.mock.calls[0]?.[0]).toEqual(["decision-host-device"]);
-    expect(sendMock.mock.calls[0]?.[1]).toMatchObject({ body: "The route’s staying as it is.", data: { kind: "plan_update", url: `/plan/${id}` } });
+    expect(sendMock.mock.calls[0]?.[1]).toMatchObject({ body: "The route hasn’t changed.", data: { kind: "plan_update", url: `/plan/${id}` } });
   } finally {
     await memoryMessageNotificationStore.setPlanAlertsOff("decision-guest", false);
   }

@@ -53,7 +53,7 @@ for (const viewport of VIEWPORTS) {
 
     const failed = page.locator(".lazyPanelFailed");
     await expect(failed).toBeVisible({ timeout: 20_000 });
-    await expect(failed).toContainText("Search did not open.");
+    await expect(failed).toContainText("Search didn't open.");
     expect(refused).toBeGreaterThan(0);
     // The map is still the page: no app error screen.
     await expect(page.getByRole("heading", { name: "We couldn’t load this page." })).toHaveCount(0);

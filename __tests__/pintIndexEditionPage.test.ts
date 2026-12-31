@@ -30,7 +30,7 @@ describe("dated Pint Index edition", () => {
     });
     const html = renderToStaticMarkup(createElement(() => page));
 
-    expect(html).toContain("These figures stay put");
+    expect(html).toContain("These figures don’t change");
     expect(html).not.toContain("Prices in your area");
     expect(html).not.toContain("collected 3 July 2026");
   });

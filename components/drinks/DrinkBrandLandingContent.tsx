@@ -35,7 +35,7 @@ export function drinkBrandFaq(landing: DrinkBrandLanding): { question: string; a
     { question: `What is the cheapest ${drink} in London?`, answer: drinkBrandAnswer(landing).text },
     {
       question: `How many London pubs list a ${drink} price?`,
-      answer: `${landing.totalPricedVenues} London pubs have a listed ${drink} price on PUBMAXX.`,
+      answer: `${landing.totalPricedVenues} London pubs have a ${drink} price on PUBMAXX.`,
     },
     ...(sample
       ? [{

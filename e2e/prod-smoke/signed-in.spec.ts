@@ -110,14 +110,14 @@ test.describe("signed-in journeys", () => {
     await expect(
       page.getByText("3 stops planned."),
     ).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByText(`Shown on the invite as @${HANDLE}`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Invite from @${HANDLE}`, { exact: true })).toBeVisible();
     const [response] = await Promise.all([
       page.waitForResponse(
         (response) =>
           response.request().method() === "POST" && new URL(response.url()).pathname === "/api/plans",
         { timeout: 60_000 },
       ),
-      page.getByRole("button", { name: "Lock it in" }).click(),
+      page.getByRole("button", { name: "Save plan" }).click(),
     ]);
     expect(response.status()).toBe(201);
     const body = (await response.json()) as { plan: { plan: { id: string } }; memberToken: string };

@@ -54,13 +54,13 @@ async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first
 it("asks before a featured crawl replaces a route the reader made", async () => {
   const onLoad = await press(["a", "b", "c"], null);
   expect(document.querySelector("[role=alertdialog]")?.textContent).toContain("replaces your 3 stops.");
-  await answer(() => button("Keep my route")!.click());
+  await answer(() => button("Keep mine")!.click());
   expect(onLoad).not.toHaveBeenCalled();
   let focusAtLoad: Element | null = null;
   onLoad.mockImplementation(() => { focusAtLoad = document.activeElement; });
   button("Walk")!.focus();
   await act(async () => button("Walk")!.click());
-  await answer(() => button("Replace my route")!.click());
+  await answer(() => button("Replace")!.click());
   expect(onLoad).toHaveBeenCalledExactlyOnceWith(crawl);
   expect(focusAtLoad).toBe(button("Walk"));
 });
@@ -73,24 +73,24 @@ it("asks before Pubs near me replaces a route the reader made, and not over its 
   await act(async () => { button("Near")!.click(); await vi.dynamicImportSettled(); });
   expect(document.querySelector("[role=alertdialog]")?.textContent).toContain("Pubs near me replaces your 3 stops.");
   expect(onLoad).toHaveBeenCalledTimes(2);
-  await answer(() => button("Keep my route")!.click());
+  await answer(() => button("Keep mine")!.click());
 });
 
 it("asks before a plan replaces a route the reader made, and not over its own untouched stops", async () => {
   const onLoad = await press(["a"], null, "Plan");
   expect(question()?.textContent).toContain("A new plan replaces your 1 stop.");
-  await answer(() => button("Replace my route")!.click());
+  await answer(() => button("Replace")!.click());
   await act(async () => button("Plan")!.click());
   expect(onLoad).toHaveBeenCalledTimes(2);
   await act(async () => button("Add stop")!.click());
   await act(async () => button("Plan")!.click());
   expect(question()?.textContent).toContain("A new plan replaces your 3 stops.");
-  await answer(() => button("Keep my route")!.click());
+  await answer(() => button("Keep mine")!.click());
   expect(onLoad).toHaveBeenCalledTimes(2);
   // The stop was added while the plan was on its way.
   await act(async () => button("Plan arrives")!.click());
   expect(question()?.textContent).toContain("A new plan replaces your 3 stops.");
-  await answer(() => button("Keep my route")!.click());
+  await answer(() => button("Keep mine")!.click());
 });
 
 it("keeps the route while the map is open, and after it closes until the account it belongs to leaves", async () => {

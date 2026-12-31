@@ -17,7 +17,7 @@ import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage } from "@/lib/safeStorage";
 
 const allowed = () => analyticsConsentDecision() === "granted" && analyticsCollectionAllowed();
-const unknown = "We can’t verify repeat nights for this group.";
+const unknown = "Couldn’t count this group’s nights.";
 
 async function verifiedNight(id: string, groupId: string, handle: string, signal: AbortSignal) {
   const chats = await readInvitationChats(id, handle, signal);
@@ -49,8 +49,8 @@ export default function GroupNightHistory({ planId }: { planId: string }) {
   if (!user || !handle || !identityResolved || identityUnavailable || !groupId) return null;
   return (
     <details className="invite__more">
-      <summary>Plan with this group again</summary>
-      <Link<string> prefetch={false} href={planChatHref(groupId, planId)}>Open the chat for shared pubs and polls</Link>
+      <summary>Plan with this group</summary>
+      <Link<string> prefetch={false} href={planChatHref(groupId, planId)}>Open the chat</Link>
       {consent && <Count key={JSON.stringify([accountRevision, user.id, groupId, planId])}
         owner={user.id} handle={handle} groupId={groupId} planId={planId} />}
     </details>
@@ -77,7 +77,7 @@ function Count({ owner, handle, planId, groupId }: { owner: string; handle: stri
       }
       const totals = groupNightTotals(nights, groupId);
       if (!signal.aborted && allowed()) setLine(totals
-        ? `Completed group dates: ${totals.dates}. Consecutive week pairs: ${totals.consecutive}.` : unknown);
+        ? `Nights finished: ${totals.dates}. Weeks in a row: ${totals.consecutive}.` : unknown);
     } catch {
       if (!signal.aborted) setLine(unknown);
     } finally {
@@ -85,8 +85,8 @@ function Count({ owner, handle, planId, groupId }: { owner: string; handle: stri
     }
   }
   return <>
-    <p>Check up to eight Plans sent to this chat on this device. Only verified routes completed with a crew count.</p>
-    <Button variant="secondary" disabled={busy} onClick={() => void count()}>{busy ? "Checking…" : "Count repeat nights"}</Button>
+    <p>Counts finished nights from the last eight plans sent to this chat on this device.</p>
+    <Button variant="secondary" disabled={busy} onClick={() => void count()}>{busy ? "Checking…" : "Count nights"}</Button>
     {line && <p role="status">{line}</p>}
   </>;
 }

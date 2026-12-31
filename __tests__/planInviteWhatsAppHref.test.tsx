@@ -161,7 +161,7 @@ it("keeps the server form when sign-in resolves before the share return hydrates
 
   expect(onRecoverableError).not.toHaveBeenCalled();
   expect(container.querySelector("input")).toBe(input);
-  expect(container.textContent).toContain("Go back to your plan");
+  expect(container.textContent).toContain("Back to plan");
   expect(onReturn).not.toHaveBeenCalled();
 });
 
@@ -174,7 +174,7 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     await renderShare();
     await act(async () => container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!.click());
     expect(container.querySelector('[role="dialog"][aria-label="Sign in to send"]')).not.toBeNull();
-    expect(container.textContent).not.toContain("Still checking your sign-in");
+    expect(container.textContent).not.toContain("Still signing you in");
   });
 
   it("keeps sign-in blocked when the retained owner changes", async () => {
@@ -184,7 +184,7 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     await renderShare();
     await act(async () => container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!.click());
     expect(container.querySelector('[role="dialog"]')).toBeNull();
-    expect(container.textContent).toContain("Still checking your sign-in");
+    expect(container.textContent).toContain("Still signing you in");
   });
 
   it("accepts an authenticated session whose user has not loaded yet", async () => {
@@ -255,7 +255,7 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
 
     // The other Plan stays with this browser until its person asks, one tap on its own line.
     await act(async () => root.render(createElement(PlanInviteNextStep, { planId: OTHER_PLAN, title: "Sunday", text: "Sunday", initialVibeSlug: null })));
-    expect(container.querySelector(".planInviteNext__ask")?.textContent).toContain("Keep this plan with your account?");
+    expect(container.querySelector(".planInviteNext__ask")?.textContent).toContain("Save this plan to your account?");
     await act(async () => container.querySelector<HTMLButtonElement>(".planInviteNext__ask button")!.click());
     expect(claims).toEqual([`/api/plans/${PLAN}/session`, `/api/plans/${OTHER_PLAN}/session`]);
     expect(parseGuestPlans(readGuestPlansSnapshot())).toEqual([]);
@@ -370,7 +370,7 @@ describe("a WhatsApp invite that opened is counted, and is not reported as faili
     });
 
     expect(trackEvent).not.toHaveBeenCalledWith("plan_invite_sent", expect.anything());
-    expect(container.querySelector(".planInviteNext__error")?.textContent).toContain("Could not open WhatsApp");
+    expect(container.querySelector(".planInviteNext__error")?.textContent).toContain("Couldn't open WhatsApp");
   });
 });
 
@@ -388,7 +388,7 @@ it("includes the day only after a member Plan read succeeds", async () => {
 it("asks again for the invite link when the signed-in viewer settles after the first read", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ inviteToken: TOKEN })));
   await act(async () => { clearPlanInviteToken(PLAN); });
-  expect(container.textContent).toContain("Preparing your WhatsApp invite…");
+  expect(container.textContent).toContain("Loading your invite…");
   viewer.accountRevision = 1;
   await renderShare();
   await act(async () => { await Promise.resolve(); });
@@ -475,7 +475,7 @@ describe("inviting particular mates", () => {
   it("clears a previous selection when the host changes group and sends only to the ticked member", async () => {
     await renderMember();
     await press("Invite mates");
-    await press("Choose people from a group chat");
+    await press("Pick from a group chat");
     const choose = async (group: string) => {
       const picker = container.querySelector<HTMLSelectElement>("dialog select")!;
       await act(async () => {
@@ -587,7 +587,7 @@ describe("inviting particular mates", () => {
     vi.mocked(openExternalTab).mockReturnValueOnce(true);
     await press("Share on WhatsApp");
     expect(openExternalTab).toHaveBeenCalledWith(`https://wa.me/?text=${encodeURIComponent(message)}`);
-    expect(container.textContent).toContain("Pick who gets it in WhatsApp.");
+    expect(container.textContent).toContain("Choose who to send it to in WhatsApp.");
     expect(sends).toEqual([]);
   });
 });

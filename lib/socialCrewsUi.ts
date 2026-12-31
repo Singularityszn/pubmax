@@ -85,7 +85,7 @@ export const CREW_ROLE_LABEL: Record<SocialCrewRole, string> = {
 
 export const CREW_VISIBILITY_LABEL: Record<SocialCrewVisibility, string> = {
   private: "Unlisted",
-  friends: "Friends",
+  friends: "Mates",
   open: "Public",
 };
 
@@ -103,17 +103,17 @@ export function canLeaveCrew(role: SocialCrewRole): boolean {
 }
 
 export const CREW_OWNER_LEAVE_NOTE =
-  "A host can't leave their own night. Hand the crew to somebody else first.";
+  "You're hosting, so you can't leave. Make someone else host first.";
 
 /** Why a stranger cannot be invited. The database refuses it, so the copy owns it. */
 export const CREW_MUTUALS_ONLY_NOTE =
-  "You can only bring in mates who follow you back.";
+  "You can only invite mates.";
 
 export const CREW_INVITE_LINK_NOTE =
-  "Your mate can reply in Activity. You can also send this link. It only works for them.";
+  "They can reply in Activity, or you can send this link. It only works for them.";
 
 export const CREW_LIST_UNAVAILABLE_COPY =
-  "Couldn't load your crews.";
+  "Couldn't load your groups.";
 
 /**
  * The link for a named invitation. The database checks the recipient account.

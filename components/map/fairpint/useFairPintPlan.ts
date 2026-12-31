@@ -94,7 +94,7 @@ export function useFairPintPlan(cityId: string, area: string, onGenerated: (valu
         dispatch({
           type: "failed",
           request,
-          error: errorMessageFrom(body, "Could not draw this night. Try again."),
+          error: errorMessageFrom(body, "Couldn't plan this night. Try again."),
           retryAt: 0,
         });
         return;
@@ -113,7 +113,7 @@ export function useFairPintPlan(cityId: string, area: string, onGenerated: (valu
             stop.priceEvidence.pence! > pence,
         )
       )
-        throw new Error("The route details could not be checked. Try again.");
+        throw new Error("Couldn't check the route. Try again.");
       dispatch({ type: "drawn", request, last: { generated, pence, start: input, startIso: iso } });
       routePending.current = { request, generated };
       waitingForLine = true;
@@ -125,7 +125,7 @@ export function useFairPintPlan(cityId: string, area: string, onGenerated: (valu
         error:
           error instanceof Error && /start time|route details/.test(error.message)
             ? error.message
-            : "No connection. Your fair pint is saved. Try again.",
+            : "No connection. Your budget is saved. Try again.",
         retryAt: 0,
       });
     } finally {

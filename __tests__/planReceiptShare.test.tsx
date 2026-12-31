@@ -49,8 +49,8 @@ it("shares the image with the site, never a plan link", async () => {
   const share = vi.fn<(data: ShareData) => Promise<void>>(async () => undefined);
   vi.stubGlobal("navigator", { canShare: (data: ShareData) => Boolean(data.files?.length), share });
   await render([620, 580]);
-  await press("Get the receipt");
-  await press("Share it");
+  await press("Receipt");
+  await press("Share");
 
   expect(share).toHaveBeenCalledTimes(1);
   const data = share.mock.calls[0]![0];
@@ -66,8 +66,8 @@ it("saves the image when the share sheet cannot carry a file", async () => {
   vi.stubGlobal("navigator", { canShare: (data: ShareData) => Boolean(data.title || data.text || data.url), share });
   const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
   await render([620, 580]);
-  await press("Get the receipt");
-  await press("Share it");
+  await press("Receipt");
+  await press("Share");
 
   expect(share).not.toHaveBeenCalled();
   expect(click).toHaveBeenCalledTimes(1);
@@ -78,10 +78,10 @@ it("saves the image when the share sheet cannot carry a file", async () => {
 it("drops a made receipt when the route or its prices change", async () => {
   vi.stubGlobal("navigator", {});
   await render([620, 580]);
-  await press("Get the receipt");
+  await press("Receipt");
   expect(host.querySelector("img")?.alt).toContain("£12.00 a head");
 
   await render([620, 700]);
   expect(host.querySelector("img")).toBeNull();
-  expect(button("Get the receipt")).not.toBeNull();
+  expect(button("Receipt")).not.toBeNull();
 });

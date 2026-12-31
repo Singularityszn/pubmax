@@ -352,7 +352,7 @@ export default function FirstRunOnboarding({
     if (!pub) return;
     const existing = readPlanningIntent({ cleanupInvalid: false });
     if (existing && existing.acceptedVenueId !== pub.id) {
-      setKeepError("You already kept a pub. Open the walking plan to choose between your existing plan and this area.");
+      setKeepError("You already have a plan. Open it to choose between that and this area.");
       return;
     }
     const accepted = acceptNearVenue({

@@ -22,11 +22,11 @@ export default function TodayQuietPintCard({ module }: Props) {
       data-testid="today-quiet-pint"
     >
       <h2 className="todayCardTitle" id="today-quiet-pint-title">
-        A quiet, historic pub.
+        Quiet, historic pubs
       </h2>
       {quietLabel ? (
         <p className="todayCardLine">
-          {quietLabel}, the usual pattern for this hour rather than a live count.
+          {quietLabel}. Based on a usual week, not live.
         </p>
       ) : null}
 
@@ -48,7 +48,7 @@ export default function TodayQuietPintCard({ module }: Props) {
             </div>
             {typeof row.priceGbp === "number" ? <>
               <p className="todayPriceEvidence">
-                {row.priceEvidence?.drinkLabel || "Drink not recorded"}{row.priceEvidence?.servingSize ? ` · ${row.priceEvidence?.servingSize}` : ""}
+                {[row.priceEvidence?.drinkLabel, row.priceEvidence?.servingSize].filter(Boolean).join(" · ") || "Drink not listed"}
               </p>
 
             </> : null}

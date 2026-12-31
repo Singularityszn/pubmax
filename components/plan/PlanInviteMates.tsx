@@ -251,8 +251,8 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
     recordShare("plan", "whatsapp");
     trackEvent("plan_invite_sent", { channel: "whatsapp" });
     shared();
-    setSaid("Pick who gets it in WhatsApp.");
-    onShared?.("Pick who gets it in WhatsApp.");
+    setSaid("Choose who to send it to in WhatsApp.");
+    onShared?.("Choose who to send it to in WhatsApp.");
   }
 
   async function copy(name?: string) {
@@ -265,7 +265,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
     recordShare("plan", "copy");
     trackEvent("plan_invite_link_copied");
     shared();
-    const result = name ? `Invite copied for ${name}. Send it to them yourself.` : "Invite copied.";
+    const result = name ? `Invite for ${name} copied. Paste it to send.` : "Invite copied.";
     setSaid(result);
     onShared?.(result);
   }
@@ -283,7 +283,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
 
   return (
     <NightSheet
-      title={view === "link" ? "Scan for the plan" : "Invite mates"}
+      title={view === "link" ? "Invite link" : "Invite mates"}
       onClose={onClose}
       actions={view === "link" ? <>
         {outcome}
@@ -306,9 +306,9 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
       </> : null}
       <div className="nightSheet__card">
         <strong>{night.title}</strong>
-        <p>{timeOpen ? "Time up for a vote" : night.when}</p>
+        <p>{timeOpen ? "Time: vote open" : night.when}</p>
         <p className="nightScreen__soft">{night.where}</p>
-        {night.mapVenueId ? <Link<string> className="nightAction inviteMates__map" href={venueMapUrl(night.mapVenueId)} prefetch={false}>See the meeting pub on the map</Link> : null}
+        {night.mapVenueId ? <Link<string> className="nightAction inviteMates__map" href={venueMapUrl(night.mapVenueId)} prefetch={false}>See the pub on the map</Link> : null}
       </div>
       <Replies replies={replies} />
       <label className="nightSheet__field">
@@ -316,28 +316,28 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
         <textarea rows={3} maxLength={INVITE_TEXT_MAX} value={text} disabled={busy} onChange={(event) => setTyped(event.target.value)} />
       </label>
       {view === "mates" ? <>
-        <NightFact icon={QrCode} title="QR code or invite link" detail="Share at the table or in a chat" onClick={() => show("link")} />
+        <NightFact icon={QrCode} title="QR code or invite link" onClick={() => show("link")} />
         {previous && <Link<string> prefetch={false} className="nightAction" href={`/plan/${state.plan.id}#share` as Route}>
-          {timeOpen ? "Check time votes on the Plan" : "Ask about times before you invite anyone"}
+          {timeOpen ? "See the time votes" : "Vote on a time first"}
         </Link>}
         {previous?.length ? <details>
           <summary>Last time with {previous.join(", ")}</summary>
-          <p>Tick a matching handle below or copy an invite to send yourself. Nobody gets a message when you copy.</p>
+          <p>Tick their handle below, or copy an invite to send yourself.</p>
           {previous.map(name => <Button key={name} variant="secondary" disabled={busy} onClick={() => void copy(name)}>Copy for {name}</Button>)}
         </details> : null}
         {groups === null ? (
-          <Button variant="secondary" disabled={busy} onClick={() => void findGroups()}>Choose people from a group chat</Button>
+          <Button variant="secondary" disabled={busy} onClick={() => void findGroups()}>Pick from a group chat</Button>
         ) : groups.length ? (
-          <label className="nightSheet__field">Choose from
+          <label className="nightSheet__field">Pick from
             <select disabled={busy} value={source} onChange={event => { setPicked([]); setSource(event.target.value); }}>
               <option value="">Your mates</option>
               {groups.map(chat => <option key={chat.id} value={chat.id}>{conversationRowName(chat, handle ?? "")}</option>)}
             </select>
           </label>
-        ) : <p>No group chats available.</p>}
+        ) : <p>No group chats yet.</p>}
         {people ? <>
-          <p>Only the people you tick get a private message. The group chat stays private.</p>
-          <Link<string> className="nightAction" prefetch={false} href={planChatHref(people.groupId, state.plan.id)}>See shared pubs and polls</Link>
+          <p>Only the people you tick get a message.</p>
+          <Link<string> className="nightAction" prefetch={false} href={planChatHref(people.groupId, state.plan.id)}>Open the chat</Link>
         </> : null}
         <MateList mates={choices} previous={previous} fromGroup={!!people} picked={picked} invited={invited} busy={busy} onToggle={toggle} onRetry={retryMates} />
       </> : null}
@@ -348,7 +348,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
 function Replies({ replies }: { replies: PlanInviteRsvpSummary | null }) {
   if (!replies) return null;
   const { guests, counts } = replies;
-  if (!guests.length) return <p className="inviteMates__replies"><strong>Just you so far</strong><span>Replies show up here.</span></p>;
+  if (!guests.length) return <p className="inviteMates__replies"><strong>No replies yet</strong></p>;
   return (
     <div className="inviteMates__replies" role="group" aria-label="Replies">
       <strong aria-live="polite">{repliesLine(counts)}</strong>
@@ -370,11 +370,11 @@ function MateList({ mates, picked, invited, busy, onToggle, onRetry, previous, f
   mates: Mates; picked: readonly string[]; invited: ReadonlySet<string>; busy: boolean;
   onToggle: (mate: string) => void; onRetry: () => void;
 }) {
-  if (mates.kind === "loading") return <p className="nightScreen__soft" role="status">Finding your mates…</p>;
+  if (mates.kind === "loading") return <p className="nightScreen__soft" role="status">Loading mates…</p>;
   if (mates.kind === "failed") {
     return <div><p role="status">Couldn’t load your mates.</p><button type="button" className="nightAction" onClick={onRetry}>Try again</button></div>;
   }
-  if (!mates.handles.length) return <p className="nightScreen__soft">No mates here yet. Mates are people you follow who follow you back. A link works for anyone.</p>;
+  if (!mates.handles.length) return <p className="nightScreen__soft">No mates yet. Mates follow each other. Anyone can use the link.</p>;
   return (
     <fieldset className="inviteMates__mates" disabled={busy}>
       <legend>{fromGroup ? "Current members" : "Your mates"}</legend>

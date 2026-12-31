@@ -206,7 +206,7 @@ describe("NightCrawlMode failed action reconciliation", () => {
       settledRender,
       (element) => (element.props as { role?: string }).role === "status",
     );
-    expect(textOf(status)).toBe("That update was rejected. Open the full plan to check the route.");
+    expect(textOf(status)).toBe("Couldn't save that. Check the route in the full plan.");
   });
 });
 

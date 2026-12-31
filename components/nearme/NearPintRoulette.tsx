@@ -51,12 +51,12 @@ function capPhrase(cap: number | null): string {
 /** The card's honest framing: random, from how many, within what. */
 function pintRoulettePoolLine(pick: PintRoulettePick, cap: number | null): string {
   const pubs = pick.poolSize === 1 ? "the only pub" : pick.drawPoolSize === 1 ? "the only other pub" : `one of ${pick.drawPoolSize} pubs`;
-  return `Picked at random from ${pubs} with a listed pint${capPhrase(cap)} within about ${PINT_ROULETTE_WALK_MINUTES} minutes' walk.`;
+  return `Picked from ${pubs}${capPhrase(cap)} within a ${PINT_ROULETTE_WALK_MINUTES}-minute walk.`;
 }
 
 function pintRouletteEmptyLine(cap: number | null, fromReader: boolean): string {
   const where = fromReader ? "of you" : `of ${CENTRAL_PATCH.label}`;
-  return `No pub with a listed pint${capPhrase(cap)} within about ${PINT_ROULETTE_WALK_MINUTES} minutes' walk ${where}.`;
+  return `No pub with a pint price${capPhrase(cap)} within a ${PINT_ROULETTE_WALK_MINUTES}-minute walk ${where}.`;
 }
 
 /** The pick as a card. Exported for the render test. */
@@ -102,7 +102,7 @@ function PintRouletteCard({
       <div className="nmnRouletteActions">
         {pick.poolSize > 1 ? (
           <Button type="button" variant="secondary" onClick={onSpinAgain}>
-            <RotateCw size={16} aria-hidden="true" /> Spin again
+            <RotateCw size={16} aria-hidden="true" /> Pick another
           </Button>
         ) : null}
         <Link<string> prefetch={false} className="nmnRouletteMap" href={venueMapUrl(pick.id)}>
@@ -201,19 +201,16 @@ export default function NearPintRoulette({
 
   return (
     <section className="nmnRoulette" aria-labelledby="near-roulette-title">
-      <h2 id="near-roulette-title" className="nmnPlayfulTitle">Pint roulette</h2>
-      <p className="nmnRouletteLede">
-        Can&apos;t decide? One pub at random with a listed pint, within about {PINT_ROULETTE_WALK_MINUTES} minutes&apos; walk.
-      </p>
+      <h2 id="near-roulette-title" className="nmnPlayfulTitle">Random pub</h2>
       {state.status === "idle" || state.status === "unavailable" || state.status === "empty" ? (
         <Button type="button" variant="secondary" onClick={surpriseMe}>
-          <Dices size={16} aria-hidden="true" /> Surprise me
+          <Dices size={16} aria-hidden="true" /> Pick a pub
         </Button>
       ) : null}
       <div aria-live="polite">
-        {state.status === "spinning" ? <p className="nmnRouletteStatus" role="status">Spinning the wheel…</p> : null}
+        {state.status === "spinning" ? <p className="nmnRouletteStatus" role="status">Picking a pub…</p> : null}
         {state.status === "unavailable" ? (
-          <p className="nmnRouletteStatus">We could not read the pub list just now.</p>
+          <p className="nmnRouletteStatus">Couldn&apos;t load pubs. Try again.</p>
         ) : null}
         {state.status === "empty" ? (
           <p className="nmnRouletteStatus">{pintRouletteEmptyLine(state.cap, state.origin.fromReader)}</p>
@@ -221,13 +218,13 @@ export default function NearPintRoulette({
         {state.status === "ready" ? (
           <>
             {state.origin.fromReader ? null : (
-              <p className="nmnRouletteStatus">No location, so this spin is from {CENTRAL_PATCH.label}.</p>
+              <p className="nmnRouletteStatus">No location. Picked from {CENTRAL_PATCH.label}.</p>
             )}
             <PintRouletteCard pick={state.pick} origin={state.origin} cap={state.cap} onSpinAgain={spinAgain} />
           </>
         ) : null}
       </div>
-      <p className="nmnHint">Your location stays on this device and only sets the walk.</p>
+      <p className="nmnHint">Your location stays on this device.</p>
     </section>
   );
 }

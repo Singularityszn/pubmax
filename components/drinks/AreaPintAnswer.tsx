@@ -81,7 +81,7 @@ export function areaPintFaq(landing: Landing): { question: string; answer: strin
     { question: `What is the cheapest ${drink} ${place}?`, answer: areaPintAnswer(landing).text },
     {
       question: `How many pubs ${place} list a ${drink} price?`,
-      answer: `${landing.totalPricedVenues} pubs ${placeWords(landing, true)} have a listed ${drink} price on PUBMAXX.`,
+      answer: `${landing.totalPricedVenues} pubs ${placeWords(landing, true)} have a ${drink} price on PUBMAXX.`,
     },
     ...(typical && "brandLabel" in landing ? [{
       question: `How much is a pint of ${landing.brandLabel} ${place}?`,

@@ -43,7 +43,7 @@ export default function CuratedWalkPanel({ crawl, walk, venues, venueSignals, zo
       await navigator.clipboard.writeText(new URL(curatedCrawlMapHref(crawl), window.location.origin).href);
       setCopyMessage("Link copied");
     } catch {
-      setCopyMessage("Could not copy the link. Try again.");
+      setCopyMessage("Couldn't copy the link. Try again.");
     }
   }
   return (
@@ -64,12 +64,12 @@ export default function CuratedWalkPanel({ crawl, walk, venues, venueSignals, zo
       </div>
       <p role="status" className="curatedWalkCopyStatus">{copyMessage}</p>
       <CuratedWalkStopList walk={walk} pubs={pubs} selectedStopId={selectedStopId} selectedStopToken={selectedStopToken} onSelectStop={onSelectStop} onSelectPub={onSelectStop} />
-      {onClear ? <Button variant="ghost" onClick={onClear}>Plan something else</Button> : null}
+      {onClear ? <Button variant="ghost" onClick={onClear}>Plan another</Button> : null}
       <details className="curatedWalkSources">
         <summary>Route sources and access</summary>
         <p>{walk.credit} Recorded {walk.observedOn}. Crossings and access can change.</p>
         {walk.accessNotes.map((note) => <p key={note}>{note}</p>)}
-        <p>Pubs are within about {WALK_PUB_REACH_METRES} metres of the route. Open a pub to see where its price comes from and when it was read.</p>
+        <p>Pubs are within about {WALK_PUB_REACH_METRES} metres of the route.</p>
         <ul>{walk.stops.map((stop) => <li key={stop.id}><a href={stop.source} target="_blank" rel="noreferrer">{stop.name} on OpenStreetMap</a></li>)}</ul>
       </details>
     </aside>

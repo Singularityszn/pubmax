@@ -55,7 +55,7 @@ import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { SelectedBasePub } from "@/lib/mapVenueList";
 import type { UkBasePub } from "@/lib/ukBasePubs";
-import { formatPrice, type Venue } from "@/lib/venues";
+import { formatPrice } from "@/lib/venues";
 import type { PriceCurrency } from "@/lib/formatGbp";
 import { osmPubFactsFromRow, type OsmPubFacts } from "@/lib/osmPubFacts";
 import { type PlacesEnrichmentRecord } from "@/lib/placesEnrichment";
@@ -75,12 +75,12 @@ import {
 import "./unverifiedPubSheet.css";
 
 const NationalPubInvite = lazyPanel(
-  () => import("./NationalPubInvite"), "The invitation could not open.", <p role="status">Opening invitation…</p>,
+  () => import("./NationalPubInvite"), "Couldn't open the invite. Try again.", <p role="status">Opening invitation…</p>,
 );
 
 // A drinker's first report marks the base pin. Listed pints carry their own band.
-const BaseMenuBasket = lazyPanel(() => import("@/components/food/MenuBasket"), "The drinks total could not open.");
-const BaseDrinkMenu = lazyPanel(() => import("@/components/drinks/DrinkMenu"), "The menu could not open.");
+const BaseMenuBasket = lazyPanel(() => import("@/components/food/MenuBasket"), "Couldn't open the total. Try again.");
+const BaseDrinkMenu = lazyPanel(() => import("@/components/drinks/DrinkMenu"), "Couldn't open the menu. Try again.");
 
 type UnverifiedPubSheetProps = {
   pub: SelectedBasePub;
@@ -141,7 +141,7 @@ function UnverifiedPubName({ pub }: { pub: UkBasePub }) {
       <h2 className="unverifiedPubName">{pub.name}</h2>
       {pub.unnamed ? (
         <p className="unverifiedPubNameNote">
-          We don&rsquo;t know this pub&rsquo;s name yet.
+          No name for this pub yet.
         </p>
       ) : null}
     </>
@@ -187,19 +187,12 @@ function factsForPub(read: { id: string; facts: OsmPubFacts } | null, pubId: str
   return read && read.id === pubId ? read.facts : undefined;
 }
 
-/** Google Places content and OSM facts are more than a pin, so only a pub without either says the pin is all we know. */
-function knownHereLead(placeNoun: string, venue: Venue): string {
-  return venue.placesContent || venue.osmFacts
-    ? `We know this ${placeNoun} is here.`
-    : `We know this ${placeNoun} is here, and that is all we know.`;
-}
-
 /** What the sheet says in place of a figure. A shown price speaks for itself. */
 function sheetTag(hasPrice: boolean, hasMenu: boolean, readStatus: VenuePriceReadStatus): string {
   if (hasPrice) return "";
   if (hasMenu) return "Menu prices";
-  if (readStatus === "ready") return "No regular price yet";
-  return readStatus === "degraded" ? "Prices unread" : "";
+  if (readStatus === "ready") return "No price yet";
+  return readStatus === "degraded" ? "Couldn't load prices" : "";
 }
 
 function sheetReadStatus(
@@ -251,14 +244,10 @@ function NoPriceLead({
   readStatus,
   experienceLens,
   drinkLensCategory,
-  placeNoun,
-  venue,
 }: {
   readStatus: VenuePriceReadStatus;
   experienceLens: MapExperienceLens;
   drinkLensCategory: DrinkCategory | null;
-  placeNoun: string;
-  venue: Venue;
 }) {
   const pricesKnown = readStatus === "ready";
   if (experienceLens === "no-alcohol" && readStatus !== "degraded") {
@@ -278,35 +267,31 @@ function NoPriceLead({
   if (pricesKnown && experienceLens === "food") {
     return (
       <p className="unverifiedPubLead">
-        No food price recorded here.
+        No food prices yet.
       </p>
     );
   }
   if (pricesKnown) {
     return (
       <p className="unverifiedPubLead">
-        {knownHereLead(placeNoun, venue)} No regular drink price has been logged here yet.
+        No drink prices yet.
       </p>
     );
   }
   if (readStatus === "degraded") {
     return (
       <p className="unverifiedPubLead">
-        We could not read what has been logged here just now. You can still add
-        tonight&rsquo;s price below.
+        Couldn&rsquo;t load prices. You can still log one below.
       </p>
     );
   }
   return null;
 }
 
-function BaseListedPint({ listed, placeNoun, area, note, currency = "GBP" }: { listed: ListedPriceInput; placeNoun: string; area: ReturnType<typeof priceBandAreaForVenue>; note: ReactNode; currency?: PriceCurrency }) {
+function BaseListedPint({ listed, area, note, currency = "GBP" }: { listed: ListedPriceInput; area: ReturnType<typeof priceBandAreaForVenue>; note: ReactNode; currency?: PriceCurrency }) {
   const decision = priceStandingFor({ listed });
   return (
     <>
-      <p className="unverifiedPubLead">
-        We know this {placeNoun} from OpenStreetMap.
-      </p>
       <div className="contributorPrice">
         <TrustPill decision={decision} area={area} currency={currency} />
         <ListedPriceLine listed={listed} />
@@ -585,9 +570,6 @@ function PubSheet({
 
       {searchedPint && (searchedPint.priceLabel || searchedPint.pending) ? null : lead.kind === "logged" ? (
         <>
-          <p className="unverifiedPubLead">
-            We know this {placeNoun} from OpenStreetMap. Here are the prices we hold.
-          </p>
           <div className="contributorPrice communityPriceRow">
 
             <PriceBadge
@@ -605,11 +587,11 @@ function PubSheet({
           </div>
         </>
       ) : lead.kind === "listed" && !menuOpen ? (
-        <BaseListedPint listed={lead.listed} placeNoun={placeNoun} area={baseBandArea} note={loggedNote} currency={currency} />
+        <BaseListedPint listed={lead.listed} area={baseBandArea} note={loggedNote} currency={currency} />
       ) : lead.kind === "estimate" || (loggedNote && lead.kind === "none") ? (
         <>
           {lead.kind === "none" && readStatus === "degraded" ? (
-            <p className="unverifiedPubLead">We could not read every price here just now. You can still add tonight&rsquo;s price below.</p>
+            <p className="unverifiedPubLead">Couldn&rsquo;t load every price. You can still log one below.</p>
           ) : null}
           <div className="contributorPrice">
             {lead.kind === "estimate" ? <TrustPill decision={priceStandingFor({ estimate: lead.estimate })} area={baseBandArea} currency={currency} />
@@ -622,8 +604,6 @@ function PubSheet({
           readStatus={readStatus}
           experienceLens={experienceLens}
           drinkLensCategory={drinkLensCategory}
-          placeNoun={placeNoun}
-          venue={detailVenue}
         />
       )}
 

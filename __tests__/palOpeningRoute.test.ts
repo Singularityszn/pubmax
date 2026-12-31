@@ -115,7 +115,7 @@ describe("owner-bound returning conversation", () => {
     await updatePubPalResult("owner-a", { proposalPreferences: { taste: true } });
     state.unavailable = true;
     const body = await (await opening()).json();
-    expect(body.answer).toContain("could not read your saved memories");
+    expect(body.answer).toContain("couldn't load your memories");
     expect(body.answer).not.toContain("none");
     expect(body.answer).not.toContain("Crown");
   });

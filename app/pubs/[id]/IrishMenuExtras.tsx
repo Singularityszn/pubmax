@@ -8,7 +8,7 @@ const euro = (cents: number) => formatMoneyPence(cents, "EUR");
 const date = new Intl.DateTimeFormat("en-IE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 function measure(item: Item) {
-  if (item.assumedPint) return "Pint (assumed)";
+  if (item.assumedPint) return "Pint";
   return item.serving;
 }
 
@@ -114,7 +114,7 @@ export function IrishMenuExtras({ id }: { id: string }) {
         return (
           <details key={kind} data-menu-part={kind} open={count <= 2}>
             <summary>{title}<span>{kind === "dayNight" ? "Two editions" : `${count} ${count === 1 ? "item" : "items"}`}</span></summary>
-            {kind === "package" && <p>Each price covers the offer shown. Check availability before you go.</p>}
+            {kind === "package" && <p>Check with the pub before you go.</p>}
             {group.map((sheet) => <MenuSheet key={sheet.sourceUrl} sheet={sheet} />)}
           </details>
         );

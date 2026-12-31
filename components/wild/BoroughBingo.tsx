@@ -21,12 +21,12 @@ export default function BoroughBingo({ been }: { been: readonly BeenVenue[] }) {
     return () => { live = false; };
   }, []);
   const squares = useMemo(() => venues ? boroughBingoSquares(been, venues) : [], [been, venues]);
-  if (unavailable) return <p>London boroughs are unavailable right now.</p>;
+  if (unavailable) return <p>Couldn&apos;t load boroughs. Try again.</p>;
   if (!venues) return <p role="status">Loading London boroughs…</p>;
   return (
     <section className="boroughBingoPreview" aria-labelledby="borough-bingo-preview-title">
       <h2 id="borough-bingo-preview-title">Borough Bingo</h2>
-      <p>Your Been list marks the boroughs. Only you can see this card.</p>
+      <p>From your Been here list. Only you can see this.</p>
       <ul className="boroughBingoPreviewGrid">
         {squares.map((square) => (
           <li key={square.borough} className={`boroughBingoPreviewSquare boroughBingoPreviewSquare--${square.kind}`}>

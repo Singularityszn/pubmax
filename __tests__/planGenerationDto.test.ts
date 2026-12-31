@@ -108,7 +108,7 @@ describe("plan generation response projection", () => {
     (drinkCategory) => {
       const selected = candidate("selected", -0.1, {
         cheapestPrice: 3,
-        reasons: [`corroborated community ${drinkCategory} price £8.00`],
+        reasons: [`${drinkCategory} from £8.00`],
       });
       const fallback = candidate("fallback", -0.099, { cheapestPrice: 4 });
       const stops = buildPlanGenerationStops({
@@ -125,7 +125,7 @@ describe("plan generation response projection", () => {
       expect(stops[0]).toMatchObject({
         estimatedPintPricePence: null,
         priceEvidence: null,
-        reason: `Close to the heart of the area, corroborated community ${drinkCategory} price £8.00.`,
+        reason: `Near the centre of the area, ${drinkCategory} from £8.00.`,
       });
       expect(defined(stops[0]).alternatives[0]).toMatchObject({
         estimatedPintPricePence: null,

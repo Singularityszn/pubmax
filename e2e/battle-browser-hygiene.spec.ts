@@ -67,7 +67,7 @@ for (const width of [1280, 390]) {
     }).toPass({ timeout: 20_000 });
     const text = dialog.getByLabel("Paste your pub list");
     await text.fill("The Harp, Soho");
-    const match = dialog.getByRole("button", { name: "Match these pubs" });
+    const match = dialog.getByRole("button", { name: "Find pubs" });
     await match.click();
     await expect(dialog.getByRole("status")).toHaveText("Matching is unavailable. Try again.");
     await expect(text).toHaveValue("The Harp, Soho");
@@ -76,7 +76,7 @@ for (const width of [1280, 390]) {
     await expect(dialog.getByText("1 line to review.", { exact: false })).toBeVisible();
     await expect(text).toHaveCount(0);
     expect(submitted).toEqual([{ text: "The Harp, Soho" }, { text: "The Harp, Soho" }]);
-    await dialog.getByRole("button", { name: "Import another list", exact: true }).click();
+    await dialog.getByRole("button", { name: "New list", exact: true }).click();
     await text.fill("The Harp, Soho\nThe Crown, Soho");
     await match.click();
     await expect(dialog.getByText("2 lines to review.", { exact: false })).toBeVisible();

@@ -41,18 +41,18 @@ test("crew phase filters cover complete lists and disappear for incomplete lists
     items: crews, nextCursor: partial ? "more-crews" : null,
   } }));
   await page.goto("/social");
-  const panel = page.getByRole("region", { name: "Your crews", exact: true });
-  await panel.getByRole("button", { name: "Out now, 1 crew", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Your groups", exact: true });
+  await panel.getByRole("button", { name: "Out now, 1 group", exact: true }).click();
   await expect(panel.getByRole("link")).toHaveCount(1);
   await expect(panel.getByRole("link")).toContainText("Round at the Crown");
-  await panel.getByRole("button", { name: "Done, 0 crews", exact: true }).click();
-  await expect(panel.getByText("No crews match this filter.")).toBeVisible();
-  await panel.getByRole("button", { name: "Show all crews" }).click();
+  await panel.getByRole("button", { name: "Done, 0 groups", exact: true }).click();
+  await expect(panel.getByText("No groups here.")).toBeVisible();
+  await panel.getByRole("button", { name: "Show all" }).click();
   await expect(panel.getByRole("link")).toHaveCount(2);
   partial = true;
   await page.reload();
   await expect(panel.getByRole("link")).toHaveCount(2);
-  await expect(panel.getByRole("group", { name: "Filter your crews" })).toHaveCount(0);
+  await expect(panel.getByRole("group", { name: "Filter your groups" })).toHaveCount(0);
 });
 
 test("handle search shows loading and refusal, retries, and clears without following", async ({ page }) => {
@@ -73,14 +73,14 @@ test("handle search shows loading and refusal, retries, and clears without follo
   // The lane moves from the door to the rail once the session resolves. Type
   // after that move, so the held first request belongs to the field under test.
   await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeEnabled();
-  await page.getByRole("button", { name: "Get your mates on" }).click();
-  const panel = page.getByRole("region", { name: "Find your lot", exact: true });
+  await page.getByRole("button", { name: "Find mates" }).click();
+  const panel = page.getByRole("region", { name: "Find mates", exact: true });
   const field = panel.getByRole("searchbox", { name: "Search handles" });
   await field.fill("al");
-  try { await expect(panel.getByText("Looking…", { exact: true })).toBeVisible(); }
+  try { await expect(panel.getByText("Searching…", { exact: true })).toBeVisible(); }
   finally { release(); }
   await expect(panel.getByRole("alert")).toContainText("search right now");
-  await panel.getByRole("button", { name: "Try search again" }).click();
+  await panel.getByRole("button", { name: "Try again" }).click();
   await expect(panel.getByRole("link", { name: /alex/ })).toBeVisible();
   await panel.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(field).toHaveValue("");
@@ -106,11 +106,11 @@ test("switching accounts clears inbox search and filter without exposing the pre
   await page.reload();
   await expect(page.locator('.conversationLink[href="/messages/bob-only"]')).toBeVisible();
   await page.getByRole("button", { name: "Unread", exact: true }).click();
-  await page.getByRole("searchbox", { name: "Search conversations" }).fill("nobody");
+  await page.getByRole("searchbox", { name: "Search chats" }).fill("nobody");
   await page.getByRole("button", { name: /Account options/ }).first().click();
   await page.getByRole("button", { name: "Switch account", exact: true }).click();
   await page.locator(".authSwitcherRow").filter({ hasText: `@${ACCOUNTS.A.handle}` }).click();
-  await expect(page.getByRole("searchbox", { name: "Search conversations" })).toHaveValue("");
+  await expect(page.getByRole("searchbox", { name: "Search chats" })).toHaveValue("");
   await expect(page.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('.conversationLink[href="/messages/bob-only"]')).toHaveCount(0);
   await expect(page.locator(".conversationLink")).toHaveCount(1);
@@ -127,7 +127,7 @@ test("hiding the author keeps the public projection anonymous and removes pub fi
   }], nextCursor: null } }));
   await page.goto("/social");
   const post = page.locator(".socialPostCard");
-  await expect(post.getByText("a PUBMAXXER", { exact: true })).toBeVisible();
+  await expect(post.getByText("a visitor", { exact: true })).toBeVisible();
   await expect(post.locator('a[href^="/u/"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Write a post", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "New post", exact: true });
@@ -135,5 +135,5 @@ test("hiding the author keeps the public projection anonymous and removes pub fi
   await dialog.getByRole("checkbox", { name: "Hide my name on this post", exact: true }).check();
   await expect(dialog.getByRole("combobox", { name: "Visibility", exact: true })).toHaveValue("public");
   await expect(dialog.getByRole("combobox", { name: "Visibility", exact: true })).toBeDisabled();
-  await expect(dialog.getByRole("textbox", { name: "Venue, friends only", exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole("textbox", { name: "Pub, only mates see it", exact: true })).toHaveCount(0);
 });

@@ -118,7 +118,7 @@ describe("the round forecast", () => {
     expect(round.drinkCount).toBe(3);
     expect(round.listedCount).toBe(2);
     expect(round.lines.map((line) => line.price?.priceGbp ?? null)).toEqual([5.4, 7.5, null]);
-    expect(stopRoundTotalLine(round)).toBe("£12.90 for 2 of 3 drinks listed");
+    expect(stopRoundTotalLine(round)).toBe("£12.90 for 2 of 3 drinks");
   });
 
   it("never reads a glass of another size, or a row with no stated size, as 175 ml", () => {
@@ -162,11 +162,11 @@ describe("the planner report line", () => {
   it("joins the lines that answer a word the reader set, in order", () => {
     const line = planReportLine({
       hardConstraints: [
-        { code: "safety", status: "satisfied", message: "Stops with an active reviewed avoid signal were excluded." },
+        { code: "safety", status: "satisfied", message: "We left out pubs with a warning to avoid them." },
         { code: "tube_stations", status: "satisfied", message: "Tube: every stop is within 600 m of a station." },
-        { code: "short_walks", status: "satisfied", message: "Short walks: every leg is under 1.2 km." },
+        { code: "short_walks", status: "satisfied", message: "Every walk is under 1.2 km." },
       ],
     });
-    expect(line).toBe("Short walks: every leg is under 1.2 km. Tube: every stop is within 600 m of a station.");
+    expect(line).toBe("Every walk is under 1.2 km. Tube: every stop is within 600 m of a station.");
   });
 });

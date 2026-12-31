@@ -16,7 +16,7 @@ import MessagesView from "./MessagesView";
 // participant, so the inbox is noindex, follow:false.
 export const metadata: Metadata = {
   title: "Messages",
-  description: "Direct messages on PUBMAXX. Sign in to read them.",
+  description: "Your messages on PUBMAXX.",
   robots: { index: false, follow: false },
 };
 
@@ -30,7 +30,7 @@ async function sendPubView(send: string | string[]): Promise<React.JSX.Element> 
       backLabel={card ? `Back to ${card.name}` : "Back to messages"}
     >
       {card ? <SendPubToMates pub={card} /> : (
-        <EmptyState title="We couldn’t find that pub." action={<Link href="/map" prefetch={false}>Pick one on the map</Link>} />
+        <EmptyState title="Pub not found." action={<Link href="/map" prefetch={false}>Choose a pub</Link>} />
       )}
     </MessagesSubView>
   ));
@@ -43,7 +43,7 @@ export default async function MessagesInboxPage({ searchParams }: {
   if (send !== undefined) return sendPubView(send);
   if (view === "friends") {
     return gatedSocialPage(ADD_FRIENDS_HREF, (
-      <MessagesSubView title="Add friends" backHref="/messages" backLabel="Back to messages">
+      <MessagesSubView title="Add mates" backHref="/messages" backLabel="Back to messages">
         <AddFriends />
       </MessagesSubView>
     ));

@@ -76,14 +76,14 @@ export function SpillCameraStep({
               slot so provenance/photo semantics are unchanged. */}
             <label className="spillCameraBtn">
               <SmilePlus size={16} />
-              <span>Flip: you at the bar</span>
+              <span>Take a selfie</span>
               <input
                 ref={venueInputRef}
                 type="file"
                 accept="image/*"
                 // eslint-disable-next-line no-restricted-syntax -- this is a front camera button
                 capture="user"
-                aria-label="Flip. You at the bar: take a selfie"
+                aria-label="Take a selfie"
                 onChange={(event) =>
                   pickPhoto("venue", event.target.files?.[0], event.target)
                 }

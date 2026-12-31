@@ -36,31 +36,28 @@ import PlanStopCountPicker from "@/components/plan/PlanStopCountPicker";
 
 const NO_TIME_OFF = { off: new Set<PlanTimeWindowId>(), line: null };
 
-const STEP_COPY: Record<PlanIntakeStep, { short: string; title: string; note: string }> = {
+const STEP_COPY: Record<PlanIntakeStep, { short: string; title: string; note?: string }> = {
   area: {
     short: "Area",
     title: "Where should the night happen?",
-    note: "Pick the area name your group uses. We'll remember it on this device.",
   },
   "time-window": {
     short: "Time",
     title: "When are you heading out?",
-    note: "A broad window is enough. You can set the exact first pint later.",
   },
   "group-size": {
     short: "Group",
     title: "How many people?",
-    note: "We use it for the cost of the night. We do not check that a pub has room for your group.",
+    note: "We don't check that a pub has room.",
   },
   budget: {
     short: "Budget",
     title: "What should the night cost?",
-    note: "Add a limit per person if you have one.",
   },
   accessibility: {
     short: "Access",
     title: "Any access needs?",
-    note: "Choose every need that matters. We keep unchecked details visible in the route.",
+    note: "If we haven't checked a need, the route says so.",
   },
 };
 
@@ -134,12 +131,12 @@ export default function PlanIntake({
     if (!navigator.geolocation) {
       setLocationState({
         kind: "error",
-        message: "Location is not available in this browser. Pick an area instead.",
+        message: "This browser can't share your location. Pick an area.",
       });
       return;
     }
 
-    setLocationState({ kind: "locating", message: "Finding your nearest night-out area…" });
+    setLocationState({ kind: "locating", message: "Finding your area…" });
     requestCurrentPosition(
       ({ coords }) => {
         if (locationRequestRef.current !== requestId || draftRef.current.currentStep !== "area") return;
@@ -149,15 +146,15 @@ export default function PlanIntake({
           setLocationState({
             kind: "error",
             message: finite
-              ? "That location is outside London. Pick an area to keep planning."
-              : "We could not use that location. Try again or pick an area.",
+              ? "You're outside London. Pick an area."
+              : "Couldn't use your location. Pick an area.",
           });
           return;
         }
         if (!nightAreaForPlanIntakePatch(patch.id)) {
           setLocationState({
             kind: "error",
-            message: `${patch.label} is nearest, but we can't plan a route there yet. Pick another area.`,
+            message: `${patch.label} is nearest, but we can't plan there yet. Pick another area.`,
           });
           return;
         }
@@ -169,16 +166,16 @@ export default function PlanIntake({
         }, "area");
         setLocationState({
           kind: "success",
-          message: `${patch.label} is your nearest supported area. Continue when you are ready.`,
+          message: `${patch.label} is your nearest area.`,
         });
       },
       (error) => {
         if (locationRequestRef.current !== requestId || draftRef.current.currentStep !== "area") return;
         const message = error.code === error.PERMISSION_DENIED
-          ? "Location access was denied. Pick an area or allow it in your browser settings."
+          ? "Location is off. Pick an area, or allow it in your browser settings."
           : error.code === error.TIMEOUT
-            ? "We could not get your location in time. Try again or pick an area."
-            : "We could not find your location. Check your signal or pick an area.";
+            ? "Couldn't get your location. Try again or pick an area."
+            : "Couldn't find you. Check your signal or pick an area.";
         setLocationState({ kind: "error", message });
       },
       { enableHighAccuracy: false, maximumAge: 5 * 60 * 1000, timeout: 10_000 },
@@ -193,18 +190,21 @@ export default function PlanIntake({
     if (!draft.completed) headingRef.current?.focus();
   }, [draft.completed, draft.currentStep]);
 
+  const note = draft.currentStep === "area" && destination
+    ? destinationSupported
+      ? `Area: ${destination.name}`
+      : `We can't plan in ${destination.name} yet. Pick an area or pub.`
+    : draft.currentStep === "time-window" && timeOff.line ? timeOff.line : copy.note;
+
   if (draft.completed) {
     return (
       <section className="planIntake planIntake--complete" aria-labelledby="plan-intake-summary-title">
         <div className="planIntake__completeMark" aria-hidden="true"><Check size={20} /></div>
         <div className="planIntake__summaryBody">
-          <p className="planIntake__eyebrow">Your night so far</p>
-          <h2 id="plan-intake-summary-title">{summary.length ? summary.join(" · ") : "Start in your own words"}</h2>
-          <p>{summary.length
-            ? "Saved for later on this device. Lock it in below when you want a share link for the crew."
-            : "No choices needed. Describe what matters and we'll work from that."}</p>
+          <h2 id="plan-intake-summary-title">{summary.length ? summary.join(" · ") : "Describe your night"}</h2>
+          {summary.length ? <p>Saved on this device. Save the plan to get an invite link.</p> : null}
           {summary.length ? (
-            <div className="planIntake__summaryChips" aria-label="Saved planning details">
+            <div className="planIntake__summaryChips" aria-label="Your answers">
               {PLAN_INTAKE_STEPS.filter((step) => draft.settledSteps.includes(step) && !draft.skippedSteps.includes(step)).map((step) => (
                 <button key={step} type="button" onClick={() => onChange(reopenPlanIntakeStep(draft, step))}>
                   {STEP_COPY[step].short}<span className="planComposer__srOnly">: edit</span>
@@ -222,7 +222,7 @@ export default function PlanIntake({
           className="planIntake__tune"
           onClick={() => onChange(reopenPlanIntakeStep(draft, "area"))}
         >
-          <RotateCcw size={16} aria-hidden="true" /> Tune details
+          <RotateCcw size={16} aria-hidden="true" /> Edit
         </button>
       </section>
     );
@@ -232,7 +232,6 @@ export default function PlanIntake({
     <section className="planIntake" aria-labelledby="plan-intake-title">
       <header className="planIntake__header">
         <div>
-          <p className="planIntake__kicker">Shape the route</p>
           <p className="planIntake__count">Step {stepIndex + 1} of {PLAN_INTAKE_STEPS.length}</p>
         </div>
         <button
@@ -243,14 +242,14 @@ export default function PlanIntake({
             onChange(skipRemainingPlanIntake(draft));
           }}
         >
-          Describe instead
+          Describe it
         </button>
       </header>
 
       <SheetStepProgress
         className="planIntake__progress"
         compact
-        label="Plan details progress"
+        label="Progress"
         steps={PLAN_INTAKE_STEPS.map((step) => ({
           label: STEP_COPY[step].short,
           state: step === draft.currentStep
@@ -266,17 +265,15 @@ export default function PlanIntake({
 
       <SheetStepReveal stepKey={draft.currentStep} className="planIntake__stage">
         <h2 id="plan-intake-title" className="planIntake__question" ref={headingRef} tabIndex={-1}>{copy.title}</h2>
-        <p
-          id="plan-intake-note"
-          className="planIntake__note"
-          role={draft.currentStep === "area" && destination ? "status" : undefined}
-        >
-          {draft.currentStep === "area" && destination
-            ? destinationSupported
-              ? `Plan area: ${destination.name}. Change it below.`
-              : `No Plan match for ${destination.name}. Pick an area or pub.`
-            : draft.currentStep === "time-window" && timeOff.line ? timeOff.line : copy.note}
-        </p>
+        {note ? (
+          <p
+            id="plan-intake-note"
+            className="planIntake__note"
+            role={draft.currentStep === "area" && destination ? "status" : undefined}
+          >
+            {note}
+          </p>
+        ) : null}
 
         {draft.currentStep === "area" ? (
           <div className="planIntake__areaPicker">
@@ -317,7 +314,7 @@ export default function PlanIntake({
         ) : null}
 
         {draft.currentStep === "time-window" ? (
-          <div className="planIntake__choices planIntake__choices--cards" role="group" aria-label="Choose a time window" aria-describedby="plan-intake-note">
+          <div className="planIntake__choices planIntake__choices--cards" role="group" aria-label="Choose a time" aria-describedby={note ? "plan-intake-note" : undefined}>
             {PLAN_TIME_WINDOWS.map((option) => (
               <button
                 key={option.id}
@@ -340,7 +337,7 @@ export default function PlanIntake({
             ))}
             {draft.answers.timeWindow && draft.answers.exactStartIso ? (
               <label className="planIntake__exactTime" htmlFor="plan-intake-exact-time">
-                Exact first pint
+                Start time
                 <input
                   id="plan-intake-exact-time"
                   type="datetime-local"
@@ -368,7 +365,7 @@ export default function PlanIntake({
                 >{size}</button>
               ))}
             </div>
-            <label htmlFor="plan-intake-group-size">Or enter a group size</label>
+            <label htmlFor="plan-intake-group-size">Or type a number</label>
             <input
               id="plan-intake-group-size"
               type="number"
@@ -400,7 +397,7 @@ export default function PlanIntake({
                 </button>
               ))}
             </div>
-            <label htmlFor="plan-intake-budget-limit">Optional ceiling per person</label>
+            <label htmlFor="plan-intake-budget-limit">Limit per person (optional)</label>
             <div className="planIntake__moneyInput">
               <span aria-hidden="true">£</span>
               <input
@@ -454,8 +451,7 @@ export default function PlanIntake({
       />
 
       <p className="planIntake__palEntry">
-        Not sure?{" "}
-        <Link href="/pal/chat">Ask your Pub Pal…</Link>
+        <Link href="/pal/chat">Ask Pub Pal</Link>
       </p>
 
       <footer className="planIntake__actions">
@@ -477,7 +473,7 @@ export default function PlanIntake({
               onChange(settlePlanIntakeStep(draft, { skip: true }));
             }}
           >
-            Skip for now
+            Skip
           </button>
           <button
             type="button"
@@ -488,7 +484,7 @@ export default function PlanIntake({
               onChange(settlePlanIntakeStep(draft));
             }}
           >
-            {stepIndex === PLAN_INTAKE_STEPS.length - 1 ? "Use these details" : "Continue"}
+            {stepIndex === PLAN_INTAKE_STEPS.length - 1 ? "Done" : "Continue"}
           </button>
         </div>
       </footer>

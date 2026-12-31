@@ -26,8 +26,7 @@ import "./palYear.css";
 const loadStory = () => import("@/components/year/YearStory");
 const YearStory = dynamic(loadStory, { ssr: false });
 
-export default function PalYear({ palName, print, readsAccount }: {
-  palName: string;
+export default function PalYear({ print, readsAccount }: {
   print: readonly boolean[];
   /** The owner lets their Pal read their diary and drops (palTasteAllowed). */
   readsAccount: boolean;
@@ -87,7 +86,7 @@ export default function PalYear({ palName, print, readsAccount }: {
         <span className="palYearStamp" aria-hidden="true">
           <PalPrint print={print} />
         </span>
-        <h3>{palName} kept count</h3>
+        <h3>Your numbers</h3>
       </div>
       <div className="palYearBody">
         <YearGlass year={read.facts.year} through={read.journey.through} nights={read.facts.nightsKept} />
@@ -103,14 +102,14 @@ export default function PalYear({ palName, print, readsAccount }: {
           )}
           {read.missing ? (
             <div className="palYearNote" role="status">
-              Some of your diary or logged drinks didn&apos;t load, so these counts are short.{" "}
+              Some records didn&apos;t load, so these counts may be low.{" "}
               <Button type="button" variant="ghost" size="sm" onClick={retry}>Try again</Button>
             </div>
           ) : null}
           <p className="palYearNote">
             {readsAccount
-              ? "Read from this device, your diary and the prices you logged. Only you see it until you share it."
-              : "Taste read is off, so your diary and logged drinks stay out. Only you see it until you share it."}
+              ? "Counted from this device, your diary and your prices. Only you see it until you share it."
+              : "Personal picks are off, so your diary and prices aren't counted. Only you see it until you share it."}
           </p>
           <PalYearShare facts={read.facts} names={read.names} today={read.today} open={sharing} onOpenChange={setSharing} openerRef={shareRef} />
         </div>

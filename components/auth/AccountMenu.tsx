@@ -103,7 +103,7 @@ export default function AccountMenu({
             <span className="authAccountCardText">
               <span className="authAccountName">{name}</span>
               <span className="authAccountHandle">
-                {handle ? displayHandle(handle) : "Claim your @handle"}
+                {handle ? displayHandle(handle) : "Choose a handle"}
               </span>
             </span>
           </div>

@@ -51,7 +51,7 @@ export default function CrawlProgressSection({
       setTimeout(() => setShareCopied(false), 2000);
     } catch {
       setShareCopyError(
-        offlineOrMessage("Could not copy link. Try again.")
+        offlineOrMessage("Couldn't copy link. Try again.")
       );
     }
   }
@@ -85,15 +85,15 @@ export default function CrawlProgressSection({
           data-testid="crawl-celebration"
         >
           <PalCheer moment="crawl-finished" stops={crawlProgress?.stopIds.length ?? 0} />
-          <p className="crawlCelebrationTitle">You walked it</p>
+          <p className="crawlCelebrationTitle">Finished</p>
           <p className="crawlCelebrationCopy">
             {placeStoryBandId
-              ? "Place story complete."
+              ? "Walk finished."
               : "Crawl complete."}
           </p>
           <div className="crawlCelebrationActions">
             <Link<string> className="crawlCelebrationLink" href={dropHref}>
-              Drop a pint
+              Log a price
             </Link>
             <button
               type="button"

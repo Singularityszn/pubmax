@@ -39,7 +39,7 @@ export { PLACES_PATH };
 const PLACES_CITY_PARAM = "city";
 
 export const PLACES_TITLE = "Cheapest drinks in the UK and Ireland, by city.";
-export const PLACES_LEDE = "Price coverage varies by place.";
+export const PLACES_LEDE = "Some places have no prices yet.";
 
 /**
  * The city request, the list screen's quiet way onward.
@@ -48,7 +48,7 @@ export const PLACES_LEDE = "Price coverage varies by place.";
  * request sits beside that door rather than under a heading of its own. This
  * scope does not claim that other cities have no listed prices.
  */
-export const PLACES_WAITLIST_LABEL = "Want your city next? Tell us.";
+export const PLACES_WAITLIST_LABEL = "Want your city? Tell us.";
 export const PLACES_WAITLIST_HREF = `${HELLO_MAILTO}?subject=City%20request`;
 
 /**
@@ -261,12 +261,12 @@ export function placesAreasTitle(cityId: CityId): string {
  * have not divided into patches still has every one of its pubs on the map.
  */
 export function placesAreasEmptyLine(cityId: CityId): string {
-  return `We haven't mapped areas in ${getCity(cityId).displayName} yet. The pubs are already on the map.`;
+  return `No areas in ${getCity(cityId).displayName} yet. See pubs on the map.`;
 }
 
 /** What the panel confirms once this city is the reader's. */
 export function placesCurrentCityLine(cityId: CityId): string {
-  return `The map and Near now open on ${getCity(cityId).displayName}.`;
+  return `The map now opens on ${getCity(cityId).displayName}.`;
 }
 
 export const PLACES_LIST_SECONDARY_HREF = UK_NATIONAL_MAP_HREF;

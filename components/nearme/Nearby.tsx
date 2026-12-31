@@ -72,7 +72,7 @@ function useNearbyFilters() {
 
 function nearbyEmptyMessage(hasMapArea: boolean, query: string, maxPrice: number): string {
   if (hasMapArea) return "No prices here yet";
-  return query.trim() || hasPintPriceCap(maxPrice) ? "No listed pints match." : "No listed pint prices here yet.";
+  return query.trim() || hasPintPriceCap(maxPrice) ? "No pints match." : "No pint prices here yet.";
 }
 
 export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
@@ -195,7 +195,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
           <div>
             <h2>{query.trim() ? "Search results" : "Cheapest nearby"}</h2>
             <p className="nearbyArea" role="status">
-              {locationError ? `Location unavailable. ${areaLabel}.` : locating ? "Finding your location…" : areaLabel}
+              {locationError ? `No location. ${areaLabel}.` : locating ? "Finding your location…" : areaLabel}
             </p>
           </div>
           <Chip ref={mapButton} aria-label={`View ${mapToggleLabel.toLowerCase()}`} aria-pressed={showingMap} onClick={() => {
@@ -207,7 +207,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
         {showingMap ? (
           <NearbyPriceMap rows={rows} center={mapCenter} onUnavailable={onMapUnavailable} onSearch={onMapSearch} />
         ) : (
-          <RowList label="Listed pint prices" variant="spacious">
+          <RowList label="Pint prices" variant="spacious">
             {rows.map((row) => <RowListItem
               key={row.id}
               href={venueMapUrl(row.id)}
@@ -221,7 +221,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
         )}
         {loading && !rows.length ? <p role="status">Loading prices…</p> : null}
         {currentRead?.rows === null ? <div className="nearbyControls">
-          <p role="status">Could not load prices.</p>
+          <p role="status">Couldn&apos;t load prices.</p>
           <Chip onClick={() => {
             setRead(undefined);
             setReadAttempt((attempt) => attempt + 1);

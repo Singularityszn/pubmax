@@ -22,7 +22,7 @@ export default function StreetRoundComparison({ round, path }: { round: StreetRo
   const [status, setStatus] = useState<PintShareOutcome | "sharing" | null>(null);
   const { title, totals, difference, period } = streetRoundCopy(round);
   const pick = round.venues.find((pub) => pub.id === picked);
-  const invitation = pick ? `I’d pick ${pick.name}. What do you reckon?` : "Which pub works for everyone?";
+  const invitation = pick ? `I'd pick ${pick.name}. What do you think?` : "Which pub works for everyone?";
   const text = `${invitation}\n${title}. ${totals} Prices listed ${period}.`;
   const busy = status === "sharing";
 
@@ -77,7 +77,7 @@ export default function StreetRoundComparison({ round, path }: { round: StreetRo
         <a href={comparisonUrl} onClick={() => trackStreetRoundAction("compare")}>Compare your own round</a>
       </div>
       <div role="status">
-        {status === "copied" && "Copied the prices and link. Paste them into the group chat."}
+        {status === "copied" && "Copied. Paste it into your group chat."}
         {status === "failed" && <>
           <p>Copy this message to share it.</p>
           <p className="streetRoundMessage">{text} {PRODUCTION_SITE_ORIGIN}{path}</p>

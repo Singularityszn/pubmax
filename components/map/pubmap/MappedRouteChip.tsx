@@ -81,12 +81,12 @@ export function MappedRouteChip({
       {!walk && stopCount > 1 ? <button
         type="button"
         onClick={onCheckLastTrain}
-        aria-label="Check last train at final stop"
+        aria-label="Last train from the final stop"
         title="Last train"
       >
         <TrainFront size={ICON_SIZE.control} aria-hidden="true" />
       </button> : null}
-      {onHide ? <button type="button" onClick={onHide} aria-label="Hide mapped crawl">
+      {onHide ? <button type="button" onClick={onHide} aria-label="Hide crawl">
         <X size={ICON_SIZE.control} aria-hidden="true" />
       </button> : null}
     </div>
