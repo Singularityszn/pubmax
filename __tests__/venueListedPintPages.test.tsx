@@ -149,6 +149,7 @@ describe("the pint price on a pub page is the price on the map", () => {
       ...aliases, canonical: key => key === source ? id : key,
     });
     const lookup = vi.spyOn(ukBase, "lookupUkBasePub").mockResolvedValue({ status: "ready", pub });
+    const curated = vi.spyOn(venueDetails, "lookupVenueDetail").mockResolvedValue({ status: "missing" });
     const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: moved });
     const map = vi.spyOn(bundle, "ukPriceBundleRowsByVenue").mockResolvedValue({ status: "ready", byVenue: new Map([[id, moved]]) });
     const pages = vi.spyOn(search, "searchPubPages").mockResolvedValue(new Map([[id, {
@@ -160,6 +161,11 @@ describe("the pint price on a pub page is the price on the map", () => {
       expect(view.heading).toContain("£7.80Pint price5 Apr");
       expect(view.description).toContain("Listed pint £7.80 on 5 April 2026.");
       expect(fixture).toHaveBeenCalledWith({ joined: false });
+      lookup.mockResolvedValue({ status: "ready", pub: { ...joined, id } });
+      map.mockResolvedValue({ status: "ready", byVenue: owners });
+      const owned = await pubPage(id, "Googlebot/2.1");
+      expect(owned.heading).toContain("£7.80Pint price5 Apr");
+      expect(owned.description).toContain("Listed pint £7.80 on 5 April 2026.");
       fixture.mockResolvedValue(aliases);
       const unrelated = await pubPage(id, "Googlebot/2.1");
       expect(unrelated.heading).toBe("£7.80Pint price");
@@ -169,6 +175,7 @@ describe("the pint price on a pub page is the price on the map", () => {
       map.mockRestore();
       prices.mockRestore();
       lookup.mockRestore();
+      curated.mockRestore();
       fixture.mockRestore();
     }
   });

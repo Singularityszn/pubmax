@@ -53,9 +53,12 @@ export function basePintDayReader(
   const sourceName = pub.unnamed ? "" : pub.sourceName ?? pub.name;
   const address = pub.sourceAddress ?? pub.address;
   const pin = ukBasePriceRows({ ...pub, sourceName, address }, (id) => byVenue.get(id) ?? []);
-  // A national pin can have a curated owner. The listing builder resolves
-  // that owner before applying the published venue aliases.
-  const publishedId = (id: string) => canonical(id === pub.id && pub.curatedVenueId ? pub.curatedVenueId : id);
+  // A former national ID can resolve to this pin, which can itself have
+  // a curated owner. Only that verified owner may supply its listed price.
+  const publishedId = (id: string) => {
+    const current = canonical(id);
+    return current === pub.id && pub.curatedVenueId ? canonical(pub.curatedVenueId) : current;
+  };
   return (amount: number, day: string | null) => basePintDisplayDay(pin, amount, day, publishedId);
 }
 
