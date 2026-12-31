@@ -47,14 +47,15 @@ function itemKey({ type, item }: FlatItem) {
 
 function enterTarget(query: string, results: ReturnType<typeof useMapSearchOptions>, venues: Venue[]) {
   if (!query) return undefined;
-  const { items, drinks, suggestions, menusFailed, menuPlaces } = results;
+  const { items, drinks, suggestions, menusFailed, menuPlaces, readFailed } = results;
   const first = items[defaultSearchIndex(items.length, drinks.length)];
   if (!menusFailed && !menuPlaces.length) return first;
   // Local results can put a partial name above an exact match in another city.
   // Honour an exact match in either case. Only use a prefix after a full read.
   const exactArea = suggestions.exactArea ? suggestions.areas[0] : undefined;
   const exact = items.find((row) => exactSearchOption(row, query, venues, exactArea));
-  return exact ?? (menusFailed ? undefined : first);
+  const partialRead = menusFailed || (readFailed && first?.type === "menu");
+  return exact ?? (partialRead ? undefined : first);
 }
 
 export type SearchFieldBinding = {
@@ -503,7 +504,7 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
             {heading && !drinks.length ? <p className="mapSearchSuggestEmpty" role="status">{heading}</p> : null}
             {menusFailed && (
               <p className="mapSearchSuggestEmpty" role="status">
-                Drinks menus could not load. Reload the page to try again.
+                Drinks menus could not load. Search again to retry.
               </p>
             )}
             <div id={listboxId} role="listbox" aria-label="Search suggestions" onPointerDown={onPointerDown}>

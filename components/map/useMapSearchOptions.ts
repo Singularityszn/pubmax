@@ -62,22 +62,25 @@ export function exactSearchOption(row: FlatItem, query: string, venues: MapSearc
 // The desktop toolbar mounts before anyone searches. Load the address list
 // only for a possible menu name. Always match the latest query after loading.
 function usePlaceMenus(input: string, includeLondon: boolean) {
-  const [index, setIndex] = useState<typeof import("@/lib/menuPlaces") | "failed" | null>(null);
+  const [index, setIndex] = useState<typeof import("@/lib/menuPlaces") | null>(null);
+  const [failedInput, setFailedInput] = useState<string | null>(null);
   // Menu lookup is name-only. The national index owns UK postcodes and Eircodes.
   const needed = Boolean(menuSearchTerm(input)) && !isMapPostcodeDistrict(input) && !pubPostalCode(input);
+  const failed = needed && !index && failedInput === input;
+  const loading = needed && !index && !failed;
   useEffect(() => {
-    if (!needed || index !== null) return;
+    if (!loading) return;
     let active = true;
-    void import("@/lib/menuPlaces").then(
-      (menus) => { if (active) setIndex(menus); },
-      () => { if (active) setIndex("failed"); },
-    );
-    return () => { active = false; };
-  }, [needed, index]);
+    const fail = () => { if (active) setFailedInput(input); };
+    const timeout = window.setTimeout(fail, 4000);
+    void import("@/lib/menuPlaces").then((menus) => { if (active) setIndex(menus); }, fail);
+    return () => { active = false; window.clearTimeout(timeout); };
+  }, [loading, input]);
+  useEffect(() => () => setFailedInput(null), [input]);
 
-  const matches = useMemo(() => needed && index && index !== "failed"
+  const matches = useMemo(() => needed && index
     ? index.menuMatches(input, includeLondon) : [], [index, input, includeLondon, needed]);
-  return { matches, loading: needed && index === null, failed: needed && index === "failed" };
+  return { matches, loading, failed };
 }
 
 // Only genuine name matches can add a menu. A drink question still owns the panel.
@@ -102,9 +105,9 @@ function useQueryMatches({
   const localMiss = panelEnabled && querySettled && !localLoading && canSelectBase &&
     !nearby && !heading && priceResults === null && !newSuggestions.hasResults && indexedCount === 0;
   const national = useNationalPubFallback(localMiss ? trimmed : "");
-  // Continue looking for pubs. A later reply must not delay or displace a full menu match.
+  // Enter waits for this reply, because a pub can share the full name of a menu.
   const menuFirst = newMenuPlaces.some((place) => isExactMenuName(place, trimmed));
-  const searchIndexLoading = localLoading || menusLoading || (national.loading && !menuFirst);
+  const searchIndexLoading = localLoading || menusLoading || national.loading;
   const clubQuery = canSelectBase && newSuggestions.places.length ? deferredTrimmed : "";
   const newMergedUkBasePubs = useMemo(
     () => national.rows.length ? national.rows : includeExactClubs(newSuggestions.ukBasePubs, clubQuery),
@@ -239,7 +242,7 @@ export function useMapSearchOptions({
   const exact = (row: FlatItem) => exactSearchOption(row, trimmed, venues);
   const localMatch = menuFirst && (newSuggestions.exactArea ||
     newSuggestions.places.some((item) => exact({ type: "place", item })) ||
-    newSuggestions.ukBasePubs.some((item) => exact({ type: "ukBase", item })) ||
+    [...national.rows, ...newSuggestions.ukBasePubs].some((item) => exact({ type: "ukBase", item })) ||
     newCurrentCityVenueItems.some(exact) ||
     newCrossCityIndexedVenues.some((item) => exact({ type: "indexedVenue", item })));
   const { rows, onPointerDown } = usePressedMapResults(query, heading ? NO_PLACES : {
@@ -289,12 +292,13 @@ export function useMapSearchOptions({
   const stationGuide = querySettled ? suggestions.areas.find(area => area.stationGuide)?.stationGuide : undefined;
   // Keep the panel open for a typed miss.
   const showPanel = panelEnabled && (trimmed.length > 0 || items.length > 0);
-  const hasResults =
-    nearby || menuPlaces.length > 0 ||
+  const hasPlaceResults =
+    nearby ||
     priceResults !== null ||
     Boolean(heading ?? drinks.length) ||
     suggestions.hasResults ||
     [indexedCities, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs].some((rows) => rows.length > 0);
+  const hasResults = hasPlaceResults || menuPlaces.length > 0;
   const searchBusy = !querySettled || searchIndexLoading;
   const readFailed = indexUnread || national.failed;
   const { showEmptyLine, liveAnnouncement, message } = useMapSearchMiss({
@@ -305,7 +309,8 @@ export function useMapSearchOptions({
     deferredTrimmed,
     querySettled,
     searchIndexLoading,
-    hasResults,
+    // A menu match does not answer for pubs that could not be checked.
+    hasResults: hasPlaceResults || (menuPlaces.length > 0 && !readFailed),
     readFailed,
   });
 

@@ -50,6 +50,8 @@ afterEach(() => {
   root = null;
   container?.remove();
   vi.clearAllMocks();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 function londonVenue(): Venue {
@@ -67,6 +69,8 @@ function londonVenue(): Venue {
 
 describe("Map search current-city priority", () => {
   it("opens the named club menu without selecting a pub or replacing a plan", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ nationalStatus: "ready", nationalPubs: [] })));
     const onSelectVenue = vi.fn();
     const leaveMap = vi.fn(() => false);
     container = document.createElement("div");
@@ -87,7 +91,8 @@ describe("Map search current-city priority", () => {
     expect(matches()[0]?.textContent).toContain("Club");
     const input = container.querySelector<HTMLInputElement>('[role="combobox"]')!;
     act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
-    expect(leaveMap).toHaveBeenCalledWith("National Liberal Club", expect.any(Function));
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    expect(leaveMap).toHaveBeenCalledExactlyOnceWith("National Liberal Club", expect.any(Function));
     expect(input.getAttribute("aria-busy")).toBe("false");
     leaveMap.mockClear();
     await act(async () => matches()[0]!.click());
