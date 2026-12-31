@@ -66,7 +66,7 @@ export function useVenueQuickLists(venueId: string, venueKind: VenueKind | undef
       }
       if (handle && wanted) reportPubSave(Boolean(held));
       if (handle && wanted && listType === WANT_TO_VISIT_LIST && held?.includes(listType)) {
-        setNotice({ key, text: "Saved to Want to visit.", saved: true });
+        setNotice({ key, text: "Saved for later", saved: true });
       }
       return wanted && Boolean(held?.includes(listType));
     } finally {

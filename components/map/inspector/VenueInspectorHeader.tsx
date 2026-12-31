@@ -84,7 +84,7 @@ export default function VenueInspectorHeader({
               <span role="status">{lists.notice}</span>
               {lists.shareHref && (
                 <Button asChild variant="secondary" shape="pill">
-                  <Link href={lists.shareHref} prefetch={false}>Share with friends</Link>
+                  <Link<string> href={lists.shareHref} prefetch={false}>Share with friends</Link>
                 </Button>
               )}
             </div>

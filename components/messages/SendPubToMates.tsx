@@ -60,12 +60,14 @@ export default function SendPubToMates({ pub }: { pub: MessageVenueCard }) {
   const viewer = normalizeHandle(useViewerHandle() ?? "");
   const account = viewer && (user?.id ?? viewer);
   // Another account or another pub starts from its own batch.
-  return <SendPubForm key={JSON.stringify([accountRevision, account, viewer, pub.venueId])} pub={pub} viewer={viewer} account={account} />;
+  return <SendPubForm key={JSON.stringify([accountRevision, account, viewer, pub.venueId])} pub={pub}
+    viewer={viewer} account={account} groupAllowed={Boolean(viewer && user?.id === account)} />;
 }
 
-function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: string; account: string }) {
+function SendPubForm({ pub, viewer, account, groupAllowed }: {
+  pub: MessageVenueCard; viewer: string; account: string; groupAllowed: boolean;
+}) {
   const router = useRouter();
-  const { user } = useAuth();
   const { mates, status, retry } = useMessageMates(viewer);
   const [batch, setBatch] = useState<PubSendBatch>(() => readPubSendBatch(account, pub.venueId));
   // Two taps can land before React draws the first one, so a send reads this copy.
@@ -144,7 +146,7 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
     unsure.length > 0 ? `${unsure.length === 1 ? nameOf(unsure[0]!) : matesLabel(unsure.length)} may have it already. It won’t send twice.` : "",
   ].filter(Boolean).join(" ") : error;
 
-  if (group && user?.id === account) return (
+  if (group && groupAllowed) return (
     <section className="sendPub" aria-label={`Send ${pub.name}`}>
       <PubHero pub={pub} />
       <SavePubToGroup viewer={viewer} account={account} venueId={pub.venueId} name={pub.name} onClose={() => setGroup(false)} />
@@ -153,7 +155,7 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
   return (
     <section className="sendPub" aria-label={`Send ${pub.name}`}>
       <PubHero pub={pub} />
-      {viewer && user?.id === account && !sending && !chosen.length && !unfinished && !done && (
+      {groupAllowed && !sending && !chosen.length && !unfinished && !done && (
         <Button type="button" variant="secondary" onClick={() => setGroup(true)}>Save with friends</Button>
       )}
       {!viewer || status === "loading" ? <InboxLoading /> : status === "failed" ? (
