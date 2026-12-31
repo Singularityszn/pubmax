@@ -13,6 +13,7 @@ import { drinkSelectionKey, reviewedDrinkItemId, type DrinkPriceUpdate } from "@
 import { isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import { operatorColumnsForDisplay } from "@/lib/menuPriceColumns";
 import { columnPriceLabel } from "@/lib/menuServingLabel";
+import type { ListedPriceInput } from "@/lib/priceTier";
 import type { OperatorProposal } from "@/lib/operatorProposals";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
 import { pintDisplayName } from "@/lib/pubPintRows";
@@ -20,6 +21,7 @@ import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { storedVenueIds } from "@/lib/venueAliases";
+import { venueListedPint } from "@/lib/venueListedPint";
 import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
 import type { Venue } from "@/lib/venues";
 
@@ -118,19 +120,32 @@ function sentDrinks(
 
 const pintKey = (name: string | null | undefined) => pintDisplayName((name ?? "").trim()).toLowerCase();
 
-type Pint = { name: string; priceGbp: number };
+/** `listed` is our own record of the pint. A pint the pub priced has none. */
+type Pint = { name: string; priceGbp: number; listed?: ListedPriceInput };
 
 /** The pint our own records give the pub, by the map's rule, without the drinks in `repriced`. */
 function listedPint(venue: Venue | null, rows: readonly UkPriceBundleRow[], repriced: ReadonlySet<string>): Pint | null {
   const { listed } = runtimeBundlePricesForCategory(rows.filter((row) => !repriced.has(pintKey(row.drinkLabel))), "beer");
-  if (listed) return { name: listed.drinkLabel ?? "", priceGbp: listed.priceGbp };
+  if (listed) return { name: listed.drinkLabel ?? "", priceGbp: listed.priceGbp, listed };
   const pints = venue ? newestVenuePints(venue.prices, venue.kind, Date.now()) : [];
-  return pints.flatMap(({ pint_name, price_gbp }) =>
+  const cheapest = pints.flatMap(({ pint_name, price_gbp }) =>
     (typeof price_gbp === "number" && !repriced.has(pintKey(pint_name)) ? { name: pint_name, priceGbp: price_gbp } : []))
-    .sort((a, b) => a.priceGbp - b.priceGbp)[0] ?? null;
+    .sort((a, b) => a.priceGbp - b.priceGbp)[0];
+  if (!venue || !cheapest) return null;
+  const { name, priceGbp } = cheapest;
+  const held = venueListedPint({ cheapestPrice: priceGbp, cheapestPint: name, prices: venue.prices });
+  return { name, priceGbp, listed: {
+    priceGbp, drinkLabel: name, servingSize: "pint",
+    sourceUrl: held?.publisher?.url ?? pubPageUrl(venue.id), publisher: held?.publisher?.label ?? null,
+    // No recorded read is an empty day, never the day of another drink's correction.
+    observedAt: held?.observedOn ?? "",
+  } };
 }
 
-/** The pub's cheapest pint once its own prices replace ours. Null when they do not change it. */
+/**
+ * The pub's cheapest pint once its own prices replace ours. Null when they do not change it.
+ * `at` is when the pint changed, which orders the map's saves. It is not the day a pint in `listed` was read.
+ */
 export function pubPint(
   sent: readonly SentPrice[], venue: Venue | null, rows: readonly UkPriceBundleRow[], updates: DrinkPriceUpdate[] = [],
 ): (Pint & { at: number }) | null {
