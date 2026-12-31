@@ -65,7 +65,6 @@ import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { log } from "@/lib/log";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { isListedMenuRow } from "@/lib/ukPriceBundle";
-import { cityGuideForPub } from "@/lib/ukTownPints.server";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { iePriceBundleRowsFor } from "@/lib/iePriceBundle.server";
 import { getListedBuilding } from "@/lib/heritageListings";
@@ -96,8 +95,9 @@ import LinkedDetails from "./LinkedDetails";
 import NoiseNote from "./NoiseNote";
 import PriceRecordSection from "./PriceRecordSection";
 import SearchPageLinks from "./SearchPageLinks";
-import NextPubs, { boroughGuide, topCheaper } from "./NextPubs";
+import NextPubs, { topCheaper } from "./NextPubs";
 import { pricedTitle } from "./pricedTitle";
+import { pubGuide } from "./pubGuide";
 import { formatRecordedPriceDay, PubPint, type ShownPintRead, type StoredPint } from "./PubPint";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { venueMapUrl, venuePriceContributionUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
@@ -198,15 +198,6 @@ function shownBasePint(pub: UkBasePub) {
 
 function storedPint(recorded: StoredPint | null, estimateGbp: number | null | undefined): StoredPint | null {
   return recorded ?? (estimateGbp ? { priceGbp: estimateGbp, observedOn: null, estimated: true } : null);
-}
-
-/** The borough or city guide that lists this pub. The page still answers without it. */
-async function pubGuide(pub: Pick<Venue, "id" | "name" | "kind">, borough: string | null | undefined) {
-  if (borough || !isPublicRankablePub(pub)) return boroughGuide(borough);
-  return cityGuideForPub(pub.id).catch((error) => {
-    log("error", "city_guide.unread", { error: error instanceof Error ? error.message : String(error) });
-    return null;
-  });
 }
 
 /** The figure that a share or a comparison may use. An estimate is not one. */
