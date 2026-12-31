@@ -21,7 +21,7 @@ export function PubPalAvatar({ appearance, name, compact = false, genome }: { ap
     <div
       className={`palAvatar pal-${appearance.species} pal-${appearance.signalAffinity} ${compact ? "isCompact" : ""}`}
       role="img"
-      aria-label={`${name}, a ${appearance.signalAffinity} hologram cyber ${appearance.species}`}
+      aria-label={`${name}, a ${appearance.species}`}
       {...(genome ? { "data-genome": "", style: palGenomeStyle(genome) as React.CSSProperties } : {})}
     >
       <span className="palHalo" aria-hidden="true" />

@@ -9,7 +9,7 @@ export default function PlaceBeerLinks({ landings, className }: { landings: read
   if (!landings[0]) return null;
   return (
     <section className={className} aria-labelledby="place-beer-links">
-      <h2 id="place-beer-links">Cheapest listed pint by beer {landings[0].placePhrase}</h2>
+      <h2 id="place-beer-links">Cheapest pint by beer {landings[0].placePhrase}</h2>
       <RowList className="boroughRows listingRead">
         {landings.map((landing) => {
           const cheapest = landing.rows[0];

@@ -118,7 +118,7 @@ describe("the pint price on a pub page is the price on the map", () => {
   it("shows a newer price that two drinkers logged, and a robot reads that price alone", async () => {
     const before = await pubPage(PRICED);
     expect(before.heading).toContain("£4.19");
-    expect(before.description).toContain("Listed pint £4.19");
+    expect(before.description).toContain("Pint £4.19");
     expect(before.title).toContain("| £4.19 pint");
     expect((await pubPage(PRICED, "Googlebot/2.1")).schema).toContain('"price":"4.19"');
     twoDrinkersLog(PRICED);
@@ -277,7 +277,7 @@ describe("pint receipts on venue pages", () => {
     }
   });
 
-  it("retains one dated, independently listed pint section when no branch menu is available", async () => {
+  it("retains one dated, independently pint section when no branch menu is available", async () => {
     const id = "venue-o98nz5";
     const read = await lookupVenueDetail(id);
     if (read.status !== "found") throw new Error("J.J. Moon's record is unavailable");
@@ -300,7 +300,7 @@ describe("pint receipts on venue pages", () => {
       .filter((headingId) => root.querySelector(`#${headingId}`));
 
     expect(priceSections).toHaveLength(1);
-    expect(root.textContent).not.toContain("No regular drink prices listed yet.");
+    expect(root.textContent).not.toContain("No regular drink prices yet.");
     expect(root.querySelector("[data-price-day]")?.textContent).toBe(date);
   });
 
@@ -311,7 +311,7 @@ describe("pint receipts on venue pages", () => {
     expect(root.querySelector("#ledger")?.textContent).toContain("£3.60 in July 2013");
     expect(root.querySelector(".pubPage__answer")?.textContent).not.toContain("£3.60");
   });
-  it("shows Small Beer's newest listed pint without attribution in both summaries", async () => {
+  it("shows Small Beer's newest pint without attribution in both summaries", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
     try {
@@ -373,7 +373,7 @@ describe("pint receipts on venue pages", () => {
     root.innerHTML = renderToStaticMarkup(await page({ params: Promise.resolve({ id }) }));
     expect(root.querySelector("h1")?.textContent).toBe("American Bar at The Savoy");
     expect(root.textContent).not.toContain("£25.00");
-    expect(root.textContent).not.toContain("Cheapest listed pint");
+    expect(root.textContent).not.toContain("Cheapest pint");
     expect(root.textContent).not.toContain("cheapest pint");
     expect(root.textContent).not.toContain("Publisher not recorded");
     expect(venueListedPint(read.venue)).toBeNull();

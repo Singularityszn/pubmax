@@ -69,7 +69,7 @@ function SlidingDoorsContent({ planState, memberToken, onProposalCreated }: Prop
         }, controller.signal);
         const body = response.body;
         if (response.ok) generated.push({ kind, body });
-        else if (generated.length === 0 && kind === "plot-twist") throw new Error(errorMessageFrom(body, "No other route could be checked right now."));
+        else if (generated.length === 0 && kind === "plot-twist") throw new Error(errorMessageFrom(body, "Couldn't check other routes. Try again."));
       }
       const ids = new Set(planState.stops.map((stop) => stop.venueId));
       for (const candidate of generated) {
@@ -80,10 +80,10 @@ function SlidingDoorsContent({ planState, memberToken, onProposalCreated }: Prop
       if (controller.signal.aborted || !alive.current) return;
       const next = slidingDoorsOptions(planState, generated, points);
       setComparison({ revision, options: next });
-      if (incomplete) setError("Some walk distances could not be checked. Compare again to retry.");
-      setMessage(next.length === 1 ? "Your saved route is still the one to keep. No different route passed these checks." : "Compare the routes. Your saved route stays as it is until the host accepts a proposal.");
+      if (incomplete) setError("Couldn't check every walk. Compare again.");
+      setMessage(next.length === 1 ? "No better route found." : "Your route stays the same until the host agrees to a change.");
     } catch (caught) {
-      if (!controller.signal.aborted && alive.current) setError(offlineOrMessage(caught instanceof Error ? caught.message : "Could not compare routes. Try again."));
+      if (!controller.signal.aborted && alive.current) setError(offlineOrMessage(caught instanceof Error ? caught.message : "Couldn't compare routes. Try again."));
     } finally {
       inFlight.current = false;
       if (alive.current) setBusy(false);
@@ -97,7 +97,7 @@ function SlidingDoorsContent({ planState, memberToken, onProposalCreated }: Prop
     const controller = new AbortController();
     request.current = controller;
     const payload = JSON.stringify({
-      reason: choice.kind === "shorter-walk" ? "A shorter walk between these pubs, based on straight-line estimates." : "A route with more pub history.",
+      reason: choice.kind === "shorter-walk" ? "A shorter walk, by straight-line estimate." : "A route with more pub history.",
       expectedRouteRevision: Number(revision), stops: choice.stops, resolvedConstraintIds: [],
       groundingProof: choice.groundingProof, operationKey: choice.operationKey,
     });
@@ -112,14 +112,14 @@ function SlidingDoorsContent({ planState, memberToken, onProposalCreated }: Prop
       const body = response.body;
       if (!response.ok) {
         if (response.status === 409 || response.status === 410) setComparison(null);
-        throw new Error(errorMessageFrom(body, "The route was not changed. Compare again and retry."));
+        throw new Error(errorMessageFrom(body, "The route didn't change. Compare again."));
       }
       if (!alive.current) return;
       setComparison(null);
-      setMessage("Proposal sent. The crew can vote below. Only the host can accept it.");
+      setMessage("Sent. Everyone can vote below. The host decides.");
       onProposalCreated();
     } catch (caught) {
-      if (!controller.signal.aborted && alive.current) setError(offlineOrMessage(caught instanceof Error ? caught.message : "Could not send this proposal."));
+      if (!controller.signal.aborted && alive.current) setError(offlineOrMessage(caught instanceof Error ? caught.message : "Couldn't send this. Try again."));
     } finally {
       inFlight.current = false;
       if (alive.current) setBusy(false);
@@ -131,24 +131,22 @@ function SlidingDoorsContent({ planState, memberToken, onProposalCreated }: Prop
   return (
     <section className="slidingDoors" aria-labelledby={headingId}>
       <div className="slidingDoors__heading">
-        <div><h4 id={headingId}>How else could tonight go?</h4><p>Keep this route, try less walking, or add some pub history.</p></div>
+        <div><h4 id={headingId}>Other routes</h4></div>
         <Button type="button" variant="secondary" disabled={busy} onClick={() => void compare()}>{busy ? "Checking routes…" : options.length ? "Compare again" : "Compare routes"}</Button>
       </div>
-      <p>The host checks the crew&rsquo;s must-haves before accepting a change.</p>
-      {options.length ? <fieldset className="slidingDoors__choices"><legend>Choose a route to discuss</legend>
+      {options.length ? <fieldset className="slidingDoors__choices"><legend>Choose a route</legend>
         <div className="slidingDoors__grid">{options.map((option) => <label className="slidingDoors__option" key={option.kind} data-selected={selected === option.kind}>
           <span className="slidingDoors__name"><input type="radio" name={radioName} value={option.kind} checked={selected === option.kind} onChange={() => setSelected(option.kind)} /><strong>{TITLES[option.kind]}</strong></span>
-          {option.kind === "plot-twist" ? <p>More weight on pubs with a recorded history.</p> : null}
-          <ol>{option.stops.map((stop) => <li key={stop.venueId}>{stop.venueName}<small className="slidingDoors__price">{selectedDrinkPriceDescription(stop.selectedDrinkPriceEvidence, stop.venueId) ?? "Drink price not recorded for this comparison."}</small></li>)}</ol>
-          <p className="slidingDoors__distance">{option.straightLineKm === null ? "Walk distance not known." : `${option.straightLineKm.toFixed(1)} km between pubs, straight-line estimate.`}</p>
-          <small>Drink, food and travel totals are not known here.</small>
+          {option.kind === "plot-twist" ? <p>Pubs with more history.</p> : null}
+          <ol>{option.stops.map((stop) => <li key={stop.venueId}>{stop.venueName}<small className="slidingDoors__price">{selectedDrinkPriceDescription(stop.selectedDrinkPriceEvidence, stop.venueId) ?? "No price yet"}</small></li>)}</ol>
+          <p className="slidingDoors__distance">{option.straightLineKm === null ? "No walk distance." : `${option.straightLineKm.toFixed(1)} km in a straight line.`}</p>
         </label>)}</div>
         {choice && choice.stops.length >= 2 ? <div aria-label={`${TITLES[choice.kind]} map`}>
           <PlanRouteMiniMap stops={choice.stops} mapHref={buildCrawlMapHref(choice.stops.map((stop) => stop.venueId), savedPlanDrink(planState))} />
         </div> : null}
-        {choice && choice.kind !== "original" ? <Button type="button" variant="secondary" disabled={busy} onClick={() => void propose()}>Send route for crew review</Button> : null}
+        {choice && choice.kind !== "original" ? <Button type="button" variant="secondary" disabled={busy} onClick={() => void propose()}>Suggest route</Button> : null}
       </fieldset> : null}
-      {comparison && comparison.revision !== revision ? <p role="status">The saved route changed. Compare again before sending a proposal.</p> : null}
+      {comparison && comparison.revision !== revision ? <p role="status">The route changed. Compare again.</p> : null}
       {message ? <p className="slidingDoors__message" role="status">{message}</p> : null}
       {error ? <p className="slidingDoors__error" role="alert">{error}</p> : null}
     </section>

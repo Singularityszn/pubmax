@@ -4,7 +4,7 @@ import { watchPageErrors } from "./helpers/pageErrors";
 // Price-first Spill composer E2E (activation report D2). WebGL-agnostic:
 // the composer is a DOM panel inside VenueInspector, opened by deep-linking to a
 // seed pub's detail sheet (?sel=<id>) and clicking the Prices panel's
-// "Log what you paid" button - never a canvas pin click. The door opens on the
+// "Log a price" button - never a canvas pin click. The door opens on the
 // price step; the photo, story, vibes and visibility wait behind the one
 // extras disclosure. Mirrors e2e/social-loop.spec.ts / e2e/
 // map-story.spec.ts: watchPageErrors, web-first assertions, .count()-guards so an
@@ -42,7 +42,7 @@ test.describe("price-first Spill composer", () => {
     const form = page.locator("form.dropComposer");
     await expect.poll(async () => Number(await fallback.isVisible()) + Number(await form.isVisible())).toBeGreaterThan(0);
     if (await fallback.isVisible()) {
-      await expect(fallback).toContainText("Pick a pub to log a Pint Drop");
+      await expect(fallback).toContainText("Pick a pub to log a price");
       await fallback.getByRole("button").first().click();
     }
     await expect(form).toBeVisible({ timeout: 10_000 });

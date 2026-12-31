@@ -62,7 +62,7 @@ export const VIBE_CHIPS: readonly VibeChip[] = [
   {
     id: "lit",
     label: "Live and loud",
-    ask: "Live music tonight, somewhere buzzing",
+    ask: "Live music tonight, somewhere lively",
     tonight: { type: "filter", kind: "music" },
     moods: [],
   },
@@ -75,7 +75,7 @@ export const VIBE_CHIPS: readonly VibeChip[] = [
   },
   {
     id: "cheeky",
-    label: "Cheeky one after work",
+    label: "Quick one after work",
     ask: "Cheapest decent pint for a quick one after work",
     tonight: { type: "ask" },
     moods: [],
@@ -90,7 +90,7 @@ export const VIBE_CHIPS: readonly VibeChip[] = [
   {
     id: "quiz",
     label: "Pub quiz",
-    ask: "Find us a pub quiz tonight worth losing",
+    ask: "Find us a pub quiz tonight",
     tonight: { type: "filter", kind: "quiz" },
     moods: [],
   },

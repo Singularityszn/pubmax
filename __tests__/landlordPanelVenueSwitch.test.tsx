@@ -68,7 +68,7 @@ describe("LandlordPanel across a venue switch", () => {
     const askA = host.querySelector<HTMLButtonElement>(".landlordBtn")!;
     act(() => askA.click());
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(host.textContent).toContain("Pulling up the records");
+    expect(host.textContent).toContain("Loading…");
 
     act(() => root.render(createElement(VenueAskSection, { venue: b })));
 
@@ -79,7 +79,7 @@ describe("LandlordPanel across a venue switch", () => {
     });
 
     expect(host.textContent).not.toContain("Alpha was built in 1720.");
-    expect(host.textContent).not.toContain("Pulling up the records");
+    expect(host.textContent).not.toContain("Loading…");
     // B is free to ask its own question.
     expect(host.querySelector<HTMLButtonElement>(".landlordBtn")!.disabled).toBe(false);
   });

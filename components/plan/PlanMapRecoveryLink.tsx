@@ -21,7 +21,7 @@ export function PlanMapRecoveryLink() {
           browseMap();
         } : undefined}
       >
-        Browse pubs on the map
+        Find pubs on the map
       </Link>
     </Button>
   );

@@ -89,7 +89,7 @@ describe("SafeNightStrip Getting Home mount", () => {
       }),
     );
 
-    expect(html).toContain("Getting-home times for this pin sit above.");
+    expect(html).toContain("Times to get home are above.");
     expect(html).not.toContain("Live trains");
     expect(html).not.toContain("TfL");
     expect(html).not.toContain("tfl.gov.uk");
@@ -113,7 +113,7 @@ describe("VenueGettingHomeTab Safe Night", () => {
     const document = new JSDOM(await new Response(stream).text()).window.document;
 
     expect(document.querySelector('[aria-label="Look after each other"]')).toBeNull();
-    expect(document.body.textContent).toContain("Checking live trains");
+    expect(document.body.textContent).toContain("Checking train times…");
     expect(document.body.textContent).toContain("Buses nearby");
   });
 });

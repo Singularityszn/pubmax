@@ -37,6 +37,8 @@ export function subscribeLiveWalk(listener: () => void): () => void {
 }
 
 export type WalkProgress = {
+  /** The path already walked, up to the nearest point on the route. */
+  walked: LngLat[];
   /** The path still to walk, from the nearest point on the route. */
   ahead: LngLat[];
   metresLeft: number;
@@ -83,5 +85,6 @@ export function walkProgress(path: readonly LngLat[], steps: readonly WalkStep[]
     next = { text: step.text, metres };
     break;
   }
-  return { ahead, metresLeft: polylineDistanceKm(ahead) * 1000, metresOff: distanceToPathMetres(at, path), next };
+  const walked = [...path.slice(0, segment), nearest];
+  return { walked, ahead, metresLeft: polylineDistanceKm(ahead) * 1000, metresOff: distanceToPathMetres(at, path), next };
 }

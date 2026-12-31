@@ -177,20 +177,20 @@ export function groupMemberCountLine(count: number): string {
 
 export const GROUP_CREATE_LABEL = "New group";
 export const GROUP_CREATE_HEADING = "Start a group";
-export const GROUP_TITLE_LABEL = "Name it (optional)";
-export const GROUP_TITLE_PLACEHOLDER = "Friday session";
+export const GROUP_TITLE_LABEL = "Group name (optional)";
+export const GROUP_TITLE_PLACEHOLDER = "Friday drinks";
 
 export const GROUP_TOO_SMALL_LINE =
-  "A group needs at least three people, you included. Add another handle.";
+  "A group needs at least three people, including you.";
 export const GROUP_TOO_LARGE_LINE =
-  "A group holds twelve people at most. Take one off the list.";
-export const GROUP_MEMBER_UNKNOWN_LINE = "We couldn't find one of those handles.";
+  "A group can have 12 people. Remove one.";
+export const GROUP_MEMBER_UNKNOWN_LINE = "One of those handles doesn't exist.";
 
 export const GROUP_LEAVE_LABEL = "Leave group";
 export const GROUP_LEFT_LINE = "You've left this group.";
 export const GROUP_LEAVE_FAILED_LINE = "Couldn't leave that group. Try again.";
 export const GROUP_LEAVE_CONFIRM_TITLE = "Leave this group?";
 export const GROUP_LEAVE_CONFIRM_LINE =
-  "You stop getting its messages. What you said stays for the others.";
+  "You stop getting its messages. Others still see what you sent.";
 
-export const GROUP_EMPTY_THREAD_LINE = "Say something. Everybody here sees it.";
+export const GROUP_EMPTY_THREAD_LINE = "Everyone in the group sees messages.";

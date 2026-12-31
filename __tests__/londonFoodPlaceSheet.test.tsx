@@ -85,7 +85,7 @@ describe("the London counter's sheet", () => {
       root.render(createElement(LondonFoodPlaceSheet, { place, communityPrices: communityPrices() }));
     });
     expect(loadVenue).toHaveBeenCalledWith(place.id);
-    expect(container.textContent).toContain("Nobody has logged a Coke Zero or Diet Coke price here yet.");
+    expect(container.textContent).toContain("No Coke Zero or Diet Coke price yet.");
 
     const input = container.querySelector<HTMLInputElement>("input.vpsubInput");
     if (!input) throw new Error("price field did not render");
@@ -121,7 +121,7 @@ describe("the London counter's sheet", () => {
     await act(async () => {
       root.render(createElement(LondonFoodPlaceSheet, { place, communityPrices: state }));
     });
-    expect(container.textContent).toContain("Prices are unavailable just now.");
-    expect(container.textContent).not.toContain("Nobody has logged");
+    expect(container.textContent).toContain("Couldn't load prices.");
+    expect(container.textContent).not.toContain("No price yet");
   });
 });

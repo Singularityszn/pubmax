@@ -47,35 +47,35 @@ const SALUTATION: Record<DaySlot, string> = {
   afternoon: "Good afternoon",
   evening: "Good evening",
   // "Good evening" reads wrong at 2am, and "good night" reads like a goodbye.
-  night: "Still up",
+  night: "Hello",
 };
 
 // Headline per venue lens per slot. The lens is the drink-weather verdict's own
 // classification, so "beer garden" here always means the rules table said so.
 const HEADLINE: Record<VenueLens, Record<DaySlot, string>> = {
   "beer-garden": {
-    morning: "Garden weather today.",
-    afternoon: "Proper garden weather out there.",
-    evening: "Good evening for a beer garden.",
-    night: "Warm enough for the garden still.",
+    morning: "Good weather for a beer garden.",
+    afternoon: "Good weather for a beer garden.",
+    evening: "Good weather for a beer garden.",
+    night: "Still warm enough to sit outside.",
   },
   fireplace: {
-    morning: "One for somewhere indoors today.",
-    afternoon: "One for somewhere indoors.",
-    evening: "An evening for somewhere indoors.",
-    night: "Find somewhere indoors.",
+    morning: "Better indoors today.",
+    afternoon: "Better indoors today.",
+    evening: "Better indoors tonight.",
+    night: "Better indoors tonight.",
   },
   riverside: {
-    morning: "Mild enough for the river later.",
-    afternoon: "Calm one. Riverside weather.",
-    evening: "A calm evening by the water.",
-    night: "Still calm out by the river.",
+    morning: "Mild enough to sit by the river.",
+    afternoon: "Mild enough to sit by the river.",
+    evening: "Mild enough to sit by the river.",
+    night: "Mild enough to sit by the river.",
   },
   any: {
-    morning: "A steady day for a pint.",
-    afternoon: "An easy afternoon for a pint.",
-    evening: "A settled evening for a pint.",
-    night: "A quiet last one, then.",
+    morning: "Plan your day out.",
+    afternoon: "Plan your evening.",
+    evening: "Plan your night out.",
+    night: "Plan your night out.",
   },
 };
 
@@ -83,22 +83,22 @@ type FireplaceRuleId = Extract<DrinkWeatherRuleId, "hard-rain" | "cold" | "winte
 
 const FIREPLACE_HEADLINE: Record<FireplaceRuleId, Record<DaySlot, string>> = {
   "hard-rain": {
-    morning: "Rain on the cards. One for somewhere under cover.",
-    afternoon: "Rain on the cards. Find somewhere under cover.",
-    evening: "Wet evening on the cards. Find somewhere under cover.",
-    night: "Rain on the cards. Find somewhere under cover.",
+    morning: "Rain likely. Pick somewhere indoors.",
+    afternoon: "Rain likely. Pick somewhere indoors.",
+    evening: "Rain likely tonight. Pick somewhere indoors.",
+    night: "Rain likely. Pick somewhere indoors.",
   },
   cold: {
-    morning: "One for a fireplace today.",
-    afternoon: "Cold out. Fireplace weather.",
-    evening: "An evening for a fire and a dark pint.",
-    night: "Cold out. Find somewhere with a fire.",
+    morning: "Cold today. Pick somewhere warm.",
+    afternoon: "Cold today. Pick somewhere warm.",
+    evening: "Cold tonight. Pick somewhere warm.",
+    night: "Cold tonight. Pick somewhere warm.",
   },
   "winter-porter": {
-    morning: "Winter day. One for somewhere warm.",
-    afternoon: "Winter out. Find somewhere warm.",
-    evening: "Winter evening. Find somewhere with a fire.",
-    night: "Winter night. Find somewhere with a fire.",
+    morning: "Dark early today. Pick somewhere warm.",
+    afternoon: "Dark early today. Pick somewhere warm.",
+    evening: "Pick somewhere warm tonight.",
+    night: "Pick somewhere warm tonight.",
   },
 };
 
@@ -117,13 +117,13 @@ function weatherHeadline(weather: WeatherBrief, slot: DaySlot): string {
 // Used when there is no honest verdict to lean on. Says what the page is for
 // instead of guessing at the sky.
 const HEADLINE_NO_WEATHER: Record<DaySlot, string> = {
-  morning: "Your day out, sorted.",
-  afternoon: "Your evening, sorted.",
-  evening: "Your night out, sorted.",
-  night: "Still time for one.",
+  morning: "Plan your day out.",
+  afternoon: "Plan your evening.",
+  evening: "Plan your night out.",
+  night: "Plan your night out.",
 };
 
-const SUPPORT_NO_WEATHER = "What's on tonight, and how you'll get home.";
+const SUPPORT_NO_WEATHER = "What’s on, and your last train home.";
 
 // ── Time-band copy used by the cards under the greeting ───────────────────
 // These live here, next to `daySlot`, because they are the same vocabulary: a

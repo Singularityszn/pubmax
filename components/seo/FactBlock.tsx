@@ -12,7 +12,7 @@ import {
 function PintReceipt({ evidence }: { evidence: VenuePriceEvidence | null }) {
   if (!evidence) return null;
   return <div className="factStatEvidence">
-    <p>{evidence.drinkLabel ?? "Pint name unavailable"}{evidence.servingSize ? ` · ${evidence.servingSize}` : ""}</p>
+    <p>{evidence.drinkLabel ?? "Pint name not known"}{evidence.servingSize ? ` · ${evidence.servingSize}` : ""}</p>
 
   </div>;
 }
@@ -50,13 +50,13 @@ export default function FactBlock({
         ))}
       </div>
       <table className="factStatTable">
-        <caption>Tracked pint prices in {stats.name}</caption>
+        <caption>Pint prices in {stats.name}</caption>
         <tbody>
           <tr>
             <th scope="row">Average pint</th>
             <td>{formatPrice(stats.averageGbp)}
               <div className="factStatEvidence">
-                <p>Across {stats.pubCount} tracked {stats.pubCount === 1 ? "pub" : "pubs"}.</p>
+                <p>Across {stats.pubCount} {stats.pubCount === 1 ? "pub" : "pubs"}.</p>
               </div>
             </td>
           </tr>
@@ -72,14 +72,14 @@ export default function FactBlock({
           stats.maxGbp > stats.minGbp ? (
             <tr>
               <th scope="row">
-                Dearest tracked pint
+                Dearest pint
                 {stats.maxPubName ? ` · ${stats.maxPubName}` : ""}
               </th>
               <td>{formatPrice(stats.maxGbp)}<PintReceipt evidence={stats.maxEvidence} /></td>
             </tr>
           ) : null}
           <tr>
-            <th scope="row">Tracked pubs</th>
+            <th scope="row">Pubs</th>
             <td>{stats.pubCount}</td>
           </tr>
         </tbody>

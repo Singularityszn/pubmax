@@ -1,12 +1,11 @@
 "use client";
 
-import { offlineOrMessage } from "@/lib/apiErrorMessage";
-
 import { ICON_SIZE } from "@/lib/iconScale";
-import { Copy, Users, X } from "lucide-react";
+import { Users, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import RoundShare from "@/components/round/RoundShare";
 import {
   clearActiveRoundCode,
   readActiveRoundCode,
@@ -30,7 +29,7 @@ type ActiveRoundChipProps = {
 };
 
 /**
- * Persistent map chrome for tonight's active Round — code, copy, board link.
+ * Persistent map chrome for tonight's active Round — code, share, board link.
  * Polls lightly; clears storage and hides when the Round is gone or closed.
  */
 export default function ActiveRoundChip({
@@ -38,8 +37,6 @@ export default function ActiveRoundChip({
 }: ActiveRoundChipProps): React.JSX.Element | null {
   const [code, setCode] = useState("");
   const [dismissed, setDismissed] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState("");
 
   const syncFromStorage = useCallback(() => {
     setCode(readActiveRoundCode());
@@ -112,20 +109,6 @@ export default function ActiveRoundChip({
     };
   }, [code, dismissed, syncFromStorage]);
 
-  async function copyCode() {
-    if (!code) return;
-    setCopyError("");
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setCopyError(
-        offlineOrMessage("Could not copy link. Try again.")
-      );
-    }
-  }
-
   function dismiss() {
     setDismissed(true);
   }
@@ -136,17 +119,14 @@ export default function ActiveRoundChip({
     <div className="activeRoundChip" role="status" aria-live="polite" data-testid="active-round-chip">
       <Users size={16} aria-hidden="true" />
       <div>
-        <strong>Tonight&apos;s Round</strong>
+        <strong>Tonight&apos;s round</strong>
         <span>{code}</span>
       </div>
-      <button type="button" onClick={() => void copyCode()} aria-label="Copy Round code">
-        <Copy size={14} aria-hidden="true" /> {copied ? "Copied" : "Copy"}
-      </button>
-      {copyError ? <span role="status">{copyError}</span> : null}
+      <RoundShare code={code} label="Share" variant="secondary" />
       <Link href={`/rounds/${code}`} className="activeRoundChipBoard">
-        Board
+        Open
       </Link>
-      <button type="button" onClick={dismiss} aria-label="Dismiss Round chip">
+      <button type="button" onClick={dismiss} aria-label="Hide this round">
         <X size={ICON_SIZE.control} aria-hidden="true" />
       </button>
     </div>

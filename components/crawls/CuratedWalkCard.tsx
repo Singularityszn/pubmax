@@ -11,7 +11,7 @@ export default function CuratedWalkCard({ crawl, walk, pubCount = 0 }: { crawl: 
       <article id={crawl.id} className="curatedCard curatedFeaturedCard">
         <h2 className="curatedName">{crawl.name}</h2>
         <p className="curatedBlurb">{crawl.blurb}</p>
-        <p className="curatedMeta">{walk.stops.length} stops · approx. {curatedWalkKm(walk).toFixed(1)} km{pubCount > 0 ? ` · ${pubCount} pubs on the way` : ""}</p>
+        <p className="curatedMeta">{walk.stops.length} stops · about {curatedWalkKm(walk).toFixed(1)} km{pubCount > 0 ? ` · ${pubCount} pubs on the way` : ""}</p>
         <a className="curatedPlanBtn" href={curatedCrawlMapHref(crawl)} aria-label={walk.mapActionLabel}>
           {walk.mapActionLabel}
         </a>

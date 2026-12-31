@@ -24,8 +24,8 @@ export function placeMenuMetadata(place: MenuPlace): Metadata {
 
 export default function PlaceMenuPage({ place }: { place: MenuPlace }) {
   const extras = ukMenuExtras.get(place.id);
-  const notice = place.kind === "club" ? "Check entry and which prices apply to you with the club before you visit."
-    : ukMenuNotices.get(place.id) ?? (place.kind === "hotel_lounge" ? "Check visitor access and service times with the hotel before you go." : null);
+  const notice = place.kind === "club" ? "Check with the club that you can get in, and which prices apply to you."
+    : ukMenuNotices.get(place.id) ?? (place.kind === "hotel_lounge" ? "Check with the hotel that visitors can get in, and when it serves." : null);
   return (
     <main id="main" className="pubPage">
       <SiteNav active="pubs" />

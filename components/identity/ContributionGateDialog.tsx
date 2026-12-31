@@ -105,15 +105,14 @@ export function ContributionGateDialog({
       >
         {mode === "sign_in_required" ? (
           <>
-            <p className="contributionGateEyebrow">Account needed</p>
             <h2 id="contribution-gate-title">
-              {purpose === "table_request" ? "Sign in to send a table request" : "Sign in to contribute"}
+              {purpose === "table_request" ? "Sign in to send a table request" : "Sign in to post"}
             </h2>
             {purpose === "table_request" ? (
               <>
                 <p>
-                  Sign in to send a free table request. The pub can reply to you.
-                  This does not confirm a booking or take payment.
+                  It&apos;s free and the pub can reply. This does not confirm a
+                  booking or take payment.
                 </p>
                 <TableRequestAlternatives venue={tableVenue} />
               </>
@@ -121,21 +120,18 @@ export function ContributionGateDialog({
               <p>Sign in to add a deal.</p>
             ) : (
               <p>
-                Contributions show your public handle, so you need an account
-                first. Email sign-in works even when Google, Apple and
-                Microsoft are unavailable.
+                Your handle shows on what you post.
               </p>
             )}
             <SignInButton next={returnTo ? claimHref : undefined} />
           </>
         ) : (
           <>
-            <p className="contributionGateEyebrow">Handle needed</p>
             <h2 id="contribution-gate-title">Choose your handle</h2>
             <p>
               {purpose === "table_request"
-                ? "Pick a handle before you send a table request."
-                : "Pick a handle before you log a price."}
+                ? "You need a handle to ask for a table."
+                : "You need a handle to log a price."}
             </p>
             <Link
               className="contributionGatePrimary"
@@ -274,7 +270,7 @@ export function contributionGateError(
     return "Your sign-in expired. Sign out, then sign in again.";
   }
   if (OWN_REFUSALS.includes(result.error?.trim() ?? "")) return null;
-  return errorMessageFrom(result, "That action could not be completed.");
+  return errorMessageFrom(result, "Something went wrong. Try again.");
 }
 
 export function contributionGateReducer(

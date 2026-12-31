@@ -1,5 +1,6 @@
 import { clamp as clampRange } from "@/lib/mathClamp";
 import type { PubPalMemoryKind } from "@/lib/palMemoryKinds.mjs";
+import type { PalLook } from "@/lib/palLook";
 import { cleanText } from "@/lib/textClean";
 
 /**
@@ -86,7 +87,10 @@ export type PubPalAppearance = {
   species: PubPalSpecies;
   signalAffinity: SignalFamily;
   material: "hologram" | "chrome" | "glass";
+  /** The one accessory a Pal could wear before `look`. Read only when a Pal has no look. */
   accessory: "none" | "collar" | "monocle" | "signal-ring";
+  /** Untrusted until `palLookFor` reads it: a stored draft or an old row can hold anything. */
+  look?: PalLook;
 };
 
 type PubPalVoice = {
@@ -381,7 +385,7 @@ export function palMasteryProgress(masteryPoints: number): PalMasteryProgress {
       next: null,
       pointsToNext: 0,
       fraction: 1,
-      line: "Every mastery item earned.",
+      line: "You have everything.",
     };
   }
   const earnedFloor = ordered

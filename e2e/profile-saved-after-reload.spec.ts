@@ -12,7 +12,7 @@ import { expectHydrated } from "./helpers/streamedPage";
 // An owner's saved venue survives a full load of their own profile.
 //
 // DEFECT: the owner saved a venue, the API held it and the list page showed it,
-// but a full load of /u/<handle> said "No saved venues yet." The profile asked
+// but a full load of /u/<handle> said "No saved pubs yet." The profile asked
 // for the saves while the session was still restoring. Restoring the session
 // aborts every identity-bound request, so the read came back empty, the page
 // fell back to the device's local view and nothing asked again.
@@ -23,7 +23,7 @@ import { expectHydrated } from "./helpers/streamedPage";
 
 const LIST = "Want to Visit";
 const LOCAL_SAVES_KEY = "pubmax:savedPubs:v1";
-const EMPTY_TITLE = "No saved venues yet.";
+const EMPTY_TITLE = "No saved pubs yet.";
 
 type SavedRow = {
   venueId: string;
@@ -73,7 +73,7 @@ test.describe("profile saved venues after a full reload", () => {
     expect(local).toContainEqual(expect.objectContaining({ venueId: COMMUNITY_SHEET_FIXTURE_VENUE_ID, listType: LIST }));
 
     const openLists = page.getByRole("button", { name: "Save to a list", exact: true });
-    const picker = page.getByRole("region", { name: "Save this venue to a list" });
+    const picker = page.getByRole("region", { name: "Save to a list" });
     const wantToVisit = picker.getByRole("button", { name: /^✓?Want to Visit$/ });
     await page.getByText("More actions", { exact: true }).click();
     await openLists.click();
@@ -129,7 +129,7 @@ test.describe("profile saved venues after a full reload", () => {
           response.request().method() === "POST" && new URL(response.url()).pathname === "/api/saved-pubs",
       ),
       sheet
-        .getByRole("region", { name: "Save this venue to a list" })
+        .getByRole("region", { name: "Save to a list" })
         .getByRole("button", { name: LIST, exact: true })
         .click(),
     ]);
@@ -147,7 +147,7 @@ test.describe("profile saved venues after a full reload", () => {
       .locator(".savedItem", { hasText: COMMUNITY_SHEET_FIXTURE_VENUE_NAME });
     await expect(row).toBeVisible({ timeout: 20_000 });
     await expect(row).toBeInViewport();
-    await expect(page.locator("#saved-pubs")).not.toContainText("We couldn't check followed lists.");
+    await expect(page.locator("#saved-pubs")).not.toContainText("Couldn't load followed lists.");
     expect(store.signedReads(), "the profile read went out with the session").toBeGreaterThan(beforeProfile);
     expect(
       await page.evaluate(() => (window as unknown as Record<string, boolean>).__pubmaxSawEmptySaved),

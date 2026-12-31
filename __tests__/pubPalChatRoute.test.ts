@@ -338,7 +338,7 @@ describe("POST /api/pub-pal/chat", () => {
     authState.userId = "11111111-1111-4111-8111-111111111111";
     vi.mocked(runPalElevenLabsChatTurn).mockResolvedValue({
       ok: true,
-      message: "Two listed pints.",
+      message: "Two pints.",
       cards: [],
       proposals: [],
       conversationId: "conv_chatroute01",
@@ -461,7 +461,7 @@ describe("POST /api/pub-pal/chat", () => {
       authState.userId = "11111111-1111-4111-8111-111111111111";
       const ok = {
         ok: true as const,
-        message: "Two listed pints.",
+        message: "Two pints.",
         cards: [],
         proposals: [],
         conversationId: "conv_chatroute01",

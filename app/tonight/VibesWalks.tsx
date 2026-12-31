@@ -30,7 +30,7 @@ function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; ear
   const first = walk.stops[0];
   if (!first) return null;
   const plan = (lead: boolean, pick?: string) => <Button asChild size="large" shape="pill" variant={lead ? "primary" : "secondary"} className={pick} data-primary-action={lead ? "" : undefined}>
-    <StartPlanLink stops={walk.stops}><RouteIcon size={ICON_SIZE.inline} aria-hidden="true" /> Make this my plan</StartPlanLink>
+    <StartPlanLink stops={walk.stops}><RouteIcon size={ICON_SIZE.inline} aria-hidden="true" /> Plan this</StartPlanLink>
   </Button>;
   return <div className="vibesWalk" data-stops={walk.stops.length}>
     <div className="vibesWalkPoster">
@@ -56,7 +56,7 @@ function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; ear
             Each link has its own slot, so the one that stays is the same node: focus and a press in flight survive. */}
         {early || primary ? plan(true, early ? "vibesWalkLead" : undefined) : null}
         {early || !primary ? plan(false, early ? "vibesWalkHeld" : undefined) : null}
-        <Button asChild variant="ghost"><Link href="/social" prefetch={false}><UsersRound size={ICON_SIZE.inline} aria-hidden="true" /> What are my mates up to?</Link></Button>
+        <Button asChild variant="ghost"><Link href="/social" prefetch={false}><UsersRound size={ICON_SIZE.inline} aria-hidden="true" /> See friends’ plans</Link></Button>
       </div>
     </div>
   </div>;
@@ -109,7 +109,7 @@ export default function VibesWalks({ walks, primary, early }: { walks: VibesWalk
   }, [currentId, firstId]);
   if (!current) return null;
   return <div className="vibesWalks">
-    <div ref={groupRef} className="vibesWalkTabs" role="radiogroup" aria-label="Pick a night">
+    <div ref={groupRef} className="vibesWalkTabs" role="radiogroup" aria-label="Pick a crawl">
       {options.map(option => (
         <ChipChoice key={option.id} variant="category" name={group} value={option.id}
           defaultChecked={current.id === option.id} onChange={() => selectWalk(option.id, firstId)}>

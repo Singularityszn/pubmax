@@ -50,14 +50,14 @@ export function cleanPlanUsualDrink(value: unknown): PlanUsualDrink | null {
 }
 
 /** The heading over the round on the plan card. */
-export const PLAN_ROUND_HEADING = "What’s our round here?";
+export const PLAN_ROUND_HEADING = "Our round here";
 
 /** The line that says what the round's figures are. */
 export const PLAN_ROUND_BASIS_LINE =
-  "A forecast from listed prices, with the day each was read. Not a bill.";
+  "Not a bill. Prices can change.";
 
 /** What the picker asks, once per member. */
-export const PLAN_USUAL_DRINK_ASK = "Your usual";
+export const PLAN_USUAL_DRINK_ASK = "Your usual drink";
 
 /** What a drink with no listed figure at a stop prints. */
 export const PLAN_ROUND_NOT_LISTED = "not listed";

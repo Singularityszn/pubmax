@@ -92,7 +92,7 @@ it.each(
   });
   if (when === "before Lock") replaceRecord();
   await act(async () => lockButton().click());
-  await vi.waitFor(() => expect(document.querySelector("#plan-composer-error")?.textContent).toContain("The saved planning request changed"));
+  await vi.waitFor(() => expect(document.querySelector("#plan-composer-error")?.textContent).toContain("This plan changed"));
   expect(newerRecords).not.toBeNull();
   expect(acceptanceRecords()).toEqual(newerRecords);
   const posts = fetchMock.mock.calls.filter(([input]) => String(input) === "/api/plans");
@@ -100,7 +100,7 @@ it.each(
   const patches = fetchMock.mock.calls.filter(([, init]) => init?.method === "PATCH");
   expect(patches).toHaveLength(when === "during PATCH" ? 1 : 0);
   await editInput("#plan-title", "Do not replace the newer night");
-  await act(async () => action("Release this pub").click());
+  await act(async () => action("Change").click());
   await settle();
   expect(acceptanceRecords()).toEqual(newerRecords);
 });
@@ -130,9 +130,9 @@ it("restores ordered stops as a preview after proof expires with Session writes 
     fixture.advance(fixture.proofExpiresAt - T0 + afterExpiry);
     await remountComposer();
     await expectExpiredCorrelatedPreview();
-    expect(document.body.textContent).toContain("Shown on the invite as @Captain");
+    expect(document.body.textContent).toContain("Invite from @Captain");
     await attemptRouteSave();
-    expect(document.body.textContent).toContain("Refresh the route before locking it in. Your previous preview is still safe.");
+    expect(document.body.textContent).toContain("Refresh the route before you save.");
     expectOriginalExpiredRouteRecords(fixture);
     expect(sessionStorage.getItem(PLAN_DRAFT_KEY)).toBe(fixture.sessionV1);
     expect(sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBe(fixture.sessionV2);
@@ -169,10 +169,10 @@ it.each([
         [key]: value, routeReference: { savedAt: fixture.savedAt, operationKey: fixture.operationKey },
       },
     });
-    expect(document.body.textContent).not.toContain("could not be saved on this device");
+    expect(document.body.textContent).not.toContain("on this device");
   } else {
-    expect(document.body.textContent).toContain("Your plan details could not be saved on this device");
-    expect(document.body.textContent).not.toContain("Your route could not be saved");
+    expect(document.body.textContent).toContain("Couldn't save your plan on this device");
+    expect(document.body.textContent).not.toContain("Couldn't save your route");
     if (refused === "v2") {
       expect(JSON.parse(sessionStorage.getItem(PLAN_DRAFT_KEY)!)).toMatchObject({
         [key]: value, routeReference: { savedAt: fixture.savedAt, operationKey: fixture.operationKey },
@@ -222,7 +222,7 @@ it.each(["Map replacement", "missing intake reference"] as const)(
     fixture.advance(fixture.proofExpiresAt - T0 + 3000);
     await editInput("#plan-title", "Our later night");
     expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe("Our later night");
-    expect(document.body.textContent).toContain("Your plan details could not be saved on this device");
+    expect(document.body.textContent).toContain("Couldn't save your plan on this device");
     expect(sessionStorage.getItem(PLAN_DRAFT_KEY)).toBe(fixture.sessionV1);
     expect(sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBe(fixture.sessionV2);
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(routeV1);

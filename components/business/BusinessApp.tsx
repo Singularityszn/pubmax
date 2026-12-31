@@ -136,7 +136,7 @@ function OperatorPubs({ data, refresh, scanned }: { data: Pubs; refresh: () => v
         <Screen
           as="div"
           title={`We’re checking you run ${waitingLine}`}
-          lede="This page opens on its own as soon as we say yes."
+          lede="This page opens once we say yes."
           secondary={addPub}
         />
         {shifts}

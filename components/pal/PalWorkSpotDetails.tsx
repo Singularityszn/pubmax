@@ -11,7 +11,7 @@ export default function PalWorkSpotDetails({ workSpot }: { workSpot: AskWorkSpot
         {workSpot.amenityLines.map((line) => <li key={line}>{line}</li>)}
         {workSpot.verifiedWorkAccess.length > 0
           ? workSpot.verifiedWorkAccess.map((fact) => <li key={fact.statement}>{fact.statement}</li>)
-          : <li>Work access terms and costs not stated</li>}
+          : <li>Work costs not known</li>}
         <li>{workSpot.hoursFresh ? workSpot.hoursCaption : "Hours unknown"}</li>
       </ul>
       {workSpot.hoursFresh && workSpot.hoursRaw ? (
@@ -21,7 +21,7 @@ export default function PalWorkSpotDetails({ workSpot }: { workSpot: AskWorkSpot
         </details>
       ) : null}
       <div className="palChatWorkSpotActions">
-        <a href={workSpot.finderHref} target="_blank" rel="noopener noreferrer">Work Finder</a>
+        <a href={workSpot.finderHref} target="_blank" rel="noopener noreferrer">More places to work</a>
         <a href={workSpot.directionsHref} target="_blank" rel="noopener noreferrer">Walking directions</a>
       </div>
     </section>

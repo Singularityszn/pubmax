@@ -31,7 +31,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (!resolved?.date || !resolved.clean) return { title: "A night at the pub", robots: { index: false, follow: false } };
   const { title, venue, startsAt, url } = resolved.date.event;
   const day = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", dateStyle: "full", timeStyle: "short" });
-  const description = `${title} at ${venue.name} on ${day.format(new Date(startsAt))}. Plan where to meet.`;
+  const description = `${title} at ${venue.name} on ${day.format(new Date(startsAt))}. See the pub and plan where to meet.`;
   return {
     title, description, alternates: { canonical: url }, robots: { index: true, follow: true },
     openGraph: { title, description, url, type: "website" }, twitter: { title, description, card: "summary" },

@@ -49,7 +49,7 @@ export const PASSWORD_PROMPT_DESTINATION = "/u/you#your-details";
 
 export const PASSWORD_PROMPT_TITLE = "Add a password?";
 export const PASSWORD_PROMPT_BODY =
-  "You sign in with an email link. A password lets you sign in with your handle instead.";
+  "Add a password to sign in with your handle.";
 /** Honest, because the ask is spent either way: this is not "not yet". */
 export const PASSWORD_PROMPT_DECLINE_LABEL = "No thanks";
 export const PASSWORD_PROMPT_ACCEPT_LABEL = "Add one";

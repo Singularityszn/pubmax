@@ -54,7 +54,7 @@ export type PointsLineKey = keyof typeof POINTS_EACH;
 export const BOARD_EARN_RULES = [
   { key: "priceLogged", points: POINTS_EACH.priceLogged, label: "Log a price" },
   { key: "priceChecked", points: POINTS_EACH.priceChecked, label: "Price checked" },
-  { key: "been", points: POINTS_EACH.been, label: "New pub proven" },
+  { key: "been", points: POINTS_EACH.been, label: "New pub visited" },
   { key: "district", points: POINTS_EACH.district, label: "Postcode finished" },
 ] as const satisfies readonly { key: PointsLineKey; points: number; label: string }[];
 
@@ -105,7 +105,7 @@ export function discoveryBadgeCollection(lines: readonly PointsLine[], areas: re
   const prices = lines.find((line) => line.key === "priceLogged")?.count ?? 0;
   const stamped = LONDON_BOROUGH_NAMES.filter((name) => areas.includes(name)).length;
   const badges = [
-    { id: "pub-explorer", label: "Pub explorer", description: "Left a Pint Drop at five different pubs.", earned: pubs >= 5 },
+    { id: "pub-explorer", label: "Pub explorer", description: "Logged prices at five different pubs.", earned: pubs >= 5 },
     { id: "across-town", label: "Across town", description: "Filled three squares on your Borough bingo card.", earned: stamped >= 3 },
     { id: "price-scout", label: "Price scout", description: "Logged your first price.", earned: prices >= 1 },
   ] as const satisfies readonly Badge[];
@@ -266,11 +266,11 @@ export const POINTS_COPY = {
     favouriteDrink: "Favourite drink",
     interests: "Interests",
     workplace: "Workplace",
-    memory: "Memories approved",
+    memory: "Saved nights approved",
     pubReview: "Pubs rated",
     planHosted: "Plans hosted",
     planJoined: "Plans joined",
-    been: "Pubs with a proven visit",
+    been: "Pubs you logged a price at",
     priceLogged: "Prices you logged",
     drinkReview: "Drink reviews you logged",
     priceChecked: "Prices checked",
@@ -284,17 +284,17 @@ export const POINTS_COPY = {
   profile: "Profile",
   howTitle: "How points work",
   how: [
-    "1 each for your account, handle and each profile field. Profile points reflect what is currently on your profile.",
-    "1 for each pub you rate, each approved memory, and each Plan you host or join once it gets going. Memories, hosted Plans and joined Plans each count up to 5 a day.",
-    "5 once per pub backed by your Pint Drop. A Been or nearby check-in on its own earns no points.",
-    "5 for an accepted pint price. Add 5 for a price that updates an old or missing price, and 5 for a bill photo.",
-    "A checked price can earn 10 more. Price points are capped at 50 a day, with one scoring update per pub every 24 hours.",
-    "5 for each drink review logged to your account.",
-    "50 for a London postcode district once every pub we list in it has a proven visit.",
-    "1,000 for a London postcode letter area once you finish every district we list in it.",
+    "1 each for your account, handle and each profile field you fill in. Clear a field and its point goes.",
+    "1 for each pub you rate, each approved saved night, and each plan you host or join once it starts. Saved nights, hosted plans and joined plans each count up to 5 a day.",
+    "5 for each pub where you log a price. Marking a pub Been or checking in nearby earns nothing.",
+    "5 for each price we accept. 5 more if the old price was missing or out of date, and 5 more for a bill photo.",
+    "10 more once a price is checked. The limit is 50 price points a day, and one price per pub every 24 hours.",
+    "5 for each drink review.",
+    "50 for a London postcode district once you log a price at every pub on our map there.",
+    "1,000 for a London postcode letter area once you finish every district in it.",
     "20 for a pub you add and 5 for a fix, once a person accepts it.",
-    "500 for each challenge finished with proven visits, and 500 more for the challenge of the month finished inside its month.",
+    "500 for each challenge you finish, and 500 more if you finish the challenge of the month in its month.",
   ],
-  fence: "Points count your records, including logged drink reviews, never days running.",
-  degraded: "Some of your records didn't load, so this total may be low. Try again later.",
+  fence: "There are no points for streaks.",
+  degraded: "Couldn't load everything, so this total may be low. Try again later.",
 } as const;

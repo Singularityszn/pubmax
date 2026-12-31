@@ -16,7 +16,7 @@ import { PubOffers } from "@/components/offers/OfferWindow";
 import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
 import NearbyPubs, { nearbyPubs, pricedNearbyPubs, pubGuides } from "./NearbyPubs";
-import { withinWait } from "./withinWait";
+import { withinWait } from "@/lib/withinWait";
 
 import earlierDates from "@/data/earlier_menu_dates.json";
 import EarlierMenus from "./EarlierMenus";
@@ -251,7 +251,7 @@ function PubPriceSections({ venueId, venueName, record }: {
       <DrinkPricesSection venueName={venueName} prices={prices} hasPriceRecord pintAnchor={shownPints.length === 0} />
       {shownPints.length > 0 ? (
         <section className="pubPage__section" aria-labelledby="pub-pints-title">
-          <h2 id="pub-pints-title">Pints and prices</h2>
+          <h2 id="pub-pints-title">Pint prices</h2>
           <ul className="pubPage__pints">
             {shownPints.map((pint) => (
               <li key={pint.name}>
@@ -315,10 +315,10 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
           answer={<div className="pubPage__answer">
             <Suspense fallback={null}><BaseDogPolicy id={pub.id} /></Suspense>
             {pub.id === "venue-ie-n10983896409" && (
-              <p className="pubPage__note">The castle reported a temporary closure on 29 December 2026. Check before visiting.</p>
+              <p className="pubPage__note">The castle said it was closed for now on 29 December 2026. Check before you go.</p>
             )}
             {pub.id === "venue-ie-n1423559526" && (
-              <p className="pubPage__note">The November 2025 menu lists separate day and late-night prices. Check today’s rates with the bar.</p>
+              <p className="pubPage__note">The November 2025 menu has day and late-night prices. Check today’s with the bar.</p>
             )}
             <PubPint venueId={pub.id} place={pub} shown={shown} finished={finished} currency={currency} stored={storedPint(
               pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null, pub.estimate?.priceGbp,
@@ -406,7 +406,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   const names = labels.filter(plainDrinkName).slice(0, 2);
 
   const summary = [venue.menuUrl ? `View the menu for ${location}.` : `${location}.`];
-  if (listed) summary.push(`Listed pint ${formatPrice(listed.priceGbp)} on ${day}.`);
+  if (listed) summary.push(`Pint ${formatPrice(listed.priceGbp)} on ${day}.`);
   const examples = menuExamples(rows);
   if (examples.length) summary.push(`See prices for ${englishList.format([...names, ...examples])}.`);
   else if (names.length) summary.push(`See pint prices for ${englishList.format(names)}.`);
@@ -458,7 +458,7 @@ async function basePubSearchDetails(pub: UkBasePub, page: SearchPubPage) {
   const drinks = [...beers, ...menuExamples(rows)];
   const shown = listedPintShown(pint, read);
   const listed = shown
-    ? ` Listed pint ${formatPrice(pint.priceGbp, pub.currency ?? "GBP")} on ${formatRecordedPriceDay(pint.observedOn, true)}.` : "";
+    ? ` Pint ${formatPrice(pint.priceGbp, pub.currency ?? "GBP")} on ${formatRecordedPriceDay(pint.observedOn, true)}.` : "";
   return {
     title: shown ? pricedTitle({ name: pub.name, area, postcode, priceGbp: shown.priceGbp })
       : `${pub.name}, ${area} ${postcode} | Pint & drink prices`,
@@ -629,14 +629,14 @@ function MoreActions({ venue }: { venue: Venue }) {
       <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
       {shortlistArea ? (
         <PendingLink className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`}>
-          Vote with mates
+          Vote with friends
         </PendingLink>
       ) : null}
       {venue.website ? (
         <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>
       ) : null}
-      <LedgerReadAloud intro={[`The Ledger for ${venue.name}, ${venueAreaLabel(venue)}.`, venue.curation.heritageNote ?? ""]} />
-      <ShareWithFamilyButton venueName={venue.name} url={`${pageUrl}#ledger`} label="Share this ledger" />
+      <LedgerReadAloud intro={[`${venue.name}, ${venueAreaLabel(venue)}.`, venue.curation.heritageNote ?? ""]} />
+      <ShareWithFamilyButton venueName={venue.name} url={`${pageUrl}#ledger`} label="Share this page" />
     </div>
   );
   return isPubVenueKind(venue.kind) ? <LinkedDetails className="pubPage__group" summary="More actions">{actions}</LinkedDetails> : actions;
@@ -780,9 +780,9 @@ async function renderPub(venue: Venue) {
 
           {story.text || listed ? (
             <section className="pubPage__section" aria-labelledby="pub-story-title">
-              <h2 id="pub-story-title">The story</h2>
+              <h2 id="pub-story-title">History</h2>
               {story.text ? <p className="pubPage__story">{story.text}</p> : null}
-              {story.source ? <p className="pubPage__note"><a href={story.source} target="_blank" rel="noreferrer">Story source</a></p> : null}
+              {story.source ? <p className="pubPage__note"><a href={story.source} target="_blank" rel="noreferrer">Source</a></p> : null}
               {listed ? <p className="pubPage__note">{listed.fact} <DataCreditsLink /></p> : null}
             </section>
           ) : null}

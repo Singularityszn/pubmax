@@ -30,7 +30,7 @@ export function usePubSaveAccount(venueId: string, name: string | undefined, onB
       if (from) openPlanSignIn(`${HANDLE_CLAIM_NEXT}?returnTo=${encodeURIComponent(from)}`);
       else {
         trackEvent("pub_save_failed");
-        onBlocked("Choose your handle in your profile first, then try again.");
+        onBlocked("Choose a handle in your profile first.");
       }
       return false;
     }

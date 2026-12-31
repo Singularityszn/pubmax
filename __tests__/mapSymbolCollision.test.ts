@@ -126,7 +126,7 @@ describe("UK base layer (unpriced, visually subordinate, never clustered)", () =
   const { layers } = buildScenePieces();
   const layout = (id: string) => (layers.get(id)?.layout ?? {}) as Record<string, unknown>;
 
-  it("paints a pint sprite only for a listed pint or a Spoons band, never for an estimate", () => {
+  it("paints a pint sprite only for a pint price or a Spoons band, never for an estimate", () => {
     const paint = (layers.get("uk-base-point")?.paint ?? {}) as Record<string, unknown>;
     expect(JSON.stringify(paint)).not.toContain("bucket");
     // lib/ukBasePubs.ts stamps `listedPriceBucket` only for a current sourced

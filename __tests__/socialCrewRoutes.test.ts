@@ -305,24 +305,24 @@ describe("Social Crew route authority and HTTP policy", () => {
 
   it("maps stable store failures without leaking protected authority", async () => {
     const cases = [
-      [new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."), 422, {
+      [new SocialCrewStoreError("INVALID", 400, "Check the details and try again."), 422, {
         code: "INVALID_SOCIAL_CREW_REQUEST",
-        error: "Social Crew request is not valid.",
+        error: "That didn’t work. Try again.",
         retryable: false,
       }],
-      [new SocialCrewStoreError("NOT_FOUND", 404, "Social Crew not found."), 404, {
+      [new SocialCrewStoreError("NOT_FOUND", 404, "Crawl not found."), 404, {
         code: "SOCIAL_CREW_NOT_FOUND",
-        error: "Social Crew not found.",
+        error: "Group not found.",
         retryable: false,
       }],
-      [new SocialCrewStoreError("CONFLICT", 409, "Social Crew changed before this request."), 409, {
+      [new SocialCrewStoreError("CONFLICT", 409, "This crawl changed. Check it and try again."), 409, {
         code: "SOCIAL_CREW_CONFLICT",
-        error: "Social Crew changed before this request.",
+        error: "The group changed. Check it and try again.",
         retryable: false,
       }],
-      [new SocialCrewStoreError("UNAVAILABLE", 503, "Social Crew is unavailable right now."), 503, {
+      [new SocialCrewStoreError("UNAVAILABLE", 503, "This crawl isn't loading. Try again."), 503, {
         code: "SOCIAL_CREW_UNAVAILABLE",
-        error: "Social Crew is unavailable right now.",
+        error: "Couldn’t load this group. Try again.",
         retryable: true,
       }],
     ] as const;
@@ -350,7 +350,7 @@ describe("Social Crew route authority and HTTP policy", () => {
     expectPrivate(response);
     await expect(response.json()).resolves.toEqual({
       code: "SOCIAL_CREW_UNAVAILABLE",
-      error: "Social Crew is unavailable right now.",
+      error: "Couldn’t load this group. Try again.",
       retryable: true,
     });
   });
@@ -413,7 +413,7 @@ describe("Social Crew route authority and HTTP policy", () => {
     expectPrivate(response);
     await expect(response.json()).resolves.toEqual({
       code: "SOCIAL_CREW_RATE_LIMITED",
-      error: "Too many Social Crew changes. Slow down.",
+      error: "Too many changes. Wait a moment.",
       retryable: true,
     });
     expect(vi.mocked(isLimited)).toHaveBeenCalledWith(
@@ -713,7 +713,7 @@ describe("Social Crew membership routes", () => {
     },
   ])("keeps parent Crew scope for mismatched $label", async ({ invoke, operation, input }) => {
     operation.mockRejectedValueOnce(
-      new SocialCrewStoreError("NOT_FOUND", 404, "Social Crew not found."),
+      new SocialCrewStoreError("NOT_FOUND", 404, "Crawl not found."),
     );
 
     const response = await invoke();

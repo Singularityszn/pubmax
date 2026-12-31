@@ -27,7 +27,7 @@ const PLAN_ACCOUNT_RECOVERY_PER_IP_LIMIT = 200;
 
 export async function GET(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404, { details: { active: false } });
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404, { details: { active: false } });
   const seat = await planSeatToken(request, id, undefined, { read: true, accountless: "session-read" });
   if ("response" in seat) return seat.response;
   if (!seat.identity) return jsonNoStore({ active: false }, { status: 200 });
@@ -45,7 +45,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   }
 
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404, { details: { active: false } });
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404, { details: { active: false } });
   const seat = await planSeatToken(request, id, undefined, { read: "exchange", accountless: "session-exchange" });
   if ("response" in seat) return seat.response;
   if (!seat.token) return publicApiError("That Plan link is not valid.", "PLAN_SESSION_REQUIRED", 401, { details: { active: false } });
@@ -61,7 +61,7 @@ export async function POST(request: Request, context: Context): Promise<Response
 export async function PATCH(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
   if (!isPlanId(id)) {
-    return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   }
   const idempotencyKey = planMutationIdempotencyKey(request, {});
   if (!idempotencyKey) {
@@ -152,7 +152,7 @@ export async function PUT(request: Request, context: Context): Promise<Response>
 
   const { id } = await context.params;
   if (!isPlanId(id)) {
-    return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   }
   const auth = await verifyCallerAuth(request);
   if (auth.status === "unavailable") {
@@ -224,7 +224,7 @@ export async function PUT(request: Request, context: Context): Promise<Response>
     );
   }
   if (outcome === "not_found") {
-    return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   }
   if (outcome === "conflict") {
     return publicApiError(

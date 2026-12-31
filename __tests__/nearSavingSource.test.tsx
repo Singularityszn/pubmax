@@ -109,7 +109,7 @@ describe("the saving line's comparator evidence on /near", () => {
     expect(host.querySelector(".nmnList .nmnCardName")?.textContent).toBe("The Coach & Horses (29 greek st)");
     expect(host.querySelector(".nmnCardPriceValue")?.textContent).toBe("£5.70");
     expect(host.querySelector('[data-testid="near-saving-line"]')?.textContent).toBe(
-      "The Coach & Horses (29 greek st) is £0.45 a pint less than Coach & Horses (1 great malborough street), the nearest pub with a listed price (£6.15, right here).",
+      "The Coach & Horses (29 greek st) is £0.45 a pint less than Coach & Horses (1 great malborough street), the nearest pub with a price (£6.15, right here).",
     );
   });
 
@@ -124,7 +124,7 @@ describe("the saving line's comparator evidence on /near", () => {
     expect(cardNames).not.toContain("Pub doorstep");
 
     expect(host.querySelector('[data-testid="near-saving-line"]')?.textContent).toBe(
-      "Pub a is £2.65 a pint less than Pub doorstep, the nearest pub with a listed price (£6.75, right here).",
+      "Pub a is £2.65 a pint less than Pub doorstep, the nearest pub with a price (£6.75, right here).",
     );
     const source = host.querySelector('[data-testid="near-saving-source"]')?.textContent ?? "";
     expect(source).toBe("");

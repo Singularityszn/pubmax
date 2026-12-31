@@ -97,7 +97,7 @@ async function render(): Promise<void> {
 
 function turnOn(): HTMLButtonElement {
   return [...container.querySelectorAll("button")].find(
-    (candidate) => candidate.textContent?.trim() === "Turn weekly nudge on",
+    (candidate) => candidate.textContent?.trim() === "Turn on",
   )!;
 }
 
@@ -117,7 +117,7 @@ describe("StepOutNudgePref in a browser tab", () => {
     });
 
     expect(registerWebPush).toHaveBeenCalledTimes(1);
-    expect(container.textContent).toContain("Weekly nudge is on. At most one push a week.");
+    expect(container.textContent).toContain("Weekly nudge is on. One a week at most.");
     expect(container.textContent).not.toContain("On iPhone");
   });
 });
@@ -137,7 +137,7 @@ describe("StepOutNudgePref turning the weekly nudge off", () => {
     );
     await render();
     const turnOff = [...container.querySelectorAll("button")].find(
-      (candidate) => candidate.textContent?.trim() === "Turn weekly nudge off",
+      (candidate) => candidate.textContent?.trim() === "Turn off",
     )!;
     await act(async () => {
       turnOff.click();

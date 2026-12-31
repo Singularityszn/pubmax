@@ -102,7 +102,7 @@ export default function CuratedWalkStopList({ walk, pubs, selectedStopId, select
                     <span>{pubCountLabel(group)}<ChevronDown size={16} aria-hidden="true" /></span>
                     {group.cheapestGbp !== null ? <small>from {formatGbp(group.cheapestGbp)}</small> : null}
                   </>
-                ) : pubs.total > 0 ? <small>No pubs on the map here</small> : null}
+                ) : pubs.total > 0 ? <small>No pubs here</small> : null}
               </span>
             </button>
             {open && group ? (

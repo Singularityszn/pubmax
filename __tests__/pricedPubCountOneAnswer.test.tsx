@@ -86,8 +86,8 @@ function text(html: string): string {
 
 describe("one priced-pub count", () => {
   it.each([
-    { listPubs: 2_034, pricedPubs: 960, sentence: "960 of the 2,034 pubs in our London pub list have a pint price on record." },
-    { listPubs: 10, pricedPubs: 3, sentence: "3 of the 10 pubs in our London pub list have a pint price on record." },
+    { listPubs: 2_034, pricedPubs: 960, sentence: "960 of the 2,034 pubs in our London pub list have a pint price." },
+    { listPubs: 10, pricedPubs: 3, sentence: "3 of the 10 pubs in our London pub list have a pint price." },
   ])("prints the specified count on the Pint Index for $pricedPubs priced pubs", async ({ listPubs, pricedPubs, sentence }) => {
     fixtures.read.count = { listPubs, pricedPubs };
     fixtures.read.coverage = { ...fixtures.read.coverage, total: listPubs, pricedPubs,
@@ -111,7 +111,7 @@ describe("one priced-pub count", () => {
     const landing = strangerSavingLine({ averageGbp: 5.54, cheapAverageGbp: 4.3, sampleSize: 939 });
     expect(landing).toContain(`across ${averageBasePhrase(939)} is £5.54`);
     const about = text(renderToStaticMarkup(await AboutPage()));
-    expect(about).toContain(`The average listed pint across ${averageBasePhrase(939)} is`);
+    expect(about).toContain(`The average pint across ${averageBasePhrase(939)} is`);
   });
 
   it("shows the unavailable league on both pages for a controlled empty snapshot", async () => {
@@ -120,12 +120,12 @@ describe("one priced-pub count", () => {
       const output = text(renderToStaticMarkup(await page({})));
       expect(output).toContain(PINT_INDEX_NOT_READY_LINE);
       expect(output).not.toContain("No borough league yet");
-      expect(output).not.toContain("The Pint Index currently ranks");
+      expect(output).not.toContain("The Pint Index ranks");
     }
     expect(pintIndexLeagueReady(null)).toBe(false);
   });
 
-  it("averages over pubs with their own listed pint, never a venue that is not a pub", () => {
+  it("averages over pubs with their own pint, never a venue that is not a pub", () => {
     const cohort = listedPriceCohort([
       { kind: "pub", cheapestPrice: 5 },
       { kind: undefined, cheapestPrice: 4.5 },

@@ -96,8 +96,8 @@ function Results({ drink, found, minutes, ceiling, cheapest, onOrder, onOpenPub 
   const nearest = pubs[0];
   if (!nearest) return (
     <p className="nmnAnythingEmpty">
-      {ceiling === null || found.length === 0 ? `We have no listed ${drink.noun} prices yet.`
-        : `No listed ${drink.noun} at ${formatGbp(ceiling)} or less within about ${minutes} minutes’ walk.`}
+      {ceiling === null || found.length === 0 ? `No ${drink.noun} prices yet.`
+        : `No ${drink.noun} at ${formatGbp(ceiling)} or less within about ${minutes} minutes’ walk.`}
     </p>
   );
   const inWalk = nearest.minutes <= minutes;
@@ -112,7 +112,7 @@ function Results({ drink, found, minutes, ceiling, cheapest, onOrder, onOpenPub 
       <div className="nmnDrinkOrder">
         <p className="nmnAnythingHeading">
           {inWalk ? `${cheapest ? "Cheapest" : "Closest"} first, within about ${minutes} minutes’ walk`
-            : `No listed ${drink.noun} within about ${minutes} minutes’ walk. The nearest is ${distanceText(nearest.km)} away.`}
+            : `No ${drink.noun} within about ${minutes} minutes’ walk. The nearest is ${distanceText(nearest.km)} away.`}
         </p>
         {inWalk && pubs.length > 1 ? (
           <Button type="button" variant="secondary" onClick={() => { onOrder(!cheapest); setMore(0); }}>
@@ -127,7 +127,7 @@ function Results({ drink, found, minutes, ceiling, cheapest, onOrder, onOpenPub 
         </div>
       )) : <RowList rows={rows} onOpenPub={onOpenPub} />}
       {cheapest && groups.some(({ size }) => !isMeasuredSize(size)) && (more > 0 || groups.length <= FIRST_GROUPS)
-        ? <p className="nmnAnythingNote">We can’t rank prices when the menu doesn’t give an exact size.</p> : null}
+        ? <p className="nmnAnythingNote">Not ranked, because these menus give no exact size.</p> : null}
       {hidden ? <Button type="button" variant="secondary" onClick={() => setMore(more + 1)}>Show more</Button> : null}
     </>
   );
@@ -195,7 +195,7 @@ function Finder({ centre, drink: mapDrink, onOpenPub, page, account }: NearDrink
         {pubs === undefined ? <p className="nmnAnythingEmpty">Looking for {drink.noun} near you…</p>
           : pubs === null ? (
             <>
-              <p className="nmnAnythingEmpty">We couldn’t load {drink.noun} prices.</p>
+              <p className="nmnAnythingEmpty">Couldn’t load {drink.noun} prices.</p>
               <Button type="button" variant="secondary" onClick={retry}>Try again</Button>
             </>
           ) : (

@@ -18,10 +18,10 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "lib/ask/conciergeTools.server.ts": [
     {"owner": "toPricedPoints", "count": 1, "reason": "Carries the selected slim evidence into the Near ranker."},
     {"owner": "toolCheapestPintNear", "count": 5, "reason": "Prints and transports cards returned by the qualified Near rankers, and joins each card to its own venue evidence only when the amounts match."},
-    {"owner": "toolVenueDrinks", "count": 1, "reason": "Prints the listed pint of a requested venue only when no logged pint is its price."},
+    {"owner": "toolVenueDrinks", "count": 1, "reason": "Prints the pint of a requested venue only when no logged pint is its price."},
   ],
   "lib/ask/palCommunityPrices.server.ts": [
-    {"owner": "palRecordedPint", "count": 1, "reason": "Gives the listed pint to the shared price lane, which picks the one price of a requested venue."},
+    {"owner": "palRecordedPint", "count": 1, "reason": "Gives the pint to the shared price lane, which picks the one price of a requested venue."},
   ],
   "lib/ask/tools.ts": [
     {"owner": "venueCard", "count": 3, "reason": "Prints a selected venue and its receipt."},
@@ -48,7 +48,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "lib/comparableVenuePint.ts": [
     {"owner": "selectedVenuePintEvidence", "count": 1, "reason": "Pairs the selected baseline figure with its own row evidence."},
-    {"owner": "listedVenuePintEvidence", "count": 2, "reason": "Lets a price record name the listed drink only when it states the same figure, publisher and read day."},
+    {"owner": "listedVenuePintEvidence", "count": 2, "reason": "Lets a price record name the drink only when it states the same figure, publisher and read day."},
     {"owner": "selectedComparableVenuePint", "count": 2, "reason": "Preserves contributor and sourced update precedence before the policy runs."},
   ],
   "lib/concierge/venues.server.ts": [
@@ -81,7 +81,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "nearestPubsToStation", "count": 1, "reason": "Chooses pubs by distance and carries their ordinary display prices."},
   ],
   "lib/listedDrinkCoverage.ts": [
-    {"owner": "listedDrinkCoverage", "count": 1, "reason": "Counts listed drink coverage without ranking prices."},
+    {"owner": "listedDrinkCoverage", "count": 1, "reason": "Counts drink coverage without ranking prices."},
   ],
   "lib/mapExperienceLens.ts": [
     {"owner": "sourcedAnchorPrice", "count": 1, "reason": "Preserves other drink lens anchor display and serving contracts."},

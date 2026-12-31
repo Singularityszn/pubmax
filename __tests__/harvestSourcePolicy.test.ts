@@ -99,7 +99,9 @@ describe("every source is a decision with evidence", () => {
       "fsa-fhrs-api",
       "historic-england-nhle",
       "openfootball-fixtures",
+      "osm-crawl-streets",
       "osm-geofabrik-london-restaurants",
+      "osm-overpass-train-lines",
       "tfl-unified-api",
       "wikidata-query-service",
     ]);

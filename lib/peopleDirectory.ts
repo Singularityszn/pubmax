@@ -78,9 +78,9 @@ export type DirectoryEmptyState = {
  */
 export function directoryEmptyLine(state: DirectoryEmptyState): string {
   if (state.alreadyFollowing <= 0) {
-    return "Nobody has claimed a handle yet. You could be first.";
+    return "Nobody here yet.";
   }
   return state.moreToLoad
-    ? "You already follow everyone on show. Show more people to see who else has joined."
-    : "You already follow everyone here. Search a handle to find somebody new.";
+    ? "You follow everyone shown. Show more people."
+    : "You follow everyone here. Search for a handle.";
 }

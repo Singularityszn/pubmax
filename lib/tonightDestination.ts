@@ -54,11 +54,11 @@ export function rankTonightPicks(
 }
 
 export function tonightDistanceLine(distanceKm: number | null): string | undefined {
-  return distanceKm === null ? undefined : `${distanceKm.toFixed(distanceKm < 9.95 ? 1 : 0)} km from destination, straight-line`;
+  return distanceKm === null ? undefined : `${distanceKm.toFixed(distanceKm < 9.95 ? 1 : 0)} km away in a straight line`;
 }
 
 export function tonightPickGroup(pick: LocatedTonightPick, hasDestination: boolean): string {
-  if (pick.mate) return "Mates’ nights";
+  if (pick.mate) return "Friends’ nights";
   if (!hasDestination) return "What’s on";
   if (pick.distanceKm === null) return "More nights";
   return pick.distanceKm <= TONIGHT_NEAR_KM ? "Near your destination" : "Further away";

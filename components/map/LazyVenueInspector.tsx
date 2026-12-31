@@ -100,7 +100,7 @@ function PendingVenue({
       </VenueHeroPriceSlotContext.Provider>
       {!notice && (
         <div className="venueSheetSkeleton" role="status">
-          <span className="venueSheetSkeletonLabel">Loading full venue details…</span>
+          <span className="venueSheetSkeletonLabel">Loading…</span>
           <div className="venueSheetSkeletonBody" aria-hidden="true"><span /><span /><span /></div>
         </div>
       )}

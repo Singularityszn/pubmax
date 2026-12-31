@@ -30,15 +30,13 @@ export default function RegionalPintIndex({ regions }: { regions: readonly Regio
     <section id="regional-pints" className="pintIndexSection" aria-labelledby="regional-heading">
       <h2 id="regional-heading" className="listingSectionTitle">Regional Pint Index</h2>
       <p className="listingSectionDek">
-        What did a pint cost outside London? We took one listed pint per pub, the one on its pub page.
-        Each area needs at least {MIN_PUBS} pubs with a price recorded in the last 30 days.
+        One pint per pub. Each area has at least {MIN_PUBS} pubs with a price recorded in the last 30 days.
       </p>
       <p className="listingSectionDek">
-        The median is the middle price, rounded to the nearest penny. Drinks vary by pub.
-        These samples cover the city and nearby places. They exclude estimates and can change as new prices come in.
+        The median is the middle price. Each area includes nearby places. Drinks vary by pub. Estimates are left out.
       </p>
       <table className="pintIndexTable regionalIndex">
-        <caption className="srOnly">Median listed pint price by map area, number of prices and their dates</caption>
+        <caption className="srOnly">Median pint price by map area, number of prices and their dates</caption>
         <thead>
           <tr>
             <th scope="col">Area and dates</th>
@@ -61,11 +59,10 @@ export default function RegionalPintIndex({ regions }: { regions: readonly Regio
       </table>
       <details className="embedPintBadge">
         <summary>Cite a regional pint price</summary>
-        <p>Copy a citation with its sample and dates.</p>
         {rows.map(({ area, count, pence, first, last, source }) => {
           const start = formatObservedDate(new Date(first));
           const period = first === last ? start : `${start} to ${formatObservedDate(new Date(last))}`;
-          const citation = `${BRAND_NAME} Regional Pint Index, ${period}. The median listed pint price across ${count} pubs in and around ${area} was ${formatPence(pence)} (one pint per pub). ${source}`;
+          const citation = `${BRAND_NAME} Regional Pint Index, ${period}. The median pint price across ${count} pubs in and around ${area} was ${formatPence(pence)} (one pint per pub). ${source}`;
           return (
             <details key={source}>
               <summary>{area}</summary>

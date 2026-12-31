@@ -113,7 +113,7 @@ describe("GET/POST /api/wanted", () => {
   it("requires auth for list", async () => {
     contributionIdentityState.resolution = {
       ok: false,
-      body: { status: "sign_in_required", error: "Sign in to contribute." },
+      body: { status: "sign_in_required", error: "Sign in first." },
       httpStatus: 401,
     };
     const res = await GET(get());
@@ -130,14 +130,14 @@ describe("GET/POST /api/wanted", () => {
     contributionIdentityState.resolution = {
       ok: false,
       accountId: "acct-a",
-      body: { status: "onboarding_required", error: "Choose a public handle before contributing." },
+      body: { status: "onboarding_required", error: "Choose a public handle first." },
       httpStatus: 409,
     };
     const listed = await GET(get());
     expect(listed.status).toBe(200);
     expect(await listed.json()).toEqual({
       status: "onboarding_required",
-      error: "Choose a public handle before contributing.",
+      error: "Choose a public handle first.",
     });
 
     const created = await POST(
@@ -202,7 +202,7 @@ describe("GET/POST /api/wanted", () => {
     const res = await POST(
       post({
         action: "pending",
-        rawPaste: "mystery riverside from a mate",
+        rawPaste: "mystery riverside from a friend",
         sourceUrl: "https://www.tiktok.com/@x/video/1",
       }),
     );
@@ -333,7 +333,7 @@ describe("POST /api/wanted/resolve", () => {
   it("searches without an account identity", async () => {
     contributionIdentityState.resolution = {
       ok: false,
-      body: { status: "sign_in_required", error: "Sign in to contribute." },
+      body: { status: "sign_in_required", error: "Sign in first." },
       httpStatus: 401,
     };
     const res = await resolvePOST(

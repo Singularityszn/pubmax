@@ -111,7 +111,7 @@ export default function VenueImage({
         <div
           className={`venueImage venueImage--empty${venueName?.trim() ? " venueImage--named" : ""} ${className}`.trim()}
           role="img"
-          aria-label={venueName ? `No photo available for ${venueName}` : alt}
+          aria-label={venueName ? `No photo of ${venueName}` : alt}
         >
           <span aria-hidden="true">
             <ImageOff size={14} aria-hidden="true" />

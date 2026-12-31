@@ -58,7 +58,7 @@ describe("the memory league store", () => {
     let now = new Date("2026-11-01T12:00:00Z");
     const store = createMemoryLeagueStore({ now: () => now });
     await store.create(person(1), "Mine", "ABCDEFGH");
-    await store.create(person(2), "Mates", "BCDEFGHJ");
+    await store.create(person(2), "Friends", "BCDEFGHJ");
     await store.create(person(3), "Strangers", "CDEFGHJK");
     now = new Date("2026-11-02T12:00:00Z");
     await store.join(person(1), "BCDEFGHJ");
@@ -66,7 +66,7 @@ describe("the memory league store", () => {
     expect(await store.exportFor("u-1")).toEqual([
       { kind: "owned", name: "Mine", createdAt: "2026-11-01T12:00:00.000Z" },
       { kind: "membership", name: "Mine", joinedAt: "2026-11-01T12:00:00.000Z" },
-      { kind: "membership", name: "Mates", joinedAt: "2026-11-02T12:00:00.000Z" },
+      { kind: "membership", name: "Friends", joinedAt: "2026-11-02T12:00:00.000Z" },
     ]);
     expect(await store.exportFor("u-99")).toEqual([]);
   });

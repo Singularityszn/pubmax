@@ -12,7 +12,7 @@ export default function CrewMembers({ crew, busy, onRemove }: {
   return (
     <section aria-labelledby="crew-members-title">
       <h2 id="crew-members-title" className="crews__title">
-        Who is in
+Who&apos;s coming
       </h2>
       <ul className="crews__members">
         {crew.members.map((member) => (
@@ -54,7 +54,7 @@ export default function CrewMembers({ crew, busy, onRemove }: {
         ))}
       </ul>
       <Link<string> className="crewPage__planLink" prefetch={false} href={crewBoardPath(crew.crewId)}>
-        Crew leaderboard
+Group leaderboard
       </Link>
       <ReportPerson
         handles={crew.members

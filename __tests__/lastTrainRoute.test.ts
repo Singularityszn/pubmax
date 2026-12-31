@@ -77,6 +77,7 @@ function mockLastTrainResponses(
 }
 
 beforeEach(() => {
+  vi.setSystemTime(new Date("2026-12-15T20:00:00.000Z")); // an ordinary Tuesday: a holiday changes every answer
   vi.restoreAllMocks();
   setStations([]);
   __resetStableValueCache();
@@ -186,8 +187,7 @@ describe("GET /api/last-train when trains are not running", () => {
   )).json();
   const journeys = [{ hour: "24", minute: "10" }];
 
-  it.each(["", "&scope=stable"])("prints no timetable clock on Christmas Day%s, and does again on 27 December", async (scope) => {
-    vi.useFakeTimers();
+  it.each(["", "&scope=stable"])("prints no timetable clock on Christmas Day or New Year's Eve%s, and does on 27 December", async (scope) => {
     mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Friday Sunday", { victoria: "Planned Closure" });
     // 02:00 on Boxing Day still belongs to the Christmas Day service.
     for (const instant of ["2026-12-25T18:00:00.000Z", "2026-12-26T02:00:00.000Z"]) {
@@ -196,16 +196,16 @@ describe("GET /api/last-train when trains are not running", () => {
       expect(body).toMatchObject({ trains: [], departures: [] });
       if (!scope) expect(body.decision).toMatchObject({ decision: "train_risk", leaveByIso: null, disruptionSummary: "Victoria: Planned Closure" });
     }
-    // The clock goes back here, so the kept line status is not older than a minute.
-    __resetStableValueCache();
-    vi.setSystemTime(new Date("2026-12-24T18:00:00.000Z"));
-    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Thursday");
-    const eve = await read(scope);
-    expect(eve.trains).toEqual([]);
-    if (!scope) expect(eve.decision).toMatchObject({ decision: "train_risk", disruptionSummary: "Holiday timetable. Check TfL for tonight's last train." });
     vi.setSystemTime(new Date("2026-12-27T18:00:00.000Z"));
     mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Friday Sunday");
     expect((await read(scope)).trains).toMatchObject([{ clock: "00:10" }]);
+    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Thursday");
+    __resetStableValueCache(); // the clock goes back
+    const decision = { decision: "train_risk", leaveByIso: null, disruptionSummary: "Holiday timetable. Check TfL for tonight's last train." };
+    for (const eve of ["2026-12-24T18:00:00.000Z", "2026-12-31T20:00:00.000Z", "2027-01-01T00:05:00.000Z"]) {
+      vi.setSystemTime(new Date(eve));
+      expect(await read(scope)).toMatchObject({ trains: [], departures: [], ...(scope ? {} : { decision }) });
+    }
   });
 
   it("prints no weekday clock on a bank holiday that moved to a Monday", async () => {
@@ -335,7 +335,7 @@ describe("GET /api/last-train when trains are not running", () => {
     const res = await ask();
     const body = await res.json();
     expect(body).toMatchObject({ station: { id: "940GZZLUOXC" }, trains: [], departures: [], staticFallback: true });
-    expect(body.error).toMatch(/Couldn't reach TfL/);
+    expect(body.error).toMatch(/Couldn't get train times/);
     expect(body.decision?.leaveByIso ?? null).toBeNull();
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
@@ -515,7 +515,7 @@ describe("GET /api/last-train", () => {
 
     expect(responses.slice(0, 20).every((res) => res.status === 200)).toBe(true);
     expect(defined(responses[20]).status).toBe(429);
-    expect(await defined(responses[20]).json()).toEqual({ error: "Too many requests, slow down.", code: "RATE_LIMITED", retryable: true });
+    expect(await defined(responses[20]).json()).toEqual({ error: "Too many tries. Wait a minute.", code: "RATE_LIMITED", retryable: true });
   });
 
   it("does not spend the live-request budget on stable prefetches", async () => {
@@ -791,7 +791,7 @@ describe("GET /api/last-train", () => {
       expect(body.decision).toBeUndefined();
       expect(body.walkMinutes).toBeGreaterThan(0);
     } else {
-      expect(body.error).toMatch(/Couldn't reach TfL/);
+      expect(body.error).toMatch(/Couldn't get train times/);
       expect(body.staticFallback).toBe(true);
       expect(body.decision.decision).toBe("live_data_unavailable");
       expect(res.headers.get("cache-control")).toBe("no-store");

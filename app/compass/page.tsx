@@ -10,7 +10,7 @@ import PintCompass from "@/components/compass/PintCompass";
 export const metadata: Metadata = {
   title: "Pint compass",
   description:
-    "A needle that points at the cheapest listed pint within a short walk. Uses your location and your phone's compass.",
+    "Points you to the cheapest pint within a short walk. Uses your location and your phone's compass.",
   robots: { index: false, follow: true },
   alternates: { canonical: "/compass" },
 };

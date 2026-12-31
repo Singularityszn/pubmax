@@ -5,9 +5,9 @@ export default function UkPriceTotalsLine({ totals, className }: { totals?: UkPr
   if (!totals) return null;
   return (
     <p className={className} data-uk-price-totals>
-      <strong>{totals.listed.toLocaleString("en-GB")}</strong> listed drink prices and{" "}
+      <strong>{totals.listed.toLocaleString("en-GB")}</strong> drink prices and{" "}
       <strong>{totals.estimates.toLocaleString("en-GB")}</strong> estimates across{" "}
-      <strong>{totals.venues.toLocaleString("en-GB")}</strong> UK venues.
+      <strong>{totals.venues.toLocaleString("en-GB")}</strong> UK pubs and bars.
     </p>
   );
 }

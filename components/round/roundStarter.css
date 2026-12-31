@@ -225,6 +225,13 @@
   letter-spacing: 0.12em;
 }
 
+.roundStarterSuccess .shareLinkNotice {
+  margin: 0;
+  flex-basis: 100%;
+  order: 1;
+  font-size: var(--text-sm);
+}
+
 .roundStarterBoardLink {
   text-decoration: none;
   background: transparent !important;

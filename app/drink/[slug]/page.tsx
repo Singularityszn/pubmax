@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import DrinkBrandLandingContent, { drinkBrandAnswer, drinkBrandFaq } from "@/components/drinks/DrinkBrandLandingContent";
 import DrinkCategoryLandingPage, { drinkCategoryMetadata } from "@/components/drinks/DrinkCategoryLandingPage";
+import GuinnessZeroPage, { guinnessZeroMetadata } from "@/components/drinks/GuinnessZeroPage";
 import { checkedTitle } from "@/lib/answerFirst";
 import RegionalDrinkPrices from "@/components/drinks/RegionalDrinkPrices";
 import { REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPriceWindow";
@@ -20,6 +21,8 @@ import {
 } from "@/lib/drinkBrandLanding.server";
 import { loadDrinkBrandAreaLandingsForBrand } from "@/lib/drinkBrandAreaLanding.server";
 import { loadDrinkCategoryLanding, loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
+import { GUINNESS_ZERO_ROUTE, GUINNESS_ZERO_SLUG } from "@/lib/guinnessZero";
+import { loadGuinnessZeroLanding } from "@/lib/guinnessZero.server";
 import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
 import { pricedLandingBrandAreaLinks } from "@/lib/pricedLanding";
 
@@ -41,14 +44,20 @@ export const revalidate = 3600;
 export const dynamicParams = false;
 
 export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
-  const [brands, categories] = await Promise.all([loadDrinkBrandLandings(), loadDrinkCategoryLandings()]);
-  return [...brands.map(({ slug }) => ({ slug })), ...categories.map(({ page }) => ({ slug: page.slug }))];
+  const [brands, categories, zero] = await Promise.all([loadDrinkBrandLandings(), loadDrinkCategoryLandings(), loadGuinnessZeroLanding()]);
+  return [
+    ...brands.map(({ slug }) => ({ slug })),
+    ...categories.map(({ page }) => ({ slug: page.slug })),
+    ...(zero ? [{ slug: GUINNESS_ZERO_SLUG }] : []),
+  ];
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const category = await loadDrinkCategoryLanding(slug);
   if (category) return drinkCategoryMetadata(category);
+  const zero = slug === GUINNESS_ZERO_SLUG ? await loadGuinnessZeroLanding() : null;
+  if (zero) return guinnessZeroMetadata(zero);
   const landing = await loadDrinkBrandLanding(slug);
 
   if (!landing) {
@@ -84,6 +93,8 @@ export default async function DrinkBrandLandingPage({ params }: PageProps) {
   const { slug } = await params;
   const category = await loadDrinkCategoryLanding(slug);
   if (category) return <DrinkCategoryLandingPage landing={category} />;
+  const zero = slug === GUINNESS_ZERO_SLUG ? await loadGuinnessZeroLanding() : null;
+  if (zero) return <GuinnessZeroPage landing={zero} />;
   const landing = await loadDrinkBrandLanding(slug);
   if (!landing) notFound();
 
@@ -108,8 +119,13 @@ export default async function DrinkBrandLandingPage({ params }: PageProps) {
         areaPages={pricedLandingBrandAreaLinks(landing.slug, areaLandings)}
       />
       {regions && <RegionalDrinkPrices regions={regions} brand={landing.brandLabel} slug={landing.slug} cityPages={cityBeerPages} />}
+      {landing.slug === "guinness" && await loadGuinnessZeroLanding() ? (
+        <p className="drinkBrandDirectory__context">
+          <Link<string> prefetch={false} href={GUINNESS_ZERO_ROUTE}>Guinness 0.0 prices in UK pubs</Link>
+        </p>
+      ) : null}
       <p className="drinkBrandDirectory__context">
-        Choosing with friends? <Link href="/plan#compare-pubs" prefetch={false}>Compare the same order at up to three pubs</Link>.
+        Choosing with friends? <Link href="/plan#compare-pubs" prefetch={false}>Compare up to three pubs</Link>.
       </p>
     </main>
   );

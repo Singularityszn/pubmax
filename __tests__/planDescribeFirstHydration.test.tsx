@@ -428,7 +428,7 @@ describe("PlanComposer's hydration remount", () => {
     else setProviderAuthState("supabase", "signed-out");
     await act(async () => root!.render(createElement(PlanComposer)));
   }
-  const question = () => host!.querySelector('[aria-label="Choose a planning request"]');
+  const question = () => host!.querySelector('[aria-label="Choose a plan"]');
   const planTitle = () => host!.querySelector<HTMLInputElement>("#plan-title")!;
 
   it.each([["the owner", true], ["a guest", false]])("keeps an open Plan when a failed account check recovers for %s", async (_reader, account) => {
@@ -457,9 +457,9 @@ describe("PlanComposer's hydration remount", () => {
     expect(question()?.textContent).toContain("The Soho Arms");
     expect(host!.querySelectorAll("h1")).toHaveLength(1);
     expect(document.activeElement).toBe(planTitle());
-    expect([...host!.querySelectorAll('[role="status"]')].map((status) => status.textContent)).toContain("Which plan would you like to use?");
+    expect([...host!.querySelectorAll('[role="status"]')].map((status) => status.textContent)).toContain("Which plan do you want?");
     expect(generated()).toHaveLength(0);
-    await act(async () => button("Keep your existing plan").click());
+    await act(async () => button("Keep your plan").click());
     expect(document.activeElement).toBe(host!.querySelector("h1"));
     expect(planTitle().value).toBe("Birthday for Sam");
     expect(window.sessionStorage.getItem(PLAN_DRAFT_KEY)).toContain("The Soho Arms");

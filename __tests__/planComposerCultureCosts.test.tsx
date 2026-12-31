@@ -227,7 +227,7 @@ async function generateCultureRoute() {
     "Pint at Pub B: £6.10",
     "Pint at Pub C: £4.90",
   ]);
-  expect(opener.textContent).toContain("Partial subtotal: £16.20 each, before the costs below.");
+  expect(opener.textContent).toContain("£16.20 each, plus the costs below.");
   expect([...opener.querySelectorAll("[aria-label='Costs not known'] li")].map((line) => line.textContent))
     .toEqual(["Admission", "Food", "Transport"]);
 

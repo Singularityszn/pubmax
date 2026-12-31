@@ -29,7 +29,7 @@ export function VibesListingRow({ row, zoneIndex, distance, day }: { row: WhatsO
       <VibesCover title={row.placeName} venue={venue} />
       <div className="vibesRowBody">
         <h4 className="vibesRowTitle">{row.title}</h4>
-        <p className="vibesMeta"><Clock size={14} aria-hidden="true" /><span>{day ? `${day}, ` : ""}{row.startsAt ? vibesTime(row.startsAt) : row.timeEvidence ?? "Time to be confirmed"}</span></p>
+        <p className="vibesMeta"><Clock size={14} aria-hidden="true" /><span>{day ? `${day}, ` : ""}{row.startsAt ? vibesTime(row.startsAt) : row.timeEvidence ?? "Time not set yet"}</span></p>
         <div className="vibesMeta vibesMeta--priced"><MapPin size={14} aria-hidden="true" /><span>{row.placeName}</span>{pint ? <PintPriceBadge priceGbp={pint.priceGbp} label={pint.label} venueId={row.venueId} size="compact" /> : null}</div>{distance ? <p className="vibesMeta">{distance}</p> : null}
       </div>
     </Link>

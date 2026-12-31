@@ -37,7 +37,7 @@ async function lockInAPlan(
   await setFirstPintIn(page, 2 * 60);
   await page.getByRole("button", { name: "Regenerate route" }).click();
   await expect(page.getByText("Route refreshed.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Save plan" })).toBeEnabled();
   const claim = options.waitForAccountClaim
     ? page.waitForResponse(
         (response) =>
@@ -47,7 +47,7 @@ async function lockInAPlan(
         { timeout: RECOVERY_OBSERVATION_BUDGET_MS },
       )
     : null;
-  await page.getByRole("button", { name: "Lock it in" }).click();
+  await page.getByRole("button", { name: "Save plan" }).click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}/);
   if (claim) await claim;
   return page.url().replace(/#.*$/, "").split("/plan/")[1]!;

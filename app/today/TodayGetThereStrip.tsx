@@ -24,6 +24,8 @@ import { ReadyButton } from "@/components/ui/ready-button";
 // cancels on unmount or origin change. Honest states throughout: a prompt
 // before sharing, a calm line when TfL has nothing, never a fabricated time.
 
+import { currentTrainService, serviceDayEnd } from "@/lib/tflDailyTimetable";
+import { useTrainServiceDay } from "@/lib/useTrainServiceDay";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { LocateFixed, MapPin, X } from "lucide-react";
@@ -70,6 +72,11 @@ export default function TodayGetThereStrip() {
   const [locationStatus, setLocationStatus] = useState<LocationStatus>("idle");
   const [areaPickerAsked, setAreaPickerAsked] = useState(false);
   const [result, setResult] = useState<Result>(null);
+
+  // Expiry must not send the reader's location again.
+  useTrainServiceDay(() => {
+    if (result?.kind === "summary") setResult({ kind: "none" });
+  });
 
   const egressPoint = origin ? coarsenViewerPoint(origin) : null;
   const lat = egressPoint?.lat ?? null;
@@ -119,6 +126,7 @@ export default function TodayGetThereStrip() {
     if (lat === null || lng === null) return;
     // State settles only inside the async resolution/catch (never synchronously
     // in the effect body): the "Checking..." state is already the null default.
+    const end = serviceDayEnd(new Date());
     const controller = new AbortController();
     // Start the formatter and the timetable together, only after an origin is chosen.
     const failed = () => {
@@ -139,10 +147,16 @@ export default function TodayGetThereStrip() {
           ),
       },
       (body) => {
+        // Reject stale snapshots here. A failed schema check would resend the point.
+        if (!currentTrainService(body, end)) {
+          window.clearInterval(timer);
+          setResult({ kind: "none" });
+          return false;
+        }
         void formatter.then((module) => {
           if (!module || controller.signal.aborted) return;
           const show = () => {
-            const summary = module.summariseGetHome(body);
+            const summary = currentTrainService(body, end) ? module.summariseGetHome(body) : null;
             setResult(summary ? { kind: "summary", summary } : { kind: "none" });
           };
           show();
@@ -173,7 +187,7 @@ export default function TodayGetThereStrip() {
   return (
     <section className="todayCard" aria-labelledby="today-getthere-title" data-testid="today-get-there">
       <h2 className="todayCardTitle" id="today-getthere-title">
-        Your last train, before you commit to the night.
+        Last train home
       </h2>
 
       {origin && result?.kind === "summary" ? (
@@ -197,9 +211,9 @@ export default function TodayGetThereStrip() {
           {originLine ? <p className="todayOriginLine">{originLine}</p> : null}
           <p className="todayCardEmpty">
             {result.kind === "failed"
-              ? "Couldn’t load last train times."
-              : `Couldn’t find a last train ${origin.kind === "area" ? "there" : "near you"} just now.`}{" "}
-            Check TfL before you head out.
+              ? "Couldn’t load last trains."
+              : `No last train found ${origin.kind === "area" ? "there" : "near you"}.`}{" "}
+            Check TfL before you go.
           </p>
           <DisruptionLine lat={origin.lat} lng={origin.lng} />
           <div className="todayCardFootRow">

@@ -26,16 +26,16 @@ export const PHONE_CODE_RESEND_SECONDS = 60;
 export const PHONE_NUMBER_INVALID_MESSAGE =
   "Enter a UK mobile number, like 07700 900123.";
 export const PHONE_CODE_SENT_MESSAGE =
-  "If that number can get texts, a code is on its way.";
+  "We sent a code if that number can get texts.";
 export const PHONE_CODE_RATE_LIMIT_MESSAGE =
-  "Too many codes asked for. Wait a few minutes, then try again.";
+  "Too many codes. Wait a few minutes, then try again.";
 export const PHONE_CODE_SEND_ERROR_MESSAGE =
-  "We could not send a code right now. Try again shortly.";
+  "Couldn't send a code. Try again.";
 export const PHONE_CODE_FORMAT_MESSAGE = "Enter the code from the text.";
 export const PHONE_CODE_WRONG_MESSAGE =
-  "That code did not work. Check it, or send a new one.";
+  "That code didn't work. Check it, or send a new one.";
 export const PHONE_CODE_CHECK_ERROR_MESSAGE =
-  "We could not check that code right now. Try again shortly.";
+  "Couldn't check that code. Try again.";
 
 export type PhoneCodeRequestResult = {
   status: "sent" | "invalid" | "rate_limited" | "error";

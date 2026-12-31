@@ -17,8 +17,12 @@ import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { drinkCategoryRoute } from "@/lib/drinkCategoryLanding";
 import { loadDrinkCategoryBoroughLandings, loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
+import { GUINNESS_ZERO_ROUTE } from "@/lib/guinnessZero";
+import { loadGuinnessZeroLanding } from "@/lib/guinnessZero.server";
+import { lineCrawlPath, lineCrawls, lineCrawlLoader } from "@/lib/lineCrawls.server";
 import { buildNamedRoute, NAMED_ROUTES, namedRoutePath, type NamedRouteSlug } from "@/lib/namedRoutes";
 import { areaCanonicalRoute, areaLandingRoute, listAreaLandings } from "@/lib/areaLanding";
+import { newestSpoonsBeerRead } from "@/lib/spoonsBeerPrices.server";
 import { readSpoonsValue } from "@/lib/spoonsValue.server";
 import { pricePulseLastModified, publishedEditions } from "@/lib/pricePulse";
 import { PRICE_PULSE_EDITION_FILES } from "@/lib/pricePulseEditions";
@@ -28,6 +32,8 @@ import priceHistory from "@/public/data/price_history/london.json";
 import { drinkBrandPlaceRoute } from "@/lib/drinkBrandPlaceLanding";
 import { loadDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding.server";
 import { cityDrinkLandingRoute, cityLandingRoute } from "@/lib/cityPintLanding";
+import { CITY_CRAWL_ROUTES, cityCrawlRoutePath } from "@/lib/cityCrawlRoutes";
+import { loadCityCrawlRoute } from "@/lib/cityCrawlRoutes.server";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { loadTownPages } from "@/lib/ukTownPints.server";
 import { loadLondonDrinkExamples } from "@/lib/londonDrinkExamples.server";
@@ -100,6 +106,44 @@ async function dataFileModified(name: string): Promise<Date | undefined> {
   }
 }
 
+/** The newest pint price read for the page, or the ranking's own read date without one. */
+async function readSpoonsValueModified(): Promise<Date | undefined> {
+  const [priceRead, { pack }] = await Promise.all([newestSpoonsBeerRead(), readSpoonsValue()]);
+  const read = priceRead ?? pack?.provenance.retrievedAt;
+  return read ? new Date(read) : undefined;
+}
+
+async function guinnessZeroEntries(): Promise<MetadataRoute.Sitemap> {
+  const landing = await loadGuinnessZeroLanding();
+  if (!landing) return [];
+  return [{
+    url: `${SITE_URL}${GUINNESS_ZERO_ROUTE}`,
+    lastModified: newestReadDate([landing.newestOn]),
+    changeFrequency: "weekly",
+    priority: 0.75,
+  }];
+}
+
+async function lineCrawlEntries(): Promise<MetadataRoute.Sitemap> {
+  const loadLineCrawl = lineCrawlLoader();
+  return Promise.all(lineCrawls.map(async (line) => ({
+    url: `${SITE_URL}${lineCrawlPath(line.slug)}`,
+    lastModified: newestReadDate((await loadLineCrawl(line)).map(({ observedAt }) => observedAt || undefined)),
+    changeFrequency: "weekly" as const,
+    priority: 0.6,
+  })));
+}
+
+async function cityCrawlEntries(): Promise<MetadataRoute.Sitemap> {
+  const routes = await Promise.all(CITY_CRAWL_ROUTES.map(async (entry) => ({ entry, ...(await loadCityCrawlRoute(entry)) })));
+  return routes.filter(({ fallback }) => !fallback).map(({ entry, route }) => ({
+    url: `${SITE_URL}${cityCrawlRoutePath(entry.slug)}`,
+    lastModified: newestReadDate(route.stops.map(({ pint }) => pint?.readDay)),
+    changeFrequency: "weekly" as const,
+    priority: 0.6,
+  }));
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // loadHistoricPubs() swallows read errors to [] (shared lib contract), and the
   // historic index is never empty in practice (346 cited pubs), so an empty read
@@ -125,7 +169,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     drinkBrandAreaLandings,
     boroughBeers,
     stationBeers,
-    spoonsValueRead,
+    spoonsValueModified,
     regions,
     cityPages,
     londonDrinks,
@@ -140,15 +184,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     loadDrinkBrandAreaLandings(),
     loadDrinkBrandPlaceLandings("borough"),
     loadDrinkBrandPlaceLandings("station"),
-    readSpoonsValue(),
+    readSpoonsValueModified(),
     loadRegionalPubPints(),
     loadCityPages(),
     loadLondonDrinkExamples(),
     ukPriceBundleReader(),
   ]);
-  const spoonsValueModified = spoonsValueRead.pack
-    ? new Date(spoonsValueRead.pack.provenance.retrievedAt)
-    : undefined;
   const pintIndexPublished = new Date(pintIndexSnapshot.generatedAt);
 
   const entries: MetadataRoute.Sitemap = [];
@@ -180,6 +221,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/stations", priority: 0.8, changeFrequency: "weekly", lastModified: pricesModified },
     { path: "/pint-index", priority: 0.8, changeFrequency: "monthly", lastModified: pintIndexPublished },
     { path: "/historic", priority: 0.8, changeFrequency: "weekly", lastModified: historicModified },
+    { path: "/historic?listed=1", priority: 0.7, changeFrequency: "weekly", lastModified: historicModified },
     // Pub of the week turns each Monday through the same cited history list.
     { path: "/guides", priority: 0.6, changeFrequency: "weekly", lastModified: historicModified },
     // The pint price time machine. Its own history file dates it: the rows are
@@ -190,13 +232,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       lastModified: new Date(`${priceHistory.generatedAt}T00:00:00.000Z`),
     },
-    // The Spoons value ranking. Its own content dates it: the figures are an
-    // imported edition and nothing we run advances them, so it changes when a
-    // re-import lands and not on our build clock.
+    // The Wetherspoons prices and ranking. The newest pint price dates the page,
+    // so it changes when a price refresh lands and not on our build clock.
     {
       path: "/spoons-value",
       priority: 0.6,
-      changeFrequency: "yearly",
+      changeFrequency: "weekly",
       lastModified: spoonsValueModified,
     },
     // Price Pulse changes when the owner approves an edition, so its own
@@ -311,6 +352,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
+  entries.push(...await guinnessZeroEntries());
+
   // Area root pages: every London Night Area with the area floor of priced
   // pubs (lib/areaLanding.ts, captain 30 Oct 2026). Same dataset read as the
   // rows above, so the route and this list cannot disagree.
@@ -389,6 +432,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     });
   }
+
+  entries.push(...await cityCrawlEntries());
+  entries.push(...await lineCrawlEntries());
 
   // Landmark story chapters.
   for (const landmark of landmarks) {

@@ -11,7 +11,7 @@ import "server-only";
 // Same dual-backend seam as lib/weatherSnapshotStore.ts / lib/areaDemandStore.ts:
 // Supabase when env keys exist, process-memory otherwise, chosen at the single
 // walkRouteStore() seam. Every op is fail-soft — a cache miss/failure just means
-// the leg gets routed (or drawn straight), never a broken map.
+// the leg gets routed again (or stays off the map), never a broken map.
 
 import { createDualBackendStore, createFailSoftGuard } from "@/lib/storeBackend";
 import { requireSupabaseAdmin } from "@/lib/supabase";
@@ -110,8 +110,22 @@ export const supabaseWalkRouteStore: WalkRouteStore = {
   },
 };
 
+/** Raise this when the question to the router changes, or a leg keeps its old answer for 30 days. 2: no ferries. */
+const ROUTER_QUESTION = 2;
+
+function underCurrentQuestion(store: WalkRouteStore): WalkRouteStore {
+  const current = (key: string) => `v${ROUTER_QUESTION}:${key}`;
+  return {
+    getLeg: (key) => store.getLeg(current(key)),
+    putLeg: (key, coordinates) => store.putLeg(current(key), coordinates),
+  };
+}
+
 /** The single backend selection point (mirrors the other stores). */
-export const walkRouteStore = createDualBackendStore(memoryWalkRouteStore, supabaseWalkRouteStore);
+export const walkRouteStore = createDualBackendStore(
+  underCurrentQuestion(memoryWalkRouteStore),
+  underCurrentQuestion(supabaseWalkRouteStore),
+);
 
 /** Test-only: clear the in-memory rows. */
 export function __resetWalkRouteStore(): void {

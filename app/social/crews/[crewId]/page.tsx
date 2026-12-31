@@ -31,7 +31,7 @@ type PageProps = {
 // beside this route, so Next attaches the card image.
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { crewId } = await params;
-  const plain: Metadata = { title: "Crew", robots: CREW_ROBOTS };
+  const plain: Metadata = { title: "Group", robots: CREW_ROBOTS };
   if (!isCrewId(crewId)) return plain;
   const result = await loadOpenCrawlShareCard(crewId);
   if (!result.ok) return plain;

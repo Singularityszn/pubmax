@@ -113,7 +113,7 @@ function SocialLinksEditorBody(): React.JSX.Element | null {
       setNotice(`${socialProviderLabel(provider)} added.`);
       setLoadNonce((nonce) => nonce + 1);
     } else {
-      setNotice(errorMessageFrom(body, "That link could not be saved. Try again."));
+      setNotice(errorMessageFrom(body, "Couldn't save that link. Try again."));
     }
     setBusy(false);
   }
@@ -128,7 +128,7 @@ function SocialLinksEditorBody(): React.JSX.Element | null {
       body: JSON.stringify({ action: "set_discoverable", discoverable, username: connection.username }),
     }, { requiresIdentity: true }).catch(() => null);
     if (response?.ok) setLoadNonce((nonce) => nonce + 1);
-    else setNotice("Could not change handle search. Try again.");
+    else setNotice("Couldn't change that. Try again.");
     setBusy(false);
   }
 
@@ -149,7 +149,7 @@ function SocialLinksEditorBody(): React.JSX.Element | null {
       window.location.assign(body.authorizeUrl);
       return;
     }
-    setNotice(errorMessageFrom(body, "That connection is unavailable."));
+    setNotice(errorMessageFrom(body, "That site isn't available."));
     setBusy(false);
   }
 
@@ -164,7 +164,7 @@ function SocialLinksEditorBody(): React.JSX.Element | null {
       setNotice(`${socialProviderLabel(target)} removed.`);
       setLoadNonce((nonce) => nonce + 1);
     } else {
-      setNotice("That link could not be removed. Try again.");
+      setNotice("Couldn't remove that link. Try again.");
     }
     setBusy(false);
   }
@@ -177,9 +177,9 @@ function SocialLinksEditorBody(): React.JSX.Element | null {
   return (
     <section className="socialLinks" aria-labelledby="social-links-title">
       <h3 id="social-links-title" className="socialLinksTitle">
-        Link your socials
+        Social links
       </h3>
-      <p className="socialLinksLede">Add the accounts you want people to find you on.</p>
+      <p className="socialLinksLede">These show on your profile.</p>
 
       <SocialConnectionActions
         providers={providers}
@@ -188,7 +188,7 @@ function SocialLinksEditorBody(): React.JSX.Element | null {
 
       {state === "unavailable" ? (
         <p className="socialLinksNote" role="status">
-          Your links could not be loaded. Try again in a moment.
+          Couldn&rsquo;t load your links. Try again.
         </p>
       ) : null}
 

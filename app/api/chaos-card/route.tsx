@@ -141,7 +141,7 @@ export async function GET(request: Request) {
               letterSpacing: 2,
             }}
           >
-            Chaos Score
+            Pub crawl
           </div>
         </div>
 

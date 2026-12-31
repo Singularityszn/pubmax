@@ -25,7 +25,7 @@ type PricedRow = {
 };
 
 // Every alternative comes from the generator's list for the plan's own area.
-const SWAPPED_IN_AREA_REASON = "Another pub the plan found in this area.";
+const SWAPPED_IN_AREA_REASON = "Also in this area.";
 
 /** A cheap ask or a budget makes price the rule a swap must keep. */
 export function isPriceLedAsk(context: Partial<Pick<NightContext, "budget" | "budgetLimitPence">> | null): boolean {

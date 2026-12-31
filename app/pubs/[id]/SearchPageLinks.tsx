@@ -11,7 +11,7 @@ export default function SearchPageLinks({ page }: { page: SearchPubPage }) {
   return (
     <section className="pubPage__section" aria-labelledby="pub-nearby-title">
       <h2 id="pub-nearby-title">More pubs with drink prices</h2>
-      <p className="pubPage__note">Distances are as the crow flies.</p>
+      <p className="pubPage__note">Straight-line distances.</p>
       <ul className="pubPage__nearby">
         {page.nearby.map(({ id, name, metres }) => (
           <li key={id}>

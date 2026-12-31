@@ -30,7 +30,7 @@ describe("cheersTapFeedback", () => {
 
     // The prompt is shown, in the app's claim-a-handle voice…
     expect(feedback.prompt).toBe(CHEERS_GATE_PROMPT);
-    expect(CHEERS_GATE_PROMPT).toMatch(/sign in or claim a handle/i);
+    expect(CHEERS_GATE_PROMPT).toMatch(/sign in or choose a handle/i);
     // …and the button must drop its optimistic override: with pending cleared
     // the view snaps back to the authoritative pre-flip base — the revert.
     expect(feedback.revertOptimistic).toBe(true);

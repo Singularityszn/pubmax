@@ -45,9 +45,9 @@ export default function DutyComparisons({ areas }: { areas: DutyArea[] }) {
   if (!areas.length) return null;
   return (
     <section id="duty-comparisons" className="pintIndexSection" aria-labelledby="duty-heading">
-      <h2 id="duty-heading" className="listingSectionTitle">Prices either side of the duty change</h2>
+      <h2 id="duty-heading" className="listingSectionTitle">Prices before and after the duty change</h2>
       <p className="listingSectionDek">
-        The last Pint Drop before {DUTY_CENSUS_DAYS.riseLong} and the first afterwards, for the same drink and serving at the same pub.
+        The last price logged before {DUTY_CENSUS_DAYS.riseLong} and the first after, for the same drink and size at the same pub.
         {" "}<a className="listingLink" href={DUTY_CENSUS.source.url}>Duty change on GOV.UK</a>
       </p>
       {areas.map(({ name, pairs }) => {

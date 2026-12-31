@@ -121,14 +121,13 @@ import {
   type BasemapProvider,
 } from "@/components/map/canvas/tokens";
 import {
-  createPubPinBuilder, routeLegTimes, routeToLegTimes, routeToLine, routeToStops,
+  createPubPinBuilder, routeLegTimes, routeToLegTimes, routeToStops,
   bandCorridorGeoJSON, landmarksToGeoJSON, PIN_ENTRANCE_BUCKETS,
 } from "@/lib/mapGeoJson";
 import type { VenueWhatsOnSummary } from "@/lib/whatsOnBadges";
 import {
   applyPoiCategoryVisibility,
   TONIGHT_OPPORTUNITY_LAYERS, pubIconOpacityExpr,
-  routeLineShowsDash,
   pinEntranceIconOpacityExpr,
   selectedPinIconSizeExpr, selectedPinFilter, pinSortKeyExpr, pinPriceLabelExpr, pricePillFilter,
   selectedPricePillFilter, clusterEntranceProgress,
@@ -1764,7 +1763,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       // MapLibre embeds the browser's statusMessage as JSON in error.message.
       let embedded = "";
       const rawMessage =
-        error instanceof Error ? error.message : "Map could not start in this browser.";
+        error instanceof Error ? error.message : "The map couldn't start in this browser.";
       try {
         const parsed = JSON.parse(rawMessage);
         if (parsed && typeof parsed.message === "string") embedded = parsed.message;
@@ -1806,7 +1805,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
             : {
                 kind: "constructor",
                 noWebgl: true,
-                message: "This browser can't run the map. It needs WebGL.",
+                message: "This browser can't show the map. It needs WebGL.",
                 detail: detail || undefined,
               },
         ),
@@ -2436,7 +2435,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
               error instanceof Error ? error.message : "Scene build threw unexpectedly";
             settleSceneError({
               kind: "tiles",
-              message: "The map loaded tiles but couldn't finish drawing pubs.",
+              message: "The map couldn't draw the pubs.",
               detail,
             });
           }
@@ -2918,7 +2917,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         reportMapError({
           kind: "tiles",
           message:
-            "The map couldn't load its tiles right now.",
+            "The map couldn't load.",
           detail,
         });
       });
@@ -3365,7 +3364,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           // No gesture in the words: the same rule the five notices in
           // components/map/canvas/pinRevealCoordinator.ts carry, because this
           // one is read at 1440 with a mouse too.
-          message: "The map lost its graphics. Try again to reload the map.",
+          message: "The map stopped. Try again.",
         });
       });
     };
@@ -3532,7 +3531,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           reportMapError({
             kind: "no-frame",
             message:
-              "The map opened but did not draw anything. This browser or device cannot show the map right now.",
+              "This browser or device can't show the map.",
             detail: `No basemap frame within ${Math.round(FIRST_FRAME_TIMEOUT_MS / 1000)}s`,
           }),
         );
@@ -3678,7 +3677,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     });
     const motion = createMapMotion(map, {
       selectedId: () => selectedIdRef.current,
-      hasDash: () => routeLineShowsDash(routeLineRef.current),
       reduced: () => reducedRef.current,
       entering: () => pinEntranceActiveRef.current,
       entranceFrame(now) {
@@ -4078,7 +4076,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   // Route + selection ring → sources/filter.
   const routeCoordKey = route.map((v) => `${v.longitude},${v.latitude}`).join(";");
   useEffect(() => {
-    routeLineRef.current = walk ? curatedWalkLine(walk) : walkRouting?.line ?? routeToLine(route);
+    routeLineRef.current = walk ? curatedWalkLine(walk) : walkRouting?.line ?? { type: "FeatureCollection", features: [] };
     routeStopsRef.current = routeToStops(route, Boolean(walk));
     routeLegTimesRef.current = walk ? { type: "FeatureCollection", features: [] }
       : walkRouting?.legs ? routeLegTimes(walkRouting.legs, route) : routeToLegTimes(route);
@@ -4245,7 +4243,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     if (!mapReady) return;
     const stops = palWalkStopsFromKey(routeCoordKey);
     if (stops.length > 1) {
-      walkPals({ key: routeCoordKey, stops, path: walkRouting ? palWalkPathFrom(walkRouting.line) : stops, road: walkRouting?.line.features.some((feature) => feature.properties?.source === "ors") });
+      const road = Boolean(walk) || walkRouting?.source === "ors";
+      walkPals({ key: routeCoordKey, stops, path: road ? palWalkPathFrom(routeLineRef.current) : stops, road });
       const stop = selectedVenueId ? routeIds.split(",").indexOf(selectedVenueId) : -1;
       const visitKey = `${routeCoordKey}|${selectedVenueId}`;
       if (stop >= 0 && visitKey !== palVisitKeyRef.current && !palLeadKeyRef.current) palMarkerRef.current?.visit(stop);
@@ -4268,7 +4267,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     const speech = palPerchSpeechForPin(palSpokePerchRef.current, venue?.id ?? null, pin?.properties);
     palSpokePerchRef.current = speech.spoken;
     if (speech.say !== undefined) palMarkerRef.current?.say(speech.say);
-  }, [routeCoordKey, routeIds, selectedVenueId, venues, venueSignals, favoritePint, drinkCategory, lensPrices, spoonsValue, mapReady, walkPals, ownPal, walkRouting]);
+  }, [routeCoordKey, routeIds, selectedVenueId, venues, venueSignals, favoritePint, drinkCategory, lensPrices, spoonsValue, mapReady, walkPals, ownPal, walk, walkRouting]);
 
   // Tonight's next stop: the reader's Pal waits beside it and, tapped there,
   // opens it the way a tapped route stop does.
@@ -4693,13 +4692,13 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     // hides Retry, since a re-init can't conjure a context that doesn't exist);
     // every other kind gets an honest one-liner and a Retry that fully re-inits.
     const heading = error.noWebgl
-      ? "Map unavailable"
+      ? "Couldn't load the map"
       : error.kind === "tiles"
-        ? "Map tiles unavailable"
+        ? "Map couldn't load"
         : error.kind === "no-frame"
           ? "Map couldn't draw"
           : error.kind === "context-lost"
-            ? "Map lost its graphics"
+            ? "Map stopped"
             : "Map couldn't start";
     // Static venue alternative: the slim pin index needs no WebGL, so surface
     // the cheapest pours as tappable rows (opening the DOM venue sheet) plus

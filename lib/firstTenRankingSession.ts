@@ -12,7 +12,7 @@ export function firstTenCount(entries: readonly Pick<SocialPubRankingEntry, "ven
 }
 
 export function firstTenProgressLine(count: number): string {
-  return count >= FIRST_TEN_GOAL ? "Your first ten are in." : `${count} of ${FIRST_TEN_GOAL} ranked`;
+  return count >= FIRST_TEN_GOAL ? "You ranked ten pubs." : `${count} of ${FIRST_TEN_GOAL} ranked`;
 }
 
 /**

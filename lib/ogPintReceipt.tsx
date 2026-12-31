@@ -139,7 +139,7 @@ export function OgPintReceipt({
           </div>
         ) : (
           <div style={{ display: "flex", fontSize: 24, color: PAPER_SOFT }}>
-            This pint isn&rsquo;t on the wall.
+            Post not found
           </div>
         )}
       </div>

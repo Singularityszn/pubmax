@@ -1,12 +1,11 @@
 "use client";
 
-import { offlineOrMessage } from "@/lib/apiErrorMessage";
-
-import { Copy, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import RoundShare from "@/components/round/RoundShare";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { writeActiveRoundCode } from "@/lib/activeRound";
 import { normalizeHandle } from "@/lib/profiles";
@@ -97,7 +96,6 @@ export default function RoundStarter({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [startedCode, setStartedCode] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const ownerChanged = stateOwnerRef.current !== roundOwnerKey;
@@ -110,7 +108,6 @@ export default function RoundStarter({
         setBusy(false);
         setError(null);
         setStartedCode(null);
-        setCopied(false);
       }
       setHandle(
         roundHandleForIdentity(
@@ -127,24 +124,11 @@ export default function RoundStarter({
 
   const hasSeeds = Boolean(seedStops && seedStops.length > 0);
 
-  async function copyCode(code: string) {
-    setError(null);
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setError(
-        offlineOrMessage("Could not copy Round code. Try again.")
-      );
-    }
-  }
-
   async function start(event: React.FormEvent) {
     event.preventDefault();
     const clean = normalizeHandle(handle);
     if (!clean) {
-      setError("Pick a handle to start a Round.");
+      setError("Enter a handle to start a round.");
       return;
     }
     if (!roundIdentity) {
@@ -202,25 +186,17 @@ export default function RoundStarter({
     return (
       <div className={`${formClass} roundStarterSuccess`} role="status" aria-live="polite">
         <span className="roundStarterBadge">
-          <Users size={14} aria-hidden="true" /> Round is live
+          <Users size={14} aria-hidden="true" /> Round started
         </span>
-        <h2 className="roundStarterTitle">Share the code</h2>
-        <p className="roundStarterBlurb">
-          Friends join with this code. You stay on the map. Open the Round board anytime.
-        </p>
+        <h2 className="roundStarterTitle">Invite your friends</h2>
+        <p className="roundStarterBlurb">They can join with the link or this code.</p>
         <p className="roundStarterCode" data-testid="round-starter-code">
           {startedCode}
         </p>
         <div className="roundStarterRow">
-          <button
-            type="button"
-            className="crawlPrimaryBtn"
-            onClick={() => void copyCode(startedCode)}
-          >
-            <Copy size={16} aria-hidden="true" /> {copied ? "Copied" : "Copy"}
-          </button>
+          <RoundShare code={startedCode} />
           <Link href={`/rounds/${startedCode}`} className="crawlPrimaryBtn roundStarterBoardLink">
-            Open Round board
+            Open round
           </Link>
         </div>
         {error ? <p role="status">{error}</p> : null}
@@ -234,13 +210,13 @@ export default function RoundStarter({
           tell, and the heading already says what this is. */}
       {bare ? null : (
         <h2 className="roundStarterTitle">
-          {hasSeeds ? "Invite friends to this plan" : "Start a round"}
+          {hasSeeds ? "Start a round for this plan" : "Start a round"}
         </h2>
       )}
       <p className="roundStarterBlurb">
         {hasSeeds
-          ? "Turn this plan into a Round. Friends join with a short code, and the stops are already queued."
-          : "A group crawl that builds itself. Friends join with a short code, and the route grows as everyone drops pints."}
+          ? "Friends join with a link. The pubs are already added."
+          : "Friends join with a link. Keep track of who paid for each round."}
       </p>
       {/* A real label above the field, never a placeholder standing in for
           one. The drawer's dense copy keeps it for screen readers alone. */}

@@ -108,7 +108,7 @@
         "venue_prices"
       ],
       "answerIncludes": [
-        "listed pub"
+        "Name a pub"
       ]
     },
     "heritage-lamb": {
@@ -117,7 +117,7 @@
         "venue_heritage"
       ],
       "answerIncludes": [
-        "I cannot tell which pub you mean. Choose the pub on the map, then ask about its history."
+        "Which pub do you mean? Choose it on the map, then ask again."
       ]
     },
     "map-open-lamb": {
@@ -173,7 +173,7 @@
         "venue_prices"
       ],
       "answerIncludes": [
-        "listed pub"
+        "Name a pub"
       ]
     },
     "report-crowd-lamb": {

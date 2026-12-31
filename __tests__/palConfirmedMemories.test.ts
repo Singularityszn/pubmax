@@ -115,7 +115,7 @@ describe("confirmed Pub Pal memories in the agent loop", () => {
       deadline: Date.now() + 10_000,
       memories: null,
     });
-    expect(unavailable.message).toMatch(/could not be read/i);
+    expect(unavailable.message).toMatch(/couldn't load your memories/i);
     expect(unavailable.message).not.toContain("£26.80");
     await bindPubPalToolTurn("conv_spendother01", STRANGER, "london");
     await appendOwnedPubPalUserTurn("conv_spendother01", STRANGER, { role: "user", content: "What did I spend last time?" }, "london");
@@ -124,7 +124,7 @@ describe("confirmed Pub Pal memories in the agent loop", () => {
       deadline: Date.now() + 10_000,
       memories: await readConfirmedPalMemories(STRANGER, "What did I spend last time?"),
     });
-    expect(empty.message).toMatch(/don't have a confirmed past-night report/i);
+    expect(empty.message).toMatch(/don't have a report of a past night/i);
     expect(empty.message).not.toContain("£26.80");
     expect(JSON.stringify(await (await recall("conv_spendother01")).json())).not.toContain("26.80");
   });

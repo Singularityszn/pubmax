@@ -1091,13 +1091,7 @@
   .planIntake__palEntry a:hover { color: var(--ink); }
 }
 .planIntake__header > div { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; }
-.planIntake__kicker,
-.planIntake__count,
-.planIntake__eyebrow { margin: 0; }
-/* A kicker is a label, so it takes muted ink, never coral (docs/DESIGN_SYSTEM.md
-   "Coral is spent twice"). Continue is the step's one coral. */
-.planIntake__kicker,
-.planIntake__eyebrow { color: var(--color-text-muted); font-size: var(--text-2xs); font-weight: 850; letter-spacing: 0.01em; }
+.planIntake__count { margin: 0; }
 .planIntake__count { color: var(--muted); font-size: var(--text-xs); font-weight: 720; }
 .planIntake__describe,
 .planIntake__back,
@@ -1273,12 +1267,6 @@
   line-height: 1.35;
 }
 
-.planComposer__templatesLead {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
 .planComposer__templateRow {
   display: flex;
   flex-wrap: wrap;
@@ -1450,7 +1438,6 @@
   cursor: pointer;
 }
 .planComposer__swap:disabled { opacity: 0.48; cursor: not-allowed; }
-.planComposer__previewLabel { margin-left: 8px; color: var(--muted); font-size: var(--text-2xs); font-weight: 700; letter-spacing: 0.03em; text-transform: none; }
 .planComposer__routeStatus { min-height: 1.35em; margin: 0 0 18px 56px; color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
 /* Culture Crawl opener. It sits above stop 1 and is deliberately unnumbered:
    a number would read as a fourth Stop, and this is a thing to see, not a pub
@@ -2071,7 +2058,7 @@ html[data-theme="dark"] .planPage {
   top: 0;
   bottom: 0;
   left: 25px;
-  border-left: 2px dashed color-mix(in srgb, var(--route-line) 55%, var(--line));
+  border-left: 3px solid var(--route-line);
 }
 .planStop__walkLabel {
   margin-left: 52px;

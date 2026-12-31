@@ -125,7 +125,7 @@ describe("palTasteAsk", () => {
     });
     expect(palTasteAsk(taste, known)).toEqual({
       query: "quiet pub in Soho under £6",
-      because: "Going off Soho, your usual patch, the quiet pints you log and about what you usually pay.",
+      because: "Going off Soho, your usual area, the quiet pints you log and about what you usually pay.",
     });
   });
 });

@@ -8,8 +8,8 @@ import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { discardBody } from "@/lib/responseBody";
 import type { PubPalMemoryKind } from "@/lib/palMemoryKinds.mjs";
 
-const SAVE_FAILED = "Couldn't save that memory.";
-const CARD_STALE = "That memory has changed since this card was made. Ask the Pal again.";
+const SAVE_FAILED = "Couldn't save that memory. Try again.";
+const CARD_STALE = "That memory has changed. Ask Pal again.";
 
 type ConfirmOutcome = { ok: true } | { ok: false; error: string; needsSignIn?: boolean };
 
@@ -32,7 +32,7 @@ export async function confirmPalMemoryProposal(
   auth: AccountAuthSnapshot | null,
   request?: typeof fetch,
 ): Promise<ConfirmOutcome | null> {
-  if (!auth) return { ok: false, error: "Sign in to keep a Pal memory.", needsSignIn: true };
+  if (!auth) return { ok: false, error: "Sign in to save a memory.", needsSignIn: true };
   if (claimedCards.has(input.id)) return null;
   claimedCards.add(input.id);
   const outcome = await postMemory(input, auth, request);
@@ -93,7 +93,7 @@ async function postMemory(
     }
     if (response.status === 401) {
       discardBody(response);
-      return { ok: false, error: "Sign in to keep a Pal memory.", needsSignIn: true };
+      return { ok: false, error: "Sign in to save a memory.", needsSignIn: true };
     }
     if (!response.ok) {
       const body = (await response.json().catch(() => ({}))) as unknown;

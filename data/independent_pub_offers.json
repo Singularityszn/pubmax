@@ -5063,6 +5063,59 @@
         {"title": "Glengoyne whisky flight for £21", "terms": "Three samples of increasing age. Ask about the measures."},
         {"title": "Add a liqueur to an affogato for £3", "terms": "Order the £6 affogato. Choose Kahlua, Frangelico, Disaronno or Cointreau."}
       ]
+    },
+    "venue-uk-n6911709689": {
+      "name": "The Peacock Lounge", "address": "Derby, DE22 2QN",
+      "source": "https://thepeacocklounge.co.uk/food-drink/", "checkedAt": "2026-12-31T11:57:25.713Z",
+      "offers": [
+        {"title":"Afternoon tea with prosecco for £25 per person","terms":"Includes a glass of prosecco. Book for at least two people with 48 hours’ notice. Payment required."},
+        {"title":"Afternoon tea with champagne for £25 per person","terms":"Includes a glass of champagne. Book for at least two people with 48 hours’ notice. Payment required."}
+      ]
+    },
+    "venue-uk-w1416509738": {
+      "name": "Railway Tavern", "address": "2, Station Road, Longfield, DA3 7QD",
+      "source": "https://railwaytavernlongfield.co.uk/menus/", "checkedAt": "2026-12-31T11:59:22.816Z",
+      "offers": [
+        {"title":"Two cocktails for £14","terms":"Check which cocktails qualify and when the offer runs."}
+      ]
+    },
+    "venue-uk-w225123988": {
+      "name": "Black Bull Hotel", "address": "38, Market Street, Kirkby Stephen, CA17 4QW",
+      "source": "https://www.blackbullkirkbystephen.co.uk/drink/", "checkedAt": "2026-12-31T12:05:53.865Z",
+      "offers": [
+        {"title":"Double a listed gin for £2 extra","terms":"Pay the single price plus £2. No volume stated. The pub lists Beefeater London Dry, Pink Strawberry and Blood Orange, Warner’s Raspberry, Bombay Sapphire and Citron Presse, Whitley Neill Rhubarb & Ginger and Blackberry, and Hendrick’s."},
+        {"title":"Double a listed vodka for £2 extra","terms":"Pay the single price plus £2. No volume stated. The pub lists Absolut Original and Citron, Au Vodka Raspberry and Blue Raspberry, Eristoff Original and Passionfruit, and Grey Goose."},
+        {"title":"Double a listed rum for £2 extra","terms":"Pay the single price plus £2. No volume stated. The pub lists Bacardi Spiced and Carta Blanca, Lamb’s Navy, Sailor Jerry, Kraken Black Spiced and Black Cherry, and Bumbu."}
+      ]
+    },
+    "venue-uk-n624518337": {
+      "name": "Percival's Rest", "address": "West Street, ME17 1HX",
+      "source": "https://www.percivalsrest.com/_files/ugd/995a14_98572b6d56bd4492b158ca9a00f33f4d.pdf", "checkedAt": "2026-12-31T12:36:37.380Z",
+      "offers": [
+        {"title":"Tea for two from £3","terms":"English Breakfast, Earl Grey or green tea costs £3 for two. Assam, peppermint, chamomile or rosehip and hibiscus costs £3.50 for two."},
+        {"title":"Tea for four from £4.50","terms":"The £4.50 refillable Chinese tea is jasmine, oolong or Tieguanyan. English Breakfast, Earl Grey or green tea costs £5 for four. Assam, peppermint, chamomile or rosehip and hibiscus costs £5.50 for four."},
+        {"title":"Syrup for £1 extra","terms":"The £1 covers the syrup only. Pay the regular price for the hot drink."}
+      ]
+    },
+    "venue-uk-w444883292": {
+      "name": "Golden Fleece", "address": "Folly Lane, SN12 8HB",
+      "source": "https://ilvellodoro.co.uk/wp-content/uploads/2026/10/Il-Vello-DOro-Desserts-and-Hot-Drinks-Menu-October-2026.pdf", "checkedAt": "2026-12-31T12:35:59.949Z",
+      "offers": [
+        {"title":"Sample menu at Il Vello d’Oro · coffees from £3","terms":"Restaurant prices may change. Espresso or black coffee £3, double espresso or white coffee £3.50, cappuccino, latte or hot chocolate £4.50. Decaf costs 50p extra."},
+        {"title":"Sample menu at Il Vello d’Oro · teas at £3","terms":"Restaurant prices may change. English tea, Earl Grey, green tea or the selection of fruit teas and infusions costs £3."},
+        {"title":"Sample menu at Il Vello d’Oro · liqueur coffees from £7","terms":"Restaurant prices may change. Sambuca espresso £7. English coffee, brandy coffee, Italian Classico, Seville coffee, Calypso coffee, Baileys coffee and Irish coffee £7.50 each."}
+      ]
+    },
+    "venue-uk-n14116168334": {
+      "name": "Teds Place", "address": "305a, North End Road, London, W14 9NS",
+      "source": "https://tedsplaceuk.co.uk/", "checkedAt": "2026-12-31T12:34:59.448Z",
+      "offers": [
+        {"title":"Teds Place · standard entry £6 extra","terms":"Admission varies by event. Men only on Tuesday and Friday. Tuesday’s Unwrapped is 18+ and free for ages 18 to 29 with ID. Monday’s Teds Local advertises free entry for women. Check dates and eligibility with the venue. Saturday entry is for DARE only on the first Saturday of the month. Closed 30 December 2026 to 1 January 2027."},
+        {"title":"Beer and cider at Teds Place","terms":"Entry is separate. Check the event rules above. Lagers in cans or bottles £5.50. John Smiths £5, London Pride £6, Guinness or cider £5.50, alcohol-free beer £5."},
+        {"title":"Spirits and shots at Teds Place","terms":"Entry is separate. Check the event rules above. Vodka, gin, whiskey or Bacardi £4.50. Other spirits £5, premium spirits £5.50, shots or liqueurs £5. Smirnoff Ice £5.50. Mixers £1."},
+        {"title":"Wine and fizz at Teds Place","terms":"Entry is separate. Check the event rules above. Red, white or rosé wine £6.50 a glass or £20 a bottle. Prosecco £25 a bottle. Champagne £45 a bottle."},
+        {"title":"Soft drinks at Teds Place","terms":"Entry is separate. Check the event rules above. Still or sparkling water £2.50, soft drinks £3, J20, ginger beer or Red Alert £3.50."}
+      ]
     }
   }
 }

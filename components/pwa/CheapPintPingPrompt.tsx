@@ -89,7 +89,7 @@ export default function CheapPintPingPrompt(): React.JSX.Element | null {
     }, { requiresIdentity: true });
     const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     if (!response.ok) {
-      setError(errorMessageFrom(body, "Couldn't save that choice. Try again."));
+      setError(errorMessageFrom(body, "Couldn't save that. Try again."));
       setPending(false);
       return;
     }
@@ -107,7 +107,7 @@ export default function CheapPintPingPrompt(): React.JSX.Element | null {
     }, { requiresIdentity: true });
     if (!response.ok) {
       const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-      setError(errorMessageFrom(body, "Couldn't save that choice. Try again."));
+      setError(errorMessageFrom(body, "Couldn't save that. Try again."));
       setPending(false);
       return;
     }
@@ -125,10 +125,10 @@ export default function CheapPintPingPrompt(): React.JSX.Element | null {
         aria-describedby="cheap-pint-ping-body"
       >
         <p id="cheap-pint-ping-title" className="nativePushPrompt__title">
-          Weekday cheap-pint ping?
+          Weekday cheap-pint alerts
         </p>
         <p id="cheap-pint-ping-body" className="nativePushPrompt__body">
-          One push at 5pm on a weekday with a listed cheap pint near where your night starts. We&rsquo;ll only ask once.
+          One alert at 5pm on weekdays when there&rsquo;s a cheap pint near you.
         </p>
         {error ? (
           <p className="nativePushPrompt__error" role="status">
@@ -150,7 +150,7 @@ export default function CheapPintPingPrompt(): React.JSX.Element | null {
             onClick={() => void handleEnable()}
             disabled={pending}
           >
-            {pending ? (slowSubscription ? "Still setting up notifications..." : "Saving…") : "Yes, ping me"}
+            {pending ? (slowSubscription ? "Still turning on…" : "Saving…") : "Turn on alerts"}
           </button>
         </div>
       </div>

@@ -62,7 +62,7 @@ export default function OfflineReady() {
         }
         const registration = await workers.register(script);
         registration.addEventListener("updatefound", () => {
-          console.info("PUBMAXX: a new offline version is installing.");
+          console.info("Updating PUBMAXX for offline use.");
         });
       } catch {
         // Offline support is optional.

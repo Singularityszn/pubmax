@@ -16,10 +16,10 @@ test("no-WebGL List offers the pub directory instead of endless loading", async 
   await expect(page.locator(".mapFallbackVenue").first()).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(".exploreMapDock")).toBeVisible();
   const layers = await openMobileMapLayers(page);
-  await layers.getByRole("button", { name: "List view of venues on the map" }).click();
+  await layers.getByRole("button", { name: "List view of places on the map" }).click();
   const list = page.locator('.mobileSheetPortal[data-sheet-kind="venue-list"]');
   await expect(list).toBeVisible();
-  await expect(list).not.toContainText("Counting them up…");
+  await expect(list).not.toContainText("Loading…");
   await expect(list.getByRole("heading", { name: "Pubs in this view" })).toBeVisible();
   const browse = list.getByRole("link", { name: "Browse all pubs" });
   await expect(browse).toBeVisible();

@@ -188,7 +188,7 @@ async function renderCrew(props: Partial<Parameters<typeof PublicCrewRouteClient
     root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null, ...props }));
   });
 }
-const PENDING = "Your place is pending.";
+const PENDING = "hasn’t answered yet.";
 const { showModal, close } = HTMLDialogElement.prototype;
 const button = (label: string) => Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((item) => item.textContent?.trim() === label);
 /** Asking takes two steps: the page's one action, then a yes on the sheet that names what is sent. */
@@ -311,7 +311,7 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
       }));
     });
     expect(container.querySelector('a[href^="/login"]')).toBeNull();
-    expect(container.textContent).toContain("This crew isn't open to you.");
+    expect(container.textContent).toContain("You can't open this group.");
   });
   it.each(["unresolved", "unavailable", "authenticated", "signed-out"] as const)(
     "offers invitation sign-in only after a signed-out answer: %s",
@@ -340,7 +340,7 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     state.privateCode = "SOCIAL_ONBOARDING_REQUIRED";
     await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
     expect(container.textContent).toContain("Choose a handle to use Social.");
-    expect(container.querySelector('a.crews__button[href="/social"]')?.textContent).toBe("Set up Social");
+    expect(container.querySelector('a.crews__button[href="/social"]')?.textContent).toBe("Choose a handle");
     expect(container.textContent).not.toContain("Friday in Camden");
     expect(container.textContent).not.toContain("Ask to join");
     state.privateStatus = 200;
@@ -348,7 +348,7 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     state.accountRevision += 1;
     await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
     expect(container.textContent).toContain(publicStatus === 200 ? "Friday in Camden" : `Member detail ${CREW_A}`);
-    expect(container.textContent).not.toContain("Set up Social");
+    expect(container.textContent).not.toContain("Choose a handle");
   });
 
   it("re-reads the crawl when a handle is claimed in the account sheet", async () => {
@@ -399,8 +399,8 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     state.privateStatus = 403;
     state.privateCode = "SOCIAL_ACCOUNT_SUSPENDED";
     await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
-    expect(container.textContent).toContain("Could not load this crew.");
-    expect(container.textContent).not.toContain("Set up Social");
+    expect(container.textContent).toContain("Couldn’t load this group.");
+    expect(container.textContent).not.toContain("Choose a handle");
     expect(container.textContent).not.toContain("Friday in Camden");
   });
   it("keeps a crawl hidden when the signed-in reader is refused access", async () => {
@@ -408,7 +408,7 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     await renderCrew();
     await settle();
 
-    expect(container.textContent).toContain("This crew isn't open to you.");
+    expect(container.textContent).toContain("You can't open this group.");
     expect(container.textContent).not.toContain("Friday in Camden");
   });
 
@@ -518,9 +518,9 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     await renderCrew();
     await settle();
 
-    expect(container.textContent).toContain("Could not load this crew.");
+    expect(container.textContent).toContain("Couldn’t load this group.");
     expect(container.textContent).toContain("Try again");
-    expect(container.textContent).not.toContain("Your mates, their pints");
+    expect(container.innerHTML).not.toContain("social-gate-title");
   });
 
   it("shows the public crew when the signed-in reader's identity read fails", async () => {

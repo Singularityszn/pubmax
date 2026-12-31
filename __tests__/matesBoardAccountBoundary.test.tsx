@@ -77,7 +77,7 @@ const LEAGUE_ID = "3f2a1c4e-5b6d-4a7f-8e9d-0c1b2a3f4e5d";
 const LeagueDetail = () => createElement(LeagueClient, { id: LEAGUE_ID });
 const leagueBoard = { league: { id: LEAGUE_ID, name: "Thursday Regulars", code: "ABCDEFGH", owner: true }, status: "ready", rows: [{ handle: "league-mate", self: true, total: 120, level: 2, owner: true }], districts: null };
 const privateBoards = [
-  ["mates' board", MatesBoardClient, () => json(board("private-mate")), "@private-mate"],
+  ["friends' board", MatesBoardClient, () => json(board("private-mate")), "@private-mate"],
   ["leagues", LeaguesClient, () => json({ leagues: [{ id: LEAGUE_ID, name: "Thursday Regulars", owner: true }] }), "Thursday Regulars"],
   ["league detail", LeagueDetail, () => json(leagueBoard), "@league-mate"],
 ] as const;

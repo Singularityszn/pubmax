@@ -61,8 +61,7 @@ function BudgetExample({ reference }: { reference: BudgetReference | null }) {
   return (
     <p className="legalBody">
       One pint in each of {input.stops} pubs would cost <strong>{formatPence(cost.perPersonPence)} per person</strong>{" "}
-      or {formatPence(cost.totalPence)} for {input.people} friends, before food or travel.
-      This example uses the London average of {formatPence(input.pricePence)} across {reference.pubCount.toLocaleString("en-GB")} pubs
+      or {formatPence(cost.totalPence)} for {input.people} people, before food or travel. This uses the London average of {formatPence(input.pricePence)} across {reference.pubCount.toLocaleString("en-GB")} pubs
       in the <Link href="/pint-index" className="legalLink">{reference.edition} Pint Index</Link>.
     </p>
   );
@@ -93,13 +92,11 @@ export default async function PubCrawlCostPage() {
         <h2 id="how" className="legalH2">How much should I budget for a London pub crawl?</h2>
         <BudgetExample reference={suggestion} />
         <p className="legalBody">
-          A round buys one drink for everyone. Multiply the number of pubs by the drinks
-          each person has at each stop. If those rounds don’t divide evenly between
-          you, some people buy one more than others. Split the bill to pay the same amount each.
+          Multiply the number of pubs by the drinks each person has at each one, then by the drink price. In rounds, some people may buy one more than others. Split the bill to pay the same each.
         </p>
         <p className="legalBody">
-          The calculator uses your drink price and works in whole pence. Check{" "}
-          <Link href="/map" prefetch={false} className="legalLink">listed prices on the map</Link>{" "}
+          Check{" "}
+          <Link href="/map" prefetch={false} className="legalLink">prices on the map</Link>{" "}
           or <Link href="/borough" className="legalLink">compare London boroughs</Link>.
         </p>
       </section>
@@ -107,9 +104,8 @@ export default async function PubCrawlCostPage() {
       <section className="legalSection" aria-labelledby="link">
         <h2 id="link" className="legalH2">Link to this calculator</h2>
         <p className="legalBody">
-          This address will not change:{" "}
-          <span className="crawlCostUrl">{SITE_URL}/pub-crawl-cost</span>. You can
-          link to it from a guide or an article at no cost.
+          You can link to this page for free:{" "}
+          <span className="crawlCostUrl">{SITE_URL}/pub-crawl-cost</span>. The address will not change.
         </p>
       </section>
     </main>

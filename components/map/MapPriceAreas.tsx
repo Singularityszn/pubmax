@@ -50,14 +50,14 @@ export default function MapPriceAreas({ areas, onSelect }: {
   onSelect: (area: MapPriceArea) => void;
 }) {
   return (
-    <ul className="mapSplitListRows" aria-label="Areas with listed pints">
+    <ul className="mapSplitListRows" aria-label="Areas with pint prices">
       {shownMapPriceAreas(areas).map((area) => (
         <li key={`${area.name}:${area.lat}:${area.lng}`}>
           <button type="button" className="mapSplitListRow" onClick={() => onSelect(area)}>
             <span className="mapSplitListRowMain">
               <span className="mapSplitListRowName">{area.name}</span>
               <span className="mapSplitListRowFacts">
-                {area.priced.toLocaleString("en-GB")} {area.priced === 1 ? "pub" : "pubs"} nearby with a listed pint
+                {area.priced.toLocaleString("en-GB")} {area.priced === 1 ? "pub" : "pubs"} nearby with a pint price
               </span>
             </span>
             <span className="mapSplitListRowAside">

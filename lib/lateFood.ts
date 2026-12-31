@@ -273,7 +273,7 @@ function terminalFromRaw(
             minutes: null,
             distanceKm: null,
             basis: "unavailable",
-            note: "Choose a final route stop to calculate distance.",
+            note: "Choose a last stop to see the distance.",
           }
         : {
             minutes: Math.ceil((directKm / WALK_KMH) * 60),

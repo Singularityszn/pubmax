@@ -81,7 +81,7 @@ const planner = (page: Page) => page.getByRole('heading', { level: 1, name: 'Pla
 /** Nobody is signed in: the header offers sign-in and the invite names nobody. */
 async function guest(page: Page) {
   await expect(page.locator('.authUserNav .authCompactTrigger:visible')).toHaveAccessibleName('Sign in');
-  await expect(page.getByText(/^Shown on the invite as /)).toHaveCount(0);
+  await expect(page.getByText(/^Invite from /)).toHaveCount(0);
 }
 async function signedIn(page: Page, account: 'A' | 'B', accounts: BoundaryAccounts = ACCOUNTS) {
   await expect(page.getByRole('button', { name: `Account options for ${accounts[account].name}`, exact: true })).toBeVisible();
@@ -240,11 +240,11 @@ test(`${departure} clears the mounted recovered Plan and host before B starts cl
     await page.goto('/plan');
     await signedIn(page, 'A', accounts);
     await expect(page.locator('.planStop')).toHaveCount(3);
-    await expect(page.getByText(`Shown on the invite as @${accounts.A.handle}`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Invite from @${accounts.A.handle}`, { exact: true })).toBeVisible();
     await page.locator('#plan-title').fill('A private title');
-    await page.getByRole('button', { name: 'Tune details', exact: true }).click();
+    await page.getByRole('button', { name: 'Edit details', exact: true }).click();
     await page.locator('#plan-concierge-query').fill('A private recovered request');
-    await page.getByRole('dialog', { name: 'Tune details', exact: true }).getByRole('button', { name: /Close/ }).click();
+    await page.getByRole('dialog', { name: 'Edit details', exact: true }).getByRole('button', { name: /Close/ }).click();
     await expect.poll(() => savedQuery(page)).toBe('A private recovered request');
     const form = await page.locator('form.planComposer').elementHandle();
     const retained = await page.evaluate(() => Object.fromEntries([
@@ -278,10 +278,10 @@ test(`${departure} clears the mounted recovered Plan and host before B starts cl
     expect(storage.includes('A private remembered host')).toBe(false);
     expect(storage.includes('step-free')).toBe(false);
     await generate(page);
-    await expect(page.getByText(`Shown on the invite as @${accounts.B.handle}`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Invite from @${accounts.B.handle}`, { exact: true })).toBeVisible();
     const creation = page.waitForResponse(response => response.request().method() === 'POST'
       && new URL(response.url()).pathname === '/api/plans');
-    await page.getByRole('button', { name: 'Lock it in', exact: true }).click();
+    await page.getByRole('button', { name: 'Save plan', exact: true }).click();
     expect((await creation).status()).toBe(201);
     await expect(page).toHaveURL(/\/plan\/[a-f0-9-]+#share/, { timeout: 30_000 });
     const planId = new URL(page.url()).pathname.split('/').at(-1)!;
@@ -445,9 +445,11 @@ for (const width of [390, 1440]) {
     });
     await page.goto("/plan");
     await generate(page);
-    const stops = page.locator(".planStop");
-    await expect(stops).toHaveCount(3);
-    const names = await stops.allTextContents();
+    await expect(page.locator(".planStop")).toHaveCount(3);
+    // The street address replaces the area when it loads, so it is not part of the draft.
+    const stops = page.locator(".planStop__name, .planStop__price");
+    await expect(stops).toHaveCount(6);
+    const draft = await stops.allTextContents();
     const markerKey = "pubmax:plan-sign-in:v1";
     await page.evaluate(key => sessionStorage.setItem(key, JSON.stringify({ at: 1, owner: null })), markerKey);
     await page.locator(".authUserNav .authCompactTrigger:visible").click();
@@ -459,8 +461,8 @@ for (const width of [390, 1440]) {
     }
     await expect(page).toHaveURL(/\/login\?/);
     await signInWithPassword(page, auth, "A");
-    await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
-    await expect(stops).toHaveText(names);
+    await expect(page.getByText(`Invite from @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
+    await expect(stops).toHaveText(draft);
     expect(saves).toBe(0);
   });
 }
@@ -481,7 +483,7 @@ test('a guest Plan open in this tab never shows for an account that signs in fro
   });
   await providerEvent(page, 'B');
   await expect(page.locator('.planStop')).toHaveCount(0);
-  await expect(page.getByText('We cleared the plan started here before you signed in.', { exact: true })).toBeVisible();
+  await expect(page.getByText('We removed the plan started here before you signed in.', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { mixedFrames: number }).mixedFrames)).toBe(0);
   await auth.signedInAs('B');
   await page.reload();
@@ -505,9 +507,9 @@ test('a guest who opens their own emailed link keeps the Plan when the proof com
   await email.press('Enter');
   const attemptId = new URL(new URL((await asked).url()).searchParams.get('redirect_to')!).searchParams.get('_authAttempt');
   await providerSignsIn(page, 'A');
-  await expect(page.getByText('Checking your saved plan…', { exact: true })).toBeVisible();
+  await expect(page.getByText('Loading your plan…', { exact: true })).toBeVisible();
   await expect(page.locator('.planStop')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Lock it in', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save plan', exact: true })).toHaveCount(0);
   await page.evaluate(proof => {
     localStorage.setItem('pubmax:link-sign-in:v1', proof);
     window.dispatchEvent(new StorageEvent('storage', { key: 'pubmax:link-sign-in:v1', newValue: proof, storageArea: localStorage }));
@@ -558,7 +560,7 @@ async function finishNewAccount(page: Page) {
   // The link signs in on one page and asks for the handle on the next, so each page has its own wait.
   await expect(page).toHaveURL(/\/u\/you\?/);
   await claimPublicHandle(page);
-  for (const step of ['What should we call you?', "When's your birthday?", "You're in."]) {
+  for (const step of ['What should we call you?', "When's your birthday?", "You're set up."]) {
     await page.getByRole('dialog', { name: step, exact: true }).getByRole('button', { name: 'Skip', exact: true }).click();
   }
   await page.waitForURL(/\/plan(\?|$)/, { waitUntil: 'load', timeout: 30_000 });
@@ -607,8 +609,8 @@ for (const stage of ['generation', 'creation'] as const) {
         await page.getByRole('button', { name: 'Plan it', exact: true }).click();
       } else {
         await generate(page);
-        await expect(page.getByText(`Shown on the invite as @${actors!.accounts.A.handle}`, { exact: true })).toBeVisible();
-        await page.getByRole('button', { name: 'Lock it in', exact: true }).click();
+        await expect(page.getByText(`Invite from @${actors!.accounts.A.handle}`, { exact: true })).toBeVisible();
+        await page.getByRole('button', { name: 'Save plan', exact: true }).click();
       }
       await hold.ready();
       if (actors) await actors.switchToB();

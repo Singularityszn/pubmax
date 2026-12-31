@@ -76,7 +76,7 @@ test("/feed redirects to Social and renders its reachable boundary state (issue 
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/social$/);
   await expect(page.getByRole("link", { name: "Explore", exact: true }).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Your mates, their pints", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Social", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -153,7 +153,7 @@ test("mobile venue sheet (GH #17): opens at the peek snap with the grab handle v
   await expect(tabs.first()).toBeVisible();
 
   // The open sheet covers the tab bar.
-  const tablist = page.getByRole("tablist", { name: "Venue detail sections" });
+  const tablist = page.getByRole("tablist", { name: "Pub details" });
   await expect(page.locator(".mobileTabBar")).toBeHidden();
   await expect(tablist).toBeVisible();
   await expect(

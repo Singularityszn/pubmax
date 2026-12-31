@@ -139,11 +139,11 @@ export default function NightWaysThere({
       </button>
       {ask.state === "loading" ? <p className="nightWays__note" role="status">Asking TfL…</p> : null}
       {ask.state === "none" ? (
-        <p className="nightWays__note" role="status">TfL has no way to show for this leg right now.</p>
+        <p className="nightWays__note" role="status">No TfL route for this part.</p>
       ) : null}
       {ask.state === "failed" ? (
         <p className="nightWays__note" role="status">
-          TfL didn&apos;t answer.{" "}
+          Couldn&apos;t reach TfL.{" "}
           <button type="button" className="nightWays__retry" onClick={() => setAttempt((count) => count + 1)}>
             Ask again
           </button>
@@ -158,34 +158,41 @@ export default function NightWaysThere({
             const fareText = option.fareLevel ? `${fare} ${option.fareLevel.toLowerCase().replace(/\s+/g, "-")}` : fare;
             const walk = legWalkSummary(option);
             const marks = [option.fastest ? "Fastest" : null, option.cheapest ? "Cheapest" : null].filter(Boolean);
+            const row = (
+              <>
+                <OptionIcon option={option} />
+                <span className="nightWays__name">
+                  {name}
+                  {option.estimate ? <small>Straight-line estimate</small> : null}
+                </span>
+                {walk ? <span className="nightWays__walk">{walk}</span> : null}
+                <span className="nightWays__time">
+                  {option.estimate ? "~" : ""}
+                  {option.minutes} min
+                </span>
+                <span className="nightWays__fare">{fareText}</span>
+                {marks.length ? (
+                  <span className="nightWays__marks">
+                    {option.fastest ? <span className="nightWays__mark">Fastest</span> : null}
+                    {option.cheapest ? <span className="nightWays__mark nightWays__mark--cheap">Cheapest</span> : null}
+                  </span>
+                ) : null}
+              </>
+            );
+            // An estimate has no street path, so there is nothing to show on the map.
+            if (option.estimate) return <li key={option.id} className="nightWays__option nightWays__option--still">{row}</li>;
             return (
               <li key={option.id}>
                 <button
                   type="button"
                   className="nightWays__option"
                   aria-pressed={shown}
-                  aria-label={`${name}, ${option.estimate ? "about " : ""}${option.minutes} min, ${fareText}${walk ? `, ${walk}` : ""}${
+                  aria-label={`${name}, ${option.minutes} min, ${fareText}${walk ? `, ${walk}` : ""}${
                     marks.length ? `, ${marks.join(" and ").toLowerCase()}` : ""
                   }${shown ? ", on the map" : ", show on the map"}`}
                   onClick={() => choose(option)}
                 >
-                  <OptionIcon option={option} />
-                  <span className="nightWays__name">
-                    {name}
-                    {option.estimate ? <small>Straight-line estimate</small> : null}
-                  </span>
-                  {walk ? <span className="nightWays__walk">{walk}</span> : null}
-                  <span className="nightWays__time">
-                    {option.estimate ? "~" : ""}
-                    {option.minutes} min
-                  </span>
-                  <span className="nightWays__fare">{fareText}</span>
-                  {marks.length ? (
-                    <span className="nightWays__marks">
-                      {option.fastest ? <span className="nightWays__mark">Fastest</span> : null}
-                      {option.cheapest ? <span className="nightWays__mark nightWays__mark--cheap">Cheapest</span> : null}
-                    </span>
-                  ) : null}
+                  {row}
                 </button>
               </li>
             );

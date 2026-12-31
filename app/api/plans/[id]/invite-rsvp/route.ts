@@ -51,7 +51,7 @@ export async function POST(request: Request, context: Context): Promise<Response
 
   const { id: planId } = await context.params;
   if (!isPlanId(planId)) {
-    return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   }
 
   let body: Record<string, unknown>;
@@ -158,7 +158,7 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
 
   const { id: planId } = await context.params;
   if (!isPlanId(planId)) {
-    return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   }
 
   const state = await planStateResult(planId);
@@ -166,7 +166,7 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
     return publicApiError("Couldn't remove that RSVP.", "PLAN_INVITE_RSVP_UNAVAILABLE", 503, { retryable: true });
   }
   if (!state.plan) {
-    return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   }
 
   let body: Record<string, unknown>;

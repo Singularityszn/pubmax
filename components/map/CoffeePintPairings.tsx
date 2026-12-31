@@ -41,12 +41,12 @@ export default function CoffeePintPairings({ cafe, coffeePence, budget, onBudget
       <label htmlFor="coffee-pair-budget">Budget for both drinks (£)</label>
       <input id="coffee-pair-budget" type="number" min="0.01" step="0.01" inputMode="decimal" value={budget} onChange={(event) => onBudgetChange(event.target.value)} />
       {!validBudget ? <p>Enter a budget for both drinks.</p> : null}
-      {read.status === "loading" ? <p>Finding nearby pints...</p> : null}
-      {read.status === "failed" ? <p>Could not load pint prices. <Button variant="secondary" type="button" onClick={() => { setRead({ status: "loading" }); setAttempt((value) => value + 1); }}>Try again</Button></p> : null}
-      {read.status === "ready" && read.incomplete ? <p>Some pint prices could not be checked. <Button variant="secondary" type="button" onClick={() => { setRead({ status: "loading" }); setAttempt((value) => value + 1); }}>Try again</Button></p> : null}
-      {read.status === "ready" && !read.incomplete && coffeePence !== null && validBudget && matches.length === 0 ? <p>No recorded named pints within 1 km fit this budget.</p> : null}
+      {read.status === "loading" ? <p>Finding nearby pints…</p> : null}
+      {read.status === "failed" ? <p>Couldn&apos;t load pint prices. <Button variant="secondary" type="button" onClick={() => { setRead({ status: "loading" }); setAttempt((value) => value + 1); }}>Try again</Button></p> : null}
+      {read.status === "ready" && read.incomplete ? <p>Couldn&apos;t check some pint prices. <Button variant="secondary" type="button" onClick={() => { setRead({ status: "loading" }); setAttempt((value) => value + 1); }}>Try again</Button></p> : null}
+      {read.status === "ready" && !read.incomplete && coffeePence !== null && validBudget && matches.length === 0 ? <p>No pints within 1 km fit this budget.</p> : null}
       {matches.length > 0 ? <>
-        <p>Up to 1 km away, straight line. Prices cover the two drinks only.</p>
+        <p>Up to 1 km away in a straight line.</p>
         <ul>{matches.map(({ venue, distanceMetres, totalPence, pintPence }) => <li key={venue.id}>
           <strong>{venue.name}</strong>
           <span>{venue.cheapestPint} pint {formatPence(pintPence)} · {Math.round(distanceMetres)} m away</span>

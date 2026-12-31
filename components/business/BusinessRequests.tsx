@@ -35,7 +35,7 @@ export default function BusinessRequests({ onExit }: { onExit: () => void }) {
     if (saving || !window.confirm(`${decisions[action]} for ${name}?`)) return;
     setSaving(true);
     setNotice(null);
-    const unknown = "We could not confirm the decision. Check the latest requests.";
+    const unknown = "That may not have saved. Check the latest requests.";
     try {
       const response = await authedActionFetch(path, {
         method: "POST", headers: { "content-type": "application/json" },

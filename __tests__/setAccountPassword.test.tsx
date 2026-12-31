@@ -214,7 +214,7 @@ describe("an account with no password", () => {
     await type("new-password-confirmation", GOOD);
     await submit();
 
-    expect(alertText()).toBe("Claim a handle before setting a password.");
+    expect(alertText()).toBe("Choose a handle before you set a password.");
     expect(authedActionFetch).not.toHaveBeenCalled();
   });
 });

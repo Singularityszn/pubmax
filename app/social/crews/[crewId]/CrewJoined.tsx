@@ -64,7 +64,7 @@ export default function CrewJoined({ crew, openCrawl, busy, onLeave }: {
           <Button size="large" shape="pill" disabled={busy} onClick={() => { setLeaving(false); onLeave(); }}>Leave {team}</Button>
           <button type="button" className="nightAction" onClick={() => setLeaving(false)}>{quiz ? "Stay on the team" : "Stay in the group"}</button>
         </>}>
-          <p>{host} will see that your place is free.</p>
+          <p>{host} will see that you left.</p>
         </NightSheet>
       ) : null}
     </>

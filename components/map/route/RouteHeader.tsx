@@ -57,7 +57,7 @@ export default function RouteHeader({
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopyError(
-        offlineOrMessage("Could not copy link. Try again.")
+        offlineOrMessage("Couldn't copy link. Try again.")
       );
     }
   }

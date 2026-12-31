@@ -68,7 +68,7 @@ export type VenueAcceptedTelemetry = {
  * row in the index, so the reader is told about a pub instead.
  */
 export const VENUE_ACCEPTANCE_STORAGE_ERROR =
-  "Couldn’t keep this pub on this device. Try again.";
+  "Couldn’t save this pub. Try again.";
 
 export type VenueAcceptance = {
   /** True only when the PlanningIntent envelope actually persisted. */

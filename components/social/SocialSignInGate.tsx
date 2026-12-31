@@ -3,7 +3,7 @@ import Link from "next/link";
 import MapDoorLink from "@/components/nav/MapDoorLink";
 import Screen from "@/components/ui/screen";
 
-import PubStreetArt from "./PubStreetArt";
+import LondonPals from "./LondonPals";
 import SocialDoorPreview, { SocialDoorPoints } from "./SocialDoorPreview";
 import "./socialSignInGate.css";
 
@@ -12,12 +12,12 @@ export default function SocialSignInGate({ signInHref, inbox = false }: { signIn
   return (
     <main className={inbox ? "socialGate" : "socialGate socialGate--preview"} id="main">
       <div className="socialGateArt">
-        <PubStreetArt />
+        <LondonPals />
       </div>
       <Screen
         as="div"
         className="socialGateHead"
-        title={inbox ? "Messages" : "Your mates, their pints"}
+        title={inbox ? "Messages" : "Social"}
         titleId="social-gate-title"
         lede={inbox ? "Sign in to read and send messages." : undefined}
         answer={inbox ? undefined : <SocialDoorPreview />}

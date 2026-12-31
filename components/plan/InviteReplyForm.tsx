@@ -69,7 +69,7 @@ export default function InviteReplyForm({ handle, guest, status, onStatus, choic
           <button type="button" className="inviteRsvp__textButton" onClick={guest.onSignIn}>Sign in</button>
         </p>
       ) : null}
-      {onCancel ? <button type="button" className="inviteRsvp__textButton" onClick={onCancel}>Keep my reply</button> : null}
+      {onCancel ? <button type="button" className="inviteRsvp__textButton" onClick={onCancel}>Cancel</button> : null}
     </form>
   );
 }

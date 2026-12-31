@@ -19,7 +19,7 @@ vi.mock("@/lib/contributionIdentity.server", () => ({
 
 vi.mock("@/lib/venueWriteTarget.server", () => ({
   resolveWritableVenueId: async (venueId: string) =>
-    venueId === "venue-crown" ? { ok: true, venueId } : { ok: false, status: 400, error: "Pick a venue from the map." },
+    venueId === "venue-crown" ? { ok: true, venueId } : { ok: false, status: 400, error: "Pick a pub from the map." },
 }));
 
 vi.mock("@/lib/venueAliases", () => ({
@@ -49,7 +49,7 @@ import { __resetPintDrops } from "@/lib/pintDrops";
 const SIGNED_OUT: Resolution = {
   ok: false,
   httpStatus: 401,
-  body: { error: "Sign in to contribute.", code: "sign_in_required" },
+  body: { error: "Sign in first.", code: "sign_in_required" },
 } as unknown as Resolution;
 const SIGNED_IN_ALICE: Resolution = { ok: true, accountId: ALICE, actor: "profile:alice", handle: "alice" };
 const SIGNED_IN_BOB: Resolution = { ok: true, accountId: BOB, actor: "profile:bob", handle: "bob" };

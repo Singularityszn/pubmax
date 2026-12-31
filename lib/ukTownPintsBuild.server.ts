@@ -37,14 +37,14 @@ import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 const IE_OSM_PUBS_FILE = "data/osm/ie/ie_osm_pubs.json";
 
-type OsmPub = { osmId: string; lat: number; lng: number; locality: string | null; postcode: string | null };
+export type OsmPub = { osmId: string; lat: number; lng: number; locality: string | null; postcode: string | null };
 
-async function readJson(file: string): Promise<unknown> {
+export async function readJson(file: string): Promise<unknown> {
   return JSON.parse(await fs.readFile(path.join(/* turbopackIgnore: true */ process.cwd(), file), "utf8"));
 }
 
 /** OSM "node/123" as the national pub id. */
-function venueIdForOsm(osmId: string, irish: boolean): string {
+export function venueIdForOsm(osmId: string, irish: boolean): string {
   const [type = "", ref = ""] = osmId.split("/");
   const compact = `${type[0]}${ref}`;
   return irish ? `${IE_BASE_ID_PREFIX}${compact}` : ukBaseIdFor(compact);

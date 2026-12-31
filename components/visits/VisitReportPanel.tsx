@@ -86,9 +86,9 @@ function visitReportComposerLabel(
   compactEmpty: boolean,
 ): string {
   if (mode === "sign_in_required") {
-    return compactEmpty ? "Sign in to write a visit" : "Sign in to contribute";
+    return compactEmpty ? "Sign in to add a note" : "Sign in first";
   }
-  return compactEmpty ? "Write a visit" : "Write yours";
+  return compactEmpty ? "Add a visit note" : "Write yours";
 }
 
 function visitReadIsEmpty(read: VisitReportVenueRead | null): boolean {
@@ -97,11 +97,11 @@ function visitReadIsEmpty(read: VisitReportVenueRead | null): boolean {
 
 /** Empty-list copy for a finished venue read. Degraded never collapses to "no visits". */
 function visitReportEmptyCopy(status: VisitReportReadStatus, mode: VisitReportPanelMode): string {
-  if (mode === "pal" && status === "ready") return "No recent notes about noise or seating in the last two visits.";
+  if (mode === "pal" && status === "ready") return "No recent notes about noise or seats.";
   if (status === "ready") {
-    return "No visits have been written up here yet.";
+    return "No visit notes yet.";
   }
-  return "We couldn't check the visit notes here just now.";
+  return "Couldn't load visit notes.";
 }
 
 /** Peek keeps the newest one or two; the full lane lists every returned account. */
@@ -118,8 +118,8 @@ function visitReportPeekAffordanceLabel(
   read: VisitReportVenueRead | null,
 ): string {
   if (read === null) return "Open Lore";
-  if (read.reports.length > 0) return "More on Lore";
-  if (read.status === "ready") return "Write yours on Lore";
+  if (read.reports.length > 0) return "More in History";
+  if (read.status === "ready") return "Add yours in History";
   return "Open Lore";
 }
 
@@ -206,7 +206,7 @@ function visitWeekdayLabel(day: string): string {
 }
 
 const NOISE_SAMPLE_LIMITS =
-  "Each is one person's account of that day, not a live reading, and it doesn't say what time they were there.";
+  "Each note is from one person on that day. It isn't live.";
 
 function reportDetails(report: Pick<VisitReportDTO, "busyness" | "noise" | "seating" | "serviceWait">): string[] {
   return [
@@ -249,7 +249,7 @@ function VisitReportRow({
       </p>
       {report.note ? <p className="visitReportAccount">{report.note}</p> : null}
       {details.length > 0 ? (
-        <ul className="visitReportFacts" aria-label="What they found">
+        <ul className="visitReportFacts" aria-label="Their note">
           {details.map((detail) => (
             <li key={detail}>{detail}</li>
           ))}
@@ -261,7 +261,7 @@ function VisitReportRow({
           className="visitReportFlag"
           disabled={flagged || flagging}
           onClick={() => onFlag(report.id)}
-          aria-label={`Report ${report.handle}'s visit account`}
+          aria-label={`Report ${report.handle}'s note`}
         >
           {flagged ? "Reported" : flagging ? "Reporting…" : "Report"}
         </button>
@@ -399,20 +399,20 @@ function VenueVisitReports({
   async function submit() {
     if (!draft || !composerAuth) return;
     if (!visitedAt) {
-      setFeedback({ kind: "error", text: "Add the day you were there." });
+      setFeedback({ kind: "error", text: "Choose the day you went." });
       return;
     }
     if (visitedAt > latest || visitedAt < earliest) {
       setFeedback({
         kind: "error",
-        text: `Pick the day you were there, from the last ${MAX_VISIT_AGE_DAYS} days.`,
+        text: `Choose a day in the last ${MAX_VISIT_AGE_DAYS} days.`,
       });
       return;
     }
     if (!hasDraft) {
       setFeedback({
         kind: "error",
-        text: "Add one thing you found on the visit.",
+        text: "Add at least one thing about the visit.",
       });
       return;
     }
@@ -449,7 +449,7 @@ function VenueVisitReports({
         setOpenAuth((current) => sameAccountAuth(current, auth) ? null : current);
         setFeedback({
           kind: "ok",
-          text: "Saved. Your visit is on this pub's page.",
+          text: "Saved. Your note is on this pub's page.",
           visit: {
             revision,
             body: [`Visited ${visitDayLabel(visitedAt)}`, ...reportDetails(composerFields)].join(" · "),
@@ -461,7 +461,7 @@ function VenueVisitReports({
           text:
             error instanceof Error
               ? error.message
-              : "Couldn't save this visit just now.",
+              : "Couldn't save your note. Try again.",
         });
       } finally {
         setSaving(false);
@@ -475,14 +475,14 @@ function VenueVisitReports({
     try {
       await reportVisitReport(id);
       setFlaggedIds((current) => new Set(current).add(id));
-      setFeedback({ kind: "ok", text: "Reported for a moderator to check." });
+      setFeedback({ kind: "ok", text: "Reported. A moderator will check it." });
     } catch (error) {
       setFeedback({
         kind: "error",
         text:
           error instanceof Error
             ? error.message
-            : "Couldn't report this visit just now.",
+            : "Couldn't report that. Try again.",
       });
     } finally {
       setFlaggingId(null);
@@ -503,13 +503,12 @@ function VenueVisitReports({
     <section
       className={peek ? "visitReportPanel visitReportPanel--peek" : "visitReportPanel"}
       aria-labelledby={compactEmpty ? undefined : headingId}
-      aria-label={compactEmpty ? "Visit reports" : undefined}
+      aria-label={compactEmpty ? "Visit notes" : undefined}
     >
       <div className="visitReportHead">
         {!compactEmpty ? <div>
-          <span className="visitReportLabel">On the night</span>
           <h3 id={headingId} className="visitReportTitle">
-            Visits, written up
+            Visit notes
           </h3>
         </div> : null}
         {peek ? (
@@ -542,7 +541,7 @@ function VenueVisitReports({
 
       {read === null ? (
         <p className="visitReportEmpty" role="status">
-          Checking visit notes.
+          Loading visit notes…
         </p>
       ) : visibleReports.length > 0 ? (
         <>
@@ -554,11 +553,11 @@ function VenueVisitReports({
             {noiseReports.length > 0 ? (
               <>
                 <p>
-                  {noiseReports.length} of the visit accounts shown here{" "}
+                  {noiseReports.length} of these notes{" "}
                   {noiseReports.length === 1 ? "mentions" : "mention"} noise.
                 </p>
                 <p>
-                  {"Visits with a noise note: "}
+                  {"Notes about noise: "}
                   {noiseReports.map((report, index) => (
                     <Fragment key={report.id}>
                       {index > 0 ? ", " : null}
@@ -572,7 +571,7 @@ function VenueVisitReports({
                 <p>{NOISE_SAMPLE_LIMITS}</p>
               </>
             ) : (
-              <p>None of the visit accounts shown here mention noise.</p>
+              <p>None of these notes mention noise.</p>
             )}
           </div>
           <div className="visitReportList">
@@ -599,12 +598,12 @@ function VenueVisitReports({
               <span className="visitReportCardTitle">
                 What was {venueName} like?
               </span>
-              <p>Pick what you saw. Add one short line if it helps.</p>
+              <p>Choose what fits.</p>
             </div>
             <button
               type="button"
               className="visitReportDismiss"
-              aria-label="Close visit report"
+              aria-label="Close visit note"
               onClick={() => setOpenAuth(null)}
             >
               ×
@@ -612,7 +611,7 @@ function VenueVisitReports({
           </div>
 
           <label className="visitReportDate">
-            <span>When were you there?</span>
+            <span>When did you go?</span>
             <input
               type="date"
               value={visitedAt}
@@ -666,7 +665,7 @@ function VenueVisitReports({
           />
 
           <label className="visitReportNoteWrap">
-            <span>One short account</span>
+            <span>Your note</span>
             <textarea
               className="visitReportNote"
               value={note}
@@ -678,7 +677,7 @@ function VenueVisitReports({
               }
               maxLength={MAX_VISIT_NOTE}
               rows={3}
-              placeholder="What did you find when you walked in?"
+              placeholder="What was it like?"
             />
             <small>{MAX_VISIT_NOTE - note.length} characters left</small>
           </label>
@@ -689,11 +688,10 @@ function VenueVisitReports({
             onClick={() => void submit()}
             disabled={saving}
           >
-            {saving ? "Saving…" : "Add visit account"}
+            {saving ? "Saving…" : "Add note"}
           </button>
           <p className="visitReportTrust">
-            This is your account of one visit. It is shown with your handle and
-            the day, not as a checked fact about the pub.
+            Your handle and the day show with this note. We don&rsquo;t check it.
           </p>
         </div>
       ) : null}

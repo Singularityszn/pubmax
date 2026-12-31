@@ -68,7 +68,7 @@ import { cachedStableValue } from "@/lib/stableValueCache.server";
 import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
 import { tflGet } from "@/lib/tflClient.server";
 import { nearestTflStationAtAnyDistance, nearestTflStations, type TflStation } from "@/lib/tflStations.server";
-import { dailyTimetableDay } from "@/lib/tflDailyTimetable";
+import { dailyTimetableDay, serviceDayEnd } from "@/lib/tflDailyTimetable";
 import { closureReachesLastTrains, lineStatusesFromBody } from "@/lib/tflDisruption";
 import { isTflGoodService, isTflLineDisruption } from "@/lib/tflLineStatus";
 import {
@@ -438,7 +438,7 @@ async function lineDisruptions(
   const ids = lineIds.join(",");
   const producer = cachedStableValue(
     "statuses",
-    ids,
+    `${serviceDayEnd(now)}:${ids}`,
     STATUS_CACHE_TTL_MS,
     () => runSharedProducer((producerSignal) =>
       tflGet<unknown>(`/Line/${encodeURIComponent(ids)}/Status`, {
@@ -528,10 +528,8 @@ function nearestPubsToStation(stationLat: number, stationLng: number): NearestPu
 const STABLE_SHARED_MAX_AGE_S = 60;
 const STABLE_STALE_WHILE_REVALIDATE_S = 60;
 
-export function stableCacheControl(londonWall: Date): string {
-  const rolloverMinutes = MINUTES_PER_DAY + SERVICE_DAY_ROLLBACK_HOUR * 60;
-  const untilRollover =
-    (rolloverMinutes - serviceFrameNowMinutes(londonWall)) * 60 - londonWall.getSeconds();
+export function stableCacheControl(requestedAt: Date, sentAt: number): string {
+  const untilRollover = Math.floor((serviceDayEnd(requestedAt) - sentAt) / 1_000);
   const maxAge = Math.min(STABLE_SHARED_MAX_AGE_S, untilRollover);
   if (maxAge <= 0) return "no-store";
   const swr = Math.min(STABLE_STALE_WHILE_REVALIDATE_S, untilRollover - maxAge);
@@ -542,14 +540,14 @@ export function stableCacheControl(londonWall: Date): string {
 
 function json(
   body: unknown,
-  opts: { status?: number; cacheControl?: string } = {},
+  opts: { status?: number } = {},
 ): Response {
-  const { status = 200, cacheControl = "no-store" } = opts;
+  const { status = 200 } = opts;
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": cacheControl,
+      "cache-control": "no-store",
     },
   });
 }
@@ -596,7 +594,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
       live: false,
     });
     return json({
-      error: "Last Pint is only available for London pubs right now.",
+      error: "Last trains are only for London pubs right now.",
       station: null,
       trains: [],
       departures: [],
@@ -606,7 +604,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     });
   }
   if (await isLastRideLimited(request, stableOnly ? "last-train-stable" : "last-train")) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Wait a minute.", "RATE_LIMITED", 429, { retryable: true });
   }
   const routeController = new AbortController();
   const routeTimer = setTimeout(() => routeController.abort(), LAST_TRAIN_ROUTE_BUDGET_MS);
@@ -631,7 +629,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     });
     return json({
       error:
-        "Couldn't reach TfL just now. Showing the nearest known station from our map. Check live times before you head out.",
+        "Couldn't get train times. This is the nearest station.",
       station: { id: known.id, name: known.commonName, distanceM: Math.round(known.distance) },
       trains: [],
       departures: [],
@@ -732,21 +730,29 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     (d) => d.times.length > 0 && !status.closedNowLineIds.has(d.lineId) && (d.live || onTimetable(d.lineId)),
   );
 
+  // Check after serialization. Even formatting the answer can cross 04:00.
+  const end = serviceDayEnd(nowInstant);
+  const forCurrentService = (response: Response) => {
+    const sentAt = Date.now();
+    if (sentAt >= end) return withoutTimes(nearest);
+    if (stableOnly && trains.length > 0) {
+      response.headers.set("date", new Date(sentAt).toUTCString());
+      response.headers.set("cache-control", stableCacheControl(nowInstant, sentAt));
+    }
+    return response;
+  };
   if (stableOnly) {
-    return json(
-      {
-        station: {
-          id: nearest.id,
-          name: nearest.commonName ?? "Nearest station",
-          distanceM: Math.round(nearest.distance ?? 0),
-        },
-        trains,
-        departures,
-        nearestPubs,
-        generatedAt: new Date().toISOString(),
+    return forCurrentService(json({
+      station: {
+        id: nearest.id,
+        name: nearest.commonName ?? "Nearest station",
+        distanceM: Math.round(nearest.distance ?? 0),
       },
-      { cacheControl: trains.length > 0 ? stableCacheControl(now) : "no-store" },
-    );
+      trains,
+      departures,
+      nearestPubs,
+      generatedAt: new Date().toISOString(),
+    }));
   }
 
   const { walkMinutesEstimate, walkBasis } = walkToStation({ lat, lng }, nearest);
@@ -790,7 +796,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
     generatedAt: new Date().toISOString(),
     walkBasis,
   };
-  return json(result);
+  return forCurrentService(json(result));
   } finally {
     clearTimeout(routeTimer);
   }

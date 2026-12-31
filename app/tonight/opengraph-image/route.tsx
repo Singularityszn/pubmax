@@ -10,7 +10,7 @@ export function GET() {
           <div style={{ fontSize: 26, letterSpacing: 6, color: "#d3a44a", fontWeight: 700 }}>PUBMAXX</div>
           <div style={{ fontSize: 82, fontFamily: "Georgia, serif", fontWeight: 700 }}>Vibes in London</div>
         </div>
-        <div style={{ fontSize: 36, color: "#a99f8b" }}>Your next night with your mates.</div>
+        <div style={{ fontSize: 36, color: "#a99f8b" }}>Plan a night with your friends.</div>
       </div>
     ),
     { width: 1200, height: 630, headers: { "cache-control": "public, max-age=0, s-maxage=300" } },

@@ -47,7 +47,7 @@ export default function PersonaLensCard({
           type="button"
           className="personaLensCardClose"
           onClick={onClose}
-          aria-label="Close persona lens"
+          aria-label="Close"
         >
           <X size={ICON_SIZE.control} aria-hidden="true" />
         </button>
@@ -71,10 +71,10 @@ export default function PersonaLensCard({
       {typeof matchCount === "number" ? (
         <p className="personaLensCardPubTie">
           {matchCount === 0
-            ? "No pubs on the map match this drink right now."
+            ? "No pubs here serve this drink."
             : matchCount === 1
               ? "1 pub on the map pours it."
-              : `${matchCount} pubs on the map pour it.`}
+              : `${matchCount} pubs on the map serve it.`}
         </p>
       ) : null}
 

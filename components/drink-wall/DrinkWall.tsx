@@ -215,7 +215,7 @@ export default function DrinkWall() {
       discardBody(response);
       if (!response.ok) throw new Error("Report failed");
       setReportedIds((current) => [...current, photo.id]);
-      setReportMessage("Photo reported. Thank you.");
+      setReportMessage("Photo reported.");
     } catch {
       setReportMessage(offlineOrMessage("Could not report that photo. Try again."));
     } finally {
@@ -233,7 +233,7 @@ export default function DrinkWall() {
       <div className="drinkWallHead">
         <h1 ref={wallHeadingRef} tabIndex={-1} className="screenTitle">Photos from drinkers</h1>
         <p className="drinkWallIntro">
-          Pints, pub fronts and London views from drinkers on PUBMAXX.
+          Pints, pubs and London views.
         </p>
         {/* Two filters, two rows, one shape: each is a segmented control with
             one hairline around the group and the selection as the fill
@@ -305,7 +305,7 @@ export default function DrinkWall() {
       ) : null}
 
       {loading && wall.photos.length === 0 ? (
-        <p className="drinkWallStatus" role="status">Loading the wall</p>
+        <p className="drinkWallStatus" role="status">Loading photos…</p>
       ) : null}
 
       {wallIsEmpty && nearEmpty ? (
@@ -334,7 +334,7 @@ export default function DrinkWall() {
             />
           ) : (
             <EmptyState
-              title="No photos on the wall yet."
+              title="No photos yet."
               action={
                 canPost ? (
                   <button ref={addPhotoRef} type="button" onClick={() => setComposerOpen(true)}>
@@ -344,9 +344,7 @@ export default function DrinkWall() {
                   <Link<string> href={drinkWallSignInHref("/wall")}>Sign in to add one</Link>
                 ) : undefined
               }
-            >
-              Share a pint, a pub or a London view.
-            </EmptyState>
+            />
           )}
         </div>
       ) : null}

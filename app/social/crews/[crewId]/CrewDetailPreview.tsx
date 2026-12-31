@@ -33,7 +33,7 @@ export default function CrewDetailPreview({
       {crew.stopVenueName ? <p className="crews__note">{crawlMeetingLine(crew.stopVenueName, crew.meetingPubClosure)}</p> : null}
       {canDecideInvitation ? (
         <section className="crews__notice">
-          <p>You were invited to this night.</p>
+<p>You&apos;re invited.</p>
           <div className="crews__formActions">
             <button
               type="button"
@@ -41,7 +41,7 @@ export default function CrewDetailPreview({
               disabled={busy}
               onClick={() => onDecideInvitation("accept")}
             >
-              {busy ? "Working…" : "Join the crew"}
+              {busy ? "Working…" : "Join"}
             </button>
             <button
               type="button"
@@ -49,7 +49,7 @@ export default function CrewDetailPreview({
               disabled={busy}
               onClick={() => onDecideInvitation("decline")}
             >
-              Decline invitation
+Decline
             </button>
           </div>
         </section>

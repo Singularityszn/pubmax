@@ -9,7 +9,7 @@ export const OUT_UNSETTLED_CACHE_CONTROL = "public, s-maxage=30, stale-while-rev
  *
  * A ready answer is a settled fact about the day and holds for its full window.
  * A degraded or not-configured answer is a fact about US at one instant - one
- * upstream blip would otherwise pin "Some listings could not be checked." on
+ * upstream blip would otherwise pin "Couldn't check some events." on
  * the CDN for a quarter of an hour after the provider recovered - so it is held
  * briefly and re-asked.
  */

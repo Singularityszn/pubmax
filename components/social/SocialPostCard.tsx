@@ -293,7 +293,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
         options={<PostOptions why={lane ? <PostWhy lane={lane} post={post} areaName={area?.name ?? null} /> : null}
           onReport={interactive ? (opener) => reactionRef.current?.openReport(opener) : undefined} />} />
       {post.kind === "feature_request" ? (
-        <p className="socialPostKind">Feature request</p>
+        <p className="socialPostKind">App idea</p>
       ) : null}
       {textCard ? (
         <div className="socialPostVisual socialPostWords socialTextTone" data-tone={socialTextTone(post.id)}>

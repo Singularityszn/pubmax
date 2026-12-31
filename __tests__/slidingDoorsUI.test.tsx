@@ -43,12 +43,12 @@ describe("Sliding Doors controls", () => {
     await act(async () => root.render(createElement(SlidingDoors, { planState: state, memberToken: "guest-token", onProposalCreated: submitted })));
     await act(async () => button("Compare routes").click());
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/proposals"))).toHaveLength(0);
-    expect(container.textContent).toContain("straight-line estimate");
+    expect(container.textContent).toContain("in a straight line");
     expect(container.querySelectorAll('[data-testid="comparison-map"]')).toHaveLength(1);
     expect(container.querySelector('[data-testid="comparison-map"]')?.textContent).toBe("a,b,c");
     await act(async () => container.querySelector<HTMLInputElement>('input[value="shorter-walk"]')!.click());
     expect(container.querySelector('[data-testid="comparison-map"]')?.textContent).toBe("a,d,b");
-    await act(async () => { const send = button("Send route for crew review"); send.click(); send.click(); });
+    await act(async () => { const send = button("Suggest route"); send.click(); send.click(); });
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/proposals"))).toHaveLength(1);
     expect(submitted).toHaveBeenCalledTimes(1);
     for (const [url, init] of fetchMock.mock.calls) {
@@ -65,10 +65,10 @@ describe("Sliding Doors controls", () => {
     expect(container.querySelectorAll('input[type="radio"]')).toHaveLength(2);
     await act(async () => root.render(createElement(SlidingDoors, { ...props, planState: { ...state, plan: { ...state.plan, routeRevision: 2 } } })));
     expect(container.querySelectorAll('input[type="radio"]')).toHaveLength(0);
-    expect(container.textContent).toContain("The saved route changed");
+    expect(container.textContent).toContain("The route changed");
     await act(async () => root.render(createElement(SlidingDoors, { ...props, ownerKey: "account-two:2" })));
     expect(container.querySelectorAll('input[type="radio"]')).toHaveLength(0);
-    expect(container.textContent).not.toContain("The saved route changed");
+    expect(container.textContent).not.toContain("The route changed");
   });
 
   it("keeps retry keys with their payload after a lost response and an option change", async () => {
@@ -90,11 +90,11 @@ describe("Sliding Doors controls", () => {
     await act(async () => root.render(createElement(SlidingDoors, { planState: state, memberToken: "guest-token", onProposalCreated: vi.fn() })));
     await act(async () => button("Compare routes").click());
     await act(async () => container.querySelector<HTMLInputElement>('input[value="shorter-walk"]')!.click());
-    await act(async () => button("Send route for crew review").click());
+    await act(async () => button("Suggest route").click());
     await act(async () => container.querySelector<HTMLInputElement>('input[value="plot-twist"]')!.click());
-    await act(async () => button("Send route for crew review").click());
+    await act(async () => button("Suggest route").click());
     await act(async () => container.querySelector<HTMLInputElement>('input[value="shorter-walk"]')!.click());
-    await act(async () => button("Send route for crew review").click());
+    await act(async () => button("Suggest route").click());
     expect(submissions).toHaveLength(3);
     expect(submissions[0]!.key).toBeTruthy();
     expect(submissions[1]!.key).not.toBe(submissions[0]!.key);

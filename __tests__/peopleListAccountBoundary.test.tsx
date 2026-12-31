@@ -154,7 +154,7 @@ describe("a suspended owner's people list at the account boundary", () => {
     session.userId = "user-suspended";
     const read = vi.spyOn(followStore(), "listFollowing").mockRejectedValue(new Error("down"));
     await renderFollowing();
-    expect(host.textContent).toContain("We couldn't check this list.");
+    expect(host.textContent).toContain("Couldn't load this list.");
     expect(host.textContent).not.toContain("follows nobody");
 
     read.mockRestore();
@@ -167,7 +167,7 @@ describe("a suspended owner's people list at the account boundary", () => {
     expect(document.activeElement).toBe(host.querySelector("section"));
   });
 
-  it("says nothing about following back when it could not read who is a mate", async () => {
+  it("says nothing about following back when it could not read who is a friend", async () => {
     session.userId = "user-suspended";
     const read = vi.spyOn(followStore(), "listMutuals").mockRejectedValue(new Error("down"));
     await renderFollowing();
@@ -192,7 +192,7 @@ describe("a suspended owner's people list at the account boundary", () => {
     await renderFollowing();
 
     expect(listedHandles()).toEqual([]);
-    expect(host.textContent).toContain("This handle follows nobody yet.");
+    expect(host.textContent).toContain("Not following anyone yet.");
   });
 
   it("drops the owner's graph when another account signs in on the page", async () => {
@@ -205,6 +205,6 @@ describe("a suspended owner's people list at the account boundary", () => {
     await renderFollowing();
 
     expect(listedHandles()).toEqual([]);
-    expect(host.textContent).toContain("This handle follows nobody yet.");
+    expect(host.textContent).toContain("Not following anyone yet.");
   });
 });

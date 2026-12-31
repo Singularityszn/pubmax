@@ -223,7 +223,7 @@ describe("the departed profile read fails closed, and only for a Story with some
 
     await expect(readPublishedRecapSource(STORY_ID)).resolves.toEqual({ status: "unavailable" });
     const markup = await renderPage();
-    expect(markup).toContain("We could not load this recap");
+    expect(markup).toContain("Couldn’t load this recap");
     expect(markup).not.toContain("@departed");
 
     const card = await renderOgCard();
@@ -270,8 +270,8 @@ describe("the public recap page words a failed read as ours", () => {
     store.answers.set("night_moments", { data: null, error: OUTAGE });
 
     const markup = await renderPage();
-    expect(markup).toContain("We could not load this recap");
-    expect(markup).toContain("could not answer just now");
+    expect(markup).toContain("Couldn’t load this recap");
+    expect(markup).toContain("This is our problem.");
     // The way onward is the reader's OWN address, as a plain anchor, so a
     // retry is a fresh server read rather than the held payload.
     expect(markup).toContain(`href="/recap/${STORY_ID}"`);
@@ -296,12 +296,12 @@ describe("the public recap page words a failed read as ours", () => {
 
     const whole = await renderPage();
     expect(whole).toContain("£10.00");
-    expect(whole).not.toContain("left out the total");
+    expect(whole).not.toContain("there’s no total");
     lost.venueB = true;
     const markup = await renderPage();
     listVisible.mockRestore();
     // The pint we read keeps its price. It is not the night's total.
     expect(markup.match(/£5\.00/g)).toHaveLength(1);
-    expect(markup).toContain("We could not read every pint price, so we have left out the total.");
+    expect(markup).toContain("Some prices are missing, so there’s no total.");
   });
 });

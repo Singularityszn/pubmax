@@ -7,6 +7,7 @@ import { GetHomeHandoffRow } from "@/components/night/RouteEndingCard";
 import { SafeNightStrip } from "@/components/night/SafeNightStrip";
 import { venueToGetHomeHandoff } from "@/lib/getHomeHandoff";
 import type { Venue } from "@/lib/venues";
+import { useTrainServiceDay } from "@/lib/useTrainServiceDay";
 import type { LastPintDecision } from "@/lib/tfl";
 import type { CityId } from "@/lib/cities";
 import { gettingHomeLabel } from "@/lib/venueInspectorTabs";
@@ -16,9 +17,9 @@ import { scrollMotionBehavior } from "@/lib/scrollMotion";
 
 const LastTrainCard = lazyPanel(
   () => import("../LastTrainCard"),
-  "Train times did not open. Check your signal.",
+  "Couldn't open train times. Check your signal.",
   <section className="venueGettingHomeTrainLoading" role="status">
-    <span>Loading travel options…</span>
+    <span>Loading…</span>
     <div className="venueGettingHomeTrainSkeleton" aria-hidden="true">
       <span />
       <span />
@@ -29,8 +30,8 @@ const LastTrainCard = lazyPanel(
 );
 const NearbyBusDepartures = lazyPanel(
   () => import("../NearbyBusDepartures"),
-  "Bus departures did not open. Check your signal.",
-  <div className="venueGettingHomeBusLoading" role="status">Loading nearby buses…</div>,
+  "Couldn't open bus times. Check your signal.",
+  <div className="venueGettingHomeBusLoading" role="status">Loading buses…</div>,
 );
 
 /**
@@ -60,6 +61,12 @@ export default function VenueGettingHomeSection({
   const [lastPintDecision, setLastPintDecision] = useState<LastPintDecision | null>(
     null,
   );
+  // The fold can close while the inspector still shows a decision on a Pint Drop.
+  const serviceEnd = useTrainServiceDay(() => {
+    setLastPintDecision(null);
+    onDecision(null);
+  });
+
   const foldRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -82,12 +89,11 @@ export default function VenueGettingHomeSection({
       {open ? (
         <div className="contentDisclosureBody venueGettingHomeBody">
           <LastTrainCard
-            key={`${cityId}:${venue.id}:${venue.latitude}:${venue.longitude}:${venue.name}`}
+            key={`${serviceEnd}:${cityId}:${venue.id}:${venue.latitude}:${venue.longitude}:${venue.name}`}
             lat={venue.latitude}
             lng={venue.longitude}
             venueName={venue.name}
             cityId={cityId}
-            venueKind={venue.kind}
             onSelectVenue={onSelectVenue}
             onDecision={(decision) => {
               setLastPintDecision(decision);

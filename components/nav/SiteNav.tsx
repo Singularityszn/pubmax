@@ -284,7 +284,7 @@ export default function SiteNav({
       aria-label="Site navigation"
     >
       {/* Wordmark: the compact-mobile anchor + the desktop home affordance. */}
-      <Link prefetch={false} href="/" className="siteNavBrand" aria-label="Open PUBMAXX landing page">
+      <Link prefetch={false} href="/" className="siteNavBrand" aria-label="PUBMAXX home">
         <PubmaxxWordmark />
       </Link>
 

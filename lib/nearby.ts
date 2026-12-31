@@ -32,8 +32,8 @@ export function crawlVenueIdsNear(...[lat, lng, venues, n]: Parameters<typeof ne
 /** Why a crawl from here has no first stop: the reader's filters hide our pubs, or we hold none here to plan with. */
 export function noCrawlNearCopy(lat: number, lng: number, everyPub: Parameters<typeof nearestVenueIds>[2]): string {
   return crawlVenueIdsNear(lat, lng, everyPub, 1).length > 0
-    ? "Nothing within reach matches those filters. Loosen one and the map fills back up."
-    : "We don’t plan crawls here yet. Any pubs near you are on the map.";
+    ? "No matches nearby. Clear a filter."
+    : "No crawls here yet. See pubs on the map.";
 }
 
 /**

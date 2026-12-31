@@ -25,31 +25,31 @@ const OVERVIEW_FOLDS: readonly OverviewFold[] = [
   {
     key: "price",
     label: "Price",
-    hint: "What a pint costs here, and how it compares",
+    hint: "What a pint costs",
     defaultOpen: true,
   },
   {
     key: "tonight",
     label: "Tonight",
-    hint: "How busy it is, weather tips and I'm here",
+    hint: "How busy it is and the weather",
     defaultOpen: false,
   },
   {
     key: "journey",
     label: "Getting there and home",
-    hint: "Directions and the last way home",
+    hint: "Directions and last train",
     defaultOpen: false,
   },
   {
     key: "pub",
     label: "The pub",
-    hint: "Address, hours, food, access and what people say",
+    hint: "Address, hours, food and access",
     defaultOpen: false,
   },
   {
     key: "record",
     label: "Your record",
-    hint: "Your visits, your lists and your next badge",
+    hint: "Your visits and lists",
     defaultOpen: false,
   },
 ];

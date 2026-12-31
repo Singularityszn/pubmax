@@ -39,9 +39,9 @@ export type VenueWriteTarget =
   | { ok: true; venueId: string }
   | { ok: false; status: 400 | 503; error: string };
 
-const UNKNOWN_VENUE = "Pick a venue from the map.";
+const UNKNOWN_VENUE = "Pick a pub from the map.";
 const VENUES_UNAVAILABLE =
-  "Venue list is unavailable right now, try again shortly.";
+  "Couldn't load the pubs. Try again.";
 
 export async function resolveWritableVenueId(
   venueId: string,

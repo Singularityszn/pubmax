@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ICON_SIZE } from "@/lib/iconScale";
+import { palLookInWords } from "@/lib/palLook";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, LockKeyhole, ShieldCheck, Shuffle } from "lucide-react";
 import SignInButton from "@/components/auth/SignInButton";
 import MapDoorLink from "@/components/nav/MapDoorLink";
@@ -10,12 +12,14 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Chip } from "@/components/ui/chip";
 import {
-  DEFAULT_PAL_DRAFT, PAL_ONBOARDING_SPECIES, PAL_VOICES, SIGNAL_FAMILIES,
+  DEFAULT_PAL_DRAFT, PAL_ONBOARDING_SPECIES, PAL_VOICES,
   type PubPalAppearance, type PubPalDraft, type PalOnboardingPrivacy,
 } from "@/lib/pubPal";
 import PalPortrait from "./PalPortrait";
 import { PubPalMascot } from "./PubPalMascot";
 import "./palOnboarding.css";
+
+const PalLookPicker = dynamic(() => import("./PalLookPicker"));
 
 export const PAL_SETUP_STEPS = [1, 2, 3, 4] as const;
 export const PAL_FIRST_STEP = PAL_SETUP_STEPS[0];
@@ -25,16 +29,16 @@ const speciesCopy = {
   robin: { title: "Robin", note: "Cheerful and sensible" },
   greyhound: { title: "Greyhound", note: "Loyal and sharp" },
   cat: { title: "Black Cat", note: "Calm and cheeky" },
-  fox: { title: "Fox", note: "Nosy and quick" },
+  fox: { title: "Fox", note: "Quick" },
   pigeon: { title: "Pigeon", note: "Knows everyone" },
   badger: { title: "Badger", note: "Steady and kind" },
-  corgi: { title: "Corgi", note: "Always up for it" },
-  hound: { title: "Hound", note: "An older Pal" },
-  raven: { title: "Raven", note: "An older Pal" },
-  rabbit: { title: "Rabbit", note: "Quick to say yes" },
+  corgi: { title: "Corgi", note: "Lively" },
+  hound: { title: "Hound", note: "Relaxed" },
+  raven: { title: "Raven", note: "Clever" },
+  rabbit: { title: "Rabbit", note: "Keen" },
   turtle: { title: "Turtle", note: "Slow and steady" },
   squirrel: { title: "Squirrel", note: "Chatty" },
-  bot: { title: "Robot", note: "Exact and chirpy" },
+  bot: { title: "Robot", note: "Exact" },
 } as const;
 
 const names = ["Miso", "Nova", "Pixel", "Chilli", "Ripley", "Bowie", "Gizmo", "Trinity", "Mabel", "Teddy", "Bonnie", "Arthur"];
@@ -45,45 +49,13 @@ const voiceCopy = {
   signal: "Bright and robotic",
 } as const;
 
-export const signalCopy = {
-  beer: "Amber",
-  gin: "Crystal",
-  rum: "Copper",
-  whisky: "Faceted",
-  brandy: "Polished",
-  vodka: "Ice",
-} as const;
-
-const materialCopy: Record<PubPalAppearance["material"], string> = {
-  hologram: "Hologram",
-  chrome: "Chrome",
-  glass: "Glass",
-};
-
-const accessoryCopy: Record<PubPalAppearance["accessory"], string> = {
-  none: "None",
-  collar: "Collar",
-  monocle: "Monocle",
-  "signal-ring": "Ring",
-};
-
-const greetings: Partial<Record<PubPalAppearance["species"], string>> = {
-  robin: "You pick the patch. I’ll find the pints.",
-  greyhound: "Three stops? I’ll keep the walks short.",
-  cat: "Quiet corner? Now you’re talking.",
-  fox: "Know a shortcut? I know a few pubs.",
-  pigeon: "Meet by the station? I’m already there.",
-  badger: "A snug, a pint and a proper catch-up.",
-  corgi: "Who’s coming? I’ll make room for the lot.",
-};
-
 function PalCard({ draft, step, change }: {
   draft: PubPalDraft;
   step: number;
   change: (patch: Partial<PubPalAppearance>) => void;
 }) {
   const { appearance, voice, name } = draft;
-  const { species, signalAffinity, material, accessory } = appearance;
+  const { species, signalAffinity } = appearance;
   const { title, note } = speciesCopy[species];
   const picking = step === 1;
   const review = step === PAL_STEP_COUNT;
@@ -93,13 +65,11 @@ function PalCard({ draft, step, change }: {
     const current = Math.max(0, cast.findIndex((entry) => entry === species));
     change({ species: cast[(current + by + cast.length) % cast.length]! });
   }
-  const greeting = greetings[species] ?? note;
-  const look = [signalCopy[signalAffinity], materialCopy[material], accessory === "none" ? null : accessoryCopy[accessory]].filter(Boolean).join(" · ");
   const captions = [
-    greeting,
-    look,
+    note,
+    null,
     "I’ll only speak when you ask.",
-    `${title} · ${look} · ${voice.id.charAt(0).toUpperCase() + voice.id.slice(1)}`,
+    `${title} · ${voice.id.charAt(0).toUpperCase() + voice.id.slice(1)}`,
   ];
   return (
     <div className="palDeck" data-species={species}>
@@ -123,8 +93,9 @@ function PalCard({ draft, step, change }: {
         <PalPortrait
           key={species}
           compact={picking}
+          compactModel
           sizes={picking ? "(min-width: 960px) 256px, 176px" : "(min-width: 960px) 256px, 88px"}
-          appearance={{ ...appearance, accessory: "none" }}
+          appearance={appearance}
           name={name.trim() || title}
           state={step === 3 ? "speaking" : "noticing"}
         />
@@ -140,7 +111,8 @@ function PalCard({ draft, step, change }: {
         )}
         <div className="palTicketText" aria-live="polite" aria-atomic="true">
           <strong>{picking ? title : name.trim() || title}</strong>
-          <p>{captions[step - 1]}</p>
+          {captions[step - 1] ? <p>{captions[step - 1]}</p> : null}
+          {step === 2 || review ? <span className="sr-only">{palLookInWords(appearance)}</span> : null}
         </div>
       </div>
       {picking && <IconButton aria-label="Next Pal" onClick={() => move(1)}><ChevronRight size={ICON_SIZE.control} /></IconButton>}
@@ -148,16 +120,14 @@ function PalCard({ draft, step, change }: {
   );
 }
 
-function ChoiceButton({ selected, title, note, onClick, colour }: {
+function ChoiceButton({ selected, title, note, onClick }: {
   selected: boolean;
   title: string;
   note?: string;
   onClick: () => void;
-  colour?: PubPalAppearance["signalAffinity"];
 }) {
   return (
     <button type="button" className="palOption" aria-pressed={selected} onClick={onClick}>
-      {colour && <i className={`palPortrait-${colour}`} aria-hidden="true" />}
       <span>{title}{note && <small>{note}</small>}</span>
       {note && <svg className="palWave" viewBox="0 0 66 32" aria-hidden="true" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
         <path d="M3 14v4m6-10v16m6-21v26m6-17v8m6-11v14m6-17v20m6-13v6m6-10v14m6-18v22m6-16v10m6-7v4" />
@@ -171,7 +141,7 @@ function PalAccountGate({ configured, title, body }: { configured: boolean; titl
   return (
     <div className="palAccountGate">
       <LockKeyhole />
-      <div><strong>{title}</strong><p>{body}</p>{configured ? <SignInButton /> : <MapDoorLink>Explore the map</MapDoorLink>}</div>
+      <div><strong>{title}</strong><p>{body}</p>{configured ? <SignInButton /> : <MapDoorLink>Open the map</MapDoorLink>}</div>
     </div>
   );
 }
@@ -219,17 +189,17 @@ export default function PalOnboardingScreen({
       <div className="palTopbar">
         <button type="button" onClick={() => step <= PAL_FIRST_STEP ? setMode("meeting") : setStep((current) => current - 1)}><ArrowLeft size={16} /> Back</button>
         <span>{step} of {PAL_STEP_COUNT}</span>
-        <Link href="/pal/chat" prefetch={false}>Ask in writing</Link>
+        <Link href="/pal/chat" prefetch={false}>Type instead</Link>
       </div>
       <section className="palSetup" aria-labelledby="pal-step-title">
         <h1 id="pal-step-title" ref={heading} tabIndex={-1}>
-          {["Choose your Pub Pal", "Choose its look", "Choose a voice.", "You decide what stays."][step - 1]}
+          {["Choose your Pub Pal", "Choose its look", "Choose a voice", "Memory and settings"][step - 1]}
         </h1>
         <PalCard draft={draft} step={step} change={updateAppearance} />
         <div className="palStep" key={step}>
           {step === 1 && (
             <>
-              {showPalAccountGate && <PalAccountGate configured={configured} title="Pub Pal needs an account" body="Sign in now or set it up first. Your choices stay on this device until you sign in." />}
+              {showPalAccountGate && <PalAccountGate configured={configured} title="Sign in to use Pub Pal" body="You can set it up first. Your choices stay on this device until you sign in." />}
               <div className="palCast" role="group" aria-label="Pub Pals">
                 {PAL_ONBOARDING_SPECIES.map((species) => (
                   <button key={species} type="button" aria-pressed={draft.appearance.species === species} onClick={() => updateAppearance({ species })}>
@@ -248,44 +218,14 @@ export default function PalOnboardingScreen({
               </div>
             </>
           )}
-          {step === 2 && (
-            <>
-              <fieldset>
-                <legend>Colour</legend>
-                <div className="palChoiceGrid">
-                  {SIGNAL_FAMILIES.map((signal) => (
-                    <ChoiceButton key={signal} colour={signal} selected={draft.appearance.signalAffinity === signal}
-                      title={signalCopy[signal]} onClick={() => updateAppearance({ signalAffinity: signal })} />
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend>Material</legend>
-                <div className="palChoiceGrid">
-                  {(["hologram", "chrome", "glass"] as const).map((material) => (
-                    <ChoiceButton key={material} selected={draft.appearance.material === material}
-                      title={materialCopy[material]} onClick={() => updateAppearance({ material })} />
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend>Accessory</legend>
-                <div className="palChoiceGrid">
-                  {(["none", "collar", "monocle", "signal-ring"] as const).map((accessory) => (
-                    <ChoiceButton key={accessory} selected={draft.appearance.accessory === accessory}
-                      title={accessoryCopy[accessory]} onClick={() => updateAppearance({ accessory })} />
-                  ))}
-                </div>
-              </fieldset>
-            </>
-          )}
+          {step === 2 && <PalLookPicker appearance={draft.appearance} onChange={updateAppearance} />}
           {step === 3 && (
             <>
               {(draft.personality.relationship !== DEFAULT_PAL_DRAFT.personality.relationship ||
                 draft.personality.playfulness !== DEFAULT_PAL_DRAFT.personality.playfulness ||
                 draft.personality.energy !== DEFAULT_PAL_DRAFT.personality.energy ||
                 draft.personality.storytelling !== DEFAULT_PAL_DRAFT.personality.storytelling) ? (
-                <p>Character settings do not change replies yet. Your saved choices stay with your Pal.</p>
+                <p>Character settings don&apos;t change replies yet.</p>
               ) : null}
               <fieldset>
                 <legend className="palCastLabel">Voice</legend>
@@ -301,15 +241,15 @@ export default function PalOnboardingScreen({
           )}
           {step === 4 && (
             <>
-              <p>Pal can suggest facts to remember. You approve each one. Audio and transcripts stay out of memory.</p>
+              <p>Pal can suggest facts to remember. You approve each one. Audio and transcripts are never saved as memories.</p>
               <label className="palToggleRow">
                 <input type="checkbox" checked={privacy.proposeMemories} onChange={(event) => setPrivacy((current) => ({ ...current, proposeMemories: event.target.checked }))} />
-                <span><strong>Allow memory proposals</strong><small>{privacy.proposeMemories ? "Show each suggested fact for approval" : "Never suggest facts to remember"}</small></span>
+                <span><strong>Suggest memories</strong><small>{privacy.proposeMemories ? "You approve each one" : "Pal won't suggest any"}</small></span>
               </label>
-              <div className="palPrivacyFacts"><ShieldCheck /><p>You can see, edit or delete any memory. Safety and accuracy checks stay on.</p></div>
-              <label className="palToggleRow"><input type="checkbox" checked={privacy.visible} onChange={(event) => setPrivacy((current) => ({ ...current, visible: event.target.checked }))} /><span><strong>Show Pal shortcuts</strong><small>On Home, Plan and Map</small></span></label>
-              <label className="palToggleRow"><input type="checkbox" checked={!privacy.muted} onChange={(event) => setPrivacy((current) => ({ ...current, muted: !event.target.checked }))} /><span><strong>Allow voice controls</strong><small>Pal only speaks when you ask.</small></span></label>
-              {showPalAccountGate && <PalAccountGate configured={configured} title="Sign in to make this Pal yours" body="Your preview stays on this screen until you sign in. Nothing's saved to an account yet." />}
+              <div className="palPrivacyFacts"><ShieldCheck /><p>You can see, edit or delete any memory.</p></div>
+              <label className="palToggleRow"><input type="checkbox" checked={privacy.visible} onChange={(event) => setPrivacy((current) => ({ ...current, visible: event.target.checked }))} /><span><strong>Show Pal buttons</strong><small>On Explore and Plan</small></span></label>
+              <label className="palToggleRow"><input type="checkbox" checked={!privacy.muted} onChange={(event) => setPrivacy((current) => ({ ...current, muted: !event.target.checked }))} /><span><strong>Allow voice</strong><small>Pal only speaks when you ask.</small></span></label>
+              {showPalAccountGate && <PalAccountGate configured={configured} title="Sign in to save this Pal" body="Nothing is saved to an account until you sign in." />}
               {error && <p className="palError" role="alert">{error}</p>}
             </>
           )}
@@ -322,7 +262,7 @@ export default function PalOnboardingScreen({
           ) : (
             <Button variant="secondary" type="button" onClick={() => setStep(PAL_FIRST_STEP)}>Start over</Button>
           )}
-          {step === 1 && <p>Every Pal plans the same way.</p>}
+          {step === 1 && <p>All Pals plan the same way.</p>}
         </div>
       </section>
     </main>

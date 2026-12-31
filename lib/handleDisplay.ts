@@ -33,7 +33,7 @@ export function displayHandle(raw: string | null | undefined): string {
 
 // How a Pint Drop's author is shown. A withheld name (an anonymous drop, a
 // retired author, or none) reads as ANON_HANDLE_LABEL with no "@": run through
-// displayHandle it would become "@apubmaxxer", a handle a real account can own.
+// displayHandle it would become "@avisitor", a handle a real account can own.
 export function dropAuthorLabel(raw: string | null | undefined): string {
   if (raw === ANON_HANDLE_LABEL || !normalizeHandle(raw)) return ANON_HANDLE_LABEL;
   return displayHandle(raw);

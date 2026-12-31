@@ -8,7 +8,7 @@ import { PAL_CHAT_TIMEOUT_MS, palChatHttpError, palChatResultFromBody } from "@/
 import { isPalDraft, MAX_DRAFT_SHOWN, swapPalDraft } from "@/lib/palDraft";
 import { PAL_SESSION_RECENT_TURNS } from "@/lib/palSessionTurns";
 
-const SWAP_FAILED = "Couldn't swap that stop. Your draft is the same. Try again.";
+const SWAP_FAILED = "Couldn't swap that stop. Try again.";
 
 export type PalDraftSwapResult =
   | { status: "swapped"; draft: AskDraftProposal; message: string }

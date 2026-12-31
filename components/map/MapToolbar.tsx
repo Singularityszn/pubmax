@@ -58,7 +58,7 @@ import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
 
 const MapSearchSuggest = lazyPanel(
   () => import("@/components/map/MapSearchSuggest"),
-  "Search did not open. Check your signal.",
+  "Search didn't open. Check your signal.",
   null, SEARCH_CHUNK_RELOAD_KEY,
 );
 
@@ -679,7 +679,7 @@ export default function MapToolbar({
           aria-atomic="true"
         >
           <span className="mapToolbarSearchStatusCopy">
-            No venues on this map match{" "}
+            Nothing here matches{" "}
             <span className="mapToolbarSearchQuoted">
               “
               <span className="mapToolbarSearchQuery" title={trimmedQuery}>

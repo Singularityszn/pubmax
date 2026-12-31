@@ -83,8 +83,8 @@ type ComparisonEffect =
 
 export type ComparisonStepResult = { flow: ComparisonFlow; effect: ComparisonEffect | null };
 
-const STALE_NOTICE = "Your list changed in another tab. A couple more questions.";
-const UNCONFIRMED_NOTICE = "We could not confirm that ranking. Choose how it went again.";
+const STALE_NOTICE = "Your list changed in another tab. Answer again.";
+const UNCONFIRMED_NOTICE = "Couldn't save that ranking. Choose again.";
 
 export function startComparison(account: number, entries: SocialPubRankingEntry[], venue?: ComparisonVenue | null): ComparisonFlow {
   return {

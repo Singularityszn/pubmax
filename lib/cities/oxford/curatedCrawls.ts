@@ -41,7 +41,7 @@ export const oxfordCuratedCrawls: CuratedCrawl[] = [
     id: "city-centre-snugs",
     name: "City centre snugs",
     blurb:
-      "Tight city-centre rooms around the Covered Market: the Bear, Chequers, Crown, Wheatsheaf, and St Aldate's Tavern. A short heritage loop when you want snugs over the Freshers alley run.",
+      "Tight city-centre rooms around the Covered Market: the Bear, Chequers, Crown, Wheatsheaf, and St Aldate's Tavern.",
     crawlStyle: "heritage",
     venueIds: [
       "venue-oxf-dgav2w", // The Bear

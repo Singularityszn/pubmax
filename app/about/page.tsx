@@ -144,11 +144,11 @@ export default async function AboutPage() {
       <Screen
         as="section"
         className="aboutHero"
-        title={<>Finding a cheap pint shouldn&rsquo;t take three apps.</>}
+        title={<>About PUBMAXX</>}
         titleId="about-title"
         lede={
           <>
-            Find a pub, check its listed prices and send your mates a plan.
+            Find a pub, check its prices and send your friends a plan.
           </>
         }
         primary={<Link prefetch={false} href="/map">Open the map</Link>}
@@ -160,40 +160,27 @@ export default async function AboutPage() {
       <section className="aboutSection" aria-labelledby="why">
         <h2 id="why" className="aboutH2">Why I built it</h2>
         <p className="aboutBody">
-          After a hard day&rsquo;s work I wanted a cheap pint nearby. Finding
-          one meant bouncing between Google Maps, other maps and ChatGPT. So I
-          put the pubs, their listed prices and a plan for your mates in one
-          app.
+          I wanted a cheap pint near work. It took Google Maps, other maps and ChatGPT to find one. So I put pubs, prices and plans in one app.
         </p>
         {round !== null && stats ? (
           <p className="aboutBody">
-            Take the lowest listed pint price at {fmtInt(stats.pubsTracked)}{" "}
-            {stats.pubsTracked === 1 ? "pub" : "pubs"} in {PUB_LIST_BASE}, and a round of four
-            comes to <Figure>{fmtGbp(round)}</Figure> on average.{" "}
-            The map shows where you can pay less.
+            Taking the lowest pint price at {fmtInt(stats.pubsTracked)}{" "}
+            {stats.pubsTracked === 1 ? "pub" : "pubs"} in {PUB_LIST_BASE}, a round of four costs <Figure>{fmtGbp(round)}</Figure> on average.
           </p>
         ) : null}
         <p className="aboutBody">
-          I build PUBMAXX on my own, working with AI coding agents. Most AI
-          gets built for companies. I&rsquo;d rather build it for someone on a
-          night out, and that&rsquo;s what{" "}
+          I build PUBMAXX on my own, with AI coding agents.
+        </p>
+        <p className="aboutBody">
           <Link prefetch={false} href="/pal" className="aboutLink">
             Pub&nbsp;Pal
           </Link>{" "}
-          is.
+          finds you a pub or plans a route. You can type or talk to it.
         </p>
         <p className="aboutBody">
-          You pick how it looks and sounds, then type or talk to it, and it
-          finds you a pub or plans a route.
+          It asks before it remembers anything, such as that you&rsquo;re vegetarian. You can correct or delete any memory.
         </p>
-        <p className="aboutBody">
-          Tell it you can&rsquo;t stand loud pubs, or that you&rsquo;re
-          vegetarian, and it asks whether to remember that. Tap yes and it
-          bears that in mind next time. Go off
-          lager and it offers to update what it knew. Nothing becomes a memory
-          without that yes, and you can correct or delete any of them.
-        </p>
-        <p className="aboutBody">It&rsquo;s free, and nobody pays to rank.</p>
+        <p className="aboutBody">It&rsquo;s free. No pub can pay to rank higher.</p>
         <p className="aboutFounderSig">Karan Manoharan, founder of PUBMAXX</p>
       </section>
 
@@ -201,56 +188,43 @@ export default async function AboutPage() {
         <h2 id="map" className="aboutH2">What the map does</h2>
         <p className="aboutBody">{SITE_PRODUCT_DESCRIPTION}</p>
         <p className="aboutBody">
-          Read pub histories with references. Share a plan that shows each
-          stop and the walking route. PUBMAXX is free to use.
+          Read pub histories. Share a plan with each stop and the walking route.
         </p>
         <p className="aboutBody">
-          Browse pubs, save them and plan a crawl on this device without an
-          account. Sign in to keep the crawl, send its invite link, sync saves,
-          log prices and use Social.
+          You can browse, save pubs and plan a crawl on this device without an account. Sign in to keep the crawl, invite friends, sync saves, log prices and use Social.
         </p>
         <p className="aboutBody">
-          You can also find coffee, food and alcohol-free choices. Food listings
-          stay separate from pint prices.
+          You can also find coffee, food and alcohol-free drinks.
         </p>
       </section>
 
       <section className="aboutSection" aria-labelledby="fights">
         <h2 id="fights" className="aboutH2">How we handle prices</h2>
-        <p className="aboutBody">
-          Compare drink prices and log the price you pay.
-        </p>
         <details className="aboutDisclosure">
           <summary>Prices and coverage</summary>
         <ul className="aboutEthos">
           <li>
-            <strong>Wetherspoons prices.</strong> Their public web menus don&rsquo;t
-            give per-pub drink prices today. Where we have no price, we say
-            so.
+            <strong>Wetherspoons prices.</strong> Their web menus don&rsquo;t give drink prices for each pub. Where we have no price, we say so.
           </li>
           <li>
             <strong>Coverage varies by city.</strong> We started with listed
             prices in London.{" "}
             {ukCoverage ? (
               <>
-                The UK directory has {fmtInt(ukCoverage.pubListings)} pub listings
-                and {fmtInt(ukCoverage.barListings)} bar listings from OpenStreetMap.{" "}
+                The UK directory has {fmtInt(ukCoverage.pubListings)} pubs
+                and {fmtInt(ukCoverage.barListings)} bars from OpenStreetMap.{" "}
               </>
             ) : null}
-            A listing doesn&rsquo;t mean we have its prices or know it&rsquo;s open.{" "}
+            We may not have a listed pub&rsquo;s prices or know if it&rsquo;s open.{" "}
             <Link<string> prefetch={false} href={UK_NATIONAL_MAP_HREF} className="aboutLink">
               {UK_NATIONAL_ENTRY_LABEL}
             </Link>
           </li>
           <li>
-            <strong>The price order is not for sale.</strong> No slot is
-            sponsored today. Any future sponsorship will be labelled and kept
-            out of the price order.
+            <strong>The price order is not for sale.</strong> Nothing is sponsored today. Any future sponsorship will be labelled and kept out of the price order.
           </li>
           <li>
-            <strong>You choose what to share.</strong> Rewards and rankings
-            never depend on how much you drink. Your nights stay yours unless
-            you choose to share them, and you can browse without an account.
+            <strong>You choose what to share.</strong> Your nights are private unless you share them. Rewards and rankings never depend on how much you drink.
           </li>
         </ul>
         </details>
@@ -287,26 +261,25 @@ export default async function AboutPage() {
               ) : null}
               <Figure>{fmtInt(stats.historicPubsCited)}</Figure> historic pubs carry
               a cited fact, and <Figure>{fmtInt(stats.citiesCovered)}</Figure> UK
-              cities are live, London first. Every figure here is counted from the
-              same public data the app runs on.
+              cities are live, London first. These figures come from the app&rsquo;s own public data.
             </p>
             <p className="aboutPriceLine">
               Across <Figure>{fmtInt(stats.boroughsCovered)}</Figure> London
-              boroughs and neighbourhoods, {stats.cheapestPint === null ? "the dearest pint in our London records is " : <>the cheapest London pint listed in the past 12 months is{" "}
-              <Pint gbp={stats.cheapestPint} after="." /> The dearest pint in our London records is{" "}</>}
-              <Pint gbp={stats.dearestPint} after="." /> The average listed pint across{" "}
+              boroughs and neighbourhoods, {stats.cheapestPint === null ? "the dearest pint we have found in London is " : <>the cheapest London pint in the past 12 months is{" "}
+              <Pint gbp={stats.cheapestPint} after="." /> The dearest pint we have found in London is{" "}</>}
+              <Pint gbp={stats.dearestPint} after="." /> The average pint across{" "}
               {averageBasePhrase(stats.pubsTracked)} is{" "}
               <Pint gbp={stats.averagePint} after="," /> taken from each pub&rsquo;s cheapest pint.
             </p>
             {leagueReady ? (
               <p className="aboutBody">
                 The <Link href="/pint-index" prefetch={false} className="aboutLink">London Pint Index</Link>{" "}
-                uses the pint price that each pub shows on our map. It can include pubs outside this list.
+                uses the pint price each pub shows on our map. It can include pubs outside this list.
               </p>
             ) : null}
           </>
         ) : (
-          <p className="aboutBody">Price figures are temporarily unavailable.</p>
+          <p className="aboutBody">Couldn&rsquo;t load prices.</p>
         )}
       </section>
 
@@ -325,16 +298,13 @@ export default async function AboutPage() {
           <div className="aboutPressRow">
             <dt>One line</dt>
             <dd>
-              Find a pub, compare listed prices and share a plan. Free to use,
-              with no paid ranking.
+              Find a pub, compare prices and share a plan. Free to use, with no paid ranking.
             </dd>
           </div>
           <div className="aboutPressRow">
-            <dt>Positioning</dt>
+            <dt>What it does</dt>
             <dd>
-              London runs on its pubs. This is the app that helps you decide
-              where to go for a night out, a coffee, food, or a quiet afternoon,
-              what it costs, and who you&rsquo;re meeting.
+              Helps you choose where to go for a drink, coffee or food, see what it costs and invite people.
             </dd>
           </div>
           <div className="aboutPressRow">
@@ -390,16 +360,11 @@ export default async function AboutPage() {
           <h3 id="press-hooks" className="aboutH2">
             Facts for a piece
           </h3>
-          <p className="aboutBody">
-            If you&rsquo;re writing about the cost of a night out, the Pint
-            Index is your angle. If you&rsquo;re writing about daytime pubs,
-            coffee, food, or alcohol-free rounds, the same honesty rules apply.
-          </p>
           <ul className="aboutEthos">
             {leagueReady && pintIndexSnapshot && (
               <li>
                 <strong>London&rsquo;s pint price league table.</strong> The
-                Pint Index currently ranks{" "}
+                Pint Index ranks{" "}
                 <strong>{fmtInt(pintIndexSummary.boroughCount)}</strong>{" "}
                 boroughs from{" "}
                 <strong>{fmtInt(pintIndexSnapshot.observations.length)}</strong>{" "}
@@ -431,10 +396,7 @@ export default async function AboutPage() {
       </section>
 
       <section className="aboutSection aboutCta" aria-labelledby="cta">
-        <h2 id="cta" className="aboutH2">Open the map</h2>
-        <p className="aboutBody">
-          Start on the map, or say hello.
-        </p>
+        <h2 id="cta" className="aboutH2">Links</h2>
         <p className="aboutBody aboutCtaRow">
           <Link prefetch={false} href="/map" className="aboutLink">
             Open the map
@@ -465,7 +427,7 @@ export default async function AboutPage() {
             >
               Open Government Licence v3.0
             </a>
-            . Each listed fact links to its official list entry.
+            . Each listed building links to its official entry.
           </li>
           <li>Pub histories cite Wikipedia and Wikidata.</li>
           <li>Mapping data is &copy; OpenStreetMap contributors.</li>

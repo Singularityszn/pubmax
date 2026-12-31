@@ -54,7 +54,7 @@ async function openPlanDescribe(page: Page) {
 async function openPalPage(page: Page) {
   await page.locator('a[href="/pal"]').filter({ visible: true }).first().click();
   const sheet = page.getByRole('dialog', {name:'Pub Pal', exact:true});
-  await sheet.getByRole('link', {name:"Your Pal's look and memory", exact:true}).click();
+  await sheet.getByRole('link', {name:"Pal settings", exact:true}).click();
   await expect(page).toHaveURL(/\/pal$/);
 }
 
@@ -331,6 +331,8 @@ test('the voice panel and written chat reject A\'s next-stop shortcut for B', as
   await expect(page).toHaveURL(/\/pal\/chat\?/);
   await expect.poll(()=>questions).toBe(1);
   await expect(page).not.toHaveURL(/\/map/);
+  // The arriving answer clears a box that still holds the question it answers.
+  await expect(page.getByText('Disposable answer for account B.')).toBeVisible();
   const written=page.getByRole('textbox',{name:'Where, how many, what budget',exact:true});
   await written.fill('next stop');
   await page.getByRole('button',{name:'Ask',exact:true}).click();

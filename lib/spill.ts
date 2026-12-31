@@ -77,7 +77,7 @@ export function formatPriceChipGbp(value: number): string {
 // door's copy; the components read them so the words cannot drift per surface.
 
 /** The one disclosure that reveals the optional half of the composer. */
-export const SPILL_EXTRAS_TOGGLE_LABEL = "Add a photo or story";
+export const SPILL_EXTRAS_TOGGLE_LABEL = "Add a photo or note";
 
 /** The compact door's submit action. */
 export const SPILL_LOG_ACTION_LABEL = "Log it";

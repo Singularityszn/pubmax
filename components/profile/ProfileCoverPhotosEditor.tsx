@@ -169,7 +169,7 @@ export default function ProfileCoverPhotosEditor({
       setError(
         error instanceof AuthActionSessionError
           ? error.message
-          : "Network error. Try again.",
+          : "No connection. Try again.",
       );
     } finally {
       setBusy("idle");
@@ -182,7 +182,7 @@ export default function ProfileCoverPhotosEditor({
     await send(
       base,
       { method: "POST", body: form },
-      "Could not add that cover. Try again.",
+      "Couldn't add that cover. Try again.",
       "adding",
     );
   }
@@ -191,7 +191,7 @@ export default function ProfileCoverPhotosEditor({
     await send(
       `${base}/${encodeURIComponent(coverId)}`,
       { method: "DELETE" },
-      "Could not remove that cover. Try again.",
+      "Couldn't remove that cover. Try again.",
       "editing",
     );
   }
@@ -216,7 +216,7 @@ export default function ProfileCoverPhotosEditor({
           }, { requiresIdentity: true });
           const body: unknown = await response.json().catch(() => null);
           if (!response.ok) {
-            setError(errorMessageFrom(body, "Could not remove your cover. Try again."));
+            setError(errorMessageFrom(body, "Couldn't remove your cover. Try again."));
             return;
           }
           applyReply(body);
@@ -226,7 +226,7 @@ export default function ProfileCoverPhotosEditor({
       const response = await authedActionFetch(legacyCoverUrl, { method: "DELETE" }, { requiresIdentity: true });
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        setError(errorMessageFrom(body, "Could not remove your cover. Try again."));
+        setError(errorMessageFrom(body, "Couldn't remove your cover. Try again."));
         return;
       }
       applyReply(body);
@@ -234,7 +234,7 @@ export default function ProfileCoverPhotosEditor({
       setError(
         error instanceof AuthActionSessionError
           ? error.message
-          : "Network error. Try again.",
+          : "No connection. Try again.",
       );
     } finally {
       setBusy("idle");
@@ -249,7 +249,7 @@ export default function ProfileCoverPhotosEditor({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ move: direction }),
       },
-      "Could not reorder your covers. Try again.",
+      "Couldn't reorder your covers. Try again.",
       "editing",
     );
   }

@@ -5,7 +5,7 @@ import { NIGHT_AREAS } from "@/lib/nightAreas";
 import type { CityId } from "@/lib/cities";
 import type { DrinkCategory } from "@/lib/drinks";
 import { planBeerById } from "@/lib/planDrinkServing";
-import { planDraftAcceptsCity, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
+import { planDraftAcceptsCity, readPlanDraftEnvelope, writePlanDraftEnvelope, type TrainCrawl } from "@/lib/planDraft";
 import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftStorage";
 import { readPlanIntakeDraftWithMetadata, type PlanIntakeDraft } from "@/lib/planIntake";
 import { planInProgress } from "@/lib/planInProgress";
@@ -30,7 +30,9 @@ function clearOlderPlanHalves(session: Storage | null): void {
 export function startPlanDraft(
   stops: readonly PlanDraftStop[],
   confirmReplace: () => boolean,
-  { cityId, startTime = "", title, eventSchedule }: { cityId: CityId; startTime?: string; title?: string; eventSchedule?: EventSchedule },
+  { cityId, startTime = "", title, eventSchedule, trainCrawl }: {
+    cityId: CityId; startTime?: string; title?: string; eventSchedule?: EventSchedule; trainCrawl?: TrainCrawl;
+  },
 ): "started" | "kept" | "unsaved" | "withheld" {
   if (readPlanOwnerHold().withheld) return "withheld";
   const session = safeSessionStorage();
@@ -39,7 +41,7 @@ export function startPlanDraft(
   const written = writePlanDraftEnvelope({
     title: title?.slice(0, 80).trim() || planNightTitle(startTime, null, stops[0]?.name) || "",
     creatorName: "", startTime, conciergeQuery: "", entryMode: "manual",
-    cityId, eventSchedule,
+    cityId, eventSchedule, trainCrawl,
     stops: stops.map((stop, index) => ({ key: index + 1, venueId: stop.id, venueName: stop.name })),
   }, "manual", session);
   if (!written.v2) return "unsaved";
@@ -111,6 +113,7 @@ export function carryMapPlan(
     title: suggested ? "" : oldTitle, creatorName: held?.creatorName ?? "", startTime: held?.startTime ?? "", conciergeQuery: "",
     entryMode: "manual" as const,
     ...(answers.requestIntake ? { requestIntake: sameCity ? answers.requestIntake : withoutArea(answers.requestIntake) } : {}),
+    ...(held?.trainCrawl ? { trainCrawl: held.trainCrawl } : {}),
     ...(Object.keys(explicitNightContext).length ? { explicitNightContext } : {}),
     stops: carried.map((stop, index) => ({ key: index + 1, venueId: stop.id, venueName: stop.name })),
   };

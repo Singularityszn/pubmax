@@ -273,7 +273,7 @@ it("recovers the lost crew session when presence finds only the HttpOnly marker"
   // signed-in account restores the crew session without a reload.
   await settled(() => {
     expect(host.querySelector('[role="alert"]')?.textContent).toBe(
-      "Couldn't save your status. Tap it again when your crew is back.",
+      "Couldn't save your status. Try again.",
     );
     expect(statusButton().getAttribute("aria-pressed")).toBe("false");
     expect(requests.filter((row) => row.path.endsWith("/session") && row.method === "PATCH")).toHaveLength(1);

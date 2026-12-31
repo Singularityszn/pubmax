@@ -308,7 +308,7 @@ describe("slim legacy and curated price boundaries", () => {
   });
 });
 
-describe("slim listed price evidence", () => {
+describe("slim price evidence", () => {
   it("keeps the exact cheapest row's publisher and source read on the shipped projection", () => {
     const row = slim.find((venue) => venue.id === "venue-p7p18j") as SlimVenue & Record<string, unknown>;
     const prices = defined(fullVenuesById.get("venue-p7p18j")?.prices);

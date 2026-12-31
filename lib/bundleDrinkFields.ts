@@ -63,6 +63,7 @@ const printedStyles = new Map([
   ["WHITE", "wine-white"], ["RED", "wine-red"], ["ROSÉ", "wine-rose"], ["SPARKLING", "wine-sparkling"],
   // “Hazy” alone suggests IPA. The full descriptor names a pale ale.
   ["Hazy pale", "beer-pale-ale"], ["Lager", "beer-lager"],
+  ["Spritzes", "cocktail-spritz"],
   ["Single Pot Still", "whisky-irish"], ["Single Malt", "whisky-single-malt"],
 ]);
 
@@ -81,8 +82,17 @@ export function operatorBundleDrinkFields(
   return row.printedAbv === undefined ? classified : { ...classified, abv: row.printedAbv };
 }
 
+function validGuestAle(row: Record<string, unknown>) {
+  const { abv, drinkLabel, servingSize } = row;
+  return row.guestAleVenueId === row.venueId && row.publisher === "Pintchecker" && row.lane === "listing-site" &&
+    row.menuOnly === true && row.category === "beer" && typeof drinkLabel === "string" && drinkLabel.includes(" - ") &&
+    (servingSize === "Third pint" || servingSize === "Half pint" || servingSize === "Pint") &&
+    row.assumedPint === undefined && row.printedStyle === undefined && typeof abv === "number" && abv > LOW_NO_MAX_ABV && abv <= 100;
+}
+
 export function hasValidOperatorDetails(row: Record<string, unknown>, source?: { publisher: string }): boolean {
   const { abv, category, drinkLabel, printedStyle } = row;
+  if (row.guestAleVenueId !== undefined) return validGuestAle(row);
   if (abv === undefined && printedStyle === undefined) return true;
   if (row.lane !== "site-harvest" || row.standing !== "listed" || !source?.publisher || row.publisher !== source.publisher ||
       typeof drinkLabel !== "string" || !drinkLabel.trim()) return false;

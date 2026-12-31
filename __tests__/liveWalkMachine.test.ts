@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { LIVE_WALK_START, transitionLiveWalk, type LiveWalkEvent, type LiveWalkState } from "@/lib/liveWalkMachine";
+import { liveWalkLines } from "@/components/map/liveWalk/liveWalkLayer";
+import { LIVE_WALK_START, liveWalkView, transitionLiveWalk, type LiveWalkEvent, type LiveWalkState } from "@/lib/liveWalkMachine";
 import type { LngLat, ViewerWalk } from "@/lib/walkRoute";
 
 const PUB: LngLat = [-0.1344, 51.5113];
 const START: LngLat = [-0.1315, 51.5113];
-/** About 40 m from the pub's own point, where the street route stops. */
-const KERB: LngLat = [-0.1344, 51.51094];
+/** About 25 m from the pub's own point, where the street route stops. */
+const KERB: LngLat = [-0.1344, 51.511075];
 const STREETS: ViewerWalk = { source: "ors", coordinates: [START, [-0.1344, 51.5109], KERB], steps: [] };
 const STRAIGHT: ViewerWalk = { source: "straight", coordinates: [START, PUB], steps: [] };
 
@@ -60,5 +61,39 @@ describe("the live walk machine", () => {
     ["a fix after a refusal", refused, fix(START)],
   ])("ignores %s", (_name, state, event) => {
     expect(transitionLiveWalk(state, event, PUB).state).toBe(state);
+  });
+});
+
+describe("the live walk line", () => {
+  it("puts dots from the end of the street to the pub, and none across a long gap", () => {
+    const south = (metres: number): LngLat => [PUB[0], PUB[1] - metres / 111_320];
+    const doors = (metres: number) => liveWalkLines({ walked: [START, START], ahead: [START, south(metres)] }, PUB).features.filter((feature) => feature.properties?.door);
+    expect(doors(20)).toHaveLength(1);
+    expect(doors(20)[0]?.geometry).toMatchObject({ coordinates: [south(20).map((n) => expect.closeTo(n, 5)), PUB] });
+    expect(doors(3)).toEqual([]);
+    expect(doors(40)).toEqual([]);
+  });
+
+  it("counts the gap to a pub the street ends too far from, and says so", () => {
+    const south = (metres: number): LngLat => [PUB[0], PUB[1] - metres / 111_320];
+    const left = (gap: number) => {
+      const walk: ViewerWalk = { source: "ors", coordinates: [south(gap + 100), south(gap)], steps: [] };
+      return liveWalkView({ status: "walking", at: south(gap + 100), walk, fixesOff: 0, ask: { attempt: 1, askedAt: 0, open: false } }, PUB);
+    };
+    expect(left(60)).toMatchObject({ estimate: false, apart: true, metresLeft: expect.closeTo(160, 0) });
+    expect(left(20)).toMatchObject({ estimate: false, apart: false, metresLeft: expect.closeTo(120, 0) });
+  });
+
+  it("arrives at a street end the dots join to the pub, and at the pub itself across a longer gap", () => {
+    const south = (metres: number): LngLat => [PUB[0], PUB[1] - metres / 111_320];
+    const at = (gap: number, point: LngLat) => {
+      const walk: ViewerWalk = { source: "ors", coordinates: [south(gap + 100), south(gap)], steps: [] };
+      return transitionLiveWalk({ status: "walking", at: south(gap + 100), walk, fixesOff: 0, ask: { attempt: 1, askedAt: 0, open: false } }, fix(point), PUB).state;
+    };
+    const end = at(60, south(60));
+    expect(end.status).toBe("walking");
+    expect(liveWalkView(end, PUB)).toMatchObject({ apart: true, metresLeft: expect.closeTo(60, 0) });
+    expect(at(60, PUB).status).toBe("arrived");
+    expect(at(20, south(20)).status).toBe("arrived");
   });
 });

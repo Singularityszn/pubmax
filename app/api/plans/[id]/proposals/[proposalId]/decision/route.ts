@@ -20,7 +20,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   }
 
   const { id, proposalId } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   let body: Record<string, unknown>;
   try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
   const decision = body.decision === "accepted" ? "accepted" : body.decision === "rejected" ? "rejected" : null;

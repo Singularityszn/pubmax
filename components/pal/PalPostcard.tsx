@@ -56,7 +56,7 @@ function postcardContent(
     slug,
     genome: palGenomeFor(pal.id, pal.personality),
     names,
-    line: palCheerLine(pal.name, "crawl-finished", stops.length),
+    line: palCheerLine("crawl-finished", stops.length),
     title,
     date: palPostcardDate(completedAt),
   };
@@ -211,13 +211,13 @@ function OwnedPalPostcard({ pal, stops, title, completedAt }: {
       </figure>
       <div className="palPostcardActions">
         <button type="button" className="palPostcardSave" onClick={() => void onSave()} disabled={save === "working"}>
-          {save === "working" ? "Making the postcard" : "Save postcard"}
+          {save === "working" ? "Making postcard…" : "Save postcard"}
         </button>
         <p className="palPostcardNote type-meta" role="status">
           {save === "saved"
             ? "Postcard ready."
             : save === "failed"
-              ? "That did not work. Try again."
+              ? "Couldn't save the postcard. Try again."
               : "Only you see this until you share it."}
         </p>
       </div>

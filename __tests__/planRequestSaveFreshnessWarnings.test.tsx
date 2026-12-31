@@ -114,10 +114,10 @@ it.each([
   expect(sessionStorage.getItem(ASK_PLAN_DRAFT_STORAGE_KEY)).toBeNull();
   expect(document.querySelector<HTMLInputElement>("#plan-concierge-query")?.value).toBe(query);
   expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/api/plans/generate")).toHaveLength(0);
-  const notice = "Your changes could not be saved on this device. Keep this page open to keep them.";
+  const notice = "Couldn't save your changes on this device. Keep this page open.";
   if (warning) expect(document.body.textContent).toContain(notice);
-  else if (intakeWritable) expect(document.body.textContent).toContain("Your description could not be saved");
-  else expect(document.body.textContent).not.toContain("could not be saved");
+  else if (intakeWritable) expect(document.body.textContent).toContain("Couldn't save your description");
+  else expect(document.body.textContent).not.toMatch(/Couldn't save|but not the route details/);
   expect(sessionStorage.getItem(PLAN_DRAFT_KEY)).toBe(sessionV1);
   expect(sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBe(sessionV2);
   if (intakeWritable) {
@@ -127,7 +127,7 @@ it.each([
     advance(2000);
     await remountComposer();
     expect(document.querySelector<HTMLInputElement>("#plan-concierge-query")?.value).toBe("");
-    expect(document.body.textContent).toContain("Your latest description could not be restored");
+    expect(document.body.textContent).toContain("Couldn't load your description");
     expect(readPlanIntakeDraftWithMetadata(localStorage)?.savedAt).toBe(saved?.savedAt);
     expect(sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBe(sessionV2);
   } else {
@@ -163,7 +163,7 @@ it.each([
     await editTuneControl("stops", "3");
   }
   expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe(String(finalCount));
-  expect(document.body.textContent).toContain("Your plan details could not be saved");
+  expect(document.body.textContent).toContain("Couldn't save your plan");
   const written = JSON.parse(sessionStorage.getItem(writableKey)!);
   expect(written.draft ?? written).toMatchObject({ requestedStopCount: finalCount, requestedStopCountSource: "picker" });
   expect(sessionStorage.getItem(blockedKey)).toBe(blockedBefore);
@@ -222,7 +222,7 @@ it.each(saveMatrixFields.flatMap((field) => saveMatrixModes.map((mode) => ({ fie
     } else await editInput(selector, value);
     expect(document.querySelector<HTMLInputElement | HTMLSelectElement>(selector)?.value).toBe(value);
     const notice = [...document.querySelectorAll("[role='alert']")].map((el) => el.textContent).join(" ");
-    const warned = notice.includes("could not be saved");
+    const warned = notice.includes("Couldn't save");
     const reads = saveMatrixPublicReads(field);
     await remountComposer();
     if (!document.querySelector(selector) && (field === "count" || field === "description")) await openTune();
@@ -270,7 +270,7 @@ it.each([
   advance(1000);
   await remountComposer();
   expect(document.querySelectorAll(".planStop__name")).toHaveLength(5);
-  expect(document.body.textContent).toContain("Shown on the invite as @Captain");
+  expect(document.body.textContent).toContain("Invite from @Captain");
   if (lane === "v1-only") {
     expect(readPlanDraftEnvelope(sessionStorage)?.savedAt).toBeNull();
     expect(readPlanDraftEnvelope(sessionStorage)?.draft.requestedStopCountSource).toBe("picker");
@@ -355,7 +355,7 @@ it.each(["both", "session", "intake", "neither"] as const)(
     const intakeInputs = readPlanIntakeDraftWithMetadata(local)?.explicitNightContext;
     if (available === "both" || available === "session") expect(sessionInputs).toMatchObject({ zeroProof: true, drinkCategory: null });
     if (available === "both" || available === "intake") expect(intakeInputs).toMatchObject({ zeroProof: true, drinkCategory: null });
-    if (available === "neither") expect(document.body.textContent).toContain("could not be saved");
+    if (available === "neither") expect(document.body.textContent).toContain("Couldn't save");
     for (let reload = 0; reload < 2; reload += 1) {
       advance(3000 + reload * 1000);
       await remountComposer();

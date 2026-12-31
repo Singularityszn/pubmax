@@ -9,11 +9,11 @@ import CrawlPresentationBoundary from "./CrawlPresentationBoundary";
 
 const CrawlReceipt = dynamic(() => import("./CrawlReceipt"), {
   ssr: false,
-  loading: () => <p>Loading the selected pints subtotal.</p>,
+  loading: () => <p>Loading the cost…</p>,
 });
 
 export default function CrawlReceiptGate({ crawl }: { crawl: WildCrawl }) {
   return <CrawlPresentationBoundary key={crawl.name} fallback={
-    <p role="status">The selected pints subtotal could not load. The stops still show each listed price.</p>
+    <p role="status">Couldn&apos;t load the cost. Each stop shows its price.</p>
   }><CrawlReceipt crawl={crawl} /></CrawlPresentationBoundary>;
 }

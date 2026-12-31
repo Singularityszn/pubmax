@@ -1,6 +1,7 @@
 import { haversineKm } from "@/lib/haversine";
-import { legMinutes } from "@/lib/routeLegs";
-import { legCacheKey, stopPairs, type LngLat, type WalkRouteSource } from "@/lib/walkRoute";
+import { legMinutes, WALK_KMH } from "@/lib/routeLegs";
+import { legCacheKey, polylineDistanceKm, stopPairs, type LngLat, type WalkRouteSource } from "@/lib/walkRoute";
+import { doorStepsKm } from "@/lib/walkRouteDraw";
 import { consumeOrsBudget } from "@/lib/walkRouteBudget";
 import { fetchWalkLegRoute, orsApiKey, type RoutedWalkLeg } from "@/lib/walkRouteProvider";
 import { walkRouteStore } from "@/lib/walkRouteStore";
@@ -47,21 +48,11 @@ function stopToLngLat(stop: PlanWalkingStop): LngLat {
   return [stop.lng, stop.lat];
 }
 
-function routePathDistanceKm(coordinates: readonly LngLat[]): number {
-  let km = 0;
-  for (let index = 0; index < coordinates.length - 1; index += 1) {
-    const from = coordinates[index];
-    const to = coordinates[index + 1];
-    if (from && to) km += haversineKm(from, to);
-  }
-  return km;
-}
-
-function walkingMinutesFromRoutedLeg(route: RoutedWalkLeg): number {
+function walkingMinutesFromRoutedLeg(route: RoutedWalkLeg, stepsKm: number): number {
   if (route.durationSeconds !== null && route.durationSeconds > 0) {
-    return Math.max(1, Math.ceil(route.durationSeconds / 60));
+    return Math.max(1, Math.ceil(route.durationSeconds / 60 + (stepsKm / WALK_KMH) * 60));
   }
-  return legMinutes(routePathDistanceKm(route.coordinates));
+  return legMinutes(polylineDistanceKm(route.coordinates) + stepsKm);
 }
 
 function perStopMinutes(stopsCount: number, legs: readonly PlanWalkingLegEstimate[]): Array<number | null> {
@@ -127,7 +118,7 @@ export async function estimatePlanWalking(
     try {
       const cached = await store.getLeg(key);
       if (cached) {
-        const distanceKm = routePathDistanceKm(cached);
+        const distanceKm = polylineDistanceKm(cached) + doorStepsKm(cached, leg.from, leg.to);
         return {
           ...leg,
           distanceKm,
@@ -153,6 +144,7 @@ export async function estimatePlanWalking(
       return leg;
     }
     if (!routed) return leg;
+    const stepsKm = doorStepsKm(routed.coordinates, leg.from, leg.to);
     try {
       await store.putLeg(key, routed.coordinates);
     } catch {
@@ -160,8 +152,8 @@ export async function estimatePlanWalking(
     }
     return {
       ...leg,
-      distanceKm: routePathDistanceKm(routed.coordinates),
-      minutes: walkingMinutesFromRoutedLeg(routed),
+      distanceKm: polylineDistanceKm(routed.coordinates) + stepsKm,
+      minutes: walkingMinutesFromRoutedLeg(routed, stepsKm),
       source: "ors",
     };
   }));

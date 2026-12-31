@@ -42,7 +42,7 @@ test("390px: a refused follow explains the wait and recovers without duplicate w
   } finally {
     release();
   }
-  await expect(page.locator(".followError")).toHaveText("Please wait a moment before trying again.");
+  await expect(page.locator(".followError")).toHaveText("Wait a moment, then try again.");
   await expect(follow).toHaveAttribute("aria-pressed", "false");
   await expect(follow).toBeDisabled();
   expect(writes).toBe(1);

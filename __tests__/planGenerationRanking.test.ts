@@ -63,7 +63,7 @@ describe("Plan generation ranking evidence", () => {
     const wineResult = scoreVenueForPlan(cheapWine, context, 0.5, [], [], null, undefined, undefined, winePrices);
 
     expect(wineResult.score).toBeGreaterThan(pintResult.score);
-    expect(wineResult.reasons).toContain("corroborated community wine price £7.00");
+    expect(wineResult.reasons).toContain("wine from £7.00");
     expect(wineResult.reasons.join(" ")).not.toMatch(/pints from/i);
   });
 
@@ -83,9 +83,9 @@ describe("Plan generation ranking evidence", () => {
     const matching = scoreVenueForPlan(softDrink, context, 0.22, [], [], null, naPrices, undefined, softPrices);
 
     expect(matching.score).toBeGreaterThan(wrong.score);
-    expect(matching.reasons).toContain("corroborated community soft drinks price £3.00");
-    expect(matching.reasons.filter((reason) => /soft drinks price/i.test(reason))).toHaveLength(1);
-    expect(wrong.reasons.join(" ")).not.toMatch(/corroborated|pints from/i);
+    expect(matching.reasons).toContain("soft drinks from £3.00");
+    expect(matching.reasons.filter((reason) => /soft drinks from/i.test(reason))).toHaveLength(1);
+    expect(wrong.reasons.join(" ")).not.toMatch(/soft drinks|pints from|£/i);
     expect(matching.reasons.join(" ")).not.toMatch(/alcohol-free price|pints from/i);
   });
 
@@ -103,7 +103,7 @@ describe("Plan generation ranking evidence", () => {
 
       expect(scoreVenueForPlan(pub, context, 0, [], [], null, naPrices, undefined, alcoholicPrices)).toEqual({
         score: 4,
-        reasons: ["corroborated alcohol-free price from £8.00"],
+        reasons: ["alcohol-free from £8.00"],
       });
     },
   );
@@ -124,7 +124,7 @@ describe("Plan generation ranking evidence", () => {
       const missingResult = scoreVenueForPlan(missing, context, 0.5, [], [], null, undefined, undefined, prices);
 
       expect(pricedResult.score).toBeGreaterThan(missingResult.score);
-      expect(pricedResult.reasons.join(" ")).toContain(`corroborated community ${category === "cocktail" ? "cocktails" : category} price £12.00`);
+      expect(pricedResult.reasons.join(" ")).toContain(`${category === "cocktail" ? "cocktails" : category} from £12.00`);
       expect(missingResult.reasons.join(" ")).not.toMatch(/pints|£/i);
     },
   );

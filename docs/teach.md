@@ -157,13 +157,13 @@ The map is PubMaxxing's centerpiece: a pitched, reader-controlled 3-D view of
 London and supported UK cities. Curated venues use price-aware markers, while
 UK-wide OpenStreetMap pubs form a separate unverified layer. The
 [base-pack contract](../public/data/uk_base/README.md) owns its estimate fields and labels.
-The crawl route is drawn with animated brass "marching ants." Rendering uses
+The crawl route is a blue line along real streets. Rendering uses
 **MapLibre GL** with keyless **OpenFreeMap** vector basemaps and a CARTO
 fallback. Three deliberate choices run through `components/PubMapCanvas.tsx`:
 
 1. **Client-only.** `"use client"`; everything happens inside one mount effect (`:271`). WebGL has no server story.
 2. **Token-driven.** `readTokens()` (`:79`) reads the app's CSS custom properties; scene assembly derives semantic scene marks and label ink from them, so one theme toggle repaints UI and map in lockstep.
-3. **Perf via GeoJSON layers, not React markers.** Every pub/cluster/route/landmark is a GeoJSON source + data-driven style layer. Updating = `source.setData(...)`, rendered on the GPU; route and entrance animation runs without React churn.
+3. **Perf via GeoJSON layers, not React markers.** Every pub/cluster/route/landmark is a GeoJSON source + data-driven style layer. Updating = `source.setData(...)`, rendered on the GPU; entrance animation runs without React churn.
 
 ### Key pieces
 
@@ -180,8 +180,8 @@ fallback. Three deliberate choices run through `components/PubMapCanvas.tsx`:
 | `pubs-selected-glow`+`pubs-selected` (`:503`,`:517`) | Double brass ring lifting the chosen pub. |
 | `pubs-drops-halo` (`:445`) | River-toned ring around pubs with Pint Drops. |
 | `clusters`+`cluster-count` (`:530`,`:553`) | Brass-tinted wells that deepen with count. |
-| `route-line`+`route-line-dash` (`:409`,`:420`) | Solid brass underlay + the animated "marching ants." |
-| Shared animation RAF | One `requestAnimationFrame` loop advances route dashes, pin entrances, and active pulses without moving the camera. |
+| `route-line-casing`+`route-line-edge`+`route-line` | The walking route: paper casing, dark edge, blue fill (`directionsLine.ts`). |
+| Shared animation RAF | One `requestAnimationFrame` loop advances pin entrances and active pulses without moving the camera. |
 
 ### How it works
 

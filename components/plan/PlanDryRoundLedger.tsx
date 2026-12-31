@@ -22,8 +22,7 @@ export default function PlanDryRoundLedger({
   if (stops.length === 0) return null;
   return (
     <section className="planDryRound" aria-labelledby="plan-dry-round-title" data-testid="plan-dry-round">
-      <h2 id="plan-dry-round-title" className="planDryRound__title">Your dry round</h2>
-      <p className="planDryRound__lede">Each stop&apos;s listed alcohol-free price, with its pint price beside it.</p>
+      <h2 id="plan-dry-round-title" className="planDryRound__title">Alcohol-free prices</h2>
       <ol className="planDryRound__rows">
         {stops.map((stop, index) => {
           const entry = prices.get(stop.venueId) ?? prices.get(canonicalBundledVenueId(stop.venueId));
@@ -44,12 +43,12 @@ export default function PlanDryRoundLedger({
                     {entry.pint ? (
                       <span className="planDryRound__price">{formatGbp(entry.pint.pence / 100)}</span>
                     ) : (
-                      <span className="planDryRound__read">No listed pint price</span>
+                      <span className="planDryRound__read">No price yet</span>
                     )}
                   </span>
                 </>
               ) : (
-                <span className="planDryRound__read">No listed alcohol-free price for this pub.</span>
+                <span className="planDryRound__read">No alcohol-free price yet</span>
               )}
             </li>
           );

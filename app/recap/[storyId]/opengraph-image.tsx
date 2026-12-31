@@ -86,7 +86,7 @@ function EndingTile({ label }: { label: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column" }}>
       <div style={{ display: "flex", color: OG.muted, fontSize: 20, fontWeight: 600, letterSpacing: 3, textTransform: "uppercase" }}>
-        The night
+        Ended
       </div>
       <div style={{ display: "flex", color: OG.coralBright, fontSize: 42, fontWeight: 700, lineHeight: 1, letterSpacing: -1, marginTop: 12 }}>
         {label}
@@ -168,7 +168,7 @@ function FallbackCard() {
           A night out on PUBMAXX.
         </div>
         <div style={{ display: "flex", color: OG.inkSoft, fontSize: 30, lineHeight: 1.35, marginTop: 24 }}>
-          Recaps stay private until their crew approves the share.
+          Recaps are private until everyone agrees to share.
         </div>
       </div>
       <div style={{ display: "flex", color: OG.muted, fontSize: 21 }}>pubmaxxing.com</div>

@@ -81,7 +81,7 @@ export function registerPlanComposerMapArrivalTests(input: {
       await mapArrival("pub-a", drink);
       expect(readPlanDraftEnvelope(sessionStorage)?.draft.explicitNightContext).toMatchObject(expected);
       expect(readPlanningIntent({ storage: sessionStorage })).toBeNull();
-      const find = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Build a crawl from this pub");
+      const find = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Build a crawl");
       expect(find).toBeDefined();
       await act(async () => find!.click());
       const generation = input.fetchMock().mock.calls.find(([url]) => requestUrl(url) === "/api/plans/generate");
@@ -97,7 +97,7 @@ export function registerPlanComposerMapArrivalTests(input: {
         field.dispatchEvent(new Event("input", { bubbles: true }));
       });
       input.fetchMock().mockResolvedValueOnce(Response.json({ error: "Could not build a route" }, { status: 503 }));
-      const find = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Build a crawl from this pub");
+      const find = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Build a crawl");
       await act(async () => find!.click());
       expect(document.body.textContent).toContain("Could not build a route");
       expect(readPlanDraftEnvelope(sessionStorage)?.draft.explicitNightContext?.drinkCategory).toBe("wine");
@@ -105,7 +105,7 @@ export function registerPlanComposerMapArrivalTests(input: {
 
     it("saves the drink when the host picks the pubs without choosing an area", async () => {
       await mapArrival("pub-a", "coffee");
-      const pick = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Pick your own pubs");
+      const pick = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Pick pubs");
       await act(async () => pick!.click());
       await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
       const saved = input.fetchMock().mock.calls.find(([url]) => requestUrl(url) === "/api/plans");
@@ -119,7 +119,7 @@ export function registerPlanComposerMapArrivalTests(input: {
       expect(acceptMapVenue({ cityId: "manchester", acceptedVenueId: "venue-mcr-1xpt8oe" }, { storage: sessionStorage }).accepted).toBe(true);
       window.history.replaceState({}, "", "/plan?build=1");
       await input.mountComposer();
-      expect(document.body.textContent).toContain("a different city, so it wasn’t added");
+      expect(document.body.textContent).toContain("so we didn’t add it");
       const time = document.querySelector<HTMLInputElement>("#plan-time")!;
       await act(async () => {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(time, new Date(Date.now() + 86400000).toISOString().slice(0, 16));
@@ -159,7 +159,7 @@ export function registerPlanComposerMapArrivalTests(input: {
       expect(acceptMapVenue({ cityId: "manchester", acceptedVenueId: "venue-mcr-1xpt8oe" }, { storage: sessionStorage }).accepted).toBe(true);
       window.history.replaceState({}, "", "/plan?build=1");
       await input.mountComposer();
-      expect(document.body.textContent).toContain("a different city, so it wasn’t added");
+      expect(document.body.textContent).toContain("so we didn’t add it");
       expect(readPlanningIntent({ storage: sessionStorage })).toBeNull();
       const title = document.querySelector<HTMLInputElement>("#plan-title")!;
       await act(async () => {
@@ -171,7 +171,7 @@ export function registerPlanComposerMapArrivalTests(input: {
       await input.unmountComposer();
       await input.mountComposer();
       expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe("Edited Plan");
-      expect(document.body.textContent).not.toContain("a different city, so it wasn’t added");
+      expect(document.body.textContent).not.toContain("so we didn’t add it");
     });
     it("appends a pending map pub to a saved manual draft and consumes the intent", async () => {
       saveDraft();

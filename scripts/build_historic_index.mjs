@@ -1,17 +1,19 @@
 // Build the HISTORIC PUBS index the "Historic Pubs" feature reads.
 //
-// This is a deterministic JOIN of two server-owned files:
+// This is a deterministic JOIN of three server-owned files:
 //   • public/data/heritage_cache.json      — cited heritage facts grouped by
 //     normalised name (trim + lowercase + collapse-spaces). Publication resolves
 //     venue identity before runtime retrieval reads these facts by venue id.
 //   • public/data/pint_prices_app_dataset.json — the canonical venue rows, from
 //     which we recover the stable "venue-…" id via venueGroupingKey +
 //     stableVenueIdFromKey (the exact id the map + /api/venue/[id] link by).
+//   • public/data/heritage_listings.json   — the official register, by venue id.
 //
 //
 // Provenance contract: we NEVER invent facts. `hook`/`facts` are copied verbatim
-// from the cache. `date*` and `listed` are EXTRACTED from the cited fact text by
-// regex only — if the text doesn't say it, the field is null.
+// from the cache. `date*` is EXTRACTED from the cited fact text by regex only.
+// `listed` is the register's grade for the venue, with its entry in `listedRef`.
+// A grade the cited text states is not evidence, so without a match it is null.
 //
 // Date contract: a year in a cited sentence is not automatically the pub's own
 // date, so lib/heritageDate.mjs types it (dateValue + datePrecision +
@@ -39,6 +41,7 @@ import {
 import { haversineMeters } from "../lib/greatCircle.mjs";
 import { heritagePlaceConflict } from "../lib/heritagePlaceConflict.mjs";
 import { classifyHeritageDate } from "../lib/heritageDate.mjs";
+import { legacyOsmVenueKind } from "../lib/legacyOsmVenueKind.mjs";
 import { stableVenueIdFromKey, venueGroupingKey } from "./lib/venueMatch.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -46,6 +49,7 @@ const ROOT = path.resolve(__dirname, "..");
 const CACHE_PATH = path.join(ROOT, "public", "data", "heritage_cache.json");
 const DATASET_PATH = path.join(ROOT, "public", "data", "pint_prices_app_dataset.json");
 const ALIAS_PATH = path.join(ROOT, "public", "data", "venue_id_aliases.json");
+const LISTINGS_PATH = path.join(ROOT, "public", "data", "heritage_listings.json");
 const OUT_PATH = path.join(ROOT, "public", "data", "historic_pubs.json");
 const REGISTRY_PATH = path.join(ROOT, "data", "freshness_registry.json");
 
@@ -114,6 +118,7 @@ export function buildVenueIdIndex(dataset) {
       name: String(row.pub_name),
       address: String(row.address ?? ""),
       borough: row.primary_borough ? String(row.primary_borough) : null,
+      isRestaurant: legacyOsmVenueKind([row]) === "restaurant",
       lat: Number.isFinite(lat) ? lat : null,
       lng: Number.isFinite(lng) ? lng : null,
     });
@@ -280,18 +285,6 @@ export function extractEra(text) {
   return { era: best.era, eraSort: best.sort };
 }
 
-// Extract an English Heritage listing grade from cited fact text: I, II* or II.
-// NOTE ON THE REGEX: the alternation is ordered longest-first (II* before II
-// before I) so a Grade II* pub captures the star rather than backtracking to a
-// bare "II" — provenance-honesty is a hard rule, and a Grade II* pub is
-// materially rarer/older than a Grade II one. The trailing (?![I\w]) rejects a
-// following I or word char, so a stray "Grade III" (not a real English Heritage
-// grade) matches nothing rather than being mis-read as "II" or "I".
-export function extractListed(text) {
-  const m = String(text ?? "").match(/Grade\s+(II\*|II|I)(?![I\w])/);
-  return m ? m[1] : null;
-}
-
 // The single headline fact: prefer a wikipedia-source fact, else the first fact.
 function pickHook(facts) {
   const wiki = facts.find((f) => f && f.source === "wikipedia" && typeof f.fact === "string");
@@ -301,7 +294,7 @@ function pickHook(facts) {
 
 // Normalise a raw cache fact to exactly {source, fact, sourceRef?}.
 function normaliseFact(fact) {
-  // Trim the cited text so downstream era/listed extraction and the citation
+  // Trim the cited text so downstream era extraction and the citation
   // hook match operate on the same clean string the UI renders — otherwise
   // leading/trailing whitespace can skew the hook and text-scan matches.
   const out = { source: fact.source, fact: String(fact.fact).trim() };
@@ -326,6 +319,7 @@ export function buildHistoricPublication({
   dataset,
   venueAliases = {},
   venueIdsByCacheKey = VENUE_ID_BY_CACHE_KEY,
+  listings = {},
 }) {
   const venueIndex = buildVenueNameIndex(dataset);
   const venueIdIndex = buildVenueIdIndex(dataset);
@@ -423,15 +417,15 @@ export function buildHistoricPublication({
         continue;
       }
 
-      // The date and the listing grade are scanned across ALL published fact text
-      // for this venue. `era` is deliberately NARROWER than `date`: it carries the
+      // The date is scanned across ALL published fact text for this venue. `era` is deliberately NARROWER than `date`: it carries the
       // value only when the type is evidence of age, so an event year reaches the
       // card as a labelled event and reaches no ordering at all.
       const allText = facts.map((f) => f.fact).join("  ");
       const date = classifyHeritageDate(allText);
       const era = date && date.ageSortYear != null ? date.value : null;
       const eraSort = date ? date.ageSortYear : null;
-      const listed = extractListed(allText);
+      const register = match.venueId ? listings[match.venueId] : undefined;
+      const listed = register?.grade ?? null;
 
       records.push({
         venueId: match.venueId,
@@ -447,8 +441,10 @@ export function buildHistoricPublication({
         dateType: date ? date.type : null,
         dateLabel: date ? date.label : null,
         listed,
+        listedRef: register?.url ?? null,
         sourced: true,
         venueStatus: VENUE_STATUS_BY_CACHE_KEY[cacheKey] ?? null,
+        isRestaurant: match.isRestaurant === true,
         _eraSort: eraSort, // private sort key, stripped before emit
       });
     }
@@ -486,8 +482,10 @@ export function buildHistoricPublication({
       dateType: rec.dateType,
       dateLabel: rec.dateLabel,
       listed: rec.listed,
+      ...(rec.listedRef ? { listedRef: rec.listedRef } : {}),
       sourced: rec.sourced,
       ...(rec.venueStatus ? { venueStatus: rec.venueStatus } : {}),
+      ...(rec.isRestaurant ? { venueKind: "restaurant" } : {}),
     };
   });
 
@@ -519,6 +517,7 @@ export async function generate({
   cachePath = CACHE_PATH,
   datasetPath = DATASET_PATH,
   aliasPath = ALIAS_PATH,
+  listingsPath = LISTINGS_PATH,
   outPath = OUT_PATH,
   registryPath = REGISTRY_PATH,
 } = {}) {
@@ -530,10 +529,12 @@ export async function generate({
   const heritageCache = await readJson(cachePath);
   const dataset = await readJson(datasetPath);
   const venueAliases = await readVenueAliases(aliasPath);
+  const { listings } = await readJson(listingsPath);
   const { records, quarantined } = buildHistoricPublication({
     heritageCache,
     dataset,
     venueAliases,
+    listings,
   });
   // Pretty-printed + trailing newline for a clean, diff-friendly, stable file.
   await writeFile(outPath, `${JSON.stringify(records, null, 2)}\n`);

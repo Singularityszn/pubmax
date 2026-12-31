@@ -16,9 +16,9 @@ assertServerEnv();
 const ACTIONS: PlanActionDTO["type"][] = ["arrived", "skipped", "swapped"];
 
 function actionFailure(error: string): Response {
-  if (error === "closed") return publicApiError("This Plan has ended.", "PLAN_CLOSED", 409, { retryable: false });
+  if (error === "closed") return publicApiError("This plan has ended.", "PLAN_CLOSED", 409, { retryable: false });
   const status = error === "forbidden" ? 403 : error === "not_found" ? 404 : error === "error" ? 503 : error === "conflict" ? 409 : 400;
-  const message = error === "forbidden" ? "That member token cannot update this Plan." : error === "not_found" ? "That Plan doesn't exist." : error === "error" ? "The Plan update is temporarily unavailable." : "Could not record the action.";
+  const message = error === "forbidden" ? "That member token cannot update this Plan." : error === "not_found" ? "That plan doesn't exist." : error === "error" ? "The Plan update is temporarily unavailable." : "Could not record the action.";
   const code = error === "forbidden" ? "PLAN_ACTION_FORBIDDEN" : error === "not_found" ? "PLAN_NOT_FOUND" : error === "error" ? "PLAN_ACTION_UNAVAILABLE" : error === "conflict" ? "PLAN_IDEMPOTENCY_CONFLICT" : "PLAN_ACTION_INVALID";
   return publicApiError(message, code, status, { retryable: error === "error" });
 }
@@ -49,7 +49,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   }
 
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   let body: Record<string, unknown>;
   try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
   const type = typeof body.type === "string" && ACTIONS.includes(body.type as PlanActionDTO["type"]) ? body.type as PlanActionDTO["type"] : null;

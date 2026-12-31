@@ -41,7 +41,7 @@ beforeEach(async () => {
   root = createRoot(host);
 });
 
-it("leaves mates prices empty when the SDK never supplies the current account's token", async () => {
+it("leaves friends prices empty when the SDK never supplies the current account's token", async () => {
   setProviderIdentity("supabase", "account-b");
   getSession.mockResolvedValue({ data: { session: { user: { id: "account-a" }, access_token: "previous-token" } } });
   const fetchSpy = vi.fn(async () => Response.json({ prices: [] }));
@@ -54,7 +54,7 @@ it("leaves mates prices empty when the SDK never supplies the current account's 
   expect(host.textContent).toBe("");
 });
 
-it("reads mates after canonical identity resolves beyond the transport timeout", async () => {
+it("reads friends after canonical identity resolves beyond the transport timeout", async () => {
   setProviderIdentity("supabase", "account-b");
   viewer.identityResolved = false;
   publishAuthActionState({ status: "signed-in", identityResolved: false });

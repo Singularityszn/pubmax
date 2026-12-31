@@ -4,10 +4,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import recorded from "@/e2e/fixtures/soho-walk-route.json";
 import type { PubComparisonResponse, PubComparisonResultVenue, PubComparisonWalk } from "@/lib/pubComparison";
 
-// The recorded route starts at The Lyric. Use that public point in this test's
+// The walk is measured from door to door, so the points here are the ends of
+// the recorded route, which starts at The Lyric. Use that public point in this test's
 // meeting-point catalogue, without claiming it is a production landmark.
 vi.mock("@/lib/landmarks", () => ({ landmarks: [
-  { id: "recorded-soho-start", name: "Recorded Soho start", coordinates: [-0.134383, 51.5113] },
+  { id: "recorded-soho-start", name: "Recorded Soho start", coordinates: [-0.134407, 51.51133] },
 ] }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({
   user: null, handle: null, accountRevision: 0, providerAuthState: "signed-out",
@@ -16,8 +17,8 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/venueIndex", () => ({ lookupCanonicalVenue: async (id: string) => ({
   status: "found", canonicalId: id, slimVenue: {}, venue: {
     id, name: id === "venue-122cuu1" ? "The Queen's Head" : "The Devonshire",
-    kind: "pub", borough: "Westminster", lat: id === "venue-122cuu1" ? 51.5108 : 51.5106,
-    lng: id === "venue-122cuu1" ? -0.135402 : -0.135301,
+    kind: "pub", borough: "Westminster", lat: id === "venue-122cuu1" ? 51.510747 : 51.510559,
+    lng: id === "venue-122cuu1" ? -0.135393 : -0.135406,
   },
 }) }));
 vi.mock("@/lib/venuePriceIndex", () => ({ getPricedVenues: async () => [
@@ -95,10 +96,10 @@ it("renders recorded routed walks and the price-versus-walk difference, then reu
       return new Response(null, { status: 410 });
     }
     const { coordinates } = JSON.parse(String(init?.body));
-    expect(coordinates[0]).toEqual([-0.134383, 51.5113]);
-    expect([[-0.135402, 51.5108], [-0.135301, 51.5106]]).toContainEqual(coordinates[1]);
+    expect(coordinates[0]).toEqual([-0.134407, 51.51133]);
+    expect([[-0.135393, 51.510747], [-0.135406, 51.510559]]).toContainEqual(coordinates[1]);
     const full = recorded.line.features[0]!.geometry.coordinates;
-    const geometry = coordinates[1][1] === 51.5108 ? full.slice(0, 11) : full;
+    const geometry = coordinates[1][1] === 51.510747 ? full.slice(0, 11) : full;
     // Replay the recorded LineString through the real provider decoder. The
     // summary is deliberately incompatible with the shared walking pace.
     return Response.json({ type: "FeatureCollection", features: [{ type: "Feature",
@@ -122,14 +123,14 @@ it("renders recorded routed walks and the price-versus-walk difference, then reu
     { totalPence: 500, walk: { status: "routed", minutes: 2, method: "ors", timing: "shared-walking-pace" } },
   ]);
   const html = renderToStaticMarkup(createElement(PubComparisonResults, { result }));
-  expect(html).toContain("Lowest complete total");
+  expect(html).toContain("Cheapest total");
   expect(html).toContain("£5.00");
   expect(html).toContain("Your round costs £2.00 less at The Devonshire, 17 Denman Street than at your starting pub, The Queen&#x27;s Head, 15 Denman Street.");
-  expect(html).toContain("1 minute on a walking route.");
-  expect(html).toContain("2 minutes on a walking route.");
+  expect(html).toContain("1 minute walk.");
+  expect(html).toContain("2 minutes walk.");
   expect(html).toContain("This walk takes 1 minute longer than the walk to The Queen&#x27;s Head, 15 Denman Street.");
   expect(html).not.toContain("less, and");
-  expect(html).not.toContain("walking comparison is unavailable");
+  expect(html).not.toContain("No walking time for this pub");
   expect(network).toHaveBeenCalledTimes(2);
 
   vi.stubEnv("ORS_API_KEY", "");
@@ -167,8 +168,8 @@ it("shows no complete total when every venue has a missing item", () => {
 
   const html = renderToStaticMarkup(createElement(PubComparisonResults, { result }));
 
-  expect(html).toContain("No pub has prices for your full order. There is no complete total to compare.");
-  expect(html).not.toContain("Lowest complete total");
-  expect(html).not.toContain("Known subtotal £0.00");
+  expect(html).toContain("No pub has prices for your full order.");
+  expect(html).not.toContain("Cheapest total");
+  expect(html).not.toContain("£0.00 so far");
   expect(html).not.toContain("£0.00 less");
 });

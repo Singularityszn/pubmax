@@ -2,8 +2,6 @@
 import Link from "next/link";
 import { ICON_SIZE } from "@/lib/iconScale";
 import {
-  Check,
-  Copy,
   DoorClosed,
   MapPin,
   Plus,
@@ -21,6 +19,7 @@ import Screen from "@/components/ui/screen";
 import { useAuth } from "@/components/auth/AuthProvider";
 import SiteNav from "@/components/nav/SiteNav";
 import RoundGroupTab from "@/components/round/RoundGroupTab";
+import RoundShare from "@/components/round/RoundShare";
 import RoundRotaGate from "@/components/wild/RoundRotaGate";
 import type { AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import {
@@ -154,6 +153,7 @@ export default function RoundPageClient({ params }: { params: Promise<{ code: st
   const [state, setState] = useState<RoundViewState | null>(null);
   const [stateOwnerKey, setStateOwnerKey] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [missing, setMissing] = useState(false);
   const [anonymousHandle, setAnonymousHandle] = useState<{
     ownerKey: string | null;
     handle: string;
@@ -209,10 +209,12 @@ export default function RoundPageClient({ params }: { params: Promise<{ code: st
       if (!completion.current) return;
       const { res, state: next } = completion.value;
       if (res.ok && next) {
+        setMissing(false);
         setState(next);
         setStateOwnerKey(roundRequestIdentityOwnerKey(roundIdentity));
       } else if (res.status === 404) {
         clearActiveRoundCode(code);
+        setMissing(true);
         setState(null);
         setStateOwnerKey(null);
       }
@@ -350,14 +352,30 @@ export default function RoundPageClient({ params }: { params: Promise<{ code: st
   );
 
   // Invalid code / not found → an honest empty state (never a crash).
-  if ((code !== null && !isValidRoundCode(code)) || (loaded && state == null)) {
+  if ((code !== null && !isValidRoundCode(code)) || (loaded && missing)) {
     return (
       <main id="main" className="roundShell">
         <SiteNav active="crawls" />
         <Screen
-          title="No Round here"
-          lede="This Round doesn’t exist, or it’s already been called and cleared. Ask your mate for the code, or start a fresh one."
-          secondary={<Link href="/crawls">Back to crawls</Link>}
+          title="Round not found"
+          lede="It may have closed. Ask a friend for the code, or start a new round."
+          secondary={<Link href="/rounds">Start a round</Link>}
+        />
+      </main>
+    );
+  }
+
+  if (loaded && state == null) {
+    return (
+      <main id="main" className="roundShell">
+        <SiteNav active="crawls" />
+        <Screen
+          title="Couldn’t load this round"
+          lede="Try again in a moment."
+          primary={<button type="button" onClick={() => {
+            setLoaded(false);
+            void refetch();
+          }}>Try again</button>}
         />
       </main>
     );
@@ -367,7 +385,7 @@ export default function RoundPageClient({ params }: { params: Promise<{ code: st
     return (
       <main id="main" className="roundShell">
         <SiteNav active="crawls" />
-        <p className="roundLoading">Finding the Round…</p>
+        <p className="roundLoading">Loading the round…</p>
       </main>
     );
   }
@@ -441,21 +459,6 @@ function RoundBoard({
   );
   const crewLine = crewHere ? crewHereSummary(crewHere) : null;
 
-  const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState("");
-  async function copyCode() {
-    setCopyError("");
-    try {
-      await navigator.clipboard.writeText(round.code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopyError(
-        offlineOrMessage("Could not copy Round code. Try again.")
-      );
-    }
-  }
-
   return (
     <Screen title={round.title}>
       <div className="roundBoard">
@@ -465,29 +468,12 @@ function RoundBoard({
           latestSpend={spends.at(-1) ?? null}
         />
         <div className="roundCodeRow">
-          <span className="roundCodeLabel">Tell your mates</span>
-          <button
-            type="button"
-            className="roundCode"
-            onClick={copyCode}
-            aria-label={copied ? `Round code ${round.code} copied` : `Copy the Round code ${round.code}`}
-          >
-            {round.code}
-            {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-          </button>
-          {copied ? (
-            <span className="roundCopyFeedback" role="status">
-              Code copied.
-            </span>
-          ) : null}
-          {copyError ? (
-            <span className="roundCopyFeedback" role="status">
-              {copyError}
-            </span>
-          ) : null}
+          {amMember && !closed ? <RoundShare code={round.code} /> : null}
+          <span className="roundCodeLabel">Round code</span>
+          <strong className="roundCode">{round.code}</strong>
         </div>
         <p className="roundStatus" role="status">
-          {closed ? "This Round has been called. It's closed." : `${members.filter((member) => !member.departedAt).length} out · still going`}
+          {closed ? "This round is closed." : `${members.filter((member) => !member.departedAt).length} out`}
         </p>
         {crewLine ? (
           <p className="roundCrewHere" role="status">
@@ -495,7 +481,21 @@ function RoundBoard({
             {crewLine}
           </p>
         ) : null}
+        {closed ? <Link className="roundNext" href="/rounds">Start a Round</Link> : null}
       </div>
+
+      {!amMember && !closed ? (
+        <JoinForm
+          code={round.code}
+          identity={roundIdentity}
+          currentIdentity={currentRoundIdentity}
+          initialHandle={myHandle}
+          onJoined={(next, handle) => {
+            onAnonymousHandle(handle);
+            onChange(next);
+          }}
+        />
+      ) : null}
 
       <RoundRotaGate roundId={round.id} roundCode={round.code} closedAt={round.closedAt}
         ready={amMember && roundIdentity.kind === "account"} />
@@ -520,7 +520,7 @@ function RoundBoard({
         code: round.code, handle: myHandle, identity: roundIdentity, current: currentRoundIdentity, onSaved: onChange,
       } : undefined} />
 
-      <section className="roundMembers" aria-label="Who's in the Round">
+      <section className="roundMembers" aria-label="Who's out">
         <h2 className="roundSectionTitle">
           <Users size={16} aria-hidden="true" /> Who&apos;s out
         </h2>
@@ -530,7 +530,7 @@ function RoundBoard({
             return (
               <li key={m.handle} className={`roundMemberChip${here ? " roundMemberChipHere" : ""}`}>
                 {here ? (
-                  <span className="roundHereDot" title="Here now. They tapped I'm here themselves in the last two hours." aria-label="here now" />
+                  <span className="roundHereDot" title="Here now" aria-label="here now" />
                 ) : null}
                 {isDeletedUserHandle(m.handle) ? <span>{personLabel(m.handle)}</span> : <Link prefetch={false} href={`/u/${m.handle}`}>@{m.handle}</Link>}
                 {m.handle === round.createdByHandle ? <span className="roundHostTag">Host</span> : null}
@@ -541,19 +541,6 @@ function RoundBoard({
       </section>
 
       <RouteList stops={stops} live={!closed} />
-
-      {!amMember && !closed ? (
-        <JoinForm
-          code={round.code}
-          identity={roundIdentity}
-          currentIdentity={currentRoundIdentity}
-          initialHandle={myHandle}
-          onJoined={(next, handle) => {
-            onAnonymousHandle(handle);
-            onChange(next);
-          }}
-        />
-      ) : null}
 
       {amMember && !closed ? (
         <AddStop
@@ -590,14 +577,14 @@ function RoundMoneyGlance({
   return (
     <section
       className="roundMoneyGlance"
-      aria-label="Whose round and what it cost"
+      aria-label="Whose round it is and the last round"
     >
       <div className="roundMoneyCell roundMoneyTurn">
-        <span className="roundMoneyLabel">Up now</span>
+        <span className="roundMoneyLabel">Whose round</span>
         <strong title={currentHandle ? personLabel(currentHandle) : undefined}>
           {currentHandle ? personLabel(currentHandle) : "Nobody yet"}
         </strong>
-        <small>{latestSpend ? "Next in the rotation" : "First round"}</small>
+        <small>{latestSpend ? "Next round" : "First round"}</small>
       </div>
       <div className="roundMoneyCell roundMoneyLatest">
         <span className="roundMoneyLabel">Last round</span>
@@ -611,7 +598,6 @@ function RoundMoneyGlance({
         ) : (
           <>
             <strong className="roundMoneyEmpty">No round logged yet</strong>
-            <small>Keep the first one when it lands</small>
           </>
         )}
       </div>
@@ -759,7 +745,7 @@ function RoundSpendComposer({
       : parsedTotal !== null && parsedTotal > 0
         ? parsedTotal
         : null;
-  const keepLabel = amount ? `Keep ${formatPrice(amount)}` : "Keep this round";
+  const keepLabel = amount ? `Log ${formatPrice(amount)}` : "Log this round";
 
   function openForm() {
     setPayerHandle(currentHandle ?? recorderHandle);
@@ -822,7 +808,7 @@ function RoundSpendComposer({
       firstPartyDrafts.length >= ROUND_SPEND_PRICE_LINE_MAX
     ) {
       setError(
-        `You can log ${ROUND_SPEND_PRICE_LINE_MAX} drink prices in one round. Keep this one, then start another.`,
+        `You can log ${ROUND_SPEND_PRICE_LINE_MAX} drinks in one round. Save this one, then start another.`,
       );
       return;
     }
@@ -845,11 +831,11 @@ function RoundSpendComposer({
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (mode === "total" && (!amount || amount < 1 || amount > 1000)) {
-      setError("Type what the round came to, from £1 to £1,000.");
+      setError("Enter a total from £1 to £1,000.");
       return;
     }
     if (mode === "items" && items.length === 0) {
-      setError("Add at least one drink, or use the quick total.");
+      setError("Add a drink, or enter a total.");
       return;
     }
     if (user && !roundAuth) {
@@ -897,7 +883,7 @@ function RoundSpendComposer({
       if (!completion.current) return;
       const { res, data } = completion.value;
       if (!res.ok) {
-        setError(errorMessageFrom(data, "Could not keep that round."));
+        setError(errorMessageFrom(data, "Couldn’t save the round."));
         return;
       }
       pendingRef.current = null;
@@ -906,7 +892,7 @@ function RoundSpendComposer({
       setOpen(false);
       onRecorded(data as RoundState);
     } catch {
-      setError("Could not keep that round. Try again.");
+      setError("Couldn’t save the round. Try again.");
     } finally {
       if (
         roundRequestIdentityOwnerKey(roundIdentity) ===
@@ -924,26 +910,23 @@ function RoundSpendComposer({
         className="roundPrimaryBtn roundRecordOpen"
         onClick={openForm}
       >
-        <ReceiptText size={16} aria-hidden="true" /> Put this round on the mat
+        <ReceiptText size={16} aria-hidden="true" /> Log this round
       </button>
     );
   }
 
   return (
-    <section className="roundSpendPanel" aria-label="Record this round">
+    <section className="roundSpendPanel" aria-label="Log this round">
       <form className="roundSpendForm" onSubmit={submit}>
         <div className="roundSpendHead">
           <div>
-            <p className="roundSectionTitle">Keep this round</p>
-            <p className="roundSpendIntro">
-              Choose who paid and enter the total or the drinks.
-            </p>
+            <p className="roundSectionTitle">Log this round</p>
           </div>
           <button
             type="button"
             className="roundIconBtn"
             onClick={() => setOpen(false)}
-            aria-label="Close round cost form"
+            aria-label="Close"
           >
             <X size={20} aria-hidden="true" />
           </button>
@@ -951,7 +934,7 @@ function RoundSpendComposer({
 
         <div className="roundSpendGrid">
           <label className="roundField">
-            <span>Who got this one</span>
+            <span>Who paid?</span>
             <select
               value={payerHandle}
               onChange={(event) => setPayerHandle(event.target.value)}
@@ -982,7 +965,7 @@ function RoundSpendComposer({
             onClick={() => setMode("total")}
             aria-pressed={mode === "total"}
           >
-            Quick total
+            Total
           </button>
           <button
             type="button"
@@ -990,7 +973,7 @@ function RoundSpendComposer({
             onClick={() => setMode("items")}
             aria-pressed={mode === "items"}
           >
-            Itemise drinks
+            Drink by drink
           </button>
         </div>
 
@@ -1023,7 +1006,7 @@ function RoundSpendComposer({
               <>
                 <div className="roundKnownDrink">
                   <label className="roundField">
-                    <span>Known prices here</span>
+                    <span>Prices here</span>
                     <select
                       value={knownDrinkId}
                       onChange={(event) => setKnownDrinkId(event.target.value)}
@@ -1033,12 +1016,12 @@ function RoundSpendComposer({
                         knownDrinks.map((drink) => (
                           <option key={drink.id} value={drink.id}>
                             {drink.name} · {formatPrice(drink.priceGbp)}
-                            {drink.provenance.source === "seed" ? " · demo menu" : ""}
+                            {drink.provenance.source === "seed" ? " · sample price" : ""}
                           </option>
                         ))
                       ) : (
                         <option value="">
-                          {menuRead === "loading" ? "Finding known prices…" : "No known prices here"}
+                          {menuRead === "loading" ? "Loading prices…" : "No prices here yet"}
                         </option>
                       )}
                     </select>
@@ -1054,11 +1037,9 @@ function RoundSpendComposer({
                 </div>
 
                 <p className="roundKnownDrinkNote">
-                  A known price only fills the line below. Check it against what you
-                  paid, then add it.
                   {draftSource === "demo"
-                    ? " This line still reads our demo menu. Change the figure to what you paid."
-                    : ""}
+                    ? "This is a sample price. Change it to what you paid."
+                    : "Check it matches what you paid."}
                 </p>
               </>
             )}
@@ -1117,7 +1098,7 @@ function RoundSpendComposer({
                       <strong>{item.drinkName}</strong>
                       <small>
                         {categoryLabel(item.drinkCategory)}
-                        {item.priceSource === "demo" ? " · demo menu" : ""}
+                        {item.priceSource === "demo" ? " · sample price" : ""}
                       </small>
                     </span>
                     <span className="roundDraftItemPrice">
@@ -1141,7 +1122,7 @@ function RoundSpendComposer({
             ) : null}
 
             <p className="roundPriceTrust">
-              Drink prices stay in this diary until you choose to share one.
+              Not on the pub’s page until you share a price.
             </p>
           </div>
         )}
@@ -1157,7 +1138,7 @@ function RoundSpendComposer({
           className="roundPrimaryBtn roundKeepBtn"
           disabled={busy}
         >
-          {busy ? "Keeping…" : keepLabel}
+          {busy ? "Saving…" : keepLabel}
         </button>
       </form>
     </section>
@@ -1195,17 +1176,14 @@ function RouteList({
 
   if (stops.length === 0) {
     return (
-      <EmptyState title="No stops yet">
-        The route builds itself as people drop pints. There&rsquo;s always one
-        person who has to name the first pub. Tonight that&rsquo;s you.
-      </EmptyState>
+      <EmptyState title="No pubs yet" />
     );
   }
 
   return (
-    <section className="roundRoute" aria-label="The Round's route">
+    <section className="roundRoute" aria-label="Route">
       <h2 className="roundSectionTitle">
-        <MapPin size={16} aria-hidden="true" /> The route so far
+        <MapPin size={16} aria-hidden="true" /> Route
       </h2>
       <ol className="roundStops">
         {stops.map((stop, index) => {
@@ -1265,7 +1243,7 @@ function JoinForm({
     event.preventDefault();
     const clean = normalizeHandle(handle);
     if (!clean) {
-      setError("Pick a handle to join.");
+      setError("Enter a handle to join.");
       return;
     }
     setBusy(true);
@@ -1302,10 +1280,10 @@ function JoinForm({
         }
         onJoined(data as RoundState, anonymousHandle);
       } else {
-        setError(errorMessageFrom(data, "Could not join."));
+        setError(errorMessageFrom(data, "Couldn’t join."));
       }
     } catch {
-      setError("Could not join. Try again.");
+      setError("Couldn’t join. Try again.");
     } finally {
       if (
         roundRequestIdentityOwnerKey(identity) ===
@@ -1318,7 +1296,7 @@ function JoinForm({
 
   return (
     <form className="roundForm" onSubmit={submit}>
-      <h2 className="roundSectionTitle">Join this Round</h2>
+      <h2 className="roundSectionTitle">Join this round</h2>
       <label className="roundField">
         <span>Your handle</span>
         <input
@@ -1340,7 +1318,7 @@ function JoinForm({
         </p>
       ) : null}
       <button type="submit" className="roundPrimaryBtn" disabled={busy}>
-        {busy ? "Joining…" : "I'm out too. Join the Round"}
+        {busy ? "Joining…" : "Join"}
       </button>
     </form>
   );
@@ -1434,10 +1412,10 @@ function AddStop({
         setQuery("");
         onAdded(data as RoundState);
       } else {
-        setError(errorMessageFrom(data, "Could not add that pub."));
+        setError(errorMessageFrom(data, "Couldn’t add that pub."));
       }
     } catch {
-      setError("Could not add that pub. Try again.");
+      setError("Couldn’t add that pub. Try again.");
     } finally {
       if (
         roundRequestIdentityOwnerKey(identity) ===
@@ -1449,16 +1427,15 @@ function AddStop({
   }
 
   return (
-    <section className="roundAdd" aria-label="Add a pub to the Round">
-      <h2 className="roundSectionTitle">Add this pub</h2>
-      <p className="roundAddHint">Where are you now? Add it and the route grows.</p>
+    <section className="roundAdd" aria-label="Add a pub">
+      <h2 className="roundSectionTitle">Add a pub</h2>
       <input
         type="text"
         className="roundSearch"
         value={query}
         onFocus={ensureLoaded}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search a pub by name…"
+        placeholder="Pub name"
         autoComplete="off"
         autoCorrect="off"
         enterKeyHint="search"
@@ -1480,7 +1457,7 @@ function AddStop({
         // loaded with no hit it's an honest miss that points to the map fallback.
         <p className="roundSearchHint" role="status">
           {ready
-            ? "No pub by that name on the map. Check the spelling, or log it on the map below."
+            ? "No pub with that name. Check the spelling."
             : "Finding pubs…"}
         </p>
       ) : null}
@@ -1490,7 +1467,7 @@ function AddStop({
         </p>
       ) : null}
       <MapDoorLink door="/map?log=1" className="roundSecondaryBtn">
-        <MapPin size={16} aria-hidden="true" /> Log a pint on the map
+        <MapPin size={16} aria-hidden="true" /> Log a price
       </MapDoorLink>
     </section>
   );
@@ -1557,12 +1534,12 @@ function CloseRound({
         onClosed(data as RoundState);
       } else {
         setError(
-          offlineOrMessage(errorMessageFrom(data, "Could not close the Round. Try again."))
+          offlineOrMessage(errorMessageFrom(data, "Couldn’t close the round. Try again."))
         );
       }
     } catch {
       setError(
-        offlineOrMessage("Could not close the Round. Try again.")
+        offlineOrMessage("Couldn’t close the round. Try again.")
       );
     } finally {
       if (
@@ -1576,8 +1553,8 @@ function CloseRound({
 
   if (confirming) {
     return (
-      <div className="roundCloseConfirm" role="group" aria-label="Confirm calling the Round">
-        <p className="roundCloseConfirmText">Call it for the whole crew? This closes the Round for good.</p>
+      <div className="roundCloseConfirm" role="group" aria-label="Close this round?">
+        <p className="roundCloseConfirmText">Close this round for everyone? You can’t reopen it.</p>
         <div className="roundCloseConfirmRow">
           <button
             type="button"
@@ -1585,10 +1562,10 @@ function CloseRound({
             onClick={() => setConfirming(false)}
             disabled={busy}
           >
-            Keep going
+            Keep it open
           </button>
           <button type="button" className="roundCloseBtn roundCloseBtnArmed" onClick={close} disabled={busy}>
-            <DoorClosed size={16} aria-hidden="true" /> {busy ? "Calling it…" : "Yes, call it"}
+            <DoorClosed size={16} aria-hidden="true" /> {busy ? "Closing…" : "Close round"}
           </button>
         </div>
         {error ? <p className="roundError" role="alert">{error}</p> : null}
@@ -1599,7 +1576,7 @@ function CloseRound({
   return (
     <>
       <button type="button" className="roundCloseBtn" onClick={arm} disabled={busy}>
-        <DoorClosed size={16} aria-hidden="true" /> Call the Round (close it)
+        <DoorClosed size={16} aria-hidden="true" /> Close round
       </button>
       {error ? <p className="roundError" role="alert">{error}</p> : null}
     </>

@@ -108,7 +108,7 @@ describe("GET /api/last-train latency boundary", () => {
       expect.objectContaining({ id: "940GZZLUOXC", name: "Oxford Circus" }),
     );
     expect(body.staticFallback).toBe(true);
-    expect(body.error).toMatch(/Couldn't reach TfL/i);
+    expect(body.error).toMatch(/Couldn't get train times/i);
     expect(body.trains).toEqual([]);
     expect(body.departures).toEqual([]);
     expect(body.decision.decision).toBe("live_data_unavailable");

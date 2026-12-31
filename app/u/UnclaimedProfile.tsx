@@ -26,7 +26,7 @@ export default function UnclaimedProfile({ handle }: { handle: string }) {
           lineHeight: 1.1,
           overflowWrap: "anywhere",
         }}>
-          Nobody has claimed @{handle}
+          @{handle} isn&rsquo;t taken
         </h1>
         <Link href="/u/you" style={{
           minHeight: "44px",
@@ -39,7 +39,7 @@ export default function UnclaimedProfile({ handle }: { handle: string }) {
           textDecoration: "none",
           fontWeight: 600,
         }}>
-          Claim a handle
+          Choose a handle
         </Link>
       </div>
     </section>

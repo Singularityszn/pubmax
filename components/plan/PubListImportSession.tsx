@@ -10,7 +10,7 @@ import PlanTuneSheet from "@/components/plan/PlanTuneSheet";
 import { trackEvent } from "@/lib/analytics";
 import { authedActionJson } from "@/lib/authedFetch";
 import { transferGeneratedRouteToDraft, type MapGeneratedRouteResponse } from "@/lib/mapRouteTransfer";
-import { planCrawlRouteGeoJSON } from "@/lib/planCrawlRouteMap";
+import { planCrawlRouteStops } from "@/lib/planCrawlRouteMap";
 import type { ImportCandidate, PubListNightDraft } from "@/lib/pubListImport";
 import type { LngLat } from "@/lib/routeMiniMap";
 import { safeLocalStorage } from "@/lib/safeStorage";
@@ -21,6 +21,8 @@ import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 
 const ListMapCanvas = dynamic(() => import("@/components/map/canvas/PlanCrawlRouteMapCanvas"), { ssr: false });
 
+const NO_LINE: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+
 function ListMap(props: ComponentProps<typeof ListMapCanvas>) {
   const [canDraw, setCanDraw] = useState<boolean | null>(null);
   useEffect(() => {
@@ -30,7 +32,7 @@ function ListMap(props: ComponentProps<typeof ListMapCanvas>) {
     return () => { active = false; };
   }, []);
   if (canDraw === null) return <p>Loading the map…</p>;
-  return canDraw ? <ListMapCanvas {...props} /> : <p>The map cannot load on this device. Your matched pubs are still listed above.</p>;
+  return canDraw ? <ListMapCanvas {...props} /> : <p>Couldn&apos;t load the map. Your pubs are listed above.</p>;
 }
 
 type Cluster = { venueIds: string[]; remainingIds: string[]; distanceBasis: string; nightArea: string | null };
@@ -63,8 +65,8 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
       method: "GET", signal: controller.signal,
     }, { requiresIdentity: true }).then(({ response, body }) => {
       if (response.ok) setDrafts(body.drafts ?? []);
-      else setMessage(body.error ?? "Your night drafts are unavailable.");
-    }).catch(() => { if (!controller.signal.aborted) setMessage("Your night drafts are unavailable."); });
+      else setMessage(body.error ?? "Couldn't load your drafts. Try again.");
+    }).catch(() => { if (!controller.signal.aborted) setMessage("Couldn't load your drafts. Try again."); });
     return () => { controller.abort(); abort.current?.abort(); };
   }, [signedIn]);
 
@@ -76,7 +78,7 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify(body), signal: controller.signal,
     }, { requiresIdentity });
-    if (!result.response.ok) throw new Error(result.body.error ?? "That did not work. Try again.");
+    if (!result.response.ok) throw new Error(result.body.error ?? "Couldn't do that. Try again.");
     return result.body;
   }
 
@@ -87,7 +89,7 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
     setMessage("");
     try { await work(); }
     catch (error) {
-      if (!abort.current?.signal.aborted) setMessage(error instanceof Error ? error.message : "That did not work. Try again.");
+      if (!abort.current?.signal.aborted) setMessage(error instanceof Error ? error.message : "Couldn't do that. Try again.");
     } finally { gate.current = false; setBusy(false); }
   }
 
@@ -98,7 +100,7 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
   const located = useMemo(() => unique.filter((venue): venue is ImportCandidate & { lat: number; lng: number } =>
     Number.isFinite(venue.lat) && Number.isFinite(venue.lng)), [unique]);
   const coords = useMemo<LngLat[]>(() => located.map((venue) => [venue.lng, venue.lat]), [located]);
-  const points = useMemo(() => planCrawlRouteGeoJSON({ coords, names: located.map((venue) => venue.name), venueIds: located.map((venue) => venue.id), areaDescription: "" }, [], "straight"), [coords, located]);
+  const routeStops = useMemo(() => planCrawlRouteStops({ coords, names: located.map((venue) => venue.name), venueIds: located.map((venue) => venue.id), areaDescription: "" }, []), [coords, located]);
   const routeIds = Array.isArray(route?.stops) ? route.stops.map((stop) => stop.venueId) : [];
   const remaining = unique.filter((venue) => !routeIds.includes(venue.id));
 
@@ -129,7 +131,7 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
       setRoute(null);
       const cluster = await request<Cluster>({ action: "cluster", venueIds: routable.map((venue) => venue.id) });
       if (cluster.venueIds.length < 3 || !cluster.nightArea) {
-        setMessage("These pubs are too spread out for a crawl. Save them for another night.");
+        setMessage("These pubs are too far apart for a crawl. You can still save them.");
         return;
       }
       const result = await request<Generated>({
@@ -143,7 +145,7 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
         || result.anchorSource !== "map-search" || typeof result.groundingProof !== "string"
         || stops.length !== cluster.venueIds.length || new Set(stops.map((stop) => stop.venueId)).size !== stops.length
         || stops.some((stop) => !cluster.venueIds.includes(String(stop.venueId)))) {
-        throw new Error(result.message ?? "We could not make a plan from these pubs. Your list is still here.");
+        throw new Error(result.message ?? "Couldn't make a plan from these pubs. Your list is still here.");
       }
       setRoute(result);
       trackEvent("pub_list_import_routed", { stops: stops.length });
@@ -152,41 +154,40 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
 
   return <PlanTuneSheet open title="Import a pub list" onClose={onClose} returnFocusRef={returnFocusRef}>
     <div className="pubImport">
-      {phase === "unresolved" ? <p>With you in a sec.</p> : <>
+      {phase === "unresolved" ? <p>Loading…</p> : <>
         {!review ? <>
-          <p>Turn a caption, a note or a message into a night out.</p>
           <label htmlFor="pub-import-text">Paste your pub list</label>
           <textarea id="pub-import-text" rows={6} maxLength={4000} value={text} onChange={(event) => setText(event.target.value)} disabled={busy} aria-describedby="pub-import-privacy" />
-          <p id="pub-import-privacy">Up to 4,000 characters. We discard your pasted text after matching. Short prose may go to our text-matching provider.</p>
-          <label htmlFor="pub-import-source">Original post link (optional)</label>
+          <p id="pub-import-privacy">Up to 4,000 characters. We delete the text after matching. Another company may see some of it to match pub names.</p>
+          <label htmlFor="pub-import-source">Link to the post (optional)</label>
           <input id="pub-import-source" type="url" inputMode="url" value={sourceUrl} maxLength={2048} onChange={(event) => setSourceUrl(event.target.value)} disabled={busy} aria-describedby="pub-import-link-help" />
-          <p id="pub-import-link-help">We keep the credit. We never open the link.</p>
-          <Button type="button" onClick={() => void match()} disabled={busy || !text.trim()}>Match these pubs</Button>
-          {drafts.length ? <section aria-label="Saved night drafts"><h3>Your saved night drafts</h3><ul>{drafts.map((draft) => <li key={draft.id}>
+          <p id="pub-import-link-help">Saved as credit. We never open it.</p>
+          <Button type="button" onClick={() => void match()} disabled={busy || !text.trim()}>Find pubs</Button>
+          {drafts.length ? <section aria-label="Saved drafts"><h3>Saved drafts</h3><ul>{drafts.map((draft) => <li key={draft.id}>
             <Button type="button" variant="ghost" disabled={busy} onClick={() => void act(async () => {
               const result = await request<Review>({ action: "resume", importId: draft.id }, "/api/pub-list-import", true);
               setReview(result); setRoute(null); setEdit(null); setMapShown(true);
             })}>{draft.venueIds.length} pubs{draft.source?.handle ? ` from ${draft.source.handle}` : ""} · {new Date(draft.createdAt).toLocaleDateString("en-GB")}</Button>
           </li>)}</ul></section> : null}
         </> : <>
-          <p ref={reviewIntroRef} tabIndex={-1}>{review.items.length} {review.items.length === 1 ? "line" : "lines"} to review. Choose a pub where a name could mean more than one.</p>
+          <p ref={reviewIntroRef} tabIndex={-1}>{review.items.length} {review.items.length === 1 ? "line" : "lines"} found. Check each pub.</p>
           {review.source ? <p>List credit: <a href={review.source.url} target="_blank" rel="noreferrer noopener">{review.source.handle ?? "Original post"}</a></p> : null}
-          {review.truncated ? <p>We kept the first 40 lines. Import the rest as another list.</p> : null}
-          {review.missingCount ? <p>{review.missingCount} saved pubs are no longer listed. We kept their IDs in your draft.</p> : null}
+          {review.truncated ? <p>We used the first 40 lines. Import the rest separately.</p> : null}
+          {review.missingCount ? <p>{review.missingCount} saved pubs are no longer listed.</p> : null}
           <ol className="pubImport__lines">{review.items.map((item, index) => <li key={index}>
             <h3>{index + 1}. {item.name}</h3>
-            <p className="pubImport__state">{item.state === "matched" ? "Matched" : item.state === "ambiguous" ? "Choose the pub" : item.state === "closed" ? "Closed" : "We couldn't find this one"}</p>
-            {"venue" in item ? <p>{item.venue.layer === "curated" ? <a href={`/map?sel=${encodeURIComponent(item.venue.id)}`}>{item.venue.name}</a> : item.venue.name} · {item.venue.area}{(item.venue.layer === "national" || item.venue.hasPrice === false) ? " · No price listed" : ""}</p> : null}
-            <blockquote><p>{item.rawLine}</p><cite>{review.restored ? "From your saved draft" : item.edited ? "Your edited line" : review.source?.handle ? `Quoted from ${review.source.handle}` : "From your pasted text"}</cite></blockquote>
+            <p className="pubImport__state">{item.state === "matched" ? "Matched" : item.state === "ambiguous" ? "Choose the pub" : item.state === "closed" ? "Closed" : "Not found"}</p>
+            {"venue" in item ? <p>{item.venue.layer === "curated" ? <a href={`/map?sel=${encodeURIComponent(item.venue.id)}`}>{item.venue.name}</a> : item.venue.name} · {item.venue.area}{(item.venue.layer === "national" || item.venue.hasPrice === false) ? " · No price yet" : ""}</p> : null}
+            <blockquote><p>{item.rawLine}</p><cite>{review.restored ? "From your draft" : item.edited ? "Your edited line" : review.source?.handle ? `From ${review.source.handle}` : "From your text"}</cite></blockquote>
             {item.state === "ambiguous" ? <>
               <label htmlFor={`pub-import-choice-${index}`}>Which {item.name}?</label>
               <select id={`pub-import-choice-${index}`} value="" disabled={busy || edit !== null} onChange={(event) => {
                 const venue = item.candidates.find((candidate) => candidate.id === event.target.value);
                 if (venue) updateItems(review.items.map((row, i) => i === index ? { rawLine: item.rawLine, name: item.name, areaHint: item.areaHint, ...(item.edited ? { edited: true as const } : {}), state: venue.closed ? "closed" : "matched", venue } : row));
               }}><option value="">Choose a pub</option>{item.candidates.map((venue) => <option key={venue.id} value={venue.id}>{venue.name} · {venue.area}{venue.postcodeDistrict ? ` ${venue.postcodeDistrict}` : ""}{venue.closed ? " · Closed" : ""}</option>)}</select>
-              {item.candidateCount > item.candidates.length ? <p>More pubs share this name. Add an area to narrow it down.</p> : null}
+              {item.candidateCount > item.candidates.length ? <p>More pubs have this name. Add an area.</p> : null}
             </> : null}
-            {item.state === "unmatched" ? <a href={`/add-a-pub?name=${encodeURIComponent(item.name)}`}>Suggest this pub</a> : null}
+            {item.state === "unmatched" ? <a href={`/add-a-pub?name=${encodeURIComponent(item.name)}`}>Add this pub</a> : null}
             {edit?.index === index ? <div>
               <label htmlFor="pub-import-edit">Edit line {index + 1}</label>
               <input id="pub-import-edit" value={edit.text} maxLength={4000} disabled={busy} onChange={(event) => setEdit({ index, text: event.target.value })} />
@@ -194,10 +195,10 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
                 <Button type="button" variant="secondary" disabled={busy || !edit.text.trim()} onClick={() => void act(async () => {
                   const result = await request<Review>({ text: edit.text });
                   const replacement = result.items[0];
-                  if (result.items.length !== 1 || !replacement) throw new Error("Keep one pub on this line.");
+                  if (result.items.length !== 1 || !replacement) throw new Error("Use one pub per line.");
                   updateItems(review.items.map((row, i) => i === index ? { ...replacement, edited: true } : row)); setEdit(null);
-                })}>Match edited line</Button>
-                <Button type="button" variant="ghost" disabled={busy} onClick={() => setEdit(null)}>Cancel edit</Button>
+                })}>Find pub</Button>
+                <Button type="button" variant="ghost" disabled={busy} onClick={() => setEdit(null)}>Cancel</Button>
               </div>
             </div> : <div className="pubImport__rowActions">
               <Button type="button" variant="ghost" disabled={busy || edit !== null} aria-label={`Edit line ${index + 1}`} onClick={() => { setEdit({ index, text: item.rawLine }); setRoute(null); }}>Edit</Button>
@@ -205,15 +206,15 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
             </div>}
           </li>)}</ol>
           {mapShown && located.length ? <section aria-label="Imported pubs on the map">
-            <h3>Your listed pubs</h3><p>The numbers follow the matched pubs in your list. They do not show a route.</p>
-            <div className="pubImport__map"><ListMap stopCoords={coords} routeLine={points.routeLine} routeStops={points.routeStops} lineCoords={[]} /></div>
-            <Button type="button" variant="ghost" onClick={() => setMapShown(false)}>Dismiss map highlights</Button>
+            <h3>Your pubs</h3><p>Numbers follow your list, not a route.</p>
+            <div className="pubImport__map"><ListMap stopCoords={coords} routeLine={NO_LINE} routeStops={routeStops} lineCoords={[]} /></div>
+            <Button type="button" variant="ghost" onClick={() => setMapShown(false)}>Hide map</Button>
           </section> : null}
-          {unresolved ? <p>Choose a pub or remove each unclear line before planning or saving.</p> : null}
-          <p>Closed pubs stay in the list. Only matched London pubs can join a crawl. Prices and opening hours come from PUBMAXX.</p>
-          {routable.length < 3 ? <p>Match at least three London pubs to plan a night.</p> : null}
+          {unresolved ? <p>Choose a pub for each line, or remove the line.</p> : null}
+          <p>Only open London pubs can go in a crawl.</p>
+          {routable.length < 3 ? <p>You need three London pubs to make a plan.</p> : null}
           <div className="pubImport__actions">
-            <Button type="button" variant={route ? "secondary" : "primary"} disabled={busy || edit !== null || unresolved || routable.length < 3} onClick={() => void plan()}>Plan a night at these</Button>
+            <Button type="button" variant={route ? "secondary" : "primary"} disabled={busy || edit !== null || unresolved || routable.length < 3} onClick={() => void plan()}>Make a plan</Button>
             <Button type="button" variant="secondary" disabled={busy || edit !== null || unresolved || unique.length === 0} onClick={() => void act(async () => {
               if (!signedIn) {
                 keepPubImportReview(safeSessionStorage(), review);
@@ -222,24 +223,24 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
               const { draft } = await request<{ draft: PubListNightDraft }>({ action: "save", importId: review.importId, venueIds: unique.map((venue) => venue.id), ...(review.source ? { sourceUrl: review.source.url } : {}) }, "/api/pub-list-import", true);
               forgetPubImportReview(safeSessionStorage(), viewer);
               setDrafts((current) => [draft, ...current.filter((held) => held.id !== draft.id)]);
-              setMessage(`Saved as a night draft with ${draft.venueIds.length} matched pubs. Unmatched lines and pasted text are not saved.`);
+              setMessage(`Saved ${draft.venueIds.length} pubs. Lines we couldn't find aren't saved.`);
             })}>Save</Button>
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => { setReview(null); setEdit(null); setRoute(null); }}>Import another list</Button>
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => { setReview(null); setEdit(null); setRoute(null); }}>New list</Button>
           </div>
           {route ? <section aria-label="Your imported plan">
-            <h3 ref={routeHeadingRef} tabIndex={-1}>{routeIds.length} of {unique.length} matched pubs in this crawl</h3>
+            <h3 ref={routeHeadingRef} tabIndex={-1}>{routeIds.length} of {unique.length} pubs in this crawl</h3>
             <ol>{route.stops?.map((stop) => <li key={String(stop.venueId)}>{String(stop.venueName)}</li>)}</ol>
-            {remaining.length ? <><h3>For another night</h3><ul>{remaining.map((venue) => <li key={venue.id}>{venue.name} · {venue.area}{venue.closed ? " · Closed" : ""}</li>)}</ul></> : null}
-            <p>Review prices, hours and the walking estimate in your plan before you go.</p>
+            {remaining.length ? <><h3>Not in this crawl</h3><ul>{remaining.map((venue) => <li key={venue.id}>{venue.name} · {venue.area}{venue.closed ? " · Closed" : ""}</li>)}</ul></> : null}
+            <p>Check prices and hours in the plan before you go.</p>
             <Button type="button" onClick={() => {
-              if (!transferGeneratedRouteToDraft(route, safeLocalStorage())) { setMessage("Your browser could not keep this crawl. Try again."); return; }
+              if (!transferGeneratedRouteToDraft(route, safeLocalStorage())) { setMessage("Couldn't save this crawl. Try again."); return; }
               // The composer reads the route draft once on mount, so this needs a document navigation.
               window.location.assign(new URL("/plan", window.location.origin).href);
-            }}>Review this plan</Button>
+            }}>Open plan</Button>
           </section> : null}
         </>}
       </>}
-      <p role="status" aria-live="polite">{busy ? "Working on your list…" : message}</p>
+      <p role="status" aria-live="polite">{busy ? "Loading…" : message}</p>
     </div>
   </PlanTuneSheet>;
 }

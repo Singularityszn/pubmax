@@ -99,13 +99,13 @@ export function selectMomentMedia(
   const videos = combined.filter((item) => item.type === "video");
   const images = combined.filter((item) => item.type === "image");
   if (videos.length > 0 && images.length > 0) {
-    return { media: current, error: "Choose one video or up to four photos, not both." };
+    return { media: current, error: "Add one video or up to four photos, not both." };
   }
   if (videos.length > 1) {
-    return { media: current, error: "A Moment can contain one video." };
+    return { media: current, error: "You can add one video." };
   }
   if (images.length > 4) {
-    return { media: current, error: "A Moment can contain up to four photos." };
+    return { media: current, error: "You can add up to four photos." };
   }
   return { media: combined, error: null };
 }

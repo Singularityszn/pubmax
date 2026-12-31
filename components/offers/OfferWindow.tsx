@@ -55,7 +55,7 @@ export function OfferWindow({ slot, now, inFinder }: { inFinder?: boolean; slot:
 
 export function DayDeal({ deal, now, inFinder }: { inFinder?: boolean; deal: ReturnType<typeof weeklyDeals>[number]; now: number }) {
   return <>
-    <p className="pubOfferTime">{offerDayName(deal.date, now)} · Check times with {reviewedBaseClub(deal.pub.venueId)?.name ?? "the venue"}</p>
+    <p className="pubOfferTime">{offerDayName(deal.date, now)} · Check times with {reviewedBaseClub(deal.pub.venueId)?.name ?? "them"}</p>
     <strong className="pubOfferTitle">{deal.title}</strong>
     <p className="pubOfferTerms">{deal.terms}</p>
     <div className="pubOfferActions">
@@ -90,10 +90,10 @@ function PubSchedule({ pub }: { pub: PubOffer }) {
   if (!first && !chosen && !weekly.length) return null;
   return <section className="pubOfferBlock" aria-label="Drink deals">
     <h3>Drink deals</h3>
-    {chosen && !selected && !selectedDay.length ? <p className="pubOfferNote">That time is no longer listed.</p> : null}
+    {chosen && !selected && !selectedDay.length ? <p className="pubOfferNote">That time has gone.</p> : null}
     {selectedDay.map(showDeal)}
     {first ? <>
-      <p className="pubOfferNote">UK time · Check holiday hours before you go.</p>
+      <p className="pubOfferNote">UK time · Holiday hours may differ.</p>
       <OfferWindow slot={first} now={now} />
     </> : null}
     {slots.length > 1 ? <details>

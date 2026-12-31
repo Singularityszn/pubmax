@@ -137,7 +137,7 @@ describe("Night mode action permissions and recovery", () => {
       token: PLAN_HTTP_ONLY_SESSION, role: "guest", collaborationAuthorized: true,
     }));
     await settle(() => expect(oldReadStarted).toBe(true));
-    if (collapsed) await act(async () => action("View full plan")!.click());
+    if (collapsed) await act(async () => action("Full plan")!.click());
     const readsBeforeRevocation = previewReads;
     // The server has revoked access. The new capability snapshot triggers a
     // preview read even when the overlay is closed.
@@ -191,7 +191,7 @@ describe("Night mode action permissions and recovery", () => {
     await tap("We are here");
     await settle(() => {
       expect(readActivePlan()?.stopIndex).toBe(1);
-      expect(host.textContent).toContain("Held on this phone");
+      expect(host.textContent).toContain("Saved on this phone");
       expect(listPlanMutationOutbox(planId)[0]?.status).toBe("pending");
     });
     const attemptsBeforeOnline = actionCalls;
@@ -200,7 +200,7 @@ describe("Night mode action permissions and recovery", () => {
     await settle(() => {
       expect(actionCalls).toBe(attemptsBeforeOnline + 1);
       expect(listPlanMutationOutbox(planId)).toEqual([]);
-      expect(host.textContent).not.toContain("Held on this phone");
+      expect(host.textContent).not.toContain("Saved on this phone");
     });
   });
 
@@ -208,7 +208,7 @@ describe("Night mode action permissions and recovery", () => {
     actionStatus = "network";
     await render("host", true);
     await tap("We are here");
-    await settle(() => expect(host.textContent).toContain("Held on this phone"));
+    await settle(() => expect(host.textContent).toContain("Saved on this phone"));
     const sent = how.endsWith("has it");
     vi.mocked(fetch).mockImplementation(async () => Response.json(sent
       ? { ...plan, actions: [{ id: "sent", type: "arrived", stopPosition: 0, ending: null, createdAt: new Date().toISOString() }] }
@@ -225,8 +225,8 @@ describe("Night mode action permissions and recovery", () => {
       }
     });
     await settle(() => {
-      expect(host.textContent).not.toContain("Held on this phone");
-      expect(host.querySelector(".nightCrawl__note")?.textContent).toBe(sent ? undefined : "Your check-in did not go out. Please check in again.");
+      expect(host.textContent).not.toContain("Saved on this phone");
+      expect(host.querySelector(".nightCrawl__note")?.textContent).toBe(sent ? undefined : "Your check-in didn't send. Please check in again.");
       expect(host.querySelector(".nightCrawl__doneMeta")?.textContent).toBe(sent ? "Checked in" : undefined);
       expect(host.textContent).toContain(sent ? "Stop 2 of 2" : "Stop 1 of 2");
     });

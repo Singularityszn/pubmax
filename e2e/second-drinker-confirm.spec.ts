@@ -196,7 +196,7 @@ test("a second drinker confirms £4.50 and the Overview flips from logged-once t
 
   // The receipt names what the report did.
   // The optimistic drop card has its own status line while it posts.
-  await expect(sheet.getByRole("status").filter({ hasText: "Cheers. Your Pint Drop is live. Saved £4.50." })).toBeVisible({
+  await expect(sheet.getByRole("status").filter({ hasText: "Posted. Saved £4.50." })).toBeVisible({
     timeout: 15_000,
   });
 

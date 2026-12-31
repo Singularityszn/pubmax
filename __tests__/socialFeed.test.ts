@@ -67,7 +67,7 @@ describe("visibleCheckInsForViewer", () => {
     expect(visible).toEqual([]);
   });
 
-  it.each([2, 12])("hides a mate after two hours despite a stored %ih expiry", async (hours) => {
+  it.each([2, 12])("hides a friend after two hours despite a stored %ih expiry", async (hours) => {
     await mutualFollow("karan", "amy");
     const row = await checkInStore().create(input({ handle: "amy", visibility: "area" }));
     const created = Date.parse(row.createdAt);

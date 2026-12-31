@@ -65,11 +65,11 @@ export default function ShareToWanted({ sharedPaste }: Props) {
       titleId="share-heading"
       lede={
         signedOutDoor
-          ? "Sign in to keep a list of pubs to try. What you shared stays on this phone until you do."
+          ? "Sign in to save it. Until then it stays on this phone."
           : capturing
             ? paste
-              ? "Check the name, then press Find. We never open the link itself."
-              : "Nothing came through with that share. Type a pub name or paste a link."
+              ? "Check the name, then press Find. We don’t open the link."
+              : "Type a pub name or paste a link."
             : undefined
       }
       answer={
@@ -81,7 +81,7 @@ export default function ShareToWanted({ sharedPaste }: Props) {
       }
       primary={
         saved ? (
-          <Link href="/u/you#wanted">See your pubs to try</Link>
+          <Link href="/u/you#wanted">Pubs to try</Link>
         ) : signedOutDoor ? (
           <Link<string> href={SHARE_TARGET_SIGN_IN_HREF}>Sign in</Link>
         ) : undefined
@@ -89,13 +89,13 @@ export default function ShareToWanted({ sharedPaste }: Props) {
       secondary={
         signedOutDoor && paste ? (
           <button type="button" onClick={forget}>
-            Forget it
+            Delete
           </button>
         ) : undefined
       }
     >
       {saved ? (
-        <p role="status" className="sharePage__status">Done.</p>
+        <p role="status" className="sharePage__status">Saved.</p>
       ) : session.unresolved ? (
         <p role="status" className="sharePage__status">Checking your account…</p>
       ) : capturing ? (

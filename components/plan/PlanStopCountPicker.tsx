@@ -24,8 +24,8 @@ export default function PlanStopCountPicker({
 }) {
   const selected = normalizePlanStopCount(value);
   return (
-    <div className="planStopCount" role="group" aria-label="Number of pub stops">
-      <span className="planStopCount__label">Pub stops</span>
+    <div className="planStopCount" role="group" aria-label="Number of stops">
+      <span className="planStopCount__label">Stops</span>
       <div className="planStopCount__choices">
         {PLAN_STOP_COUNTS.map((count) => (
           <Chip

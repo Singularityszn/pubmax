@@ -74,10 +74,10 @@ async function roundStateResponse(
 // Map a store write-error to an HTTP status + a grounded message.
 function errorResponse(error: RoundWriteError): Response {
   const map: Record<RoundWriteError, { status: number; code: string; message: string }> = {
-    not_found: { status: 404, code: "ROUND_NOT_FOUND", message: "That Round doesn't exist." },
-    closed: { status: 409, code: "ROUND_CLOSED", message: "This Round has been called. It's closed." },
+    not_found: { status: 404, code: "ROUND_NOT_FOUND", message: "That round doesn't exist." },
+    closed: { status: 409, code: "ROUND_CLOSED", message: "This round is closed." },
     invalid: { status: 400, code: "INVALID_REQUEST", message: "Check the details and try again." },
-    forbidden: { status: 403, code: "FORBIDDEN", message: "You're not in this Round." },
+    forbidden: { status: 403, code: "FORBIDDEN", message: "You're not in this round." },
     // A store failure is a degraded dependency (503, fail-soft), not a bug (500)
     // — the house contract every other write route uses (see pint-drops).
     error: { status: 503, code: "STORE_UNAVAILABLE", message: "Couldn't save that. Try again." },
@@ -89,13 +89,19 @@ function errorResponse(error: RoundWriteError): Response {
 export async function GET(request: Request, ctx: Ctx): Promise<Response> {
   const { code } = await ctx.params;
   if (!isValidRoundCode(code)) {
-    return publicApiError("That Round doesn't exist.", "NOT_FOUND", 404);
+    return publicApiError("That round doesn't exist.", "NOT_FOUND", 404);
   }
   if (await isRoundsReadLimited(request)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
   }
-  const state = await roundsStore().getByCode(code);
-  if (!state) return publicApiError("That Round doesn't exist.", "NOT_FOUND", 404);
+  let state: RoundState | null;
+  try {
+    state = await roundsStore().getByCode(code);
+  } catch (error) {
+    console.error("[rounds] read failed:", error instanceof Error ? error.message : error);
+    return publicApiError("Couldn't load this round. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  }
+  if (!state) return publicApiError("That round doesn't exist.", "NOT_FOUND", 404);
   return roundStateResponse(request, state);
 }
 
@@ -235,7 +241,7 @@ async function promoteReadyRoundPrices(input: {
   if (completed !== ready.length) {
     return publicApiError("Your round is kept, but some prices need another try.", "UNAVAILABLE", 503, { retryable: true });
   }
-  const state = await input.store.getByCode(input.code);
+  const state = await input.store.getByCode(input.code).catch(() => null);
   if (!state) return errorResponse("error");
   return roundStateResponse(input.request, state);
 }
@@ -275,7 +281,7 @@ async function recordSpend(
   const receiptRefusal = await receiptPhotoRefusal(receipt);
   if (receiptRefusal) return publicApiError(receiptRefusal, "INVALID_REQUEST", 400);
   const store = roundsStore();
-  const venue = await roundPubVenue(body.venueId, "Pick a pub from this Round.");
+  const venue = await roundPubVenue(body.venueId, "Pick a pub from this round.");
   if (!venue.ok) return venue.response;
   const spendInput = {
     clientRef: body.clientRef,
@@ -401,7 +407,7 @@ async function readRoundPostBody(
 export async function POST(request: Request, ctx: Ctx): Promise<Response> {
   const { code } = await ctx.params;
   if (!isValidRoundCode(code)) {
-    return publicApiError("That Round doesn't exist.", "NOT_FOUND", 404);
+    return publicApiError("That round doesn't exist.", "NOT_FOUND", 404);
   }
 
   const addressKey = `round-action-ip:${hashIp(clientIp(request))}`;
@@ -433,7 +439,13 @@ export async function POST(request: Request, ctx: Ctx): Promise<Response> {
   }
 
   const store = roundsStore();
-  const state = await store.getByCode(code);
+  let state: RoundState | null;
+  try {
+    state = await store.getByCode(code);
+  } catch (error) {
+    console.error("[rounds] read failed:", error instanceof Error ? error.message : error);
+    return errorResponse("error");
+  }
   const memberHandle = state
     ? (await projectRoundView(request, state)).viewerMemberHandle ?? handle
     : handle;

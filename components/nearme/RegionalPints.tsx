@@ -54,7 +54,7 @@ function TownPints({ query }: { query: Query }) {
   useEffect(() => { void load(); }, [load]);
   if (status === "error") return (
     <section className="nmn">
-      <p role="status">We couldn’t load this town.</p>
+      <p role="status">Couldn’t load this town.</p>
       <Button type="button" variant="secondary" onClick={() => void load()}>Try again</Button>
     </section>
   );

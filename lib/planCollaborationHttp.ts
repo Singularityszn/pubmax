@@ -12,17 +12,17 @@ function collaborationError(error: PlanCollaborationError): { body: PublicApiErr
         : ["replayed", "revoked", "conflict", "account_conflict", "constraints_unresolved", "start_changed"].includes(error) ? 409
           : error === "error" ? 503
             : 400;
-  const message = error === "start_changed" ? "The Plan changed. Review the new start before accepting this proposal."
-    : error === "constraints_unresolved" ? "Some of the crew's must-haves still need checking."
+  const message = error === "start_changed" ? "The plan changed. Check the new start before you accept."
+    : error === "constraints_unresolved" ? "Some of the group's must-haves still need checking."
     : error === "replayed" ? "That has already been used."
       : error === "expired" ? "That has expired. Open the plan again."
         : error === "revoked" ? "That access was removed."
           : error === "forbidden" ? "You can't do that on this plan."
-            : error === "not_found" ? "That collaboration item does not exist."
-              : error === "account_conflict" ? "This account is already in the Plan."
-                : error === "conflict" ? "The Plan changed before this action could be applied."
-                : error === "error" ? "The collaboration update is temporarily unavailable."
-                  : "Add a valid collaboration request.";
+            : error === "not_found" ? "That's no longer here."
+              : error === "account_conflict" ? "You're already in this plan."
+                : error === "conflict" ? "The plan changed. Check it and try again."
+                : error === "error" ? "Couldn't save that. Try again."
+                  : "That didn't work. Try again.";
   return { body: { error: message, code: `PLAN_COLLAB_${error.toUpperCase()}`, retryable: error === "error" || error === "conflict" }, status };
 }
 

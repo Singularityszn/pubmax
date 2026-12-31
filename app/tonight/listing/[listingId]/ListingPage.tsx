@@ -28,7 +28,7 @@ export default function ListingPage({ listing, event, pubs = [], imports }: { li
   const href = event ? new URL(event.url).pathname : vibesListingHref({ listingId: row.id, startsAt: row.startsAt, startsDate: row.startsDate })!;
   if (imports) return <main className="listingPage">
     <ListingImport dates={imports} />
-    <Link<string> href={href as Route} prefetch={false}>Back to the listing</Link>
+    <Link<string> href={href as Route} prefetch={false}>Back to the event</Link>
   </main>;
   const mapHref = venue ? venueMapUrl(venue.id) : null;
   const photo = landingPhotoFor({ venueId: venue?.id });
@@ -47,17 +47,17 @@ export default function ListingPage({ listing, event, pubs = [], imports }: { li
       <h2 id="listing-where">Where</h2>
       <h3>{venue ? <Link<string> href={`/pubs/${encodeURIComponent(venue.id)}` as Route} prefetch={false}>{venue.name}</Link> : row.placeName}</h3>
       <div className="listingAddress">{venue?.address ? <span>{venue.address}</span> : null}
-        {venue?.price != null ? <span className="listingPint">Pint from <PintPriceBadge priceGbp={venue.price} venueId={venue.id} place={venue} /></span> : <span>No pint price listed</span>}
+        {venue?.price != null ? <span className="listingPint">Pint from <PintPriceBadge priceGbp={venue.price} venueId={venue.id} place={venue} /></span> : <span>No pint price</span>}
       </div>
       {mapHref && venue ? <ListingMap href={mapHref} lat={venue.lat} lng={venue.lng} price={venue.price} venueId={venue.id} />
-        : <p className="listingMuted">This place is not matched to a pub on our map.</p>}
+        : <p className="listingMuted">This place isn’t on our map.</p>}
       {venue && !event ? <Button asChild variant="secondary" className="listingPlan"><StartPlanLink stops={[{ id: venue.id, name: venue.name }]}>Plan a night here</StartPlanLink></Button> : null}
     </section>
     {row.detail ? <section className="listingBlock" aria-labelledby="listing-about"><h2 id="listing-about">About this night</h2><p>{row.detail}</p></section> : null}
     {pintBefore ? <ListingPintBefore pintBefore={pintBefore} startsAt={row.startsAt} renderedAt={listing.renderedAt} /> : null}
     <div className="listingBlock">
       <Link<string> href={(href + (href.includes("?") ? "&" : "?") + "import=1") as Route} prefetch={false}>
-        Use a link or calendar entry
+        Add an event link
       </Link>
     </div>
     <footer className="listingBlock listingSource">

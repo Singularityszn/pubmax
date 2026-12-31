@@ -147,14 +147,14 @@ it.each([
 ])("says once that a failed read is a failed read, and Try again answers %s", async (_, asked, place) => {
   boundary.slim.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(pints);
   await act(async () => root?.render(createElement(NearMeNow, asked)));
-  expect(host.textContent).toContain(`We could not read the pint prices ${place} just now.`);
+  expect(host.textContent).toContain(`Couldn't load pint prices ${place}.`);
   expect(host.textContent).not.toMatch(/priced pubs|mapped|No recent|No priced/);
 
   const retries = Array.from(host.querySelectorAll("button")).filter((button) => button.textContent?.trim() === "Try again");
   expect(retries).toHaveLength(1);
   await act(async () => retries[0]?.click());
   expect(host.querySelector(".nmnList")?.textContent).toContain("Test Pub");
-  expect(host.textContent).not.toContain("could not read");
+  expect(host.textContent).not.toContain("Couldn't load");
   expect(geolocate).not.toHaveBeenCalled();
 });
 
@@ -175,13 +175,13 @@ it.each([
     await act(async () => {});
     expect(globalThis.fetch).toHaveBeenCalled();
   });
-  expect(host.textContent?.match(/could ?n.t|could not/g)).toHaveLength(1);
+  expect(host.textContent?.match(/could ?n.t|could not/gi)).toHaveLength(1);
   expect(retries()).toHaveLength(1);
 
   online = drinksRecover;
   await act(async () => retries()[0]?.click());
   if (!drinksRecover) {
-    await vi.waitFor(async () => { await act(async () => {}); expect(host.textContent).toMatch(/We couldn’t load \S+ prices\./); });
+    await vi.waitFor(async () => { await act(async () => {}); expect(host.textContent).toMatch(/Couldn’t load \S+ prices\./); });
     expect(host.querySelector(".nmnList")?.textContent).toContain("Test Pub");
     expect(retries()).toHaveLength(1);
     online = true;
@@ -196,7 +196,7 @@ it("answers a remembered borough again after a failed read", async () => {
   boundary.slim.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(pints);
   render("pint", "", false, true);
   await act(async () => completeLocation("denied"));
-  expect(host.textContent).toContain("We could not read the pint prices around Westminster just now.");
+  expect(host.textContent).toContain("Couldn't load pint prices around Westminster.");
   const retry = Array.from(host.querySelectorAll("button")).find((button) => button.textContent?.trim() === "Try again");
   await act(async () => retry?.click());
   expect(host.querySelector(".nmnList")?.textContent).toContain("Test Pub");
@@ -213,15 +213,15 @@ it("reads the pub list again for the next area after a failed read", async () =>
 });
 
 it.each([
-  ["a location", inSoho, "We don't have priced pubs right where you are yet"],
-  ["an area", { initialPatchId: "soho" }, "No priced pubs logged around Soho yet."],
-  ["a place outside our cities", { initialLocation: { lat: 57.4778, lng: -4.2247 } }, "This list doesn't reach your area yet. Try the map.Tap Near me on the map"],
-  ["a place outside the map", { initialLocation: { lat: 48.8566, lng: 2.3522 } }, "This map covers the UK and Ireland."],
+  ["a location", inSoho, "No pub prices near you yet."],
+  ["an area", { initialPatchId: "soho" }, "No prices around Soho yet."],
+  ["a place outside our cities", { initialLocation: { lat: 57.4778, lng: -4.2247 } }, "This list doesn't cover your area yet. Try the map.Tap Near me on the map"],
+  ["a place outside the map", { initialLocation: { lat: 48.8566, lng: 2.3522 } }, "The map covers the UK and Ireland."],
 ])("keeps its words for %s that really has no priced pub", async (_, asked, words) => {
   boundary.slim.mockResolvedValueOnce([]);
   await act(async () => root?.render(createElement(NearMeNow, asked)));
   expect(host.textContent?.replaceAll("\u2019", "'")).toContain(words);
-  expect(host.textContent).not.toContain("could not read");
+  expect(host.textContent).not.toContain("Couldn't load");
 });
 
 it("can name a nearby unpriced pub without saying the area is missing", async () => {
@@ -290,7 +290,7 @@ describe("pint answer telemetry", () => {
     // The location arrives before the pubs around it.
     await act(async () => setMap({ near: newPlace }));
     expect(nearest()).toBeUndefined();
-    expect(host.textContent).toContain("Loading pint prices near you");
+    expect(host.textContent).toContain("Loading prices near you");
     await act(async () => setMap({ venues: newPubs, locating: false }));
     expect(nearest()).toContain("New Place Pub");
   });
@@ -458,7 +458,7 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
     }
     expect(host.textContent).toContain(pub);
     expect(button()?.textContent).toContain("Update location");
-    expect(host.textContent?.includes("Still showing your last")).toBe(outcome !== "success");
+    expect(host.textContent?.includes("the last one") || host.textContent?.includes("your last position")).toBe(outcome !== "success");
     expect(readRememberedArea()).toBeNull();
   });
 
@@ -536,7 +536,7 @@ it.each(["a recent row", "no recent rows"])("keeps the embedded Map answer brows
   const list = host.querySelector(".nmnList")?.textContent ?? "";
   expect(list).not.toContain("Test Pub");
   if (rows.length > 0) expect(list).toContain("Recent Pub");
-  else expect(host.textContent).toContain("No recent pint prices to show near you");
+  else expect(host.textContent).toContain("No recent pint prices near you");
   expect(geolocate).not.toHaveBeenCalled();
   expect(boundary.replace).not.toHaveBeenCalled();
   expect(readRememberedArea()).toBeNull();
@@ -556,7 +556,7 @@ it("keeps a remembered borough fallback without syncing a patch URL", async () =
 it("reads the work spots again after a failed read, and keeps the reader's place on the page", async () => {
   boundary.desks.mockResolvedValueOnce({ status: "failed", source: "osm", observedAt: null, venues: [] }).mockResolvedValueOnce(desks);
   await act(async () => render("desk"));
-  expect(host.querySelector("[role=alert]")?.textContent).toContain("We couldn't check work spots near here.");
+  expect(host.querySelector("[role=alert]")?.textContent).toContain("Couldn't load work spots near here.");
   const retry = host.querySelector<HTMLButtonElement>("[role=alert] button")!;
   retry.focus();
   await act(async () => retry.click());

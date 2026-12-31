@@ -109,7 +109,7 @@ describe("Ledger contributions during pending reads", () => {
       return Promise.resolve(emptyVisits());
     }));
     await renderCommunity();
-    await act(async () => button("Write a visit").click());
+    await act(async () => button("Add a visit note").click());
     const note = container.querySelector("textarea")!;
     expect(note).not.toBeNull();
     await act(async () => {
@@ -161,7 +161,7 @@ describe("Ledger contributions during pending reads", () => {
       return Promise.resolve(emptyVisits());
     }));
     await renderCommunity();
-    await act(async () => button("Write a visit").click());
+    await act(async () => button("Add a visit note").click());
     const date = container.querySelector<HTMLInputElement>('input[type="date"]')!;
     const today = date.value;
     const yesterday = new Date(`${today}T12:00:00Z`);
@@ -177,8 +177,8 @@ describe("Ledger contributions during pending reads", () => {
     await act(async () => pending.resolve(pendingRead === "photos" ? emptyPhotos() : emptyLog()));
     expect(container.querySelector("details")?.open).toBe(true);
     expect(date.value).toBe(editedDate);
-    await act(async () => button("Add visit account").click());
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe("Add one thing you found on the visit.");
+    await act(async () => button("Add note").click());
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe("Add at least one thing about the visit.");
     await changeDate(today);
     expect(container.querySelector("details")?.open).toBe(false);
     await act(async () => container.querySelector("summary")!.click());
@@ -188,7 +188,7 @@ describe("Ledger contributions during pending reads", () => {
     expect(container.querySelector("details")?.open).toBe(false);
     await act(async () => container.querySelector("summary")!.click());
     await changeDate(editedDate);
-    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Close visit report"]')!.click());
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Close visit note"]')!.click());
     expect(container.querySelector("details")?.open).toBe(false);
   });
 });

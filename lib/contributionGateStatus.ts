@@ -19,7 +19,7 @@ export type ContributionGateStatus =
 
 /** The one sentence the handle refusal spends, so no surface writes a second copy. */
 export const CONTRIBUTION_HANDLE_REFUSAL =
-  "Choose a public handle before contributing.";
+  "Choose a public handle first.";
 
 /** A status a route really answered with, or nothing. Unknown text is NOT a
  *  status: a surface that guessed one would offer a way through the server

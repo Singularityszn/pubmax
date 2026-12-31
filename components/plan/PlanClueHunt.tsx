@@ -25,11 +25,10 @@ export default function PlanClueHunt({ planId, clues, onDisable }: PlanClueHuntP
   const finished = clues.filter((clue) => answers[clue.id] !== undefined).length;
   return (
     <section className="planClues" aria-labelledby={headingId}>
-      <h3 id={headingId}>London clue hunt</h3>
-      <p>Small questions beside your walk. Reveal an answer whenever you like, or skip every clue.</p>
-      <p className="planClues__note">No visit or entry is needed. Nearby does not mean visible or accessible from the path.</p>
-      <p className="planClues__note">Your progress stays on this page and resets when you reload. Your route stays the same.</p>
-      <p role="status">{skippedAll ? "All clues skipped. Carry on with your route." : `${finished} of ${clues.length} clues finished.`}</p>
+      <h3 id={headingId}>London clues</h3>
+      <p className="planClues__note">You may not see each place from the path.</p>
+      <p className="planClues__note">Your answers clear when you reload.</p>
+      <p role="status">{skippedAll ? "All clues skipped." : `${finished} of ${clues.length} clues finished.`}</p>
       <ul className="planClues__list">
         {clues.map((clue, index) => {
           const answerId = `${headingId}-answer-${index}`;
@@ -59,14 +58,14 @@ export default function PlanClueHunt({ planId, clues, onDisable }: PlanClueHuntP
         })}
       </ul>
       <details>
-        <summary>Preview the answers and sources</summary>
+        <summary>All answers</summary>
         <ul>
           {clues.map((clue) => <li key={clue.id}><strong>{clue.answer}.</strong> {clue.fact}{" "}<a href={clue.source.url} target="_blank" rel="noopener noreferrer">{clue.source.label}</a></li>)}
         </ul>
       </details>
       <div className="planClues__actions">
-        <Link<string> prefetch={false} href={momentHref(`/plan/${encodeURIComponent(planId)}`)}>Save a memory</Link>
-        <Button variant="ghost" onClick={onDisable}>Turn clues off</Button>
+        <Link<string> prefetch={false} href={momentHref(`/plan/${encodeURIComponent(planId)}`)}>Save a photo</Link>
+        <Button variant="ghost" onClick={onDisable}>Turn off clues</Button>
       </div>
     </section>
   );

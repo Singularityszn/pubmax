@@ -116,10 +116,10 @@ describe("classifyActionOutcome + optimistic reconciliation", () => {
         optimistic: {},
         note: {
           text: outcome === "forbidden"
-            ? "You do not have permission to update this plan. Ask the host to check in or skip the stop."
+            ? "You can't update this plan. Ask the host to do it."
             : outcome === "rejected"
-              ? "That update was rejected. Open the full plan to check the route."
-              : "That did not save. Try again when you have signal.",
+              ? "Couldn't save that. Check the route in the full plan."
+              : "Couldn't save that. Try again when you have signal.",
           tone: outcome,
         },
       });

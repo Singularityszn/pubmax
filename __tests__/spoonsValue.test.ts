@@ -253,23 +253,23 @@ describe("this is not a price lane, and the tree is held to it", () => {
         ),
       }),
     );
-    expect(off.title).toBe("Pint price key and filters");
+    expect(off.title).toBe("Pint prices");
     expect(off.priceCapFilter).toBe(true);
 
     const on = spoonsLegend();
-    expect(on.title).toBe("Spoons value key");
-    expect(on.hint).toContain("not a pint price");
+    expect(on.title).toBe("Wetherspoon value key");
+    expect(on.hint).toContain("not pint prices");
     expect(on.hint).toContain(SPOONS_VALUE_RESPONSIBLE_LINE);
     expect(on.rows).toEqual([
       { label: `More than ${formatUnitsLabel(MODAL_MILLIUNITS)}`, symbol: "More", tone: "green" },
-      { label: "Not in the ranking", symbol: "?", tone: "grey" },
+      { label: "Not ranked", symbol: "?", tone: "grey" },
     ]);
     // No row in this key names a pound figure or a pint.
     for (const row of on.rows) {
       expect(row.label).not.toMatch(/£|pint/i);
     }
     // The disc is neutral under the lens too; the value band is on the pins.
-    expect(on.cluster?.note).toContain("value band");
+    expect(on.cluster?.note).toContain("Zoom in to see each pub");
     expect(on.cluster?.note).not.toContain("price band");
     // The cap chips filter on pint price, so the key stops offering them.
     expect(on.priceCapFilter).toBe(false);

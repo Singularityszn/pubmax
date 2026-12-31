@@ -180,10 +180,10 @@ describe("Pint Drop sheet refresh", () => {
       expect(submit).not.toHaveBeenCalled();
       await act(async () => { log().click(); log().click(); });
       await act(async () => log(other).click());
-      expect(other.textContent).toContain("already going up");
+      expect(other.textContent).toContain("Already posting");
       await act(async () => finish({ ok: true, attribution: { status: "credited", handle: "alice" }, price: null }));
       await act(async () => log(other).click());
-      expect(other.textContent).toContain("already gone up");
+      expect(other.textContent).toContain("Already posted or removed");
     } finally {
       await act(async () => otherRoot.unmount());
       other.remove();
@@ -204,7 +204,7 @@ describe("Pint Drop sheet refresh", () => {
     submit.mockResolvedValue({ ok: false, error: "No signal.", reason: "offline", unconfirmed: true });
     await open();
     await act(async () => log().click());
-    expect(container.querySelector(".heldPriceNote")?.textContent).toContain("may already be up");
+    expect(container.querySelector(".heldPriceNote")?.textContent).toContain("may already be posted");
     expect(container.querySelector(".heldPriceNote a")?.getAttribute("href")).toBe("/pubs/venue-1");
     expect([typed(), mine()]).toEqual(["5.20", "5.20"]);
     await act(async () => log().click());
@@ -238,13 +238,13 @@ describe("Pint Drop sheet refresh", () => {
     await render();
     const chips = () => container.querySelector(".vpsubQuick")?.textContent;
     expect(chips()).not.toContain("6.90");
-    expect(chips()).not.toContain("on record");
+    expect(chips()).not.toContain("now");
     const beer = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="radio"]'))
       .find((button) => button.textContent === "Beer");
     await act(async () => beer!.click());
-    expect(chips()).toContain("£6.90on record");
+    expect(chips()).toContain("£6.90now");
     await render(true);
-    expect(chips()).not.toContain("on record");
+    expect(chips()).not.toContain("now");
   });
 
   it("notifies the open venue after the price write succeeds", async () => {

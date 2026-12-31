@@ -98,9 +98,9 @@
   --map-sky-horizon: var(--paper); /* light: unchanged soft horizon fade */
   --map-building-emissive: var(--amber); /* light: existing amber-tinted massing */
   --map-park-tint: #7ea052; /* light: olive-sage foliage, distinct from --pint teal */
-  /* Crawl walk-route line — a deepened, legible cousin of coral (--brass) that
-     reads as dark red over the pale Positron paper. Overridden bright in dark. */
-  --route-line: #8b1a2b;
+  --route-line: #1f63ff;
+  --route-line-edge: color-mix(in srgb, var(--route-line) 62%, black);
+  --route-line-done: color-mix(in srgb, var(--muted) 60%, var(--paper));
 
   /* — Colour, semantic roles: alias the palette above by job, not hue, so new
        components reach for "what this means" rather than re-picking a raw
@@ -946,13 +946,6 @@ h3 {
   color: var(--state-selected-ink);
 }
 
-.featuredHint {
-  margin: -4px 0 12px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: 1.35;
-}
-
 .featuredList {
   display: grid;
   gap: 8px;
@@ -1717,13 +1710,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   font-size: var(--text-lg);
 }
 
-.mapOnboardingLead {
-  margin: 0 0 14px;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  line-height: 1.45;
-}
-
 .mapOnboardingList {
   display: flex;
   flex-direction: column;
@@ -1783,27 +1769,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   line-height: 1.4;
 }
 
-.mapOnboardingDismiss {
-  display: block;
-  width: 100%;
-  margin-top: 14px;
-  padding: 10px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-weight: 700;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .mapOnboardingDismiss:hover {
-    color: var(--ink);
-    text-decoration: underline;
-  }
-}
-
 @media (max-width: 640px) {
   .mapOnboarding {
     align-items: flex-end;
@@ -1814,26 +1779,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
     width: 100%;
     max-height: min(620px, calc(100% - var(--mobile-tab-clearance) - 144px));
     padding: 20px 18px 22px;
-  }
-
-  /* U6c — the sticky Dismiss footer floats over the card list mid-scroll;
-     reserve a footer's worth of space at the end of the list so the last
-     crawl's text can always scroll clear of the button instead of staying
-     hidden underneath it. The negative margin keeps the footer's resting
-     (scrolled-to-end) position exactly where it was. */
-  .mapOnboardingList {
-    padding-bottom: 48px;
-  }
-
-  .mapOnboardingDismiss {
-    position: sticky;
-    bottom: -10px;
-    margin-top: -34px;
-    background: linear-gradient(
-      to top,
-      var(--panel-raised) 72%,
-      color-mix(in srgb, var(--panel-raised) 86%, transparent)
-    );
   }
 }
 

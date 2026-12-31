@@ -22,7 +22,7 @@ export default async function Image() {
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 560 }}>
           <div style={{ display: "flex", color: OG.muted, fontSize: 25, fontWeight: 600, letterSpacing: 5, textTransform: "uppercase", marginBottom: 18 }}>The London Pint Index</div>
           <div style={{ display: "flex", color: OG.ink, fontSize: 64, fontWeight: 700, lineHeight: 1.04, letterSpacing: -2 }}>
-            {count > 0 ? `${count} citable prices` : "Public release pending"}
+            {count > 0 ? `${count} citable prices` : "Coming soon"}
           </div>
           <div style={{ display: "flex", color: OG.inkSoft, fontSize: 26, lineHeight: 1.35, marginTop: 24 }}>
             Explore pint prices across London.

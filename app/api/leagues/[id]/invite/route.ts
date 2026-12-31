@@ -41,7 +41,7 @@ export async function POST(request: Request, context: Context): Promise<Response
     const result = await sendLeagueInvite(door.viewer, id, recipient);
     if (result === "sent") return leagueJson({ sent: true });
     if (result === "not_found") return leagueNotFound();
-    if (result === "not_mate") return leagueError("That invite couldn't reach your mate.", "NOT_MATE", 400);
+    if (result === "not_mate") return leagueError("That invite couldn't reach your friend.", "NOT_MATE", 400);
     return leagueError("The invite didn't send. Try again.", "INVITE_UNAVAILABLE", 503, true);
   } catch (error) {
     return leagueFailure(error, "POST /api/leagues/[id]/invite");

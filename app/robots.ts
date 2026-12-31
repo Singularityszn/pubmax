@@ -10,8 +10,6 @@ import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 //   /admin       moderation console.
 //   /p/          Pint Drop permalinks — friends-gated UGC keyed by an opaque id
 //                (app/p/[id] withholds hidden/friends drops); not a public page.
-//   /rounds/     live "Round" sessions keyed by a member round code (a shared
-//                token) — app/rounds/[code] is a private crew presence surface.
 //   /plan/       private crawl-planning sessions (per-user working state).
 //   /ledger and /bar-tab stay crawlable so their redirects can be followed.
 //   /messages,   private user surfaces.
@@ -21,6 +19,10 @@ import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 //   /map/arrival the per-request half of /map (lib/mapDocumentTwin.ts). Every
 //                document it renders is canonically /map, so it is a render
 //                target rather than an address; its pages say noindex too.
+//
+// Shared Round and invite links (/rounds/, /invite/) stay readable so that X and
+// LinkedIn can draw their previews. Each page says noindex, which a crawler
+// obeys only on a page it may read. The Round itself stays behind /api/.
 //
 // Preview / development deployments (anything other than VERCEL_ENV=production)
 // are NOT the product. They get a total disallow plus X-Robots-Tag from
@@ -45,7 +47,6 @@ const DISALLOW = [
   "/data/",
   "/admin",
   "/p/",
-  "/rounds/",
   "/plan/",
   "/messages",
   "/profile",

@@ -88,7 +88,7 @@ describe("account onboarding surface", () => {
     };
     await expect(loadAccountOnboardingStatus(offline)).resolves.toEqual({
       status: "unavailable",
-      error: "Account setup is unavailable right now.",
+      error: "Couldn't set up your account. Try again.",
     });
   });
 

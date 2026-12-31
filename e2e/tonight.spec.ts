@@ -28,7 +28,7 @@ test("an invited person's failed reply stays on the night with a retryable messa
   const card = page.locator(".vibesNightCard").filter({ hasText: "Borough Market Sunday" });
   await expect(card).toBeVisible();
   await expect(card.getByRole("button", { name: "Can't go" })).toBeVisible();
-  await card.getByRole("button", { name: "Count me in" }).click();
+  await card.getByRole("button", { name: "Going" }).click();
   await expect(card.getByRole("status")).toHaveText("RSVPs are unavailable.");
-  await expect(card.getByRole("button", { name: "Count me in" })).toBeEnabled();
+  await expect(card.getByRole("button", { name: "Going" })).toBeEnabled();
 });

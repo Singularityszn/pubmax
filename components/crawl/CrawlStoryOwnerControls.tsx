@@ -28,9 +28,9 @@ function serverSnapshot(): string {
 }
 
 function refusalLine(status: number): string {
-  if (status === 401) return "Sign in as this handle's owner to delete this crawl.";
-  if (status === 403) return "You can only delete a crawl you authored.";
-  return "Could not delete this crawl.";
+  if (status === 401) return "Sign in to the account that made this crawl to delete it.";
+  if (status === 403) return "You can only delete your own crawls.";
+  return "Couldn’t delete this crawl. Try again.";
 }
 
 export default function CrawlStoryOwnerControls({
@@ -53,7 +53,7 @@ export default function CrawlStoryOwnerControls({
 
   async function handleDelete() {
     if (busy) return;
-    if (typeof window !== "undefined" && !window.confirm("Delete this crawl permanently?")) return;
+    if (typeof window !== "undefined" && !window.confirm("Delete this crawl? You can’t undo this.")) return;
     setBusy(true);
     setMessage(null);
     try {
@@ -70,14 +70,14 @@ export default function CrawlStoryOwnerControls({
       // Gone — send the (former) author back to the crawls index.
       router.push("/crawls");
     } catch {
-      setMessage("Could not reach the server.");
+      setMessage("Couldn’t delete this crawl. Try again.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="storyOwnerControls" role="group" aria-label="Author controls">
+    <div className="storyOwnerControls" role="group" aria-label="Your crawl">
       <button
         type="button"
         className="storySecondaryBtn"

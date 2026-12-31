@@ -230,7 +230,7 @@ export default function TableRequestDialog({
       // The pub may already have the email, so only a retry under this key can tell.
       if (response.ok) {
         setStage({ kind: "form" });
-        setError({ field: null, text: "We could not confirm that request. Sending it again will not ask the pub twice." });
+        setError({ field: null, text: "Couldn't confirm it sent. Trying again won't ask the pub twice." });
         return;
       }
       const status = readContributionGateStatus(body?.status);
@@ -243,11 +243,11 @@ export default function TableRequestDialog({
       const details = body?.details as { field?: unknown } | undefined;
       setError({
         field: typeof details?.field === "string" ? (details.field as TableRequestField) : null,
-        text: errorMessageFrom(body, "We could not send that just now. Try again."),
+        text: errorMessageFrom(body, "Couldn't send that. Try again."),
       });
     } catch {
       setStage({ kind: "form" });
-      setError({ field: null, text: "We could not reach PUBMAXX. Check your signal and try again." });
+      setError({ field: null, text: "No connection. Check your signal and try again." });
     }
   }
 
@@ -280,7 +280,7 @@ export default function TableRequestDialog({
           </div>
         ) : stage.kind === "uncertain" ? (
           <p className="tableRequestOutcomeLead" role="status">
-            We could not confirm delivery. Check with the pub before asking again.
+            Couldn&apos;t confirm it sent. Check with the pub before asking again.
           </p>
         ) : stage.kind === "not_sent" ? (
           <NotSent venue={venue} request={stage.request} />
@@ -288,7 +288,7 @@ export default function TableRequestDialog({
           <form className="tableRequestForm" onSubmit={onSubmit} noValidate>
             <p className="tableRequestHint">{TABLE_REQUEST_FREE_LINE}</p>
             <label className="tableRequestField">
-              <span>Name the table is under</span>
+              <span>Name for the table</span>
               <input
                 type="text"
                 autoComplete="name"
@@ -346,7 +346,7 @@ export default function TableRequestDialog({
               />
             </label>
             <fieldset className="tableRequestContact">
-              <legend>How the pub replies to you</legend>
+              <legend>How the pub can reply</legend>
               <div className="tableRequestContactKinds" role="radiogroup">
                 {(["email", "phone"] as const).map((kind) => (
                   <label key={kind} className="tableRequestContactKind">
@@ -377,10 +377,10 @@ export default function TableRequestDialog({
                   {...invalid("contact")}
                 />
               </label>
-              <p className="tableRequestHint">We give this to the pub and show it to nobody else.</p>
+              <p className="tableRequestHint">Only the pub sees this.</p>
             </fieldset>
-            {otherRequest && <p role="status">You have another request here. Close this form and open Tables to check it.</p>}
-            {!accepting && <p role="status">New requests are unavailable. Your details are still here.</p>}
+            {otherRequest && <p role="status">You already have a request here. Check it in Tables.</p>}
+            {!accepting && <p role="status">Can&apos;t take requests now. Your details are still here.</p>}
             {error ? (
               <p id={errorId} className="tableRequestError" role="alert">
                 {error.text}

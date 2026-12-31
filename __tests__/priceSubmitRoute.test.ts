@@ -385,7 +385,7 @@ describe("POST /api/price-submit", () => {
     oneTapState.forcedOutcome = {
       ok: false,
       kind: "storage",
-      message: "Could not save your pint drop right now.",
+      message: "Couldn't save that. Try again.",
     };
     const venueId = "venue-xjf3n0";
     const res = await POST(post({ venueId, drinkCategory: "beer", priceGbp: 4.2 }));
@@ -401,7 +401,7 @@ describe("POST /api/price-submit", () => {
     oneTapState.forcedOutcome = {
       ok: false,
       kind: "storage",
-      message: "Could not save your pint drop right now.",
+      message: "Couldn't save that. Try again.",
     };
     expect((await POST(post({ venueId, drinkCategory: "beer", priceGbp: 5 }))).status).toBe(503);
     expect(await readCommunityPrices(venueId)).toEqual([]);
@@ -428,7 +428,7 @@ describe("POST /api/price-submit", () => {
     oneTapState.forcedOutcome = {
       ok: false,
       kind: "storage",
-      message: "Could not save your pint drop right now.",
+      message: "Couldn't save that. Try again.",
     };
 
     const response = await POST(
@@ -523,7 +523,7 @@ describe("POST /api/price-submit", () => {
     expect(res.status).toBe(401);
     expect(await res.json()).toMatchObject({
       status: "sign_in_required",
-      error: "Sign in to contribute.",
+      error: "Sign in first.",
     });
     expect(await readCommunityPrices("venue-xjf3n0")).toHaveLength(0);
     expect(
@@ -649,7 +649,7 @@ describe("POST /api/price-submit", () => {
 
     expect(res.status).toBe(400);
     const body = (await res.json()) as { error?: string };
-    expect(body.error).toMatch(/Pick a venue from the map|unknown venue|not a pub/i);
+    expect(body.error).toMatch(/Pick a pub from the map|unknown venue|not a pub/i);
     expect(await readCommunityPrices(venueId)).toEqual([]);
   });
 
@@ -670,7 +670,7 @@ describe("POST /api/price-submit", () => {
 
     expect(res.status).toBe(503);
     const data = (await res.json()) as PriceBody;
-    expect(data.error).toContain("try again");
+    expect(data.error).toContain("Try again");
     // Nothing was stored while the membership check could not run.
     expect(await readCommunityPrices(venueId)).toEqual([]);
   });
@@ -966,7 +966,7 @@ describe("POST /api/price-submit hands its bill to the bill check", () => {
   });
 
   it("reads nothing when the paired drop did not land", async () => {
-    oneTapState.forcedOutcome = { ok: false, kind: "storage", message: "Could not save your pint drop right now." };
+    oneTapState.forcedOutcome = { ok: false, kind: "storage", message: "Couldn't save that. Try again." };
     const res = await POST(post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 5.5 }));
     expect(res.status).toBe(503);
     expect(billChecks.schedule).not.toHaveBeenCalled();
@@ -1293,7 +1293,7 @@ describe("POST /api/price-submit UK base pubs", () => {
     const res = await POST(post({ venueId, drinkCategory: "beer", priceGbp: 4.2 }));
     expect(res.status).toBe(400);
     const data = (await res.json()) as PriceBody;
-    expect(data.error).toContain("Pick a venue");
+    expect(data.error).toContain("Pick a pub");
     expect(await readCommunityPrices(venueId)).toEqual([]);
   });
 

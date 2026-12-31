@@ -12,7 +12,7 @@ function emptyPoiHidden(): Record<PoiCategory, boolean> {
 }
 
 /**
- * Names face the card's middle (labelSide from planCrawlRouteGeoJSON), and
+ * Names face the card's middle (labelSide from planCrawlRouteStops), and
  * never the outer edge, which would clip them. That holds for the fallbacks
  * too: when the side anchor collides, a name drops under or over its disc but
  * still grows inward, instead of centring on a disc that sits at the card edge.

@@ -36,7 +36,7 @@ export default function CommunityPriceReport({
   if (communityPrices.reportedIds.has(id)) {
     return (
       <small className="communityPriceReported" role="status">
-        Reported. We&rsquo;ll take a look.
+        Reported.
       </small>
     );
   }
@@ -47,7 +47,7 @@ export default function CommunityPriceReport({
         type="button"
         className="reportBtn"
         onClick={() => communityPrices.reportPrice(id)}
-        aria-label={`Report this community price at ${venueName}`}
+        aria-label={`Report this price at ${venueName}`}
       >
         <Flag size={14} aria-hidden="true" /> Report
       </button>{" "}

@@ -36,7 +36,7 @@ export default function NearDrinks(props: NearDrinkFinderProps) {
   if (Finder) return <Finder {...props} />;
   return failedKey === key && !props.page?.failed ? (
     <div role="status">
-      <p>We couldn’t load the drink search.</p>
+      <p>Couldn’t load the drink search.</p>
       <Button type="button" variant="secondary" onClick={() => setAttempt((count) => count + 1)}>Try again</Button>
     </div>
   ) : null;

@@ -16,7 +16,7 @@ export default function FactCreditLine({ credit, linkClassName }: { credit: Fact
   if (credit.kind === "cited") {
     return (
       <>
-        Cited from <CreditLink href={credit.href} label={credit.source} className={linkClassName} />
+        From <CreditLink href={credit.href} label={credit.source} className={linkClassName} />
       </>
     );
   }

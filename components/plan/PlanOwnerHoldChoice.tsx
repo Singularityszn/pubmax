@@ -15,7 +15,7 @@ import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 import "./planComposerRecovery.css";
 
-const QUESTION = "Which plan would you like to use?";
+const QUESTION = "Which plan do you want?";
 
 /** Takes the request out of the address, so the page cannot start it again. */
 export function dropPlanRequestFromAddress(): void {
@@ -58,17 +58,17 @@ function planChoice(plans: ReturnType<typeof ownerPlansToChoose>) {
     const [below, other] = isNew || front.savedAt > waiting.savedAt ? ["newest", "older"] : ["older", "newest"];
     return {
       ...plans,
-      line: `The plan below is your ${below === "newest" ? "newest" : "older one"}. Your ${other} plan ${waiting.pub ? `starts at ${waiting.pub}` : "is here too"}.`,
-      keep: `Keep the ${below} plan`, open: `Open the ${other} plan`,
+      line: `This is your ${below} plan. Your ${other} plan ${waiting.pub ? `starts at ${waiting.pub}` : "is saved too"}.`,
+      keep: `Keep ${below} plan`, open: `Open ${other} plan`,
     };
   }
   // An old record has no time, so each Plan has only the name of its first pub.
   const named = front.pub !== waiting.pub;
   return {
     ...plans,
-    line: `${front.pub ? `The plan below starts at ${front.pub}. ` : ""}Your other plan ${waiting.pub ? `starts at ${waiting.pub}` : "is here too"}.`,
-    keep: named && front.pub ? `Keep the plan from ${front.pub}` : "Keep the plan below",
-    open: named && waiting.pub ? `Open the plan from ${waiting.pub}` : "Open the other plan",
+    line: `${front.pub ? `This plan starts at ${front.pub}. ` : ""}Your other plan ${waiting.pub ? `starts at ${waiting.pub}` : "is saved too"}.`,
+    keep: named && front.pub ? `Keep ${front.pub} plan` : "Keep this plan",
+    open: named && waiting.pub ? `Open ${waiting.pub} plan` : "Open other plan",
   };
 }
 
@@ -102,8 +102,8 @@ export default function PlanOwnerHoldChoice({ owner, openRequest, requestAsks }:
       dropPlanRequestFromAddress();
       replacePlanCityInLocation(null);
     }
-    setProblem(outcome === "gone" ? "That plan isn't on this device any more. Nothing here has changed."
-      : outcome === "failed" ? "We could not switch plans. Try again." : "");
+    setProblem(outcome === "gone" ? "That plan isn't on this device any more."
+      : outcome === "failed" ? "Couldn't switch plans. Try again." : "");
   }
   return <>
     {plans ? <section className="planComposerRecovery" aria-label="Choose a plan">

@@ -300,7 +300,7 @@ describe("what the composer admits", () => {
     await choose(jpegFile("mid.jpg", 8_060_438));
     expect(fitMomentPhoto).toHaveBeenCalledTimes(1);
     expect(previews()).toBe(1);
-    expect(status()).toBe("Photo added. It's still private.");
+    expect(status()).toBe("Photo added. Only you can see it.");
   });
 });
 
@@ -318,7 +318,7 @@ describe("two quick selections", () => {
     await act(async () => { defined(reads[0])(fitted("slow.jpg")); });
     await settle();
     expect(previews()).toBe(2);
-    expect(status()).toBe("2 photos added. They're still private.");
+    expect(status()).toBe("2 photos added. Only you can see them.");
     expect(heldWhileReading).toBe(true);
     expect(saveButton().disabled).toBe(false);
   });
@@ -353,7 +353,7 @@ describe("a refused photo does not mint a second Memory", () => {
     expect(memoryPosts()).toHaveLength(1);
     const momentPosts = calls.filter((call) => call.url.startsWith("/api/night-memories/mem-1/moments"));
     expect(momentPosts).toHaveLength(2);
-    expect(status()).toBe("Moment saved privately. You decide if it becomes a Story.");
+    expect(status()).toBe("Saved. Only you can see it.");
   });
 
   it("drops the Memory id only when the refusal is about the Memory", async () => {
@@ -374,7 +374,7 @@ describe("a refused photo does not mint a second Memory", () => {
     expect(status()).toBe("That Memory cannot accept this Moment.");
     await save();
     expect(memoriesMinted).toBe(2);
-    expect(status()).toBe("Moment saved privately. You decide if it becomes a Story.");
+    expect(status()).toBe("Saved. Only you can see it.");
   });
 });
 
@@ -388,7 +388,7 @@ describe("account changes while work is in flight", () => {
     expect(fitMomentPhoto).toHaveBeenCalledTimes(1);
 
     await switchAccount("user-b");
-    expect(status()).toBe("Your unfinished Moment is back.");
+    expect(status()).toBe("Your draft is back.");
     expect(previews()).toBe(1);
 
     await act(async () => resize.resolve(fittedPhoto("slow.jpg")));
@@ -414,7 +414,7 @@ describe("account changes while work is in flight", () => {
     expect(fitMomentPhoto).toHaveBeenCalledTimes(1);
 
     await switchAccount(null);
-    expect(status()).toBe("Your unfinished Moment is back.");
+    expect(status()).toBe("Your draft is back.");
     expect(previews()).toBe(1);
     expect(container.querySelector('button[aria-label="Remove guest-photo.jpg"]')).not.toBeNull();
 
@@ -444,7 +444,7 @@ describe("account changes while work is in flight", () => {
     await act(async () => picked.resolve(outcome));
     await settle();
     expect(previews()).toBe(1);
-    expect(status()).toBe("Your unfinished Moment is back.");
+    expect(status()).toBe("Your draft is back.");
     expect(container.querySelector('button[aria-label="Remove a-native.jpg"]')).toBeNull();
   });
 
@@ -471,7 +471,7 @@ describe("account changes while work is in flight", () => {
     expect(previews()).toBe(1);
     expect(container.querySelector('button[aria-label="Remove b-photo.jpg"]')).not.toBeNull();
     expect(container.querySelector('button[aria-label="Remove a-edit.jpg"]')).toBeNull();
-    expect(status()).toBe("Your unfinished Moment is back.");
+    expect(status()).toBe("Your draft is back.");
     expect(container.querySelector("[data-editor]")).toBeNull();
   });
 
@@ -496,7 +496,7 @@ describe("account changes while work is in flight", () => {
     expect(calls).toHaveLength(2);
     expect(calls[1]?.init.signal?.aborted).toBe(true);
     expect(previews()).toBe(1);
-    expect(status()).toBe("Your unfinished Moment is back.");
+    expect(status()).toBe("Your draft is back.");
     expect(container.querySelector(".momentSaved")).toBeNull();
     expect(drafts.deletes).not.toContain("user-b");
     expect(drafts.stored.get("user-b")?.media.map((item) => item.name)).toEqual(["b-photo.jpg"]);

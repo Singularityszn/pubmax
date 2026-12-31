@@ -8,11 +8,12 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
+import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 import { useClientReady } from "@/lib/useClientReady";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
-import { PubPalMascot } from "./PubPalMascot";
 import { PalNightChoices, PalNightField, PalSendButton, sendPalAsk } from "./PalNightAsk";
+import PalPortrait from "./PalPortrait";
 import PalSignInGate from "./PalSignInGate";
 import { useOwnPal } from "./useOwnPal";
 import { usePalUsual } from "./usePalUsual";
@@ -69,7 +70,7 @@ function PalSheetDialog() {
         ) : !user ? (
           <div className="palSheetBody" aria-busy={!unavailable}>
             <p className="palSheetBubble" role="status">
-              {unavailable ? "We couldn't check your account." : "Checking your account…"}
+              {unavailable ? "Couldn't check your account." : "Checking your account…"}
             </p>
             {unavailable && <Button onClick={retryIdentity}>Try again</Button>}
           </div>
@@ -89,14 +90,16 @@ function PalSheetAsk() {
     <>
       <div className="palSheetBody">
         <div className="palSheetHero">
-          <PubPalMascot species={pal?.appearance.species} size={84} circular priority className="palSheetMascot" />
+          <div className="palSheetMascot">
+            <PalPortrait appearance={(pal ?? DEFAULT_PAL_DRAFT).appearance} name={pal?.name ?? "Pub Pal"} priority sizes="84px" />
+          </div>
           <p className="palSheetBubble">
-            {pal ? `${pal.name} here. What's the plan?` : "What's the plan?"}
+            {pal ? `${pal.name} here. What are you planning?` : "What are you planning?"}
           </p>
         </div>
         <PalNightChoices ask={ask} onAsk={setAsk} usual={usual} onRetry={retry} />
         {/* A full document load, so the link reaches the Pal page, not this sheet. */}
-        <a className="palSheetMore" href="/pal">Your Pal&apos;s look and memory</a>
+        <a className="palSheetMore" href="/pal">Pal settings</a>
       </div>
       <div className="palSheetComposer">
         <PalNightField ask={ask} onAsk={setAsk} onSend={() => sendPalAsk(ask)} action={<PalSendButton ask={ask} />} />

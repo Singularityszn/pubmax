@@ -35,7 +35,7 @@ function stateForArea(area: NightArea, now: Date): CoverageState {
     return {
       bucket: "route_ready",
       label: "Plan a night",
-      detail: "Enough checked information to plan a night.",
+      detail: "You can plan a night here.",
       tone: "ready",
       actionLabel: "Open planner",
       href: "/plan",
@@ -57,7 +57,7 @@ function stateForArea(area: NightArea, now: Date): CoverageState {
       return {
         bucket: "paused",
         label: "Browse pubs",
-        detail: "The information needs updating before you can plan a night.",
+        detail: "We are updating this area.",
         tone: "paused",
         ...shared,
       };
@@ -67,7 +67,7 @@ function stateForArea(area: NightArea, now: Date): CoverageState {
         return {
           bucket: "paused",
           label: "Browse pubs",
-          detail: "The information needs updating before you can plan a night.",
+          detail: "We are updating this area.",
           tone: "paused",
           ...shared,
         };
@@ -75,7 +75,7 @@ function stateForArea(area: NightArea, now: Date): CoverageState {
       return {
         bucket: "reviewed",
         label: "Browse pubs",
-        detail: "Not enough checked information to plan a night here yet.",
+        detail: "You can't plan a night here yet.",
         tone: "reviewed",
         ...shared,
       };
@@ -156,12 +156,9 @@ export default function NightAreaCoverage() {
         </Link>
       </header>
 
-      <p className="nightAreaCoverage__intro">
-        Browse pubs across London. You can make a draft and check the details before you go.
-      </p>
 
       <div className="nightAreaCoverage__quickRead">
-        <ul className="nightAreaCoverage__list" aria-label="Representative area coverage">
+        <ul className="nightAreaCoverage__list" aria-label="Areas">
           {featured.map((area) => <CoverageRow key={area.slug} area={area} now={now} />)}
         </ul>
       </div>
@@ -172,9 +169,9 @@ export default function NightAreaCoverage() {
           <span className="nightAreaCoverage__detailsMeta">{areas.length} areas</span>
         </summary>
         <p className="nightAreaCoverage__detailsIntro">
-          Area reviews are unavailable. You can browse pubs or make a draft.
+          Couldn&apos;t load areas. You can still browse pubs.
         </p>
-        <ul className="nightAreaCoverage__list" aria-label="All area coverage">
+        <ul className="nightAreaCoverage__list" aria-label="All areas">
           {areas.map((area) => <CoverageRow key={area.slug} area={area} now={now} />)}
         </ul>
       </details>

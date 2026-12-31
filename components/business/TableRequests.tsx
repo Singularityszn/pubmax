@@ -194,7 +194,7 @@ function RequestRow({ pub, request, answers, areas, now }: {
         ) : (
           <>
             {outcome === "waitlisted" && <p role="status">On the waiting list</p>}
-            {note && <p role="status">Private note. The guest has no confirmation here.</p>}
+            {note && <p role="status">Only you see this. The guest hasn’t been told.</p>}
             {!request.privateOnly && active && awaitingReply &&
               <AreaChoice areas={areas} holds={answers.holds.filter(hold => hold.requestId !== request.id)} from={Math.max(now, stay.from)} until={stay.until} size={request.partySize} busy={state === "saving"} label="Confirm a table"
                 onSelect={areaId => void confirm(areaId)} />}

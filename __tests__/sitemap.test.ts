@@ -62,7 +62,7 @@ describe("sitemap()", () => {
     urls = entries.map((e) => e.url);
   });
 
-  it("needs a listed pint of a stated size and five drinks from the pub's own menu", async () => {
+  it("needs a pint price of a stated size and five drinks from the pub's own menu", async () => {
     const pub = (await ukBasePubsInBounds({ south: -90, north: 90, west: -180, east: 180 })).find(({ id }) => id === "venue-uk-n1455197864")!;
     const now = Date.parse("2026-12-22T12:00:00Z");
     const row = (drinkLabel: string, category = "soft-drink", servingSize?: string): UkPriceBundleRow => ({

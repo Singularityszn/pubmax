@@ -27,7 +27,7 @@ import EmptyState from "@/components/ui/empty-state";
  */
 export default function PlanReadUnavailable({
   href,
-  title = "We could not load this plan",
+  title = "Couldn't load this plan",
 }: {
   /** The address to retry: the reader's own, so the recap returns to the recap. */
   href: string;
@@ -38,12 +38,10 @@ export default function PlanReadUnavailable({
       <SiteNav />
       <header className="planPage__masthead">
         <span>Plan</span>
-        <span>London · Tonight</span>
       </header>
 
       <EmptyState title={title} action={<a href={href}>Try again</a>}>
-        Our server could not answer just now, so this page can&apos;t show your
-        night. We couldn&apos;t check whether the plan still exists either.
+        This is our problem. Your plan may still be there.
       </EmptyState>
     </main>
   );

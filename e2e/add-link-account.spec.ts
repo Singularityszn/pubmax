@@ -69,14 +69,14 @@ test("landing back with an account adds them once and shows the receipt", async 
   await page.goto(`/add/${TARGET}?auto=1`);
 
   await expect(
-    page.getByRole("heading", { name: `${TARGET_NAME} is in your lot.` }),
+    page.getByRole("heading", { name: `You added ${TARGET_NAME}` }),
   ).toBeVisible();
   // No button to press: the add the person chose before they had an account is
   // the thing that just happened.
   await expect(page.getByRole("button", { name: `Add ${TARGET_NAME}` })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open the map" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Find a pint" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Send them a message" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Message them" })).toHaveAttribute(
     "href",
     `/u/${TARGET}`,
   );
@@ -123,7 +123,7 @@ test("a crafted auto=1 with no door taken does not add them", async ({ page }) =
 
   await expect(page.getByRole("button", { name: `Add ${TARGET_NAME}` })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: `${TARGET_NAME} is in your lot.` }),
+    page.getByRole("heading", { name: `You added ${TARGET_NAME}` }),
   ).toHaveCount(0);
   expect(follows).toBe(0);
 });

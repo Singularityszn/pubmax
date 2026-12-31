@@ -53,7 +53,7 @@ describe("legacy handle freeze", () => {
         expect(await gateHandleAction(request, "before_rename", caller)).toEqual({
           allowed: false,
           status: 409,
-          error: "That handle is not available.",
+          error: "That handle isn't available.",
         });
       }
       expect(await gateHandleAction(request, "after_rename", "user-1", {
@@ -77,8 +77,8 @@ describe("legacy handle freeze", () => {
   it("reserves retired aliases through both profile creation paths", async () => {
     await memoryIdentityHandleStore.claim("user-1", "before_rename");
     await memoryIdentityHandleStore.rename("user-1", "after_rename");
-    await expect(memoryProfileStore.ensure("before_rename")).rejects.toThrow(/not available/);
-    await expect(memoryProfileStore.createOwned("before_rename", "user-other")).rejects.toThrow(/not available/);
+    await expect(memoryProfileStore.ensure("before_rename")).rejects.toThrow(/isn't available/);
+    await expect(memoryProfileStore.createOwned("before_rename", "user-other")).rejects.toThrow(/isn't available/);
 
     expect(await memoryIdentityHandleStore.availability("before_rename")).toMatchObject({ available: false });
     expect(await memoryIdentityHandleStore.claim("user-other", "before_rename")).toMatchObject({ ok: false, code: "taken" });
@@ -107,8 +107,8 @@ describe("legacy handle freeze", () => {
     await memoryIdentityHandleStore.rename("user-1", "after_rename");
     __seedMemoryLegacyProfile("after_rename");
 
-    await expect(memoryProfileStore.ensure("after_rename")).rejects.toThrow(/not available/);
-    await expect(memoryProfileStore.createOwned("after_rename", "user-other")).rejects.toThrow(/not available/);
+    await expect(memoryProfileStore.ensure("after_rename")).rejects.toThrow(/isn't available/);
+    await expect(memoryProfileStore.createOwned("after_rename", "user-other")).rejects.toThrow(/isn't available/);
     expect(await gateHandleAction(
       new Request("http://localhost/api/profiles/after_rename", { method: "PATCH" }),
       "after_rename",

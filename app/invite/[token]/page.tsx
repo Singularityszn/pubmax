@@ -13,6 +13,7 @@ import { rsvpStore } from "@/lib/planInviteRsvpStore";
 import { readPlanCover } from "@/lib/planCoverStore";
 import { planStateResult, resolvePlanIdByInviteToken } from "@/lib/planStore";
 import { openCrawlCrewIdForPlan, unlistedCrawlCrewIdForPlan } from "@/lib/openCrawlInvite.server";
+import { CREW_MAX_MEMBERS } from "@/lib/crew";
 import { crewPath, isCrewId } from "@/lib/socialCrewsUi";
 import {
   buildPlanInviteLinkPreview,
@@ -89,7 +90,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!planId) {
     return {
       title: "This invite link isn't valid",
-      description: "This PUBMAXX invite couldn't be found.",
+      description: "Ask whoever sent it for a new link.",
       robots: INVITE_ROBOTS,
     };
   }
@@ -100,21 +101,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!state) {
     return {
       title: "This invite link isn't valid",
-      description: "This PUBMAXX invite couldn't be found.",
+      description: "Ask whoever sent it for a new link.",
       robots: INVITE_ROBOTS,
     };
   }
 
   if (state.plan.status === "abandoned") {
-    return { title: CANCELLED_INVITE_TITLE, description: "There’s no need to reply.", robots: INVITE_ROBOTS };
+    return { title: CANCELLED_INVITE_TITLE, description: "You don’t need to reply.", robots: INVITE_ROBOTS };
   }
   const shortlist = await readInviteShortlist(planId);
   if (shortlist.status !== "missing") {
     const available = shortlist.status === "found" && shortlist.inviteToken === token.toLowerCase()
       && !shortlist.expired;
     return {
-      title: available ? "Group night invite" : "Group night invite unavailable",
-      description: available ? "Open the invite to vote or see the confirmed pub and time." : "Ask the organiser for a new link.",
+      title: available ? "Group night invite" : "This invite link isn’t valid",
+      description: available ? "Vote, or see the pub and time." : "Ask whoever sent it for a new link.",
       robots: INVITE_ROBOTS,
       referrer: "no-referrer",
       openGraph: { title: "Group night invite", images: ["/og.png"] },
@@ -144,7 +145,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 // ── Empty states ─────────────────────────────────────────────────────────────
-function ClosedInvite({ title = "This invite link isn’t valid", message = "Ask the person who sent it for a fresh link." }: {
+function ClosedInvite({ title = "This invite link isn’t valid", message = "Ask whoever sent it for a new link." }: {
   title?: string;
   message?: string;
 }) {
@@ -170,8 +171,8 @@ function InviteUnavailable() {
     <SiteNav />
     <main id="main" className="invite invite--empty">
       <div className="invite__emptyCard">
-        <h1 className="invite__emptyTitle">This invite isn&rsquo;t available right now</h1>
-        <p className="invite__emptyBody">Try the link again shortly.</p>
+        <h1 className="invite__emptyTitle">Couldn&rsquo;t load this invite</h1>
+        <p className="invite__emptyBody">Try again in a moment.</p>
       </div>
     </main>
     </>
@@ -186,7 +187,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
   // A Plan that no account took closes a few days after its night (lib/guestPlan.ts). Its link says so.
   if (!lookup.planId) {
     return lookup.expired
-      ? <ClosedInvite title="This invite link has expired" message="The night has been and gone. Ask the person who sent it for a new plan." />
+      ? <ClosedInvite title="This invite link has expired" message="This night has already happened." />
       : <ClosedInvite />;
   }
 
@@ -198,13 +199,13 @@ export default async function PlanInvitePage({ params }: PageProps) {
 
   const state = stateResult.plan;
   if (state.plan.status === "abandoned") {
-    return <ClosedInvite title={CANCELLED_INVITE_TITLE} message="There’s no need to reply." />;
+    return <ClosedInvite title={CANCELLED_INVITE_TITLE} message="You don’t need to reply." />;
   }
   const shortlist = await readInviteShortlist(lookup.planId);
   if (shortlist.status === "unavailable") return <InviteUnavailable />;
   if (shortlist.status === "found") {
     if (shortlist.inviteToken !== token.toLowerCase()) return <ClosedInvite />;
-    if (shortlist.expired) return <ClosedInvite title="This invite link has expired" message="Ask the organiser for a new shortlist." />;
+    if (shortlist.expired) return <ClosedInvite title="This invite link has expired" message="Ask whoever sent it for a new link." />;
     return (
       <>
         <SiteNav />
@@ -231,6 +232,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
           token={token}
           initial={inviteDetails(state, stops, "initial")}
           hostHandle={state.crew[0]?.name || "Your host"}
+          roomForFriend={state.crew.length + 1 < CREW_MAX_MEMBERS}
           hasCover={Boolean(cover.ok && cover.coverId)}
           rsvp={rsvp}
         />
