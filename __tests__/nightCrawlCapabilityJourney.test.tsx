@@ -204,14 +204,15 @@ describe("Night mode action permissions and recovery", () => {
     });
   });
 
-  it.each(["removed", "removed, and the server has it", "a guest's, and an account signs in", "a guest's, and the page opens again"])("a held check-in that is %s", async (how) => {
+  it.each(["removed", "removed, and the server has it", "for a replaced pub", "unstamped", "a guest's, and an account signs in", "a guest's, and the page opens again"])("a held check-in that is %s", async (how) => {
     actionStatus = "network";
     await render("host", true);
     await tap("We are here");
     await settle(() => expect(host.textContent).toContain("Saved on this phone"));
     const sent = how.endsWith("has it");
-    vi.mocked(fetch).mockImplementation(async () => Response.json(sent
-      ? { ...plan, actions: [{ id: "sent", type: "arrived", stopPosition: 0, ending: null, createdAt: new Date().toISOString() }] }
+    const binding = how === "unstamped" ? {} : { venueId: sent ? "first" : "old-pub", routeRevision: 1 };
+    vi.mocked(fetch).mockImplementation(async () => Response.json(sent || how === "for a replaced pub" || how === "unstamped"
+      ? { ...plan, actions: [{ id: "sent", type: "arrived", stopPosition: 0, ending: null, createdAt: new Date().toISOString(), ...binding }] }
       : plan));
     if (how.endsWith("again")) await act(async () => root.render(null));
     await act(async () => {

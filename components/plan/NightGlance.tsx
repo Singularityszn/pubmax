@@ -1,53 +1,104 @@
 import type { Route } from "next";
 import Link from "next/link";
-import { ICON_SIZE } from "@/lib/iconScale";
-import { Map as MapIcon } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, Clock, House, Map as MapIcon, Navigation, PlusCircle, Utensils } from "lucide-react";
 
-import { MysteryGlanceLine } from "@/components/plan/PlanNightPresentation";
+import { MysteryGlanceLine, MysteryStopTitle, PlanStopLink } from "@/components/plan/PlanNightPresentation";
+import { useNightStops } from "@/components/plan/useNightStops";
+import { NightSheet } from "@/components/plan/nightScreen";
+import { usePlanCover } from "@/components/plan/usePlanCover";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
-import { nightCrawlGlance } from "@/lib/nightCrawl";
+import { buildGetHomeHandoffLinks } from "@/lib/getHomeHandoff";
+import { ICON_SIZE } from "@/lib/iconScale";
+import { lateFoodNearMapUrl } from "@/lib/lateFoodMap";
 import type { PlanStopDTO } from "@/lib/plan";
+import { venueDirectionsUrl } from "@/lib/venueJourney";
+import { venueMapUrl, venuePriceContributionUrl } from "@/lib/venueMapUrl";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import "./nightGlance.css";
-
-/** Where the group is and where it goes next. `at` is the pub they last checked in to, until they check in again. */
-export function NightGlance({ at, hero, next, heroPosition, stopCount, visited, homeHref }: {
-  at: PlanStopDTO | null;
-  hero: PlanStopDTO | null;
-  next: PlanStopDTO | null;
-  heroPosition: number;
-  stopCount: number;
-  visited: readonly number[];
-  /** Null for a saved copy, which has no signal, so nothing here may need it. */
-  homeHref: string | null;
-}) {
-  const glance = nightCrawlGlance({
-    atName: at?.venueName ?? null,
-    currentName: hero?.venueName ?? null,
-    nextName: next?.venueName ?? null,
-    stopIndex: heroPosition,
-    stopCount,
-  });
-  const now = { stop: at ?? hero, position: at ? heroPosition - 1 : heroPosition };
-  const then = { stop: at ? hero : next, position: now.position + 1 };
-  return <div className="nightCrawl__glance" aria-label="Tonight">
-    <p className="nightCrawl__glanceNow"><MysteryGlanceLine venueId={now.stop?.venueId} position={now.position} alreadyVisited={Boolean(at) || visited.includes(now.position)}>{glance.currentLine}</MysteryGlanceLine></p>
-    {glance.nextLine ? <p className="nightCrawl__glanceNext"><MysteryGlanceLine venueId={then.stop?.venueId} position={then.position} alreadyVisited={visited.includes(then.position)}>{glance.nextLine}</MysteryGlanceLine></p> : null}
-    {at && homeHref ? <Link<string> className="nightGlance__log" prefetch={false} href={mapPath(at, `sel=${encodeURIComponent(at.venueId)}&log=1`)}>Log a price</Link> : null}
-    {homeHref ? <a className="nightCrawl__glanceHome" href={homeHref} target="_blank" rel="noreferrer">
-      {glance.homeLine}
-    </a> : null}
-  </div>;
-}
 
 function mapPath(stop: PlanStopDTO, query: string): Route {
   return cityAwareMapPath(cityIdFromVenueId(stop.venueId) ?? "london", query);
 }
 
-/** The map draws tonight's plan by itself, with the way back here. One pub is not a walk, so it opens that pub. */
-export function NightWalkLink({ hero, stopCount }: { hero: PlanStopDTO; stopCount: number }) {
-  return <Link<string> className="nightGlance__walk" prefetch={false} href={mapPath(hero, stopCount > 1 ? "" : `sel=${encodeURIComponent(hero.venueId)}`)}>
-    <MapIcon size={ICON_SIZE.inline} aria-hidden="true" />
-    <span>See the walk on the map</span>
-  </Link>;
+export function NightStopTitle({ stop, visited }: { stop: PlanStopDTO; visited: readonly number[] }) {
+  const status = useNightStops(visited);
+  if (status(stop) === "waiting") return <>Stop {stop.position + 1}</>;
+  return <MysteryStopTitle venueId={stop.venueId} name={stop.venueName} position={stop.position} alreadyVisited={visited.includes(stop.position)} />;
+}
+
+function useMeetingPoint(stop: PlanStopDTO | null, visited: readonly number[]) {
+  const status = useNightStops(visited);
+  const pub = stop && status(stop) === "open" && !isVerifiedClosedVenue(stop.venueId) ? stop : null;
+  const cover = usePlanCover(pub?.venueId ?? null);
+  return { pub, point: cover?.point, loading: pub && cover === undefined, status };
+}
+
+export function NightGlance({ meeting, checkedIn, hero, next, visited, onDelay }: {
+  meeting: PlanStopDTO | null;
+  checkedIn: boolean;
+  hero: PlanStopDTO;
+  next: PlanStopDTO | null;
+  visited: readonly number[];
+  onDelay?: () => void;
+}) {
+  const { pub, point, status } = useMeetingPoint(meeting, visited);
+  if (!pub) return null;
+  return <div className="nightCrawl__glance">
+    {pub.position !== hero.position ? <>
+      <p className="nightCrawl__eyebrow">{checkedIn ? "Last check-in" : "Meet here"}</p>
+      <h2 className="nightCrawl__meeting"><PlanStopLink venueId={pub.venueId} name={pub.venueName} /></h2>
+    </> : null}
+    {pub.position === hero.position && next && status(next) !== "waiting" ? (
+      <p className="nightGlance__then">
+        <MysteryGlanceLine venueId={next.venueId} position={next.position} alreadyVisited={visited.includes(next.position)}>
+          Next · {next.venueName}
+        </MysteryGlanceLine>
+      </p>
+    ) : null}
+    {point ? <a className="nightGlance__directions" href={venueDirectionsUrl(point, null, { mode: "walking" })}
+      target="_blank" rel="noreferrer" aria-label={`Get directions to ${pub.venueName}`}>
+      <Navigation size={ICON_SIZE.control} aria-hidden="true" /> Get directions
+    </a> : <Link<string> className="nightGlance__directions" prefetch={false} href={venueMapUrl(pub.venueId)}>
+      <MapIcon size={ICON_SIZE.control} aria-hidden="true" /> Show on map
+    </Link>}
+    <div className="nightGlance__options">
+      {onDelay ? <button type="button" onClick={onDelay}><Clock size={ICON_SIZE.inline} aria-hidden="true" /> Running late?</button> : null}
+      <Link<string> prefetch={false} href={lateFoodNearMapUrl(pub.venueId)}><Utensils size={ICON_SIZE.inline} aria-hidden="true" /> Food nearby</Link>
+    </div>
+  </div>;
+}
+
+export function NightHome({ meeting, visited }: { meeting: PlanStopDTO | null; visited: readonly number[] }) {
+  const [open, setOpen] = useState(false);
+  const { pub, point, loading } = useMeetingPoint(open ? meeting : null, visited);
+  const links = open && pub && point ? buildGetHomeHandoffLinks({
+    name: pub.venueName, latitude: point.lat, longitude: point.lng, addressLine: "",
+  }) : [];
+  return <>
+    <button type="button" className="nightCrawl__escape" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <House size={ICON_SIZE.control} aria-hidden="true" /> Get home
+    </button>
+    {open ? <NightSheet title="Get home" onClose={() => setOpen(false)}>
+      {loading ? <p role="status">Checking the pub…</p> : links.length ? <>
+        <p>From {pub?.venueName}</p>
+        {links.map(link => <a key={link.kind} className="nightAction" href={link.href} target="_blank" rel="noreferrer">
+          {link.label} <ArrowUpRight size={ICON_SIZE.inline} aria-hidden="true" />
+        </a>)}
+      </> : <a className="nightAction" href="https://www.google.com/maps/dir/" target="_blank" rel="noreferrer">Plan a journey</a>}
+    </NightSheet> : null}
+  </>;
+}
+
+export function NightWalkLink({ hero, stopCount, at }: { hero: PlanStopDTO; stopCount: number; at: PlanStopDTO | null }) {
+  return <div className="nightGlance__tools">
+    <Link<string> className="nightGlance__walk" prefetch={false} href={stopCount > 1 ? mapPath(hero, "") : venueMapUrl(hero.venueId)}>
+      <MapIcon size={ICON_SIZE.inline} aria-hidden="true" />
+      <span>{stopCount > 1 ? "See the walk on the map" : "See pub on map"}</span>
+    </Link>
+    {at && !isVerifiedClosedVenue(at.venueId) ? <Link<string> className="nightGlance__walk" prefetch={false} href={venuePriceContributionUrl(at.venueId)}>
+      <PlusCircle size={ICON_SIZE.inline} aria-hidden="true" />Log a price
+    </Link> : null}
+  </div>;
 }

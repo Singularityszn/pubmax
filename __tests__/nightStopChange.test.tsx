@@ -20,7 +20,7 @@ const saved: PlanState = {
   stops: [pub("first", "First Arms", 0), pub("second", "Second Arms", 1), pub("third", "Third Arms", 2)],
   crew: [],
   context: { nightArea: "piccadilly-soho", drinkCategory: "beer", stopCount: 3 } as NightContext,
-  actions: [{ id: "a", type: "arrived", stopPosition: 0, ending: null, createdAt: now }],
+  actions: [{ id: "a", type: "arrived", stopPosition: 0, venueId: "first", routeRevision: 3, ending: null, createdAt: now }],
 };
 let host: HTMLDivElement;
 let root: Root;
@@ -43,6 +43,9 @@ beforeEach(() => {
   root = createRoot(host);
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (url.endsWith("/presentation")) return Response.json({
+      routeRevision: server.plan.routeRevision, memberId: "viewer", canEdit: false, mysteryEnabled: false,
+    });
     if (url.endsWith("/generate")) {
       return Response.json({ inferredContext: server.context, stops: server.stops.map((stop) => ({ ...stop, alternatives: stop.position === 1
         ? [{ venueId: "third", venueName: "Third Arms" }, { venueId: "fourth", venueName: "Fourth Arms", estimatedPintPricePence: 615,
@@ -56,8 +59,10 @@ beforeEach(() => {
       return Response.json(server);
     }
     if (url.endsWith("/actions")) {
-      const { type, stopPosition } = JSON.parse(String(init?.body));
-      server = { ...server, actions: [...server.actions!, { id: "b", type, stopPosition, ending: null, createdAt: now }] };
+      const { type, stopPosition, venueId, expectedRouteRevision } = JSON.parse(String(init?.body));
+      server = { ...server, actions: [...server.actions!, {
+        id: "b", type, stopPosition, venueId, routeRevision: expectedRouteRevision, ending: null, createdAt: now,
+      }] };
       return Response.json(server);
     }
     return url.endsWith(`/api/plans/${planId}`) ? Response.json(server) : Response.json({}, { status: 404 });
@@ -97,6 +102,12 @@ it("shows the same named beer on both sides of a mid-walk change", async () => {
   expect(host.textContent).toContain("£6.15");
   expect(host.textContent).toContain("Guinness");
   expect(host.textContent).toContain("£0.30 less");
+});
+
+it("does not show an arrival at the pub that replaced a previous stop", async () => {
+  server = { ...saved, actions: saved.actions!.map(action => ({ ...action, venueId: "former", routeRevision: 2 })) };
+  await open("guest");
+  expect(host.querySelector(".nightCrawl__done")?.textContent).not.toContain("Checked in");
 });
 
 it("changes only the next stop, once, after the host confirms", async () => {

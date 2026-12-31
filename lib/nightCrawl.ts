@@ -1,18 +1,6 @@
-// Pure logic for the mid-crawl Night-crawl surface (U7). NO React, NO DOM — just
-// the arithmetic and vocabulary the card-stack surface (components/plan/
-// NightCrawlMode) is built from, so every behaviour the brief names (hero
-// advances on arrived, skip advances, done stops carry their disposition, honest
-// failure copy) is unit-testable in the node environment the repo runs vitest in
-// (UI components themselves are covered by the Playwright E2E suite).
-//
-// The surface is a single urgency-ranked stack around one cursor:
-//   • stops BEFORE the cursor are DONE — each shrunk to a quiet row that shows
-//     whether the crew arrived or skipped it (read from the plan's action log).
-//   • the cursor stop is the HERO — the place you're walking to now.
-//   • stops AFTER the cursor are UPCOMING — compact, waiting their turn.
-// The cursor is user-advanced only (a tap on We-are-here / Skip), never guessed.
-
 import { clampStopIndex } from "@/lib/activePlan";
+import { planVisitedActions } from "@/lib/planPresentation";
+import { isPlanTerminal } from "@/lib/planTerminal";
 import type { PlanActionDTO, PlanState, PlanStopDTO } from "@/lib/plan";
 
 export type NightCrawlActionType = "arrived" | "skipped";
@@ -261,15 +249,18 @@ export function reconcileNightCrawlAction({
   };
 }
 
-/** Next stop after the hero, for the mid-crawl glance strip. */
-export function nightCrawlNextStop(
-  stops: readonly PlanStopDTO[],
-  cursor: number,
-): PlanStopDTO | null {
-  const ordered = orderedStops(stops);
-  if (ordered.length === 0) return null;
-  const safe = clampStopIndex(cursor, ordered.length);
-  return ordered[safe + 1] ?? null;
+/** A saved cursor is a pending tap on this device. Only a stamped arrival puts the group at a pub. */
+export function nightProgress(plan: PlanState, localCursor = 0, pending = false) {
+  const stops = orderedStops(plan.stops);
+  const actions = planVisitedActions(plan);
+  const passed = stops.findLastIndex(stop => actions.some(action => action.stopPosition === stop.position));
+  const finishedRoute = passed >= 0 && passed === stops.length - 1;
+  const lastArrival = stops.findLastIndex(stop => stopDisposition(actions, stop.position) === "arrived");
+  const checkedIn = lastArrival >= 0 && (lastArrival === passed || finishedRoute);
+  const meetingIndex = checkedIn ? lastArrival : passed + 1;
+  const meeting = stops[meetingIndex] ?? null;
+  const cursor = clampStopIndex(passed < 0 || pending ? Math.max(passed + 1, localCursor) : passed + 1, stops.length);
+  return { stops, actions, checkedIn, meetingIndex, meeting, cursor, finishedRoute };
 }
 
 /**
@@ -279,6 +270,7 @@ export function nightCrawlNextStop(
  */
 export function newerPlan(held: PlanState | null, read: PlanState): PlanState {
   if (!held || held.plan.id !== read.plan.id) return read;
+  if ((held.ending || isPlanTerminal(held.plan.status)) && !read.ending && !isPlanTerminal(read.plan.status)) return held;
   const revision = (plan: PlanState) => Number(plan.plan.routeRevision ?? 1);
   const behind = revision(read) < revision(held) || (read.actions?.length ?? 0) < (held.actions?.length ?? 0);
   return behind ? held : read;
@@ -286,28 +278,3 @@ export function newerPlan(held: PlanState | null, read: PlanState): PlanState {
 
 /** On the plan page's address, opens Night mode at once while the night is on. */
 export const NIGHT_MODE_HASH = "#night";
-
-/** Glance copy: the pub just checked in to or the one ahead, the next name, get-home affordance label. */
-export function nightCrawlGlance(input: {
-  /** The last check-in, when the group has not moved on from it. */
-  atName?: string | null;
-  currentName: string | null;
-  nextName: string | null;
-  stopIndex: number;
-  stopCount: number;
-}): { currentLine: string; nextLine: string | null; homeLine: string } {
-  const homeLine = "Get me home";
-  if (input.atName) {
-    return { currentLine: `Checked in · ${input.atName}`, nextLine: input.currentName ? `Next · ${input.currentName}` : null, homeLine };
-  }
-  const currentLine =
-    input.currentName && input.stopCount > 0
-      ? `Now · ${input.currentName}`
-      : "No stops yet";
-  const nextLine = input.nextName ? `Then · ${input.nextName}` : null;
-  return {
-    currentLine,
-    nextLine,
-    homeLine,
-  };
-}

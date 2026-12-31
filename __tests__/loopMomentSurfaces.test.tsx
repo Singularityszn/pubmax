@@ -98,6 +98,9 @@ beforeEach(() => {
       return save(ending, endingSelection);
     }
     if (url.includes("/getin")) return Response.json({ planId: PLAN, stops: [] });
+    if (url.endsWith("/presentation")) return Response.json({
+      memberId: "host", canEdit: true, routeRevision: night.plan.routeRevision, mysteryEnabled: false,
+    });
     if (url.includes(`/api/plans/${PLAN}`)) return Response.json({ ...night, stops });
     if (url.includes("/api/late-food")) return food();
     return Response.json({});
@@ -154,7 +157,11 @@ describe("a food read that has not answered, or that failed", () => {
     await vi.waitFor(() => expect(answers).toHaveLength(1));
     const landor = () => act(async () => answers[0]!(Response.json({ terminals: [grill] })));
     if (readBefore) await landor();
-    const next = await vi.waitFor(() => container.querySelector<HTMLButtonElement>('[aria-label^="Next, The George"]')!);
+    const next = await vi.waitFor(() => {
+      const button = container.querySelector<HTMLButtonElement>('[aria-label^="Next, The George"]');
+      expect(button).not.toBeNull();
+      return button!;
+    });
     await act(async () => next.click());
     await tap("Find food");
     await shows("Checking late food");

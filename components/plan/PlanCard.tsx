@@ -24,16 +24,15 @@ import { NIGHT_CRAWL_ENGAGE_EVENT, NIGHT_CRAWL_STOP_CONFIRMED_EVENT } from "@/li
 import { askToInviteMates } from "@/lib/inviteMates";
 import type { PlanState } from "@/lib/plan";
 import { planChatHref } from "@/lib/planChatSent";
-import { planNewYearHoursNote, planVisitedRevealPositions } from "@/lib/planPresentation";
+import { planNewYearHoursNote } from "@/lib/planPresentation";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { planStopsAhead } from "@/lib/planStopsAhead";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, planCapabilityOnItsWay, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
-import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
-import { parseUkBaseRestoreResponse } from "@/lib/ukBasePubById";
-import { loadSurfaceJson } from "@/lib/surfaceDataCache";
+import { usePlanCover } from "@/components/plan/usePlanCover";
+import { nightProgress } from "@/lib/nightCrawl";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
-import { directVenueImageUrl } from "@/lib/venueImages";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 // THE PLAN AS ONE CARD (PlanAstra 7.4; launch UX variations, V2 "Plan").
 //
@@ -80,57 +79,6 @@ function planStartInWords(startTime: string): string | null {
   return `${weekday}, ${hour}${minute && minute !== "00" ? `:${minute}` : ""}${period}`;
 }
 
-type Cover = { imageUrl: string; kind: string; point: { lat: number; lng: number } | null };
-
-function coverFromVenueBody(body: unknown, id: string): Cover | null {
-  if (isNationalBaseVenueId(id)) {
-    const pub = parseUkBaseRestoreResponse(body, id);
-    return pub && pub.id === id ? { imageUrl: "", kind: pub.kind, point: { lat: pub.lat, lng: pub.lng } } : null;
-  }
-  if (!body || typeof body !== "object") return null;
-  const venue = (body as { venue?: unknown }).venue;
-  if (!venue || typeof venue !== "object") return null;
-  const row = venue as { imageUrl?: unknown; kind?: unknown; latitude?: unknown; longitude?: unknown };
-  return {
-    imageUrl: typeof row.imageUrl === "string" ? directVenueImageUrl(row.imageUrl.trim()) : "",
-    kind: typeof row.kind === "string" && row.kind ? row.kind : "pub",
-    point: typeof row.latitude === "number" && Number.isFinite(row.latitude)
-      && typeof row.longitude === "number" && Number.isFinite(row.longitude)
-      ? { lat: row.latitude, lng: row.longitude }
-      : null,
-  };
-}
-
-/**
- * The first stop's own photograph, through the venue image path every pub
- * surface uses (VenueImage proxies a scraped photo and labels its source).
- * A pub with no photo, or a read that does not land, is the plain panel tinted
- * by the pub's kind, never a stranger's picture.
- */
-function usePlanCover(venueId: string | null): Cover | null | undefined {
-  const [cover, setCover] = useState<{ venueId: string; value: Cover | null } | null>(null);
-  useEffect(() => {
-    if (!venueId) return;
-    const controller = new AbortController();
-    void loadSurfaceJson<unknown>(
-      `/api/${isNationalBaseVenueId(venueId) ? "uk-base" : "venue"}/${encodeURIComponent(venueId)}`,
-      { signal: controller.signal, validate: () => true },
-      (body) => {
-        const value = coverFromVenueBody(body, venueId);
-        setCover({ venueId, value });
-      },
-    ).then((outcome) => {
-      if (outcome === "failed" && !controller.signal.aborted) {
-        setCover({ venueId, value: null });
-      }
-    }).catch(() => {
-      if (!controller.signal.aborted) setCover({ venueId, value: null });
-    });
-    return () => controller.abort();
-  }, [venueId]);
-  return cover && cover.venueId === venueId ? cover.value : undefined;
-}
-
 /**
  * Is this plan's night on right now? "on" is the same pointer Night mode reads.
  * The plan screen writes it (PlanActiveMark) once a member token's read lands,
@@ -174,7 +122,7 @@ function PlanCardCover({
   hasHostCover,
   firstStop,
   openStop,
-  hasVisited,
+  stopLabel,
   cover,
   onCoverChange,
 }: {
@@ -183,8 +131,8 @@ function PlanCardCover({
   hasHostCover: boolean | null;
   firstStop: PlanState["stops"][number] | null;
   openStop: PlanState["stops"][number] & { closure: string | null } | null;
-  hasVisited: boolean;
-  cover: Cover | null | undefined;
+  stopLabel: string;
+  cover: ReturnType<typeof usePlanCover>;
   onCoverChange: (planId: string, hasCover: boolean) => void;
 }) {
   const placeholder = <div className="planCard__placeholder" aria-hidden="true" data-testid="plan-card-placeholder" />;
@@ -216,7 +164,7 @@ function PlanCardCover({
       </AccountTools>
       {openStop ? (
         <figcaption className="planCard__firstStop">
-          {hasVisited ? "Next up" : "First up"}: {openStop.venueName}{openStop.closure ? ` · ${openStop.closure}` : null}
+          {stopLabel}: {openStop.venueName}{openStop.closure ? ` · ${openStop.closure}` : null}
         </figcaption>
       ) : null}
     </figure>
@@ -252,6 +200,24 @@ function PlanCardHeading({ state }: { state: PlanState }) {
   );
 }
 
+function useCardStops(state: PlanState | null, onTonight: boolean) {
+  const orderedStops = state ? planStopsAhead(state, state.stops) : [];
+  const progress = state ? nightProgress(state) : null;
+  const live = onTonight || progress?.actions.length ? progress : null;
+  const firstStop = orderedStops[0] ?? null;
+  // The active card can name a confirmed meeting. Night mode owns opening a sealed stop.
+  const openStop = live
+    ? orderedStops.find(stop => stop.position === live.meeting?.position && (live.checkedIn || stop.position === 0)) ?? null
+    : firstStop;
+  const cover = usePlanCover(firstStop?.venueId ?? null);
+  const destination = openStop && !isVerifiedClosedVenue(openStop.venueId) ? openStop : null;
+  const directionId = destination?.venueId ?? null;
+  const laterCover = usePlanCover(directionId === firstStop?.venueId ? null : directionId);
+  const directionCover = directionId === firstStop?.venueId ? cover : laterCover;
+  const stopLabel = openStop?.closure ? "Closed stop" : live ? live.checkedIn ? "Last check-in" : "Meet here" : "First up";
+  return { orderedStops, openStop, firstStop, stopLabel, cover, destination, directionCover };
+}
+
 export default function PlanCard({ planId, completed = false }: { planId: string; completed?: boolean }) {
   const [state, setState] = useAccountScopedState<PlanState>();
   const readPlan = useCallback((isActive: () => boolean) => {
@@ -280,17 +246,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
   usePlanScheduledEnd(state?.plan.startTime);
   const onTonight = tonight === "on";
   const sentChatId = usePlanChatSent(planId);
-  // The card leads with the stop the crew goes to next: the first one in route
-  // order with no check-in or skip recorded. Before the night that is Stop 1.
-  // Once every stop is done it stays on the last one and says nothing more.
-  const orderedStops = state ? planStopsAhead(state, state.stops) : [];
-  const visited = state ? planVisitedRevealPositions(state) : [];
-  const openStop = orderedStops.find((stop) => !visited.includes(stop.position)) ?? null;
-  const firstStop = orderedStops[0] ?? null;
-  const cover = usePlanCover(firstStop?.venueId ?? null);
-  const directionId = openStop && !openStop.closure ? openStop.venueId : null;
-  const laterCover = usePlanCover(directionId === firstStop?.venueId ? null : directionId);
-  const directionCover = directionId === firstStop?.venueId ? cover : laterCover;
+  const { orderedStops, openStop, firstStop, stopLabel, cover, destination, directionCover } = useCardStops(state, onTonight);
   const [hostCover, setHostCover] = useState<{ planId: string; hasCover: boolean } | null>(null);
   const hasHostCover = hostCover?.planId === planId ? hostCover.hasCover : null;
 
@@ -308,7 +264,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
         hasHostCover={hasHostCover}
         firstStop={firstStop}
         openStop={openStop}
-        hasVisited={visited.length > 0}
+        stopLabel={stopLabel}
         cover={cover}
         onCoverChange={(id, hasCover) => setHostCover({ planId: id, hasCover })}
       />
@@ -339,18 +295,18 @@ export default function PlanCard({ planId, completed = false }: { planId: string
           <Button asChild variant="secondary" size="large" className="planCard__secondary">
             <a href={`#${PLAN_CREW_ANCHOR}`}>Who&rsquo;s coming</a>
           </Button>
-          {openStop && directionCover?.point ? (
+          {destination && directionCover?.point ? (
             <Button asChild variant="secondary" size="large" className="planCard__secondary">
               <a
                 href={venueDirectionsUrl(directionCover.point, null)}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Directions to ${openStop.venueName}`}
+                aria-label={`Directions to ${destination.venueName}`}
               >
                 Directions
               </a>
             </Button>
-          ) : openStop && !openStop.closure && directionCover === undefined ? (
+          ) : destination && directionCover === undefined ? (
             <span className={pendingAction("planCard__secondary")} inert data-testid="plan-card-action-pending" />
           ) : null}
         </div>

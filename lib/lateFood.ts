@@ -1,14 +1,7 @@
-import type { Route } from "next";
 import { clockMinutes } from "@/lib/clock";
-import { DEFAULT_CITY_ID } from "@/lib/cities";
-import { cityAwareMapPath } from "@/lib/curatedCrawls";
-import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { LONDON_NIGHT_AREA_SLUGS, type LondonNightAreaSlug } from "@/lib/nightAreas";
 import { haversineKm } from "@/lib/haversine";
 import { WALK_KMH } from "@/lib/routeLegs";
-import {
-  MAP_EXPERIENCE_LENS_URL_PARAM,
-} from "@/lib/mapExperienceLens";
 import evidenceSnapshot from "@/public/data/late_food_evidence.json";
 
 // Food endings are deliberately separate from the Venue Dataset: their hours,
@@ -29,15 +22,6 @@ type LateFoodCategory = "kebab" | "pizza" | "cafe" | "restaurant";
 type LateFoodDietary = "vegan" | "vegetarian" | "gluten-free";
 export type LateFoodConfidence = "high" | "medium" | "low";
 export const MAX_LATE_FOOD_HANDOFFS = 3;
-
-/** Map deep link: food view around the route's last stop (not a delivery handoff). */
-export function lateFoodNearMapUrl(lastStopVenueId: string): Route {
-  const params = new URLSearchParams();
-  params.set("sel", lastStopVenueId);
-  params.set(MAP_EXPERIENCE_LENS_URL_PARAM, "food");
-  const resolvedCity = cityIdFromVenueId(lastStopVenueId) ?? DEFAULT_CITY_ID;
-  return cityAwareMapPath(resolvedCity, params);
-}
 
 export function lateFoodHoursConfidenceLabel(
   confidence: LateFoodConfidence,

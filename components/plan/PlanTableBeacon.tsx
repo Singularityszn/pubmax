@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { venuePriceContributionUrl } from "@/lib/venueMapUrl";
-import type { Route } from "next";
+import { venueMapUrl, venuePriceContributionUrl } from "@/lib/venueMapUrl";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/button";
+import { useNightStops } from "@/components/plan/useNightStops";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { PLAN_BEACON_NOTE_MAX, PLAN_BEACON_SYMBOLS, type PlanBeacon, type PlanBeaconSymbol, type PlanBeaconView } from "@/lib/planBeacon";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
@@ -264,6 +264,8 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
   }
 
   const chosen = PLAN_BEACON_SYMBOLS.find((candidate) => candidate.id === beacon?.symbol);
+  const status = useNightStops([]);
+  const next = view?.next && status(view.next) === "open" && !isVerifiedClosedVenue(view.next.venueId) ? view.next : null;
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void mutate("PUT"); }
   const closeSign = useCallback(() => setFullscreen(false), []);
 
@@ -302,10 +304,10 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
           ) : null}
           <div className="tableBeacon__links">
             {isVerifiedClosedVenue(view.current.venueId) ? null : <>
-              <Link<string> id={`${inputId}-current`} href={`/map?sel=${encodeURIComponent(view.current.venueId)}` as Route}>{view.current.venueName} on the map</Link>
-              <Link<string> id={`${inputId}-price`} href={venuePriceContributionUrl(view.current.venueId)}>Log a price</Link>
+              <Link<string> id={`${inputId}-current`} href={venueMapUrl(view.current.venueId)} prefetch={false}>{view.current.venueName} on the map</Link>
+              <Link<string> id={`${inputId}-price`} href={venuePriceContributionUrl(view.current.venueId)} prefetch={false}>Log a price</Link>
             </>}
-            {view.next && !isVerifiedClosedVenue(view.next.venueId) ? <Link<string> id={`${inputId}-next`} href={`/map?sel=${encodeURIComponent(view.next.venueId)}` as Route}>Next: {view.next.venueName}</Link> : null}
+            {next ? <Link<string> id={`${inputId}-next`} href={venueMapUrl(next.venueId)} prefetch={false}>Next: {next.venueName}</Link> : null}
           </div>
           {fullscreen && beacon ? <FullscreenSign beacon={beacon} pubName={view.current.venueName} onClose={closeSign} returnFocusRef={opener} /> : null}
         </>
