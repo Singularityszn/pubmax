@@ -5,7 +5,7 @@ import { priceRowReadDay } from "@/lib/priceReadDay.mjs";
 import { listedBeerPintRow } from "@/lib/beerPintServing";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { stableVenueIdFromKey, venueCoordsGroupingKey } from "@/lib/venues";
-import { BUNDLE_DEFAULT_CATEGORY, isListedMenuRow, strongestBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { BUNDLE_DEFAULT_CATEGORY, strongestBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 function ukBaseReviewedPriceKey(name: string, address: string, lat: number, lng: number): string | null {
   return name && address ? stableVenueIdFromKey(venueCoordsGroupingKey(name, address, lat, lng)) : null;
@@ -70,7 +70,7 @@ export function basePintDisplayDay(rows: readonly UkPriceBundleRow[], priceGbp: 
   const pence = Math.round(priceGbp * 100);
   const matches = rows.filter((row) => Math.round(row.priceGbp * 100) === pence &&
     priceRowReadDay({ scraped_at_values: row.observedAt }) === day &&
-    isListedMenuRow(row) && currentBaseListedPint([row]));
+    currentBaseListedPint([row]));
   return matches.length && matches.every(canDisplayPintDay) ? day : null;
 }
 

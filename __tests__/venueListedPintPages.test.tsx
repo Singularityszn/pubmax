@@ -41,7 +41,7 @@ import * as bundle from "@/lib/ukPriceBundle.server";
 import * as ireland from "@/lib/iePriceBundle.server";
 import * as pubPrices from "@/lib/pubSentPrices.server";
 import * as search from "@/lib/searchPubPages.server";
-import { basePintDayReader, basePintDisplayDay } from "@/lib/ukBasePublishedPrices";
+import { basePintDayReader, basePintDisplayDay, currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { parseUkBaseShard } from "@/lib/ukBasePubs";
 import { stableVenueIdFromKey, venueCoordsGroupingKey } from "@/lib/venues";
 import * as venueDetails from "@/lib/venueDetailIndex";
@@ -232,6 +232,9 @@ describe("the pint price on a pub page is the price on the map", () => {
     expect(basePintDisplayDay([pint], 5.8, day)).toBeNull();
     expect(basePintDisplayDay([pint], 5.66, "2026-12-30")).toBeNull();
     const other = { ...pint, publisher: "PubWatch UK", drinkLabel: "Lager", sourceUrl: "https://pubwatchuk.co.uk/venue/forbes" };
+    const guest = { ...other, guestAleVenueId: other.venueId };
+    expect(currentBaseListedPint([guest])?.priceGbp).toBe(5.66);
+    expect(basePintDisplayDay([guest], 5.66, day)).toBe(day);
     expect(basePintDisplayDay([{ ...pint, publisher: "Guinndex UK" }], 5.66, day)).toBeNull();
     expect(basePintDisplayDay([{ ...pint, publisher: null }], 5.66, day)).toBeNull();
     expect(basePintDisplayDay([{ ...other, publisher: " Guinndex " }], 5.66, day)).toBeNull();
