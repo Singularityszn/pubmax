@@ -18,11 +18,9 @@ import {
   parseHistoricFilterQuery,
   type HistoricFilterQuery,
 } from "@/lib/pageFilters";
-import { getCity } from "@/lib/cities";
-import { comparableVenuePint } from "@/lib/comparableVenuePint";
-import { stationPintVenues } from "@/lib/stationPages";
+import { withinWait } from "@/app/pubs/[id]/withinWait";
+import { historicListedPint } from "@/lib/historicListedPint.server";
 import { loadGroupedVenues } from "@/lib/venueDataset";
-import { readCityVenueIndex } from "@/lib/venueIndex";
 import HistoricBoroughLinks, {
   type HistoricBoroughLink,
 } from "@/components/seo/HistoricBoroughLinks";
@@ -137,10 +135,9 @@ type HistoricPageProps = {
 export default async function HistoricPage({
   searchParams,
 }: HistoricPageProps) {
-  const [pubs, venues, index] = await Promise.all([
+  const [pubs, venues] = await Promise.all([
     readRegister(),
     loadGroupedVenues(),
-    readCityVenueIndex(getCity("london")),
   ]);
   const boroughs = availableBoroughs(pubs);
   const parsedFilters = parseHistoricFilterQuery((await searchParams) ?? {});
@@ -155,11 +152,9 @@ export default async function HistoricPage({
   const pageResult = paginateIndexRows(matching, filters.page);
   const resolvedFilters = { ...filters, page: pageResult.page };
   const boroughLinks = buildBoroughLinks(pubs, venues);
-  const shown = new Set(pageResult.rows.map((pub) => pub.venueId));
-  const pints = Object.fromEntries(
-    stationPintVenues(venues.filter((venue) => shown.has(venue.id)), index)
-      .map((venue) => [venue.id, comparableVenuePint(venue)]),
-  );
+  const pints = Object.fromEntries(await Promise.all(
+    pageResult.rows.map(async (pub) => [pub.slug, (await withinWait(historicListedPint(pub), undefined))?.priceGbp ?? null] as const),
+  ));
   return (
     <>
       <HistoricPageClient

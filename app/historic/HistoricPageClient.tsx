@@ -167,7 +167,7 @@ export default function HistoricPageClient({
   summary,
 }: {
   pubs: HistoricPub[];
-  /** The listed pint price by venue id. Null when we hold none. */
+  /** The listed pint price by slug. Null when we hold none. */
   pints: Record<string, number | null>;
   totalPubs: number;
   matchingPubs: number;
@@ -237,7 +237,7 @@ export default function HistoricPageClient({
                     const meta = [pub.borough, looseDate, grade, status].filter(Boolean).join(", ");
                     // Only a photograph OF this pub, matched by venue id.
                     const photo = pubPlacePhoto(pub.venueId);
-                    const pint = pub.venueId && !status ? pints[pub.venueId] : null;
+                    const pint = pints[pub.slug];
                     return (
                       <li key={pub.slug} className="historicEntry">
                         <p className="historicDate">
