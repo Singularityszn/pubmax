@@ -66,11 +66,17 @@ const DRINK_WORDS: Partial<Record<PalLook["drink"], string>> = {
   soft: "soft drink", "alcohol-free": "alcohol-free drink",
 };
 
+// The picker's own names. The stored values are drinks, which would mislead here.
+const GLOW_WORDS: Record<PubPalAppearance["signalAffinity"], string | null> = {
+  beer: null, gin: "mint", rum: "copper", whisky: "gold", brandy: "rose", vodka: "ice",
+};
+
 /** The look in words, for anyone who cannot see the model. */
 export function palLookInWords(appearance: PubPalAppearance): string {
   const { coat, eyes, hat, glasses, neck, drink } = palLookFor(appearance);
   const words = [
     coat === "original" ? null : `${coat} coat`,
+    GLOW_WORDS[appearance.signalAffinity] ? `${GLOW_WORDS[appearance.signalAffinity]} glow` : null,
     eyes === "original" ? null : `${eyes} eyes`,
     appearance.material === "hologram" ? null : `${appearance.material === "glass" ? "pearl" : appearance.material} finish`,
     hat, glasses === "round" ? "round glasses" : glasses, neck, DRINK_WORDS[drink] ?? drink,

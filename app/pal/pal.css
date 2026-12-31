@@ -432,7 +432,9 @@ body:has(.palOnboarding) .nightPill { display: none; }
   .palHomePortrait { min-height: 14rem; }
   .palHomePortrait .palPortrait { width: min(18rem, 72vw); }
   .palMeetingPortrait .palSpeech { right: 0; bottom: 1%; }
-  /* Under the portrait, not over it: the drink stands at its foot. */
+  /* Under the portrait, not over it: the drink stands at its foot. The row keeps
+     room for three lines, so a new message does not move the page. */
+  .palHomePortrait:has(.palSpeech) { grid-template-rows: auto minmax(calc(5.8rem - min(3rem, 12vw)), auto); align-items: start; }
   .palHomePortrait .palSpeech { position: static; margin-top: calc(-1 * min(3rem, 12vw)); }
   .palChoice { min-height: 4.4rem; }
   .palHomeHero { min-height: auto; padding-top: 1.5rem; }

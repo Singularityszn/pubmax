@@ -7,9 +7,11 @@ import { palLookInWords } from "@/lib/palLook";
 import PalLookPicker from "./PalLookPicker";
 
 /** Dressing a Pal that is already saved. Nothing is stored until Save. */
-export default function PalLookEditor({ trying, saving, error, onTry, onSave, onCancel }: {
+export default function PalLookEditor({ trying, saving, blocked, error, onTry, onSave, onCancel }: {
   trying: PubPalAppearance;
   saving: boolean;
+  /** Another change to this Pal is still being saved. */
+  blocked: boolean;
   error: string | null;
   onTry: (appearance: PubPalAppearance) => void;
   onSave: (event: MouseEvent<HTMLElement>) => void;
@@ -29,7 +31,7 @@ export default function PalLookEditor({ trying, saving, error, onTry, onSave, on
       <p className="sr-only" role="status">{palLookInWords(trying)}</p>
       {error ? <p className="palError" role="alert">{error}</p> : null}
       <div className="palLookActions">
-        <Button type="button" shape="pill" disabled={saving} onClick={onSave}>{saving ? "Saving" : "Save its look"}</Button>
+        <Button type="button" shape="pill" disabled={saving || blocked} onClick={onSave}>{saving ? "Saving" : "Save its look"}</Button>
         <Button type="button" variant="ghost" shape="pill" disabled={saving} onClick={onCancel}>Cancel</Button>
       </div>
     </section>

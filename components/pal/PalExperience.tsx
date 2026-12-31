@@ -239,14 +239,13 @@ function PalHomeScreen({
   beginMemoryCorrection,
   removeMemory,
   error,
-  clearError,
 }: {
   pal: PubPal;
   palAnimationState: PalAnimationState;
   setPalAnimationState: Dispatch<SetStateAction<PalAnimationState>>;
   controlSaving: boolean;
   saving: boolean;
-  updateControl: (patch: PalControlPatch) => Promise<boolean>;
+  updateControl: (patch: PalControlPatch, report?: (error: string | null) => void) => Promise<boolean>;
   updateProposalPreference: (kind: "memories" | "routes" | "taste", enabled: boolean) => Promise<void>;
   removePal: () => Promise<void>;
   exportMemories: () => Promise<void>;
@@ -260,7 +259,6 @@ function PalHomeScreen({
   beginMemoryCorrection: (memory: PubPalMemory) => void;
   removeMemory: (memory: PubPalMemory) => Promise<void>;
   error: string | null;
-  clearError: () => void;
 }) {
   const visiblePalState: PalAnimationState = pal.muted ? "sleeping" : palAnimationState;
   const proposalPreferences = pal.proposalPreferences ?? { memories: true, routes: true };
@@ -268,10 +266,9 @@ function PalHomeScreen({
   // them, so the head turns, leans and nods with the conversation.
   const [voiceSignal] = useState(createPalVoiceSignal);
   const [trying, setTrying] = useState<PubPalAppearance | null>(null);
-  const [lookFailed, setLookFailed] = useState(false);
+  const [lookError, setLookError] = useState<string | null>(null);
   const tryLook = (appearance: PubPalAppearance | null) => {
-    clearError();
-    setLookFailed(false);
+    setLookError(null);
     setTrying(appearance);
   };
   const { targetRef: lookButton, press } = useFocusHandoff<HTMLButtonElement>();
@@ -289,8 +286,8 @@ function PalHomeScreen({
           <h1 id="pal-home-title" tabIndex={-1}>{pal.name}</h1>
           <p className="palHomeLead">Your {pal.appearance.species}, set up for your nights out. You decide what it can do.</p>
           {trying ? (
-            <PalLookEditor trying={trying} saving={controlSaving} error={lookFailed ? error : null} onTry={setTrying} onCancel={(event) => press(event, () => tryLook(null))}
-              onSave={(event) => press(event, () => void updateControl({ appearance: trying }).then((saved) => { setLookFailed(!saved); if (saved) setTrying(null); }))} />
+            <PalLookEditor trying={trying} saving={controlSaving} blocked={saving} error={lookError} onTry={setTrying} onCancel={(event) => press(event, () => tryLook(null))}
+              onSave={(event) => press(event, () => void updateControl({ appearance: trying }, setLookError).then((saved) => { if (saved) setTrying(null); }))} />
           ) : pubPalMascotModelSrc(pal.appearance.species) ? (
             <Button ref={lookButton} type="button" variant="secondary" shape="pill" className="palLookOpen" disabled={controlSaving || saving}
               onClick={() => tryLook(pal.appearance)}><Shirt size={ICON_SIZE.inline} aria-hidden="true" /> Change its look</Button>
@@ -372,7 +369,7 @@ function PalHomeScreen({
             ))}
           </ul>
         ) : <div className="palMemoryEmpty"><ShieldCheck /><p>No saved memories yet. {pal.name} can still help with tonight&apos;s route.</p></div>}
-        {error && !lookFailed ? <p className="palError" role="alert">{error}</p> : null}
+        {error ? <p className="palError" role="alert">{error}</p> : null}
       </section>
     </main>
   );
@@ -628,13 +625,13 @@ export default function PalExperience() {
     }
   };
 
-  const updateControl = async (patch: PalControlPatch): Promise<boolean> => {
+  const updateControl = async (patch: PalControlPatch, report: (error: string | null) => void = setError): Promise<boolean> => {
     if (!pal || controlSavingRef.current || palMutationRef.current) return false;
     const ownerId = pal.ownerId;
     const lock = { ownerId, requestId: ++controlRequestIdRef.current };
     controlSavingRef.current = lock;
     setControlSaving(true);
-    setError(null);
+    report(null);
     const optimistic = { ...pal, ...patch, updatedAt: new Date().toISOString() };
     setPal(optimistic);
     writeStored(LOCAL_PAL_KEY, optimistic);
@@ -661,7 +658,7 @@ export default function PalExperience() {
       setPalAnimationState("error");
       setPal(pal);
       writeStored(LOCAL_PAL_KEY, pal);
-      setError(
+      report(
         offlineOrMessage(cause instanceof Error
             ? cause.message
             : "We couldn't save that Pal setting.")
@@ -894,7 +891,6 @@ export default function PalExperience() {
           beginMemoryCorrection={beginMemoryCorrection}
           removeMemory={removeMemory}
           error={error}
-          clearError={() => setError(null)}
         />
       </>
     );
