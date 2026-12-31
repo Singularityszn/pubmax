@@ -63,6 +63,6 @@ export function groupPalPrompt(cards: readonly MessageVenueCard[], selected: rea
   const byId = new Map(cards.map(card => [card.venueId, card]));
   const places = route.stops.map(stop => pubChoice(byId.get(stop.id)!));
   if (new Set(places.map(label => label.toLowerCase())).size !== places.length) return null;
-  const ask = `Plan a night in ${CITIES[route.cityId].displayName}. Keep these places in order. ${places.join(" then ")}. Suggest something to do nearby and show drink prices where known.`;
+  const ask = `Plan a night in ${CITIES[route.cityId].displayName}. ${places.join(" then ")}. What’s on nearby and what do drinks cost?`;
   return ask.length <= PAL_ASK_LIMIT ? ask : null;
 }
