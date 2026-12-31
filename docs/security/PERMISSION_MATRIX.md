@@ -304,6 +304,8 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Cell | anonymous | user B | user A | capability |
 | --- | --- | --- | --- | --- |
 | Public venue evidence (`/api/venue/[id]`, visible drops and prices) | allowed | allowed | allowed | n/a |
+| Private availability (`GET`, `PUT /api/check-ins?scope=availability`) | 401 | A’s current dates and area only if A selected B and they remain mutual, unblocked and unmuted | own audience, dates, area and withdrawal | denied |
+| Availability table and RPCs (`friend_availability`, `friend_availability_for`, `replace_friend_availability`) | denied | denied | denied | service role through the RPCs only |
 | Listing answers (`GET`, `PUT /api/listing-rsvps`) | 401 | own status, total going count, and mutual unblocked mates going only | same | denied |
 | Listing night (`GET /api/listing-rsvps?night=…`) | 401 | own Plan replies and visible Crew decisions only, with own arrival for active members | same | denied |
 | Listing answers at the table (`listing_rsvps`) | denied | denied | denied | denied |

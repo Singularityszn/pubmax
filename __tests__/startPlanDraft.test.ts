@@ -129,3 +129,40 @@ it("keeps the chosen one-pub meeting time, and leaves existing work alone on can
     title: "Meet at The Lamb", startTime: "", stops: [{ venueId: "venue-1yd70c7" }],
   });
 });
+
+it("keeps selected friends out of browser storage, binds them only to this owner's draft and carries their London date", async () => {
+  const { startFriendPlan, friendInviteList, bindFriendInvites } = await import("@/lib/friendPlanHandoff");
+  const { DEFAULT_NIGHT_PROFILE_INPUT } = await import("@/lib/nightProfile");
+  onTestFinished(() => { localStorage.clear(); sessionStorage.clear(); });
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-01-08T15:00:00Z"));
+  onTestFinished(() => { vi.useRealTimers(); });
+  const day = "2027-01-08";
+  const friends = [{ handle: "private_friend", source: { kind: "free" as const, day, mine: crypto.randomUUID(), theirs: crypto.randomUUID() } }];
+  const input = {
+    accountId: "private_owner", viewer: "host", day, time: "19:15", area: "brixton" as const, friends,
+    preferences: { ...DEFAULT_NIGHT_PROFILE_INPUT.context, groupSize: 6, budgetLimitPence: 1800, zeroProof: true, accessibility: ["step-free"] },
+  };
+  savePlan("Owner's pub");
+  expect(startFriendPlan(input, () => false)).toBe("kept");
+  expect(savedStops()).toEqual(["Owner's pub"]);
+  expect(startFriendPlan(input, () => true)).toBe("started");
+  const draft = readPlanDraftEnvelope(sessionStorage)?.draft;
+  expect(draft).toMatchObject({
+    cityId: "london", entryMode: "manual", startTime: day + "T19:15", stops: [],
+    explicitNightContext: { nightArea: "brixton", zeroProof: true, accessibility: ["step-free"] },
+    requestIntake: { answers: { groupSize: 2, budgetLimitPence: 1800 } },
+  });
+  const key = draft?.friendDraftKey;
+  expect(key).toBeTruthy();
+  for (const forbidden of ["private_friend", "private_owner", friends[0]!.source.theirs]) {
+    expect(JSON.stringify([sessionStorage, localStorage])).not.toContain(forbidden);
+  }
+  expect(friendInviteList({ draftKey: key }, input.accountId, "host")?.friends).toEqual(friends);
+  expect(friendInviteList({ draftKey: key }, "another", "host")).toBeNull();
+  expect(friendInviteList({ draftKey: key }, input.accountId, "another")).toBeNull();
+  bindFriendInvites(key, input.accountId, "night-1");
+  expect(friendInviteList({ draftKey: key }, input.accountId, "host")).toBeNull();
+  expect(friendInviteList({ planId: "night-2" }, input.accountId, "host")).toBeNull();
+  expect(friendInviteList({ planId: "night-1" }, input.accountId, "host")?.friends).toEqual(friends);
+});

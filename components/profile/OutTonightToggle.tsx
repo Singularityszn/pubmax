@@ -14,8 +14,9 @@ import { discardBody } from "@/lib/responseBody";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { trackEvent } from "@/lib/analytics";
 import { haptic } from "@/lib/nativeHaptics";
-import { tryGetNightArea, nightAreasByCity, type NightAreaSlug } from "@/lib/nightAreas";
-import { getCity } from "@/lib/cities";
+import { tryGetNightArea, type NightAreaSlug } from "@/lib/nightAreas";
+import { checkInEnds } from "@/components/profile/useFriendAvailability";
+import { FriendAreaOptions } from "@/components/profile/FriendFields";
 import OutTonightPlanCta from "@/components/profile/OutTonightPlanCta";
 import "./outTonightBeacon.css";
 import { useContributionGate, type ContributionActionResult } from "@/components/identity/ContributionGateDialog";
@@ -31,18 +32,15 @@ type Props = {
 type State =
   | { kind: "loading" }
   | { kind: "off" }
-  | { kind: "on"; areaSlug: NightAreaSlug | null }
+  | { kind: "on"; areaSlug: NightAreaSlug | null; id: string; ends: number }
   | { kind: "error" };
 
-// Grouped under the city, because two cities can name a patch the same thing
-// and a flat list would offer the reader two identical rows.
-const AREA_GROUPS = nightAreasByCity().map((group) => ({
-  cityId: group.cityId,
-  cityName: getCity(group.cityId).displayName,
-  areas: group.areas.map((area) => ({ slug: area.slug, name: area.name })),
-}));
+type CheckInDto = { id: string; areaSlug: NightAreaSlug | null; createdAt: string; expiresAt: string };
 
-type CheckInDto = { areaSlug?: string | null };
+function activeCheckIn(row: CheckInDto): State {
+  const ends = checkInEnds(row);
+  return ends > Date.now() ? { kind: "on", areaSlug: row.areaSlug, id: row.id, ends } : { kind: "off" };
+}
 
 export default function OutTonightToggle({ handle }: Props) {
   const socialFriendsLaunchEnabled = useSocialFriendsLaunch();
@@ -66,9 +64,10 @@ export default function OutTonightToggle({ handle }: Props) {
         }
         const body = (await res.json()) as { mine: CheckInDto | null };
         if (body.mine === undefined) throw new Error("Missing owned check-in status.");
+        if (controller.signal.aborted) return;
         const active = body.mine;
         if (active) {
-          setState({ kind: "on", areaSlug: (active.areaSlug as NightAreaSlug) ?? null });
+          setState(activeCheckIn(active));
         } else {
           setState({ kind: "off" });
         }
@@ -79,6 +78,12 @@ export default function OutTonightToggle({ handle }: Props) {
     })();
     return () => controller.abort();
   }, [handle, socialFriendsLaunchEnabled]);
+
+  useEffect(() => {
+    if (state.kind !== "on") return;
+    const timer = setTimeout(() => setState({ kind: "off" }), state.ends - Date.now());
+    return () => clearTimeout(timer);
+  }, [state]);
 
   async function turnOn(): Promise<ContributionActionResult> {
     setBusy(true);
@@ -92,7 +97,7 @@ export default function OutTonightToggle({ handle }: Props) {
       const body = (await res.json().catch(() => ({}))) as {
         error?: string;
         status?: unknown;
-        checkIn?: { areaSlug?: string | null };
+        checkIn?: CheckInDto;
       };
       if (!res.ok) {
         const status = readContributionGateStatus(body?.status);
@@ -100,10 +105,10 @@ export default function OutTonightToggle({ handle }: Props) {
           return { status, error: errorMessageFrom(body, "Couldn't save that. Try again.") };
         }
       }
-      if (!res.ok) throw new Error(errorMessageFrom(body, "Couldn't save that. Try again."));
+      if (!res.ok || !body.checkIn) throw new Error(errorMessageFrom(body, "Couldn't save that. Try again."));
       trackEvent("out_tonight_beacon_on");
       haptic("selection-kept");
-      setState({ kind: "on", areaSlug: (body.checkIn?.areaSlug as NightAreaSlug) ?? null });
+      setState(activeCheckIn(body.checkIn));
     } catch (err) {
       haptic("action-refused");
       setWriteError(err instanceof Error ? err.message : "Couldn't save that. Try again.");
@@ -165,7 +170,7 @@ export default function OutTonightToggle({ handle }: Props) {
         <p className="beaconPrivacy">
           Only your friends can see this. It turns off after two hours.
         </p>
-        <OutTonightPlanCta variant="self" />
+        {state.id && <OutTonightPlanCta viewer={handle} checkInId={state.id} />}
         {writeError ? (
           <p className="beaconError" role="alert">{writeError}</p>
         ) : null}
@@ -189,14 +194,7 @@ export default function OutTonightToggle({ handle }: Props) {
           value={areaChoice}
           onChange={(e) => setAreaChoice(e.target.value)}
         >
-          <option value="">No area</option>
-          {AREA_GROUPS.map((group) => (
-            <optgroup key={group.cityId} label={group.cityName}>
-              {group.areas.map((area) => (
-                <option key={area.slug} value={area.slug}>{area.name}</option>
-              ))}
-            </optgroup>
-          ))}
+          <FriendAreaOptions />
         </select>
       </label>
       <p className="beaconPrivacy">

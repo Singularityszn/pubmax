@@ -8,6 +8,7 @@
 // follower's account identity before using the store. See followWrite.server.ts
 // for the caller boundaries.
 
+import { forgetAvailabilityPair } from "@/lib/friendAvailabilityMemory";
 import { normalizeHandle } from "@/lib/profiles";
 import {
   memoryProfileStore,
@@ -349,7 +350,9 @@ function makeMemoryFollowStore(profiles: ProfileStore): FollowStore {
     async unfollow(followerHandle, followeeHandle) {
       const follower = await profiles.getByHandle(followerHandle);
       const followee = await profiles.getByHandle(followeeHandle);
-      if (follower && followee) memoryEdges.delete(edgeKey(follower.id, followee.id));
+      if (follower && followee && memoryEdges.delete(edgeKey(follower.id, followee.id))) {
+        forgetAvailabilityPair(follower.id, followee.id);
+      }
       return true;
     },
     async isFollowing(followerHandle, followeeHandle) {

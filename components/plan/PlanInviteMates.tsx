@@ -8,6 +8,7 @@ import { ArrowLeft, MessageCircle, QrCode } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
+import { useFriendPlanRecipients } from "@/components/plan/FriendPlanRecipients";
 import { InviteFace, repliesLine } from "@/components/plan/InviteReplySummary";
 import { NightFact, NightSheet } from "@/components/plan/nightScreen";
 import { canonicalStateFromBody } from "@/components/plan/PlanSummary";
@@ -18,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import { authedActionFetch, signedInActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
+import type { FriendInviteSource } from "@/lib/friendAvailability";
+import { londonDayKey } from "@/lib/londonHour";
 import { canInviteGroup, groupNightView } from "@/lib/groupNightView";
 import { conversationRowName, type ConversationDTO } from "@/lib/messages";
 import { readMessagesInbox } from "@/lib/messagesInboxClient";
@@ -56,7 +59,7 @@ export default function PlanInviteMates({ state, inviteToken, link, open, voting
 }) {
   // Kept here, so closing the sheet never invites the same mate twice.
   const [invited, setInvited] = useState<ReadonlySet<string>>(() => new Set());
-  const { user } = useAuth();
+  const { user, accountRevision } = useAuth();
 
   const startFromCard = useEffectEvent(() => onOpenChange(true));
   useEffect(() => onAskToInviteMates(state.plan.id, () => startFromCard()), [state.plan.id]);
@@ -65,7 +68,7 @@ export default function PlanInviteMates({ state, inviteToken, link, open, voting
     <>
       <Button type="button" variant="secondary" size="large" onClick={() => onOpenChange(true)}>Invite friends</Button>
       {open && user ? (
-        <InviteSheet
+        <InviteSheet key={user.id + ":" + accountRevision}
           state={state} inviteToken={inviteToken} link={link} invited={invited} voting={voting}
           onInvited={(handle) => setInvited((now) => new Set(now).add(handle))}
           onClose={() => onOpenChange(false)}
@@ -73,6 +76,18 @@ export default function PlanInviteMates({ state, inviteToken, link, open, voting
       ) : null}
     </>
   );
+}
+
+function useInviteChoices(state: PlanState, mates: Mates, group: string[] | undefined, invited: ReadonlySet<string>) {
+  const day = londonDayKey(Date.parse(state.plan.startTime));
+  const { proposed, eligible, changed, retry: checkFriends } = useFriendPlanRecipients({ planId: state.plan.id }, day);
+  const initial = eligible.map(friend => friend.handle);
+  const choices: Mates = group ? { kind: "ready", handles: group } : proposed.length && mates.kind === "ready"
+    ? { kind: "ready", handles: [...initial, ...mates.handles.filter(name => !proposed.includes(name))] } : mates;
+  const [edited, setPicked] = useState<readonly string[] | null>(null);
+  const picked = choices.kind === "ready" ? (edited ?? initial).filter(name => choices.handles.includes(name) && !invited.has(name)) : [];
+  const sourceFor = (mate: string) => group ? undefined : eligible.find(friend => friend.handle === mate)?.source;
+  return { choices, picked, setPicked, changed: !group && changed, sourceFor, checkFriends };
 }
 
 function useMates(): [Mates, () => void] {
@@ -115,8 +130,8 @@ function useLatestPlan(held: PlanState): { state: PlanState; checked: boolean } 
 }
 
 /** True when the mate holds this invite, sent now or by an earlier try whose answer was lost. */
-async function sendInvite({ hostId, handle, mate, inviteToken, body, signal, sourceGroup }: {
-  hostId: string; handle: string | null; mate: string; inviteToken: string; body: string; signal: AbortSignal; sourceGroup?: string;
+async function sendInvite({ hostId, handle, mate, inviteToken, body, signal, sourceGroup, sourceAvailability }: {
+  hostId: string; handle: string | null; mate: string; inviteToken: string; body: string; signal: AbortSignal; sourceGroup?: string; sourceAvailability?: FriendInviteSource;
 }): Promise<boolean> {
   let unsentId = "";
   try {
@@ -125,7 +140,7 @@ async function sendInvite({ hostId, handle, mate, inviteToken, body, signal, sou
       const response = await authedActionFetch("/api/messages", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "send", handle, other: mate, body, clientMessageId, sourceGroup }),
+        body: JSON.stringify({ action: "send", handle, other: mate, body, clientMessageId, sourceGroup, sourceAvailability }),
         signal,
       }, { requiresIdentity: true });
       if (!response.ok) { discardBody(response); return false; }
@@ -185,9 +200,8 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
   const people = group?.kind === "group" && group.memberHandles && handle
     ? groupNightView({ id: group.id, kind: group.kind, title: group.title ?? null, handles: group.memberHandles }, handle, group.memberHandles)
     : null;
-  const choices: Mates = people ? { kind: "ready", handles: people.invitees } : mates;
+  const { choices, picked, setPicked, changed, sourceFor, checkFriends } = useInviteChoices(state, mates, people?.invitees, invited);
   const replies = useReplies(inviteToken);
-  const [picked, setPicked] = useState<readonly string[]>([]);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
   const [problem, setProblem] = useState("");
@@ -214,7 +228,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
   }
 
   function toggle(mate: string) {
-    setPicked((now) => now.includes(mate) ? now.filter((other) => other !== mate) : [...now, mate]);
+    setPicked(picked.includes(mate) ? picked.filter(other => other !== mate) : [...picked, mate]);
   }
 
   async function invite() {
@@ -227,7 +241,8 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
     const sent: string[] = [];
     const missed: string[] = [];
     for (const mate of picked) {
-      const ok = await sendInvite({ hostId: user.id, handle, mate, inviteToken, body: `${message} ${link}`, signal: account, sourceGroup: people?.groupId });
+      const sourceAvailability = sourceFor(mate);
+      const ok = await sendInvite({ hostId: user.id, handle, mate, inviteToken, body: `${message} ${link}`, signal: account, sourceGroup: people?.groupId, sourceAvailability });
       if (account.aborted) return;
       if (ok) { sent.push(mate); onInvited(mate); } else missed.push(mate);
       // Closing the sheet stops the mates who have not been asked yet.
@@ -242,7 +257,10 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
     setPicked(missed);
     setBusy(false);
     if (sent.length) setSaid(`Invited ${mateNames(sent)}.`);
-    if (missed.length) setProblem(`Couldn’t invite ${mateNames(missed)}. Try again, or send them the link.`);
+    if (missed.some(sourceFor)) {
+      checkFriends();
+      setProblem("Couldn’t confirm every invite. Check who’s free.");
+    } else if (missed.length) setProblem(`Couldn’t invite ${mateNames(missed)}. Try again, or send them the link.`);
   }
 
   function whatsapp() {
@@ -339,6 +357,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
           <p>Only the people you tick get a message.</p>
           <Link<string> className="nightAction" prefetch={false} href={planChatHref(people.groupId, state.plan.id)}>Open the chat</Link>
         </> : null}
+        {changed && <p role="status">Availability changed. Check your choices.</p>}
         <MateList mates={choices} previous={previous} fromGroup={!!people} picked={picked} invited={invited} busy={busy} onToggle={toggle} onRetry={retryMates} />
       </> : null}
     </NightSheet>

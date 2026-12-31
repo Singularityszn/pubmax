@@ -34,6 +34,8 @@ import { changedAnswers, editsTheArea, generatedRouteFeedback, NO_NIGHT_EDITS, n
 import { planRouteHasDetails } from "@/components/plan/planRouteHasDetails";
 import { usePlanDestinationPrefill } from "@/components/plan/usePlanDestinationPrefill";
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
+import { FriendPlanRecipients } from "@/components/plan/FriendPlanRecipients";
+import { bindFriendInvites } from "@/lib/friendPlanHandoff";
 import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
 import { planHandleClaimBeforeSave } from "@/lib/planAccountGate";
 import { deviceAccountOwner, noteTypedPlan, readTabOwnedAskPlanDraft } from "@/lib/deviceAccountIdentity";
@@ -1004,7 +1006,7 @@ function keepsProvisionalComposerIntake(input: {
 }
 
 function composerSessionDraftForSave(
-  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "eventSchedule" | "trainCrawl" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource" | "cityId">,
+  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "eventSchedule" | "friendDraftKey" | "trainCrawl" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource" | "cityId">,
   input: {
     provisionalStop: boolean;
     retainedPreview: ReturnType<typeof retainedComposerPreviewForSave>;
@@ -2576,6 +2578,7 @@ function PlanComposerForm({
       startTime,
       eventSchedule: matchingEvent(recoveredDraft, startTime, stops),
       trainCrawl: recoveredDraft?.trainCrawl,
+      friendDraftKey: recoveredDraft?.friendDraftKey,
       conciergeQuery,
       stops,
       requestIntake: planIntake,
@@ -3562,6 +3565,7 @@ function PlanComposerForm({
       haptic("plan-locked");
       rememberLockedReportLine(planId, generatedReportRef.current, completeStops);
       bindPlanActionToSavedPlan(safeSessionStorage(), user?.id, planId, signedOut);
+      bindFriendInvites(recoveredDraft?.friendDraftKey, user?.id, planId);
       router.push(`/plan/${planId}#share`);
     } catch (caught) {
       if (signal.aborted) return;
@@ -3614,8 +3618,9 @@ function PlanComposerForm({
           : "";
   const descriptionRestoreMessage = recoveredIntent.descriptionUnavailable && !conciergeQuery.trim() && !askDraftQuery.trim()
     ? "Couldn't load your description. Enter it again." : "";
-  const draftSaveNotice = draftSaveMessage || descriptionRestoreMessage ? (
+  const draftSaveNotice = draftSaveMessage || descriptionRestoreMessage || recoveredDraft?.friendDraftKey ? (
     <>
+      {recoveredDraft?.friendDraftKey ? <FriendPlanRecipients draftKey={recoveredDraft.friendDraftKey} startTime={startTime} /> : null}
       {draftSaveMessage ? <p className="planComposer__error" role="alert">{draftSaveMessage}</p> : null}
       {descriptionRestoreMessage ? <p className="planComposer__error" role="alert">{descriptionRestoreMessage}</p> : null}
     </>
@@ -4007,6 +4012,7 @@ function PlanComposerForm({
     }
     const { drinkCategory, drinkServing, zeroProof, beerId } = newOrder ?? explicitNightContext ?? {};
     submitFromEntry(night.description.trim(), undefined, planNightIntake(night), {
+      ...(recoveredDraft?.friendDraftKey ? explicitNightContext : {}),
       nightArea,
       ...(hasDrink ? { drinkCategory, drinkServing, zeroProof, beerId } : {}),
     }, undefined, null);
