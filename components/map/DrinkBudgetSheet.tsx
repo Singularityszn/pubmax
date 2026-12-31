@@ -4,14 +4,15 @@ import { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
 import { drinkBudgetChoices } from "@/lib/drinkBudgetChoices";
-import { formatPence } from "@/lib/formatGbp";
+import { formatMoneyPence, type PriceCurrency } from "@/lib/formatGbp";
 import type { PourLaneId } from "@/lib/landingPourData";
 
 import "./drinkBudgetSheet.css";
 
 /** One price limit for the drink on the map, with how many pubs in view each limit keeps. */
-export default function DrinkBudgetSheet({ lane, drink, maxPence, readPrices, status, onRetry, onChange }: {
+export default function DrinkBudgetSheet({ lane, drink, maxPence, currency, readPrices, status, onRetry, onChange }: {
   lane: PourLaneId;
+  currency?: PriceCurrency;
   /** The drink inside a sentence: "pint", "Guinness", "wine". */
   drink: string;
   maxPence: number | null;
@@ -45,7 +46,7 @@ export default function DrinkBudgetSheet({ lane, drink, maxPence, readPrices, st
         <label key={limit ?? "any"} className="drinkBudgetRow">
           <input type="radio" name="drink-budget" checked={maxPence === limit} onChange={() => onChange(limit)}
             onClick={() => { if (maxPence === limit) onChange(limit); }} />
-          <span className="drinkBudgetFigure">{limit === null ? "Any price" : formatPence(limit)}</span>
+          <span className="drinkBudgetFigure">{limit === null ? "Any price" : formatMoneyPence(limit, currency)}</span>
           {countLabel(limit) ? <span className="drinkBudgetCount">{countLabel(limit)}</span> : null}
         </label>
       ))}

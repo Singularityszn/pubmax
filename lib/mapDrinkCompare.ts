@@ -1,9 +1,9 @@
 import type { CoffeePilotListRow } from "@/lib/coffeePilot";
-import { formatGbp } from "@/lib/formatGbp";
+import { formatMoneyPence } from "@/lib/formatGbp";
 import { haversineKm } from "@/lib/haversine";
 import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
-import { mapVenueListSortPrice, type MapVenueListSortMode, type MapVenueListVenueSignals, type UkBasePubListRow } from "@/lib/mapVenueList";
+import { mapVenueListSortPrice, onlyEuroPubs, type MapVenueListSortMode, type MapVenueListVenueSignals, type UkBasePubListRow } from "@/lib/mapVenueList";
 import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
@@ -13,7 +13,7 @@ import type { ZonePintIndex } from "@/lib/zones";
 export type DrinkCompareRow = {
   id: string;
   name: string;
-  priceGbp: number;
+  price: number;
   distanceKm: number;
   /** What the price buys, or null when the record does not say. */
   serving: string | null;
@@ -50,28 +50,30 @@ export function drinkCompareRows({ venues, baseRows = [], cafes = [], origin, le
     rows.push({
       id: venue.id,
       name: venue.name,
-      priceGbp,
+      price: priceGbp,
       distanceKm: haversineKm(origin, [venue.longitude, venue.latitude]),
       serving: !lens || lens.category === "beer" ? pintLabel
         : lens.drinkLabel ? listedPourDrinkLabel({ drink: lens.drinkLabel, servingSize: lens.servingSize ?? null }) : null,
     });
   }
   for (const { id, name, priceGbp, drink, lng, lat } of cafes) {
-    if (fits(priceGbp)) rows.push({ id, name, priceGbp, distanceKm: haversineKm(origin, [lng, lat]), serving: drink, cafe: true });
+    if (fits(priceGbp)) rows.push({ id, name, price: priceGbp, distanceKm: haversineKm(origin, [lng, lat]), serving: drink, cafe: true });
   }
   if (lensPrices !== null) return rows;
   const held = new Set(rows.map((row) => row.id));
-  for (const { pub, name, rankGbp } of baseRows) {
-    if (rankGbp == null || !fits(rankGbp) || (pub.curatedVenueId && held.has(pub.curatedVenueId))) continue;
-    rows.push({ id: pub.id, name, priceGbp: rankGbp, distanceKm: haversineKm(origin, [pub.lng, pub.lat]), serving: pintLabel, basePub: pub });
+  const euro = maxPence === null && onlyEuroPubs(baseRows, venues.length + cafes.length);
+  for (const { pub, name, rankGbp, rankEur } of baseRows) {
+    const price = euro ? rankEur : rankGbp;
+    if (price == null || !fits(price) || (pub.curatedVenueId && held.has(pub.curatedVenueId))) continue;
+    rows.push({ id: pub.id, name, price, distanceKm: haversineKm(origin, [pub.lng, pub.lat]), serving: pintLabel, basePub: pub });
   }
   return rows;
 }
 
 const byDistance = (a: DrinkCompareRow, b: DrinkCompareRow) =>
-  a.distanceKm - b.distanceKm || a.priceGbp - b.priceGbp || a.id.localeCompare(b.id);
+  a.distanceKm - b.distanceKm || a.price - b.price || a.id.localeCompare(b.id);
 const byPrice = (a: DrinkCompareRow, b: DrinkCompareRow) =>
-  a.priceGbp - b.priceGbp || a.distanceKm - b.distanceKm || a.id.localeCompare(b.id);
+  a.price - b.price || a.distanceKm - b.distanceKm || a.id.localeCompare(b.id);
 
 function first(rows: readonly DrinkCompareRow[], order: typeof byDistance): DrinkCompareRow {
   return rows.reduce((best, row) => (order(row, best) < 0 ? row : best));
@@ -79,14 +81,14 @@ function first(rows: readonly DrinkCompareRow[], order: typeof byDistance): Drin
 
 /** The closest pub beside the lowest price, with the chosen order first. */
 export function drinkComparePair(rows: readonly DrinkCompareRow[], sort: MapVenueListSortMode): DrinkComparePick[] {
-  if (rows.length === 0) return [];
+  if (rows.length === 0 || rows.some((row) => row.basePub?.currency !== rows[0]?.basePub?.currency)) return [];
   const closest = first(rows, byDistance);
   const cheapest = first(rows, byPrice);
   if (closest.id === cheapest.id) return [{ ...closest, note: rows.length === 1 ? "Only price here" : "Closest and lowest" }];
-  const savedPence = Math.round(closest.priceGbp * 100) - Math.round(cheapest.priceGbp * 100);
+  const saved = Math.round(closest.price * 100) - Math.round(cheapest.price * 100);
   // Two pours of different sizes are two prices, and their gap is not a saving.
-  const saves = savedPence > 0 && closest.serving !== null && closest.serving.toLowerCase() === cheapest.serving?.toLowerCase();
+  const saves = saved > 0 && closest.serving !== null && closest.serving.toLowerCase() === cheapest.serving?.toLowerCase();
   const near = { ...closest, note: "Closest" };
-  const low = { ...cheapest, note: saves ? `${formatGbp(savedPence / 100)} less` : "Lowest price" };
+  const low = { ...cheapest, note: saves ? `${formatMoneyPence(saved, cheapest.basePub?.currency)} less` : "Lowest price" };
   return sort === "cheapest" ? [low, near] : [near, low];
 }

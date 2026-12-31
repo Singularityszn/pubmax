@@ -6,6 +6,7 @@ import { JSDOM } from "jsdom";
 import { describe, expect, it, vi } from "vitest";
 
 import MapVenueList from "@/components/map/MapVenueList";
+import { buildUkBasePubListModel } from "@/lib/mapVenueList";
 import type {
   MapVenueListModel,
   UkBasePubListModel,
@@ -19,6 +20,22 @@ const emptyBase: UkBasePubListModel = {
 };
 
 describe("MapVenueList", () => {
+  it("puts €6 ahead of €8 and explains an unpriced view only after it loads", () => {
+    const pub = { name: "Pub", lng: -6.26, lat: 53.34, address: "", curatedVenueId: "", kind: "pub" as const, currency: "EUR" as const };
+    const render = (priced: boolean, ukBaseStatus: "ready" | "loading" = "ready") => new JSDOM(renderToStaticMarkup(createElement(MapVenueList, {
+      model: { rows: [], total: 0, shown: 0, truncated: false, coverageNote: null, uncappedPints: true },
+      ukBaseModel: buildUkBasePubListModel([
+        { ...pub, id: "venue-ie-n1", listedPint: priced ? [800, "2026-12-01"] : undefined },
+        { ...pub, id: "venue-ie-n2", kind: "bar", lng: -6.27, listedPint: priced ? [600, "2026-12-01"] : undefined },
+      ], [pub.lng, pub.lat]),
+      sortMode: "cheapest", ukBaseStatus, cityName: "Dublin", open: true, loaded: true,
+      onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
+    }))).window.document;
+    expect(render(true).querySelector(".mapVenueListItem")?.textContent).toContain("€6.00");
+    expect(render(false).body.textContent).toContain("No pint prices in this view.");
+    expect(render(false, "loading").body.textContent).not.toContain("No pint prices");
+  });
+
   it.each([false, true])("refreshes a held estimate and releases it for another drink on phone=%s", (phone) => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.useFakeTimers();

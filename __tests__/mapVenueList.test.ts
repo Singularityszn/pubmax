@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { drinkComparePair, drinkCompareRows } from "@/lib/mapDrinkCompare";
+import { buildMapSplitListGroups } from "@/lib/mapSplitList";
 
 import {
   buildMapVenueListModel,
@@ -247,6 +249,40 @@ describe("buildUkBasePubListModel", () => {
     expect(basePintSearchRows(rows, 694, "EUR", prices).map((row) => row.priceLabel)).toEqual(["€6.80"]);
     expect(basePintSearchRows(rows, 695, "EUR", prices).map((row) => row.priceLabel)).toEqual(["€6.80", "€6.95"]);
     expect(basePintSearchRows(rows, null, "EUR", new Map())).toEqual([]);
+  });
+
+  it("orders Dublin by the pint on the pin and compares only pounds in a mixed view", () => {
+    const day = "2026-12-01";
+    const origin: [number, number] = [-6.2637, 53.3443];
+    const pubs: UkBasePub[] = [
+      { ...basePubs[1]!, id: "venue-ie-n1", lng: origin[0], lat: origin[1], currency: "EUR", listedPint: [800, day] },
+      { ...basePubs[0]!, id: "venue-ie-n2", kind: "bar", lng: -6.265, lat: origin[1], currency: "EUR", listedPint: [720, day], loggedPint: [600, day] },
+      { ...basePubs[1]!, id: "venue-ie-n3", lng: -6.264, lat: origin[1], currency: "EUR" },
+    ];
+    const order = (view: UkBasePub[]) => {
+      const { rows } = buildUkBasePubListModel(view, origin);
+      const desktop = buildMapSplitListGroups({ venues: [], basePubs: rows, restaurants: [], viewportCenter: origin,
+        venueSignals: new Map(), reader: null, sort: "cheapest" });
+      const comparison = drinkCompareRows({ baseRows: rows, venues: [], origin, lensPrices: null,
+        signals: null, zoneIndex: null, maxPence: null, pintLabel: "Pint" });
+      return {
+        list: desktop.orderedRows?.map(({ id }) => id),
+        shelf: drinkComparePair(comparison, "cheapest").map(({ id, note }) => [id, note]),
+      };
+    };
+    expect(order(pubs)).toEqual({
+      list: ["venue-ie-n2", "venue-ie-n1", "venue-ie-n3"],
+      shelf: [["venue-ie-n2", "€2.00 less"], ["venue-ie-n1", "Closest"]],
+    });
+    const { rows } = buildUkBasePubListModel([...pubs, {
+      ...pubs[1]!, id: "venue-ie-n4", name: "Students' Union Bar",
+    }], origin);
+    expect([...basePintPrices(rows, 600, "EUR")]).toEqual([["venue-ie-n2", 600]]);
+    const mixed = order([...pubs, { ...basePubs[0]!, listedPint: [900, day] }]);
+    expect(mixed.list?.[0]).toBe("venue-uk-n-far");
+    expect(mixed.shelf).toEqual([["venue-uk-n-far", "Only price here"]]);
+    const near = { id: "near", name: "Near", distanceKm: 0.1, price: 9, serving: "Pint" };
+    expect(drinkComparePair([near, { ...near, id: "far", distanceKm: 1, price: 6, basePub: pubs[1] }], "cheapest")).toEqual([]);
   });
 
   it("uses an estimate only while public price absence is confirmed", () => {

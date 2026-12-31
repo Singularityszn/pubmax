@@ -38,8 +38,10 @@ import {
   type MapSplitListSort,
 } from "@/lib/mapSplitList";
 import { mapPriceAreasStatus, type MapPriceArea } from "@/lib/mapPriceAreas";
+import { useEuroLimit } from "./usePintBudgetChoices";
 import { MAP_SPLIT_LIST_ID } from "@/lib/mapSplitListFocus";
 import {
+  pintOrderNote,
   VENUE_LIST_READ_FAILED,
   type LondonRestaurantListModel,
   type UkBasePubListModel,
@@ -70,6 +72,7 @@ export type MapSplitListMap = Pick<maplibregl.Map, "getContainer" | "project" | 
 /** What the list held when "Search as I move the map" was switched off. */
 type HeldView = {
   key: string;
+  euroLimit?: number | null;
   venueIds: ReadonlySet<string>;
   cafeIds: ReadonlySet<string>;
   basePubs: UkBasePubListModel["rows"];
@@ -361,8 +364,9 @@ export default function MapSplitList({
   const focusAfterMoreRef = useRef<number | null>(null);
   const focusedRowIdRef = useRef<string | null>(null);
   const restoringFocusRef = useRef(false);
-  const releaseKey = useMemo(() => ({ cityName, filterState, drinkList, lensNoun, maxDrinkPence, favoritePint }),
-    [cityName, filterState, drinkList, lensNoun, maxDrinkPence, favoritePint]);
+  const euro = useEuroLimit();
+  const releaseKey = useMemo(() => ({ cityName, filterState, drinkList, lensNoun, maxDrinkPence, favoritePint, euro: euro.limit }),
+    [cityName, filterState, drinkList, lensNoun, maxDrinkPence, favoritePint, euro.limit]);
 
   // The view, as it stood once the camera stopped settling. A pan can settle
   // several times in a row, and the list re-reads once.
@@ -383,16 +387,17 @@ export default function MapSplitList({
   const liveKey = useMemo(() => liveViewKey(live), [live]);
   const holdView = useCallback(
     (view: LiveView, key: string): HeldView => ({
-      key,
+      key, euroLimit: euro.limit,
       venueIds: new Set(view.venues.map((venue) => venue.id)),
       cafeIds: new Set(view.cafes.map((row) => row.id)),
       basePubs: view.basePubs,
       restaurants: view.restaurants,
       viewportCenter: view.viewportCenter,
     }),
-    [],
+    [euro.limit],
   );
 
+  if (held && held.euroLimit !== euro.limit) setHeld(holdView(live, liveKey));
   const shownView: HeldView | null = followMap ? null : held;
   const venues = useMemo(
     () =>
@@ -594,7 +599,11 @@ export default function MapSplitList({
   const pricesFailed = total === 0 && drinkList && onRetryPrices !== undefined;
   const emptyState = total === 0 ? emptyListState(venueDataFailed, loaded, !busy, ukBaseStatus) : null;
   const areas = useMapPriceAreas(map, emptyState === "zoom" && onSelectPriceArea !== undefined);
-  const status = areas.length > 0 ? mapPriceAreasStatus(areas.length) : listStatusLine(total, emptyState, shownView !== null, order);
+  const notice = sort === "cheapest" && !busy && !venueDataFailed && ukBaseStatus === "ready"
+    ? pintOrderNote(groups.orderedRows, (row) => row.price?.rankGbp != null || !!row.price?.figure || isStandaloneAmount(rowTrustLine(row)),
+      (row) => row.basePub?.currency === "EUR") : null;
+  const status = areas.length > 0 ? mapPriceAreasStatus(areas.length)
+    : notice ?? listStatusLine(total, emptyState, shownView !== null, order);
 
   const renderGroup = (group: MapSplitListRow["group"] | "all", rows: MapSplitListRow[]) =>
     rows.length === 0 ? null : (
@@ -748,7 +757,7 @@ export default function MapSplitList({
                 ? "Couldn't load more pubs. Move the map to try again."
                 : drinkList && lensPrices !== null
                   ? lensStatus === "ready" ? `No ${lensNoun ? drinkNounInSentence(lensNoun) : "drink"} prices in view.` : (coverageNote ?? "Loading…")
-                : "No places here. Move the map."}
+                : euro.empty ?? "No places here. Move the map."}
             </p>
           )
         ) : (

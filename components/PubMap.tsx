@@ -2493,8 +2493,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const localPints = useMemo(() => baseLedChrome && !activeLensPrices
     ? readLocalPrices(searchView.view, arrival.placeName, allBasePubs.rows, trimmedMapQuery) : null,
   [baseLedChrome, activeLensPrices, searchView.view, arrival.placeName, allBasePubs.rows, trimmedMapQuery]);
-  const localBeer = useLocalBeerPrices(localPints, allBasePubs, ukBaseStatus, searchView.view.priceLimit, activeBudgetPence);
-  const { model: ukBasePubListModel } = localBeer;
+  const localBeer = useLocalBeerPrices(localPints, allBasePubs, ukBaseStatus, searchView.view.priceLimit, activeBudgetPence,
+    baseLedChrome && !activeLensPrices && budgetLane === "beer" && !mapVenueListVenues.length, setFilters);
+  const { model: ukBasePubListModel, euroBudget } = localBeer;
   const localPriceSearch = localPints !== null || (baseLedChrome && searchView.priceRows !== null && !searchView.view.priceCity && !searchView.view.nameText);
   useTypedSearchCamera({
     disabled: Boolean(ukPlaceArrival) || localPriceSearch,
@@ -2944,7 +2945,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     onSurfaceClose: syncLandedCrawlContext,
     landedEntry: landedWalkEntry,
   });
-  const { compareDrink, onRetryPrices, ...phoneCompare } = usePhoneCompare(model, { base: ukBasePubListModel, pinsRevealed, onOverlay: changeMapOverlay, onHome: mapSurfaceTrail.home, onVenue: selectVenue, onBasePub: handleUkBasePubClick, onPrefetch: prefetchVenueDetail });
+  const { compareDrink, onRetryPrices, ...phoneCompare } = usePhoneCompare(model, { base: ukBasePubListModel, euroBudget, pinsRevealed, onOverlay: changeMapOverlay, onHome: mapSurfaceTrail.home, onVenue: selectVenue, onBasePub: handleUkBasePubClick, onPrefetch: prefetchVenueDetail });
   const pairedPint = isPairedPint(coffeePilotLensOn, searchParams, selectedVenueId, mapSurfaceTrail.pairedPintVenueId);
   const {
     rejectSelection: rejectMapSelection,
@@ -3602,8 +3603,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   }
 
   function renderBudgetChip() {
-    if (!budgetLane || activeBudgetPence === null) return null;
-    return mobileViewport ? null : <PourBudgetFilterChip lane={budgetLane} maxPence={activeBudgetPence} readStatus={budgetReadStatus} onRetry={retryListedPrices} onClear={clearBudget} />;
+    if (!budgetLane || (activeBudgetPence === null && euroBudget?.maxCents == null)) return null;
+    return mobileViewport ? null : <PourBudgetFilterChip lane={budgetLane} maxPence={euroBudget?.maxCents ?? activeBudgetPence} currency={euroBudget ? "EUR" : "GBP"} readStatus={budgetReadStatus} onRetry={retryListedPrices} onClear={euroBudget ? () => euroBudget.change(null) : clearBudget} />;
   }
   function mobilePlanDoor(createHref?: string): PlanDoor {
     const builtStopCount = builtStopCountFor({ mode, routeMappedActive, builtCount: routeIncomplete ? builtIds.length : route.length });
@@ -3747,6 +3748,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   }
 
   function clearMobileFilters() {
+    euroBudget?.change(null);
     setMapPriceBandChoice("all");
     setDrinkMaxPence(null);
     setExperienceLens("all");
@@ -4537,11 +4539,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     </SpringDrawer> : null;
   }
 
-  return renderApplication();
-  function renderApplication() {
-    return (
+  return (
       <LiveMapFrame model={model} app={{
-        selectedBasePub: basePubOpen ? selectedBasePub : null, localBeerPrices: localBeer.prices,
+        selectedBasePub: basePubOpen ? selectedBasePub : null, localBeerPrices: localBeer.prices, euroBudget,
         className: mapShellClassName({
           planningOpen, planColumnOpen, detailOpen, storyOpen: storyDrawerOpen, sheetSnap, plannerSheetSnap,
           routeMappedActive, mobileViewport, showOnboarding,
@@ -4607,6 +4607,5 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           {renderVenueDrawer()}
         </>,
       }} />
-    );
-  }
+  );
 }

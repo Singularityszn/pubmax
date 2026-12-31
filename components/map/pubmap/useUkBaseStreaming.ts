@@ -72,6 +72,7 @@ type Options = {
   favoritePint?: string | null;
   maxListedPrice?: number | null;
   beerPrices?: ReadonlyMap<string, number>;
+  onlyMatches?: boolean;
   /** The reader's venue kind switches. Null while every kind is on. */
   kindFilter?: UkBaseKindFilter | null;
   /**
@@ -215,6 +216,7 @@ export function useUkBaseStreaming({
   favoritePint = null,
   maxListedPrice = null,
   beerPrices,
+  onlyMatches,
   kindFilter = null,
   spoonsValue = null,
   suspended = false,
@@ -263,15 +265,17 @@ export function useUkBaseStreaming({
   // Publish the rows and their current prices together, before paint. Building
   // a second copy after the stream settles also compares every feature twice.
   useLayoutEffect(() => {
+    // Keep the full projected membership for counts and for raising or clearing the limit.
+    const pins = onlyMatches && beerPrices ? published.pubs.filter((pub) => beerPrices.has(pub.id)) : published.pubs;
     const data = suspended || published.scopeKey !== scopeKey || !published.pubs.length
       ? EMPTY
-      : ukBasePubsToGeoJSON(published.pubs, provisionalVenueIds, spoonsValue, showEstimates ? estimatePresence : null, beerPrices);
+      : ukBasePubsToGeoJSON(pins, provisionalVenueIds, spoonsValue, showEstimates ? estimatePresence : null, beerPrices);
     ukBaseDataRef.current = data;
     onDataChange?.();
     applyToMap("uk-base:data", (map) => {
       writeSourceData(map, "uk-base", data);
     });
-  }, [applyToMap, beerPrices, estimatePresence, onDataChange, published.pubs, published.scopeKey, provisionalVenueIds, scopeKey, showEstimates, spoonsValue, suspended, ukBaseDataRef]);
+  }, [applyToMap, beerPrices, estimatePresence, onDataChange, onlyMatches, published.pubs, published.scopeKey, provisionalVenueIds, scopeKey, showEstimates, spoonsValue, suspended, ukBaseDataRef]);
   useUkBaseOverview({
     mapRef,
     mapReady,
