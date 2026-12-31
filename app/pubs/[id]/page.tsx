@@ -433,7 +433,7 @@ const basePubPrices = cache(async (pub: UkBasePub) => {
   const [prices, sent, map] = await Promise.all([
     irish ? iePriceBundleRowsFor(pub.id) : ukPriceBundleRowsFor(pub.id), sentPrices(pub.id), irish ? null : ukPriceBundleRowsByVenue(),
   ]);
-  const displayDay = basePintDayReader(pub, prices.rows, map?.byVenue);
+  const displayDay = map ? basePintDayReader(pub, map.byVenue) : (_price: number, day: string | null) => day;
   return { ...prices, displayDay, rows: withPubSentRows(pub, prices.rows, sent) };
 });
 const basePint = cache(shownBasePint);

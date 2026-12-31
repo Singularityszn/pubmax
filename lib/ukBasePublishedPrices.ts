@@ -75,10 +75,9 @@ export function basePintDisplayDay(rows: readonly UkPriceBundleRow[], priceGbp: 
 }
 
 /** Reuse the shard builder's identity and rows. The menu can have different aliases. */
-export function basePintDayReader(pub: UkBasePub, menu: readonly UkPriceBundleRow[],
-  byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]> | undefined) {
+export function basePintDayReader(pub: UkBasePub, byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>) {
   const sourceName = pub.unnamed ? "" : pub.sourceName ?? pub.name;
   const address = pub.sourceAddress ?? pub.address;
-  const pin = byVenue ? ukBasePriceRows({ ...pub, sourceName, address }, (id) => byVenue.get(id) ?? []) : menu;
+  const pin = ukBasePriceRows({ ...pub, sourceName, address }, (id) => byVenue.get(id) ?? []);
   return (amount: number, day: string | null) => basePintDisplayDay(pin, amount, day);
 }

@@ -38,6 +38,7 @@ import InvitePage, { generateMetadata as inviteMetadata } from "@/app/invite/[to
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import * as liveClock from "@/lib/useLiveClock";
 import * as bundle from "@/lib/ukPriceBundle.server";
+import * as ireland from "@/lib/iePriceBundle.server";
 import * as pubPrices from "@/lib/pubSentPrices.server";
 import * as search from "@/lib/searchPubPages.server";
 import { basePintDayReader, basePintDisplayDay } from "@/lib/ukBasePublishedPrices";
@@ -109,6 +110,17 @@ describe("the pint price on a pub page is the price on the map", () => {
     expect(other.heading).toMatch(/^£1\.99Pint price27 Dec/);
   });
 
+  it("keeps the Irish shard date when the euro menu is unavailable", async () => {
+    const prices = vi.spyOn(ireland, "iePriceBundleRowsFor").mockResolvedValue({ status: "unavailable", rows: [] });
+    try {
+      const view = await pubPage("venue-ie-n920226331", "Googlebot/2.1");
+      expect(prices).toHaveBeenCalledWith("venue-ie-n920226331");
+      expect(view.heading).toMatch(/^€7\.20Pint price29 Dec/);
+    } finally {
+      prices.mockRestore();
+    }
+  });
+
   it.each(["ready", "empty", "unavailable", "estimate only", "unrelated", "newer lager"] as const)("keeps the price sentence when menu evidence is %s", async (status) => {
     const id = "venue-uk-w684542220";
     const { rows } = await bundle.ukPriceBundleRowsFor(id);
@@ -122,11 +134,13 @@ describe("the pint price on a pub page is the price on the map", () => {
       id, name: "Forbes Bar", address: "Dungannon", town: "Dungannon", nearby: [],
       pint: { priceGbp: 5.66, pintName: "Guinness", observedOn: "2026-12-31" },
     }]]));
-    const prices = status === "ready" ? null : vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue(
-      status === "estimate only" ? { status: "ready", rows: estimates.map((row) => ({ ...row, venueId: id })) } :
-      status === "unrelated" ? { status: "ready", rows: [lager] } :
-      status === "newer lager" ? { status: "ready", rows: [stout, lager] } : { status, rows: [] },
-    );
+    const state = status === "unavailable" || status === "empty" ? status : "ready";
+    const items = status === "estimate only" ? estimates.map((row) => ({ ...row, venueId: id })) :
+      status === "unrelated" ? [lager] : status === "newer lager" ? [stout, lager] : status === "ready" ? rows : [];
+    const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: state, rows: items });
+    const map = vi.spyOn(bundle, "ukPriceBundleRowsByVenue").mockResolvedValue({
+      status: state, byVenue: new Map(items.length ? [[id, items]] : []),
+    });
     try {
       const view = await pubPage(id, "Googlebot/2.1");
       expect(view.heading).toBe("£5.66Pint price");
@@ -136,7 +150,8 @@ describe("the pint price on a pub page is the price on the map", () => {
       if (status === "ready" || status === "newer lager") expect(view.menu).toContainEqual({ name: "Guinness", price: "£5.66" });
       if (status === "newer lager") expect(view.menu).toContainEqual({ name: "Lager", price: "£6.50" });
     } finally {
-      prices?.mockRestore();
+      prices.mockRestore();
+      map.mockRestore();
       pages.mockRestore();
     }
   });
@@ -203,9 +218,9 @@ describe("the pint price on a pub page is the price on the map", () => {
       sourceUrl: "https://pubwatchuk.co.uk/venue/watergates" };
     const tie = new Map<string, typeof rows>([[pub.id, [lager]], [key, [earlier]]]);
     const day = "2026-12-31";
-    expect(basePintDayReader(pub, [lager], tie)(5.66, day)).toBeNull();
+    expect(basePintDayReader(pub, tie)(5.66, day)).toBeNull();
     const onlyReview = new Map([[key, [{ ...lager, lane: earlier.lane, venueId: key }]]]);
-    expect(basePintDayReader(pub, [], onlyReview)(5.66, day)).toBe(day);
+    expect(basePintDayReader(pub, onlyReview)(5.66, day)).toBe(day);
   });
 
   it("does not hide a different amount, date or source at the same pub", async () => {
