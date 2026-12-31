@@ -5,9 +5,10 @@ import dynamic from "next/dynamic";
 import { ChevronDown } from "lucide-react";
 
 import type { CompareDrink } from "@/components/map/VenueCompareDrink";
+import type { EuroBudget } from "@/components/map/usePintBudgetChoices";
 import type { MapCompare } from "@/components/mobile/MapCompareShelf";
 import { Chip } from "@/components/ui/chip";
-import { budgetLabel } from "@/lib/drinkBudgetChoices";
+import { budgetLabel, drinkBudgetChoices } from "@/lib/drinkBudgetChoices";
 import { filtersForPintBrand, filtersForSearchView } from "@/lib/drinkLanes";
 import { filterMapVenues, mapFiltersSuspendUkBasePubs } from "@/lib/filterMapVenues";
 import { drinkCompareRows } from "@/lib/mapDrinkCompare";
@@ -23,8 +24,9 @@ import type { LiveMapModel } from "./useLiveMap";
 const DrinkBudgetSheet = dynamic(() => import("@/components/map/DrinkBudgetSheet"), { ssr: false });
 
 /** The drink discovery controls: the price limit and the two pubs the map compares. */
-export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOverlay, onHome, onVenue, onBasePub, onPrefetch }: {
+export function usePhoneCompare(model: LiveMapModel, { base, euroBudget, pinsRevealed, onOverlay, onHome, onVenue, onBasePub, onPrefetch }: {
   base: UkBasePubListModel;
+  euroBudget: EuroBudget | null;
   pinsRevealed: boolean;
   onOverlay: (overlay: MapOverlay) => void;
   onHome: () => void;
@@ -33,7 +35,7 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
   onPrefetch: (id: string) => void;
 }) {
   const { cityId } = model;
-  const { liveMap } = model.session;
+  const { liveMap, mobileViewport } = model.session;
   const { pubsInViewDelivered } = model.viewport;
   const {
     experienceLens, namedBeer, filters, mapBounds, savedOnly, venueKindVisibility, budgetLane, activeBudgetPence,
@@ -48,19 +50,23 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
   const pintsOnly = mapDrinkLensCategory === null;
   const refined = Boolean(filters.drinkSubtype || filters.drinkBrand);
   const pintLabel = namedBeer ? `${namedBeer.label} pint` : refined ? "Cheapest pint" : "Pint";
-  const drink = namedBeer?.label ?? (pintsOnly ? "pint" : activeLensNoun?.toLowerCase() ?? "drink");
+  const drink = euroBudget?.beer ?? namedBeer?.label ?? (pintsOnly ? "pint" : activeLensNoun?.toLowerCase() ?? "drink");
+  const currency = euroBudget ? "EUR" : "GBP";
+  const limit = euroBudget ? euroBudget.maxCents : activeBudgetPence;
 
   const setBudget = useCallback((pence: number | null) => {
-    if (budgetLane === "beer") setFilters((current) => withPintBudget(current, pence === null ? null : pence / 100));
+    if (euroBudget) euroBudget.change(pence);
+    else if (budgetLane === "beer") setFilters((current) => withPintBudget(current, pence === null ? null : pence / 100));
     else setDrinkMaxPence(pence);
     onHome();
-  }, [budgetLane, onHome, setDrinkMaxPence, setFilters]);
+  }, [budgetLane, euroBudget, onHome, setDrinkMaxPence, setFilters]);
 
   // A filter the count cannot repeat leaves the limits without a count.
   const countable = pintsOnly && mapBounds !== null && !savedOnly && !nearbyMapResultForView && !priceBanded.narrowed
     && !pinFavoritePint && !filters.openNow && !filters.lastOrders;
   const countsBasePubs = !namedBeer && !mapFiltersSuspendUkBasePubs(effectiveMapFilters);
   const readPrices = useCallback(() => {
+    if (euroBudget) return euroBudget.prices ? { prices: [...euroBudget.prices.values()], upToPence: null } : null;
     // The UK layer still reading, or too far out to read, would leave its priced pubs out of the count.
     if (countsBasePubs && ukBaseStatus !== "ready") return null;
     if (!countable || !liveMap || !mapBounds || !pubsInViewDelivered(mapBounds)) return null;
@@ -76,12 +82,12 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
     const prices = drinkCompareRows({
       venues: inView(filterVenuesByKind(inArea, venueKindVisibility), (venue) => [venue.longitude, venue.latitude]),
       baseRows: countsBasePubs
-        ? buildUkBasePubListModel(inView(residentUkBasePubs.filter((pub) => !baseKindFilter?.hides(pub)), (pub) => [pub.lng, pub.lat]), null).rows : [],
+        ? buildUkBasePubListModel(inView(residentUkBasePubs.filter((pub) => pub.currency !== "EUR" && !baseKindFilter?.hides(pub)), (pub) => [pub.lng, pub.lat]), null).rows : [],
       origin: [0, 0], lensPrices: namedBeer?.prices ?? null, signals: venueSignals, zoneIndex, maxPence: null, pintLabel,
-    }).map((row) => Math.round(row.priceGbp * 100));
+    }).map((row) => Math.round(row.price * 100));
     // The UK layer holds only the pubs inside the limit that is on, so no higher limit can be counted.
     return { prices, upToPence: countsBasePubs ? activeBudgetPence : null };
-  }, [activeBudgetPence, baseKindFilter, countable, countsBasePubs, effectiveMapFilters, liveMap, mapBounds, namedBeer, pintLabel, pubsInViewDelivered, residentUkBasePubs, ukBaseStatus, venueKindVisibility, venueSignals, venues, zoneIndex]);
+  }, [activeBudgetPence, baseKindFilter, countable, countsBasePubs, effectiveMapFilters, euroBudget, liveMap, mapBounds, namedBeer, pintLabel, pubsInViewDelivered, residentUkBasePubs, ukBaseStatus, venueKindVisibility, venueSignals, venues, zoneIndex]);
 
   const priced = experienceLens === "all" && !spoonsValueLane;
   const limited = priced && budgetLane !== null && (budgetLane === "beer" || cityId === "london");
@@ -113,23 +119,35 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
     onHome();
   }, [onHome, setDrinkMaxPence, setFilters]);
 
-  const priceStatus = namedBeer?.status ?? budgetReadStatus;
-  const retryPrices = namedBeer?.retry ?? retryListedPrices;
+  function listBudget() {
+    if (!limited) return null;
+    if (!mobileViewport && euroBudget) return (
+      <select aria-label="Maximum pint price" className="uiChip" value={limit ?? ""}
+        onChange={({ target }) => euroBudget.change(target.value ? Number(target.value) : null)}>
+        {[null, ...drinkBudgetChoices("beer", limit)].map((value) =>
+          <option key={value ?? "any"} value={value ?? ""}>{budgetLabel(value, currency)}</option>)}
+      </select>
+    );
+    return (
+      <Chip aria-pressed={limit !== null} onClick={() => onOverlay("budget")}>
+        {budgetLabel(limit, currency)}<ChevronDown size={16} aria-hidden="true" />
+      </Chip>
+    );
+  }
+  const euroRetry = euroBudget?.retry;
+  const priceStatus = euroRetry ? "degraded" : namedBeer?.status ?? budgetReadStatus;
+  const retryPrices = euroRetry ?? namedBeer?.retry ?? retryListedPrices;
   return {
     compareDrink,
     onRetryPrices: priceStatus === "degraded" ? retryPrices : undefined,
     shell: {
       compare,
-      budgetPence: activeBudgetPence,
+      budgetPence: limit,
       budgetContent: limited && budgetLane ? (
-        <DrinkBudgetSheet lane={budgetLane} drink={drink} maxPence={activeBudgetPence} readPrices={readPrices}
+        <DrinkBudgetSheet lane={budgetLane} drink={drink} maxPence={limit} currency={currency} readPrices={readPrices}
           status={priceStatus} onRetry={retryPrices} onChange={setBudget} />
       ) : undefined,
     },
-    listBudget: limited ? (
-      <Chip aria-pressed={activeBudgetPence !== null} onClick={() => onOverlay("budget")}>
-        {budgetLabel(activeBudgetPence)}<ChevronDown size={16} aria-hidden="true" />
-      </Chip>
-    ) : null,
+    listBudget: listBudget(),
   };
 }

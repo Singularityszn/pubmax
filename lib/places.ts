@@ -73,11 +73,8 @@ export const PLACES_UK_TITLE = "Find pubs in the UK and Ireland";
 /** The city guides the list links, so the guides' "Places" crumb lands on them. */
 export const PLACES_CITY_GUIDES_TITLE = "Cheapest pints by city";
 export const PLACES_TOWN_GUIDES_TITLE = "Cheapest pints in more places";
-export type PlacesCityGuide = { href: Route; name: string; pricedPubs: number };
-
-export function placesCityGuideLine(pricedPubs: number): string {
-  return `${pricedPubs} ${pricedPubs === 1 ? "pub" : "pubs"} with listed pint prices`;
-}
+export type PlacesCityGuide = { href: Route; name: string; line: string };
+export const PLACES_UK_PINT_QUESTION = "How much is a pint in the UK?";
 
 /** The one primary action a city panel offers. */
 export const PLACES_SET_CITY_LABEL = "Set as my city";

@@ -398,7 +398,7 @@ type PubMapCanvasProps = {
   lensPrices?: ReadonlyMap<string, MapLensPrice> | null;
   priceStandings?: ReadonlyMap<string, PriceStandingDecision> | null;
   ukBaseSuspended?: boolean;
-  ukBasePrices?: { maxListedPrice: number | null; beerPrices?: ReadonlyMap<string, number> };
+  ukBasePrices?: { maxListedPrice: number | null; beerPrices?: ReadonlyMap<string, number>; onlyMatches?: boolean };
   ukBaseKindFilter?: UkBaseKindFilter | null;
   /**
    * A non-null lane means the Spoons value lens owns the map: the pins in the

@@ -152,7 +152,7 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
   let dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("textbox", { name: "Write post", exact: true })).toBeFocused();
   await dialog.getByRole("textbox", { name: "Write post", exact: true }).fill("Photo draft survives reload");
-  const venueCombobox = dialog.getByRole("combobox", { name: "Venue, friends only" });
+  const venueCombobox = dialog.getByRole("combobox", { name: "Pub, only mates see it" });
   await venueCombobox.fill("Proof");
   await expect(venueCombobox).toHaveAttribute("aria-expanded", "true");
   await expect(dialog.getByRole("listbox", { name: "Venue results" })).toBeVisible();
@@ -370,7 +370,7 @@ test("private visibility and comment policy survive create, owner outbox, and ed
 
   await page.getByRole("button", { name: "Write a post", exact: true, disabled: false }).click();
   dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Visibility").locator("option")).toHaveText(["Private", "Friends", "Public"]);
+  await expect(dialog.getByLabel("Visibility").locator("option")).toHaveText(["Private", "Mates", "Public"]);
   // Posts take no comments yet, so the composer offers no Comments setting.
   await expect(dialog.getByLabel("Comments")).toHaveCount(0);
 });

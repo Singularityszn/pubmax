@@ -192,7 +192,7 @@
       "jsDecodedKB": 1080,
       "requests": 56,
       "lcpMs": 900,
-      "weighedKB": 1611
+      "weighedKB": 1584
     },
     {
       "path": "/out",
@@ -467,7 +467,7 @@
       "jsDecodedKB": 960,
       "requests": 44,
       "lcpMs": 400,
-      "weighedKB": 1342
+      "weighedKB": 1214
     },
     {
       "path": "/stations/liverpool-street",
@@ -477,7 +477,7 @@
       "jsDecodedKB": 925,
       "requests": 34,
       "lcpMs": 400,
-      "weighedKB": 1345
+      "weighedKB": 1217
     },
     {
       "path": "/historic",
@@ -647,7 +647,7 @@
       "jsDecodedKB": 1050,
       "requests": 54,
       "lcpMs": 1100,
-      "weighedKB": 1364
+      "weighedKB": 1265
     },
     {
       "path": "/historic/prospect-of-whitby",
@@ -657,7 +657,7 @@
       "jsDecodedKB": 1050,
       "requests": 50,
       "lcpMs": 800,
-      "weighedKB": 2560
+      "weighedKB": 2417
     },
     {
       "path": "/landmark/big-ben",
@@ -688,6 +688,16 @@
       "requests": 1,
       "lcpMs": 0,
       "redirectsTo": "/pubs/venue-eltcmh"
+    },
+    {
+      "path": "/routes/circle-line",
+      "readySelector": "main.routePage",
+      "why": "A train line crawl, the other half of the named route family: a short stretch the reader can change, with every stop on the line folded below. It takes the ceilings of /routes/victorian-soho.",
+      "serverRenderMs": 150,
+      "jsDecodedKB": 892,
+      "requests": 37,
+      "lcpMs": 345,
+      "weighedKB": 1215
     },
     {
       "path": "/routes/victorian-soho",

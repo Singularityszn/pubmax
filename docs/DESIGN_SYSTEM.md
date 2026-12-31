@@ -781,6 +781,8 @@ paint near-black in both, so a light page sat under a black strip.
 - Don't use gradients as decoration — the two gradients in this codebase
   (`.writerCard`, `.landlordAnswer`) are subtle, single-hue surface tints, not
   a visual flourish; don't add a rainbow/hero gradient elsewhere.
+  Social has two exceptions: the ring round an unseen story, and the
+  single-hue colour behind a short post with no picture (`.socialTextTone`).
   Authored Pub Pal materials are the narrow exception: a gradient may model
   chrome, glass, or hologram depth inside the character portrait only. It must
   use one Signal affinity plus semantic surface tokens and must never become a

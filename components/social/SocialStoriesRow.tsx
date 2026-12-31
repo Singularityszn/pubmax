@@ -4,7 +4,9 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import HandleAvatar from "@/components/profile/HandleAvatar";
 import { authedActionJson } from "@/lib/authedFetch";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { SOCIAL_STORIES_PATH, type SocialStory } from "@/lib/socialStories";
 import "./socialStories.css";
 
@@ -31,13 +33,13 @@ type View = { id: string; order: string[] };
 
 export default function SocialStoriesRow({ viewerHandle, onPostToFeed }: { viewerHandle: string; onPostToFeed?: () => void }) {
   const [stories, setStories] = useState<SocialStory[]>([]);
-  const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [composing, setComposing] = useState(false);
   const [view, setView] = useState<View | null>(null);
   const [muted, setMuted] = useState(true);
   const [notice, setNotice] = useState("");
   const read = useRef<AbortController | null>(null);
+  const loaded = useRef(false);
   const seen = useRef(new Set<string>());
   const opener = useRef<HTMLButtonElement | null>(null);
   const fallback = useRef<HTMLButtonElement>(null);
@@ -54,8 +56,8 @@ export default function SocialStoriesRow({ viewerHandle, onPostToFeed }: { viewe
       if (!response.ok || !Array.isArray(body.stories)) throw new Error("Stories unavailable");
       if (!controller.signal.aborted) {
         setStories(body.stories.map((story) => ({ ...story, seen: story.seen || seen.current.has(story.id) })));
-        setLoaded(true);
         setFailed(false);
+        loaded.current = true;
       }
     } catch {
       if (!controller.signal.aborted) {
@@ -113,17 +115,20 @@ export default function SocialStoriesRow({ viewerHandle, onPostToFeed }: { viewe
     }
   }
 
-  // An open composer stays mounted through a failed read, so a draft is never lost.
-  if (!loaded && !failed) return null;
+  const ownFace = stories.find(({ owned }) => owned)?.avatarUrl;
+  // Your own ring needs no read, so it holds the row while the rest arrive.
   return (
     <section aria-label="Stories" className="socialStories">
       {failed ? (
         <p className="socialStories__failed" role="status">Stories could not load. <button type="button" onClick={() => void refresh()}>Try again</button></p>
       ) : (
         <ul className="socialStories__rings">
-          <li><button ref={fallback} type="button" className="socialStories__ring" aria-label={`${ownStory ? "Add story" : "Your night"}, create a story`} onClick={() => setComposing(true)}>
-            <span className="socialStories__avatar socialStories__avatar--add"><Plus size={24} aria-hidden="true" /></span>
-            <span>{ownStory ? "Add story" : "Your night"}</span>
+          <li><button ref={fallback} type="button" className="socialStories__ring" aria-label={ownStory ? "Add story" : "Your story, add one"} onClick={() => setComposing(true)}>
+            <span className="socialStories__avatar socialStories__avatar--add">
+              <HandleAvatar handle={viewerHandle} avatarUrl={ownFace} size={72} />
+              <span className="socialStories__plus"><Plus size={ICON_SIZE.meta} aria-hidden="true" /></span>
+            </span>
+            <span>{ownStory ? "Add story" : "Your story"}</span>
           </button></li>
           {groups.map(({ first, startId, unread }) => {
             const name = first.owned ? "Your story" : first.authorName || first.authorHandle;
@@ -133,7 +138,7 @@ export default function SocialStoriesRow({ viewerHandle, onPostToFeed }: { viewe
                 setView({ id: startId, order: groups.flatMap(({ items }) => items.map(({ id }) => id)) });
               }}>
               <span className="socialStories__avatar" data-unread={unread} aria-hidden="true">
-                <span>{first.avatarUrl ? <Image unoptimized width={48} height={48} src={first.avatarUrl} alt="" /> : (first.authorName || first.authorHandle).slice(0, 1).toUpperCase()}</span>
+                <span>{first.avatarUrl ? <Image unoptimized width={72} height={72} src={first.avatarUrl} alt="" /> : (first.authorName || first.authorHandle).slice(0, 1).toUpperCase()}</span>
               </span>
               <span title={name}>{name}</span>
             </button></li>;
@@ -145,6 +150,8 @@ export default function SocialStoriesRow({ viewerHandle, onPostToFeed }: { viewe
         onPostToFeed={onPostToFeed ? () => { setComposing(false); requestAnimationFrame(onPostToFeed); } : undefined} onPublish={(story) => {
         read.current?.abort();
         setStories((items) => [story, ...items.filter(({ id }) => id !== story.id)]);
+        // Posting stopped the first read, and only that read knows your mates' stories.
+        if (!loaded.current) void refresh();
         setNotice("Story posted.");
         setComposing(false);
       }} /> : null}
