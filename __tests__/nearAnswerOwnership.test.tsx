@@ -361,6 +361,14 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
     expect(boundary.track).toHaveBeenCalledOnce();
   });
 
+  it("leaves an address that already names the answer alone, so a refused page read cannot reload it without end", async () => {
+    window.history.replaceState(null, "", mode === "pint" ? "/near?patch=soho&src=bar%20poster" : "/near?patch=soho&mode=desk&src=bar%20poster");
+    render(mode, "soho");
+    await completeRead();
+    expect(host.textContent).toContain(mode === "pint" ? "Test Pub" : "Test Desk");
+    expect(boundary.replace).not.toHaveBeenCalled();
+  });
+
   it.each(["success", "denied", "unavailable"] as const)("ignores late geolocation %s before and after cleanup", async (outcome) => {
     for (const unmount of [false, true]) {
       render(mode, "", false, true);
