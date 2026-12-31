@@ -51,6 +51,7 @@ const FILE_MONTH = /(?:(?<![a-z\d])(\d{1,2})(?:st|nd|rd|th)?[\s_-]*)?(jan(?:uary
 
 const FILE_DAY = /(?<!\d)(\d{1,2})[-_. ](0?[1-9]|1[0-2])[-_. ](?:20)?(2\d)(?!\d)/;
 const FILE_ISO_DAY = /(?<!\d)20(2\d)([-_. ]?)(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])(?!\d)/;
+const FILE_ISO_MONTH = /(?<!\d)20(2\d)[-_. ](0[1-9]|1[0-2])(?!\d)/;
 const FILE_YEAR = /(?<!\d)20(2\d)(?!\d)/g;
 
 /** The last day the menu file's own name can stand for: its day, else its month, else its year. */
@@ -65,6 +66,8 @@ function menuFileLastDay(sourceUrl: string): number | null {
   }
   const [, day, dayMonth, dayYear] = FILE_DAY.exec(file) ?? [];
   if (day) return Date.UTC(2000 + Number(dayYear), Number(dayMonth) - 1, Number(day));
+  const [, monthOnlyYear, monthOnly] = FILE_ISO_MONTH.exec(file) ?? [];
+  if (monthOnlyYear) return Date.UTC(2000 + Number(monthOnlyYear), Number(monthOnly), 0);
   // An address that ends in a bare number names a record, not a year.
   const year = /[a-z]/i.test(file) ? [...file.matchAll(FILE_YEAR)].at(-1)?.[1] : undefined;
   return year ? Date.UTC(2000 + Number(year), 12, 0) : null;

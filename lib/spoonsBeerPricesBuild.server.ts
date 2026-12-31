@@ -6,7 +6,6 @@ import "server-only";
 import { listedBeerPintRow } from "@/lib/beerPintServing";
 import { isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { comparisonPubs, isComparisonPub } from "@/lib/comparisonPubs.server";
-import { isPintServingField } from "@/lib/comparablePint.mjs";
 import { haversineKm } from "@/lib/haversine";
 import { londonBoroughAt } from "@/lib/londonBasePubs.server";
 import { londonDayKey } from "@/lib/londonHour";
@@ -36,9 +35,9 @@ function placeOf(country: string | null, lat: number, lng: number): SpoonsPlace 
   return country === "Scotland" || country === "Wales" || country === "Northern Ireland" ? country : null;
 }
 
-/** One price for each beer: its newest listed reading at a stated pint. */
-function statedPints(rows: readonly UkPriceBundleRow[]): SpoonsPub["pints"] {
-  const listed = withoutEarlierMenuCopies(rows).filter((row) => row.drinkLabel && isPintServingField(row.servingSize) && listedBeerPintRow(row) && isListedMenuRow(row));
+/** One price for each beer: its newest listed pint. */
+function listedPints(rows: readonly UkPriceBundleRow[]): SpoonsPub["pints"] {
+  const listed = withoutEarlierMenuCopies(rows).filter((row) => row.drinkLabel && listedBeerPintRow(row) && isListedMenuRow(row));
   return Object.fromEntries(SPOONS_BEERS.flatMap(({ id }) => {
     const row = cheapestDrinkOfNewestReading(
       listed.filter(({ drinkLabel }) => spoonsBeerFor(drinkLabel!) === id), () => id, (price) => price,
@@ -65,7 +64,7 @@ export async function buildSpoonsBeerPrices(): Promise<SpoonsPub[]> {
     // A sold pub leaves the directory, and one shut for now sells no pint.
     if (!branch?.statuses.includes("Open")) continue;
     const place = placeOf(branch.country, lat, lng);
-    const pints = statedPints(reader.rowsFor(id));
+    const pints = listedPints(reader.rowsFor(id));
     if (place && Object.keys(pints).length > 0) pubs.set(id, { id, name, town: branch.townCity?.trim() ?? "", place, pints });
   }
   return [...pubs.values()].sort((a, b) => a.id.localeCompare(b.id));
