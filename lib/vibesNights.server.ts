@@ -85,6 +85,9 @@ export async function readVibesNights(userId: string, past: boolean, now: number
     const stop = seated ? planMeetingStop(state, state.stops) : null;
     return {
       id, title: state.plan.title, startsAt: state.plan.startTime,
+      ...(seated && state.plan.status === "completed" ? { destination: "recap" as const }
+        : seated && (state.plan.status === "active" || state.plan.status === "ending")
+          ? { destination: "night" as const } : {}),
       status: host ? "hosting" : statuses.get(id) === "maybe" ? "maybe" : "going",
       host: state.crew[0]?.name ?? "",
       venueId: stop?.venueId ?? null, venueName: stop?.venueName ?? null,

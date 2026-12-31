@@ -6,6 +6,7 @@ vi.mock("@/lib/supabase", async (importOriginal) => ({ ...(await importOriginal<
 import { __resetMemoryPlans, __setMemoryPlanOwnerUserId, planStore, rotateInviteToken } from "@/lib/planStore";
 import { __resetMemoryRsvps, rsvpStore } from "@/lib/planInviteRsvpStore";
 import { inviteRsvpSubmitterHash } from "@/lib/planInviteRsvpAccount.server";
+import { nextVibesNight, liveVibesNight } from "@/lib/vibes";
 import { readVibesNights } from "@/lib/vibesNights.server";
 import * as planCovers from "@/lib/planCoverStore";
 import { memoryPlans } from "@/lib/planMemory.server";
@@ -84,4 +85,21 @@ describe("Vibes account nights", () => {
     expect(await readVibesNights(HOST, true, NOW)).toMatchObject([{ id: ended }]);
     expect(readIds()).toEqual(new Set([ended, undated]));
   });
+});
+
+it("brings an active member night ahead of future plans and keeps a reply-only guest out of its recap", async () => {
+  const first = await plan("2026-12-10T13:00:00Z");
+  const live = await plan("2026-12-10T14:00:00Z");
+  const state = memoryPlans.get(live)!;
+  state.plan.status = "active";
+  await rsvpStore().upsert(live, inviteRsvpSubmitterHash(GUEST), "guest", "maybe", undefined, GUEST);
+  const upcoming = await readVibesNights(HOST, false, NOW);
+  const featured = nextVibesNight(upcoming, NOW);
+  expect(featured).toMatchObject({ id: live, destination: "night" });
+  expect(liveVibesNight(featured!, NOW + 24 * 3_600_000)).toBe(false);
+  expect(upcoming.find(night => night.id === first)).not.toHaveProperty("destination");
+  expect((await readVibesNights(GUEST, false, NOW))[0]).not.toHaveProperty("destination");
+  state.plan.status = "completed";
+  expect(await readVibesNights(HOST, true, NOW)).toMatchObject([{ id: live, destination: "recap" }]);
+  expect((await readVibesNights(GUEST, true, NOW))[0]).not.toHaveProperty("destination");
 });

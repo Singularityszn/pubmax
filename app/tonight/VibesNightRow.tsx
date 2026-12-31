@@ -13,7 +13,8 @@ import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
 import { clearingBell } from "@/lib/notificationBellRead";
 import { closedPubLine } from "@/lib/verifiedClosedPubs";
 import { crewInvitePath, crewPath } from "@/lib/socialCrewsUi";
-import { vibesDay, vibesStartsIn, vibesWhen, type VibesNight } from "@/lib/vibes";
+import { NIGHT_MODE_HASH } from "@/lib/nightCrawl";
+import { liveVibesNight, vibesDay, vibesStartsIn, vibesWhen, type VibesNight } from "@/lib/vibes";
 import VibesCover, { useVibesVenue } from "./VibesCover";
 
 export function VibesMates({ handles }: { handles: string[] }) {
@@ -45,11 +46,14 @@ export default function VibesNightRow({ night, now, mates, onChange, completed, 
   const [message, setMessage] = useState("");
   // A sampled row (VibesNightsWait) has no night behind it, so it links nowhere.
   const sampled = useIsSample();
-  const href = nightHref(night);
+  const live = !past && liveVibesNight(night, now);
+  const recap = past && !night.crewId && night.destination === "recap";
+  const href = live ? `/plan/${night.id}${NIGHT_MODE_HASH}` as Route
+    : recap ? `/plan/${night.id}/recap` as Route : nightHref(night);
   const day = vibesDay(night.startsAt, now);
   const startsIn = vibesStartsIn(night.startsAt, now);
-  const canReply = !past && hasInvitation(night);
-  const action = { variant: "secondary", shape: "pill" } as const;
+  const canReply = !past && !live && hasInvitation(night);
+  const action = { variant: featured && !sampled ? "primary" : "secondary", shape: "pill" } as const;
   const host = night.host || "your group";
   const byline = {
     hosting: "You’re hosting",
@@ -58,7 +62,7 @@ export default function VibesNightRow({ night, now, mates, onChange, completed, 
     invited: `Invited by ${host}`,
     maybe: `Maybe · Hosted by ${host}`,
   }[pending?.status ?? night.status];
-  const openLabel = past ? "View night" : night.status === "hosting" ? "Manage night" : night.crewId ? "Open group" : "Open plan";
+  const openLabel = live ? "Open Night Mode" : recap ? "See recap" : past ? "View night" : night.status === "hosting" ? "Manage night" : night.crewId ? "Open group" : "Open plan";
   const goingMates = night.mates.filter((name) => mates.has(name.replace(/^@/, "").toLowerCase()));
 
   async function reply(status: "going" | "declined") {
@@ -100,7 +104,7 @@ export default function VibesNightRow({ night, now, mates, onChange, completed, 
             </p>
             <h3 className="vibesRowTitle">{sampled ? <span>{night.title}</span> : <Link<string> href={href} prefetch={false}>{night.title}</Link>}</h3>
             <p className="vibesMeta"><Clock size={14} aria-hidden="true" /><time dateTime={night.startsAt}>{vibesWhen(night.startsAt, now)}</time></p>
-            {night.venueName ? <p className="vibesMeta"><MapPin size={14} aria-hidden="true" /><span>{closure ? closedPubLine(night.venueName, closure) : `Start: ${night.venueName}`}</span></p> : null}
+            {!live && night.venueName ? <p className="vibesMeta"><MapPin size={14} aria-hidden="true" /><span>{closure ? closedPubLine(night.venueName, closure) : `Start: ${night.venueName}`}</span></p> : null}
             <VibesMates handles={goingMates} />
             <div className="vibesNightActions">
               {canReply ? (
@@ -113,7 +117,7 @@ export default function VibesNightRow({ night, now, mates, onChange, completed, 
                   <Button {...action} asChild>
                     {sampled ? <span>{openLabel}</span> : <Link<string> href={href} prefetch={false}>{openLabel}</Link>}
                   </Button>
-                  {!past && (night.inviteToken || night.crewId) ? <Button variant="ghost" onClick={() => void invite()}>Invite</Button> : null}
+                  {!past && !live && (night.inviteToken || night.crewId) ? <Button variant="ghost" onClick={() => void invite()}>Invite</Button> : null}
                 </>
               )}
             </div>
