@@ -132,7 +132,7 @@ html[data-theme="dark"] .vibesPubSky { fill: #4a3622; }
 .vibesCredits { margin: var(--space-2) 0 0; margin-inline-start: calc(var(--vibes-thumb) + var(--space-3)); font-size: var(--text-2xs); color: var(--muted); }
 .vibesCredits a { color: var(--ink); text-decoration: underline; text-underline-offset: var(--space-1); }
 .vibesRail { display: none; }
-.vibesBack { display: inline-block; margin-top: var(--space-3); }
+.vibesBack { display: inline-flex; align-items: center; min-height: var(--control-height); margin-top: var(--space-1); }
 
 @media (min-width: 768px) {
   .vibesNext .vibesNightCard {

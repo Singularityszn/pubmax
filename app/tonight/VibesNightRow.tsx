@@ -30,7 +30,7 @@ function nightHref({ id, crewId, invitationId }: VibesNight) {
   return invitationId ? crewInvitePath(crewId, invitationId) : crewPath(crewId);
 }
 
-function hasInvitation({ status, crewId, invitationId, inviteToken }: VibesNight) {
+export function hasInvitation({ status, crewId, invitationId, inviteToken }: VibesNight) {
   return (status === "invited" || status === "maybe") && Boolean(crewId ? invitationId : inviteToken);
 }
 
