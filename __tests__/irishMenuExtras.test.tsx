@@ -7,6 +7,36 @@ import { brunchBarAfterMiss, extraMenus } from "@/lib/irishMenuExtras.server";
 
 const menu = (id: string) => renderToStaticMarkup(<IrishMenuExtras id={id} />);
 
+it("keeps the three Letterkenny menus apart and preserves the different cocktail prices", () => {
+  const id = "venue-ie-w67195086";
+  const sheets = extraMenus.filter((sheet) => sheet.venueId === id && sheet.kind === "archived");
+  const book = (year: string) => sheets.find((sheet) => sheet.caption.includes(year))!;
+  expect(sheets).toHaveLength(3);
+  expect(new Set(sheets.map((sheet) => sheet.sourceUrl)).size).toBe(3);
+  for (const sheet of sheets) {
+    expect(new URL(sheet.sourceUrl).hostname).toBe("sistersaras.ie");
+    const labels = sheet.items.map((item) => [item.category, item.label, item.serving].join("|"));
+    expect(new Set(labels).size).toBe(labels.length);
+  }
+  expect(book("2024").items).toHaveLength(21);
+  expect(book("2024").items.filter((item) => item.label === "Bramble")).toMatchObject([
+    { category: "Classic cocktails", minor: 900 }, { category: "Mocktails", minor: 600 },
+  ]);
+  expect(book("2024").items.filter((item) => item.label === "Grey Goose Pear Sour")).toHaveLength(1);
+  expect(book("2024").terms).toContain("€9.00 in the heading and €8.50 in the description");
+  expect(book("2024").items.some((item) => /frozen/i.test(item.label))).toBe(false);
+  expect(book("2023").items).toHaveLength(21);
+  expect(book("2023").items.filter((item) => item.label === "Cornaro Prosecco"))
+    .toEqual([expect.objectContaining({ serving: "Snipe", minor: 800 })]);
+  expect(book("2020").items).toHaveLength(26);
+  expect(book("2020").items.find((item) => item.label === "Whiskey Sour")?.minor).toBe(750);
+  expect(book("2024").items.find((item) => item.label === "Whiskey Sour")?.minor).toBe(900);
+  const view = menu(id);
+  expect(view).toContain("Archived bar menu");
+  expect(view).toContain("68 items");
+  expect(view).not.toContain("Pint (assumed)");
+});
+
 it("keeps the Rearden’s class separate from the cocktail prices and the second building pin", () => {
   const text = menu("venue-ie-n13021692299");
   expect(text).toContain("Cocktail masterclass");
