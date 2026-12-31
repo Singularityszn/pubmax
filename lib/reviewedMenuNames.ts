@@ -13,6 +13,19 @@ type PrintedNames = {
 // The original section establishes drink type for these house names and unusual spellings.
 // Match the exact source, venue and serving so the exception cannot transfer to a different list.
 const names = new Map<string, PrintedNames>([
+  ["venue-uk-w251684718", {
+    source: "https://theblueboar.co.uk/menu",
+    observedAt: "2026-12-31T14:05:52.645Z", category: "coffee", sizes: ["Not stated"],
+    names: [
+      "Flavoured Coffee", "Irish Coffee",
+      "Tia Maria Coffee", "Cointreau Coffee", "Baileys Coffee", "Kahlúa Coffee", "Brandy Coffee", "Disaronno Coffee",
+    ],
+  }],
+  ["venue-uk-w857464200", {
+    source: "https://theboundaryhousemethley.co.uk/wp-content/uploads/2026/09/Puddings_2026.docx.pdf",
+    observedAt: "2026-12-31T12:42:12.963Z", category: "coffee", sizes: ["Not stated"],
+    names: ["Liqueur coffee"],
+  }],
   ["venue-uk-n624518337", {
     source: "https://www.percivalsrest.com/_files/ugd/995a14_98572b6d56bd4492b158ca9a00f33f4d.pdf",
     observedAt: "2026-12-31T12:36:37.380Z", category: "coffee", sizes: ["Not stated"],
