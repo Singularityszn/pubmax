@@ -40,7 +40,7 @@ function TileAuthor({ post, caption }: { post: SocialPostDTO; caption: string | 
 function TextTile({ post, by, discover }: { post: SocialPostDTO; by: string; discover: boolean }) {
   const words = post.body || post.venueName || "Post";
   return (
-    <Link<string> href={socialPostPermalink(post.id, "gallery")} prefetch={false} className={`${styles.tile} ${styles.textTile} socialTextTone`}
+    <Link<string> href={socialPostPermalink(post.id, discover ? "town" : "gallery")} prefetch={false} className={`${styles.tile} ${styles.textTile} socialTextTone`}
       data-tone={socialTextTone(post.id)} aria-label={[`${by}${words}`, discover ? tilePlace(post) : null].filter(Boolean).join(", ")}>
       <span className={styles.words} aria-hidden="true">{words}</span>
       {discover ? <TileAuthor post={post} caption={null} /> : null}
@@ -77,7 +77,7 @@ export default function SocialMediaTiles({
         const mediaHeld = post.moderationState !== "approved" || (!post.video && !photo);
         return (
           <li key={post.id}>
-            <Link<string> href={socialPostPermalink(post.id, "gallery")} prefetch={false} className={styles.tile} aria-label={[`${by}${label}`, discover ? tilePlace(post) : null].filter(Boolean).join(", ")}>
+            <Link<string> href={socialPostPermalink(post.id, discover ? "town" : "gallery")} prefetch={false} className={styles.tile} aria-label={[`${by}${label}`, discover ? tilePlace(post) : null].filter(Boolean).join(", ")}>
               {mediaHeld ? <SocialMediaReview tile kind={post.video ? "Video" : "Photo"} /> : source ? (
                 // eslint-disable-next-line @next/next/no-img-element -- the same-origin route checks the reader on every request.
                 <img src={source} alt="" loading="lazy" decoding="async" />
