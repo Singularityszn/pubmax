@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 
 import { loadDrinkBrandLanding } from "@/lib/drinkBrandLanding.server";
 import { loadDrinkCategoryLanding } from "@/lib/drinkCategoryLanding.server";
+import { GUINNESS_ZERO_SLUG } from "@/lib/guinnessZero";
+import { loadGuinnessZeroLanding } from "@/lib/guinnessZero.server";
 import {
   CardShell,
   OG,
@@ -26,18 +28,21 @@ export default async function Image({
 }) {
   const { slug } = await params;
   const category = await loadDrinkCategoryLanding(slug);
-  const landing = category ? null : await loadDrinkBrandLanding(slug);
-  const card = category
-    ? { kicker: "Drink prices", subject: category.page.serving, rows: category.rows, total: category.totalPricedVenues, slug: category.page.slug }
+  const zero = slug === GUINNESS_ZERO_SLUG ? await loadGuinnessZeroLanding() : null;
+  const landing = category || zero ? null : await loadDrinkBrandLanding(slug);
+  const card = zero?.cans.rows.length
+    ? { kicker: "Drink prices", subject: "can of Guinness 0.0", place: "the UK", rows: zero.cans.rows, total: zero.cans.total, slug }
+    : category
+    ? { kicker: "Drink prices", subject: category.page.serving, place: "London", rows: category.rows, total: category.totalPricedVenues, slug: category.page.slug }
     : landing
-      ? { kicker: "Pint prices", subject: `${landing.brandLabel} pints`, rows: landing.rows, total: landing.totalPricedVenues, slug: landing.slug }
+      ? { kicker: "Pint prices", subject: `${landing.brandLabel} pints`, place: "London", rows: landing.rows, total: landing.totalPricedVenues, slug: landing.slug }
       : notFound();
 
   const subject = clampOgText(card.subject, 30, "", {
     collapseWhitespace: true,
     collapseBeforeFilter: true,
   });
-  const cheapest = priceStamp(card.rows[0].priceGbp);
+  const cheapest = priceStamp(card.rows[0]!.priceGbp);
   const pricedVenueCount = card.total;
   const route = `/drink/${encodeURIComponent(card.slug)}`;
 
@@ -78,7 +83,7 @@ export default async function Image({
             marginBottom: 14,
           }}
         >
-          Cheapest listed {subject} in London
+          Cheapest listed {subject} in {card.place}
         </div>
         <div
           style={{

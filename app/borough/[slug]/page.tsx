@@ -489,11 +489,11 @@ export default async function BoroughPage({ params }: PageProps) {
               </li>
             ))}
             <li>
-              <Link href="/pint-index">London Pint Index</Link>
+              <Link href="/pint-index">How much is a pint in London?</Link>
             </li>
             {heritage ? (
               <li>
-                <Link href="/historic">Historic pubs</Link>
+                <Link href="/historic">Historic pubs in London</Link>
               </li>
             ) : null}
             <li>
