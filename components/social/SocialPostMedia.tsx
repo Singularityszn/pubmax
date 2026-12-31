@@ -13,11 +13,11 @@ export function socialPostHasMedia(post: SocialPostCardPost): boolean {
   return Boolean(post.photo || post.extraPhotos?.length || (post.video && !held));
 }
 
-/** A post's photos and clip, one full-width frame at a time, with the score and the pub laid over them. */
-export default function SocialPostMedia({ post, score, ticket, onOpenVideo, onPhotoCheer }: {
+/** A post's photos and clip, one full-width frame at a time, with the score and the price laid over them. */
+export default function SocialPostMedia({ post, score, price, onOpenVideo, onPhotoCheer }: {
   post: SocialPostCardPost;
   score: ReactNode;
-  ticket: ReactNode;
+  price: ReactNode;
   onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void;
   onPhotoCheer?: () => void;
 }) {
@@ -61,7 +61,8 @@ export default function SocialPostMedia({ post, score, ticket, onOpenVideo, onPh
   }
 
   return (
-    <div className="socialPostVisual" data-ticket={ticket ? "true" : undefined}>
+    <>
+    <div className="socialPostVisual">
       {/* Safari does not put a scroll box in the tab order, so a strip that scrolls takes focus itself. */}
       <ul
         ref={strip}
@@ -103,8 +104,14 @@ export default function SocialPostMedia({ post, score, ticket, onOpenVideo, onPh
           <button type="button" className="socialPostVisual__step" data-step="next" aria-label="Next picture" disabled={index === count - 1} onClick={() => show(index + 1)}><ChevronRight size={20} aria-hidden="true" /></button>
         </>
       ) : null}
-      {ticket ? <div className="socialPostVisual__ticket">{ticket}</div> : null}
+      {price}
       {burst > 0 ? <Heart key={burst} className="socialPostHeartBurst" aria-hidden="true" onAnimationEnd={() => setBurst(0)} /> : null}
     </div>
+    {count > 1 ? (
+      <div className="socialPostDots" aria-hidden="true">
+        {Array.from({ length: count }, (_, dot) => <span key={dot} data-current={dot === index || undefined} />)}
+      </div>
+    ) : null}
+    </>
   );
 }

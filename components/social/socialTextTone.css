@@ -1,0 +1,12 @@
+/* The colour behind a short post that has no picture (lib/socialTextCard.ts).
+   Each is a house hue deepened until white reads on it in both themes.
+   The attribute outranks the plain surface under it whichever sheet loads last. */
+.socialTextTone[data-tone] {
+  --tone: var(--river);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 72%, #000), color-mix(in srgb, var(--tone) 40%, #000));
+  color: var(--color-on-photo);
+}
+
+.socialTextTone[data-tone="1"] { --tone: var(--brick); }
+.socialTextTone[data-tone="2"] { --tone: color-mix(in srgb, var(--pint) 82%, #000); }
+.socialTextTone[data-tone="3"] { --tone: color-mix(in srgb, var(--brick) 45%, var(--river)); }

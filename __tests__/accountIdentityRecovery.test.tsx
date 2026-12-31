@@ -147,7 +147,7 @@ function retry() {
 }
 function expectVerifiedSocialControls() {
   expect(host.querySelector(".sampleSkeleton.socialFeed")).toBeNull();
-  const controls = host.querySelector('nav[aria-label="Post lanes"]');
+  const controls = host.querySelector('nav[aria-label="Whose posts"]');
   expect(controls).not.toBeNull();
   expect(controls?.closest("[data-sample-skeleton]")).toBeNull();
 }

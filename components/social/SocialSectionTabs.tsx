@@ -8,7 +8,7 @@ export type SocialSection = "feed" | "board" | "list";
 const SECTIONS: { id: SocialSection; label: string; href: Route }[] = [
   { id: "feed", label: "Feed", href: "/social" },
   { id: "list", label: "My list", href: "/social/list" },
-  { id: "board", label: "Board", href: "/social/leaderboard" },
+  { id: "board", label: "Leaderboard", href: "/social/leaderboard" },
 ];
 
 /** The row across the top of Social. Each tab is its own page, so it is a nav of links. */

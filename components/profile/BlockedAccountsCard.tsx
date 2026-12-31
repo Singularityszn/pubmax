@@ -152,7 +152,7 @@ export default function BlockedAccountsCard(): React.JSX.Element | null {
       ) : null}
       {current && current.muted.length > 0 ? (
         <>
-          <p>Muted. Their posts stay out of your Social lanes.</p>
+          <p>Muted. You won’t see their posts on Social.</p>
           {rows("mute", current.muted)}
         </>
       ) : null}

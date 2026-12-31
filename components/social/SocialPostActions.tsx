@@ -1,8 +1,9 @@
 "use client";
 
 import { ICON_SIZE } from "@/lib/iconScale";
-import { Bookmark, Flag, Heart, MessageCircle, Share2 } from "lucide-react";
+import { Bookmark, Flag, Heart, MessageCircle, Send } from "lucide-react";
 import { useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { flushSync } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 import SocialCommentsSheet from "@/components/social/SocialCommentsSheet";
@@ -20,15 +21,21 @@ type Summary = {
   cheerCount: number;
 };
 
-export type SocialPostReactionActions = { cheer: () => void; openComments: (opener: HTMLElement) => void };
+/** The menu is above a tall picture and the reasons are below it, so bring them to the reader. */
+function revealReport(group: HTMLDivElement | null) {
+  group?.scrollIntoView({ block: "center" });
+  group?.focus({ preventScroll: true });
+}
+
+export type SocialPostReactionActions = { cheer: () => void; openComments: (opener: HTMLElement) => void; openReport: (opener: HTMLElement | null) => void };
 
 // One post can hold two rows at once: its card and its reel. A change in one shows in the other.
 type SummaryListener = (postId: string, summary: Summary) => void;
 const summaryListeners = new Set<SummaryListener>();
 
 /**
- * The row under a post: Cheers, comments, save and report, the way a photo
- * app lays them out. Counts are what this post has, read for the viewer; no
+ * The row under a post: Cheers, comments, send and save, the way a photo app
+ * lays them out. Report sits here too, unless the host has it in a menu. Counts are what this post has, read for the viewer; no
  * count ever changes where a post sits in a feed (the feed stays in time
  * order).
  */
@@ -39,6 +46,7 @@ export default function SocialPostActions({
   previewComment = false,
   commentsLocked = false,
   shareable = false,
+  reportInMenu = false,
   thread,
 }: {
   postId: string;
@@ -47,6 +55,7 @@ export default function SocialPostActions({
   previewComment?: boolean;
   commentsLocked?: boolean;
   shareable?: boolean;
+  reportInMenu?: boolean;
   /** What the comment sheet shows above the comments. */
   thread?: ReactNode;
 }) {
@@ -61,6 +70,8 @@ export default function SocialPostActions({
   const [reactionPending, setReactionPending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const reportGroup = useRef<HTMLDivElement>(null);
+  const reportOpener = useRef<HTMLElement>(null);
   const commentsId = useId();
   const shareId = useId();
   const reactionInFlight = useRef(false);
@@ -164,6 +175,11 @@ export default function SocialPostActions({
   useImperativeHandle(reactionRef, () => ({
     cheer: () => void setReaction("cheer", true),
     openComments,
+    openReport: (opener) => {
+      reportOpener.current = opener;
+      flushSync(() => setReportOpen(true));
+      revealReport(reportGroup.current);
+    },
   }));
 
   async function report(reason: SocialReportReason) {
@@ -193,7 +209,7 @@ export default function SocialPostActions({
           disabled={!summary || reactionPending}
           onClick={() => void setReaction("cheer", !summary?.cheered)}
         >
-          <Heart size={ICON_SIZE.control} aria-hidden="true" />
+          <Heart size={ICON_SIZE.large} aria-hidden="true" />
           <span className="socialPostAction__name">Cheers</span>
           {cheerCount > 0 ? <span>{` ${cheerCount}`}</span> : null}
         </button>
@@ -205,13 +221,13 @@ export default function SocialPostActions({
           aria-expanded={commentsOpen}
           onClick={(event) => openComments(event.currentTarget)}
         >
-          <MessageCircle size={ICON_SIZE.control} aria-hidden="true" />
+          <MessageCircle size={ICON_SIZE.large} aria-hidden="true" />
           <span>Comment</span>
         </button>
         {shareable ? (
           <button type="button" className="socialPostAction" aria-label="Share post" aria-expanded={shareOpen}
             aria-controls={shareId} onClick={() => { setShareMounted(true); setShareOpen(!shareOpen); }}>
-            <Share2 size={ICON_SIZE.control} aria-hidden="true" />
+            <Send size={ICON_SIZE.large} aria-hidden="true" />
           </button>
         ) : null}
         <button
@@ -222,22 +238,24 @@ export default function SocialPostActions({
           disabled={!summary || reactionPending}
           onClick={() => void setReaction("save", !summary?.saved)}
         >
-          <Bookmark size={ICON_SIZE.control} aria-hidden="true" />
+          <Bookmark size={ICON_SIZE.large} aria-hidden="true" />
         </button>
-        <button
-          type="button"
-          className="socialPostAction"
-          aria-label="Report this post"
-          aria-expanded={reportOpen}
-          onClick={() => setReportOpen((open) => !open)}
-        >
-          <Flag size={ICON_SIZE.control} aria-hidden="true" />
-        </button>
+        {reportInMenu ? null : (
+          <button
+            type="button"
+            className="socialPostAction"
+            aria-label="Report this post"
+            aria-expanded={reportOpen}
+            onClick={() => setReportOpen((open) => !open)}
+          >
+            <Flag size={ICON_SIZE.large} aria-hidden="true" />
+          </button>
+        )}
       </div>
       {caption}
       {previewComment && preview ? (
         <button type="button" className="socialPostReply" onClick={event => openComments(event.currentTarget)} aria-haspopup="dialog">
-          <span><strong>@{preview.handle}</strong> {preview.body}</span>
+          <span><strong>{preview.handle}</strong> {preview.body}</span>
         </button>
       ) : null}
       {summaryError ? (
@@ -250,10 +268,11 @@ export default function SocialPostActions({
         </div>
       ) : null}
       {reportOpen ? (
-        <div className="socialPostReport" role="group" aria-label="Why are you reporting this post?">
+        <div ref={reportGroup} tabIndex={-1} className="socialPostReport" role="group" aria-label="Why are you reporting this post?">
           {SOCIAL_REPORT_REASONS.map((reason) => (
             <button key={reason} type="button" onClick={() => void report(reason)}>{SOCIAL_REPORT_REASON_LABELS[reason]}</button>
           ))}
+          {reportInMenu ? <button type="button" onClick={() => { setReportOpen(false); reportOpener.current?.focus(); }}>Cancel</button> : null}
         </div>
       ) : null}
       {notice ? <p className="socialPostActions__notice" role="status">{notice}</p> : null}

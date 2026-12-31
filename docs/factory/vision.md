@@ -1,10 +1,22 @@
 # Vision
 
-PUBMAXXING exists so that a group of mates can go from "fancy a pint?" to sitting in a good pub together, with the organising done for them.
-It serves people who want a night out more than they want another app: a host with a group chat, the friends who open the link, and later the people who want to meet someone new.
-It owns exactly one thing: the path from wanting to go out to being there together.
-Pubs and drinks come first; coffee, food and other places follow only when the same path works for them.
-The release test is one sentence a real host says after a real night: "I found a pub we can all get to, sent one link, and everyone knew where to go."
+**PUBMAXX exists so anyone can be the mate who gets everyone together.**
+
+You can miss your mates and still spend months saying "we should catch up" in the group chat.
+Someone has to pick a place everyone can reach and afford, suggest a time and find out who's coming.
+If that always falls to the same person, a busy week for them can mean nobody sees each other.
+
+The pub gives you somewhere to host when you haven't got room at home.
+PUBMAXX takes the work out of turning "fancy a pint?" into a Plan you can send in one link.
+When you get ten mates round a table, you make time for a proper conversation that might never have happened.
+Doing that for one old friend matters just as much.
+
+We start with friends going out for drinks at the pub. Meeting someone new comes later, by choice.
+Coffee, food and other places follow only when the same path works for them.
+
+The release test is what a host can say after a real night.
+"I found a pub we can all get to, sent one link, and everyone knew where to go."
+An even better sign is when the mate who usually waits for an invite sends the next one.
 
 ## One link settles the night
 

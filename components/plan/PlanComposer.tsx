@@ -3861,7 +3861,6 @@ function PlanComposerForm({
       <PlanStopList
         stops={priceStops}
         publicPriceAbsent={publicPriceAbsent}
-        areaName={areaName}
         heldVenueId={heldVenueId}
         allowHeldStopEdits={manualMapArrival}
         measured={measured}

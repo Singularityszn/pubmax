@@ -47,13 +47,13 @@ import {
   PLACES_SHOW_ALL_LABEL,
   PLACES_TITLE,
   PLACES_TOWN_GUIDES_TITLE,
+  PLACES_UK_PINT_QUESTION,
   PLACES_UK_TITLE,
   PLACES_WAITLIST_HREF,
   PLACES_WAITLIST_LABEL,
   placesAreasEmptyLine,
   placesAreasForCity,
   placesAreasTitle,
-  placesCityGuideLine,
   placesCityHref,
   placesCityRows,
   placesCityActions,
@@ -97,10 +97,12 @@ export default function PlacesClient({
   cityId,
   cityGuides = [],
   townGuides = [],
+  ukPint = [],
 }: {
   cityId: CityId | null;
   cityGuides?: readonly PlacesCityGuide[];
   townGuides?: readonly PlacesCityGuide[];
+  ukPint?: readonly string[];
 }) {
   const preferredCity = useSyncExternalStore(
     subscribePreferredCity,
@@ -115,7 +117,7 @@ export default function PlacesClient({
         {cityId ? (
           <CityPanel cityId={cityId} preferredCity={preferredCity} />
         ) : (
-          <CityList preferredCity={preferredCity} cityGuides={cityGuides} townGuides={townGuides} />
+          <CityList preferredCity={preferredCity} cityGuides={cityGuides} townGuides={townGuides} ukPint={ukPint} />
         )}
       </main>
     </div>
@@ -126,10 +128,12 @@ function CityList({
   preferredCity,
   cityGuides,
   townGuides,
+  ukPint,
 }: {
   preferredCity: CityId | null;
   cityGuides: readonly PlacesCityGuide[];
   townGuides: readonly PlacesCityGuide[];
+  ukPint: readonly string[];
 }) {
   const searchId = useId();
   const [query, setQuery] = useState("");
@@ -275,6 +279,16 @@ function CityList({
         ) : null}
       </section>
 
+      {ukPint.length > 0 ? (
+        <section className="placesSection" aria-labelledby="places-uk-pint">
+          <h2 id="places-uk-pint" className="placesSectionTitle">{PLACES_UK_PINT_QUESTION}</h2>
+          {ukPint.map((line) => <p key={line} className="placesSectionLine">{line}</p>)}
+          <p className="placesSectionLine">
+            <Link prefetch={false} href="/pint-index" className="placesUkLink">How much is a pint in London?</Link>
+          </p>
+        </section>
+      ) : null}
+
       <GuideList id="places-guides-title" title={PLACES_CITY_GUIDES_TITLE} guides={cityGuides} />
       <GuideList id="places-towns-title" title={PLACES_TOWN_GUIDES_TITLE} guides={townGuides} />
     </Screen>
@@ -297,7 +311,7 @@ function GuideList({ id, title, guides }: { id: string; title: string; guides: r
               </span>
               <span className="placesCityCopy">
                 <span className="placesCityName">{guide.name}</span>
-                <span className="placesCityTagline">{placesCityGuideLine(guide.pricedPubs)}</span>
+                <span className="placesCityTagline">{guide.line}</span>
               </span>
             </Link>
           </li>

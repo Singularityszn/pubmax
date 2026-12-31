@@ -24,6 +24,12 @@ import {
 import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { median } from "@/lib/zones";
 
+/** One pub's price for one beer. */
+type BeerPrice = { pintName: string; priceGbp: number; observedAt: string };
+
+/** Beer prices by catalogue beer id. */
+export type BeerPrices = Readonly<Record<string, BeerPrice>>;
+
 /** One priced pub in a city, as the loader hands it over. */
 type CityPricedPub = {
   venueId: string;
@@ -35,8 +41,8 @@ type CityPricedPub = {
   longitude: number;
   /** The pub's published pint. */
   pint: { priceGbp: number; pintName: string | null; observedOn: string };
-  /** Its listed beer rows at a pint serving, each naming its drink. */
-  pintRows: readonly UkPriceBundleRow[];
+  /** Its price for each beer it lists at a pint serving. */
+  beers: BeerPrices;
 };
 
 /** A map city, or a UK town outside every map city (lib/ukTownPints.ts). `cityId` is its /places address segment. */
@@ -102,24 +108,28 @@ export function buildCityPintLanding(city: CityPricedPubs): CityPintLanding | nu
   })));
 }
 
-/** One pub's price for one beer: its cheapest pint of that beer at the newest reading, or null. */
-function brandCandidate(pub: CityPricedPub, brand: DrinkBrand, now: number, firstDay: string | null): PricedLandingCandidate | null {
-  const matching = pub.pintRows.filter((row) => row.drinkLabel && haystackMatchesBrand(row.drinkLabel, brand));
-  if (matching.length === 0) return null;
-  const { listed } = bundlePricesForCategory(matching, BUNDLE_DEFAULT_CATEGORY, now);
-  if (!listed?.drinkLabel || !beerPintServing(BUNDLE_DEFAULT_CATEGORY, listed.servingSize, listed.drinkLabel)) return null;
-  const read = Date.parse(listed.observedAt);
-  if (!Number.isFinite(read) || londonDayKey(read) > londonDayKey(now)) return null;
-  if (firstDay && londonDayKey(read) < firstDay) return null;
-  return { ...baseCandidate(pub), pintName: listed.drinkLabel, priceGbp: listed.priceGbp, observedAt: listed.observedAt };
+/** One pub's cheapest pint of each beer at that beer's newest reading, from listed rows that name their drink. */
+export function pubBeerPrices(pintRows: readonly UkPriceBundleRow[], now: number): BeerPrices {
+  return Object.fromEntries(DRINK_BRAND_LANDING_CATALOG.flatMap((brand) => {
+    const matching = pintRows.filter((row) => row.drinkLabel && haystackMatchesBrand(row.drinkLabel, brand));
+    if (matching.length === 0) return [];
+    const { listed } = bundlePricesForCategory(matching, BUNDLE_DEFAULT_CATEGORY, now);
+    if (!listed?.drinkLabel || !beerPintServing(BUNDLE_DEFAULT_CATEGORY, listed.servingSize, listed.drinkLabel)) return [];
+    return [[brand.id, { pintName: listed.drinkLabel, priceGbp: listed.priceGbp, observedAt: listed.observedAt }] as const];
+  }));
 }
 
-function drinkLanding(city: CityPricedPubs, brand: DrinkBrand, now: number, firstDay: string | null): CityDrinkLanding | null {
+function drinkLanding(
+  family: PricedLandingFamily, city: CityPricedPubs, brand: DrinkBrand, now: number, firstDay: string | null,
+): CityDrinkLanding | null {
   const candidates = city.pubs.flatMap((pub) => {
-    const candidate = brandCandidate(pub, brand, now, firstDay);
-    return candidate ? [candidate] : [];
+    const price = pub.beers[brand.id];
+    const read = price ? Date.parse(price.observedAt) : NaN;
+    if (!price || !Number.isFinite(read) || londonDayKey(read) > londonDayKey(now)) return [];
+    if (firstDay && londonDayKey(read) < firstDay) return [];
+    return [{ ...baseCandidate(pub), ...price }];
   });
-  const page = landing("city-drink", city, candidates);
+  const page = landing(family, city, candidates);
   return page ? { ...page, brandSlug: brand.id, brandLabel: brand.label } : null;
 }
 
@@ -128,9 +138,10 @@ export function listCityDrinkLandings(
   city: CityPricedPubs,
   now: number = Date.now(),
   firstDay: string | null = null,
+  family: Extract<PricedLandingFamily, "city-drink" | "town-drink"> = "city-drink",
 ): CityDrinkLanding[] {
   return DRINK_BRAND_LANDING_CATALOG.flatMap((brand) => {
-    const page = drinkLanding(city, brand, now, firstDay);
+    const page = drinkLanding(family, city, brand, now, firstDay);
     return page ? [page] : [];
   });
 }
