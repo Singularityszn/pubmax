@@ -1,6 +1,6 @@
 // OpenRouteService foot-walking provider — the keyed half of the road-route
 // chain. Given two stop coordinates it returns the real pavement geometry ORS
-// draws between them, or null so the caller draws the straight segment instead.
+// draws between them, or null, and then the map draws no line for that leg.
 //
 // KEYS: ORS_API_KEY, SERVER-SIDE ONLY. Absent ⇒ this returns null WITHOUT any
 // network call (the documented keyless fail-soft default the test doctrine
@@ -11,7 +11,7 @@
 //
 // EVERY failure is soft: a missing key, a non-200, a malformed payload, a
 // network error or an abort all resolve to null. A leg that cannot be routed
-// falls back to its straight segment; the map never breaks.
+// is measured straight and left off the map; the map never breaks.
 // Diagnostics contain only fixed failure categories and HTTP status. Never log
 // coordinates, credentials, response bodies or exception text. Caught caller
 // aborts are silent, and an already-aborted signal prevents a provider call.
@@ -26,7 +26,7 @@ export const ORS_FOOT_WALKING_URL =
 // Per-call ORS deadline. Without it a hung foot-walking request rides the
 // platform timeout — one slow leg stalling the whole route while the client
 // waits on the map. When it fires the fetch aborts, the catch below degrades
-// the leg to null, and the caller draws its straight segment. 4s is comfortably
+// the leg to null, and the map leaves that leg out. 4s is comfortably
 // above ORS's usual sub-second reply while still bounding a stall. Injectable
 // (opts.timeoutMs) so tests prove the deadline path without a real wait.
 const WALK_LEG_TIMEOUT_MS = 4000;
@@ -182,8 +182,8 @@ export async function requestWalkLeg(
   }
 }
 
-// Resolves to the ORS path on success, or null on any soft failure so the
-// caller draws the straight segment for that leg.
+// Resolves to the ORS path on success, or null on any soft failure. The caller
+// then has a straight-line distance for that leg and nothing to draw.
 export async function fetchWalkLegRoute(
   from: LngLat,
   to: LngLat,

@@ -279,6 +279,8 @@ export function useMapPlanPresentation({
     : mapRouting?.source === "ors" ? undefined
     : mapRouting?.legs?.some((leg) => leg.source === "ors") ? "Part of the walking route is missing"
     : "Walking route unavailable";
+  /** The same words once the router has answered and a street path is missing. */
+  const walkRouteGap = mapRouting === undefined ? undefined : walkRouteNote;
 
-  return { route, routePending, routeIncomplete, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs: crawlRouting?.legs, walkRouteNote };
+  return { route, routePending, routeIncomplete, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs: crawlRouting?.legs, walkRouteNote, walkRouteGap };
 }

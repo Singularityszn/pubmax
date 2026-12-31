@@ -15,6 +15,8 @@ const LINE_WIDTH = widthWith(0);
 const EDGE_WIDTH = widthWith(1.5);
 const CASING_WIDTH = widthWith(3.5);
 
+const DOOR_WIDTH: maplibregl.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 14, 3.5, 16, 5, 18, 7];
+
 type DirectionsTokens = Pick<Tokens, "routeLine" | "routeLineEdge" | "routeLineDone" | "paper" | "inkDeep">;
 
 /** `<id>-casing`, `<id>-edge` and `<id>`, bottom first. A walked part is grey and has no edge. */
@@ -38,6 +40,18 @@ export function directionsLayers(
     ...(done ? [] : [layer("-edge", tokens.routeLineEdge, EDGE_WIDTH)]),
     layer("", done ? tokens.routeLineDone : tokens.routeLine, LINE_WIDTH),
   ];
+}
+
+/** The last steps from the street to a pub's door: small round dots in the route's blue. */
+export function doorDots(id: string, source: string, tokens: DirectionsTokens): maplibregl.LineLayerSpecification {
+  return {
+    id,
+    type: "line",
+    source,
+    filter: ["==", ["get", "door"], true],
+    layout: { "line-cap": "round" },
+    paint: { "line-color": tokens.routeLine, "line-width": DOOR_WIDTH, "line-dasharray": [0, 1.7] },
+  };
 }
 
 /** The first basemap label above the roads. A route goes under it, so street names stay readable. */

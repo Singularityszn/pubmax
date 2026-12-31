@@ -37,7 +37,7 @@ function words(view: LiveWalkView, name: string): { title: string; line: string 
     case "arrived": return { title: `You're at ${name}`, line: "Mine's a pint." };
     case "walking": return {
       title: `${view.estimate ? "About " : ""}${Math.max(1, legMinutes(view.metresLeft / 1000))} min · ${distance(view.metresLeft)}`,
-      line: view.estimate ? `No walking route to ${name} yet. Use Maps.`
+      line: view.estimate ? `Straight line. No walking route to ${name} yet.`
         : view.next ? `In ${distance(view.next.metres)}, ${lowerFirst(view.next.text)}` : `Keep going to ${name}`,
     };
   }
@@ -126,7 +126,7 @@ export default function LiveWalk({ map, target, onFocus }: {
       <span className="sr-only" role="status">{view.status === "walking" ? `Walking to ${target.name}` : `${title}. ${line ?? ""}`}</span>
       {maps ? (
         <div className="liveWalkActions">
-          {ahead ? <Button type="button" variant="secondary" shape="pill" onClick={() => frame(ahead)}>Show the walk</Button> : null}
+          {path ? <Button type="button" variant="secondary" shape="pill" onClick={() => frame(path.ahead)}>Show the walk</Button> : null}
           <Button asChild variant="secondary" shape="pill">
             <a href={venueDirectionsUrl({ lat: target.latitude, lng: target.longitude }, null, {
               mode: view.status === "far" ? "transit" : "walking", platform: nativePlatform(),

@@ -16,9 +16,10 @@ function lines(path: LiveWalkPath | null): GeoJSON.FeatureCollection {
   const parts = path ? [{ done: true, points: path.walked }, { done: false, points: path.ahead }] : [];
   return {
     type: "FeatureCollection",
-    features: parts.filter(({ points }) => points.length >= 2).map(({ done, points }) => ({
-      type: "Feature", properties: { done }, geometry: { type: "LineString", coordinates: drawnWalkPath(points) },
-    })),
+    features: parts.map(({ done, points }) => ({ done, coordinates: drawnWalkPath(points) }))
+      // At the very start the walked part is one point twice, which is no line.
+      .filter(({ coordinates }) => coordinates.length >= 2)
+      .map(({ done, coordinates }) => ({ type: "Feature", properties: { done }, geometry: { type: "LineString", coordinates } })),
   };
 }
 

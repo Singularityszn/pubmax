@@ -46,7 +46,7 @@ export async function GET(request: Request): Promise<Response> {
   const stops = parseStops(url.searchParams.get("stops"));
   const legs = await resolveWalkLegs(stops, signal);
   const source = routeSource(legs);
-  const body = { line: legsToLineString(legs), source, legs: legDistances(legs) };
+  const body = { line: legsToLineString(legs, stops), source, legs: legDistances(legs) };
   return source === "ors" ? jsonCached(body) : jsonNoStore(body);
 }
 

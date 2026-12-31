@@ -51,6 +51,25 @@ it.each([
   expect(current).toBeNull();
 });
 
+const straightAnswer = (count: number) => {
+  const legs = straightLegs(Array.from({ length: count }, (_, index) => [index / 1000, 51.5] as const));
+  const answer = legs.map((each) => each.toIndex < 12 && count > 12 ? { ...each, source: "ors" as const } : each);
+  return { source: "straight", line: legsToLineString(answer), legs: legDistances(answer) } satisfies WalkRouteResponse;
+};
+
+it.each([
+  ["asks once more for a missing leg, after the router's minute", 2, 2],
+  ["never asks again when only a leg past the routed stops is missing", 13, 1],
+])("%s", async (_name, count, asked) => {
+  vi.useFakeTimers();
+  vi.mocked(fetch).mockImplementation(async () => Response.json(straightAnswer(count)));
+  await render(true);
+  await act(async () => vi.advanceTimersByTimeAsync(60_000));
+  expect(fetch).toHaveBeenCalledTimes(1);
+  await act(async () => vi.advanceTimersByTimeAsync(300_000));
+  expect(fetch).toHaveBeenCalledTimes(asked);
+});
+
 it("retains a fully routed path when a successful refresh returns estimates", async () => {
   await render(true);
   await render(false);

@@ -35,8 +35,8 @@ export const WALK_ROUTE_CLIENT_TIMEOUT_MS = 8_000;
 export const WALK_ROUTE_SERVER_DEADLINE_MS = WALK_ROUTE_CLIENT_TIMEOUT_MS - 2_000;
 
 // A crawl is 4-7 stops; cap the routable set so a crafted query can't fan out
-// into an unbounded burst of ORS calls. Legs past the first WALK_ROUTE_MAX_STOPS
-// draw straight with no cache or provider call, so the line still covers every stop.
+// into an unbounded burst of ORS calls. A leg past the first WALK_ROUTE_MAX_STOPS
+// gets no cache or provider call, so it is measured straight and never drawn.
 export const WALK_ROUTE_MAX_STOPS = 12;
 
 // Round coordinates to ~1m (5dp is ~1.1m at the equator) for a stable cache key.
@@ -54,7 +54,7 @@ export function legCacheKey(from: LngLat, to: LngLat): string {
   return `${roundCoord(from[0])},${roundCoord(from[1])}>${roundCoord(to[0])},${roundCoord(to[1])}`;
 }
 
-/** The two-point straight segment a leg falls back to with no router geometry. */
+/** The two ends of a leg with no street path. It gives a distance and is never drawn. */
 export function straightLegCoordinates(from: LngLat, to: LngLat): LngLat[] {
   return [
     [from[0], from[1]],
@@ -115,7 +115,7 @@ export function stopPairs(stops: LngLat[]): StopPair[] {
   return pairs;
 }
 
-/** The all-straight leg set — the keyless fail-soft base every route starts from. */
+/** Every leg with no street path: a measure of the walk, not a line for the map. */
 export function straightLegs(stops: LngLat[]): WalkLeg[] {
   return stopPairs(stops).map((pair) => ({
     fromIndex: pair.fromIndex,
@@ -276,34 +276,57 @@ export function drawnWalkPath(path: readonly LngLat[]): LngLat[] {
   return roundCorners(tidyWalkPath(path)).map(([lng, lat]) => [Math.round(lng * 1e6) / 1e6, Math.round(lat * 1e6) / 1e6]);
 }
 
+/** Two legs that end further apart than this at a stop are on different streets. */
+const JOIN_METRES = 5;
+/** The last steps from the street to a pub's door. A longer gap is a walk nobody has checked. */
+const DOOR_METRES = [5, 50] as const;
+
+function nearestOnPath(point: LngLat, path: readonly LngLat[]): LngLat {
+  let nearest = path[0]!;
+  for (let index = 1; index < path.length; index += 1) {
+    const [a, b] = [path[index - 1]!, path[index]!];
+    const metres = metresBetween(a, b);
+    if (metres === 0) continue;
+    const scale = Math.cos((a[1] * Math.PI) / 180) ** 2;
+    const along = ((point[0] - a[0]) * (b[0] - a[0]) * scale + (point[1] - a[1]) * (b[1] - a[1]))
+      / ((b[0] - a[0]) ** 2 * scale + (b[1] - a[1]) ** 2);
+    const t = Math.min(1, Math.max(0, along));
+    const at: LngLat = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    if (metresBetween(point, at) < metresBetween(point, nearest)) nearest = at;
+  }
+  return nearest;
+}
+
 /**
  * The line the map draws: street paths only. A leg with no street path is left
  * out, because a straight line would run through buildings. Neighbouring
- * street legs are one feature, so the line has no seam at a stop.
+ * street legs are one feature, so the line has no seam at a stop. Where the
+ * street stops short of a pub, a `door` feature joins the two, drawn as dots.
  */
-export function legsToLineString(legs: WalkLeg[]): GeoJSON.FeatureCollection<GeoJSON.LineString> {
-  const runs: LngLat[][][] = [];
-  let open = false;
+export function legsToLineString(legs: WalkLeg[], stops: readonly LngLat[] = []): GeoJSON.FeatureCollection<GeoJSON.LineString> {
+  const runs: WalkLeg[][] = [];
   for (const leg of legs) {
-    if (leg.source !== "ors") {
-      open = false;
-      continue;
-    }
-    if (open) runs.at(-1)!.push(leg.coordinates);
-    else runs.push([leg.coordinates]);
-    open = true;
+    if (leg.source !== "ors" || leg.coordinates.length < 2) continue;
+    const before = runs.at(-1)?.at(-1);
+    if (before?.toIndex === leg.fromIndex && metresBetween(before.coordinates.at(-1)!, leg.coordinates[0]!) <= JOIN_METRES) runs.at(-1)!.push(leg);
+    else runs.push([leg]);
   }
-  return {
-    type: "FeatureCollection",
-    features: runs.flatMap((run) => {
-      const coordinates = drawnWalkPath(stitchLegCoordinates(run));
-      return coordinates.length < 2 ? [] : [{
-        type: "Feature" as const,
-        properties: { source: "ors" },
-        geometry: { type: "LineString" as const, coordinates },
-      }];
-    }),
-  };
+  const feature = (properties: { source: "ors"; door?: true }, coordinates: LngLat[]) =>
+    ({ type: "Feature" as const, properties, geometry: { type: "LineString" as const, coordinates } });
+  const drawn = runs.map((run) => ({ run, path: drawnWalkPath(stitchLegCoordinates(run.map((leg) => leg.coordinates))) }))
+    .filter(({ path }) => path.length >= 2);
+  const doors = drawn.flatMap(({ run, path }) => {
+    const ends: [number, LngLat][] = [[run[0]!.fromIndex, run[0]!.coordinates[0]!], ...run.map((leg): [number, LngLat] => [leg.toIndex, leg.coordinates.at(-1)!])];
+    return ends.flatMap(([index, end]) => {
+      const pub = stops[index];
+      if (!pub) return [];
+      // Tidying can take the end of a dead-end alley off the line, so the dots start on the line itself.
+      const street = nearestOnPath(end, path);
+      const metres = metresBetween(street, pub);
+      return metres < DOOR_METRES[0] || metres > DOOR_METRES[1] ? [] : [feature({ source: "ors", door: true }, [street, pub])];
+    });
+  });
+  return { type: "FeatureCollection", features: [...drawn.map(({ path }) => feature({ source: "ors" }, path)), ...doors] };
 }
 
 /** One turn of a routed walk: what to do at `coordinates[at]`. */

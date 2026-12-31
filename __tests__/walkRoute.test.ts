@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   legDistances,
+  legsToLineString,
   polylineDistanceKm,
   type LngLat,
   type WalkLeg,
@@ -20,6 +21,31 @@ describe("polylineDistanceKm", () => {
     const routed = polylineDistanceKm([A, via, B]);
     expect(routed).toBeCloseTo(haversineKm(A, via) + haversineKm(via, B), 9);
     expect(routed).toBeGreaterThan(polylineDistanceKm([A, B]));
+  });
+});
+
+describe("legsToLineString", () => {
+  // About 11 m of latitude, then 45 m: a door off the street, and a router that stops on another street.
+  const near = (point: LngLat, metres: number): LngLat => [point[0], point[1] + metres / 111_320];
+  const street = (from: LngLat, to: LngLat, index: number): WalkLeg => ({ fromIndex: index, toIndex: index + 1, coordinates: [from, to], source: "ors" });
+  const parts = (legs: WalkLeg[], stops: LngLat[]) => {
+    const { features } = legsToLineString(legs, stops);
+    return { lines: features.filter((f) => !f.properties?.door).map((f) => f.geometry.coordinates), doors: features.filter((f) => f.properties?.door).map((f) => f.geometry.coordinates) };
+  };
+
+  it("starts a new line where two legs end on different streets, and joins both to the pub", () => {
+    const { lines, doors } = parts([street(A, near(B, -4), 0), street(near(B, 40), C, 1)], [A, B, C]);
+    expect(lines).toHaveLength(2);
+    expect(doors).toEqual([[near(B, 40), B].map((point) => point.map((n) => expect.closeTo(n, 5)))]);
+    expect(parts([street(A, B, 0), street(near(B, 2), C, 1)], [A, B, C]).lines).toHaveLength(1);
+  });
+
+  it("puts dots from the street to a door a short way off it, and never across a missing leg", () => {
+    const missing: WalkLeg = { fromIndex: 1, toIndex: 2, coordinates: [B, C], source: "straight" };
+    const { lines, doors } = parts([street(near(A, 11), near(B, 200), 0), missing], [A, B, C]);
+    expect(lines).toHaveLength(1);
+    expect(doors).toHaveLength(1);
+    expect(defined(defined(doors[0]).at(-1))).toEqual(A);
   });
 });
 

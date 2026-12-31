@@ -139,8 +139,7 @@ export type Tokens = {
   priceStampTiltDeg: number;
   river: string;
   riverBright: string;
-  // Crawl walk-route line colour — dark crimson (light) / bright coral-ember
-  // (dark). High-contrast on both basemaps; see buildScene.buildRoute.
+  // The blue of every walk on a map, by day and by night (canvas/directionsLine.ts).
   routeLine: string;
   /** The route's own darker outline, and the part of a walk already done. */
   routeLineEdge: string;
