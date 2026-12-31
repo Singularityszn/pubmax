@@ -55,6 +55,8 @@ it("keeps the six hot specials under their own heading on page 14", () => {
     expect(iePriceRow(item)).not.toBeNull();
     for (const patch of [
       { sourcePage: 13 }, { sourcePage: 13, sourceSection: "Hot drinks" }, { sourceSection: undefined },
+      { sourcePage: 13, sourceSection: "Hot drinks", drinkLabel: `${item.drinkLabel} ` },
+      { sourcePage: 13, sourceSection: "Hot drinks", drinkLabel: String(item.drinkLabel).toUpperCase().replace(" ", "  ") },
       { venueId: "venue-ie-n1" }, { sourceUrl: dessert }, { priceEur: 5 },
       { servingSize: "Pint" }, { terms: "With dinner only" }, { sourceSection: "Hot ones after 9pm" },
     ]) expect(iePriceRow({ ...item, ...patch })).toBeNull();

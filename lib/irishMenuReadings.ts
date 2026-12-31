@@ -91,9 +91,11 @@ const winterWarmers = [
 export const cobblersBarMenu = "https://www.wyatthotel.com/cmsFiles/2026_drinks_menu.pdf";
 export const cobblersCoffees: readonly string[] = ["Irish Coffee", "Baileys Coffee", "French Coffee", "Calypso Coffee"];
 
+const cobblersHotSpecials = new Set([...cobblersCoffees, "Hot Whiskey", "Hot Port"].map(name => name.toLowerCase()));
+
 export function isCobblersHotSpecial(row: Item): boolean {
   return row.sourceUrl === cobblersBarMenu && typeof row.drinkLabel === "string" &&
-    (cobblersCoffees.includes(row.drinkLabel) || row.drinkLabel === "Hot Whiskey" || row.drinkLabel === "Hot Port");
+    cobblersHotSpecials.has(row.drinkLabel.trim().replace(/\s+/g, " ").toLowerCase());
 }
 
 export function isReviewedWinterWarmer(row: Item): boolean {
