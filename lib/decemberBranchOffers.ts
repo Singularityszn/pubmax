@@ -483,7 +483,14 @@ export const decemberBranchOffers: PubOffer[] = [
     source: "https://blueboarmancetter.co.uk/cask-ale-wednesday/",
     title: "Cask ale pint for £3",
     terms: "Wednesday evening only. Check start and finish times.",
-    windows: [],
+    windows: [{
+      days: [1, 2, 3, 4, 5], start: "16:00", end: "18:00", pintDeal: true, dealId: "mancetter-draught-pints",
+      title: "Happy hour with selected draught pints for £4",
+      terms: "Monday to Friday in the bar. Ask which taps qualify and whether the price also applies in the lounge.",
+      checkedAt: "2026-12-31T13:43:26.571Z",
+      // The page heading and the bar timetable both supersede the hours in the URL.
+      source: "https://blueboarmancetter.co.uk/happy-hour-in-the-bar-friday-5-7pm/",
+    }],
     dayDeals: [
       { days: [3] },
       { days: [4], title: "Steak, mushroom and ale pie with a pint for £13", terms: "Choose a pint of beer, 175ml wine or a soft drink.", source: "https://blueboarmancetter.co.uk/thursday-deal-pie-and-a-pint-13/", checkedAt: "2026-12-26T03:37:35.850Z" },
