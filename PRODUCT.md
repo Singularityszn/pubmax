@@ -16,7 +16,10 @@ Primary job: turn “where shall we go?” into a concrete **Plan** of **Stops**
 
 ## Product Purpose
 
-PUBMAXX (PUBMAXXING) helps people discover pubs and plan pub crawls using pint prices, location, and venue context. Success is a group that leaves the app with a tonight plan they trust — ordered stops, prices they can see, and friends who know when to show up — not a saved wishlist of venues they never visit.
+PUBMAXX helps anyone [get their mates together](docs/factory/vision.md), even if they usually wait for someone else to organise the night.
+The host can pick pubs everyone can reach and afford, then send one link.
+Friends can see the stops, pint prices and meeting time. Each friend can say if they're coming.
+The Plan has done its job when they meet at the pub.
 
 ## Positioning
 
