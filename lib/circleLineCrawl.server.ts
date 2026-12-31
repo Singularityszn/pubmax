@@ -2,6 +2,7 @@ import "server-only";
 
 import { getCity } from "@/lib/cities";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
+import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
 import { stationFromSlug, type Station } from "@/lib/stationPages";
 import { stationListedPints } from "@/lib/stationListedPints.server";
 import { readCityVenueIndex } from "@/lib/venueIndex";
@@ -24,17 +25,18 @@ export function circleLineStationName({ name }: Station): string {
   return name.replace(/ \(.*\)$/, "");
 }
 
-/** Each station with its cheapest listed pint close by. A pub is one stop only, so two stations never share it. */
+/** Each station with its cheapest recent pint close by, at a pub no earlier stop used. */
 export async function loadCircleLineCrawl() {
   const [details, index] = await Promise.all([loadPintPriceLandingVenuesOrThrow(), readCityVenueIndex(getCity("london"))]);
   if (!index?.size) throw new Error("venue dataset unavailable");
+  const firstDay = regionalWindowFirstDay(Date.now(), REGIONAL_PRICE_WINDOW_DAYS);
   const used = new Set<string>();
   const stops = [];
   for (const slug of CIRCLE_LINE_LOOP) {
     const station = stationFromSlug(slug);
     if (!station) throw new Error(`circle line crawl: no station ${slug}`);
-    const pub = (await stationListedPints(station, details, index))
-      .find(({ venue, distanceMetres }) => distanceMetres <= STOP_METRES && !used.has(venue.id)) ?? null;
+    const pub = (await stationListedPints(station, details, index, STOP_METRES)).find(({ venue, distanceMetres, evidence }) =>
+      distanceMetres <= STOP_METRES && !used.has(venue.id) && (evidence?.observedAt ?? "").slice(0, 10) >= firstDay) ?? null;
     if (pub) used.add(pub.venue.id);
     stops.push({ slug, station, pub });
   }

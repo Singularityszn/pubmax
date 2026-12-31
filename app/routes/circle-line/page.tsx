@@ -23,7 +23,7 @@ export const revalidate = 3600;
 export const metadata = infoPageMetadata(
   CIRCLE_LINE_CRAWL_PATH,
   "Circle Line pub crawl: every stop with pint prices",
-  "A free Circle Line pub crawl. See the cheapest listed pint near each station on the loop, in order from Paddington, with the price and how far the pub is.",
+  "A free Circle Line pub crawl. See a cheap pint near each station on the loop, in order from Paddington, with the price and how far the pub is.",
 );
 
 function stopDistance(metres: number) {
@@ -53,7 +53,7 @@ export default async function CircleLineCrawlPage() {
         })),
         faq: [
           { question: "How many stops are on the Circle Line pub crawl?", answer: `There are ${stops.length} stations on the Circle Line loop, so the full crawl has ${stops.length} stops.` },
-          { question: "How much does the Circle Line pub crawl cost?", answer: `${cost} That uses the cheapest listed pint near each station.` },
+          { question: "How much does the Circle Line pub crawl cost?", answer: `${cost} That uses the cheapest listed pint near each station, with no pub used twice.` },
         ],
       })} />
       <GuidePubClicks />
@@ -61,13 +61,13 @@ export default async function CircleLineCrawlPage() {
       <Screen
         kicker="Pub crawl route"
         title="Circle Line pub crawl"
-        lede={`The cheapest listed pint near ${priced.length === stops.length ? "all" : `${priced.length} of the`} ${stops.length} stations on the loop. ${cost}`}
+        lede={`${priced.length} pubs around the loop, one for each station, picked for a cheap pint. ${cost}`}
         primary={<Link prefetch={false} href="/map">Open the map</Link>}
         secondary={<Link href="/crawls">All crawl routes</Link>}
       >
         <p className="listingSectionDek">
           {priced.length} pubs is too many for one night. Pick four or five stops in a row, or spread the loop over the year.
-          Check the last train before you set off.
+          We never use a pub twice, so a neighbouring stop can be cheaper. Check the last train before you set off.
         </p>
         <RowList label="Circle Line pub crawl stops" className="listingRead">
           {stops.map(({ station, pub }, index) => {
