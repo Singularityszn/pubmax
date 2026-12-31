@@ -38,7 +38,10 @@ vi.mock("@/lib/authServer", async (importOriginal) => ({
   },
 }));
 
-import { DELETE, GET, POST } from "@/app/api/check-ins/route";
+import { DELETE, GET, POST, PUT } from "@/app/api/check-ins/route";
+import { POST as message } from "@/app/api/messages/route";
+import { __resetMemoryMessages, memoryMessagesStore } from "@/lib/messagesStore";
+import { __resetMemoryAvailability } from "@/lib/friendAvailabilityMemory";
 import type { NormalizedCheckInInput } from "@/lib/checkIn";
 import { __resetMemoryCheckIns, checkInStore } from "@/lib/checkInStore";
 import { __resetMemoryFollows, followStore } from "@/lib/followStore";
@@ -49,7 +52,7 @@ import {
   memoryProfileStore,
   type ProfileRecord,
 } from "@/lib/profileStore";
-import { clearSocialMemoryBlocks, setSocialMemoryBlock } from "@/lib/socialBlockMemory";
+import { clearSocialMemoryBlocks, setSocialMemoryBlock, setSocialMemoryMute } from "@/lib/socialBlockMemory";
 import * as pintDrops from "@/lib/pintDrops";
 
 const signedOut = { ok: false, status: 401, code: "SOCIAL_SIGN_IN_REQUIRED", error: "Sign in to use Social." };
@@ -67,7 +70,7 @@ async function mutual(a: string, b: string): Promise<void> {
   await followStore().follow(b, a);
 }
 
-function friendsCheckIn(handle: string, over: Partial<NormalizedCheckInInput> = {}): Promise<unknown> {
+function friendsCheckIn(handle: string, over: Partial<NormalizedCheckInInput> = {}) {
   return checkInStore().create({
     handle,
     areaSlug: "brixton",
@@ -338,5 +341,130 @@ describe("GET /api/check-ins", () => {
     expect(data.checkIns.every((c) => c.visibility === "area")).toBe(true);
     expect(data.checkIns.map((c) => c.handle)).toContain("amy");
     expect(data.checkIns.map((c) => c.handle)).not.toContain("reader");
+  });
+});
+
+describe("private availability", () => {
+  const url = "http://localhost/api/check-ins?scope=availability";
+  const load = () => GET(new Request(url));
+  const write = (body: unknown) => PUT(new Request(url, {
+    method: "PUT", body: JSON.stringify(body), headers: { "content-type": "application/json" },
+  }));
+  const choice = {
+    action: "share", handle: "ben", when: "weekend", today: "2027-03-26", areaSlug: "brixton", audience: ["ana"], expected: null,
+  };
+  beforeEach(async () => {
+    pintDrops.__resetPintDrops();
+    __resetMemoryAvailability();
+    __resetMemoryMessages();
+    vi.stubEnv("PUBMAX_FRIEND_AVAILABILITY", "1");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-03-26T16:30:00Z"));
+    readAs(__seedMemoryOwnedProfile("ben", "user-ben"));
+    for (const handle of ["ana", "cal"]) {
+      __seedMemoryOwnedProfile(handle, "user-" + handle);
+      await mutual("ben", handle);
+    }
+  });
+  afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
+
+  it("refuses unverified, disabled, stale, mismatched, one-way and empty audiences without posting an ordinary check-in", async () => {
+    vi.stubEnv("PUBMAX_FRIEND_AVAILABILITY", "");
+    expect(await (await load()).json()).toEqual({ status: "off" });
+    expect((await write(choice)).status).toBe(503);
+    expect((await POST(new Request(url, postBody(choice)))).status).toBe(400);
+    expect((await DELETE(new Request(url, deleteBody(choice)))).status).toBe(400);
+    vi.stubEnv("PUBMAX_FRIEND_AVAILABILITY", "1");
+    expect((await write({ ...choice, handle: "ana" })).status).toBe(403);
+    expect((await write({ ...choice, audience: [] })).status).toBe(400);
+    expect((await write({ ...choice, today: "2027-03-25" })).status).toBe(409);
+    await followStore().unfollow("ana", "ben");
+    expect((await write(choice)).status).toBe(409);
+    expect(await readHandles()).toEqual([]);
+    routeState.access = signedOut;
+    expect((await load()).status).toBe(401);
+    expect((await write(choice)).status).toBe(401);
+  });
+
+  it("shares only with chosen mutuals, hides the audience and checks both sides again on every read", async () => {
+    const ben = await memoryProfileStore.getByHandle("ben");
+    const ana = await memoryProfileStore.getByHandle("ana");
+    expect((await write(choice)).status).toBe(200);
+    const own = await (await load()).json();
+    expect(own.mine).toMatchObject({ audience: ["ana"], days: ["2027-03-26", "2027-03-27", "2027-03-28"] });
+    expect(await readHandles()).toEqual([]);
+    readAs((await memoryProfileStore.getByHandle("cal"))!);
+    expect(JSON.stringify(await (await load()).json())).not.toContain("brixton");
+    readAs(ana!);
+    const visible = await (await load()).json();
+    expect(visible.friends).toMatchObject([{ handle: "ben", free: { days: own.mine.days, areaSlug: "brixton" } }]);
+    expect(visible.friends[0].free).not.toHaveProperty("audience");
+    setSocialMemoryMute(ben!.id, ana!.id, true);
+    expect(await (await load()).json()).toMatchObject({ friends: [] });
+    setSocialMemoryMute(ben!.id, ana!.id, false);
+    setSocialMemoryBlock(ben!.id, ana!.id, true);
+    expect(await (await load()).json()).toMatchObject({ friends: [] });
+    setSocialMemoryBlock(ben!.id, ana!.id, false);
+    expect(await (await load()).json()).toMatchObject({ friends: [{ handle: "ben", free: null }] });
+    await followStore().unfollow("ben", "ana");
+    expect(await (await load()).json()).toMatchObject({ friends: [] });
+  });
+
+  function send(to: string, sourceAvailability: unknown) {
+    return message(new Request("http://localhost/api/messages", {
+      method: "POST",
+      headers: { authorization: "Bearer fixture-ben", "content-type": "application/json" },
+      body: JSON.stringify({ action: "send", handle: "ben", other: to, body: "Join us?", sourceAvailability }),
+    }));
+  }
+
+  it("checks both live choices before a new invite and again inside an existing chat", async () => {
+    const ben = (await memoryProfileStore.getByHandle("ben"))!;
+    const ana = (await memoryProfileStore.getByHandle("ana"))!;
+    expect((await write(choice)).ok).toBe(true);
+    const { mine } = await (await load()).json();
+    readAs(ana);
+    expect((await write({ ...choice, handle: "ana", when: "friday", audience: ["ben"] })).ok).toBe(true);
+    const { mine: theirs } = await (await load()).json();
+    readAs(ben);
+    const source = { kind: "free", day: choice.today, mine: mine.revision, theirs: theirs.revision };
+    expect((await send("ana", { ...source, day: "2027-03-27" })).status).toBe(409);
+    expect((await send("cal", source)).status).toBe(409);
+    expect(await memoryMessagesStore.findConversation("ben", "ana")).toBeNull();
+    expect((await send("ana", source)).ok).toBe(true);
+    readAs(ana);
+    expect((await write({ action: "withdraw", handle: "ana", expected: theirs.revision })).ok).toBe(true);
+    readAs(ben);
+    expect((await send("ana", source)).status).toBe(409);
+    await followStore().unfollow("ben", "ana");
+    await mutual("ben", "ana");
+    expect(await (await load()).json()).toMatchObject({ mine: null });
+    expect((await send("ana", source)).status).toBe(409);
+  });
+
+  it("refuses a replaced or expired check-in even with a previous conversation", async () => {
+    const checkIn = await friendsCheckIn("ana");
+    const source = { kind: "out", day: choice.today, checkInId: checkIn.id };
+    expect((await send("ana", source)).ok).toBe(true);
+    await checkInStore().deleteForHandle("ana");
+    await friendsCheckIn("ana");
+    expect((await send("ana", source)).status).toBe(409);
+  });
+
+  it("refuses a stale overwrite, withdraws immediately, and expires at London midnight across the clock change", async () => {
+    expect((await write(choice)).status).toBe(200);
+    const { mine } = await (await load()).json();
+    expect((await write({ ...choice, audience: ["cal"] })).status).toBe(409);
+    vi.stubEnv("PUBMAX_SOCIAL_FREEZE", "social");
+    expect((await write({ ...choice, expected: mine.revision })).status).toBe(503);
+    expect((await write({ action: "withdraw", handle: "ben", expected: mine.revision })).status).toBe(200);
+    expect(await (await load()).json()).toMatchObject({ mine: null });
+    vi.stubEnv("PUBMAX_SOCIAL_FREEZE", "off");
+    expect((await write(choice)).status).toBe(200);
+    expect((await write({ action: "withdraw", handle: "ben", expected: mine.revision })).status).toBe(409);
+    vi.setSystemTime(new Date("2027-03-28T22:59:59Z"));
+    expect(await (await load()).json()).toMatchObject({ mine: { days: ["2027-03-28"] } });
+    vi.setSystemTime(new Date("2027-03-28T23:00:00Z"));
+    expect(await (await load()).json()).toMatchObject({ mine: null });
   });
 });

@@ -1,3 +1,5 @@
+import { forgetAvailabilityPair } from "@/lib/friendAvailabilityMemory";
+
 const blocks = new Set<string>();
 const mutes = new Set<string>();
 
@@ -12,7 +14,10 @@ export function socialMemoryBlocks(blocker: string, blocked: string): boolean {
 
 export function setSocialMemoryBlock(first: string, second: string, active: boolean): void {
   const key = `${first}:${second}`;
-  if (active) blocks.add(key); else blocks.delete(key);
+  if (active) {
+    forgetAvailabilityPair(first, second);
+    blocks.add(key);
+  } else blocks.delete(key);
 }
 
 export function socialMemoryBlockedProfiles(profileId: string): Set<string> {
