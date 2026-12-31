@@ -10,9 +10,9 @@
 //
 // The rules are not in this file. `lib/cheapestHunt.ts` decides what may win
 // "cheapest" and "dearest" (a listed or confirmed price with a named publisher
-// and a read day, never an estimate), and `lib/pricedPubCount.ts` owns the one
-// answer to "how many London pubs have a pint price". This script only reads
-// them and prints. It writes nothing and fetches nothing.
+// and a read day, never an estimate). The home share card covers the wider
+// map. The separate London list uses the narrower pricedPubCount cohort.
+// This report only reads local data.
 //
 // Every figure is read from the committed packs (public/data), the same files
 // the deployed build reads, so it needs no key. A price someone logs in the app
@@ -22,16 +22,11 @@
 
 import process from "node:process";
 
-import { loadCheapestHunt } from "../lib/cheapestHunt.server.ts";
-import {
-  HUNT_CITY_EMPTY_LINE,
-  HUNT_CITY_UNNAMED_LINE,
-  huntSourceVerb,
-  londonHuntPints,
-} from "../lib/cheapestHunt.ts";
+import { loadCheapestHunt, loadCityHuntPintsOrNull } from "../lib/cheapestHunt.server.ts";
+import { huntSourceVerb } from "../lib/cheapestHunt.ts";
+import { loadHomeCardFigures } from "../lib/homeCardFigures.server.ts";
 import { pricedPubsSentence } from "../lib/pricedPubCount.ts";
 import { loadPricedPubCount } from "../lib/pricedPubCount.server.ts";
-import { ukPriceBundleRowsByVenue } from "../lib/ukPriceBundle.server.ts";
 import { getPricedVenues } from "../lib/venuePriceIndex.ts";
 
 const SITE_ORIGIN = "https://pubmaxxing.com";
@@ -47,27 +42,9 @@ function formatDay(isoDay) {
 
 const samePrice = (left, right) => Math.abs(left - right) < 0.005;
 
-/**
- * The drink the winning row names, and the address our list holds, so a line
- * quoting the figure can say what the drink is. Read from the same packs the
- * hunt read; this decides nothing.
- */
-function rowDetailsFor(pint, venuesById, bundleByVenue) {
-  if (pint.lane === "london-list") {
-    const venue = venuesById.get(pint.venueId);
-    const row = venue?.prices.find(
-      (price) => typeof price.price_gbp === "number" && samePrice(price.price_gbp, pint.priceGbp) && price.pint_name,
-    );
-    return { drink: row?.pint_name ?? null, address: venue?.address ?? null };
-  }
-  const row = (bundleByVenue.get(pint.venueId) ?? []).find(
-    (candidate) => candidate.category === "beer" && samePrice(candidate.priceGbp, pint.priceGbp) && candidate.drinkLabel,
-  );
-  return { drink: row?.drinkLabel ?? null, address: null };
-}
-
-function describePint(pint, details) {
-  const { drink, address } = details(pint);
+function describePint(pint, venuesById) {
+  const drink = pint.drinkLabel;
+  const address = venuesById.get(pint.venueId)?.address;
   return [
     `£${pint.priceGbp.toFixed(2)} at ${pint.pubName}, ${pint.placeName}.`,
     `Drink the source names: ${drink ?? "not named"}.${address ? ` Address in our list: ${address}.` : ""}`,
@@ -77,51 +54,50 @@ function describePint(pint, details) {
 }
 
 async function main() {
-  const hunt = await loadCheapestHunt();
-  if (hunt.cities.length === 0) {
-    console.error("A hunt read is unavailable. Print no figure rather than an invented one.");
+  const [hunt, card, priced, venues] = await Promise.all([
+    loadCheapestHunt(),
+    loadHomeCardFigures(),
+    loadPricedPubCount(),
+    getPricedVenues(),
+  ]);
+  if (!hunt.cities.length || !card || priced.status !== "ready") {
+    console.error("A price source is unavailable. No launch figures were printed.");
     process.exitCode = 1;
     return;
   }
 
-  const [venues, bundle] = await Promise.all([getPricedVenues(), ukPriceBundleRowsByVenue()]);
   const venuesById = new Map(venues.map((venue) => [venue.id, venue]));
-  const details = (pint) => rowDetailsFor(pint, venuesById, bundle.byVenue);
   const lines = [`Launch figures, computed ${new Date().toISOString()}`, ""];
+  lines.push(`Share card: ${card.londonPubs.toLocaleString("en-GB")} London pubs with a pint price, ${card.ukDrinkPrices.toLocaleString("en-GB")} UK drink prices, ${card.cities} cities.`, "");
 
-  lines.push("Britain's cheapest pint (the hero card):");
-  lines.push(hunt.britain ? `  ${describePint(hunt.britain, details)}` : "  No winner. The hero makes no claim.");
+  lines.push("Lowest eligible pint across the mapped cities:");
+  lines.push(hunt.britain ? `  ${describePint(hunt.britain, venuesById)}` : "  No eligible pint.");
   if (hunt.britain) {
-    // A tie is a fact a press line has to carry: the hero names ONE pub, by
-    // the hunt's own order (price, freshest read, name, id), and every other
-    // pub in our London pub list that stands in the hunt at the same price is
-    // just as cheap. Counted over the London lane the hunt itself reads.
     const winner = hunt.britain;
-    const tied = londonHuntPints(venues).filter((pint) => samePrice(pint.priceGbp, winner.priceGbp));
-    lines.push(
-      `  Pubs in our London pub list at £${winner.priceGbp.toFixed(2)} in the hunt: ${tied.length}. The hero names one by the tie-break (freshest read, then name, then id).`,
-    );
+    const pints = await loadCityHuntPintsOrNull(winner.cityId);
+    if (!pints?.length) throw new Error("Cannot check the winning city's prices.");
+    const tied = pints.filter((pint) => samePrice(pint.priceGbp, winner.priceGbp));
+    lines.push(`  Pubs at £${winner.priceGbp.toFixed(2)} in ${winner.placeName}: ${tied.length}.`);
   }
   lines.push("");
 
   lines.push("City by city:");
   for (const row of hunt.cities) {
     if (row.pint) {
-      lines.push(`  ${row.cityName}: ${describePint(row.pint, details)}`);
+      lines.push(`  ${row.cityName}: ${describePint(row.pint, venuesById)}`);
     } else if (row.unnamedPricesHeld) {
-      lines.push(`  ${row.cityName}: ${HUNT_CITY_UNNAMED_LINE}`);
+      lines.push(`  ${row.cityName}: Pint prices on record, but no eligible named pint.`);
     } else {
-      lines.push(`  ${row.cityName}: ${HUNT_CITY_EMPTY_LINE}`);
+      lines.push(`  ${row.cityName}: No eligible pint price on record.`);
     }
   }
   lines.push("");
 
   lines.push("London's dearest pint (a pub's cheapest pint, the dearest we hold):");
-  lines.push(hunt.londonDearest ? `  ${describePint(hunt.londonDearest, details)}` : "  None held.");
+  lines.push(hunt.londonDearest ? `  ${describePint(hunt.londonDearest, venuesById)}` : "  None held.");
   lines.push("");
 
-  const priced = await loadPricedPubCount();
-  lines.push(`Priced pubs: ${pricedPubsSentence(priced.count)}`);
+  lines.push(`London pub list (separate from map coverage): ${pricedPubsSentence(priced.count)}`);
   lines.push(`  Read status: ${priced.status}.`);
 
   console.log(lines.join("\n"));
