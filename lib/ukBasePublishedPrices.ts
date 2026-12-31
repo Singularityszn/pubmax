@@ -54,7 +54,9 @@ export function currentBaseListedPint(rows: readonly UkPriceBundleRow[]) {
 
 /** Guinndex can date a page read. Keep its day internal only for the matching pin. */
 export function basePintDisplayDay(rows: readonly UkPriceBundleRow[], priceGbp: number, day: string | null) {
-  if (!day || !rows.some((row) => row.publisher === GUINNDEX_PUBLISHER)) return day;
+  // The shard alone has the amount and day, but no source to vouch for the day.
+  if (!day || rows.length === 0) return null;
+  if (!rows.some((row) => row.publisher === GUINNDEX_PUBLISHER)) return day;
   const pint = currentBaseListedPint(rows);
   return pint?.publisher === GUINNDEX_PUBLISHER && pint.priceGbp === priceGbp &&
     priceRowReadDay({ scraped_at_values: pint.observedAt }) === day ? null : day;

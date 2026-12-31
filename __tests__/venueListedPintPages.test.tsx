@@ -107,18 +107,21 @@ describe("the pint price on a pub page is the price on the map", () => {
     expect(other.heading).toMatch(/^£1\.99Pint price27 Dec/);
   });
 
-  it("keeps the price sentence in search and omits only the directory day", async () => {
+  it.each(["ready", "empty", "unavailable"] as const)("keeps the price sentence when menu evidence is %s", async (status) => {
     const id = "venue-uk-w684542220";
     const pages = vi.spyOn(search, "searchPubPages").mockResolvedValue(new Map([[id, {
       id, name: "Forbes Bar", address: "Dungannon", town: "Dungannon", nearby: [],
       pint: { priceGbp: 5.66, pintName: "Guinness", observedOn: "2026-12-31" },
     }]]));
+    const prices = status === "ready" ? null : vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status, rows: [] });
     try {
       const view = await pubPage(id, "Googlebot/2.1");
+      expect(view.heading).toBe("£5.66Pint price");
       expect(view.description).toContain("Listed pint £5.66.");
       expect(view.description).not.toMatch(/guinndex|31 Dec/i);
-      expect(view.menu).toContainEqual({ name: "Guinness", price: "£5.66" });
+      if (status === "ready") expect(view.menu).toContainEqual({ name: "Guinness", price: "£5.66" });
     } finally {
+      prices?.mockRestore();
       pages.mockRestore();
     }
   });
