@@ -4,10 +4,10 @@ import { BOARD_EARN_RULES } from "@/lib/points";
 const TABS = [
   { name: "Feed", line: "Posts and photos" },
   { name: "My list", line: "Ranked and saved pubs" },
-  { name: "Board", line: "Points and rankings" },
+  { name: "Leaderboard", line: "Points and rankings" },
 ] as const;
 
-// The Board's own labels are short for people who know them. These say what to do.
+// The leaderboard's own labels are short for people who know them. These say what to do.
 const EARN_LABELS: Record<(typeof BOARD_EARN_RULES)[number]["key"], string> = {
   priceLogged: "Log a price",
   priceChecked: "Your price gets confirmed",

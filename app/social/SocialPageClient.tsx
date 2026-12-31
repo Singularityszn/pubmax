@@ -2,9 +2,9 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { Route } from "next";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { ICON_SIZE } from "@/lib/iconScale";
-import { RefreshCw } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 
 import { useContribution } from "@/components/social/ContributionLink";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -16,6 +16,7 @@ import CrewsPanelPlaceholder from "@/components/social/CrewsPanelPlaceholder";
 import ReelsPending from "@/components/social/ReelsPending";
 import SocialSectionTabs from "@/components/social/SocialSectionTabs";
 import SharedSocialPostCard from "@/components/social/SocialPostCard";
+import SocialTownTiles from "@/components/social/SocialTownTiles";
 import SocialFeedLoading from "@/components/social/SocialFeedLoading";
 import PubRankingPlaceholder from "@/components/social/PubRankingPlaceholder";
 import {
@@ -53,8 +54,6 @@ import type { PublicFeed } from "./SocialPublicPanels";
 import { forgetSurfaceSnapshot, forgetSurfaceSnapshots, readSurfaceSnapshot, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
 import { chronological, mergeSocialPostHead, readSocialPostHead, readSocialPostWindow, SOCIAL_REFRESH_PAGE_CAP, type SocialPostPage, type SocialPostWindow } from "@/lib/socialPostWindow";
 
-import { londonDayKey } from "@/lib/londonHour";
-
 import "./social.css";
 import PintDropRecovery from "./PintDropRecovery";
 import SocialFeedLanes from "./SocialFeedLanes";
@@ -73,8 +72,8 @@ const SocialPublicPanels = socialLazy(() => import("./SocialPublicPanels"), "Lon
 const StarterPacks = socialLazy(() => import("@/components/social/StarterPacks"), "Starter packs", <p className="sr-only" role="status">Loading starter packs…</p>);
 const FindYourLot = socialLazy(() => import("@/components/social/FindYourLot"), "Find your mates", <p className="sr-only" role="status">Loading find your mates…</p>);
 const MatesActivity = socialLazy(() => import("./MatesActivity"), "Mates’ activity", <p className="sr-only" role="status">Loading mates’ activity…</p>);
-const POST_LABEL = "Write a post";
-const pendingComposer = <button type="button" className="socialAskField" disabled>{POST_LABEL}</button>;
+const POST_LABEL = <><Plus size={ICON_SIZE.large} aria-hidden="true" /><span className="srOnly">Write a post</span></>;
+const pendingComposer = <button type="button" className="socialBarButton" disabled>{POST_LABEL}</button>;
 const SocialComposer = socialLazy(() => import("./SocialComposer"), "Post controls", pendingComposer);
 const CrewsPanel = socialLazy(() => import("@/components/social/CrewsPanel"), "Your crews", <p role="status">Loading your crews…</p>);
 const PubRankingPanel = socialLazy(() => import("@/components/social/PubRankingPanel"), "Your pub ranking", <p role="status">Loading your pub ranking…</p>);
@@ -121,18 +120,6 @@ type SocialPageClientProps = {
 };
 
 class SocialFeedDenied extends Error {}
-
-const FEED_DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long", day: "numeric", month: "long" });
-
-/** The day heading over a run of posts: Today, Yesterday, then the London date. */
-function feedDayLabel(createdAt: string): string {
-  const time = Date.parse(createdAt);
-  if (!Number.isFinite(time)) return "";
-  const day = londonDayKey(time);
-  if (day === londonDayKey(Date.now())) return "Today";
-  if (day === londonDayKey(Date.now() - 86_400_000)) return "Yesterday";
-  return FEED_DAY.format(new Date(time));
-}
 
 function parseAccessState(value: unknown): SocialAccessState | null {
   if (!isRecord(value) || typeof value.state !== "string") return null;
@@ -352,6 +339,8 @@ function SocialPageAccountState({
   const [viewerHandle, setViewerHandle] = useState<string | null>(null);
   // The feed search passes a handle query to the one friend-search rail.
   const [findLotQuery, setFindLotQuery] = useState("");
+  const [findLotOpen, setFindLotOpen] = useState(false);
+  const searchMates = (query: string) => { setFindLotQuery(query); setFindLotOpen(true); };
   const [submittedPost, setSubmittedPost] = useState<SocialPostDTO | null>(null);
   const [accessAttempt, setAccessAttempt] = useState(0);
   // The account revision the current access answer belongs to. A re-check for
@@ -823,7 +812,7 @@ function SocialPageAccountState({
       contribution={seed ? { seed, dismiss } : undefined}
       draftScope={draftScope}
       triggerLabel={POST_LABEL}
-      triggerClassName="socialAskField"
+      triggerClassName="socialBarButton"
       onSaved={(saved) => {
         if (saved) setSubmittedPost(saved);
         refreshAfterSave();
@@ -878,7 +867,7 @@ function SocialPageAccountState({
           as="section"
           title={!isPosts ? "Pubs and pints" : showPostsControls ? <span className="srOnly">{surfaceName}</span> : surfaceName}
           titleId="social-title"
-          answer={isPosts ? <SocialFeedLead compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={storiesShown ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} onPostToFeed={openFeedComposer} /> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
+          answer={isPosts ? <SocialFeedLead compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={storiesShown ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} onPostToFeed={openFeedComposer} /> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateSearch={searchMates} loadMates={showPostsControls} pending={viewerPhase === "unresolved" || checkingPosts} canRank={showPostsControls} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
           primary={primary}
         >
         {doorMode ? (
@@ -1030,17 +1019,14 @@ function SocialPageAccountState({
                   {/* The search-and-invite surface is the rail's, once. */}
                   <PeopleDirectory myHandle={viewerHandle} />
                 </div>
+              ) : initialState.feed === "discover" ? (
+                <SocialTownTiles posts={posts} />
               ) : (
                 <div className="socialPostList">
-                  {posts.map((post, index) => (
-                    <Fragment key={post.id}>
-                    {feedDayLabel(post.createdAt) !== (index > 0 ? feedDayLabel(posts[index - 1]!.createdAt) : null) ? (
-                      <p className="socialFeedDay">{feedDayLabel(post.createdAt)}</p>
-                    ) : null}
-                    <SocialPostCard post={post} lane={initialState.feed ?? undefined} canEdit={post.ownedByViewer} draftScope={draftScope} interactive
+                  {posts.map((post) => (
+                    <SocialPostCard key={post.id} post={post} lane={initialState.feed ?? undefined} canEdit={post.ownedByViewer} draftScope={draftScope} interactive
                       onOpenVideo={openReel}
                       onEdited={acceptPostEdit} />
-                    </Fragment>
                   ))}
                 </div>
               )}
@@ -1086,6 +1072,13 @@ function SocialPageAccountState({
               />
             ) : null}
             {isPosts ? <SocialTonight loadMates={showViewerCards} /> : null}
+            {/* ONE live copy of the search-and-invite surface, for the same
+                reason: the body used to mount a second one beside it, so an
+                unverified viewer met the same heading, the same field and the
+                same invite button twice at 1440 and stacked at 390 - and both
+                copies carried `id="find-lot-title"`, which left every
+                `aria-labelledby` on the page pointing at the first. */}
+            {friendsLaunchEnabled && isPosts && (showViewerCards || showPublicSocialHub || findLotQuery) ? <FindYourLot myHandle={viewerHandle} compact query={findLotQuery} onQueryChange={setFindLotQuery} open={findLotOpen} onOpenChange={setFindLotOpen} /> : null}
             {showViewerCards ? <SocialTagInbox /> : null}
 
             {/* Crews render their own neutral identity state before the
@@ -1104,19 +1097,6 @@ function SocialPageAccountState({
                 their follow results; stranger cards are read-only, and the
                 two render paths must never appear together. */}
             {friendsLaunchEnabled && (showViewerCards || showPublicSocialHub) ? <StarterPacks compact /> : null}
-            {/* The founders wall. Public, already sitemapped, and until now
-                reachable from nowhere inside the app. One quiet link, no
-                count, and no branch on whether this reader holds a number:
-                that would make the number a capability, which
-                lib/foundingMembers.ts forbids. */}
-            {isPosts ? <FoundersWallLink className="socialFoundersLink" /> : null}
-            {/* And ONE live copy of the search-and-invite surface, for the same
-                reason: the body used to mount a second one beside it, so an
-                unverified viewer met the same heading, the same field and the
-                same invite button twice at 1440 and stacked at 390 - and both
-                copies carried `id="find-lot-title"`, which left every
-                `aria-labelledby` on the page pointing at the first. */}
-            {friendsLaunchEnabled && isPosts && (showViewerCards || showPublicSocialHub || findLotQuery) ? <FindYourLot myHandle={viewerHandle} compact query={findLotQuery} onQueryChange={setFindLotQuery} /> : null}
             {showViewerCards ? (
               <SocialContextRail status={visibleActivityStatus} items={visibleActivityItems} />
             ) : null}
