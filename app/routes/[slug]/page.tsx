@@ -1,6 +1,6 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import GuidePubClicks from "@/components/guides/GuidePubClicks";
 import JsonLd from "@/components/seo/JsonLd";
@@ -25,6 +25,8 @@ import {
   type NamedRouteStop,
 } from "@/lib/namedRoutes";
 import { getCity } from "@/lib/cities";
+import { CITY_CRAWL_ROUTES, cityCrawlRouteFromSlug, cityCrawlRoutePath } from "@/lib/cityCrawlRoutes";
+import { cityRouteCrawl, loadCityCrawlRoute } from "@/lib/cityCrawlRoutes.server";
 import { pricedLandingJsonLd } from "@/lib/pricedLanding";
 import { lineCrawlFromSlug, lineCrawls } from "@/lib/lineCrawls.server";
 import { readCityVenueIndex } from "@/lib/venueIndex";
@@ -53,7 +55,7 @@ export const revalidate = 3600;
 export const dynamicParams = false;
 
 export function generateStaticParams(): Array<{ slug: string }> {
-  return [...NAMED_ROUTES, ...lineCrawls].map(({ slug }) => ({ slug }));
+  return [...NAMED_ROUTES, ...CITY_CRAWL_ROUTES, ...lineCrawls].map(({ slug }) => ({ slug }));
 }
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -66,16 +68,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params;
   const line = lineCrawlFromSlug(slug);
   if (line) return lineCrawlMetadata(line);
-  const crawl = isNamedRouteSlug(slug) ? namedRouteCrawl(slug) : null;
-  if (!crawl || !isNamedRouteSlug(slug)) {
+  const city = cityCrawlRouteFromSlug(slug);
+  const crawl = city ? await cityRouteCrawl(city) : namedRouteCrawl(slug);
+  if (!crawl || (!city && !isNamedRouteSlug(slug))) {
     return { title: "Pub crawl route", robots: { index: false, follow: false } };
   }
   // The layout's template adds the brand to the document title. The share
   // card is not templated, so it carries the brand itself.
-  const title = namedRouteTitle(crawl);
+  const title = city?.title ?? namedRouteTitle(crawl);
   const cardTitle = appPageTitle(title);
   const description = namedRouteDescription(crawl, plainDashes(crawl.blurb));
-  const canonical = namedRoutePath(slug);
+  const canonical = `/routes/${slug}`;
   return {
     title,
     description,
@@ -101,10 +104,7 @@ function stopMeta(stop: NamedRouteStop) {
   return [place, pint, leg].filter(Boolean).join(" ");
 }
 
-export default async function NamedRoutePage({ params }: PageProps) {
-  const { slug } = await params;
-  const line = lineCrawlFromSlug(slug);
-  if (line) return <LineCrawlPage line={line} />;
+async function loadLondonRoute(slug: string) {
   if (!isNamedRouteSlug(slug)) notFound();
   const [venues, listings] = await Promise.all([loadGroupedVenues(), readCityVenueIndex(getCity("london"))]);
   // A dataset we could not read is never held: the page throws, so ISR keeps
@@ -113,6 +113,23 @@ export default async function NamedRoutePage({ params }: PageProps) {
   if (!listings?.size || venues.length === 0) throw new Error("venue dataset unavailable");
   const route = buildNamedRoute(slug, venues, listings);
   if (!route) notFound();
+  return { route, venues, title: route.crawl.name, path: namedRoutePath(slug) };
+}
+
+async function loadRoute(slug: string) {
+  const city = cityCrawlRouteFromSlug(slug);
+  if (!city) return loadLondonRoute(slug);
+  const { route, venues, open } = await loadCityCrawlRoute(city);
+  // Prices age out of the window. The address then opens the same crawl in the planner.
+  if (!open) redirect<string>(route.mapHref);
+  return { route, venues, title: city.title, path: cityCrawlRoutePath(city.slug) };
+}
+
+export default async function NamedRoutePage({ params }: PageProps) {
+  const { slug } = await params;
+  const line = lineCrawlFromSlug(slug);
+  if (line) return <LineCrawlPage line={line} />;
+  const { route, venues, title, path } = await loadRoute(slug);
   const { crawl, stops, totalKm } = route;
   const stopCount = crawl.venueIds.length;
   // The same stops, prices and walks feed the diagram and the receipt.
@@ -125,7 +142,7 @@ export default async function NamedRoutePage({ params }: PageProps) {
         breadcrumb: [
           { name: BRAND_NAME, path: "/" },
           { name: "Crawl routes", path: "/crawls" },
-          { name: crawl.name, path: namedRoutePath(slug) },
+          { name: title, path },
         ],
         listName: `${crawl.name} stops`,
         rows: stops.map((stop) => ({
@@ -140,7 +157,7 @@ export default async function NamedRoutePage({ params }: PageProps) {
       <SiteNav active="crawls" />
       <Screen
         kicker="Pub crawl route"
-        title={crawl.name}
+        title={title}
         lede={<>
           {plainDashes(crawl.blurb)}{" "}
           {cost.pricedStops === stopCount && stopCount > 0

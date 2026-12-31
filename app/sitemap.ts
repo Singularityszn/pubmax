@@ -29,6 +29,8 @@ import priceHistory from "@/public/data/price_history/london.json";
 import { drinkBrandPlaceRoute } from "@/lib/drinkBrandPlaceLanding";
 import { loadDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding.server";
 import { cityDrinkLandingRoute, cityLandingRoute } from "@/lib/cityPintLanding";
+import { CITY_CRAWL_ROUTES, cityCrawlRoutePath } from "@/lib/cityCrawlRoutes";
+import { loadCityCrawlRoute } from "@/lib/cityCrawlRoutes.server";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { loadTownPages } from "@/lib/ukTownPints.server";
 import { loadLondonDrinkExamples } from "@/lib/londonDrinkExamples.server";
@@ -109,6 +111,16 @@ async function lineCrawlEntries(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "weekly" as const,
     priority: 0.6,
   })));
+}
+
+async function cityCrawlEntries(): Promise<MetadataRoute.Sitemap> {
+  const routes = await Promise.all(CITY_CRAWL_ROUTES.map(async (entry) => ({ entry, ...(await loadCityCrawlRoute(entry)) })));
+  return routes.filter(({ open }) => open).map(({ entry, route }) => ({
+    url: `${SITE_URL}${cityCrawlRoutePath(entry.slug)}`,
+    lastModified: newestReadDate(route.stops.map(({ pint }) => pint?.readDay)),
+    changeFrequency: "weekly" as const,
+    priority: 0.6,
+  }));
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -401,6 +413,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
+  entries.push(...await cityCrawlEntries());
   entries.push(...await lineCrawlEntries());
 
   // Landmark story chapters.
