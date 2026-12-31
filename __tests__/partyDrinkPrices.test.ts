@@ -9,13 +9,26 @@ it("keeps all Oyster Shed sample pre-orders separate from regular drinks and tim
   expect(branch?.deals).toHaveLength(9);
   expect(branch.source).toMatch(/oystershed\.co\.uk\/.*Pre-Order-Drinks-2026-2\.pdf$/);
   expect(branch.deals.every(({ title }) => title.includes("Sample pre-order"))).toBe(true);
-  const terms = branch.deals.map((deal) => deal.terms).join(" ");
-  expect(terms.match(/£\d+\.\d{2}/g)).toHaveLength(28);
-  expect(terms).toContain("25 bottles or cans");
-  expect(terms).toContain("£5.30 per bottle");
-  expect(terms).toContain("£14.00 per guest");
-  expect(terms).toContain("£87.00 for the whole tree");
-  expect(terms).toContain("£17.00 per jug");
+  const check = (group: string, unit: string, ...prices: string[]) => {
+    const card = branch.deals.find(({ title }) => title === "Sample pre-order · " + group);
+    expect(card?.terms).toContain(unit);
+    expect(card?.terms.match(/£\d+\.\d{2}/g)).toHaveLength(prices.length);
+    for (const price of prices) expect(card?.terms).toContain(price);
+  };
+  check("beer buckets", "25 bottles or cans", "Corona £150.00", "Peroni £151.25", "Asahi £151.25", "Jubel £170.00");
+  check("craft ale and cider buckets", "25 bottles or cans",
+    "Beavertown mixed ales £168.75", "Aspalls Cyder £180.00", "mixed Rekorderlig cider £182.50");
+  check("individual bottles", "per bottle", "Daura Damm GF £6.00", "Peroni 0.0 alcohol-free £5.30");
+  check("arrival drinks per person", "per guest",
+    "Prosecco £7.70", "Monkey 47 gin and tonic £10.70", "Hugo Spritz £13.00", "Aperol Spritz £14.00");
+  check("six cocktails per tree", "whole tree", "Hugo Spritz £78.00", "Aperol Spritz £84.00", "Espresso Martini £87.00");
+  check("vodka and gin bottles", "Mixers included",
+    "Grey Goose vodka £219.80", "Monkey 47 gin £236.60", "Malfy Blood Orange or Grapefruit gin £211.40");
+  check("other spirit bottles", "Mixers included",
+    "Havana Club 7 Year Old rum £207.20", "Jack Daniel’s £201.60", "Jägermeister £213.40", "Patrón Silver tequila £228.20");
+  check("soft drinks", "750ml", "Red Bull Sugar Free £4.40",
+    "Coca Cola Classic 330ml £3.95", "Diet Coke 330ml £3.85", "Kingsdown still or sparkling water 750ml £5.65");
+  check("five servings of juice", "per jug", "£17.00 per jug");
   expect(publishedOffers.some((offer) => offer.venueId === id)).toBe(false);
   expect(untimedBranchOffers("venue-uk-n1769294100")).toBeUndefined();
   expect(offerPacks().find((pack) => pack[id])?.[id]?.branch).toEqual(branch);
