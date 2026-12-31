@@ -6,7 +6,7 @@ import { isExactMenuName, menuSearchTerm } from "@/lib/menuLabels";
 import type { MenuPlace } from "@/lib/ukMenuLocations";
 import { mapSearchMissAreaNames } from "@/lib/mapSearchRecovery";
 import { stationQuery } from "@/lib/stationSearch";
-import { mapSearchPintRank, searchMapSearchIndex, type MapSearchIndex, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
+import { mapSearchNameTier, mapSearchVenueScore, mapSearchPintRank, searchMapSearchIndex, type MapSearchIndex, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
 import { canSuggestPints, mapSearchPints } from "@/lib/mapSearchPints";
 import {
   buildMapSearchSuggestions, mapSearchDuplicateVenueLabelKeys, mapSearchVenuesLeadAreas,
@@ -38,6 +38,24 @@ export type FlatItem =
   | { type: "pub"; item: PubSuggestion }
   | { type: "place"; item: PlaceSuggestion }
   | { type: "ukBase"; item: UkBasePubSuggestion | NationalSuggestion };
+
+// Match local names and aliases the same way whether or not menus loaded.
+export function exactSearchOption(row: FlatItem, query: string, venues: MapSearchSuggestProps["venues"], exactArea?: AreaSuggestion) {
+  if (row.type === "drink") return false;
+  if (isExactMenuName(row.item, query)) return true;
+  if (row.type === "area") return row.item === exactArea || !!row.item.stationGuide;
+  if (row.type === "indexedVenue") {
+    return mapSearchVenueScore(row.item, query) === 0 ||
+      mapSearchNameTier(row.item.searchNames ?? [], query) === 0;
+  }
+  if (row.type === "pub" || row.type === "ukBase") {
+    const { id, name } = row.item;
+    const sourceName = row.type === "pub" ? venues.find((venue) => venue.id === id)?.sourceName
+      : "pub" in row.item ? row.item.pub.sourceName : undefined;
+    return mapSearchVenueScore({ id, name, sourceName, area: "" }, query) === 0;
+  }
+  return false;
+}
 
 // The desktop toolbar mounts before anyone searches. Load the address list
 // only for a possible menu name. Always match the latest query after loading.
@@ -215,10 +233,12 @@ export function useMapSearchOptions({
 
   // A full café name should beat a fuzzy pub result such as The Bell for
   // The Dell. Keep an exact local pub, area or station ahead of a menu.
-  const exact = (place: { name: string }) => isExactMenuName(place, trimmed);
+  const exact = (row: FlatItem) => exactSearchOption(row, trimmed, venues);
   const localMatch = menuFirst && (newSuggestions.exactArea ||
-    newSuggestions.places.some(exact) || newSuggestions.ukBasePubs.some(exact) ||
-    newCurrentCityVenueItems.some(({ item }) => exact(item)) || newCrossCityIndexedVenues.some(exact));
+    newSuggestions.places.some((item) => exact({ type: "place", item })) ||
+    newSuggestions.ukBasePubs.some((item) => exact({ type: "ukBase", item })) ||
+    newCurrentCityVenueItems.some(exact) ||
+    newCrossCityIndexedVenues.some((item) => exact({ type: "indexedVenue", item })));
   const { rows, onPointerDown } = usePressedMapResults(query, heading ? NO_PLACES : {
     menuFirst: menuFirst && !localMatch, menuPlaces: newMenuPlaces, indexedCities: newIndexedCities, suggestions: newSuggestions, currentCityVenueItems: newCurrentCityVenueItems,
     crossCityIndexedVenues: newCrossCityIndexedVenues, mergedUkBasePubs: newMergedUkBasePubs,

@@ -175,13 +175,20 @@ describe("Map search current-city priority", () => {
   });
 
   it("puts a matching menu before a longer pub name while preserving an exact pub result", async () => {
+    vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({
+      ...SEARCH_INDEX,
+      venues: [...SEARCH_INDEX.venues, {
+        id: "venue-dell", name: "Dell Bar", cityId: "london", area: "Soho",
+        searchArea: "soho", searchNames: ["dell bar", "the dell"],
+      }],
+    });
     const onSelectVenue = vi.fn();
     const leaveMap = vi.fn(() => false);
     container = document.createElement("div");
     document.body.append(container);
-    const show = (name: string) => root!.render(createElement(MapSearchSuggest, {
-      id: "map-search", cityId: "london", query: "WON", onQueryChange: vi.fn(),
-      venues: [{ ...londonVenue(), name, id: "venue-won-test" }], localities: [],
+    const show = (name: string, query = "WON", sourceName?: string) => root!.render(createElement(MapSearchSuggest, {
+      id: "map-search", cityId: "london", query, onQueryChange: vi.fn(),
+      venues: [{ ...londonVenue(), name, sourceName, id: "venue-won-test" }], localities: [],
       userLocation: null, mapCenter: [-0.1, 51.5], placeholder: "Search",
       onSelectVenue, onSelectUkBasePub: vi.fn(), onFlyToArea: vi.fn(), leaveMap,
     }));
@@ -197,6 +204,21 @@ describe("Map search current-city priority", () => {
     expect(options()[0]?.dataset.placeMenu).toBeUndefined();
     expect(options()[0]?.textContent).toContain("WON");
     expect(options().some((row) => row.dataset.placeMenu === "venue-osm-n4469410018")).toBe(true);
+
+    await act(async () => { show("Wonder", "The Dell"); });
+    expect(options()[0]?.dataset.venueId).toBe("venue-dell");
+    expect(options().some((row) => row.dataset.placeMenu && row.textContent?.includes("The Dell"))).toBe(true);
+    act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(onSelectVenue).toHaveBeenCalledWith("venue-dell", "london");
+
+    for (const name of ["Swan", "Swan Inn"]) {
+      await act(async () => { show(name, "The Swan", name === "Swan Inn" ? "The Swan" : undefined); });
+      expect(options().some((row) => row.dataset.placeMenu === "venue-osm-w594658776")).toBe(true);
+      expect(options()[0]?.dataset.venueId).toBe("venue-won-test");
+      onSelectVenue.mockClear();
+      act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+      expect(onSelectVenue).toHaveBeenCalledWith("venue-won-test");
+    }
   });
 
   it.each(["Enter", "tap"])("keeps the pub I picked when a better match arrives before %s", async (action) => {

@@ -16,12 +16,12 @@ import { SearchField } from "@/components/ui/search-field";
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
 import { trackEvent } from "@/lib/analytics";
 import type { CityId } from "@/lib/cities";
-import { mapSearchNameTier, mapSearchVenueScore, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
+import type { MapSearchIndexResult } from "@/lib/mapSearchIndex";
 import {
-  mapSearchDuplicateVenueQualifier, type AreaSuggestion, type MapSearchAreaOption, type PlaceSuggestion, UK_PLACE_SEARCH_GROUP_LABEL,
+  mapSearchDuplicateVenueQualifier, type MapSearchAreaOption, type PlaceSuggestion, UK_PLACE_SEARCH_GROUP_LABEL,
 } from "@/lib/mapSearchSuggest";
 import { reviewedBaseClub } from "@/lib/ukBaseClubs";
-import { useMapSearchOptions, type FlatItem } from "./useMapSearchOptions";
+import { exactSearchOption, useMapSearchOptions, type FlatItem } from "./useMapSearchOptions";
 import type { LeaveMap } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import type { Locality } from "@/lib/localities";
 import type { UkBasePub } from "@/lib/ukBasePubs";
@@ -36,7 +36,6 @@ import { UNREAD_SEARCH_SUBJECT } from "@/components/map/useMapSearchMiss";
 import MapSearchStatus from "@/components/map/MapSearchStatus";
 import MapSearchDrinkSuggestions, { mapSearchFieldPlaceholder } from "@/components/map/MapSearchDrinkSuggestions";
 
-import { isExactMenuName } from "@/lib/menuLabels";
 import { PlaceMenuSuggestions } from "./PlaceMenuSuggestions";
 import "./mapSearchSuggest.css";
 
@@ -46,31 +45,12 @@ function itemKey({ type, item }: FlatItem) {
   return `${type === "indexedVenue" ? "pub" : type}:${item.id}`;
 }
 
-// The menu directory is optional. If it fails, use the map's own exact
-// names, including reviewed aliases that are absent from the visible label.
-function exactFallback(row: FlatItem, query: string, venues: Venue[], exactArea?: AreaSuggestion) {
-  if (row.type === "drink") return false;
-  if (isExactMenuName(row.item, query)) return true;
-  if (row.type === "area") return row.item === exactArea || !!row.item.stationGuide;
-  if (row.type === "indexedVenue") {
-    return mapSearchVenueScore(row.item, query) === 0 ||
-      mapSearchNameTier(row.item.searchNames ?? [], query) === 0;
-  }
-  if (row.type === "pub" || row.type === "ukBase") {
-    const { id, name } = row.item;
-    const sourceName = row.type === "pub" ? venues.find((venue) => venue.id === id)?.sourceName
-      : "pub" in row.item ? row.item.pub.sourceName : undefined;
-    return mapSearchVenueScore({ id, name, sourceName, area: "" }, query) === 0;
-  }
-  return false;
-}
-
 function enterTarget(query: string, results: ReturnType<typeof useMapSearchOptions>, venues: Venue[]) {
   if (!query) return undefined;
   const { items, drinks, suggestions, menusFailed } = results;
   if (!menusFailed) return items[defaultSearchIndex(items.length, drinks.length)];
   const exactArea = suggestions.exactArea ? suggestions.areas[0] : undefined;
-  return items.find((row) => exactFallback(row, query, venues, exactArea));
+  return items.find((row) => exactSearchOption(row, query, venues, exactArea));
 }
 
 export type SearchFieldBinding = {
