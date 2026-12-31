@@ -10,7 +10,7 @@ const landing = (prefix: string) => buildCityPintLanding({
   cityName: "Town",
   pubs: Array.from({ length: 10 }, (_, i) => ({
     venueId: `${prefix}${i + 1}`, venueName: `Pub ${i}`, locality: "Town", latitude: 53.3, longitude: -6.2,
-    pint: { priceGbp: 5 + i / 10, pintName: "Guinness", observedOn: "2026-12-01" }, pintRows: [],
+    pint: { priceGbp: 5 + i / 10, pintName: "Guinness", observedOn: "2026-12-01" }, beers: {},
   })),
 })!;
 

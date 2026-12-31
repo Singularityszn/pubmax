@@ -11,7 +11,7 @@
 
 import type { Route } from "next";
 
-import { cityLandingRoute } from "@/lib/cityPintLanding";
+import { cityLandingRoute, type BeerPrices } from "@/lib/cityPintLanding";
 import { haversineKm } from "@/lib/haversine";
 import { normaliseUkPlaceQuery, type UkPlace } from "@/lib/ukPlaceSearch";
 import { slugifyVenueName } from "@/lib/venueNameSlug";
@@ -42,6 +42,8 @@ export type TownPint = {
   priceGbp: number;
   drink: string | null;
   observedOn: string;
+  /** Only the beers enough of the town's pubs list for a page. */
+  beers?: BeerPrices;
 };
 
 type TownLink = { href: Route; name: string };
