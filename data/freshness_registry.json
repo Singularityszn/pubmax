@@ -184,7 +184,7 @@
       "cadence": "episodic: the stations on each line and their order, read by hand from api.tfl.gov.uk and OpenStreetMap. No job runs it. Lines change a few times a year at most, so an old pack can miss a new station or keep a closed one. It holds no times.",
       "stalenessBudgetHours": 2160,
       "refreshWorkflow": "manual (npm run build:line-crawls). The builder stops and writes nothing when a read fails or a stop has no name.",
-      "gate": "none (keyless); the TfL reads go through lib/harvest/sourcePolicy.ts"
+      "gate": "none (keyless); the TfL and OpenStreetMap reads go through lib/harvest/sourcePolicy.ts"
     },
     {
       "id": "tfl_nearby_buses",

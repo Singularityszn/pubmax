@@ -71,11 +71,13 @@ async function londonPints(): Promise<PintsNear> {
 }
 
 async function regionalPints(city: CityId, regions: ReturnType<typeof readRegionalPubs>): Promise<PintsNear> {
-  const region = (await regions)?.find((entry) => entry.city === city);
-  if (!region) throw new Error(`line crawl: ${city} prices unavailable`);
-  const held = region.pubs.map(({ venue }) => venue);
+  const read = await regions;
+  if (!read) throw new Error(`line crawl: ${city} prices unavailable`);
+  // A city whose prices have all aged out has no entry. That is an empty list, not a failed read.
+  const pubs = read.find((entry) => entry.city === city)?.pubs ?? [];
+  const held = pubs.map(({ venue }) => venue);
   return async (stop) => {
-    const own = region.pubs.flatMap(({ pint, venue }) => {
+    const own = pubs.flatMap(({ pint, venue }) => {
       const metres = haversineMeters(stop.lat, stop.lng, venue.latitude, venue.longitude);
       return metres <= STOP_METRES
         ? [{ id: pint.id, name: pint.name, lat: venue.latitude, lng: venue.longitude, price: pint.priceGbp, drink: pint.pintName ? formatDrinkTagName(pint.pintName) : null, observedAt: pint.observedOn, metres, walk: false }]

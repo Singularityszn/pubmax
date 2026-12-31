@@ -15,7 +15,6 @@ import { openDataSourceUrl } from "../lib/harvest/sourcePolicy.ts";
 
 const OUT_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "data", "line_crawls.json");
 const USER_AGENT = "PubMaxxing/1.0 (+https://pubmaxxing.com)";
-const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
 const DELAY_MS = 2_500;
 
 // Two lines are too short for a crawl: Waterloo & City has two stations and Liberty has three.
@@ -94,7 +93,7 @@ for (const [id, name] of LONDON) {
 }
 
 const query = `[out:json][timeout:50];relation(id:${RELATIONS.flatMap(({ ids }) => ids).join(",")});out body;node(r);out body;`;
-const { elements } = await getJson(OVERPASS_URL, { method: "POST", body: new URLSearchParams({ data: query }) });
+const { elements } = await getJson(openDataSourceUrl("osm-overpass-train-lines", "/api/interpreter").href, { method: "POST", body: new URLSearchParams({ data: query }) });
 const nodes = new Map(elements.filter(({ type }) => type === "node").map((node) => [node.id, node]));
 const relations = new Map(elements.filter(({ type }) => type === "relation").map((relation) => [relation.id, relation]));
 for (const { ids, ...base } of RELATIONS) {
