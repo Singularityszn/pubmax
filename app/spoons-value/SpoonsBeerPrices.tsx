@@ -7,7 +7,7 @@ type PricePoint = SpoonsBeerSummary["beers"][number]["cheapest"];
 
 function whereAndTies(town: string, others: number): string {
   if (others === 0) return town;
-  const ties = others === 1 ? "1 other pub charges the same." : `${others} other pubs charge the same.`;
+  const ties = others === 1 ? "1\u00a0other\u00a0pub charges the same." : `${others}\u00a0other\u00a0pubs charge the same.`;
   return town ? `${town}. ${ties}` : ties;
 }
 
