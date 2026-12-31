@@ -8,6 +8,7 @@ import { PREFERRED_CITY_KEY } from "@/lib/cityPreference";
 import NearMeNow from "@/components/nearme/NearMeNow";
 import NearDeskNow from "@/components/nearme/NearDeskNow";
 import { londonDayKey } from "@/lib/londonHour";
+import { noteNavigationStart } from "@/lib/pendingNavigation";
 import { readRememberedArea, writeRememberedArea } from "@/lib/nightPatches";
 import type { PricedPoint } from "@/lib/nearMeAnswer";
 import type { DeskVenueLoad } from "@/lib/nearDeskVenues";
@@ -93,6 +94,11 @@ function render(mode: "pint" | "desk", patch = "soho", strict = false, autoLocat
     ? createElement(NearMeNow, { initialPatchId: patch, syncPatchToUrl: true, showPriceTrust: true, autoLocate })
     : createElement(NearDeskNow, { initialPatchId: patch, syncPatchToUrl: true, autoLocate });
   act(() => root?.render(strict ? createElement(StrictMode, null, surface) : surface));
+}
+
+function arriveAt(url: string) {
+  window.history.replaceState(null, "", url);
+  noteNavigationStart(url);
 }
 
 async function completeRead() {
@@ -362,11 +368,31 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
   });
 
   it("leaves an address that already names the answer alone, so a refused page read cannot reload it without end", async () => {
-    window.history.replaceState(null, "", mode === "pint" ? "/near?patch=soho&src=bar%20poster" : "/near?patch=soho&mode=desk&src=bar%20poster");
+    arriveAt(mode === "pint" ? "/near?patch=soho&src=bar%20poster" : "/near?patch=soho&mode=desk&src=bar%20poster");
     render(mode, "soho");
     await completeRead();
     expect(host.textContent).toContain(mode === "pint" ? "Test Pub" : "Test Desk");
     expect(boundary.replace).not.toHaveBeenCalled();
+  });
+
+  it("writes the address again when an earlier answer for another area is still on its way", async () => {
+    arriveAt(mode === "pint" ? "/near?patch=soho" : "/near?mode=desk&patch=soho");
+    render(mode, "soho");
+    await completeRead();
+    for (const area of ["Camden", "Soho"]) {
+      await act(async () => {
+        if (mode === "pint") {
+          [...host.querySelectorAll("button")].find((entry) => entry.textContent === area)?.click();
+          return;
+        }
+        const select = host.querySelector("select");
+        if (!select) throw new Error("Expected the area menu");
+        select.value = area.toLowerCase();
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    }
+    expect(boundary.replace.mock.calls.map(([href]) => new URL(href, window.location.href).searchParams.get("patch")))
+      .toEqual(["camden", "soho"]);
   });
 
   it.each(["success", "denied", "unavailable"] as const)("ignores late geolocation %s before and after cleanup", async (outcome) => {
