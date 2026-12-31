@@ -12,8 +12,8 @@
 //
 // Provenance contract: we NEVER invent facts. `hook`/`facts` are copied verbatim
 // from the cache. `date*` is EXTRACTED from the cited fact text by regex only.
-// `listed` is the register's grade for the venue, with its entry in `listedRef`,
-// else the grade the cited text states. If neither says it, the field is null.
+// `listed` is the register's grade for the venue, with its entry in `listedRef`.
+// A grade the cited text states is not evidence, so without a match it is null.
 //
 // Date contract: a year in a cited sentence is not automatically the pub's own
 // date, so lib/heritageDate.mjs types it (dateValue + datePrecision +
@@ -283,18 +283,6 @@ export function extractEra(text) {
   return { era: best.era, eraSort: best.sort };
 }
 
-// Extract an English Heritage listing grade from cited fact text: I, II* or II.
-// NOTE ON THE REGEX: the alternation is ordered longest-first (II* before II
-// before I) so a Grade II* pub captures the star rather than backtracking to a
-// bare "II" — provenance-honesty is a hard rule, and a Grade II* pub is
-// materially rarer/older than a Grade II one. The trailing (?![I\w]) rejects a
-// following I or word char, so a stray "Grade III" (not a real English Heritage
-// grade) matches nothing rather than being mis-read as "II" or "I".
-export function extractListed(text) {
-  const m = String(text ?? "").match(/Grade\s+(II\*|II|I)(?![I\w])/);
-  return m ? m[1] : null;
-}
-
 // The single headline fact: prefer a wikipedia-source fact, else the first fact.
 function pickHook(facts) {
   const wiki = facts.find((f) => f && f.source === "wikipedia" && typeof f.fact === "string");
@@ -304,7 +292,7 @@ function pickHook(facts) {
 
 // Normalise a raw cache fact to exactly {source, fact, sourceRef?}.
 function normaliseFact(fact) {
-  // Trim the cited text so downstream era/listed extraction and the citation
+  // Trim the cited text so downstream era extraction and the citation
   // hook match operate on the same clean string the UI renders — otherwise
   // leading/trailing whitespace can skew the hook and text-scan matches.
   const out = { source: fact.source, fact: String(fact.fact).trim() };
@@ -427,8 +415,7 @@ export function buildHistoricPublication({
         continue;
       }
 
-      // The date and the listing grade are scanned across ALL published fact text
-      // for this venue. `era` is deliberately NARROWER than `date`: it carries the
+      // The date is scanned across ALL published fact text for this venue. `era` is deliberately NARROWER than `date`: it carries the
       // value only when the type is evidence of age, so an event year reaches the
       // card as a labelled event and reaches no ordering at all.
       const allText = facts.map((f) => f.fact).join("  ");
@@ -436,7 +423,7 @@ export function buildHistoricPublication({
       const era = date && date.ageSortYear != null ? date.value : null;
       const eraSort = date ? date.ageSortYear : null;
       const register = match.venueId ? listings[match.venueId] : undefined;
-      const listed = register?.grade ?? extractListed(allText);
+      const listed = register?.grade ?? null;
 
       records.push({
         venueId: match.venueId,

@@ -230,6 +230,7 @@
     "dateType": "construction",
     "dateLabel": "Built 1850",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1271397",
     "sourced": true
   },
   {
@@ -283,6 +284,7 @@
     "dateType": "construction",
     "dateLabel": "Built 1888",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1264595",
     "sourced": true
   },
   {
@@ -365,6 +367,7 @@
     "dateType": "construction",
     "dateLabel": "Built 1903",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1264458",
     "sourced": true
   },
   {
@@ -374,11 +377,11 @@
     "borough": "Westminster",
     "lat": 51.5113,
     "lng": -0.119747,
-    "hook": "The Lyceum Tavern at 354 Strand takes its name from the neighbouring Lyceum Theatre; a tavern has stood on the site since the 1840s and the present building dates from 1906. It is a Grade II listed pub.",
+    "hook": "The Lyceum Tavern at 354 Strand takes its name from the neighbouring Lyceum Theatre; a tavern has stood on the site since the 1840s and the present building dates from 1906.",
     "facts": [
       {
         "source": "seed",
-        "fact": "The Lyceum Tavern at 354 Strand takes its name from the neighbouring Lyceum Theatre; a tavern has stood on the site since the 1840s and the present building dates from 1906. It is a Grade II listed pub.",
+        "fact": "The Lyceum Tavern at 354 Strand takes its name from the neighbouring Lyceum Theatre; a tavern has stood on the site since the 1840s and the present building dates from 1906.",
         "sourceRef": "https://camra.org.uk/pubs/lyceum-tavern-london-128972"
       }
     ],
@@ -387,7 +390,7 @@
     "datePrecision": "year",
     "dateType": "construction",
     "dateLabel": "Built 1906",
-    "listed": "II",
+    "listed": null,
     "sourced": true
   },
   {
@@ -426,6 +429,7 @@
     "dateType": "construction",
     "dateLabel": "Built 1910",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1240781",
     "sourced": true
   },
   {
@@ -3363,6 +3367,7 @@
     "dateType": null,
     "dateLabel": null,
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1279661",
     "sourced": true
   },
   {
@@ -4183,6 +4188,7 @@
     "dateType": "associated_event",
     "dateLabel": "Linked to 1701",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1242395",
     "sourced": true
   },
   {
@@ -4772,6 +4778,7 @@
     "dateType": null,
     "dateLabel": null,
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1379053",
     "sourced": true
   },
   {

@@ -14,7 +14,7 @@ type HistoricSort = "oldest" | "az" | "borough";
 export type HistoricFilters = {
   /** Exact borough match; null = every borough. */
   borough: string | null;
-  /** Only pubs carrying a listed-building grade. */
+  /** Only open pubs carrying a listed-building grade. */
   listedOnly: boolean;
   /** Only pubs with an extracted era/date. */
   hasDate: boolean;
@@ -63,6 +63,11 @@ export function isOpenAndOnTheMap<Pub extends Pick<HistoricPub, "venueId" | "ven
   pub: Pub,
 ): pub is Pub & { venueId: string } {
   return typeof pub.venueId === "string" && pub.venueId.length > 0 && !pub.venueStatus;
+}
+
+/** A listed pub a person can still drink in. A closed one keeps its grade on its own page. */
+export function isOpenListed(pub: Pick<HistoricPub, "listed" | "venueStatus">): boolean {
+  return Boolean(pub.listed) && !pub.venueStatus;
 }
 
 /** Venue lifecycle badge from stored status only — never guessed from hook text. */
@@ -267,7 +272,7 @@ export function filterAndSortHistoric(
 ): HistoricPub[] {
   const filtered = pubs.filter((pub) => {
     if (filters.borough && pub.borough !== filters.borough) return false;
-    if (filters.listedOnly && !pub.listed) return false;
+    if (filters.listedOnly && !isOpenListed(pub)) return false;
     if (filters.hasDate && !pub.era) return false;
     return true;
   });

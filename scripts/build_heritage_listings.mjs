@@ -233,18 +233,25 @@ export const VERIFIED_LISTINGS = Object.freeze({
   "venue-ege2qq": 1186787, // Bulls Head, Royal Parade, Chislehurst
   "venue-uk-w885138737": 1182267, // The Bull, Theydon Bois
   // The entry's own text or address is this pub, but its name does not say so.
+  "venue-10yaryo": 1264595, // The Audley, 41-43 Mount Street: "houses, shops and public house"
   "venue-159lkk9": 1064623, // The Centre Page: "public house front"
   "venue-18tzld0": 1079156, // Jamaica Wine House, St Michael's Alley
   "venue-1cqvy8g": 1426765, // Royal Oak: "Public house, built 1923"
+  "venue-1cfwlot": 1379053, // The Flask, 74-76 Highgate West Hill
+  "venue-1d8a5xb": 1242395, // The Captain Kidd, 108 Wapping High Street
   "venue-1k0kfv7": 1251180, // The Wilton Arms: "Public house, 1825-6"
   "venue-1k92g4d": 1064393, // The Kings Arms, Leaves Green Road
   "venue-1nkx1mo": 1358692, // Mawson Arms: "No 110 converted to a public house"
   "venue-1qlxpu1": 1079026, // Enderby House, Telegraph Avenue, a pub since 2021
   "venue-1wgjxs6": 1478155, // The Albion, 10 Thornhill Road, N1 1HW
+  "venue-1kbl05l": 1271397, // The Rugby Tavern: "Rugby Public House", 1 Rugby Street
   "venue-1ye0ic4": 1096066, // Railway Hotel, Station Road: "Public house"
+  "venue-1yylwyg": 1240781, // The Old Pack Horse, Chiswick High Road and Acton Lane
+  "venue-1ypcyt": 1279661, // Slug and Lettuce, 1 Islington Green and 330 Upper Street
   "venue-2z5s36": 1322088, // Plough, 27 Museum Street
   "venue-6yj07d": 1427801, // Duke of Edinburgh, Ferndale Road
   "venue-ak3588": 1391758, // Duke's Head, 8 Lower Richmond Road
+  "venue-dbukrn": 1264458, // The Coal Hole: "No 89 as public house"
   "venue-fe38n8": 1079777, // Hammersmith Fire Station, Shepherds Bush Road
   "venue-gugv4t": 1381202, // Paxtons Head, 153 Knightsbridge
   "venue-hly7k3": 1342046, // Royal George, 8-14 Eversholt Street
@@ -259,6 +266,7 @@ export const VERIFIED_LISTINGS = Object.freeze({
   "venue-zc795r": 1359197, // The Olde Wine Shades, 6 Martin Lane
   "venue-uk-n11626222191": 1264650, // The Bull Hotel, Wrotham: "Public house"
   "venue-uk-n240624074": 1079700, // Queen's Head, Pinner: "A public house"
+  "venue-uk-n533981744": 1306527, // George & Dragon, Epping: "George and Dragon Inn, 206 High Street"
   "venue-uk-n520017940": 1147279, // The Royal Hotel, London Road, Purfleet
   "venue-uk-w1073688538": 1350210, // Ye Olde Leather Bottel, Dover Road: "inn"
   "venue-uk-w1101796861": 1337100, // Crown and Anchor, High Street, Aveley

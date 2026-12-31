@@ -126,7 +126,7 @@ function HistoricPane({
             <dd>{summary.boroughs}</dd>
           </div>
           <div>
-            <dt>Listed buildings</dt>
+            <dt>Listed pubs</dt>
             <dd><Link<string> href={LISTED_PATH}>{summary.listed}</Link></dd>
           </div>
         </dl>
@@ -167,7 +167,7 @@ export default function HistoricPageClient({
   summary,
 }: {
   pubs: HistoricPub[];
-  /** The listed pint price by slug. Null when we hold none. */
+  /** The listed pint price by slug. Null when we hold no recent one. */
   pints: Record<string, number | null>;
   totalPubs: number;
   matchingPubs: number;

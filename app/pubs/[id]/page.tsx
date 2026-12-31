@@ -16,7 +16,7 @@ import { PubOffers } from "@/components/offers/OfferWindow";
 import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
 import NearbyPubs, { nearbyPubs, pricedNearbyPubs, pubGuides } from "./NearbyPubs";
-import { withinWait } from "./withinWait";
+import { withinWait } from "@/lib/withinWait";
 
 import earlierDates from "@/data/earlier_menu_dates.json";
 import EarlierMenus from "./EarlierMenus";
