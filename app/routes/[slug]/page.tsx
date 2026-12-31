@@ -120,7 +120,7 @@ async function loadRoute(slug: string) {
   const city = cityCrawlRouteFromSlug(slug);
   if (!city) return loadLondonRoute(slug);
   const { route, venues, open } = await loadCityCrawlRoute(city);
-  // Prices age out of the window. The address then opens the same crawl in the planner.
+  // A stop we no longer hold as a pub breaks the crawl. The address then opens what is left in the planner.
   if (!open) redirect<string>(route.mapHref);
   return { route, venues, title: city.title, path: cityCrawlRoutePath(city.slug) };
 }

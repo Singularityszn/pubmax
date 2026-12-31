@@ -1,13 +1,11 @@
 // The city crawls with a page of their own at /routes/{slug}. A leaf, so /crawls
-// can link to a page without reading a price. The page checks the prices.
+// can link to a page without reading a price.
 
 import type { Route } from "next";
 
 import type { CityId } from "@/lib/cities";
 
-/** A page needs this many stops with a recent listed pint. */
-export const CITY_ROUTE_MIN_PRICED_STOPS = 3;
-
+/** Add a crawl when three stops have a listed pint from the last 90 days. It then stays, however old its prices get. */
 export const CITY_CRAWL_ROUTES = [
   { slug: "manchester-northern-quarter", city: "manchester", crawlId: "northern-quarter-first-night", title: "Manchester pub crawl: Northern Quarter" },
   { slug: "oxford-city-centre", city: "oxford", crawlId: "city-centre-snugs", title: "Oxford pub crawl: city centre" },
