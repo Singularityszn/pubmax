@@ -13,6 +13,7 @@ import { useReaderPlace } from "@/lib/readerPlace";
 import NearTownSearch from "./NearTownSearch";
 
 const CLOSEST_SHOWN = 5;
+const CLOSEST_WITHIN_KM = 80;
 const LONDON_AREAS = [CENTRAL_PATCH, ...NIGHT_PATCHES];
 
 /** `town` is a town the visitor searched for. It is not one of the listed areas. */
@@ -30,7 +31,7 @@ export default function NearAreaPicker({ areas, value, town, onChoose }: {
     return [
       ...LONDON_AREAS.map(({ id, label, lat, lng }) => ({ id, label, km: km(lat, lng) })),
       ...areas.map(({ slug, label, centre }) => ({ id: slug, label, km: km(centre.lat, centre.lng) })),
-    ].sort((a, b) => a.km - b.km).slice(0, CLOSEST_SHOWN);
+    ].filter(({ km }) => km <= CLOSEST_WITHIN_KM).sort((a, b) => a.km - b.km).slice(0, CLOSEST_SHOWN);
   }, [areas, here]);
   const further = (areaId: string) => !closest.some(({ id }) => id === areaId);
   const go = (chosen: Record<string, string>) => {
