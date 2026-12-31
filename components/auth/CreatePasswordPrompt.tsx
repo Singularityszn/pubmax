@@ -92,34 +92,22 @@ export default function CreatePasswordPrompt(): React.JSX.Element | null {
         // this is (lib/currentIdentityRead.ts), so it carries no signal of its
         // own: this effect checks its own below.
         const res = await readAuthedIdentity(user.id);
-        if (!res.ok) {
-          if (!controller.signal.aborted) {
-            setHandle(null);
-            setHasPassword(null);
-            setStatusAccountId(requestedAccountId);
-          }
-          return;
-        }
+        // A failed later check keeps the answer this account already has.
+        if (!res.ok) return;
         const body = (res.body ?? {}) as {
           handle?: string | null;
           hasPassword?: boolean | null;
         };
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || typeof body.hasPassword !== "boolean") return;
         setHandle(
           typeof body.handle === "string" && body.handle.length > 0
             ? body.handle
             : null,
         );
-        setHasPassword(
-          typeof body.hasPassword === "boolean" ? body.hasPassword : null,
-        );
+        setHasPassword(body.hasPassword);
         setStatusAccountId(requestedAccountId);
       } catch {
-        if (!controller.signal.aborted) {
-          setHandle(null);
-          setHasPassword(null);
-          setStatusAccountId(requestedAccountId);
-        }
+        // No answer, so nothing new to say.
       }
     })();
     return () => controller.abort();

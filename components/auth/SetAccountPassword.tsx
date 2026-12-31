@@ -38,12 +38,20 @@ import { Button } from "@/components/ui/button";
  *
  * `hasPassword` is TRI-STATE (`/api/identity/handle/current`): null means the
  * read could not answer, and then no password surface renders.
+ *
+ * The form is keyed by account, so a typed password never reaches another one.
  */
-export default function SetAccountPassword(): React.JSX.Element | null {
+export default function SetAccountPassword(): React.JSX.Element {
+  const { user } = useAuth();
+  return <AccountPasswordForm key={user?.id} />;
+}
+
+function AccountPasswordForm(): React.JSX.Element | null {
   const { configured, user, identityResolved } = useAuth();
   const [hasHandle, setHasHandle] = useState(false);
   const [hasPassword, setHasPassword] = useState<boolean | null>(null);
-  const [handleLoaded, setHandleLoaded] = useState(false);
+  /** The account the answer is about. A failed later check keeps that answer. */
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -62,7 +70,7 @@ export default function SetAccountPassword(): React.JSX.Element | null {
       void Promise.resolve().then(() => {
         setHasHandle(false);
         setHasPassword(null);
-        setHandleLoaded(false);
+        setLoadedFor(null);
       });
       return;
     }
@@ -70,31 +78,18 @@ export default function SetAccountPassword(): React.JSX.Element | null {
     void (async () => {
       try {
         const res = await readAuthedIdentity(user.id);
-        if (!res.ok) {
-          if (!cancelled) {
-            setHasHandle(false);
-            setHasPassword(null);
-            setHandleLoaded(true);
-          }
-          return;
-        }
+        if (!res.ok) return;
         const body = (res.body ?? {}) as {
           handle?: string | null;
           hasPassword?: boolean | null;
         };
-        if (!cancelled) {
+        if (!cancelled && typeof body.hasPassword === "boolean") {
           setHasHandle(typeof body.handle === "string" && body.handle.length > 0);
-          setHasPassword(
-            typeof body.hasPassword === "boolean" ? body.hasPassword : null,
-          );
-          setHandleLoaded(true);
+          setHasPassword(body.hasPassword);
+          setLoadedFor(user.id);
         }
       } catch {
-        if (!cancelled) {
-          setHasHandle(false);
-          setHasPassword(null);
-          setHandleLoaded(true);
-        }
+        // No answer. The form waits, or keeps the answer it has.
       }
     })();
     return () => {
@@ -102,7 +97,7 @@ export default function SetAccountPassword(): React.JSX.Element | null {
     };
   }, [identityResolved, user]);
 
-  if (!configured || !user || !identityResolved || !handleLoaded) return null;
+  if (!configured || !user || !identityResolved || loadedFor !== user.id) return null;
   if (hasPassword === null) return null;
 
   if (signInFor === user.id) return (
