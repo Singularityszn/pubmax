@@ -1,10 +1,10 @@
-.planIdea {
+.planIdea, .planIdea__choices, .planIdea__preview {
   display: grid;
   gap: var(--space-3);
-  grid-column: 1 / -1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.planIdea { grid-column: 1 / -1; }
 .planIdea__options { display: grid; gap: var(--space-2); }
 .planIdea__options button {
   display: flex;
@@ -47,3 +47,16 @@
 /* Keep the save bar clear of a tap that also moves keyboard focus. */
 .planComposer[data-result="true"]:has(.planIdea:active) > .planComposer__lock { position: static; border-top: 0; }
 .planComposer:has(.planIdea:active) .planComposer__lock::after { content: none; }
+
+/* The map column is available only while the route is hidden. */
+@media (min-width: 1024px) {
+  .planComposer[data-result="true"] > .planResult__route:has(.planIdea__stops),
+  .planIdea:has(.planIdea__stops) {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: normal;
+    align-items: start;
+  }
+  .planComposer[data-result="true"]:has(.planIdea__stops) > .planComposer__field { align-content: start; }
+  .planComposer[data-result="true"]:has(.planIdea__stops) > .planComposer__field + .planComposer__field { grid-column: 2; }
+}
