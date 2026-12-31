@@ -205,6 +205,21 @@ describe("PlanRouteMiniMap request identity", () => {
     );
   });
 
+  it.each<[string, () => Response]>([
+    ["the router fails", () => new Response(null, { status: 503 })],
+    ["no leg has a street path", () => Response.json({ source: "straight", legs: [], line: { type: "FeatureCollection", features: [] } })],
+  ])("says the walking route is missing when %s, and only names the order while it waits", async (_name, answer) => {
+    await act(async () => root.render(createElement(PlanRouteMiniMap, { stops: PLAN_A })));
+    await settleVenueLookups([
+      { id: "venue-a", latitude: 51.51, longitude: -0.14 },
+      { id: "venue-b", latitude: 51.52, longitude: -0.13 },
+    ]);
+    const words = () => host.querySelector(".planRouteMiniMap__accuracy")?.textContent;
+    expect(words()).toBe("Stops in order.");
+    await act(async () => resolvePending("/api/walk-route?", answer()));
+    expect(words()).toBe("No walking route.");
+  });
+
   it("keeps the map up through a reorder and locates nothing again", async () => {
     await act(async () => {
       root.render(createElement(PlanRouteMiniMap, { stops: PLAN_A }));

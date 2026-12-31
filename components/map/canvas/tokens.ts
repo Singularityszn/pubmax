@@ -66,11 +66,11 @@ export const GLOW_PULSE_MAX_OPACITY = 0.62;
 export const GLOW_PULSE_MIN_WIDTH = 3;
 export const GLOW_PULSE_MAX_WIDTH = 4.6;
 
-// The pulse above and the route's marching ants are AMBIENT motion: each write
-// is a full map redraw, so left running they redraw an idle map ~11 to 60 times
-// a second for as long as it is open, the phone in a pocket on a crawl
-// included. They move for this long after the route, the selection or the
-// camera last changed (three breaths of the pulse), then rest on the static
+// The pulse above is AMBIENT motion: each write is a full map redraw, so left
+// running it redraws an idle map up to 60 times a second for as long as it is
+// open, the phone in a pocket on a crawl included. It moves for this long after
+// the route, the selection or the camera last changed (three breaths), then
+// rests on the static
 // frame reduced-motion readers already see.
 export const AMBIENT_MOTION_WINDOW_MS = GLOW_PULSE_PERIOD_MS * 3;
 // The pulse eases out of rest at the start of that window and back into rest
@@ -106,24 +106,6 @@ export const PIN_ENTRANCE_TOTAL_MS = PIN_ENTRANCE_STAGGER_MS + PIN_ENTRANCE_RAMP
 // whatever the frame budget did, one frame of slack past the specified total.
 export const PIN_ENTRANCE_SETTLE_CEILING_MS = PIN_ENTRANCE_TOTAL_MS + 100;
 
-// Classic "marching ants" dash cycle for the brass route line.
-export const DASH_SEQ: number[][] = [
-  [0, 4, 3],
-  [0.5, 4, 2.5],
-  [1, 4, 2],
-  [1.5, 4, 1.5],
-  [2, 4, 1],
-  [2.5, 4, 0.5],
-  [3, 4, 0],
-  [0, 0.5, 3, 3.5],
-  [0, 1, 3, 3],
-  [0, 1.5, 3, 2.5],
-  [0, 2, 3, 2],
-  [0, 2.5, 3, 1.5],
-  [0, 3, 3, 1],
-  [0, 3.5, 3, 0.5],
-];
-
 export type Tokens = {
   ink: string;
   inkDeep: string;
@@ -157,9 +139,11 @@ export type Tokens = {
   priceStampTiltDeg: number;
   river: string;
   riverBright: string;
-  // Crawl walk-route line colour — dark crimson (light) / bright coral-ember
-  // (dark). High-contrast on both basemaps; see buildScene.buildRoute.
+  // The blue of every walk on a map, by day and by night (canvas/directionsLine.ts).
   routeLine: string;
+  /** The route's own darker outline, and the part of a walk already done. */
+  routeLineEdge: string;
+  routeLineDone: string;
   // M4 — dusk/night signature look + light-theme hierarchy audit. Sky gradient
   // (setSky zenith/horizon), warmed 3-D building emissive tint, and a park
   // green kept deliberately distinct from --pint (see theme.css / globals.css).
@@ -211,6 +195,8 @@ type MapThemeToken = Exclude<
   | "bandInk"
   | "priceStampTiltDeg"
   | "userLocation"
+  | "routeLineEdge"
+  | "routeLineDone"
 >;
 
 const MAP_THEME_TOKEN_PROPERTIES = {
@@ -285,6 +271,8 @@ function readTokensFromStyles(): { tokens: Tokens; themed: boolean } {
   };
   const pricePlaqueInk = resolvedColour("--accent-price-ink", "#8f671f");
   const pricePlaqueSurface = resolvedColour("--price-plaque-surface", "#f4ead5");
+  const routeLineEdge = resolvedColour("--route-line-edge", "#1440b8");
+  const routeLineDone = resolvedColour("--route-line-done", "#a9aeb4");
   const userLocation = resolvedColour("--color-info-strong", "#29b6f6");
   const bandInk = [
     resolvedColour("--price-band-cheap-ink", "#2c6b47"),
@@ -322,7 +310,9 @@ function readTokensFromStyles(): { tokens: Tokens; themed: boolean } {
       Number.parseFloat(token("--ink-stamp-tilt", "-1.5deg")) || -1.5,
     river: mapToken("river", "#2f6f8f"),
     riverBright: mapToken("riverBright", "#4f9ec4"),
-    routeLine: mapToken("routeLine", "#8b1a2b"),
+    routeLine: mapToken("routeLine", "#1f63ff"),
+    routeLineEdge,
+    routeLineDone,
     skyZenith: mapToken("skyZenith", "#0f1c16"),
     skyHorizon: mapToken("skyHorizon", "#b0813a"),
     buildingEmissive: mapToken("buildingEmissive", "#8f7d6b"),

@@ -149,6 +149,30 @@ describe("the get-there card, as a reader uses it", () => {
     expect(watchPosition).not.toHaveBeenCalled();
   });
 
+  it("discards a train delivered after 04:00 without resending the reader's point", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-13T03:59:59Z"));
+      await tap(LOCATION_SHARE_LABEL["today-last-train"]);
+      request.mockImplementationOnce(async () => {
+        const response = Response.json({
+          ...LAST_TRAIN,
+          generatedAt: new Date().toISOString(),
+          trains: [{ lineId: "victoria", lineName: "Victoria", clock: "00:32", pastMidnight: true }],
+        });
+        vi.setSystemTime(new Date("2026-12-13T04:00:03Z"));
+        return response;
+      });
+      await act(async () => getCurrentPosition.mock.calls[0]![0]({ coords: FIX } as GeolocationPosition));
+      await vi.waitFor(() => expect(text()).toContain("Check TfL before you go."));
+      expect(text()).not.toContain("00:32");
+      expect(sent().filter((url) => url.startsWith("/api/last-train"))).toHaveLength(1);
+      expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("opens the areas on a refusal, and answers for the area", async () => {
     await tap(LOCATION_SHARE_LABEL["today-last-train"]);
     await act(async () => getCurrentPosition.mock.calls[0]![1]!({ code: 1 } as GeolocationPositionError));

@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
-import type { WalkLegDistance, WalkRouteResponse } from "@/lib/walkRoute";
+import { reachesEveryStop, WALK_ROUTE_CLIENT_TIMEOUT_MS, WALK_ROUTE_MISSING, WALK_ROUTE_PART_MISSING, type WalkLegDistance, type WalkRouteResponse } from "@/lib/walkRoute";
 
 import {
   lineCoordsFromFeatureCollection,
@@ -13,7 +13,7 @@ import {
   type LngLat,
 } from "@/lib/routeMiniMap";
 import {
-  planCrawlRouteGeoJSON,
+  planCrawlRouteStops,
   planRouteAreaDescription,
   type PlanCrawlRouteStop,
   type ResolvedPlanCrawlRoute,
@@ -100,7 +100,10 @@ async function fetchStopCoords(
   };
 }
 
-type DrawnRoute = { line: LngLat[]; source: RouteSource; segments?: WalkRouteResponse["line"] };
+/** The street paths, or no line while there are none. A straight line would cross buildings. */
+type DrawnRoute = { line: LngLat[]; source: RouteSource; segments: WalkRouteResponse["line"] | null; missing?: boolean };
+const NO_LINE: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+const STOPS_ONLY: DrawnRoute = { line: [], source: "straight", segments: null };
 
 /** Use the venue index for swaps and the existing geometry for reorders. */
 function locallyResolvedRoute(
@@ -195,7 +198,7 @@ export default function PlanRouteMiniMap({
         if (!current) return;
         setResolved(local);
         setResolvedKey(stopsKey);
-        setDrawn({ line: local.coords, source: "straight" });
+        setDrawn(STOPS_ONLY);
         setDrawnKey(stopsKey);
       });
       return () => { current = false; };
@@ -212,7 +215,7 @@ export default function PlanRouteMiniMap({
       }
       setResolved(next);
       setResolvedKey(stopsKey);
-      setDrawn({ line: next.coords, source: "straight" });
+      setDrawn(STOPS_ONLY);
       setDrawnKey(stopsKey);
     });
     return () => controller.abort();
@@ -222,14 +225,20 @@ export default function PlanRouteMiniMap({
   useEffect(() => {
     if (!resolved || resolvedKey !== stopsKey) return;
     const controller = new AbortController();
+    const sayMissing = () => {
+      if (controller.signal.aborted) return;
+      setDrawn({ ...STOPS_ONLY, missing: true });
+      setDrawnKey(stopsKey);
+    };
     (async () => {
       try {
         const res = await fetch(
           `/api/walk-route?stops=${encodeURIComponent(stopsParam(resolved.coords))}`,
-          { signal: controller.signal, headers: { accept: "application/json" } },
+          { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(WALK_ROUTE_CLIENT_TIMEOUT_MS)]), headers: { accept: "application/json" } },
         );
         if (!res.ok) {
           discardBody(res);
+          sayMissing();
           return;
         }
         const body = (await res.json()) as Partial<WalkRouteResponse>;
@@ -237,15 +246,16 @@ export default function PlanRouteMiniMap({
           onLegsRef.current?.(resolved.venueIds, body.legs as WalkLegDistance[]);
         }
         const routed = lineCoordsFromFeatureCollection(body.line);
-        if (controller.signal.aborted || routed.length < 2) return;
+        if (controller.signal.aborted) return;
+        if (!body.line || routed.length < 2) return sayMissing();
         setDrawn({
           line: routed,
-          source: body.source === "ors" ? "ors" : "straight",
+          source: reachesEveryStop({ source: body.source ?? "straight", legs: body.legs }) ? "ors" : "straight",
           segments: body.line,
         });
         setDrawnKey(stopsKey);
       } catch {
-        /* keep straight segments */
+        sayMissing();
       }
     })();
     return () => controller.abort();
@@ -256,22 +266,18 @@ export default function PlanRouteMiniMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [resolved, resolvedKey, stopsKey],
   );
-  const localLine = useMemo<DrawnRoute | null>(
-    () => (localRoute ? { line: localRoute.coords, source: "straight" } : null),
-    [localRoute],
-  );
   const activeResolved = noWebGl ? null : resolvedKey === stopsKey ? resolved : localRoute;
-  const activeDrawn = drawnKey === stopsKey ? drawn : localLine;
+  const activeDrawn = drawnKey === stopsKey ? drawn : localRoute ? STOPS_ONLY : null;
 
   const sealedKey = sealedVenueIds.join(",");
-  const geo = useMemo(() => {
+  const routeStops = useMemo(() => {
     if (!activeResolved || !activeDrawn) return null;
     const sealed = sealedKey.split(",");
     const names = activeResolved.names.map((name, index) => sealed.includes(activeResolved.venueIds[index]!) ? "" : name);
-    return planCrawlRouteGeoJSON({ ...activeResolved, names }, activeDrawn.line, activeDrawn.source);
+    return planCrawlRouteStops({ ...activeResolved, names }, activeDrawn.line);
   }, [activeResolved, activeDrawn, sealedKey]);
 
-  if (!activeResolved || !activeDrawn || !geo) {
+  if (!activeResolved || !activeDrawn || !routeStops) {
     // The map holds its height while the stops are located, so the content
     // under it does not jump when the map arrives. It gives the space back only
     // once there is nothing to draw (no WebGL, or fewer than two located stops).
@@ -290,15 +296,18 @@ export default function PlanRouteMiniMap({
   }
 
   const mixed = activeDrawn.source === "straight"
-    && activeDrawn.segments?.features.some((feature) => feature.properties?.source === "ors");
+    && Boolean(activeDrawn.segments?.features.length);
   const count = activeResolved.coords.length;
   const title = activeResolved.areaDescription
     ? `Route map: ${count} stops ${activeResolved.areaDescription}`
     : `Route map: ${count} stops`;
-  const spokenStops = geo.routeStops.features.map((stop, index) => stop.properties?.name || `stop ${index + 1}`).join(", ");
+  const spokenStops = routeStops.features.map((stop, index) => stop.properties?.name || `stop ${index + 1}`).join(", ");
   const description = activeDrawn.source === "straight"
     ? `Approximate stop order between ${spokenStops}.`
     : `Walking route between ${spokenStops}.`;
+
+  const accuracy = activeDrawn.source === "ors" ? "The line shows the walk"
+    : mixed ? WALK_ROUTE_PART_MISSING : activeDrawn.missing ? WALK_ROUTE_MISSING : "Stops in order";
 
   const labelledBy = activeDrawn.source === "straight"
     ? `${titleId} ${accuracyId} ${descId}`
@@ -308,7 +317,7 @@ export default function PlanRouteMiniMap({
       <p id={titleId} className="planRouteMiniMap__title">
         {title}
       </p>{" "}
-      <p id={accuracyId} className="planRouteMiniMap__accuracy">{activeDrawn.source === "ors" ? "Solid lines show the walk." : mixed ? "Dashed lines are straight-line estimates." : "Dashed lines show the order, not the walk."}</p>
+      <p id={accuracyId} className="planRouteMiniMap__accuracy">{accuracy}.</p>
       {" "}
       <p id={descId} className="planRouteMiniMap__srOnly">
         {description}
@@ -317,8 +326,8 @@ export default function PlanRouteMiniMap({
         <PlanCrawlRouteMapCanvas
           drawKey={drawKey}
           stopCoords={activeResolved.coords}
-          routeLine={activeDrawn.segments ?? geo.routeLine}
-          routeStops={geo.routeStops}
+          routeLine={activeDrawn.segments ?? NO_LINE}
+          routeStops={routeStops}
           lineCoords={activeDrawn.line}
           attributionSlotRef={attributionSlotRef}
         />

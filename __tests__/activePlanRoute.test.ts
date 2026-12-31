@@ -5,7 +5,7 @@ import type { PlanStopDTO } from "@/lib/plan";
 import type { Venue } from "@/lib/venues";
 
 // Minimal Venue fixture — the mapper only needs id/name/lat/lng to be a Venue;
-// the map paint (routeToLine/routeToStops) reads the coordinates downstream.
+// the map paint (routeToStops) reads the coordinates downstream.
 function v(id: string, longitude: number, latitude: number): Venue {
   return { id, name: id, latitude, longitude } as Venue;
 }

@@ -3,14 +3,15 @@ import type * as maplibregl from "maplibre-gl";
 import type { LegOption, LegPart } from "@/lib/legOptions";
 import { lineColour } from "@/lib/tfl";
 
+import { basemapLabelFloor, directionsLayers, walkDots } from "./directionsLine";
 import type { SceneCtx } from "./buildScene";
 
 // The way to the next stop the reader chose in Night Mode ("Ways to get
 // there", lib/legRouteOnMap.ts), drawn on the map like a maps app draws
-// directions: a ride in its own TfL line colour on a white edge, a walk as a
-// row of dots, and a straight-line walk estimate as a thin dashed line, so it
-// never passes for a street route. It sits with the crawl route, under the
-// pins, and it never moves the camera.
+// directions: a ride in its own TfL line colour on a white edge, and a walk as
+// a row of dots. A walk with no street path is not drawn, because a straight
+// line would run through buildings. It sits with the crawl route, under the
+// labels and pins, and it never moves the camera.
 
 /** TfL's bus red, for a bus part (lib/tfl.ts LINE_COLOURS holds rail lines). */
 const BUS_RED = "#DC241F";
@@ -38,14 +39,14 @@ function legPartColour(part: LegPart): string | null {
 export function legRouteToLines(option: LegOption | null): GeoJSON.FeatureCollection {
   const features: GeoJSON.Feature[] = [];
   for (const part of option?.parts ?? []) {
-    if (part.path.length < 2) continue;
+    const walk = part.mode === "walking";
+    if (part.path.length < 2 || (walk && option!.estimate)) continue;
     const colour = legPartColour(part);
     features.push({
       type: "Feature",
       geometry: { type: "LineString", coordinates: part.path },
       properties: {
-        walk: part.mode === "walking",
-        estimate: option!.estimate,
+        walk,
         colour: colour ?? "",
       },
     });
@@ -60,8 +61,8 @@ export function buildLegRoute(ctx: SceneCtx) {
     map.addSource("leg-route", { type: "geojson", data });
   }
   const ride: maplibregl.FilterSpecification = ["==", ["get", "walk"], false];
-  const walk: maplibregl.FilterSpecification = ["all", ["==", ["get", "walk"], true], ["==", ["get", "estimate"], false]];
-  const estimate: maplibregl.FilterSpecification = ["all", ["==", ["get", "walk"], true], ["==", ["get", "estimate"], true]];
+  const walk: maplibregl.FilterSpecification = ["==", ["get", "walk"], true];
+  const underLabels = basemapLabelFloor(map);
   // The white edge under a ride, as a maps app draws it.
   addLayerOnce({
     id: "leg-route-casing",
@@ -70,7 +71,7 @@ export function buildLegRoute(ctx: SceneCtx) {
     filter: ride,
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": dark ? tokens.inkDeep : tokens.paper, "line-width": 10, "line-opacity": 0.95 },
-  });
+  }, underLabels);
   addLayerOnce({
     id: "leg-route-ride",
     type: "line",
@@ -78,23 +79,9 @@ export function buildLegRoute(ctx: SceneCtx) {
     filter: ride,
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": ["get", "colour"], "line-width": 6 },
-  });
-  // A walk TfL planned: a row of round dots along the street path.
-  addLayerOnce({
-    id: "leg-route-walk",
-    type: "line",
-    source: "leg-route",
-    filter: walk,
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": tokens.routeLine, "line-width": 5, "line-dasharray": [0, 1.8] },
-  });
-  // A straight-line estimate: thin and dashed, never mistaken for a street route.
-  addLayerOnce({
-    id: "leg-route-estimate",
-    type: "line",
-    source: "leg-route",
-    filter: estimate,
-    layout: { "line-cap": "butt", "line-join": "round" },
-    paint: { "line-color": tokens.routeLine, "line-width": 2.5, "line-dasharray": [2, 2], "line-opacity": 0.85 },
-  });
+  }, underLabels);
+  // A walk TfL planned: the dots of every other route, on the casing of the
+  // crawl line. They stay dots, because a solid blue line reads as a tube ride.
+  const [casing] = directionsLayers("leg-route-walk", "leg-route", tokens, dark, { filter: walk });
+  for (const layer of [casing!, walkDots("leg-route-walk", "leg-route", tokens, walk)]) addLayerOnce(layer, underLabels);
 }

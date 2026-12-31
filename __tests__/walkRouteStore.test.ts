@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   __resetWalkRouteStore,
   supabaseWalkRouteStore,
+  walkRouteStore,
 } from "@/lib/walkRouteStore";
 import type { LngLat } from "@/lib/walkRoute";
 
@@ -79,6 +80,13 @@ describe("supabaseWalkRouteStore", () => {
     await supabaseWalkRouteStore.putLeg(KEY, GEOM);
     expect(db.rows).toHaveLength(1);
     expect(await supabaseWalkRouteStore.getLeg(KEY)).toEqual(GEOM);
+  });
+
+  it("never answers with a leg routed before ferries were ruled out", async () => {
+    db.rows.push({ leg_key: KEY, coordinates: GEOM, expires_at: "2999-01-01T00:00:00Z" });
+    expect(await walkRouteStore().getLeg(KEY)).toBeNull();
+    await walkRouteStore().putLeg(KEY, GEOM);
+    expect(await walkRouteStore().getLeg(KEY)).toEqual(GEOM);
   });
 
   it("filters out an expired row on read", async () => {

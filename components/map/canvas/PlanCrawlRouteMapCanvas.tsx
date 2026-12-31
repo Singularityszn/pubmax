@@ -128,7 +128,7 @@ export default function PlanCrawlRouteMapCanvas({
     const drawRouteOnce = () => {
       const key = drawKeyRef.current;
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (!key || reduced || drawnRouteKeys.has(key)) return false;
+      if (!key || reduced || drawnRouteKeys.has(key) || routeRef.current.routeLine.features.length === 0) return false;
       drawnRouteKeys.add(key);
       cancelAnimationFrame(drawFrame);
       drawingRef.current = true;
@@ -212,6 +212,7 @@ export default function PlanCrawlRouteMapCanvas({
     stopsRef.current = fitPreviewRoute(map, routeRef.current);
     // Mid-draw, the animation's next frame reads the new line from `routeRef`.
     if (!drawingRef.current) syncPlanRoutePreviewScene(map, routeLine, stopsRef.current);
+    drawRef.current();
   }, [stopCoords, routeLine, routeStops, lineCoords]);
 
   useEffect(() => {

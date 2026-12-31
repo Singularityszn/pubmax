@@ -4,10 +4,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import recorded from "@/e2e/fixtures/soho-walk-route.json";
 import type { PubComparisonResponse, PubComparisonResultVenue, PubComparisonWalk } from "@/lib/pubComparison";
 
-// The recorded route starts at The Lyric. Use that public point in this test's
+// The walk is measured from door to door, so the points here are the ends of
+// the recorded route, which starts at The Lyric. Use that public point in this test's
 // meeting-point catalogue, without claiming it is a production landmark.
 vi.mock("@/lib/landmarks", () => ({ landmarks: [
-  { id: "recorded-soho-start", name: "Recorded Soho start", coordinates: [-0.134383, 51.5113] },
+  { id: "recorded-soho-start", name: "Recorded Soho start", coordinates: [-0.134407, 51.51133] },
 ] }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({
   user: null, handle: null, accountRevision: 0, providerAuthState: "signed-out",
@@ -16,8 +17,8 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/venueIndex", () => ({ lookupCanonicalVenue: async (id: string) => ({
   status: "found", canonicalId: id, slimVenue: {}, venue: {
     id, name: id === "venue-122cuu1" ? "The Queen's Head" : "The Devonshire",
-    kind: "pub", borough: "Westminster", lat: id === "venue-122cuu1" ? 51.5108 : 51.5106,
-    lng: id === "venue-122cuu1" ? -0.135402 : -0.135301,
+    kind: "pub", borough: "Westminster", lat: id === "venue-122cuu1" ? 51.510747 : 51.510559,
+    lng: id === "venue-122cuu1" ? -0.135393 : -0.135406,
   },
 }) }));
 vi.mock("@/lib/venuePriceIndex", () => ({ getPricedVenues: async () => [
@@ -95,10 +96,10 @@ it("renders recorded routed walks and the price-versus-walk difference, then reu
       return new Response(null, { status: 410 });
     }
     const { coordinates } = JSON.parse(String(init?.body));
-    expect(coordinates[0]).toEqual([-0.134383, 51.5113]);
-    expect([[-0.135402, 51.5108], [-0.135301, 51.5106]]).toContainEqual(coordinates[1]);
+    expect(coordinates[0]).toEqual([-0.134407, 51.51133]);
+    expect([[-0.135393, 51.510747], [-0.135406, 51.510559]]).toContainEqual(coordinates[1]);
     const full = recorded.line.features[0]!.geometry.coordinates;
-    const geometry = coordinates[1][1] === 51.5108 ? full.slice(0, 11) : full;
+    const geometry = coordinates[1][1] === 51.510747 ? full.slice(0, 11) : full;
     // Replay the recorded LineString through the real provider decoder. The
     // summary is deliberately incompatible with the shared walking pace.
     return Response.json({ type: "FeatureCollection", features: [{ type: "Feature",

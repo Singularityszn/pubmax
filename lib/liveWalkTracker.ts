@@ -46,7 +46,7 @@ export function trackLiveWalk(target: WalkTarget, onView: (view: LiveWalkView) =
     if (step.state !== state) {
       state = step.state;
       if (state.status === "arrived" || state.status === "refused") stop();
-      onView(liveWalkView(state));
+      onView(liveWalkView(state, to));
     }
     if (!step.effect) return;
     const { from, attempt } = step.effect;

@@ -19,14 +19,11 @@
 import { haversineKm } from "@/lib/haversine";
 import type { Poi } from "@/lib/pois";
 import type { Venue } from "@/lib/venues";
+import { legMinutes, WALK_KMH, walkMinutesInto, type RoutePace, type TimedStop } from "@/lib/walkMinutes";
 
-// Average human walking pace. 4.8 km/h is the standard "brisk adult walking
-// speed" figure (~3 mph) used by transport planning guidance (e.g. UK DfT
-// walking-time assumptions) — a reasonable, defensible default for a straight-
-// line estimate that's already generous to the walker (real pavement routes
-// are longer than straight-line, so this under-estimates time a little; we
-// label it "straight-line" rather than pretend otherwise).
-export const WALK_KMH = 4.8;
+// The pace and the minutes live in lib/walkMinutes.ts, because the map's first
+// view needs them and does not need the rest of this file.
+export { legMinutes, WALK_KMH, type RoutePace, type TimedStop };
 
 /** A leg longer than this many minutes is a long walk: the plan says to check transport. */
 export const LONG_WALK_MINUTES = 30;
@@ -36,12 +33,6 @@ export const ROUTED_WALK_TRANSPORT_BASIS = "openrouteservice foot-walking route 
 
 /** The transport basis a generated stop carries when its walk in came from the street-walk table. */
 export const STREET_WALK_TRANSPORT_BASIS = `street walk at ${WALK_KMH} km/h along mapped streets plus 5 minutes uncertainty per leg`;
-
-// Cheap "runner" toggle (story 25 nicety): a steady easy-run pace. One extra
-// constant, no new distance math — the same leg distances, a different pace.
-const RUN_KMH = 9;
-
-export type RoutePace = "walk" | "run";
 
 // How a leg's (or a whole route's) distance was measured. Absent is treated as
 // "straight-line" everywhere so pre-existing legs, and any summary that was
@@ -62,15 +53,6 @@ const ON_THE_WAY_CATEGORIES: ReadonlySet<Poi["category"]> = new Set([
 // comfortable short detour — close enough to glance at without leaving the
 // route, not a "you could sort of see it from here" stretch.
 export const ON_THE_WAY_KM = 0.25;
-
-/** A stop on a route. A generated plan has already timed the walk into it. */
-export type TimedStop = { walkMinutesFromPrevious?: number };
-
-/** Minutes for the walk into `stop`: the plan's own figure, so the map and the plan card agree. */
-export function walkMinutesInto(stop: TimedStop | undefined, km: number, pace: RoutePace = "walk"): number {
-  const timed = pace === "walk" ? stop?.walkMinutesFromPrevious : undefined;
-  return timed ?? legMinutes(km, pace);
-}
 
 export type RouteLeg = {
   /** Index into the route array of the leg's starting stop. */
@@ -98,19 +80,6 @@ export type RouteLegsSummary = {
    *  absent = straight-line (the default). */
   distanceBasis?: RouteDistanceBasis;
 };
-
-function paceKmh(pace: RoutePace): number {
-  return pace === "run" ? RUN_KMH : WALK_KMH;
-}
-
-// Minutes to cover `km` at `pace`, rounded UP to the next whole minute so a
-// leg never reads as "0 min walk" — even a very short hop costs a minute of
-// actually getting up and walking it.
-export function legMinutes(km: number, pace: RoutePace = "walk"): number {
-  if (!(km > 0)) return 0;
-  const hours = km / paceKmh(pace);
-  return Math.max(1, Math.ceil(hours * 60));
-}
 
 // Build the leg-by-leg breakdown for a route (an ordered stop list). Returns
 // one entry per adjacent pair — a route of N stops yields N-1 legs. An empty

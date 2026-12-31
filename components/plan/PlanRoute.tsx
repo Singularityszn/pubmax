@@ -169,8 +169,7 @@ export default function PlanRoute({
     <div className="planRoute">
       {copyOf ? <KeepPlanCopy {...copyOf} listedPints={listedPints} estimates={priceEstimates.estimates} /> : null}
       {/* Route card (T8): a read-only MapLibre preview of the crawl, numbered
-          stops on the walking line, straight-then-routed with the same
-          solid/dashed honesty rule as the big map. Tapping it opens the same
+          stops, and the walking line once its streets are known. Tapping it opens the same
           map deep link. Degrades to nothing when it can't locate ≥2 stops or
           WebGL2 is unavailable, so the deep link below always stands on its own. */}
       {stops.length >= 2 && !stops.some((stop) => stop.closure) ? (

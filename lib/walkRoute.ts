@@ -35,8 +35,8 @@ export const WALK_ROUTE_CLIENT_TIMEOUT_MS = 8_000;
 export const WALK_ROUTE_SERVER_DEADLINE_MS = WALK_ROUTE_CLIENT_TIMEOUT_MS - 2_000;
 
 // A crawl is 4-7 stops; cap the routable set so a crafted query can't fan out
-// into an unbounded burst of ORS calls. Legs past the first WALK_ROUTE_MAX_STOPS
-// draw straight with no cache or provider call, so the line still covers every stop.
+// into an unbounded burst of ORS calls. A leg past the first WALK_ROUTE_MAX_STOPS
+// gets no cache or provider call, so it is measured straight and never drawn.
 export const WALK_ROUTE_MAX_STOPS = 12;
 
 // Round coordinates to ~1m (5dp is ~1.1m at the equator) for a stable cache key.
@@ -54,7 +54,7 @@ export function legCacheKey(from: LngLat, to: LngLat): string {
   return `${roundCoord(from[0])},${roundCoord(from[1])}>${roundCoord(to[0])},${roundCoord(to[1])}`;
 }
 
-/** The two-point straight segment a leg falls back to with no router geometry. */
+/** The two ends of a leg with no street path. It gives a distance and is never drawn. */
 export function straightLegCoordinates(from: LngLat, to: LngLat): LngLat[] {
   return [
     [from[0], from[1]],
@@ -115,7 +115,7 @@ export function stopPairs(stops: LngLat[]): StopPair[] {
   return pairs;
 }
 
-/** The all-straight leg set — the keyless fail-soft base every route starts from. */
+/** Every leg with no street path: a measure of the walk, not a line for the map. */
 export function straightLegs(stops: LngLat[]): WalkLeg[] {
   return stopPairs(stops).map((pair) => ({
     fromIndex: pair.fromIndex,
@@ -123,21 +123,6 @@ export function straightLegs(stops: LngLat[]): WalkLeg[] {
     coordinates: straightLegCoordinates(pair.from, pair.to),
     source: "straight" as const,
   }));
-}
-
-// Join per-leg coordinate runs into one continuous path, dropping the duplicated
-// shared vertex where a leg's end meets the next leg's start (otherwise the
-// route carries a doubled point at every stop).
-function stitchLegCoordinates(legs: LngLat[][]): LngLat[] {
-  const out: LngLat[] = [];
-  for (const leg of legs) {
-    for (const coord of leg) {
-      const last = out[out.length - 1];
-      if (last && last[0] === coord[0] && last[1] === coord[1]) continue;
-      out.push(coord);
-    }
-  }
-  return out;
 }
 
 export function routeSource(legs: WalkLeg[]): WalkRouteSource {
@@ -171,52 +156,17 @@ export type WalkLegDistance = {
   source: WalkRouteSource;
   /** The point halfway along the drawn polyline, where the map's time bubble sits. */
   midpoint?: LngLat;
+  /** The line stops too far from a pub at one end, so its dots cannot reach it. */
+  apart?: true;
 };
 
-/** Per-leg measured distances, in leg order — polylineDistanceKm per leg. */
-export function legDistances(legs: WalkLeg[]): WalkLegDistance[] {
-  return legs.map((leg) => ({
-    fromIndex: leg.fromIndex,
-    toIndex: leg.toIndex,
-    distanceKm: polylineDistanceKm(leg.coordinates),
-    source: leg.source,
-    midpoint: polylineMidpoint(leg.coordinates),
-  }));
-}
+/** What the map, the plan and the live walk say, so one fault has one name. */
+export const WALK_ROUTE_PART_MISSING = "Part of the walking route is missing";
+export const WALK_ROUTE_MISSING = "No walking route";
 
-/** The point halfway along a polyline by distance, so it lies on the drawn path. */
-function polylineMidpoint(coordinates: LngLat[]): LngLat {
-  const first = coordinates[0] ?? [0, 0];
-  let left = polylineDistanceKm(coordinates) / 2;
-  for (let i = 1; i < coordinates.length; i += 1) {
-    const from = coordinates[i - 1]!;
-    const to = coordinates[i]!;
-    const km = haversineKm(from, to);
-    if (km >= left && km > 0) {
-      const t = left / km;
-      return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
-    }
-    left -= km;
-  }
-  return first;
-}
-
-// Keep a single feature when all legs share a line style.
-export function legsToLineString(legs: WalkLeg[]): GeoJSON.FeatureCollection<GeoJSON.LineString> {
-  const source = routeSource(legs);
-  const segments = source === "straight" && legs.some((leg) => leg.source === "ors")
-    ? legs
-    : [{ source, coordinates: stitchLegCoordinates(legs.map((leg) => leg.coordinates)) }];
-  return {
-    type: "FeatureCollection",
-    features: segments.flatMap(({ source, coordinates }) =>
-      coordinates.length < 2 ? [] : [{
-        type: "Feature",
-        properties: { source },
-        geometry: { type: "LineString", coordinates },
-      }],
-    ),
-  };
+/** True when the drawn line and its dots reach every stop. */
+export function reachesEveryStop({ source, legs }: Pick<WalkRouteResponse, "source"> & { legs?: readonly Partial<WalkLegDistance>[] }): boolean {
+  return source === "ors" && !legs?.some((leg) => leg.apart);
 }
 
 /** One turn of a routed walk: what to do at `coordinates[at]`. */
@@ -236,7 +186,7 @@ export type WalkRouteResponse = {
 
 // Local projection is adequate for short London walking segments. It measures
 // proximity only. It cannot establish a safe crossing, entrance or visibility.
-function distanceToSegmentMetres(point: LngLat, from: LngLat, to: LngLat): number {
+export function distanceToSegmentMetres(point: LngLat, from: LngLat, to: LngLat): number {
   const latitude = point[1] * Math.PI / 180;
   const xScale = 111_320 * Math.cos(latitude);
   const yScale = 111_320;

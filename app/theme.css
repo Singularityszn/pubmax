@@ -164,8 +164,8 @@ html[data-theme="dark"] {
   --map-sky-horizon: var(--brass);
   --map-building-emissive: #8f7d6b;
   --map-park-tint: #3f5c38;
-  /* Crawl walk-route line on the night basemap. */
-  --route-line: #ff6b5c;
+  /* The walking route on the night basemap. */
+  --route-line: #4f8cff;
 
   /* A top inset and dark shadow define elevated surfaces. */
   --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 16px 40px rgba(0, 0, 0, 0.55);

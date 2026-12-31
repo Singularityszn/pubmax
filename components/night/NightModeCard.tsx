@@ -71,6 +71,9 @@ import type {
   PlanStopDTO,
 } from "@/lib/plan";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import { CITIES, pointInCityBounds } from "@/lib/cities";
+import { currentTrainService } from "@/lib/tflDailyTimetable";
+import { useTrainServiceDay } from "@/lib/useTrainServiceDay";
 import { lastRideFetchUrl } from "@/lib/lastRide";
 import { useNightModeEndingOwner } from "@/lib/nightModeHandoff";
 import type { NightAreaSlug } from "@/lib/nightAreas";
@@ -501,6 +504,9 @@ function NightModeSheet({
     venueId: string;
     data: LastTrainSlim;
   } | null>(null);
+  const serviceEnd = useTrainServiceDay(() => {
+    setLastTrain((last) => last && { venueId: last.venueId, data: { station: null } });
+  });
   const [dragY, setDragY] = useState(0);
   const dragStart = useRef<number | null>(null);
   // Track the live drag distance in a ref too: a fast pointer-up can fire before
@@ -728,6 +734,9 @@ function NightModeSheet({
     [coords, lastTrain, plan, report, stopIndex],
   );
 
+  // Discard the previous stop's answer even when we return before the next read settles.
+  if (lastTrain && !currentTrain) setLastTrain(null);
+
   usePlanScheduledEnd(plan?.plan.startTime);
   const closures = new Map(plan ? planStopsAhead(plan, stops).map((stop) => [stop.position, stop.closure]) : []);
   const currentClosure = currentStop ? closures.get(currentStop.position) : null;
@@ -742,27 +751,23 @@ function NightModeSheet({
 
   const lateFood = useLateFood(plan?.context?.nightArea, currentStop?.venueId, currentCoord);
 
-  // Last-train for the current venue (London last-ride feed) — omitted entirely
-  // when we have no coords or the feed can't produce a station.
+  // Only a settled London read can give a train time or direct someone to TfL.
   useEffect(() => {
-    if (!currentCoord) return;
+    if (!currentCoord || !pointInCityBounds(currentCoord.lat, currentCoord.lng, CITIES.london)) return;
     const venueId = currentCoord.id;
     const url = lastRideFetchUrl("london", currentCoord.lat, currentCoord.lng);
     if (!url) return;
-    let active = true;
     const controller = new AbortController();
     fetch(url, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
       .then((body: LastTrainSlim | null) => {
-        if (active)
-          setLastTrain(body && body.station ? { venueId, data: body } : null);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [currentCoord]);
+        if (controller.signal.aborted) return;
+        const data = body?.station && currentTrainService(body, serviceEnd) ? body : { station: null };
+        setLastTrain({ venueId, data });
+      });
+    return () => controller.abort();
+  }, [currentCoord, serviceEnd]);
 
   // Fire night_mode_active once per plan per mount-session, when the card has a
   // real plan to show (R3 metrics rail — event already typed in lib/analytics).
@@ -1287,12 +1292,11 @@ function NightModeSheet({
         <p className="nightCard__loading">Loading tonight&rsquo;s route…</p>
       )}
 
-      {currentTrain?.decision && lastTrainLeaveBy ? (
-        <LastTrainLine
-          decision={currentTrain.decision}
-          stationName={currentTrain?.station?.name ?? null}
-        />
-      ) : null}
+      {currentTrain && (currentTrain.decision && lastTrainLeaveBy ? (
+        <LastTrainLine decision={currentTrain.decision} stationName={currentTrain.station?.name ?? null} />
+      ) : (
+        <TrainFallback />
+      ))}
 
       {nextStop ? (
         <button
@@ -1725,6 +1729,10 @@ function NightStopSignal({ signal }: { signal: PlanGetInStopDTO | null }) {
   );
 }
 
+function TrainFallback() {
+  return <div className="nightCard__train">Check TfL before you go.</div>;
+}
+
 function LastTrainLine({
   decision,
   stationName,
@@ -1743,7 +1751,7 @@ function LastTrainLine({
   const current = decisionAt(decision, new Date(now));
   const named = namedLastTrain(current);
   const leaveBy = Date.parse(current.leaveByIso ?? "");
-  if (Number.isNaN(leaveBy)) return null;
+  if (Number.isNaN(leaveBy)) return <TrainFallback />;
   const minsLeft = Math.trunc((leaveBy - now) / 60_000);
   const clock = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/London",
