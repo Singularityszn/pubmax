@@ -69,9 +69,9 @@ describe("the London base pubs the join reads", () => {
       byEntry.set(listing.listEntry, [...(byEntry.get(listing.listEntry) ?? []), id]);
     }
     const doubled = Object.fromEntries([...byEntry].filter(([, ids]) => ids.length > 1));
-    // Group C of Singularityszn/pubmax#2218 was the last: OpenStreetMap maps
-    // each pub twice, as a node and a way, and the base layer now ships the node.
-    expect(doubled).toEqual({});
+    // The Flask, Highgate is one pub the map still draws twice: a curated row
+    // and an OpenStreetMap way no curated venue owns. Both are the building.
+    expect(doubled).toEqual({ 1379053: ["venue-1cfwlot", "venue-uk-w810341396"] });
     expect(pack.listings["venue-uk-n316951209"]?.listEntry).toBe(1085864);
     expect(pack.listings["venue-uk-n213434643"]?.listEntry).toBe(1204809);
   });

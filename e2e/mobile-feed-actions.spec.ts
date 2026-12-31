@@ -13,12 +13,12 @@ const socialRoutes = [
   { path: "/activity", name: "Activity" },
   { path: "/messages", name: "Messages" },
   { path: `/messages/${id}`, name: "Conversation", role: "region" as const },
-  { path: "/social/leaderboard", name: "You and your mates" },
+  { path: "/social/leaderboard", name: "You and your friends" },
   { path: "/social/leagues", name: "Your leagues" },
   { path: `/social/leagues/${id}`, name: "League" },
   { path: "/social/leagues/join/ABCDEFGH", name: "Join a league" },
   { path: "/u/night_owl/people/following", name: "Following" },
-  { path: `/social/crews/${id}`, name: "This crew isn't open to you." },
+  { path: `/social/crews/${id}`, name: "You can't open this group." },
 ];
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -60,17 +60,17 @@ test("a signed-in reader claims a handle and returns to the same Social lane", a
   const path = "/social?feed=nearby&area=camden";
   const response = await page.goto(path);
   const html = await response?.text();
-  expect(html).toContain("Create your handle");
-  expect(html).not.toContain("Find a crawl to join");
+  expect(html).toContain("Choose a handle");
+  expect(html).not.toContain("Crawls you can join");
   const claim = page.getByRole("dialog");
   await expect(claim.getByLabel("Your handle")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Social", exact: true })).toHaveCount(0);
   await claim.getByLabel("Your handle").fill(handle);
-  await claim.getByRole("button", { name: "Claim handle" }).click();
+  await claim.getByRole("button", { name: "Save handle" }).click();
   await expect(page).toHaveURL(new RegExp("/social\\?feed=nearby&area=camden$"));
   await expect(page.getByRole("heading", { name: "Social", exact: true })).toBeVisible();
   const reloaded = await page.reload();
-  expect(await reloaded?.text()).toContain("Find a crawl to join");
+  expect(await reloaded?.text()).toContain("Crawls you can join");
   await expect(page.getByRole("heading", { name: "Social", exact: true })).toBeVisible();
 });
 

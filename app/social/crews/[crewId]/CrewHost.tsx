@@ -91,14 +91,14 @@ export default function CrewHost({ crew, openCrawl, requests, reviewing, busy, s
                   );
                 })}
               </ul>
-            ) : closed || left === 0 ? <NightNote icon={CircleCheck} tone="panel">The listing is off Vibes.</NightNote>
+            ) : closed || left === 0 ? <NightNote icon={CircleCheck} tone="panel">This is off Vibes.</NightNote>
               : <NightNote icon={Clock3} tone="panel">No requests waiting.</NightNote>}
           {requests.hasMore ? <p className="nightScreen__soft">More requests are waiting.</p> : null}
         </NightScreen>
       ) : (
         <NightScreen
           back={{ href: "/tonight", label: "Vibes" }}
-          status={closed ? { icon: LockKeyhole, label: "Closed" } : left === 0 ? { icon: UsersRound, label: "Full" } : { icon: Globe2, label: "In Vibes" }}
+          status={closed ? { icon: LockKeyhole, label: "Closed" } : left === 0 ? { icon: UsersRound, label: "Full" } : { icon: Globe2, label: "On Vibes" }}
           art={<SparePlacesArt quiz={quiz} />}
           titleRef={titleRef}
           title={closed ? "Places closed" : left === 0 ? `${quiz ? "Team" : "Group"} full` : openCrawlPlacesLine(left)}
@@ -115,7 +115,7 @@ export default function CrewHost({ crew, openCrawl, requests, reviewing, busy, s
           {facts}
           {closed || left === 0
             ? <NightNote icon={CircleCheck} tone="panel">This {team} is off Vibes. Your plan is still here.</NightNote>
-            : <NightNote icon={Globe2} tone="panel">Your {quiz ? "quiz" : "night"} is in Vibes. You choose who joins.</NightNote>}
+            : <NightNote icon={Globe2} tone="panel">Your {quiz ? "quiz" : "night"} is on Vibes. You choose who joins.</NightNote>}
           {note ? (
             <NightFact icon={LockKeyhole} title={note.note ?? "Add a meeting note"} detail={note.note ? `Only your ${team} sees this` : "Tell people where to find you"}
               label={note.note ? `Change your meeting note. ${note.note}` : undefined} onClick={() => setSheet("note")} />
@@ -124,11 +124,11 @@ export default function CrewHost({ crew, openCrawl, requests, reviewing, busy, s
       )}
 
       {sheet === "close" ? (
-        <NightSheet title="Close the listing?" onClose={() => setSheet(null)} actions={<>
-          <Button size="large" shape="pill" disabled={busy} onClick={() => { setSheet(null); onTakeRequests(false); }}>Close listing</Button>
-          <button type="button" className="nightAction" onClick={() => setSheet(null)}>Keep it open</button>
+        <NightSheet title="Stop taking requests?" onClose={() => setSheet(null)} actions={<>
+          <Button size="large" shape="pill" disabled={busy} onClick={() => { setSheet(null); onTakeRequests(false); }}>Stop requests</Button>
+          <button type="button" className="nightAction" onClick={() => setSheet(null)}>Cancel</button>
         </>}>
-          <p>It’ll disappear from Vibes. Everyone who’s in keeps their place.</p>
+          <p>It comes off Vibes. Everyone going keeps their place.</p>
         </NightSheet>
       ) : null}
       {sheet === "note" && note ? <MeetingNoteSheet note={note} team={team} onSave={onSaveNote} onClose={() => setSheet(null)} /> : null}
@@ -164,7 +164,7 @@ function MeetingNoteSheet({ note, team, onSave, onClose }: {
         <textarea rows={2} maxLength={CREW_MEETING_NOTE_MAX} value={draft} disabled={saving} onChange={(event) => setDraft(event.target.value)} />
       </label>
       {problem ? <p role="alert">{problem}</p> : null}
-      <NightNote icon={LockKeyhole}>Only people in your {team} see this. It never goes in Vibes.</NightNote>
+      <NightNote icon={LockKeyhole}>Only your {team} sees this. It never shows on Vibes.</NightNote>
     </NightSheet>
   );
 }

@@ -16,15 +16,15 @@ export type NearMeFilterView = {
 };
 
 /** A filter that only loaded pubs can answer says nothing about the rest of the city. */
-const NEAR_ME_LOADED_ONLY_NOTE = "We've only checked pubs loaded on the map. There could be others.";
+const NEAR_ME_LOADED_ONLY_NOTE = "Only pubs loaded on the map were checked.";
 
 const READING = {
-  hours: "Checking which pubs are still open…",
+  hours: "Checking opening times…",
   drinks: "Checking drink prices…",
 } as const;
 
 const unreadLine = (of: "hours" | "drinks") =>
-  of === "hours" ? LAST_ORDERS_FILTER_FAILED : "We could not read the drink prices just now.";
+  of === "hours" ? LAST_ORDERS_FILTER_FAILED : "Couldn't load drink prices.";
 
 /** Over a list of pubs: which of them the filters could check. */
 export function NearMeFilterNote({ filter }: { filter: NearMeFilterView | null }) {
@@ -32,7 +32,7 @@ export function NearMeFilterNote({ filter }: { filter: NearMeFilterView | null }
     const { of, state } = filter.read;
     return (
       <p className="nmnSub">
-        {state === "failed" ? unreadLine(of) : READING[of]} These pubs might not match your filters.
+        {state === "failed" ? unreadLine(of) : READING[of]} These may not match your filters.
       </p>
     );
   }
@@ -66,7 +66,7 @@ export default function NearMeEmptyAnswer({ place, filter, onRetry, onClear }: {
       <p>
         {unread
           ? unreadLine(read.of)
-          : onRetry ? `We could not read the pint prices ${place} just now.`
+          : onRetry ? `Couldn't load pint prices ${place}.`
             : `No recent pint prices ${place} match your filters.`}
       </p>
       {filter?.loadedOnly && !unread && !onRetry ? <p>{NEAR_ME_LOADED_ONLY_NOTE}</p> : null}

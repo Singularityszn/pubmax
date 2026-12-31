@@ -25,12 +25,12 @@ import { defined } from "@/__tests__/helpers/defined";
 // these assertions can never drift with the real data.
 const FIXTURE_CACHE = {
   // Matched to a venue row; has BOTH a century and a year → earliest (century)
-  // wins for `era`, and a Grade II* → listed must preserve the star.
+  // wins for `era`.
   "the old bell": [
     { source: "seed", fact: "A tavern here since the 15th century.", sourceRef: "https://ex/1" },
     { source: "wikipedia", fact: "The Old Bell is a Grade II* listed pub rebuilt in 1670.", sourceRef: "https://ex/2" },
   ],
-  // Matched; a plain Grade II, no year/century → era null, listed "II".
+  // Matched; no year/century → era null.
   "the new inn": [
     { source: "osm", fact: "A Grade II listed coaching inn on the green.", sourceRef: "https://ex/3" },
   ],
@@ -251,6 +251,8 @@ describe("buildHistoricPublication — internal language is quarantined", () => 
     expect(bell.facts).toHaveLength(1);
     expect(bell.hook).toBe("The Old Bell is a Grade II* listed pub rebuilt in 1670.");
     expect(JSON.stringify(bell)).not.toContain("reference stop");
+    // The register gives a grade. A sentence that claims one does not.
+    expect(bell.listed).toBeNull();
   });
 });
 

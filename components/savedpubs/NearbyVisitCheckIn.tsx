@@ -10,7 +10,7 @@ import { emitBeenHereChanged } from "@/lib/beenHere";
 
 const RankAfterVisitCard = lazyPanel(
   () => import("@/components/pubs/RankAfterVisitCard"),
-  "The ranking did not open.",
+  "The ranking didn't open.",
 );
 
 export default function NearbyVisitCheckIn({ venueId, pubName, handle, disabled, onStart }: {
@@ -39,7 +39,7 @@ export default function NearbyVisitCheckIn({ venueId, pubName, handle, disabled,
     setBusy(true);
     setReceipt(null);
     try {
-      if (!navigator.geolocation) throw new Error("This browser can't check your location. You can still save Been here.");
+      if (!navigator.geolocation) throw new Error("Can't check your location. You can still save Been here.");
       const position = await new Promise<GeolocationPosition>((resolve, reject) => {
         requestCurrentPosition(resolve, reject, { enableHighAccuracy: true, maximumAge: 0, timeout: 10_000 });
       });
@@ -55,12 +55,12 @@ export default function NearbyVisitCheckIn({ venueId, pubName, handle, disabled,
       }, { requiresIdentity: true });
       const body = await response.json();
       if (!response.ok || body?.checkedIn !== true) {
-        throw new Error(errorMessageFrom(body, "Couldn't confirm that check-in. Try again."));
+        throw new Error(errorMessageFrom(body, "Couldn't check in. Try again."));
       }
       const current = settle(true);
       emitBeenHereChanged();
       if (!current) return;
-      if (!controller.signal.aborted) setReceipt({ checkedIn: true, message: "Nearby visit checked. Saved to Been here." });
+      if (!controller.signal.aborted) setReceipt({ checkedIn: true, message: "Checked in. Saved to Been here." });
     } catch (error) {
       if (!controller.signal.aborted) setReceipt({
         checkedIn: false,
@@ -74,9 +74,9 @@ export default function NearbyVisitCheckIn({ venueId, pubName, handle, disabled,
   }
 
   return <div>
-    <p className="saveToListToast">Check in here using your location. We keep the pub and time, not your exact location.</p>
+    <p className="saveToListToast">Uses your location. We keep the pub and time, not your exact location.</p>
     <button type="button" className="saveToListChip" disabled={disabled || busy} onClick={() => void checkIn()}>
-      {busy ? "Checking nearby…" : "Check in nearby"}
+      {busy ? "Checking nearby…" : "Check in"}
     </button>
     {receipt ? <p className="saveToListToast" role="status">{receipt.message}</p> : null}
     {receipt?.checkedIn && pubName ? <RankAfterVisitCard visits={[{ venueId, venueName: pubName }]} /> : null}

@@ -1,12 +1,12 @@
 const UNSUPPORTED_DISCOVERY_PRICES = [
-  ["a glass of wine", "UNSUPPORTED_DRINK_PRICE_COMPARISON", /other drinks across pubs/i],
-  ["glasses of wine", "UNSUPPORTED_DRINK_PRICE_COMPARISON", /other drinks across pubs/i],
+  ["a glass of wine", "UNSUPPORTED_DRINK_PRICE_COMPARISON", /only compare pint prices.*check its other drinks/i],
+  ["glasses of wine", "UNSUPPORTED_DRINK_PRICE_COMPARISON", /only compare pint prices.*check its other drinks/i],
   ["a burger", "UNSUPPORTED_FOOD_PRICE_COMPARISON", /meal prices|dietary/i],
   ["burgers", "UNSUPPORTED_FOOD_PRICE_COMPARISON", /meal prices|dietary/i],
-  ["bottles of Coke", "UNSUPPORTED_PRICE_COMPARISON", /not prices for that item/i],
-  ["wine", "UNSUPPORTED_DRINK_PRICE_COMPARISON", /other drinks across pubs/i],
+  ["bottles of Coke", "UNSUPPORTED_PRICE_COMPARISON", /only compare pint prices.*check its drinks/i],
+  ["wine", "UNSUPPORTED_DRINK_PRICE_COMPARISON", /only compare pint prices.*check its other drinks/i],
   ["food", "UNSUPPORTED_FOOD_PRICE_COMPARISON", /meal prices|dietary/i],
-  ["Coke", "UNSUPPORTED_PRICE_COMPARISON", /not prices for that item/i],
+  ["Coke", "UNSUPPORTED_PRICE_COMPARISON", /only compare pint prices.*check its drinks/i],
 ] as const;
 
 export const QUALIFIED_PRICE_REQUESTS = UNSUPPORTED_DISCOVERY_PRICES.map(([subject, code, wording]) => ({

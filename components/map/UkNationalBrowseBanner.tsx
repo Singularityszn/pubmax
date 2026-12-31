@@ -26,7 +26,7 @@ export default function UkNationalBrowseBanner({
 
   const hiddenCopy = hidden ? hiddenOverviewCopy(hidden.kinds) : null;
   const copy = hiddenCopy ?? nationalBrowseCopy(placeName);
-  const label = hiddenCopy ? "Hidden venue types" : `${placeName} pub map`;
+  const label = hiddenCopy ? "Hidden types of place" : `${placeName} pub map`;
 
   const words = (
     <span className="ukPlaceArrivalCopy">

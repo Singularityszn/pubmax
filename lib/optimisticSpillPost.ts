@@ -124,7 +124,7 @@ export function buildOptimisticSpillDrop(input: OptimisticSpillInput): PintDropD
   const priceGbp = parsePrice(input.priceGbp);
   const hasPhoto = Boolean(input.pintPhotoUrl || input.venuePhotoUrl);
   const handle =
-    input.visibility === "anonymous" ? "a PUBMAXXER" : cleanString(input.handle) || "PUBMAXXER";
+    input.visibility === "anonymous" ? "a visitor" : cleanString(input.handle) || "a visitor";
 
   return {
     id: `optimistic-${input.clientRequestId}`,
@@ -148,7 +148,7 @@ export function buildOptimisticSpillDrop(input: OptimisticSpillInput): PintDropD
     ...(input.lastTrainDecision ? { lastTrainDecision: input.lastTrainDecision } : {}),
     optimistic: {
       state: hasPhoto ? "uploading" : "pending",
-      message: hasPhoto ? "Posting Spill, uploading photo" : "Posting Spill",
+      message: hasPhoto ? "Posting with photo" : "Posting",
       uploadProgress: hasPhoto ? 0 : null,
       canRetry: false,
       clientRequestId: input.clientRequestId,
@@ -255,7 +255,7 @@ export function markOptimisticSpillRetrying(
         ...entry.drop,
         optimistic: {
           state: hasPhoto ? "uploading" : "pending",
-          message: hasPhoto ? "Retrying Spill, uploading photo" : "Retrying Spill",
+          message: hasPhoto ? "Trying again with photo" : "Trying again",
           uploadProgress: hasPhoto ? 0 : null,
           canRetry: false,
           clientRequestId,
@@ -286,8 +286,8 @@ function failUnfinishedSpill(entry: StoredOptimisticSpill): StoredOptimisticSpil
       optimistic: {
         state: "failed",
         message: photoGone
-          ? "This Pint Drop was not sent and its photo is gone. Open the pub and post it again."
-          : "This Pint Drop was not sent. Retry to post it.",
+          ? "Price not sent, and its photo is gone. Open the pub and post it again."
+          : "Price not sent. Try again.",
         uploadProgress: null,
         canRetry: !photoGone,
         clientRequestId: entry.clientRequestId,
@@ -297,9 +297,9 @@ function failUnfinishedSpill(entry: StoredOptimisticSpill): StoredOptimisticSpil
 }
 
 const PHOTO_PREVIEW_GONE =
-  "Photo preview is no longer available. Open the composer and attach it again.";
+  "Your photo is gone. Add it again.";
 export const RETRY_DETAILS_GONE =
-  "Retry details are no longer available. Open the map and post it again.";
+  "Couldn't send that again. Open the pub and post it again.";
 
 function retryPhoto(field: "pint_photo" | "venue_photo" | "receipt_photo", url: string | null): File | null {
   if (!url?.startsWith("blob:")) return null;

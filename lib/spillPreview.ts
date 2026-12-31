@@ -47,28 +47,28 @@ export const DESTINATION_META: Record<SpillDestination, DestinationMeta> = {
     key: "tonight",
     label: "Tonight",
     visibility: "public",
-    helper: "Public tonight. On Social and the map.",
+    helper: "Everyone can see it, on Social and the map.",
     needsActiveRound: false,
   },
   round: {
     key: "round",
     label: "My Round",
     visibility: "public",
-    helper: "Adds this stop to your open Round.",
+    helper: "Everyone can see it. Adds this stop to your Round.",
     needsActiveRound: true,
   },
   family: {
     key: "family",
-    label: "Family Table",
+    label: "Family notes",
     visibility: "legacy",
-    helper: "Kept for the family. Off the public feed.",
+    helper: "Not in the public feed.",
     needsActiveRound: false,
   },
   ledger: {
     key: "ledger",
-    label: "Ledger",
+    label: "Notes",
     visibility: "legacy",
-    helper: "A legacy note on the pub's Ledger.",
+    helper: "On the pub's page, not in the feed.",
     needsActiveRound: false,
   },
 };
@@ -96,7 +96,7 @@ export function resolveDestination(
     return {
       visibility: meta.visibility,
       enabled: false,
-      helper: "Open a Round first to add this stop.",
+      helper: "Open a Round first.",
     };
   }
   return { visibility: meta.visibility, enabled: true, helper: meta.helper };
@@ -145,7 +145,7 @@ export type SpillPreviewInput = {
 };
 
 export type SpillPreviewModel = {
-  /** The @handle shown on the scrim — withheld to "a PUBMAXXER" when anonymous. */
+  /** The @handle shown on the scrim — withheld to "a visitor" when anonymous. */
   shownHandle: string;
   /** Single uppercase avatar initial (matches feedSpillAvatar). "?" when empty. */
   initial: string;

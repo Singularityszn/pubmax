@@ -33,7 +33,7 @@ function toolbar(query: string, ukBasePubs: UkBasePub[], searchPicked = false, u
     />,
   );
 }
-const noneMatch = (...input: Parameters<typeof toolbar>) => toolbar(...input).includes("No venues on this map match");
+const noneMatch = (...input: Parameters<typeof toolbar>) => toolbar(...input).includes("Nothing here matches");
 
 it("denies a match only when no place on the map has the name and the reader picked none", () => {
   expect(noneMatch("Nowhere Arms", [POLISH_BAR])).toBe(true);

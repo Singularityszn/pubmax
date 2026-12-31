@@ -112,12 +112,12 @@ test("a Memory is removed with the Moments inside it", async ({ page }) => {
   await expect(memoryRow).toContainText("Friday orbit");
 
   await memoryRow.getByRole("button", { name: "Remove", exact: true }).click();
-  await expect(memoryRow.getByText("Remove this Memory and every Moment in it?")).toBeVisible();
+  await expect(memoryRow.getByText("Remove this night and all its photos and notes?")).toBeVisible();
   expect(deleted.memories).toEqual([]);
 
   await memoryRow.getByRole("button", { name: "Remove for good" }).click();
   await expect(
-    page.getByText("Memory removed. Its Moments and their photos went with it."),
+    page.getByText("Night removed, with its photos and notes."),
   ).toBeVisible();
   expect(deleted.memories).toEqual([MEMORY_ID]);
   await expect(shelf).toHaveCount(0);

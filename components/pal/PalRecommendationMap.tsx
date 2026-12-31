@@ -13,7 +13,7 @@ import "./palChat.css";
 
 const MapCanvas = dynamic(() => import("@/components/map/PalRecommendationMapCanvas"), {
   ssr: false,
-  loading: () => <div className="palChatMapCanvas"><p className="palChatMapStatus">Loading the pub map…</p></div>,
+  loading: () => <div className="palChatMapCanvas"><p className="palChatMapStatus">Loading map…</p></div>,
 });
 
 /** These are choices, so the map draws pins without inventing a walking route. */
@@ -40,19 +40,19 @@ export default function PalRecommendationMap({ cards }: { cards: PalCard[] }) {
   }, [cards]);
 
   if (unavailable || (points && !points.length)) {
-    return <p className="palChatMapStatus" role="status">The map preview is unavailable. Open a pub below to see its location.</p>;
+    return <p className="palChatMapStatus" role="status">Couldn&rsquo;t load the map. Open a pub below to see where it is.</p>;
   }
   return (
     <section className="palChatMap" tabIndex={-1} aria-labelledby={titleId} aria-describedby={descriptionId}>
       <p id={titleId} className="palChatMapTitle">{points ? `${points.length} ${points.length === 1 ? "pub" : "pubs"} on the map` : "Your pubs on the map"}</p>
       <p id={descriptionId} className="palChatMapCaption">
-        {points?.map((point) => `${point.number}. ${point.name}`).join(" · ") ?? "Locating the pubs in this answer…"}
+        {points?.map((point) => `${point.number}. ${point.name}`).join(" · ") ?? "Loading map…"}
       </p>
       {points?.length ? (
         <CrawlPresentationBoundary fallback={null} onError={onUnavailable}>
           <MapCanvas points={points} onUnavailable={onUnavailable} />
         </CrawlPresentationBoundary>
-      ) : <div className="palChatMapCanvas"><p className="palChatMapStatus" role="status">Loading the pub map…</p></div>}
+      ) : <div className="palChatMapCanvas"><p className="palChatMapStatus" role="status">Loading map…</p></div>}
     </section>
   );
 }

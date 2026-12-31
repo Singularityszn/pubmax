@@ -69,7 +69,7 @@ export default function MorningReentryCard() {
   const sameCrew = crew?.sourcePlanId === night.planId && crew.names.length >= 2;
 
   return (
-    <section className="morningCard" role="dialog" aria-modal="false" aria-label="Last night's kept">
+    <section className="morningCard" role="dialog" aria-modal="false" aria-label="Last night is saved">
       <button
         type="button"
         className="morningCard__close"
@@ -84,10 +84,7 @@ export default function MorningReentryCard() {
           <Sunrise size={16} />
         </span>
         <div>
-          <p className="morningCard__eyebrow">Last night&rsquo;s kept</p>
-          <p className="morningCard__lede">
-            Open it when you want to remember why.
-          </p>
+          <p className="morningCard__eyebrow">Last night is saved</p>
         </div>
       </div>
 

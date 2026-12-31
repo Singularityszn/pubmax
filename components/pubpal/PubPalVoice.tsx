@@ -41,7 +41,7 @@ function PalVoicePanelSlot({ onStateChange, palName, signal, appearance, genome,
       {ready ? null : (
         <div className="palVoice">
           <div className="palVoiceStatus" role="status">
-            {loadFailed ? "Voice didn't load." : "Warming up voice"}
+            {loadFailed ? "Couldn't start voice." : "Starting voice"}
           </div>
           <div className="palVoiceActions">
             {loadFailed ? (
@@ -50,7 +50,7 @@ function PalVoicePanelSlot({ onStateChange, palName, signal, appearance, genome,
               </button>
             ) : null}
             <Link className="palVoiceWriteLink" href="/pal/chat">
-              <Send size={16} aria-hidden="true" /> Ask in writing
+              <Send size={16} aria-hidden="true" /> Type instead
             </Link>
           </div>
         </div>
@@ -61,9 +61,9 @@ function PalVoicePanelSlot({ onStateChange, palName, signal, appearance, genome,
 }
 
 const PAL_VOICE_UNAVAILABLE_LINE =
-  "Voice is unavailable just now. Ask me in writing and you'll get the same answers.";
+  "Voice isn't available. You can type instead.";
 const PAL_VOICE_MUTED_LINE =
-  "Voice is muted. Ask me in writing or turn voice back on when you want it.";
+  "Voice is muted. You can type instead.";
 
 /** The voice-off card: one honest line and the door that does work. */
 function PalVoiceOffline() {
@@ -74,7 +74,7 @@ function PalVoiceOffline() {
       </div>
       <div className="palVoiceActions">
         <Link className="palVoiceWriteLink" href="/pal/chat">
-          <Send size={16} aria-hidden="true" /> Ask in writing
+          <Send size={16} aria-hidden="true" /> Type instead
         </Link>
       </div>
     </div>
@@ -89,7 +89,7 @@ function PalVoiceMuted() {
       </div>
       <div className="palVoiceActions">
         <Link className="palVoiceWriteLink" href="/pal/chat">
-          <Send size={16} aria-hidden="true" /> Ask in writing
+          <Send size={16} aria-hidden="true" /> Type instead
         </Link>
       </div>
     </div>
@@ -114,11 +114,11 @@ function VoiceAvailabilityGate({ onStateChange, palName, signal, appearance, gen
     return (
       <div className="palVoice">
         <div className="palVoiceStatus" role="status">
-          Checking whether voice is on
+          Checking voice…
         </div>
         <div className="palVoiceActions">
           <Link className="palVoiceWriteLink" href="/pal/chat">
-            <Send size={16} aria-hidden="true" /> Ask in writing
+            <Send size={16} aria-hidden="true" /> Type instead
           </Link>
         </div>
       </div>

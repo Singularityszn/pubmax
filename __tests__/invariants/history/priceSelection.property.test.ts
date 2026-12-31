@@ -55,7 +55,7 @@ function pintRow(name: string, reading: Reading, index: number): VenuePrice {
 const newestDay = (rows: readonly Reading[]) => rows.map((row) => row.day).sort().at(-1) as string;
 
 describe("history: price selection", () => {
-  it("a listed price comes from the newest reading", async () => {
+  it("a price comes from the newest reading", async () => {
     const { bundlePricesForCategory } = await import("@/lib/ukPriceBundle");
     await check(fc.property(readings, (rows) => {
       const listed = bundlePricesForCategory(rows.map(wineRow), "wine").listed;

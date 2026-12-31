@@ -647,11 +647,11 @@ function startsAtField(
     : null;
 
   if (planValue && intakeValue) {
-    const differentTimes = "Your Plan and your guided answers have different start times.";
+    const differentTimes = "Your plan and your answers have different start times.";
     if (plan?.legacy) {
       if (planValue !== intakeValue) conflicts.push({
         code: "draft-overlap",
-        message: `${differentTimes} We kept the time already in your Plan.`,
+        message: `${differentTimes} We kept your plan's time.`,
         recoveryAction: "review-plan-details",
         kept: { startsAt: planValue },
         setAside: { startsAt: intakeValue },
@@ -665,8 +665,8 @@ function startsAtField(
     if (planValue !== intakeValue) conflicts.push({
       code: "draft-overlap",
       message: intakeWins
-        ? `${differentTimes} We used your guided answers because they are newer.`
-        : `${differentTimes} We used your Plan because it is newer.`,
+        ? `${differentTimes} We used your answers, which are newer.`
+        : `${differentTimes} We used your plan, which is newer.`,
       recoveryAction: "review-plan-details",
       kept: { startsAt: intakeWins ? intakeValue : planValue },
       setAside: { startsAt: intakeWins ? planValue : intakeValue },
@@ -725,7 +725,7 @@ function acceptedVenueField(
   if (route?.value.anchorVenueId && planVenueId && route.value.anchorVenueId !== planVenueId) {
     conflicts.push({
       code: "route-anchor-conflict",
-      message: "An earlier route starts at a different pub. Your Plan's first stop has not changed.",
+      message: "An older route starts at another pub. Your first stop hasn't changed.",
       recoveryAction: "restore-accepted-stop",
       kept: { venueId: planVenueId, venueName: knownVenueName(planVenueId, plan, route) },
       setAside: {
@@ -737,14 +737,14 @@ function acceptedVenueField(
   if (selectedVenueId && replaceAnchor) {
     if (accepted.value !== selectedVenueId) conflicts.push({
       code: "anchor-replaced",
-      message: "The pub you chose is now Stop 1.",
+      message: "Your pub is now stop 1.",
       recoveryAction: "restore-accepted-stop",
     });
     accepted = { value: selectedVenueId, source: "explicit-url" };
   } else if (selectedVenueId && accepted.value && selectedVenueId !== accepted.value) {
     conflicts.push({
       code: "inspection-not-anchor",
-      message: "You're looking at another venue. Your first stop hasn't changed.",
+      message: "This is another pub. Your first stop hasn't changed.",
       recoveryAction: "make-it-stop-1",
     });
   }
@@ -787,10 +787,10 @@ function addIntentPreservationConflict(
   if (!venueKept && details.length === 0) return;
   const sentences = [
     ...(venueKept
-      ? ["You already have a Plan, so we kept its first stop. The pub you picked was not added."]
+      ? ["You already have a plan. We kept its first stop and didn't add this pub."]
       : []),
     ...(details.length
-      ? [`${venueKept ? "We also kept" : "You already have a Plan, so we kept"} its ${details.join(" and ")}.`]
+      ? [`${venueKept ? "We also kept" : "You already have a plan. We kept"} its ${details.join(" and ")}.`]
       : []),
   ];
   conflicts.push({
@@ -811,7 +811,7 @@ function routeWithReplayState(
   let routeStale = route.value.routeStale;
   if (routeStale) conflicts.push({
     code: "route-proof-stale",
-    message: "This saved route has gone stale. Draft it again before you lock it in.",
+    message: "This route is out of date. Plan it again before you save.",
     recoveryAction: "regenerate-route",
   });
   if (
@@ -821,7 +821,7 @@ function routeWithReplayState(
     routeStale = true;
     conflicts.push({
       code: "operation-replay",
-      message: "You already saved this route in another tab.",
+      message: "This route is already saved in another tab.",
       recoveryAction: "regenerate-route",
     });
   }

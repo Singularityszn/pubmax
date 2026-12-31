@@ -32,10 +32,10 @@ export async function captureSocialVideoPoster(file: File): Promise<File> {
     canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
     canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
     const context = canvas.getContext("2d");
-    if (!context) throw new Error("The video cover could not be made.");
+    if (!context) throw new Error("Couldn't make a cover for that video.");
     context.drawImage(video, 0, 0, canvas.width, canvas.height);
     const image = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.72));
-    if (!image || image.size > 600_000) throw new Error("The video cover could not be made.");
+    if (!image || image.size > 600_000) throw new Error("Couldn't make a cover for that video.");
     return new File([image], "poster.jpg", { type: "image/jpeg" });
   } finally {
     video.removeAttribute("src");

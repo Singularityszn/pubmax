@@ -33,9 +33,9 @@ export function useCheckSavedChoice() {
       const profile = await readSavedNightProfile(controller.signal);
       if (controller.signal.aborted) return;
       if (valid(profile)) apply();
-      else setError("Your saved choices changed. Close and reopen this panel.");
+      else setError("Your choices changed. Close this and open it again.");
     } catch {
-      if (!controller.signal.aborted) setError("Could not check your saved choices. Try again.");
+      if (!controller.signal.aborted) setError("Couldn't check your choices. Try again.");
     } finally {
       if (request.current === controller) request.current = null;
       if (!controller.signal.aborted) setBusy(false);

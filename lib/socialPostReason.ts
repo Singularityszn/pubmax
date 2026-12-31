@@ -25,10 +25,10 @@ export type SocialPostReason = (typeof SOCIAL_POST_REASONS)[number];
 export const SOCIAL_POST_REASON_SUMMARY = "Why this post?";
 
 export const SOCIAL_POST_ORDER_LINE =
-  "Newest first. We don't rank posts by likes, and nobody can pay to be here.";
+  "Newest first. Nobody can pay to be here.";
 
 export const SOCIAL_POST_CONTROL_LINE =
-  "Mute or block someone on their profile to stop seeing their posts.";
+  "To stop seeing someone's posts, mute or block them on their profile.";
 
 type ReasonPost = Pick<SocialPostDTO, "ownedByViewer" | "visibility">;
 
@@ -42,7 +42,7 @@ export function socialPostReason(lane: SocialPostLane, post: ReasonPost): Social
 
 function ownAudience(visibility: SocialPostVisibility): string {
   if (visibility === "public") return "Anyone on Social can see it.";
-  if (visibility === "friends") return "Only your mates can see it.";
+  if (visibility === "friends") return "Only your friends can see it.";
   return "Only you can see it.";
 }
 
@@ -55,14 +55,14 @@ export function socialPostReasonLine(
     case "own_post":
       return `It's your post. ${ownAudience(context.visibility)}`;
     case "you_follow":
-      return `You follow @${context.handle} or they follow you. This post is public.`;
+      return `You follow @${context.handle}, or they follow you. This post is public.`;
     case "mutuals_only":
-      return `You and @${context.handle} follow each other, and this one is for mates only.`;
+      return `You and @${context.handle} are friends. Only friends can see this post.`;
     case "area_tag":
       return context.areaName
-        ? `It's a public post tagged ${context.areaName}.`
-        : "It's a public post tagged this area.";
+        ? `This public post is tagged ${context.areaName}.`
+        : "This public post is tagged in this area.";
     case "across_town":
-      return "It's a public post from across town.";
+      return "This is a public post.";
   }
 }

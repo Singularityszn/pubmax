@@ -90,13 +90,13 @@ export default function UnsupportedAreaPreview({
   const limited = variant === "limited";
 
   const factLine = limited
-    ? `We've got ${knownArea ?? "this area"}, but it's still lightly mapped.`
+    ? `We only have a few pubs in ${knownArea ?? "this area"} so far.`
     : knownArea
       ? `We haven't mapped pubs in ${knownArea} yet.`
       : nearest
-        ? "We don't have priced pubs right where you are yet."
+        ? "No pub prices near you yet."
         : onMap
-          ? "This list doesn't reach your area yet. Try the map."
+          ? "This list doesn't cover your area yet. Try the map."
           : "We don't cover this area yet.";
 
   const submit = useCallback(async () => {
@@ -122,7 +122,7 @@ export default function UnsupportedAreaPreview({
   }, [effectiveArea, email, nearest, source, state]);
 
   return (
-    <section className="uap" aria-label={onMap ? "Try the map" : "Area not covered yet"}>
+    <section className="uap" aria-label={onMap ? "Try the map" : "Not in this area yet"}>
       {/* ── Value first: the honest fact + the live alternative ─────────────── */}
       <p className="uapFact">{factLine}</p>
 
@@ -137,7 +137,7 @@ export default function UnsupportedAreaPreview({
           {nearest ? (
             <div className="uapNearest">
               <p className="uapNearestCopy">
-                Nearest we cover well is {nearest.patch.label}, {formatApproxKm(nearest.distanceKm)} away.
+                Nearest area with prices: {nearest.patch.label}, {formatApproxKm(nearest.distanceKm)} away.
               </p>
               <button
                 type="button"
@@ -148,7 +148,7 @@ export default function UnsupportedAreaPreview({
               </button>
             </div>
           ) : (
-            <p className="uapNearestCopy">Here&rsquo;s where we have the pints mapped:</p>
+            <p className="uapNearestCopy">Areas we cover:</p>
           )}
 
           <ul className="uapPatches" aria-label="Areas we cover">
@@ -167,7 +167,7 @@ export default function UnsupportedAreaPreview({
       <div className="uapAsk">
         {state === "done" ? (
           <p className="uapThanks" role="status">
-            Thanks, we have noted it{knownArea ? ` for ${knownArea}` : ""}.
+            Request sent{knownArea ? ` for ${knownArea}` : ""}.
           </p>
         ) : asking ? (
           <div className="uapForm">
@@ -186,7 +186,7 @@ export default function UnsupportedAreaPreview({
               </label>
             ) : null}
             <label className="uapField">
-              <span className="uapLabel">Email for a heads-up (optional)</span>
+              <span className="uapLabel">Email me when it’s covered (optional)</span>
               <input
                 type="email"
                 className="uapInput"
@@ -207,16 +207,16 @@ export default function UnsupportedAreaPreview({
             </button>
             {state === "error" ? (
               <p className="uapRetry" role="status">
-                Could not save that area. Try again.
+                Couldn’t send that. Try again.
               </p>
             ) : null}
           </div>
         ) : (
           <button type="button" className="uapAskBtn" onClick={() => setAsking(true)}>
             {limited
-              ? `Want more in ${knownArea ?? "this area"}? Tell us`
+              ? `Ask for more pubs in ${knownArea ?? "this area"}`
               : knownArea
-                ? `Tell us you want ${knownArea}`
+                ? `Ask us to cover ${knownArea}`
                 : "Ask us to cover your area"}
           </button>
         )}

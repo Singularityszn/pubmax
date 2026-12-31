@@ -29,7 +29,7 @@ export async function generateMetadata({
   return {
     title: loginPageTitle(parseArrivalIntent(first((await searchParams)[ARRIVAL_INTENT_PARAM]))),
     description:
-      "Sign in to PUBMAXX with email or a social account. Save prices, claim a handle, keep your nights.",
+      "Sign in to PUBMAXX or create an account.",
     robots: { index: false, follow: false },
     alternates: { canonical: "/login" },
   };

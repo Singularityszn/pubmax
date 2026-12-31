@@ -484,6 +484,14 @@ A typed map request without a live call is silent. Unmounting does not play a cu
 The cues use same-origin ElevenLabs sound effects, trimmed and levelled in
 `public/sounds/pal/`. If playback fails, the call can still continue.
 
+Safari on an iPhone lets a page start sound only for a few seconds after a tap.
+The microphone prompt and the voice grant often take longer. The SDK then opens
+audio that Safari keeps silent, and the call never starts. So the tap opens the
+two audio contexts and the player, and `palVoiceAudioUnlock.ts` hands them to the
+SDK when the call begins. Measured in Safari on the iOS 27.2 simulator with six
+seconds between tap and call: silent without this, audible with it.
+If the phone pauses the sound during a live call, **Hear** starts it again.
+
 The app passes `preferHeadphonesForIosDevices: true` to the ElevenLabs SDK.
 On iOS, the SDK requests a detected headphone microphone as its preferred input.
 Without a matching device, it uses the default microphone constraints.

@@ -112,7 +112,7 @@ it("the server head of a finished Plan never says how the night ended", async ()
   });
   expect(completed.ok).toBe(true);
   const html = renderToStaticMarkup(await PlanPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) }));
-  expect(html).toContain("That was the night");
+  expect(html).toContain("Night finished");
   expect(html).not.toContain("headed home");
-  expect(html).not.toContain("Open your recap");
+  expect(html).not.toContain("Open recap");
 });

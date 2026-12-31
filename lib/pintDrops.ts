@@ -144,7 +144,7 @@ export function validatePintDrop(input: unknown): ValidationResult {
   const raw = input as Record<string, unknown>;
 
   const venueId = cleanText(raw.venueId, 64);
-  if (!venueId) return { ok: false, error: "Choose a venue." };
+  if (!venueId) return { ok: false, error: "Choose a pub." };
 
   const handle = normalizeViewerHandle(cleanText(raw.handle, HANDLE_MAX));
   if (!handle) return { ok: false, error: "Add a contributor handle." };

@@ -33,7 +33,7 @@ import { useDeviceAccounts } from "@/components/auth/useDeviceAccounts";
 import { trackEvent } from "@/lib/analytics";
 import { prepareBrowserSignIn } from "@/lib/prepareBrowserSignIn";
 import { displayHandle, handleOnly } from "@/lib/handleDisplay";
-import { authAvatarInitials } from "@/lib/authAvatarInitials";
+import { avatarInitialFromHandle } from "@/lib/profileHandle";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import HeaderSignInReason from "@/components/auth/HeaderSignInReason";
 import SignInNavLink from "@/components/auth/SignInNavLink";
@@ -76,8 +76,8 @@ function addAccountLoginHref(pathname: string | null): Route {
 
 /**
  * What the nav may call this person, from the three sources that know: the
- * public profile they authored, the identity provider that signed them in, and
- * the handle they claimed. The email is the last resort for the trigger's
+ * public profile they authored, the handle they claimed, and then the identity
+ * provider that signed them in. The email is the last resort for the trigger's
  * accessible name and never the card's name, and never the letter on the chip:
  * a person who claimed a handle is not the first letter of their login.
  */
@@ -94,11 +94,11 @@ function accountIdentity(
   return {
     navName:
       card?.displayName
-      || providerName
       || (handle ? displayHandle(handle) : "")
+      || providerName
       || email
       || "Signed in",
-    cardName: card?.displayName || providerName || (handle ? handleOnly(handle) : "Your account"),
+    cardName: card?.displayName || (handle ? handleOnly(handle) : providerName || "Your account"),
     avatar: card?.avatarUrl ?? "",
   };
 }
@@ -292,7 +292,7 @@ export default function SignInButton({
       navigating = leaving === true && !signInError;
       if (ownsOperation() && !accountSignal.aborted && signInError) setError(signInError);
     } catch {
-      if (ownsOperation() && !accountSignal.aborted) setError("Sign-in could not be started. Try again.");
+      if (ownsOperation() && !accountSignal.aborted) setError("Couldn't start sign-in. Try again.");
     } finally {
       if (ownsOperation() && !navigating) {
         operationRef.current = null;
@@ -359,10 +359,10 @@ export default function SignInButton({
         handle={accountHandle ?? ""}
         avatarUrl={avatar}
         displayName={name}
-        initials={authAvatarInitials(name)}
+        initials={avatarInitialFromHandle(accountHandle ?? "", name)}
         className="authAvatarFallback"
         imageClassName="authAvatar"
-        size={28}
+        size={38}
         decorativeInitials
       />
     );
@@ -391,9 +391,6 @@ export default function SignInButton({
               aria-label={`Account options for ${name}`}
             >
               <span className="authCompactIcon" aria-hidden="true">{avatarControl}</span>
-              <span className="authCompactLabel">
-                <span>Account</span>
-              </span>
             </button>
             <AccountErrorNotice error={error} />
             {menuOpen ? (

@@ -50,7 +50,7 @@ export default function VenueGettingThere({
       locationRequestStatus === "requesting"
         ? "Finding your location."
         : locationRequestStatus === "unavailable"
-          ? "Location unavailable. You can try sharing it again."
+          ? "Couldn't get your location. Try again."
           : "";
     return (
       <section className="venueGettingThere" aria-label="Getting there">
@@ -59,8 +59,7 @@ export default function VenueGettingThere({
           {locationStatusMessage}
         </span>
         <p className="venueGettingThere__privacy">
-          PUBMAXX won&rsquo;t save it. An approximate point is sent to CityMCP for
-          routes. You can open the venue in Maps without sharing your location.
+          We don&rsquo;t save your location. We send your rough location to CityMCP for routes.
         </p>
         <button
           type="button"
@@ -72,8 +71,8 @@ export default function VenueGettingThere({
           {locationRequestStatus === "requesting"
             ? "Finding your location…"
             : locationRequestStatus === "unavailable"
-              ? "Try sharing location again"
-              : "Share location for travel times"}
+              ? "Try again"
+              : "Use my location"}
         </button>
         <a
           className="venueGettingThere__venueMaps"
@@ -81,10 +80,10 @@ export default function VenueGettingThere({
           onClick={() => countVenueSignal(venueId, "directions")}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Open venue in Google Maps without sharing your location"
+          aria-label="Open in Google Maps without sharing your location"
         >
           <Navigation size={ICON_SIZE.inline} aria-hidden="true" />
-          Open venue in Maps
+          Open in Maps
         </a>
       </section>
     );
@@ -140,7 +139,7 @@ export default function VenueGettingThere({
               {journey.status === "loading"
                 ? "Checking…"
                 : journey.bestSummary ??
-                  (showTflEmpty ? "No TfL itinerary just now" : "Checking…")}
+                  (showTflEmpty ? "No TfL route" : "Checking…")}
             </span>
           </span>
         ) : null}
@@ -151,14 +150,13 @@ export default function VenueGettingThere({
           className="venueGettingThere__retry"
           onClick={journey.retry}
         >
-          Retry routes
+          Try again
         </button>
       ) : null}
       <p className="venueGettingThere__privacy">
-        PUBMAXX doesn&rsquo;t save this location. CityMCP receives an approximate
-        point for each route. Forget clears it from this page, but cannot undo
-        an already sent request or browser permission. Maps shares it with Google
-        only when opened.
+        We don&rsquo;t save your location. We send your rough location to CityMCP for each route.
+        Forget clears it here, but not requests already sent or your browser permission.
+        Google gets it only if you open Maps.
       </p>
     </section>
   );

@@ -44,7 +44,7 @@ import { buildTodayPintsIndex, type TodayPintsIndex } from "./todayPints";
 export const metadata: Metadata = {
   title: "Today in London",
   description:
-    "Your day in London: work spots, a coffee, lunch at a pub, a quiet pint, the weather, how you'll get home, and one sourced pub fact.",
+    "Work spots, coffee, pub lunches, quiet pints, the weather and your last train home.",
   alternates: { canonical: "/today" },
   robots: { index: false, follow: false },
 };

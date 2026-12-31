@@ -7,7 +7,7 @@ import SampleSkeleton from "@/components/ui/sample-skeleton";
 
 export function InboxLoading() {
   return <>
-    <p className="conversationPreview">With you in a sec.</p>
+    <p className="conversationPreview">Loading…</p>
     <SampleSkeleton label="Loading conversations">
       <ul className="conversationList">
         {[0, 1, 2].map(row => <li key={row} className="conversationItem">
@@ -26,7 +26,7 @@ export function InboxLoading() {
 
 export function ThreadLoading() {
   return <>
-    <p className="sr-only">With you in a sec.</p>
+    <p className="sr-only">Loading…</p>
     <SampleSkeleton label="Loading messages">
       <ul className="threadMessages">
         {[0, 1, 2].map(row => <li key={row} className={`messageRow${row === 1 ? " messageRowMine" : ""}`}>

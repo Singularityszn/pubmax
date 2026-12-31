@@ -18,7 +18,7 @@ export default function PintIndexEditions({
   if (editions.length === 0) return null;
 
   return (
-    <ul className="pintIndexBoroughLinks" aria-label="Dated editions of the London Pint Index">
+    <ul className="pintIndexBoroughLinks" aria-label="Past months of the London Pint Index">
       {editions.map((edition) => {
         const label = pintIndexMonthLabel(edition.archive.month);
         const corrected = edition.archive.revision > 1;

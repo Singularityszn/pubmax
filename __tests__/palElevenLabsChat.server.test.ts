@@ -171,7 +171,7 @@ const toolTurnPayload = {
         venueId: "london-a",
         title: "The Crown",
         place: "Soho",
-        note: "Listed pint.",
+        note: "Pint.",
         price: 4.8,
       },
     ],
@@ -279,7 +279,7 @@ describe("runPalElevenLabsChatTurn", () => {
   it.each([
     "Cheap pints near Soho",
     "Cheapest decent pint for a quick one after work",
-    "Find me three pubs near Soho with listed pint prices. Show the source dates and the map.",
+    "Find me three pubs near Soho with pint prices. Show the source dates and the map.",
   ])("answers local pint discovery when the provider is unavailable: %s", async (query) => {
     vi.stubEnv("TYPESAFE_API_KEY", "unused-test-key");
     const deniedFetch = vi.fn(offlineFetch);
@@ -370,11 +370,11 @@ describe("runPalElevenLabsChatTurn", () => {
   });
 
   it.each([
-    ["Cheapest vegan food in Camden", "I can't compare meal prices or check dietary options yet. I can help you find pubs with food."],
-    ["Cheapest vegan curry in Camden", "I can compare listed pint prices, but not prices for that item yet. Ask about pints or name a pub to check its recorded drinks."],
-    ["Cheapest pub lunch in Camden", "I can't compare meal prices or check dietary options yet. I can help you find pubs with food."],
-    ["How much is a pint and food at The Lamb?", "I can't compare meal prices or check dietary options yet. I can help you find pubs with food."],
-    ["Costs for burgers in Camden", "I can't compare meal prices or check dietary options yet. I can help you find pubs with food."],
+    ["Cheapest vegan food in Camden", "I can find pubs with food, but can't compare meal prices or check dietary options yet."],
+    ["Cheapest vegan curry in Camden", "I can only compare pint prices across pubs. Ask about pints, or name a pub to check its drinks."],
+    ["Cheapest pub lunch in Camden", "I can find pubs with food, but can't compare meal prices or check dietary options yet."],
+    ["How much is a pint and food at The Lamb?", "I can find pubs with food, but can't compare meal prices or check dietary options yet."],
+    ["Costs for burgers in Camden", "I can find pubs with food, but can't compare meal prices or check dietary options yet."],
   ])("refuses configured %s before starting a provider session", async (query, message) => {
     wsState.storeFilled = false;
     wsState.replyScript = [
@@ -459,7 +459,7 @@ describe("runPalElevenLabsChatTurn", () => {
       conversationId: expect.stringMatching(/^conv_pal[A-Za-z0-9]{32}$/),
       toolsUsed: ["venue_drinks"],
     });
-    expect(outcome.ok && outcome.message).toMatch(/listed pub/i);
+    expect(outcome.ok && outcome.message).toMatch(/Name a pub/i);
     expect(fetch).not.toHaveBeenCalled();
     expect(wsState.socketsOpened).toBe(0);
     // The clarifying answer keeps its thread, so naming the pub next continues it.
@@ -600,7 +600,7 @@ describe("runPalElevenLabsChatTurn", () => {
         NOTHING_CONFIRMED,
         "What my own logs say about my taste. It is my history, never a fact about a pub or tonight's price:",
         "- I have logged 5 visits to 2 pubs, most recently The Crown on 9 Oct.",
-        "- My usual patches: Soho.",
+        "- My usual areas: Soho.",
         "- Pubs I keep going back to: The Crown.",
         "- Drinks I logged a price for: Guinness. A logged price is not proof of what I drank.",
         "- I usually pay about £5.80 a pint. That is my habit, not a price at any pub.",

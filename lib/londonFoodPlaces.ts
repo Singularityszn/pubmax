@@ -112,7 +112,7 @@ export function isFoodPlacePriceSubtype(subtypeId: unknown): boolean {
 
 /** The sentence a refused counter price reads, on both sides of the wire. */
 export const FOOD_PLACE_PRICE_REFUSAL =
-  "Here you can log a Coke Zero or a Diet Coke, nothing else.";
+  "You can only log Coke Zero or Diet Coke here.";
 
 /**
  * Why a price at a London counter is refused, or null when the lane admits it.

@@ -91,7 +91,7 @@ export function ChooseAreaDesktopDialog({
       <button
         type="button"
         className="chooseAreaDesktopScrim"
-        aria-label={area ? "Close area" : "Close choose area"}
+        aria-label={area ? "Close area" : "Close areas"}
         onClick={onClose}
       />
       <div
@@ -116,7 +116,7 @@ export function ChooseAreaDesktopDialog({
           <button
             type="button"
             className="chooseAreaDesktopClose"
-            aria-label={area ? "Close area" : "Close choose area"}
+            aria-label={area ? "Close area" : "Close areas"}
             onClick={onClose}
           >
             <X size={ICON_SIZE.control} aria-hidden="true" />

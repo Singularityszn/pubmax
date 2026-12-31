@@ -37,9 +37,9 @@ export default function OpenTableCard({ table }: { table: FeaturedOpenTable }) {
         </p>
       ) : null}
       <Link className="socialOpenTableAction" prefetch={false} href={`/social/crews/${table.crewId}`}>
-        View this night
+        View crawl
       </Link>
-      <p className="socialAlternativeMeta openTableSmallPrint">Buy your own. Alcohol is optional.</p>
+      <p className="socialAlternativeMeta openTableSmallPrint">Everyone buys their own. You don&rsquo;t have to drink alcohol.</p>
     </section>
   );
 }

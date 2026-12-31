@@ -69,10 +69,10 @@ export async function GET(request: Request) {
           ? `${crawl.venueIds.length}-stop crawl · ${city.tagline}`
           : city.tagline,
         72,
-        "Price-aware pub crawls",
+        "Pub prices and crawls",
         { collapseWhitespace: true },
       )
-    : clampOgText(city.tagline, 72, "Price-aware pub crawls", {
+    : clampOgText(city.tagline, 72, "Pub prices and crawls", {
         collapseWhitespace: true,
       });
   // Crawl name wins over band chip when both are present (share URLs often carry both).

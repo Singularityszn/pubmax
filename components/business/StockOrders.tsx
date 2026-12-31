@@ -152,7 +152,7 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
               </ul>
             )}
             {compare(entry, item, held)}
-            {showActions && !ready ? <p role="status">You can share an order once we can save it.</p> : null}
+            {showActions && !ready ? <p role="status">Save the order before you share it.</p> : null}
             {showActions && ready && comparing !== item ? (
               <OrderActions markSent={order && order.status === "draft" ? () => void move(order, "sent") : null}
                 whatsapp={(className, words) => (
@@ -184,7 +184,7 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
         );
       })}
       {shown.some((entry) => entry.kind === "draft" || isOpenOrder(entry.order.status))
-        ? <p>You send each order. We never place an order, contact a supplier or handle money.</p> : null}
+        ? <p>You send each order yourself. We never contact suppliers or handle money.</p> : null}
       {earlier.length > 0 ? (
         <details className="businessEarlier">
           <summary>Earlier orders</summary>

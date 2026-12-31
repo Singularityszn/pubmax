@@ -647,7 +647,7 @@ describe("Plan public HTTP contract", () => {
     }), ctx(body.plan.plan.id));
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
-      error: "Choose a valid crew status.", code: "PLAN_PRESENCE_INVALID", retryable: false,
+      error: "Choose a valid status.", code: "PLAN_PRESENCE_INVALID", retryable: false,
     });
   });
 

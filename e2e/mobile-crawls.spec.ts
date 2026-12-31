@@ -87,7 +87,7 @@ test.describe("mobile Crawls surfaces", () => {
     }
 
     await expectTappable(
-      page.getByRole("link", { name: "Build your own crawl on the map" }),
+      page.getByRole("link", { name: "Build your own crawl" }),
       "build your own crawl action",
     );
     await expectNoHorizontalOverflow(page);

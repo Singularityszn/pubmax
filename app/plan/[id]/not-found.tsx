@@ -28,16 +28,14 @@ export default function PlanNotFound(): React.JSX.Element {
       <SiteNav />
       <header className="planPage__masthead">
         <span>Plan</span>
-        <span>London · Tonight</span>
       </header>
 
       <EmptyState
-        title="This plan has closed"
+        title="Plan not found"
         pageHeading
-        action={<Link prefetch={false} href="/plan">Start your own plan</Link>}
+        action={<Link prefetch={false} href="/plan">Plan a night</Link>}
       >
-        The link&rsquo;s expired, or the plan was never here. Ask whoever sent it
-        for a fresh link, or put your own night in order and send one back.
+        The link may have expired. Ask whoever sent it for a new one.
       </EmptyState>
     </main>
   );

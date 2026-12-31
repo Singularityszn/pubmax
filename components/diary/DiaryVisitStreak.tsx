@@ -16,8 +16,8 @@ export default function DiaryVisitStreak({ entries }: { entries: DiaryEntryDTO[]
     <section className="diaryStreak" aria-labelledby="diary-streak-title">
       <CalendarDays aria-hidden="true" size={24} />
       <div>
-        <h3 id="diary-streak-title">Longest visit streak</h3>
-        <p className="diaryStreak__count"><strong>{streak.weeks}</strong> weeks running</p>
+        <h3 id="diary-streak-title">Most weeks in a row</h3>
+        <p className="diaryStreak__count"><strong>{streak.weeks}</strong> weeks</p>
         <p className="diaryStreak__dates">{dateRange.formatRange(first, last)}</p>
       </div>
     </section>

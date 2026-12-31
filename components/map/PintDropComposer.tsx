@@ -310,9 +310,9 @@ function AccountPintDropComposer({
       <form
         className="dropComposer spillComposer"
         aria-busy="true"
-        aria-label="Pint Drop composer"
+        aria-label="Log a price"
       >
-        <p className="description muted">Loading saved Pint Drop draft...</p>
+        <p className="description muted">Loading your draft…</p>
       </form>
     );
   }
@@ -365,7 +365,7 @@ function AccountPintDropComposer({
     <form
       ref={formRef}
       className="dropComposer spillComposer"
-      aria-label="Pint Drop composer"
+      aria-label="Log a price"
       onSubmit={(event) => {
         if (holdsSubmit(event)) return;
         if (signedOutGate) {
@@ -385,13 +385,12 @@ function AccountPintDropComposer({
       }}
     >
       <div className="spillComposerIntro">
-        {signedOutGate ? null : <span className="spillComposerEyebrow">Drop a pint here</span>}
         <strong>{venueName ?? "This pub"}</strong>
         {signedOutGate ? (
           <p className="spillSignedOutNote">{SPILL_SIGNED_OUT_DOOR_LINE}</p>
         ) : null}
         {draftCleared ? (
-          <p className="spillSignedOutNote" role="status">We cleared an unfinished price from this tab to keep it private.</p>
+          <p className="spillSignedOutNote" role="status">We cleared an unfinished price to keep it private.</p>
         ) : null}
       </div>
 
@@ -473,7 +472,7 @@ function AccountPintDropComposer({
               if (venuePhoto) removePhoto("venue");
             }}
           >
-            <RefreshCw size={ICON_SIZE.inline} /> New shot
+            <RefreshCw size={ICON_SIZE.inline} /> Remove photos
           </button>
         ) : null}
         {dropMsg ? (
@@ -484,7 +483,7 @@ function AccountPintDropComposer({
       {needsAccount ? (
         <>
           <p className="spillCaptureWhy">
-            {signedOutGate ? "Add a bill or photo after you sign in." : "Add a bill or photo after you choose a handle."}
+            {signedOutGate ? "Sign in to add a photo." : "Choose a handle to add a photo."}
           </p>
           {ratingField}
         </>
@@ -499,7 +498,7 @@ function AccountPintDropComposer({
         onClick={() => setExtrasOpen((open) => !open)}
       >
         <ChevronDown size={16} aria-hidden="true" />
-        {canAttachPhotos ? SPILL_EXTRAS_TOGGLE_LABEL : "Add a story"}
+        {canAttachPhotos ? SPILL_EXTRAS_TOGGLE_LABEL : "Add a note"}
       </button>
 
       {extrasOpen ? (
@@ -550,8 +549,8 @@ function AccountPintDropComposer({
           {/* Notes obey the lane chosen above. A photo is served by link, and a
               link can be passed on, so the photo warning holds in every lane. */}
           <p className="consentNote">
-            Notes follow the audience you choose.
-            {canAttachPhotos ? " Anyone with a photo’s link can open it, so only upload photos you’re happy to share." : null}
+            Only the people you choose see your note.
+            {canAttachPhotos ? " Anyone with a photo’s link can open it." : null}
           </p>
         </div>
       ) : null}

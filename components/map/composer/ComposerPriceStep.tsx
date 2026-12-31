@@ -75,7 +75,7 @@ export function ComposerPriceStep({
     <div ref={stepRef} className="spillPriceStep" data-testid="spill-price-step">
       <div className="priceField">
         <label className="priceFieldLabel" htmlFor={priceInputId}>
-          What did it cost?
+          What did you pay?
         </label>
         <div className="priceStepper">
           <button

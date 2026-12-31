@@ -37,6 +37,12 @@ describe("Pub Pal London work spot search", () => {
     }
   });
 
+  it("warns when it does not know which places have Wi-Fi", async () => {
+    const result = await toolFindDesk({ area: "Clapham" }, { ...context, query: "Work spots with wifi in Clapham" });
+    expect(result.cards.some((card) => card.workSpot?.amenityLines.includes("Wi-Fi not known"))).toBe(true);
+    expect(result.answerHint).toContain("We don't know if some of these have Wi-Fi.");
+  });
+
   it("keeps verified access caveats for a London work spot from the shared parser", async () => {
     const loaded = await loadLondonDeskPack();
     const secondHome = loaded.venues.find((venue) => venue.id === "venue-osm-w217340531");

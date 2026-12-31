@@ -74,8 +74,8 @@ describe("SaveCrawlStory anonymous persistence", () => {
     });
 
     const openButton = Array.from(container.querySelectorAll("button"))
-      .find((button) => button.textContent?.includes("Save as story"));
-    if (!openButton) throw new Error("Save as story button missing.");
+      .find((button) => button.textContent?.includes("Save this crawl"));
+    if (!openButton) throw new Error("Save this crawl button missing.");
     await act(async () => openButton.click());
 
     const saveButton = Array.from(container.querySelectorAll("button"))
@@ -106,8 +106,8 @@ async function openAndSave(stops: Array<{ venueId: string; name: string; priceGb
     root.render(createElement(SaveCrawlStory, { stops }));
   });
   const openButton = Array.from(container.querySelectorAll("button"))
-    .find((button) => button.textContent?.includes("Save as story"));
-  if (!openButton) throw new Error("Save as story button missing.");
+    .find((button) => button.textContent?.includes("Save this crawl"));
+  if (!openButton) throw new Error("Save this crawl button missing.");
   await act(async () => openButton.click());
   const saveButton = Array.from(container.querySelectorAll("button"))
     .find((button) => button.textContent?.includes("Save a permanent link"));

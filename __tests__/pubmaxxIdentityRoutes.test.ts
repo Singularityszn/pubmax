@@ -111,7 +111,7 @@ describe("PUBMAXX handle APIs", () => {
       expect(response.status).toBe(400);
       expect(await response.json()).toEqual({
         reason: "reserved",
-        error: "That handle is not available.",
+        error: "That handle isn't available.",
         code: "INVALID_REQUEST",
         retryable: false,
       });
@@ -299,7 +299,7 @@ describe("PUBMAXX handle APIs", () => {
       expect(response.status).toBe(400);
       expect(await response.json()).toEqual({
         reason: "reserved",
-        error: "That handle is not available.",
+        error: "That handle isn't available.",
         code: "INVALID_REQUEST",
         retryable: false,
       });

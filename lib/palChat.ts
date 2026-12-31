@@ -72,7 +72,7 @@ export function palCardHasPriceAttribution(card: PalCard): boolean {
 }
 
 // Internal provenance label for a first-party directory row.
-export const DIRECTORY_PROVENANCE_LABEL = "On record";
+export const DIRECTORY_PROVENANCE_LABEL = "From PUBMAXX";
 
 // Curated, house-voice fallback when even the request itself fails. Reused by
 // the chat session so no raw JS error text ever reaches the UI.
@@ -81,7 +81,7 @@ export const PAL_ERROR_FALLBACK = "Couldn't answer that. Try again.";
 // Honest empty-state line for a grounded venue ask with zero matches. No
 // apology slop, no invented venues — a plain "nothing sourced" and a next step.
 export const PAL_EMPTY_MESSAGE =
-  "Nothing sourced for that. Try a nearby area or a broader ask.";
+  "I couldn't find that. Try another area.";
 
 // Web-search grounding seam (PRD Lane C / owner decision 3). Live web grounding
 // (Exa/Firecrawl at query time, answers clearly marked as web-sourced) is a
@@ -145,7 +145,7 @@ function whatsOnCard(raw: unknown, index: number): PalCard | null {
 }
 
 // Shape a deterministically-ranked venue into a card. These are first-party
-// rows from our own directory, so their provenance is "On record"; the leading
+// rows from our own directory, so their provenance is "From PUBMAXX"; the leading
 // grounded reason (e.g. "In Soho", "£4.50 is within budget") becomes the note.
 function venueCard(raw: unknown, index: number): PalCard | null {
   const item = isRecord(raw) ? raw : {};
@@ -178,7 +178,7 @@ function venueMessage(count: number): string {
  * Normalise either concierge response shape into a grounded chat answer.
  *
  * Both paths stay honest: venue ranking returns first-party rows with their
- * "On record" provenance; the What's-On path returns verified listings carrying
+ * "From PUBMAXX" provenance; the What's-On path returns verified listings carrying
  * their own {label, url}. The engine always supplies its own honest message for
  * refusals and the What's-On path, so we defer to `record.message` whenever it
  * is present and only synthesise house-voice copy for the venue happy path.
@@ -194,8 +194,8 @@ export function palAnswerFromBody(body: unknown): PalAnswer {
     const message =
       str(record.message) ||
       (cards.length
-        ? `${cards.length} ${cards.length === 1 ? "listing from a named source" : "listings from named sources"}.`
-        : "No sourced listings for that yet.");
+        ? `${cards.length} ${cards.length === 1 ? "result" : "results"}.`
+        : "Nothing listed for that yet.");
     return { status: cards.length ? "answered" : "empty", message, cards };
   }
 

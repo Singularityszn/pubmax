@@ -52,7 +52,7 @@ export async function postDiaryEntry(
     const status = readContributionGateStatus(body.status);
     return {
       ok: false,
-      error: errorMessageFrom(body, "Couldn't log this visit just now."),
+      error: errorMessageFrom(body, "Couldn’t log this visit. Try again."),
       ...(status ? { status } : {}),
     };
   }
@@ -107,7 +107,7 @@ export async function updateDiaryEntry(
     if (!res.ok || !body.entry) {
       return {
         ok: false,
-        error: offlineOrMessage(errorMessageFrom(body, "Couldn't save that change just now.")),
+        error: offlineOrMessage(errorMessageFrom(body, "Couldn't save that. Try again.")),
       };
     }
     emitBeenHereChanged();
@@ -117,7 +117,7 @@ export async function updateDiaryEntry(
       ...(typeof body.tagsSent === "boolean" ? { tagsSent: body.tagsSent } : {}),
     };
   } catch {
-    return { ok: false, error: offlineOrMessage("Couldn't save that change just now.") };
+    return { ok: false, error: offlineOrMessage("Couldn't save that. Try again.") };
   }
 }
 
@@ -139,12 +139,12 @@ export async function deleteDiaryEntry(
       const body = (await res.json().catch(() => ({}))) as { error?: unknown };
       return {
         ok: false,
-        error: offlineOrMessage(errorMessageFrom(body, "Couldn't remove that entry just now.")),
+        error: offlineOrMessage(errorMessageFrom(body, "Couldn't remove that. Try again.")),
       };
     }
     emitBeenHereChanged();
     return { ok: true };
   } catch {
-    return { ok: false, error: offlineOrMessage("Couldn't remove that entry just now.") };
+    return { ok: false, error: offlineOrMessage("Couldn't remove that. Try again.") };
   }
 }

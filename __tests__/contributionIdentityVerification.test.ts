@@ -42,7 +42,7 @@ describe("resolveContributionIdentity auth verification", () => {
       ok: false,
       body: {
         status: "sign_in_required",
-        error: "Sign in to contribute.",
+        error: "Sign in first.",
       },
       httpStatus: 401,
     });
@@ -55,7 +55,7 @@ describe("resolveContributionIdentity auth verification", () => {
       ok: false,
       body: {
         status: "sign_in_required",
-        error: "Sign in to contribute.",
+        error: "Sign in first.",
       },
       httpStatus: 401,
     });
@@ -68,7 +68,7 @@ describe("resolveContributionIdentity auth verification", () => {
       ok: false,
       body: {
         code: "ACCOUNT_BANNED",
-        error: "This account has been banned for not following the PubMaxx community guidelines.",
+        error: "This account is banned for breaking the community guidelines.",
       },
       httpStatus: 403,
     });

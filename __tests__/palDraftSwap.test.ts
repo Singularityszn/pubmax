@@ -19,9 +19,9 @@ import { straightLineWalkableKm } from "@/lib/planRouteOptimizer";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { palDraftAttempts, palPlanDraftFor } from "@/lib/palPlanHandoff";
 import { withinPlace } from "@/lib/ask/nearestPicks";
-import { undoPalDraft, swapPalDraft } from "@/lib/palDraft";
+import { palDraftMessage, undoPalDraft, swapPalDraft } from "@/lib/palDraft";
 
-const ASK = "3 pubs with my mates in Covent Garden";
+const ASK = "3 pubs with my friends in Covent Garden";
 
 async function post(body: Record<string, unknown>) {
   const response = await POST(new Request("http://localhost/api/pub-pal/chat", {
@@ -40,6 +40,11 @@ describe("one stop of a Pal draft", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     priceReads.degraded = false;
+  });
+
+  it("shortens a draft line saved before its wording changed", () => {
+    expect(palDraftMessage("Proposed draft: The Lamb → The Eagle. Open in Plan to check the route.", []))
+      .toBe("Here's a route. Swap any stop you don't want.");
   });
 
   it("keeps the route budget separate from the pint limit, including a swap", async () => {
@@ -150,7 +155,7 @@ describe("one stop of a Pal draft", () => {
   });
 
   it("keeps every swap of a near-me draft near the reader, and keeps the draft when it cannot see them", async () => {
-    const query = "3 pubs with my mates near me";
+    const query = "3 pubs with my friends near me";
     const near = { lat: 51.507, lng: -0.13 };
     const { draft } = await post({ query, near });
     expect(draft).toMatchObject({ kind: "draft_plan", query });
@@ -169,7 +174,7 @@ describe("one stop of a Pal draft", () => {
   });
 
   it("gives a stop no price when a price source could not be read", async () => {
-    const query = "3 pubs with my mates in Shoreditch";
+    const query = "3 pubs with my friends in Shoreditch";
     const stops = (await post({ query })).draft!.stops!;
     const estimated = stops.findIndex((stop) => stop.priceKind === "estimate");
     expect(estimated).toBeGreaterThanOrEqual(0);

@@ -14,11 +14,16 @@ function entries(group: "batches" | "superseded") {
 }
 const additions = entries("batches");
 const rowsFor = (id: string) => additions.filter((x) => x.venueId === id);
+const greenMenu = readFileSync("data/ie_prices/batches/2026-12-31-donegal-and-green-bar.jsonl", "utf8")
+  .trimEnd().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>)
+  .filter((row) => row.venueId === "venue-ie-w826248291");
 
 it("uses the reviewed wine and shot names without admitting a changed price, venue or condition", () => {
   const selected = additions.filter((row) => /^(CLOS TUE-BOEUF|After Eight$|NV Paul Gosset, Le Montre|NV Ulysse Collin.*Drink-in only)/.test(String(row.drinkLabel)));
   expect(selected.length).toBeGreaterThan(4);
-  for (const source of selected) {
+  const numberedCocktail = greenMenu.filter((row) => row.drinkLabel === "Too Much 10-10-20");
+  expect(numberedCocktail).toHaveLength(1);
+  for (const source of [...selected, ...numberedCocktail]) {
     expect(iePriceRow(source)).not.toBeNull();
     for (const patch of [{ priceEur: 1 }, { venueId: "venue-ie-n1" }, { sourceUrl: "https://example.invalid" },
       { drinkLabel: source.drinkLabel + " after 8pm" }, { terms: "with dinner" }, { sourceSection: "Friday only" }]) {
@@ -27,17 +32,68 @@ it("uses the reviewed wine and shot names without admitting a changed price, ven
   }
 });
 
+const decemberMenus = readFileSync("data/ie_prices/batches/2026-12-31-dublin-tipperary-menus.jsonl", "utf8")
+  .trimEnd().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
+
+it("keeps the six seasonal drinks on the reviewed Green Bar menu only", () => {
+  const rows = irishPricesByVenue([...greenMenu, ...decemberMenus]).get("venue-ie-w826248291")!;
+  expect(rows).toHaveLength(85);
+  const menu = venueDisplayMenuUpdates(rows);
+  expect(menu).toHaveLength(rows.length);
+  for (const drinkLabel of ["Baileys Latte", "Irish Coffee"]) {
+    const coffee = rows.find((row) => row.drinkLabel === drinkLabel)!;
+    expect(menu).toContainEqual(expect.objectContaining({ drinkName: drinkLabel, priceGbp: 8, menuOnly: true }));
+    for (const patch of [{ sourceUrl: "https://example.invalid" }, { priceGbp: 7 }, { servingSize: "Pint" }]) {
+      expect(venueDisplayMenuUpdates([{ ...coffee, ...patch }])).toEqual([]);
+    }
+  }
+  const warmers = greenMenu.filter((row) => row.sourceSection === "Winter Warmers");
+  expect(warmers).toHaveLength(6);
+  for (const source of warmers) {
+    expect(iePriceRow(source)?.menuOnly).toBe(true);
+    for (const patch of [
+      { venueId: "venue-ie-n1" }, { sourceUrl: "https://example.invalid" }, { observedAt: "2026-12-30" },
+      { sourcePage: 3 }, { priceEur: 1 }, { drinkLabel: "New winter special" },
+      { menuOnly: undefined, category: "beer", servingSize: "Pint" },
+    ]) {
+      expect(iePriceRow({ ...source, ...patch })).toBeNull();
+    }
+  }
+});
+
+it("shows the Dublin and Tipperary menus on the map without promoting them to comparisons", () => {
+  const rows = decemberMenus.map((input) => iePriceRow(input)!);
+  expect(rows).toHaveLength(62);
+  expect(rows.every((row) => row?.menuOnly && !isAuthoritativeBundleRow(row))).toBe(true);
+  const missing = rows.filter((row) => !venueDisplayMenuUpdates([row]).length);
+  expect(missing.map((row) => row.drinkLabel)).toEqual([]);
+  const coffee = rows.find((row) => row.drinkLabel === "Irish Coffee")!;
+  for (const patch of [
+    { venueId: "venue-ie-n1" }, { sourceUrl: "https://example.invalid" }, { priceGbp: 8.5 },
+    { observedAt: "2026-12-30" }, { publisher: "example.invalid" }, { servingSize: "Pint" },
+  ]) {
+    expect(venueDisplayMenuUpdates([{ ...coffee, ...patch }])).toEqual([]);
+  }
+});
+
 it("keeps the printed pb and Snipe wine sizes off the comparison list", () => {
   const selected = additions.filter((row) => row.servingSize === "pb" || row.servingSize === "Snipe");
   expect(selected).toHaveLength(11);
-  for (const input of selected) {
+  const cottage = decemberMenus.filter((row) => row.venueId === "venue-ie-w466122827" && row.servingSize === "Snipe");
+  expect(cottage).toHaveLength(2);
+  const green = greenMenu.filter((row) => row.servingSize === "Snipe");
+  expect(green).toHaveLength(1);
+  for (const input of [...selected, ...cottage, ...green]) {
     const row = iePriceRow(input)!;
     expect(row).not.toBeNull();
     expect(row.servingSize).toBe(input.servingSize);
     expect(isListedMenuRow(row)).toBe(true);
     expect(isAuthoritativeBundleRow(row)).toBe(false);
     expect(venueDisplayMenuUpdates([row])).toHaveLength(1);
-    for (const patch of [{ venueId: "venue-ie-n1" }, { sourceUrl: "https://example.invalid" }, { priceGbp: 8.5 }]) {
+    for (const patch of [
+      { venueId: "venue-ie-n1" }, { sourceUrl: "https://example.invalid" }, { priceGbp: 8.5 },
+      { observedAt: "2026-12-30" }, { publisher: "example.invalid" }, { drinkLabel: "House wine" },
+    ]) {
       expect(isListedMenuRow({ ...row, ...patch })).toBe(false);
     }
     if (input.servingSize === "pb") {

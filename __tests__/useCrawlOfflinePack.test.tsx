@@ -114,6 +114,6 @@ describe("useCrawlOfflinePack", () => {
     expect(host.querySelector("button")).not.toBeNull();
     // Every stop is here, but "back" from one of them would find no plan.
     answer(ids, [], false);
-    expect(host.textContent).toContain("This plan is not saved on this device, so it will not open without signal.");
+    expect(host.textContent).toContain("This plan is not saved on this device, so it won't open without signal.");
   });
 });

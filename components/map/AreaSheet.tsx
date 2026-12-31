@@ -157,11 +157,11 @@ function areaSheetEmptyNote(input: {
     return "Zoom in to load pubs and prices.";
   }
   if (!input.hasFocus) {
-    return `Pan the map over an area to see its cheapest ${input.drinkPlural}.`;
+    return `Move the map to see the cheapest ${input.drinkPlural}.`;
   }
-  if (input.coverageNote) return "Try somewhere else below.";
+  if (input.coverageNote) return "Pick another area.";
   const where = input.isPlace ? "nearby" : "in this area";
-  return `No ${input.drinkNoun} prices ${where} yet. Try somewhere else below.`;
+  return `No ${input.drinkNoun} prices ${where} yet. Pick another area.`;
 }
 
 function destinationRadius(destination: ReturnType<typeof useDestinationIntent>) {

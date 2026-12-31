@@ -25,7 +25,7 @@ export default async function StationsPage() {
     <BoroughScreen title="Find a pint near your station" titleId="stationsHeading" mapHref="/map" mapLabel="Open the map">
       {pairs.length > 0 && <section className="listingRead stationFiver" aria-labelledby="fiver-line">
         <h2 id="fiver-line">The Fiver Line</h2>
-        <p>Two pubs by each stop. A named pint at £5 or less on the day shown. Distances are straight lines. Check the walk, price and any conditions before you go.</p>
+        <p>Two pubs near each stop with a pint at £5 or less. Distances are straight lines. Check the price before you go.</p>
         {pairs.map(({ city, title, choices }) => {
           const anchor = `fiver-${city}`;
           return <details className="stationGroup" key={city}>

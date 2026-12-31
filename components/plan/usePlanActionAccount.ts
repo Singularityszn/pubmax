@@ -26,7 +26,7 @@ export function usePlanActionAccount(onBlocked?: (message: string) => void, onSi
   return useCallback((prepareReturn?: () => string | null) => {
     if (signedIn || (guestMay && signedOut)) return true;
     if (unresolved && !allowRecovery && !recoveringOwner) {
-      onBlocked?.("Still checking your sign-in. Try again in a moment.");
+      onBlocked?.("Still signing you in. Try again.");
       return false;
     }
     if (onSignIn) {
@@ -34,13 +34,13 @@ export function usePlanActionAccount(onBlocked?: (message: string) => void, onSi
       return false;
     }
     if (!keepGuestPlanForSignIn(safeLocalStorage(), safeSessionStorage())) {
-      onBlocked?.(prepareReturn ? "Sign in first, then choose the list again."
-        : "Your browser could not keep this Plan for sign-in. Keep this page open and enable site storage.");
+      onBlocked?.(prepareReturn ? "Sign in, then choose the list again."
+        : "This browser can't save your plan while you sign in. Keep this page open and allow site storage.");
       return false;
     }
     const from = prepareReturn ? prepareReturn() : `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (!from) {
-      onBlocked?.("Sign in first, then choose the list again.");
+      onBlocked?.("Sign in, then choose the list again.");
       return false;
     }
     openPlanSignIn(`/login?from=${encodeURIComponent(from)}`);

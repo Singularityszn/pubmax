@@ -34,12 +34,12 @@ function planStoreUnavailable(): Response {
  */
 export async function GET(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
-  if (!isPlanId(id)) return error("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return error("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   // A read we could not RUN is not a plan that has gone, so it is a retryable
   // 503 rather than the 404 that tells a crew their own night is over.
   const read = await planStore().read(id);
   if (read.status === "unavailable") return planStoreUnavailable();
-  if (read.status !== "found") return error("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (read.status !== "found") return error("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const state = read.state;
   const projection = await resolvePlanProjection({ request, planId: id, state });
   if ("response" in projection) return projection.response;
@@ -48,7 +48,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   }
   const assembled = await assembleMemberRecap(id);
   if (assembled.status === "unavailable") return planStoreUnavailable();
-  if (assembled.status === "absent") return error("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (assembled.status === "absent") return error("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const { assembly } = assembled;
   if (!assembly.completed) return jsonNoStore({ visibility: "member", ...assembly }, { status: 200 });
   // Only the signed-in account's own answer. Null says that nobody could be asked, never "not kept".
@@ -64,7 +64,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   }
 
   const { id } = await context.params;
-  if (!isPlanId(id)) return error("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return error("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const ownerId = await callerUserId(request);
   if (!ownerId) return error("Sign in to save this private recap.", "AUTH_REQUIRED", 401);
 

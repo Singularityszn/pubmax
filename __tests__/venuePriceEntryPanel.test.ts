@@ -87,13 +87,13 @@ describe("price contribution auth destination", () => {
     expect(html).toContain("What did you pay?");
     expect(html).toContain('inputMode="decimal"');
     expect(html).toContain("Log it");
-    expect(html).toContain("saved on this device");
+    expect(html).toContain("Saved on this device");
     expect(html).not.toContain("Email me a link");
     expect(html).not.toContain("venuePriceSubmit");
-    expect(html).toContain("What drinkers noticed");
+    expect(html).toContain("What people say");
     expect(html).toContain("One drinker called it rough.");
     expect(html).toContain("Sign in to add what you noticed.");
-    expect(html).not.toContain("Add what you noticed");
+    expect(html).not.toContain("What did you notice?");
   });
 
   it("takes an injected signed-in state to the existing price form", () => {
@@ -108,7 +108,7 @@ describe("price contribution auth destination", () => {
     });
 
     expect(html).toContain("venuePriceSubmit");
-    expect(html).toContain("What’s it tonight?");
+    expect(html).toContain("What did you pay?");
     expect(html).toContain(
       'aria-label="Price of a beer at Fixture Arms, in pounds"',
     );
@@ -117,9 +117,9 @@ describe("price contribution auth destination", () => {
     expect(html).toContain(">Coffee<");
     expect(html).toContain(">Soft drinks<");
     expect(html).toContain(">Alcohol-free<");
-    expect(html).toContain("What drinkers noticed");
-    expect(html).toContain("Add what you noticed");
-    expect(html).not.toContain("What did you pay?");
+    expect(html).toContain("What people say");
+    expect(html).toContain("What did you notice?");
+    expect(html).not.toContain("Saved on this device");
     expect(html).not.toContain("Sign in to add what you noticed.");
   });
 
@@ -129,10 +129,10 @@ describe("price contribution auth destination", () => {
       showSignInGate: false,
     });
 
-    expect(html).toContain("What drinkers noticed");
+    expect(html).toContain("What people say");
     expect(html).toContain("One drinker called it rough.");
     expect(html).not.toContain("venuePriceSubmit");
     expect(html).not.toContain("What did you pay?");
-    expect(html).not.toContain("Add what you noticed");
+    expect(html).not.toContain("What did you notice?");
   });
 });

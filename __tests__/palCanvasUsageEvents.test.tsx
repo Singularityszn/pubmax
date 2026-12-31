@@ -31,7 +31,10 @@ vi.mock("@/components/nearme/usePriceEvidenceMission", () => ({
 }));
 vi.mock("@/components/nearme/PriceEvidenceMissionSlot", () => ({ default: () => null }));
 
-vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("next/dynamic", async () => {
+  const { default: MapPalTalk } = await import("@/components/pubpal/MapPalTalk");
+  return { default: (load: () => unknown) => String(load).includes("MapPalTalk") ? MapPalTalk : () => null };
+});
 vi.mock("@/lib/analytics", () => ({
   trackEvent: (name: string, props?: unknown) => boundary.events.push({ name, props }),
 }));

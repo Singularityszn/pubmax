@@ -69,7 +69,7 @@ export default function FairPintCard({
     offline
       ? ["You're offline."]
       : current.phase === "failed"
-        ? ["Could not load prices. Try again."]
+        ? ["Couldn't load prices. Try again."]
         : current.phase === "loading"
           ? [FAIR_PINT_LOADING_LINE]
           : current.count === 0
@@ -83,9 +83,9 @@ export default function FairPintCard({
     draw.phase === "loading"
       ? "Loading…"
       : draw.phase === "failed"
-        ? `Could not load prices in ${area}.`
+        ? `Couldn't load prices in ${area}.`
         : draw.count < 3
-          ? `Fewer than 3 pubs in ${area} list a pint at ${figure} or less.`
+          ? `Fewer than 3 pubs in ${area} have a pint at ${figure} or less.`
           : "";
   const input = (value: number) => {
     currentPence.current = value;
@@ -127,7 +127,7 @@ export default function FairPintCard({
       standDown={standDown}
       area={area}
       pence={pence}
-      priceStatus={offline ? "you are offline" : count.phase === "failed" ? "could not load prices" : count.phase === "ready" ? `${count.count} ${count.count === 1 ? "pub" : "pubs"} ${located ? "within 800 metres" : geography}` : "loading prices"}
+      priceStatus={offline ? "you are offline" : count.phase === "failed" ? "couldn't load prices" : count.phase === "ready" ? `${count.count} ${count.count === 1 ? "pub" : "pubs"} ${located ? "within 800 metres" : geography}` : "loading prices"}
       countLines={countLines}
       announcement={announcement}
       reason={reason}

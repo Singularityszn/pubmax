@@ -118,7 +118,7 @@ export default function PlanVibe({ planId, initialTally }: { planId: string; ini
       if (!response.ok) {
         // Quiet inline states, value first: the tally on screen stays the last
         // saved truth. 429 and the 503 pre-migration window both land here.
-        setNote(`${errorMessageFrom(body, "That vote did not save.")} The tally keeps the saved votes.`);
+        setNote(`${errorMessageFrom(body, "Couldn't save your vote. Try again.")}`);
         return;
       }
       setMyVibe(chip.id);
@@ -133,7 +133,7 @@ export default function PlanVibe({ planId, initialTally }: { planId: string; ini
         }
       }
     } catch {
-      setNote("That vote did not save. The tally keeps the saved votes.");
+      setNote("Couldn't save your vote. Try again.");
     } finally {
       setPending("");
     }
@@ -145,11 +145,11 @@ export default function PlanVibe({ planId, initialTally }: { planId: string; ini
 
   return (
     <section className="planVibe" aria-labelledby="plan-vibe-title">
-      <h2 id="plan-vibe-title">What&rsquo;s the vibe?</h2>
+      <h2 id="plan-vibe-title">Vote on the vibe</h2>
       {canVote ? (
         <>
-          <p className="planVibe__lede">One vote each. Tap another chip to change yours. The winner goes on the share card.</p>
-          <div className="planVibe__row" role="group" aria-label="Vote the night's vibe">
+          <p className="planVibe__lede">The winner goes on the invite picture.</p>
+          <div className="planVibe__row" role="group" aria-label="Vibe">
             {VIBE_CHIPS.map((chip) => (
               <button
                 key={chip.id}

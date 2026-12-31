@@ -73,8 +73,8 @@ function Week({ summary, retry }: { summary: BusinessSummary; retry?: () => void
             {retry && <Button shape="pill" type="button" variant="secondary" onClick={retry}>Try again</Button>}
           </div>
         ) : <p>{summary.returning == null
-          ? `We show a count when at least ${RETURNING_GUESTS_MIN} guests visited in both of the last two full weeks, Monday to Sunday.`
-          : `${summary.returning.toLocaleString("en-GB")} guests visited in both of the last two full weeks, Monday to Sunday. Each guest counts once.`}</p>}
+          ? `Shows once at least ${RETURNING_GUESTS_MIN} guests visited in both of the last two full weeks, Monday to Sunday.`
+          : `${summary.returning.toLocaleString("en-GB")} guests visited in both of the last two full weeks, Monday to Sunday.`}</p>}
         <a className="businessLink" href="#business-offers">Rewards for regulars</a>
       </div>
       <OpensChart opens={summary.opens} since={summary.since} />

@@ -170,7 +170,7 @@ it("restores a signed-out guest's choice and asks for confirmation against fresh
   const read = pending.find((call) => call.method === "GET" && !call.settled);
   expect(read).toBeDefined();
   await act(async () => read!.resolve(json({ shortlist: view })));
-  expect(container!.textContent).toContain("Your choice, Pub A, is still on the shortlist");
+  expect(container!.textContent).toContain("You picked Pub A. Confirm your vote.");
   expect(container!.textContent).toContain("Confirm vote for Pub A");
   expect(pending.filter((call) => call.method === "POST")).toHaveLength(0);
 
@@ -245,7 +245,7 @@ it("lets a signed-out guest restart sign-in from a stale vote return", async () 
   await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Vote for Pub A")!.click());
 
   expect(doors.signIn).toHaveBeenCalledWith(`/invite/${token}?vote=pub-a`);
-  expect(container!.textContent).not.toContain("Checking your choice");
+  expect(container!.textContent).not.toContain("Checking your vote");
   expect(pending.filter((call) => call.method === "POST")).toHaveLength(0);
 });
 
@@ -256,7 +256,7 @@ it("asks for a fresh choice when the selected pub leaves the current shortlist",
   await render();
   const current = { ...view, options: [{ ...option, venueId: "pub-b", venueName: "Pub B" }], counts: { "pub-b": 0 } };
   await act(async () => pending.find((call) => call.method === "GET" && !call.settled)!.resolve(json({ shortlist: current })));
-  expect(container!.textContent).toContain("The pub you chose is no longer available");
+  expect(container!.textContent).toContain("That pub is off the list");
   await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Choose Pub B")!.click());
   expect(container!.textContent).toContain("Confirm vote for Pub B");
   expect(pending.filter((call) => call.method === "POST")).toHaveLength(0);
@@ -277,8 +277,8 @@ it("keeps the fresh-choice prompt when the shortlist changes during confirmation
   const current = { ...view, options: [{ ...option, venueId: "pub-b", venueName: "Pub B" }], counts: { "pub-b": 0 } };
   await act(async () => latest.resolve(json({ shortlist: current })));
 
-  expect(container!.textContent).toContain("The pub you chose is no longer available");
-  expect(container!.textContent).not.toContain("Could not save your vote");
+  expect(container!.textContent).toContain("That pub is off the list");
+  expect(container!.textContent).not.toContain("Couldn't save your vote");
   await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Choose Pub B")!.click());
   expect(container!.textContent).toContain("Confirm vote for Pub B");
   expect(pending.filter((call) => call.method === "POST")).toHaveLength(1);
@@ -313,7 +313,7 @@ it("does not ask for a vote after the organiser confirms the shortlist", async (
   const confirmed = { ...view, confirmed: { venueId: "pub-a", startTime: "2027-01-01T19:00:00.000Z" } };
   await render();
   await act(async () => pending.find((call) => call.method === "GET" && !call.settled)!.resolve(json({ shortlist: confirmed })));
-  expect(container!.textContent).toContain("Group night confirmed");
+  expect(container!.textContent).toContain("Pub confirmed");
   expect(container!.textContent).not.toContain("Confirm vote");
   expect(window.location.search).toBe("");
   expect(localStorage.getItem(`${PLAN_SHORTLIST_VOTE_DOOR_PREFIX}${token}`)).toBeNull();
@@ -345,7 +345,7 @@ it("forgets a restored prompt after sign-out, even if the same account returns",
   auth.handle = null;
   await act(async () => root!.render(guest()));
   expect(container!.textContent).not.toContain("Confirm vote");
-  expect(container!.textContent).not.toContain("Your choice, Pub A");
+  expect(container!.textContent).not.toContain("You picked Pub A");
 
   auth.userId = "account-a";
   auth.handle = "alder";
@@ -366,5 +366,5 @@ it("keeps the guest on the invite when storage blocks the choice", async () => {
   await render();
   await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Vote for Pub A")!.click());
   expect(doors.signIn).not.toHaveBeenCalled();
-  expect(container!.textContent).toContain("Your choice could not be saved");
+  expect(container!.textContent).toContain("Couldn't save your vote on this device");
 });

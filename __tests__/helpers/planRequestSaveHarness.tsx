@@ -96,14 +96,14 @@ export function rejectRouteWrites(keys: string[]): Storage {
 }
 
 export async function openTune(): Promise<void> {
-  const tune = [...document.querySelectorAll("button")].find((button) => button.textContent?.includes("Tune details"))!;
+  const tune = [...document.querySelectorAll("button")].find((button) => button.textContent?.includes("Edit details"))!;
   // A real click focuses the button, so it is the focus the sheet returns to.
   await act(async () => { tune.focus(); tune.click(); });
   await vi.waitFor(() => {
-    if (!document.querySelector("[role='dialog'] #plan-concierge-query")) throw new Error("Tune details has not mounted");
+    if (!document.querySelector("[role='dialog'] #plan-concierge-query")) throw new Error("Edit details has not mounted");
     // The sheet takes focus a frame after it opens. A press before that frame
     // would have its focus taken back, which no reader's tap can hit.
-    if (document.activeElement?.getAttribute("role") !== "dialog") throw new Error("Tune details has not taken focus");
+    if (document.activeElement?.getAttribute("role") !== "dialog") throw new Error("Edit details has not taken focus");
   }, { timeout: 4000 });
 }
 
@@ -278,7 +278,7 @@ export async function attemptRouteSave(): Promise<void> {
 
 export function lockButton(): HTMLButtonElement {
   return [...document.querySelectorAll<HTMLButtonElement>("button")]
-    .find((button) => button.textContent === "Lock it in")!;
+    .find((button) => button.textContent === "Save plan")!;
 }
 
 export async function chooseFiveStops(): Promise<void> {
@@ -489,13 +489,13 @@ export async function saveCorrelatedRouteBeforeProofExpiry() {
 }
 
 export async function expectExpiredCorrelatedPreview() {
-  await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh"));
+  await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("Refresh the route"));
   expect(document.querySelector("[data-result='true']")).not.toBeNull();
   expect([...document.querySelectorAll(".planStop__name")].map((node) => node.textContent)).toEqual(["Pub A", "Pub B", "Pub C"]);
   expect([...document.querySelectorAll<HTMLAnchorElement>(".planStop__open")]
     .map((node) => new URL(node.href).searchParams.get("sel"))).toEqual(["venue-a", "venue-b", "venue-c"]);
-  expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh");
-  expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
+  expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("Refresh the route");
+  expect(document.body.textContent).toContain("Couldn't check opening times or travel.");
   expect(lockButton().getAttribute("aria-disabled")).toBe("true");
 }
 

@@ -42,16 +42,16 @@ function ScopedClueHunt({ planId, stops }: PlanClueHuntLoaderProps) {
 
   return (
     <section className="planClues" aria-labelledby={headingId}>
-      <h3 id={headingId}>London clue hunt</h3>
-      <p>Try a few questions about London landmarks near your walk. Your stops stay the same.</p>
-      <p className="planClues__note">Optional and just for you. We check the walking route when you turn clues on. We do not use your location.</p>
-      {state === "unavailable" ? <p role="status">No sourced clues are available for this walk. Carry on with your route.</p> : null}
-      {state === "loading" ? <p role="status">Checking for clues beside your walking route.</p> : null}
+      <h3 id={headingId}>London clues</h3>
+      <p>Questions about landmarks near your walk.</p>
+      <p className="planClues__note">We use your route, not your location.</p>
+      {state === "unavailable" ? <p role="status">No clues for this walk.</p> : null}
+      {state === "loading" ? <p role="status">Finding clues…</p> : null}
       <div className="planClues__actions">
         <Button variant="secondary" disabled={state === "loading"} onClick={() => void enable()}>
-          {state === "unavailable" ? "Check for clues again" : "Turn clues on"}
+          {state === "unavailable" ? "Try again" : "Turn on clues"}
         </Button>
-        {state === "loading" ? <Button variant="ghost" onClick={turnOff}>Cancel clue check</Button> : null}
+        {state === "loading" ? <Button variant="ghost" onClick={turnOff}>Cancel</Button> : null}
       </div>
     </section>
   );

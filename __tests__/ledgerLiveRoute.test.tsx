@@ -192,7 +192,7 @@ describe("the canonical pub document", () => {
 
     const markup = await renderDocument();
     expect(markup).toContain(venue.name);
-    expect(markup).toContain("Reading the Bar Tab");
+    expect(markup).toContain("Loading…");
     expect(markup).not.toContain("ledger_alice");
     expect(markup).not.toContain("grandad_bert");
     expect(markup).not.toContain("1962");

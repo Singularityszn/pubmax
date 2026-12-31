@@ -1,5 +1,5 @@
 export const AUTH_ACCOUNT_BANNED_MESSAGE =
-  "This account has been banned for not following the PubMaxx community guidelines.";
+  "This account is banned for breaking the community guidelines.";
 
 export const AUTH_ACCOUNT_BANNED_TERMS_PATH = "/terms";
 

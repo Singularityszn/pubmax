@@ -211,7 +211,7 @@ export function zoneOrderSurpriseLine(index: ZonePintIndex): string | null {
       .slice(0, 2);
     const pair = [inner.pricedCount, outer.pricedCount].sort((a, b) => a - b);
     if (pair[0] !== thinnest[0] || pair[1] !== thinnest[1]) continue;
-    return `Zone ${outer.zone} reads dearer than Zone ${inner.zone}. They are the thinnest samples here: ${outer.pricedCount} and ${inner.pricedCount} priced pubs.`;
+    return `Zone ${outer.zone} looks more expensive than Zone ${inner.zone}, but few pubs have prices there: ${outer.pricedCount} and ${inner.pricedCount}.`;
   }
   return null;
 }

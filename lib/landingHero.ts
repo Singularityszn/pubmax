@@ -23,7 +23,7 @@ export const LANDING_PRIMARY_LABEL = "Open the map";
  * does. The general door asks which pub the reader is in before opening
  * a blank price form. Pub-specific confirmation links keep their own seed.
  */
-export const LANDING_RECEIPT_LABEL = "Log what you paid";
+export const LANDING_RECEIPT_LABEL = "Log a price";
 
 /**
  * The Pint Drop door for one pub: the map opens on that pub with the composer

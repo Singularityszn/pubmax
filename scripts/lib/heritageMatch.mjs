@@ -3,10 +3,13 @@
 //
 // Design rule (owner-set): a FALSE POSITIVE is worse than a miss. We only claim
 // a pub is listed when a listed-building point carries the SAME core name AND
-// sits on top of the pub. Two conservative tiers, both distance-gated:
-//   • exact     — core name sets are identical, within STRONG_MATCH_M metres
-//   • contained — pub's (>=2-token) core name is a subset of the listing's,
-//                 within CONTAIN_MATCH_M metres (tighter, because it is weaker)
+// sits on top of the pub AND calls itself a public house. A shared name is not
+// enough: The Monument is not the pub called Monument beside it. Two tiers,
+// both within CONTAIN_MATCH_M metres:
+//   • exact     — core name sets are identical
+//   • contained — pub's (>=2-token) core name is a subset of the listing's
+// A listing that fails the public-house or distance rule needs a hand check
+// against its register entry (VERIFIED_LISTINGS in build_heritage_listings.mjs).
 // Everything here is pure so scripts/build_heritage_listings.mjs and the unit
 // test share one source of truth; the build script owns network + spatial
 // bucketing and calls evaluateMatch() per candidate.
@@ -15,8 +18,9 @@ import { haversineMeters } from "./geo.mjs";
 
 export { haversineMeters };
 
-// Distance gates (metres). Deliberately tight — a listed building on the pub is
-// the pub; a "same name" listing a street away is not worth a wrong badge.
+// Distance gates (metres). A name match must sit on the pub. The wider gate is
+// for hand-checked listings only, whose pin can stand at the other end of the
+// building or grounds.
 export const STRONG_MATCH_M = 120;
 export const CONTAIN_MATCH_M = 45;
 
@@ -134,12 +138,9 @@ function isSubset(inner, outer) {
   return inner.every((token) => setOuter.has(token));
 }
 
-// True when the raw listing name explicitly calls itself a drinking house. Used
-// to gate the weaker "contained" tier: a listing with EXTRA distinctive tokens
-// beyond the pub name (e.g. a place name) is only accepted when it also names
-// itself a pub, which keeps "The High Cross" off the "Tottenham High Cross"
-// monument while still accepting "... Public House and adjoining ...".
-const PUB_MARKER_RE = /\b(public house|coaching inn|inn|tavern|hotel|arms)\b/;
+// True when the listing name says the building is a drinking house. "Hotel" and
+// "arms" do not say it.
+const PUB_MARKER_RE = /\b(public house|ph|inn|tavern)\b/;
 export function hasPubMarker(name) {
   return PUB_MARKER_RE.test(normaliseName(name));
 }
@@ -173,12 +174,18 @@ export function buildFactText(grade, name) {
   return `Grade ${g} listed ${buildingTypeWord(name)}.`;
 }
 
+// "Post on pavement in front of X public house": the listing is placed by the
+// pub, so it is not the pub.
+const PLACED_BY_PUB_RE =
+  /\b(in front of|(back|rear) of|entrance to|opposite|outside|behind|beside|next to|adjacent to|(north|south|east|west) of)\b/;
+
 /**
  * Keyless adjacent-structure rule: the listing names a stables / gateway /
- * monument / etc. that the pub name itself does not. The judged heritage
+ * monument / etc. that the pub name itself does not, or is placed by the pub. The judged heritage
  * pass replaces this with a Noul; evaluateMatch keeps it as today's fallback.
  */
 export function listingNamesAdjacentStructure(pubName, listingName) {
+  if (PLACED_BY_PUB_RE.test(normaliseName(listingName))) return true;
   const pubSet = new Set(coreTokens(pubName));
   for (const token of coreTokens(listingName)) {
     if (!pubSet.has(token) && STRUCTURE_DENY.has(token)) return true;
@@ -189,7 +196,8 @@ export function listingNamesAdjacentStructure(pubName, listingName) {
 const MISS = { matched: false, tier: null, distanceM: Infinity };
 
 /**
- * Cheap heritage gate: grade, coordinates, distance, shared core tokens.
+ * Cheap heritage gate: grade, coordinates, distance, shared core tokens, and a
+ * listing that calls itself a public house.
  * Does NOT apply STRUCTURE_DENY — that is the keyless extra, or a Noul on
  * the judged path.
  */
@@ -204,15 +212,12 @@ export function cheapHeritageMatch(pub, listing) {
 
   const distanceM = haversineMeters(pub.lat, pub.lng, listing.lat, listing.lng);
 
-  if (setEqual(pubTokens, listTokens) && distanceM <= STRONG_MATCH_M) {
+  if (distanceM > CONTAIN_MATCH_M || !hasPubMarker(listing.name)) return MISS;
+
+  if (setEqual(pubTokens, listTokens)) {
     return { matched: true, tier: "exact", distanceM };
   }
-  if (
-    pubTokens.length >= 2 &&
-    isSubset(pubTokens, listTokens) &&
-    hasPubMarker(listing.name) &&
-    distanceM <= CONTAIN_MATCH_M
-  ) {
+  if (pubTokens.length >= 2 && isSubset(pubTokens, listTokens)) {
     return { matched: true, tier: "contained", distanceM };
   }
   return MISS;

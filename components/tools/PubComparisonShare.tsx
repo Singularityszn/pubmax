@@ -63,13 +63,13 @@ function PrivatePoll({ venues, handle, either, when, time, attemptId, report, un
         `/api/messages?handle=${encodeURIComponent(handle)}`, { signal: controller.signal, cache: "no-store" }, { requiresIdentity: true });
       if (controller.signal.aborted) return;
       if (!response.ok || body.status !== "ready") {
-        setMessage("Could not load your conversations. Try again.");
+        setMessage("Couldn’t load your chats. Try again.");
         return;
       }
       setConversations((body.conversations ?? []).filter(conversationAcceptsMessages));
       setLoaded(true);
     } catch {
-      if (!controller.signal.aborted) setMessage("Could not load your conversations. Try again.");
+      if (!controller.signal.aborted) setMessage("Couldn’t load your chats. Try again.");
     } finally {
       if (!controller.signal.aborted) setBusy(false);
       if (controllerRef.current === controller) controllerRef.current = null;
@@ -79,12 +79,12 @@ function PrivatePoll({ venues, handle, either, when, time, attemptId, report, un
   async function send() {
     if (!poll || !selected || !conversations.some((row) => row.id === selected) || controllerRef.current || sent) return;
     if (time && !ukMeetingTime(time)) {
-      setMessage("Choose a future UK time.");
+      setMessage("Choose a later UK time.");
       return;
     }
     const clientMessageId = attemptId(selected);
     if (!clientMessageId) {
-      setMessage("This browser cannot prepare a safe send. Open Messages to create your poll.");
+      setMessage("This browser can’t send the poll. Open Messages to make one.");
       return;
     }
     const controller = new AbortController();
@@ -106,9 +106,9 @@ function PrivatePoll({ venues, handle, either, when, time, attemptId, report, un
         return;
       }
       report(null);
-      if (!response.ok) { setMessage("Could not send the poll. Try again or open Messages."); return; }
+      if (!response.ok) { setMessage("Couldn’t send the poll. Try again or open Messages."); return; }
       setSent(true);
-      setMessage("Poll sent. Open the conversation to see the answers.");
+      setMessage("Poll sent. Open the chat to see answers.");
       trackEvent("pub_comparison_poll_sent");
     } catch {
       report({ conversation: selected, pending: false });
@@ -123,19 +123,19 @@ function PrivatePoll({ venues, handle, either, when, time, attemptId, report, un
     <h3>Ask your friends</h3>
     <p>{poll.question}</p>
     <ul>{poll.options.map((option) => <li key={option}>{option}</li>)}</ul>
-    <p>Only the question, choices and public pub links go into the chat.</p>
-    {!loaded ? <Button variant="secondary" type="button" disabled={busy} onClick={() => void load()}>Load my conversations</Button>
-      : conversations.length === 0 ? <p>No conversations are available. <Link href="/messages">Open Messages</Link> to start one.</p>
+    <p>Only the question, choices and pub links go into the chat.</p>
+    {!loaded ? <Button variant="secondary" type="button" disabled={busy} onClick={() => void load()}>Choose a chat</Button>
+      : conversations.length === 0 ? <p>No chats yet. <Link href="/messages">Open Messages</Link> to start one.</p>
         : <>
           <label htmlFor="comparison-conversation">Send to</label>
           <select id="comparison-conversation" value={selected} disabled={busy || sent} onChange={(event) => setSelected(event.target.value)}>
-            <option value="">Choose a conversation</option>
+            <option value="">Choose a chat</option>
             {conversations.map((row) => <option key={row.id} value={row.id}>{conversationRowName(row, handle)}</option>)}
           </select>
           <Button variant="secondary" type="button" disabled={!selected || busy || sent} onClick={() => void send()}>{busy ? "Sending…" : "Send this poll"}</Button>
         </>}
     {message ? <p role="status">{message}</p> : null}
-    {selected && unconfirmed !== selected ? <Link href={`/messages/${encodeURIComponent(selected)}`}>Open the conversation</Link> : null}
+    {selected && unconfirmed !== selected ? <Link href={`/messages/${encodeURIComponent(selected)}`}>Open the chat</Link> : null}
   </div>;
 }
 
@@ -174,13 +174,12 @@ function HostedVote({ venues }: { venues: PubChoice[] }) {
         setVotePreview(true);
       }
     }}>
-      Let my mates choose
+      Let my friends choose
     </Button>
     {votePreview ? <div className="pubComparisonVotePreview">
       <h3>Preview your vote</h3>
-      <p>Your mates can vote for one of these pubs.</p>
       <ul>{venues.map((venue) => <li key={venue.id}>{comparisonPubLabel(venue)}</li>)}</ul>
-      <p>{session.signedIn && handle ? "Create a vote to share with your mates." : "Sign in or create an account to publish and manage the vote."}</p>
+      <p>{session.signedIn && handle ? "Make a vote to share with your friends." : "You need an account to share the vote."}</p>
       <ComparisonVoteLink ids={venues.map((venue) => venue.id)}>Continue to vote</ComparisonVoteLink>
     </div> : null}
   </div>;
@@ -193,15 +192,15 @@ function DepartureFields({ venues, busy, deadline, updateDeadline }: {
   return <>
     <Button type="button" variant="secondary" aria-expanded={!!deadline} disabled={busy}
       onClick={() => updateDeadline(deadline ? null : { by: "", minutes: {} })}>
-      {deadline ? "Remove station deadline" : "Add a station deadline"}
+      {deadline ? "Remove train time" : "Add a train to catch"}
     </Button>
     {deadline ? <div>
-      <p>Check the train and the walk from each pub. Use the earliest time anyone needs to be back. Only the times go in the message.</p>
+      <p>Check the train and the walk from each pub. Use the earliest time anyone needs. Only the times go in the message.</p>
       <label>Back at the station by (UK time)
         <input type="time" value={deadline.by} disabled={busy}
           onChange={(event) => updateDeadline({ ...deadline, by: event.target.value })} />
       </label>
-      <p>Allow time for the walk and a little extra. Check the clocks on nights they change.</p>
+      <p>Allow a little extra for the walk. Check the time on nights the clocks change.</p>
       {venues.map((venue, index) => <label key={venue.id}>
         {index + 1}. {comparisonPubLabel(venue)}<br />
         Minutes to allow{" "}
@@ -211,7 +210,7 @@ function DepartureFields({ venues, busy, deadline, updateDeadline }: {
             ...deadline, minutes: { ...deadline.minutes, [venue.id]: event.target.value },
           })} />
       </label>)}
-      <p role="status">{comparisonDepartureNote(venues, deadline) ? "Check your times in the message below." : "Enter a time and whole minutes for each pub, or remove the deadline."}</p>
+      <p role="status">{comparisonDepartureNote(venues, deadline) ? "Check the times in the message below." : "Enter a time and whole minutes for each pub."}</p>
     </div> : null}
   </>;
 }
@@ -288,7 +287,7 @@ export default function PubComparisonShare({ venues, quick = false }: { venues: 
   async function share(copy: boolean) {
     if (busy || incomplete) return;
     if (either && time && !ukMeetingTime(time)) {
-      setMessage("Choose a future UK time.");
+      setMessage("Choose a later UK time.");
       return;
     }
     setBusy(true);
@@ -297,10 +296,10 @@ export default function PubComparisonShare({ venues, quick = false }: { venues: 
     try {
       if (!copy && navigator.share) {
         await navigator.share({ title: "Choose a pub together", text });
-        setMessage("The share sheet closed. PUBMAXX cannot tell whether anyone received the link.");
+        setMessage("Check your message was sent.");
       } else {
         await navigator.clipboard.writeText(text);
-        setMessage("Pub links copied. You can paste them into a message.");
+        setMessage("Pub links copied.");
         trackEvent("pub_comparison_links_copied");
       }
     } catch (error) {
@@ -322,7 +321,7 @@ export default function PubComparisonShare({ venues, quick = false }: { venues: 
     {either ? <label>Meet when? (UK time, optional)
       <input type="datetime-local" value={time} disabled={locked} aria-invalid={when === null}
         onChange={event => { setTime(event.target.value); setMessage(""); }} />
-      {when === null ? <span role="alert">Choose a future UK time outside the clock change.</span> : null}
+      {when === null ? <span role="alert">Choose a later UK time, not during the clock change.</span> : null}
     </label> : null}
     {!either ? <DepartureFields venues={venues} busy={busy} deadline={deadline} updateDeadline={updateDeadline} /> : null}
     <ShareActions text={incomplete ? null : text} time={time} busy={busy} message={message} either={either} share={share} />
@@ -334,10 +333,10 @@ export default function PubComparisonShare({ venues, quick = false }: { venues: 
       time={either ? time : ""} attemptId={attemptId} unconfirmed={unconfirmed}
       report={report} /> : null}
     {unconfirmed ? <p role="status">
-      The send was not confirmed. Check the conversation before retrying.{" "}
-      <Link href={`/messages/${encodeURIComponent(unconfirmed)}`}>Open the conversation</Link>
+      That may not have sent. Check the chat before you try again.{" "}
+      <Link href={`/messages/${encodeURIComponent(unconfirmed)}`}>Open the chat</Link>
     </p> : null}
     {/* Only an answered session that named nobody may invite a sign-in. */}
-    {signedOut && !quick ? <p><Link href="/login?from=%2Fplan%23compare-pubs">Sign in</Link> to send a private poll. You can compare and share pub links without an account.</p> : null}
+    {signedOut && !quick ? <p><Link href="/login?from=%2Fplan%23compare-pubs">Sign in</Link> to send a private poll.</p> : null}
   </section>;
 }

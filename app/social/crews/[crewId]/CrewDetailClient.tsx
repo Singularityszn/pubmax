@@ -65,8 +65,8 @@ function CrewArrivalControl({ arrival, busy, onMark }: {
     <section className="crews__notice" aria-labelledby="crew-arrival-title">
       <h2 id="crew-arrival-title" className="crews__title">On the night</h2>
       <p className="crews__muted" role="status">
-        {arrival.here ? "You're marked Here." : arrival.open
-          ? "Let the crew know when you've arrived." : "Arrival is only open on the night."}
+        {arrival.here ? "You're here." : arrival.open
+          ? "Tell everyone you've arrived." : "You can say you're here on the night."}
       </p>
       <button
         type="button"
@@ -407,7 +407,7 @@ export default function CrewDetailClient({
         unknown
       > | null;
       if (!response.ok) {
-        throw new Error(errorMessageFrom(body, "That didn't go through."));
+        throw new Error(errorMessageFrom(body, "That didn't work. Try again."));
       }
       return body;
     },
@@ -424,7 +424,7 @@ export default function CrewDetailClient({
       } catch (error) {
         setProblem({
           identityKey,
-          text: error instanceof Error ? error.message : "That didn't go through.",
+          text: error instanceof Error ? error.message : "That didn't work. Try again.",
         });
       } finally {
         setBusy(false);
@@ -446,7 +446,7 @@ export default function CrewDetailClient({
       }
       setNotice({
         identityKey,
-        text: "You're in. Everybody already on this night is now in your lot.",
+        text: "You're in.",
       });
       setAttempt((value) => value + 1);
     });
@@ -462,7 +462,7 @@ export default function CrewDetailClient({
         },
       );
       const outcome = parseCrewMutation(body);
-      if (!outcome?.invitationId) throw new Error("Could not invite them.");
+      if (!outcome?.invitationId) throw new Error("Couldn't invite them. Try again.");
       if (crew?.kind === "member") finishPlanActionShare(safeSessionStorage(), user?.id, crew.plan.plan.id);
       setInviteLink(
         crewInviteUrl(
@@ -485,7 +485,7 @@ export default function CrewDetailClient({
         | { profile?: { id?: string } | null }
         | null;
       const profileId = body?.profile?.id;
-      if (typeof profileId !== "string") throw new Error("Could not find that mate.");
+      if (typeof profileId !== "string") throw new Error("Couldn't find that friend.");
       await invite(profileId, handle);
     });
 
@@ -507,7 +507,7 @@ export default function CrewDetailClient({
         body: JSON.stringify({ here: true }),
         prefix: "crew-arrival",
       });
-      if (result?.here !== true) throw new Error("Could not update your arrival.");
+      if (result?.here !== true) throw new Error("Couldn't save that. Try again.");
       if (previousScopeKey.current !== scopeKey) return;
       setCrew((current) => current?.kind === "member" && current.arrival
         ? { ...current, arrival: { ...current.arrival, here: true } } : current);
@@ -525,7 +525,7 @@ export default function CrewDetailClient({
       setAttempt((value) => value + 1);
     });
 
-  const saveAdmission = (settings: Omit<AdmissionSettings, "shareToken">, said = "Crawl settings saved.") =>
+  const saveAdmission = (settings: Omit<AdmissionSettings, "shareToken">, said = "Settings saved.") =>
     run(async () => {
       if (crew?.kind !== "member" || crew.viewer.role !== "owner") return;
       await write(crewApi, {
@@ -577,7 +577,7 @@ export default function CrewDetailClient({
         identityKey,
         text:
           decision === "accept"
-            ? `${displayHandle(request.requesterHandle)} joined the crew.`
+            ? `${displayHandle(request.requesterHandle)} joined.`
             : `Declined ${displayHandle(request.requesterHandle)}.`,
       });
       setFocusJoinRequests(true);
@@ -593,7 +593,7 @@ export default function CrewDetailClient({
       setCopied(true);
       setTimeout(() => setCopied(false), 2400);
     } catch {
-      setProblem({ identityKey, text: "Could not copy the link." });
+      setProblem({ identityKey, text: "Couldn't copy the link." });
     }
   };
 
@@ -617,7 +617,7 @@ export default function CrewDetailClient({
   const body = (() => {
     if (!identityResolved || loadedIdentityKey !== identityKey) {
       return (
-        <div className="crews__skeletons" aria-label="Loading crew">
+        <div className="crews__skeletons" aria-label="Loading group">
           <span />
           <span />
         </div>
@@ -634,10 +634,9 @@ export default function CrewDetailClient({
     if (status === "missing") {
       return (
         <section className="crews__notice" role="status">
-          <h1>This crew isn&apos;t open to you.</h1>
+          <h1>You can&apos;t see this group.</h1>
           <p className="crews__muted">
-            Only the people on the night and the host&apos;s mates can see a crew.
-            Ask them for a link.
+            Only people going and the host&apos;s friends can. Ask them for a link.
           </p>
           <Link className="crews__button" href="/social">
             Back to Social
@@ -648,7 +647,7 @@ export default function CrewDetailClient({
     if (status === "error" || !crew) {
       return (
         <section className="crews__notice" role="alert">
-          <h1>Could not load this crew.</h1>
+          <h1>Couldn&apos;t load this group.</h1>
           <button
             type="button"
             className="crews__button"
@@ -682,7 +681,7 @@ export default function CrewDetailClient({
         onDecide={(request, decision) => void decideJoinRequest(request, decision)}
         onRetry={() => setJoinRequestAttempt((value) => value + 1)}
         onTakeRequests={(acceptsRequests) => void saveAdmission({ acceptsRequests, capacity: hosting.openCrawl.capacity },
-          acceptsRequests ? "You’re taking requests again." : "Listing closed.")}
+          acceptsRequests ? "People can ask to join again." : "Closed. No new requests.")}
         onSaveNote={saveNote} />
     ) : null;
     if (hostScreen && reviewing) return hostScreen;
@@ -753,7 +752,7 @@ export default function CrewDetailClient({
                   ))}
                 </ul>
               ) : (
-                <p className="crews__muted">No one has asked to join.</p>
+                <p className="crews__muted">No requests yet.</p>
               )}
               {joinRequestsHaveMore ? (
                 <p className="crews__note">More requests are waiting.</p>
@@ -775,7 +774,7 @@ export default function CrewDetailClient({
               role="alert"
             >
               <h2 id="crew-join-requests-error" className="crews__title">
-                Could not load join requests.
+                Couldn&apos;t load requests.
               </h2>
               <button
                 type="button"
@@ -804,7 +803,7 @@ export default function CrewDetailClient({
         {manages ? (
           <section aria-labelledby="crew-invite-title">
             <h2 id="crew-invite-title" className="crews__title">
-              Bring your lot
+Invite friends
             </h2>
             <p className="crews__note">{CREW_MUTUALS_ONLY_NOTE}</p>
 
@@ -835,7 +834,7 @@ export default function CrewDetailClient({
             ) : null}
 
             <label className="crews__field">
-              <span>Search a handle</span>
+              <span>Search by handle</span>
               <input
                 type="search"
                 autoComplete="off"
@@ -878,7 +877,7 @@ export default function CrewDetailClient({
                   className="crews__button"
                   onClick={() => void copyInvite()}
                 >
-                  {copied ? "Copied" : "Copy the link"}
+                  {copied ? "Copied" : "Copy link"}
                 </button>
               </div>
             ) : null}
@@ -887,7 +886,7 @@ export default function CrewDetailClient({
 
         {joined ? null : <section aria-labelledby="crew-leave-title">
           <h2 id="crew-leave-title" className="crews__title">
-            Leaving
+            Leave
           </h2>
           {canLeaveCrew(crew.viewer.role) ? (
             <button
@@ -896,7 +895,7 @@ export default function CrewDetailClient({
               disabled={busy}
               onClick={() => void leave()}
             >
-              {busy ? "Working…" : "Leave this crew"}
+              {busy ? "Working…" : "Leave group"}
             </button>
           ) : (
             <p className="crews__muted">{CREW_OWNER_LEAVE_NOTE}</p>

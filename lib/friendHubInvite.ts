@@ -26,7 +26,7 @@ export function transitionFriendHubInvite(state: FriendHubInviteState, event: Fr
       return {
         phase: "ready", accountRevision: state.accountRevision,
         token: state.action === "create_invite" ? event.token : null,
-        notice: state.action === "create_invite" ? "" : "All mutual links revoked. Your ordinary add link still works.",
+        notice: state.action === "create_invite" ? "" : "All auto-add links are off. Your normal link still works.",
       };
     default: {
       const unreachable: never = event;

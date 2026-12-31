@@ -174,7 +174,7 @@ describe("Pal fail-closed price eval", () => {
     });
     expect(result.data).toMatchObject({ curatedPrice: null, estimate: null });
     expect(result.degraded).toBe(true);
-    expect(result.cards[0]?.note).toContain("couldn't read all recorded pint prices");
+    expect(result.cards[0]?.note).toContain("couldn't load all the pint prices");
     const body = await ask("How much is a pint at The Coronet?");
     expect(body.status).toBe("degraded");
     expect(body.answer).toContain("recorded pint prices are unavailable");

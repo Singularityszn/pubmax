@@ -153,7 +153,7 @@ describe("phone list price evidence", () => {
     expect(buildMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest", signals).rows.map(row => row.id)).toEqual(["bar", "other"]);
     expect(mapVenueListCheapest(venues, null, signals)).toMatchObject({ venue: { id: "bar" }, priceGbp: 5 });
   });
-  it("ranks a listed pint using its own price despite a half-pint anchor", () => {
+  it("ranks a pint price using its own price despite a half-pint anchor", () => {
     const bar = { ...venue({ id: "bar-listed", kind: "bar", cheapestPrice: 3.4, anchorLabel: "Half pint lager", anchorObservedAt: RECENT_READ, anchorSourceUrl: "https://example.com/menu" }), bundlePrices: { listed: { priceGbp: 4, sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: RECENT_READ } } };
     const other = venue({ id: "other-pint", cheapestPrice: 5 });
     const venues = [other, bar];
@@ -200,7 +200,7 @@ describe("phone list price evidence", () => {
     expect(buildMapVenueListModel([noPint], null).rows[0]?.priceLabel).not.toContain("£3.00");
     expect(phoneRow([noPint], null)?.priceEvidence).toBeNull();
   });
-  it("does not attach an anchor to an old listed price", () => {
+  it("does not attach an anchor to an old price", () => {
     const bar = { ...venue({ id: "old", kind: "bar", cheapestPrice: null, anchorLabel: "Half pint lager", anchorObservedAt: RECENT_READ, anchorSourceUrl: "https://example.com/menu" }), bundlePrices: { listed: {
       priceGbp: 4, sourceUrl: "https://example.com/menu", observedAt: "2020-01-01", servingSize: "pint",
     } } };

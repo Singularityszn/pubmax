@@ -56,7 +56,7 @@ export default async function Image({ params }: ImageProps) {
             </div>
             {card ? <div style={{ display: "flex", fontSize: 30, color: OG.inkSoft }}>has been to</div> : null}
             <div style={{ display: "flex", fontSize: card ? 112 : 72, fontWeight: 700, lineHeight: 1.05 }}>
-              {card ? beenCardCountLine(card.pubs) : "London, one pub at a time"}
+              {card ? beenCardCountLine(card.pubs) : "London pubs visited"}
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

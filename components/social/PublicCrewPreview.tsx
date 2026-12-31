@@ -20,7 +20,7 @@ import { closedPubLine } from "@/lib/verifiedClosedPubs";
 export type SharedCrawlPreview = SocialCrewPreviewDTO & { crewId: string };
 
 function headline(left: number | null, joinState: CrawlJoinState, closed: boolean, host: string, title: string, quiz: boolean): string {
-  if (joinState === "declined") return "No place this time";
+  if (joinState === "declined") return "You didn’t get a place";
   if (left === 0) return "No places left";
   if (joinState === "pending") return `${host}’s got your request`;
   if (closed) return "Places closed";
@@ -28,11 +28,11 @@ function headline(left: number | null, joinState: CrawlJoinState, closed: boolea
 }
 
 function answerLine(left: number | null, joinState: CrawlJoinState, closed: boolean, host: string): string {
-  if (joinState === "declined") return "Your other plans haven’t changed.";
+  if (joinState === "declined") return "Your other plans are the same.";
   if (joinState === "pending") return left === 0
-    ? `It’s full for now. Your request stays with ${host} in case a place comes up.`
-    : `Your place is pending. ${host}’s answer will show here.`;
-  return closed ? `${host} isn’t taking requests.` : "Everyone’s in. This one’s full.";
+    ? `It’s full. ${host} still has your request if a place comes up.`
+    : `${host} hasn’t answered yet.`;
+  return closed ? `${host} isn’t taking requests.` : "This one’s full.";
 }
 
 /** The first thing to know about the pub is whether it has closed. */

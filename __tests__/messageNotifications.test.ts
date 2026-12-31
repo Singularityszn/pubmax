@@ -51,7 +51,7 @@ describe("private message push", () => {
     await notifyMessageRecipients(message);
     expect(state.send).toHaveBeenCalledTimes(1);
     expect(state.send).toHaveBeenCalledWith("web", ["recipient-token"], expect.objectContaining({
-      title: "New message", body: "Open PubMaxxing to read it.",
+      title: "New message", body: "Open PUBMAXX to read it.",
       data: expect.objectContaining({ recipientId: "user-ken", url: "/messages/c1" }),
     }));
     expect(JSON.stringify(state.send.mock.calls)).not.toContain("Private words");
@@ -78,7 +78,7 @@ describe("private message push", () => {
   it("keeps transport payloads private and resolves a short preview only for the current device", async () => {
     state.preview = true;
     await notifyMessageRecipients({ ...message, body: "a".repeat(300) });
-    expect(state.send).toHaveBeenCalledWith("web", expect.anything(), expect.objectContaining({ title: "New message", body: "Open PubMaxxing to read it.", data: expect.objectContaining({ preview: "1", messageId: "m1" }) }));
+    expect(state.send).toHaveBeenCalledWith("web", expect.anything(), expect.objectContaining({ title: "New message", body: "Open PUBMAXX to read it.", data: expect.objectContaining({ preview: "1", messageId: "m1" }) }));
     expect(await resolveMessageNotificationPreview("token", "user-ken", "c1", "m1", "session")).toEqual({ title: "@sam", body: "a".repeat(80) });
     state.bound = false;
     expect(await resolveMessageNotificationPreview("token", "user-ken", "c1", "m1", "session")).toBeNull();

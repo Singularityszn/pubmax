@@ -16,23 +16,23 @@ export function DiaryNote({ value, onChange }: { value: string; onChange: (note:
   return (
     <div>
       <label className="visitReportNoteWrap">
-        <span>One short line</span>
+        <span>Note</span>
         <textarea
           ref={field}
           className="visitReportNote"
           value={value}
           onChange={(event) => onChange(clampDiaryReviewInput(event.target.value))}
           rows={3}
-          placeholder="What do you want to remember about it?"
+          placeholder="Optional"
         />
-        <small>{remaining} characters left. Add #tags to find this visit later.</small>
+        <small>{remaining} characters left. Add #tags to search for it later.</small>
       </label>
       <Button type="button" size="sm" variant="secondary" disabled={remaining <= prefix.length}
         onClick={() => {
           adding.current = true;
           onChange(value + prefix);
         }}>
-        Add a favourite dish
+        Add a dish
       </Button>
     </div>
   );

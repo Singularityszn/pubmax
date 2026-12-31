@@ -44,12 +44,6 @@
   gap: 16px;
 }
 
-.profilePage .profilePageKicker {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
 .profilePage .profileSidebar,
 .profilePage .profileJournal {
   display: grid;
@@ -347,15 +341,6 @@
   font: 750 var(--text-xs)/1.2 var(--font-body);
   letter-spacing: .12em;
 }
-.profilePage .profileCoverMotto {
-  max-width: 100%;
-  margin-inline-start: auto;
-  font: 700 clamp(1.4rem, 3vw, 2.25rem)/1.02 var(--font-display);
-  letter-spacing: -.035em;
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-
 /* Holding a photograph, the band's rendered aspect ratio IS the cropper's
    (`profileImageSlotSpec.cover.aspectRatio`, 3:1). That equality is the point:
    a band with a fixed height over a fluid width shows a different rectangle at
@@ -1058,16 +1043,16 @@
   display: grid;
   gap: 18px;
   padding: clamp(18px, 4vw, 26px);
-  border: 2px solid var(--brass);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--brass) 8%, var(--panel));
+  background: var(--panel);
   scroll-margin-top: 84px;
 }
 
 .profilePage .profileEditingSurface > h2 {
   margin: 0;
   font-size: var(--text-md);
-  color: var(--brass-bright);
+  color: var(--ink);
 }
 
 .profilePage .profileSavedNotice {
@@ -1235,7 +1220,7 @@
   place-items: center;
   font-size: var(--text-lg);
   font-weight: 700;
-  background: color-mix(in srgb, var(--brass) 18%, var(--panel));
+  background: var(--surface-subtle);
   color: var(--ink);
 }
 
@@ -1803,10 +1788,10 @@
 .accountHubReferralMark {
   align-self: start;
   padding: 3px 10px;
-  border: 1px solid color-mix(in srgb, var(--brass) 34%, var(--line));
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--brass) 9%, transparent);
-  color: var(--brass);
+  background: transparent;
+  color: var(--ink);
   font-size: var(--text-xs);
   font-weight: 600;
   line-height: 1.35;

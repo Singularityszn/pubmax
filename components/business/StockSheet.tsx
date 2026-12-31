@@ -13,7 +13,7 @@ import { formatTenths, STOCK_LINES_MAX } from "@/lib/pubStock";
 const NOT_READ = "We could not read that. Try again.";
 const NOT_SAVED = "That did not save. Try again.";
 /** No answer came back, so the save may have landed. Bringing a sheet in again never adds a line twice. */
-const SAVE_NOT_HEARD = "We did not hear back. Try again: a line that did save is not added twice.";
+const SAVE_NOT_HEARD = "No reply. Try again. Nothing is added twice.";
 const FIELDS = [["name", "Name"], ["supplier", "Supplier"], ["pack", "Pack"], ["par", "Par"], ["count", "In stock"], ["tied", "From your landlord"]] as const satisfies readonly [StockImportField, string][];
 /** Enough lines to see that each column landed in the right place. The rest open on request, but never a line a save changes or leaves out. */
 const SHOWN = 3;
@@ -34,7 +34,7 @@ function lineNote(line: StockLineRead): string {
 function checkedSummary(read: BusinessImport): { words: string[]; bringIn: string | null } {
   const leftOut = read.problems.length > 0 ? `${count(read.problems.length, "row")} left out.` : "";
   if (read.missing.length > 0) return { words: [whatToChoose(read.missing)], bringIn: null };
-  if (read.lines.length === 0) return { words: ["No row on that sheet reads yet.", leftOut], bringIn: null };
+  if (read.lines.length === 0) return { words: ["We can’t read any rows yet.", leftOut], bringIn: null };
   const { fresh, held, counts, fits } = read.list;
   return {
     words: [

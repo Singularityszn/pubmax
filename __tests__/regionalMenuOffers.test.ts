@@ -4,7 +4,7 @@ import { publishedOffers } from "@/lib/publishedOffers";
 
 const now = Date.parse("2027-01-04T08:00:00Z");
 
-it("offers one pie and a listed drink in Shoeburyness on Tuesday evenings only", () => {
+it("offers one pie and a drink in Shoeburyness on Tuesday evenings only", () => {
   const angel = find("w1534692609");
   expect(angel.name).toBe("The Angel Inn");
   expect(angel.address).toContain("SS3 8UD");

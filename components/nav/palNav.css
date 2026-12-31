@@ -1,6 +1,6 @@
 /* PalNavButton.tsx: the Pub Pal's round door, the prototype's robin button.
    One 44px disc on every width and in every bar: a dark ground, the Pal's
-   face, and a thin Candle Coral ring. */
+   face, and a hairline edge. */
 
 .palDoor {
   position: relative;
@@ -12,7 +12,6 @@
   border: 1.5px solid var(--glass-edge);
   border-radius: 50%;
   background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--brass) 14%, #0d0d0f), #0d0d0f);
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--brass) 55%, transparent);
   text-decoration: none;
 }
 @media (min-width: 641px) {
@@ -74,7 +73,7 @@
   }
 }
 .palDoor.isActive {
-  box-shadow: 0 0 0 2.5px var(--brass);
+  box-shadow: 0 0 0 2px var(--color-text);
 }
 .palDoor:focus-visible {
   outline: 2px solid var(--color-text);

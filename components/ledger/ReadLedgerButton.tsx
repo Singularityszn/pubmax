@@ -47,13 +47,13 @@ export default function ReadLedgerButton({ text }: ReadLedgerButtonProps) {
       utterance.onend = () => setSpeaking(false);
       utterance.onerror = () => {
         setSpeaking(false);
-        setError("Could not read this page. Try again.");
+        setError("Couldn’t read this page aloud. Try again.");
       };
       setSpeaking(true);
       window.speechSynthesis.speak(utterance);
     } catch {
       setSpeaking(false);
-      setError("Could not read this page. Try again.");
+      setError("Couldn’t read this page aloud. Try again.");
     }
   }, [supported, text]);
 
@@ -76,7 +76,7 @@ export default function ReadLedgerButton({ text }: ReadLedgerButtonProps) {
         onClick={speaking ? handleStop : handleRead}
         aria-pressed={speaking}
       >
-        {speaking ? "Stop reading" : "Read this page"}
+        {speaking ? "Stop reading" : "Read this page aloud"}
       </button>
       {error ? <p role="status">{error}</p> : null}
     </>

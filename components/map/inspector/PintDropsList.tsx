@@ -186,7 +186,7 @@ export default function PintDropsList({
                   type="button"
                   className="reportBtn"
                   onClick={() => reportDrop(venue.id, drop.id)}
-                  aria-label={`Report Pint Drop by ${drop.handle}`}
+                  aria-label={`Report price by ${drop.handle}`}
                 >
                   <Flag size={14} /> Report
                 </button>

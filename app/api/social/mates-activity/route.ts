@@ -44,7 +44,7 @@ export async function GET(request: Request): Promise<Response> {
       route: "GET /api/social/mates-activity",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Your mates' pints are unavailable right now.", "MATES_ACTIVITY_UNAVAILABLE", 503, {
+    return publicApiError("Your friends' pints are unavailable right now.", "MATES_ACTIVITY_UNAVAILABLE", 503, {
       retryable: true,
       headers: NO_STORE,
     });

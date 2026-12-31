@@ -32,24 +32,24 @@ export function listedPintIsAssumed(listed: ListedPriceInput, menu?: readonly Dr
   return inferred;
 }
 
-/** Keep the source measure intact when the menu shows an assumed pint. */
+/** A beer or cider with no stated size reads as a pint. */
 export function menuServingLabel(
   category: string, serving: string | null, name: string | null | undefined, publisher: string | null,
   placement: "menu" | "basket" = "menu", assumedPint = false, venueId?: string,
 ): string | null {
   if (assumedPint && serving?.trim().toLowerCase() === "pint") {
-    return placement === "basket" ? "Pint, assumed" : "Pint (assumed)";
+    return "Pint";
   }
   if (publisher === "PinPint" && serving === "Not stated" && name &&
       (category === "beer" || (category === "other" && isCiderLabel(name))) &&
       !/\b(?:half|halves|thirds?)\b|[½⅓⅔]/i.test(name) && beerPintServing("beer", null, name)) {
-    return placement === "basket" ? "Pint, assumed" : "Pint (assumed)";
+    return "Pint";
   }
-  if (placement === "basket" && serving === "Pint (assumed)") return "Pint, assumed";
+  if (serving === "Pint (assumed)") return "Pint";
   if (hasIrishPintSize({ venueId, servingSize: serving })) return serving;
   const size = effectiveBeerServing(category, serving, name);
   if (placement === "menu" && size === "pint" && unstatedPint(serving, publisher)) {
-    return serving === null ? "Pint (assumed)" : "pint (assumed)";
+    return "Pint";
   }
   return size;
 }

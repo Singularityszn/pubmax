@@ -88,10 +88,10 @@ export function mapFixOutcomesFrom(
 /** What one Activity row says. */
 export function mapFixOutcomeLine(outcome: MapFixOutcome): string {
   if (outcome.kind === "pub_accepted") {
-    return `We accepted ${outcome.pubName}. It goes on the map at the next update.`;
+    return `We added ${outcome.pubName}. It will be on the map soon.`;
   }
   const pub = outcome.pubName || "a pub";
-  return `We checked your note on ${pub} and fixed it. Thanks for telling us.`;
+  return `We checked your note on ${pub} and fixed it.`;
 }
 
 /** Where a row leads: the fixed pub on the map. A pub still on its way has nowhere yet. */

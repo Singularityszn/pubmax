@@ -113,9 +113,9 @@ function venueListStatus({
     : readFailed
       ? VENUE_LIST_READ_FAILED.status
       : ukBaseStatus === "unavailable" && total === 0
-      ? "Unlisted pubs unavailable"
+      ? "Couldn't load more pubs"
       : awaitingRows
-        ? "Counting them up…"
+        ? "Loading…"
         : zoomRequired && total === 0
           ? "Zoom in to list pubs"
           : total === 0
@@ -128,12 +128,12 @@ function venueListStatus({
     : readFailed
       ? VENUE_LIST_READ_FAILED.line
       : ukBaseStatus === "unavailable"
-      ? "Unlisted pubs could not load. Try the map again."
+      ? "Couldn't load more pubs. Move the map to try again."
       : zoomRequired
-        ? "Zoom in on the map to load pubs in this view."
+        ? "Zoom in to load pubs."
         : loaded
-          ? "No places in view. Move the map to look somewhere else."
-          : "Counting them up…";
+          ? "No places here. Move the map."
+          : "Loading…";
 
   return { status, emptyMessage };
 }
@@ -443,7 +443,7 @@ export default function MapVenueList({
             <>
               {open ? <MapRecoveryRows /> : null}
               <p className="mapVenueListEmpty">
-                You can still browse every pub in the directory. <Button variant="secondary" asChild><Link href="/pubs">Browse all pubs</Link></Button>
+                <Button variant="secondary" asChild><Link href="/pubs">Browse all pubs</Link></Button>
               </p>
             </>
           ) : <>
@@ -451,7 +451,7 @@ export default function MapVenueList({
             <CheaperNowList venues={cityVenues} signals={priceFalls} onSelectVenue={onSelectVenue} onPrefetchVenue={onPrefetchVenue} />
           )}
           {onSortModeChange && (total > 0 || ((model.drinkList || euro.limit != null) && budgetControl)) && (!model.drinkList || model.drinkSort) ? (
-            <div className="mapVenueListSort" role="group" aria-label="Sort venues on the map">
+            <div className="mapVenueListSort" role="group" aria-label="Sort the list">
               <Chip
                 aria-pressed={sortMode === "nearest"}
                 onClick={() => { if (sortMode !== "nearest") resetList(); onSortModeChange("nearest"); }}
@@ -475,7 +475,7 @@ export default function MapVenueList({
           ) : null}
           {ukBaseStatus === "unavailable" && total > 0 ? (
             <p className="mapVenueListCoverage" role="status">
-              Some unlisted pubs could not load.
+              Couldn&apos;t load some pubs.
             </p>
           ) : null}
 
@@ -553,11 +553,11 @@ export default function MapVenueList({
                 </section>
               ) : <>
               {[
-                { title: "Pints within your cap", rows: rows.filter((row) => row.capQualification === "match") },
-                { title: "Cap not verified · no comparable pint price", rows: rows.filter((row) => row.capQualification === "unknown") },
-                { title: "Outside your pint cap", rows: rows.filter((row) => row.capQualification === "over") },
-                { title: "Other drinks and food · pint cap does not apply", rows: rows.filter((row) => row.capQualification === "not-pint") },
-                { title: "Listed pubs and venues", rows: rows.filter((row) => !row.capQualification || row.capQualification === "off") },
+                { title: "Within your limit", rows: rows.filter((row) => row.capQualification === "match") },
+                { title: "No pint price to compare", rows: rows.filter((row) => row.capQualification === "unknown") },
+                { title: "Over your limit", rows: rows.filter((row) => row.capQualification === "over") },
+                { title: "Other drinks and food", rows: rows.filter((row) => row.capQualification === "not-pint") },
+                { title: "Pubs and bars with prices", rows: rows.filter((row) => !row.capQualification || row.capQualification === "off") },
               ].filter((group) => group.rows.length > 0).map((group) => (
                 <section key={group.title} className="mapVenueListGroup" aria-label={group.title}>
                   <h3 className="mapVenueListGroupTitle">{group.title}</h3>
@@ -619,9 +619,9 @@ export default function MapVenueList({
                 </section>
               ) : null}
               {restaurantRows.length > 0 ? (
-                <section className="mapVenueListGroup mapVenueListGroup--unverified" aria-label="Restaurants with no listed price">
-                  <h3 className="mapVenueListGroupTitle">Restaurants · no listed price</h3>
-                  <ul className="mapVenueListItems" aria-label="Restaurants with no listed price">
+                <section className="mapVenueListGroup mapVenueListGroup--unverified" aria-label="Restaurants with no price">
+                  <h3 className="mapVenueListGroupTitle">Restaurants · no price</h3>
+                  <ul className="mapVenueListItems" aria-label="Restaurants with no price">
                     {restaurantRows.map((row) => (
                       <li key={row.id}>
                         <button
@@ -648,7 +648,7 @@ export default function MapVenueList({
               ) : null}
               </>}
               {pageCount > 1 ? (
-                <nav className="mapVenueListPages" aria-label="Venue list pages">
+                <nav className="mapVenueListPages" aria-label="List pages">
                   <Button type="button" variant="secondary" disabled={currentPage === 0} onClick={() => { resetList(true); setPageState({ sort: sortMode, page: currentPage - 1 }); }}>Previous page</Button>
                   <span aria-live="polite">Page {currentPage + 1} of {pageCount}</span>
                   <Button type="button" variant="secondary" disabled={currentPage === pageCount - 1} onClick={() => { resetList(true); setPageState({ sort: sortMode, page: currentPage + 1 }); }}>Next page</Button>
@@ -664,11 +664,11 @@ export default function MapVenueList({
     </MapPhoneVenueSheet>
   );
   return (
-    <section ref={listRef} className="mapVenueList mapVenueList--open" aria-label={`${cityName} venue list`}>
-        <div className="mapVenueListPanel" id={panelId} role="group" aria-label={`${cityName} venues on the map`}>
+    <section ref={listRef} className="mapVenueList mapVenueList--open" aria-label={`${cityName} list`}>
+        <div className="mapVenueListPanel" id={panelId} role="group" aria-label={`${cityName} places on the map`}>
           <header className="mapVenueListHead">
             <div className="mapVenueListHeadMeta">
-              <h2 className="mapVenueListTitle">{mapUnavailable ? "Map unavailable" : pubListHeading(cityName)}</h2>
+              <h2 className="mapVenueListTitle">{mapUnavailable ? "Couldn't load the map" : pubListHeading(cityName)}</h2>
               <span className="mapVenueListCount" role="status" aria-live="polite">
                 {status}
               </span>
@@ -676,7 +676,7 @@ export default function MapVenueList({
             <SurfaceNav
               backLabel={backLabel}
               onBack={onBack}
-              homeLabel={backLabel ? homeActionLabel(homeTitle) : "Close venue list"}
+              homeLabel={backLabel ? homeActionLabel(homeTitle) : "Close list"}
               onHome={onHome ?? closeList}
               closeRef={closeButtonRef}
             />

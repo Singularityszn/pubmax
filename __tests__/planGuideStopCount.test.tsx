@@ -69,13 +69,13 @@ import { PLAN_INTAKE_STORAGE_KEY } from "@/lib/planIntake";
 
 const GENERATE_PATH = "/api/plans/generate";
 const DIAGNOSTIC_STOP_BODY = JSON.stringify({ error: "Q2 diagnostic stop" });
-const STOP_GROUP = "[role='group'][aria-label='Number of pub stops']";
+const STOP_GROUP = "[role='group'][aria-label='Number of stops']";
 const QUESTION = {
   area: "Where should the night happen?",
   timeWindow: "When are you heading out?",
   groupSize: "How many people?",
   budget: "What should the night cost?",
-  accessibility: "Any access needs to protect?",
+  accessibility: "Any access needs?",
 } as const;
 
 type CapturedPost = { url: string; rawBody: string; body: unknown };
@@ -185,7 +185,7 @@ async function mountComposer(pickOwn = false): Promise<void> {
     root.render(createElement(PlanComposer));
   });
   await settle();
-  if (pickOwn) await press(prerequisite(buttonByText("Pick your own pubs"), "the Pick your own pubs action"));
+  if (pickOwn) await press(prerequisite(buttonByText("Pick pubs"), "the Pick pubs action"));
 }
 
 function buttons(scope: ParentNode = document): HTMLButtonElement[] {
@@ -262,14 +262,14 @@ it("saves the selected pubs in order through Plan creation", async () => {
     await press(await waitForControl<HTMLButtonElement>(`[aria-label="Add ${name}"]`));
   }
   const start = `${new Date().getUTCFullYear() + 1}-01-05T19:00`;
-  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-title"), "crawl name"), "Camden with mates");
+  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-title"), "crawl name"), "Camden with friends");
   await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-time"), "start time"), start);
-  await press(prerequisite(buttonByText("Create & get invite link"), "save action"));
+  await press(prerequisite(buttonByText("Create plan"), "save action"));
 
   await vi.waitFor(() => {
     const calls = fetchPlan.mock.calls.filter(([url]) => requestUrl(url) === "/api/plans");
     expect(calls.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([{
-      title: "Camden with mates",
+      title: "Camden with friends",
       creatorName: "@test_host",
       startTime: `${start}:00.000Z`,
       cityId: "london",
@@ -356,7 +356,7 @@ async function continueGuide(): Promise<void> {
  */
 async function finishGuideFromTimeWindow(record: (at: string) => void): Promise<Record<string, unknown>> {
   await waitForQuestion(QUESTION.timeWindow);
-  await press(choiceInGroup("Choose a time window", "Evening"));
+  await press(choiceInGroup("Choose a time", "Evening"));
   const exactFirstPint = document.querySelector<HTMLInputElement>("#plan-intake-exact-time")?.value ?? null;
   const stored = storedIntake();
   const exactStartIso = typeof stored?.exactStartIso === "string" ? stored.exactStartIso : null;

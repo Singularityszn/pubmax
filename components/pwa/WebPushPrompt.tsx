@@ -83,10 +83,10 @@ export default function WebPushPrompt(): React.JSX.Element | null {
         aria-describedby="web-push-prompt-body"
       >
         <p id="web-push-prompt-title" className="nativePushPrompt__title">
-          Get the London brief
+          Get a pub pick each day?
         </p>
         <p id="web-push-prompt-body" className="nativePushPrompt__body">
-          The weather verdict and one sourced pick for tonight. No crew or personal alerts yet.
+          The weather and one pub for tonight.
         </p>
         {error ? (
           <p className="nativePushPrompt__error" role="status">
@@ -108,7 +108,7 @@ export default function WebPushPrompt(): React.JSX.Element | null {
             onClick={() => void handleEnable()}
             disabled={pending}
           >
-            {pending ? (slowSubscription ? "Still setting up notifications..." : "Turning on…") : "Turn on"}
+            {pending ? (slowSubscription ? "Still turning on…" : "Turning on…") : "Turn on"}
           </button>
         </div>
       </div>

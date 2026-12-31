@@ -37,14 +37,6 @@
     backdrop-filter: var(--glass-filter);
   }
 
-  /* The face is a solid ink disc until a photo covers it. */
-  .siteNavBar:not(.siteNavBarFloating) .youAvatarLinkFace {
-    width: 38px;
-    height: 38px;
-    background: var(--ink);
-    color: var(--paper);
-  }
-
   /* More is the compact chevron disc here, as in the tablet band, so the
      capsule keeps its budget. Its word stays in the accessible name. */
   .siteNavBar:not(.siteNavBarFloating) .siteNavMoreBtn {

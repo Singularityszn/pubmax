@@ -24,7 +24,9 @@ import DesktopRail from "@/components/desktop/DesktopRail";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import PlacePhoto from "@/components/listing/PlacePhoto";
 import { boroughPlacePhoto, pubPlacePhoto } from "@/components/listing/placePhotoRules";
+import { displayDrinkName } from "@/components/listing/displayCase";
 import FactCreditLine from "@/components/listing/FactCreditLine";
+import PriceBadge from "@/components/PriceBadge";
 import SiteNav from "@/components/nav/SiteNav";
 import EmptyState from "@/components/ui/empty-state";
 import Screen from "@/components/ui/screen";
@@ -40,10 +42,17 @@ import {
   INDEX_PAGE_SIZE,
   type HistoricFilterQuery,
 } from "@/lib/pageFilters";
+import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
+import { formatPrice } from "@/lib/venues";
 import HistoricFilters from "./HistoricFilters";
 
 import "@/components/listing/listing.css";
 import "./historic.css";
+
+export const LISTED_PATH = "/historic?listed=1";
+export const LISTED_HEADING = "Listed pubs in London";
+
+export type HistoricPint = { priceGbp: number; pintName: string };
 
 /** The whole index, counted on the server, for the desktop side pane. */
 export type HistoricIndexSummary = {
@@ -108,11 +117,11 @@ function HistoricPane({
       ) : null}
       <section className="historicPaneIndex" aria-labelledby="historicPaneHeading">
         <h2 id="historicPaneHeading" className="historicPaneHeading">
-          The whole index
+          All pubs
         </h2>
         <dl className="historicPaneFigures">
           <div>
-            <dt>Pubs on record</dt>
+            <dt>Pubs</dt>
             <dd>{summary.total}</dd>
           </div>
           <div>
@@ -120,13 +129,13 @@ function HistoricPane({
             <dd>{summary.boroughs}</dd>
           </div>
           <div>
-            <dt>Listed buildings</dt>
-            <dd>{summary.listed}</dd>
+            <dt>Listed pubs</dt>
+            <dd><Link<string> href={LISTED_PATH}>{summary.listed}</Link></dd>
           </div>
         </dl>
         {summary.oldest ? (
           <p className="historicPaneOldest">
-            The oldest stated date is{" "}
+            The oldest date is{" "}
             <Link href={`/historic/${summary.oldest.slug}`}>{summary.oldest.name}</Link>,{" "}
             {lowerFirst(summary.oldest.dateLabel)}.
           </p>
@@ -151,6 +160,7 @@ function dateParts(pub: HistoricPub): { figure: string; kind: string } | null {
 
 export default function HistoricPageClient({
   pubs,
+  pints,
   totalPubs,
   matchingPubs,
   boroughs,
@@ -160,6 +170,8 @@ export default function HistoricPageClient({
   summary,
 }: {
   pubs: HistoricPub[];
+  /** The listed pint by slug. Null when we hold no recent one with its drink. */
+  pints: Record<string, HistoricPint | null>;
   totalPubs: number;
   matchingPubs: number;
   boroughs: string[];
@@ -170,6 +182,7 @@ export default function HistoricPageClient({
 }): React.JSX.Element {
   const filtersActive =
     filters.borough !== null || filters.listedOnly || filters.hasDate;
+  const pubWord = matchingPubs === 1 ? "pub" : "pubs";
   const firstShown = matchingPubs === 0 ? 0 : (page - 1) * INDEX_PAGE_SIZE + 1;
   const lastShown = matchingPubs === 0 ? 0 : firstShown + pubs.length - 1;
 
@@ -180,20 +193,22 @@ export default function HistoricPageClient({
       <Screen
         as="section"
         className="historicScreen"
-        title="Historic pubs in London"
+        title={filters.listedOnly ? LISTED_HEADING : "Historic pubs in London"}
         titleId="historicHeading"
         lede={
           <>
-            {totalPubs} pubs from Wikipedia and Wikidata. <DataCreditsLink className="historicCreditsLink" />
+            {filters.listedOnly
+              ? `${matchingPubs} listed ${pubWord}.`
+              : `${matchingPubs} ${pubWord} from Wikipedia and Wikidata.`}{" "}
+            <DataCreditsLink className="historicCreditsLink" />
           </>
         }
         primary={<Link prefetch={false} href="/map">Open the map</Link>}
         secondary={<Link href="/crawls">See crawl routes</Link>}
       >
         {totalPubs === 0 ? (
-          <EmptyState title="The historic index isn’t loading just now.">
-            The <Link prefetch={false} href="/map">map</Link> is still up, and it still knows where
-            the cheap pints are.
+          <EmptyState title="Couldn’t load the historic pubs.">
+            The <Link prefetch={false} href="/map">map</Link> still works.
           </EmptyState>
         ) : (
           <div className="historicLayout">
@@ -206,13 +221,11 @@ export default function HistoricPageClient({
 
               {pubs.length === 0 ? (
                 <EmptyState
-                  title="Nothing matches those filters."
+                  title="No pubs match these filters."
                   action={
                     filtersActive ? <Link href="/historic">Clear filters</Link> : undefined
                   }
-                >
-                  We only show pubs we can cite. Nothing is invented to fill the gap.
-                </EmptyState>
+                />
               ) : (
                 <ol className="historicList">
                   {pubs.map((pub) => {
@@ -225,6 +238,7 @@ export default function HistoricPageClient({
                     const meta = [pub.borough, looseDate, grade, status].filter(Boolean).join(", ");
                     // Only a photograph OF this pub, matched by venue id.
                     const photo = pubPlacePhoto(pub.venueId);
+                    const pint = pints[pub.slug];
                     return (
                       <li key={pub.slug} className="historicEntry">
                         <p className="historicDate">
@@ -240,6 +254,14 @@ export default function HistoricPageClient({
                             <Link href={`/historic/${pub.slug}`}>{pub.name}</Link>
                           </h2>
                           {meta ? <p className="historicEntryMeta">{meta}</p> : null}
+                          {pint && pub.venueId ? (
+                            <p className="historicEntryPint">
+                              <PriceBadge variant="current" band={priceBand(pint.priceGbp, priceBandAreaForVenue(pub.venueId))}>
+                                {formatPrice(pint.priceGbp)}
+                              </PriceBadge>{" "}
+                              {displayDrinkName(pint.pintName)}
+                            </p>
+                          ) : null}
                           <p className="historicHook">{pub.hook}</p>
                           {photo ? (
                             <PlacePhoto
@@ -282,8 +304,7 @@ export default function HistoricPageClient({
                 </nav>
               ) : null}
               <p className="historicTimeMachine">
-                <Link href="/time-machine">Pint price time machine</Link>: what a pint cost at London
-                pubs in past years, from dated reviews.
+                <Link href="/time-machine">Old pint prices</Link>: what a pint cost in past years.
               </p>
             </div>
             <HistoricPane summary={summary} borough={filters.borough} />

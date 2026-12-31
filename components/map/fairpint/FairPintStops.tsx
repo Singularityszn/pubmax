@@ -24,7 +24,7 @@ export default function FairPintStops({ stops }: { stops: ReturnType<typeof list
               <>
                 <span>{isDrinkCategory(stop.priceCategory) ? categoryLabel(stop.priceCategory) : "Pint"} · pint · {formatPence(price.pence)}</span>
               </>
-            ) : <span>No listed price</span>}
+            ) : <span>No price</span>}
           </li>
         );
       })}

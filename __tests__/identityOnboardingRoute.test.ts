@@ -87,7 +87,7 @@ describe("/api/identity/onboarding", () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({
       code: "reserved",
-      error: "That handle is not available.",
+      error: "That handle isn't available.",
     });
 
     await memoryProfileStore.createOwned("night_owl", "user-other");

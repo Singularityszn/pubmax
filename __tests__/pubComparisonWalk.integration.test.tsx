@@ -123,14 +123,14 @@ it("renders recorded routed walks and the price-versus-walk difference, then reu
     { totalPence: 500, walk: { status: "routed", minutes: 2, method: "ors", timing: "shared-walking-pace" } },
   ]);
   const html = renderToStaticMarkup(createElement(PubComparisonResults, { result }));
-  expect(html).toContain("Lowest complete total");
+  expect(html).toContain("Cheapest total");
   expect(html).toContain("£5.00");
   expect(html).toContain("Your round costs £2.00 less at The Devonshire, 17 Denman Street than at your starting pub, The Queen&#x27;s Head, 15 Denman Street.");
-  expect(html).toContain("1 minute on a walking route.");
-  expect(html).toContain("2 minutes on a walking route.");
+  expect(html).toContain("1 minute walk.");
+  expect(html).toContain("2 minutes walk.");
   expect(html).toContain("This walk takes 1 minute longer than the walk to The Queen&#x27;s Head, 15 Denman Street.");
   expect(html).not.toContain("less, and");
-  expect(html).not.toContain("walking comparison is unavailable");
+  expect(html).not.toContain("No walking time for this pub");
   expect(network).toHaveBeenCalledTimes(2);
 
   vi.stubEnv("ORS_API_KEY", "");
@@ -168,8 +168,8 @@ it("shows no complete total when every venue has a missing item", () => {
 
   const html = renderToStaticMarkup(createElement(PubComparisonResults, { result }));
 
-  expect(html).toContain("No pub has prices for your full order. There is no complete total to compare.");
-  expect(html).not.toContain("Lowest complete total");
-  expect(html).not.toContain("Known subtotal £0.00");
+  expect(html).toContain("No pub has prices for your full order.");
+  expect(html).not.toContain("Cheapest total");
+  expect(html).not.toContain("£0.00 so far");
   expect(html).not.toContain("£0.00 less");
 });

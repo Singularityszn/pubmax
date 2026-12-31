@@ -1143,13 +1143,6 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
   margin: 16px 0 12px;
 }
 
-.venueTabPanel .placeStoriesLead {
-  margin: 0 0 10px;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--ink);
-}
-
 .venueTabPanel .placeStoryList {
   display: flex;
   flex-direction: column;

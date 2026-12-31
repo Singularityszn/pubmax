@@ -207,7 +207,7 @@ function MomentCaptureSession({
   const heldStill = saveState === "saving" || locked || undefined;
   const statusLine = !locked
     ? message
-    : handingOver ? "Moving this Moment into your account..." : "Getting your Moment ready...";
+    : handingOver ? "Moving this into your account…" : "Loading…";
 
   function chooseMedia(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
@@ -354,8 +354,8 @@ function MomentCaptureSession({
     closePhotoEditor();
     setMessage(
       reason === "save"
-        ? "Edited photo could not be saved. Original photo kept."
-        : "Editor could not open. Original photo kept.",
+        ? "Couldn’t save the edit. You still have the original."
+        : "Couldn’t open the editor. You still have the original.",
     );
   }
 
@@ -369,7 +369,7 @@ function MomentCaptureSession({
   async function saveMoment(event: FormEvent) {
     event.preventDefault();
     if (!signedIn) {
-      setMessage("Sign in to save this Moment. Your draft will stay here.");
+      setMessage("Sign in to save this. Your draft will stay here.");
       return;
     }
     if (!canSave) return;
@@ -377,7 +377,7 @@ function MomentCaptureSession({
     saveAbortRef.current = controller;
     const stillCurrent = () => sessionCurrent() && !controller.signal.aborted;
     setSaveState("saving");
-    setMessage("Saving privately...");
+    setMessage("Saving…");
 
     let memoryId = draft.serverMemoryId;
     if (!memoryId) {
@@ -396,8 +396,8 @@ function MomentCaptureSession({
         setSaveState("idle");
         setMessage(
           typeof navigator !== "undefined" && navigator.onLine === false
-            ? "You look offline. Reconnect, then try again. Your draft is safe."
-            : errorMessageFrom(memoryBody, "That Memory could not be created. Your draft is safe."),
+            ? "You’re offline. Your draft is safe. Try again when you have signal."
+            : errorMessageFrom(memoryBody, "Couldn’t save this. Your draft is safe. Try again."),
         );
         return;
       }
@@ -457,7 +457,7 @@ function MomentCaptureSession({
           serverMemoryId: keepServerMemoryAfterRefusal(response?.status, responseBody.code) ? memoryId : null,
         });
         setSaveState("idle");
-        setMessage(errorMessageFrom(responseBody, "Some photos could not be saved. The remaining draft is safe."));
+        setMessage(errorMessageFrom(responseBody, "Couldn’t save some photos. The rest of your draft is safe."));
         return;
       }
     }
@@ -470,7 +470,7 @@ function MomentCaptureSession({
     previewUrls.current.clear();
     setSavedMemoryId(memoryId);
     setSaveState("saved");
-    setMessage("Moment saved privately. You decide if it becomes a Story.");
+    setMessage("Saved. Only you can see it.");
     trackEvent("night_moment_saved", { kind: draft.media.length ? "photo" : draft.kind, visibility: "private" });
     // The receipt is the live region above the fields. Leaving on the same
     // tick unmounted it before a reader or a screen reader met it (battle
@@ -493,7 +493,7 @@ function MomentCaptureSession({
         as="main"
         id="main"
         className="momentMain"
-        title="Keep this one."
+        title="Save a photo"
         titleId="moment-title"
         primary={
           <button
@@ -504,18 +504,18 @@ function MomentCaptureSession({
               else captionField.current?.focus();
             }}
           >
-            {canSave ? "Save this Moment" : "Write a caption"}
+            {canSave ? "Save" : "Write a caption"}
           </button>
         }
         secondary={<Link<string> href={returnTo}>Back</Link>}
       >
         <div className="momentIntent">
           <p className="momentPrivacy">
-            <LockKeyhole size={ICON_SIZE.inline} aria-hidden="true" /> Private until shared
+            <LockKeyhole size={ICON_SIZE.inline} aria-hidden="true" /> Only you can see it until you share it
           </p>
           <MapDoorLink door="/map?log=1" className="momentIntentLink">
             <MapPin size={ICON_SIZE.inline} aria-hidden="true" />
-            Log a Pint Drop
+            Log a price
             <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" />
           </MapDoorLink>
         </div>
@@ -525,7 +525,7 @@ function MomentCaptureSession({
           className="momentComposer"
           onSubmit={saveMoment}
           onBlur={keepNow}
-          aria-label="Private Moment composer"
+          aria-label="Save a photo"
           aria-busy={locked}
         >
           <div className={`momentMediaGrid momentMediaGrid${draft.media.length || 1}`} inert={heldStill}>
@@ -534,7 +534,7 @@ function MomentCaptureSession({
                 {item.objectUrl ? (
                   <Image
                     src={item.objectUrl}
-                    alt={item.alt || "Moment preview"}
+                    alt={item.alt || "Photo preview"}
                     fill
                     sizes="(max-width: 640px) 50vw, 280px"
                     unoptimized
@@ -595,8 +595,7 @@ function MomentCaptureSession({
             <fieldset className="momentAltText" inert={heldStill}>
               <legend>Describe each photo</legend>
               <p className="momentAltText__hint">
-                Describe the photo for someone who cannot see it. Write one clear line
-                for each. A screen reader reads it aloud when you publish.
+                For people who can’t see it.
               </p>
               {draft.media.map((item, index) => (
                 <label className="momentAltText__row" key={`alt-${item.id}`}>
@@ -610,7 +609,7 @@ function MomentCaptureSession({
                     onChange={(event) => updateMediaAlt(item.id, event.target.value)}
                     maxLength={200}
                     rows={2}
-                    placeholder="e.g. Four friends toasting pints at a candlelit table."
+                    placeholder="Four friends at a pub table"
                   />
                 </label>
               ))}
@@ -627,13 +626,13 @@ function MomentCaptureSession({
                 onChange={(event) => update({ caption: event.target.value })}
                 maxLength={500}
                 rows={4}
-                placeholder="One line you'll still remember next year."
+                placeholder="Add a note"
               />
             </label>
             <div className="momentFieldPair">
               <label>
-                <span>Name this night</span>
-                <input disabled={locked} value={draft.memoryTitle} onChange={(event) => update({ memoryTitle: event.target.value })} maxLength={120} placeholder="Friday detour" />
+                <span>Name of the night</span>
+                <input disabled={locked} value={draft.memoryTitle} onChange={(event) => update({ memoryTitle: event.target.value })} maxLength={120} placeholder="Optional" />
               </label>
               <OptionalVenueField venueId={draft.venueId} venueName={draft.venueName} onChange={(venue) => update({ venueId: venue?.id ?? "", venueName: venue?.name ?? "" })} />
             </div>
@@ -653,11 +652,11 @@ function MomentCaptureSession({
               has the keyboard up and the head scrolled away by now. */}
           {signedIn ? (
             <button className="momentSave" type="submit" disabled={!canSave}>
-              {saveState === "saving" ? "Saving privately..." : "Save private Moment"}
+              {saveState === "saving" ? "Saving…" : "Save"}
             </button>
           ) : viewerUnresolved ? null : (
             <div className="momentSignIn">
-              <p>Sign in when you&apos;re ready to keep this Moment across devices.</p>
+              <p>Sign in to save this to your account.</p>
               <SignInButton />
             </div>
           )}
@@ -672,7 +671,7 @@ function MomentCaptureSession({
               onCancel={() => {
                 if (!sessionCurrent() || editorSessionRef.current !== editorSession) return;
                 closePhotoEditor();
-                setMessage("Original photo kept.");
+                setMessage("You still have the original.");
               }}
               onError={(reason) => handlePhotoEditorError(editorSession, reason)}
             />
@@ -681,10 +680,9 @@ function MomentCaptureSession({
 
         {savedMemoryId ? (
           <section className="momentSaved" aria-labelledby="moment-saved-title">
-            <h2 id="moment-saved-title">Saved. Still yours.</h2>
-            <p>Add more Moments, then pick the ones you want in your Story.</p>
+            <h2 id="moment-saved-title">Saved</h2>
             <div className="momentSavedActions">
-              <Link href="/u/you#night-memories" className="momentSavedPrimary">Build your Story</Link>
+              <Link href="/u/you#night-memories" className="momentSavedPrimary">Make a story</Link>
               <Link href="/tonight" className="momentSavedSecondary">Back to Vibes</Link>
             </div>
           </section>

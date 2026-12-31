@@ -24,7 +24,7 @@ export function shortlistMutationResponse(result: Awaited<ReturnType<typeof muta
     case "invalid":
       return publicApiError("Choose a shortlisted pub and a future time.", "INVALID_REQUEST", 400);
     case "screening-changed":
-      return publicApiError("This pub no longer has a confirmation for that kick-off.", "CONFLICT", 409);
+      return publicApiError("This pub isn't confirmed for that kick-off any more.", "CONFLICT", 409);
     case "closed":
       return publicApiError("The organiser has already confirmed the pub and time.", "CONFLICT", 409);
     case "expired":
@@ -34,7 +34,7 @@ export function shortlistMutationResponse(result: Awaited<ReturnType<typeof muta
     case "forbidden":
       return publicApiError("Only the organiser can confirm the pub and time.", "FORBIDDEN", 403);
     case "full":
-      return publicApiError("This shortlist has reached its vote limit.", "CONFLICT", 409);
+      return publicApiError("This shortlist can't take any more votes.", "CONFLICT", 409);
     case "unavailable":
       return publicApiError("Could not save the shortlist. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }

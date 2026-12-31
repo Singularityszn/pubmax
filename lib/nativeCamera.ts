@@ -58,10 +58,10 @@ function nativePhotoFileName(
  * nothing the person does inside the app can grant this.
  */
 const NATIVE_CAMERA_BLOCKED_LINE =
-  "The camera is switched off for this app. Turn it on in Settings, or pick a photo you already have.";
+  "The camera is off for this app. Turn it on in Settings, or choose a photo.";
 
 const NATIVE_PHOTOS_BLOCKED_LINE =
-  "Photos are switched off for this app. Turn them on in Settings, or take a new photo.";
+  "Photos are off for this app. Turn them on in Settings, or take a photo.";
 
 export type NativePhotoPick =
   | { outcome: "chosen"; file: File }
@@ -76,7 +76,7 @@ const BLOCKED: NativePhotoPick = {
 };
 const FAILED: NativePhotoPick = {
   outcome: "failed",
-  message: "Couldn't read that photo. Try choosing it again.",
+  message: "Couldn't open that photo. Try again.",
 };
 
 async function permissionRefusal(error: unknown): Promise<NativePhotoPick | null> {

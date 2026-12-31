@@ -50,13 +50,13 @@ function deadInviteLine(status: number, body: unknown): string | undefined {
 }
 
 const MALFORMED_INVITE_LINE =
-  "This invite link isn't valid. Ask the host for a fresh one.";
+  "This invite link doesn't work. Ask the host for a new one.";
 
 function joinNotice(closed: boolean, invite: string | null, refused: string) {
-  if (closed) return { text: "Only the crew can see this list." };
+  if (closed) return { text: "Only people on the plan can see this list." };
   if (planInviteIsMalformed(invite)) return { text: MALFORMED_INVITE_LINE };
   if (invite) return null;
-  return { text: refused || "Open the invite link your host sent to join this crew.", alert: Boolean(refused) };
+  return { text: refused || "Open the invite link from your host to join.", alert: Boolean(refused) };
 }
 
 type PlanJoinRequest = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
@@ -94,7 +94,7 @@ const STATUS_LABELS: Record<CrewPresenceStatus, string> = {
   on_the_way: "On the way",
   here: "Here",
   running_late: "Running late",
-  start_without_me: "Start without me",
+  start_without_me: "Can't make it",
 };
 
 type PresenceRequestScope = {
@@ -294,7 +294,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
             if (dropPlanInvite(planId, inviteToken)) setError(dead);
             return;
           }
-          if (!controller.signal.aborted) setError(errorMessageFrom(body, "Could not load crew decisions."));
+          if (!controller.signal.aborted) setError(errorMessageFrom(body, "Couldn't load this. Try again."));
           return;
         }
         writePlanCapability(planId, { token: memberToken, collaborationAuthorized: true, role: "guest" });
@@ -357,13 +357,13 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
     const inviteToken = hashInviteToken ?? undefined;
     // Bare /plan/{id} must never POST join (invite-only after the IDOR close).
     if (!inviteToken) {
-      setError("Open the invite link your host sent.");
+      setError("Open the invite link from your host.");
       return;
     }
     if (account === "pending" || account === "unavailable") return;
     if (account === "sign-in" || account === "claim") {
       if (!holdPlanInviteJoin(safeSessionStorage(), planId, inviteToken, userId, Date.now())) {
-        setError("Your invite could not be saved. After signing in, reopen the invite link your host sent.");
+        setError("Couldn't save your invite. Sign in, then open the invite link again.");
         return;
       }
       const back = `/plan/${planId}`;
@@ -393,7 +393,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
             ? "Sign in to join."
             : body?.code === "HANDLE_REQUIRED"
               ? "Choose a handle to join."
-              : errorMessageFrom(body, "Couldn’t confirm you joined. Tap “I’m in” again."),
+              : errorMessageFrom(body, "Couldn’t confirm you joined. Tap Join again."),
         );
         return;
       }
@@ -435,8 +435,8 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
     } catch (caught) {
       if (!guard.same()) return;
       setError(caught instanceof AuthActionSessionError ? caught.message
-        : caught instanceof TypeError ? "The connection dropped. Tap “I’m in” again."
-          : "Couldn’t join the crew. Tap “I’m in” again.");
+        : caught instanceof TypeError ? "The connection dropped. Tap Join again."
+          : "Couldn’t join. Tap Join again.");
     } finally {
       setPending(false);
     }
@@ -488,7 +488,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
         setSessionCheckedPlanId(null);
         setSessionUnavailable(false);
         setSessionAttempt((value) => value + 1);
-        setError("Couldn't save your status. Tap it again when your crew is back.");
+        setError("Couldn't save your status. Try again.");
         return;
       }
       if (!response.ok) {
@@ -496,7 +496,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
           scope.invalidate = null;
           rememberStatus(previous);
         }
-        fail(errorMessageFrom(body, "Could not update your status."));
+        fail(errorMessageFrom(body, "Couldn't save your status. Try again."));
         return;
       }
       if (!ownsCapability()) return;
@@ -529,13 +529,13 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
   return (
     <section id="crew" className="planCrew" aria-labelledby="plan-crew-title">
       <div className="planCrew__heading">
-        <div><h2 id="plan-crew-title">Who&rsquo;s in</h2></div>
+        <div><h2 id="plan-crew-title">Who&rsquo;s coming</h2></div>
         {crew.length > 0 ? <span>{crew.length}</span> : null}
       </div>
 
       {!sessionReady && !memberToken ? (
         <p className="planCrew__empty" role="status">
-          {sessionUnavailable ? "Couldn't open your crew just now." : "Restoring your private crew session…"}{" "}
+          {sessionUnavailable ? "Couldn't load who's coming." : "Loading who's coming…"}{" "}
           {sessionUnavailable ? (
             <Button type="button" variant="ghost" onClick={() => {
               setSessionUnavailable(false);
@@ -551,11 +551,9 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
         <form className="planCrew__join" onSubmit={join}>
           {account === "planner" && handle ? (
             <p>Joining as {displayHandle(handle)}</p>
-          ) : account === "sign-in" || account === "claim" ? (
-            <p>You join this crew with your handle.</p>
           ) : null}
           <button type="submit" disabled={pending || account === "pending" || account === "unavailable"} aria-describedby={error ? "join-error" : undefined}>
-            {account === "sign-in" ? "Sign in to join" : account === "claim" ? "Choose a handle to join" : "I’m in"}
+            {account === "sign-in" ? "Sign in to join" : account === "claim" ? "Choose a handle to join" : "Join"}
           </button>
         </form>
       ) : accountlessSeat ? null : (

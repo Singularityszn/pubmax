@@ -53,14 +53,14 @@ export function rankMayKnow(input: {
 /** The panel's words, in one place so the voice fences read them. */
 export const MAY_KNOW_COPY = {
   title: "People you may know",
-  lead: "Mates of your mates. Add them, and once they add you back you're each other's lot.",
+  lead: "Friends of your friends.",
 } as const;
 
-/** "Mates with @sam", "Mates with @sam and @jo", "Mates with @sam, @jo and 2 more of your lot". */
+/** "Mates with @sam", "Mates with @sam and @jo", "Mates with @sam, @jo and 2 more". */
 export function mayKnowLine(via: readonly string[]): string {
   const named = via.slice(0, 2).map((handle) => displayHandle(handle));
   const more = via.length - named.length;
   if (named.length === 0) return "";
-  if (more > 0) return `Mates with ${named.join(", ")} and ${more} more of your lot`;
-  return `Mates with ${named.join(" and ")}`;
+  if (more > 0) return `Friends with ${named.join(", ")} and ${more} more`;
+  return `Friends with ${named.join(" and ")}`;
 }

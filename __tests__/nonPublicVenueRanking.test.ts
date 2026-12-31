@@ -26,7 +26,7 @@ describe("every cheapest-pint ranking reads the one rule", () => {
     expect(listBoroughs([club, pub])[0]?.cheapestPint?.venueId).toBe(pub.id);
   });
 
-  it("Tonight's cheapest listed pints skip a students' union bar", () => {
+  it("Tonight's cheapest pints skip a students' union bar", () => {
     const rows = tonightCheapPints([
       { id: "tuns", name: THREE_TUNS, primaryBorough: "Westminster", cheapestPrice: 2.95, observedAt: "2026-01-01" },
       { id: "edward", name: "The Prince Edward", primaryBorough: "Westminster", cheapestPrice: 3.5, observedAt: "2026-01-01" },

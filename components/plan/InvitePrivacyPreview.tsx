@@ -38,9 +38,8 @@ export default function InvitePrivacyPreview({ planId, preview, allowJoin }: {
 
   return (
     <div className="invitePreview" aria-labelledby="invite-preview-title">
-      {canJoin ? <p className="planPage__eyebrow">You&rsquo;ve been invited</p> : null}
       <h2 id="invite-preview-title">
-        {hostName} is planning a night out
+        {canJoin ? `${hostName} invited you out` : `${hostName} is planning a night out`}
       </h2>
 
       <dl className="invitePreview__details">
@@ -74,14 +73,14 @@ export default function InvitePrivacyPreview({ planId, preview, allowJoin }: {
 
       {canJoin ? (
         <>
-          {signedOut ? <p className="invitePreview__hint">You&apos;ll need an account to join.</p> : null}
+          {signedOut ? <p className="invitePreview__hint">You need an account to join.</p> : null}
           <a href="#plan-crew-title" className="invitePreview__join" onClick={showPlanCrew}>
-            Join the crew to see the route
+            Join to see the pubs
           </a>
         </>
       ) : (
         <p className="invitePreview__hint">
-          {!allowJoin || unresolved ? "Only the crew can see the route." : "Ask the host for a new link."}
+          {!allowJoin || unresolved ? "Only people on the plan can see the pubs." : "Ask the host for a new link."}
         </p>
       )}
     </div>

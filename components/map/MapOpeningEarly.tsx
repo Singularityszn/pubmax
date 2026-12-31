@@ -78,7 +78,7 @@ html:is([data-map-boot="pubs"],[data-map-boot="held"]) .mapLoading:not(:has(.map
 .mapEarlyDetail { overflow-wrap:anywhere; overscroll-behavior:contain; }
 `;
 
-const NOTE = "More pubs are loading.";
+const NOTE = "Loading more pubs.";
 
 /**
  * `note` is a city's own place for the note on the map plane, or null when it
@@ -120,7 +120,7 @@ export default function MapOpeningEarly({ venues, pitch = MAP_OPENING_PREVIEW_CA
         <div key={venue.id} id={`early-venue-${index}`} className="mapEarlyDetail" data-venue-id={venue.id} data-figure={venue.figure} popover="auto" role="dialog" aria-labelledby={`early-venue-title-${index}`}>
           <h2 id={`early-venue-title-${index}`}>{venue.name}</h2>
           <p><PriceBadge>{venue.figure}</PriceBadge> · {venue.drink}</p>
-          <a href={venueMapUrl(venue.id)}>Open full details</a>
+          <a href={venueMapUrl(venue.id)}>See more</a>
         </div>
       ))}
     </>

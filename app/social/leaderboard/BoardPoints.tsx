@@ -49,7 +49,7 @@ function PointsCard({ read }: { read: OwnerPointsRead }) {
             {points.nextLevelAt === null ? "Top level." : `${nf(points.nextLevelAt - points.total)} more to Level ${points.level + 1}.`}{" "}
             {counted(lineCount(points, "priceLogged"), "price", "prices")} · {counted(lineCount(points, "been"), "pub", "pubs")}
           </>
-        ) : "Reading your points."}
+        ) : "Loading points…"}
       </p>
     </section>
   );
@@ -95,7 +95,7 @@ export function BoardSpendingNote() {
       <p className="boardSpendTitle">
         <b>Spending points</b> <span className="boardSpendTag">Planned</span>
       </p>
-      <p>Later, points may buy perks at partner pubs. Pubs would pay, never you.</p>
+      <p>Later, you may be able to spend points at some pubs. Pubs would pay.</p>
     </aside>
   );
 }

@@ -6,7 +6,7 @@ import MessagesView from "../MessagesView";
 
 export const metadata: Metadata = {
   title: "Messages",
-  description: "A private PUBMAXX conversation.",
+  description: "A private chat on PUBMAXX.",
   robots: { index: false, follow: false },
 };
 

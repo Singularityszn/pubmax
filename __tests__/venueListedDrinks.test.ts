@@ -22,7 +22,7 @@ const MENU = [
 ];
 
 describe("venueListedDrinkRows", () => {
-  it("prints the cheapest listed pint or glass for each map drink", () => {
+  it("prints the cheapest pint or glass for each map drink", () => {
     expect(venueListedDrinkRows(MENU).map((row) => [row.label, row.unit, row.priceGbp])).toEqual([
       ["Lager", "Pint", 7.7],
       // Doom Bar names no style, so it is not guessed to be an ale.

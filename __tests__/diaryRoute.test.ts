@@ -182,7 +182,7 @@ describe("POST /api/diary actions on an existing entry", () => {
     const entry = await log();
     identityState.resolution = {
       ok: false,
-      body: { status: "sign_in_required", error: "Sign in to contribute." },
+      body: { status: "sign_in_required", error: "Sign in first." },
       httpStatus: 401,
     };
     expect((await POST(post({ action: "delete", id: entry.id }))).status).toBe(401);
@@ -267,7 +267,7 @@ describe("POST /api/diary", () => {
   it("requires a signed-in account to write and to read", async () => {
     identityState.resolution = {
       ok: false,
-      body: { status: "sign_in_required", error: "Sign in to contribute." },
+      body: { status: "sign_in_required", error: "Sign in first." },
       httpStatus: 401,
     };
     const written = await POST(post({ venueId: VENUE_ID }));

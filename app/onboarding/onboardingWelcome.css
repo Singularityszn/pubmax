@@ -319,7 +319,6 @@ body:has(.firstRunWelcome) .mobileTabBar {
   overscroll-behavior: contain;
 }
 
-.firstRunAreaLede,
 .firstRunAreaNote,
 .firstRunAreaPrivacy {
   margin: 0;

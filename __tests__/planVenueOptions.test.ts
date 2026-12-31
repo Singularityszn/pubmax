@@ -9,7 +9,7 @@ describe("planVenueOptions", () => {
     expect(planVenueOptions([whitehall, stJames])).toEqual([whitehall, stJames]);
   });
 
-  it("carries the index's listed pint figure with its provenance", () => {
+  it("carries the index's pint figure with its provenance", () => {
     const observedAt = new Date(Date.now() - 86_400_000).toISOString();
     expect(
       planVenueOptions([{
@@ -28,13 +28,13 @@ describe("planVenueOptions", () => {
     }]);
   });
 
-  it("carries no listed pint for a half, even with a source", () => {
+  it("carries no pint for a half, even with a source", () => {
     const [option] = planVenueOptions([{ id: "half", name: "Half Arms", borough: "Camden", lat: 51.54, lng: -0.14, cheapestPrice: 3.1,
       cheapestPint: "Half of Guinness", measure: "half", priceSource: "example.co.uk" }]);
     expect(option).toEqual({ id: "half", name: "Half Arms", borough: "Camden", lat: 51.54, lng: -0.14, hasRecordedPrice: true });
   });
 
-  it("carries no listed pint for a figure without exact observation evidence", () => {
+  it("carries no pint for a figure without exact observation evidence", () => {
     expect(
       planVenueOptions([{ id: "est", name: "Estimate Arms", kind: "pub", cheapestPrice: 4.89 }]),
     ).toEqual([{ id: "est", name: "Estimate Arms", hasRecordedPrice: true }]);

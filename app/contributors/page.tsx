@@ -13,9 +13,9 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Contributor record",
+  title: "Top contributors",
   description:
-    "PUBMAXX profiles ranked by their price logs, Visit Reports and Recommendations, over all time.",
+    "People ranked by the prices, visit reports and recommendations they added.",
   alternates: { canonical: "/contributors" },
 };
 

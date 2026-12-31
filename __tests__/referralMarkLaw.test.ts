@@ -42,7 +42,7 @@ describe("nothing in the product branches on referral status", () => {
     ]);
     // Every value is a count, a date or a sentence. Nothing is a boolean or a
     // key, which is the shape a capability check needs.
-    expect(status.mark).toBe("Brought 5 mates in");
+    expect(status.mark).toBe("Brought 5 friends in");
     expect(JSON.stringify(status)).not.toMatch(GRANT_WORDS);
     for (const row of status.earned) {
       expect(Object.keys(row).sort()).toEqual([

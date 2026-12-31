@@ -13,8 +13,8 @@ export const dynamic = "force-static";
 // ceiling rather than a refresh the page needs.
 export const revalidate = 3600;
 
-const title = "Plan your night with Pub Pal";
-const description = "Find a pub or plan a route with Pub Pal. Choose its look, voice and what it can remember.";
+const title = "Pub Pal";
+const description = "Ask Pub Pal to find a pub or plan a route.";
 const image = "/pal/circuit-robin-512.png";
 
 export const metadata: Metadata = {

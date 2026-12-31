@@ -165,11 +165,11 @@ function AnswerNotes({
 }) {
   return (
     <>
-      {waitingForFix ? <p className="pcNote">Finding where you are.</p> : null}
-      {waitingForList ? <p className="pcNote">Loading the pub list.</p> : null}
+      {waitingForFix ? <p className="pcNote">Finding your location…</p> : null}
+      {waitingForList ? <p className="pcNote">Loading pubs…</p> : null}
       {listUnavailable ? (
         <p className="pcNote" role="status">
-          The pub list did not load.{" "}
+          Couldn&apos;t load pubs.{" "}
           <button type="button" className="pcTextButton" onClick={onRetryList}>
             Try again.
           </button>
@@ -177,12 +177,12 @@ function AnswerNotes({
       ) : null}
       {answer && answer.widened && answer.targets.length > 0 ? (
         <p className="pcNote" role="status">
-          Nothing priced inside {chosenMinutes} min. Showing pubs up to {answer.minutes} min away.
+          No prices within {chosenMinutes} min. Showing up to {answer.minutes} min away.
         </p>
       ) : null}
       {answer && answer.targets.length === 0 ? (
         <p className="pcNote" role="status">
-          No listed pint price within a {answer.minutes} min walk.{" "}
+          No pint prices within a {answer.minutes} min walk.{" "}
           <Link<string> href={mapHrefForCity(DEFAULT_CITY_ID)} prefetch={false} className="pcTextLink">
             Open the map
           </Link>
@@ -234,7 +234,7 @@ function TargetCard({
         {direction}
       </p>
       {noSensor ? (
-        <p className="pcHint">This phone is not sharing a compass heading, so follow the words.</p>
+        <p className="pcHint">No compass on this phone. Follow the directions above.</p>
       ) : null}
       <h2 className="pcName">{target.name}</h2>
       <div className="pcPriceRow">
@@ -254,8 +254,7 @@ function TargetCard({
       </div>
       {roughFixM !== null ? (
         <p className="pcHint">
-          Your location is rough, about <span className="pcFigure">{Math.round(roughFixM)}</span> m, so the
-          needle is too.
+          Your location is only accurate to <span className="pcFigure">{Math.round(roughFixM)}</span> m.
         </p>
       ) : null}
       <div className="pcSteps">
@@ -287,12 +286,8 @@ function TargetCard({
 function Explainer() {
   return (
     <ul className="pcExplainer">
-      <li>Tap Start and your phone asks for your location.</li>
-      <li>An iPhone also asks for motion, so the needle can turn with you.</li>
-      <li>
-        The direction is worked out on this phone. We do not send your location to our server,
-        and we do not store it.
-      </li>
+      <li>Your phone will ask for your location. An iPhone also asks for motion.</li>
+      <li>Your location stays on this phone. We do not send or store it.</li>
     </ul>
   );
 }
@@ -491,20 +486,19 @@ export default function PintCompass() {
       <SiteNav />
       <main id="main" className="pcBody">
         <Screen
-          kicker="Pint compass"
-          title="Point me at a cheap pint"
-          lede={intro ? "The needle points at the cheapest listed pint within a short walk." : undefined}
+          title="Pint compass"
+          lede={intro ? "It points to the cheapest pint near you." : undefined}
           primary={
             intro ? (
               <ReadyButton type="button" onClick={begin}>
-                Start the compass
+                Start
               </ReadyButton>
             ) : undefined
           }
           secondary={
             intro && !areaPickerOpen ? (
               <ReadyButton type="button" onClick={() => setAreaPickerOpen(true)}>
-                Pick an area instead
+                Pick an area
               </ReadyButton>
             ) : undefined
           }
@@ -518,7 +512,7 @@ export default function PintCompass() {
           ) : null}
           {showAreaPicker ? (
             <section className="pcAreaBlock" aria-label="Areas">
-              <p className="pcNote">{area ? `From the middle of ${area.label}.` : "Pick where you are."}</p>
+              <p className="pcNote">{area ? `From the middle of ${area.label}.` : "Pick an area."}</p>
               <AreaPicker onPick={pickArea} selectedId={area?.id ?? null} />
             </section>
           ) : null}
@@ -537,7 +531,7 @@ export default function PintCompass() {
           )}
           {!intro && !showAreaPicker ? (
             <button type="button" className="pcTextButton pcAreaDoor" onClick={() => setAreaPickerOpen(true)}>
-              Pick an area instead
+              Pick an area
             </button>
           ) : null}
         </Screen>

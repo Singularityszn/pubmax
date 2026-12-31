@@ -60,7 +60,7 @@ export default function PubPageActions({ pub, compact = false, listsCheaper = fa
   const sendLabel = (
     <span className="pubPage__choice">
       <Share aria-hidden="true" size={ICON_SIZE.control} />
-      {compact && !viewerSession.signedIn ? "Share pub" : "Send to mates"}
+      {compact && !viewerSession.signedIn ? "Share pub" : "Send to friends"}
     </span>
   );
   const send = sendsMessages && viewerSession.signedIn ? (
@@ -116,7 +116,7 @@ export default function PubPageActions({ pub, compact = false, listsCheaper = fa
         )}
         {searching ? <p>Checking nearby pints…</p>
           : nearby === "failed" ? <p>Couldn’t load nearby prices. Try again.</p>
-          : nearby === null ? <p>No listed pint at least {minimumSaving} cheaper within {CHEAPER_NEARBY_KM} km.</p>
+          : nearby === null ? <p>No pint price at least {minimumSaving} cheaper within {CHEAPER_NEARBY_KM} km.</p>
           : nearby ? (
             <Link href={`/pubs/${encodeURIComponent(nearby.venueId)}`} prefetch={false} className="pubPage__result">
               <span><strong>{nearby.name}</strong> · {nearby.km < 0.05 ? "Under 0.1" : nearby.km.toFixed(1)} km away</span>

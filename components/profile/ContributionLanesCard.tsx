@@ -75,7 +75,7 @@ function ContributionLanesCardContent({ state, impact }: ContentProps) {
         aria-labelledby="contrib-lanes-title"
         aria-busy="true"
       >
-        <h2 className="contribKicker" id="contrib-lanes-title">Your contributor record</h2>
+        <h2 className="contribKicker" id="contrib-lanes-title">What you&apos;ve added</h2>
         <p className="contribMuted">Counting the rest of your record…</p>
       </section>
     );
@@ -88,7 +88,7 @@ function ContributionLanesCardContent({ state, impact }: ContentProps) {
         className="contribCard"
         aria-labelledby="contrib-lanes-title"
       >
-        <h2 className="contribKicker" id="contrib-lanes-title">Your contributor record</h2>
+        <h2 className="contribKicker" id="contrib-lanes-title">What you&apos;ve added</h2>
         <p className="contribMuted">Couldn&apos;t load the rest of your record right now.</p>
       </section>
     );
@@ -106,12 +106,11 @@ function ContributionLanesCardContent({ state, impact }: ContentProps) {
       className="contribCard"
       aria-labelledby="contrib-lanes-title"
     >
-      <h2 className="contribKicker" id="contrib-lanes-title">Your contributor record</h2>
+      <h2 className="contribKicker" id="contrib-lanes-title">What you&apos;ve added</h2>
 
       {!hasContributed ? (
         <p className="contribEmpty">
-          No prices, visit reports, or recommendations yet. Write up a pub or
-          point mates to a good one and it lands here too.
+          No prices, visit reports or recommendations yet.
         </p>
       ) : (
         <div className="contribTotals">
@@ -147,8 +146,8 @@ function ContributionLanesCardContent({ state, impact }: ContentProps) {
             <span className="contribStatLabel">
               {measureLabel(
                 impact.stats.pricesTrustedNow ?? 0,
-                "price trusted now",
-                "prices trusted now",
+                "price in use now",
+                "prices in use now",
               )}
             </span>
           </div>
@@ -157,8 +156,8 @@ function ContributionLanesCardContent({ state, impact }: ContentProps) {
             <span className="contribStatLabel">
               {measureLabel(
                 impact.stats.lifetimeTrustUnlocks ?? 0,
-                "time your price was trusted",
-                "times your prices were trusted",
+                "time your price was used",
+                "times your prices were used",
               )}
             </span>
           </div>
@@ -167,12 +166,12 @@ function ContributionLanesCardContent({ state, impact }: ContentProps) {
 
       {impact?.kind === "degraded" ||
       (impact?.kind === "ready" && impact.stats.status === "degraded") ? (
-        <p className="contribMuted">Couldn&apos;t load your price trust record right now.</p>
+        <p className="contribMuted">Couldn&apos;t load your prices.</p>
       ) : null}
 
       {(stats.publicContributors ?? 0) > 0 ? (
         <Link className="contribRecordLink" href="/contributors">
-          See the contributor record
+          See top contributors
         </Link>
       ) : null}
     </section>

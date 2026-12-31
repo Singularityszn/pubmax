@@ -28,7 +28,7 @@ type SettingsInput = Omit<CrawlAdmissionSettings, "shareToken"> & {
 };
 
 function unavailable(): never {
-  throw new SocialCrewStoreError("UNAVAILABLE", 503, "Social Crew is unavailable right now.");
+  throw new SocialCrewStoreError("UNAVAILABLE", 503, "This crawl isn't loading. Try again.");
 }
 
 export function createCrawlAdmissionStore(
@@ -50,7 +50,7 @@ export function createCrawlAdmissionStore(
         typeof input.description !== "string" ||
         !input.description.trim()
       ) {
-        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."));
+        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Check the details and try again."));
       }
       return write("open_social_crew_with_plan_atomic", actor, "open-crawl", input.idempotencyKey, {
         p_plan_id: input.planId,
@@ -66,7 +66,7 @@ export function createCrawlAdmissionStore(
     },
 
     async readAdmission(crewId: string, actor: SocialPostActor | null, input?: CrawlAccessInput): Promise<CrawlAdmission | null | undefined> {
-      if (!isCrewId(crewId)) throw new SocialCrewStoreError("NOT_FOUND", 404, "Social Crew not found.");
+      if (!isCrewId(crewId)) throw new SocialCrewStoreError("NOT_FOUND", 404, "Crawl not found.");
       let result: unknown;
       try {
         result = await snapshot("read_crawl_admission", {

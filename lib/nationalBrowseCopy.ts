@@ -7,7 +7,7 @@ import { WHOLE_MAP_NAME } from "@/lib/mapDisplayName";
 export function nationalBrowseCopy(placeName: string) {
   return {
     title: placeName === WHOLE_MAP_NAME ? `Pubs across the ${WHOLE_MAP_NAME}` : `Pubs in and around ${placeName}`,
-    body: "Zoom in to load pubs on the map. Prices show where available.",
+    body: "Zoom in to see pubs.",
   };
 }
 

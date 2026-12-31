@@ -325,9 +325,9 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
     </div>
   ) : null;
   const indexedVenueGroup = crossCityIndexedVenues.length > 0 ? (
-    <div role="group" aria-label="Venues across city maps" className="mapSearchSuggestGroup">
+    <div role="group" aria-label="Pubs in other cities" className="mapSearchSuggestGroup">
       <p className="mapSearchSuggestGroupHead">
-        <span>Venues across city maps</span>
+        <span>Pubs in other cities</span>
       </p>
       {crossCityIndexedVenues.map((venue, offset) =>
         renderIndexedVenue(
@@ -504,7 +504,7 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
             {heading && !drinks.length ? <p className="mapSearchSuggestEmpty" role="status">{heading}</p> : null}
             {menusFailed && (
               <p className="mapSearchSuggestEmpty" role="status">
-                Drinks menus could not load. Search again to retry.
+                Couldn&apos;t load drinks menus. Search again.
               </p>
             )}
             <div id={listboxId} role="listbox" aria-label="Search suggestions" onPointerDown={onPointerDown}>

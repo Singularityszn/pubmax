@@ -115,7 +115,7 @@ describe("owner-bound returning conversation", () => {
     await updatePubPalResult("owner-a", { proposalPreferences: { taste: true } });
     state.unavailable = true;
     const body = await (await opening()).json();
-    expect(body.answer).toContain("could not read your saved memories");
+    expect(body.answer).toContain("couldn't load your memories");
     expect(body.answer).not.toContain("none");
     expect(body.answer).not.toContain("Crown");
   });
@@ -384,7 +384,7 @@ describe("configured chat request deadline", () => {
       const provider = vi.fn(async () => Response.json({ signed_url: signedUrl }));
       vi.stubGlobal("fetch", provider);
       const readback = { query: "Find four quiet pubs in Soho", cityId: "london" as const, turns: [], summary: "", expiresAt: Date.now() + 60_000,
-        cards: [{ key: "crown", venueId: "venue-crown", title: "The Crown", place: "Soho", note: "Listed pint", price: 4.8 }],
+        cards: [{ key: "crown", venueId: "venue-crown", title: "The Crown", place: "Soho", note: "Pint", price: 4.8 }],
         proposals: [], hints: [], toolsUsed: ["search_venues"],
       };
       let releaseReadback!: (turn: typeof readback | null) => void;

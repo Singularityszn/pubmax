@@ -6,7 +6,7 @@
 export const LANDING_NEAR_NAME = "Cheapest pints near me";
 export const LANDING_NEAR_HREF = "/near?locate=1";
 export const LANDING_FIRST_RUN_HREF = "/onboarding?start=web";
-export const NEAR_FIRST_RUN_CHIP_NAME = "New here? Quick setup";
+export const NEAR_FIRST_RUN_CHIP_NAME = "Quick setup";
 
 // The hero opens the map without starting a price contribution.
 export const LANDING_MAP_NAME = /^Open the map$/;

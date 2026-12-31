@@ -27,16 +27,16 @@ export default function PlanRequestQuestion({ existing, request, error, focusFir
   useEffect(() => () => { if (kept.current) focusPlanHeading(); }, []);
   const Heading = besideForm ? "h2" : "h1";
   return (
-    <section className="planComposerRecovery" aria-label="Choose a planning request">
-      <Heading>Which plan would you like to use?</Heading>
-      <p>You have a plan and a new request. {canStart
-        ? "If you start the new request, we'll keep your plan until you close this tab."
-        : "This browser can't hold both."}</p>
-      <p>Existing plan: {existing}</p>
-      <p>New request: {request}</p>
+    <section className="planComposerRecovery" aria-label="Choose a plan">
+      <Heading>Which plan do you want?</Heading>
+      <p>{canStart
+        ? "If you start the new plan, the old one stays until you close this tab."
+        : "This browser can't keep both."}</p>
+      <p>Your plan: {existing}</p>
+      <p>New plan: {request}</p>
       <div className="planComposerRecovery__actions">
-        <Button ref={focusFirst ? focusOnMount : undefined} type="button" onClick={() => { kept.current = true; onKeep(); }}>Keep your existing plan</Button>
-        {canStart ? <Button type="button" variant="secondary" onClick={onStart}>Start the new request</Button> : null}
+        <Button ref={focusFirst ? focusOnMount : undefined} type="button" onClick={() => { kept.current = true; onKeep(); }}>Keep your plan</Button>
+        {canStart ? <Button type="button" variant="secondary" onClick={onStart}>Start new plan</Button> : null}
       </div>
       {error ? <p role="alert">{error}</p> : null}
     </section>
@@ -57,21 +57,21 @@ export function PlanSwitchOffer({ alternative, requestId, freshRequest, error, o
   const onlyPlansHere = alternative && !freshRequest && (!requestId || alternative.currentRequestId === requestId);
   const startsRequest = !alternative || freshRequest || (requestId && alternative.otherRequestId === requestId);
   if (!alternative && !canStart) return (
-    <section className="planComposerRecovery" aria-label="Switch planning request">
-      <p>{"This browser can't hold your new request beside this plan. To use it, start over in Plan, then open the request again."}</p>
+    <section className="planComposerRecovery" aria-label="Switch plan">
+      <p>{"This browser can't keep both plans. To use the new one, start over, then open its link again."}</p>
     </section>
   );
   return (
-    <section className="planComposerRecovery" aria-label="Switch planning request">
-      <p>{alternative?.phase === "deferred" ? "This plan is read-only while both plans wait for review."
-        : onlyPlansHere ? "Your previous plan is kept until you close this tab." : "Your new request is separate from this plan."}</p>
-      {alternative?.phase === "deferred" && freshRequest ? <p>Your new request is waiting: {requestId}</p> : null}
+    <section className="planComposerRecovery" aria-label="Switch plan">
+      <p>{alternative?.phase === "deferred" ? "Choose a plan before you edit."
+        : onlyPlansHere ? "Your last plan stays until you close this tab." : "You also opened a new plan."}</p>
+      {alternative?.phase === "deferred" && freshRequest ? <p>New plan: {requestId}</p> : null}
       <div className="planComposerRecovery__actions">
         {alternative?.phase === "deferred"
-          ? <Button type="button" variant="secondary" onClick={onReview}>Review both plans</Button>
-          : <Button type="button" variant="secondary" onClick={() => onSwitch()}>{startsRequest ? "Start the new request" : "Restore previous plan"}</Button>}
+          ? <Button type="button" variant="secondary" onClick={onReview}>Choose plan</Button>
+          : <Button type="button" variant="secondary" onClick={() => onSwitch()}>{startsRequest ? "Start new plan" : "Open last plan"}</Button>}
         {alternative?.phase === "ready" ? alternative.archived.map((_, index) => (
-          <Button key={index} type="button" variant="secondary" onClick={() => onSwitch(index)}>Restore earlier plan {index + 1}</Button>
+          <Button key={index} type="button" variant="secondary" onClick={() => onSwitch(index)}>Open earlier plan {index + 1}</Button>
         )) : null}
       </div>
       {error ? <p role="alert">{error}</p> : null}
@@ -89,14 +89,14 @@ export function PlanInterruptedSwitch({ waiting, error, onRestore, onContinue, o
   onOpenCurrent: () => void;
 }) {
   return (
-    <section className="planComposerRecovery" aria-label="Recover planning requests">
-      <h1>Your plan switch was interrupted.</h1>
-      <p>Both plans are still here. Choose which one to open.</p>
-      {waiting ? <p>Your new request is waiting: {waiting}</p> : null}
+    <section className="planComposerRecovery" aria-label="Choose a plan">
+      <h1>Which plan do you want?</h1>
+      <p>We saved both plans.</p>
+      {waiting ? <p>New plan: {waiting}</p> : null}
       <div className="planComposerRecovery__actions">
-        <Button type="button" onClick={onRestore}>Restore the plan before the switch</Button>
-        <Button type="button" variant="secondary" onClick={onContinue}>Continue switching plans</Button>
-        <Button type="button" variant="secondary" onClick={onOpenCurrent}>Open current plan</Button>
+        <Button type="button" onClick={onRestore}>Open first plan</Button>
+        <Button type="button" variant="secondary" onClick={onContinue}>Open new plan</Button>
+        <Button type="button" variant="secondary" onClick={onOpenCurrent}>Keep this plan</Button>
       </div>
       {error ? <p role="alert">{error}</p> : null}
     </section>

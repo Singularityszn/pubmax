@@ -75,8 +75,8 @@ function OfferCard({ deal, children }: { deal: Deal; children: ReactNode }) {
     <div className="pubOfferActions">
       <Button type="button" variant="ghost" disabled={status === "sharing"} onClick={share}
         aria-label={`Share offer at ${pub.name}: ${title}`}>Share offer</Button>
-      {status === "copied" && <span role="status">Offer and link copied.</span>}
-      {status === "failed" && <span role="alert">Copy this link instead<br />{PRODUCTION_SITE_ORIGIN + path}</span>}
+      {status === "copied" && <span role="status">Copied.</span>}
+      {status === "failed" && <span role="alert">Copy this link<br />{PRODUCTION_SITE_ORIGIN + path}</span>}
     </div>
   </li>;
 }
@@ -166,19 +166,19 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
       </select></label>
     </div>
     {filter === "freeDrink" && !invalid ?
-      <p className="pubOfferNote">These drinks come with conditions. Check what you need to buy or do before you go.</p>
+      <p className="pubOfferNote">These drinks have conditions. Check them before you go.</p>
     : opening && !invalid ? <PubOpenings space={filter} date={date} time={time} seats={null}
       matches={slot => area === "all" || (area === "near" ? near(slot, destination) : slot.area === area)} /> :
-    <p className="pubOfferNote">{filter ? "These terms apply to the listed offer. Check availability with the pub." : "Check holiday hours before you go."}</p>}
-    {invalid ? <p role="status">This selection is no longer available. Choose a new {invalidFilter ? "filter" : invalidArea ? "area" : invalidDay ? "day" : "time"}.</p>
+    <p className="pubOfferNote">{filter ? "Check with the pub before you go." : "Check holiday hours before you go."}</p>}
+    {invalid ? <p role="status">That’s gone. Choose another {invalidFilter ? "filter" : invalidArea ? "area" : invalidDay ? "day" : "time"}.</p>
       : opening ? null : nextDay ? <div className="pubOfferActions">
-          <span role="status">No matching deals on this day.</span>
+          <span role="status">No deals on this day.</span>
           <Button type="button" variant="secondary" onClick={() => choose("offerDay", nextDay)}>
             Show deals for {offerDayName(nextDay, now).replace("Tomorrow", "tomorrow")}
           </Button>
         </div>
-      : filter && !listed ? <p role="status">No published offer confirms this choice. Try a different day or filter.</p>
-      : area === "all" && !listed ? <p role="status">No listed happy hours match. Try another day, time or area.</p> : null}
+      : filter && !listed ? <p role="status">No matching deals. Try another day or filter.</p>
+      : area === "all" && !listed ? <p role="status">No matching happy hours. Try another day, time or area.</p> : null}
     <PubDayFacts facts={dayDeals} date={date} now={now} />
     <ul ref={timedList} className="pubOfferGrid">
       {windows.map(slot => <OfferCard key={slot.pub.venueId + offerSlotKey(slot)} deal={slot}>
@@ -188,7 +188,7 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
     {!invalid && !filter && <CommunityOffers area={area} destination={destination} date={date} time={time} now={now}
       listed={listed} />}
     {weekly.length ? <>
-      <h4>Offers without confirmed hours</h4>
+      <h4>Deals with no times listed</h4>
       <ul ref={weeklyList} className="pubOfferGrid">
         {weekly.map(deal => <OfferCard key={deal.pub.venueId + dayDealKey(deal)} deal={deal}>
           <DayDeal inFinder deal={deal} now={now} />

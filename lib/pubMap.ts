@@ -249,7 +249,7 @@ export function ukBaseRestoreFailureNotice(
 
 /** Visible copy for an unknown `?sel=` - empty-state voice, no plumbing. */
 
-const MAP_SELECTION_LOOKUP_FAILED_NOTE = "We could not check that pub right now.";
+const MAP_SELECTION_LOOKUP_FAILED_NOTE = "Couldn't check that pub.";
 
 /**
  * Visible copy for a `?sel=` naming a pub that left OpenStreetMap. A saved pub,
@@ -325,7 +325,7 @@ export function mapArrivalFrame(input: {
     isLondon: cityId === "london" && !hasPlaceArrival && !nationalBrowse,
     searchPlaceholder: hasPlaceArrival || nationalBrowse
       ? NATIONAL_SEARCH_PLACEHOLDER
-      : `Search ${cityDisplayName} venues or areas`,
+      : `Search ${cityDisplayName} pubs or areas`,
     placeName: placeArrival ? placeArrival.name : undefined,
     limitedCoverage: hasPlaceArrival || nationalBrowse,
   };

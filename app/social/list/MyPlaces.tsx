@@ -27,21 +27,21 @@ import { lazyPanel } from "@/components/map/lazyPanel";
 import PubRow from "@/components/pubs/PubRow";
 import NextNight from "./NextNight";
 
-const NearbyPubs = lazyPanel(() => import("./NearbyPubs"), "Nearby pubs did not open.");
+const NearbyPubs = lazyPanel(() => import("./NearbyPubs"), "Couldn't load nearby pubs.");
 
 export type PersonalRecords = { entries: DiaryEntryDTO[]; wanteds: WantedDTO[] };
 type Places = ReturnType<typeof collectPlaces>["places"];
 
 function SharedSaves({ friend, places }: { friend: string; places: Places }) {
   const overlap = usePassportRead<PassportOverlapRead>("overlap", friend);
-  if (overlap.status === "loading") return <p role="status">Checking shared saves.</p>;
+  if (overlap.status === "loading") return <p role="status">Loading…</p>;
   if (overlap.status === "unavailable") return <ReadUnavailable subject="your shared saves" onRetry={overlap.retry} />;
-  if (!overlap.body) return <p role="status">You can compare saves once you both follow each other.</p>;
+  if (!overlap.body) return <p role="status">You need to be friends to compare saves.</p>;
   const saved = new Set(places.filter((row) => row.saved).map((row) => row.venueId));
   const common = overlap.body.wantToTry.filter((row) => saved.has(row.venueId) && !isVerifiedClosedVenue(row.venueId));
   if (common.length < 2) return <p role="status">
     {common[0] && <>You both saved <Link<string> prefetch={false} href={venueMapUrl(common[0].venueId)}>{common[0].venueName}</Link>. </>}
-    You need two pubs you both want to try to start a vote.
+    Save two of the same pubs to start a vote.
   </p>;
 
   async function stillShared(choices: string[], signal: AbortSignal) {
@@ -68,7 +68,7 @@ function CompareSaves({ places, handle }: { places: Places; handle: string }) {
   const target = normalizeHandle(query);
   return <details className="myPlacesSection">
     <summary>Compare saves with a friend</summary>
-    <p className="myListNote">Only pubs you both want to try can go to a vote. Your diary stays private.</p>
+    <p className="myListNote">You can vote on pubs you both saved. Your diary stays private.</p>
     <form onSubmit={(event) => { event.preventDefault(); setFriend(target); }}>
       <SearchField label="Friend’s handle" placeholder="Friend’s handle" autoComplete="off" value={query}
         onChange={(next) => { setQuery(next); setFriend(""); }} />
@@ -113,7 +113,7 @@ export default function MyPlaces({ records, saved, ranked, visited, handle, user
         return <PubRow zoneIndex={zoneIndex} key={row.venueId} venueId={row.venueId} href={venueMapUrl(row.venueId)} name={row.venueName}
           line={[line, ...dates].join(" · ")} />;
       })}
-    </RowList> : <p className="myListNote" role="status">{places.length ? "No places match that search." : "Save a place or log a visit on the map."}</p>}
+    </RowList> : <p className="myListNote" role="status">{places.length ? "No places match." : "Save a place or log a visit on the map."}</p>}
     {pending.length > 0 && <RowList label="Still to match">
       {records.wanteds.filter((item) => pending.includes(item.id)).map((item) =>
         <RowListItem key={item.id} title={wantedPendingLabel(item.rawPaste)} meta="Still to match" href={`${profilePath(handle)}#wanted`} />)}
@@ -121,7 +121,7 @@ export default function MyPlaces({ records, saved, ranked, visited, handle, user
     <nav className="myPlacesLinks" aria-label="Manage my places">
       <Button asChild variant="secondary"><MapDoorLink>Find a place</MapDoorLink></Button>
       <Button asChild variant="secondary"><Link<string> prefetch={false} href={`${profilePath(handle)}#diary`}>Private diary</Link></Button>
-      <Button asChild variant="secondary"><Link<string> prefetch={false} href={`${profilePath(handle)}#wanted`}>Wanted</Link></Button>
+      <Button asChild variant="secondary"><Link<string> prefetch={false} href={`${profilePath(handle)}#wanted`}>Pubs to try</Link></Button>
     </nav>
   </>;
 }

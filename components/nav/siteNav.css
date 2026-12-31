@@ -337,8 +337,8 @@
   .siteNavMoreBtn:hover,
   .siteNavMoreBtn.isOpen {
     color: var(--ink);
-    border-color: color-mix(in srgb, var(--brass) 40%, var(--line));
-    background: color-mix(in srgb, var(--brass) 8%, var(--panel-raised));
+    border-color: var(--state-selected-border);
+    background: var(--state-selected-surface);
   }
 }
 

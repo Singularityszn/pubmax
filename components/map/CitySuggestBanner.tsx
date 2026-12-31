@@ -132,7 +132,7 @@ export default function CitySuggestBanner({
         <button
           type="button"
           className="citySuggestBannerDismiss"
-          aria-label="Dismiss city suggestion"
+          aria-label="Close"
           onClick={dismiss}
         >
           <X size={ICON_SIZE.control} aria-hidden="true" />
@@ -148,7 +148,7 @@ export default function CitySuggestBanner({
           ? "Finding pubs near you…"
           : locatedHere
             ? "Showing pubs near you"
-            : problem ?? "Visiting another city?"}
+            : problem ?? "In another city?"}
       </p>
       <button
         type="button"
@@ -161,7 +161,7 @@ export default function CitySuggestBanner({
       <button
         type="button"
         className="citySuggestBannerDismiss"
-        aria-label="Dismiss city suggestion"
+        aria-label="Close"
         onClick={dismiss}
       >
         <X size={ICON_SIZE.control} aria-hidden="true" />

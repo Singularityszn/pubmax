@@ -3,7 +3,7 @@ import { pubListHeading } from "@/lib/mapDisplayName";
 import "./mapSplitListOpening.css";
 
 /** What the list says until it knows what is in view. */
-export const MAP_LIST_COUNTING = "Counting them up…";
+export const MAP_LIST_COUNTING = "Loading…";
 
 /** The heading and count line of the list beside the map. */
 export function MapSplitListHeadline({ status, placeName }: { status: string; placeName?: string | null }) {

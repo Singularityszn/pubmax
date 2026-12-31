@@ -38,9 +38,9 @@ export default function RegionalPints({ area }: { area?: NearArea }) {
     <section className="nmn">
       <header className="nmnHead">
         <h1 className="nmnPlayfulTitle">{area.label}</h1>
-        <p className="nmnSub">Walks start from the centre of this area.</p>
+        <p className="nmnSub">Walks are from the centre of this area.</p>
       </header>
-      {!data ? <p role="status">Looking for listed pints…</p> : data.status === "unavailable" ? (
+      {!data ? <p role="status">Loading prices…</p> : data.status === "unavailable" ? (
         <div className="nmnIntro">
           <p role="status">We couldn’t load prices for {city.displayName}.</p>
           <Button variant="secondary" type="button" onClick={() => {

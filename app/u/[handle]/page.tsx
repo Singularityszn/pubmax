@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!requestedHandle || requestedHandle === YOU_SENTINEL) {
     return {
       title: "Your profile",
-      description: "Your PUBMAXX profile: your Pint Drops, saved pubs, and crawls.",
+      description: "Your prices, saved pubs and crawls on PUBMAXX.",
       robots: { index: false, follow: false },
     };
   }
@@ -79,7 +79,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const title = `@${handle}`;
   if (accountHasLeft) {
     const description =
-      "This account has left. The handle is still reserved, but there is no live profile here any more.";
+      "This account was deleted. Nobody else can take the handle.";
 
     return {
       title,
@@ -99,7 +99,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const description = `@${handle}'s pint passport on PUBMAXX. Their Pint Drops, saved venues, and the crawls they've walked.`;
+  const description = `@${handle} on PUBMAXX: prices, saved pubs and pub crawls.`;
   const url = `/u/${handle}`;
 
   return {

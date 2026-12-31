@@ -28,7 +28,7 @@ type ReceiptInput = {
 };
 
 /**
- * Get the receipt: the made plan as a till receipt image to share. It shares
+ * Receipt: the made plan as a till receipt image to share. It shares
  * through the Web Share API with the file, falls back to a download, and says
  * so when the reader cancels. A receipt goes to public places, so it carries
  * the site and never a plan or invite link. A made receipt is dropped when the
@@ -52,7 +52,7 @@ function ReceiptOffer({ title, drinkName, stops, prices }: ReceiptInput) {
     const canvas = drawPlanReceipt(receipt, font);
     const blob = canvas ? await canvasBlob(canvas) : null;
     if (!blob) {
-      setStatus("The receipt could not be made on this device.");
+      setStatus("Couldn't make the receipt on this device.");
       return;
     }
     if (shotRef.current) URL.revokeObjectURL(shotRef.current.url);
@@ -66,13 +66,13 @@ function ReceiptOffer({ title, drinkName, stops, prices }: ReceiptInput) {
     link.href = current.url;
     link.download = fileName(current.receipt.title);
     link.click();
-    setStatus("Receipt saved");
+    setStatus("Saved");
   }
 
   async function share(current: Shot) {
     const { receipt } = current;
     const file = new File([current.blob], fileName(receipt.title), { type: "image/png" });
-    const data: ShareData = { files: [file], title: receipt.title, text: `${receipt.summary} Planned on Pubmaxx.`, url: receipt.site };
+    const data: ShareData = { files: [file], title: receipt.title, text: `${receipt.summary} From PUBMAXX.`, url: receipt.site };
     // File support is asked on its own: a share sheet that takes text can still drop the image.
     if (!navigator.canShare?.({ files: [file] })) {
       save(current);
@@ -88,17 +88,17 @@ function ReceiptOffer({ title, drinkName, stops, prices }: ReceiptInput) {
   }
 
   return (
-    <section className="planReceipt" aria-label="Round receipt">
+    <section className="planReceipt" aria-label="Receipt">
       {shot ? (
         <>
           <img className="planReceipt__image" src={shot.url} alt={`Receipt for ${shot.receipt.summary}`} />
           <div className="planReceipt__actions">
-            <Button type="button" onClick={() => void share(shot)}>Share it</Button>
+            <Button type="button" onClick={() => void share(shot)}>Share</Button>
             <Button type="button" variant="secondary" onClick={() => save(shot)}>Save image</Button>
           </div>
         </>
       ) : (
-        <Button type="button" variant="secondary" onClick={() => void open()}>Get the receipt</Button>
+        <Button type="button" variant="secondary" onClick={() => void open()}>Receipt</Button>
       )}
       <p className="planReceipt__status" role="status" aria-live="polite">{status}</p>
     </section>

@@ -150,10 +150,10 @@ it.each([
 });
 
 const failures = [
-  { code: 1, message: "Location access was denied. Pick an area or allow location in your browser settings." },
-  { code: 2, message: "We could not find your location. Check your signal or pick an area." },
-  { code: 3, message: "We could not get your location in time. Try again or pick an area." },
-  { code: null, message: "This browser cannot share your location. Pick an area instead." },
+  { code: 1, message: "Location is blocked. Pick an area, or allow it in your browser settings." },
+  { code: 2, message: "Couldn't find your location. Check your signal or pick an area." },
+  { code: 3, message: "Couldn't get your location. Try again or pick an area." },
+  { code: null, message: "This browser can't share your location. Pick an area." },
 ];
 
 it.each(["tap", "arrival", "resume", "crawl"] as const)("reports current %s location failures and releases loading", (mode) => {

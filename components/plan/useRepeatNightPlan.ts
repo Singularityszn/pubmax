@@ -20,7 +20,7 @@ import { crewIdempotencyKey } from "@/lib/socialCrewsUi";
 
 const FAILED = "Couldn’t make your invite. Try again.";
 const NOT_SAVED = "Couldn’t save that. Try again.";
-const KEPT = "This Plan has changed or has guests. Open the Plan to manage it.";
+const KEPT = "This plan changed or has guests. Open the plan to edit it.";
 const NOT_CANCELLED = "Couldn’t cancel that. Try again.";
 const cancelling = new Map<string, Promise<Result<object>>>();
 const clearCancellations = () => cancelling.clear();
@@ -112,7 +112,7 @@ export function useRepeatNightPlan(
   async function checkSave(): Promise<Result<object>> {
     const { request, planId } = held.current;
     const signal = readProviderAccountSignal();
-    const failed = { ok: false as const, message: "Couldn’t check this save. Try again." };
+    const failed = { ok: false as const, message: "Couldn’t check that it saved. Try again." };
     if (!request || planId || sourceId) return failed;
     try {
       const response = await authedActionFetch("/api/plans", {
@@ -186,7 +186,7 @@ export function useRepeatNightPlan(
       const { pub, more, startTime } = held.current;
       const read = await refreshRepeatInvite(planId, { venueIds: [pub, ...more].map(stop => stop.venueId), startTime });
       const url = signal.aborted || cancelling.has(planId) || held.current.planId !== planId ? null : planInviteShareUrl(read?.token, window.location.href);
-      if (!url || !read) return { ok: false, message: offlineOrMessage("Check the latest time and stops on your new Plan.") };
+      if (!url || !read) return { ok: false, message: offlineOrMessage("Check the time and stops on your new plan.") };
       issued.current = read.token;
       return { ok: true, url, made: made.current, ...read };
     } catch {
@@ -214,7 +214,7 @@ export function useRepeatNightPlan(
         return { ok: true };
       }
       if (cancelling.has(planId) || !matchesRepeat(current, planId, { venueIds, startTime: held.current.startTime })) {
-        return { ok: false, message: "You’ve changed this night since. Open your plan to edit it." };
+        return { ok: false, message: "This plan changed. Open it to edit." };
       }
       const renamed = current.plan.title !== repeatNightTitle(held.current.pub.name);
       const response = await fetchPlanSeat(`/api/plans/${planId}`, {

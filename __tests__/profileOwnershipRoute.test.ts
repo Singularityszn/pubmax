@@ -195,7 +195,7 @@ describe("DELETE /api/profiles/[handle] — soft-delete ownership gate", () => {
       const unlinkedSnapshot = await readProfile(handle);
       await expect(
         memoryProfileStore.linkUser(handle, "victim-user"),
-      ).rejects.toThrow("not available");
+      ).rejects.toThrow("isn't available");
       return unlinkedSnapshot;
     });
 
@@ -232,7 +232,7 @@ describe("profileStore account ownership", () => {
 
     await expect(
       memoryProfileStore.linkUser("ken", "user-abc"),
-    ).rejects.toThrow("not available");
+    ).rejects.toThrow("isn't available");
     expect(await memoryProfileStore.getByHandle("ken")).toMatchObject({
       displayName: "Ken",
     });
@@ -258,7 +258,7 @@ describe("profileStore account ownership", () => {
   it("refuses linkUser when the handle is absent", async () => {
     await expect(
       memoryProfileStore.linkUser("fresh", "user-new"),
-    ).rejects.toThrow("not available");
+    ).rejects.toThrow("isn't available");
     expect(await memoryProfileStore.getByHandle("fresh")).toBeNull();
   });
 });

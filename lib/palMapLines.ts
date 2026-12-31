@@ -25,12 +25,12 @@ export function palWalkLine(legLabel: string | null, key: string): string | null
   if (!legLabel) return null;
   // "~7 min" is a straight-line estimate, so the Pal says it as one.
   const time = legLabel.startsWith("~") ? `About ${legLabel.slice(1)}` : legLabel;
-  return pick([`${time} to the next pub. Race you.`, `${time} on foot. I'll wait at the door.`, `${time} to the next one. Stretch first.`], key);
+  return pick([`${time} to the next pub.`, `${time} on foot.`, `${time} to the next one.`], key);
 }
 
 /** Beside a pin painted in the cheapest band, where the Pal already lands with a hop. */
 function palCheapPerchLine(key: string): string {
-  return pick(["In the cheapest band. Nice find.", "Green pin. My favourite colour.", "This one's in the cheap band. Noted."], key);
+  return pick(["One of the cheapest.", "This one's cheap.", "Cheap pint."], key);
 }
 
 /**

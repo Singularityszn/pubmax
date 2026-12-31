@@ -26,7 +26,7 @@ export default function PlanNightAround({ first, pubs, allowPintPrices, zoneInde
   const { publicPriceAbsent } = usePlanPriceAbsence(stops, pubs, zoneIndex, 0);
   return (
     <section className="planNightAround" aria-labelledby="plan-night-around-title" data-night-around="">
-      <h2 id="plan-night-around-title">Make it a night</h2>
+      <h2 id="plan-night-around-title">Pubs nearby</h2>
       <ol>
         {pubs.map((pub, index) => {
           const from = route[index]!;

@@ -1,6 +1,6 @@
 "use client";
 
-// "Rank your first ten" on the owner's own profile: an offer, never a gate.
+// "Rank ten pubs" on the owner's own profile: an offer, never a gate.
 // It opens the same "which did you prefer?" flow every ranking door uses. The
 // count is the server's list, so a pub already ranked counts, a reload keeps
 // what was saved, and stopping short of ten is a normal end. A save here only
@@ -17,7 +17,7 @@ import type { ComparePubCloseReason } from "@/components/social/ComparePubFlow";
 import "./firstTenRanking.css";
 
 const ComparePubFlow = dynamic(() => import("@/components/social/ComparePubFlow"), {
-  loading: () => <p role="status">Opening your ranking…</p>,
+  loading: () => <p role="status">Loading…</p>,
 });
 
 export default function FirstTenRanking({
@@ -53,9 +53,9 @@ export default function FirstTenRanking({
 
   return (
     <div className="firstTen" role="group" aria-labelledby={titleId}>
-      <h3 id={titleId} className="firstTen__title">Rank your first ten</h3>
+      <h3 id={titleId} className="firstTen__title">Rank ten pubs</h3>
       <p className="firstTen__line">
-        Pick pubs you remember and answer a few quick questions. You can stop whenever you like.
+        Pick pubs you know and say which you prefer.
       </p>
       <div className="firstTen__foot">
         <p className="firstTen__count">

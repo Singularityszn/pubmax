@@ -173,7 +173,7 @@ describe("GET /api/profiles/[handle] \u2014 a private account", () => {
     expect(body.profile?.bio).toBe("Withheld-bio-sentence");
   });
 
-  it("answers the full card to a mate and the limited card to a one-way follower", async () => {
+  it("answers the full card to a friend and the limited card to a one-way follower", async () => {
     await seedPrivateOwner();
 
     authState.userId = MATE_USER_ID;

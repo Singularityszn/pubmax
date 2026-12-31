@@ -115,8 +115,8 @@ const DrinkShapeChips = dynamic(() => import("@/components/map/DrinkShapeChips")
 function MoreSheetPanelReserve() {
   return <div className="mobileSheetPanelReserve" aria-hidden="true" />;
 }
-const MapKey = lazyPanel(() => import("@/components/map/MapKey"), "The map key could not load.", <MoreSheetPanelReserve />, MAP_CONTROLS_CHUNK_RELOAD_KEY);
-const MapCredits = lazyPanel(() => import("@/components/map/MapCredits"), "Map credits could not load.", <MoreSheetPanelReserve />, MAP_CONTROLS_CHUNK_RELOAD_KEY);
+const MapKey = lazyPanel(() => import("@/components/map/MapKey"), "The map key didn't load.", <MoreSheetPanelReserve />, MAP_CONTROLS_CHUNK_RELOAD_KEY);
+const MapCredits = lazyPanel(() => import("@/components/map/MapCredits"), "Map credits didn't load.", <MoreSheetPanelReserve />, MAP_CONTROLS_CHUNK_RELOAD_KEY);
 
 const MapExperienceLensControl = dynamic(
   () => import("@/components/map/MapExperienceLens"),
@@ -785,7 +785,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const [nearbyError, setNearbyError] = useState<string | null>(null);
   const nearMeNotice = useNearMeNotice({ error: nearbyError, planningOpen, onDismiss: () => setNearbyError(null) });
   // Purpose-limited copy used only after the viewer explicitly asks for travel
-  // times. A location granted for "Pubs near me" must not silently become a
+  // times. A location granted for "Plan a route near me" must not silently become a
   // precise journey request for every venue they inspect.
   const [venueJourneyLocation, setVenueJourneyLocation] =
     useState<UserLocation | null>(null);
@@ -1660,7 +1660,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         setNearbyError(noCrawlNearCopy(location.lat, location.lng, pubVenues));
         return;
       }
-      replaceRoute("Pubs near me", ids, () => {
+      replaceRoute("A route near you", ids, () => {
         setMode("build");
         setBuiltIds(ids);
         mapRoute(request.requestToken);
@@ -1693,7 +1693,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         slimLoaderRef.current !== loader ||
         slimLoaderGenerationRef.current !== loaderGeneration
       ) return;
-      setNearbyError("Nearby venues are unavailable right now.");
+      setNearbyError("Couldn't load nearby pubs. Try again.");
       request.finish();
     };
     void loader.nearPoint(location.lat, location.lng, radiusKm)
@@ -2299,7 +2299,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     },
   });
 
-  // "Pubs near me": ask for location, build a crawl from the nearest matching
+  // "Plan a route near me": ask for location, build a crawl from the nearest matching
   // venues. Event handler (not an effect) so setState here is fine. Degrades
   // gracefully — feature-detect geolocation, catch denial, never throws.
   const requestVenueLocation = useCallback(() => {
@@ -3232,7 +3232,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     return (
       <section className="venueInspector" style={{ textAlign: "center" }}>
         <p className="description" style={{ marginTop: 0 }}>
-          No pubs match these filters. Try widening your price or clearing your story filters.
+          No pubs match these filters. Raise the price or clear a filter.
         </p>
         <button type="button" className="addStopBtn" onClick={() => setFilters(seedCrawlState("").filters)}>
           Clear filters
@@ -3420,7 +3420,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           sheetNotices={
             <>
               {showsAcceptedArrivalReceipt && (
-                <p className="venueAcceptanceReceipt" role="status">Kept for tonight. Add it to your crawl when you are ready.</p>
+                <p className="venueAcceptanceReceipt" role="status">Saved for tonight. Tap Add to plan when you are ready.</p>
               )}
               {selectedDetailStatus === "loading" && (
                 <VenueSheetSkeleton
@@ -3588,12 +3588,12 @@ function MapApplication({ model }: { model: LiveMapModel }) {
               type="button"
               variant="secondary"
               className="w-full uiButton--start"
-              aria-label="List view of venues on the map"
+              aria-label="List view of places on the map"
               aria-pressed={mapListOpen}
               onClick={toggleMobileMapList}
             >
               <List size={16} aria-hidden="true" />
-              {mapListOpen ? "Hide venue list" : "List view"}
+              {mapListOpen ? "Hide list" : "List view"}
             </Button>
             {/* Log a price without a pub picked yet: the map asks which pub. */}
             <MapPriceLogDoor />
@@ -3623,7 +3623,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           </div>
           {routeMappedActive ? <Button variant="secondary" onClick={hideRoute}>Hide active route</Button> : null}
           <div className="mobileLayersTheme">
-            <div><strong>Map appearance</strong><small>Switching theme keeps this view and the open sheet.</small></div>
+            <div><strong>Map appearance</strong></div>
             <ThemeToggle />
           </div>
           <Button
@@ -3881,16 +3881,15 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         palContent={
           <div className="mobilePalSummon">
             <PubPalMascot size={64} circular />
-            <h3>Your Pub Pal is ready</h3>
-            <p>Ask for a pub pick from what we have on record, a bit of lore, or help planning tonight.</p>
+            <h3>Pub Pal</h3>
+            <p>Ask for a pub, its history or a plan for tonight.</p>
             <Link prefetch={false} href="/pal">Open Pub Pal</Link>
-            <small><ShieldCheck size={14} aria-hidden="true" /> It never changes a plan or posts a memory without confirmation.</small>
+            <small><ShieldCheck size={14} aria-hidden="true" /> Asks before it changes a plan or posts anything.</small>
           </div>
         }
         momentContent={
           <LogIntentFallback
             candidates={logNearbyCandidates}
-            categoryPriceIntent={hasCategoryPriceIntent}
             origin={logNearbyOrigin?.source ?? null}
             locating={logPickerLocating}
             loading={!loaded}
@@ -4198,7 +4197,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       {!mobileViewport && logIntentFallbackVisible ? (
         <LogIntentFallback
           candidates={logNearbyCandidates}
-          categoryPriceIntent={hasCategoryPriceIntent}
           origin={logNearbyOrigin?.source ?? null}
           locating={logPickerLocating}
           loading={!loaded}

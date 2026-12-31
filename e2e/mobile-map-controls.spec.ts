@@ -102,7 +102,7 @@ test("Explore search, drink filters and map layers are tappable", async ({
   // the Layers tab.
   await layers.getByRole("tab", { name: "Layers" }).click();
 
-  const poiGroup = layers.getByRole("group", { name: "Points of interest" });
+  const poiGroup = layers.getByRole("group", { name: "Places" });
   await expect(poiGroup).toBeVisible();
   const firstPoiToggle = poiGroup.locator("button.mapLayersChip").first();
   await expectTapTarget(firstPoiToggle, "POI layer chip");
@@ -114,7 +114,7 @@ test("Explore search, drink filters and map layers are tappable", async ({
     before === "true" ? "false" : "true",
   );
 
-  const stories = layers.getByRole("group", { name: "Place stories" });
+  const stories = layers.getByRole("group", { name: "Local history" });
   await expect(stories).toBeVisible();
   const riverHistory = stories.getByRole("button", { name: "River history" });
   await expectTapTarget(riverHistory, "place story layer chip");
@@ -140,7 +140,7 @@ test("Wine and More stay usable while the city Pint Drops read fails", async ({ 
     return route.fulfill({ status: available ? 200 : 503, json: { drops: [] } });
   });
   await page.goto("/map?drink=wine");
-  const warning = page.locator("aside").filter({ hasText: "Pint Drops could not load" });
+  const warning = page.locator("aside").filter({ hasText: "Couldn't load recent prices" });
   await expect(warning).toBeVisible();
   await page.setViewportSize({ width: 375, height: 667 });
   const largeText = await page.addStyleTag({ content: "html { font-size: 150% !important; }" });
@@ -158,7 +158,7 @@ test("Wine and More stay usable while the city Pint Drops read fails", async ({ 
   await page.setViewportSize({ width: 440, height: 894 });
   await (await mobileMapShellControl(page, "more")).click();
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]');
-  await expect(sheet.getByRole("heading", { name: "Wine price bands" })).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "Wine prices" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Clear Wine filter" })).toBeVisible();
   await sheet.locator(".surfaceNavHome").click();
   holdRetry = true;

@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 describe("public author API to lifetime Passport geography", () => {
-  for (const handle of [author, "apubmaxxer"]) {
+  for (const handle of [author, "avisitor"]) {
     it(`withholds anonymous and retired attribution for author ${handle}`, async () => {
       seed(0, "venue-eltcmh", handle);
       for (const retired of [false, true]) {

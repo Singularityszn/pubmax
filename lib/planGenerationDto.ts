@@ -229,7 +229,7 @@ export function buildPlanGenerationStops(params: {
         }] : []),
         ...(planningWeather ? [planWeatherProvenance(planningWeather)] : []),
       ],
-      reason: `${distance < 0.5 ? "Close to the heart of the area" : `${distance.toFixed(1)} km from the area centre`}${reasons.length ? `, ${reasons.slice(0, 2).join(", ")}` : ""}.`,
+      reason: `${distance < 0.5 ? "Near the centre of the area" : `${distance.toFixed(1)} km from the area centre`}${reasons.length ? `, ${reasons.slice(0, 2).join(", ")}` : ""}.`,
       // A cheap or budgeted ask is offered its cheapest pubs, so a swap can keep to the ask.
       alternatives: (priceLed ? byPriceThen(byDistance) : byDistance).slice(0, 2),
     };

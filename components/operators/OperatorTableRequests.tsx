@@ -42,7 +42,7 @@ function VisitFeedback({ feedback }: Pick<OperatorBrief, "feedback">) {
                 <div key={topic}><dt>{feedbackLabels[topic]}</dt><dd>{count} of {answers}</dd></div>
               ))}
             </dl>
-            <p className="operatorRailBody">Each topic shows the latest answer from at least five different people.</p>
+            <p className="operatorRailBody">Each answer comes from at least five people.</p>
           </>
         )}
     </section>
@@ -134,8 +134,8 @@ export default function OperatorTableRequests({ venueId }: { venueId: string }) 
   }, [venueId, attempt]);
 
   return (
-    <section className="operatorRailRequests" aria-label="Venue insights">
-      <h3 className="operatorRailRequestsHeading">Your venue this week</h3>
+    <section className="operatorRailRequests" aria-label="Your pub this week">
+      <h3 className="operatorRailRequestsHeading">Your pub this week</h3>
       {read === undefined ? <p className="operatorRailBody" role="status">Checking your requests…</p>
         : read ? <InboxView {...read} />
           : <p className="operatorRailBody" role="status">We could not load your table requests just now.</p>}

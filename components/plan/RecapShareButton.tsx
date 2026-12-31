@@ -66,7 +66,7 @@ export default function RecapShareButton({ planId, shareText, shareUrl }: RecapS
     } catch (caught) {
       if (caught instanceof DOMException && caught.name === "AbortError") return;
       setShareError(
-        offlineOrMessage("Could not share link. Try again.")
+        offlineOrMessage("Couldn't share the link. Try again.")
       );
     }
   }, [shareUrl, shareText, planId]);
@@ -80,7 +80,7 @@ export default function RecapShareButton({ planId, shareText, shareUrl }: RecapS
       flashCopied();
     } catch {
       setShareError(
-        offlineOrMessage("Could not copy link. Try again.")
+        offlineOrMessage("Couldn't copy the link. Try again.")
       );
     }
   }, [shareUrl, planId, flashCopied]);
@@ -97,14 +97,14 @@ export default function RecapShareButton({ planId, shareText, shareUrl }: RecapS
             const opened = openExternalTab(whatsappShareHref(shareText, toAbsoluteUrl(shareUrl)));
             if (!opened) {
               setShareError(
-                offlineOrMessage("Could not open WhatsApp. Try again.")
+                offlineOrMessage("Couldn't open WhatsApp. Try again.")
               );
               return;
             }
             trackEvent("recap_shared", { channel: "whatsapp", planId });
           } catch {
             setShareError(
-              offlineOrMessage("Could not open WhatsApp. Try again.")
+              offlineOrMessage("Couldn't open WhatsApp. Try again.")
             );
           }
         }}

@@ -109,7 +109,7 @@ export default function VibesPostSheet({ state, places, quiz, onClose }: {
       <NightSummary pub={meetable.find((stop) => stop.venueId === meetingVenueId)!.venueName} when={nightWhen(plan.startTime)} />
       {price ? <p className="nightScreen__cost"><Beer size={ICON_SIZE.inline} aria-hidden="true" />{price}</p> : null}
       <label className="nightSheet__field" htmlFor={messageId}>
-        Message for newcomers
+        Message
         <textarea id={messageId} rows={2} maxLength={OPEN_CRAWL_DESCRIPTION_MAX} value={message} disabled={busy} aria-invalid={Boolean(wrong)} aria-describedby={wrong ? `${messageId}-wrong` : undefined}
           onChange={(event) => { setMessage(event.target.value); setWrong(""); }} />
       </label>
@@ -125,16 +125,16 @@ export default function VibesPostSheet({ state, places, quiz, onClose }: {
           </label>
         ) : null}
         <OpenCrawlTagPicker value={tags} onChange={setTags} disabled={busy} />
-        <button type="button" className="openToNewPeoplePref__switch" role="switch" aria-label="New faces welcome"
+        <button type="button" className="openToNewPeoplePref__switch" role="switch" aria-label="New people welcome"
           aria-checked={welcome} disabled={busy || !openToNewPeople} onClick={() => setNewFaces((value) => !value)}>
-          <span>New faces welcome</span>
+          <span>New people welcome</span>
           <span className="openToNewPeoplePref__state" data-on={welcome ? "" : undefined}>{welcome ? "On" : "Off"}</span>
         </button>
         {openToNewPeople ? null : <p className="nightScreen__soft">Turn on <Link href="/u/you#open-to-new-people">Open to new people</Link> first.</p>}
       </details>
       <div className="nightSheet__notes">
         <NightNote icon={Eye}>Your host name, pub and time will be public. Only people you accept see who’s going.</NightNote>
-        <NightNote icon={Globe2}>Your old invite link will open this {quiz ? "team" : "group"} page, where people ask to join. Friends already in keep their place.</NightNote>
+        <NightNote icon={Globe2}>Your old invite link will open this {quiz ? "team" : "group"} page, where people ask to join. Friends already going keep their place.</NightNote>
         {later ? <NightNote icon={CalendarDays}>It shows in Vibes from a week before.</NightNote> : null}
       </div>
     </NightSheet>

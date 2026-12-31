@@ -78,7 +78,7 @@ async function ensureProfileForHandle(handle: string): Promise<void> {
 function buildDrop(input: OneTapPintDropInput): PintDrop {
   const handle = normalizeViewerHandle(input.handle);
   if (!handle) {
-    throw new Error("Add a contributor handle.");
+    throw new Error("Choose a handle first.");
   }
   // A label beside `pint` or `half` would be a second name for a measure that
   // already names itself, which the table's own CHECK refuses (migration 0147).
@@ -131,7 +131,7 @@ export async function writeOneTapPintDrop(
     return {
       ok: false,
       kind: "storage",
-      message: "Could not save your pint drop right now.",
+      message: "Couldn't save that. Try again.",
     };
   }
 
@@ -165,7 +165,7 @@ export async function writeOneTapPintDrop(
     // of its own, and asking about the words sent it down the storage branch
     // as a retryable 503 (lib/pintDropsStore.ts, PhotoRefusalError).
     if (err instanceof OneTapPriceSupersededError) {
-      return { ok: false, kind: "superseded", message: "Could not log that price right now." };
+      return { ok: false, kind: "superseded", message: "Couldn't log that price. Try again." };
     }
     if (err instanceof PhotoRefusalError) {
       return { ok: false, kind: "invalid_photo", message: err.message };
@@ -177,7 +177,7 @@ export async function writeOneTapPintDrop(
     return {
       ok: false,
       kind: "storage",
-      message: "Could not save your pint drop right now.",
+      message: "Couldn't save that. Try again.",
     };
   }
 }

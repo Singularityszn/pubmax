@@ -25,7 +25,7 @@ import "@/components/social/reportPerson.css";
 // the folded Mute or block control beside it is the viewer's own choice. A
 // signed-out viewer, or a viewer looking at themselves, sees nothing.
 
-const FAILED = "That report did not send. Try again.";
+const FAILED = "Couldn't send that report. Try again.";
 const SENT = "Reported. A moderator reads every report.";
 
 type ProfilePhotos = Pick<PublicProfile, "avatarUrl" | "coverUrl" | "coverUrls">;

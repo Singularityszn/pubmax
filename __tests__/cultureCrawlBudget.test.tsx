@@ -81,11 +81,11 @@ describe("PlanCultureOpener shows a budget outing as known and unknown costs", (
     expect(text).not.toContain("Link unavailable");
   });
 
-  it("labels the known subtotal as partial and lists the costs not known", () => {
+  it("says the known subtotal leaves costs out and lists the costs not known", () => {
     const html = render(galleryFragment(BUDGET_COSTS));
     const text = visibleText(html);
     expect(text).toContain("£16.20");
-    expect(text).toMatch(/\bpartial\b/i);
+    expect(text).toContain("plus the costs below");
     expect(html).toContain('aria-label="Costs not known"');
     for (const label of ["Admission", "Food", "Transport"]) {
       expect(html).toMatch(new RegExp(`<li[^>]*>${label}</li>`));

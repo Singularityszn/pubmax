@@ -47,19 +47,19 @@ test("host settings, guest reveals, table finding and stranger refusal", { tag: 
     sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
   await page.goto(`/plan/${id}`);
-  await page.getByRole("button", { name: "View full plan", exact: true }).click();
-  await page.getByRole("button", { name: "Turn on mystery envelopes" }).click();
+  await page.getByRole("button", { name: "Full plan", exact: true }).click();
+  await page.getByRole("button", { name: "Hide stops" }).click();
   await expect(page.getByRole("button", { name: "Open stop 2", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Open stop 2", exact: true }).click();
   await expect(page.getByRole("button", { name: "Open stop 2", exact: true })).toHaveCount(0);
   const beacon = page.getByRole("region", { name: "Find our table", exact: true });
   await beacon.getByLabel("Where to find you").fill("Upstairs, beside the window");
-  await beacon.getByRole("button", { name: "Set table sign", exact: true }).click();
-  await beacon.getByRole("button", { name: "Show table sign full screen" }).click();
+  await beacon.getByRole("button", { name: "Save sign", exact: true }).click();
+  await beacon.getByRole("button", { name: "Full screen" }).click();
   await expect(page.getByRole("dialog", { name: "Star at Arnos Arms" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Star at Arnos Arms" })).toHaveCount(0);
-  await expect(beacon.getByRole("button", { name: "Show table sign full screen" })).toBeFocused();
+  await expect(beacon.getByRole("button", { name: "Full screen" })).toBeFocused();
 
   const canonical = await (await page.request.get(`/api/plans/${id}`, { headers: planReadHeaders(realHost.accessToken) })).json();
   const base = new URL(page.url()).origin;
@@ -76,9 +76,9 @@ test("host settings, guest reveals, table finding and stranger refusal", { tag: 
       const guestSession = await guestContext.request.get(`${base}/api/plans/${id}/session`, { headers: planReadHeaders(guest.accessToken) });
       expect(await guestSession.json()).toMatchObject({ active: true, role: "guest" });
       await guestPage.goto(`${base}/plan/${id}`);
-      await guestPage.getByRole("button", { name: "View full plan", exact: true }).click();
+      await guestPage.getByRole("button", { name: "Full plan", exact: true }).click();
       await expect(guestPage.getByRole("button", { name: "Open stop 2", exact: true })).toBeVisible();
-      await expect(guestPage.getByRole("button", { name: "Turn off mystery envelopes" })).toHaveCount(0);
+      await expect(guestPage.getByRole("button", { name: "Show stops" })).toHaveCount(0);
       await expect(guestPage.getByRole("region", { name: "Find our table", exact: true }).getByText("Upstairs, beside the window", { exact: true })).toBeVisible();
       await guestPage.getByRole("button", { name: "Show full route" }).click();
       await expect(guestPage.getByRole("button", { name: /^Open stop/ })).toHaveCount(0);

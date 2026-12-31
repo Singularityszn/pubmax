@@ -62,15 +62,14 @@ const DOORS: Record<
 > = {
   signin: {
     tab: "Sign in",
-    title: "Welcome back",
-    emailCta: "Email me a sign-in link",
+    title: "Sign in",
+    emailCta: "Email me a link",
     legalLead: "By signing in you agree to the",
   },
   signup: {
-    tab: "New here",
-    title: "Make an account",
-    lead: "Keep pubs, plan with your mates, log prices and earn points.",
-    emailCta: "Email me a sign-up link",
+    tab: "Create account",
+    title: "Create an account",
+    emailCta: "Email me a link",
     legalLead: "By creating an account you agree to the",
   },
 };
@@ -92,7 +91,7 @@ function WelcomeBackCard({
   return (
     <section className="loginPageWelcomeBack" aria-label="Continue signed in">
       <p className="loginPageWelcomeBackLead">
-        Your session on this device ended.
+        You were signed out on this device.
         {maskedEmail
           ? ` Continue as ${maskedEmail}.`
           : " Continue with your saved sign-in."}
@@ -293,7 +292,7 @@ function renderLoginPageHeadActions({
           ? "Link sent"
           : maskedEmail
             ? `Continue as ${maskedEmail}`
-            : "Email me a sign-in link"}
+            : "Email me a link"}
     </button>
   ) : undefined;
   const secondary: ReactElement | undefined = showWelcomeBack ? (
@@ -309,16 +308,16 @@ function SignInUnavailable({ signedIn, from }: { signedIn: boolean; from: string
     <main id="main" className="loginPage">
       <div className="loginPageInner">
         <PageHead
-          title="Sign-in is temporarily unavailable"
-          lead={signedIn ? "Your current account is still available." : "You can still browse the map."}
+          title="Sign-in isn't working right now"
+          lead={signedIn ? "You are still signed in." : "You can still browse the map."}
           primary={signedIn
-            ? <Link href="/map" prefetch={false}>Continue to the map</Link>
+            ? <Link href="/map" prefetch={false}>Open the map</Link>
             : <button type="button" onClick={() => window.location.reload()}>Try again</button>}
           secondary={signedIn ? <Link href="/u/you">Your profile</Link> : undefined}
         />
         <p className="loginPageNotice" role="alert">{signedIn
-          ? "You are still signed in. Sign-in is unavailable, so you cannot add another account."
-          : "Your account could not be checked."}</p>
+          ? "You can't add another account right now."
+          : "Couldn't check your account."}</p>
         {!signedIn ? <LoginPageFooter from={from} /> : null}
       </div>
     </main>
@@ -484,7 +483,7 @@ export default function LoginPage({
       navigating = leaving === true && !signInError;
       if (ownsOperation() && !accountSignal.aborted && signInError) setError(signInError);
     } catch {
-      if (ownsOperation() && !accountSignal.aborted) setError("Sign-in could not be started. Try again.");
+      if (ownsOperation() && !accountSignal.aborted) setError("Couldn't start sign-in. Try again.");
     } finally {
       if (ownsOperation() && !navigating) {
         operationRef.current = null;
@@ -623,8 +622,7 @@ export default function LoginPage({
 
         {!configured && !loading ? (
           <p className="loginPageNotice" role="status">
-            Sign-in is not configured on this build. You can still browse the
-            map.
+            Sign-in is not available here. You can still browse the map.
           </p>
         ) : null}
 

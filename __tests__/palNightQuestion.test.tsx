@@ -78,9 +78,9 @@ describe("the question on /pal", () => {
     expect(host.textContent).toContain(PAL_NIGHT_QUESTION);
     const links = [...host.querySelectorAll<HTMLAnchorElement>("a.palChoice")];
     expect(links.map((link) => link.textContent)).toEqual([
-      "Quiet pintTwo quiet pubs, on a budget",
-      "Big one tonightFour lively pubs, on a budget",
-      "Live and loudFour pubs with music or a lively crowd, on a budget",
+      "QuietTwo quiet pubs, on a budget",
+      "LivelyFour lively pubs, on a budget",
+      "Live musicFour pubs with music or a lively crowd, on a budget",
     ]);
     expect(links.map((link) => new URL(link.href).searchParams.get("query"))).toEqual(PAL_NIGHT_CHOICES.map((choice) => choice.plan));
     expect(links.every((link) => new URL(link.href).pathname === "/plan")).toBe(true);
@@ -118,11 +118,11 @@ describe("the question on /pal", () => {
       await act(async () => { await Promise.resolve(); });
       await act(async () => whoButton()!.click());
       expect(crew.shared).toHaveLength(1);
-      expect(crew.shared[0]!.text).toBe("Ripley's got a plan for tonight. Can you make it?");
+      expect(crew.shared[0]!.text).toBe("Ripley has a plan for tonight. Can you make it?");
       // ONE LINK: the same public invite page every host share sends.
       expect(new URL(crew.shared[0]!.url).pathname).toBe("/invite/0123456789abcdef0123456789abcdef");
       expect(new URL(crew.shared[0]!.url).hash).toBe("");
-      expect(host.textContent).toContain("Sent. Now they tap Going.");
+      expect(host.textContent).toContain("Sent. They tap Going to join.");
       // With tonight's plan saved, Open the plan goes to it, never to a fresh one.
       const open = [...host.querySelectorAll<HTMLAnchorElement>("a")].find((link) => link.textContent === "Open the plan")!;
       expect(new URL(open.href).pathname).toBe(`/plan/${PLAN_ID}`);

@@ -7,12 +7,12 @@ function missHint(postcode: boolean, areaNames: readonly string[]): string {
   const areas = areaNames.join(" or ");
   if (postcode) {
     return areas
-      ? `Try a full postcode or Eircode, or a named area such as ${areas}.`
+      ? `Try a full postcode or Eircode, or an area like ${areas}.`
       : "Try a full postcode, Eircode or pub name.";
   }
   return areas
-    ? `Try ${areas}. Clear search to see every venue.`
-    : "Clear search to see every venue.";
+    ? `Try ${areas}. Clear search to see all pubs.`
+    : "Clear search to see all pubs.";
 }
 
 export default function MapSearchMissRecovery({ query, areaNames, onChooseArea }: {
@@ -28,11 +28,11 @@ export default function MapSearchMissRecovery({ query, areaNames, onChooseArea }
     <p className="mapSearchSuggestEmptyHint">{missHint(postcode, areaNames)}</p>
     {postcode ? areaNames.length > 0 && (
       <button type="button" className="mapSearchSuggestEmptyAdd" onClick={onChooseArea}>
-        Choose a named area
+        Choose an area
       </button>
     ) : (
       <Link<string> href={addPubHref(query)} prefetch={false} className="mapSearchSuggestEmptyAdd" data-testid="map-search-add-pub">
-        Know a pub we&apos;re missing? Add it
+        Add a missing pub
       </Link>
     )}
   </>;

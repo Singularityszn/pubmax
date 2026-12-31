@@ -21,7 +21,7 @@ export default function TwentyBuysChip({ drink }: { drink: DrinkCategory }) {
         {budget} buys{on ? ` · ${many}` : ""}
       </Chip>
       <p id={noteId} className="twentyBuysChipNote">
-        {on ? `Each priced pin shows how many ${many} ${budget} buys there.` : `Show how many ${many} ${budget} buys at each pub.`}
+        {on ? `Pins show how many ${many} ${budget} buys.` : `Show how many ${many} ${budget} buys at each pub.`}
       </p>
     </div>
   );

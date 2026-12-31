@@ -37,7 +37,6 @@ export default function MapExperienceLens({
     <section className="mapExperienceLens" aria-labelledby="mapExperienceLensTitle">
       <div className="mapExperienceLensHead">
         <span id="mapExperienceLensTitle">Show me</span>
-        <small>Prices and places for your night</small>
       </div>
       <div className="mapExperienceLensOptions" role="group" aria-label="Map view">
         {OPTIONS.map(({ id, label, Icon }) => {

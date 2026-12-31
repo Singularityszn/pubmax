@@ -41,7 +41,7 @@ function MenuRows({ items }: { items: RestaurantDrink[] }) {
             )}
             {(newTerms || previous?.section !== item.section) && <h4>{item.section}</h4>}
             <div className="restaurantDrinkRow">
-              <span>{label}<small>{item.size ?? "Size not listed"}</small></span>
+              <span>{label}<small>{item.size ?? "Size not known"}</small></span>
               <strong>{money.format(item.pricePence / 100)}</strong>
             </div>
           </li>
@@ -105,7 +105,7 @@ export default function RestaurantDrinks({ id, standalone = false }: { id: strin
   if (current === null) {
     return (
       <div role="status" className="restaurantMenuError">
-        <span>{answer?.limited ? "Please wait a minute before you try again." : "Couldn’t load the drinks menu."}</span>
+        <span>{answer?.limited ? "Wait a minute, then try again." : "Couldn’t load the drinks menu."}</span>
         <button type="button" onClick={retry}>Try again</button>
       </div>
     );
@@ -113,7 +113,7 @@ export default function RestaurantDrinks({ id, standalone = false }: { id: strin
   if (!total) {
     if (!standalone) return null;
     return <p className="restaurantDrinkStatus" role="status">
-      {current ? "No drink prices listed." : "Loading drinks…"}
+      {current ? "No drink prices." : "Loading drinks…"}
     </p>;
   }
   const start = (number - 1) * RESTAURANT_DRINK_PAGE_SIZE;

@@ -153,7 +153,7 @@ async function openPhoneMap(
   await preparePhoneMap(page, viewport, reducedMotion, path, tube);
   // One bar: neither the old rail nor the map-floating category band.
   await expect(
-    page.getByRole("group", { name: "Venue types" }),
+    page.getByRole("group", { name: "Types of place" }),
   ).toHaveCount(0);
   await expect(await mobileMapShellControl(page, "nearMe")).toBeVisible();
   await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });

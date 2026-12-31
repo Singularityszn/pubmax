@@ -35,7 +35,7 @@ function priced(prices: Record<string, number | null>) {
 describe("cheaperNearbyFor", () => {
   const harp = venue("harp", 0);
 
-  it("compares the page's listed pint with recent, located pints at other pubs", () => {
+  it("compares the page's pint with recent, located pints at other pubs", () => {
     const row = { id: "here", name: "Here", priceGbp: 3, area: "Camden", on: "2026-12-01", at: [51.51, -0.1251] as [number, number] };
     const here = { ...HERE, id: row.id, name: row.name, priceGbp: 5 };
     const rows = [

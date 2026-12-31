@@ -15,7 +15,6 @@ vi.mock("@/components/auth/AuthProvider", () => ({
 vi.mock("@/components/auth/useViewerHandle", () => ({ useViewerHandle: () => state.user }));
 vi.mock("@/components/auth/usePublicProfileCard", () => ({ usePublicProfileCard: () => null }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
-vi.mock("@/components/social/SocialSectionTabs", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }) }));
 vi.mock("@/lib/authedFetch", () => ({ authedFetch: state.read, authedActionFetch: state.read }));
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); document.body.innerHTML = ""; });
@@ -84,7 +83,7 @@ it("applies the same area, access and budget choices with Pal off, empty and on"
     const select = node.querySelector("select")!;
     await act(async () => { select.value = "camden"; select.dispatchEvent(new Event("change", { bubbles: true })); });
     const toggle = (label: string) => act(async () => [...node.querySelectorAll("label")].find((l) => l.textContent?.includes(label))!.querySelector("input")!.click());
-    await toggle("Use my Pal taste");
+    await toggle("Use what my Pal knows I like");
     const pubs = () => [...node.querySelectorAll('ol a')].map((row) => row.textContent);
     expect(pubs()[0]).toBe(mode === "on" ? "The Oak" : "The Lamb");
     if (mode === "off") expect(state.read).toHaveBeenCalledTimes(1);
@@ -98,14 +97,14 @@ it("applies the same area, access and budget choices with Pal off, empty and on"
       state.user = "bob";
       await act(async () => root.render(<NearbyPubs key={mode} />));
       expect(state.read).not.toHaveBeenCalled();
-      expect([...node.querySelectorAll("label")].find((l) => l.textContent?.includes("Use my Pal taste"))!.querySelector("input")!.checked).toBe(false);
+      expect([...node.querySelectorAll("label")].find((l) => l.textContent?.includes("Use what my Pal knows I like"))!.querySelector("input")!.checked).toBe(false);
     }
   }
   venues.splice(0, venues.length, { id: "venue-mcr-a", name: "Northern Tap", lat: 53.481, lng: -2.241 });
   const select = node.querySelector("select")!;
   await act(async () => { select.value = "manchester-city-centre"; select.dispatchEvent(new Event("change", { bubbles: true })); });
   expect(node.textContent).toContain("Northern Tap");
-  expect(node.textContent).toContain("Pint price unknown");
+  expect(node.textContent).toContain("No price yet");
   await act(async () => root.unmount());
 });
 
@@ -150,18 +149,18 @@ it("only shows current opt-in updates, refreshes removed friends and moved dates
   expect(node.textContent).toContain("bob");
   checkIns = [];
   events = [event, { ...event, startsAt: "2026-11-09T20:00:00Z", observedAt: "2026-11-07T16:30:00Z" }];
-  await press("Refresh updates");
+  await press("Refresh");
   expect(node.textContent).not.toContain("bob");
   expect(node.textContent).not.toContain("Live music");
   events = [event];
-  await press("Refresh updates");
+  await press("Refresh");
   await press("Mute this place");
   expect(profile.briefingPreferences.mutedTopics).toEqual(["music", "place:venue-a"]);
   await act(async () => root.render(null));
   await act(async () => root.render(<NextNight saved={new Set(["venue-a"])} handle="alice" />));
   await act(async () => { node.querySelector("summary")!.click(); node.querySelector("input")!.click(); });
   expect(node.textContent).not.toContain("Live music");
-  await press("Refresh updates");
+  await press("Refresh");
   expect(node.textContent).not.toContain("Live music");
   conflict = true;
   await press("Clear mutes");
@@ -172,10 +171,10 @@ it("only shows current opt-in updates, refreshes removed friends and moved dates
   expect(profile.briefingPreferences.mutedTopics).toEqual(["music"]);
   expect(node.textContent).toContain("Live music");
   profile.briefingPreferences.muteAll = true;
-  await press("Refresh updates");
+  await press("Refresh");
   expect(node.textContent).not.toContain("Live music");
   profile.briefingPreferences.muteAll = false;
-  await press("Refresh updates");
+  await press("Refresh");
   expect(node.textContent).toContain("Live music");
   events = [];
   await act(async () => { window.dispatchEvent(new Event("pageshow")); });

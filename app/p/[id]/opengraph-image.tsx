@@ -6,7 +6,7 @@ import { OgPintReceipt, OgVerifiedContributorMark } from "@/lib/ogPintReceipt";
 import { buildPintReceipt } from "@/lib/pintReceipt";
 
 export const runtime = "nodejs";
-export const alt = "A pint receipt on PUBMAXX";
+export const alt = "A price on PUBMAXX";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -68,7 +68,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         >
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", fontSize: 26, color: OG.muted }}>
-              {drop?.menuPrices ? "Drinks menu" : "A Pint Drop"}
+              {drop?.menuPrices ? "Drinks menu" : "Price"}
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>

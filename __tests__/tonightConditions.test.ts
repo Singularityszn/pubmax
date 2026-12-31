@@ -61,7 +61,7 @@ describe("tallyLensMatches", () => {
 describe("buildVenueClaim", () => {
   it("pluralises honestly at one", () => {
     expect(buildVenueClaim("beer-garden", { count: 1, underCeiling: 1 })).toBe(
-      "1 garden near you with a pint under 6 quid",
+      "1 garden near you with a pint under £6",
     );
     expect(buildVenueClaim("riverside", { count: 1, underCeiling: 0 })).toBe("1 riverside pub near you");
     expect(buildVenueClaim("riverside", { count: 2, underCeiling: 0 })).toBe("2 riverside pubs near you");

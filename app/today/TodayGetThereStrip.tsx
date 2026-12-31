@@ -187,7 +187,7 @@ export default function TodayGetThereStrip() {
   return (
     <section className="todayCard" aria-labelledby="today-getthere-title" data-testid="today-get-there">
       <h2 className="todayCardTitle" id="today-getthere-title">
-        Your last train, before you commit to the night.
+        Last train home
       </h2>
 
       {origin && result?.kind === "summary" ? (
@@ -211,9 +211,9 @@ export default function TodayGetThereStrip() {
           {originLine ? <p className="todayOriginLine">{originLine}</p> : null}
           <p className="todayCardEmpty">
             {result.kind === "failed"
-              ? "Couldn’t load last train times."
-              : `Couldn’t find a last train ${origin.kind === "area" ? "there" : "near you"} just now.`}{" "}
-            Check TfL before you head out.
+              ? "Couldn’t load last trains."
+              : `No last train found ${origin.kind === "area" ? "there" : "near you"}.`}{" "}
+            Check TfL before you go.
           </p>
           <DisruptionLine lat={origin.lat} lng={origin.lng} />
           <div className="todayCardFootRow">

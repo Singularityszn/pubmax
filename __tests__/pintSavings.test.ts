@@ -54,7 +54,7 @@ describe("what the cheap pub is worth", () => {
     expect(gap).toBeGreaterThan(0.5);
     expect(gap).toBeLessThan(4);
     const line = strangerSavingLine(averages);
-    expect(line).toContain("average of each pub's cheapest listed pint");
+    expect(line).toContain("average of each pub's cheapest pint");
     expect(line).toContain(`${averages!.sampleSize.toLocaleString("en-GB")} pubs in our London pub list with a listed cheapest pint`);
     expect(line).toContain(`£${gap.toFixed(2)} gap per pint`);
     expect(line).not.toContain("!");

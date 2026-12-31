@@ -152,7 +152,7 @@ describe("a suspended owner's saved list page", () => {
     await renderSuspendedList();
 
     expect(venueRows()).toBe(0);
-    expect(host.textContent).toContain("@suspendedbob has not saved any venues to this list yet.");
+    expect(host.textContent).toContain("@suspendedbob hasn't saved any pubs here yet.");
     expect(host.textContent).toContain("0 followers");
     expect(requested).not.toContain("/api/saved-pubs");
   });

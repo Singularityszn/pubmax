@@ -100,7 +100,7 @@ describe("community contribution client", () => {
       fitMomentPhoto.mockResolvedValue({ outcome: "unreadable" });
       const request = vi.fn();
       const error = await post({ receiptPhoto: photo("bill.jpg", 8 * MB) }, request).catch((thrown: unknown) => thrown);
-      expect(photoFitMessage(error, "")).toBe("Could not open that photo. Remove it, then choose another one.");
+      expect(photoFitMessage(error, "")).toBe("Couldn't open that photo. Choose another one.");
       expect(request).not.toHaveBeenCalled();
     });
   });

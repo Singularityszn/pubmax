@@ -44,7 +44,7 @@ describe("a pub whose only price row is superseded", () => {
   ])("opens on $surface by name and shows no retired price", async ({ page }) => {
     const markup = await render(page, retired.id);
     expect(markup).toContain(retired.name);
-    expect(markup).not.toContain("We could not load this pub");
+    expect(markup).not.toContain("Couldn't load this pub");
     expect(markup).not.toContain(`£${Number(retiredRow.price_gbp).toFixed(2)}`);
   });
 });

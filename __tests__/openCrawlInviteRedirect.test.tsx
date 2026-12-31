@@ -80,12 +80,12 @@ describe("an invite whose plan was opened up", () => {
 
   it("says try again when the crew lookup fails, rather than calling the link dead", async () => {
     state.crew = { ok: false };
-    expect(await renderPage()).toContain("This invite isn’t available right now");
+    expect(await renderPage()).toContain("Couldn’t load this invite");
   });
 
   it("never asks about a crew when the plan read itself failed", async () => {
     state.planRead = { ok: false, plan: null };
-    expect(await renderPage()).toContain("This invite isn’t available right now");
+    expect(await renderPage()).toContain("Couldn’t load this invite");
     expect(state.crewAsks).toEqual([]);
   });
 });

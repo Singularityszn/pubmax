@@ -33,7 +33,7 @@ export default function ReceiptShareStep({ share, venueId, revision }: {
     try {
       const { shareReceipt } = await import("@/lib/pintShareAction");
       const outcome = await shareReceipt(share);
-      if (outcome === "copied") setStatus({ tone: "ok", text: "Link copied. Paste it anywhere." });
+      if (outcome === "copied") setStatus({ tone: "ok", text: "Link copied." });
       else if (outcome === "failed") setStatus({ tone: "error", text: SHARE_FAILED });
     } catch {
       setStatus({ tone: "error", text: SHARE_FAILED });

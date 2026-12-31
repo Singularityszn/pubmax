@@ -58,7 +58,7 @@ export default function YouAvatarLink({
           avatarUrl={card?.avatarUrl ?? null}
           {...(card?.displayName ? { displayName: card.displayName } : {})}
           className="youAvatarLinkFace"
-          size={32}
+          size={38}
           eager
         />
       ) : <UserRound size={ICON_SIZE.large} aria-hidden="true" />}

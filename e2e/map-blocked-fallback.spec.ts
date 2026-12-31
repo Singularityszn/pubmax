@@ -58,7 +58,7 @@ const centreOwner = (control: Locator) =>
     );
     return String(owner?.className ?? "none");
   });
-const spilled = (page: Page) => page.getByText("Spilled.", { exact: true });
+const spilled = (page: Page) => page.getByText("We couldn’t load this page.", { exact: true });
 
 test.describe("a blocked map library keeps the pubs reachable", () => {
   for (const [label, viewport] of [
@@ -161,7 +161,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
       await page.goto("/map", { waitUntil: "domcontentloaded" });
       await engine.expectRequested();
       await expect(page.locator('[data-map-canvas="unavailable-timeout"]')).toBeVisible({ timeout: 30_000 });
-      await expect(fallback(page)).toContainText("Map didn't finish loading");
+      await expect(fallback(page)).toContainText("Map didn't load");
       await expect(page.locator(".mapLoading")).toHaveCount(0);
       await expect(spilled(page)).toHaveCount(0);
       release();

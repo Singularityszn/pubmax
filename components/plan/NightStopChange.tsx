@@ -41,8 +41,8 @@ import type { SlidingDoorsPoints } from "@/lib/slidingDoors";
 import { slidingDoorsJson, venuePoints } from "@/lib/slidingDoorsClient";
 import "./nightStopChange.css";
 
-const HELD_CHECK_IN = "A check-in is still waiting for signal. Change the stop once it's sent.";
-const MOVED_ON = "The night changed while you were choosing. Nothing was saved. This is the latest route.";
+const HELD_CHECK_IN = "A check-in is waiting for signal. Change the stop once it sends.";
+const MOVED_ON = "Someone changed the route. Yours wasn't saved. This is the latest.";
 
 type Props = {
   planId: string;
@@ -92,14 +92,14 @@ export default function NightStopChange(props: Props) {
     }
     const conflict = answer !== null && routeSaveOutcome(answer.status, answer.ok) === "conflict";
     if (!latest) {
-      return conflict ? "The night changed while you were choosing. Nothing was saved. Open the full plan to see the latest route."
-        : "We can't tell if that saved. Check your signal, then try again.";
+      return conflict ? "Someone changed the route. Yours wasn't saved. Open the full plan."
+        : "That may not have saved. Check your signal and try again.";
     }
     onPlan(latest);
     if (holdsOffer(latest, target.index, offer)) {
       trackEvent("planned_night_action", { type: "swapped" });
       announcePlanRouteChanged(planId);
-      setResult(`${offer.venueName} is now stop ${target.index + 1}.${latest.crew.length > 1 ? " Let your crew know." : ""}`);
+      setResult(`${offer.venueName} is now stop ${target.index + 1}.${latest.crew.length > 1 ? " Tell your group." : ""}`);
       return null;
     }
     if (conflict || Number(latest.plan.routeRevision ?? 1) !== revision) {
@@ -107,8 +107,8 @@ export default function NightStopChange(props: Props) {
       setResult(MOVED_ON);
       return null;
     }
-    return answer ? errorMessageFrom(answer.body, "That didn't save. Your route is the same. Try again.")
-      : offlineOrMessage("That didn't save. Your route is the same. Try again.");
+    return answer ? errorMessageFrom(answer.body, "Couldn't save that. Your route is the same. Try again.")
+      : offlineOrMessage("Couldn't save that. Your route is the same. Try again.");
   }
 
   return <div className="nightStopChange">
@@ -161,14 +161,14 @@ function StopChangePanel({ planId, plan, target, busy, onAsk, save }: Props & {
       const response = await slidingDoorsJson("/api/plans/generate", {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(planSummaryGenerationBody(plan)),
       }, controller.signal);
-      if (!response.ok) return refuse(errorMessageFrom(response.body, "No pubs came back that time. Your route is the same. Try again."));
+      if (!response.ok) return refuse(errorMessageFrom(response.body, "Couldn't find another pub. Your route is the same. Try again."));
       const body = response.body as { stops?: unknown; alternatives?: unknown; inferredContext?: { beerId?: string } } | null;
       const beer = selectedPlanBeer(savedPlanDrink(plan));
       if (beer && body?.inferredContext?.beerId !== beer.id) {
-        return refuse(`We couldn’t check ${beer.label} at another pub. Your route is the same.`);
+        return refuse(`Couldn’t find ${beer.label} at another pub. Your route is the same.`);
       }
       const found = stopOffers(plan, target, routeStopsFromGenerated(body?.stops, body?.alternatives));
-      if (found.length === 0) return refuse("No other pub came up near this route. You can pick one yourself in the full plan.");
+      if (found.length === 0) return refuse("No other pub near this route. Pick one in the full plan.");
       const { points } = await venuePoints([target.from, target, target.to].flatMap((side) => side ? [side.stop.venueId] : [])
         .concat(found.map((pub) => pub.venueId)), controller.signal);
       if (controller.signal.aborted) return;
@@ -181,7 +181,7 @@ function StopChangePanel({ planId, plan, target, busy, onAsk, save }: Props & {
         ]
         : near });
     } catch {
-      if (!controller.signal.aborted) refuse(offlineOrMessage("No pubs came back that time. Your route is the same. Try again."));
+      if (!controller.signal.aborted) refuse(offlineOrMessage("Couldn't find another pub. Your route is the same. Try again."));
     }
   }
 
@@ -204,8 +204,8 @@ function StopChangePanel({ planId, plan, target, busy, onAsk, save }: Props & {
 
   if (state.phase === "asking") {
     return <div ref={root} className="nightStopChange__panel">
-      <p role="status">Looking for another pub near your route…</p>
-      <Button type="button" variant="secondary" data-step-focus onClick={keep}>Keep current route</Button>
+      <p role="status">Finding another pub…</p>
+      <Button type="button" variant="secondary" data-step-focus onClick={keep}>Keep route</Button>
     </div>;
   }
 
@@ -215,7 +215,7 @@ function StopChangePanel({ planId, plan, target, busy, onAsk, save }: Props & {
       {line ? <p className="nightStopChange__line" role="status">{line}</p> : null}
       <button type="button" className="nightStopChange__ask" data-step-focus disabled={busy || checking} onClick={() => void ask()}>
         <PubPalMascot species={pal?.appearance.species} size={36} decorative />
-        <span>Ask {pal?.name ?? "Pub Pal"} for another pub<small>{checking ? "Checking your sign-in…" : `Changes ${stopName} only, and you check it first`}</small></span>
+        <span>Ask {pal?.name ?? "Pub Pal"} for another pub<small>{checking ? "Checking your sign-in…" : `Changes ${stopName} only. You choose.`}</small></span>
       </button>
     </div>;
   }
@@ -268,7 +268,7 @@ function StopOfferView({ rootRef, plan, target, offer, points, canTryAnother, wo
   const unit = pints && !beerId ? "a pint" : `· ${planDrinkName(drink)}`;
   const side = target.from ? `from stop ${target.from.index + 1}` : target.to ? `to stop ${target.to.index + 1}` : "";
   const facts = (row: typeof was) => <small>
-    {row?.loading ? "Checking the price…" : typeof row?.pence === "number" ? `${formatMoneyPence(row.pence, row.currency)} ${unit}` : NO_PRICE_YET}
+    {row?.loading ? "Loading price…" : typeof row?.pence === "number" ? `${formatMoneyPence(row.pence, row.currency)} ${unit}` : NO_PRICE_YET}
     {row?.walk ? <><br />About {row.walk.leg} min {side}</> : null}
   </small>;
   const differences: string[] = [];
@@ -285,18 +285,18 @@ function StopOfferView({ rootRef, plan, target, offer, points, canTryAnother, wo
   return <section ref={rootRef} className="nightStopChange__panel" aria-labelledby={titleId} aria-busy={working}>
     <h3 id={titleId} tabIndex={-1} data-step-focus>Change stop {target.index + 1}?</h3>
     <div className="nightStopChange__trade">
-      <p><span>Now</span><strong>{isSealed({ venueId: target.stop.venueId, position: target.stop.position }) ? `Stop ${target.index + 1}, still sealed` : target.stop.venueName}</strong>{facts(was)}</p>
+      <p><span>Now</span><strong>{isSealed({ venueId: target.stop.venueId, position: target.stop.position }) ? `Stop ${target.index + 1}, still hidden` : target.stop.venueName}</strong>{facts(was)}</p>
       <ArrowDown size={ICON_SIZE.inline} aria-hidden="true" />
       <p aria-live="polite"><span>Instead</span><strong>{offer.venueName}</strong>{facts(now)}</p>
     </div>
     {difference ? <p className="nightStopChange__difference">{difference.charAt(0).toUpperCase() + difference.slice(1)}.</p> : null}
-    <p>{was?.walk || now?.walk ? "Walks are straight-line estimates. " : ""}We haven&rsquo;t checked tonight&rsquo;s opening hours.</p>
-    <p>{plan.crew.length > 1 ? "This changes the route for everyone. " : ""}Your other stops and check-ins stay the same.</p>
+    <p>{was?.walk || now?.walk ? "Walks are straight-line estimates. " : ""}Check tonight&rsquo;s opening hours.</p>
+    <p>{plan.crew.length > 1 ? "This changes the route for everyone. " : ""}Other stops stay the same.</p>
     {error ? <p className="nightStopChange__line" role="alert">{error}</p> : null}
     <div className="nightStopChange__actions">
       <Button type="button" disabled={busy || working} onClick={onConfirm}>{working ? "Changing…" : "Change stop"}</Button>
       {canTryAnother ? <Button type="button" variant="secondary" disabled={working} onClick={onAnother}>Try another pub</Button> : null}
-      <Button type="button" variant="secondary" disabled={working} onClick={onKeep}>Keep current route</Button>
+      <Button type="button" variant="secondary" disabled={working} onClick={onKeep}>Keep route</Button>
     </div>
   </section>;
 }

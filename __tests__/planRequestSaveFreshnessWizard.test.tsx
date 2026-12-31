@@ -159,7 +159,7 @@ it.each(([3, 5] as const).flatMap((stopCount) => (["none", "title", "description
     await remountComposer();
     expect(document.querySelectorAll(".planStop__name")).toHaveLength(stopCount);
     expect.soft(document.querySelector<HTMLInputElement>("#plan-title")?.value, "Accepting a new generation must preserve the owning request title").toBe(initial.draft.title);
-    expect.soft(document.body.textContent, "The signed-in handle owns the invite").toContain("Shown on the invite as @Captain");
+    expect.soft(document.body.textContent, "The signed-in handle owns the invite").toContain("Invite from @Captain");
     expect.soft(readPlanDraftEnvelope(sessionStorage)?.draft.requestIntake, "Reload must retain the actual inputs that own the accepted generation").toEqual(initial.draft.requestIntake);
     expect((await saveRoute()).groundingProof).toBe(replacement.groundingProof);
     await openTune();
@@ -182,7 +182,7 @@ it("keeps a typed description and two selected stops with the original expiry af
   const raw = sessionStorage.getItem(PLAN_DRAFT_V2_KEY);
   const intake = localStorage.getItem(PLAN_INTAKE_STORAGE_KEY);
   expect(before.draft).toMatchObject({ requestedStopCount: 2, requestedStopCountSource: "picker" });
-  expect(document.body.textContent).not.toContain("could not be saved");
+  expect(document.body.textContent).not.toMatch(/Couldn't save|but not the route details/);
 
   advance(5000);
   await remountComposer();
@@ -205,9 +205,9 @@ it("does not carry an automatic host name to the next account when the request i
   await remountComposer();
   await act(async () => action("Step by step").click());
   await settle();
-  await act(async () => action("Describe instead").click());
+  await act(async () => action("Describe it").click());
   await settle();
-  expect(document.body.textContent).toContain("Shown on the invite as @Alex");
+  expect(document.body.textContent).toContain("Invite from @Alex");
   expect(document.querySelector<HTMLInputElement>("#plan-concierge-query")?.value).toBe(SOHO_REQUEST);
   expect(readPlanDraftEnvelope(sessionStorage)?.draft.creatorName).toBe("");
 });

@@ -45,10 +45,10 @@ for (const exit of ["switch", "sign-out"] as const) {
       if (request.method() === "POST" && /\/api\/identity\/(?:onboarding|handle\/claim)$/.test(new URL(request.url()).pathname)) claims.push(request.url());
     });
     await page.goto("/u/you");
-    const dialog = page.getByRole("dialog", { name: "Let's get you in", exact: true });
+    const dialog = page.getByRole("dialog", { name: "Choose your handle", exact: true });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText(`Signed in as ${ACCOUNTS.B.email}`, { exact: true })).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Claim handle", exact: true })).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Save handle", exact: true })).toBeDisabled();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeVisible();
     if (exit === "switch") {
@@ -192,8 +192,8 @@ test.describe("account switch on one device", () => {
     const avatar = page.locator(".nearbyHeader").getByRole("link", { name: "You", exact: true, includeHidden: true });
     await expect(avatar).toHaveAttribute("href", "/u/you");
     await page.goto("/today");
-    const claim = page.getByRole("heading", { name: "Create your handle" })
-      .or(page.getByRole("dialog", { name: "Let's get you in", exact: true }));
+    const claim = page.getByRole("heading", { name: "Choose a handle" })
+      .or(page.getByRole("dialog", { name: "Choose your handle", exact: true }));
     await expect(claim.first()).toBeVisible();
     await expect(page.getByText(`@${ACCOUNTS.A.handle}`, { exact: true })).toHaveCount(0);
     await expect(page.getByText(ACCOUNTS.A.name, { exact: true })).toHaveCount(0);

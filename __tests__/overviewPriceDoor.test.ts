@@ -385,7 +385,7 @@ describe("renewed venue price reads", () => {
     await fail(takeRead("/api/pint-drops"), kind);
     expect(output().pending).toBe(false);
     expect(output().html).toContain("£6.50");
-    expect(output(venue()).html).toContain("could not read");
+    expect(output(venue()).html).toContain("Couldn’t load prices for this pub");
     expect(output(venue()).html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
   });
 
@@ -525,7 +525,7 @@ describe("overviewPriceDoor: one door per trust state", () => {
         estimate: { priceGbp: 6.5, computedAt: daysAgo(1), basis: "regional_baseline:camden" },
       } as VenuePriceLane),
     ).toEqual(log);
-    expect(LOG_PRICE_DOOR_LABEL).toBe("Log what you paid");
+    expect(LOG_PRICE_DOOR_LABEL).toBe("Log a price");
     expect(firstDropNudgeCopy(VENUE_ID).cta).toBe(LOG_PRICE_DOOR_LABEL);
   });
 
@@ -614,7 +614,7 @@ describe("the rendered Overview carries exactly one price door", () => {
     expect(held).not.toContain("Loading prices…");
     expect(held).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
     const failed = renderOverview([], venue(), { dropReadStatus: "unavailable" });
-    expect(failed).toContain("could not read");
+    expect(failed).toContain("Couldn’t load prices for this pub");
     expect(failed).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
     expect(doorCount(failed)).toBe(1);
   });
