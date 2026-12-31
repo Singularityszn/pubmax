@@ -1,5 +1,6 @@
 import { isPlanActiveNow } from "@/lib/activePlan";
 import { londonNightServiceDate } from "@/lib/nightServiceDay";
+import { londonDayKey } from "@/lib/londonHour";
 
 export type VibesNight = {
   id: string;
@@ -40,8 +41,9 @@ export function vibesDay(at: string, now: number): { label: string; weekday: str
 }
 
 export function vibesWhen(at: string, now: number): string {
-  if (!Number.isFinite(Date.parse(at))) return "Time to be confirmed";
-  const date = londonNightServiceDate(Date.parse(at)).getTime() === londonNightServiceDate(now).getTime() ? "Today" : SHORT_DATE.format(new Date(at));
+  const start = Date.parse(at);
+  if (!Number.isFinite(start)) return "Time to be confirmed";
+  const date = londonDayKey(start) === londonDayKey(now) ? "Today" : SHORT_DATE.format(start);
   return `${date}, ${vibesTime(at)}`;
 }
 

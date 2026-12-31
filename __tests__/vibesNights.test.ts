@@ -6,7 +6,7 @@ vi.mock("@/lib/supabase", async (importOriginal) => ({ ...(await importOriginal<
 import { __resetMemoryPlans, __setMemoryPlanOwnerUserId, planStore, rotateInviteToken } from "@/lib/planStore";
 import { __resetMemoryRsvps, rsvpStore } from "@/lib/planInviteRsvpStore";
 import { inviteRsvpSubmitterHash } from "@/lib/planInviteRsvpAccount.server";
-import { nextVibesNight, liveVibesNight } from "@/lib/vibes";
+import { nextVibesNight, liveVibesNight, vibesDay, vibesWhen } from "@/lib/vibes";
 import { readVibesNights } from "@/lib/vibesNights.server";
 import * as planCovers from "@/lib/planCoverStore";
 import { memoryPlans } from "@/lib/planMemory.server";
@@ -31,6 +31,14 @@ beforeEach(() => { __resetMemoryPlans(); __resetMemoryRsvps(); });
 afterEach(() => vi.restoreAllMocks());
 
 describe("Vibes account nights", () => {
+  it("keeps late starts in Tonight but dates the invitation by the London calendar", () => {
+    const beforeMidnight = Date.parse("2027-07-02T22:30:00Z");
+    const start = "2027-07-02T23:42:00Z";
+    expect(vibesDay(start, beforeMidnight).label).toBe("Tonight");
+    expect(vibesWhen(start, beforeMidnight)).toMatch(/^Sat 3 Jul,/);
+    expect(vibesWhen(start, Date.parse("2027-07-02T23:30:00Z"))).toMatch(/^Today,/);
+  });
+
   it("shows an account's own hosted night and does not reveal it to a stranger", async () => {
     const id = await plan();
     expect(await readVibesNights(HOST, false, NOW)).toMatchObject([{ id, status: "hosting", venueName: "The Harp" }]);
