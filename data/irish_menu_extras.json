@@ -1,4 +1,7 @@
 [
+  {"venueId":"venue-ie-n7959946182","kind":"package","sourceUrl":"https://bankhousebundoran.com/the-bank-bar","readAt":"2026-12-31T12:00:32.024Z","edition":"undated","terms":"Order and pay for two of the same cocktail together. Available all day, every day.","caption":"The Bank Bar does not give an end date.","items":[
+    {"label":"Two matching cocktails","minor":1200,"category":"Cocktails","serving":"For two cocktails","assumedPint":false}
+  ]},
   {"venueId":"venue-ie-n2997549697","kind":"package","sourceUrl":"https://thechelseadrugstore.ie/drinks/","readAt":"2026-12-29T14:55:00.749Z","edition":"undated","terms":"One bottle with eight mixers or four Red Bulls.","caption":"No menu date given.","items":[
     {"label":"ABSOLUT","minor":12000,"category":"Vodka","serving":"Bottle service","assumedPint":false},
     {"label":"BEEFEATER","minor":12000,"category":"Gin","serving":"Bottle service","assumedPint":false},

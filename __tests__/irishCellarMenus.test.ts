@@ -14,11 +14,16 @@ function entries(group: "batches" | "superseded") {
 }
 const additions = entries("batches");
 const rowsFor = (id: string) => additions.filter((x) => x.venueId === id);
+const greenMenu = readFileSync("data/ie_prices/batches/2026-12-31-donegal-and-green-bar.jsonl", "utf8")
+  .trimEnd().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>)
+  .filter((row) => row.venueId === "venue-ie-w826248291");
 
 it("uses the reviewed wine and shot names without admitting a changed price, venue or condition", () => {
   const selected = additions.filter((row) => /^(CLOS TUE-BOEUF|After Eight$|NV Paul Gosset, Le Montre|NV Ulysse Collin.*Drink-in only)/.test(String(row.drinkLabel)));
   expect(selected.length).toBeGreaterThan(4);
-  for (const source of selected) {
+  const numberedCocktail = greenMenu.filter((row) => row.drinkLabel === "Too Much 10-10-20");
+  expect(numberedCocktail).toHaveLength(1);
+  for (const source of [...selected, ...numberedCocktail]) {
     expect(iePriceRow(source)).not.toBeNull();
     for (const patch of [{ priceEur: 1 }, { venueId: "venue-ie-n1" }, { sourceUrl: "https://example.invalid" },
       { drinkLabel: source.drinkLabel + " after 8pm" }, { terms: "with dinner" }, { sourceSection: "Friday only" }]) {
@@ -34,7 +39,9 @@ it("keeps the printed pb and Snipe wine sizes off the comparison list", () => {
     .trimEnd().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>)
     .filter((row) => row.venueId === "venue-ie-w466122827" && row.servingSize === "Snipe");
   expect(cottage).toHaveLength(2);
-  for (const input of [...selected, ...cottage]) {
+  const green = greenMenu.filter((row) => row.servingSize === "Snipe");
+  expect(green).toHaveLength(1);
+  for (const input of [...selected, ...cottage, ...green]) {
     const row = iePriceRow(input)!;
     expect(row).not.toBeNull();
     expect(row.servingSize).toBe(input.servingSize);

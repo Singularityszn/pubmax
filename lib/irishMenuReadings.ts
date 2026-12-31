@@ -27,11 +27,16 @@ const emptyGlass = new Map<string, number>([
 ]);
 
 type Item = Record<string, unknown>;
+const greenBarMenu = "https://www.thegreen1918.ie/_files/ugd/365b05_64797772f9d64649893a0dfd6ee700a6.pdf";
 
 export function reviewedIrishWineMeasure(row: Item): boolean {
   if (row.category !== "wine" || row.menuOnly !== true ||
       row.priceColumn !== undefined || typeof row.drinkLabel !== "string" || typeof row.priceGbp !== "number" ||
       row.lane !== "site-harvest" || row.standing !== "listed") return false;
+  if (row.venueId === "venue-ie-w826248291") {
+    return row.observedAt === "2026-12-31" && row.publisher === "thegreen1918.ie" && row.sourceUrl === greenBarMenu &&
+      row.drinkLabel === "Maschio dei Cavalieri Prosecco Frizzante" && row.servingSize === "Snipe" && row.priceGbp === 8;
+  }
   if (row.venueId === "venue-ie-w466122827") {
     return row.observedAt === "2026-12-31" && row.publisher === "thethatchedcottage.ie" &&
       row.sourceUrl === "https://thethatchedcottage.ie/wp-content/uploads/2026/09/Thatch-Menu-Final-17.5.26-V1.1.pdf" &&
@@ -71,6 +76,14 @@ export function isReviewedIrishServing(row: Item): boolean {
 }
 
 export function isPrintedCellarTitle(row: Item): boolean {
+  // The numbers form part of this cocktail's name, not a serving window.
+  if (row.venueId === "venue-ie-w826248291" && row.drinkLabel === "Too Much 10-10-20") {
+    return row.host === "thegreen1918.ie" && row.sourceUrl === greenBarMenu && row.observedAt === "2026-12-31" &&
+      row.country === "IE" && row.currency === "EUR" && row.sourceType === "pdf_menu" && row.sourcePage === 4 &&
+      row.sourceSection === "Cocktails" && row.category === "cocktail" && row.priceEur === 10 && row.menuOnly === true &&
+      row.servingSize === undefined && row.originalServing === undefined && row.sourceOutlet === undefined &&
+      row.package === undefined && row.priceColumn === undefined && row.assumedPint === undefined && row.sizeBasis === undefined;
+  }
   if (!exactEdition(row)) return false;
   const { venueId, host, sourceUrl, category, drinkLabel, servingSize, priceEur, menuOnly } = row;
   if (venueId === "venue-ie-n775278278" && host === "graingersthemanorinn.ie") {
