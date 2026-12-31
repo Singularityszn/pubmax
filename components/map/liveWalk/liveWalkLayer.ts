@@ -3,7 +3,7 @@ import type * as maplibregl from "maplibre-gl";
 import { addSceneLayer } from "@/components/map/canvas/addSceneLayer";
 import { basemapLabelFloor, directionsLayers, doorDots } from "@/components/map/canvas/directionsLine";
 import { readTokens } from "@/components/map/canvas/tokens";
-import { doorFeature, doorStep, drawnWalkPath, nearestOnPath, type LngLat } from "@/lib/walkRoute";
+import { doorFeature, doorStep, drawnEnd, drawnWalkPath, type LngLat } from "@/lib/walkRoute";
 
 const SOURCE = "live-walk";
 const DONE = "live-walk-done";
@@ -19,9 +19,7 @@ export function liveWalkLines(path: LiveWalkPath | null, pub: LngLat): GeoJSON.F
     // At the very start the walked part is one point twice, which is no line.
     .filter(({ coordinates }) => coordinates.length >= 2)
     .map(({ done, coordinates }): GeoJSON.Feature => ({ type: "Feature", properties: { done }, geometry: { type: "LineString", coordinates } }));
-  const ahead = path?.ahead ?? [];
-  const end = ahead.at(-1);
-  const street = end && nearestOnPath(end, drawnWalkPath(ahead));
+  const street = drawnEnd(path?.ahead ?? []);
   if (street && doorStep(street, pub) === "dots") features.push(doorFeature(street, pub));
   return { type: "FeatureCollection", features };
 }

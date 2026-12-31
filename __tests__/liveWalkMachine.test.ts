@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { liveWalkLines } from "@/components/map/liveWalk/liveWalkLayer";
-import { LIVE_WALK_START, transitionLiveWalk, type LiveWalkEvent, type LiveWalkState } from "@/lib/liveWalkMachine";
+import { LIVE_WALK_START, liveWalkView, transitionLiveWalk, type LiveWalkEvent, type LiveWalkState } from "@/lib/liveWalkMachine";
 import type { LngLat, ViewerWalk } from "@/lib/walkRoute";
 
 const PUB: LngLat = [-0.1344, 51.5113];
@@ -72,5 +72,15 @@ describe("the live walk line", () => {
     expect(doors(20)[0]?.geometry).toMatchObject({ coordinates: [south(20).map((n) => expect.closeTo(n, 5)), PUB] });
     expect(doors(3)).toEqual([]);
     expect(doors(40)).toEqual([]);
+  });
+
+  it("counts the gap to a pub the street ends too far from, and says so", () => {
+    const south = (metres: number): LngLat => [PUB[0], PUB[1] - metres / 111_320];
+    const left = (gap: number) => {
+      const walk: ViewerWalk = { source: "ors", coordinates: [south(gap + 100), south(gap)], steps: [] };
+      return liveWalkView({ status: "walking", at: south(gap + 100), walk, fixesOff: 0, ask: { attempt: 1, askedAt: 0, open: false } }, PUB);
+    };
+    expect(left(60)).toMatchObject({ estimate: false, apart: true, metresLeft: expect.closeTo(160, 0) });
+    expect(left(20)).toMatchObject({ estimate: false, apart: false, metresLeft: expect.closeTo(100, 0) });
   });
 });

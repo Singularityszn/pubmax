@@ -1,6 +1,6 @@
 import { haversineKm } from "@/lib/haversine";
 import { walkProgress, type WalkProgress } from "@/lib/liveWalk";
-import { distanceToPathMetres, VIEWER_WALK_MAX_KM, type LngLat, type ViewerWalk } from "@/lib/walkRoute";
+import { apartKm, distanceToPathMetres, drawnEnd, VIEWER_WALK_MAX_KM, type LngLat, type ViewerWalk } from "@/lib/walkRoute";
 
 /** The latest route request. Its attempt fences a late answer. */
 type RouteAsk = { attempt: number; askedAt: number; open: boolean };
@@ -25,7 +25,8 @@ export type LiveWalkStep = { state: LiveWalkState; effect?: { type: "ask"; from:
 export type LiveWalkView =
   | { status: "finding" | "refused" | "lost" | "arrived" }
   | { status: "far"; km: number }
-  | ({ status: "walking"; estimate: boolean } & WalkProgress);
+  /** `apart` when the street ends too far from the pub. `metresLeft` then counts that gap in a straight line. */
+  | ({ status: "walking"; estimate: boolean; apart: boolean } & WalkProgress);
 
 export const LIVE_WALK_START: LiveWalkState = { status: "finding", at: null, ask: null };
 
@@ -100,17 +101,18 @@ export function transitionLiveWalk(state: LiveWalkState, event: LiveWalkEvent, t
   }
 }
 
-export function liveWalkView(state: LiveWalkState): LiveWalkView {
+export function liveWalkView(state: LiveWalkState, to: LngLat): LiveWalkView {
   switch (state.status) {
     case "finding":
     case "lost":
     case "refused":
     case "arrived": return { status: state.status };
     case "far": return { status: "far", km: state.km };
-    case "walking": return {
-      status: "walking", estimate: state.walk.source === "straight",
-      ...walkProgress(state.walk.coordinates, state.walk.steps, state.at),
-    };
+    case "walking": {
+      const progress = walkProgress(state.walk.coordinates, state.walk.steps, state.at);
+      const gapMetres = apartKm(drawnEnd(progress.ahead), to) * 1000;
+      return { status: "walking", estimate: state.walk.source === "straight", apart: gapMetres > 0, ...progress, metresLeft: progress.metresLeft + gapMetres };
+    }
     default: {
       const unreachable: never = state;
       return unreachable;

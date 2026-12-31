@@ -36,7 +36,7 @@ function words(view: LiveWalkView, name: string): { title: string; line: string 
     case "far": return { title: `${name} is ${distance(view.km * 1000)} away`, line: "That's a trek. Maps has the trains and buses." };
     case "arrived": return { title: `You're at ${name}`, line: "Mine's a pint." };
     case "walking": return {
-      title: `${view.estimate ? "About " : ""}${Math.max(1, legMinutes(view.metresLeft / 1000))} min · ${distance(view.metresLeft)}`,
+      title: `${view.estimate ? "About " : view.apart ? "~" : ""}${Math.max(1, legMinutes(view.metresLeft / 1000))} min · ${view.apart ? "~" : ""}${distance(view.metresLeft)}`,
       line: view.estimate ? `Straight line. No walking route to ${name} yet.`
         : view.next ? `In ${distance(view.next.metres)}, ${lowerFirst(view.next.text)}` : `Keep going to ${name}`,
     };

@@ -272,7 +272,7 @@ const JOIN_METRES = 5;
 /** Dots are straight and nobody has checked what they cross, so they stay short. No published stop is over 30 m from its street. */
 const DOOR_METRES = [5, 30] as const;
 
-export function nearestOnPath(point: LngLat, path: readonly LngLat[]): LngLat {
+function nearestOnPath(point: LngLat, path: readonly LngLat[]): LngLat {
   let nearest = path[0]!;
   for (let index = 1; index < path.length; index += 1) {
     const [a, b] = [path[index - 1]!, path[index]!];
@@ -286,6 +286,12 @@ export function nearestOnPath(point: LngLat, path: readonly LngLat[]): LngLat {
     if (metresBetween(point, at) < metresBetween(point, nearest)) nearest = at;
   }
   return nearest;
+}
+
+/** Where the drawn line of a street path ends. */
+export function drawnEnd(path: readonly LngLat[]): LngLat | undefined {
+  const end = path.at(-1);
+  return end && nearestOnPath(end, drawnWalkPath(path));
 }
 
 /** The last steps from the end of a street path to a pub. The dots, the missing-route words and the minutes all ask this. */
