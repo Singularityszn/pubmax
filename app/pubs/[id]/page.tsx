@@ -186,9 +186,9 @@ function storedPint(recorded: StoredPint | null, estimateGbp: number | null | un
   return recorded ?? (estimateGbp ? { priceGbp: estimateGbp, observedOn: null, estimated: true } : null);
 }
 
-/** The city guide that lists this pub. The page still answers without it. */
-async function cityGuide(pub: Pick<Venue, "id" | "name" | "kind">) {
-  if (!isPublicRankablePub(pub)) return null;
+/** The borough or city guide that lists this pub. The page still answers without it. */
+async function pubGuide(pub: Pick<Venue, "id" | "name" | "kind">, borough: string | null | undefined) {
+  if (borough || !isPublicRankablePub(pub)) return boroughGuide(borough);
   return cityGuideForPub(pub.id).catch((error) => {
     log("error", "city_guide.unread", { error: error instanceof Error ? error.message : String(error) });
     return null;
@@ -284,7 +284,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
   const pint = pub.listedPint;
   const priceGbp = pint ? pint[0] / 100 : null;
   const shown = basePint(pub);
-  const [finished, guide] = await Promise.all([readForRobot(shown), cityGuide(pub)]);
+  const [finished, guide] = await Promise.all([readForRobot(shown), pubGuide(pub, page?.borough)]);
   const mapHref = venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng));
   return (
     <main id="main" className="pubPage">
@@ -320,7 +320,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
           </div>}
           primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
         />
-        <NextPubs guide={boroughGuide(page?.borough) ?? guide} />
+        <NextPubs guide={guide} />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
         <PubWhatsOn venueId={pub.id} />
         <PubDeals venueId={pub.id} />
@@ -614,8 +614,8 @@ async function renderPub(venue: Venue) {
   const nearby = nearbyPubs(venue);
   const priced = pricedNearbyPubs(venue, nearby);
   const guides = pubGuides(venue);
-  const [listed, record, nearest, finished, finishedNearby, city] = await Promise.all([
-    getListedBuilding(venue.id), resolvePublishedPrice(venue), nearby, readForRobot(shown), readForRobot(priced), cityGuide(venue),
+  const [listed, record, nearest, finished, finishedNearby, guide] = await Promise.all([
+    getListedBuilding(venue.id), resolvePublishedPrice(venue), nearby, readForRobot(shown), readForRobot(priced), pubGuide(venue, guides.borough),
   ]);
   const status = venueAmenityStatus(venue);
   const amenities = AMENITIES.filter(({ key }) =>
@@ -676,7 +676,7 @@ async function renderPub(venue: Venue) {
             </ul>
           ) : null}
         </PubVisit>
-        <NextPubs guide={boroughGuide(guides.borough) ?? city} cheaper={cheaper} />
+        <NextPubs guide={guide} cheaper={cheaper} />
         <div className="pubPage__lead">
           <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} station={guides.station} cheaperOnTop={cheaper !== null} />
           <PubWhatsOn venueId={venue.id} />
