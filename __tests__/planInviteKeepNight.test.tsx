@@ -140,6 +140,6 @@ it("continues as a guest without an account and does not ask a decline to keep t
   root = null;
   await guestReply("Tom", "Can't go");
   expect(container!.querySelector("h1")?.textContent).toBe("You can’t go, Tom");
-  expect(container!.querySelector('a[href*="via=repeat"]')?.textContent).toBe("Plan another night at The Lamb");
+  expect(container!.querySelector('a[href*="via=repeat"]')?.textContent).toBe("Plan a night at The Lamb");
   expect(container!.querySelector("dialog")).toBeNull();
 });

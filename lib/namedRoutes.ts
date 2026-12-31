@@ -71,8 +71,7 @@ export type NamedRouteStop = {
   legKm: number | null;
 };
 
-export type NamedRoute = {
-  slug: NamedRouteSlug;
+export type CrawlRoute = {
   crawl: CuratedCrawl;
   stops: NamedRouteStop[];
   /** Ids the dataset no longer holds. Any one withholds the total. */
@@ -81,6 +80,8 @@ export type NamedRoute = {
   totalKm: number | null;
   mapHref: Route;
 };
+
+export type NamedRoute = CrawlRoute & { slug: NamedRouteSlug };
 
 function stopPint(venue: Venue, listing: ComparablePintVenue | undefined): NamedRouteStop["pint"] {
   if (!listing) return null;
@@ -106,6 +107,21 @@ export function buildNamedRoute(
 ): NamedRoute | null {
   const crawl = namedRouteCrawl(slug);
   if (!crawl) return null;
+  const route = buildCrawlRoute(
+    crawl, venues,
+    (venue) => stopPint(venue, listings ? listings.get(venue.id)?.slimVenue : venue),
+    `${curatedCrawlMapHref(crawl)}&plan=1` as Route,
+  );
+  return { slug, ...route };
+}
+
+/** The ordered stops, walks and total of any fixed crawl. The caller owns the prices. */
+export function buildCrawlRoute(
+  crawl: CuratedCrawl,
+  venues: readonly Venue[],
+  pintFor: (venue: Venue) => NamedRouteStop["pint"],
+  mapHref: Route,
+): CrawlRoute {
   const byId = new Map(venues.map((venue) => [venue.id, venue]));
   const stops: NamedRouteStop[] = [];
   const missingVenueIds: string[] = [];
@@ -129,18 +145,17 @@ export function buildNamedRoute(
       name: venue.name,
       address: venue.address,
       area: venue.locality?.trim() || venue.primaryBorough,
-      pint: stopPint(venue, listings ? listings.get(venueId)?.slimVenue : venue),
+      pint: pintFor(venue),
       legKm,
     });
     previous = venue;
   }
   return {
-    slug,
     crawl,
     stops,
     missingVenueIds,
     totalKm: missingVenueIds.length === 0 && stops.length > 1 ? totalKm : null,
-    mapHref: `${curatedCrawlMapHref(crawl)}&plan=1` as Route,
+    mapHref,
   };
 }
 
