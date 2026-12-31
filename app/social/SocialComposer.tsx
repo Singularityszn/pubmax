@@ -426,7 +426,7 @@ export default function SocialComposer({
   draftScope: string;
   onSaved: (post?: SocialPostDTO) => void;
   contribution?: { seed: Contribution; dismiss: () => void };
-  triggerLabel?: string;
+  triggerLabel?: ReactNode;
   /** The look of the compose door, where the host is not the Screen's primary slot. */
   triggerClassName?: string;
 }) {

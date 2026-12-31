@@ -36,7 +36,7 @@ function SharedPostContent({ postId, view }: { postId: string; view: SocialPostV
   useEffect(() => {
     const controller = new AbortController();
     void SocialPostCard.preload();
-    void authedActionFetch(`/api/social/posts/${encodeURIComponent(postId)}?view=${view}`, {
+    void authedActionFetch(`/api/social/posts/${encodeURIComponent(postId)}?view=${view === "shared" ? "shared" : "gallery"}`, {
       cache: "no-store",
       signal: controller.signal,
     }, { requiresIdentity: true }).then(async (response) => {
@@ -59,7 +59,7 @@ function SharedPostContent({ postId, view }: { postId: string; view: SocialPostV
 
   if (post) return (
     <>
-      <SocialPostCard post={post} interactive onOpenVideo={(_, opener) => setReelOpener(opener)} />
+      <SocialPostCard post={post} lane={view === "town" ? "discover" : undefined} interactive onOpenVideo={(_, opener) => setReelOpener(opener)} />
       {reelOpener ? <ReelsViewer posts={[post]} startPostId={post.id} opener={reelOpener} onClose={() => setReelOpener(null)} /> : null}
     </>
   );
@@ -79,8 +79,8 @@ export default function SharedSocialPost({ postId, view = "shared" }: { postId: 
   return (
     <main id="main-content" className="socialPage">
       <div className="socialSharedPost">
-        <Link href="/social" prefetch={false}>Back to Social</Link>
-        <h1>{view === "gallery" ? "Social post" : "Shared post"}</h1>
+        <Link<string> href={view === "town" ? "/social?feed=discover" : "/social"} prefetch={false}>{view === "town" ? "Back to Across town" : "Back to Social"}</Link>
+        <h1>{view === "shared" ? "Shared post" : "Social post"}</h1>
         {viewer.signedOut ? (
           <Link href={`/login?mode=signin&from=${encodeURIComponent(socialPostPermalink(postId, view))}`}>Sign in to view this post</Link>
         ) : viewer.signedIn ? (
