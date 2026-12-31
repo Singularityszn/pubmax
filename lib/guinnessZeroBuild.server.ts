@@ -119,7 +119,7 @@ export async function buildGuinnessZero(): Promise<{ towns: string[]; pubs: Guin
     const pub = open.get(id);
     if (!pub || aliases.retired(id) || isVerifiedClosedVenue(id) || confirmedPubClosure(id)) continue;
     const rows = aliases.storedIds(id).flatMap((stored) => bundle.byVenue.get(stored) ?? [])
-      .filter((row) => row.category === "alcohol-free" && row.standing === "listed" && row.observedAt && isGuinnessZero(row.drinkLabel));
+      .filter((row) => row.category === "alcohol-free" && row.standing === "listed" && Date.parse(row.observedAt) && isGuinnessZero(row.drinkLabel));
     if (rows.length === 0) continue;
     const address = pub.address ?? ((await venueDetailAddress(id))?.trim() || null);
     const city = enabledCityContainingPoint(pub.lat, pub.lng);

@@ -66,13 +66,14 @@ export default async function SpoonsValuePage({ searchParams }: { searchParams?:
       <SpoonsBeerPrices summary={beers} />
     </>
   ) : null;
+  const noBeerPrices = <p className="spoonsBeerRead">We can’t show beer prices right now.</p>;
 
   if (read.status !== "ready" || !read.pack) {
     return (
       <>
         <SiteNav />
         <main className="spoonsPage listingShell" id="main">
-          {beerPrices ? <Screen title={SPOONS_BEER_TITLE}>{beerPrices}</Screen> : null}
+          <Screen title={SPOONS_BEER_TITLE}>{beerPrices ?? noBeerPrices}</Screen>
           <EmptyState title={SPOONS_VALUE_PAGE_TITLE}>
             {read.status === "unavailable"
               ? "The ranking would not load. Reload the page."
@@ -131,7 +132,7 @@ export default async function SpoonsValuePage({ searchParams }: { searchParams?:
             </Link>
           }
         >
-          {beerPrices ?? <p className="spoonsBeerRead">We can’t show beer prices right now.</p>}
+          {beerPrices ?? noBeerPrices}
           {beerPrices ? <h2 className="listingSectionTitle">{SPOONS_VALUE_PAGE_TITLE}</h2> : null}
           {best && worst ? (
             <p className="spoonsLede">

@@ -50,8 +50,12 @@ export function guinnessZeroServing(row: { drinkLabel?: string; servingSize?: st
   const size = amount ? `${unit === "cl" ? Number(amount) * 10 : amount} ml` : null;
   if (/\bpints?\b/.test(text)) {
     if (packaged) return null;
-    if (/[⅓⅔¼¾]|\b\d\/[3-9]\b|\b(?:thirds?|quarters?)\b|\d\.\d+\s*pint|\b(?:[2-9]|two)\s*pint/.test(text)) return { label: "Not one pint", kind: "other" };
-    return /\bhalf\b|½|1\/2/.test(text) ? { label: "Half pint", kind: "half" } : { label: "Pint", kind: "pint" };
+    // Only exactly one pint is a pint. The zero in the drink's own name is not a quantity.
+    const words = text.replace(/(?<![\d.,])0(?:[.,'’]?0+)?(?![.,]?\d|\/)/g, " ");
+    const [, count] = /((?:\d+\s+)?[\d¼-¾⅐-⅞][\d.,/¼-¾⅐-⅞]*)\s*(?:of\s+)?(?:an?\s+)?pints?\b/.exec(words) ?? [];
+    if (count === "½" || count === "1/2" || (!count && /\bhalf\b|½|\b1\/2\b/.test(words))) return { label: "Half pint", kind: "half" };
+    const onePint = count ? /^1(?:[.,]0+)?$/.test(count) : !/[⅓⅔¼¾]|\b\d\/\d|\b(?:thirds?|quarters?|two|three|four)\b/.test(words);
+    return onePint ? { label: "Pint", kind: "pint" } : { label: "Not one pint", kind: "other" };
   }
   if (can && bottle) return { label: "Can or bottle", kind: "other" };
   if (size === "568 ml" && !packaged) return { label: "Pint", kind: "pint" };
