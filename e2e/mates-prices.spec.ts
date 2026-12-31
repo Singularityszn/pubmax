@@ -11,14 +11,14 @@ import { watchPageErrors } from "./helpers/pageErrors";
 //
 // The block reads what the reader's mutual friends last paid, so it exists
 // only for a signed-in reader with mutuals who logged here. Signed out, the
-// sheet carries no "Your mates paid" block, no empty frame, and makes no read
+// sheet carries no "Your friends paid" block, no empty frame, and makes no read
 // of /api/mates-prices at all. The signed-in block is held by
 // __tests__/matesPricesLine.test.tsx and __tests__/matesPricesRoute.test.ts;
 // a browser run would need a seeded friendship and a logged drop, which the
 // keyless store does not hold.
 //
 // The block renders no data attribute; its section carries the class
-// `matesPrices` and the heading "Your mates paid" (components/map/MatesPricesLine.tsx).
+// `matesPrices` and the heading "Your friends paid" (components/map/MatesPricesLine.tsx).
 
 const WIDTHS = [390, 1280] as const;
 

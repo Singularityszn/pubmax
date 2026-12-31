@@ -60,7 +60,7 @@ test("a guest who joined on the plan can return there from an RSVP ownership ref
     if (route.request().method() !== "POST") return route.fallback();
     await route.fulfill({
       status: 403,
-      json: { error: "Change your crew status on the plan.", code: "PLAN_INVITE_RSVP_FORBIDDEN" },
+      json: { error: "Change your reply on the plan.", code: "PLAN_INVITE_RSVP_FORBIDDEN" },
     });
   });
   await page.goto(`/plan/${id}#invite=${inviteToken}`);

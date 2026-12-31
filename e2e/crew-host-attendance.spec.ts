@@ -80,7 +80,7 @@ test("a host marks a guest with the revision they saw, and the page says what sa
     await save.held;
     return route.fulfill({ json: { memberId: BEA, state: "attended", revision: 1 } });
   });
-  await expect(section.getByText("It’s your word as host, not a check")).toBeVisible();
+  await expect(section.getByText("We don’t check this")).toBeVisible();
   const bea = section.getByRole("group", { name: "Attendance for @bea" });
   await expect(section.getByText("Not marked")).toBeVisible();
   await expect(section.getByRole("group", { name: /Attendance for @ana/ }).getByRole("button", { name: "Here", exact: true }))

@@ -140,7 +140,7 @@ test("/map still shows the banner when tiles never come back", async ({
   // the reader IS told, and that the style reload the silent lane defers was
   // still spent on a failure that never recovered.
   await expect(page.locator(".mapSoftRetry, .mapFallback").first()).toContainText(
-    new RegExp(`${BASEMAP_BANNER}|couldn't load its tiles|taking too long`),
+    new RegExp(`${BASEMAP_BANNER}|taking too long`),
     { timeout: 60_000 },
   );
   await expect

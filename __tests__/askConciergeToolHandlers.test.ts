@@ -876,7 +876,7 @@ describe("venue_drinks", () => {
 
   it.each([
     [{ priceObservedAt: "2026-07-03" }, "Pub menu."],
-    [{ priceSource: undefined, priceObservedAt: undefined }, "On record"],
+    [{ priceSource: undefined, priceObservedAt: undefined }, "From PUBMAXX"],
     [{ priceObservedAt: "2026-08-16" }, "Pub menu."],
   ])("labels the pint card from its own row: %o", async (evidence, label) => {
     state.venues = [venue({ id: "v1", name: "The Lamb", cheapestPrice: 5, ...evidence })];

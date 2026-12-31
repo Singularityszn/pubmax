@@ -79,7 +79,7 @@ test("handle search shows loading and refusal, retries, and clears without follo
   await field.fill("al");
   try { await expect(panel.getByText("Searching…", { exact: true })).toBeVisible(); }
   finally { release(); }
-  await expect(panel.getByRole("alert")).toContainText("search right now");
+  await expect(panel.getByRole("alert")).toContainText("Couldn’t search.");
   await panel.getByRole("button", { name: "Try again" }).click();
   await expect(panel.getByRole("link", { name: /alex/ })).toBeVisible();
   await panel.getByRole("button", { name: "Clear", exact: true }).click();

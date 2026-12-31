@@ -33,7 +33,7 @@ async function dismissVenueIndexRetryIfPresent(page: Page): Promise<boolean> {
     .getByRole("button", { name: "Retry" });
   if (!(await retry.isVisible().catch(() => false))) return false;
   await retry.click();
-  await expect(page.getByText(/pub list (hasn't|still hasn't) loaded/i)).toHaveCount(0, {
+  await expect(page.getByText(/couldn't load pubs/i)).toHaveCount(0, {
     timeout: 60_000,
   });
   return true;

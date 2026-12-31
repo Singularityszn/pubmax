@@ -141,7 +141,7 @@ test("log a visit from the pub sheet, see it on the profile, and a repeat is ref
   await line.fill("Calm back room, good pint.");
   await card.getByTestId("diary-log-submit").click();
 
-  await expect(sheet.getByText(new RegExp(`Logged ${VENUE_NAME} for .* It's in your diary\\.`))).toBeVisible();
+  await expect(sheet.getByText(new RegExp(`Logged ${VENUE_NAME} for .*\\.`))).toBeVisible();
   expect(served.posts).toHaveLength(1);
   expect(served.posts[0]).toMatchObject({
     venueId: VENUE_ID,

@@ -75,7 +75,7 @@ async function openLiveVoice(page: Page, memoryProposals = false, firstMessage?:
   const { opened } = await preparePalAccount(page, memoryProposals, firstMessage, hidden, false, context);
   const start = page.getByRole("button", { name: "Start voice chat", exact: true });
   await expect(start).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator(".palVoiceEmpty")).toContainText("the conversation shows up here");
+  await expect(page.locator(".palVoiceEmpty")).toContainText("Cheap pints near Soho");
   // Only a dropped tap is tapped again. A taken tap swaps Start for End, and
   // a session that is slow to say it is listening must not be re-tapped
   // through a button that is gone (e2e/price-intent-lifecycle.spec.ts).
