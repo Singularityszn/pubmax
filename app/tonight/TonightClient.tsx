@@ -319,7 +319,7 @@ function EmptyNights({ loading, active, joinable, tag, destination }: {
 }) {
   if (loading) return "Loading what’s on…";
   const href = planHref(destination);
-  if (joinable && !active && !tag) return <>No open nights this week. <Link<string> href={href} prefetch={false}>Host your own</Link></>;
+  if (joinable && !active && !tag) return <>No open pub crawls this week. <Link<string> href={href} prefetch={false}>Host your own</Link></>;
   if (active || joinable || tag) return <>No nights match. Try another filter or <Link<string> href={href} prefetch={false}>host your own</Link>.</>;
   return <>Nothing listed tonight. <Link<string> href={href} prefetch={false}>Host a night</Link></>;
 }
@@ -529,7 +529,7 @@ export default function TonightClient({ opening, pubPhotos = {}, city, to, place
         ) : <NightsError nights={nights} />}
         <PickedForYou hosted={initialListings?.hostEnabled} actions={section.visible ? null : actions} retainedFields={<TonightFields destination={destination} city={city} to={to} full={full} past={past} />} destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={setTag} now={now} destination={destination} joinable={joinable} onJoinable={toggleJoinable} localCrawls={localCrawls} picks={filtered} showFilters={showFilters} groups={groups} active={active} categories={categories} onSelect={setSelected} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={!filteredOffers && (listingError || coming.failed)} socialFailed={!filteredOffers && social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); coming.retry(); retrySocial(); }} />
         <MatesTonightRail picks={matesTonight} status={matesStatus} retry={userId ? retrySocial : auth.retryIdentity} />
-        {!past && !full ? <VibesWalks walks={walksFor(destination, walks)} /> : null}
+        {!past && !full && !joinable ? <VibesWalks walks={walksFor(destination, walks)} /> : null}
         {!section.visible ? signIn : null}
         <GuestPlansHere className="vibesEmpty vibesGuestPlans" />
       </VibesPhotos>
