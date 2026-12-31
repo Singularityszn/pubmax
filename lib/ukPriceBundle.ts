@@ -15,11 +15,7 @@ import { reviewedIrishWineMeasure } from "@/lib/irishMenuReadings";
 import { hasRestrictedMenuColumn, hasRestrictedMenuMeasure, menuOnlyVenue } from "@/lib/menuTerms";
 import { isBranchBeerMenu, isOperatorMenuOnlyServing, hasValidDirectoryRestriction, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
-import {
-  bundleRowDedupeDrinkKey,
-  hasValidOperatorDetails,
-  isValidBundleDrinkSubtypeForRow,
-} from "@/lib/bundleDrinkFields";
+import { bundleRowDedupeDrinkKey, hasValidOperatorDetails, isValidBundleDrinkSubtypeForRow } from "@/lib/bundleDrinkFields";
 import { irishBeerPintKey, type IrishPintRatings } from "@/lib/newestBeerPrice";
 import {
   type EstimatedPriceInput, type ListedPriceInput,
@@ -77,6 +73,7 @@ export type UkPriceBundleRow = IrishPintRatings & {
   drinkLabel?: string;
   restaurantSection?: string;
   restaurantTerms?: string;
+  guestAleVenueId?: string; // The rotating table must still belong to its original branch after alias resolution.
   printedStyle?: string;
   abv?: number;
   servingSize?: string;
@@ -669,6 +666,7 @@ export function authoritativeBundleRows(rows: readonly UkPriceBundleRow[]): UkPr
 /** The menu may display a restricted listing with its own size and source.
  * Keep the standing and quarantine checks without promoting it to comparison data. */
 export function isListedMenuRow(row: UkPriceBundleRow): boolean {
+  if (row.guestAleVenueId !== undefined) return false;
   if (!row.menuOnly) return standingCarriesAuthority(row.standing) && strongestBundleRow([row]).standing === "listed";
   if (!isValidUkPriceBundleRow(row) || isCategoryQuarantined(row) || !row.sourceUrl) return false;
   return priceStandingFor({ listed: {
@@ -781,9 +779,9 @@ function bundleRowDrinkKey(row: Pick<UkPriceBundleRow, "drinkLabel" | "servingSi
 
 /** Shared collect key keeps named servings separate within each pub and lane. */
 export function ukPriceBundleCollectKey(
-  row: Pick<UkPriceBundleRow, "venueId" | "category" | "lane" | "drinkLabel" | "servingSize" | "priceColumn">,
+  row: Pick<UkPriceBundleRow, "venueId" | "category" | "lane" | "drinkLabel" | "servingSize" | "priceColumn" | "guestAleVenueId">,
 ): string {
-  return `${row.venueId} ${row.category} ${bundleRowDrinkKey(row)} ${row.lane}`;
+  return `${row.venueId} ${row.category} ${bundleRowDrinkKey(row)} ${row.lane}${row.guestAleVenueId ? " guest" : ""}`;
 }
 
 /** Rows grouped by the venue they are about, in the order the bundle states them. */
