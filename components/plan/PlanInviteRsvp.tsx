@@ -655,7 +655,7 @@ export default function PlanInviteRsvp({
       {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} onSaved={onSaved} /> : null}
 
       {coming && !voting ? actions : null}
-      {canPassOn && voting !== "loading" && !isHost && answered?.status === "going" ? <InvitePassOn token={token} title={title} rsvp={rsvp} /> : null}
+      {canPassOn && voting !== "loading" && !isHost && answered?.status === "going" ? <InvitePassOn token={token} rsvp={rsvp} /> : null}
       {voting || answered || isHost ? null : (
         <InviteReplyForm
           handle={accountReady ? handle : null}
