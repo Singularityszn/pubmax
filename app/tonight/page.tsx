@@ -28,9 +28,8 @@ export const metadata: Metadata = {
 
 export const runtime = "nodejs";
 
-// The server cannot see a saved destination or the space taken by the last visit's nights.
-// Scope these hints to the walk beside the script, never a later client navigation.
-const walkOpening = `(function () {
+// The server cannot see the saved destination or how much space the last visit's nights occupied.
+const nightsOpening = `(function () {
   try {
     var script = document.currentScript;
     var read = function (key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -38,8 +37,8 @@ const walkOpening = `(function () {
     var area = read("pubmax:map-chosen-area:v1");
     var away = area?.kind ? area.kind !== "near-me" && (area.kind !== "city" || area.cityId !== "london")
       : read("pubmax:destination-intent:v1");
-    if (!script.dataset.city && away) script.dataset.vibesHold = "wait";
-    else if (wait?.count > 0) {
+    if (!script.dataset.city && away) script.dataset.vibesAway = "";
+    if (wait?.count > 0) {
       script.dataset.vibesHold = "nights";
       if (wait.height > 0) document.documentElement.style.setProperty("--vibes-nights-hold", wait.height + "px");
     } else if (wait?.count === 0) script.dataset.vibesHold = "in";
@@ -86,10 +85,9 @@ export default async function TonightPage(props: { searchParams?: Promise<Record
     : null;
   const city = typeof search?.city === "string" ? parseCityId(search.city) : null;
   const to = search && isNightAreaSlug(search.to) ? search.to : null;
-  const showWalk = walks.length > 0 && !place && !to && (!city || city === "london")
-    && search?.nights !== "all" && search?.period !== "past";
-  const opening = showWalk ? <script nonce={(await headers()).get("x-nonce") ?? undefined} data-city={city ?? undefined}
-    suppressHydrationWarning dangerouslySetInnerHTML={{ __html: walkOpening }} /> : null;
+  const opening = search?.nights !== "all" && search?.period !== "past"
+    ? <script nonce={(await headers()).get("x-nonce") ?? undefined} data-city={city ?? undefined}
+      suppressHydrationWarning dangerouslySetInnerHTML={{ __html: nightsOpening }} /> : null;
   return <TonightClient opening={opening} pubPhotos={pubPlacePhotos()} place={place} city={city} to={to}
     initialListings={{ hostEnabled, whatsOn, out: initialTonightOutAnswer(out, now), renderedAt: now }} zoneIndex={zoneIndex} walks={walks} full={search?.nights === "all"} past={search?.period === "past"} />;
 }

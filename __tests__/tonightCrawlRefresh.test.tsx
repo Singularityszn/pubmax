@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { useVibesSocial } from "@/app/tonight/useVibesSocial";
 import { useVibesNights } from "@/app/tonight/useVibesNights";
+import VibesNightRow from "@/app/tonight/VibesNightRow";
 import { OPEN_TO_NEW_PEOPLE_CHANGED } from "@/lib/openToNewPeople";
 
 vi.mock("@/lib/authedFetch", async (importOriginal) => ({
@@ -38,14 +39,17 @@ it("keeps the current person's nights during a retry and drops them on account c
   await answer("First");
   expect(read.status).toBe("ready");
   await act(async () => read.retry());
+  expect(read.refreshing).toBe(true);
   expect(read.nights[0]?.title).toBe("First");
   await answer("Updated");
+  expect(read.refreshing).toBe(false);
   expect(read.status).toBe("ready");
   expect(read.nights[0]?.title).toBe("Updated");
 
   await act(async () => read.retry());
   await show("two");
   expect(read.nights).toEqual([]);
+  expect(read.refreshing).toBe(false);
   await answer("Late reply from the first account");
   expect(read.nights).toEqual([]);
   await answer("Second");
@@ -54,6 +58,27 @@ it("keeps the current person's nights during a retry and drops them on account c
   expect(read.nights).toEqual([]);
   await show("two");
   expect(read.nights).toEqual([]);
+});
+it.each(["going", "declined"])("keeps the saved %s reply locked while the list refreshes", async (status) => {
+  const write = vi.fn(async () => Response.json({ ok: true }));
+  vi.stubGlobal("fetch", write);
+  const onChange = vi.fn();
+  const night = {
+    id: "sample", title: "Sunday lunch", status: "invited" as const, startsAt: "2026-12-13T14:00:00Z",
+    host: "", venueId: null, venueName: null, inviteToken: "sample", coverUrl: null, mates: [],
+  };
+  container = document.body.appendChild(document.createElement("div"));
+  root = createRoot(container);
+  const props = { night, now: Date.parse("2026-12-12T14:00:00Z"), mates: new Set<string>(), onChange, featured: true, past: false };
+  await act(async () => root?.render(createElement(VibesNightRow, props)));
+  const buttons = () => [...container!.querySelectorAll<HTMLButtonElement>(".vibesNightActions button")];
+  await act(async () => buttons()[status === "going" ? 0 : 1]!.click());
+  expect(onChange).toHaveBeenCalledOnce();
+  expect(buttons()).toHaveLength(2);
+  expect(buttons().every((button) => button.disabled)).toBe(true);
+  expect(container.querySelector(".vibesWho")?.textContent).toContain(status === "going" ? "Going" : "Can’t go");
+  await act(async () => buttons().forEach((button) => button.click()));
+  expect(write).toHaveBeenCalledOnce();
 });
 it("clears newcomer framing and rejects an older response after preference changes", async () => {
   const requests: { signal: AbortSignal; resolve: (response: Response) => void }[] = [];

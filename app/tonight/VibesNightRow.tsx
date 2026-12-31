@@ -26,7 +26,10 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
   const closure = past ? null : night.venueClosure ?? crawlMeetingClosure(night.venueId, night.startsAt);
   const venueId = closure || night.coverUrl ? null : night.venueId;
   const venue = useVibesVenue(featured ? null : venueId);
-  const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [saved, setSaved] = useState<{ night: VibesNight; status: "going" | "declined" } | null>(null);
+  const replyStatus = saved?.night === night ? saved.status : null;
+  const busy = sending || replyStatus !== null;
   const [message, setMessage] = useState("");
   // A sampled row (VibesNightsWait) has no night behind it, so it links nowhere.
   const sampled = useIsSample();
@@ -40,14 +43,16 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
   const byline = {
     hosting: "You’re hosting",
     going: `Going · Hosted by ${host}`,
+    declined: "Can’t go",
     invited: `Invited by ${host}`,
     maybe: `Maybe · Hosted by ${host}`,
-  }[night.status];
+  }[replyStatus ?? night.status];
   const openLabel = past ? "View night" : night.status === "hosting" ? "Manage night" : night.crewId ? "Open group" : "Open plan";
   const goingMates = night.mates.filter((name) => mates.has(name.replace(/^@/, "").toLowerCase()));
 
   async function reply(status: "going" | "declined") {
-    setBusy(true);
+    if (busy) return;
+    setSending(true);
     setMessage("");
     try {
       const url = night.crewId && night.invitationId ? `/api/social/crews/${night.crewId}/invitations/${night.invitationId}`
@@ -57,9 +62,10 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
       }, { requiresIdentity: true }));
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) { setMessage(errorMessageFrom(body, "Couldn’t save your reply. Try again.")); return; }
+      setSaved({ night, status });
       onChange();
     } catch { setMessage("Couldn’t save your reply. Try again."); }
-    finally { setBusy(false); }
+    finally { setSending(false); }
   }
 
   async function invite() {
@@ -79,7 +85,7 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
           <div className="vibesRowBody">
             <p className="vibesWho">
               {night.host ? <HandleAvatar handle={night.host} size={18} className="vibesHostAvatar" /> : null}
-              <span>{byline}</span>
+              <span aria-live="polite">{byline}</span>
               {startsIn && !past ? <span className="vibesStartsIn">{startsIn}</span> : null}
             </p>
             <h3 className="vibesRowTitle">{sampled ? <span>{night.title}</span> : <Link<string> href={href} prefetch={false}>{night.title}</Link>}</h3>

@@ -1,9 +1,8 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useRef } from "react";
 import { MapPin } from "lucide-react";
 
-import { getWarmedVenue } from "@/lib/warmVenueDetail";
 import { isRecordlessMapSelection } from "@/lib/pubMap";
-import { useVisibleVenuePhoto } from "@/components/media/useVisibleVenuePhoto";
+import { useVisibleVenue, useVisibleVenuePhoto } from "@/components/media/useVisibleVenuePhoto";
 
 import "./mapVenueThumbnail.css";
 
@@ -23,18 +22,15 @@ export default function MapVenueThumbnail({ name, venueId }: { name: string; ven
   );
 }
 
-// Snapshot the photo when this pub enters the list. A late detail must not move the name under a finger.
 export function MapListPhoto({ venueId, name, imageUrl }: { venueId: string; name: string; imageUrl?: string | null }) {
-  const [photo] = useState(() => {
-    if (imageUrl) return imageUrl;
-    const cached = getWarmedVenue(venueId);
-    return cached?.id === venueId ? cached.imageUrl : null;
-  });
-  return photo ? (
-    <span className="mapVenueThumbnail" aria-hidden="true">
-      <Suspense fallback={null}>
+  const slot = useRef<HTMLSpanElement>(null);
+  const detail = useVisibleVenue(slot, imageUrl || isRecordlessMapSelection(venueId) ? undefined : venueId);
+  const photo = imageUrl || (detail?.id === venueId ? detail.imageUrl : null);
+  return (
+    <span ref={slot} className="mapVenueThumbnail" aria-hidden="true">
+      {photo ? <Suspense fallback={null}>
         <MapVenueArtwork name={name} imageUrl={photo} photoOnly />
-      </Suspense>
+      </Suspense> : null}
     </span>
-  ) : null;
+  );
 }

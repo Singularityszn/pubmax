@@ -35,7 +35,7 @@
 .vibesNext .vibesMeta { margin-top: var(--space-2); }
 .vibesNext .vibesNightActions { margin-top: var(--space-4); }
 .vibesNext .vibesNightActions > :first-child { flex: 1 1 auto; }
-.vibesNights .vibesNext { display: block; padding: 0 0 var(--space-3); border: 0; }
+:is(.vibesNights, .vibesOpening) .vibesNext { display: block; padding: 0 0 var(--space-3); border: 0; }
 .vibesNext .vibesNightRail { padding: 0; border: 0; }
 .vibesNext .vibesNightRail::before { content: none; }
 .vibesSectionHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
@@ -144,9 +144,8 @@
   .vibesPage { padding-bottom: var(--space-10); }
   .vibesLayout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: var(--space-12); row-gap: var(--space-6); margin-top: var(--space-8); }
   .vibesNext .vibesNightCard { gap: var(--space-10); padding-right: var(--space-8); }
-  .vibesNights > .vibesSectionHead h2 { margin-right: auto; }
-  .vibesNights > .vibesSectionHead { margin-bottom: var(--space-6); }
-  .vibesNights > .vibesSectionHead h2 { font-size: var(--text-3xl); }
+  :is(.vibesNights, .vibesOpening) > .vibesSectionHead { margin-bottom: var(--space-6); }
+  :is(.vibesNights, .vibesOpening) > .vibesSectionHead h2 { margin-right: auto; font-size: var(--text-3xl); }
   .vibesNights > .vibesSectionHead h2 svg { display: none; }
   .vibesPeriod { display: flex; }
   .vibesNight { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--space-5); padding: 0; border: 0; }

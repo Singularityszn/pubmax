@@ -59,7 +59,7 @@ async function crewNights(handle: string, signal: AbortSignal, past: boolean, no
   return rows.filter((row): row is VibesNight => row !== null);
 }
 
-type NightsRead = { key: string; nights: VibesNight[]; status: "ready" | "error"; crewError: boolean };
+type NightsRead = { key: string; attempt: number; nights: VibesNight[]; status: "ready" | "error"; crewError: boolean };
 
 export function useVibesNights(userId: string | null, handle: string | null, past: boolean, now: number) {
   const [read, setRead] = useState<NightsRead | null>(null);
@@ -79,7 +79,7 @@ export function useVibesNights(userId: string | null, handle: string | null, pas
       const nights = Array.isArray(body?.nights) ? body.nights : [];
       const byId = new Map(nights.map((night) => [night.id, night]));
       if (crews.status === "fulfilled") for (const night of crews.value) byId.set(night.id, night);
-      setRead({ key, nights: [...byId.values()].sort((a, b) => (past ? -1 : 1) * (Date.parse(a.startsAt) - Date.parse(b.startsAt))), status: body ? "ready" : "error", crewError: crews.status === "rejected" });
+      setRead({ key, attempt, nights: [...byId.values()].sort((a, b) => (past ? -1 : 1) * (Date.parse(a.startsAt) - Date.parse(b.startsAt))), status: body ? "ready" : "error", crewError: crews.status === "rejected" });
     });
     return () => controller.abort();
   }, [userId, handle, past, now, key, attempt]);
@@ -87,6 +87,7 @@ export function useVibesNights(userId: string | null, handle: string | null, pas
     nights: userId && read?.key === key ? read.nights : [],
     status: !userId ? "signed-out" : read?.key === key ? read.status : "loading",
     crewError: read?.key === key && read.crewError,
+    refreshing: read?.key === key && read.attempt !== attempt,
     retry: () => setAttempt((value) => value + 1),
   };
 }

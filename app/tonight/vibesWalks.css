@@ -34,17 +34,16 @@
 /* A Plan's name can be one long word. Under the centred sign-in line this line is centred too. */
 .vibesGuestPlans { overflow-wrap: anywhere; }
 .vibesOwnPlan + .vibesGuestPlans { text-align: center; }
-/* The adjacent script only affects this server-rendered walk until the session answers. */
-.vibesNights[data-early] > .vibesNightsHold { display: none; }
+/* Keep the loading section first in the document as well as on screen. */
+.vibesOpening { display: none; grid-column: 1 / -1; min-width: 0; }
+.vibesOpening .vibesNightsHold { height: var(--vibes-nights-hold, auto); overflow: hidden; }
+:is([data-vibes-hold="nights"], [data-vibes-hold="wait"]) ~ .vibesOpening { display: block; }
+:is([data-vibes-hold="nights"], [data-vibes-hold="wait"]) ~ .vibesOpening ~ .vibesPicks .vibesActions,
+:is([data-vibes-hold="nights"], [data-vibes-hold="wait"]) ~ .vibesOpening ~ .vibesNights { display: none; }
 .vibesNights[data-early] > .vibesWalks { margin-top: 0; }
 [data-vibes-hold="in"] ~ .vibesNights[data-early] .vibesSignIn { display: none; }
-:is([data-vibes-hold="nights"], [data-vibes-hold="wait"]) ~ .vibesNights[data-early] > .vibesSectionHead { min-height: var(--control-height); }
-:is([data-vibes-hold="nights"], [data-vibes-hold="wait"]) ~ .vibesNights[data-early] > .vibesNightsHold { display: block; height: var(--vibes-nights-hold, auto); overflow: hidden; }
-[data-vibes-hold="nights"] ~ .vibesNights[data-early] > .vibesWalks { margin-top: var(--space-4); }
-.vibesLayout:not(:has(> [data-vibes-hold="nights"])) .vibesWalkHeld,
-[data-vibes-hold="nights"] ~ .vibesNights[data-early] > .vibesWalks .vibesWalkLead { display: none; }
-:is([data-vibes-hold="nights"], [data-vibes-hold="wait"]) ~ .vibesNights[data-early] > .vibesOwnPlan,
-[data-vibes-hold="wait"] ~ .vibesNights[data-early] > .vibesWalks { display: none; }
+.vibesWalkHeld,
+[data-vibes-away] ~ .vibesNights[data-early] > .vibesWalks { display: none; }
 
 @media (min-width: 768px) {
   .vibesWalkTabs { grid-template-columns: repeat(3, max-content); }
