@@ -274,7 +274,7 @@ const supabaseRoundsStore: RoundsStore = {
     if (!roundRow) return null;
     const round = roundFromRow(roundRow as Record<string, unknown>);
 
-    const [members, { data: stopRows }, spends] = await Promise.all([
+    const [members, stops, spends] = await Promise.all([
       selectMembers(round.id),
       admin().from(STOPS).select("id, venue_id, venue_name, added_by_handle, drop_ref, created_at").eq("round_id", round.id).order("created_at", { ascending: true }),
       admin()
@@ -283,12 +283,15 @@ const supabaseRoundsStore: RoundsStore = {
         .eq("round_id", round.id)
         .order("recorded_at", { ascending: true }),
     ]);
+    // An empty list would read as "no members" or "no stops", so a failed read fails the Round.
+    const failed = members.error ?? stops.error;
+    if (failed) throw new Error(failed.message);
     const complete = members.count === members.data?.length && spends.count === spends.data?.length;
     return {
       round,
       ...(!complete && { incompleteHistory: true as const }),
       members: (members.data ?? []).map((r) => memberFromRow(r as Record<string, unknown>)),
-      stops: (stopRows ?? []).map((r) => stopFromRow(r as Record<string, unknown>)),
+      stops: (stops.data ?? []).map((r) => stopFromRow(r as Record<string, unknown>)),
       spends: (spends.data ?? []).map((r) => spendFromRow(r as Record<string, unknown>)),
     };
   },
