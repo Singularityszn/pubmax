@@ -18,7 +18,7 @@ export const PAL_FINISHES = ["hologram", "chrome", "glass"] as const satisfies r
 
 export type PalLookSlot = keyof typeof PAL_LOOK_OPTIONS;
 export type PalLook = { [Slot in PalLookSlot]: (typeof PAL_LOOK_OPTIONS)[Slot][number] };
-export const PAL_LOOK_SLOTS = Object.keys(PAL_LOOK_OPTIONS) as PalLookSlot[];
+const PAL_LOOK_SLOTS = Object.keys(PAL_LOOK_OPTIONS) as PalLookSlot[];
 
 /** Everything the 3D model needs to draw one dressed Pal. */
 export type PalModelLook = PalLook & {
@@ -37,7 +37,7 @@ const EARLIER_ACCESSORY: Record<PubPalAppearance["accessory"], Partial<PalLook>>
 };
 
 /** Keeps known choices and drops anything else. Null when no look was sent. */
-export function cleanPalLook(value: unknown): PalLook | null {
+function cleanPalLook(value: unknown): PalLook | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
   const look: Record<string, string> = { ...ORIGINAL_LOOK };
