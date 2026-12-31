@@ -186,16 +186,18 @@
 }
 
 .inviteRsvp__statusRow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr));
   gap: var(--space-2);
 }
 
 .inviteRsvp__statusButton {
-  flex: 1 1 auto;
+  display: grid;
+  justify-items: center;
+  align-content: center;
   min-width: 0;
-  min-height: 52px;
-  padding: 0 var(--space-2);
+  min-height: 60px;
+  padding: var(--space-1) var(--space-2);
   border: 0;
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-text) 7%, transparent);
