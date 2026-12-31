@@ -113,23 +113,22 @@ async function loadLondonRoute(slug: string) {
   if (!listings?.size || venues.length === 0) throw new Error("venue dataset unavailable");
   const route = buildNamedRoute(slug, venues, listings);
   if (!route) notFound();
-  return { route, venues, title: route.crawl.name, path: namedRoutePath(slug) };
+  return { route, venues, title: route.crawl.name, path: namedRoutePath(slug), partTotal: false };
 }
 
 async function loadRoute(slug: string) {
   const city = cityCrawlRouteFromSlug(slug);
   if (!city) return loadLondonRoute(slug);
-  const { route, venues, open } = await loadCityCrawlRoute(city);
-  // A stop we no longer hold as a pub breaks the crawl. The address then opens what is left in the planner.
-  if (!open) redirect<string>(route.mapHref);
-  return { route, venues, title: city.title, path: cityCrawlRoutePath(city.slug) };
+  const { route, venues, fallback } = await loadCityCrawlRoute(city);
+  if (fallback) redirect<string>(fallback);
+  return { route, venues, title: city.title, path: cityCrawlRoutePath(city.slug), partTotal: true };
 }
 
 export default async function NamedRoutePage({ params }: PageProps) {
   const { slug } = await params;
   const line = lineCrawlFromSlug(slug);
   if (line) return <LineCrawlPage line={line} />;
-  const { route, venues, title, path } = await loadRoute(slug);
+  const { route, venues, title, path, partTotal } = await loadRoute(slug);
   const { crawl, stops, totalKm } = route;
   const stopCount = crawl.venueIds.length;
   // The same stops, prices and walks feed the diagram and the receipt.
@@ -162,7 +161,9 @@ export default async function NamedRoutePage({ params }: PageProps) {
           {plainDashes(crawl.blurb)}{" "}
           {cost.pricedStops === stopCount && stopCount > 0
             ? `One listed pint at each stop comes to ${formatPence(cost.eachPence)} per person.`
-            : null}
+            : partTotal && cost.pricedStops > 0
+              ? `A listed pint at ${cost.pricedStops} of the ${stopCount} stops comes to ${formatPence(cost.eachPence)} per person.`
+              : null}
         </>}
         primary={
           <Link<string> prefetch={false} href={route.mapHref} aria-label={`Plan the ${crawl.name} crawl on the map`}>

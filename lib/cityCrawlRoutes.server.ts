@@ -2,8 +2,9 @@ import "server-only";
 
 import type { Route } from "next";
 
-import { getCity } from "@/lib/cities";
+import { getCity, type CityId } from "@/lib/cities";
 import type { CityCrawlRoute } from "@/lib/cityCrawlRoutes";
+import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { curatedCrawlsForCityAsync } from "@/lib/cityStoryCatalog.async";
 import { curatedCrawlMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
@@ -22,8 +23,14 @@ export async function cityRouteCrawl({ city, crawlId }: CityCrawlRoute): Promise
   return crawl;
 }
 
-/** The route with each pub's recent listed pint, or none. `open` means that every stop is a trading pub we hold, because the planner takes nothing else. */
-export async function loadCityCrawlRoute(entry: CityCrawlRoute): Promise<{ route: CrawlRoute; venues: Venue[]; open: boolean }> {
+/** Where the address goes when a stop is lost: the stops left, in the planner. A `crawl` id would bring the lost one back. */
+function plannerWithStops(city: CityId, venueIds: readonly string[]): Route {
+  if (venueIds.length < 2) return "/crawls";
+  return cityAwareMapPath(city, new URLSearchParams({ mode: "build", pubs: venueIds.join(","), plan: "1" }));
+}
+
+/** The route with each pub's recent listed pint, or none. `fallback` is set when a stop is no longer a trading pub we hold. */
+export async function loadCityCrawlRoute(entry: CityCrawlRoute): Promise<{ route: CrawlRoute; venues: Venue[]; fallback: Route | null }> {
   const [crawl, index, regions] = await Promise.all([
     cityRouteCrawl(entry), readCityVenueIndex(getCity(entry.city)), loadRegionalPubPints({ days: REGIONAL_PRICE_WINDOW_DAYS }),
   ]);
@@ -44,7 +51,7 @@ export async function loadCityCrawlRoute(entry: CityCrawlRoute): Promise<{ route
       readDay: pint.observedOn,
     } : null;
   }, `${curatedCrawlMapHref(crawl, entry.city)}&plan=1` as Route);
-  const open = venues.length === crawl.venueIds.length
-    && venues.every((venue) => isPublicRankablePub(venue) && !isVerifiedClosedVenue(venue.id) && !confirmedPubClosure(venue.id));
-  return { route, venues, open };
+  const kept = venues.filter((venue) => isPublicRankablePub(venue) && !isVerifiedClosedVenue(venue.id) && !confirmedPubClosure(venue.id));
+  const fallback = kept.length === crawl.venueIds.length ? null : plannerWithStops(entry.city, kept.map(({ id }) => id));
+  return { route, venues, fallback };
 }

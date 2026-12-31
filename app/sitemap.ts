@@ -115,7 +115,7 @@ async function lineCrawlEntries(): Promise<MetadataRoute.Sitemap> {
 
 async function cityCrawlEntries(): Promise<MetadataRoute.Sitemap> {
   const routes = await Promise.all(CITY_CRAWL_ROUTES.map(async (entry) => ({ entry, ...(await loadCityCrawlRoute(entry)) })));
-  return routes.filter(({ open }) => open).map(({ entry, route }) => ({
+  return routes.filter(({ fallback }) => !fallback).map(({ entry, route }) => ({
     url: `${SITE_URL}${cityCrawlRoutePath(entry.slug)}`,
     lastModified: newestReadDate(route.stops.map(({ pint }) => pint?.readDay)),
     changeFrequency: "weekly" as const,
