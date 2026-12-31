@@ -76,7 +76,7 @@ test("/feed redirects to Social and renders its reachable boundary state (issue 
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/social$/);
   await expect(page.getByRole("link", { name: "Explore", exact: true }).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Your mates, their pints", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Social", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

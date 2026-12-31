@@ -14,7 +14,6 @@ import SiteNav from "@/components/nav/SiteNav";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { usePassportRead, type PassportBeenRead } from "@/components/profile/PassportData";
 import PubRow from "@/components/pubs/PubRow";
-import { PubRobin } from "@/components/social/PubStreetArt";
 import SocialSectionTabs from "@/components/social/SocialSectionTabs";
 import { Button } from "@/components/ui/button";
 import ReadUnavailable from "@/components/ui/read-unavailable";
@@ -108,7 +107,7 @@ function useTabRead<K extends MyListTab>(tab: K, handle: string | null) {
 function RobinEmpty({ title, line, action }: { title: string; line?: string; action: ReactNode }) {
   return (
     <div className="myListEmpty">
-      <PubRobin />
+      <img src="/landing/london-pals/robin.webp" alt="" width={85} height={112} />
       <p className="myListEmptyTitle">{title}</p>
       {line ? <p className="myListEmptyLine">{line}</p> : null}
       <div className="myListEmptyAction">{action}</div>

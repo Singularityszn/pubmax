@@ -1,6 +1,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
+import { withPalLook } from "@/lib/palLook";
 import { cleanPalDraft, compatiblePalSpecies, isPubPalMemoryKind, type PalProposalPreferences, type PubPal, type PubPalMemory, type PubPalMemoryKind } from "@/lib/pubPal";
 import { cleanText } from "@/lib/textClean";
 import { admin } from "@/lib/storeBackend";
@@ -88,7 +89,7 @@ export async function createPubPalResult(ownerId: string, raw: unknown): Promise
   const now = new Date().toISOString();
   const controls = raw as Record<string, unknown>;
   const preferences = proposalPreferences(controls.proposalPreferences);
-  const pal: PubPal = { id: randomUUID(), ownerId, name: draft.name, appearance: draft.appearance, personality: draft.personality, voice: draft.voice, muted: controls.muted === true, hidden: controls.hidden === true, crewVisible: false, proposalPreferences: preferences, masteryPoints: 0, createdAt: now, updatedAt: now };
+  const pal: PubPal = { id: randomUUID(), ownerId, name: draft.name, appearance: withPalLook(draft.appearance, controls.appearance), personality: draft.personality, voice: draft.voice, muted: controls.muted === true, hidden: controls.hidden === true, crewVisible: false, proposalPreferences: preferences, masteryPoints: 0, createdAt: now, updatedAt: now };
   if (!isSupabaseConfigured()) { pals.set(ownerId, pal); return { ok: true, value: pal }; }
   try {
     const { data, error } = await admin().from("pub_pals").insert({ id: pal.id, owner_id: ownerId, name: pal.name, appearance: pal.appearance, personality: pal.personality, voice: pal.voice, muted: pal.muted, hidden: pal.hidden, proposal_preferences: pal.proposalPreferences }).select("*").single();
@@ -104,13 +105,15 @@ export async function updatePubPalResult(ownerId: string, raw: unknown): Promise
   const existing = existingResult.value;
   if (!existing || !raw || typeof raw !== "object") return { ok: false, error: "not_found" };
   const input = raw as Record<string, unknown>;
-  const next: PubPal = { ...existing, muted: typeof input.muted === "boolean" ? input.muted : existing.muted, hidden: typeof input.hidden === "boolean" ? input.hidden : existing.hidden, crewVisible: typeof input.crewVisible === "boolean" ? input.crewVisible : existing.crewVisible === true, proposalPreferences: proposalPreferences(input.proposalPreferences, existing.proposalPreferences), updatedAt: new Date().toISOString() };
+  const appearance = withPalLook(existing.appearance, input.appearance);
+  const next: PubPal = { ...existing, appearance, muted: typeof input.muted === "boolean" ? input.muted : existing.muted, hidden: typeof input.hidden === "boolean" ? input.hidden : existing.hidden, crewVisible: typeof input.crewVisible === "boolean" ? input.crewVisible : existing.crewVisible === true, proposalPreferences: proposalPreferences(input.proposalPreferences, existing.proposalPreferences), updatedAt: new Date().toISOString() };
   if (!isSupabaseConfigured()) { pals.set(ownerId, next); return { ok: true, value: next }; }
   const patch: Record<string, unknown> = { updated_at: next.updatedAt };
   if (typeof input.muted === "boolean") patch.muted = input.muted;
   if (typeof input.hidden === "boolean") patch.hidden = input.hidden;
   if (typeof input.crewVisible === "boolean") patch.crew_visible = input.crewVisible;
   if (input.proposalPreferences && typeof input.proposalPreferences === "object") patch.proposal_preferences = next.proposalPreferences;
+  if (appearance !== existing.appearance) patch.appearance = appearance;
   try {
     const { data, error } = await admin().from("pub_pals").update(patch).eq("owner_id", ownerId).select("*").maybeSingle();
     if (error) return { ok: false, error: "error" };
