@@ -17,7 +17,7 @@ import { displayHandle, handleOnly } from "@/lib/handleDisplay";
  * The signed-in account card in the nav.
  *
  * It names the person PUBMAXX knows: their face, their display name and their
- * @handle, then the three places they actually go. The email address is account
+ * @handle, then the places they actually go. The email address is account
  * plumbing, so it sits last and quiet rather than standing in for a name. A
  * person with no claimed handle yet gets the same card pointed at /u/you, which
  * is where they claim one.
@@ -111,6 +111,12 @@ export default function AccountMenu({
           <nav className="authAccountLinks" aria-label="Your pages">
             <Link<string> href={profilePath} onClick={onNavigate}>
               Your profile
+            </Link>
+            <Link href="/social/list" prefetch={false} onClick={onNavigate}>
+              My list
+            </Link>
+            <Link href="/social/leaderboard" prefetch={false} onClick={onNavigate}>
+              Leaderboard
             </Link>
             <Link<string> href={wantedPath} onClick={onNavigate}>
               Your pubs to try

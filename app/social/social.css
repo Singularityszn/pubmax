@@ -14,8 +14,8 @@
   --shared-press-scale: 1;
 }
 
-/* The Feed's heading is for screen readers: the Social tabs above it already
-   name the page. The heading itself is clipped, not just its text, so it keeps
+/* The Feed's heading is for screen readers: the bar under it already names the
+   page. The heading itself is clipped, not just its text, so it keeps
    a box and takes no row in the head. */
 .socialPage .screenTitle:has(> .srOnly),
 .socialPage .srOnly,
@@ -1901,10 +1901,6 @@ span.socialPostAvatar {
   font-weight: 600;
   line-height: var(--leading-tight);
   cursor: pointer;
-}
-
-.socialLaneRow > .socialRefresh {
-  margin-inline-start: auto;
 }
 
 @media (max-width: 640px) {
