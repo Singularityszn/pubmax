@@ -2,7 +2,7 @@ import ShareLinkButton from "@/components/share/ShareLinkButton";
 import type { ButtonProps } from "@/components/ui/button";
 
 /** Sends the link that opens this Round, ready to join. */
-export default function RoundShare({ code, label = "Tell your mates", variant }: {
+export default function RoundShare({ code, label = "Tell your friends", variant }: {
   code: string; label?: string; variant?: ButtonProps["variant"];
 }): React.JSX.Element {
   return (

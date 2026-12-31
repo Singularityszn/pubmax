@@ -58,7 +58,7 @@ test("mobile Round lifecycle: join, share the link, add a pub, and host closes",
   await expect(page.getByRole("status").filter({ hasText: "2 out · still going" })).toBeVisible();
   await expect(page.getByRole("link", { name: `@${mate}` })).toBeVisible();
 
-  await page.getByRole("button", { name: "Tell your mates" }).click();
+  await page.getByRole("button", { name: "Tell your friends" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Link copied." })).toBeVisible();
   expect(await page.evaluate(() => window.sessionStorage.getItem("pubmax-e2e-round-link"))).toMatch(new RegExp(`^https?://[^/]+/rounds/${code}$`));
 

@@ -188,7 +188,7 @@ export default function RoundStarter({
         <span className="roundStarterBadge">
           <Users size={14} aria-hidden="true" /> Round is live
         </span>
-        <h2 className="roundStarterTitle">Get your mates in</h2>
+        <h2 className="roundStarterTitle">Get your friends in</h2>
         <p className="roundStarterBlurb">
           Friends join with the link or this code.
         </p>
