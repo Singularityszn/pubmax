@@ -58,6 +58,7 @@ export function palVisitMs(metres: number): number {
 export function palWalkPathFrom(line: GeoJSON.FeatureCollection): LngLat[] {
   const path: LngLat[] = [];
   for (const feature of line.features) {
+    if (feature.properties?.door) continue;
     const geometry = feature.geometry;
     const parts =
       geometry?.type === "LineString" ? [geometry.coordinates]

@@ -46,7 +46,7 @@ describe("fetchWalkLeg", () => {
     expect(url).toBe(ORS_FOOT_WALKING_URL);
     expect(init.method).toBe("POST");
     expect(init.headers.Authorization).toBe("ork_secret");
-    expect(JSON.parse(init.body)).toEqual({ coordinates: [A, B] });
+    expect(JSON.parse(init.body)).toEqual({ coordinates: [A, B], options: { avoid_features: ["ferries"] } });
   });
 
   it("reports a provider refusal without exposing coordinates, credentials, or its body", async () => {

@@ -30,6 +30,7 @@ import {
 } from "@/lib/legOptions";
 import { legMinutes } from "@/lib/routeLegs";
 import { tflFetch } from "@/lib/tflClient.server";
+import { drawnWalkPath } from "@/lib/walkRouteDraw";
 
 /** TfL modes asked for the transit question. */
 const TRANSIT_MODES = "tube,bus,overground,elizabeth-line,dlr,national-rail,tram,walking";
@@ -88,6 +89,7 @@ function toParts(journey: TflJourney): LegPart[] {
   for (const leg of journey.legs ?? []) {
     const minutes = typeof leg.duration === "number" && Number.isFinite(leg.duration) ? Math.max(0, Math.round(leg.duration)) : 0;
     const mode = legMode(leg.mode?.id);
+    const path = parseTflLineString(leg.path?.lineString);
     const name = leg.routeOptions?.[0]?.name?.trim();
     parts.push({
       mode,
@@ -96,7 +98,7 @@ function toParts(journey: TflJourney): LegPart[] {
       metres: mode === "walking" && typeof leg.distance === "number" && Number.isFinite(leg.distance) && leg.distance >= 0
         ? Math.round(leg.distance)
         : null,
-      path: parseTflLineString(leg.path?.lineString),
+      path: mode === "walking" ? drawnWalkPath(path) : path,
     });
   }
   return parts;

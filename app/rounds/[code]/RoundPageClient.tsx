@@ -2,8 +2,6 @@
 import Link from "next/link";
 import { ICON_SIZE } from "@/lib/iconScale";
 import {
-  Check,
-  Copy,
   DoorClosed,
   MapPin,
   Plus,
@@ -21,6 +19,7 @@ import Screen from "@/components/ui/screen";
 import { useAuth } from "@/components/auth/AuthProvider";
 import SiteNav from "@/components/nav/SiteNav";
 import RoundGroupTab from "@/components/round/RoundGroupTab";
+import RoundShare from "@/components/round/RoundShare";
 import RoundRotaGate from "@/components/wild/RoundRotaGate";
 import type { AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import {
@@ -154,6 +153,7 @@ export default function RoundPageClient({ params }: { params: Promise<{ code: st
   const [state, setState] = useState<RoundViewState | null>(null);
   const [stateOwnerKey, setStateOwnerKey] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [missing, setMissing] = useState(false);
   const [anonymousHandle, setAnonymousHandle] = useState<{
     ownerKey: string | null;
     handle: string;
@@ -209,10 +209,12 @@ export default function RoundPageClient({ params }: { params: Promise<{ code: st
       if (!completion.current) return;
       const { res, state: next } = completion.value;
       if (res.ok && next) {
+        setMissing(false);
         setState(next);
         setStateOwnerKey(roundRequestIdentityOwnerKey(roundIdentity));
       } else if (res.status === 404) {
         clearActiveRoundCode(code);
+        setMissing(true);
         setState(null);
         setStateOwnerKey(null);
       }
@@ -350,14 +352,30 @@ export default function RoundPageClient({ params }: { params: Promise<{ code: st
   );
 
   // Invalid code / not found → an honest empty state (never a crash).
-  if ((code !== null && !isValidRoundCode(code)) || (loaded && state == null)) {
+  if ((code !== null && !isValidRoundCode(code)) || (loaded && missing)) {
     return (
       <main id="main" className="roundShell">
         <SiteNav active="crawls" />
         <Screen
           title="No Round here"
           lede="This Round doesn’t exist, or it’s already been called and cleared. Ask your mate for the code, or start a fresh one."
-          secondary={<Link href="/crawls">Back to crawls</Link>}
+          secondary={<Link href="/rounds">Start a Round</Link>}
+        />
+      </main>
+    );
+  }
+
+  if (loaded && state == null) {
+    return (
+      <main id="main" className="roundShell">
+        <SiteNav active="crawls" />
+        <Screen
+          title="Couldn’t load this Round"
+          lede="Give it a moment, then try again."
+          primary={<button type="button" onClick={() => {
+            setLoaded(false);
+            void refetch();
+          }}>Try again</button>}
         />
       </main>
     );
@@ -441,21 +459,6 @@ function RoundBoard({
   );
   const crewLine = crewHere ? crewHereSummary(crewHere) : null;
 
-  const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState("");
-  async function copyCode() {
-    setCopyError("");
-    try {
-      await navigator.clipboard.writeText(round.code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopyError(
-        offlineOrMessage("Could not copy Round code. Try again.")
-      );
-    }
-  }
-
   return (
     <Screen title={round.title}>
       <div className="roundBoard">
@@ -465,26 +468,9 @@ function RoundBoard({
           latestSpend={spends.at(-1) ?? null}
         />
         <div className="roundCodeRow">
-          <span className="roundCodeLabel">Tell your mates</span>
-          <button
-            type="button"
-            className="roundCode"
-            onClick={copyCode}
-            aria-label={copied ? `Round code ${round.code} copied` : `Copy the Round code ${round.code}`}
-          >
-            {round.code}
-            {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-          </button>
-          {copied ? (
-            <span className="roundCopyFeedback" role="status">
-              Code copied.
-            </span>
-          ) : null}
-          {copyError ? (
-            <span className="roundCopyFeedback" role="status">
-              {copyError}
-            </span>
-          ) : null}
+          {amMember && !closed ? <RoundShare code={round.code} /> : null}
+          <span className="roundCodeLabel">Round code</span>
+          <strong className="roundCode">{round.code}</strong>
         </div>
         <p className="roundStatus" role="status">
           {closed ? "This Round has been called. It's closed." : `${members.filter((member) => !member.departedAt).length} out · still going`}
@@ -495,7 +481,21 @@ function RoundBoard({
             {crewLine}
           </p>
         ) : null}
+        {closed ? <Link className="roundNext" href="/rounds">Start a Round</Link> : null}
       </div>
+
+      {!amMember && !closed ? (
+        <JoinForm
+          code={round.code}
+          identity={roundIdentity}
+          currentIdentity={currentRoundIdentity}
+          initialHandle={myHandle}
+          onJoined={(next, handle) => {
+            onAnonymousHandle(handle);
+            onChange(next);
+          }}
+        />
+      ) : null}
 
       <RoundRotaGate roundId={round.id} roundCode={round.code} closedAt={round.closedAt}
         ready={amMember && roundIdentity.kind === "account"} />
@@ -541,19 +541,6 @@ function RoundBoard({
       </section>
 
       <RouteList stops={stops} live={!closed} />
-
-      {!amMember && !closed ? (
-        <JoinForm
-          code={round.code}
-          identity={roundIdentity}
-          currentIdentity={currentRoundIdentity}
-          initialHandle={myHandle}
-          onJoined={(next, handle) => {
-            onAnonymousHandle(handle);
-            onChange(next);
-          }}
-        />
-      ) : null}
 
       {amMember && !closed ? (
         <AddStop

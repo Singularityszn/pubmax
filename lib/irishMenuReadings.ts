@@ -27,11 +27,23 @@ const emptyGlass = new Map<string, number>([
 ]);
 
 type Item = Record<string, unknown>;
+export const greenBarMenu = "https://www.thegreen1918.ie/_files/ugd/365b05_64797772f9d64649893a0dfd6ee700a6.pdf";
 
 export function reviewedIrishWineMeasure(row: Item): boolean {
-  if (row.observedAt !== "2026-12-29" || row.category !== "wine" || row.menuOnly !== true ||
+  if (row.category !== "wine" || row.menuOnly !== true ||
       row.priceColumn !== undefined || typeof row.drinkLabel !== "string" || typeof row.priceGbp !== "number" ||
       row.lane !== "site-harvest" || row.standing !== "listed") return false;
+  if (row.venueId === "venue-ie-w826248291") {
+    return row.observedAt === "2026-12-31" && row.publisher === "thegreen1918.ie" && row.sourceUrl === greenBarMenu &&
+      row.drinkLabel === "Maschio dei Cavalieri Prosecco Frizzante" && row.servingSize === "Snipe" && row.priceGbp === 8;
+  }
+  if (row.venueId === "venue-ie-w466122827") {
+    return row.observedAt === "2026-12-31" && row.publisher === "thethatchedcottage.ie" &&
+      row.sourceUrl === "https://thethatchedcottage.ie/wp-content/uploads/2026/09/Thatch-Menu-Final-17.5.26-V1.1.pdf" &&
+      (row.drinkLabel === "Teresa Rizzi Prosecco" || row.drinkLabel === "Teresa Rizzi Rose Prosecco") &&
+      row.servingSize === "Snipe" && row.priceGbp === 11;
+  }
+  if (row.observedAt !== "2026-12-29") return false;
   if (row.venueId === "venue-ie-n697570678" && row.publisher === "hangedmans.ie") {
     return row.sourceUrl === "https://hangedmans.ie/" && row.drinkLabel === "PROSECCO SPUMANTE" &&
       row.servingSize === "Snipe" && row.priceGbp === 9.5;
@@ -63,7 +75,30 @@ export function isReviewedIrishServing(row: Item): boolean {
      (row.drinkLabel === "NV Etienne Calsac, ‘Les Rocheforts’, BdB 100C – 25% Res" && row.priceEur === 240));
 }
 
+function greenBarPageFour(row: Item): boolean {
+  return row.venueId === "venue-ie-w826248291" && row.host === "thegreen1918.ie" && row.sourceUrl === greenBarMenu &&
+    row.observedAt === "2026-12-31" && row.country === "IE" && row.currency === "EUR" &&
+    row.sourceType === "pdf_menu" && row.sourcePage === 4 && row.menuOnly === true &&
+    row.servingSize === undefined && row.originalServing === undefined && row.sourceOutlet === undefined &&
+    row.package === undefined && row.priceColumn === undefined && row.assumedPint === undefined && row.sizeBasis === undefined;
+}
+
+const winterWarmers = [
+  ["Baileys Latte", "coffee", 8], ["Hot Port", "wine", 7], ["Irish Coffee", "coffee", 8],
+  ["Hot Whiskey", "whisky", 7], ["Hot Toddy", "cocktail", 7], ["Hot Brandy", "other", 8],
+] as const;
+
+export function isReviewedWinterWarmer(row: Item): boolean {
+  return row.sourceSection === "Winter Warmers" && greenBarPageFour(row) &&
+    winterWarmers.some(([label, category, price]) =>
+      row.drinkLabel === label && row.category === category && row.priceEur === price);
+}
+
 export function isPrintedCellarTitle(row: Item): boolean {
+  // The numbers form part of this cocktail's name, not a serving window.
+  if (row.drinkLabel === "Too Much 10-10-20") {
+    return greenBarPageFour(row) && row.sourceSection === "Cocktails" && row.category === "cocktail" && row.priceEur === 10;
+  }
   if (!exactEdition(row)) return false;
   const { venueId, host, sourceUrl, category, drinkLabel, servingSize, priceEur, menuOnly } = row;
   if (venueId === "venue-ie-n775278278" && host === "graingersthemanorinn.ie") {

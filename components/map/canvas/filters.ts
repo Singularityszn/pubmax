@@ -519,7 +519,7 @@ function glowPulsePaint(now: number): { opacity: number; width: number } {
   };
 }
 
-// How far ambient motion (the selected-pin pulse, the route's marching ants)
+// How far ambient motion (the selected-pin pulse)
 // is from rest at `now`: 0 is the static frame, 1 is full motion. It moves
 // toward 1 after a wake and back to 0 by the end of AMBIENT_MOTION_WINDOW_MS,
 // at most `dt` / AMBIENT_MOTION_EASE_MS per frame, so a wake mid-ease turns
@@ -536,13 +536,6 @@ export function ambientMotionLevel(
   return target > level ? Math.min(1, level + step) : Math.max(0, level - step);
 }
 
-// Whether ambient motion may rest: the level has eased to 0 and the route's
-// marching ants (`dashStep`, 0 when no dash is painted) have marched forward
-// round to DASH_SEQ[0], the static frame, so resting never snaps the dash back.
-export function ambientMotionResting(level: number, dashStep: number): boolean {
-  return level === 0 && dashStep === 0;
-}
-
 // The selected ring at motion `level`: the static selected ring at 0, the
 // breathing pulse at 1, and a smoothstep blend between, so the pulse settles
 // onto the static ring instead of stopping at whatever phase the window ends.
@@ -553,13 +546,6 @@ export function selectedGlowPaint(now: number, level: number): { opacity: number
     opacity: GLOW_BASE_STROKE_OPACITY + (pulse.opacity - GLOW_BASE_STROKE_OPACITY) * eased,
     width: GLOW_SELECTED_STROKE_WIDTH + (pulse.width - GLOW_SELECTED_STROKE_WIDTH) * eased,
   };
-}
-
-// The `route-line-dash` layer paints only the straight fallback (buildScene.ts
-// buildRoute); a routed line or no route leaves it invisible, and animating an
-// invisible dash still redraws the whole map.
-export function routeLineShowsDash(routeLine: GeoJSON.FeatureCollection): boolean {
-  return routeLine.features.some((feature) => feature.properties?.source === "straight");
 }
 
 // MapLibre-expression twin of pinEntranceLocalT — data-driven off the

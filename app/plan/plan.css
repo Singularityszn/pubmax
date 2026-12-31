@@ -2071,7 +2071,7 @@ html[data-theme="dark"] .planPage {
   top: 0;
   bottom: 0;
   left: 25px;
-  border-left: 2px dashed color-mix(in srgb, var(--route-line) 55%, var(--line));
+  border-left: 3px solid var(--route-line);
 }
 .planStop__walkLabel {
   margin-left: 52px;
@@ -2198,6 +2198,10 @@ html[data-theme="dark"] .planPage {
   color: var(--muted);
   font-size: var(--text-sm);
   line-height: 1.35;
+}
+.planStop__meta {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .planStop__price {
   flex: none;

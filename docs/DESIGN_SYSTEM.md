@@ -278,7 +278,7 @@ live in `lib/mapBasemapTaste.ts`; the stable token roles are:
 | `--tint-ink-accent`, `--tint-ink-positive`, `--tint-ink-caution`, `--tint-ink-negative`, `--tint-ink-info` | a hue as a WORD on a TINT of itself - see "A hue on a tint of itself" |
 | `--pint`, `--amber`, `--brick` | price and status semantics |
 | `--river`, `--river-bright` | heritage and by-water information |
-| `--route-line` | the crawl route on the map, the key and the plan strip, and the walk of a way chosen in Night Mode. It is drawn thick on its own paper edge (dark: ink edge), like directions in a maps app. A ride on that way wears its own TfL line colour, never this token |
+| `--route-line`, `--route-line-edge`, `--route-line-done` | the walking route on the map, the key and the plan strip, the walk of a way chosen in Night Mode, and the live walk. A bright blue fill, its darker edge, and the grey of the part already walked, on a paper casing (dark: ink), like directions in a maps app. A ride on that way wears its own TfL line colour, never this token |
 
 **One accent owns the CTA in both themes.** Coral (`--brass`) carries actions;
 amber (`--night-amber`) stays a route and price signal. Every other hue (`pint` / `amber` /
@@ -781,6 +781,8 @@ paint near-black in both, so a light page sat under a black strip.
 - Don't use gradients as decoration — the two gradients in this codebase
   (`.writerCard`, `.landlordAnswer`) are subtle, single-hue surface tints, not
   a visual flourish; don't add a rainbow/hero gradient elsewhere.
+  Social has two exceptions: the ring round an unseen story, and the
+  single-hue colour behind a short post with no picture (`.socialTextTone`).
   Authored Pub Pal materials are the narrow exception: a gradient may model
   chrome, glass, or hologram depth inside the character portrait only. It must
   use one Signal affinity plus semantic surface tokens and must never become a

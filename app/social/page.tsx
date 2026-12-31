@@ -10,7 +10,7 @@ import { loadFeaturedOpenTable } from "@/lib/featuredOpenTable.server";
 import { FEATURED_OPEN_TABLE_SELECTION } from "@/lib/featuredOpenTableSelection";
 import { loadHeritageCrawls } from "@/lib/heritageCrawls";
 import { discoverWalks, openWalks } from "@/lib/openWalks";
-import { isSocialPostId, socialPostPermalink, type SocialPostView } from "@/lib/socialPostPermalink";
+import { isSocialPostId, isSocialPostPageView, socialPostPermalink, type SocialPostView } from "@/lib/socialPostPermalink";
 import { parseSocialShellSearch, socialShellHref } from "@/lib/socialShell";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV, socialSurfaceName } from "@/lib/socialLaunch";
 import { loadSocialFeedPrices } from "@/lib/socialFeedPrices.server";
@@ -41,7 +41,7 @@ function selectedPost(input: SearchParams): { postId: string; view: SocialPostVi
   if (!isSocialPostId(input.post)) return null;
   const keys = Object.keys(input).length;
   if (keys === 1) return { postId: input.post, view: "shared" };
-  if (keys === 2 && input.view === "gallery") return { postId: input.post, view: "gallery" };
+  if (keys === 2 && isSocialPostPageView(input.view)) return { postId: input.post, view: input.view };
   return null;
 }
 
@@ -78,7 +78,7 @@ export async function generateMetadata(
   const input = withoutAuthReturnParams(props?.searchParams ? await props.searchParams : {});
   const selection = selectedPost(input);
   if (selection) {
-    return { title: selection.view === "gallery" ? "Social post" : "Shared post", description: "A post on PUBMAXX.", robots: { index: false, follow: false } };
+    return { title: selection.view === "shared" ? "Shared post" : "Social post", description: "A post on PUBMAXX.", robots: { index: false, follow: false } };
   }
   const state = parseSocialShellSearch(toUrlSearchParams(input));
   const discover = state?.valid === true && state.tab === "discover";

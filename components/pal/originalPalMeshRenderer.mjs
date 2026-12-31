@@ -1,7 +1,15 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { lightPalBack } from "./palBack.mjs";
 
 const REST = { yaw: 0, pitch: 0, roll: 0, lean: 0, lift: 0, scale: 1 };
+// What the dressing code needs. It arrives later and must not import three (palShapes.mjs).
+const PARTS = {
+  BufferAttribute: THREE.BufferAttribute, BufferGeometry: THREE.BufferGeometry, Color: THREE.Color,
+  DoubleSide: THREE.DoubleSide, FrontSide: THREE.FrontSide, Group: THREE.Group, Matrix4: THREE.Matrix4, Mesh: THREE.Mesh,
+  MeshBasicMaterial: THREE.MeshBasicMaterial, MeshStandardMaterial: THREE.MeshStandardMaterial,
+  Vector3: THREE.Vector3, Vector4: THREE.Vector4,
+};
 const radians = (degrees) => degrees * Math.PI / 180;
 
 function disposeModel(model) {
@@ -29,11 +37,14 @@ function disposeModel(model) {
 
 // The existing Pal pose loop owns time, voice reads and visibility. This surface
 // only draws a supplied pose, so it cannot create a second animation loop.
-export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
+export function mountOriginalPalMesh(host, { modelUrl, dressing = null, onStatus }) {
   const controller = new AbortController();
   let disposed = false;
   let contextLost = false;
   let model = null;
+  let palLook = null;
+  const middle = new THREE.Vector3();
+  let wanted = dressing;
   let lastPose = REST;
   let yaw = 0;
   let drag = null;
@@ -58,7 +69,9 @@ export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
   const poseGroup = new THREE.Group();
   const originalOrientation = new THREE.Group();
   originalOrientation.rotation.y = -Math.PI / 2;
-  poseGroup.add(originalOrientation);
+  const body = new THREE.Group();
+  body.add(originalOrientation);
+  poseGroup.add(body);
   scene.add(poseGroup);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 20);
   camera.position.set(0, 0, 1.9);
@@ -79,8 +92,14 @@ export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
     if (disposed || contextLost || !model || !visible || document.hidden) return false;
     if (!force && now - lastDraw < 1000 / 30) return false;
     poseGroup.rotation.set(radians(lastPose.pitch), yaw + radians(lastPose.yaw), radians(lastPose.roll));
-    poseGroup.position.y = lastPose.lift / 500;
-    poseGroup.position.z = lastPose.lean / 500;
+    // Turn on the spot. The model's middle is not its origin, so a plain turn would swing it out of the frame.
+    const { x, z } = middle.clone().multiply(body.scale).add(body.position);
+    const turn = poseGroup.rotation.y;
+    poseGroup.position.set(
+      x - x * Math.cos(turn) - z * Math.sin(turn),
+      lastPose.lift / 500,
+      z + x * Math.sin(turn) - z * Math.cos(turn) + lastPose.lean / 500,
+    );
     poseGroup.scale.setScalar(lastPose.scale);
     renderer.render(scene, camera);
     lastDraw = now;
@@ -91,7 +110,7 @@ export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
     renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   } catch {
     status("graphics-unavailable");
-    return { renderPose() { return false; }, setYaw() {}, turnYaw() {}, endDrag() {}, setVisible() {}, dispose() { disposed = true; controller.abort(); } };
+    return { renderPose() { return false; }, dress() {}, setYaw() {}, turnYaw() {}, endDrag() {}, setVisible() {}, dispose() { disposed = true; controller.abort(); } };
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -169,7 +188,11 @@ export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
       // A partial, untextured model must never replace the original artwork.
       if (resourceFailed) { disposeModel(gltf.scene); throw new Error("Model texture unavailable"); }
       model = gltf.scene;
+      lightPalBack(model, PARTS);
       originalOrientation.add(model);
+      scene.updateMatrixWorld(true);
+      new THREE.Box3().setFromObject(model).getCenter(middle);
+      dress();
       resize();
       if (draw(performance.now(), true)) {
         canvas.style.visibility = "visible";
@@ -184,6 +207,13 @@ export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
       }
     });
 
+  // An undressed Pal keeps the untouched original material.
+  function dress() {
+    if (!model || !wanted) return;
+    palLook ??= wanted.createPalLook(PARTS, model, body);
+    palLook.apply(wanted.look);
+  }
+
   function dispose() {
     if (disposed) return;
     disposed = true;
@@ -196,6 +226,7 @@ export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
     canvas.removeEventListener("pointermove", pointerMove);
     canvas.removeEventListener("pointerup", pointerEnd);
     canvas.removeEventListener("pointercancel", pointerEnd);
+    palLook?.dispose();
     if (model) disposeModel(model);
     renderer.dispose();
     renderer.forceContextLoss();
@@ -207,13 +238,17 @@ export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
       lastPose = pose;
       return draw(now);
     },
+    dress(next) {
+      wanted = next;
+      dress();
+      draw(performance.now(), true);
+    },
     setYaw(degrees) {
       yaw = radians(degrees);
       draw(performance.now(), true);
     },
     endDrag() {
-      // A drag begun before the photograph took the frame keeps its pointer
-      // capture, which pointer-events: none does not revoke, so end it here.
+      // A drag keeps its pointer capture when the photograph takes the frame.
       if (!drag) return;
       if (canvas.hasPointerCapture?.(drag.id)) canvas.releasePointerCapture(drag.id);
       drag = null;

@@ -146,13 +146,13 @@ function PrivateReconnection({ crewId, scope }: Props & { scope: string }) {
   }
   if (view.phase === "hidden" || view.phase === "loading") return null;
   if (view.phase === "failed") return <section ref={section} aria-label="Private reconnection">
-    <p>Reconnection could not load. Your choices stay private.</p>
-    <Button variant="secondary" onClick={reload}>Retry reconnection</Button>
+    <p>We couldn’t load your choices. They’re still private.</p>
+    <Button variant="secondary" onClick={reload}>Try again</Button>
   </section>;
   return <section ref={section} className="crews crewSeeAgain" aria-labelledby="crew-see-again-title" aria-busy={waiting}>
     <h2 tabIndex={-1} id="crew-see-again-title" className="crews__title">See a mate again</h2>
     <p>Your host marked you as here. This does not independently check who attended.</p>
-    <p>Choose someone you would like to meet again as a friend. Only a mutual choice appears, privately, to the two of you.</p>
+    <p>Who would you like to see again as a friend? You both find out only if you choose each other. Nobody else sees it.</p>
     <p className="crews__note">Choices close {new Date(view.data.closesAt).toLocaleString("en-GB", {
       timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
     })} London time. A mutual reconnection stays for up to 30 days.</p>

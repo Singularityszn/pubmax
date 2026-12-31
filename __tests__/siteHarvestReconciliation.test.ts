@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { normalizeUkPriceBundleDrinkLabel } from "@/lib/bundleDrinkFields";
 import { defined } from "@/__tests__/helpers/defined";
-import { expectRegionHarvestRows, latestAuditedBundle, ledgerSiteHarvestRows, type BundleReconciliation } from "@/__tests__/helpers/siteHarvestBundleAudit";
+import { expectSiteHarvestRows, latestAuditedBundle, type BundleReconciliation } from "@/__tests__/helpers/siteHarvestBundleAudit";
 import {
   normalizeSiteHarvestLedgerRow,
   parseSiteHarvestLedgerText,
@@ -335,13 +335,12 @@ describe("site-harvest withdrawal reconciliation", () => {
     const withdrawal = reconciliation.bundleWithdrawals?.at(-1);
     const priorBundle = withdrawal && withdrawal.afterLaterPublications === reconciliation.laterPublications.length
       ? withdrawal.currentBundle : latest?.currentBundle;
-    expectRegionHarvestRows(bundleRows);
     const latestBundle = latestAuditedBundle(reconciliation.bundleReconciliations, reconciliation.laterPublications.length,
       reconciliation.bundleWithdrawals?.length ?? 0, latest?.currentLedger, priorBundle, bundleText);
     // Only the site-harvest count is this audit's to hold. The modelled
     // estimates follow the base layer and the Guinndex lane is its own, so the
     // bundle's total moves without any site-harvest publication.
-    expect(latestBundle?.siteHarvestRows).toBe(ledgerSiteHarvestRows(bundleRows).length);
+    expectSiteHarvestRows(bundleRows, latestBundle?.siteHarvestRows);
   });
 
   it("withdraws a bundle row only under a recorded rule, and keeps it in the ledger", () => {

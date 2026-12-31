@@ -13,6 +13,7 @@ import { rsvpStore } from "@/lib/planInviteRsvpStore";
 import { readPlanCover } from "@/lib/planCoverStore";
 import { planStateResult, resolvePlanIdByInviteToken } from "@/lib/planStore";
 import { openCrawlCrewIdForPlan, unlistedCrawlCrewIdForPlan } from "@/lib/openCrawlInvite.server";
+import { CREW_MAX_MEMBERS } from "@/lib/crew";
 import { crewPath, isCrewId } from "@/lib/socialCrewsUi";
 import {
   buildPlanInviteLinkPreview,
@@ -231,6 +232,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
           token={token}
           initial={inviteDetails(state, stops, "initial")}
           hostHandle={state.crew[0]?.name || "Your host"}
+          roomForFriend={state.crew.length + 1 < CREW_MAX_MEMBERS}
           hasCover={Boolean(cover.ok && cover.coverId)}
           rsvp={rsvp}
         />
