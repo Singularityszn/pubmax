@@ -7,6 +7,7 @@ import {
 } from "./helpers/communitySheetFixture";
 import { ACCOUNTS, accessJwt, installAuthDoubles, readDeviceIdentity, seedSignedIn } from "./helpers/authDoubles";
 import { installSavedPubsDouble } from "./helpers/savedPubsDouble";
+import { expectHydrated } from "./helpers/streamedPage";
 
 // An owner's saved venue survives a full load of their own profile.
 //
@@ -39,8 +40,11 @@ test.describe("profile saved venues after a full reload", () => {
     await installSavedPubsDouble(page, rows);
     const pub = `/pubs/${COMMUNITY_SHEET_FIXTURE_VENUE_ID}`;
     await page.goto(pub);
-    const bookmark = page.getByRole("button", { name: "Want to visit", exact: true });
-    await bookmark.click();
+    const actions = page.getByRole("group", { name: "Pub actions", exact: true });
+    const save = actions.getByRole("button", { name: "Save", exact: true });
+    const saved = actions.getByRole("button", { name: "Saved", exact: true });
+    await expectHydrated(save);
+    await save.click();
     await page.waitForURL(/\/login\?/);
     expect(new URL(page.url()).searchParams.get("from")).toContain(`${pub}?wantToVisit=`);
     expect(rows).toHaveLength(0);
@@ -50,7 +54,7 @@ test.describe("profile saved venues after a full reload", () => {
     await expect(sheet).toBeVisible();
     await sheet.getByRole("button", { name: "Not now", exact: true }).click();
     await expect(page).toHaveURL(pub);
-    await bookmark.click();
+    await save.click();
     await sheet.getByRole("link", { name: "More ways to sign in", exact: true }).click();
     await expect(page.getByRole("heading", { name: ask, level: 1, exact: true })).toBeVisible();
     await page.getByRole("tab", { name: "Sign in", exact: true }).click();
@@ -63,7 +67,7 @@ test.describe("profile saved venues after a full reload", () => {
     // The double recreates the installed account on each new document.
     await auth.signedInAs("A");
     await page.getByTestId("e2e-login-submit").click();
-    await expect(bookmark).toHaveAttribute("aria-pressed", "true");
+    await expect(saved).toHaveAttribute("aria-pressed", "true");
     await expect(page).toHaveURL(pub);
     const local = await page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? "[]"), LOCAL_SAVES_KEY);
     expect(local).toContainEqual(expect.objectContaining({ venueId: COMMUNITY_SHEET_FIXTURE_VENUE_ID, listType: LIST }));
@@ -77,12 +81,13 @@ test.describe("profile saved venues after a full reload", () => {
 
     await page.evaluate((key) => window.localStorage.removeItem(key), LOCAL_SAVES_KEY);
     await page.reload();
+    await expect(saved).toHaveAttribute("aria-pressed", "true");
     await page.getByText("More actions", { exact: true }).click();
     await openLists.click();
     await expect(wantToVisit).toHaveAttribute("aria-pressed", "true");
     await wantToVisit.click();
     await expect(wantToVisit).toHaveAttribute("aria-pressed", "false");
-    await expect(bookmark).toHaveAttribute("aria-pressed", "false");
+    await expect(save).toHaveAttribute("aria-pressed", "false");
   });
 
   test("the owner sees a saved venue on a full load of their profile", async ({ page }) => {
