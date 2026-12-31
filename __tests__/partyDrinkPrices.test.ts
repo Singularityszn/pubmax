@@ -42,9 +42,14 @@ it("keeps the Potters Bar pairs and gin upgrade with their own terms", () => {
     "Two coolers for £10",
     "Double your gin for £2.25 extra",
   ]);
-  expect(branch.deals[1]?.terms).toContain("Hugo Spritz Zero");
+  expect(branch.deals[0]?.terms).toContain("All cocktails qualify, all day, every day.");
+  expect(branch.deals[1]?.terms).toContain("All non-alcoholic cocktails qualify, all day, every day.");
+  expect(branch.deals[1]?.terms).toContain("Hugo Spritz Zero and Aperol Spritz Zero");
+  expect(branch.deals[2]?.terms).toContain("Cherry Cooler");
   expect(branch.deals[2]?.terms).toContain("Check the times");
+  expect(branch.deals[3]?.terms).toContain("all gins");
   expect(branch.deals[3]?.terms).toContain("original drink price");
+  expect(offerPacks().find((pack) => pack["venue-m5nemu"])?.["venue-m5nemu"]?.branch).toEqual(branch);
 });
 
 it("keeps the Catford pair price separate from timed pint offers", () => {
@@ -56,5 +61,5 @@ it("keeps the Catford pair price separate from timed pint offers", () => {
   const timed = publishedOffers.filter((offer) => offer.venueId === id);
   expect(timed.some((offer) => offer.windows.some((window) => window.pintDeal))).toBe(true);
   expect(JSON.stringify(timed)).not.toContain("Two cocktails for £15");
-  expect(offerPacks().find((pack) => pack[id])?.[id]?.branch).toEqual(branch);
+  expect(offerPacks().find((pack) => pack[id])?.[id]).toEqual({ pub: timed[0], branch });
 });
