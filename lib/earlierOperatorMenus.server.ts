@@ -10,8 +10,12 @@ const editions = new Map<string, EarlierEdition[]>(
   Object.entries(earlierDates).map(([id, dates]) => [id, dates.map(date => ({ date }))]),
 );
 const documents = new Map<string, typeof operatorMenus[number]>();
+const londonVenues = new Map<string, string>();
 for (const menu of operatorMenus) {
-  const { venueId, date, note } = menu;
+  const { venueId, londonId, date, note } = menu;
+  // Only accept London links confirmed by both venue indexes. A matching
+  // suffix alone would give the Windsor taproom a London address too.
+  if (londonId) londonVenues.set(londonId, venueId);
   const dates = editions.get(venueId) ?? [];
   if (dates.some(item => item.date === date)) throw new Error("Duplicate earlier menu for " + venueId + " on " + date);
   dates.push({ date, pdfNote: note });
@@ -21,11 +25,11 @@ for (const menu of operatorMenus) {
 }
 
 export function earlierEditions(id: string) {
-  return editions.get(id);
+  return editions.get(londonVenues.get(id) ?? id);
 }
 
 export function earlierOperatorPageSource(id: string, date: string, offers: boolean) {
-  const menu = documents.get(id + "/" + date);
+  const menu = documents.get((londonVenues.get(id) ?? id) + "/" + date);
   if (!menu) return;
   const choices: EarlierChoice[] = offers
     ? menu.offers.map(({ name, measure, offer }) => ({ name, measure, offer }))

@@ -16,6 +16,9 @@ it("keeps the original dates and sends only the PDF dates and notes for new menu
   expect(earlierEditions(veraison)).toEqual([{ date: "2026-01-07", pdfNote: expect.stringContaining("£14 corkage") }]);
   expect(earlierEditions(windsor)).toEqual([{ date: "2026-03-18", pdfNote: expect.stringContaining("mixers") }]);
   expect(earlierEditions("constructor")).toBeUndefined();
+  expect(earlierEditions("venue-osm-n11309104133")).toBe(earlierEditions(revery));
+  expect(earlierEditions("venue-osm-n12572476255")).toBe(earlierEditions(veraison));
+  expect(earlierEditions("venue-osm-n11203543194")).toBeUndefined();
 });
 
 function read(id: string, date: string, extra = ""): EarlierPage {
