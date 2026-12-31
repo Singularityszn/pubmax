@@ -17,7 +17,7 @@ import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { drinkCategoryRoute } from "@/lib/drinkCategoryLanding";
 import { loadDrinkCategoryBoroughLandings, loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
-import { CIRCLE_LINE_CRAWL_PATH, loadCircleLineCrawl } from "@/lib/circleLineCrawl.server";
+import { lineCrawlPath, lineCrawls, loadLineCrawl } from "@/lib/lineCrawls.server";
 import { buildNamedRoute, NAMED_ROUTES, namedRoutePath, type NamedRouteSlug } from "@/lib/namedRoutes";
 import { areaCanonicalRoute, areaLandingRoute, listAreaLandings } from "@/lib/areaLanding";
 import { readSpoonsValue } from "@/lib/spoonsValue.server";
@@ -99,6 +99,15 @@ async function dataFileModified(name: string): Promise<Date | undefined> {
   } catch {
     return undefined;
   }
+}
+
+async function lineCrawlEntries(): Promise<MetadataRoute.Sitemap> {
+  return Promise.all(lineCrawls.map(async (line) => ({
+    url: `${SITE_URL}${lineCrawlPath(line.slug)}`,
+    lastModified: newestReadDate((await loadLineCrawl(line)).map(({ observedAt }) => observedAt || undefined)),
+    changeFrequency: "weekly" as const,
+    priority: 0.6,
+  })));
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -391,13 +400,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  const circleLine = await loadCircleLineCrawl();
-  entries.push({
-    url: `${SITE_URL}${CIRCLE_LINE_CRAWL_PATH}`,
-    lastModified: newestReadDate(circleLine.map(({ pub }) => pub?.evidence?.observedAt)),
-    changeFrequency: "weekly",
-    priority: 0.6,
-  });
+  entries.push(...await lineCrawlEntries());
 
   // Landmark story chapters.
   for (const landmark of landmarks) {

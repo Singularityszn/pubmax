@@ -4,22 +4,23 @@ import { useRouter } from "next/navigation";
 import { useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import type { Route } from "next";
 import PendingLink from "@/components/nav/PendingLink";
+import type { CityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { startPlanDraft, type PlanDraftStop } from "@/lib/startPlanDraft";
 
 const noSubscription = () => () => {};
 
-/** Opens the planner with these London pubs already in it. */
-export default function StartPlanLink({ stops, children, draftTitle, ...props }: {
-  stops: readonly PlanDraftStop[]; children: ReactNode; className?: string; draftTitle?: string;
+/** Opens the planner with these pubs already in it. */
+export default function StartPlanLink({ stops, children, draftTitle, city = "london", ...props }: {
+  stops: readonly PlanDraftStop[]; children: ReactNode; className?: string; draftTitle?: string; city?: CityId;
 }) {
   const router = useRouter();
   const scripted = useSyncExternalStore(noSubscription, () => true, () => false);
   // A browser that cannot hold a draft, or whose script has not started, still gets the pubs, in order, on the map.
-  const onMap = cityAwareMapPath("london", new URLSearchParams({ mode: "build", pubs: stops.map((stop) => stop.id).join(",") })) as Route;
+  const onMap = cityAwareMapPath(city, new URLSearchParams({ mode: "build", pubs: stops.map((stop) => stop.id).join(",") })) as Route;
   function start(event: MouseEvent) {
     const result = startPlanDraft(stops, () =>
-      window.confirm("You’ve already started a plan. Replace it with this one? Cancel to keep yours."), { cityId: "london", title: draftTitle });
+      window.confirm("You’ve already started a plan. Replace it with this one? Cancel to keep yours."), { cityId: city, title: draftTitle });
     if (result === "started" || result === "withheld") return;
     event.preventDefault();
     if (result === "unsaved") router.push<string>(onMap);

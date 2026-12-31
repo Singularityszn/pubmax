@@ -692,7 +692,7 @@
     {
       "path": "/routes/circle-line",
       "readySelector": "main.routePage",
-      "why": "The Circle Line crawl, one of the named route pages: 27 stops as plain rows, with no diagram and no receipt. It takes the ceilings of /routes/victorian-soho, which loads more.",
+      "why": "A train line crawl, the other half of the named route family: a short stretch the reader can change, with every stop on the line folded below. It takes the ceilings of /routes/victorian-soho.",
       "serverRenderMs": 150,
       "jsDecodedKB": 892,
       "requests": 37,

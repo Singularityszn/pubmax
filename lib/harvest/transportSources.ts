@@ -9,7 +9,7 @@ export const transportSources: readonly HarvestSource[] = [
     kind: "open-data",
     firstParty: false,
     nonFirstPartyException:
-      "TfL publishes its own stations and lines. Take a station's id, name, point and serving lines only. Never a time: last trains, departures and line status are read live for each request.",
+      "TfL publishes its own stations and lines. Take a station's id, name, point, serving lines and the order of stops on a line only. Never a time: last trains, departures and line status are read live for each request.",
     access: {
       allowed: true,
       evidence:
