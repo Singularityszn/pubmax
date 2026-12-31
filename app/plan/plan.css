@@ -83,9 +83,6 @@
 
 .planSummary { padding-bottom: var(--space-6); }
 .planSummary__heading { margin-left: 72px; }
-/* The teaser has no route rail to clear, so its heading lines up with the card's
-   own copy instead of sitting 72px (57px at 390) in. */
-.planSummary__heading.planSummary__heading--teaser { margin-left: 0; }
 .planSummary__headingRow { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .planSummary__edit,
 .planSummary__swap,
@@ -442,26 +439,21 @@
 .planCrew__list li { min-height: 48px; padding: 10px 12px; display: flex; justify-content: space-between; gap: 12px; align-items: center; border-bottom: 1px solid var(--line-soft); }
 .planCrew__list small { color: var(--color-text-muted); font-weight: 750; }
 .planCrew__empty { margin-top: 22px; color: var(--muted); }
-.planCrew__join { margin-top: 22px; }
-.planCrew__join label { display: block; margin-bottom: 8px; font-size: var(--text-sm); color: var(--ink-soft); }
-.planCrew__join > div { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.planCrew__join { display: grid; gap: var(--space-3); }
+.planCrew__join p { margin: 0; overflow-wrap: anywhere; }
 .planCrew input,
 .planComposer input:not(.houseSearchField input) { min-width: 0; min-height: 48px; border: 1px solid var(--color-border-input); border-radius: var(--radius); padding: 10px 13px; background: var(--panel); color: var(--ink); font: inherit; }
 .planCrew input:focus-visible,
 .planComposer input:not(.houseSearchField input):focus-visible,
 .planPage button:focus-visible { outline: 3px solid var(--brass-ink); outline-offset: 2px; }
-.planCrew__join button,
 .planComposer__submit { min-height: 48px; border: 0; border-radius: var(--radius); padding: 0 20px; font: inherit; font-weight: 800; cursor: pointer; }
 .planComposer__submit { border-radius: var(--radius-pill); }
-/* Join stays secondary: ink on the secondary surface. Lock it in = mobile primary. */
-.planCrew__join button { border: 1px solid var(--control-secondary-border); background: var(--control-secondary-surface); color: var(--ink); }
 .planComposer__submit { background: var(--accent-action); color: var(--color-on-accent); }
 @media (hover: hover) and (pointer: fine) {
   .planComposer__submit:hover:not(:disabled):not([aria-disabled="true"]) {
     background: var(--accent-action-strong);
   }
 }
-.planCrew__join button:disabled { opacity: 0.58; cursor: wait; }
 /* M3: a disabled primary CTA is a neutral raised surface, and coral arrives
    only when it can act. Coral at reduced opacity read as a muddy brick on the
    dark canvas, an error button rather than one still waiting on a field. */
@@ -1519,7 +1511,6 @@ html[data-theme="dark"] .planPage {
   .planComposer__lock,
   .planComposer__error { grid-column: 1; }
   .planSummary__heading { margin-left: 57px; }
-  .planSummary__heading.planSummary__heading--teaser { margin-left: 0; }
   .planSummary__headingRow { align-items: flex-start; }
   .planSummary > .roundStarter { width: calc(100% - 44px); margin-left: 44px; }
   .planSummary__editor { margin-left: 0; }
@@ -1736,70 +1727,16 @@ html[data-theme="dark"] .planPage {
   to { opacity: 1; transform: none; }
 }
 
-/* ── Invite privacy preview (Wayfinder 4.2) ────────────────────────────────
-   Shown to pre-acceptance viewers in place of the route stop list + mini-map.
-   Reveals only: host name, broad area, time, stop count, vibe, accessibility.
-   No venue ids or names appear in the rendered output. */
-.invitePreview {
-  padding: var(--space-5) 0 0;
-}
-.invitePreview h2, .planCrew__list li > span { overflow-wrap: anywhere; }
-.invitePreview h2 {
-  margin: var(--space-2) 0 var(--space-6);
-  font-family: var(--display, var(--serif));
-  font-size: var(--text-xl);
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-  text-wrap: balance;
-}
-.invitePreview__details {
+.planCrew__list li > span { overflow-wrap: anywhere; }
+
+.planInviteUnavailable {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 16px 24px;
-  margin: 0 0 28px;
-  padding: 0;
+  justify-items: center;
+  gap: var(--space-5);
+  margin: 15vh auto;
+  text-align: center;
 }
-.invitePreview__detail {
-  display: grid;
-  gap: 3px;
-}
-.invitePreview__detail dt {
-  color: var(--muted);
-  font-size: var(--text-2xs);
-  font-weight: 800;
-  letter-spacing: 0.01em;
-}
-.invitePreview__detail dd {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--text-base);
-  font-weight: 700;
-}
-.invitePreview__hint {
-  margin: 0 0 22px;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  line-height: 1.45;
-}
-/* One primary per route (docs/design/LAUNCH_SCREENS.md): the head's "Send
-   to the crew" is this page's coral. The invitee's way to the crew form is a
-   quiet ink link with an underline, a 44px row to tap, never a second fill. */
-.invitePreview__join {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--ink);
-  font-size: var(--text-base);
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-}
-@media (hover: hover) and (pointer: fine) {
-  .invitePreview__join:hover {
-    text-decoration-thickness: 2px;
-  }
-}
+.planInviteUnavailable h1 { margin: 0; font-size: var(--text-2xl); }
 
 /* THE ANSWER IS PINNED, AND THE CHROME THAT COVERED IT STANDS DOWN.
  *

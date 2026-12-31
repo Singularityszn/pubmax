@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const PLAN = "6ab5ca40-836b-4970-9477-d1779fdd31ab";
 const ONE_USE_TOKEN = "3f".repeat(32);
 const CLASSIC_TOKEN = "a1".repeat(16);
-const MALFORMED_LINE = "This invite link doesn't work. Ask the host for a new one.";
+const MALFORMED_LINE = "This invite link doesn't work.";
 const NO_LINK_LINE = "Open the invite link from your host to join.";
 
 const seams = vi.hoisted(() => ({
@@ -71,6 +71,7 @@ vi.mock("@/lib/authedFetch", async (original) => ({
 import PlanCrew from "@/components/plan/PlanCrew";
 import InvitePrivacyPreview from "@/components/plan/InvitePrivacyPreview";
 import { resetPlanMemberReadsForTests } from "@/lib/planMemberRead";
+import { restorePlanCapability } from "@/lib/planSessionCapability";
 import { DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 
 let host: HTMLDivElement;
@@ -159,22 +160,14 @@ afterEach(() => {
 });
 
 describe("the crew panel and a guest's invite link", () => {
-  it.each([["classic", CLASSIC_TOKEN], ["one-use", ONE_USE_TOKEN]])("keeps a signed-out guest's %s invite when the preview opens the crew", async (_kind, token) => {
+  it.each([["classic", CLASSIC_TOKEN], ["one-use", ONE_USE_TOKEN]])("keeps the signed-out guest’s %s invite on the only way to join", async (_kind, token) => {
     seams.account.userId = null;
     seams.account.handle = null;
     await openCrew(`#invite=${token}`);
     expect(joinButton()?.textContent).toBe("Sign in to join");
-    const crew = host.querySelector<HTMLElement>("#crew")!;
-    const heading = host.querySelector<HTMLElement>("#plan-crew-title")!;
-    const scroll = vi.fn();
-    crew.scrollIntoView = scroll;
-    await act(async () => host.querySelector<HTMLAnchorElement>(".invitePreview__join")!.click());
-    await settle();
-
+    expect(host.querySelectorAll("a,button")).toHaveLength(1);
+    expect(await tapAccountDoor()).toEqual([`/login?from=${encodeURIComponent(`/plan/${PLAN}`)}`]);
     expect(window.location.hash).toBe(`#invite=${token}`);
-    expect(joinButton()?.textContent).toBe("Sign in to join");
-    expect(document.activeElement).toBe(heading);
-    expect(scroll).toHaveBeenCalledWith({ block: "start" });
     expect(seams.joins).toEqual([]);
   });
 
@@ -253,11 +246,11 @@ describe("the crew panel and a guest's invite link", () => {
     await remount("");
 
     expect(host.textContent).not.toContain(NO_LINK_LINE);
-    expect(joinButton()?.textContent).toBe("Join");
+    expect(joinButton()?.textContent).toBe("🍻 Join");
     seams.joinAnswer = () => { throw new TypeError("Failed to fetch"); };
     await join();
     expect(host.querySelector('[role="alert"]')?.textContent).toMatch(/connection.*tap.*again/i);
-    expect(host.querySelector(".invitePreview__join")).not.toBeNull();
+    expect(host.querySelectorAll(".planCrew__join")).toHaveLength(1);
     expect(joinButton()?.disabled).toBe(false);
     expect(seams.writeCapability).not.toHaveBeenCalled();
 
@@ -294,6 +287,33 @@ describe("the crew panel and a guest's invite link", () => {
     expect(host.textContent).toContain(NO_LINK_LINE);
   });
 
+  it("only offers Retry while checking an existing member's place on the plan", async () => {
+    vi.mocked(restorePlanCapability).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await openCrew("");
+
+    expect(host.textContent).toContain("Only friends on the plan can see the route.");
+    expect(host.textContent).not.toMatch(/host|new link|failed to fetch/i);
+    const buttons = host.querySelectorAll("button");
+    expect([...buttons].map((button) => button.textContent)).toEqual(["Retry"]);
+    await act(async () => buttons[0]!.click());
+    await vi.waitFor(() => expect(host.textContent).toContain(NO_LINK_LINE));
+    expect(joinButton()).toBeNull();
+    expect(seams.joins).toEqual([]);
+  });
+
+  it("keeps the invite and a plain retry after a network failure", async () => {
+    seams.joinAnswer = () => { throw new TypeError("Failed to fetch"); };
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    await join();
+
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe("The connection dropped. Tap Join again.");
+    expect(window.location.hash).toBe(`#invite=${ONE_USE_TOKEN}`);
+    expect(joinButton()?.disabled).toBe(false);
+    seams.joinAnswer = null;
+    await join();
+    expect(seams.writeCapability).toHaveBeenCalledOnce();
+  });
+
   it("stops offering an expired invite and says what to do next, also on the next visit", async () => {
     seams.joinAnswer = () => Response.json(
       { error: "That has expired. Open the plan again.", code: "PLAN_COLLAB_EXPIRED" },
@@ -302,10 +322,11 @@ describe("the crew panel and a guest's invite link", () => {
     await openCrew(`#invite=${ONE_USE_TOKEN}`);
     await join();
 
-    expect(host.textContent).toContain("This invite has expired. Ask the host for a new one.");
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe("This invite has expired.");
+    expect(host.querySelector("button")?.textContent).toBe("Ask for a new link");
     expect(host.textContent).not.toContain(NO_LINK_LINE);
-    expect(host.querySelector(".invitePreview__join")).toBeNull();
-    expect(host.querySelector(".invitePreview")?.textContent).toMatch(/ask the host for a new link/i);
+    expect(host.querySelector(".invitePreview a, .invitePreview button")).toBeNull();
+    expect(host.querySelector(".invitePreview")?.textContent).not.toContain("invited you out");
     expect(host.textContent).not.toContain("need an account");
     expect(seams.writeCapability).not.toHaveBeenCalled();
     expect(joinButton()).toBeNull();
@@ -313,14 +334,14 @@ describe("the crew panel and a guest's invite link", () => {
 
     await remount(window.location.hash);
     expect(joinButton()).toBeNull();
-    expect(host.querySelector(".invitePreview__join")).toBeNull();
+    expect(host.querySelector(".invitePreview a, .invitePreview button")).toBeNull();
     expect(host.querySelector('[role="alert"]')).toBeNull();
 
     seams.joinAnswer = null;
     await openCrew(`#invite=${"4e".repeat(32)}`);
     await act(async () => window.dispatchEvent(new HashChangeEvent("hashchange")));
-    expect(joinButton()?.textContent).toBe("Join");
-    expect(host.querySelector(".invitePreview__join")).not.toBeNull();
+    expect(joinButton()?.textContent).toBe("🍻 Join");
+    expect(host.querySelectorAll(".planCrew__join")).toHaveLength(1);
     expect(host.textContent).not.toContain("need an account");
   });
 
@@ -340,7 +361,7 @@ describe("the crew panel and a guest's invite link", () => {
 
     expect(window.location.hash).toBe(fresh);
     expect(host.textContent).not.toContain("This invite has expired.");
-    await vi.waitFor(() => expect(joinButton()?.textContent).toBe("Join"));
+    await vi.waitFor(() => expect(joinButton()?.textContent).toBe("🍻 Join"));
   });
 
   it("keeps the join on offer when the crew is full, because a place can open", async () => {
@@ -357,7 +378,7 @@ describe("the crew panel and a guest's invite link", () => {
     expect(host.querySelector('[role="alert"]')?.textContent).toBe("This Plan's crew is full.");
 
     await remount("");
-    expect(joinButton()?.textContent).toBe("Join");
+    expect(joinButton()?.textContent).toBe("🍻 Join");
   });
 
   it("keeps a held invite through a refusal that asks for the account first", async () => {
@@ -373,7 +394,7 @@ describe("the crew panel and a guest's invite link", () => {
     await join();
 
     await remount("");
-    expect(joinButton()?.textContent).toBe("Join");
+    expect(joinButton()?.textContent).toBe("🍻 Join");
   });
 
   it("forgets a held invite when the account signs out", async () => {
@@ -413,7 +434,8 @@ describe("the crew panel and a guest's invite link", () => {
     await openCrew(`#invite=${token}`);
 
     expect(host.textContent).toContain(MALFORMED_LINE);
-    expect(host.querySelector(".invitePreview__join")).toBeNull();
+    expect(host.querySelector("button")?.textContent).toBe("Ask for a new link");
+    expect(host.querySelector(".invitePreview a, .invitePreview button")).toBeNull();
     expect(joinButton()).toBeNull();
     expect(seams.joins).toEqual([]);
   });
@@ -423,6 +445,7 @@ describe("the crew panel and a guest's invite link", () => {
 
     expect(host.textContent).toContain(NO_LINK_LINE);
     expect(host.textContent).not.toContain(MALFORMED_LINE);
+    expect(host.querySelector(".invitePreview")?.textContent).toContain("Sam is planning a night out");
     expect(joinButton()).toBeNull();
   });
 });

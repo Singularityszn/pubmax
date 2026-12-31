@@ -113,13 +113,14 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
     const mate = await completeRealPlanHostOnboarding(guest);
     // The plan-page join through an old /plan/{id}#invite= link still works.
     await guest.goto(`${new URL(page.url()).origin}${new URL(page.url()).pathname}#invite=${inviteToken}`);
-    await expect(guest.getByRole("link", { name: "Join to see the pubs" })).toBeVisible();
+    const join = guest.getByRole("button", { name: "Join", exact: true });
+    await expect(join).toBeVisible();
     await expect(guest.locator("main")).not.toContainText(venueName);
     const decline = guest.getByRole("button", { name: "No thanks", exact: true });
     if (await decline.isVisible()) await decline.click();
     await expect(guest.getByText(`Joining as @${mate}`, { exact: true })).toBeVisible();
     const openedAt = await guest.evaluate(() => performance.timeOrigin);
-    await guest.getByRole("button", { name: "Join", exact: true }).click();
+    await join.click();
     const route = guest.getByRole("region", { name: "The route", exact: true });
     await expect(async () => {
       const accountPrompt = guest.getByRole("dialog", { name: "Save this plan", exact: true });
@@ -132,7 +133,7 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
       await expect(guest.getByRole("dialog")).toHaveCount(0);
     }).toPass({ timeout: 20_000 });
     await expect(route).toBeInViewport();
-    await expect(guest.getByRole("link", { name: "Join to see the pubs" })).toHaveCount(0);
+    await expect(join).toHaveCount(0);
     expect(await guest.evaluate(() => performance.timeOrigin), "joining shows the route without a reload").toBe(openedAt);
     expect(await guest.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   } finally {

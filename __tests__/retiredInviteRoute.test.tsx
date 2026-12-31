@@ -76,6 +76,15 @@ describe("invite read failures", () => {
     expect(await renderInvite()).toContain("&quot;initialRsvp&quot;:null");
   });
 
+  it("asks for a fresh link on an expired invite without offering a reply", async () => {
+    reads.resolve.mockResolvedValueOnce({ ok: true, planId: null, expired: true });
+    const output = await renderInvite();
+    expect(output).toContain("This invite link has expired");
+    expect(output).toContain("Ask for a new link");
+    expect(output).not.toContain("initialRsvp");
+    expect(output).not.toContain('href="/map"');
+  });
+
   it("offers the map for an invalid invite", async () => {
     reads.resolve.mockResolvedValueOnce({ ok: true, planId: null });
     const output = await renderInvite();

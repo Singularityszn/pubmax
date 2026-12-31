@@ -15,6 +15,7 @@ import PlanReadUnavailable from "@/components/plan/PlanReadUnavailable";
 import LastCrewInvite from "@/components/plan/LastCrewInvite";
 import SiteNav from "@/components/nav/SiteNav";
 import CompletedPlanHead from "./CompletedPlanHead";
+import InvitePhoto from "@/components/plan/InvitePhoto";
 import UpcomingPlanHead from "./UpcomingPlanHead";
 import { GUEST_HOST_NAME } from "@/lib/guestPlan";
 import type { PlanState } from "@/lib/plan";
@@ -234,11 +235,8 @@ export default async function PlanPage({ params, searchParams }: Props) {
       <SiteNav />
       {/* Without signal, a member's own copy takes the place of all of this. */}
       <PlanLiveOrSaved planId={id}>
-      {/* The launch head (docs/design/LAUNCH_SCREENS.md): kicker, the plan's
-          own safe name, one lede and ONE primary. While the night is ahead the
-          crew sends the invite; the morning after, the recap is the primary. */}
       {completed ? <CompletedPlanHead title={safeTitle} stopCount={preview.stopCount} /> : (
-        <UpcomingPlanHead planId={id} title={safeTitle} stopCount={preview.stopCount} hostName={preview.hostDisplayName} closed={closed} />
+        <UpcomingPlanHead planId={id} title={safeTitle} stopCount={preview.stopCount} closed={closed} />
       )}
       {/* The plan as one card (PlanAstra 7.4): a member's cover, name, time,
           crew and three actions, before the route. Client-only, because only
@@ -254,16 +252,13 @@ export default async function PlanPage({ params, searchParams }: Props) {
       <PlanMemberNight planId={id} title={safeTitle} completed={completed} />
       {completed ? <CompletedPlanUsualLot /> : null}
       <div className="planPage__grid">
-        <PlanSummary planId={id} initialPreview={preview} vibeTally={vibeTally} closed={closed} />
+        <PlanSummary planId={id} initialPreview={preview} closed={closed || completed} />
         <aside className="planPage__side">
-          {leadPhoto ? (
-            <PlacePhoto
-              className="planLeadPhoto"
-              photo={leadPhoto}
-              sizes="(min-width: 900px) 24rem, calc(100vw - 2.5rem)"
-              caption={<p className="planLeadPhotoCaption">The pubs are all near here.</p>}
-            />
-          ) : null}
+          <InvitePhoto className="planLeadPhoto" key={leadPhoto?.key}>
+            {leadPhoto ? (
+              <PlacePhoto photo={leadPhoto} sizes="(min-width: 600px) 560px, calc(100vw - 2.5rem)" priority />
+            ) : null}
+          </InvitePhoto>
           {!completed ? (
             <section className="planShare" aria-labelledby="plan-share-title">
               <h2 id="plan-share-title">Share plan</h2>

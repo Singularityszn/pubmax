@@ -315,7 +315,7 @@ test("a fresh guest opens the host's private one-use invite and joins the crew",
   const guestAccount = await signIn(guestPage);
   await guestPage.goto(inviteUrl);
   await expect(guestPage.getByText(`Joining as @${guestAccount.handle}`, { exact: true })).toBeVisible();
-  await expect(guestPage.getByText("This invite link doesn't work. Ask the host for a new one.")).toHaveCount(0);
+  await expect(guestPage.getByRole("button", { name: "Ask for a new link" })).toHaveCount(0);
 
   const [joined] = await Promise.all([
     guestPage.waitForResponse((response) =>

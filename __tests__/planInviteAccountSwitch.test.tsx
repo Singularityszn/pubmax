@@ -164,9 +164,17 @@ function installPlanEditFetch() {
   };
 }
 
+function findButton(name: string) {
+  return [...container!.querySelectorAll<HTMLButtonElement>("button")]
+    .find((candidate) => {
+      const label = candidate.cloneNode(true) as HTMLButtonElement;
+      label.querySelectorAll('[aria-hidden="true"]').forEach((icon) => icon.remove());
+      return label.textContent?.trim() === name;
+    });
+}
+
 function namedButton(name: string): HTMLButtonElement {
-  const button = [...container!.querySelectorAll<HTMLButtonElement>("button")]
-    .find((candidate) => candidate.textContent?.trim() === name);
+  const button = findButton(name);
   if (!button) throw new Error(`Missing button: ${name}`);
   return button;
 }
@@ -367,7 +375,7 @@ it("clears the selected reply when the account changes", async () => {
   await act(async () => {
     pending.filter((call) => call.method === "GET" && !call.settled).forEach((call) => call.resolve(json({ summary: { counts: {}, mine: [] } })));
   });
-  const going = () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Going");
+  const going = () => findButton("Going");
   await act(async () => going()!.click());
   await act(async () => container!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   await act(async () => {
@@ -393,7 +401,7 @@ it("drops an RSVP result when the account changes before it completes", async ()
   await act(async () => {
     pending.filter((call) => call.method === "GET" && !call.settled).forEach((call) => call.resolve(json({ summary: { counts: {}, mine: [] } })));
   });
-  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.click());
+  await act(async () => namedButton("Going").click());
   await act(async () => container!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   const post = pending.filter((call) => call.method === "POST" && !call.settled);
   expect(post).toHaveLength(1);
@@ -408,7 +416,7 @@ it("drops an RSVP result when the account changes before it completes", async ()
   })));
 
   expect(container!.querySelector("h1")?.textContent).toBe("Friday");
-  expect([...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.getAttribute("aria-pressed")).toBe("false");
+  expect(namedButton("Going").getAttribute("aria-pressed")).toBe("false");
   expect(container!.querySelector(".inviteRsvp__summary")).toBeNull();
 });
 
@@ -416,7 +424,7 @@ it("plays a haptic after a Going reply succeeds", async () => {
   haptics.haptic.mockClear();
   const pending = installFetch();
   await render(inviteElement());
-  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.click());
+  await act(async () => namedButton("Going").click());
   await act(async () => container!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   expect(haptics.haptic).not.toHaveBeenCalled();
   await act(async () => pending.find((call) => call.method === "POST")!.resolve(json({

@@ -12,7 +12,7 @@ function Pigeon({ facingLeft = false }: { facingLeft?: boolean }) {
   );
 }
 
-export default function VibesPoster({ caption, going = false }: { caption: string; going?: boolean }) {
+export default function VibesPoster({ caption, going = false }: { caption?: string; going?: boolean }) {
   return (
     <svg className="vibesPoster" aria-hidden="true" focusable="false" viewBox="0 0 360 176">
       <path fill="#f4bf54" d="M0 0h360v176H0z" />
@@ -26,10 +26,10 @@ export default function VibesPoster({ caption, going = false }: { caption: strin
       <Pigeon />
       <Pigeon facingLeft />
       <path fill="#852846" d="M208 63q-14-10-7-14 4-3 7 2 3-5 7-2 7 4-7 14" />
-      <g fill="#4b1831" transform="translate(19 25) rotate(-5)">
+      {caption ? <g fill="#4b1831" transform="translate(19 25) rotate(-5)">
         <text fontSize="10" letterSpacing="1.6">{caption}</text>
         <text fontSize="34" letterSpacing="-1.5" y="32">{going ? "See you" : "Fancy"}<tspan x="0" dy="31">{going ? "there." : "one?"}</tspan></text>
-      </g>
+      </g> : null}
     </svg>
   );
 }

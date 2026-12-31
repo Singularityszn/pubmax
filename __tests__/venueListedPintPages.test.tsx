@@ -446,7 +446,8 @@ describe("where to meet on the invite", () => {
     const meet = root.querySelector(".invite__meet");
     expect(meet?.textContent).toContain("Prospect of Whitby");
     expect(read.venue.address).not.toBe("");
-    expect(meet?.textContent).toContain(read.venue.address);
+    expect(root.querySelector(".invite__start")?.textContent).toContain("E1W");
+    expect(root.querySelector(".invite__stops")?.textContent).toContain(read.venue.address);
     const directions = meet?.querySelector<HTMLAnchorElement>("a.invite__meetDirections");
     const href = new URL(directions!.href);
     expect(href.origin + href.pathname).toBe("https://www.google.com/maps/dir/");

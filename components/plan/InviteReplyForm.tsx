@@ -26,18 +26,19 @@ export default function InviteReplyForm({ handle, guest, status, onStatus, choic
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   return (
-    <form className="inviteRsvp__form" aria-labelledby="invite-reply-heading" onSubmit={onSubmit}>
-      <h2 id="invite-reply-heading">Can you make it?</h2>
+    <form className="inviteRsvp__form" aria-label="Can you make it?" onSubmit={onSubmit}>
       <div className="inviteRsvp__statusRow">
         {CHOICES.map((choice) => (
           <button
             key={choice.status}
-            type="button"
             className="inviteRsvp__statusButton"
+            data-primary={choice.status === "going" && !status && !needsHandle ? "" : undefined}
+            type="button"
             disabled={choiceDisabled}
             aria-pressed={status === choice.status}
             onClick={() => onStatus(choice.status)}
           >
+            {choice.status === "going" ? <span aria-hidden="true">🍻 </span> : null}
             {choice.label}
           </button>
         ))}

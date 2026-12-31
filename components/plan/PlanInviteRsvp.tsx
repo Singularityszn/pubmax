@@ -646,11 +646,19 @@ export default function PlanInviteRsvp({
             setGuestName((typed) => typed || answered.name || "");
             setChanging(true);
           }}>Change reply</button>
-        ) : hostHandle === GUEST_HOST_NAME ? null : (
-          <p className="invite__fact invite__host"><InviteFace order="host" /><span>{hostHandle} is hosting</span></p>
-        )}
+        ) : null}
         {children?.(Boolean(coming && actions))}
       </header>
+
+      <div className="inviteRsvp__rows">
+        {pubs}
+        {!answered && hostHandle !== GUEST_HOST_NAME ? (
+          <p className="invite__host"><InviteFace order="host" /><span>{hostHandle} is hosting</span></p>
+        ) : null}
+        <InviteReplySummary rsvp={rsvp} isHost={isHost} removingId={removingId} removeGuest={removeGuest} retry={retryReplies} retrying={retryingReplies} />
+      </div>
+
+      {removeError ? <p className="inviteRsvp__error" role="status">{removeError}</p> : null}
 
       {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} onSaved={onSaved} /> : null}
 
@@ -680,13 +688,6 @@ export default function PlanInviteRsvp({
           {rsvpPlanRecovery ? <> <Link prefetch={false} href={`/plan/${planId}`}>Open the plan</Link></> : null}
         </p>
       ) : null}
-
-      <div className="inviteRsvp__rows">
-        {pubs}
-        <InviteReplySummary rsvp={rsvp} isHost={isHost} removingId={removingId} removeGuest={removeGuest} retry={retryReplies} retrying={retryingReplies} />
-      </div>
-
-      {removeError ? <p className="inviteRsvp__error" role="status">{removeError}</p> : null}
 
       {memberToken && role === "guest" && !rsvpPlanRecovery ? (
         <Link className="inviteRsvp__textButton" prefetch={false} href={`/plan/${planId}`}>Open the plan</Link>
