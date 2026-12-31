@@ -1,17 +1,19 @@
 // Build the HISTORIC PUBS index the "Historic Pubs" feature reads.
 //
-// This is a deterministic JOIN of two server-owned files:
+// This is a deterministic JOIN of three server-owned files:
 //   • public/data/heritage_cache.json      — cited heritage facts grouped by
 //     normalised name (trim + lowercase + collapse-spaces). Publication resolves
 //     venue identity before runtime retrieval reads these facts by venue id.
 //   • public/data/pint_prices_app_dataset.json — the canonical venue rows, from
 //     which we recover the stable "venue-…" id via venueGroupingKey +
 //     stableVenueIdFromKey (the exact id the map + /api/venue/[id] link by).
+//   • public/data/heritage_listings.json   — the official register, by venue id.
 //
 //
 // Provenance contract: we NEVER invent facts. `hook`/`facts` are copied verbatim
-// from the cache. `date*` and `listed` are EXTRACTED from the cited fact text by
-// regex only — if the text doesn't say it, the field is null.
+// from the cache. `date*` is EXTRACTED from the cited fact text by regex only.
+// `listed` is the register's grade for the venue, with its entry in `listedRef`,
+// else the grade the cited text states. If neither says it, the field is null.
 //
 // Date contract: a year in a cited sentence is not automatically the pub's own
 // date, so lib/heritageDate.mjs types it (dateValue + datePrecision +
@@ -46,6 +48,7 @@ const ROOT = path.resolve(__dirname, "..");
 const CACHE_PATH = path.join(ROOT, "public", "data", "heritage_cache.json");
 const DATASET_PATH = path.join(ROOT, "public", "data", "pint_prices_app_dataset.json");
 const ALIAS_PATH = path.join(ROOT, "public", "data", "venue_id_aliases.json");
+const LISTINGS_PATH = path.join(ROOT, "public", "data", "heritage_listings.json");
 const OUT_PATH = path.join(ROOT, "public", "data", "historic_pubs.json");
 const REGISTRY_PATH = path.join(ROOT, "data", "freshness_registry.json");
 
@@ -326,6 +329,7 @@ export function buildHistoricPublication({
   dataset,
   venueAliases = {},
   venueIdsByCacheKey = VENUE_ID_BY_CACHE_KEY,
+  listings = {},
 }) {
   const venueIndex = buildVenueNameIndex(dataset);
   const venueIdIndex = buildVenueIdIndex(dataset);
@@ -431,7 +435,8 @@ export function buildHistoricPublication({
       const date = classifyHeritageDate(allText);
       const era = date && date.ageSortYear != null ? date.value : null;
       const eraSort = date ? date.ageSortYear : null;
-      const listed = extractListed(allText);
+      const register = match.venueId ? listings[match.venueId] : undefined;
+      const listed = register?.grade ?? extractListed(allText);
 
       records.push({
         venueId: match.venueId,
@@ -447,6 +452,7 @@ export function buildHistoricPublication({
         dateType: date ? date.type : null,
         dateLabel: date ? date.label : null,
         listed,
+        listedRef: register?.url ?? null,
         sourced: true,
         venueStatus: VENUE_STATUS_BY_CACHE_KEY[cacheKey] ?? null,
         _eraSort: eraSort, // private sort key, stripped before emit
@@ -486,6 +492,7 @@ export function buildHistoricPublication({
       dateType: rec.dateType,
       dateLabel: rec.dateLabel,
       listed: rec.listed,
+      ...(rec.listedRef ? { listedRef: rec.listedRef } : {}),
       sourced: rec.sourced,
       ...(rec.venueStatus ? { venueStatus: rec.venueStatus } : {}),
     };
@@ -519,6 +526,7 @@ export async function generate({
   cachePath = CACHE_PATH,
   datasetPath = DATASET_PATH,
   aliasPath = ALIAS_PATH,
+  listingsPath = LISTINGS_PATH,
   outPath = OUT_PATH,
   registryPath = REGISTRY_PATH,
 } = {}) {
@@ -530,10 +538,12 @@ export async function generate({
   const heritageCache = await readJson(cachePath);
   const dataset = await readJson(datasetPath);
   const venueAliases = await readVenueAliases(aliasPath);
+  const { listings } = await readJson(listingsPath);
   const { records, quarantined } = buildHistoricPublication({
     heritageCache,
     dataset,
     venueAliases,
+    listings,
   });
   // Pretty-printed + trailing newline for a clean, diff-friendly, stable file.
   await writeFile(outPath, `${JSON.stringify(records, null, 2)}\n`);

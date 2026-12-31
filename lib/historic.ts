@@ -4,8 +4,9 @@
 // dataset (see scripts/build_historic_index.mjs).
 //
 // Provenance contract mirrors lib/heritage.ts: every fact here was retrieved
-// server-side and carries its source. The date fields and `listed` are
-// extracted from the cited fact text only — nothing is invented. This module
+// server-side and carries its source. The date fields are extracted from the
+// cited fact text only, and `listed` is the official register's grade or, with
+// no register match, the grade that text states — nothing is invented. This module
 // never writes, never calls the network, and returns [] on any read/parse error
 // so a missing or malformed file can never take a page down.
 //
@@ -55,6 +56,8 @@ export type HistoricPub = {
   /** The public label. It names the type, so a year never stands bare. */
   dateLabel?: string | null;
   listed: string | null;
+  /** The Historic England list entry, when the grade comes from the register. */
+  listedRef?: string;
   venueStatus?: HistoricVenueStatus | null;
   sourced: true;
 };

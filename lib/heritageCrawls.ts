@@ -46,10 +46,6 @@ function mentionsRiverside(pub: RoutablePub): boolean {
   return pub.facts.some((fact) => RIVERSIDE_RE.test(fact.fact));
 }
 
-// Grades that count as "highly listed" for the Grade-Listed theme, with a rank
-// for ordering (Grade I is rarer/higher than II*).
-const GRADE_RANK: Record<string, number> = { I: 0, "II*": 1 };
-
 // Deterministic tiebreak on slug (stable, lowercase) so ordering never depends
 // on input order or locale.
 function bySlug(a: RoutablePub, b: RoutablePub): number {
@@ -113,31 +109,6 @@ export function buildHeritageCrawls(pubs: HistoricPub[]): CuratedCrawl[] {
     riverside,
   );
   if (riversideCrawl) crawls.push(riversideCrawl);
-
-  // 3) Grade-Listed Classics — Grade I / II* listed pubs, by grade then era.
-  const listed = routable
-    .filter((pub) => pub.listed === "I" || pub.listed === "II*")
-    .sort((a, b) => {
-      const gradeDelta = (GRADE_RANK[a.listed as string] ?? 0) - (GRADE_RANK[b.listed as string] ?? 0);
-      if (gradeDelta !== 0) return gradeDelta;
-      const ay = eraStartYear(a.era);
-      const by = eraStartYear(b.era);
-      // eraStartYear returns +Infinity for an undated pub, so "dated" is the
-      // finite case. Both dated → oldest first; a dated pub sorts before undated.
-      const aDated = Number.isFinite(ay);
-      const bDated = Number.isFinite(by);
-      if (aDated && bDated && ay !== by) return ay - by;
-      if (aDated && !bDated) return -1;
-      if (!aDated && bDated) return 1;
-      return bySlug(a, b);
-    });
-  const listedCrawl = makeCrawl(
-    "heritage-grade-listed",
-    "Grade-listed classics",
-    `The map's most highly listed pubs. Grade II* and above, protected historic interiors. Every listing is ${PROVENANCE}`,
-    listed,
-  );
-  if (listedCrawl) crawls.push(listedCrawl);
 
   return crawls;
 }
