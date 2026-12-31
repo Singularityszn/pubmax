@@ -520,7 +520,7 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
 
     expect(container.textContent).toContain("Couldn’t load this group.");
     expect(container.textContent).toContain("Try again");
-    expect(container.querySelector("#social-gate-title")).toBeNull();
+    expect(container.innerHTML).not.toContain("social-gate-title");
   });
 
   it("shows the public crew when the signed-in reader's identity read fails", async () => {

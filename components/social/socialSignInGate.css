@@ -11,13 +11,12 @@
   padding-inline: var(--page-gutter);
 }
 
-/* Width follows the height cap, so the drawing keeps its own corners. */
-.socialGateArt .pubStreetArt {
-  width: min(100%, calc(24vh * 340 / 236));
-  margin-inline: auto;
+/* On a short phone Sign in stays clear of the tab bar. */
+@media (max-width: 599px) and (max-height: 740px) {
+  .socialGate .londonPals { height: clamp(9rem, 25svh, 11rem); }
 }
 
-@media (max-height: 720px) {
+@media (max-height: 560px) {
   .socialGateArt {
     display: none;
   }
@@ -89,11 +88,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The drawing fills the column, so its edges are the text's edges. */
-@media (min-width: 600px) {
-  .socialGate--preview .pubStreetArt { width: 100%; }
-}
-
 /* Each column keeps its own gutter, so the two meet with an even gap. */
 @media (min-width: 1024px) {
   .socialGate--preview {
@@ -112,6 +106,8 @@
     grid-area: 1 / 2;
     padding-block-start: var(--space-6);
   }
+
+  .socialGate--preview .londonPals { height: clamp(20rem, 56svh, 36rem); }
 
   .socialGate--preview .socialGatePreview { margin-block: var(--space-3); }
 
