@@ -1,9 +1,7 @@
 // UK national browse intent — the third map's entry, not a city pack.
-// Below UK_BASE_MIN_ZOOM the map shows count bubbles, not pubs (payload
-// contract); the banner must say pubs load on zoom, never that the country has none.
+// Every page loads this file, so the map's own words live in lib/nationalBrowseCopy.ts.
 
 import { isNationalPubLinkId } from "@/lib/cityVenueIds";
-import { WHOLE_MAP_NAME } from "@/lib/mapDisplayName";
 
 const UK_NATIONAL_PARAM = "uk";
 const UK_NATIONAL_PARAM_VALUE = "1";
@@ -30,25 +28,7 @@ export const UK_NATIONAL_MAP_HREF = `/map?${UK_NATIONAL_PARAM}=${UK_NATIONAL_PAR
  */
 export const UK_TOWN_SEARCH_HREF = "/places";
 
-export function nationalBrowseCopy(placeName: string) {
-  return {
-    title: placeName === WHOLE_MAP_NAME ? `Pubs across the ${WHOLE_MAP_NAME}` : `Pubs in and around ${placeName}`,
-    body: "Zoom in to load pubs on the map. Prices show where available.",
-  };
-}
-
-export const NATIONAL_SEARCH_PLACEHOLDER = "Search pubs or towns";
-
 export const UK_NATIONAL_ENTRY_LABEL = "Browse pubs across the UK and Ireland";
-
-/** Below the pin zoom the map draws no count bubbles while pubs or bars are off. */
-export function hiddenOverviewCopy(hidden: readonly string[]) {
-  const pubs = hidden.includes("pub");
-  if (pubs && hidden.includes("bar")) return { title: "Pubs and bars are hidden", body: null, action: "Show both" };
-  return pubs
-    ? { title: "Pubs are hidden", body: "Zoom in to see bars.", action: "Show pubs" }
-    : { title: "Bars are hidden", body: "Zoom in to see pubs.", action: "Show bars" };
-}
 
 export function hasNationalWalk(params: URLSearchParams): boolean {
   return params.get("mode") === "build"

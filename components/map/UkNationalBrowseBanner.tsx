@@ -5,10 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { WHOLE_MAP_NAME } from "@/lib/mapDisplayName";
-import {
-  hiddenOverviewCopy,
-  nationalBrowseCopy,
-} from "@/lib/ukNationalBrowse";
+import { hiddenOverviewCopy, nationalBrowseCopy } from "@/lib/nationalBrowseCopy";
 
 import "./ukPlaceArrivalBanner.css";
 

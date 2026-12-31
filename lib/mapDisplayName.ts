@@ -10,6 +10,8 @@ export const MAP_TITLE = SITE_HEADLINE;
 /** The name of a view that no one place owns. */
 export const WHOLE_MAP_NAME = "UK and Ireland";
 
+export const NATIONAL_SEARCH_PLACEHOLDER = "Search pubs or towns";
+
 /**
  * What one map is called, decided once. A place arrival names itself, an
  * explicit UK browse is the country, and everything else is the city. The held

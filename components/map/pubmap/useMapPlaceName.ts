@@ -35,8 +35,8 @@ export function useMapPlaceName({ cityId, center, bounds, arrival, unsettledName
   away: boolean;
 }) {
   const cell = placeNameCellId(center);
-  const rows = useSyncExternalStore(subscribePlaceNames, useCallback(() => heldPlaceNames(cell), [cell]), () => null);
-  const view = bounds && mapPlaceNameFor({ cityId, center, bounds, arrival, rows });
+  const nameAt = useSyncExternalStore(subscribePlaceNames, useCallback(() => heldPlaceNames(cell), [cell]), () => null);
+  const view = bounds && mapPlaceNameFor({ cityId, center, bounds, arrival, nameAt });
   const wanted = view?.waiting ? cell : null;
   const [last, setLast] = useState<string | null>(null);
   const [lapsed, setLapsed] = useState<string | null>(null);

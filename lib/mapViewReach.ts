@@ -1,6 +1,9 @@
 import { haversineKm } from "@/lib/haversine";
 import type { MapBounds } from "@/lib/slimShards";
 
+/** A view this tight can sit inside one part of a city. */
+export const AREA_VIEW_KM = 2.5;
+
 export function boundsAreUsable(bounds: MapBounds): boolean {
   return [bounds.west, bounds.east, bounds.south, bounds.north].every((edge) =>
     Number.isFinite(edge),

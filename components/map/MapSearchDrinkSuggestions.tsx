@@ -2,7 +2,7 @@
 
 import { Beer as Pint } from "lucide-react";
 import type { Beer } from "@/lib/beers";
-import { NATIONAL_SEARCH_PLACEHOLDER } from "@/lib/ukNationalBrowse";
+import { NATIONAL_SEARCH_PLACEHOLDER } from "@/lib/mapDisplayName";
 
 export function mapSearchFieldPlaceholder(placeholder: string, pints: boolean): string {
   if (!pints) return placeholder;

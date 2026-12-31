@@ -10,6 +10,7 @@ import { curatedCrawls } from "@/lib/curatedCrawls";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import { firstSearchParam, stopCountFromPubsParam } from "@/lib/cityShare";
 import { WHOLE_MAP_NAME } from "@/lib/mapDisplayName";
+import { nationalBrowseCopy } from "@/lib/nationalBrowseCopy";
 import { londonMapMetadata } from "@/lib/londonMapMetadata";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
@@ -17,7 +18,6 @@ import { readUkPriceTotals } from "@/lib/ukPriceTotals.server";
 import { pintShareCardVenue, pintShareMetadata } from "@/lib/pintShare";
 import { resolveUkPlaceMapArrival } from "@/lib/ukPlaceIndex.server";
 import {
-  nationalBrowseCopy,
   UK_NATIONAL_MAP_HREF,
   hasNationalWalk,
   isUkNationalBrowse,

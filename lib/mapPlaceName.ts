@@ -1,10 +1,10 @@
 import { areaClaimedByViewport, rememberedAreaNamesView } from "@/lib/areaButton";
 import { enabledCityContainingPoint, getCity, pointInCityBounds, type CityId } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
-import { AREA_VIEW_KM, localPlaceName, type PlaceNameRow } from "@/lib/localPlaceName";
 import { WHOLE_MAP_NAME } from "@/lib/mapDisplayName";
-import { boundsAreUsable, viewReachKm } from "@/lib/mapViewReach";
+import { AREA_VIEW_KM, boundsAreUsable, viewReachKm } from "@/lib/mapViewReach";
 import { getNightAreasForCity } from "@/lib/nightAreas";
+import type { NameAt } from "@/lib/placeNameCells";
 import type { MapBounds } from "@/lib/slimShards";
 
 /** Past this, a view shows far more than the city in the middle of it. */
@@ -18,15 +18,15 @@ const cityCoreKm = (id: CityId) => id === "london" ? 15 : 1.5;
 
 /**
  * What the settled view is called: the link's own place, the area, the town,
- * or the whole map. `rows` are the names around the centre, null while unread,
+ * or the whole map. `nameAt` holds the names around the centre, null while unread,
  * and `waiting` says the answer needs them.
  */
-export function mapPlaceNameFor({ cityId, center, bounds, arrival, rows }: {
+export function mapPlaceNameFor({ cityId, center, bounds, arrival, nameAt }: {
   cityId: CityId;
   center: [number, number];
   bounds: MapBounds;
   arrival: { name: string; lat: number; lng: number } | null;
-  rows: readonly PlaceNameRow[] | null;
+  nameAt: NameAt | null;
 }): { name: string; waiting: boolean } {
   const settled = (name: string) => ({ name, waiting: false });
   if (!boundsAreUsable(bounds)) return settled(arrival?.name ?? getCity(cityId).displayName);
@@ -48,11 +48,11 @@ export function mapPlaceNameFor({ cityId, center, bounds, arrival, rows }: {
   }
   const fallback = city && haversineKm(center, city.mapView.center) <= cityCoreKm(city.id)
     ? city.displayName : WHOLE_MAP_NAME;
-  if (!rows) return { name: fallback, waiting: true };
+  if (!nameAt) return { name: fallback, waiting: true };
   // Our own areas already answered here: a view across two of them is neither.
   const overOwnArea = city !== null && getNightAreasForCity(city.id)
     .some((area) => haversineKm(center, [area.centre.lng, area.centre.lat]) <= area.radiusKm);
-  return settled(localPlaceName(rows, center, reach, { areas: !overOwnArea }) ?? fallback);
+  return settled(nameAt(center, reach, { areas: !overOwnArea }) ?? fallback);
 }
 
 /**

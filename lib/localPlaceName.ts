@@ -1,10 +1,11 @@
 import { haversineKm } from "@/lib/haversine";
+import { AREA_VIEW_KM } from "@/lib/mapViewReach";
+import type { NameAt } from "@/lib/placeNameCells";
+import { cells } from "@/public/data/uk_place_names/index.json";
 
 /** `[name, lat, lng, reach in km]`, and a trailing 1 for an area of a big city. */
 export type PlaceNameRow = readonly [name: string, lat: number, lng: number, reachKm: number, area?: 1];
 
-/** A view this tight can sit inside one part of a city. */
-export const AREA_VIEW_KM = 2.5;
 /** Past this, a view holds several towns and the biggest one names it. */
 const TOWN_VIEW_KM = 8;
 /** Past this, a view shows a region and no town owns it. */
@@ -43,4 +44,13 @@ export function localPlaceName(
   // In the middle of a city its own name says more than a quarter beside it.
   if (areaNamed && areaNamed.km < townKm) return areaNamed.name;
   return named?.name ?? null;
+}
+
+/** The names of one cell, ready to ask. A place in the open sea has no file. */
+export async function readPlaceNames(cellId: string): Promise<NameAt> {
+  if (!cells.includes(cellId)) return () => null;
+  const response = await fetch(`/data/uk_place_names/${cellId}.json`);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const rows = await response.json() as readonly PlaceNameRow[];
+  return (center, viewKm, options) => localPlaceName(rows, center, viewKm, options);
 }

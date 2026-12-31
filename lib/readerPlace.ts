@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import { AREA_VIEW_KM, localPlaceName } from "@/lib/localPlaceName";
+import { AREA_VIEW_KM } from "@/lib/mapViewReach";
 import { loadPlaceNames, placeNameCellId } from "@/lib/placeNameCells";
 
 type ReaderPlace = { lat: number; lng: number; name: string | null };
@@ -17,8 +17,8 @@ function publish(next: ReaderPlace): void {
 export function noteReaderPlace({ lat, lng }: { lat: number; lng: number }): void {
   const asked: ReaderPlace = { lat, lng, name: null };
   publish(asked);
-  void loadPlaceNames(placeNameCellId([lng, lat])).then((rows) => {
-    const name = localPlaceName(rows, [lng, lat], AREA_VIEW_KM);
+  void loadPlaceNames(placeNameCellId([lng, lat])).then((nameAt) => {
+    const name = nameAt?.([lng, lat], AREA_VIEW_KM);
     if (name && place === asked) publish({ lat, lng, name });
   });
 }

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { rememberedAreaNamesView } from "@/lib/areaButton";
-import type { PlaceNameRow } from "@/lib/localPlaceName";
+import { localPlaceName, type PlaceNameRow } from "@/lib/localPlaceName";
 import { arrivalCardTitle } from "@/lib/mapDisplayName";
 import { mapChipLabelFor, mapPlaceNameFor } from "@/lib/mapPlaceName";
 import { placeNameCellId } from "@/lib/placeNameCells";
@@ -18,7 +18,8 @@ function named(center: [number, number], half = HALF_VIEW, read = true): string 
     // The sea has no file.
   }
   return mapPlaceNameFor({
-    cityId: "london", center, arrival: null, rows: read ? rows : null,
+    cityId: "london", center, arrival: null,
+    nameAt: read ? (at, viewKm, options) => localPlaceName(rows, at, viewKm, options) : null,
     bounds: { west: lng - half, east: lng + half, south: lat - half, north: lat + half },
   }).name;
 }

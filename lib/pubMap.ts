@@ -22,7 +22,7 @@ import type { MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import type { MapOverlay, MapSheetKind, MapViewportSnapshot } from "@/lib/mobileShell";
 import { seedCrawlState } from "@/lib/crawlSeed";
 import { WALK_ROUTE_MAX_STOPS } from "@/lib/walkRoute";
-import { hasNationalMapTarget, NATIONAL_SEARCH_PLACEHOLDER } from "@/lib/ukNationalBrowse";
+import { hasNationalMapTarget } from "@/lib/ukNationalBrowse";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
 import { activeMapDrinkPick, applyDrinkLane, DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
 import type { CoffeePilotStatus } from "@/lib/coffeePilot";
@@ -45,7 +45,7 @@ import {
   eagerCuratedCrawlAltStyle,
   eagerCuratedCrawlAltStyleForBuiltIds,
 } from "@/lib/curatedCrawlHints";
-import { WHOLE_MAP_NAME } from "@/lib/mapDisplayName";
+import { NATIONAL_SEARCH_PLACEHOLDER, WHOLE_MAP_NAME } from "@/lib/mapDisplayName";
 import { PLAN_HEADING } from "@/lib/planCopy";
 
 export { generatedMapDrinkLane } from "@/lib/crawlUrl";

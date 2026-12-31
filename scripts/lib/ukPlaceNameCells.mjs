@@ -6,7 +6,7 @@
 
 import { haversineKm } from "./geo.mjs";
 
-/** The client reads the cell under the view: lib/localPlaceNames.ts. */
+/** The client reads the cell under the view: lib/placeNameCells.ts. */
 const CELL_DEGREES = 0.5;
 
 /** Kilometres a place reaches from its own point: [least, unknown population, most]. */
