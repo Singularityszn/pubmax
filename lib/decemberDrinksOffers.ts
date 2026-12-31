@@ -343,7 +343,7 @@ export const decemberDrinksOffers: PubOffer[] = [
         days: [3, 4, 5, 6], start: "15:00", end: "17:00", dealId: "dartmouth-coffee-boat",
         title: "Coffee Boat drinks from £1",
         terms: [
-          "Order at the bar with your table number. Check Tuesday and early Saturday hours with the venue. The web page and PDF differ.",
+          "Order at the bar with your table number. Tell staff about any allergies. Decaf coffee is available. Check Tuesday and early Saturday hours with the venue. The web page and PDF differ.",
           "Babyccino £1, espresso £2.60, cortado £3.20. Americano, latte, flat white, cappuccino, hot chocolate or chai latte £3.50. Mocha, iced latte, dirty chai or iced chai £3.90. Iced matcha £4.20.",
           "Teas £3 each. Choose Devon Breakfast, decaf Devon Breakfast, Earl Grey, Mixed Red Berries, Peppermint, Lemongrass & Ginger or China Green Sencha.",
           "Banana, strawberry or chocolate milkshake £4. Dartmouth Detox, Port or Starboard smoothie £5.50. Oat milk adds 40p. Syrup or marshmallows add 50p each.",
