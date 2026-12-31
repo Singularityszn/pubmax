@@ -1,14 +1,13 @@
-import type { ReactNode } from "react";
 import VenueImage from "@/components/media/VenueImage";
 import { authAvatarInitials } from "@/lib/authAvatarInitials";
 import { pubSignSpec } from "@/lib/wildPubSign";
 
 import "@/components/wild/pubSign.css";
 
-export default function MapVenueArtwork({ name, imageUrl, sizes = "56px", placeholder }: { name: string; imageUrl?: string; sizes?: string; placeholder?: ReactNode }) {
+export default function MapVenueArtwork({ name, imageUrl, sizes = "56px", photoOnly }: { name: string; imageUrl?: string; sizes?: string; photoOnly?: boolean }) {
   const sign = pubSignSpec(name);
   const letters = authAvatarInitials(sign.lines.join(" "));
-  const fallback = placeholder ?? (
+  const fallback = photoOnly ? null : (
     <span className="pubSign mapVenueSign" data-paint={sign.paint} data-ink={sign.ink} data-letters={letters} />
   );
   return imageUrl ? (

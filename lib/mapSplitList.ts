@@ -58,7 +58,6 @@ export type MapSplitListSort = "cheapest" | "nearest";
 const MAP_SPLIT_LIST_NO_PRICE = "No price yet";
 
 export type MapSplitListPrice = {
-  drinkCategory?: MapLensPrice["category"] | null;
   /** The selected anchor details, when the row displays an anchor. */
   anchor?: CompactVenueAnchor;
   /** The printed figure, or null when this reading holds none. */
@@ -165,7 +164,6 @@ export function mapSplitListPrice(
     if (!lensPrice) {
       return {
         ...NO_PRICE,
-        drinkCategory: null,
         caption: drinkLensUnknownRowLabel(
           lens.noun?.toLowerCase() ?? "this view",
           lens.status,
@@ -173,7 +171,6 @@ export function mapSplitListPrice(
       };
     }
     return {
-      drinkCategory: lensPrice.category,
       figure: formatPrice(lensPrice.priceGbp),
       // A pint lens wears its band; any other drink's figure is not a pint.
       bandGbp: lensPrice.category === "beer" ? lensPrice.priceGbp : null,

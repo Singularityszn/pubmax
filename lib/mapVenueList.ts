@@ -67,7 +67,7 @@ export type MapVenueListModel = {
    * Rows to render. Default order is nearest-first to the viewport centre when
    * known; "cheapest" ranks priced pubs ascending and leaves unpriced pubs last.
    */
-  rows: (LogNearbyCandidate & { drinkCategory?: MapLensPrice["category"] | null; capQualification?: PintCapQualification; priceEvidence?: MapListPriceEvidence | null; rankGbp?: number | null; pintFigure?: number | null })[];
+  rows: (LogNearbyCandidate & { capQualification?: PintCapQualification; priceEvidence?: MapListPriceEvidence | null; rankGbp?: number | null; pintFigure?: number | null })[];
   /** Total venues in the list before its row limit. */
   total: number;
   /** Rows actually shown (post-cap). */
@@ -383,7 +383,6 @@ export function buildMapVenueListModel(
           const lensPrice = lensPrices.get(row.id);
           return {
             ...row,
-            drinkCategory: lensPrice?.category ?? null,
             ...(lensPrice
               ? mapVenueListLensPrice(lensPrice, row.anchor)
               : { priceLabel: unknownLabel, anchor: null }),

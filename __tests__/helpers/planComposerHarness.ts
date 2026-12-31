@@ -12,6 +12,21 @@ export function prerequisite<T>(value: T | null | undefined, what: string): T {
   return value;
 }
 
+export async function choosePlanStops(target: number) {
+  const group = prerequisite(document.querySelector('[aria-label="Number of stops"]'), "stop picker");
+  const count = () => Number(prerequisite(group.querySelector("output"), "stop count").textContent);
+  // Re-selecting the default is an explicit choice that overrides a count in the query.
+  const start = count();
+  const steps = target === start ? [start === 1 ? 2 : start - 1, target] : [target];
+  for (const next of steps) {
+    const change = next - count();
+    const label = change > 0 ? "Add a stop" : "Remove a stop";
+    const button = prerequisite(group.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`), label);
+    for (let n = 0; n < Math.abs(change); n++) await act(async () => button.click());
+    expect(count()).toBe(next);
+  }
+}
+
 export async function openPlanSuggestions(root: ParentNode = document): Promise<void> {
   const button = root.querySelector<HTMLButtonElement>("details.planMore > button");
   if (button) await act(async () => button.click());

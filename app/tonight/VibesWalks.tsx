@@ -13,6 +13,7 @@ import { ChipChoice } from "@/components/ui/chip";
 import { formatGbp } from "@/lib/formatGbp";
 import type { VibesWalk } from "@/lib/vibesWalks";
 import { WALK_POSTER } from "./walkPoster";
+import PlanArch from "./PlanArch";
 import "./vibesWalks.css";
 
 function walkLine({ stops, walkMinutes }: VibesWalk): string {
@@ -23,13 +24,13 @@ function walkLine({ stops, walkMinutes }: VibesWalk): string {
 
 function Photo({ url, name, poster = false }: { url: string | null; name: string; poster?: boolean }) {
   return <VenueImage sources={[{ url, provenance: "chain" }]} alt={poster ? name : ""} credit="icon" fill frame="cover" fit="cover"
-    sizes={poster ? WALK_POSTER.sizes : "56px"} maxWidth={poster ? WALK_POSTER.maxWidth : 384} unavailableFallback={<span />} />;
+    sizes={poster ? WALK_POSTER.sizes : "56px"} maxWidth={poster ? WALK_POSTER.maxWidth : 384} unavailableFallback={<PlanArch name={name} />} />;
 }
 
 function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; early: boolean }) {
   const first = walk.stops[0];
   if (!first) return null;
-  const plan = (lead: boolean, pick?: string) => <Button asChild size="large" shape="pill" variant={lead ? "primary" : "secondary"} className={pick} data-primary-action={lead ? "" : undefined}>
+  const plan = (pick?: string) => <Button asChild size="large" shape="pill" variant="secondary" className={pick}>
     <StartPlanLink stops={walk.stops}><RouteIcon size={ICON_SIZE.inline} aria-hidden="true" /> Plan this</StartPlanLink>
   </Button>;
   return <div className="vibesWalk" data-stops={walk.stops.length}>
@@ -54,8 +55,8 @@ function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; ear
       <div className="vibesWalkActions">
         {/* Before the session answers, the page holds both links and the stylesheet shows the one this person will keep.
             Each link has its own slot, so the one that stays is the same node: focus and a press in flight survive. */}
-        {early || primary ? plan(true, early ? "vibesWalkLead" : undefined) : null}
-        {early || !primary ? plan(false, early ? "vibesWalkHeld" : undefined) : null}
+        {early || primary ? plan(early ? "vibesWalkLead" : undefined) : null}
+        {early || !primary ? plan(early ? "vibesWalkHeld" : undefined) : null}
         <Button asChild variant="ghost"><Link href="/social" prefetch={false}><UsersRound size={ICON_SIZE.inline} aria-hidden="true" /> See friends’ plans</Link></Button>
       </div>
     </div>

@@ -6,7 +6,7 @@ import type { PlanState } from "@/lib/plan";
 
 import InvitePassOn from "@/components/plan/InvitePassOn";
 import InviteReplyForm from "@/components/plan/InviteReplyForm";
-import InviteReplySummary, { InviteFace } from "@/components/plan/InviteReplySummary";
+import InviteReplySummary from "@/components/plan/InviteReplySummary";
 import KeepNightSheet from "@/components/plan/KeepNightSheet";
 import PlanEditModal from "@/components/plan/PlanEditModal";
 import { useInviteAccount, useInviteReplay, usePlanCapability } from "@/components/plan/usePlanInviteRsvpState";
@@ -652,10 +652,10 @@ export default function PlanInviteRsvp({
 
       <div className="inviteRsvp__rows">
         {pubs}
-        {!answered && hostHandle !== GUEST_HOST_NAME ? (
-          <p className="invite__host"><InviteFace order="host" /><span>{hostHandle} is hosting</span></p>
-        ) : null}
-        <InviteReplySummary rsvp={rsvp} isHost={isHost} removingId={removingId} removeGuest={removeGuest} retry={retryReplies} retrying={retryingReplies} />
+        <InviteReplySummary
+          host={answered || hostHandle === GUEST_HOST_NAME ? null : hostHandle}
+          rsvp={rsvp} isHost={isHost} removingId={removingId} removeGuest={removeGuest} retry={retryReplies} retrying={retryingReplies}
+        />
       </div>
 
       {removeError ? <p className="inviteRsvp__error" role="status">{removeError}</p> : null}

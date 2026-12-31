@@ -10,6 +10,7 @@ import { loadVibesWalks } from "@/lib/vibesWalks.server";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { WHATS_ON_LIVE_RENDER_DEADLINE_MS } from "@/lib/whatsOnStore";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
+import { pubPlacePhotos } from "@/components/listing/placePhotoRules";
 import TonightClient from "./TonightClient";
 import { WALK_POSTER, walkPosterCandidates } from "./walkPoster";
 import { HostedNights, ListingImport, Unsubscribe } from "./HostedScreens";
@@ -103,6 +104,6 @@ export default async function TonightPage(props: { searchParams?: Promise<Record
   const opening = showWalk ? <script nonce={(await headers()).get("x-nonce") ?? undefined} data-city={city ?? undefined}
     data-poster={walkPosterCandidates(walks.find((walk) => walk.stops.length > 0)?.stops[0]?.imageUrl)} data-poster-sizes={WALK_POSTER.sizes}
     suppressHydrationWarning dangerouslySetInnerHTML={{ __html: walkOpening }} /> : null;
-  return <TonightClient opening={opening} place={place} city={city} to={to}
+  return <TonightClient opening={opening} pubPhotos={pubPlacePhotos()} place={place} city={city} to={to}
     initialListings={{ hostEnabled, whatsOn, out: initialTonightOutAnswer(out, now), renderedAt: now }} zoneIndex={zoneIndex} walks={walks} full={search?.nights === "all"} past={search?.period === "past"} />;
 }

@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 import { displayHandle } from "@/lib/handleDisplay";
 import type { RsvpStatus } from "@/lib/planInvite";
 
-const CHOICES: ReadonlyArray<{ status: RsvpStatus; label: string }> = [
-  { status: "going", label: "Going" },
-  { status: "maybe", label: "Maybe" },
-  { status: "declined", label: "Can't go" },
+const CHOICES: ReadonlyArray<{ status: RsvpStatus; label: string; picture: string }> = [
+  { status: "going", label: "Going", picture: "🍻" },
+  { status: "maybe", label: "Maybe", picture: "🤔" },
+  { status: "declined", label: "Can't go", picture: "👋" },
 ];
 
 /** What a signed-out person fills in. Null once the reply belongs to an account. */
@@ -38,8 +38,7 @@ export default function InviteReplyForm({ handle, guest, status, onStatus, choic
             aria-pressed={status === choice.status}
             onClick={() => onStatus(choice.status)}
           >
-            {choice.status === "going" ? <span aria-hidden="true">🍻 </span> : null}
-            {choice.label}
+            <span aria-hidden="true">{choice.picture}</span> {choice.label}
           </button>
         ))}
       </div>

@@ -217,7 +217,7 @@ it("clears a failed replay when a different reply succeeds", async () => {
   await render(invite());
   await act(async () => pending.find((call) => call.method === "POST")!.resolve(json({}, 500)));
   expect(window.location.search).toBe("?rsvp=going");
-  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Maybe")!.click());
+  await act(async () => namedButton("Maybe").click());
   await act(async () => container!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   const posts = pending.filter((call) => call.method === "POST");
   expect(posts).toHaveLength(2);
@@ -282,6 +282,7 @@ it("accepts a reply only after account bootstrap resolves", async () => {
   await render(inviteElement());
   for (const name of ["Going", "Maybe", "Can't go"]) {
     expect(namedButton(name).disabled).toBe(true);
+    expect(namedButton(name).querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
     await act(async () => namedButton(name).click());
     expect(namedButton(name).getAttribute("aria-pressed")).toBe("false");
   }

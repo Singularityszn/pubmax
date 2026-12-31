@@ -3,7 +3,7 @@
 import { type ReactNode, useState } from "react";
 import VibesPoster from "@/components/plan/VibesPoster";
 
-export default function InvitePhoto({ children, className }: { children: ReactNode; className: string }) {
+export default function InvitePhoto({ children, className, fallback }: { children: ReactNode; className: string; fallback?: ReactNode }) {
   const [failed, setFailed] = useState(false);
   function checkPicture(frame: HTMLDivElement | null) {
     // A preloaded image can fail before React attaches the error handler.
@@ -13,6 +13,6 @@ export default function InvitePhoto({ children, className }: { children: ReactNo
   return children && !failed ? (
     <div ref={checkPicture} className={className} onErrorCapture={() => setFailed(true)}>{children}</div>
   ) : (
-    <div className={className} data-illustration=""><VibesPoster /></div>
+    <div className={className} data-illustration="">{fallback ?? <VibesPoster />}</div>
   );
 }

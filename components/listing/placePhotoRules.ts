@@ -119,15 +119,27 @@ function fromCollage(photo: LondonCollagePhoto): PlacePhoto {
   };
 }
 
+const CROWN_TAVERN = "venue-13sug69";
+
 /** The photograph OF this pub, or none (rule 1). */
 export function pubPlacePhoto(venueId: string | null | undefined): PlacePhoto | null {
-  if (venueId === "venue-13sug69") {
+  if (venueId === CROWN_TAVERN) {
     const founder = LONDON_COLLAGE_PHOTOS.find((photo) => photo.id === "crown-tavern");
     if (founder) return { ...fromCollage(founder), scope: "pub", namesPlace: false };
   }
   const id = venueId ? PUB_PHOTOS[venueId] : undefined;
   const photo = id ? LANDING_PHOTOS[id] : undefined;
   return photo ? fromLanding(photo, "pub") : null;
+}
+
+/** Only exact pub matches can travel to a list whose venues change after the page loads. */
+export function pubPlacePhotos(): Record<string, PlacePhoto> {
+  const photos: Record<string, PlacePhoto> = {};
+  for (const id of [CROWN_TAVERN, ...Object.keys(PUB_PHOTOS)]) {
+    const photo = pubPlacePhoto(id);
+    if (photo) photos[id] = photo;
+  }
+  return photos;
 }
 
 /** The photograph that stands for this borough, captioned with its place, or none (rule 2). */

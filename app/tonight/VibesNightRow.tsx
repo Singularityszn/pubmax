@@ -1,7 +1,6 @@
 "use client";
 
 import type { Route } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { Clock, MapPin } from "lucide-react";
 import { useState } from "react";
@@ -15,7 +14,6 @@ import { clearingBell } from "@/lib/notificationBellRead";
 import { closedPubLine } from "@/lib/verifiedClosedPubs";
 import { crewInvitePath, crewPath } from "@/lib/socialCrewsUi";
 import { vibesDay, vibesStartsIn, vibesWhen, type VibesNight } from "@/lib/vibes";
-import VibesPoster from "@/components/plan/VibesPoster";
 import VibesCover, { useVibesVenue } from "./VibesCover";
 
 export function VibesMates({ handles }: { handles: string[] }) {
@@ -25,8 +23,9 @@ export function VibesMates({ handles }: { handles: string[] }) {
 }
 
 export default function VibesNightRow({ night, now, mates, onChange, featured, past }: { featured: boolean; past: boolean; night: VibesNight; now: number; mates: Set<string>; onChange: () => void }) {
-  const venue = useVibesVenue(featured ? null : night.venueId);
   const closure = past ? null : night.venueClosure ?? crawlMeetingClosure(night.venueId, night.startsAt);
+  const venueId = closure || night.coverUrl ? null : night.venueId;
+  const venue = useVibesVenue(featured ? null : venueId);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   // A sampled row (VibesNightsWait) has no night behind it, so it links nowhere.
@@ -36,8 +35,7 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
   const startsIn = vibesStartsIn(night.startsAt, now);
   const canReply = !past && (night.status === "invited" || night.status === "maybe")
     && Boolean(night.crewId ? night.invitationId : night.inviteToken);
-  const [failedCover, setFailedCover] = useState<string | null>(null);
-  const action = { variant: featured ? "primary" : "inverse", shape: "pill", "data-primary-action": featured ? "" : undefined } as const;
+  const action = { variant: "secondary", shape: "pill" } as const;
   const host = night.host || "your group";
   const byline = {
     hosting: "You’re hosting",
@@ -77,14 +75,11 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
       {!featured ? <div className="vibesDate"><b>{day.label === "Tonight" ? "Today" : day.label}</b><span>{day.weekday}</span></div> : null}
       <div className="vibesNightRail">
         <article className="vibesNightCard">
-          {!featured ? <VibesCover title={night.title} coverUrl={night.coverUrl} venue={venue} status={night.status} />
-            : night.coverUrl && failedCover !== night.coverUrl
-              ? <Image className="vibesPoster" src={night.coverUrl} alt="" width={720} height={352} unoptimized onError={() => setFailedCover(night.coverUrl)} />
-              : <VibesPoster caption={day.weekday.toUpperCase() || "PUB NIGHT"} going={night.status === "going"} />}
+          <VibesCover title={night.title} venueId={venueId} coverUrl={night.coverUrl} venue={venue} featured={featured} />
           <div className="vibesRowBody">
             <p className="vibesWho">
               {night.host ? <HandleAvatar handle={night.host} size={18} className="vibesHostAvatar" /> : null}
-              <span>{featured ? byline : night.status === "hosting" ? "You" : night.host || "Your group"}</span>
+              <span>{byline}</span>
               {startsIn && !past ? <span className="vibesStartsIn">{startsIn}</span> : null}
             </p>
             <h3 className="vibesRowTitle">{sampled ? <span>{night.title}</span> : <Link<string> href={href} prefetch={false}>{night.title}</Link>}</h3>

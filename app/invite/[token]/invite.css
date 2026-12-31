@@ -192,7 +192,7 @@
 }
 
 .inviteRsvp__statusButton {
-  flex: 1 1 5.25rem;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 52px;
   padding: 0 var(--space-2);
@@ -264,7 +264,18 @@
   font-weight: 600;
 }
 
-.inviteRsvp__summary { font-weight: 600; }
+.inviteRsvp__people {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+.inviteRsvp__summary { color: var(--ink); font-weight: 600; }
 
 .invite__more > a.inviteRsvp__textButton {
   display: flex;
