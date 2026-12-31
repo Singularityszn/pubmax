@@ -4,7 +4,8 @@ export const PLAN_IDEA_LABELS = {
   darts: "A game of darts",
   pool: "A game of pool",
   garden: "A beer garden",
-  stories: "Pubs with a story",
+  stories: "A pub with a story",
+  sports: "A sports pub",
   value: "A round on a budget",
   catchUp: "A catch-up",
   gallery: "Art and museums",
@@ -17,6 +18,8 @@ export type PlanIdeaKind = keyof typeof PLAN_IDEA_LABELS;
 export type PlanIdea = {
   kind: PlanIdeaKind;
   position: number;
+  foodPosition?: number;
+  straightLine: boolean;
   walkMinutes: number;
   legMinutes: (number | null)[];
   walkLimit?: number;
@@ -36,7 +39,7 @@ export function withoutMystery(query: string): string {
 }
 
 export function wantsPlanIdeas(query: string): boolean {
-  return isMysteryAsk(query) || /\b(?:night (?:out )?ideas|different nights|ideas for (?:a |our )?night|somewhere fun|something (?:fun |active )?to do|pub games|play (?:pool|darts))\b/i.test(query);
+  return isMysteryAsk(query) || /\b(?:night (?:out )?ideas|different nights|ideas for (?:a |our )?night|somewhere fun|something (?:fun |active )?to do|pub games|(?:play|a game of) (?:pool|darts))\b/i.test(query);
 }
 
 export function ideaWalkLimit(query: string): number | undefined {

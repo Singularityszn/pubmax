@@ -41,9 +41,11 @@ export default function PlanIdeaPreview({ ideas, selected, stops, measured, myst
     </div>}
     {active && ideas.length === 1 && <strong>{PLAN_IDEA_LABELS[active.kind]}</strong>}
     <div className="planIdea__notes" role="status">
-      {active?.walkLimit !== undefined && <p>Walk between pubs · up to {active.walkLimit} min in total</p>}
+      {active?.walkLimit !== undefined && <p>Walking limit · {active.walkLimit} min between pubs in total</p>}
+      {active?.straightLine && <p>Some walks use straight-line distances. Allow extra time.</p>}
       {access.length > 0 && <p>At every pub · {access.map(({ label }) => label).join(" · ")}. Check access on the walk.</p>}
-      {active && ["pool", "darts", "garden", "stories"].includes(active.kind) && <p>Stop {active.position + 1} · {PLAN_IDEA_LABELS[active.kind]}</p>}
+      {active && ["pool", "darts", "garden", "stories", "sports"].includes(active.kind) && <p>Stop {active.position + 1} · {PLAN_IDEA_LABELS[active.kind]}</p>}
+      {active?.foodPosition !== undefined && <p>Stop {active.foodPosition + 1} · Food listed. Check kitchen times.</p>}
       <p>Check opening times, access and availability. Prices cover drinks only.</p>
     </div>
     {hidden && <>

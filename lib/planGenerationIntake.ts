@@ -54,7 +54,7 @@ export type ParsedPlanGenerationIntake = {
   unsupportedPatch: NightPatchId | null;
   routeWindow: { startsAt: string; endsAt: string } | null;
   /** Derived by the planner from the ask and venue evidence, never accepted in the public intake. */
-  idea?: { maxWalkMinutes?: number; activityVenueIds?: ReadonlySet<string>; activityLabel?: string };
+  idea?: { maxWalkMinutes?: number; requiredVisits: readonly ReadonlySet<string>[]; activityLabel?: string; withFood: boolean };
 };
 
 export type PlanIntakeParseResult =
