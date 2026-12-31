@@ -2,6 +2,7 @@ import { LONDON_DAY_MS, londonDayKey } from "@/lib/londonHour";
 import type { NightAreaSlug } from "@/lib/nightAreaSlugs";
 
 export const AVAILABILITY_PATH = "/api/check-ins?scope=availability";
+export const MAX_FREE_FRIENDS = 60;
 export const FREE_WHEN = ["tonight", "friday", "weekend"] as const;
 export type FreeWhen = (typeof FREE_WHEN)[number];
 
@@ -11,7 +12,7 @@ export type FreeDates = {
   revision: string;
 };
 
-export type FreeFriend = { handle: string; avatarUrl?: string; free: FreeDates | null };
+type FreeFriend = { handle: string; avatarUrl?: string; free: FreeDates | null };
 export type AvailabilityBoard = {
   status: "ready";
   viewer: string;

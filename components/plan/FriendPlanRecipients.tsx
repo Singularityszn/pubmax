@@ -10,12 +10,12 @@ export function useFriendPlanRecipients(destination: { draftKey: string } | { pl
   const { user, handle, identityResolved } = useAuth();
   const list = identityResolved && user ? friendInviteList(destination, user.id, handle) : null;
   const sameDay = list?.day === day;
-  const { board, checked } = useFriendAvailability(sameDay ? handle : null, list?.friends[0]?.source.kind);
+  const { board, checked, retry } = useFriendAvailability(sameDay ? handle : null, list?.friends[0]?.source.kind);
   const live = board && sameDay ? invitationsFor(board, day) : [];
   const eligible = list?.friends.filter(person => stillFree(person, live)) ?? [];
   const proposed = list?.friends.map(person => person.handle) ?? [];
   const changed = (checked || !sameDay) && eligible.length !== proposed.length;
-  return { proposed, eligible, changed };
+  return { proposed, eligible, changed, retry };
 }
 
 export function FriendPlanRecipients({ draftKey, startTime }: { draftKey: string; startTime: string }) {

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
-import { authedFetch, signedInActionFetch } from "@/lib/authedFetch";
+import { authedFetch, compositeActionSignal, signedInActionFetch } from "@/lib/authedFetch";
 import type { CheckIn } from "@/lib/checkIn";
 import { nextLondonMidnight } from "@/lib/dealSchedule";
 import { AVAILABILITY_PATH, freeInvites, type AvailabilityBoard, type FriendInvite, type FriendInviteSource } from "@/lib/friendAvailability";
@@ -55,6 +55,27 @@ export async function readFriendAvailability(viewer: string, kind: Kind, signal:
   return value;
 }
 
+type Sheet = "share" | "plan";
+
+export function useFriendSheet() {
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    if (sheet || !opener.current) return;
+    if (document.activeElement === document.body) opener.current.focus({ preventScroll: true });
+    opener.current = null;
+  }, [sheet]);
+  const trigger = (name: Sheet, retry?: () => void) => ({
+    "aria-haspopup": "dialog" as const,
+    onClick(event: MouseEvent<HTMLButtonElement>) {
+      opener.current = event.currentTarget;
+      if (retry) retry();
+      else setSheet(name);
+    },
+  });
+  return { sheet, trigger, close: () => setSheet(null) };
+}
+
 type Answer = { scope: object; board: FriendBoard | null; failed: boolean };
 
 /** Never render an earlier account's answer, even in the render before the effect cleans up. */
@@ -92,7 +113,7 @@ function useCheckedFriends(viewer: string | null, kind: Kind, owner: string | nu
       const controller = new AbortController();
       current = controller;
       try {
-        const board = await readFriendAvailability(viewer, kind, AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]));
+        const board = await readFriendAvailability(viewer, kind, compositeActionSignal([controller.signal, AbortSignal.timeout(8_000)]));
         if (controller.signal.aborted || account.aborted) return;
         if (!board) {
           stop();

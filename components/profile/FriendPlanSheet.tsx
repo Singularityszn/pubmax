@@ -6,6 +6,7 @@ import { NightSheet } from "@/components/plan/nightScreen";
 import { FriendArea, PickFriends } from "@/components/profile/FriendFields";
 import { Button } from "@/components/ui/button";
 import { ChipChoice } from "@/components/ui/chip";
+import { compositeActionSignal } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { freeDateLabel, freeMatches, stillFree, type FriendInvite } from "@/lib/friendAvailability";
 import { startFriendPlan } from "@/lib/friendPlanHandoff";
@@ -20,7 +21,8 @@ import "./friendAvailability.css";
 function initialTime(day: string, today: string) {
   if (day !== today) return "19:00";
   const tonight = tonightLondonStartInput() ?? defaultLondonStartInput();
-  return tonight.startsWith(day) && tonight.slice(11) > "19:00" ? tonight.slice(11) : "19:00";
+  if (!tonight.startsWith(day)) return "23:59";
+  return tonight.slice(11) > "19:00" ? tonight.slice(11) : "19:00";
 }
 
 export default function FriendPlanSheet({ viewer, board, first, onClose, onStale }: {
@@ -64,7 +66,7 @@ export default function FriendPlanSheet({ viewer, board, first, onClose, onStale
     setError("");
     try {
       const fresh = await readFriendAvailability(viewer, matches ? "free" : "out",
-        AbortSignal.any([account, controller.signal, AbortSignal.timeout(8_000)]));
+        compositeActionSignal([account, controller.signal, AbortSignal.timeout(8_000)]));
       if (controller.signal.aborted || account.aborted) return;
       const live = fresh && invitationsFor(fresh, day);
       if (!live || selected.some(friend => !stillFree(friend, live)) ||

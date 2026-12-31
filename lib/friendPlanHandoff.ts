@@ -12,6 +12,10 @@ type Handoff = Selection & { destination: Destination; account: AbortSignal };
 
 let held: Handoff | null = null;
 
+function releaseHandoff() {
+  held = null;
+}
+
 export function friendInviteList(destination: Destination, accountId?: string, viewer?: string | null) {
   if (!held || held.account.aborted || accountId !== held.accountId || viewer !== held.viewer) return null;
   const saved = held.destination;
@@ -53,7 +57,7 @@ export function startFriendPlan(
   });
   if (result === "started") {
     held = friends.length ? { accountId, viewer, day, friends, destination: { draftKey }, account } : null;
-    account.addEventListener("abort", () => { if (held?.account === account) held = null; }, { once: true });
+    if (held) account.addEventListener("abort", releaseHandoff, { once: true });
   }
   return result;
 }

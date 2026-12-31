@@ -7,7 +7,7 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { enrichItemsWithAvatarUrls } from "@/lib/avatarResolve";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { isCheckInLimited } from "@/lib/checkInRateLimit";
-import { FREE_WHEN, freeDays, freeInvites, stillFree, type AvailabilityBoard, type FreeDates } from "@/lib/friendAvailability";
+import { FREE_WHEN, MAX_FREE_FRIENDS, freeDays, freeInvites, stillFree, type AvailabilityBoard, type FreeDates } from "@/lib/friendAvailability";
 import { memoryAvailability, type AvailabilityStore, type FreeGrant } from "@/lib/friendAvailabilityMemory";
 import { HANDLE_MAX } from "@/lib/handleNormalize";
 import { londonDayKey } from "@/lib/londonHour";
@@ -26,7 +26,7 @@ const handle = z.string().min(1).max(HANDLE_MAX).regex(/^[a-z0-9_]+$/);
 const change = z.discriminatedUnion("action", [
   z.strictObject({
     action: z.literal("share"), handle, expected: z.uuid().nullable(), today: z.iso.date(),
-    when: z.enum(FREE_WHEN), areaSlug: area, audience: z.array(handle).min(1).max(60),
+    when: z.enum(FREE_WHEN), areaSlug: area, audience: z.array(handle).min(1).max(MAX_FREE_FRIENDS),
   }),
   z.strictObject({ action: z.literal("withdraw"), handle, expected: z.uuid() }),
 ]);

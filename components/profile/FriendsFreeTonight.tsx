@@ -1,14 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { Button } from "@/components/ui/button";
 import { freeDateLabel, freeMatches, type AvailabilityBoard } from "@/lib/friendAvailability";
 import { displayHandle } from "@/lib/handleDisplay";
-import { useFriendAvailability } from "@/components/profile/useFriendAvailability";
+import { useFriendAvailability, useFriendSheet } from "@/components/profile/useFriendAvailability";
 
 import "./friendAvailability.css";
 
@@ -37,17 +36,15 @@ export function FriendAvailability({ viewerHandle, matchesOnly = false }: { view
 function AvailabilityRow({ board, matchesOnly, refresh }: {
   board: AvailabilityBoard; matchesOnly: boolean; refresh: () => void;
 }) {
-  const [sheet, setSheet] = useState<"share" | "plan" | null>(null);
+  const { sheet, trigger, close } = useFriendSheet();
   const match = freeMatches(board)[0];
   if (matchesOnly && !match) return null;
-  const free = board.friends.filter(friend => friend.free).sort((a, b) => a.free!.days[0]!.localeCompare(b.free!.days[0]!));
-  const shown = match?.friends ?? free;
+  const day = match?.day ?? board.friends.flatMap(friend => friend.free?.days ?? []).sort()[0];
+  const shown = match?.friends ?? (day ? board.friends.filter(friend => friend.free?.days.includes(day)) : []);
   const first = shown[0];
-  const day = match?.day ?? first?.free?.days[0];
   const when = day === board.today ? "tonight" : day ? freeDateLabel(day) : "";
   const heading = first ? (shown.length === 1 ? displayHandle(first.handle) + " is" : `${shown.length} friends are`) + " free " + when
     : board.mine ? "You’re free " + board.mine.days.map(freeDateLabel).join(", ") : "Who’s free?";
-  const close = () => setSheet(null);
   return (
     <section className="friendFree" aria-label="Friends’ plans">
       <div className="friendFree__lead">
@@ -56,10 +53,10 @@ function AvailabilityRow({ board, matchesOnly, refresh }: {
         <strong>{heading}</strong>
       </div>
       <div className="friendFree__actions">
-        {!matchesOnly && <Button variant={match ? "ghost" : "secondary"} shape="pill" onClick={() => setSheet("share")}>
+        {!matchesOnly && <Button variant={match ? "ghost" : "secondary"} shape="pill" {...trigger("share")}>
           {board.mine ? "Edit availability" : "I’m free"}
         </Button>}
-        {match && <Button shape="pill" onClick={() => setSheet("plan")}>Plan together</Button>}
+        {match && <Button shape="pill" {...trigger("plan")}>Plan together</Button>}
       </div>
       {sheet === "share" && <ChoiceSheet key={board.mine?.revision ?? board.today} board={board} onClose={close} onSaved={refresh} />}
       {sheet === "plan" && match && <PlanSheet viewer={board.viewer} board={board} onClose={close} onStale={refresh} />}

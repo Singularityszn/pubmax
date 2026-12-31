@@ -80,14 +80,14 @@ export default function PlanInviteMates({ state, inviteToken, link, open, voting
 
 function useInviteChoices(state: PlanState, mates: Mates, group: string[] | undefined, invited: ReadonlySet<string>) {
   const day = londonDayKey(Date.parse(state.plan.startTime));
-  const { proposed, eligible, changed } = useFriendPlanRecipients({ planId: state.plan.id }, day);
+  const { proposed, eligible, changed, retry: checkFriends } = useFriendPlanRecipients({ planId: state.plan.id }, day);
   const initial = eligible.map(friend => friend.handle);
   const choices: Mates = group ? { kind: "ready", handles: group } : proposed.length && mates.kind === "ready"
     ? { kind: "ready", handles: [...initial, ...mates.handles.filter(name => !proposed.includes(name))] } : mates;
   const [edited, setPicked] = useState<readonly string[] | null>(null);
   const picked = choices.kind === "ready" ? (edited ?? initial).filter(name => choices.handles.includes(name) && !invited.has(name)) : [];
   const sourceFor = (mate: string) => group ? undefined : eligible.find(friend => friend.handle === mate)?.source;
-  return { choices, picked, setPicked, changed, sourceFor };
+  return { choices, picked, setPicked, changed: !group && changed, sourceFor, checkFriends };
 }
 
 function useMates(): [Mates, () => void] {
@@ -200,7 +200,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
   const people = group?.kind === "group" && group.memberHandles && handle
     ? groupNightView({ id: group.id, kind: group.kind, title: group.title ?? null, handles: group.memberHandles }, handle, group.memberHandles)
     : null;
-  const { choices, picked, setPicked, changed, sourceFor } = useInviteChoices(state, mates, people?.invitees, invited);
+  const { choices, picked, setPicked, changed, sourceFor, checkFriends } = useInviteChoices(state, mates, people?.invitees, invited);
   const replies = useReplies(inviteToken);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
@@ -257,7 +257,10 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
     setPicked(missed);
     setBusy(false);
     if (sent.length) setSaid(`Invited ${mateNames(sent)}.`);
-    if (missed.length) setProblem(`Couldn’t invite ${mateNames(missed)}. Try again, or send them the link.`);
+    if (missed.some(sourceFor)) {
+      checkFriends();
+      setProblem("Couldn’t confirm every invite. Check who’s free.");
+    } else if (missed.length) setProblem(`Couldn’t invite ${mateNames(missed)}. Try again, or send them the link.`);
   }
 
   function whatsapp() {
@@ -354,7 +357,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
           <p>Only the people you tick get a message.</p>
           <Link<string> className="nightAction" prefetch={false} href={planChatHref(people.groupId, state.plan.id)}>Open the chat</Link>
         </> : null}
-        {!people && changed && <p role="status">Availability changed. Check your choices.</p>}
+        {changed && <p role="status">Availability changed. Check your choices.</p>}
         <MateList mates={choices} previous={previous} fromGroup={!!people} picked={picked} invited={invited} busy={busy} onToggle={toggle} onRetry={retryMates} />
       </> : null}
     </NightSheet>

@@ -5,10 +5,10 @@ import { FriendArea, PickFriends } from "@/components/profile/FriendFields";
 import { Button } from "@/components/ui/button";
 import { ChipChoice } from "@/components/ui/chip";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
-import { signedInActionFetch } from "@/lib/authedFetch";
+import { compositeActionSignal, signedInActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import {
-  AVAILABILITY_PATH, FREE_WHEN, freeDateLabel, freeDays,
+  AVAILABILITY_PATH, FREE_WHEN, MAX_FREE_FRIENDS, freeDateLabel, freeDays,
   type AvailabilityBoard, type AvailabilityChange, type FreeWhen,
 } from "@/lib/friendAvailability";
 import { tryGetNightArea } from "@/lib/nightAreas";
@@ -43,7 +43,7 @@ export default function FriendChoiceSheet({ board, onClose, onSaved }: {
       : { ...common, action, today, when, areaSlug: area, audience: picked };
     try {
       const result = await signedInActionFetch(AVAILABILITY_PATH, {
-        method: "PUT", signal: AbortSignal.any([account, AbortSignal.timeout(8_000)]),
+        method: "PUT", signal: compositeActionSignal([account, AbortSignal.timeout(8_000)]),
         headers: { "content-type": "application/json" }, body: JSON.stringify(request),
       });
       const body: unknown = await result?.json();
@@ -72,7 +72,7 @@ export default function FriendChoiceSheet({ board, onClose, onSaved }: {
       </div>
       <p aria-live="polite">{days.map(freeDateLabel).join(", ")} · London time</p>
       <FriendArea area={area} onChange={setArea} />
-      <PickFriends label="Only these friends can see it" friends={friends} picked={picked} onPick={setAudience} limit={60} />
+      <PickFriends label="Only these friends can see it" friends={friends} picked={picked} onPick={setAudience} limit={MAX_FREE_FRIENDS} />
       <p className="friendFree__hint">Clears at midnight after {freeDateLabel(days[days.length - 1]!)}.</p>
     </NightSheet>
   );
