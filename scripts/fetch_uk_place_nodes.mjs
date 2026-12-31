@@ -40,7 +40,7 @@ let observedAt = "";
 for (let band = 0; band + 1 < edges.length; band += 1) {
   if (band > 0) await sleep(INTER_CHUNK_DELAY_MS);
   const box = `${edges[band]},${west},${edges[band + 1]},${east}`;
-  const raw = await fetchOverpass(`[out:json][timeout:${QUERY_TIMEOUT_S}];node["place"~"^(${KINDS.join("|")})$"]["name"](${box});out body;`, { url: SOURCE_URL });
+  const raw = await fetchOverpass(`[out:json][timeout:${QUERY_TIMEOUT_S}];node["place"~"^(${KINDS.join("|")})$"]["name"](${box});out body;`, { endpoint: SOURCE_URL.href });
   const kept = raw.elements.flatMap(placeRow);
   places.push(...kept);
   const stamp = String(raw.osm3s?.timestamp_osm_base ?? "");

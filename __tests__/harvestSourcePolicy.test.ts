@@ -104,8 +104,8 @@ describe("every source is a decision with evidence", () => {
     });
     vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const url = openDataSourceUrl("osm-overpass-place-nodes", "/api/interpreter");
-      const read = expect(fetchOverpass("query", { url })).rejects.toThrow(/504/);
+      const { href: endpoint } = openDataSourceUrl("osm-overpass-place-nodes", "/api/interpreter");
+      const read = expect(fetchOverpass("query", { endpoint })).rejects.toThrow(/504/);
       await vi.runAllTimersAsync();
       await read;
       expect(asked.length).toBeGreaterThan(1);
