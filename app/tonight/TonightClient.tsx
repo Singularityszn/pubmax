@@ -2,6 +2,7 @@
 
 import { ukPlaceMapUrl, type UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -42,7 +43,6 @@ import { useVibesSocial } from "./useVibesSocial";
 import { useTonightPlaces } from "./useTonightPlaces";
 import OfferFinder from "./LazyOfferFinder";
 import PubDayFacts, { usePubTonightEvents } from "./PubDayFacts";
-import TonightDestinationPicker from "./TonightDestinationPicker";
 import { useVibesNights } from "./useVibesNights";
 import { VibesPhotos, type PubPhotos } from "./VibesCover";
 import type { VibesWalk } from "@/lib/vibesWalks";
@@ -51,6 +51,8 @@ import VibesNightRow, { hasInvitation } from "./VibesNightRow";
 import VibesNightsWait, { useNightsWait } from "./VibesNightsWait";
 import { VibesCrawlRow, VibesListingRow } from "./VibesPickRow";
 import "./vibes.css";
+
+const TonightDestinationPicker = dynamic(() => import("./TonightDestinationPicker"), { loading: () => <p role="status">Loading areas…</p> });
 
 export type InitialVibesListings = { hostEnabled?: boolean; whatsOn: LoadWhatsOnResult | null; out: TonightOutAnswer; renderedAt: number };
 const LABELS = { deal: "Offers", crawls: "Pub crawls", quiz: "Pub quiz", music: "Live music", sport: "Sport", christmas: "Christmas", event: "Events" };
