@@ -1,5 +1,4 @@
 import type PubPalVoiceSession from "@/components/pubpal/PubPalVoiceSession";
-import { installPalVoiceAudio } from "@/components/pubpal/palVoiceAudioUnlock";
 
 export type PalVoiceSessionComponent = typeof PubPalVoiceSession;
 
@@ -11,8 +10,11 @@ let loading: Promise<PalVoiceSessionComponent> | null = null;
  * fetches it again.
  */
 export function loadPalVoiceSession(): Promise<PalVoiceSessionComponent> {
-  installPalVoiceAudio();
-  loading ??= import("@/components/pubpal/PubPalVoiceSession").then(
+  // The audio is in place before the SDK loads. Every page holds this file, so it only points at both.
+  loading ??= import("@/components/pubpal/palVoiceAudioUnlock").then((audio) => {
+    audio.installPalVoiceAudio();
+    return import("@/components/pubpal/PubPalVoiceSession");
+  }).then(
     (module) => module.default,
     (error: unknown) => {
       loading = null;
