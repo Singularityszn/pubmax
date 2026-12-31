@@ -7,9 +7,9 @@ import StartPlanLink from "@/components/plan/StartPlanLink";
 import { Button } from "@/components/ui/button";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import type { CityId } from "@/lib/cities";
+import { formatGbp } from "@/lib/formatGbp";
 import { finishFrom, lineReach, type LineCrawlStop } from "@/lib/lineCrawls";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
-import { formatPrice } from "@/lib/venues";
 
 /** The stretch of a line a night covers: its stops, what a pint at each costs, and the door to the planner. */
 export default function LineCrawlPicker({ lineName, city, routes, stops, start }: {
@@ -24,7 +24,7 @@ export default function LineCrawlPicker({ lineName, city, routes, stops, start }
     const stop = stops[position];
     return stop?.pub ? [{ ...stop.pub, stop: stop.name }] : [];
   });
-  const cost = formatPrice(pubs.reduce((sum, { price }) => sum + price, 0));
+  const cost = formatGbp(pubs.reduce((sum, { price }) => sum + price, 0));
 
   return (
     <section aria-label="Your crawl">
@@ -62,7 +62,7 @@ export default function LineCrawlPicker({ lineName, city, routes, stops, start }
             href={`/pubs/${encodeURIComponent(pub.id)}` as Route}
             title={pub.name}
             meta={`${pub.stop}. ${pub.detail}`}
-            trailing={formatPrice(pub.price)}
+            trailing={formatGbp(pub.price)}
           />
         ))}
       </RowList>
