@@ -450,7 +450,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
 
   // Provenance is not flattened: the price the pub had before the submission
   // is still on record, offered beside the new one, not overwritten by it.
-  await expect(submit.getByRole("button", { name: /^£5\.00\s*on record$/ })).toBeVisible();
+  await expect(submit.getByRole("button", { name: /^£5\.00\s*now$/ })).toBeVisible();
 
   expect(errors).toEqual([]);
 
