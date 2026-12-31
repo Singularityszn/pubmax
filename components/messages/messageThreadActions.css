@@ -245,3 +245,38 @@
     color: var(--ink);
   }
 }
+
+.groupChatHome {
+  border: none;
+  background: transparent;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.groupChatHome > svg {
+  flex: none;
+}
+
+.groupChatPicks, .groupChatPick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.groupChatPicksHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.groupChatPicks h3 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.groupChatPick .messagePubCard {
+  width: 100%;
+}

@@ -1,0 +1,75 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useReducer, useRef } from "react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { readProviderAccountSignal } from "@/lib/authProviderRevision";
+import { canInviteGroup } from "@/lib/groupNightView";
+import { groupPickStep } from "@/lib/groupPicks";
+import { newMessageClientId } from "@/lib/messageComposer";
+import { conversationRowName } from "@/lib/messages";
+import { invalidateMessagesInbox, readMessagesInbox } from "@/lib/messagesInboxClient";
+import { sendPubToChat } from "@/lib/sendPubMessage";
+
+export default function SavePubToGroup({ viewer, account, venueId, name, onClose }: {
+  viewer: string; account: string; venueId: string; name: string; onClose: () => void;
+}) {
+  const router = useRouter();
+  const [state, dispatch] = useReducer(groupPickStep, { step: "loading" });
+  const sending = useRef<AbortController | null>(null);
+  useEffect(() => () => sending.current?.abort(), []);
+  useEffect(() => {
+    if (state.step !== "loading") return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, readProviderAccountSignal()]);
+    void readMessagesInbox(account, viewer, signal).then(read => {
+      if (signal.aborted) return;
+      if (read.status !== 200 || read.degraded) dispatch({ type: "error" });
+      else dispatch({ type: "loaded", groups: read.conversations.filter(chat => canInviteGroup(chat, viewer)) });
+    }).catch(() => { if (!signal.aborted) dispatch({ type: "error" }); });
+    return () => controller.abort();
+  }, [account, viewer, state.step]);
+
+  async function send() {
+    if (sending.current || (state.step !== "confirm" && state.step !== "retry")) return;
+    const controller = sending.current = new AbortController();
+    const signal = AbortSignal.any([controller.signal, readProviderAccountSignal(), AbortSignal.timeout(15_000)]);
+    dispatch({ type: "send" });
+    const result = await sendPubToChat({ viewer, conversationId: state.chat.id, venueId, clientMessageId: state.key, signal });
+    if (controller.signal.aborted || (signal.aborted && signal.reason?.name !== "TimeoutError")) return;
+    if (result.outcome === "sent") {
+      invalidateMessagesInbox(viewer);
+      router.push(`/messages/${encodeURIComponent(result.conversationId)}`);
+      return;
+    }
+    sending.current = null;
+    dispatch({ type: "retry", message: result.outcome === "unsure" ? "They may have it. Trying again won’t send it twice." : result.error });
+  }
+
+  return (
+    <div className="groupPickForm">
+      {state.step === "loading" && <p role="status">Loading groups…</p>}
+      {state.step === "unavailable" && <>
+        <p role="alert">Couldn’t load your groups.</p>
+        <Button variant="secondary" onClick={() => dispatch({ type: "read" })}>Try again</Button>
+      </>}
+      {state.step === "choose" && <>
+        {state.groups.length ? <strong>Choose a group</strong> : <p>No group chats yet. <Link href="/messages">Open messages</Link></p>}
+        {state.groups.map(chat => (
+          <Button key={chat.id} variant="secondary" onClick={() => dispatch({ type: "pick", id: chat.id, key: newMessageClientId() })}>
+            {conversationRowName(chat, viewer)}
+          </Button>
+        ))}
+      </>}
+      {"chat" in state && <>
+        <p>Send <strong>{name}</strong> to <strong>{conversationRowName(state.chat, viewer)}</strong>?</p>
+        {state.step === "retry" && <p role="alert">{state.message}</p>}
+        <Button disabled={state.step === "sending"} onClick={() => void send()}>
+          {state.step === "sending" ? "Sending…" : state.step === "retry" ? "Try again" : "Send to group"}
+        </Button>
+      </>}
+      <Button variant="ghost" disabled={state.step === "sending"} onClick={onClose}>Cancel</Button>
+    </div>
+  );
+}

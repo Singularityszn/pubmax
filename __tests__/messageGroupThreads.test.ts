@@ -10,6 +10,8 @@
 // membership is still its own pair columns, nothing was backfilled into the
 // members table, and every refusal a 1:1 made it still makes.
 
+import { groupPicks } from "@/lib/groupPicks";
+import type { MessageDTO } from "@/lib/messages";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -289,4 +291,22 @@ describe("the group door", () => {
     const res = await post({ action: "open-group", handle: "ken", participants: ["sam", "jen"] });
     expect(res.status).toBe(401);
   });
+});
+
+it("counts distinct senders for the same resolved pub without restoring hidden messages or other chats", () => {
+  const card = { venueId: "venue-angel", name: "The Angel", area: "Islington", priceGbp: null, mapUrl: "/map" } as const;
+  const shared: MessageDTO = {
+    id: "a", conversationId: "group", senderHandle: "ken", createdAt: "2026-12-01", read: true, flagged: false, body: "",
+    attachment: { kind: "venue", venueId: "old-angel", card },
+  };
+  const result = groupPicks("group", [
+    shared, { ...shared, id: "b", senderHandle: "KEN" },
+    { ...shared, id: "c", senderHandle: "tom", attachment: { kind: "venue", venueId: card.venueId, card } },
+    { ...shared, id: "d", senderHandle: "ana", flagged: true },
+    { ...shared, id: "e", senderHandle: "sue", unsent: true },
+    { ...shared, id: "f", senderHandle: "sam", conversationId: "other" },
+    { ...shared, id: "g", senderHandle: "jo", attachment: { kind: "venue", venueId: "closed", card: null } },
+  ]);
+  expect(result.places).toEqual([{ card, people: new Set(["ken", "tom"]) }]);
+  expect(result.nights).toEqual([]);
 });
