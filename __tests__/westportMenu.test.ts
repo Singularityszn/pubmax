@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { basePubMenu } from "@/lib/harvestOverlayPrices.server";
 import { iePriceBundleRowsFor } from "@/lib/iePriceBundle.server";
+import { iePriceRow } from "@/lib/iePriceRow";
 import { menuBasketItems } from "@/lib/menuBasket";
 import { hasReviewedMenuName } from "@/lib/reviewedMenuNames";
 import { isAuthoritativeBundleRow } from "@/lib/ukPriceBundle";
@@ -15,7 +17,7 @@ it("keeps the two Westport menus distinct and every serving available in the bas
   const { rows } = await iePriceBundleRowsFor(venue);
   const drinks = basePubMenu(venue, rows);
   const basket = menuBasketItems(venue, [], drinks);
-  expect(rows).toHaveLength(267);
+  expect(rows).toHaveLength(268);
   expect(drinks).toHaveLength(rows.length);
   expect(basket).toHaveLength(rows.length);
   expect(new Set(basket.map((entry) => entry.id)).size).toBe(rows.length);
@@ -31,6 +33,31 @@ it("keeps the two Westport menus distinct and every serving available in the bas
     expect.objectContaining({ name: "Maschio dei Cavalieri Prosecco", servingSize: "Quarter bottle", priceGbp: 9 }),
     expect.objectContaining({ name: "Bulmers Pint Bottle", servingSize: "568ml bottle", priceGbp: 6.9 }),
   ]));
+});
+
+it("gives the two €15 Martini choices separate basket entries", async () => {
+  const { rows } = await iePriceBundleRowsFor(venue);
+  const basket = menuBasketItems(venue, [], basePubMenu(venue, rows));
+  const martinis = basket.filter((d) => d.name === "Gin Martini" || d.name === "Vodka Martini");
+  expect(martinis).toHaveLength(2);
+  expect(new Set(martinis.map((d) => d.id)).size).toBe(2);
+  expect(martinis.every((d) => d.unitPence === 1500 && d.evidence.url === menu)).toBe(true);
+});
+
+it("keeps the six hot specials under their own heading on page 14", () => {
+  const full = readFileSync("data/ie_prices/batches/2026-12-31-westport-cobblers.jsonl", "utf8");
+  const drinks = full.trim().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
+  const specials = drinks.filter((r) => r.sourceSection === "Liqueur coffees / Hot ones");
+  expect(specials.map((r) => r.drinkLabel)).toEqual([
+    "Irish Coffee", "Baileys Coffee", "French Coffee", "Calypso Coffee", "Hot Whiskey", "Hot Port",
+  ]);
+  for (const item of specials) {
+    expect(iePriceRow(item)).not.toBeNull();
+    for (const patch of [
+      { sourcePage: 13 }, { venueId: "venue-ie-n1" }, { sourceUrl: dessert }, { priceEur: 5 },
+      { servingSize: "Pint" }, { terms: "With dinner only" }, { sourceSection: "Hot ones after 9pm" },
+    ]) expect(iePriceRow({ ...item, ...patch })).toBeNull();
+  }
 });
 
 it("uses the printed Westport beer pints without counting halves, bottles, cider or zero alcohol", async () => {
