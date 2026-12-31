@@ -26,9 +26,9 @@ describe("last-ride client cache", () => {
       vi.setSystemTime(start - 30_000);
       const venue = ["london", 51.5, -0.12] as const;
       const fetchSpy = vi.spyOn(global, "fetch")
-        .mockResolvedValueOnce(Response.json({ trains: [{ clock: "00:10" }] }))
-        .mockResolvedValueOnce(Response.json({ trains: [{ clock: "00:10" }] }))
-        .mockResolvedValueOnce(Response.json({ trains: [] }))
+        .mockResolvedValueOnce(Response.json({ generatedAt: new Date().toISOString(), trains: [{ clock: "00:10" }] }))
+        .mockResolvedValueOnce(Response.json({ generatedAt: new Date().toISOString(), trains: [{ clock: "00:10" }] }))
+        .mockResolvedValueOnce(Response.json({ generatedAt: new Date(start).toISOString(), trains: [] }))
         .mockRejectedValueOnce(new Error("offline"));
       prefetchLastRide(...venue);
       vi.setSystemTime(start - 1);
@@ -50,6 +50,7 @@ describe("last-ride client cache", () => {
     vi.spyOn(global, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
+          generatedAt: new Date().toISOString(),
           station: { name: "Westminster" },
           trains: [],
           departures: [
@@ -78,7 +79,7 @@ describe("last-ride client cache", () => {
       .spyOn(global, "fetch")
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ station: { name: "Temple" }, trains: [] }), {
+        new Response(JSON.stringify({ generatedAt: new Date().toISOString(), station: { name: "Temple" }, trains: [] }), {
           status: 200,
         }),
       );

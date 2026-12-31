@@ -1,4 +1,4 @@
-import { serviceDayEnd } from "@/lib/tflDailyTimetable";
+import { currentTrainService, serviceDayEnd } from "@/lib/tflDailyTimetable";
 import type { CityId } from "@/lib/cities";
 import {
   lastRideFetchUrl,
@@ -25,7 +25,7 @@ function trimCache(): void {
   }
 }
 
-function fetchLastRide(url: string, end: number): Promise<LastRidePayload> {
+function fetchLastRide(url: string, end: number, cityId: CityId): Promise<LastRidePayload> {
   return fetch(url)
     .then((response) =>
       response.ok
@@ -33,7 +33,9 @@ function fetchLastRide(url: string, end: number): Promise<LastRidePayload> {
         : Promise.reject(new Error(String(response.status))),
     )
     .then((data: LastRidePayload) => {
-      if (Date.now() >= end) throw new Error("Service day changed");
+      if (cityId === "london" ? !currentTrainService(data.generatedAt, end) : Date.now() >= end) {
+        throw new Error("Service day changed");
+      }
       return data;
     });
 }
@@ -67,7 +69,7 @@ export function loadStableLastRide(
   }
   if (cached) stableResultCache.delete(url);
 
-  const promise = fetchLastRide(url, end)
+  const promise = fetchLastRide(url, end, cityId)
     .then(stablePayload)
     .catch((error: unknown) => {
       if (stableResultCache.get(url)?.promise === promise) stableResultCache.delete(url);
@@ -90,7 +92,7 @@ export function loadLastRide(
   const pending = liveRequests.get(key);
   if (pending) return pending;
 
-  const promise = fetchLastRide(url, end).finally(() => {
+  const promise = fetchLastRide(url, end, cityId).finally(() => {
     if (liveRequests.get(key) === promise) liveRequests.delete(key);
   });
   liveRequests.set(key, promise);

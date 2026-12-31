@@ -71,6 +71,8 @@ import type {
   PlanStopDTO,
 } from "@/lib/plan";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import { currentTrainService } from "@/lib/tflDailyTimetable";
+import { useTrainServiceDay } from "@/lib/useTrainServiceDay";
 import { lastRideFetchUrl } from "@/lib/lastRide";
 import { useNightModeEndingOwner } from "@/lib/nightModeHandoff";
 import type { NightAreaSlug } from "@/lib/nightAreas";
@@ -501,6 +503,7 @@ function NightModeSheet({
     venueId: string;
     data: LastTrainSlim;
   } | null>(null);
+  const serviceEnd = useTrainServiceDay(() => setLastTrain(null));
   const [dragY, setDragY] = useState(0);
   const dragStart = useRef<number | null>(null);
   // Track the live drag distance in a ref too: a fast pointer-up can fire before
@@ -749,20 +752,17 @@ function NightModeSheet({
     const venueId = currentCoord.id;
     const url = lastRideFetchUrl("london", currentCoord.lat, currentCoord.lng);
     if (!url) return;
-    let active = true;
     const controller = new AbortController();
     fetch(url, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((body: LastTrainSlim | null) => {
-        if (active)
-          setLastTrain(body && body.station ? { venueId, data: body } : null);
+        if (controller.signal.aborted) return;
+        const valid = body?.station && currentTrainService(body.generatedAt, serviceEnd);
+        setLastTrain(valid ? { venueId, data: body } : null);
       })
       .catch(() => undefined);
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [currentCoord]);
+    return () => controller.abort();
+  }, [currentCoord, serviceEnd]);
 
   // Fire night_mode_active once per plan per mount-session, when the card has a
   // real plan to show (R3 metrics rail — event already typed in lib/analytics).

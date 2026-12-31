@@ -26,6 +26,13 @@ export function serviceDayEnd(now: Date): number {
   return londonWallTimeToUtcMs(year, month, day + 1, SERVICE_DAY_ROLLBACK_HOUR);
 }
 
+/** A reply can spend the service boundary in transit or in a browser snapshot. */
+export function currentTrainService(generatedAt: string | undefined, end: number): boolean {
+  if (!generatedAt || Date.now() >= end) return false;
+  const generated = new Date(generatedAt);
+  return Number.isFinite(generated.getTime()) && serviceDayEnd(generated) === end;
+}
+
 /** The service day that `now` is in, and when TfL must have built a "Daily" timetable for it. */
 export function dailyTimetableDay(now: Date): DailyTimetableDay {
   const { year, month, day } = serviceDate(now);
