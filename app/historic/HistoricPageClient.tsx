@@ -127,7 +127,7 @@ function HistoricPane({
           </div>
           <div>
             <dt>Listed buildings</dt>
-            <dd><Link href={LISTED_PATH}>{summary.listed}</Link></dd>
+            <dd><Link<string> href={LISTED_PATH}>{summary.listed}</Link></dd>
           </div>
         </dl>
         {summary.oldest ? (
