@@ -1,11 +1,15 @@
 import { nearDrinkUrl, type NearDrinkArea, type NearDrinkId } from "@/lib/nearDrinks";
+import { discardBody } from "@/lib/responseBody";
 
 const READ_LIMIT_MS = 12_000;
 const reads = new Map<string, Promise<NearDrinkArea>>();
 
 async function readArea(url: string): Promise<NearDrinkArea> {
   const response = await fetch(url, { signal: AbortSignal.timeout(READ_LIMIT_MS) });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok) {
+    discardBody(response);
+    throw new Error(`HTTP ${response.status}`);
+  }
   const area = await response.json() as NearDrinkArea;
   if (!Array.isArray(area?.pubs) || !Array.isArray(area.cells)) throw new Error("Unexpected drink prices");
   return area;
