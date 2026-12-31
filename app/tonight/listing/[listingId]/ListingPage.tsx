@@ -37,14 +37,16 @@ export default function ListingPage({ listing, event, pubs = [], imports }: { li
   const displayTitle = vibesListingDisplayTitle(row.title, row.startsAt ?? row.startsDate);
   return <main className="listingPage" aria-labelledby="listing-title">
     <ListingToolbar title={row.title} href={href} />
-    {photo.scope === "pub" ? <div className="listingCover"><LandingPhoto resolved={photo} sizes="(max-width: 768px) 100vw, 640px" priority /></div>
-      : <ListingCover name={venue?.name ?? row.placeName} imageUrl={venue?.imageUrl} />}
     <header className="listingHead">
-      <h1 id="listing-title">{displayTitle}</h1>
-      <p className="listingDate">{dateLine}</p>
+      {photo.scope === "pub" ? <div className="listingCover"><LandingPhoto resolved={photo} sizes="(max-width: 768px) 100vw, 640px" priority /></div>
+        : <ListingCover name={venue?.name ?? row.placeName} imageUrl={venue?.imageUrl} />}
+      <div className="listingSummary">
+        <h1 id="listing-title">{displayTitle}</h1>
+        <p className="listingDate">{dateLine}</p>
+      </div>
     </header>
-    <ListingActions title={row.title} href={href} occurrence={occurrence} sourceHref={sourceHref} pubHref={venue ? `/pubs/${encodeURIComponent(venue.id)}` as Route : null} />
-    {planEvent && <ListingPlan key={planEvent.id + planEvent.startsAt} event={planEvent} area={venueNightArea(venue ?? undefined, "london")}
+    <ListingActions href={href} occurrence={occurrence} sourceHref={sourceHref} canPlan={Boolean(planEvent)} />
+    {planEvent && <ListingPlan showBookingNote={!occurrence} key={planEvent.id + planEvent.startsAt} event={planEvent} area={venueNightArea(venue ?? undefined, "london")}
       pubs={listing.meeting?.pubs ?? pubs} renderedAt={listing.renderedAt} />}
     <section className="listingBlock" aria-labelledby="listing-where">
       <h2 id="listing-where">Where</h2>
@@ -64,6 +66,7 @@ export default function ListingPage({ listing, event, pubs = [], imports }: { li
       </Link>
     </div>
     <footer className="listingBlock listingSource">
+      {!venue && <Link href="/feedback" prefetch={false}>Report a problem</Link>}
       <p>Listed by {sourceHref ? <a href={sourceHref} target="_blank" rel="noopener noreferrer">{source.label}</a> : source.label} · {new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric" }).format(new Date(row.observedAt))}</p>
       {row.confidence === "derived" ? <p>This screening isn&rsquo;t confirmed. Check with the pub before you go.</p> : null}
       {row.kind === "sport" ? <FootballDataCredit rowId={row.id} /> : null}

@@ -25,7 +25,8 @@ function MeetingChoice({ choice, label, checked, select }: {
   </label>;
 }
 
-export default function ListingPlan({ event, pubs, renderedAt, area }: {
+export default function ListingPlan({ event, pubs, renderedAt, area, showBookingNote = true }: {
+  showBookingNote?: boolean;
   event: Omit<PublicVibesDate, "url" | "sourceUrl">; pubs: NearbyPub[]; renderedAt: number; area: NightAreaSlug | null;
 }) {
   const router = useRouter();
@@ -70,9 +71,9 @@ export default function ListingPlan({ event, pubs, renderedAt, area }: {
       </select>
     </label>}
     {laterId && !last && <p role="status">The later pub changed. It won’t be added unless you select it again.</p>}
-    {!after && <p className="listingMuted">{event.endsAt ? "No pubs nearby for after." : "No finish time listed, so there’s no pub for after."}</p>}
+    {!after && <p className="listingMuted">{event.endsAt ? "No pubs nearby for after." : "No finish time listed."}</p>}
     <Button onClick={start} type="button">Plan this</Button>
-    <p className="listingMuted">This doesn’t book a place.</p>
+    {showBookingNote && <p className="listingMuted">This doesn’t book a place.</p>}
     {notice && <p role="status">{notice}</p>}
   </section>;
 }
