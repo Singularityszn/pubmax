@@ -576,8 +576,15 @@ it("keeps all 31 Lant Street wine list prices and compares only the 12 Clapham b
   expect(venueMenuNote(gladstone)).toContain("125ml");
 });
 
-it("limits an operator's printed details to the corresponding wine or pour", () => {
+it("limits an operator's printed details to the corresponding drink", () => {
   const cache = new Map<string, string | null>();
+  const spritz = { drinkLabel: "Negroni Spritz", printedStyle: "Spritzes" };
+  expect(operatorBundleDrinkFields(spritz, "cocktail", cache))
+    .toMatchObject({ drinkSubtype: "cocktail-spritz", printedStyle: "Spritzes" });
+  expect(operatorBundleDrinkFields({ drinkLabel: "Negroni" }, "cocktail", cache))
+    .toMatchObject({ drinkSubtype: "cocktail-classic" });
+  expect(operatorBundleDrinkFields({ drinkLabel: "Rioja", printedStyle: "Spritzes" }, "wine", cache))
+    .toEqual({ drinkLabel: "Rioja", drinkSubtype: "wine-red" });
   const whiskey = { drinkLabel: "Redbreast 12 Cask Strength", printedStyle: "Single Pot Still" };
   expect(operatorBundleDrinkFields(whiskey, "whisky", cache)).toMatchObject({
     drinkSubtype: "whisky-irish", printedStyle: "Single Pot Still",
