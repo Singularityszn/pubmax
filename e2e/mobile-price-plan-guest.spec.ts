@@ -129,7 +129,7 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
       }
       await route.scrollIntoViewIfNeeded();
       for (const name of lockedNames) await expect(route.getByText(name, { exact: true })).toBeVisible();
-      await route.getByRole("link", { name: "Open on the map", exact: true }).first().click({ trial: true, timeout: 1_000 });
+      await route.getByRole("link", { name: "See map", exact: true }).first().click({ trial: true, timeout: 1_000 });
       await expect(guest.getByRole("dialog")).toHaveCount(0);
     }).toPass({ timeout: 20_000 });
     await expect(route).toBeInViewport();

@@ -139,7 +139,7 @@ function useReceiptRead(planId: string, userId: string, accessToken: string, cap
 function Receipt({ receipt, headingRef }: { receipt: NightReceipt; headingRef: Ref<HTMLHeadingElement> }) {
   return (
     <section className="planNightReceipt" aria-labelledby="plan-night-receipt-title" data-testid="plan-night-receipt">
-      <h2 ref={headingRef} tabIndex={-1} id="plan-night-receipt-title" className="planNightReceipt__title">Receipt</h2>
+      <h2 ref={headingRef} tabIndex={-1} id="plan-night-receipt-title" className="planNightReceipt__title">Your receipt</h2>
       <p className="planNightReceipt__name">{receipt.title}</p>
       {receipt.plannedFor ? (
         <p className="planNightReceipt__when">
@@ -216,7 +216,7 @@ function OwnerReceipt({ planId, userId, accessToken }: { planId: string; userId:
       <p className="sr-only" role="status" data-testid="plan-night-receipt-status">{status}</p>
       {receipt ? <Receipt receipt={receipt} headingRef={headingRef} /> : unavailable ? (
         <section className="planNightReceipt" aria-labelledby="plan-night-receipt-title" data-pending={busy}>
-              <h2 id="plan-night-receipt-title" className="planNightReceipt__title">Receipt</h2>
+              <h2 id="plan-night-receipt-title" className="planNightReceipt__title">Your receipt</h2>
           <p aria-hidden="true">{status}</p>
           <div><Button variant="secondary" aria-disabled={busy} aria-busy={busy} onClick={() => {
             if (busy) return;
