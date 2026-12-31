@@ -386,7 +386,7 @@ function AudienceField({ draft, nameHidden, onDraft }: { draft: Draft; nameHidde
           onChange={(event) => onDraft({ ...draft, visibility: event.currentTarget.value as Draft["visibility"] })}
         >
           <option value="private">Private</option>
-          <option value="friends">Friends</option>
+          <option value="friends">Mates</option>
           <option value="public">Public</option>
         </select>
       </label>
@@ -406,7 +406,7 @@ function AudienceField({ draft, nameHidden, onDraft }: { draft: Draft; nameHidde
 function PostPrompts({ editing, ready, body, onChoose }: { editing: boolean; ready: boolean; body: string; onChoose: (body: string) => void }) {
   if (editing || !ready || body) return null;
   return (
-    <div className="socialComposerPrompts" aria-label="Post prompts">
+    <div className="socialComposerPrompts" role="group" aria-label="Post prompts">
       {["A pub I like", "Who's about?"].map((prompt) => (
         <button key={prompt} type="button" onClick={() => onChoose(prompt === "Who's about?" ? "Who's about? " : `${prompt}: `)}>{prompt}</button>
       ))}

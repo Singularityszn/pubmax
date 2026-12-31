@@ -105,12 +105,12 @@ function useTabRead<K extends MyListTab>(tab: K, handle: string | null) {
   };
 }
 
-function RobinEmpty({ title, line, action }: { title: string; line: string; action: ReactNode }) {
+function RobinEmpty({ title, line, action }: { title: string; line?: string; action: ReactNode }) {
   return (
     <div className="myListEmpty">
       <PubRobin />
       <p className="myListEmptyTitle">{title}</p>
-      <p className="myListEmptyLine">{line}</p>
+      {line ? <p className="myListEmptyLine">{line}</p> : null}
       <div className="myListEmptyAction">{action}</div>
     </div>
   );
@@ -207,14 +207,13 @@ function Crawls({ items }: { items: SocialCrewListItemDTO[] }) {
   if (!items.length) {
     return (
       <RobinEmpty
-        title="No crawls yet"
-        line="Plans you make show here."
+        title="No plans yet"
         action={<Button asChild variant="secondary"><Link prefetch={false} href="/plan">Plan a night</Link></Button>}
       />
     );
   }
   return (
-    <RowList label="Your crawls">
+    <RowList label="Your plans">
       {items.map((crew) => (
         <RowListItem
           key={crew.crewId}
@@ -228,7 +227,7 @@ function Crawls({ items }: { items: SocialCrewListItemDTO[] }) {
   );
 }
 
-const SUBJECT: Record<MyListTab, string> = { all: "your places", been: "your ranked pubs", want: "your Want to Visit list", crawls: "your crawls" };
+const SUBJECT: Record<MyListTab, string> = { all: "your places", been: "your ranked pubs", want: "your Want to Visit list", crawls: "your plans" };
 
 function Identity({ handle }: { handle: string }) {
   const card = usePublicProfileCard(handle);

@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 
 import { act, createElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import {
@@ -9,8 +9,10 @@ import {
   type PlanStopListProps,
 } from "@/__tests__/helpers/planStopListHarness";
 import { priceStandingLabel } from "@/lib/priceTier";
+import { __resetWarmVenueDetail } from "@/lib/warmVenueDetail";
 
 planStopListHooks();
+afterEach(__resetWarmVenueDetail);
 
 describe("PlanStopList prices", () => {
   it("shows a dated drink report without adding it to a total", async () => {
@@ -274,10 +276,25 @@ describe("PlanStopList prices", () => {
     expect(dom.host!.querySelector('[role="status"]')?.textContent).toContain("£4.95 for 1 priced stop");
   });
 
-  it("prints the route's area only on stops the generator placed there", async () => {
-    await mount();
+  it("shows each pub's own location, even when a generated stop is outside the requested area", async () => {
+    const beehive = { ...generated, venueName: "The Beehive" };
+    const windmill = { ...generated, key: 4, venueId: "venue-four" };
+    const address = "407-409 Brixton Rd, London SW9 7DG, UK";
+    vi.mocked(fetch).mockImplementation(async (url) => {
+      const id = new URL(String(url), "http://localhost").pathname.split("/").pop();
+      return Response.json({ venue: { id, address: id === beehive.venueId ? address : "Clapham" } });
+    });
+    await mount({
+      stops: [beehive, picked, third, windmill],
+      venues: [
+        { id: "another-pub", name: beehive.venueName, locality: "Clapham" },
+        { id: beehive.venueId, name: beehive.venueName, borough: "Lambeth" },
+        { id: picked.venueId, name: picked.venueName, locality: "Holborn", borough: "Camden" },
+        { id: windmill.venueId, name: windmill.venueName, address: "Clapham Common South Side", borough: "Lambeth" },
+      ],
+    });
     const meta = cards().map((card) => card.querySelector(".planStop__meta")?.textContent ?? null);
-    expect(meta).toEqual(["Clapham", null, "Clapham"]);
+    expect(meta).toEqual([address, "Holborn", null, "Clapham Common South Side"]);
   });
 
   it("shows the price for a confirmed pint without its provenance in the stop", async () => {

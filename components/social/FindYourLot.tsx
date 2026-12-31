@@ -276,7 +276,7 @@ export function FindYourLotBody({
       className={compact ? "findLot findLot--compact" : "findLot"}
       aria-labelledby="find-lot-title"
     >
-      <h2 id="find-lot-title" className="findLot__title">
+      <h2 id="find-lot-title" className={searchOnly ? "findLot__title" : "srOnly"}>
         {searchOnly ? "Find a friend" : "Find friends"}
       </h2>
       <p className="findLot__body">
@@ -387,18 +387,24 @@ Try again
   );
 }
 
-export default function FindYourLot(props: Parameters<typeof FindYourLotBody>[0]) {
-  const [open, setOpen] = useState(false);
+export default function FindYourLot({ open: heldOpen, onOpenChange, ...props }: Parameters<typeof FindYourLotBody>[0] & {
+  /** Set by a search elsewhere on the page, whose answer shows in this sheet. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = heldOpen ?? ownOpen;
+  const setOpen = onOpenChange ?? setOwnOpen;
   const enabled = useSocialFriendsLaunch();
   if (!enabled) return null;
   return (
     <>
-      <button className="findLot__follow" type="button" onClick={() => setOpen(true)}>Find friends</button>
+      <button className="findLot__follow" type="button" onClick={() => setOpen(true)}>Invite friends</button>
       {open ? (
-        <StoryDialog label="Find friends" className="friendHubSheet" onClose={() => setOpen(false)}>
+        <StoryDialog label="Find or invite friends" className="friendHubSheet" onClose={() => setOpen(false)}>
           <header className="friendHubSheet__header">
-            <h2>Find friends</h2>
-            <SurfaceNav backLabel={null} homeLabel="Close find friends" onHome={() => setOpen(false)} />
+            <h2>Find or invite friends</h2>
+            <SurfaceNav backLabel={null} homeLabel="Close" onHome={() => setOpen(false)} />
           </header>
           <FindYourLotBody {...props} />
         </StoryDialog>

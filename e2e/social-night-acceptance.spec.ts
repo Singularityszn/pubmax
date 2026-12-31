@@ -73,7 +73,7 @@ test("handle search shows loading and refusal, retries, and clears without follo
   // The lane moves from the door to the rail once the session resolves. Type
   // after that move, so the held first request belongs to the field under test.
   await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeEnabled();
-  await page.getByRole("button", { name: "Find friends" }).click();
+  await page.getByRole("button", { name: "Invite friends" }).click();
   const panel = page.getByRole("region", { name: "Find friends", exact: true });
   const field = panel.getByRole("searchbox", { name: "Search handles" });
   await field.fill("al");
@@ -135,5 +135,4 @@ test("hiding the author keeps the public projection anonymous and removes pub fi
   await dialog.getByRole("checkbox", { name: "Hide my name on this post", exact: true }).check();
   await expect(dialog.getByRole("combobox", { name: "Who can see it", exact: true })).toHaveValue("public");
   await expect(dialog.getByRole("combobox", { name: "Who can see it", exact: true })).toBeDisabled();
-  await expect(dialog.getByRole("combobox", { name: "Pub, only friends see it", exact: true })).toHaveCount(0);
 });

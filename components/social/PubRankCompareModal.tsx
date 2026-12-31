@@ -10,7 +10,7 @@ import { askToRankAPub } from "@/lib/socialPubRankings";
 
 /** Opens the real ranking flow. */
 export default function PubRankCompareModal({ compact = false, canRank, unavailableReason, claimHandleHref }: {
-  /** An icon in the feed bar, rather than the card. */
+  /** A labelled icon in the feed bar, rather than the card. */
   compact?: boolean;
   canRank: boolean;
   unavailableReason: string;
@@ -29,8 +29,9 @@ export default function PubRankCompareModal({ compact = false, canRank, unavaila
     );
   }
   if (compact) return (
-    <button type="button" className="socialBarButton" aria-label="Log a pub visit" title="Log a pub visit" onClick={askToRankAPub}>
+    <button type="button" className="socialBarButton socialBarButton--labelled" title="Log a pub visit" onClick={askToRankAPub}>
       <Beer size={ICON_SIZE.large} aria-hidden="true" />
+      <span>Log visit</span>
     </button>
   );
   return (

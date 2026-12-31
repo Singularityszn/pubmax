@@ -179,7 +179,7 @@ function AccountUpdates({ account, handle, saved }: Props & { account: string })
     if (!event.currentTarget.open) { setFriends(false); setDates(false); }
   }}>
     <summary>What’s on for you</summary>
-    <p className="myListNote">Muted places stay muted. Muted friends are muted until you leave. Nobody is told.</p>
+    <p className="myListNote">Muted places stay muted. Muted friends are back next time you open this. Nobody is told.</p>
     <div className="myPlacesLinks">
       <label><input type="checkbox" checked={dates} onChange={(e) => setDates(e.target.checked)} /> Saved places</label>
       {social && <label><input type="checkbox" checked={friends} onChange={(e) => setFriends(e.target.checked)} /> Friends out tonight</label>}

@@ -41,6 +41,9 @@ test("Explore search, drink filters and map layers are tappable", async ({
   await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
 
   await expectMobileMapShellReady(page);
+  const layersFab = await mobileMapShellControl(page, "more");
+  await expect(layersFab).toBeInViewport({ ratio: 1 });
+  await expectTapTarget(layersFab, "layers button");
   const area = await mobileMapShellControl(page, "area");
   await expectTapTarget(area, "map area switcher");
   await expect(area).toHaveText("London");
@@ -90,8 +93,6 @@ test("Explore search, drink filters and map layers are tappable", async ({
   await expect(drinks).toHaveCount(0);
   await expect(drink).toHaveAccessibleName("More drinks. Drink shown on the map: Gin");
 
-  const layersFab = await mobileMapShellControl(page, "more");
-  await expectTapTarget(layersFab, "layers button");
   await layersFab.click();
 
   const layers = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]');

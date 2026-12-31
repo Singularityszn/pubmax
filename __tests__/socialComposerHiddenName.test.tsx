@@ -134,12 +134,12 @@ describe("Social composer hidden-name switch", () => {
     await act(async () => {
       button(host, "New post").click();
     });
-    expect(labels().some((text) => text.startsWith("Pub"))).toBe(true);
+    expect(labels().some((text) => text.startsWith("Pub, only friends see it"))).toBe(true);
     await act(async () => {
       hiddenNameSwitch().click();
     });
     expect(hiddenNameSwitch().checked).toBe(true);
-    expect(labels().some((text) => text.startsWith("Pub"))).toBe(true);
+    expect(labels().some((text) => text.startsWith("Pub, only friends see it"))).toBe(true);
     expect(labels().some((text) => text.startsWith("Tag people"))).toBe(true);
     const visibility = [...host.ownerDocument.body.querySelectorAll("select")].find((select) =>
       select.closest("label")?.textContent?.startsWith("Who can see it"));
@@ -223,6 +223,6 @@ describe("Social composer hidden-name switch", () => {
     });
     expect(host.ownerDocument.body.textContent).toContain(HIDDEN_NAME_OWN_LINE);
     expect(labels().some((text) => text.includes(HIDDEN_NAME_TOGGLE_LABEL))).toBe(false);
-    expect(labels().some((text) => text.startsWith("Pub"))).toBe(true);
+    expect(labels().some((text) => text.startsWith("Pub, only friends see it"))).toBe(true);
   });
 });
