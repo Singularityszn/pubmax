@@ -113,6 +113,104 @@ describe("Map search index retry", () => {
   });
 });
 
+it("keeps UK pubs beside a café and lets Enter follow the exact local menu first", async () => {
+  loadMapSearchIndex.mockResolvedValue(COMPLETE_INDEX);
+  const leaveMap = vi.fn(() => false);
+  const request = vi.fn(async () => Response.json({
+    nationalStatus: "ready",
+    nationalPubs: [{ id: "venue-uk-n429269516", name: "Feather and Heart Inn", address: "Market Place", lat: 53.91, lng: -0.17 }],
+  }));
+  vi.stubGlobal("fetch", request);
+  container = document.body.appendChild(document.createElement("div"));
+  root = createRoot(container);
+  const show = async (query: string) => {
+    await act(async () => root?.render(createElement(MapSearchSuggest, {
+      id: "map-search", cityId: "london", query, onQueryChange: vi.fn(),
+      venues: [], localities: [], userLocation: null, mapCenter: [-0.1276, 51.5072],
+      placeholder: "Search", onSelectVenue: vi.fn(), onFlyToArea: vi.fn(), onSelectUkBasePub: vi.fn(), leaveMap,
+    })));
+    await settle();
+    await act(async () => vi.advanceTimersByTimeAsync(500).then(() => undefined));
+  };
+  try {
+    vi.useFakeTimers();
+    await show("Feath");
+    expect(container.textContent).toContain("Feather & Heart");
+    expect(container.textContent).toContain("Feather and Heart Inn");
+    await show("Feather and Heart");
+    expect(container.textContent).toContain("Feather & Heart");
+    expect(container.textContent).toContain("Feather and Heart Inn");
+    expect(request).toHaveBeenCalledTimes(2);
+    const options = [...container.querySelectorAll<HTMLElement>('[role="option"]')];
+    expect(options.map((el) => el.dataset.placeMenu ?? el.dataset.venueId)).toEqual([
+      "venue-osm-n10687837316", "venue-uk-n429269516",
+    ]);
+    const input = container.querySelector<HTMLInputElement>('[role="combobox"]')!;
+    const press = (key: string) => act(() => {
+      input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    });
+    press("Enter");
+    expect(leaveMap).toHaveBeenLastCalledWith("Feather & Heart", expect.any(Function));
+    press("ArrowDown");
+    press("ArrowDown");
+    expect(input.getAttribute("aria-activedescendant")).toBe(options[1]!.id);
+    press("Enter");
+    expect(leaveMap).toHaveBeenLastCalledWith("UK and Ireland", expect.any(Function));
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("opens a pub before a menu of the same name and never guesses a menu when pubs could not be checked", async () => {
+  loadMapSearchIndex.mockResolvedValue(COMPLETE_INDEX);
+  const leaveMap = vi.fn(() => false);
+  const pending = Promise.withResolvers<Response>();
+  const request = vi.fn().mockReturnValueOnce(pending.promise).mockRejectedValueOnce(new Error("offline"));
+  vi.stubGlobal("fetch", request);
+  container = document.body.appendChild(document.createElement("div"));
+  root = createRoot(container);
+  const show = async (query: string) => {
+    await act(async () => root?.render(createElement(MapSearchSuggest, {
+      id: "map-search", cityId: "london", query, onQueryChange: vi.fn(),
+      venues: [], localities: [], userLocation: null, mapCenter: [-0.1276, 51.5072],
+      placeholder: "Search", onSelectVenue: vi.fn(), onFlyToArea: vi.fn(), onSelectUkBasePub: vi.fn(), leaveMap,
+    })));
+    await settle();
+  };
+  const enter = () => act(() => {
+    container.querySelector('[role="combobox"]')!
+      .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  const wait = () => act(async () => vi.advanceTimersByTimeAsync(500).then(() => undefined));
+  try {
+    vi.useFakeTimers();
+    await show("Cross Foxes");
+    expect(container.querySelector("[data-place-menu]")).not.toBeNull();
+    enter();
+    expect(leaveMap).not.toHaveBeenCalled();
+    await wait();
+    await act(async () => pending.resolve(Response.json({
+      nationalStatus: "ready",
+      nationalPubs: [{ id: "venue-uk-n429269516", name: "Cross Foxes", address: "Gobowen", lat: 52.89, lng: -3.03 }],
+    })));
+    expect(leaveMap).toHaveBeenCalledExactlyOnceWith("UK and Ireland", expect.any(Function));
+    expect(container.querySelector('[role="option"]')?.getAttribute("data-venue-id")).toBe("venue-uk-n429269516");
+
+    leaveMap.mockClear();
+    await show("The Bluebird");
+    await wait();
+    expect(container.querySelector("[data-place-menu]")).not.toBeNull();
+    expect(container.textContent).toContain(NOT_CHECKED);
+    expect(retryButton()).toBeDefined();
+    enter();
+    expect(leaveMap).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("recovers an off-screen UK pub only when the map has no match and discards a stale reply", async () => {
   loadMapSearchIndex.mockResolvedValue(COMPLETE_INDEX);
   const first = Promise.withResolvers<Response>();

@@ -4,7 +4,7 @@ import type { UkPriceBundleRow } from "../lib/ukPriceBundle.ts";
 
 export declare function ownSiteLaneRows(
   report: Record<string, number>,
-  computedAt: string,
+  computedAt?: string,
 ): UkPriceBundleRow[];
 
 /** The drop counts the site-harvest lane writes into the build report. */
@@ -79,8 +79,4 @@ export declare function curatedBaselineDays(
 ): Map<string, string>;
 
 /** True for a site-harvest bundle row a region scrape pack produced. */
-export declare function regionHarvestBundleRowTest(): (row: {
-  lane: string;
-  sourceUrl?: string | null;
-  observedAt?: string;
-}) => boolean;
+export declare function regionHarvestBundleRowTest(): (row: UkPriceBundleRow) => boolean;
