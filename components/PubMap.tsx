@@ -289,9 +289,9 @@ DEFAULT_AREA_FLY_ZOOM,
 areaSheetOpenDelay,
 areaUnderCentre,
 planAreaSelect,
-type AreaDistanceFrom,
 type AreaElsewhereOption,
 } from "@/lib/areaButton";
+import type { AreaDistanceFrom } from "@/lib/areaDrinks";
 import { saveMapSession } from "@/lib/mapReturnOpening";
 import type { AreaSheetPlaceFocus } from "@/components/map/AreaSheet";
 import { parseLocalityGazetteer, type Locality } from "@/lib/localities";

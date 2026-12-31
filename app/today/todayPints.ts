@@ -1,5 +1,5 @@
 // Morning brief pint module, derived from the map's Area button logic
-// (lib/areaButton cheapestDrinksInArea) so both surfaces rank the same pints the
+// (lib/areaDrinks cheapestDrinksInArea) so both surfaces rank the same pints the
 // same way. /today has no map centre, so we precompute the cheapest priced pints
 // for every night patch (plus the central default) on the server and hand the
 // client a small bundled index. The client then answers the viewer's resolved
@@ -11,7 +11,8 @@
 
 import type { Route } from "next";
 import { venuePriceEvidence, type VenuePriceEvidence } from "@/lib/venuePriceEvidence";
-import { areaUnderCentre, cheapestDrinksInArea } from "@/lib/areaButton";
+import { areaUnderCentre } from "@/lib/areaButton";
+import { cheapestDrinksInArea } from "@/lib/areaDrinks";
 import {
   CENTRAL_PATCH,
   NIGHT_PATCHES,
