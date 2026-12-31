@@ -122,9 +122,13 @@ describe("Map search current-city priority", () => {
     vi.doMock("@/lib/menuPlaces", unavailable);
     vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({
       ...SEARCH_INDEX,
-      venues: [...SEARCH_INDEX.venues, {
-        id: "venue-mcr-the-dell", name: "The Dell", area: "Ancoats", cityId: "manchester",
-      }],
+      venues: [
+        ...SEARCH_INDEX.venues,
+        { id: "venue-mcr-the-dell", name: "The Dell", area: "Ancoats", cityId: "manchester" },
+        { id: "venue-25y8c7", name: "The Counting House, EC3", area: "Cornhill", cityId: "london" },
+        { id: "venue-mcr-anchor", name: "Anchor Bar", area: "Ancoats", cityId: "manchester",
+          searchArea: "ancoats", searchNames: ["anchor bar", "anchor tap"] },
+      ],
     });
     try {
       container = document.createElement("div");
@@ -157,6 +161,14 @@ describe("Map search current-city priority", () => {
       expect(visible.some((row) => row.dataset.venueId === "venue-mcr-the-dell")).toBe(true);
       act(() => { enter(); });
       expect(onSelectVenue).toHaveBeenLastCalledWith("venue-mcr-the-dell", "manchester");
+      await search("The Counting House");
+      expect(container.textContent).toContain("The Counting House, EC3");
+      act(() => { enter(); });
+      expect(onSelectVenue).toHaveBeenLastCalledWith("venue-25y8c7", "london");
+      await search("Anchor Tap");
+      expect(container.textContent).toContain("Anchor Bar");
+      act(() => { enter(); });
+      expect(onSelectVenue).toHaveBeenLastCalledWith("venue-mcr-anchor", "manchester");
     } finally {
       vi.doUnmock("@/lib/menuPlaces");
     }

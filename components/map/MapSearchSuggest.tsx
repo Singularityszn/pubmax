@@ -16,9 +16,9 @@ import { SearchField } from "@/components/ui/search-field";
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
 import { trackEvent } from "@/lib/analytics";
 import type { CityId } from "@/lib/cities";
-import type { MapSearchIndexResult } from "@/lib/mapSearchIndex";
+import { mapSearchNameTier, mapSearchVenueScore, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
 import {
-  mapSearchDuplicateVenueQualifier, type MapSearchAreaOption, type PlaceSuggestion, UK_PLACE_SEARCH_GROUP_LABEL,
+  mapSearchDuplicateVenueQualifier, type AreaSuggestion, type MapSearchAreaOption, type PlaceSuggestion, UK_PLACE_SEARCH_GROUP_LABEL,
 } from "@/lib/mapSearchSuggest";
 import { reviewedBaseClub } from "@/lib/ukBaseClubs";
 import { useMapSearchOptions, type FlatItem } from "./useMapSearchOptions";
@@ -46,12 +46,31 @@ function itemKey({ type, item }: FlatItem) {
   return `${type === "indexedVenue" ? "pub" : type}:${item.id}`;
 }
 
-function enterTarget(query: string, items: FlatItem[], drinkCount: number, menusFailed: boolean) {
+// The menu directory is optional. If it fails, use the map's own exact
+// names, including reviewed aliases that are absent from the visible label.
+function exactFallback(row: FlatItem, query: string, venues: Venue[], exactArea?: AreaSuggestion) {
+  if (row.type === "drink") return false;
+  if (isExactMenuName(row.item, query)) return true;
+  if (row.type === "area") return row.item === exactArea || !!row.item.stationGuide;
+  if (row.type === "indexedVenue") {
+    return mapSearchVenueScore(row.item, query) === 0 ||
+      mapSearchNameTier(row.item.searchNames ?? [], query) === 0;
+  }
+  if (row.type === "pub" || row.type === "ukBase") {
+    const { id, name } = row.item;
+    const sourceName = row.type === "pub" ? venues.find((venue) => venue.id === id)?.sourceName
+      : "pub" in row.item ? row.item.pub.sourceName : undefined;
+    return mapSearchVenueScore({ id, name, sourceName, area: "" }, query) === 0;
+  }
+  return false;
+}
+
+function enterTarget(query: string, results: ReturnType<typeof useMapSearchOptions>, venues: Venue[]) {
   if (!query) return undefined;
-  // A nearby partial match can be above an exact name in another city.
-  // If menus are unavailable, only infer an exact choice, in visible order.
-  if (menusFailed) return items.find((row) => row.type !== "drink" && isExactMenuName(row.item, query));
-  return items[defaultSearchIndex(items.length, drinkCount)];
+  const { items, drinks, suggestions, menusFailed } = results;
+  if (!menusFailed) return items[defaultSearchIndex(items.length, drinks.length)];
+  const exactArea = suggestions.exactArea ? suggestions.areas[0] : undefined;
+  return items.find((row) => exactFallback(row, query, venues, exactArea));
 }
 
 export type SearchFieldBinding = {
@@ -141,13 +160,14 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
 
   const panelEnabled = mode === "overlay" || toolbarFocused;
   const nearbyLink = useRef<HTMLAnchorElement>(null);
+  const options = useMapSearchOptions(props, panelEnabled);
   const {
     items, querySettled, searchIndexLoading, trimmed, nearby, groupOrder, venuesLead, stationGuide,
     searchIndex, ensureSearchIndex, stationsLoading, missAreaNames, pints, drinks, heading, menuPlaces,
     indexedCities, suggestions, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs,
     pubGroupLabel, duplicateVenueLabels, showPanel, hasResults, searchBusy, readFailed, showEmptyLine,
     liveAnnouncement, message, onPointerDown, retryNational, menusFailed,
-  } = useMapSearchOptions(props, panelEnabled);
+  } = options;
 
   const activate = useCallback(
     (entry: FlatItem | undefined) => {
@@ -210,7 +230,7 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
 
   const { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter } = useMapSearchKeyboard({
     query, querySettled, searchIndexLoading, items, itemKey, activate, mode, setToolbarFocused, onClose, pendingEnter,
-    defaultItem: enterTarget(trimmed, items, drinks.length, menusFailed),
+    defaultItem: enterTarget(trimmed, options, venues),
   });
 
   // Typing invalidates the highlight — reset it in the change handler (an event,
