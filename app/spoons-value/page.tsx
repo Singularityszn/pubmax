@@ -17,7 +17,7 @@ import {
   toTableRow,
 } from "@/lib/spoonsValue";
 import { checkedTitle } from "@/lib/answerFirst";
-import { spoonsBeerDescription, spoonsReadDates } from "@/lib/spoonsBeerPrices";
+import { SPOONS_BEER_TITLE, spoonsBeerDescription, spoonsBeerTitle, spoonsReadDates } from "@/lib/spoonsBeerPrices";
 import { loadSpoonsBeerPrices } from "@/lib/spoonsBeerPrices.server";
 import { readSpoonsValue } from "@/lib/spoonsValue.server";
 
@@ -30,13 +30,12 @@ import "./spoons-value.css";
 
 const SITE_URL = "https://pubmaxxing.com";
 const OG_IMAGE = "/og.png?v=20261230-uk-ireland";
-const SPOONS_BEER_TITLE = "Wetherspoons beer prices";
 
 // A PUBLIC READING SURFACE, gated exactly as a price surface is: that is, not
 // at all. This page takes nothing from anybody.
 export async function generateMetadata(): Promise<Metadata> {
   const beers = await loadSpoonsBeerPrices();
-  const title = beers ? checkedTitle("Wetherspoons beer prices, UK and London", [beers.readTo]) : SPOONS_BEER_TITLE;
+  const title = beers ? checkedTitle(spoonsBeerTitle(beers), [beers.readTo]) : SPOONS_VALUE_PAGE_TITLE;
   const description = beers
     ? spoonsBeerDescription(beers)
     : "Every UK Wetherspoon ranked by the alcohol units the best £10 round holds, with the round itself beside each pub.";

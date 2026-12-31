@@ -22,6 +22,14 @@ function readPubs(): Promise<SpoonsPub[]> {
   });
 }
 
+/** The newest price day held, recent or not, so the sitemap's date stands still while prices age out. */
+export async function newestSpoonsBeerRead(now: number = Date.now()): Promise<string | null> {
+  const today = londonDayKey(now);
+  const pubs = await readPubs().catch(() => []);
+  return pubs.flatMap(({ pints }) => Object.values(pints).map(([, day]) => day))
+    .reduce<string | null>((newest, day) => day <= today && (!newest || day > newest) ? day : newest, null);
+}
+
 let held: { day: string; summary: SpoonsBeerSummary | null } | null = null;
 
 /** Today's prices, or null when none are recent or the read failed. The rest of the page stands without them. */

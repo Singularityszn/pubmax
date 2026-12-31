@@ -19,7 +19,7 @@ import { drinkCategoryRoute } from "@/lib/drinkCategoryLanding";
 import { loadDrinkCategoryBoroughLandings, loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
 import { buildNamedRoute, NAMED_ROUTES, namedRoutePath, type NamedRouteSlug } from "@/lib/namedRoutes";
 import { areaCanonicalRoute, areaLandingRoute, listAreaLandings } from "@/lib/areaLanding";
-import { loadSpoonsBeerPrices } from "@/lib/spoonsBeerPrices.server";
+import { newestSpoonsBeerRead } from "@/lib/spoonsBeerPrices.server";
 import { readSpoonsValue } from "@/lib/spoonsValue.server";
 import { pricePulseLastModified, publishedEditions } from "@/lib/pricePulse";
 import { PRICE_PULSE_EDITION_FILES } from "@/lib/pricePulseEditions";
@@ -101,10 +101,10 @@ async function dataFileModified(name: string): Promise<Date | undefined> {
   }
 }
 
-/** The newest pint price on the page, or the ranking's own read date without one. */
+/** The newest pint price read for the page, or the ranking's own read date without one. */
 async function readSpoonsValueModified(): Promise<Date | undefined> {
-  const [beers, { pack }] = await Promise.all([loadSpoonsBeerPrices(), readSpoonsValue()]);
-  const read = beers?.readTo ?? pack?.provenance.retrievedAt;
+  const [priceRead, { pack }] = await Promise.all([newestSpoonsBeerRead(), readSpoonsValue()]);
+  const read = priceRead ?? pack?.provenance.retrievedAt;
   return read ? new Date(read) : undefined;
 }
 
@@ -195,13 +195,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       lastModified: new Date(`${priceHistory.generatedAt}T00:00:00.000Z`),
     },
-    // The Spoons value ranking. Its own content dates it: the figures are an
-    // imported edition and nothing we run advances them, so it changes when a
-    // re-import lands and not on our build clock.
+    // The Wetherspoons prices and ranking. The newest pint price dates the page,
+    // so it changes when a price refresh lands and not on our build clock.
     {
       path: "/spoons-value",
       priority: 0.6,
-      changeFrequency: "yearly",
+      changeFrequency: "weekly",
       lastModified: spoonsValueModified,
     },
     // Price Pulse changes when the owner approves an edition, so its own

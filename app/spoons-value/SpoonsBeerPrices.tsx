@@ -5,11 +5,17 @@ import { SPOONS_PLACES, type SpoonsBeerSummary } from "@/lib/spoonsBeerPrices";
 
 type PricePoint = SpoonsBeerSummary["beers"][number]["cheapest"];
 
+function whereAndTies(town: string, others: number): string {
+  if (others === 0) return town;
+  const ties = others === 1 ? "1 other pub charges the same." : `${others} other pubs charge the same.`;
+  return town ? `${town}. ${ties}` : ties;
+}
+
 function PubLink({ point: { pub, others } }: { point: PricePoint }) {
   return (
     <span className="spoonsBeerPub">
       <Link prefetch={false} href={`/pubs/${encodeURIComponent(pub.id)}`}>{pub.name}</Link>
-      <span>{[pub.town, others > 0 ? `and ${others} other ${others === 1 ? "pub" : "pubs"}` : ""].filter(Boolean).join(" ")}</span>
+      <span>{whereAndTies(pub.town, others)}</span>
     </span>
   );
 }

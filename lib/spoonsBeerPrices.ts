@@ -117,8 +117,20 @@ export function spoonsReadDates({ readFrom, readTo }: SpoonsBeerSummary): string
   return readFrom.slice(0, 7) === readTo.slice(0, 7) ? `${Number(readFrom.slice(8))} to ${to}` : `${from} to ${to}`;
 }
 
+export const SPOONS_BEER_TITLE = "Wetherspoons beer prices";
+
+function hasPrice({ beers }: SpoonsBeerSummary, place: SpoonsPlace): boolean {
+  return beers.some(({ places }) => places[place] !== null);
+}
+
+export function spoonsBeerTitle(summary: SpoonsBeerSummary): string {
+  return hasPrice(summary, "London") ? `${SPOONS_BEER_TITLE}, UK and London` : `${SPOONS_BEER_TITLE}, UK`;
+}
+
 export function spoonsBeerDescription(summary: SpoonsBeerSummary): string {
   const named = (["guinness", "carling", "stella-artois"] as const).flatMap((id) => summary.beers.find((beer) => beer.id === id) ?? []);
   const prices = named.map(({ label, middle: pence }) => `${label} ${formatPence(pence)}`).join(", ");
-  return `Wetherspoons pint prices at ${summary.pubCount} UK pubs${prices ? `: ${prices} in the middle pub` : ""}. See the cheapest and dearest pubs, and prices in London, Scotland, Wales and Northern Ireland.`;
+  const places = SPOONS_PLACES.filter((place) => place !== "Rest of England" && hasPrice(summary, place));
+  const where = places.length ? `, and prices in ${new Intl.ListFormat("en-GB").format(places)}` : "";
+  return `Wetherspoons pint prices at ${summary.pubCount} UK pubs${prices ? `: ${prices} in the middle pub` : ""}. See the cheapest and dearest pubs${where}.`;
 }
