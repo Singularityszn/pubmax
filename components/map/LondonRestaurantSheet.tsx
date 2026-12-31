@@ -1,6 +1,7 @@
 import { ForkKnife, MapPin } from "lucide-react";
 
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
+import RestaurantDrinks from "@/components/map/RestaurantDrinks";
 import { VenueOsmHours } from "@/components/map/VenueOsmDetails";
 import type { LondonRestaurant } from "@/lib/londonRestaurants";
 import { readOsmOpeningHours } from "@/lib/osmOpeningHours";
@@ -32,6 +33,7 @@ export default function LondonRestaurantSheet({ restaurant }: { restaurant: Lond
         return label.charAt(0).toUpperCase() + label.slice(1);
       }).join(" · ")}</p> : null}
       {restaurant.openingHours ? <div className="venuePlacesDetails"><VenueOsmHours view={{ hours, hoursRaw: hours ? null : restaurant.openingHours, hoursCredit: "OpenStreetMap" }} /></div> : null}
+      <RestaurantDrinks key={restaurant.id} id={restaurant.id} />
       {osmRef ? (
         <p className="londonRestaurantMapRow">
           <a className="londonRestaurantMapLink" href={`https://www.openstreetmap.org/${osmType}/${osmRef[2]}`} target="_blank" rel="noreferrer">View on OpenStreetMap</a>

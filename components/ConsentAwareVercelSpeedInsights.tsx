@@ -3,7 +3,7 @@
 import { lazy, Suspense, useSyncExternalStore } from "react";
 
 import { analyticsStartupReady, subscribeAnalyticsStartup } from "@/lib/analyticsStartup";
-import { isPasswordRecoveryUrl } from "@/lib/passwordRecovery";
+import { isOneUseLinkUrl } from "@/lib/oneUseLink";
 
 import { analyticsCollectionAllowed, subscribeAnalyticsConsent } from "@/lib/analytics";
 
@@ -22,7 +22,7 @@ export type SpeedInsightsBeforeSendEvent = {
 export function consentAwareSpeedInsightsBeforeSend(
   event: SpeedInsightsBeforeSendEvent,
 ): SpeedInsightsBeforeSendEvent | null {
-  if (!analyticsCollectionAllowed() || isPasswordRecoveryUrl(event.url) ||
+  if (!analyticsCollectionAllowed() || isOneUseLinkUrl(event.url) ||
       event.type !== "vital" || !vercelTelemetryUrlAllowed(event.url, event.route)) return null;
   return event.route === undefined
     ? { type: event.type, url: event.url }

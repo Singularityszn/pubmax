@@ -47,7 +47,8 @@ import {
   shouldAutoAdd,
 } from "@/lib/addLink";
 import OwnAddLink from "./OwnAddLink";
-import { useAddLinkToken } from "./useAddLinkToken";
+import { useAccountSwitched } from "./useAccountSwitched";
+import { parseAddLinkToken } from "@/lib/addLinkToken";
 import type { FollowRelation } from "@/lib/followRelation";
 import { useAddRelation } from "@/components/social/useAddRelation";
 import { displayHandle } from "@/lib/handleDisplay";
@@ -196,7 +197,8 @@ export default function ConfirmFollow({
   const socialFriendsLaunchEnabled = useSocialFriendsLaunch();
   const accountId = user?.id ?? null;
   const [followResults, setFollowResults] = useState<AccountFollowResults>({});
-  const { token: activeToken, invalidated } = useAddLinkToken(token, accountId, identityResolved);
+  const activeToken = parseAddLinkToken(token);
+  const accountSwitched = useAccountSwitched(accountId, identityResolved);
   const attemptedAccountIds = useRef(new Set<string>());
 
   const hasAccount = Boolean(accountId);
@@ -249,7 +251,7 @@ export default function ConfirmFollow({
     const storage = typeof window === "undefined" ? null : window.localStorage;
     const now = Date.now();
     if (
-      invalidated ||
+      accountSwitched ||
       !socialFriendsLaunchEnabled ||
       !viewerHandle ||
       !accountId ||
@@ -268,7 +270,7 @@ export default function ConfirmFollow({
     consumeAddLinkDoorTaken(storage, now, target);
     attemptedAccountIds.current.add(accountId);
     void performAdd(target, viewerHandle, accountId, setFollowResults, activeToken);
-  }, [accountId, activeToken, auto, identityResolved, invalidated, socialFriendsLaunchEnabled, target, viewerHandle]);
+  }, [accountId, accountSwitched, activeToken, auto, identityResolved, socialFriendsLaunchEnabled, target, viewerHandle]);
 
   if (!target) {
     return (
@@ -321,7 +323,7 @@ export default function ConfirmFollow({
   }
 
   // Self link → the share surface.
-  if (isSelf && accountId) return <OwnAddLink key={`${accountId}:${target}`} target={target} accountId={accountId} initialToken={activeToken} />;
+  if (isSelf && accountId) return <OwnAddLink key={`${accountId}:${target}`} target={target} accountId={accountId} />;
 
   // The add is on the books: a tap just landed it, or the two already stood
   // that way when the link opened.

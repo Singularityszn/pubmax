@@ -21,7 +21,7 @@ const NO_LINK_LINE = "Open the invite link your host sent to join this crew.";
 
 const seams = vi.hoisted(() => ({
   joins: [] as Array<{ url: string; body: unknown }>,
-  joinAnswer: null as (() => Response) | null,
+  joinAnswer: null as (() => Response | Promise<Response>) | null,
   writeCapability: vi.fn(),
   account: { userId: "user-priya" as string | null, handle: "priya" as string | null },
 }));
@@ -285,6 +285,65 @@ describe("the crew panel and a guest's invite link", () => {
     expect(seams.joins).toHaveLength(1);
     await remount("");
     expect(host.textContent).toContain(NO_LINK_LINE);
+  });
+
+  it("stops offering an expired invite and says what to do next, also on the next visit", async () => {
+    seams.joinAnswer = () => Response.json(
+      { error: "That has expired. Open the plan again.", code: "PLAN_COLLAB_EXPIRED" },
+      { status: 410 },
+    );
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    await join();
+
+    expect(host.textContent).toContain("This invite has expired. Ask the host for a new one.");
+    expect(host.textContent).not.toContain(NO_LINK_LINE);
+    expect(joinButton()).toBeNull();
+    expect(window.location.hash).toBe("");
+
+    await remount(window.location.hash);
+    expect(joinButton()).toBeNull();
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+
+    seams.joinAnswer = null;
+    await openCrew(`#invite=${"4e".repeat(32)}`);
+    await act(async () => window.dispatchEvent(new HashChangeEvent("hashchange")));
+    expect(joinButton()?.textContent).toBe("I’m in");
+  });
+
+  it("keeps a newer invite that arrives before the refusal of the old one", async () => {
+    let refuse: () => void = () => undefined;
+    const refused = new Promise<void>((resolve) => { refuse = resolve; });
+    seams.joinAnswer = async () => {
+      await refused;
+      return Response.json({ error: "That has expired.", code: "PLAN_COLLAB_EXPIRED" }, { status: 410 });
+    };
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    await join();
+    const fresh = `#invite=${"4e".repeat(32)}`;
+    window.history.replaceState(null, "", fresh);
+    await act(async () => window.dispatchEvent(new HashChangeEvent("hashchange")));
+    await act(async () => refuse());
+
+    expect(window.location.hash).toBe(fresh);
+    expect(host.textContent).not.toContain("This invite has expired.");
+    await vi.waitFor(() => expect(joinButton()?.textContent).toBe("I’m in"));
+  });
+
+  it("keeps the join on offer when the crew is full, because a place can open", async () => {
+    seams.account.userId = null;
+    seams.account.handle = null;
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    await tapAccountDoor();
+
+    seams.account.userId = "user-priya";
+    seams.account.handle = "priya";
+    seams.joinAnswer = () => Response.json({ error: "This Plan's crew is full.", code: "PLAN_CREW_FULL" }, { status: 409 });
+    await remount("");
+    await join();
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe("This Plan's crew is full.");
+
+    await remount("");
+    expect(joinButton()?.textContent).toBe("I’m in");
   });
 
   it("keeps a held invite through a refusal that asks for the account first", async () => {

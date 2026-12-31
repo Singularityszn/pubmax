@@ -50,6 +50,8 @@ afterEach(() => {
   root = null;
   container?.remove();
   vi.clearAllMocks();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 function londonVenue(): Venue {
@@ -66,6 +68,208 @@ function londonVenue(): Venue {
 }
 
 describe("Map search current-city priority", () => {
+  it("opens the named club menu without selecting a pub or replacing a plan", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ nationalStatus: "ready", nationalPubs: [] })));
+    const onSelectVenue = vi.fn();
+    const leaveMap = vi.fn(() => false);
+    container = document.createElement("div");
+    document.body.append(container);
+    const search = (query: string, cityId: "london" | "manchester" = "london") =>
+      root!.render(createElement(MapSearchSuggest, {
+        id: "map-search", cityId, query, onQueryChange: vi.fn(), venues: [], localities: [],
+        userLocation: null, mapCenter: [-0.1, 51.5], placeholder: "Search",
+        onSelectVenue, onSelectUkBasePub: vi.fn(), onFlyToArea: vi.fn(), leaveMap,
+      }));
+    await act(async () => {
+      root = createRoot(container);
+      search("National Liberal Club");
+    });
+    await act(async () => { await vi.dynamicImportSettled(); });
+    const matches = () => [...container.querySelectorAll<HTMLElement>("[data-place-menu]")];
+    expect(matches().map((el) => el.dataset.placeMenu)).toEqual(["venue-osm-w369231406"]);
+    expect(matches()[0]?.textContent).toContain("Club");
+    const input = container.querySelector<HTMLInputElement>('[role="combobox"]')!;
+    act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    expect(leaveMap).toHaveBeenCalledExactlyOnceWith("National Liberal Club", expect.any(Function));
+    expect(input.getAttribute("aria-busy")).toBe("false");
+    leaveMap.mockClear();
+    await act(async () => matches()[0]!.click());
+    expect(leaveMap).toHaveBeenCalledWith("National Liberal Club", expect.any(Function));
+    expect(onSelectVenue).not.toHaveBeenCalled();
+    await act(async () => search("Urban Social"));
+    expect(matches()).toHaveLength(2);
+    expect(container.textContent).toContain("Mare Street");
+    expect(container.textContent).toContain("Upper Street");
+    await act(async () => search("Urban Social", "manchester"));
+    expect(matches()).toHaveLength(0);
+    await act(async () => search("The Dell", "manchester"));
+    expect(matches().map((row) => row.dataset.placeMenu).sort()).toEqual(["venue-osm-n11974926191", "venue-osm-w312918482"]);
+    expect(matches().some((row) => row.textContent?.includes("East Meon"))).toBe(true);
+    expect(matches().some((row) => row.textContent?.includes("Seaview"))).toBe(true);
+    await act(async () => search("FortyFive Vinyl Cafe", "manchester"));
+    expect(matches().map((row) => row.dataset.placeMenu)).toEqual(["venue-osm-n5073603342"]);
+    await act(async () => search("McKays Hotel"));
+    expect(matches().map((row) => row.dataset.placeMenu)).toEqual(["venue-osm-w238843241"]);
+    await act(async () => search("McKays"));
+    expect(matches()).toHaveLength(1);
+    expect(matches()[0]?.textContent).toContain("Hotel");
+    expect(matches()[0]?.textContent).toContain("138 Atholl Road");
+    await act(async () => matches()[0]!.click());
+    expect(leaveMap).toHaveBeenCalledWith("McKays", expect.any(Function));
+    expect(onSelectVenue).not.toHaveBeenCalled();
+  });
+
+  it("keeps pending postcode, Eircode and named branch searches independent of the menu directory", async () => {
+    const unavailable = vi.fn(() => { throw new Error("menu download failed"); });
+    const request = vi.fn();
+    const leaveMap = vi.fn(() => false);
+    vi.doMock("@/lib/menuPlaces", unavailable);
+    vi.stubGlobal("fetch", request);
+    try {
+      vi.useFakeTimers();
+      container = document.body.appendChild(document.createElement("div"));
+      root = createRoot(container);
+      for (const [query, id, name, address] of [
+        ["BT7 1JQ", "venue-uk-w480852126", "The Belfast Empire Music Hall", "Belfast BT7 1JQ"],
+        ["D02N725", "venue-ie-w294962764", "The Temple Bar", "Dublin D02 N725"],
+        ["Temple Bar Dublin", "venue-ie-w294962764", "The Temple Bar", "Temple Lane, Dublin"],
+      ] as const) {
+        leaveMap.mockClear();
+        const reply = Promise.withResolvers<Response>();
+        request.mockReturnValueOnce(reply.promise);
+        await act(async () => root!.render(createElement(MapSearchSuggest, {
+          id: "map-search", cityId: "london", query, onQueryChange: vi.fn(), venues: [], localities: [],
+          userLocation: null, mapCenter: [-0.1, 51.5], placeholder: "Search", leaveMap,
+          onSelectVenue: vi.fn(), onSelectUkBasePub: vi.fn(), onFlyToArea: vi.fn(),
+        })));
+        await act(async () => { await vi.dynamicImportSettled(); });
+        const input = container.querySelector<HTMLInputElement>('[role="combobox"]')!;
+        act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+        expect(leaveMap).not.toHaveBeenCalled();
+        await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+        await act(async () => reply.resolve(Response.json({
+          nationalStatus: "ready", nationalPubs: [{ id, name, address, lat: 54, lng: -6 }],
+        })));
+        expect(container.querySelector("[data-venue-id]")?.getAttribute("data-venue-id")).toBe(id);
+        expect(leaveMap).toHaveBeenCalledExactlyOnceWith("UK and Ireland", expect.any(Function));
+        if (query === "Temple Bar Dublin") expect(unavailable).toHaveBeenCalled();
+        else expect(unavailable).not.toHaveBeenCalled();
+      }
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      vi.doUnmock("@/lib/menuPlaces");
+    }
+  });
+
+  it("keeps exact pub matches usable if the menu directory fails without choosing a partial match", async () => {
+    const onSelectVenue = vi.fn();
+    const unavailable = vi.fn(() => { throw new Error("menu download failed"); });
+    vi.doMock("@/lib/menuPlaces", unavailable);
+    vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({
+      ...SEARCH_INDEX,
+      venues: [
+        ...SEARCH_INDEX.venues,
+        { id: "venue-mcr-the-dell", name: "The Dell", area: "Ancoats", cityId: "manchester" },
+        { id: "venue-25y8c7", name: "The Counting House, EC3", area: "Cornhill", cityId: "london" },
+        { id: "venue-mcr-anchor", name: "Anchor Bar", area: "Ancoats", cityId: "manchester",
+          searchArea: "ancoats", searchNames: ["anchor bar", "anchor tap"] },
+      ],
+    });
+    try {
+      container = document.createElement("div");
+      document.body.append(container);
+      await act(async () => { root = createRoot(container); });
+      const search = async (query: string) => {
+        const partial = { ...londonVenue(), id: "venue-local-tavern", name: "The Dell Tavern" };
+        await act(async () => root!.render(createElement(MapSearchSuggest, {
+          id: "map-search", cityId: "london", query, onQueryChange: vi.fn(),
+          venues: [londonVenue(), partial], localities: [], userLocation: null, mapCenter: [-0.1, 51.5],
+          placeholder: "Search", onSelectVenue, onFlyToArea: vi.fn(),
+        })));
+        await act(async () => { await vi.dynamicImportSettled(); });
+      };
+      await search("hotel");
+      expect(unavailable).not.toHaveBeenCalled();
+      const input = container.querySelector<HTMLInputElement>('[role="combobox"]')!;
+      const enter = () => input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await search("Blackfri");
+      expect(container.textContent).toContain("Drinks menus could not load");
+      act(() => { enter(); });
+      expect(onSelectVenue).not.toHaveBeenCalled();
+      await search("The Blackfriar");
+      act(() => { enter(); });
+      expect(onSelectVenue).toHaveBeenCalledWith("venue-london-blackfriar");
+
+      await search("The Dell");
+      const visible = [...container.querySelectorAll<HTMLElement>('[role="option"][data-venue-id]')];
+      expect(visible[0]?.dataset.venueId).toBe("venue-local-tavern");
+      expect(visible.some((row) => row.dataset.venueId === "venue-mcr-the-dell")).toBe(true);
+      act(() => { enter(); });
+      expect(onSelectVenue).toHaveBeenLastCalledWith("venue-mcr-the-dell", "manchester");
+      await search("The Counting House");
+      expect(container.textContent).toContain("The Counting House, EC3");
+      act(() => { enter(); });
+      expect(onSelectVenue).toHaveBeenLastCalledWith("venue-25y8c7", "london");
+      await search("Anchor Tap");
+      expect(container.textContent).toContain("Anchor Bar");
+      act(() => { enter(); });
+      expect(onSelectVenue).toHaveBeenLastCalledWith("venue-mcr-anchor", "manchester");
+    } finally {
+      vi.doUnmock("@/lib/menuPlaces");
+    }
+  });
+
+  it("puts a matching menu before a longer pub name while preserving an exact pub result", async () => {
+    vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({
+      ...SEARCH_INDEX,
+      venues: [...SEARCH_INDEX.venues, {
+        id: "venue-dell", name: "Dell Bar", cityId: "manchester", area: "Ancoats",
+        searchArea: "ancoats", searchNames: ["dell bar", "the dell"],
+      }],
+    });
+    const onSelectVenue = vi.fn();
+    const leaveMap = vi.fn(() => false);
+    container = document.createElement("div");
+    document.body.append(container);
+    const show = (name: string, query = "WON", sourceName?: string) => root!.render(createElement(MapSearchSuggest, {
+      id: "map-search", cityId: "london", query, onQueryChange: vi.fn(),
+      venues: [{ ...londonVenue(), name, sourceName, id: "venue-won-test" }], localities: [],
+      userLocation: null, mapCenter: [-0.1, 51.5], placeholder: "Search",
+      onSelectVenue, onSelectUkBasePub: vi.fn(), onFlyToArea: vi.fn(), leaveMap,
+    }));
+    await act(async () => { root = createRoot(container); show("Wonder"); });
+    await act(async () => { await vi.dynamicImportSettled(); });
+    const options = () => [...container.querySelectorAll<HTMLElement>('[role="option"]')];
+    expect(options().some((row) => row.textContent?.includes("Wonder"))).toBe(true);
+    expect(options()[0]?.dataset.placeMenu).toBe("venue-osm-n4469410018");
+    const input = container.querySelector<HTMLInputElement>('[role="combobox"]')!;
+    act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(leaveMap).toHaveBeenCalledWith("WON", expect.any(Function));
+    await act(async () => { show("WON"); });
+    expect(options()[0]?.dataset.placeMenu).toBeUndefined();
+    expect(options()[0]?.textContent).toContain("WON");
+    expect(options().some((row) => row.dataset.placeMenu === "venue-osm-n4469410018")).toBe(true);
+
+    await act(async () => { show("The Dell Tavern", "The Dell"); });
+    expect(options()[0]?.dataset.venueId).toBe("venue-won-test");
+    expect(options().some((row) => row.dataset.venueId === "venue-dell")).toBe(true);
+    expect(options().some((row) => row.dataset.placeMenu && row.textContent?.includes("The Dell"))).toBe(true);
+    act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(onSelectVenue).toHaveBeenCalledWith("venue-dell", "manchester");
+
+    for (const name of ["Swan", "Swan Inn"]) {
+      await act(async () => { show(name, "The Swan", name === "Swan Inn" ? "The Swan" : undefined); });
+      expect(options().some((row) => row.dataset.placeMenu === "venue-osm-w594658776")).toBe(true);
+      expect(options()[0]?.dataset.venueId).toBe("venue-won-test");
+      onSelectVenue.mockClear();
+      act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+      expect(onSelectVenue).toHaveBeenCalledWith("venue-won-test");
+    }
+  });
+
   it.each(["Enter", "tap"])("keeps the pub I picked when a better match arrives before %s", async (action) => {
     const index = Promise.withResolvers<MapSearchIndex>();
     vi.mocked(loadMapSearchIndex).mockReturnValueOnce(index.promise);

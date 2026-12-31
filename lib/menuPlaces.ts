@@ -1,0 +1,31 @@
+import { londonMenuMatches, londonMenuPlace } from "@/lib/londonMenuPlaces";
+import { isExactMenuName, menuNameWords, menuSearchTerm } from "@/lib/menuLabels";
+import { ukMenuLocations, type MenuPlace } from "@/lib/ukMenuLocations";
+
+const locations = new Map(ukMenuLocations.map((place) => [place.id, place]));
+const names = ukMenuLocations.map((place) => ({
+  place,
+  labels: [place.name, ...(place.aliases ?? [])].map((name) => {
+    const full = menuNameWords(name);
+    return { name, full, short: full.replace(/^the /, "") };
+  }),
+}));
+
+export function placeWithMenu(id: string): MenuPlace | undefined {
+  return londonMenuPlace(id) ?? locations.get(id);
+}
+
+// Full branch names come before prefixes. Keep both addresses for a shared name.
+export function menuMatches(input: string, includeLondon: boolean): MenuPlace[] {
+  const term = menuSearchTerm(input);
+  if (!term) return [];
+  const local = includeLondon ? londonMenuMatches(input) : [];
+  const all: MenuPlace[] = [...local];
+  for (const { place, labels } of names) {
+    const label = labels.find(({ full, short }) => full === term || short === term) ??
+      (term.length < 4 ? undefined : labels.find(({ full, short }) => full.startsWith(term) || short.startsWith(term)));
+    // A matching trading name leads to the same branch and never creates a second result.
+    if (label) all.push(label.name === place.name ? place : { ...place, name: label.name });
+  }
+  return all.sort((a, b) => Number(isExactMenuName(b, input)) - Number(isExactMenuName(a, input))).slice(0, 3);
+}

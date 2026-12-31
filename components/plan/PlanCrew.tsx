@@ -27,12 +27,25 @@ import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { discardBody } from "@/lib/responseBody";
 import { readPlanMemberResult, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { useAccountlessSeat } from "@/components/plan/useGuestPlans";
-import { planInviteIsMalformed, usePlanInviteToken } from "@/components/plan/usePlanInviteToken";
+import { dropPlanInvite, planInviteIsMalformed, usePlanInviteToken } from "@/components/plan/usePlanInviteToken";
 
-/** The server refused this invite for good: not the account, and not a moment to retry. */
+/** The server refused this invite for good: not the account, not a full crew, and not a moment to retry. */
 function definitiveInviteRefusal(status: number, body: unknown): boolean {
   const code = body && typeof body === "object" ? (body as { code?: unknown }).code : undefined;
-  return status >= 400 && status < 500 && ![401, 408, 429].includes(status) && code !== "HANDLE_REQUIRED";
+  return status >= 400 && status < 500 && ![401, 408, 429].includes(status) && code !== "HANDLE_REQUIRED" && code !== "PLAN_CREW_FULL";
+}
+
+/** Codes for an invite that can never seat anybody again. A full crew is not one, because a place can open. */
+const DEAD_INVITE_LINES = new Map<unknown, string>([
+  ["PLAN_COLLAB_EXPIRED", "This invite has expired. Ask the host for a new one."],
+  ["PLAN_COLLAB_REPLAYED", "This invite has already been used. Ask the host for a new one."],
+  ["PLAN_COLLAB_REVOKED", "This invite no longer works. Ask the host for a new one."],
+  ["PLAN_COLLAB_NOT_FOUND", "This invite no longer works. Ask the host for a new one."],
+  ["PLAN_INVITE_INVALID", "This invite no longer works. Ask the host for a new one."],
+]);
+
+function deadInviteLine(body: unknown): string | undefined {
+  return body && typeof body === "object" ? DEAD_INVITE_LINES.get((body as { code?: unknown }).code) : undefined;
 }
 
 const MALFORMED_INVITE_LINE =
@@ -115,7 +128,8 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
   const [sessionCheckedPlanId, setSessionCheckedPlanId] = useState<string | null>(null);
   const [sessionUnavailable, setSessionUnavailable] = useState(false);
   const [sessionAttempt, setSessionAttempt] = useState(0);
-  const [hashInviteToken, setHashInviteToken] = usePlanInviteToken(planId, userId);
+  const [deadInvite, setDeadInvite] = useState("");
+  const hashInviteToken = usePlanInviteToken(planId, userId);
   const tokenEvent = planCapabilityEvent(planId);
   const crewReads = useRef({ issued: 0, settled: 0 });
   const discardCrewReads = useCallback(() => {
@@ -246,18 +260,13 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
     if (!memberToken) return;
     const inviteToken = hashInviteToken;
     if (!inviteToken) return;
-    const clearInviteHash = () => {
-      history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
-      releasePlanInviteJoin(safeSessionStorage(), planId);
-      setHashInviteToken(null);
-    };
     // One guest capability (launch review 3.5): the host's classic link and a
     // one-use private invite both let a guest vote, propose, add a need and
     // check in. A guest seated through the classic link before that rule
     // re-opens it and the redeem route lifts the seat; the server checks the
     // link is still the plan's current one.
     if (collaborationAuthorized || role === "host") {
-      clearInviteHash();
+      dropPlanInvite(planId);
       return;
     }
     const controller = new AbortController();
@@ -271,6 +280,11 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
       .then(({ response, body }) => {
         if (!response.ok) {
           if (definitiveInviteRefusal(response.status, body)) releasePlanInviteJoin(safeSessionStorage(), planId);
+          const dead = deadInviteLine(body);
+          if (dead) {
+            if (dropPlanInvite(planId, inviteToken)) setError(dead);
+            return;
+          }
           throw new Error(errorMessageFrom(body, "Could not load crew decisions."));
         }
         writePlanCapability(planId, { token: memberToken, collaborationAuthorized: true, role: "guest" });
@@ -279,13 +293,13 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
         if (typeof body?.inviteId === "string" && body.inviteId) {
           trackEvent("invite_redeemed", { inviteId: body.inviteId });
         }
-        clearInviteHash();
+        dropPlanInvite(planId);
       })
       .catch((caught) => {
         if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : "Could not load crew decisions.");
       });
     return () => controller.abort();
-  }, [collaborationAuthorized, hashInviteToken, memberToken, planId, role, setHashInviteToken]);
+  }, [collaborationAuthorized, hashInviteToken, memberToken, planId, role]);
 
   const startCrewRead = useCallback(() => ({
     request: ++crewReads.current.issued, access: planStorageAccess("crew"),
@@ -359,6 +373,11 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
       if (!guard.same()) return;
       if (!response.ok || !body?.memberToken) {
         if (definitiveInviteRefusal(response.status, body)) releasePlanInviteJoin(safeSessionStorage(), planId);
+        const dead = deadInviteLine(body);
+        if (dead) {
+          if (dropPlanInvite(planId, inviteToken)) setDeadInvite(dead);
+          return;
+        }
         throw new Error(
           response.status === 401
             ? "Sign in to join."
@@ -369,9 +388,8 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
       }
       writePlanCapability(planId, { token: body.memberToken, collaborationAuthorized: body.collaborationAuthorized === true, role: "guest" });
       clearPersistentPlanMutationKey(operationScope, operationKey);
-      history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
-      releasePlanInviteJoin(safeSessionStorage(), planId);
-      setHashInviteToken(null);
+      dropPlanInvite(planId);
+      setDeadInvite("");
       rememberStatus("in");
       const nextCrew = body.plan?.crew ?? crew;
       if (Array.isArray(body.plan?.crew)) {
@@ -512,8 +530,8 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
           {MALFORMED_INVITE_LINE}
         </p>
       ) : !memberToken && !hashInviteToken ? (
-        <p className="planCrew__empty" role="status">
-          {closed ? "Only the crew can see this list." : "Open the invite link your host sent to join this crew."}
+        <p className="planCrew__empty" role={deadInvite && !closed ? "alert" : "status"}>
+          {closed ? "Only the crew can see this list." : deadInvite ? deadInvite : "Open the invite link your host sent to join this crew."}
         </p>
       ) : !memberToken ? (
         <form className="planCrew__join" onSubmit={join}>

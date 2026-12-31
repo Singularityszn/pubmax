@@ -1,0 +1,63 @@
+.menus {
+  min-width: 0;
+  scroll-margin-top: var(--space-5);
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-2) var(--space-4);
+}
+
+.panel :is(input, select, button) {
+  min-height: var(--control-height);
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+}
+
+.panel button {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.panel button:disabled {
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.row,
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.row {
+  justify-content: space-between;
+}
+
+.tabs button[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.panel li strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  min-width: min(6rem, 40%);
+}
+
+.menus :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}

@@ -21,7 +21,7 @@ import MessageAvatar from "./MessageAvatar";
 import { InboxLoading } from "./MessageLoading";
 import { useMessageMates } from "./useMessageMates";
 
-function FriendCode({ handle, url, mutual }: { handle: string; url: string; mutual: boolean }) {
+function FriendCode({ handle, url, mutual, onShared }: { handle: string; url: string; mutual: boolean; onShared: () => void }) {
   const card = usePublicProfileCard(handle);
   const [notice, setNotice] = useState("");
   async function share() {
@@ -29,12 +29,14 @@ function FriendCode({ handle, url, mutual }: { handle: string; url: string; mutu
       title: "Add me on PUBMAXX", text: "Add me on PUBMAXX.", url, surface: "add_link",
     });
     setNotice(outcome === "failed" ? "Sharing isn’t available here. Copy the link." : "");
+    if (outcome === "shared") onShared();
   }
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
       recordShare("add_link", "copy");
       setNotice("Link copied.");
+      onShared();
     } catch {
       setNotice("Couldn’t copy the link. Try Share.");
     }

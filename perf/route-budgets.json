@@ -275,6 +275,16 @@
       "redirectsTo": "/login"
     },
     {
+      "path": "/auth/email-link",
+      "readySelector": "main.passwordRecoveryPage",
+      "why": "Every emailed sign-in opens here, so it is held like /login. The bare address shows the new-link state with the same scripts. Five throttled production samples in local Chrome at 390px gave medians of 75 ms server time, 972 KB decoded JavaScript and 17 requests. LCP ranged from 480 to 908 ms on a busy machine, so its ceiling follows the worst sample.",
+      "serverRenderMs": 150,
+      "jsDecodedKB": 1117,
+      "requests": 20,
+      "lcpMs": 1135,
+      "weighedKB": 1461
+    },
+    {
       "path": "/plan",
       "readySelector": "main.planPage",
       "why": "Describe-first: the composer a night is actually built in.",

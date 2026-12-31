@@ -87,7 +87,7 @@ describe("configured Pub Pal local record answers", () => {
           if (event.type === "final") body = event.body as AskResponseBody;
         });
       } else body = await response.json() as AskResponseBody;
-      expect(body).toMatchObject({ toolsUsed: ["search_venues"], status: "ready" });
+      expect(body).toMatchObject({ toolsUsed: [query.startsWith("Cheap") ? "cheapest_pint_near" : "search_venues"], status: "ready" });
       const answer = body as unknown as AskResponseBody;
       expect(answer.cards).toHaveLength(count);
       expect(answer.cards.every((card) => typeof card.price === "number" && card.price > 0 && (!query.startsWith("Cheap") || card.price <= 6))).toBe(true);
