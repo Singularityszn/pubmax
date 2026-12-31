@@ -6,7 +6,7 @@ import PlanAreaStep from "@/components/plan/PlanAreaStep";
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import PlanNightAround from "@/components/plan/PlanNightAround";
 import PlanOwnCrawlSearch from "@/components/plan/PlanOwnCrawlSearch";
-import PlanPubPicker from "@/components/plan/PlanPubPicker";
+import dynamic from "next/dynamic";
 import PlanStopList, { type PlanStopListProps } from "@/components/plan/PlanStopList";
 import { trackEvent } from "@/lib/analytics";
 import { CITIES, type CityId } from "@/lib/cities";
@@ -17,6 +17,10 @@ import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { moveItem } from "@/lib/planStopReorder";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
 import { offeredPlanPubs, type PlanVenueOption } from "@/lib/planVenueOptions";
+
+const PlanPubPicker = dynamic(() => import("@/components/plan/PlanPubPicker"), {
+  loading: () => <p role="status">Loading pubs…</p>,
+});
 
 type Prices = Pick<PlanStopListProps, "publicPriceAbsent" | "zoneIndex" | "allowPintPrices">;
 
