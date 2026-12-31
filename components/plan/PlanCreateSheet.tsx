@@ -12,12 +12,14 @@ import { buttonVariants } from "@/components/ui/buttonVariants";
 import { IconButton } from "@/components/ui/icon-button";
 import { PLAN_CREATE_NEEDS_PUB_LABEL, PLAN_CREATE_SAVING_LABEL, PLAN_CREATE_SAVE_LABEL, PLAN_HEADING } from "@/lib/planCopy";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
+import type { EventSchedule } from "@/lib/planEventSchedule";
+import { formatPlanStartLabel } from "@/lib/planPresentation";
 
 /**
  * Pick your own pubs: what the plan is called and when, then the pubs, then
  * the one action.
  */
-export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSaving, notice, details, children, foot, perHead, meetName }: {
+export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSaving, notice, details, children, foot, perHead, meetName, event }: {
   /** Only while nothing can be pressed: before hydration, or while a request runs. */
   saveDisabled: boolean;
   needsPub: boolean;
@@ -32,6 +34,7 @@ export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSa
   foot: ReactNode;
   perHead: { amount: string; isPint: boolean } | null;
   meetName: string | null;
+  event?: { schedule?: EventSchedule; area: string | null; venue?: string };
 }) {
   const router = useRouter();
   const phone = usePhoneLayout();
@@ -85,6 +88,9 @@ export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSa
         <div ref={essentials} className="planCreateSheet__right">
           <section className="planOwnCrawl__details" aria-label="Crawl details">{details}</section>
           {meetName ? <p className="planCreateSheet__meet"><strong>Meet ·</strong> {meetName}</p> : null}
+          {event && <p className="planCreateSheet__event" role="status">{event.schedule
+            ? <><strong>Event ·</strong> {[formatPlanStartLabel(new Date(event.schedule.start).toISOString()), event.venue, event.area].filter(Boolean).join(" · ")}</>
+            : "The time or stops changed. The event times no longer apply."}</p>}
           {children}
           {!phone && cost}
           {foot}

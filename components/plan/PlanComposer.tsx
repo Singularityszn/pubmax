@@ -2132,7 +2132,7 @@ function PlanComposerForm({
     budgetLimitPence: planIntake.answers.budgetLimitPence,
     description: conciergeQuery,
   } : EMPTY_PLAN_NIGHT);
-  const [pickingOwn, setPickingOwn] = useState(ownCrawl && (stops.length > 1 || isOwnCrawlTitle(title)));
+  const [pickingOwn, setPickingOwn] = useState(ownCrawl && (Boolean(recoveredDraft?.eventSchedule) || stops.length > 1 || isOwnCrawlTitle(title)));
   function startOwnCrawl() {
     if (!showPlanEntry || !canPersist) return;
     setTitle("");
@@ -3496,7 +3496,8 @@ function PlanComposerForm({
       // The ready-transition patch writes this context back, so it has to be the count being saved.
       const eventSchedule = matchingEvent(recoveredDraft, startTime, completeStops);
       const savedContext = eventSchedule
-        ? { ...(planContext ?? inferNightContext("", new Date(exactStartIso)).context), eventSchedule, stopCount: normalizePlanStopCount(completeStops.length) }
+        ? { ...(planContext ?? inferNightContext("", new Date(exactStartIso)).context), nightArea: recoveredDraft?.explicitNightContext?.nightArea ?? null,
+          eventSchedule, stopCount: normalizePlanStopCount(completeStops.length) }
         : ownCrawl && planContext ? { ...planContext, stopCount: normalizePlanStopCount(completeStops.length) } : planContext;
       const createPayload = composerCreatePayload({
         title: effectiveTitle,
@@ -4028,9 +4029,12 @@ function PlanComposerForm({
   );
   const nightMessage = error ? <PlanComposerErrorNotice message={error} /> : conciergeNote || areaMismatch ? <p id="plan-route-status" className="planNight__error" role="status">{areaMismatch?.message ?? conciergeNote}</p> : null;
   const perHead = planCostPerHead(summaryStops);
+  const plannedEvent = matchingEvent(recoveredDraft, startTime, stops);
   const sheet = (
     <PlanCreateSheet
       meetName={stops[0]?.venueName ?? null}
+      event={recoveredDraft?.eventSchedule ? { schedule: plannedEvent,
+        area: night.area ? getNightArea(night.area).name : null, venue: stops[Number(recoveredDraft.eventSchedule.meet < recoveredDraft.eventSchedule.start)]?.venueName } : undefined}
       saveDisabled={!canPersist || lockBusy} needsPub={stops.length === 0} isSaving={submitting}
       saveNote={<>
         {error ? <PlanComposerErrorNotice message={error} /> : null}
@@ -4046,6 +4050,7 @@ function PlanComposerForm({
       <fieldset className="planOwnCrawl__controls" disabled={submitting || !canPersist} onFocus={startOwnCrawl} onChange={startOwnCrawl} onClick={startOwnCrawl}>
         <PlanManualStops
           stops={stops}
+          eventScheduled={Boolean(plannedEvent)}
           lockedFirstVenueId={manualMapArrival ? null : heldVenueId ?? planAnchor?.venueId}
           displayStops={priceStops} perHead={perHead?.amount}
           venues={pricedVenues} areaCityId={nationalStops ? undefined : acceptedCityId} areaPricedCounts={areaPricedCounts} initialArea={night.area ?? builderArea} measured={measured} train={recoveredDraft?.trainCrawl}

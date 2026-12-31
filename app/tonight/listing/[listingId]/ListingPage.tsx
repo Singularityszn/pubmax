@@ -7,6 +7,7 @@ import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 import LandingPhoto from "@/components/landing/LandingPhoto";
 import { landingPhotoFor } from "@/lib/landingImagery";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+import { venueNightArea } from "@/lib/planDestinationCity";
 import { vibesListingDisplayTitle } from "@/lib/vibesListingPresentation";
 import type { loadVibesListing } from "@/lib/vibesListing.server";
 import ListingActions, { ListingToolbar } from "./ListingActions";
@@ -24,6 +25,7 @@ type Listing = NonNullable<Awaited<ReturnType<typeof loadVibesListing>>>;
 
 export default function ListingPage({ listing, event, pubs = [], imports }: { listing: Listing; event?: PublicVibesDate; pubs?: NearbyPub[]; imports?: PublicVibesDate[] }) {
   const { row, venue, source, dateLine, pintBefore, occurrence } = listing;
+  const planEvent = event ?? listing.meeting?.event;
   const sourceHref = event ? event.sourceUrl : source.href;
   const href = event ? new URL(event.url).pathname : vibesListingHref({ listingId: row.id, startsAt: row.startsAt, startsDate: row.startsDate })!;
   if (imports) return <main className="listingPage">
@@ -42,7 +44,8 @@ export default function ListingPage({ listing, event, pubs = [], imports }: { li
       <p className="listingDate">{dateLine}</p>
     </header>
     <ListingActions title={row.title} href={href} occurrence={occurrence} sourceHref={sourceHref} pubHref={venue ? `/pubs/${encodeURIComponent(venue.id)}` as Route : null} />
-    {event && <ListingPlan key={event.id + event.startsAt} event={event} pubs={pubs} renderedAt={listing.renderedAt} />}
+    {planEvent && <ListingPlan key={planEvent.id + planEvent.startsAt} event={planEvent} area={venueNightArea(venue ?? undefined, "london")}
+      pubs={listing.meeting?.pubs ?? pubs} renderedAt={listing.renderedAt} />}
     <section className="listingBlock" aria-labelledby="listing-where">
       <h2 id="listing-where">Where</h2>
       <h3>{venue ? <Link<string> href={`/pubs/${encodeURIComponent(venue.id)}` as Route} prefetch={false}>{venue.name}</Link> : row.placeName}</h3>
@@ -51,10 +54,10 @@ export default function ListingPage({ listing, event, pubs = [], imports }: { li
       </div>
       {mapHref && venue ? <ListingMap href={mapHref} lat={venue.lat} lng={venue.lng} price={venue.price} venueId={venue.id} />
         : <p className="listingMuted">This place isn’t on our map.</p>}
-      {venue && !event ? <Button asChild variant="secondary" className="listingPlan"><StartPlanLink stops={[{ id: venue.id, name: venue.name }]}>Plan a night here</StartPlanLink></Button> : null}
+      {venue && !planEvent ? <Button asChild variant="secondary" className="listingPlan"><StartPlanLink stops={[{ id: venue.id, name: venue.name }]}>Plan a night here</StartPlanLink></Button> : null}
     </section>
     {row.detail ? <section className="listingBlock" aria-labelledby="listing-about"><h2 id="listing-about">About this night</h2><p>{row.detail}</p></section> : null}
-    {pintBefore ? <ListingPintBefore pintBefore={pintBefore} startsAt={row.startsAt} renderedAt={listing.renderedAt} /> : null}
+    {!planEvent && pintBefore ? <ListingPintBefore pintBefore={pintBefore} startsAt={row.startsAt} renderedAt={listing.renderedAt} /> : null}
     <div className="listingBlock">
       <Link<string> href={(href + (href.includes("?") ? "&" : "?") + "import=1") as Route} prefetch={false}>
         Add an event link
