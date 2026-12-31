@@ -46,6 +46,7 @@ vi.mock("@/lib/analytics", async (importOriginal) => ({
 
 import PubPalVoiceSession from "@/components/pubpal/PubPalVoiceSession";
 import PalVoiceHost from "@/components/pubpal/PalVoiceHost";
+import { loadPalVoiceSession } from "@/components/pubpal/palVoiceSessionLoader";
 import { trackEvent } from "@/lib/analytics";
 import { registerPalVoicePanel, revokePalVoiceCall } from "@/lib/palVoiceHost";
 import { defined } from "@/__tests__/helpers/defined";
@@ -186,8 +187,9 @@ describe("Pub Pal startup with the installed React SDK", () => {
     await act(async () => {
       removePanel = registerPalVoicePanel(container, { palName: "Ripley" });
       root?.render(createElement(PalVoiceHost));
-      await vi.dynamicImportSettled();
     });
+    // The host loads a small entry first, and that loads the call.
+    await act(async () => { await loadPalVoiceSession(); });
     await click("Start voice chat");
     await act(async () => {
       navigation.pathname = "/map";

@@ -28,12 +28,14 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { Mic, MicOff, Send } from "lucide-react";
+import PalVoiceHearButton from "@/components/pubpal/PalVoiceHearButton";
 import PalVoiceBar, { useOnMapRef, usePalVoiceEngaged } from "@/components/pubpal/PalVoiceBar";
 import PalVoiceMeter, { type PalVoiceMeterMode } from "@/components/pubpal/PalVoiceMeter";
 import PalVoiceFace from "@/components/pubpal/PalVoiceFace";
 import PalVoiceTranscript from "@/components/pubpal/PalVoiceTranscript";
 import PalVoiceCountdown from "@/components/pubpal/PalVoiceCountdown";
 import PalVoiceAllowance from "@/components/pubpal/PalVoiceAllowance";
+import { claimPalVoiceAudio, holdPalVoiceAudio, lendPalVoiceAudio, releasePalVoiceAudio, usePalVoiceSilenced } from "@/components/pubpal/palVoiceAudioUnlock";
 import { playPalVoiceSound } from "@/components/pubpal/palVoiceSounds";
 import { usePageLeft } from "@/components/pubpal/usePageLeft";
 import { usePalFocusedCard, usePalPickSpeech } from "@/components/pubpal/usePalPickSpeech";
@@ -389,6 +391,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
   const finalizeSession = useCallback(async (attempt: VoiceSessionAttempt) => {
     if (activeAttemptRef.current === attempt) {
       setSessionActive(false);
+      releasePalVoiceAudio();
       if (attempt.ended === null) resetPalMap();
       currentToolCalls.current.clear();
       // A map the call was still opening stays closed once the call ends.
@@ -480,6 +483,8 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
       chime?.stop?.();
       return;
     }
+    holdPalVoiceAudio();
+    claimPalVoiceAudio();
     const stopStartChime = chime ? chime.stop : playPalVoiceSound("start");
     if (!resume) {
       setEnded(null);
@@ -578,6 +583,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
         if (grant.conversationId) conversationIdRef.current = grant.conversationId;
         attempt.stopStartChime?.();
         attempt.sdkSessionStarted = true;
+        lendPalVoiceAudio();
         startSession({
           signedUrl: grant.signedUrl,
           connectionType: "websocket",
@@ -591,6 +597,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
           onStatusChange: ({ status: next }) => {
             if (next !== "connected" && next !== "disconnected") return;
             attempt.microphone.reportStartupFinished();
+            if (activeAttemptRef.current === attempt) releasePalVoiceAudio();
           },
           onMessage: ({ role, message, event_id }) => {
             if (!ownsAttempt(attempt)) return;
@@ -818,6 +825,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
   };
 
   const live = status === "connected";
+  const silenced = usePalVoiceSilenced(live);
   const meterMode = palVoiceMeterMode(voiceConnecting, live, isSpeaking);
   const faceState = palVoiceFaceState(voiceConnecting, live, isSpeaking, awaitingPal);
 
@@ -837,7 +845,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
   if (!panel) {
     return (
       <PalVoiceBar palName={palName} appearance={appearance} genome={genome} lines={lines}
-        pick={focusedPick} error={error} live={live} speaking={isSpeaking} starting={voiceConnecting} ended={ended} callEndsAt={callEndsAt}
+        pick={focusedPick} error={error} live={live} silenced={silenced} speaking={isSpeaking} starting={voiceConnecting} ended={ended} callEndsAt={callEndsAt}
         onEnd={stopCurrentAttempt} onCarryOn={() => { void start(undefined, true); }}
         onClose={() => { setEnded(null); setError(null); }} />
     );
@@ -881,6 +889,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
         <p className="palChatProposalNote">Saved memories are sent with each voice chat to ElevenLabs, which answers it. You can delete them on your Pal page.</p>
       </section> : null}
       <div className="palVoiceActions">
+        {silenced && <PalVoiceHearButton palName={palName} />}
         {status === "connected" ? (
           <button type="button" onClick={stopCurrentAttempt}>
             <MicOff size={16} /> End

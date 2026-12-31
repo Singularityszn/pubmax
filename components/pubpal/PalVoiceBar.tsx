@@ -6,6 +6,7 @@ import { ICON_SIZE } from "@/lib/iconScale";
 import { Mic, MicOff, X } from "lucide-react";
 
 import PalCardPrice from "@/components/pal/PalCardPrice";
+import PalVoiceHearButton from "@/components/pubpal/PalVoiceHearButton";
 import PalVoiceCountdown from "@/components/pubpal/PalVoiceCountdown";
 import { PubPalAvatar } from "@/components/pubpal/PubPalAvatar";
 import { palCardHasPriceAttribution, type PalCard } from "@/lib/palChat";
@@ -48,6 +49,7 @@ export default function PalVoiceBar({
   pick = null,
   error,
   live,
+  silenced = false,
   speaking,
   starting,
   ended,
@@ -64,6 +66,8 @@ export default function PalVoiceBar({
   pick?: { number: number; card: PalCard } | null;
   error: string | null;
   live: boolean;
+  /** The phone is not letting the Pal's sound out. */
+  silenced?: boolean;
   speaking: boolean;
   starting: boolean;
   ended: PalVoiceEnded | null;
@@ -116,6 +120,7 @@ export default function PalVoiceBar({
           {allowance ? <p className="palVoiceBarAllowance">{allowance}</p> : null}
         </div>
       </div>
+      {silenced ? <PalVoiceHearButton palName={palName} /> : null}
       {live || starting ? (
         <button type="button" onClick={onEnd} aria-label={live ? undefined : "Cancel voice"}>
           <MicOff size={16} aria-hidden="true" /> {live ? "End" : "Cancel"}

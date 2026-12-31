@@ -8,6 +8,7 @@ import {
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Route } from "next";
+import nextDynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ICON_SIZE } from "@/lib/iconScale";
@@ -25,9 +26,10 @@ import { subscribePalMoments, type PalMoment } from "@/lib/palMoments";
 import { PubPalAvatar } from "./PubPalAvatar";
 import { palGenomeFor } from "@/lib/palGenome";
 import { parseCityId } from "@/lib/cities";
-import { readPalVoiceHost, requestPalVoiceStart, resumePalVoiceStart, subscribePalVoiceHost } from "@/lib/palVoiceHost";
-import { usePalVoiceAvailability } from "./usePalVoiceAvailability";
-import { playPalVoiceSound } from "./palVoiceSounds";
+
+// This chip's code reaches every page, so the button that starts voice loads on
+// the map only. It brings its iPhone audio code with it: the tap itself must use that.
+const MapPalTalk = nextDynamic(() => import("./MapPalTalk").catch(() => ({ default: () => null })), { ssr: false });
 
 /** How long the chip celebrates a moment before it goes back to its offer. */
 const PAL_SUMMON_CHEER_MS = 6_000;
@@ -127,51 +129,4 @@ function OwnedPubPalSummon({ ownerId, pathname }: { ownerId: string; pathname: s
       line={palSummonOutsideLondon(pathname) ? "London only for now" : line} />;
   }
   return <Link className={cheer ? "palSummon isCheering" : "palSummon"} data-pal-state={pal.muted ? "sleeping" : undefined} href="/pal" prefetch={false} aria-label={`Ask ${pal.name}, your Pub Pal`} onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}><PubPalAvatar appearance={pal.appearance} name={pal.name} compact genome={genome}/><span><strong>{pal.name}</strong><small role="status">{line}</small></span></Link>;
-}
-
-const PAL_SUMMON_WARMING_LINE = "Starting voice";
-const PAL_SUMMON_LOAD_FAILED_LINE = "Couldn't start voice. Tap again.";
-
-const readVoiceTap = () => {
-  const host = readPalVoiceHost();
-  return host.loadFailed ? "failed" : host.startPending ? host.startOwner : null;
-};
-const noVoiceTap = () => null;
-
-/**
- * On the map, a tap starts voice where the person is, and the call draws as
- * the voice bar. A tap never leaves the map while the deployment's voice
- * answer is still coming. An unavailable
- * answer, a failed probe, or a timeout keeps the link to the Pal page.
- */
-function MapPalTalk({ ownerId, pal, genome, cheer, line }: {
-  ownerId: string;
-  pal: NonNullable<ReturnType<typeof useOwnPal>>;
-  genome: ReturnType<typeof palGenomeFor> | undefined;
-  cheer: boolean;
-  line: string;
-}) {
-  const availability = usePalVoiceAvailability();
-  // Until the voice bar draws, the chip says the tap was taken, or that it failed.
-  const tap = useSyncExternalStore(subscribePalVoiceHost, readVoiceTap, noVoiceTap);
-  useEffect(() => {
-    if (availability === "available") {
-      resumePalVoiceStart(ownerId, { palName: pal.name, appearance: pal.appearance, genome });
-    }
-  }, [availability, ownerId, pal.name, pal.appearance, genome]);
-  const said = tap === "failed" ? PAL_SUMMON_LOAD_FAILED_LINE : tap === ownerId ? PAL_SUMMON_WARMING_LINE : line;
-  const face = <PubPalAvatar appearance={pal.appearance} name={pal.name} compact genome={genome}/>;
-  const words = <span><strong>{pal.name}</strong><small role="status">{said}</small></span>;
-  const className = cheer ? "palSummon isCheering" : "palSummon";
-  if (availability === "unavailable") {
-    return <Link className={className} href="/pal" prefetch={false} aria-label={`Ask ${pal.name}, your Pub Pal`}
-      onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}>{face}{words}</Link>;
-  }
-  return <button type="button" className={className} aria-label={`Talk to ${pal.name}, your Pub Pal`}
-    aria-busy={tap === ownerId}
-    onClick={() => {
-      trackEvent("pub_pal_summoned", { surface: "map" });
-      const stopStartChime = playPalVoiceSound("start");
-      requestPalVoiceStart(ownerId, { palName: pal.name, appearance: pal.appearance, genome }, stopStartChime);
-    }}>{face}{words}</button>;
 }

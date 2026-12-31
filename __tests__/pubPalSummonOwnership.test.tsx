@@ -34,6 +34,7 @@ vi.mock("@/components/pubpal/palVoiceSessionLoader", () => ({
 import { markActivePlan, readActivePlan, setActivePlanPalContext, setActivePlanStopIndex, writeActivePlan } from "@/lib/activePlan";
 import { announcePalMoment } from "@/lib/palMoments";
 import { readPendingCompletedNight, recordCompletedNight } from "@/lib/morningReentry";
+import "@/components/pubpal/MapPalTalk";
 import PubPalSummon from "@/components/pubpal/PubPalSummon";
 import PalVoiceHost from "@/components/pubpal/PalVoiceHost";
 import { loadPalVoiceSession } from "@/components/pubpal/palVoiceSessionLoader";
