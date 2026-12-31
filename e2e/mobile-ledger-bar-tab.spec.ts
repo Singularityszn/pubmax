@@ -83,7 +83,9 @@ test("mobile Bar Tab for a known venue shares its venue section and keeps the pr
   await expect(page.getByText("The Bar Tab", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Arnos Arms" })).toBeVisible();
 
-  await expectTappable(page.getByRole("link", { name: "Open on the map", exact: true }), "map link");
+  const mapLink = page.getByRole("link", { name: "Open map", exact: true });
+  await expectTappable(mapLink, "map link");
+  await expect(mapLink).toHaveAttribute("href", `/map?sel=${ARNOS_ARMS_ID}`);
   await expect(page.locator("#ledger").getByRole("heading", { name: "Price record" })).toBeVisible();
 
   const tab = page.locator("#tab");
