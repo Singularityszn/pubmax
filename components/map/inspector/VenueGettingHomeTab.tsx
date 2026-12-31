@@ -7,6 +7,7 @@ import { GetHomeHandoffRow } from "@/components/night/RouteEndingCard";
 import { SafeNightStrip } from "@/components/night/SafeNightStrip";
 import { venueToGetHomeHandoff } from "@/lib/getHomeHandoff";
 import type { Venue } from "@/lib/venues";
+import { serviceDayEnd } from "@/lib/tflDailyTimetable";
 import type { LastPintDecision } from "@/lib/tfl";
 import type { CityId } from "@/lib/cities";
 import { gettingHomeLabel } from "@/lib/venueInspectorTabs";
@@ -60,6 +61,26 @@ export default function VenueGettingHomeSection({
   const [lastPintDecision, setLastPintDecision] = useState<LastPintDecision | null>(
     null,
   );
+  const [serviceEnd, setServiceEnd] = useState(() => serviceDayEnd(new Date()));
+
+  // The fold can close while the inspector still shows a decision on a Pint Drop.
+  useEffect(() => {
+    const refresh = () => {
+      if (Date.now() < serviceEnd) return;
+      setServiceEnd(serviceDayEnd(new Date()));
+      setLastPintDecision(null);
+      onDecision(null);
+    };
+    const timer = window.setTimeout(refresh, Math.max(0, serviceEnd - Date.now()));
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, [serviceEnd, onDecision]);
+
   const foldRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -82,7 +103,7 @@ export default function VenueGettingHomeSection({
       {open ? (
         <div className="contentDisclosureBody venueGettingHomeBody">
           <LastTrainCard
-            key={`${cityId}:${venue.id}:${venue.latitude}:${venue.longitude}:${venue.name}`}
+            key={`${serviceEnd}:${cityId}:${venue.id}:${venue.latitude}:${venue.longitude}:${venue.name}`}
             lat={venue.latitude}
             lng={venue.longitude}
             venueName={venue.name}

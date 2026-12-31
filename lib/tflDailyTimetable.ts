@@ -15,14 +15,24 @@ export type DailyTimetableDay = {
   builtBefore: number;
 };
 
-/** The service day that `now` is in, and when TfL must have built a "Daily" timetable for it. */
-export function dailyTimetableDay(now: Date): DailyTimetableDay {
+function serviceDate(now: Date) {
   const p = londonWallParts(now);
   const day = p.hour < SERVICE_DAY_ROLLBACK_HOUR ? p.day - 1 : p.day;
+  return { year: p.year, month: p.month, day };
+}
+
+export function serviceDayEnd(now: Date): number {
+  const { year, month, day } = serviceDate(now);
+  return londonWallTimeToUtcMs(year, month, day + 1, SERVICE_DAY_ROLLBACK_HOUR);
+}
+
+/** The service day that `now` is in, and when TfL must have built a "Daily" timetable for it. */
+export function dailyTimetableDay(now: Date): DailyTimetableDay {
+  const { year, month, day } = serviceDate(now);
   return {
-    key: new Date(Date.UTC(p.year, p.month - 1, day)).toISOString().slice(0, 10),
-    builtFrom: londonWallTimeToUtcMs(p.year, p.month, day, DAILY_BUILT_FROM_HOUR),
-    builtBefore: londonWallTimeToUtcMs(p.year, p.month, day + 1, 0),
+    key: new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10),
+    builtFrom: londonWallTimeToUtcMs(year, month, day, DAILY_BUILT_FROM_HOUR),
+    builtBefore: londonWallTimeToUtcMs(year, month, day + 1, 0),
   };
 }
 

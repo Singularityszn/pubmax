@@ -1,3 +1,4 @@
+import { serviceDayEnd } from "@/lib/tflDailyTimetable";
 import type { CityId } from "@/lib/cities";
 import {
   lastRideFetchUrl,
@@ -24,14 +25,17 @@ function trimCache(): void {
   }
 }
 
-function fetchLastRide(url: string): Promise<LastRidePayload> {
+function fetchLastRide(url: string, end: number): Promise<LastRidePayload> {
   return fetch(url)
     .then((response) =>
       response.ok
         ? response.json()
         : Promise.reject(new Error(String(response.status))),
     )
-    .then((data: LastRidePayload) => data);
+    .then((data: LastRidePayload) => {
+      if (Date.now() >= end) throw new Error("Service day changed");
+      return data;
+    });
 }
 
 function stablePayload(data: LastRidePayload): LastRidePayload {
@@ -54,6 +58,7 @@ export function loadStableLastRide(
   if (!liveUrl) return null;
   const url = `${liveUrl}&scope=stable`;
   const now = Date.now();
+  const end = serviceDayEnd(new Date(now));
   const cached = stableResultCache.get(url);
   if (cached && cached.expiresAt > now) {
     stableResultCache.delete(url);
@@ -62,13 +67,13 @@ export function loadStableLastRide(
   }
   if (cached) stableResultCache.delete(url);
 
-  const promise = fetchLastRide(url)
+  const promise = fetchLastRide(url, end)
     .then(stablePayload)
     .catch((error: unknown) => {
-      stableResultCache.delete(url);
+      if (stableResultCache.get(url)?.promise === promise) stableResultCache.delete(url);
       throw error;
     });
-  stableResultCache.set(url, { expiresAt: now + STABLE_CACHE_TTL_MS, promise });
+  stableResultCache.set(url, { expiresAt: Math.min(end, now + STABLE_CACHE_TTL_MS), promise });
   trimCache();
   return promise;
 }
@@ -80,20 +85,15 @@ export function loadLastRide(
 ): Promise<LastRidePayload> | null {
   const url = lastRideFetchUrl(cityId, lat, lng);
   if (!url) return null;
-  const pending = liveRequests.get(url);
+  const end = serviceDayEnd(new Date());
+  const key = `${end}:${url}`;
+  const pending = liveRequests.get(key);
   if (pending) return pending;
 
-  const promise = fetchLastRide(url).then(
-    (data) => {
-      if (liveRequests.get(url) === promise) liveRequests.delete(url);
-      return data;
-    },
-    (error: unknown) => {
-      if (liveRequests.get(url) === promise) liveRequests.delete(url);
-      throw error;
-    },
-  );
-  liveRequests.set(url, promise);
+  const promise = fetchLastRide(url, end).finally(() => {
+    if (liveRequests.get(key) === promise) liveRequests.delete(key);
+  });
+  liveRequests.set(key, promise);
   return promise;
 }
 

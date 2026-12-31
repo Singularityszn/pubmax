@@ -68,7 +68,7 @@ import { cachedStableValue } from "@/lib/stableValueCache.server";
 import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
 import { tflGet } from "@/lib/tflClient.server";
 import { nearestTflStationAtAnyDistance, nearestTflStations, type TflStation } from "@/lib/tflStations.server";
-import { dailyTimetableDay } from "@/lib/tflDailyTimetable";
+import { dailyTimetableDay, serviceDayEnd } from "@/lib/tflDailyTimetable";
 import { closureReachesLastTrains, lineStatusesFromBody } from "@/lib/tflDisruption";
 import { isTflGoodService, isTflLineDisruption } from "@/lib/tflLineStatus";
 import {
@@ -438,7 +438,7 @@ async function lineDisruptions(
   const ids = lineIds.join(",");
   const producer = cachedStableValue(
     "statuses",
-    ids,
+    `${serviceDayEnd(now)}:${ids}`,
     STATUS_CACHE_TTL_MS,
     () => runSharedProducer((producerSignal) =>
       tflGet<unknown>(`/Line/${encodeURIComponent(ids)}/Status`, {
@@ -528,10 +528,8 @@ function nearestPubsToStation(stationLat: number, stationLng: number): NearestPu
 const STABLE_SHARED_MAX_AGE_S = 60;
 const STABLE_STALE_WHILE_REVALIDATE_S = 60;
 
-export function stableCacheControl(londonWall: Date): string {
-  const rolloverMinutes = MINUTES_PER_DAY + SERVICE_DAY_ROLLBACK_HOUR * 60;
-  const untilRollover =
-    (rolloverMinutes - serviceFrameNowMinutes(londonWall)) * 60 - londonWall.getSeconds();
+export function stableCacheControl(requestedAt: Date, sentAt: number): string {
+  const untilRollover = Math.floor((serviceDayEnd(requestedAt) - sentAt) / 1_000);
   const maxAge = Math.min(STABLE_SHARED_MAX_AGE_S, untilRollover);
   if (maxAge <= 0) return "no-store";
   const swr = Math.min(STABLE_STALE_WHILE_REVALIDATE_S, untilRollover - maxAge);
@@ -687,6 +685,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
       : tflGet<ArrivalPrediction[]>(arrivalsPath, { signal: routeController.signal }),
     lineDisruptions(lineIds, nowInstant, routeController.signal),
   ]);
+  if (Date.now() >= serviceDayEnd(nowInstant)) return withoutTimes(nearest);
   const spanOf = new Map(timedLines.map((line, index) => [line.id as string, copies[index]!.span]));
   const schedulesOf = new Map(timedLines.map((line, index) => [line.id as string, copies[index]!.schedules]));
   const lastTrainResults = timedLines.map((line, index) =>
@@ -745,7 +744,7 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
         nearestPubs,
         generatedAt: new Date().toISOString(),
       },
-      { cacheControl: trains.length > 0 ? stableCacheControl(now) : "no-store" },
+      { cacheControl: trains.length > 0 ? stableCacheControl(nowInstant, Date.now()) : "no-store" },
     );
   }
 

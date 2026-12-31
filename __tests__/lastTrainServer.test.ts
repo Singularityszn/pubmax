@@ -115,16 +115,20 @@ describe("last-train server seams", () => {
   });
 
   it("keeps the stable scope's shared cache short and inside the service day", () => {
-    expect(stableCacheControl(new Date(2026, 6, 11, 22, 0, 0))).toBe(
+    // In July the 04:00 London boundary is 03:00 UTC.
+    const request = new Date("2026-07-11T02:57:00Z");
+    const end = Date.parse("2026-07-11T03:00:00Z");
+    expect(stableCacheControl(request, request.getTime())).toBe(
       "public, s-maxage=60, stale-while-revalidate=60",
     );
     // 03:58:30: 90 s to the 04:00 rollover, so fresh plus stale ends at it.
-    expect(stableCacheControl(new Date(2026, 6, 11, 3, 58, 30))).toBe(
+    expect(stableCacheControl(request, end - 90_000)).toBe(
       "public, s-maxage=60, stale-while-revalidate=30",
     );
-    expect(stableCacheControl(new Date(2026, 6, 11, 3, 59, 30))).toBe(
+    expect(stableCacheControl(request, end - 30_000)).toBe(
       "public, s-maxage=30",
     );
+    expect(stableCacheControl(new Date(end - 500), end + 100)).toBe("no-store");
   });
 
   it("ignores good service, a National Rail timetable link and overnight closures, and keeps a strike", () => {

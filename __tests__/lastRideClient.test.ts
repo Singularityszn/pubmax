@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   __resetLastRideClientCache,
   loadLastRide,
   loadStableLastRide,
+  prefetchLastRide,
 } from "@/lib/lastRideClient";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -12,7 +13,39 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("last-ride client cache", () => {
+  it.each(["2026-12-31T04:00:00Z", "2026-07-01T03:00:00Z"])(
+    "does not reuse a timetable or pending live read across 04:00 London (%s)",
+    async (boundary) => {
+      vi.useFakeTimers();
+      const start = Date.parse(boundary);
+      vi.setSystemTime(start - 30_000);
+      const venue = ["london", 51.5, -0.12] as const;
+      const fetchSpy = vi.spyOn(global, "fetch")
+        .mockResolvedValueOnce(Response.json({ trains: [{ clock: "00:10" }] }))
+        .mockResolvedValueOnce(Response.json({ trains: [{ clock: "00:10" }] }))
+        .mockResolvedValueOnce(Response.json({ trains: [] }))
+        .mockRejectedValueOnce(new Error("offline"));
+      prefetchLastRide(...venue);
+      vi.setSystemTime(start - 1);
+      expect((await loadStableLastRide(...venue))?.trains).toHaveLength(1);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const pending = loadLastRide(...venue);
+      vi.setSystemTime(start);
+      const stable = loadStableLastRide(...venue);
+      const live = loadLastRide(...venue);
+      await Promise.all([
+        expect(pending).rejects.toThrow("Service day changed"),
+        expect(live).rejects.toThrow("offline"),
+      ]);
+      await expect(stable).resolves.toMatchObject({ trains: [] });
+    },
+  );
+
   it("cannot promote prefetched timetable departures to live", async () => {
     vi.spyOn(global, "fetch").mockResolvedValue(
       new Response(
