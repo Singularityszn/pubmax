@@ -52,7 +52,7 @@ import "./historic.css";
 export const LISTED_PATH = "/historic?listed=1";
 export const LISTED_HEADING = "Listed pubs in London";
 
-export type HistoricPint = { priceGbp: number; pintName: string | null };
+export type HistoricPint = { priceGbp: number; pintName: string };
 
 /** The whole index, counted on the server, for the desktop side pane. */
 export type HistoricIndexSummary = {
@@ -170,7 +170,7 @@ export default function HistoricPageClient({
   summary,
 }: {
   pubs: HistoricPub[];
-  /** The listed pint by slug. Null when we hold no recent one. */
+  /** The listed pint by slug. Null when we hold no recent one with its drink. */
   pints: Record<string, HistoricPint | null>;
   totalPubs: number;
   matchingPubs: number;
@@ -262,7 +262,7 @@ export default function HistoricPageClient({
                               <PriceBadge variant="current" band={priceBand(pint.priceGbp, priceBandAreaForVenue(pub.venueId))}>
                                 {formatPrice(pint.priceGbp)}
                               </PriceBadge>{" "}
-                              {pint.pintName ? displayDrinkName(pint.pintName) : "Cheapest pint"}
+                              {displayDrinkName(pint.pintName)}
                             </p>
                           ) : null}
                           <p className="historicHook">{pub.hook}</p>

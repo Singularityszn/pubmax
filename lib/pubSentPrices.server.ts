@@ -143,12 +143,13 @@ function listedPint(venue: Venue | null, rows: readonly UkPriceBundleRow[], repr
 }
 
 /**
- * The pub's cheapest pint once its own prices replace ours. Null when they do not change it.
+ * The pub's cheapest pint once its own prices replace ours. Null when they change neither its drink nor its price.
+ * `samePrice` marks a new drink at the price we already showed.
  * `at` is when the pint changed, which orders the map's saves. It is not the day a pint in `listed` was read.
  */
 export function pubPint(
   sent: readonly SentPrice[], venue: Venue | null, rows: readonly UkPriceBundleRow[], updates: DrinkPriceUpdate[] = [],
-): (Pint & { at: number }) | null {
+): (Pint & { at: number; samePrice?: true }) | null {
   const pints = sentDrinks(sent, venue, updates, rows)
     .filter((drink) => drink.priceGbp >= COMMUNITY_PRICE_MIN_GBP && drink.priceGbp <= COMMUNITY_PRICE_MAX_GBP
       && listedBeerPintRow({ category: drink.category, servingSize: drink.servingSize, drinkLabel: drink.name }))
@@ -159,7 +160,10 @@ export function pubPint(
   const rest = listedPint(venue, rows, new Set(pints.map(({ name }) => pintKey(name))));
   if (!rest || cheapest.priceGbp <= rest.priceGbp) return cheapest;
   // The pub raised the pint we showed, so another drink we list is now its cheapest.
-  return rest.priceGbp === listedPint(venue, rows, new Set())?.priceGbp ? null : { ...rest, at: Math.max(...pints.map(({ at }) => at)) };
+  const shown = listedPint(venue, rows, new Set());
+  const samePrice = rest.priceGbp === shown?.priceGbp;
+  if (samePrice && pintKey(rest.name) === pintKey(shown?.name)) return null;
+  return { ...rest, at: Math.max(...pints.map(({ at }) => at)), ...(samePrice ? { samePrice } : {}) };
 }
 
 export const pubPageUrl = (venueId: string) => `${PRODUCTION_SITE_ORIGIN}/pubs/${encodeURIComponent(venueId)}`;

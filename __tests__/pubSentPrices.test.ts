@@ -67,20 +67,25 @@ describe("a pub's approved price for a drink we list", () => {
     expect(pubPint([{ field: "Beamish, pint", priceGbp: 6, approvedAt: "2026-12-27T00:00:00.000Z" }], null, [])).toMatchObject({ priceGbp: 6 });
   });
 
-  it.each(["2026-08-01", ""])("dates the drink that takes over by its own reading (%s), not by the other drink's correction", async (read) => {
+  it.each([
+    { read: "2026-08-01", pride: 6 }, { read: "", pride: 6 }, { read: "2026-08-01", pride: 5 },
+  ])("names the drink that takes over at £$pride and keeps its own reading ($read)", async ({ read, pride }) => {
     const row = (pint_name: string, price_gbp: number) => ({
       pub_name: "Example", address: "1 Example St", latitude: 51.5, longitude: -0.1,
       pint_name, price_gbp, pub_url: "https://londonpintfinder.com/pub/example", scraped_at_values: read,
     }) as VenuePrice;
     const venue = {
       id: "venue-example", name: "Example", address: "1 Example St", latitude: 51.5, longitude: -0.1, kind: "pub", cheapestPrice: 5, cheapestPint: "Guinness",
-      prices: [row("Guinness", 5), row("London Pride", 6)],
+      prices: [row("Guinness", 5), row("London Pride", pride)],
     } as Venue;
     const sent = [{ field: "Guinness, pint", priceGbp: 7, approvedAt: "2026-12-30T00:00:00.000Z" }];
 
     const { publishedPrice } = await readPublishedPubPrice(venue, sent);
-    expect(publishedPrice.publishedPint).toMatchObject({ pintName: "London Pride", priceGbp: 6, observedOn: read || null });
+    expect(publishedPrice.publishedPint).toMatchObject({ pintName: "London Pride", priceGbp: pride, observedOn: read || null });
     // The map save still needs the day of the change, or the old price would win.
-    expect(pubPint(sent, venue, [])?.at).toBe(Date.parse("2026-12-30T00:00:00.000Z"));
+    const pint = pubPint(sent, venue, []);
+    expect(pint?.at).toBe(Date.parse("2026-12-30T00:00:00.000Z"));
+    // The map holds no drink, so it takes only a new price.
+    expect(pint?.samePrice).toBe(pride === 5 ? true : undefined);
   });
 });

@@ -20,6 +20,7 @@ import {
   type HistoricFilterQuery,
 } from "@/lib/pageFilters";
 import { historicListedPint } from "@/lib/historicListedPint.server";
+import { londonDayKey } from "@/lib/londonHour";
 import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import HistoricBoroughLinks, {
@@ -130,10 +131,12 @@ function buildSummary(
   };
 }
 
-// The list prints no date, so it prints no price read before `firstDay`.
-async function recentPint(pub: HistoricPub, firstDay: string): Promise<HistoricPint | null> {
+// The list prints no date, so it prints no price read before `firstDay` or after `today`, and none without its drink.
+async function recentPint(pub: HistoricPub, firstDay: string, today: string): Promise<HistoricPint | null> {
   const pint = await historicListedPint(pub).catch(() => undefined);
-  return pint?.observedOn && pint.observedOn >= firstDay ? { priceGbp: pint.priceGbp, pintName: pint.pintName } : null;
+  const pintName = pint?.pintName?.trim();
+  if (!pint?.observedOn || !pintName || pint.observedOn < firstDay || pint.observedOn > today) return null;
+  return { priceGbp: pint.priceGbp, pintName };
 }
 
 type HistoricPageProps = {
@@ -160,9 +163,11 @@ export default async function HistoricPage({
   const pageResult = paginateIndexRows(matching, filters.page);
   const resolvedFilters = { ...filters, page: pageResult.page };
   const boroughLinks = buildBoroughLinks(pubs, venues);
-  const firstDay = regionalWindowFirstDay(new Date().getTime(), REGIONAL_PRICE_WINDOW_DAYS);
+  const now = new Date().getTime();
+  const today = londonDayKey(now);
+  const firstDay = regionalWindowFirstDay(now, REGIONAL_PRICE_WINDOW_DAYS);
   const pints = Object.fromEntries(await Promise.all(
-    pageResult.rows.map(async (pub) => [pub.slug, await recentPint(pub, firstDay)] as const),
+    pageResult.rows.map(async (pub) => [pub.slug, await recentPint(pub, firstDay, today)] as const),
   ));
   return (
     <>
