@@ -135,7 +135,7 @@ export default function PlanRouteMiniMap({
   mapHref,
   variant = "card",
   drawKey,
-  orderOnly = false,
+  orderOnly,
   onLegs,
   sealedVenueIds = NOTHING_SEALED,
 }: {

@@ -52,7 +52,7 @@ import PlanManualStops from "@/components/plan/PlanManualStops";
 import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { PlanArrivedPub, PlanPaintedHold } from "@/components/plan/PlanPubReturn";
 import { Button } from "@/components/ui/button";
-import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
+import { eventStopBlock } from "@/components/plan/eventStopBlock";
 import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet";
 import PlanManualArrivalNotice from "@/components/plan/PlanManualArrivalNotice";
 import { planNewYearHoursNote } from "@/lib/planPresentation";
@@ -128,7 +128,6 @@ import { cleanNightContext, cleanNightContextPatch, inferNightContext, type Nigh
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { loadPlanVenueOptions, nationalStopKey } from "@/components/plan/loadPlanVenueOptions";
 import type { ZonePintIndex } from "@/lib/zones";
-import PlanDrinkSelect from "@/components/plan/PlanDrinkSelect";
 import { planBeerNamesChanged } from "@/lib/planPriceLimits";
 import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import {
@@ -224,8 +223,10 @@ import {
 // Tune details loads its own CSS.
 const PlanIntake = dynamic(() => import("@/components/plan/PlanIntake"), { loading: () => null });
 const PlanTimeSelect = dynamic(() => import("@/components/plan/PlanTimeSelect"), { loading: () => null });
+const PlanDrinkSelect = dynamic(() => import("@/components/plan/PlanDrinkSelect"), { loading: () => null });
 const PlanTemplateRow = dynamic(() => import("@/components/plan/PlanTemplateRow"), { loading: () => null });
 const PlanRouteStaleNotice = dynamic(() => import("@/components/plan/PlanRouteStaleNotice"), { loading: () => null });
+const PlanEventChoice = dynamic(() => import("@/components/plan/PlanEventChoice"), { loading: () => null });
 const PlanDryRoundLedger = dynamic(() => import("@/components/plan/PlanDryRoundLedger"), { ssr: false });
 
 type RouteRevision = string | number;

@@ -323,14 +323,14 @@ export default function PlanStopList({
         key={refreshKey}
         className="planStops__list"
         data-fresh={refreshKey > 0 ? "true" : undefined}
-        aria-label={legs.some((leg) => leg?.train !== undefined) ? "Stops, in order" : "Stops, in walking order"}
+        aria-label={legs.some((leg) => leg?.train) ? "Stops, in order" : "Stops, in walking order"}
       >
         {stops.map((stop, index) => {
           const resolved = isCard(stop, index);
           const leg = legs[index - 1];
           const venue = venueById.get(stop.venueId);
           const walk = planWalkText(leg);
-          const longWalk = leg?.train === undefined && (leg?.minutes ?? 0) > LONG_WALK_MINUTES;
+          const longWalk = (leg?.minutes ?? 0) > LONG_WALK_MINUTES;
           const shownStamp = prices[index];
           const closure = draftStopClosure(stop);
           const lifted = gestures.liftedIndex === index;

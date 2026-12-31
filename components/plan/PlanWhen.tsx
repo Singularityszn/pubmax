@@ -11,7 +11,7 @@ import "./planWhen.css";
  * The create sheet's Start and End rows. Start opens day and time chips, and
  * the exact field for any other time. A listed event can span several hours.
  */
-export default function PlanWhen({ startInput, live, stopCount, eventEnd, walkMinutes, untimed = false, disabled, invalid, onChange, children }: {
+export default function PlanWhen({ startInput, live, stopCount, eventEnd, walkMinutes, untimed, disabled, invalid, onChange, children }: {
   startInput: string;
   eventEnd?: string | null;
   /** False until the page is live, so the server and the first paint print no clock time. */
@@ -50,7 +50,7 @@ export default function PlanWhen({ startInput, live, stopCount, eventEnd, walkMi
         <p className="planWhen__row">
           <span className="planWhen__dot" data-end="true" aria-hidden="true" />
           <span className="planWhen__name">End</span>
-          <span className="planWhen__value">{live ? (untimed ? null : planEndLabel(startInput, stopCount, walkMinutes, eventEnd)) ?? "–" : "\u00a0"}</span>
+          <span className="planWhen__value">{live ? (!untimed && planEndLabel(startInput, stopCount, walkMinutes, eventEnd)) || "–" : "\u00a0"}</span>
         </p>
       </div>
       <div id={panelId} className="planWhen__pick" hidden={!shown}>
