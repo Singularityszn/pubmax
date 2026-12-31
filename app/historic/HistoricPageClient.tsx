@@ -193,7 +193,7 @@ export default function HistoricPageClient({
       <Screen
         as="section"
         className="historicScreen"
-        title={filters.listedOnly ? LISTED_HEADING : <>London&rsquo;s historic pubs</>}
+        title={filters.listedOnly ? LISTED_HEADING : "Historic pubs in London"}
         titleId="historicHeading"
         lede={
           <>

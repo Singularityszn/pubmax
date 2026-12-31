@@ -94,6 +94,7 @@ type ReconcilePromotionKeysResult =
 
 export type RoundsStore = {
   create(input: NewRoundInput): Promise<CreateResult>;
+  /** Null only when no Round has this code. Throws when the read fails. */
   getByCode(code: string): Promise<RoundState | null>;
   getSpendById(id: string): Promise<RoundSpendDTO | null>;
   join(code: string, handle: string): Promise<JoinResult>;
@@ -264,37 +265,35 @@ const supabaseRoundsStore: RoundsStore = {
   async getByCode(code) {
     const key = normalizeRoundCode(code);
     if (!key) return null;
-    try {
-      const { data: roundRow, error } = await admin()
-        .from(ROUNDS)
-        .select("id, code, title, created_by_handle, created_at, closed_at")
-        .eq("code", key)
-        .maybeSingle();
-      if (error) throw new Error(error.message);
-      if (!roundRow) return null;
-      const round = roundFromRow(roundRow as Record<string, unknown>);
+    const { data: roundRow, error } = await admin()
+      .from(ROUNDS)
+      .select("id, code, title, created_by_handle, created_at, closed_at")
+      .eq("code", key)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!roundRow) return null;
+    const round = roundFromRow(roundRow as Record<string, unknown>);
 
-      const [members, { data: stopRows }, spends] = await Promise.all([
-        selectMembers(round.id),
-        admin().from(STOPS).select("id, venue_id, venue_name, added_by_handle, drop_ref, created_at").eq("round_id", round.id).order("created_at", { ascending: true }),
-        admin()
-          .from(SPENDS)
-          .select("*", { count: "exact" })
-          .eq("round_id", round.id)
-          .order("recorded_at", { ascending: true }),
-      ]);
-      const complete = members.count === members.data?.length && spends.count === spends.data?.length;
-      return {
-        round,
-        ...(!complete && { incompleteHistory: true as const }),
-        members: (members.data ?? []).map((r) => memberFromRow(r as Record<string, unknown>)),
-        stops: (stopRows ?? []).map((r) => stopFromRow(r as Record<string, unknown>)),
-        spends: (spends.data ?? []).map((r) => spendFromRow(r as Record<string, unknown>)),
-      };
-    } catch (err) {
-      console.error("[rounds] getByCode failed:", err instanceof Error ? err.message : err);
-      return null;
-    }
+    const [members, stops, spends] = await Promise.all([
+      selectMembers(round.id),
+      admin().from(STOPS).select("id, venue_id, venue_name, added_by_handle, drop_ref, created_at").eq("round_id", round.id).order("created_at", { ascending: true }),
+      admin()
+        .from(SPENDS)
+        .select("*", { count: "exact" })
+        .eq("round_id", round.id)
+        .order("recorded_at", { ascending: true }),
+    ]);
+    // An empty list would read as "nobody here" or "first round", so a failed read fails the Round.
+    const failed = members.error ?? stops.error ?? spends.error;
+    if (failed) throw new Error(failed.message);
+    const complete = members.count === members.data?.length && spends.count === spends.data?.length;
+    return {
+      round,
+      ...(!complete && { incompleteHistory: true as const }),
+      members: (members.data ?? []).map((r) => memberFromRow(r as Record<string, unknown>)),
+      stops: (stops.data ?? []).map((r) => stopFromRow(r as Record<string, unknown>)),
+      spends: (spends.data ?? []).map((r) => spendFromRow(r as Record<string, unknown>)),
+    };
   },
 
   async getSpendById(id) {
@@ -449,7 +448,7 @@ const supabaseRoundsStore: RoundsStore = {
         .eq("id", spend.id).eq("promotion_actor", actor).eq("items", JSON.stringify(items)).select("id").maybeSingle();
       if (result.error || !result.data) return { ok: false, error: "error" };
     }
-    const state = await this.getByCode(code);
+    const state = await this.getByCode(code).catch(() => null);
     return state ? { ok: true, state } : { ok: false, error: "error" };
   },
 
