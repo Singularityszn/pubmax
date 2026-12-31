@@ -70,7 +70,7 @@ const DEFAULT_PRIVACY: PrivacyState = {
 };
 
 const palStateSpeech: Record<PalAnimationState, string> = {
-  idle: "Ready.",
+  idle: "Hello!",
   noticing: "One moment.",
   listening: "I'm listening. Nothing from this chat becomes a memory.",
   thinking: "Looking that up.",
