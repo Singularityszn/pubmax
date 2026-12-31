@@ -73,6 +73,11 @@
   box-sizing: border-box;
 }
 
+.activeRoundChip .shareLinkNotice {
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .activeRoundChip button:hover,
   .activeRoundChip a.activeRoundChipBoard:hover {
