@@ -333,6 +333,20 @@ export function hasReviewedMenuName(row: UkPriceBundleRow, label: string): boole
   if (!row.servingSize) return isReviewedIrishName(row, label);
   if (servesReviewedWine(row, label)) return true;
   if (!row.menuOnly || row.priceColumn !== undefined) return false;
+  if (row.category === "coffee" && row.servingSize === "Not stated" && !row.assumedPint &&
+      row.observedAt === "2026-12-31" && label === row.drinkLabel) {
+    if (row.venueId === "venue-ie-w383974974" && row.publisher === "lmulligangrocer.com") {
+      return row.sourceUrl === "https://www.lmulligangrocer.com/menu.html" && label === "Irish Coffee" && row.priceGbp === 10.5;
+    }
+    if (row.venueId === "venue-ie-w466122827" && row.publisher === "thethatchedcottage.ie") {
+      return row.sourceUrl === "https://thethatchedcottage.ie/wp-content/uploads/2026/09/Thatch-Menu-Final-17.5.26-V1.1.pdf" &&
+        (label === "Jameson Irish Coffee" || label === "Baileys Coffee") && row.priceGbp === 9;
+    }
+    if (row.venueId === "venue-ie-w826248291" && row.publisher === "thegreen1918.ie") {
+      return row.sourceUrl === "https://www.thegreen1918.ie/_files/ugd/365b05_5a4493a05700446c978386ec9577ba13.pdf" &&
+        ((label === "Banana Bread Latte" && row.priceGbp === 5.5) || (label === "Iced White Chocolate Pistachio Latte" && row.priceGbp === 6.5));
+    }
+  }
   // The Doyen prints a single price under Mocktails. “Rum” is part of the drink name.
   if (row.venueId === "venue-uk-w155000474" && row.category === "alcohol-free" && label === row.drinkLabel) {
     return row.priceGbp === 6.95 && row.publisher === "thedoyenbelfast.com" && hasReviewedServing(row);

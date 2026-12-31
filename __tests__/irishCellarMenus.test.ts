@@ -27,12 +27,28 @@ it("uses the reviewed wine and shot names without admitting a changed price, ven
   }
 });
 
+const decemberMenus = readFileSync("data/ie_prices/batches/2026-12-31-dublin-tipperary-menus.jsonl", "utf8")
+  .trimEnd().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
+
+it("shows the Dublin and Tipperary menus on the map without promoting them to comparisons", () => {
+  const rows = decemberMenus.map((input) => iePriceRow(input)!);
+  expect(rows).toHaveLength(62);
+  expect(rows.every((row) => row?.menuOnly && !isAuthoritativeBundleRow(row))).toBe(true);
+  const missing = rows.filter((row) => !venueDisplayMenuUpdates([row]).length);
+  expect(missing.map((row) => row.drinkLabel)).toEqual([]);
+  const coffee = rows.find((row) => row.drinkLabel === "Irish Coffee")!;
+  for (const patch of [
+    { venueId: "venue-ie-n1" }, { sourceUrl: "https://example.invalid" }, { priceGbp: 8.5 },
+    { observedAt: "2026-12-30" }, { publisher: "example.invalid" }, { servingSize: "Pint" },
+  ]) {
+    expect(venueDisplayMenuUpdates([{ ...coffee, ...patch }])).toEqual([]);
+  }
+});
+
 it("keeps the printed pb and Snipe wine sizes off the comparison list", () => {
   const selected = additions.filter((row) => row.servingSize === "pb" || row.servingSize === "Snipe");
   expect(selected).toHaveLength(11);
-  const cottage = readFileSync("data/ie_prices/batches/2026-12-31-dublin-tipperary-menus.jsonl", "utf8")
-    .trimEnd().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>)
-    .filter((row) => row.venueId === "venue-ie-w466122827" && row.servingSize === "Snipe");
+  const cottage = decemberMenus.filter((row) => row.venueId === "venue-ie-w466122827" && row.servingSize === "Snipe");
   expect(cottage).toHaveLength(2);
   for (const input of [...selected, ...cottage]) {
     const row = iePriceRow(input)!;
