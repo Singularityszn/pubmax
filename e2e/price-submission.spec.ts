@@ -431,7 +431,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
   // Under the wine lens the sheet gives one beer figure, the pin's. The lone
   // report is not a second one beside it. The beer view below shows it.
   const heroPrice = venueSheet.locator("[data-venue-hero-price]");
-  await expect(heroPrice).toHaveText(/^No matching wine price\s*Beer £5\.00$/);
+  await expect(heroPrice).toHaveText(/^No wine price\s*Beer £5\.00$/);
   await expect(venueSheet.getByRole("region", { name: /^Drink prices at / })).toHaveCount(0);
 
   // And the number the map gate actually reads. Every submission in this test

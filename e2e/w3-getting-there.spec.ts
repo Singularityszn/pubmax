@@ -106,7 +106,7 @@ test("keeps location private, supports forgetting, and shows useful routes", asy
     gettingThere.getByRole("button", { name: "Use my location" }),
   ).toBeVisible();
   await expect(gettingThere).not.toContainText("14 min");
-  await expect(gettingThere).toContainText("without sharing your location");
+  await expect(gettingThere).toContainText("We don’t save your location.");
 
   await gettingThere
     .getByRole("button", { name: "Use my location" })

@@ -311,7 +311,7 @@ test("city-wide confirmed pint stays visible while selected venue details load",
     await expect(peek).not.toContainText(/Loading prices|No price yet|est\./);
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
     const skeleton = sheet.locator(".venueSheetSkeleton");
-    await expect(skeleton).toBeAttached();
+    await expect(skeleton.first()).toBeAttached();
     expect(detailSettled).toBe(false);
     releaseRead();
     await expect.poll(() => detailSettled).toBe(true);
