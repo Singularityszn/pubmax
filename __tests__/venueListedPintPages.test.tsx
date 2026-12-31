@@ -171,7 +171,12 @@ describe("the pint price on a pub page is the price on the map", () => {
     expect(basePintDisplayDay([pint], 5.66, day)).toBeNull();
     expect(basePintDisplayDay([pint], 5.8, day)).toBeNull();
     expect(basePintDisplayDay([pint], 5.66, "2026-12-30")).toBeNull();
-    const other = { ...pint, publisher: "PubWatch UK", drinkLabel: "Lager" };
+    const other = { ...pint, publisher: "PubWatch UK", drinkLabel: "Lager", sourceUrl: "https://pubwatchuk.co.uk/venue/forbes" };
+    expect(basePintDisplayDay([{ ...pint, publisher: "Guinndex UK" }], 5.66, day)).toBeNull();
+    expect(basePintDisplayDay([{ ...pint, publisher: null }], 5.66, day)).toBeNull();
+    expect(basePintDisplayDay([{ ...other, publisher: " Guinndex " }], 5.66, day)).toBeNull();
+    expect(basePintDisplayDay([{ ...other, priceGbp: 5.661 }], 5.66, day)).toBe(day);
+    expect(basePintDisplayDay([other, { ...pint, priceGbp: 5.661 }], 5.66, day)).toBeNull();
     expect(basePintDisplayDay([pint, { ...other, priceGbp: 5.8 }], 5.8, day)).toBe(day);
     const previous = { ...other, observedAt: "2026-12-30T17:00:00.000Z" };
     expect(basePintDisplayDay([pint, previous], 5.66, "2026-12-30")).toBe("2026-12-30");

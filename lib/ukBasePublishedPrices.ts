@@ -52,13 +52,23 @@ export function currentBaseListedPint(rows: readonly UkPriceBundleRow[]) {
   return runtimeBundlePricesForCategory(currentPints, BUNDLE_DEFAULT_CATEGORY).listed;
 }
 
+function canDisplayPintDay(row: UkPriceBundleRow) {
+  const publisher = row.publisher?.trim().toLowerCase();
+  const directory = GUINNDEX_PUBLISHER.toLowerCase();
+  if (publisher === directory || publisher === directory + " uk") return false;
+  if (!row.sourceUrl || !URL.canParse(row.sourceUrl)) return false;
+  const host = new URL(row.sourceUrl).hostname;
+  return !/(^|\.)guinndex\.co\.uk\.?$/.test(host);
+}
+
 /** Show a day only when a listed pint supports the pin and the source permits it. */
 export function basePintDisplayDay(rows: readonly UkPriceBundleRow[], priceGbp: number, day: string | null) {
   if (!day) return null;
   // The shard stores only amount and London day. Check all ties, even if
   // another drink now leads the menu. A directory read is not a price date.
-  const matches = rows.filter((row) => row.priceGbp === priceGbp &&
+  const pence = Math.round(priceGbp * 100);
+  const matches = rows.filter((row) => Math.round(row.priceGbp * 100) === pence &&
     priceRowReadDay({ scraped_at_values: row.observedAt }) === day &&
     isListedMenuRow(row) && currentBaseListedPint([row]));
-  return matches.length && matches.every((row) => row.publisher !== GUINNDEX_PUBLISHER) ? day : null;
+  return matches.length && matches.every(canDisplayPintDay) ? day : null;
 }
