@@ -68,6 +68,8 @@ export function useFriendSheet() {
   const trigger = (name: Sheet, retry?: () => void) => ({
     "aria-haspopup": "dialog" as const,
     onClick(event: MouseEvent<HTMLButtonElement>) {
+      // A tap in WebKit does not focus the button for the native dialog to return to.
+      event.currentTarget.focus({ preventScroll: true });
       opener.current = event.currentTarget;
       if (retry) retry();
       else setSheet(name);
