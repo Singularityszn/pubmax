@@ -18,6 +18,7 @@ import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import {
   pricedLandingCountLabel,
 } from "@/lib/pricedLanding";
+import { REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
 import { stations } from "@/lib/stationPageStations";
 import { stationLabels, stationQuery, stationSlug } from "@/lib/stationSearch";
 import { slugifyVenueName } from "@/lib/venuePermalinkSlug";
@@ -72,13 +73,18 @@ export function generateStaticParams(): Array<{ slug: string }> {
   return [...slugs].map((slug) => ({ slug }));
 }
 
+/** An undated or older price stays on the page and out of the title, which carries no date. */
+function readWithinPriceWindow(observedAt?: string | null): boolean {
+  return Boolean(observedAt) && Date.now() - Date.parse(observedAt!) <= REGIONAL_PRICE_WINDOW_DAYS * 86_400_000;
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const landing = await loadAreaLanding(slug);
   if (!landing) return { title: "Area", robots: { index: false, follow: false } };
 
   const cheapestInside = landing.rows.find((row) => !row.nearbyArea);
-  const title = `Cheap pubs in ${landing.areaName}${cheapestInside ? ` - pints from ${formatPrice(cheapestInside.priceGbp)}` : ""}`;
+  const title = `Cheap pubs in ${landing.areaName}${cheapestInside && readWithinPriceWindow(cheapestInside.observedAt) ? ` - pints from ${formatPrice(cheapestInside.priceGbp)}` : ""}`;
   const description = areaPintDescription(landing);
   const canonical = areaCanonicalRoute(landing);
   return {

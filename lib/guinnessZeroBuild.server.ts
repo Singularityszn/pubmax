@@ -49,13 +49,25 @@ function isPubsOwnPage(sourceUrl: string, pub: { name: string; placeName: string
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const FILE_MONTH = /(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[\s_-]*(?:20)?(2\d)(?!\d|[\s_-]*20\d\d)/i;
 
-/** The menu file's own name gives a month that was already outside the price window when it was read. */
+const FILE_DAY = /(?<!\d)\d{1,2}[-_. ](0?[1-9]|1[0-2])[-_. ](?:20)?(2\d)(?!\d)/;
+const FILE_YEAR = /(?<!\d)20(2\d)(?!\d)/g;
+
+/** The last day the menu file's own name can stand for: its month, or its year when it names no month. */
+function menuFileLastDay(sourceUrl: string): number | null {
+  const file = decodeURIComponent(new URL(sourceUrl).pathname.split("/").at(-1) ?? "").replaceAll("+", " ");
+  const [, month, monthYear] = FILE_MONTH.exec(file) ?? [];
+  if (month) return Date.UTC(2000 + Number(monthYear), MONTHS.indexOf(month.slice(0, 3).toLowerCase()) + 1, 0);
+  const [, dayMonth, dayYear] = FILE_DAY.exec(file) ?? [];
+  if (dayMonth) return Date.UTC(2000 + Number(dayYear), Number(dayMonth), 0);
+  // An address that ends in a bare number names a record, not a year.
+  const year = /[a-z]/i.test(file) ? [...file.matchAll(FILE_YEAR)].at(-1)?.[1] : undefined;
+  return year ? Date.UTC(2000 + Number(year), 12, 0) : null;
+}
+
+/** The menu was already outside the price window when it was read. */
 function isDatedMenu(sourceUrl: string, observedOn: string): boolean {
-  const file = decodeURIComponent(new URL(sourceUrl).pathname.split("/").at(-1) ?? "");
-  const [, month, year] = FILE_MONTH.exec(file) ?? [];
-  if (!month) return false;
-  const monthEnd = Date.UTC(2000 + Number(year), MONTHS.indexOf(month.slice(0, 3).toLowerCase()) + 1, 0);
-  return Date.parse(observedOn) - monthEnd > REGIONAL_PRICE_WINDOW_DAYS * 86_400_000;
+  const lastDay = menuFileLastDay(sourceUrl);
+  return lastDay !== null && Date.parse(observedOn) - lastDay > REGIONAL_PRICE_WINDOW_DAYS * 86_400_000;
 }
 
 /** Every open public pub the site can name, by id: the map cities' own list, then the national list. */
