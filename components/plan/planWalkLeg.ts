@@ -44,8 +44,7 @@ export function planWalkText(leg?: WalkLeg) {
 
 export function crawlWalkSummary(legs: readonly WalkLeg[]): string | null {
   if (legs.length === 0) return null;
-  const line = legs.find((leg) => leg?.line)?.line;
-  if (line) return line;
+  if (legs.every((leg) => leg?.line)) return legs[0]!.line!;
   let minutes = 0;
   let straight = false;
   for (const leg of legs) {

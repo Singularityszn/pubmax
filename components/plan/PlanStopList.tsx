@@ -304,6 +304,7 @@ export default function PlanStopList({
     if (!isCard(previous, previousIndex) || !isCard(stop, previousIndex + 1)) return null;
     return planWalkLeg(previous, stop, measured, ownCrawl ? venueById : undefined, train);
   });
+  const byTrain = legs.some((leg) => leg?.train);
   const walking = ownCrawl ? crawlWalkSummary(legs) : null;
   const cost = ownCrawl ? routePriceLabel(routePriceTotals(stops.map((stop, index) => routeStopPricePence(stop, prices[index])), stops)) : null;
 
@@ -318,12 +319,13 @@ export default function PlanStopList({
           ].filter(Boolean).join(" · ")}
         </p>
       ) : null}
+      {byTrain ? <p className="planOwnCrawl__dragHint">Check that your train calls at each stop.</p> : null}
       <ol
         ref={listRef}
         key={refreshKey}
         className="planStops__list"
         data-fresh={refreshKey > 0 ? "true" : undefined}
-        aria-label={legs.some((leg) => leg?.train) ? "Stops, in order" : "Stops, in walking order"}
+        aria-label={byTrain ? "Stops, in order" : "Stops, in walking order"}
       >
         {stops.map((stop, index) => {
           const resolved = isCard(stop, index);

@@ -12,8 +12,8 @@ import { finishFrom, lineReach, trainCrawl, type LineCrawlStop } from "@/lib/lin
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 
 /** The stretch of a line a night covers: its stops, what a pint at each costs, and the door to the planner. */
-export default function LineCrawlPicker({ lineName, city, routes, stops, start }: {
-  lineName: string; city: CityId; routes: readonly (readonly number[])[]; stops: readonly LineCrawlStop[]; start: { from: number; to: number };
+export default function LineCrawlPicker({ lineName, city, routes, direct, stops, start }: {
+  lineName: string; city: CityId; routes: readonly (readonly number[])[]; direct: readonly (readonly number[])[]; stops: readonly LineCrawlStop[]; start: { from: number; to: number };
 }) {
   const [{ from, to }, setStretch] = useState(start);
   const id = useId();
@@ -53,7 +53,7 @@ export default function LineCrawlPicker({ lineName, city, routes, stops, start }
         <Button asChild>
           <StartPlanLink
             stops={pubs.map((pub) => ({ id: pub.id, name: pub.name }))} city={city} draftTitle={`${lineName} pub crawl`}
-            train={pubs.length > 1 ? trainCrawl(lineName, routes, pubs) : undefined}
+            train={pubs.length > 1 ? trainCrawl(lineName, routes, direct, pubs) : undefined}
           >Plan this crawl</StartPlanLink>
         </Button>
       )}
