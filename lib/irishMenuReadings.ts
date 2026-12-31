@@ -88,7 +88,22 @@ const winterWarmers = [
   ["Hot Whiskey", "whisky", 7], ["Hot Toddy", "cocktail", 7], ["Hot Brandy", "other", 8],
 ] as const;
 
+export const cobblersBarMenu = "https://www.wyatthotel.com/cmsFiles/2026_drinks_menu.pdf";
+export const cobblersCoffees: readonly string[] = ["Irish Coffee", "Baileys Coffee", "French Coffee", "Calypso Coffee"];
+
 export function isReviewedWinterWarmer(row: Item): boolean {
+  if (row.sourceSection === "Liqueur coffees / Hot ones") {
+    if (row.venueId !== "venue-ie-n5720905122" || row.host !== "wyatthotel.com" || row.sourceUrl !== cobblersBarMenu ||
+        row.observedAt !== "2026-12-31" || row.country !== "IE" || row.currency !== "EUR" ||
+        row.sourceType !== "pdf_menu" || row.sourcePage !== 14 || row.menuOnly !== true ||
+        row.servingSize !== undefined || row.originalServing !== undefined || row.sourceOutlet !== undefined ||
+        row.package !== undefined || row.priceColumn !== undefined || row.assumedPint !== undefined || row.sizeBasis !== undefined) return false;
+    if (row.category === "coffee" && row.priceEur === 9 && typeof row.drinkLabel === "string") {
+      return cobblersCoffees.includes(row.drinkLabel);
+    }
+    return row.priceEur === 6.5 && ((row.category === "whisky" && row.drinkLabel === "Hot Whiskey") ||
+      (row.category === "wine" && row.drinkLabel === "Hot Port"));
+  }
   return row.sourceSection === "Winter Warmers" && greenBarPageFour(row) &&
     winterWarmers.some(([label, category, price]) =>
       row.drinkLabel === label && row.category === category && row.priceEur === price);
