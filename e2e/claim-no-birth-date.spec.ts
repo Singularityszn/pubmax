@@ -162,7 +162,7 @@ async function typeAndLog(sheet: Locator, price: string): Promise<void> {
   await sheet.getByText("Price details", { exact: true }).click();
   await sheet.getByRole("button", { name: /^Report a mistake about/ }).click();
   await sheet.getByLabel("Price has changed").check();
-  await sheet.getByRole("button", { name: "Log a price" }).click();
+  await sheet.getByRole("tabpanel", { name: "Overview" }).getByRole("button", { name: "Log a price" }).click();
   // A pint goes through the one Pint Drop composer.
   const composer = sheet.getByRole("form", { name: "Log a price" });
   await expect(composer).toBeVisible();

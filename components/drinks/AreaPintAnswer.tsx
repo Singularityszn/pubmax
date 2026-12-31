@@ -90,7 +90,7 @@ export function areaPintFaq(landing: Landing): { question: string; answer: strin
     ...(median === null
       ? []
       : [{
-          question: `How much is a ${drink} ${place}?`,
+          question: `How much is a pint ${"brandLabel" in landing ? `of ${landing.brandLabel} ` : ""}${place}?`,
           answer: average === null
             ? `The middle price is ${formatPrice(median, landingCurrency(landing))}, from the cheapest ${drink} at each of ${landing.totalPricedVenues} pubs.`
             : `The average is ${formatPrice(average, landingCurrency(landing))} and the middle price is ${formatPrice(median, landingCurrency(landing))}, from the cheapest ${drink} at each of ${landing.totalPricedVenues} pubs.`,

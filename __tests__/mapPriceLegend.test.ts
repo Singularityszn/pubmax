@@ -345,7 +345,7 @@ describe("mapPriceLegend colour rows under a failed read", () => {
       renderedState: UNKNOWN_RENDERED_STATE,
     });
     expect(degraded.rows.map((row) => row.tone)).toEqual(["grey"]);
-    expect(degraded.title).toBe("Whisky prices unavailable");
+    expect(degraded.title).toBe("Couldn’t load whisky prices");
     expect(degraded.ariaLabel).toContain("unavailable");
   });
 

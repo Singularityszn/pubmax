@@ -121,7 +121,7 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await card.getByRole("button", { name: "Share", exact: true }).click();
   await expect(card.getByRole("status")).toHaveText("Sent.");
   const shared = await page.evaluate(() => (window as unknown as { __yearShared?: { title: string; text: string; url: string } }).__yearShared);
-  expect(shared?.text).toBe(`My ${year} ${december ? "in pints" : "so far"}: 4 pubs visited, 3 nights out, 5 stops walked. Read yours on PUBMAXX.`);
+  expect(shared?.text).toBe(`My ${year} ${december ? "in pints" : "so far"}: 4 pubs visited, 3 nights out, 5 stops walked. See yours on PUBMAXX.`);
   const link = new URL(shared!.url);
   expect(link.pathname).toBe(`/year-in-pints/${year}`);
   expect([...link.searchParams.keys()]).toEqual(["to", "v", "n", "m", "s", "fd", "fs"]);

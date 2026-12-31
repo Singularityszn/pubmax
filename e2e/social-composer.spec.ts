@@ -214,7 +214,7 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
   await dialog.getByLabel("Photo description").fill("Corrected friends outside");
   await dialog.getByRole("textbox", { name: "Post", exact: true }).fill("Edited draft survives");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("Post changed. Your draft is still here.");
+  await expect(dialog.getByRole("alert")).toContainText("This post changed. Your draft is still here.");
   await expect(dialog.getByRole("alert")).toBeFocused();
   expect((await dialog.getByRole("button", { name: "Load latest" }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await dialog.getByRole("button", { name: "Load latest" }).click();

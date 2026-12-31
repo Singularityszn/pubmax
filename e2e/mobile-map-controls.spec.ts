@@ -158,7 +158,7 @@ test("Wine and More stay usable while the city Pint Drops read fails", async ({ 
   await page.setViewportSize({ width: 440, height: 894 });
   await (await mobileMapShellControl(page, "more")).click();
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]');
-  await expect(sheet.getByRole("heading", { name: "Wine price bands" })).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "Wine prices" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Clear Wine filter" })).toBeVisible();
   await sheet.locator(".surfaceNavHome").click();
   holdRetry = true;

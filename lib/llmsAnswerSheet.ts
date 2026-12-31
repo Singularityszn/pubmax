@@ -216,7 +216,7 @@ export function answerSheetText(input: AnswerSheetInput): string {
     ...section("Cheapest pint of each beer in London", drinks),
     ...section("Cheapest pint in other UK cities (prices checked in the last 90 days)", cities),
     ...section("Cheapest pint in more towns (prices checked in the last 90 days)", towns),
-    ...section("Cheapest pint of each beer in other UK cities (prices checked in the last 90 days)", cityBeers),
+    ...section("Cheapest pint of each beer in other UK and Irish cities and towns (prices checked in the last 90 days)", cityBeers),
     "## More",
     "",
     `- All boroughs: ${url("/borough")}`,

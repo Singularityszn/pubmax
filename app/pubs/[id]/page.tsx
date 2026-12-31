@@ -97,6 +97,7 @@ import PriceRecordSection from "./PriceRecordSection";
 import SearchPageLinks from "./SearchPageLinks";
 import NextPubs, { topCheaper } from "./NextPubs";
 import { pricedTitle } from "./pricedTitle";
+import { pubGuide } from "./pubGuide";
 import { formatRecordedPriceDay, PubPint, type ShownPintRead, type StoredPint } from "./PubPint";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { venueMapUrl, venuePriceContributionUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
@@ -296,7 +297,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
   const pint = pub.listedPint;
   const priceGbp = pint ? pint[0] / 100 : null;
   const shown = basePint(pub);
-  const finished = await readForRobot(shown);
+  const [finished, guide] = await Promise.all([readForRobot(shown), pubGuide(pub, page?.borough)]);
   const mapHref = venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng));
   return (
     <main id="main" className="pubPage">
@@ -338,7 +339,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
           </div>}
           primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
         />
-        <NextPubs borough={page?.borough} />
+        <NextPubs guide={guide} />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
         <PubWhatsOn venueId={pub.id} />
         <PubDeals venueId={pub.id} />
@@ -650,8 +651,8 @@ async function renderPub(venue: Venue) {
   const nearby = nearbyPubs(venue);
   const priced = pricedNearbyPubs(venue, nearby);
   const guides = pubGuides(venue);
-  const [listed, record, nearest, finished, finishedNearby] = await Promise.all([
-    getListedBuilding(venue.id), resolvePublishedPrice(venue), nearby, readForRobot(shown), readForRobot(priced),
+  const [listed, record, nearest, finished, finishedNearby, guide] = await Promise.all([
+    getListedBuilding(venue.id), resolvePublishedPrice(venue), nearby, readForRobot(shown), readForRobot(priced), pubGuide(venue, guides.borough),
   ]);
   const status = venueAmenityStatus(venue);
   const amenities = AMENITIES.filter(({ key }) =>
@@ -712,7 +713,7 @@ async function renderPub(venue: Venue) {
             </ul>
           ) : null}
         </PubVisit>
-        <NextPubs borough={guides.borough} cheaper={cheaper} />
+        <NextPubs guide={guide} cheaper={cheaper} />
         <div className="pubPage__lead">
           <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} station={guides.station} cheaperOnTop={cheaper !== null} />
           <PubWhatsOn venueId={venue.id} />

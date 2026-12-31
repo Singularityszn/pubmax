@@ -597,7 +597,7 @@ export function mapPriceLegend(
           ? `${context.label} price colour key, unavailable`
           : `${context.label} price colour key`,
         title: unreadable
-          ? `${context.label} prices unavailable`
+          ? `Couldn’t load ${drink} prices`
           : `${context.label} prices`,
         hint: drinkHint(drink, context.status, hasKnownBand),
       },

@@ -399,7 +399,7 @@ export function useFocusTrap(
     if (!container || !shouldEngageFocusTrap({ active, displayChain: displayChain(container) })) return;
     const trapOwner = ownerRef.current;
     if (!trapOwner) return;
-    // Main's one-time scan does not contain later body siblings such as Command Palette.
+    // Keep inert claims scoped to the original siblings so a later modal can open.
     const siblings = outsideSiblings(container, outsidePolicy);
     let exempt = trapExemptSurfaces(container, outsidePolicy);
     const suspended = () => outsidePolicy === "map-surface" && readStrictModalFocusTrap();
@@ -413,10 +413,6 @@ export function useFocusTrap(
     const releaseStrictModal =
       outsidePolicy === "strict-modal" ? claimStrictModalFocusTrap(container) : null;
 
-    // An exempt surface can mount or leave while the trap holds: adding a
-    // second stop from the drawer maps the route and mounts the chip. A node
-    // can also mount beside the chip in a sibling the walk went down. Both are
-    // re-derived from the SAME scanned siblings, once per frame at most.
     let exemptFocus: Element | null = null;
     const onFocusIn = (event: FocusEvent) => {
       const target = event.target;
@@ -454,6 +450,8 @@ export function useFocusTrap(
             });
           })
         : null;
+    // The push prompt mounts directly under body, outside the original sibling subtrees.
+    observer?.observe(container.ownerDocument.body, { childList: true });
     for (const sibling of siblings) {
       // The marker itself can flip on a node that stays mounted (the map
       // toolbar is exempt from 769px, and a resize crosses that line while a

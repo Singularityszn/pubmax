@@ -172,9 +172,11 @@ export function canonicalStateFromBody(value: unknown): PlanState | null {
 export default function PlanSummary({
   planId,
   initialPreview,
+  closed = false,
 }: {
   planId: string;
   initialPreview: PlanPrivacyPreviewDTO;
+  closed?: boolean;
   vibeTally?: VibeTally | null;
 }) {
   const scope = usePlanMapScope(planId);
@@ -235,7 +237,7 @@ export default function PlanSummary({
           <p className="planPage__eyebrow">Start time · {initialPreview.startLabel}</p>
           <h2 id="plan-stops-title">The route</h2>
         </div>
-        <InvitePrivacyPreview preview={toInvitePreview(initialPreview)} />
+        <InvitePrivacyPreview planId={planId} preview={toInvitePreview(initialPreview)} allowJoin={!closed && !scope} />
       </section>
     );
   }

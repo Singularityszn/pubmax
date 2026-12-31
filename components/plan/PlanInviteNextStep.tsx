@@ -88,8 +88,7 @@ function toAbsoluteUrl(url: string): string {
 
 /** A Plan saved with no account has one browser that can change it, and its maker may have opened it in another. */
 function noSeatLine(closed: boolean | undefined, guestSaved: boolean | undefined): string {
-  if (closed) return "Only people on the plan can share it.";
-  return guestSaved ? `${NOT_IN_CREW_LINE} Made it yourself? Open it in the browser you used.` : NOT_IN_CREW_LINE;
+  return guestSaved && !closed ? `${NOT_IN_CREW_LINE} Made it yourself? Open it in the browser you used.` : NOT_IN_CREW_LINE;
 }
 
 export default function PlanInviteNextStep({

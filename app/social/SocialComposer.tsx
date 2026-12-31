@@ -386,7 +386,7 @@ function AudienceField({ draft, nameHidden, onDraft }: { draft: Draft; nameHidde
           onChange={(event) => onDraft({ ...draft, visibility: event.currentTarget.value as Draft["visibility"] })}
         >
           <option value="private">Private</option>
-          <option value="friends">Mates</option>
+          <option value="friends">Friends</option>
           <option value="public">Public</option>
         </select>
       </label>

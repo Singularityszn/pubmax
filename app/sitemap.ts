@@ -346,9 +346,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  // UK city pages and their beer pages, then the UK town pages, from the
+  // UK city pages and their beer pages, then the UK and Irish towns, from the
   // loaders the routes prerender from, each dated by its newest listed price.
-  const townPages = [...(await loadTownPages()).values()].map(({ town }) => ({ city: town, drinks: [] }));
+  const townPages = [...(await loadTownPages()).values()].map(({ town, drinks }) => ({ city: town, drinks }));
   for (const { city, drinks } of [...cityPages.values(), ...townPages]) {
     const pages = [
       { path: cityLandingRoute(city.citySlug), newestAt: city.newestAt, priority: 0.7 },

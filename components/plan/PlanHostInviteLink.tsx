@@ -48,13 +48,7 @@ import {
 
 /** An answer: the projection carried no invite token for this reader. */
 const INVITE_TOKEN_MISSING_LINE = "Your invite link isn’t ready yet.";
-/**
- * A reader with no seat on this plan. One guest capability (launch review
- * 3.5): the host's link is the whole door, and it brings the vote, the swap,
- * the needs and the check-in with it.
- */
-export const NOT_IN_CREW_LINE =
-  "You're not on this plan yet. Open the invite link from your host to join.";
+export const NOT_IN_CREW_LINE = "Only people on the plan can share it.";
 /** Not an answer: the read did not run, which is a different thing to say. */
 const INVITE_TOKEN_UNAVAILABLE_LINE = "Couldn’t load your invite link.";
 

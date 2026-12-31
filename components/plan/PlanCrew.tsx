@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { trackEvent } from "@/lib/analytics";
-import { authedActionFetch } from "@/lib/authedFetch";
+import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
 import { captureInviteAccount, type InviteAccountGuard } from "@/lib/inviteAccountGuard";
 import type { CrewMemberDTO, CrewPresenceStatus } from "@/lib/crew";
 import { trackCrewArrivedReceipts } from "@/lib/hostLoopAnalytics";
@@ -44,12 +44,20 @@ const DEAD_INVITE_LINES = new Map<unknown, string>([
   ["PLAN_INVITE_INVALID", "This invite no longer works. Ask the host for a new one."],
 ]);
 
-function deadInviteLine(body: unknown): string | undefined {
+function deadInviteLine(status: number, body: unknown): string | undefined {
+  if (status === 410) return DEAD_INVITE_LINES.get("PLAN_COLLAB_EXPIRED");
   return body && typeof body === "object" ? DEAD_INVITE_LINES.get((body as { code?: unknown }).code) : undefined;
 }
 
 const MALFORMED_INVITE_LINE =
   "This invite link doesn't work. Ask the host for a new one.";
+
+function joinNotice(closed: boolean, invite: string | null, refused: string) {
+  if (closed) return { text: "Only people on the plan can see this list." };
+  if (planInviteIsMalformed(invite)) return { text: MALFORMED_INVITE_LINE };
+  if (invite) return null;
+  return { text: refused || "Open the invite link from your host to join.", alert: Boolean(refused) };
+}
 
 type PlanJoinRequest = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -130,6 +138,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
   const [sessionAttempt, setSessionAttempt] = useState(0);
   const [deadInvite, setDeadInvite] = useState("");
   const hashInviteToken = usePlanInviteToken(planId, userId);
+  const notice = joinNotice(closed, hashInviteToken, deadInvite);
   const tokenEvent = planCapabilityEvent(planId);
   const crewReads = useRef({ issued: 0, settled: 0 });
   const discardCrewReads = useCallback(() => {
@@ -280,12 +289,13 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
       .then(({ response, body }) => {
         if (!response.ok) {
           if (definitiveInviteRefusal(response.status, body)) releasePlanInviteJoin(safeSessionStorage(), planId);
-          const dead = deadInviteLine(body);
+          const dead = deadInviteLine(response.status, body);
           if (dead) {
             if (dropPlanInvite(planId, inviteToken)) setError(dead);
             return;
           }
-          throw new Error(errorMessageFrom(body, "Couldn't load this. Try again."));
+          if (!controller.signal.aborted) setError(errorMessageFrom(body, "Couldn't load this. Try again."));
+          return;
         }
         writePlanCapability(planId, { token: memberToken, collaborationAuthorized: true, role: "guest" });
         // Only the non-secret invite row id may link this event to invite_created.
@@ -295,8 +305,8 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
         }
         dropPlanInvite(planId);
       })
-      .catch((caught) => {
-        if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : "Couldn't load this. Try again.");
+      .catch(() => {
+        if (!controller.signal.aborted) setError("Couldn’t check your invite. Reopen the link to try again.");
       });
     return () => controller.abort();
   }, [collaborationAuthorized, hashInviteToken, memberToken, planId, role]);
@@ -373,18 +383,19 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
       if (!guard.same()) return;
       if (!response.ok || !body?.memberToken) {
         if (definitiveInviteRefusal(response.status, body)) releasePlanInviteJoin(safeSessionStorage(), planId);
-        const dead = deadInviteLine(body);
+        const dead = deadInviteLine(response.status, body);
         if (dead) {
           if (dropPlanInvite(planId, inviteToken)) setDeadInvite(dead);
           return;
         }
-        throw new Error(
+        setError(
           response.status === 401
             ? "Sign in to join."
             : body?.code === "HANDLE_REQUIRED"
               ? "Choose a handle to join."
-              : errorMessageFrom(body, "Couldn't join this plan. Try again."),
+              : errorMessageFrom(body, "Couldn’t confirm you joined. Tap Join again."),
         );
+        return;
       }
       writePlanCapability(planId, { token: body.memberToken, collaborationAuthorized: body.collaborationAuthorized === true, role: "guest" });
       clearPersistentPlanMutationKey(operationScope, operationKey);
@@ -422,7 +433,10 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
         recordWebPushHighIntentAction();
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Couldn't join this plan. Try again.");
+      if (!guard.same()) return;
+      setError(caught instanceof AuthActionSessionError ? caught.message
+        : caught instanceof TypeError ? "The connection dropped. Tap Join again."
+          : "Couldn’t join. Tap Join again.");
     } finally {
       setPending(false);
     }
@@ -444,6 +458,12 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
       && readPlanCapabilitySnapshot(planId) === snapshot;
     const previous = myStatus;
     scope.invalidate = () => rememberStatus("");
+    const fail = (message: string) => {
+      if (!ownsCapability()) return;
+      scope.invalidate?.();
+      scope.invalidate = null;
+      if (ownsCapability()) setError(message);
+    };
     setPresencePending({ planId, requestId });
     setError("");
     try {
@@ -476,7 +496,8 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
           scope.invalidate = null;
           rememberStatus(previous);
         }
-        throw new Error(errorMessageFrom(body, "Couldn't save your status. Try again."));
+        fail(errorMessageFrom(body, "Couldn't save your status. Try again."));
+        return;
       }
       if (!ownsCapability()) return;
       if (body.crew && activeScope.current === crewScope) {
@@ -494,11 +515,8 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
         }
         window.dispatchEvent(new CustomEvent(NIGHT_CRAWL_ENGAGE_EVENT, { detail: { planId } }));
       }
-    } catch (caught) {
-      if (!ownsCapability()) return;
-      scope.invalidate?.();
-      scope.invalidate = null;
-      if (ownsCapability()) setError(caught instanceof Error ? caught.message : "Couldn't save your status. Try again.");
+    } catch {
+      fail("Couldn’t confirm your status. Tap it again.");
     } finally {
       if (scope.requestId === requestId) {
         scope.pending = false;
@@ -525,13 +543,9 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
             }}>Retry</Button>
           ) : null}
         </p>
-      ) : !memberToken && planInviteIsMalformed(hashInviteToken) ? (
-        <p className="planCrew__empty" role="status">
-          {MALFORMED_INVITE_LINE}
-        </p>
-      ) : !memberToken && !hashInviteToken ? (
-        <p className="planCrew__empty" role={deadInvite && !closed ? "alert" : "status"}>
-          {closed ? "Only people on the plan can see this list." : deadInvite ? deadInvite : "Open the invite link from your host to join."}
+      ) : !memberToken && notice ? (
+        <p className="planCrew__empty" role={notice.alert ? "alert" : "status"}>
+          {notice.text}
         </p>
       ) : !memberToken ? (
         <form className="planCrew__join" onSubmit={join}>
