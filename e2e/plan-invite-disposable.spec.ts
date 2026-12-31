@@ -27,7 +27,7 @@ async function lockInAPlan(page: Page): Promise<string> {
   await setFirstPintIn(page, 2 * 60);
   await page.getByRole("button", { name: "Regenerate route" }).click();
   await expect(page.getByText("Route refreshed.")).toBeVisible();
-  await page.getByRole("button", { name: "Lock it in" }).click();
+  await page.getByRole("button", { name: "Save plan" }).click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}/);
   return page.url().replace(/#.*$/, "").split("/plan/")[1]!;
 }
@@ -99,8 +99,8 @@ test("invite loop: keep the previous crew off the clipboard and out of analytics
   await expect(page.locator(".lastCrewInvite")).toContainText("Test Ada, Test Ravi");
   const token = await page.evaluate(async ({ id, headers }) => (await (await fetch(`/api/plans/${id}`, { headers })).json()).inviteToken, { id, headers: planReadHeaders(host.accessToken) });
   expect(token).toMatch(/^[a-f0-9]{32}$/);
-  await page.getByRole("button", { name: "Invite the usual lot", exact: true }).click();
-  await expect(page.locator(".lastCrewInvite__status")).toHaveText("Invite copied. Paste it to the usual lot.");
+  await page.getByRole("button", { name: "Share invite link", exact: true }).click();
+  await expect(page.locator(".lastCrewInvite__status")).toHaveText("Invite copied.");
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).not.toMatch(/Test Ada|Test Ravi/);
   expect(copied.match(/\/invite\/[a-f0-9]{32}/g)).toEqual([`/invite/${token}`]);

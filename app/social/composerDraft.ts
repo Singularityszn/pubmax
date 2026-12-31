@@ -16,7 +16,7 @@ export type Draft = {
   baseTagHandles?: string;
   /** The author's own score for the picked pub. Absent on drafts saved before scores. */
   rating?: number | null;
-  /** Readers see "a PUBMAXXER". New posts only; absent on older drafts. */
+  /** Readers see "a visitor". New posts only; absent on older drafts. */
   nameHidden?: boolean;
 };
 

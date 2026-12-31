@@ -231,7 +231,7 @@ export function compareBeen(
   return { both: both.sort(byName), onlyYou: onlyYou.sort(byName), onlyThem: onlyThem.sort(byName) };
 }
 
-// ── Your taste, in facts ─────────────────────────────────────────────────────
+// ── Your taste ─────────────────────────────────────────────────────
 
 type TasteFactKey = "drink" | "borough" | "era";
 
@@ -258,10 +258,10 @@ export type TasteInput = {
 };
 
 export const TASTE_COPY = {
-  title: "Your taste, in facts",
+  title: "Your taste",
   drink: "Most logged drink",
-  borough: "The borough you rank highest",
-  era: "Dates on the pubs in your top five",
+  borough: "Top-ranked borough",
+  era: "How old your top five are",
 } as const;
 
 function times(count: number): string {
@@ -306,7 +306,7 @@ export function buildTasteFacts(input: TasteInput): TasteFact[] {
     facts.push({
       key: "borough",
       label: TASTE_COPY.borough,
-      value: `${first.borough.trim()}, where your number one, ${first.venueName}, stands`,
+      value: `${first.borough.trim()}, home of your top pub, ${first.venueName}`,
       date: firstDay,
     });
   }
@@ -340,7 +340,7 @@ export function topTenForShare(ranked: readonly RankedVenue[]): RankedVenue[] {
 
 /** The heading of the shared page and card. */
 export function topTenTitle(handle: string): string {
-  return `@${handle}'s top ten, in their order`;
+  return `@${handle}'s top ten pubs`;
 }
 
 // ── Copy ────────────────────────────────────────────────────────────────────
@@ -349,38 +349,38 @@ export const PASSPORT_COPY = {
   cover: "Passport",
   been: "Been",
   wantToTry: "Want to visit",
-  patch: "Patch",
+  patch: "Area",
   bookTitle: "Pint Passport",
   visitedTitle: "Visited pubs",
   allVisits: "All visits",
   backToStamp: "Back to stamp",
   rankDoor: "Rank my pubs",
-  firstStampTitle: "Your first stamp goes here",
-  firstStampLine: "Open a pub you've been to and tap the heart on its picture to mark it Been here. No price needed. Coffee and other drinks count too.",
+  firstStampTitle: "No stamps yet",
+  firstStampLine: "Open a pub you've been to, tap the heart and choose Been here.",
   firstStampAction: "Find a pub on the map",
   beenEmptyOther: "No pubs here yet.",
   showOnMap: "Show on the map",
   showLatestOnMap: "Show the latest on the map",
   rankedTitle: "Your pubs, ranked",
   rankedLine: "Only you see this list.",
-  share: "Share your top ten",
+  share: "Share top ten",
   shareReady: "Link copied.",
-  shareFailed: "That link did not work. Try again.",
+  shareFailed: "Couldn't share that. Try again.",
   overlapTop: "Pubs you both rank in your top five",
-  overlapWanted: "Pubs you both want to try",
-  compareTitle: "Your Been, next to theirs",
-  compareLine: "Their side shows the pubs they dropped a pint in. Your side is your whole Been list.",
+  overlapWanted: "Pubs you both want to visit",
+  compareTitle: "Your pubs and theirs",
+  compareLine: "Theirs shows pubs where they logged a price. Yours shows your whole Been list.",
   compareBoth: "You've both been",
   compareOnlyYou: "Only you",
   compareOnlyThem: "Only them",
-  compareEmpty: "Nothing on either list yet.",
+  compareEmpty: "No pubs yet.",
   compareNone: "None yet.",
-  compareMapUnavailable: "The map can't load here. The lists below have every pub.",
+  compareMapUnavailable: "Couldn't load the map. Every pub is listed below.",
   /** A row only the undated Been here list holds. Never a guessed day. */
   undated: "No date",
   sourceLabel: {
     diary: "Diary",
-    pint_drop: "Pint Drop",
+    pint_drop: "Price logged",
     plan: "Plan",
     been_here: "Been here",
   } satisfies Record<BeenSource, string>,

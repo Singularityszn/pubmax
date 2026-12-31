@@ -118,7 +118,7 @@ export default function GuinnessZeroPage({ landing }: { landing: GuinnessZeroLan
                 ))}
               </tbody>
             </table>
-            <p className="drinkServings__note">A size alone means the menu does not say can or bottle.</p>
+            <p className="drinkServings__note">Some menus give a size but don&rsquo;t say can or bottle.</p>
           </section>
 
           {lists.map(({ id, heading, list }) => (

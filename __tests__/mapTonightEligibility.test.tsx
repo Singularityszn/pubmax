@@ -55,7 +55,7 @@ describe("map Tonight pub eligibility", () => {
   it.each([0, 7])("offers a retry for failed listings with %i overlay pins", (pins) => {
     const retry = vi.fn();
     render([], pins, true, { status: "error", onRetry: retry });
-    expect(container.textContent).toContain("We couldn't check tonight’s list.");
+    expect(container.textContent).toContain("Couldn't load tonight’s list.");
     expect(container.textContent).not.toContain("Nothing listed");
     const button = Array.from(container.querySelectorAll("button")).find((item) => item.textContent === "Retry");
     expect(button).toBeDefined();
@@ -95,8 +95,8 @@ describe("map Tonight pub eligibility", () => {
     function expectEmptyCategory() {
       expect(container.querySelectorAll(".tonightLaneCard")).toHaveLength(0);
       expect(container.querySelector('[role="status"]')?.textContent)
-        .toContain("Nothing listed in this category tonight.");
-      expect(container.textContent).not.toContain("Nothing listed on tonight near you right now.");
+        .toContain("Nothing here tonight.");
+      expect(container.textContent).not.toContain("Nothing on near you tonight.");
     }
 
     it("lets a music link clear stale music and reveal the fresh quiz", () => {

@@ -117,7 +117,7 @@ export function useFairPintSave(last: FairPintDrawn) {
       dismissMapFirstVisitArrival(undefined, Date.now(), true);
     } catch {
       if (!controller.signal.aborted) {
-        dispatch({ type: "notice", scope, notice: "Could not save. Your plan is still here. Try again." });
+        dispatch({ type: "notice", scope, notice: "Couldn't save. Your plan is still here. Try again." });
       }
     } finally {
       if (pending.current === controller) pending.current = null;
@@ -129,7 +129,7 @@ export function useFairPintSave(last: FairPintDrawn) {
     if (!url || !isCurrent) return;
     void shareNightObject({
       title: DEFAULT_PLAN_COMPOSER_TITLE,
-      text: "Three stops, one pint at each. Join the crew to see the route.",
+      text: "Three stops, one pint at each. Join to see the route.",
       url,
       surface: "plan",
     }, { isCurrent }).then((outcome) => {
@@ -145,7 +145,7 @@ export function useFairPintSave(last: FairPintDrawn) {
       recordShare("plan", "copy");
       dispatch({ type: "notice", scope, notice: "Link copied" });
     } catch {
-      if (isCurrent()) dispatch({ type: "notice", scope, notice: "Could not copy the link. Try again." });
+      if (isCurrent()) dispatch({ type: "notice", scope, notice: "Couldn't copy the link. Try again." });
     }
   }
   return {

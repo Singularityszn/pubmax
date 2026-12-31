@@ -35,7 +35,7 @@ function OpeningMenu({ drinks }: { drinks: Drink[] }) {
       <summary>{label} ({drinks.length})</summary>
       {drinks.map((item) => (
         <div key={drinkMenuKey(item)} className="openingPubPint">
-          <span>{pintDisplayName(item.name)}<small>{item.servingSize || "Measure not listed"}</small></span>
+          <span>{pintDisplayName(item.name)}<small>{item.servingSize || "Size not known"}</small></span>
           <PriceBadge>{formatGbp(item.priceGbp)}</PriceBadge>
         </div>
       ))}
@@ -100,7 +100,7 @@ export default function OpeningVenueInspector({ venue, index, drink, figure, dri
           <p>{landmark.history}</p>
           <a href={landmark.source.url} target="_blank" rel="noopener noreferrer">{landmark.source.label}</a>
         </details>)}
-        {!story && !nearby.length ? <p>We have no story for this pub yet.</p> : null}
+        {!story && !nearby.length ? <p>No history for this pub yet.</p> : null}
       </>
     ),
   };

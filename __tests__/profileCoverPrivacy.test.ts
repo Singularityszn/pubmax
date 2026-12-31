@@ -192,7 +192,7 @@ it.each([undefined, "stranger-token", "invalid-token", "no-handle-token", "banne
 );
 
 it.each([`${PROFILE_ID}>${MATE_PROFILE_ID}`, `${MATE_PROFILE_ID}>${PROFILE_ID}`])(
-  "does not treat the one-way edge %s as a mate",
+  "does not treat the one-way edge %s as a friend",
   async (edge) => {
     api.edges.add(edge);
     expect((await serve("mate-token")).status).toBe(404);

@@ -21,7 +21,7 @@ function BoroughPubRow({ pub, index }: { pub: BoroughPubDisplayRow; index: numbe
       meta={pub.pintLabel ?? undefined}
       detail={evidence ? <>
         <p>{evidence.drinkLabel ?? "Drink not recorded"}{evidence.servingSize ? ` · ${evidence.servingSize}` : ""}</p>
-        {pub.share && <SharePintButton share={pub.share} label="Send to mates" />}
+        {pub.share && <SharePintButton share={pub.share} label="Send to friends" />}
       </> : undefined}
       trailing={
         <Link prefetch={false} href={`/pubs/${encodeURIComponent(pub.id)}#ledger`} className="boroughLedgerLink" aria-label={`${pub.name}: price history`}>

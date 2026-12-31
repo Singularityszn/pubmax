@@ -42,19 +42,19 @@ export type ReferralMilestone = (typeof REFERRAL_MILESTONES)[number];
  */
 const REFERRAL_MARKS = {
   1: {
-    mark: "Brought a mate in",
+    mark: "Brought a friend in",
     detail:
-      "One person they invited signed up and logged a first contribution. Nothing is gated behind it.",
+      "One person they invited signed up and logged a first contribution.",
   },
   3: {
-    mark: "Brought 3 mates in",
+    mark: "Brought 3 friends in",
     detail:
-      "Three people they invited signed up and logged a first contribution. Nothing is gated behind it.",
+      "Three people they invited signed up and logged a first contribution.",
   },
   5: {
-    mark: "Brought 5 mates in",
+    mark: "Brought 5 friends in",
     detail:
-      "Five people they invited signed up and logged a first contribution. Nothing is gated behind it.",
+      "Five people they invited signed up and logged a first contribution.",
   },
 } as const satisfies Record<ReferralMilestone, { mark: string; detail: string }>;
 
@@ -63,7 +63,7 @@ const REFERRAL_MARKS = {
  * invent its own version of the promise.
  */
 export const REFERRAL_RECOGNITION_NOTE =
-  "A milestone is a mark on your own profile. Nothing here is gated behind it.";
+  "A milestone is a mark on your own profile.";
 
 /**
  * One recorded milestone. There is one event and it records recognition. The

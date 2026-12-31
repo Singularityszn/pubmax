@@ -372,7 +372,7 @@ describe("addListingSiteRows", () => {
     expect(pushed).toEqual([]);
   });
 
-  it("writes a listed Guinness pint credited to Guinndex under the venue that serves the pub", () => {
+  it("writes a Guinness pint credited to Guinndex under the venue that serves the pub", () => {
     const { pushed } = run([row("venue-uk-n9"), row("venue-old"), row("venue-uk-n1")]);
     expect(pushed.map((pushedRow) => pushedRow.venueId)).toEqual(["venue-curated-nine", "venue-new", "venue-uk-n1"]);
     expect(pushed[0]).toMatchObject({
@@ -453,7 +453,7 @@ describe("addListingSiteRows", () => {
       expect(fromListing.report.droppedReadDatedOnPriced).toBe(0);
     });
 
-    it("prices a pub that has no other listed price, without carrying the date basis into the bundle", () => {
+    it("prices a pub that has no other price, without carrying the date basis into the bundle", () => {
       const { pushed, report } = run([crownTavern]);
       expect(pushed).toHaveLength(1);
       expect(pushed[0]).toMatchObject({ venueId: "venue-13sug69", priceGbp: 3, publisher: "Guinndex", observedAt: "2026-12-01T02:20:51.694Z" });

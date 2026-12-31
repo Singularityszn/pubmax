@@ -15,7 +15,7 @@ import { useViewerSession } from "@/components/auth/useViewerSession";
 import { loadPlanComposer } from "./loadPlanComposer";
 import PlanAccountGate from "./PlanAccountGate";
 
-const PlanMeeting = dynamic(() => import("./PlanMeeting"), { loading: () => <p role="status">Checking your Plan…</p> });
+const PlanMeeting = dynamic(() => import("./PlanMeeting"), { loading: () => <p role="status">Loading…</p> });
 const ShortlistForm = dynamic(() => import("./PlanShortlistForm"), { loading: () => null });
 const ComparisonShortlist = dynamic(() => import("./ComparisonShortlist"), { loading: () => null });
 

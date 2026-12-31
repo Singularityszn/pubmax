@@ -749,9 +749,9 @@ it("compares Irish pints without treating a bottle or an unstated measure as a p
   expect(beerMenuPints(menu(assumed))).toEqual([]);
   expect(beerMenuPints(menu(measured))).toHaveLength(1);
   expect(menuServingLabel("beer", assumed.servingSize!, assumed.drinkLabel, assumed.publisher, "menu", assumed.assumedPint))
-    .toBe("Pint (assumed)");
+    .toBe("Pint");
   const drinks = venueDisplayMenuUpdates([assumed, pint]).map((update) => drinkFromPriceUpdate(update));
-  expect(menuBasketItems(beer.venueId, [], drinks).map((item) => item.serving)).toEqual(["Pint, assumed", "pint"]);
+  expect(menuBasketItems(beer.venueId, [], drinks).map((item) => item.serving)).toEqual(["Pint", "pint"]);
   expect(iePriceRow({ ...inferred, servingSize: "half pint" })?.servingSize).toBe("half pint");
   const cider = iePriceRow({ ...inferred, category: "other", drinkLabel: "Rockshore Cider" })!;
   expect(cider).toMatchObject({ servingSize: "Pint", assumedPint: true });

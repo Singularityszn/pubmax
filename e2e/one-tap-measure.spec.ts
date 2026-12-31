@@ -70,7 +70,7 @@ async function captureSubmission(page: Page, sent: Submitted[]): Promise<void> {
 /** On a phone the pub's log door sits under More in the action card. */
 async function openLogDoor(sheet: Locator): Promise<Locator> {
   const submit = sheet.locator(".dropComposer");
-  const door = sheet.getByRole("button", { name: "Log what you paid", exact: true });
+  const door = sheet.getByRole("button", { name: "Log a price", exact: true });
   await door.click();
   await submit.waitFor({ state: "visible", timeout: 90_000 });
   return submit;
@@ -105,7 +105,7 @@ test("a half logged through the one-tap door travels as a half and moves no pin 
   const submit = await openLogDoor(sheet);
   // The door scrolls the price field into view and focuses it in one frame;
   // focus is the sign the composer has settled where it will be measured.
-  await expect(submit.getByLabel("What did it cost?")).toBeVisible();
+  await expect(submit.getByLabel("What did you pay?")).toBeVisible();
 
   // The closed question stands above the figure: the beer measures, the
   // wine and spirit glasses under their own heading, and Other
@@ -123,7 +123,7 @@ test("a half logged through the one-tap door travels as a half and moves no pin 
     "true",
   );
 
-  await submit.getByLabel("What did it cost?").fill("2.60");
+  await submit.getByLabel("What did you pay?").fill("2.60");
   await submit.getByRole("button", { name: "Log it" }).click();
 
   await expect.poll(() => sent.length, { timeout: 20_000 }).toBe(1);
@@ -143,14 +143,14 @@ test("a pint logged through the same door still says pint", async ({ page }) => 
   await page.goto(`/map?sel=${UNPRICED}`, { waitUntil: "domcontentloaded" });
   const sheet = await openVenueSheet(page);
   const submit = await openLogDoor(sheet);
-  await expect(submit.getByLabel("What did it cost?")).toBeVisible();
+  await expect(submit.getByLabel("What did you pay?")).toBeVisible();
 
   // Pint is the default and it is a REAL answer on screen, not an assumption.
   await expect(submit.getByRole("radio", { name: "Pint" })).toHaveAttribute(
     "aria-checked",
     "true",
   );
-  await submit.getByLabel("What did it cost?").fill("5.50");
+  await submit.getByLabel("What did you pay?").fill("5.50");
   await submit.getByRole("button", { name: "Log it" }).click();
 
   await expect.poll(() => sent.length, { timeout: 20_000 }).toBe(1);

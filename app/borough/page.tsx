@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const first = (await getBoroughSummaries())[0]?.cheapestPint;
   const title = first ? `${heading} by borough` : directory;
   const description = first
-    ? `Find cheap drinks in London. Compare listed pints from ${formatPrice(first.evidence.priceGbp)} by borough and see prices for tea, coffee and soft drinks where listed.`
+    ? `Find cheap drinks in London. Compare pints from ${formatPrice(first.evidence.priceGbp)} by borough and see prices for tea, coffee and soft drinks where listed.`
     : "Browse London pubs by borough and plan a night out on the map.";
   return {
     title,
@@ -73,7 +73,7 @@ export default async function BoroughIndexPage() {
           nonce={requestHeaders.get("x-nonce") ?? undefined}
           data={pricedLandingJsonLd({
             breadcrumb: [{ name: BRAND_NAME, path: "/" }, { name: heading, path: "/borough" }],
-            listName: "Cheapest listed pint in each London borough",
+            listName: "Cheapest pint in each London borough",
             rows: listed.map(({ venueId, venueName, evidence }, index) => ({
               rank: index + 1, venueId, venueName, observedAt: evidence.observedAt,
             })),
@@ -109,7 +109,7 @@ export default async function BoroughIndexPage() {
         {boroughs.length === 0 ? (
           <EmptyState
             className="boroughEmpty"
-            title="We couldn’t load the boroughs just now."
+            title="Couldn’t load the boroughs."
             action={<Link prefetch={false} href="/map">Open the map instead</Link>}
           />
         ) : (

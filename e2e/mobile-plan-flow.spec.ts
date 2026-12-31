@@ -40,7 +40,7 @@ test("mobile Plan flow stays tappable and usable at 390px", { tag: "@disposable-
   // not the describe-first entry surface's own free-text field.
   await openPlanSuggestions(page);
   await page.getByRole("button", { name: "Step by step" }).click();
-  await page.getByRole("button", { name: "Describe instead" }).click();
+  await page.getByRole("button", { name: "Describe it" }).click();
   await expectTouchHeight(page.getByRole("textbox", { name: "Where, how many, what budget" }));
   await expectTouchHeight(page.getByRole("button", { name: "Make a plan" }));
   await expectNoHorizontalOverflow(page);
@@ -63,7 +63,7 @@ test("mobile Plan flow stays tappable and usable at 390px", { tag: "@disposable-
   await expect(page.locator("#plan-concierge-status")).toContainText("stops planned.");
   // The route is the page. Every setting is one tap away, in the Tune details sheet.
   await expect(page.locator(".planComposer__context")).toHaveCount(0);
-  await page.getByRole("button", { name: "Tune details" }).click();
+  await page.getByRole("button", { name: "Edit details" }).click();
   await expect(page.getByRole("combobox", { name: "Area" })).toHaveValue("clapham");
   await expect(page.getByRole("spinbutton", { name: "People" })).toHaveValue("4");
 
@@ -119,22 +119,22 @@ test("mobile Plan flow stays tappable and usable at 390px", { tag: "@disposable-
   await expectTouchHeight(page.getByRole("button", { name: /^Swap stop 1/ }));
   await expectTouchHeight(page.getByRole("button", { name: "Remove stop 1" }));
   await page.getByRole("button", { name: "Add more pubs" }).click();
-  await expectTouchHeight(page.getByRole("button", { name: "Add another stop" }));
-  await expectTouchHeight(page.getByRole("button", { name: "Lock it in" }), 48);
+  await expectTouchHeight(page.getByRole("button", { name: "Add a stop" }));
+  await expectTouchHeight(page.getByRole("button", { name: "Save plan" }), 48);
 
   // THE ANSWER IS REACHABLE. PlanAstra measured this primary roughly 40%
   // under the tab bar at 390, with the floating create action over its right
   // edge. Height alone never said so: the control was the right size and in
   // the wrong place, so the assertion is whether a thumb landing on its centre
   // reaches it.
-  const lockIn = page.getByRole("button", { name: "Lock it in" });
+  const lockIn = page.getByRole("button", { name: "Save plan" });
   await expect(lockIn).toBeInViewport({ ratio: 0.99 });
   expect(await coveredControls(lockIn, { atRest: true })).toEqual([]);
 
   // ONE PAINTED PRIMARY. With a route on the page the concierge control keeps
   // its place and its size and says what it now does, without a second coral
   // fill competing with the action above.
-  await page.getByRole("button", { name: "Tune details" }).click();
+  await page.getByRole("button", { name: "Edit details" }).click();
   const resort = page.getByRole("button", { name: "Plan it again" });
   await expect(resort).toBeVisible();
   await expect(page.getByRole("button", { name: "Make a plan" })).toHaveCount(0);
@@ -165,11 +165,11 @@ test("mobile Plan flow stays tappable and usable at 390px", { tag: "@disposable-
   await skipLink.focus();
   await expect(skipLink).toBeInViewport({ ratio: 0.99 });
 
-  await page.getByRole("button", { name: "Lock it in" }).click();
+  await page.getByRole("button", { name: "Save plan" }).click();
 
   // Lock lands on the plan page at its share step (#share since #816).
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(#share)?$/);
-  await expect(page.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Who.s coming/ })).toBeVisible();
   await expect(page.locator("#crew").getByText(`@${planHost.handle}`, { exact: true })).toBeVisible();
   await expectTouchHeight(page.getByRole("button", { name: "In", exact: true }));
   await expectTouchHeight(page.getByRole("button", { name: "On the way", exact: true }));
@@ -201,7 +201,7 @@ for (const platform of ["ios", "android"] as const) {
     await query.fill("Quiet in Soho");
     await form.getByRole("spinbutton", { name: "People" }).fill("5");
     await form.getByRole("button", { name: "Make a plan" }).click();
-    const browse = form.getByRole("link", { name: "Browse pubs on the map" });
+    const browse = form.getByRole("link", { name: "Find pubs on the map" });
     await browse.click();
 
     await expect(sheet).toHaveClass(/sheet-peek/);

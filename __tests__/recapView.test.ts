@@ -60,7 +60,7 @@ describe("guardianView", () => {
   it("reports a risk when they lingered past the leave-by", () => {
     expect(
       guardianView({ ending: "get_home", dropCreatedAt: "2026-07-18T00:10:00.000Z", leaveByIso: leaveBy, decision: "train_risk" }),
-    ).toEqual({ label: "Out past the last train", tone: "risk" });
+    ).toEqual({ label: "Out after the last train", tone: "risk" });
   });
 
   it("never invents a save without a live decision", () => {

@@ -23,7 +23,7 @@ export default function PlanInvitationChats({ planId }: { planId: string }) {
   const scope = user && handle && identityResolved && !identityUnavailable ? `${user.id}:${accountRevision}:${handle}:${planId}` : null;
   return (
     <details key={planId} className="invite__more" onToggle={e => setOpenPlan(e.currentTarget.open ? planId : null)}>
-      <summary>Chat about this Plan</summary>
+      <summary>Chat about this plan</summary>
       {openPlan === planId && <ChatLinks key={scope} planId={planId} handle={scope ? handle : null} />}
     </details>
   );
@@ -42,7 +42,7 @@ function ChatLinks({ planId, handle }: { planId: string; handle: string | null }
       setNotice("");
       void readInvitationChats(planId, handle, controller.signal).then(result => {
         if (!controller.signal.aborted) setChats(result);
-      }).catch(() => { if (!controller.signal.aborted) setNotice("Couldn’t check your chats."); });
+      }).catch(() => { if (!controller.signal.aborted) setNotice("Couldn’t load your chats."); });
     };
     refresh();
     const visibility = () => {
@@ -57,7 +57,7 @@ function ChatLinks({ planId, handle }: { planId: string; handle: string | null }
       document.removeEventListener("visibilitychange", visibility);
     };
   }, [handle, planId]);
-  const ask = "Could you start a separate chat with me for this night?";
+  const ask = "Could you start a chat with me about this night?";
   return (
     <>
       {chats.map(({ id, title }, index) => (
@@ -65,13 +65,13 @@ function ChatLinks({ planId, handle }: { planId: string; handle: string | null }
           Open {title || `group chat ${index + 1}`}
         </Link>
       ))}
-      <p>Only current members can open a chat. Leaving ends access. A reply never adds you.</p>
-      <p>Need a chat? Send this to your host where you got the invite.</p>
+      <p>Only chat members can open it. Replying to the invite doesn&apos;t add you.</p>
+      <p>Not in a chat? Send this to your host.</p>
       <p>{ask}</p>
       <Button variant="secondary" onClick={async () => {
-        try { await navigator.clipboard.writeText(ask); setNotice("Request copied."); }
-        catch { setNotice("Select the words above to copy them."); }
-      }}>Copy chat request</Button>
+        try { await navigator.clipboard.writeText(ask); setNotice("Message copied."); }
+        catch { setNotice("Couldn't copy. Select the text above."); }
+      }}>Copy message</Button>
       {notice ? <p role="status">{notice}</p> : null}
     </>
   );

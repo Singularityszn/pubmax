@@ -83,7 +83,7 @@ describe("price views omit evidence while preserving their answer", () => {
     const root = createRoot(host);
     try {
       await act(async () => { root.render(<PintLine crawl={crawl} />); });
-      const button = [...host.querySelectorAll("button")].find((node) => node.textContent === "Share the line");
+      const button = [...host.querySelectorAll("button")].find((node) => node.textContent === "Share");
       expect(button).toBeDefined();
       await act(async () => { button!.click(); });
       expect(share).toHaveBeenCalledOnce();

@@ -30,10 +30,10 @@ function unheldPubs(pubs: readonly UkBasePub[], holds: (id: string) => boolean):
 
 /** Outside our cities the map can hold prices further out, pubs with no listed price, or no pub at all. */
 function uncoveredEmptyLine(pubs: readonly UkBasePub[]): string {
-  if (pubs.length === 0) return "We have no pubs near you on the map yet";
+  if (pubs.length === 0) return "No pubs near you on the map yet";
   return pubs.some(basePubPint)
     ? `No recent pint prices within ${WIDENED_RADIUS_KM} km of you`
-    : "We have pubs near you, but none lists a pint price yet";
+    : "No pubs near you have a pint price yet";
 }
 
 /**

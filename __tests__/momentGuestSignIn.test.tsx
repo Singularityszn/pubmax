@@ -145,7 +145,7 @@ it("leaves no blank behind a failed move, and brings the photo back on a reopen 
   database.failPut = (row) => row.ownerKey === "host" ? quota() : null;
   await identify("host");
   await autosave();
-  expect(status()).toBe("Your Moment is still on this device, but we couldn't move it into your account.");
+  expect(status()).toBe("Couldn’t move your draft into your account. It’s still on this device.");
   expect(await loadMomentDraft("host")).toBeNull();
 
   await leave();
@@ -196,7 +196,7 @@ it("takes nothing until the session answers, then takes the photo", async () => 
   await tapPicker();
   expect(shell.pick).not.toHaveBeenCalled();
   expect(caption().disabled).toBe(true);
-  expect(status()).toBe("Getting your Moment ready...");
+  expect(status()).toBe("Loading…");
 
   await identify("host");
   expect(caption().disabled).toBe(false);
@@ -218,7 +218,7 @@ it.each(["native picker", "resize"])("keeps the latest words and a photo still i
   }
   await type("Newest words");
   await identify("host");
-  expect(status()).toBe("Moving this Moment into your account...");
+  expect(status()).toBe("Moving this into your account…");
 
   const file = jpegFile("late.jpg", 2048);
   await act(async () => pending.resolve(step === "resize" ? { outcome: "fitted", file } : { outcome: "chosen", file }));
@@ -249,12 +249,12 @@ it("holds the only copy on screen when the device cannot keep it, and moves it o
   await arrive("only-copy.jpg");
   await identify("host");
   expect(photos()).toEqual(["only-copy.jpg"]);
-  expect(status()).toContain("This device couldn't keep your latest changes");
+  expect(status()).toContain("Couldn’t keep your latest changes on this device");
 
   database.failPut = null;
   await press("Try again");
   await arrive("only-copy.jpg");
-  expect(status()).toBe("Your unfinished Moment is back.");
+  expect(status()).toBe("Your draft is back.");
   expect((await loadMomentDraft("host"))?.media).toHaveLength(1);
 });
 
@@ -321,7 +321,7 @@ it.each([
   await identify("host");
   await open();
   expect(photos()).toEqual(["guest.jpg"]);
-  expect(status()).toBe("Your unfinished Moment is back.");
+  expect(status()).toBe("Your draft is back.");
   expect(button("Bring it back")).toBeUndefined();
 });
 
@@ -376,7 +376,7 @@ it("gives up on a stored photo that never finishes reading", async () => {
   }
   expect(caption().disabled).toBe(false);
   expect(fitMomentPhoto).toHaveBeenCalledTimes(3);
-  expect(status()).toBe("We couldn't finish reading 1 photo. Choose it again.");
+  expect(status()).toBe("Couldn’t read 1 photo. Choose it again.");
 });
 
 it("does not write the guest copy back after a sign-in link's own tab claimed it", async () => {

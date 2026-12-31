@@ -43,7 +43,7 @@ export default function MeetingInvite({ place, venueId, path, drink, picture, va
   const url = new URL(path, PRODUCTION_SITE_ORIGIN);
   const where = [place.name, place.address].filter(Boolean).join(", ");
   const text = [`📍 Meet at ${where}?`, time, drink, url.href].filter(Boolean).join("\n");
-  const invalid = "Choose a future UK time outside the clock change.";
+  const invalid = "Choose a later time. Times in the clock change don't work.";
 
   async function send(copy: boolean) {
     if (!ukMeetingTime(value)) {
@@ -58,7 +58,7 @@ export default function MeetingInvite({ place, venueId, path, drink, picture, va
         const result = await shareLinkViaSheet({ title: place.name, text, url: url.href, surface: "venue" });
         if (result === "shared" || result === "whatsapp") countVenueSignal(venueId, "shared");
         if (result !== "failed") {
-          setMessage(result === "cancelled" ? "" : "Check your messaging app to confirm delivery.");
+          setMessage(result === "cancelled" ? "" : "Check it sent in your messaging app.");
           return;
         }
       }
@@ -68,7 +68,7 @@ export default function MeetingInvite({ place, venueId, path, drink, picture, va
       setMessage("Invitation copied.");
     } catch {
       setManual(true);
-      setMessage("Select the invitation above and copy it into a message.");
+      setMessage("Copy the invite above into a message.");
     } finally {
       setBusy(false);
     }

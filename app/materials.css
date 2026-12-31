@@ -246,11 +246,15 @@ html:not([data-theme="dark"]) .siteNavLink.active {
 }
 .barHatchTrigger {
   width: 100%;
+  min-height: 44px;
+  padding-inline: 0.55rem;
   text-align: left;
   border: 0;
   background: transparent;
+  color: var(--ink);
   font: inherit;
-  color: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
   cursor: pointer;
 }
 html[data-theme="dark"] .authAccountMenu,

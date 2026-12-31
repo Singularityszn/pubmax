@@ -44,7 +44,7 @@ describe("Pint Drop receipt confirmation", () => {
 
   it.each([true, false])("withholds the receipt and cue without completed-save metadata (ok: %s)", async (ok) => {
     await act(async () => root.render(createElement(PintDropMessage, {
-      msg: { ok, text: ok ? "Saving your Pint Drop…" : "Could not save that drop.", receipt, links: [{ href: "/social", label: "Open Social" }] },
+      msg: { ok, text: ok ? "Saving your Pint Drop…" : "Couldn't save that. Try again.", receipt, links: [{ href: "/social", label: "Open Social" }] },
     })));
     await act(async () => { await vi.runOnlyPendingTimersAsync(); });
 

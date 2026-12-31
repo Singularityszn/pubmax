@@ -10,21 +10,57 @@
 }
 
 .youAvatarLink:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--color-text);
   outline-offset: 2px;
 }
 
 .youAvatarLinkFace {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   object-fit: cover;
-  background: var(--panel);
-  color: var(--ink);
-  font-size: var(--text-xs);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--text-base);
   font-weight: 700;
+}
+
+/* The face in the site bar is the Pub Pal door's twin (palNav.css): the same
+   44px disc, edge and 38px face, set a little apart from it. */
+.siteNavYouAvatar,
+.authUserNavAccount .authCompactTrigger {
+  box-sizing: border-box;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin-inline-start: var(--space-1);
+  padding: 0;
+  border: 1.5px solid var(--glass-edge);
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+@media (min-width: 641px) {
+  html:not([data-theme="dark"]) .authUserNavAccount .authCompactTrigger {
+    border-color: var(--hairline);
+    background: var(--color-surface-raised);
+  }
+}
+
+.authUserNavAccount .authCompactTrigger[aria-expanded="true"] {
+  border-color: var(--color-text);
+}
+
+.authUserNavAccount .authCompactIcon > * {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--text-base);
 }
 
 /* The site bar keeps its account menu on wider screens; a phone opens You. */

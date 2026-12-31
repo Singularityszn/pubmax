@@ -241,21 +241,21 @@ export function assessOpeningSchedule(
   now: number,
 ): OpeningAssessment {
   if (!visit) return { state: "unknown", source: null, warning: null };
-  if (!schedule) return { state: "unknown", source: null, warning: "Opening hours are not checked for this visit." };
+  if (!schedule) return { state: "unknown", source: null, warning: "Check opening hours before you go." };
   const observed = validIso(schedule.source.observedAt);
   const ageDays = observed === null ? Number.POSITIVE_INFINITY : (now - observed) / DAY_MS;
   if (ageDays < 0 || ageDays > OPENING_EVIDENCE_FRESH_DAYS) {
-    return { state: "unknown", source: schedule.source, warning: "The venue's regular opening hours are stale." };
+    return { state: "unknown", source: schedule.source, warning: "Opening hours may be out of date." };
   }
   if (!schedule.venueListedOpen) return { state: "listed_closed", source: schedule.source, warning: null };
   // A schedule with no weekly rows lists no hours at all, which is not evidence
   // of a closure: answer unknown, the way lib/openNow.ts reads the same row.
   if (schedule.ranges.length === 0) {
-    return { state: "unknown", source: schedule.source, warning: "The venue's regular opening hours are not listed." };
+    return { state: "unknown", source: schedule.source, warning: "No opening hours listed." };
   }
   const open = intervalIsListedOpen(schedule, visit.startsAt, visit.endsAt);
   if (open === null) {
-    return { state: "unknown", source: schedule.source, warning: "Opening hours are not checked for this visit." };
+    return { state: "unknown", source: schedule.source, warning: "Check opening hours before you go." };
   }
   if (!open) {
     return { state: "listed_closed", source: schedule.source, warning: null };
@@ -264,7 +264,7 @@ export function assessOpeningSchedule(
     state: "listed_open",
     source: schedule.source,
     warning: schedule.datedHours
-      ? "Listed hours cover this visit. Check with the pub before you go."
-      : "Listed recurring hours cover this visit, but holiday and one-off exceptions may differ; check before relying on it.",
+      ? "Listed as open for your visit. Check with the pub."
+      : "Usually open at this time. Holiday hours may differ, so check.",
   };
 }

@@ -188,7 +188,7 @@ export default function SaveToListControl({
     if (held) setSavedIn(held);
     showToast(
       !held
-        ? "Could not confirm that just now."
+        ? "Couldn't save. Try again."
         : held.includes(listType)
           ? savedToast(listType, handle)
           : `Removed from "${listType}"`,
@@ -311,7 +311,7 @@ export default function SaveToListControl({
   const allLists = [...eligibleBuiltInListTypes(venueKind), ...customLists];
 
   return (
-    <section className="saveToList" aria-label="Save this venue to a list">
+    <section className="saveToList" aria-label="Save to a list">
       <div className="saveToListChips">
         {allLists.map((name) => {
           const bookmark = name === WANT_TO_VISIT_LIST ? visit : null;
@@ -356,7 +356,7 @@ export default function SaveToListControl({
           onClick={() => void createAndSave()}
           disabled={busy || !ready || !newName.trim()}
         >
-          Create &amp; save
+          Create
         </button>
       </div>
 
@@ -412,7 +412,7 @@ function IdentityPendingLine({ onRetry }: { onRetry: (() => void) | null }) {
 
   return (
     <p className="saveToListToast" role="status">
-      Checking your account.
+      Checking your account…
       {slow && onRetry ? (
         <>
           {" "}

@@ -11,7 +11,7 @@ import { BRAND_NAME } from "@/lib/brandNaming";
 import { getCity } from "@/lib/cities";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import { openingStretch } from "@/lib/lineCrawls";
-import { lineCrawlPath, lineCrawls, lineCrawlLoader } from "@/lib/lineCrawls.server";
+import { directPairs, lineCrawlPath, lineCrawls, lineCrawlLoader } from "@/lib/lineCrawls.server";
 import { pricedLandingJsonLd } from "@/lib/pricedLanding";
 import { formatPrice } from "@/lib/venues";
 
@@ -71,7 +71,7 @@ export default async function LineCrawlPage({ line }: { line: Line }) {
           ))}
         </details>
         <LineCrawlPicker
-          key={line.slug} lineName={line.name} city={line.city} routes={line.routes}
+          key={line.slug} lineName={line.name} city={line.city} routes={line.routes} direct={directPairs(line)}
           stops={stops.map(({ name, pub }) => ({ name, pub }))} start={start ?? { from: 0, to: 1 }}
         />
         <details className="lineCrawlLines">

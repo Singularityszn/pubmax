@@ -59,7 +59,7 @@ describe("the early Describe your night recovery probe", () => {
   it.each([
     ["a clean first visit", () => window.localStorage.setItem("theme", "night")],
     ["a host back after a saved plan", () => {
-      rememberPlanReportLine("19024204-1103-4db9-a7ed-3be3c4c57d52", "Short walks: every leg is under 1.2 km.");
+      rememberPlanReportLine("19024204-1103-4db9-a7ed-3be3c4c57d52", "Every walk is under 1.2 km.");
       for (const key of [ACTIVE_PLAN_KEY, PLAN_COPIES_KEY, PLAN_CHAT_SENT_KEY]) window.localStorage.setItem(key, "{}");
     }],
   ])("keeps the early button and the painted form for %s", (_, store) => {

@@ -187,46 +187,37 @@ export const ADD_LINK_SURFACE = "add-link";
 
 /** Every sentence the add surface may print. */
 export const ADD_LINK_COPY = {
-  eyebrow: "Your lot",
+  eyebrow: "Friends",
   /** The line under the friend's name for somebody with no account yet. */
   accountNeeded:
-    "PUBMAXX keeps your lot to your own account, so make one and they go straight in.",
+    "Create an account to add them.",
   /** The line for a signed-in drinker who has not added them yet. */
   signedIn:
-    "A lot is mutual. Add them, and once they add you back you are each other's lot.",
+    "You're friends once they add you back.",
   /**
-   * WHAT BEING SOMEBODY'S LOT REALLY GETS YOU, and it is here because the line
-   * above it used to promise something else: "their nights, drops and check-ins
-   * land in Your lot". Measured, that list does not exist. The lot feed tab
-   * lived on `/feed`, which `next.config.mjs` answers with a permanent redirect
-   * to `/social`, and `/social` carries a posts tab and a discover tab and no
-   * activity lane at all.
-   *
-   * The roadmap's activity-history layer is the lane that would make the old
-   * sentence true, and it is listed after this wave on purpose. Until it lands
-   * the add link says what the product keeps: a lot is what opens a private
-   * profile, which is the thing this wave actually built.
+   * What being mates gives access to: a profile set to private. It promises
+   * no activity feed, because none exists.
    */
   lotMeans:
-    "There is no feed of everybody's nights here yet. Being someone's lot is what opens a profile they have set to private.",
+    "Friends can see each other's private profiles.",
   /** The line for a signed-in drinker whose friend has already added them. */
   addedYou:
-    "They already added you. Add them back and you are each other's lot.",
+    "They added you. Add them back to become friends.",
   /** The line under the receipt once both sides have added each other. */
-  mates: "You added each other. You are each other's lot.",
+  mates: "You're friends.",
   /** While the add runs on arrival. */
-  adding: "Adding them to your lot.",
+  adding: "Adding…",
   /** The session has not answered yet, so nobody is offered a door. */
-  checking: "Checking your session.",
+  checking: "Checking your account…",
   /**
    * The target is gone. A REFUSAL, not a fault: the server says so in its own
    * envelope and this is the line when it said nothing readable, so the surface
    * never invites a retry that cannot land.
    */
-  targetGone: "That account isn't here any more.",
-  secondaryCta: "I have an account, sign in",
-  handleNeeded: "Choose a handle, and they go into your lot.",
-  handleCta: "Choose a handle to add them",
+  targetGone: "This account no longer exists.",
+  secondaryCta: "Sign in",
+  handleNeeded: "Choose a handle to add them.",
+  handleCta: "Choose a handle",
 } as const;
 
 function addLinkTargetLabel(handle: string, name?: string | null): string {
@@ -240,7 +231,7 @@ export function addLinkCreateCta(handle: string, name?: string | null): string {
 
 /** The receipt heading. */
 export function addLinkReceiptTitle(handle: string, name?: string | null): string {
-  return `${addLinkTargetLabel(handle, name)} is in your lot.`;
+  return `You added ${addLinkTargetLabel(handle, name)}`;
 }
 
 /**
@@ -248,7 +239,7 @@ export function addLinkReceiptTitle(handle: string, name?: string | null): strin
  * list: see `ADD_LINK_COPY.lotMeans`, which the receipt prints beside it.
  */
 export const ADD_LINK_RECEIPT_BODY =
-  "When they add you back, you are each other's lot.";
+  "You're friends once they add you back.";
 
 /**
  * Whether the add is on the books, and which kind. A tap that just landed it
@@ -273,11 +264,11 @@ export type AddLinkNextStep = { href: Route; label: string };
 export function addLinkNextSteps(handle: string): AddLinkNextStep[] {
   const target = normalizeHandle(handle);
   return [
-    { href: "/plan", label: "Plan a night together" },
+    { href: "/plan", label: "Plan a night" },
     { href: "/map", label: "Open the map" },
     { href: "/near", label: "Find a pint" },
     ...(target
-      ? [{ href: profilePath(target), label: "Send them a message" }]
+      ? [{ href: profilePath(target), label: "Message them" }]
       : []),
   ];
 }

@@ -14,7 +14,7 @@ for (const phone of [true, false]) {
       if (phone) {
         await page.getByRole("link", { name: "Sign in", exact: true }).click();
         // An in-app move to /login opens the sign-in sheet over the page.
-        const sheet = page.getByRole("dialog", { name: "Make it yours", exact: true });
+        const sheet = page.getByRole("dialog", { name: "Sign in", exact: true });
         await expect(sheet).toBeVisible();
         await expect(page).toHaveURL(/\/login\?from=%2Fabout$/);
         await sheet.getByRole("link", { name: "More ways to sign in", exact: true }).click();
@@ -32,7 +32,7 @@ for (const phone of [true, false]) {
         await page.getByRole("link", { name: "Open full sign-in page" }).click();
       }
       await expect(page).toHaveURL(/\/login\?from=%2Fabout$/);
-      await expect(page.getByRole("heading", { name: "Sign in or create your account", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Sign in or create an account", exact: true })).toBeVisible();
     });
   });
 }
@@ -58,11 +58,11 @@ test("email requests preserve the selected door and its distinct destination", a
     await route.fulfill({ status: 200, headers, contentType: "application/json", body: "{}" });
   });
   for (const intent of ["signin", "signup"] as const) {
-    await page.getByRole("tab", { name: intent === "signin" ? "Sign in" : "New here", exact: true }).click();
+    await page.getByRole("tab", { name: intent === "signin" ? "Sign in" : "Create account", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`mode=${intent}`));
     await page.locator('main input[type="email"]').fill("person@example.test");
     await page.getByRole("button", {
-      name: intent === "signin" ? "Email me a sign-in link" : "Email me a sign-up link", exact: true,
+      name: "Email me a link", exact: true,
     }).click();
     await expect(page.getByRole("button", { name: "Link sent", exact: true })).toBeVisible();
     const sent = requests.at(-1)!;

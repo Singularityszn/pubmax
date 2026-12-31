@@ -37,8 +37,8 @@ export default function GuestPlanInvitation({ planId }: { planId: string }) {
     };
     return (
       <p className="planInviteNext__ask" role={failed ? "status" : undefined}>
-        <span>{failed ? "Couldn\u2019t keep this plan. Try again." : "Keep this plan with your account?"}</span>
-        <span><button type="button" className="pressable" disabled={keeping} aria-busy={keeping} onClick={keep}>Keep it</button></span>
+        <span>{failed ? "Couldn\u2019t save this plan. Try again." : "Save this plan to your account?"}</span>
+        <span><button type="button" className="pressable" disabled={keeping} aria-busy={keeping} onClick={keep}>Save</button></span>
       </p>
     );
   }
@@ -46,7 +46,7 @@ export default function GuestPlanInvitation({ planId }: { planId: string }) {
   return (
     <p className="planInviteNext__ask">
       <span>
-        Only this browser can change this plan{plan.ends ? `, and its link stops working on ${endDay(plan.ends)}` : ""}. Sign in to keep it.
+        Only this browser can change this plan{plan.ends ? `, and its link stops working on ${endDay(plan.ends)}` : ""}. Sign in to save it.
       </span>
       <span>
         <Link<string> href={guestPlanLoginHref(planId) as Route} prefetch={false} onClick={() => askToKeepGuestPlan(planId)}>Sign in</Link>

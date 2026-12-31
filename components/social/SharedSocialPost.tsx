@@ -63,10 +63,10 @@ function SharedPostContent({ postId, view }: { postId: string; view: SocialPostV
       {reelOpener ? <ReelsViewer posts={[post]} startPostId={post.id} opener={reelOpener} onClose={() => setReelOpener(null)} /> : null}
     </>
   );
-  if (state === "unavailable") return <p role="status">This post is unavailable.</p>;
+  if (state === "unavailable") return <p role="status">This post isn&rsquo;t available.</p>;
   if (state === "error") return (
     <div role="alert">
-      <p>We couldn&rsquo;t load this post.</p>
+      <p>Couldn&rsquo;t load this post.</p>
       <Button type="button" variant="secondary" onClick={() => { setState("loading"); setAttempt((value) => value + 1); }}>Try again</Button>
     </div>
   );
@@ -86,7 +86,7 @@ export default function SharedSocialPost({ postId, view = "shared" }: { postId: 
         ) : viewer.signedIn ? (
           <SharedPostContent key={`${postId}:${view}:${user?.id ?? ""}:${accountRevision}`} postId={postId} view={view} />
         ) : (
-          <p role="status">Checking your account…</p>
+          <p role="status">Loading…</p>
         )}
       </div>
     </main>

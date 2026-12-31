@@ -41,23 +41,18 @@ export default function DataCreditsPage() {
       <header className="legalHead">
         <h1 className="legalTitle">Where our data comes from</h1>
         <p className="legalLede">
-          PUBMAXX uses open data and other published sources. Prices come from
-          drinker logs, pubs&rsquo; own menus and published directories. Every
-          outside source is below, with its credit and the licence information
-          recorded in this registry.
+          Prices come from drinkers, pubs&rsquo; own menus and published directories. Every outside source is listed below with its licence.
         </p>
       </header>
 
       <section className="legalSection" aria-labelledby="notice">
         <h2 id="notice" className="legalH2">Data licence notice</h2>
         <p className="legalBody">
-          The PUBMAXX code is ours. Each entry below names its publisher and
-          gives the licence information held in this registry. A price shows
+          The PUBMAXX code is ours. Each entry below names its publisher and any licence. A price shows
           as a figure only. Other facts on a pub&rsquo;s sheet name their
           source. The hygiene rating, the listed building and the Wikidata
           history also name the day we read them.
-          Where a source says nothing about a pub, the sheet says nothing
-          either. We never read a missing value as a &ldquo;no&rdquo;.
+          If a source says nothing about a pub, neither do we.
         </p>
         <p className="legalBody">
           OpenStreetMap data is &copy; OpenStreetMap contributors and available
@@ -108,8 +103,7 @@ export default function DataCreditsPage() {
       <section className="legalSection" aria-labelledby="yours">
         <h2 id="yours" className="legalH2">What drinkers add</h2>
         <p className="legalBody">
-          Prices, Pint Drops and visit reports come from Pubmaxxers. How a pub
-          with no logged price gets a figure is on{" "}
+          Prices, posts and visit reports come from people using PUBMAXX. See how a pub with no logged price gets a figure:{" "}
           <Link prefetch={false} href="/how-we-estimate" className="legalLink">
             how we estimate
           </Link>

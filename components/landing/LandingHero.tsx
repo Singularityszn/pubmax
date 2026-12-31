@@ -120,7 +120,7 @@ export default function LandingHero({
                       trailing={<PourPrice row={row} lane={lane.id} />} />
                   ))}
                 </RowList>
-              ) : <p role="status">No listed drinks in this budget.</p>}
+              ) : <p role="status">No drinks in this budget.</p>}
               <Button variant="ghost" onClick={showBudgets}>
                 Show pint budgets
               </Button>
@@ -147,7 +147,7 @@ export default function LandingHero({
         >
           {priceTotals && (
             <details className="lpCoverage">
-              <summary>UK price coverage</summary>
+              <summary>Where we have prices</summary>
               <UkPriceTotalsLine totals={priceTotals} className="lpPricedPubs" />
             </details>
           )}

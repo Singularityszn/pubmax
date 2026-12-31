@@ -445,7 +445,7 @@ export function placeQuestEventChips(
     id: "quest-stories-week",
     current: Math.min(storiesThisWeek, 2),
     target: 2,
-    label: "Walk Place stories",
+    label: "Walk a local history route",
     windowLabel: "this week",
   });
   return chips;
@@ -490,7 +490,7 @@ export function crawlQuestChips(storage?: Storage | null): CrawlQuestChip[] {
       id: "place-story-crawl",
       current: stories,
       target: nextQuestTarget(stories),
-      label: stories === 1 ? "Place story walked" : "Place stories walked",
+      label: stories === 1 ? "Local history route walked" : "Local history routes walked",
     });
   }
   return chips;

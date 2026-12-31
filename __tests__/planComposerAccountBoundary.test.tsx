@@ -283,7 +283,7 @@ describe("a newer area choice wins over a waiting Plan response", () => {
     else await chooseWholeAreaInTune();
     await act(async () => { release(); await waiting; });
     await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
-    await vi.waitFor(() => expect(document.body.textContent).toContain("This route needs a refresh"));
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Refresh the route"));
     await planAgain();
     await vi.waitFor(() => expect(generateCalls(fetchMock)).toHaveLength(2));
     expect(JSON.parse(String(generateCalls(fetchMock)[1]![1]?.body)).context).toMatchObject({
@@ -296,10 +296,10 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
   it.each([
     ["Plan it", "account"],
     ["Plan it", "form"],
-    ["Lock it in", "account"],
-    ["Lock it in", "form"],
+    ["Save plan", "account"],
+    ["Save plan", "form"],
   ] as const)("starts %s without AbortSignal.any and cancels when the %s changes", async (action, boundary) => {
-    if (action === "Lock it in") authFixture.user = ACCOUNT_A;
+    if (action === "Save plan") authFixture.user = ACCOUNT_A;
     const anyDescriptor = Object.getOwnPropertyDescriptor(AbortSignal, "any");
     Object.defineProperty(AbortSignal, "any", { configurable: true, value: undefined });
     try {
@@ -312,7 +312,7 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
       };
       const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
         if (String(input).includes("/api/plans/generate")) {
-          if (action === "Lock it in") return Response.json(GENERATED);
+          if (action === "Save plan") return Response.json(GENERATED);
           requestSignal = init?.signal;
           return pending;
         }
@@ -326,7 +326,7 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
       await mountComposer();
       await editInput(QUERY, "Three pubs in Soho");
       await act(async () => { [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Plan it")!.click(); });
-      if (action === "Lock it in") {
+      if (action === "Save plan") {
         await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
         await act(async () => { document.querySelector<HTMLButtonElement>(".planComposer__submit")!.click(); });
       }
@@ -417,7 +417,7 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(generationCount).toBe(2);
   });
 
-  it.each(["hashing", "creation", "metadata"] as const)("releases Lock it in after session renewal cancels %s", async (stage) => {
+  it.each(["hashing", "creation", "metadata"] as const)("releases Save plan after session renewal cancels %s", async (stage) => {
     authFixture.user = ACCOUNT_A;
     setProviderIdentity("supabase", ACCOUNT_A.id);
     bindDeviceAccountOwner(ACCOUNT_A.id, localStorage, sessionStorage);
@@ -472,7 +472,7 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     }
     const lock = document.querySelector<HTMLButtonElement>(".planComposer__submit")!;
     expect(lock.disabled).toBe(false);
-    expect(lock.textContent).toBe("Lock it in");
+    expect(lock.textContent).toBe("Save plan");
     await act(async () => { lock.click(); });
     await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/plan/signed-out-plan#share"));
     expect(localStorage.getItem(PLAN_HOST_NAME_KEY)).toBeNull();
@@ -783,6 +783,6 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
 
     expect(localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe(replacement);
     expect(storedRequest()).toBeNull();
-    expect(document.body.textContent).toContain("Your plan details could not be saved on this device");
+    expect(document.body.textContent).toContain("Couldn't save your plan on this device");
   });
 });

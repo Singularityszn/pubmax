@@ -87,7 +87,7 @@ function ignoreSampleReaction(): void {}
 /** The timeline's wait: the real cards, sampled. */
 function ProfileTimelineSample(): React.JSX.Element {
   return (
-    <SampleSkeleton label="Loading the timeline" className="profileTimelineSkel feedList">
+    <SampleSkeleton label="Loading prices" className="profileTimelineSkel feedList">
       {SAMPLE_DROPS.map((item) => (
         <FeedCard
           key={item.id}
@@ -274,7 +274,7 @@ export default function ProfileTimeline({
   if (loading) return <ProfileTimelineSample />;
 
   return (
-    <div className="profileTimeline feedList" role="feed" aria-label="Memory timeline">
+    <div className="profileTimeline feedList" role="feed" aria-label="Prices">
       {shownItems.map((item) => (
         <FeedCard
           key={item.id}
@@ -294,7 +294,7 @@ export default function ProfileTimeline({
             setShownCount(next);
           }}
         >
-          Load more pints
+          Show more
         </Button>
       ) : null}
     </div>

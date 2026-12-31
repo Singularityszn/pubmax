@@ -88,7 +88,7 @@ export function ComposerFields({ busy, unsent, onRetry, onLeaveOut, children }: 
   const count = unsent.photos.length;
   return (
     <div className="socialComposerFeedback" role="status">
-      <p>Your post is up, but {count === 1 ? "one photo" : `${count} photos`} did not upload.</p>
+      <p>Posted, but {count === 1 ? "one photo" : `${count} photos`} didn&rsquo;t upload.</p>
       {/* A disabled button drops focus, so it holds still another way. */}
       <button type="button" autoFocus aria-disabled={busy || undefined} onClick={() => { if (!busy) onRetry(unsent); }}>
         {busy ? "Uploading…" : count === 1 ? "Retry photo" : "Retry photos"}
@@ -160,7 +160,7 @@ export default function ExtraPhotosEditor({
           />
         </label>
       ) : null}
-      <p id={hintId} className="socialVideoHint">Up to four photos. Each is checked before your lot sees it.</p>
+      <p id={hintId} className="socialVideoHint">Up to four photos. We check each one before others see it.</p>
     </div>
   );
 }

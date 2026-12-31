@@ -8,12 +8,12 @@ import { Button } from "@/components/ui/button";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import type { CityId } from "@/lib/cities";
 import { formatGbp } from "@/lib/formatGbp";
-import { finishFrom, lineReach, type LineCrawlStop } from "@/lib/lineCrawls";
+import { finishFrom, lineReach, trainCrawl, type LineCrawlStop } from "@/lib/lineCrawls";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 
 /** The stretch of a line a night covers: its stops, what a pint at each costs, and the door to the planner. */
-export default function LineCrawlPicker({ lineName, city, routes, stops, start }: {
-  lineName: string; city: CityId; routes: readonly (readonly number[])[]; stops: readonly LineCrawlStop[]; start: { from: number; to: number };
+export default function LineCrawlPicker({ lineName, city, routes, direct, stops, start }: {
+  lineName: string; city: CityId; routes: readonly (readonly number[])[]; direct: readonly (readonly number[])[]; stops: readonly LineCrawlStop[]; start: { from: number; to: number };
 }) {
   const [{ from, to }, setStretch] = useState(start);
   const id = useId();
@@ -22,7 +22,7 @@ export default function LineCrawlPicker({ lineName, city, routes, stops, start }
   const names = stops.map(({ name }, position) => ({ name, position })).sort((a, b) => a.name.localeCompare(b.name));
   const pubs = stretch.flatMap((position) => {
     const stop = stops[position];
-    return stop?.pub ? [{ ...stop.pub, stop: stop.name }] : [];
+    return stop?.pub ? [{ ...stop.pub, stop: stop.name, station: position }] : [];
   });
   const cost = formatGbp(pubs.reduce((sum, { price }) => sum + price, 0));
 
@@ -51,7 +51,10 @@ export default function LineCrawlPicker({ lineName, city, routes, stops, start }
       </p>
       {pubs.length > 0 && pubs.length <= MAX_PLAN_STOP_COUNT && (
         <Button asChild>
-          <StartPlanLink stops={pubs.map((pub) => ({ id: pub.id, name: pub.name }))} city={city} draftTitle={`${lineName} pub crawl`}>Plan this crawl</StartPlanLink>
+          <StartPlanLink
+            stops={pubs.map((pub) => ({ id: pub.id, name: pub.name }))} city={city} draftTitle={`${lineName} pub crawl`}
+            train={pubs.length > 1 ? trainCrawl(lineName, routes, direct, pubs) : undefined}
+          >Plan this crawl</StartPlanLink>
         </Button>
       )}
       <RowList label={`${lineName} crawl stops`} className="listingRead lineCrawlStops">

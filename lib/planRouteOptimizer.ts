@@ -319,14 +319,14 @@ function flagsFor(opening: OpeningAssessment, hasVisit: boolean): PlanStopConstr
 }
 
 function transportFeasibilityMessage(basis: PlanWalkingBasis): string {
-  const uncertainty = `${PLAN_TRANSFER_UNCERTAINTY_MINUTES} minutes uncertainty per leg`;
+  const uncertainty = `${PLAN_TRANSFER_UNCERTAINTY_MINUTES} minutes either way per walk`;
   if (basis === "street") {
-    return `Travel time uses ${PLAN_WALKING_KMH} km/h walking along mapped streets plus ${uncertainty}.`;
+    return `Walking times follow mapped streets at ${PLAN_WALKING_KMH} km/h, ${uncertainty}.`;
   }
   if (basis === "mixed") {
-    return `Travel time uses ${PLAN_WALKING_KMH} km/h walking along mapped streets where we have them and direct distance elsewhere, plus ${uncertainty}; pavement routing is not claimed for the direct-distance legs.`;
+    return `Walking times follow mapped streets where we have them and straight lines elsewhere, at ${PLAN_WALKING_KMH} km/h, ${uncertainty}.`;
   }
-  return `Travel time uses ${PLAN_WALKING_KMH} km/h direct-distance walking plus ${uncertainty}; pavement routing is not claimed.`;
+  return `Walking times use straight lines at ${PLAN_WALKING_KMH} km/h, ${uncertainty}. The real walk may be longer.`;
 }
 
 function selectedStops<T>(evaluation: EvaluatedRoute<T>): SelectedGroundedPlanStop<T>[] {
@@ -349,10 +349,10 @@ function report<T>(evaluation: EvaluatedRoute<T>, constraints: GroundedPlanRoute
         code: "safety",
         status: "satisfied",
         message: constraints.routeWindow
-          ? "Stops with a reviewed avoid signal overlapping any part of the route window were conservatively excluded."
-          : "Stops with an active reviewed avoid signal were excluded.",
+          ? "We left out pubs with a warning to avoid them at that time."
+          : "We left out pubs with a warning to avoid them.",
       },
-      { code: "exclusions", status: "satisfied", message: "Excluded and promoted venues were not eligible." },
+      { code: "exclusions", status: "satisfied", message: "We left out pubs you ruled out and any that are promoted." },
       {
         code: "transport_feasibility",
         status: "satisfied",
@@ -363,41 +363,41 @@ function report<T>(evaluation: EvaluatedRoute<T>, constraints: GroundedPlanRoute
       ...(constraints.transportConstraints.includes("walking") ? [{
         code: "short_walks" as const,
         status: "satisfied" as const,
-        message: `Short walks: every leg is under ${MAX_PLAN_ROUTE_SEGMENT_KM} km.`,
+        message: `Every walk is under ${MAX_PLAN_ROUTE_SEGMENT_KM} km.`,
       }] : []),
       ...(constraints.exactArea ? [{
         code: "exact_area" as const,
         status: "satisfied" as const,
-        message: "Every stop is within the selected patch.",
+        message: "Every stop is in the area you chose.",
       }] : []),
       ...(constraints.accessibilityNeeds.length ? [{
         code: "accessibility" as const,
         status: "satisfied" as const,
-        message: "Every stop has checked information for each access need at its visit time.",
+        message: "We checked every stop for your access needs at that time.",
       }] : []),
       ...(constraints.budgetLimitPence !== null ? [{
         code: "budget_ceiling" as const,
         status: "satisfied" as const,
-        message: "The one-pint-per-stop total is within the per-person ceiling.",
+        message: "One pint at each stop fits your budget.",
       }] : []),
       ...(dated ? [{
         code: "opening_hours" as const,
         status: "flagged" as const,
-        message: "Recurring weekly schedules list every stop open; holiday and one-off exceptions are not confirmed and must be checked.",
+        message: "Every stop is usually open then. Check for holidays and one-off closures.",
       }] : []),
     ],
     softRelaxations: [
       ...((constraints.groupSize ?? 0) >= 6 ? [{
         code: "group_fit_unverified" as const,
-        message: "Group size did not shape the order because we do not have checked capacity details.",
+        message: "We don't know if every pub has room for your group.",
       }] : []),
       ...(constraints.budgetTier === "value"
         && constraints.budgetLimitPence === null
         && evaluation.route.some((candidate) => candidate.price.pence === null) ? [{
           code: "value_price_evidence_incomplete" as const,
           message: constraints.selectedDrinkPrice
-            ? "The value preference was applied, but comparable verified prices for the selected drink are unavailable for the selected stops."
-            : "The value preference was applied, but at least one selected stop has no attributable recorded pint price.",
+            ? "We looked for cheap stops, but don't have prices for your drink at all of them."
+            : "We looked for cheap stops, but at least one has no pint price.",
         }] : []),
     ],
   };

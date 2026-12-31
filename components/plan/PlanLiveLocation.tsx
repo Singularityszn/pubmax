@@ -25,13 +25,13 @@ const READ_DEADLINE_MS = 8_000;
 const OFF_SNAPSHOT = { planId: null, status: "off" as const, stopUnconfirmed: false };
 
 const STATUS_LINE: Partial<Record<LiveShareStatus, string>> = {
-  busy: "You are already sharing with another night. Stop that one first.",
-  asking: "Waiting for your phone to say yes.",
-  "no-signal": "We've lost your signal. Your crew sees where you were last, with the time.",
-  denied: "Location is blocked for this app, so nobody can see you. Allow it in your browser or phone settings, then try again.",
+  busy: "You're already sharing on another plan. Stop that first.",
+  asking: "Allow location on your phone.",
+  "no-signal": "No signal. Your group sees your last spot and the time.",
+  denied: "Location is off, so nobody can see you. Allow it in your settings, then try again.",
   unsupported: "This phone can't share its location here.",
-  ended: "Sharing has ended for this night.",
-  failed: "That didn't go through. Your last spot may still show. Tap Stop sharing to try again.",
+  ended: "Sharing has ended.",
+  failed: "Couldn't stop sharing. Your last spot may still show. Tap Stop sharing again.",
 };
 
 function clock(iso: string): string {
@@ -101,7 +101,7 @@ function LiveLocationMember({ seat, stopOnly }: Pick<Props, "seat" | "stopOnly">
       if (next.live && next.endsAt) rememberLiveLocationNight({ planId, via, endsAt: next.endsAt });
       else forgetLiveLocationNight(planId);
     } catch {
-      if (activeRead.current === request && !signal?.aborted && !ownerSignal.aborted) setProblem("We couldn't check who's sharing. Try again.");
+      if (activeRead.current === request && !signal?.aborted && !ownerSignal.aborted) setProblem("Couldn't load who's sharing. Try again.");
     } finally {
       window.clearTimeout(deadline);
       signal?.removeEventListener("abort", abort);
@@ -132,7 +132,7 @@ function LiveLocationMember({ seat, stopOnly }: Pick<Props, "seat" | "stopOnly">
       setView(parsePlanLiveLocationView(await response.json()) ?? view);
       setProblem("");
     } catch {
-      setProblem("We couldn't stop sharing. Try again.");
+      setProblem("Couldn't stop sharing. Try again.");
     } finally {
       setBusy(false);
     }
@@ -140,7 +140,7 @@ function LiveLocationMember({ seat, stopOnly }: Pick<Props, "seat" | "stopOnly">
 
   if (!view || stopOnly) {
     return (stopOnly ? canStop : problem || canStop) ? (
-      <section className="liveLocation" aria-label="Share where you are" aria-busy={stopping}>
+      <section className="liveLocation" aria-label="Share your location" aria-busy={stopping}>
         {problem ? <p role="alert">{problem}</p> : null}
         {STATUS_LINE[status] ? <p role="status">{STATUS_LINE[status]}</p> : null}
         {canStop ? <Button variant="secondary" disabled={stopping} onClick={() => void stop()}>{stopping ? "Stopping" : "Stop sharing"}</Button> : null}
@@ -151,17 +151,17 @@ function LiveLocationMember({ seat, stopOnly }: Pick<Props, "seat" | "stopOnly">
 
   const until = view.endsAt ? clock(view.endsAt) : null;
   return (
-    <section className="liveLocation" aria-label="Share where you are" aria-busy={stopping}>
-      <h3>Share where you are</h3>
-      {!view.live ? <p className="liveLocation__muted">You can share your location with your crew on the night.</p> : (
+    <section className="liveLocation" aria-label="Share your location" aria-busy={stopping}>
+      <h3>Share your location</h3>
+      {!view.live ? <p className="liveLocation__muted">You can share your location on the night.</p> : (
         <>
           {watching || paused ? (
             <p>{paused ? canResume
-              ? "Your crew may still see where you were last. Resume to keep your dot live, or stop sharing."
-              : "Your crew may still see where you were last. Stop sharing must finish before you can share again."
-              : `You're sharing your live location with your crew until ${until}.`}</p>
+              ? "Your group may still see your last spot. Resume or stop sharing."
+              : "Your group may still see your last spot. Tap Stop sharing before you share again."
+              : `Your group can see your live location until ${until}.`}</p>
           ) : (
-            <p className="liveLocation__muted">Your crew sees your exact spot as a live dot on their map while this app is open. Only people in this night can see it. We keep only your latest spot, and sharing switches off by itself at {until}.</p>
+            <p className="liveLocation__muted">People on this plan see your exact spot while this app is open. We keep only your latest spot. It switches off at {until}.</p>
           )}
           {STATUS_LINE[status] ? <p role="status">{STATUS_LINE[status]}</p> : null}
           <div className="liveLocation__actions">
@@ -171,7 +171,7 @@ function LiveLocationMember({ seat, stopOnly }: Pick<Props, "seat" | "stopOnly">
                 <Button variant={paused ? "ghost" : "secondary"} disabled={stopping} onClick={() => void stop()}>{stopping ? "Stopping" : "Stop sharing"}</Button>
               </>
             ) : status !== "ended" && status !== "unsupported" ? (
-              <Button variant="secondary" disabled={stopping} onClick={() => void startLiveLocationShare(seat, { endsAt: view.endsAt })}>{stopping ? "Stopping" : status === "denied" ? "Try again" : "Share my location tonight"}</Button>
+              <Button variant="secondary" disabled={stopping} onClick={() => void startLiveLocationShare(seat, { endsAt: view.endsAt })}>{stopping ? "Stopping" : status === "denied" ? "Try again" : "Share my location"}</Button>
             ) : null}
           </div>
           {view.people.length ? (
@@ -186,7 +186,7 @@ function LiveLocationMember({ seat, stopOnly }: Pick<Props, "seat" | "stopOnly">
               <Link className="liveLocation__link" href="/map?src=plan#crew" prefetch={false}
                 onClick={() => {
                   if (view.endsAt) rememberLiveLocationNight({ planId, via, endsAt: view.endsAt });
-                }}>See your crew on the map</Link>
+                }}>See everyone on the map</Link>
             </>
           ) : <p className="liveLocation__muted">Nobody else is sharing yet.</p>}
         </>

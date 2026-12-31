@@ -26,7 +26,7 @@ export default function PriceRecordSection({ venue, bundle, publishedPrice }: {
           publishedPrice={publishedPrice}
           history={priceHistoryForVenue(id)}
         />
-      ) : <><h2>Price record</h2><p role="status">The price record did not answer just now.</p></>}
+      ) : <><h2>Price record</h2><p role="status">Couldn’t load prices.</p></>}
       {isPubVenueKind(venue.kind) ? null : (
         <Link<string> className="pubPage__more" href={venuePriceContributionUrl(id)} prefetch={false}>{LOG_PRICE_DOOR_LABEL}</Link>
       )}

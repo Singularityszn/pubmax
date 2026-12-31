@@ -108,7 +108,7 @@ export default function LandlordPanel(props: {
       {/* Live region stays mounted so screen readers announce the async answer
           (or error) as it arrives. aria-busy reflects the in-flight fetch. */}
       <div role="status" aria-live="polite" aria-busy={loading}>
-        {loading && <div className="landlordThinking">Pulling up the records…</div>}
+        {loading && <div className="landlordThinking">Loading…</div>}
 
         {error && !loading && (
           <p className="landlordMsg">Couldn&apos;t reach Pub Pal. Try again.</p>

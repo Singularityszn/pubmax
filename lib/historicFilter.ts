@@ -14,7 +14,7 @@ type HistoricSort = "oldest" | "az" | "borough";
 export type HistoricFilters = {
   /** Exact borough match; null = every borough. */
   borough: string | null;
-  /** Only pubs carrying a listed-building grade. */
+  /** Only open pubs carrying a listed-building grade. */
   listedOnly: boolean;
   /** Only pubs with an extracted era/date. */
   hasDate: boolean;
@@ -65,6 +65,11 @@ export function isOpenAndOnTheMap<Pub extends Pick<HistoricPub, "venueId" | "ven
   return typeof pub.venueId === "string" && pub.venueId.length > 0 && !pub.venueStatus;
 }
 
+/** A listed pub a person can still drink in. A closed one, or one that is a restaurant now, keeps its grade on its own page. */
+export function isOpenListed(pub: Pick<HistoricPub, "listed" | "venueStatus" | "venueKind">): boolean {
+  return Boolean(pub.listed) && !pub.venueStatus && !pub.venueKind;
+}
+
 /** Venue lifecycle badge from stored status only — never guessed from hook text. */
 export function venueStatusBadge(
   status: HistoricVenueStatus | null | undefined,
@@ -77,7 +82,7 @@ export function venueStatusBadge(
 // Canonical human label for a heritage fact's `source`, shared by every heritage
 // surface (the map venue sheet + /historic) so the chip reads identically
 // everywhere. Named public sources get their real brand; our own seed curation
-// and any unrecognised token degrade to the honest generic "On record" rather
+// and any unrecognised token degrade to the honest generic "Notable" rather
 // than leaking a raw source value. A pure string→string map — safe in both
 // client and server components. Needs a different case somewhere? Use CSS
 // text-transform, not a divergent copy of this function.
@@ -95,7 +100,7 @@ export function heritageSourceLabel(source: string): string {
       return "Web";
     case "seed":
     default:
-      return "On record";
+      return "Notable";
   }
 }
 
@@ -134,7 +139,7 @@ export function hookCredit(pub: Pick<HistoricPub, "hook" | "facts">): FactCredit
 
 /** The credit as plain text, for a surface that cannot hold a link. */
 export function creditText(credit: FactCredit): string {
-  if (credit.kind === "cited") return `Cited from ${credit.source}`;
+  if (credit.kind === "cited") return `From ${credit.source}`;
   return credit.author === OUR_NOTE ? OUR_NOTE : `From ${credit.author}`;
 }
 
@@ -267,7 +272,7 @@ export function filterAndSortHistoric(
 ): HistoricPub[] {
   const filtered = pubs.filter((pub) => {
     if (filters.borough && pub.borough !== filters.borough) return false;
-    if (filters.listedOnly && !pub.listed) return false;
+    if (filters.listedOnly && !isOpenListed(pub)) return false;
     if (filters.hasDate && !pub.era) return false;
     return true;
   });

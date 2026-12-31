@@ -38,9 +38,9 @@ export default function RecapKeep(props: Props) {
     const back = encodeURIComponent(`/plan/${props.blank.planId}/recap`);
     return (
       <>
-        <NightNote icon={LockKeyhole}>Sign in to keep this night. Nothing is posted.</NightNote>
+        <NightNote icon={LockKeyhole}>Sign in to save this night. Nothing is posted.</NightNote>
         <Button asChild size="large" shape="pill" data-primary-action="">
-          <Link<string> href={`/login?mode=signin&from=${back}` as Route} prefetch={false}>Sign in to keep it</Link>
+          <Link<string> href={`/login?mode=signin&from=${back}` as Route} prefetch={false}>Sign in to save</Link>
         </Button>
       </>
     );
@@ -48,7 +48,7 @@ export default function RecapKeep(props: Props) {
   if (!props.kept) {
     return (
       <>
-        <p className="nightNote" role="alert">We couldn&rsquo;t check your Memories, so nothing was saved.</p>
+        <p className="nightNote" role="alert">Couldn&rsquo;t load your Memories. Nothing was saved.</p>
         <Button size="large" shape="pill" data-primary-action="" onClick={props.onRetry}>Try again</Button>
       </>
     );
@@ -99,7 +99,7 @@ function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; 
     try {
       await job(signal);
     } catch (cause) {
-      if (!signal.aborted) setProblem(failureLine(cause, "That did not save. Try again."));
+      if (!signal.aborted) setProblem(failureLine(cause, "Couldn't save that. Try again."));
     } finally {
       running.current = false;
       if (!signal.aborted) setWork(null);
@@ -132,7 +132,7 @@ function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; 
     const now = await keepNight(blank, words, signal, kept.memoryId);
     if (signal.aborted) return;
     setKept(now);
-    if (!now.words) setProblem("We couldn’t add the pubs. Try again.");
+    if (!now.words) setProblem("Couldn’t add the pubs. Try again.");
   });
 
   const failed = problem ? <p className="nightNote" role="alert">{problem}</p> : null;
@@ -165,7 +165,7 @@ function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; 
       </div>
       {kept.memoryId ? (
         <>
-          {kept.words ? <p className="nightNote" role="status">Kept in your private Memories. Nothing was posted.</p> : null}
+          {kept.words ? <p className="nightNote" role="status">Saved to your private Memories.</p> : null}
           {leftOut.length ? <RecapWordsLeftOut blank={blank} memory={kept.words} choices={leftOut} busy={busy} onRepair={(words) => void repair(words)} /> : null}
           {failed}
           <Button asChild size="large" shape="pill" data-primary-action="">
@@ -196,9 +196,9 @@ function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; 
 function KeepButton({ disabled, saving = false, onClick }: { disabled: boolean; saving?: boolean; onClick?: () => void }) {
   return (
     <>
-      <NightNote icon={LockKeyhole}>Only you will see it. Nothing is posted.</NightNote>
+      <NightNote icon={LockKeyhole}>Only you can see it. Nothing is posted.</NightNote>
       <Button size="large" shape="pill" data-primary-action="" disabled={disabled} onClick={onClick}>
-        <BookOpen size={ICON_SIZE.inline} aria-hidden="true" />{saving ? "Keeping it…" : "Keep this night"}
+        <BookOpen size={ICON_SIZE.inline} aria-hidden="true" />{saving ? "Saving…" : "Save this night"}
       </Button>
     </>
   );

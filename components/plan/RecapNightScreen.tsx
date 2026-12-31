@@ -43,7 +43,7 @@ export default function RecapNightScreen({ title, night, blank, kept, onRetry }:
   return (
     <NightScreen
       back={{ href: `/plan/${blank.planId}`, label: "Back to the plan" }}
-      status={{ icon: LockKeyhole, label: "Private to your crew" }}
+      status={{ icon: LockKeyhole, label: "Only people on the plan" }}
       art={
         <div className="recapArt" data-pictures={pictures.length}>
           {pictures.map((stop) => (
@@ -54,7 +54,7 @@ export default function RecapNightScreen({ title, night, blank, kept, onRetry }:
         </div>
       }
       lead={<span>{title} · {nightWhen(night.startTime)}</span>}
-      title={<>One for the books<span className="recapNight__dot">.</span></>}
+      title="Night summary"
       actions={
         <>
           <RecapKeep blank={blank} kept={kept} places={been.map((stop) => ({ id: stop.venueId, name: stop.venueName }))} onRetry={onRetry} />
@@ -73,7 +73,7 @@ export default function RecapNightScreen({ title, night, blank, kept, onRetry }:
       {facts ? <p className="nightScreen__soft">{facts}</p> : null}
       {been.length ? (
         <>
-          <ol className="recapNight__stops" aria-label="Pubs your crew checked in to">
+          <ol className="recapNight__stops" aria-label="Pubs you checked in to">
             {been.map((stop) => (
               <li key={stop.venueId}>
                 <span className="recapNight__words"><strong>{stop.venueName}</strong><span>{pick}</span></span>
@@ -84,14 +84,14 @@ export default function RecapNightScreen({ title, night, blank, kept, onRetry }:
             ))}
           </ol>
           <div className="recapNight__bill">
-            <span className="recapNight__words"><strong>The plan&rsquo;s picks</strong><span>Prices listed now, not what you paid.</span></span>
+            <span className="recapNight__words"><strong>One drink at each</strong><span>Prices now, not what you paid.</span></span>
             {night.picksPence === null || !currency ? null : <strong className="recapNight__sum">{formatMoneyPence(night.picksPence, currency)}</strong>}
           </div>
         </>
       ) : null}
-      {been.length ? null : <p className="nightScreen__soft">Nobody checked in to a pub, so there are no visits to show.</p>}
+      {been.length ? null : <p className="nightScreen__soft">Nobody checked in to a pub.</p>}
       {missed.length ? (
-        <p className="nightScreen__soft">On the plan, no check-in: {missed.map((stop) => stop.venueName).join(", ")}</p>
+        <p className="nightScreen__soft">No check-in: {missed.map((stop) => stop.venueName).join(", ")}</p>
       ) : null}
     </NightScreen>
   );

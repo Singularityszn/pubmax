@@ -6,6 +6,7 @@ import type { Route } from "next";
 import PendingLink from "@/components/nav/PendingLink";
 import type { CityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
+import type { TrainCrawl } from "@/lib/planDraft";
 import type { PlanDraftStop, startPlanDraft } from "@/lib/startPlanDraft";
 
 type StartDraft = typeof startPlanDraft;
@@ -14,8 +15,8 @@ type StartDraft = typeof startPlanDraft;
 const loadStartDraft = (): Promise<StartDraft> => import("@/lib/startPlanDraft").then((draft) => draft.startPlanDraft);
 
 /** Opens the planner with these pubs already in it. */
-export default function StartPlanLink({ stops, children, draftTitle, city = "london", ...props }: {
-  stops: readonly PlanDraftStop[]; children: ReactNode; className?: string; draftTitle?: string; city?: CityId;
+export default function StartPlanLink({ stops, children, draftTitle, city = "london", train, ...props }: {
+  stops: readonly PlanDraftStop[]; children: ReactNode; className?: string; draftTitle?: string; city?: CityId; train?: TrainCrawl;
 }) {
   const router = useRouter();
   const [startDraft, setStartDraft] = useState<StartDraft | null>(null);
@@ -23,7 +24,7 @@ export default function StartPlanLink({ stops, children, draftTitle, city = "lon
   const onMap = cityAwareMapPath(city, new URLSearchParams({ mode: "build", pubs: stops.map((stop) => stop.id).join(",") })) as Route;
   const reach = () => { if (!startDraft) void loadStartDraft().then((ready) => setStartDraft(() => ready), () => undefined); };
   const draft = (run: StartDraft) => run(stops, () =>
-    window.confirm("You’ve already started a plan. Replace it with this one? Cancel to keep yours."), { cityId: city, title: draftTitle });
+    window.confirm("Replace your unfinished plan? Cancel to keep it."), { cityId: city, title: draftTitle, trainCrawl: train });
 
   function start(event: MouseEvent) {
     if (startDraft) {

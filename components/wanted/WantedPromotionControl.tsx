@@ -43,7 +43,7 @@ export default function WantedPromotionControl({
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) {
         setStatus("error");
-        setMessage(errorMessageFrom(body, "Could not add this pub. Try again."));
+        setMessage(errorMessageFrom(body, "Couldn't add this pub. Try again."));
         return;
       }
       setStatus("saved");
@@ -53,8 +53,8 @@ export default function WantedPromotionControl({
       setStatus("error");
       setMessage(
         navigator.onLine === false
-          ? "You look offline. Reconnect, then try again."
-          : "Could not add this pub. Try again.",
+          ? "You're offline. Reconnect and try again."
+          : "Couldn't add this pub. Try again.",
       );
     }
   }

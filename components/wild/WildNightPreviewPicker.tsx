@@ -8,7 +8,7 @@ import { writeWildNightPreview, type WildNightPreview } from "@/lib/wildNightPre
 
 const choices: ReadonlyArray<{ key: WildNightPreview | null; label: string }> = [
   { key: null, label: "Previews off" },
-  { key: "round-rota", label: "Round Rota" },
+  { key: "round-rota", label: "Whose round" },
   { key: "borough-bingo", label: "Borough Bingo" },
 ];
 
@@ -19,7 +19,7 @@ export default function WildNightPreviewPicker() {
     ...choices.map(({ key, label }) => ({
       id: `preview-${key ?? "off"}`,
       label,
-      description: selection === key ? "Selected on this browser" : "Select this public preview",
+      description: selection === key ? "On" : "Off",
       onSelect: () => writeWildNightPreview(key),
     })),
   ]} />;

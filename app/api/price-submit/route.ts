@@ -466,7 +466,7 @@ async function priceSubmissionResult(
   if (failed || !price) {
     return {
       ok: false,
-      response: publicApiError("Could not log that price right now.", "UNAVAILABLE", 503, { retryable: true }),
+      response: publicApiError("Couldn't log that price. Try again.", "UNAVAILABLE", 503, { retryable: true }),
     };
   }
   return { ok: true, price };

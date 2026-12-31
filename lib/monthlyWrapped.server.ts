@@ -50,7 +50,7 @@ export async function monthlyWrappedResponse(request: Request, owner: Owner, mon
   if (request.headers.get("accept") !== "image/png") return jsonNoStore(wrap);
   const crewDay = request.headers.get("x-pubmax-crew-day") ?? "";
   if (crewDay && !wrap.crewDays.includes(crewDay)) {
-    return publicApiError("That crew night is no longer in your Diary.", "INVALID_CREW_NIGHT", 409);
+    return publicApiError("That night is no longer in your diary.", "INVALID_CREW_NIGHT", 409);
   }
   if (!wrappedLines(wrap, crewDay).length) return publicApiError("No card for this month.", "NO_ACTIVITY", 404);
   const { monthlyWrappedImage } = await import("@/lib/monthlyWrappedImage.server");

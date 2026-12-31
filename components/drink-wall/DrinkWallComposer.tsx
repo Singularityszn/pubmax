@@ -191,7 +191,7 @@ export default function DrinkWallComposer({ onCancel, onPosted }: DrinkWallCompo
         type="file"
         accept={PROFILE_IMAGE_PICKER_ACCEPT}
         className="venuePhotoComposerFile"
-        aria-label="Photo for the wall"
+        aria-label="Photo"
         onChange={(event) => {
           const file = event.target.files?.[0] ?? null;
           event.target.value = "";

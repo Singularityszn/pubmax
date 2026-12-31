@@ -161,7 +161,7 @@ function SignInSheetDialog() {
       navigating = result.navigating === true && !result.error;
       if (owns() && !accountSignal.aborted && result.error) setError(result.error);
     } catch {
-      if (owns() && !accountSignal.aborted) setError("Sign-in could not be started. Try again.");
+      if (owns() && !accountSignal.aborted) setError("Couldn't start sign-in. Try again.");
     } finally {
       if (owns() && !navigating) {
         operationRef.current = null;
@@ -199,7 +199,7 @@ function SignInSheetDialog() {
         <div className="signInSheetActions authOptions">
           {!configured && !hasProviders && !loading ? (
             <p className="signInSheetNotice" role="status">
-              Sign-in is not set up on this build. You can still browse the map.
+              Sign-in is not available here. You can still browse the map.
             </p>
           ) : null}
           {showEmail ? (

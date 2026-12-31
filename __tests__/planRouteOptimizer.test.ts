@@ -126,7 +126,7 @@ describe("selectGroundedPlanRoute", () => {
     expect(result.constraintReport.hardConstraints).toContainEqual(expect.objectContaining({
       code: "opening_hours",
       status: "flagged",
-      message: expect.stringContaining("one-off exceptions"),
+      message: expect.stringContaining("one-off closures"),
     }));
     expect(result.stops.every((stop) => stop.constraintFlags.some(
       (flag) => flag.code === "recurring_hours_exception_warning",
@@ -276,16 +276,16 @@ describe("selectGroundedPlanRoute walking basis", () => {
   it("reports street, mixed and straight-line timing as what it is", () => {
     const street = selectGroundedPlanRoute([a, b, c], constraints({ streetWalkKm: () => 0.2 }));
     expect(street.ok && street.timing.walkingBasis).toBe("street");
-    expect(transport(street)).toMatch(/walking along mapped streets plus 5 minutes/);
+    expect(transport(street)).toMatch(/follow mapped streets at .* 5 minutes either way per walk/);
 
     const mixed = selectGroundedPlanRoute([a, b, c], constraints({
       streetWalkKm: (from, to) => ([from, to].sort().join("|") === "a|b" ? 0.2 : null),
     }));
     expect(mixed.ok && mixed.timing.walkingBasis).toBe("mixed");
-    expect(transport(mixed)).toMatch(/where we have them and direct distance elsewhere/);
+    expect(transport(mixed)).toMatch(/where we have them and straight lines elsewhere/);
 
     const straight = selectGroundedPlanRoute([a, b, c], constraints());
     expect(straight.ok && straight.timing.walkingBasis).toBe("straight-line");
-    expect(transport(straight)).toMatch(/direct-distance walking .*pavement routing is not claimed\.$/);
+    expect(transport(straight)).toMatch(/use straight lines .*The real walk may be longer\.$/);
   });
 });

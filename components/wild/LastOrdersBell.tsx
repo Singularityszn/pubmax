@@ -176,7 +176,7 @@ function LastOrdersBellCard({
       aria-label={`Last orders at ${venueName}`}
       data-wild-bell=""
     >
-      <button type="button" className="lastOrdersBell__ring" onClick={ring} aria-label="Ring the bell again">
+      <button type="button" className="lastOrdersBell__ring" onClick={ring} aria-label="Replay the bell">
         <BrassBell bellRef={bellRef} clapperRef={clapperRef} />
       </button>
       <div className="lastOrdersBell__body">
@@ -217,7 +217,7 @@ function LastOrdersBellCard({
         ) : null}
         <p className="lastOrdersBell__source">
           {source}
-          {variant === "page" ? " A pub can call time early." : ""}
+          {variant === "page" ? " A pub can close early." : ""}
         </p>
       </div>
     </section>

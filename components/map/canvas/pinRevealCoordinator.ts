@@ -20,37 +20,37 @@ export const PIN_VISIBLE_COMPOSITE_CONFIRM_FRAMES = 2;
  */
 export const BASEMAP_RETRY_NOTICE = {
   kind: "tiles",
-  message: "Map background couldn't load. Try again.",
+  message: "Couldn't load the map. Try again.",
 } as const;
 
 export const PIN_PAINT_RETRY_NOTICE = {
   kind: "pins",
-  message: "Pub pins are still drawing. Try again.",
+  message: "Still loading pubs. Try again.",
 } as const;
 
 const VENUE_DATA_RETRY_NOTICE = {
   kind: "venues",
-  message: "The pub list hasn't loaded. Try again.",
+  message: "Couldn't load pubs. Try again.",
 } as const;
 
 const PIN_PAINT_RETRY_PENDING_NOTICE = {
   kind: "pins",
-  message: "Loading the pub pins…",
+  message: "Loading pubs…",
 } as const;
 
 const VENUE_DATA_RETRY_PENDING_NOTICE = {
   kind: "venues",
-  message: "Fetching the pub list…",
+  message: "Loading pubs…",
 } as const;
 
 const PIN_PAINT_RETRY_SPENT_NOTICE = {
   kind: "pins",
-  message: "The pub pins still aren't drawing. Try once more.",
+  message: "Still loading pubs. Try once more.",
 } as const;
 
 const VENUE_DATA_RETRY_SPENT_NOTICE = {
   kind: "venues",
-  message: "The pub list still hasn't loaded. Try once more.",
+  message: "Couldn't load pubs. Try once more.",
 } as const;
 
 export type RevealTimeoutNotice =

@@ -42,12 +42,12 @@ type ZonePintIndexStripProps = {
 function taxLine(index: ZonePintIndex): string {
   const { cheapest, dearest, taxGbp } = index;
   if (!cheapest || !dearest || taxGbp === null) {
-    return "Log a few more pints and the zone tax appears here.";
+    return "Not enough prices to compare zones yet.";
   }
   if (cheapest.zone === dearest.zone || taxGbp === 0) {
-    return "Only one zone has enough pints logged so far. No tax to call yet.";
+    return "No price difference between zones yet.";
   }
-  return `The Zone ${dearest.zone} tax over Zone ${cheapest.zone} is ${formatZoneGbp(taxGbp)}.`;
+  return `Pints in Zone ${dearest.zone} cost ${formatZoneGbp(taxGbp)} more than in Zone ${cheapest.zone}.`;
 }
 
 // The shared price axis: whole pounds either side of the priced medians, at
@@ -86,7 +86,7 @@ function ZoneDotPlot({ index }: { index: ZonePintIndex }) {
               title={
                 priced
                   ? `${label}: median ${formatZoneGbp(row.medianGbp)} from ${row.pricedCount} priced pubs`
-                  : `${label}: only ${row.pricedCount} priced pubs. Not enough pints logged yet`
+                  : `${label}: only ${row.pricedCount} priced pubs. Not enough prices yet`
               }
             >
               <span className="zoneDotLabel">{label}</span>
@@ -151,7 +151,7 @@ export default function ZonePintIndexStrip({
               : `${row.pricedCount}/${MIN_PRICED_VENUES}`;
             const title = priced
               ? `${label}: median ${formatZoneGbp(row.medianGbp)} from ${row.pricedCount} priced pubs`
-              : `${label}: only ${row.pricedCount} priced pubs. Not enough pints logged yet`;
+              : `${label}: only ${row.pricedCount} priced pubs. Not enough prices yet`;
             const cellClass = [
               "zonePintCell",
               priced ? "isPriced" : "isThin",
@@ -173,7 +173,7 @@ export default function ZonePintIndexStrip({
                 >
                   <span className="zonePintCellZone">{label}</span>
                   <span className="zonePintCellValue">{value}</span>
-                  {!priced ? <span className="zonePintCellHint">log more</span> : null}
+                  {!priced ? <span className="zonePintCellHint">no price</span> : null}
                 </button>
               </li>
             );
@@ -187,7 +187,7 @@ export default function ZonePintIndexStrip({
         {hasAny ? (
           taxLine(index)
         ) : (
-          <>Not enough pints logged in any zone yet. Fix that.</>
+          <>Not enough prices yet.</>
         )}
       </p>
 
@@ -199,10 +199,8 @@ export default function ZonePintIndexStrip({
       ) : null}
 
       <p className="zonePintIndexMethod">
-        Each zone figure is the median of the cheapest recorded pint price for
-        pubs assigned to that zone. Assignment uses each pub&rsquo;s nearest
-        station&rsquo;s TfL fare zone. A figure appears after{" "}
-        {MIN_PRICED_VENUES} priced pubs.
+        The middle price of the cheapest pint at each pub, by the TfL zone of its
+        nearest station. A zone needs {MIN_PRICED_VENUES} priced pubs.
       </p>
     </div>
   );

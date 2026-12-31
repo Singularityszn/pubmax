@@ -188,7 +188,7 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
     });
     if (sent) {
       setReply("");
-      setNotice("Reply sent to chat.");
+      setNotice("Reply sent.");
       replyKey.current = null;
     }
   }
@@ -204,7 +204,7 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
     if (sent) {
       cheer.sent = true;
       setCheered(true);
-      setNotice("Cheers sent to chat.");
+      setNotice("Cheers sent.");
     }
   }
 
@@ -268,7 +268,7 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
             </> : null}
           </div> : null}
         </header>
-        {mediaError || story.state === "rejected" ? <p className="storyViewer__mediaError">Story media is unavailable.</p> : null}
+        {mediaError || story.state === "rejected" ? <p className="storyViewer__mediaError">Couldn’t load this story.</p> : null}
         <footer className="storyViewer__footer">
           {story.state === "pending" ? <p role="status">Only you can see this unpublished story.</p> : null}
           {story.caption ? <p className="storyViewer__caption">{story.caption}</p> : null}

@@ -20,7 +20,7 @@ export default function CrawlJoinAction({
       </div>
     );
   }
-  if (acceptsRequests === false) return <p className="crews__muted" role="status">Requests are closed.</p>;
+  if (acceptsRequests === false) return <p className="crews__muted" role="status">This crawl isn&rsquo;t taking requests.</p>;
   return (
     <div className="crews__admission">
       <button className="crews__button crews__button--primary" type="button" disabled={busy} onClick={onRequest}>

@@ -1,6 +1,6 @@
 // Who may be offered a handle.
 //
-// "Claim this handle" is an offer about an EMPTY handle. It used to ride on the
+// "Choose this handle" is an offer about an EMPTY handle. It used to ride on the
 // viewer alone: any signed-out visitor met it, including on a profile carrying
 // a face, a bio and a founding number, and taking it wrote that handle onto
 // their device (`pubmax_handle`) and opened the edit surface. So the offer is
@@ -68,7 +68,7 @@ describe("the profile page asks that question rather than its own", () => {
     const html = visible
       ? renderToStaticMarkup(createElement(ProfileClaimOffer, { onClaim: () => undefined }))
       : "";
-    expect(html).toContain("Claim this handle");
+    expect(html).toContain("Choose this handle");
     expect(html).toContain('class="profileClaimBtn"');
     expect(profileClaimOfferVisible({ isAnonymous: true, isYouRoute: false, canAdoptHandle: false })).toBe(false);
     expect(profileClaimOfferVisible({ isAnonymous: false, isYouRoute: false, canAdoptHandle: true })).toBe(false);

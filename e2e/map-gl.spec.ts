@@ -293,7 +293,7 @@ test("/map keeps the phone Retry control usable and recovers after a basemap out
     timeout: 20_000,
   });
   const notice = page.locator(".mapSoftRetry");
-  await expect(notice).toContainText("Map background couldn't load", {
+  await expect(notice).toContainText("Couldn't load the map", {
     timeout: 60_000,
   });
   await expect(notice).toHaveAttribute("data-kind", "tiles");
@@ -373,14 +373,14 @@ test("/map spends its one bounded style reload, then surfaces the honest tile ca
   const fallback = page.locator(".mapFallback");
   await expect(fallback).toBeVisible({ timeout: 3_500 });
   expect(Date.now() - fallbackRequestedAt).toBeLessThan(4_000);
-  await expect(fallback).toContainText("Map tiles unavailable");
-  await expect(fallback).toContainText("The map couldn't load its tiles right now.");
+  await expect(fallback).toContainText("Map couldn't load");
+  await expect(fallback).toContainText("The map couldn't load.");
   // SETTLED, not transient. Nothing drew, so the 10s first-frame watchdog lapses
   // too - and it must not overwrite this diagnosis with "this browser cannot
   // show the map", which blames the device for a server that refused.
   await page.waitForTimeout(8_000);
-  await expect(fallback).toContainText("Map tiles unavailable");
-  await expect(fallback).not.toContainText("did not draw anything");
+  await expect(fallback).toContainText("Map couldn't load");
+  await expect(fallback).not.toContainText("can't show the map");
   // Retryable: a re-init can reach a source that has come back.
   await expect(page.locator(".mapFallbackRetry")).toBeVisible();
   // The map going dark never takes the venue content with it.
@@ -456,9 +456,9 @@ test("/map shows a readable fallback when the phone render loop never draws a fr
   const fallback = page.locator(".mapFallback");
   await expect(fallback).toBeVisible({ timeout: 25_000 });
   await expect(fallback).toContainText("Map couldn't draw");
-  await expect(fallback).toContainText("The map opened but did not draw anything.");
+  await expect(fallback).toContainText("This browser or device can't show the map.");
   await page.waitForTimeout(20_000);
-  await expect(fallback).toContainText("The map opened but did not draw anything.");
+  await expect(fallback).toContainText("This browser or device can't show the map.");
   await expect(page.locator('[data-map-canvas="unavailable-timeout"]')).toHaveCount(0);
   await expect(page.locator(".mapLoading")).toHaveCount(0);
   await expect(page.locator(".mapSoftRetry")).toHaveCount(0);

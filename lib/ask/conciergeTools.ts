@@ -52,7 +52,7 @@ export function cheapestNearHeadline(
 
 /** The line when the anchor itself could not be resolved. */
 export const CHEAPEST_NEAR_NO_ANCHOR =
-  "Name a listed pub or a London area and I'll find the cheapest pints round it.";
+  "Name a pub or a London area and I'll find the cheapest pints near it.";
 
 /**
  * Words that mean "where I am". They may never resolve to an anchor.
@@ -132,10 +132,10 @@ export function cheapestNearEmptyLine(
   read: "ready" | "unavailable",
 ): string {
   if (read === "unavailable") {
-    return "I couldn't read the prices just now, so I won't guess at the cheapest.";
+    return "I couldn't load the prices. Try again.";
   }
   const place = anchor.kind === "reader" ? "you" : anchor.kind === "area" ? anchor.area : anchor.name;
-  return `No pint prices round ${place} yet.`;
+  return `No pint prices near ${place} yet.`;
 }
 
 /**
@@ -209,7 +209,7 @@ export function splitTonightRowsByNow(
  * Named once here so the tool, the docs and the test all say the same thing.
  */
 export const CROWD_READING_NOT_LIVE =
-  "No live crowd reading yet, so what people log is a visit report, dated the day they went.";
+  "I can't tell how busy it is right now.";
 
 export function tonightNowLine(input: {
   area?: string | null;
@@ -220,12 +220,12 @@ export function tonightNowLine(input: {
   read: "ready" | "unavailable";
 }): string {
   if (input.read === "unavailable") {
-    return "I couldn't read tonight's listings just now.";
+    return "I couldn't load what's on tonight. Try again.";
   }
   const where = input.area ? ` in ${input.area}` : "";
   const dateOnly = input.dateOnly ?? 0;
   if (input.onNow === 0 && input.later === 0 && dateOnly === 0) {
-    return `Nothing sourced${where} for tonight.`;
+    return `Nothing listed${where} for tonight.`;
   }
   // A date-only listing is counted on its own, because it can be neither
   // running nor still to start.
@@ -243,7 +243,7 @@ export function tonightNowLine(input: {
     input.later > 0
       ? `${input.later} still to start tonight`
       : dateOnly > 0
-        ? "nothing else with a stated start"
+        ? "nothing else with a start time"
         : "nothing else listed tonight";
   const undated =
     dateOnly > 0 ? ` ${dateOnly} more listed tonight with no start time.` : "";
@@ -260,7 +260,7 @@ export function tonightNowLine(input: {
  * stand in for the read that failed.
  */
 function venueDrinksUnavailableLine(venueName: string): string {
-  return `Some drink prices could not be read at ${venueName}.`;
+  return `I couldn't load some drink prices at ${venueName}.`;
 }
 
 export function venueDrinksEmptyLine(
@@ -270,7 +270,7 @@ export function venueDrinksEmptyLine(
   if (read === "unavailable") {
     return venueDrinksUnavailableLine(venueName);
   }
-  return `No drink prices recorded at ${venueName} yet.`;
+  return `No drink prices at ${venueName} yet.`;
 }
 
 /** What the reader is told once the cards are counted. */
@@ -283,20 +283,20 @@ export function venueDrinksAnswerLine(input: {
     return venueDrinksEmptyLine(input.venueName, input.read);
   }
   const counted = `${input.venueName}: ${input.figures} drink ${
-    input.figures === 1 ? "figure" : "figures"
-  } on record.`;
+    input.figures === 1 ? "price" : "prices"
+  }.`;
   return input.read === "unavailable"
     ? `${venueDrinksUnavailableLine(input.venueName)} ${counted}`
     : counted;
 }
 
 export const VENUE_DRINKS_NO_VENUE =
-  "Name a listed pub and I'll read back what people have logged there.";
+  "Name a pub and I'll tell you its drink prices.";
 
 // find_desk
 
 export const FIND_DESK_NO_SEAT_DATA =
-  "No seat data yet. Nobody has logged a desk-friendly seat, a plug or wifi anywhere, so I won't point you at one.";
+  "I don't know anywhere with a desk, a plug or wifi yet.";
 
 // report_occupancy
 
@@ -355,7 +355,7 @@ export function occupancyReportOutcome(input: {
   if (!input.venueId || !input.venueName) {
     return {
       status: "no-venue",
-      line: "Name the pub you're standing in and I'll take the crowd report.",
+      line: "Which pub are you in?",
     };
   }
   const level = parseOccupancyLevel(input.level);
@@ -371,7 +371,7 @@ export function occupancyReportOutcome(input: {
       venueId: input.venueId,
       venueName: input.venueName,
       level,
-      line: `${OCCUPANCY_LEVEL_LABELS[level]} at ${input.venueName}, got it. Crowd reports have nowhere to land yet, so I haven't saved it and nobody else will see it.`,
+      line: `${OCCUPANCY_LEVEL_LABELS[level]} at ${input.venueName}. I can't save crowd reports yet, so nobody else will see this.`,
     };
   }
   return {

@@ -261,7 +261,7 @@ describe("what one phone sends", () => {
     const keys = () => sent.map((attempt) => sent.findIndex((first) => first.key === attempt.key));
 
     // No answer twice, and the place typed again with other spacing: the same key each time.
-    expect(await open("Table 4")).toEqual({ message: "We did not hear back. Try again and it counts once.", lost: true });
+    expect(await open("Table 4")).toEqual({ message: "No reply. Try again. It only counts once.", lost: true });
     expect(await open(" Table  4 ")).toMatchObject({ lost: true });
     expect(await open("Table 4")).toEqual({ tab: tab(0) });
     expect(keys()).toEqual([0, 0, 0]);

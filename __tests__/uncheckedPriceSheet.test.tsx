@@ -102,15 +102,15 @@ describe("the pub's own drop list", () => {
 describe("the composer's receipt after a typed price lands", () => {
   it("says once why the pin is quiet, unless the pass has something stronger to say", () => {
     expect(dropReceiptText(false, { status: "awaiting_second_drinker" }, "4.50", "unchecked")).toBe(
-      `Cheers. Your Pint Drop is live. ${UNCHECKED_RECEIPT_LINE}`,
+      `Posted. ${UNCHECKED_RECEIPT_LINE}`,
     );
     // A price sent with its bill says the bill is being read (captain 5 Nov 2026).
     expect(dropReceiptText(false, { status: "awaiting_second_drinker" }, "4.50", "bill")).toBe(
-      `Cheers. Your Pint Drop is live. ${BILL_READING_RECEIPT_LINE}`,
+      `Posted. ${BILL_READING_RECEIPT_LINE}`,
     );
     // Nothing waiting keeps the old receipt exactly.
     expect(dropReceiptText(false, { status: "awaiting_second_drinker" }, "4.50", null)).toBe(
-      "Cheers. Your Pint Drop is live.",
+      "Posted.",
     );
     // Two typed prices that agree: the mint's own sentence wins.
     const confirmed = dropReceiptText(

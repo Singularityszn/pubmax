@@ -145,44 +145,44 @@ function PrivateReconnection({ crewId, scope }: Props & { scope: string }) {
     }
   }
   if (view.phase === "hidden" || view.phase === "loading") return null;
-  if (view.phase === "failed") return <section ref={section} aria-label="Private reconnection">
-    <p>We couldn’t load your choices. They’re still private.</p>
+  if (view.phase === "failed") return <section ref={section} aria-label="Only you can see this">
+    <p>Couldn’t load this. Your choices are still private.</p>
     <Button variant="secondary" onClick={reload}>Try again</Button>
   </section>;
   return <section ref={section} className="crews crewSeeAgain" aria-labelledby="crew-see-again-title" aria-busy={waiting}>
-    <h2 tabIndex={-1} id="crew-see-again-title" className="crews__title">See a mate again</h2>
-    <p>Your host marked you as here. This does not independently check who attended.</p>
-    <p>Who would you like to see again as a friend? You both find out only if you choose each other. Nobody else sees it.</p>
-    <p className="crews__note">Choices close {new Date(view.data.closesAt).toLocaleString("en-GB", {
+    <h2 tabIndex={-1} id="crew-see-again-title" className="crews__title">Meet someone again</h2>
+    <p>Your host marked you as here. We don’t check who came.</p>
+    <p>Choose who you’d like to see again, as friends. They only find out if they choose you too.</p>
+    <p className="crews__note">Closes {new Date(view.data.closesAt).toLocaleString("en-GB", {
       timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
-    })} London time. A mutual reconnection stays for up to 30 days.</p>
+    })} London time. If you both choose each other, it stays for up to 30 days.</p>
     {view.data.open ? <label className="crews__member crewSeeAgainConsent">
       <input type="checkbox" checked={consent} aria-disabled={waiting} onChange={event => { if (!waiting) setConsent(event.target.checked); }} />
-      <span>I want to reconnect as friends after this night. My choices stay private.</span>
+      <span>I want to meet people again as friends. My choices are private.</span>
     </label> : null}
     {view.data.items.length ? <ul className="crews__list">
       {view.data.items.map(item => <li tabIndex={-1} data-member-id={item.memberId} key={item.memberId} className="crews__member crewSeeAgainItem">
         <p className="crews__memberHandle">{displayHandle(item.handle)}</p>
         {item.mutual ? <>
-          <p>You both chose to meet again as mates.</p>
-          <Button variant="secondary" aria-disabled={waiting} onClick={() => void offerMate(item)}>Add {displayHandle(item.handle)} as a mate</Button>
+          <p>You both chose each other.</p>
+          <Button variant="secondary" aria-disabled={waiting} onClick={() => void offerMate(item)}>Add {displayHandle(item.handle)} as a friend</Button>
           {adding === item.memberId ? <div>
-            <p>Adding a mate follows them. Following can appear on public follower and following lists. Your private choice stays here.</p>
+            <p>Adding a friend follows them, and that can show on public lists. Your choice here stays private.</p>
             <div className="crews__formActions">
-              <Button asChild variant="secondary"><a aria-disabled={waiting} href={`/add/${encodeURIComponent(item.handle)}`} onClick={event => void continueToMate(event, item)}>Continue to Add mate</a></Button>
+              <Button asChild variant="secondary"><a aria-disabled={waiting} href={`/add/${encodeURIComponent(item.handle)}`} onClick={event => void continueToMate(event, item)}>Add friend</a></Button>
               <Button variant="ghost" aria-disabled={waiting} onClick={() => { if (!waiting) setAdding(null); }}>Keep this private</Button>
             </div>
           </div> : null}
-        </> : item.choice === "chosen" ? <p>Your private choice is saved.</p> : null}
+        </> : item.choice === "chosen" ? <p>Saved. Only you can see it.</p> : null}
         {item.choice === "none" && !item.mutual && view.data.open ? <Button variant="secondary" disabled={!consent} aria-disabled={waiting}
-          onClick={() => void change(item, "choose")}>See {displayHandle(item.handle)} again as a mate</Button> : null}
+          onClick={() => void change(item, "choose")}>See {displayHandle(item.handle)} again as a friend</Button> : null}
         {item.choice === "chosen" || item.mutual ? <Button variant="ghost" aria-disabled={waiting}
-          onClick={() => void change(item, "withdraw")}>{item.mutual ? `Dismiss reconnection with ${displayHandle(item.handle)}` : `Withdraw choice for ${displayHandle(item.handle)}`}</Button> : null}
+          onClick={() => void change(item, "withdraw")}>{item.mutual ? `Dismiss ${displayHandle(item.handle)}` : `Undo choice for ${displayHandle(item.handle)}`}</Button> : null}
       </li>)}
-    </ul> : <p>There is nobody to choose here right now.</p>}
-    <p>You can withdraw a choice. A withdrawn choice cannot be offered again on this night.</p>
-    <p>Adding a mate is a separate choice. Messages still use the usual mate and safety rules.</p>
+    </ul> : <p>No one to choose right now.</p>}
+    <p>You can undo a choice, but you can’t make it again for this night.</p>
+    <p>This doesn’t add them as a friend or change who can message you.</p>
     <ReportPerson handles={view.data.items.map(item => item.handle)} />
-    <p role="status" aria-live="polite">{view.notice === "saved" ? "Your choice stays private." : ""}</p>
+    <p role="status" aria-live="polite">{view.notice === "saved" ? "Only you can see your choice." : ""}</p>
   </section>;
 }

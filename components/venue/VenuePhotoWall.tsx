@@ -30,7 +30,6 @@ import {
   VENUE_PHOTO_SIGN_IN_LINE,
   venuePhotoSignInHref,
   type VenuePhotoDTO,
-  type VenuePhotoReadStatus,
   type VenuePhotoPage,
 } from "@/lib/venuePhotos";
 
@@ -38,8 +37,8 @@ import "./venuePhotoWall.css";
 
 const VenuePhotoComposer = lazyPanel(
   () => import("./VenuePhotoComposer"),
-  "The photo form did not open.",
-  <p className="venuePhotoWallStatus" role="status">Opening the photo form…</p>,
+  "Couldn't open the photo form.",
+  <p className="venuePhotoWallStatus" role="status">Loading…</p>,
 );
 
 type VenuePhotoWallProps = {
@@ -189,7 +188,7 @@ export default function VenuePhotoWall({
         const body: unknown = await response.json().catch(() => null);
         if (stale()) return;
         setRemoveError(
-          offlineOrMessage(errorMessageFrom(body, "Could not remove that photo. Try again.")),
+          offlineOrMessage(errorMessageFrom(body, "Couldn't remove that photo. Try again.")),
         );
         return;
       }
@@ -199,7 +198,7 @@ export default function VenuePhotoWall({
         photos: current.photos.filter((item) => item.id !== photo.id),
       }));
     } catch {
-      if (!stale()) setRemoveError(offlineOrMessage("Could not remove that photo. Try again."));
+      if (!stale()) setRemoveError(offlineOrMessage("Couldn't remove that photo. Try again."));
     } finally {
       if (!stale()) setRemovingId(null);
     }

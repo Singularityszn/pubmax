@@ -25,7 +25,7 @@ import { cleanText } from "@/lib/textClean";
 export const IMPORT_TEXT_MAX = 200_000;
 export const IMPORT_ROWS_MAX = 500;
 /** The answer to a sheet over IMPORT_TEXT_MAX, from the route and from the screen before it sends one. */
-export const IMPORT_TOO_BIG = "That sheet is too big to read at once. Bring it in a part at a time.";
+export const IMPORT_TOO_BIG = "That sheet is too big. Bring it in a part at a time.";
 /** The answer to a picture, a workbook or another file that is not a sheet, from the route and from the screen before it sends one. */
 export const NOT_A_SHEET = "That file is not a sheet we can read. Save it as CSV, or copy the cells and paste them here.";
 /** No part of a line is longer. A longer cell is refused before any pattern reads it. */

@@ -27,7 +27,7 @@ const crewCommittedToken = planCrewCommittedToken;
 
 export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/join">): Promise<Response> {
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const limiterKey = `plan-join:${id}:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey)) {
     return publicApiError("Too many joins, slow down.", "PLAN_JOIN_RATE_LIMITED", 429, { retryable: true });
@@ -44,7 +44,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   if (!idempotencyKey) return publicApiError(PLAN_IDEMPOTENCY_ERROR.error, PLAN_IDEMPOTENCY_ERROR.code, 400);
   const lookup = await planStateResult(id);
   if (!lookup.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_JOIN_UNAVAILABLE", 503, { retryable: true });
-  if (!lookup.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!lookup.plan) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   // Invite-only: a bare plan id must never join the crew or return PlanState.
   // Open join was an IDOR (know the UUID → read stops/names and stuff the crew).
   // Two invite shapes are accepted, and both grant ONE guest capability
@@ -88,7 +88,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
             : 503;
       const error = result.error === "full" ? "This Plan's crew is full."
         : result.error === "invalid" ? "Could not join the Plan."
-          : result.error === "not_found" ? "That Plan doesn't exist."
+          : result.error === "not_found" ? "That plan doesn't exist."
             : result.error === "account_conflict" ? "This account is already in the Plan."
             : result.error === "conflict" ? "That request key was already used for a different join."
               : "Could not join the Plan.";

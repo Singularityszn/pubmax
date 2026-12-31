@@ -28,38 +28,32 @@ import "./mapLayersControl.css";
 function mapLayersCopy(cityId: CityId = DEFAULT_CITY_ID): {
   ariaLabelClosed: string;
   title: string;
-  hint: string;
 } {
   switch (cityId) {
     case "london":
       return {
-        ariaLabelClosed: "Map layers: Tube, Rail, parks, and place stories",
-        title: "Tube, Rail, parks & place stories",
-        hint: "Tube, Rail, parks, and place stories. Switch them on when you want them.",
+        ariaLabelClosed: "Map layers: Tube, Rail, parks, and stories",
+        title: "Tube, Rail, parks & stories",
       };
     case "manchester":
       return {
-        ariaLabelClosed: "Map layers: Tram, parks, landmarks, and place stories",
-        title: "Tram, parks, landmarks & place stories",
-        hint: "Tram, parks, landmarks, and place stories. Switch them on when you want them.",
+        ariaLabelClosed: "Map layers: Tram, parks, landmarks, and stories",
+        title: "Tram, parks, landmarks & stories",
       };
     case "glasgow":
       return {
-        ariaLabelClosed: "Map layers: Subway, parks, landmarks, and place stories",
-        title: "Subway, parks, landmarks & place stories",
-        hint: "Subway, parks, landmarks, and place stories. Switch them on when you want them.",
+        ariaLabelClosed: "Map layers: Subway, parks, landmarks, and stories",
+        title: "Subway, parks, landmarks & stories",
       };
     case "liverpool":
       return {
-        ariaLabelClosed: "Map layers: Rail, parks, landmarks, and place stories",
-        title: "Rail, parks, landmarks & place stories",
-        hint: "Rail, parks, landmarks, and place stories. Switch them on when you want them.",
+        ariaLabelClosed: "Map layers: Rail, parks, landmarks, and stories",
+        title: "Rail, parks, landmarks & stories",
       };
     default:
       return {
-        ariaLabelClosed: "Map layers: parks, landmarks, and place stories",
-        title: "Parks, landmarks & place stories",
-        hint: "Parks, landmarks, and place stories. Switch them on when you want them.",
+        ariaLabelClosed: "Map layers: parks, landmarks, and stories",
+        title: "Parks, landmarks & stories",
       };
   }
 }
@@ -76,7 +70,7 @@ type MapLayersControlProps = {
    */
   cameraActions?: ReactNode;
   conditions?: ReactNode;
-  /** City id for transit-aware aria/title/hint copy. Defaults to london. */
+  /** City id for transit-aware aria/title copy. Defaults to london. */
   cityId?: CityId;
   embedded?: boolean;
   onRequestClose?: () => void;
@@ -213,10 +207,9 @@ export default function MapLayersControl({
           </div>
 
           <ContinuePlan cityId={cityId} />
-          <p className="mapLayersHint">{layersCopy.hint}</p>
 
           {cameraActions || conditions ? (
-            <div className="mapLayersView" role="group" aria-label="Map position and conditions">
+            <div className="mapLayersView" role="group" aria-label="Position and weather">
               {cameraActions}
               {conditions}
             </div>
@@ -237,7 +230,7 @@ export default function MapLayersControl({
                   }}
                 >
                   <List size={16} aria-hidden="true" />
-                  <span>{listOpen ? "Hide venue list" : "List view"}</span>
+                  <span>{listOpen ? "Hide list" : "List view"}</span>
                   {listCount > 0 ? (
                     <span className="mapLayersReaderCount">{listCount}</span>
                   ) : null}
@@ -250,7 +243,7 @@ export default function MapLayersControl({
             </div>
           ) : null}
 
-          <div className="mapLayersGroup" role="group" aria-label="Points of interest">
+          <div className="mapLayersGroup" role="group" aria-label="Places">
             {POI_TOGGLE_GROUPS.map((group) => {
               const on = isPoiGroupOn(poiHidden, group);
               return (
@@ -271,8 +264,8 @@ export default function MapLayersControl({
           {cityId === "london" ? <BeenHerePostcodesToggle /> : null}
 
           {onBandChange ? (
-            <div className="mapLayersStories" role="group" aria-label="Place stories">
-              <p className="mapLayersSectionLabel">Place stories</p>
+            <div className="mapLayersStories" role="group" aria-label="Local history">
+              <p className="mapLayersSectionLabel">Local history</p>
               <div className="mapLayersBandRow">
                 {storyBands.map((band) => {
                   const on = activeBandId === band.id;

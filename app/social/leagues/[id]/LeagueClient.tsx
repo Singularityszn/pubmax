@@ -253,7 +253,7 @@ export default function LeagueClient({ id }: { id: string }): React.JSX.Element 
       >
         <div className="leagues" aria-busy={state.status === "loading"}>
           {state.status === "loading" ? (
-            <p className="leaguesNote" role="status">Reading the league.</p>
+            <p className="leaguesNote" role="status">Loading league…</p>
           ) : state.status === "signed-out" ? (
             <EmptyState
               title={LEAGUES_COPY.signIn}
@@ -271,7 +271,7 @@ export default function LeagueClient({ id }: { id: string }): React.JSX.Element 
             <EmptyState title={LEAGUES_COPY.notFound} action={<Link prefetch={false} href="/social/leagues">{LEAGUES_COPY.title}</Link>} />
           ) : state.status === "error" ? (
             <EmptyState
-              title="We couldn't read this league."
+              title="Couldn't load this league."
               action={
                 <Button type="button" variant="ghost" onClick={() => setAttempt((value) => value + 1)}>
                   Try again

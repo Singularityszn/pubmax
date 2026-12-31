@@ -156,11 +156,11 @@ function PalNightCrew({ crew, palName }: { crew: Crew; palName: string }) {
       <button type="button" className="palNightQuestionOpen" onClick={() => void share()}>
         Who&apos;s coming?
       </button>
-      {sent === "sent" ? <p className="palNightQuestionNote" role="status">Sent. Now they tap Going.</p> : null}
-      {sent === "whatsapp" ? <p className="palNightQuestionNote" role="status">Ready in WhatsApp. Send it, then they tap Going.</p> : null}
+      {sent === "sent" ? <p className="palNightQuestionNote" role="status">Sent. They tap Going to join.</p> : null}
+      {sent === "whatsapp" ? <p className="palNightQuestionNote" role="status">Ready in WhatsApp. They tap Going to join.</p> : null}
       {sent === "failed" ? (
         <p className="palNightQuestionNote" role="status">
-          That didn&apos;t send. <Link<string> href={invitePage}>Send it from the plan</Link>
+          Couldn&apos;t send that. <Link<string> href={invitePage}>Send from the plan</Link>
         </p>
       ) : null}
     </>
@@ -220,7 +220,7 @@ export default function PalNightQuestion({ muted, palName }: { muted: boolean; p
           </Link>
           {crew ? <PalNightCrew key={crew.planId} crew={crew} palName={palName} /> : null}
           <button type="button" className="palNightQuestionChange" onClick={changeMind}>
-            Change my mind
+            Change
           </button>
         </div>
       </section>

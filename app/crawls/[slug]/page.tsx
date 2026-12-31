@@ -85,9 +85,7 @@ export default async function CrawlStoryPage({ params }: PageProps) {
   const result = await readStory(slug);
   if (result.status === "unavailable") return (
     <main id="main" className="storyShell">
-      <EmptyState pageHeading title="We could not load this crawl" action={<a href={`/crawls/${slug}`}>Try again</a>}>
-        Our server could not answer just now. We could not check whether this crawl exists.
-      </EmptyState>
+      <EmptyState pageHeading title="Couldn't load this crawl" action={<a href={`/crawls/${slug}`}>Try again</a>} />
       <nav className="storyNav" aria-label="Site navigation">
         <Link href="/crawls">Back to crawls</Link>
       </nav>

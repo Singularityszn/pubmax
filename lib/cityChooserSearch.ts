@@ -73,7 +73,7 @@ export const PLACE_INDEX_PENDING_LINE = "Looking for towns…";
  * surface, so each one finishes the sentence about the list IT still shows.
  */
 export const TOWN_SEARCH_UNAVAILABLE_LEAD =
-  "Town search isn’t available right now.";
+  "Couldn’t load town search.";
 
 /**
  * What a place inside a curated city gets by being part of it. The line names
@@ -86,7 +86,7 @@ function cityGuideMembershipLine(city: CityConfig): string {
   const has: string[] = [];
   if (profile.prices.availability === "available") has.push("prices");
   if (profile.routes.availability === "available") has.push("crawls");
-  const guide = `Part of the ${city.displayName} city guide`;
+  const guide = `On the ${city.displayName} map`;
   return has.length > 0 ? `${guide}, with ${has.join(" and ")}.` : `${guide}.`;
 }
 

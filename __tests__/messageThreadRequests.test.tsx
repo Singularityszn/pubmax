@@ -680,7 +680,7 @@ describe("an empty thread still knows whose it is", () => {
 
     // A head with no name is a cosmetic gap, never a thread that failed.
     expect(container.querySelector(".threadEmpty")).not.toBeNull();
-    expect(container.textContent).not.toContain("With you in a sec");
+    expect(container.textContent).not.toContain("Loading…");
     expect(head()).toBe("Conversation");
 
     fetchLog.inboxThrows = false;

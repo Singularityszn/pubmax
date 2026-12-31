@@ -172,7 +172,7 @@ it("sends a conflicted retry as a new drop under one fresh key that later retrie
   expect(defined(requests[0]).body.get("clientRequestId")).toBe("request-1");
   await act(async () => {
     defined(requests[0]).resolve(Response.json(
-      { error: "That Pint Drop was already sent with other details.", code: "IDEMPOTENCY_CONFLICT" },
+      { error: "You already sent that with other details.", code: "IDEMPOTENCY_CONFLICT" },
       { status: 409 },
     ));
     await conflicted.pending;

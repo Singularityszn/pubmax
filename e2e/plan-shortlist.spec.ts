@@ -4,9 +4,9 @@ import { signInForPlanner } from "./helpers/authDoubles";
 test("a signed-in organiser selects pubs for a shortlist", async ({ page }) => {
   await signInForPlanner(page);
   await page.goto("/pubs");
-  await page.getByRole("link", { name: "Shortlist pubs" }).click();
+  await page.getByRole("link", { name: "Pub vote" }).click();
   await page.getByLabel("Meet in").selectOption("piccadilly-soho");
-  await page.getByLabel("Whole outing budget per person").fill("25");
+  await page.getByLabel("Budget each (£)").fill("25");
   await expect(async () => {
     await page.getByRole("button", { name: "Find pubs" }).click();
     await expect(page.getByRole("group", { name: "Suggested pubs" })).toBeVisible();
@@ -22,7 +22,7 @@ test("a signed-in organiser selects pubs for a shortlist", async ({ page }) => {
     submitted = route.request().postDataJSON();
     await route.fulfill({ status: 503, json: { error: "Shortlist unavailable" } });
   });
-  await page.getByRole("button", { name: "Create shortlist" }).click();
+  await page.getByRole("button", { name: "Start vote" }).click();
   await expect(page.getByText("Shortlist unavailable")).toBeVisible();
   expect(submitted?.shortlist?.venueIds).toHaveLength(2);
   expect(submitted?.shortlist?.budgetLimitPence).toBe(2500);

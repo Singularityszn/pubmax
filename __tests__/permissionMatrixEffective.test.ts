@@ -1588,7 +1588,7 @@ describe("private profile card: read", () => {
     }
   });
 
-  it("the owner and a mate get the full card", async () => {
+  it("the owner and a friend get the full card", async () => {
     for (const bearer of [BEARER_ALICE, BEARER_BOB]) {
       const card = await readCard(bearer);
       expect(card.body.projection).toBe("full");
@@ -3393,7 +3393,7 @@ describe("private leagues (0239)", () => {
     await refusal(await defined(handlers.joinLeague)(request("/api/leagues/join", { bearer: BEARER_DAVE, body: { code: CODE } }), context({})), 404, "INVALID_CODE");
   });
 
-  it("lets the owner and member invite a mutual mate through direct messages", async () => {
+  it("lets the owner and member invite a mutual friend through direct messages", async () => {
     for (const [bearer, sender, recipient] of [[BEARER_ALICE, "alicepm", "bobpm"], [BEARER_BOB, "bobpm", "alicepm"]] as const) {
       const before = state();
       const mates = await defined(handlers.leagueMates)(request(`/api/leagues/${LEAGUE_ID}/invite`, { bearer }), context({ id: LEAGUE_ID }));

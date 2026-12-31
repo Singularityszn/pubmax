@@ -32,7 +32,7 @@ async function comparePint(venueId: string, drinkLabel: string, signal: AbortSig
     body: JSON.stringify({ nearby }), signal, cache: "no-store",
   });
   const body = await response.json();
-  if (!response.ok) throw new Error(errorMessageFrom(body, "Could not find nearby pints."));
+  if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't find nearby pints."));
   const { origin, venues } = body as NearbyPubComparisonResult;
   const matches = [origin, ...venues].flatMap((venue) => {
     const item = venue.items[0];
@@ -49,7 +49,7 @@ function Pair({ matches, quantity }: { matches: Match[]; quantity: number }) {
   const [otherId, setOtherId] = useState(matches[1]?.id);
   const first = matches[0];
   const other = matches.find((pub) => pub.id === otherId);
-  if (!first || !other) return <p role="status">We couldn’t match this pint nearby. Try another pint.</p>;
+  if (!first || !other) return <p role="status">No match nearby. Try another pint.</p>;
   const difference = other.pence === null || first.pence === null ? null : (other.pence - first.pence) * quantity;
   const pubs = [first, other];
   const saving = Math.abs(difference ?? 0);
@@ -74,12 +74,12 @@ function Pair({ matches, quantity }: { matches: Match[]; quantity: number }) {
         </div>
       </li>
     ))}</ul>
-    <p role="status">{difference === null ? "Checking nearby listings" : difference === 0 ? "Same price at both pubs." :
+    <p role="status">{difference === null ? "Checking nearby pubs" : difference === 0 ? "Same price at both pubs." :
       `${saving < 100 ? saving + "p" : formatPence(saving)} less at ${first.name === other.name ? cheaper.address : cheaper.name} for ${quantity} ${quantity === 1 ? "pint" : "pints"}.`}</p>
     {sample ? <Button type="button" variant="secondary" disabled>Start a vote</Button> : <Button asChild variant="secondary">
       <PendingLink href={`/plan?shortlist=1&comparison=${encodeURIComponent(ids)}`}>Start a vote</PendingLink>
     </Button>}
-    <small>Only the two pubs go into the vote.</small>
+    <small>Only these two pubs are in the vote.</small>
   </div>;
 }
 
@@ -104,7 +104,7 @@ function PintResults({ venueId, name, quantity }: { venueId: string; name: strin
       trackEvent(rows.length > 1 ? "pub_comparison_ready" : "pub_comparison_incomplete");
     }).catch((cause: unknown) => {
       if (!controller.signal.aborted) setState({
-        status: "failed", attempt, error: offlineOrMessage(cause instanceof Error ? cause.message : "Could not compare pints."),
+        status: "failed", attempt, error: offlineOrMessage(cause instanceof Error ? cause.message : "Couldn't compare pints."),
       });
     });
     return () => controller.abort();
@@ -112,7 +112,7 @@ function PintResults({ venueId, name, quantity }: { venueId: string; name: strin
   if (state.status === "failed") return <div role="alert"><p>{state.error}</p><Button type="button" variant="secondary"
     onClick={() => setState({ status: "loading", attempt: attempt + 1 })}>Try again</Button></div>;
   if (state.status === "ready") return <Pair matches={state.matches} quantity={quantity} />;
-  return <SampleSkeleton label="Checking nearby listings">
+  return <SampleSkeleton label="Checking nearby pubs">
     <Pair matches={SAMPLE_ROWS} quantity={quantity} />
   </SampleSkeleton>;
 }
@@ -128,13 +128,13 @@ function ListedPints({ venueId, preferred }: PintChoice) {
   if (error) return <div role="alert"><p>{error}</p>
     <Button type="button" variant="secondary" onClick={retry}>Try again</Button>
   </div>;
-  if (!catalogue) return <p role="status">Checking the drinks list…</p>;
+  if (!catalogue) return <p role="status">Loading drinks…</p>;
   const names = catalogue.drinks.filter(({ category, serving, drinkLabel, key }) =>
     key === pintKey(drinkLabel)
     && listedBeerPintRow({ category, servingSize: serving, drinkLabel })).map((row) => row.drinkLabel);
   const pub = catalogue.venues[0];
   if (!pub || !names.length) return <p role="status">{catalogue.coverage === "partial"
-    ? "Some prices could not be checked." : "No named pints listed here yet."}</p>;
+    ? "Couldn't check some prices." : "No pints listed here yet."}</p>;
   return <BeerChoices venueId={pub.id} names={names} preferred={preferred} />;
 }
 

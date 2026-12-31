@@ -67,5 +67,5 @@ it("labels an inferred pint while keeping a stated pint and chosen half", () => 
     { id: "drop", category: "beer", name: "Lager", priceGbp: 3, servingSize: "half", provenance: { source: "Pint Drop", licence: "community", observedAt: "2026-11-22" } }] as const;
   document.body.innerHTML = renderToStaticMarkup(createElement(DrinkMenu, { drinks: [...drinks], venueId: "venue-1137z1c", venueName: "The Lexington" }));
   const rows = Array.from(document.querySelectorAll("li.drinkRow"));
-  expect(Object.fromEntries(rows.map((row) => [row.querySelector(".drinkName")?.textContent, row.querySelector(".drinkServing")?.textContent]))).toEqual({ Amstel: "pint (assumed)", Guinness: "pint", Lager: "half" });
+  expect(Object.fromEntries(rows.map((row) => [row.querySelector(".drinkName")?.textContent, row.querySelector(".drinkServing")?.textContent]))).toEqual({ Amstel: "Pint", Guinness: "pint", Lager: "half" });
 });

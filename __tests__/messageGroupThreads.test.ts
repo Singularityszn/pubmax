@@ -84,9 +84,9 @@ describe("the group vocabulary is a closed set with two caps", () => {
   });
 
   it("refuses a list past the ceiling rather than collecting it first", () => {
-    const many = Array.from({ length: GROUP_MAX_MEMBERS + 4 }, (_, i) => `mate${i}`);
+    const many = Array.from({ length: GROUP_MAX_MEMBERS + 4 }, (_, i) => `friend${i}`);
     expect(normalizeGroupMembers("ken", many)).toBeNull();
-    const exact = Array.from({ length: GROUP_MAX_MEMBERS - 1 }, (_, i) => `mate${i}`);
+    const exact = Array.from({ length: GROUP_MAX_MEMBERS - 1 }, (_, i) => `friend${i}`);
     expect(normalizeGroupMembers("ken", exact)).toHaveLength(GROUP_MAX_MEMBERS);
   });
 

@@ -4,7 +4,7 @@ const identity = vi.hoisted(() => ({ signedIn: true, moderator: false }));
 vi.mock("@/lib/adminAuth", () => ({ isModerator: () => identity.moderator }));
 vi.mock("@/lib/contributionIdentity.server", () => ({ resolveContributionIdentity: async () => identity.signedIn
   ? { ok: true, accountId: "account-private", actor: "profile-private", handle: "member" }
-  : { ok: false, httpStatus: 401, body: { error: "Sign in to contribute." } } }));
+  : { ok: false, httpStatus: 401, body: { error: "Sign in first." } } }));
 vi.mock("@/lib/venueWriteTarget.server", () => ({ resolveWritableVenueId: async (venueId: string) => venueId === "venue-dealtest" ? { ok: true, venueId } : { ok: false, status: 400, error: "Choose a pub." } }));
 vi.mock("@/lib/pintDropAuthority.server", () => ({ pintDropAuthorityKey: () => "opaque-private-token" }));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: async () => false }));

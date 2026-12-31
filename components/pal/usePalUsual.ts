@@ -21,7 +21,7 @@ export function usePalUsual(): { usual: PalUsual; retry: () => void } {
     const controller = new AbortController();
     void authedActionFetch("/api/pub-pal/memories", { signal: controller.signal }, { requiresIdentity: true })
       .then(async (response) => {
-        if (!response.ok) throw new Error("Pal memory is unavailable.");
+        if (!response.ok) throw new Error("Couldn't load memories.");
         const body = (await response.json()) as { memories?: PubPalMemory[] };
         if (!controller.signal.aborted) setUsual({ status: "ready", lines: palUsualLines(body.memories ?? []) });
       })

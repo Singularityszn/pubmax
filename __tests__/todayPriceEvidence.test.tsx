@@ -94,7 +94,7 @@ describe("Today's row price evidence", () => {
     expect(row.textContent).toContain("£4.80");
     expect(row.textContent).not.toContain("Corroborated Pint Drop");
     expect(row.textContent).not.toContain("Reported via Corroborated Pint Drop");
-    expect(row.textContent).toContain("Drink not recorded");
+    expect(row.textContent).toContain("Drink not listed");
     expect(row.textContent).not.toContain("Link unavailable");
     expect(row.querySelector("time")).toBeNull();
     expect(row.textContent).not.toContain("Fixture lager");
@@ -144,7 +144,7 @@ describe("Today's row price evidence", () => {
     const host = await mount(<TodayQuietPintCard module={quietModule(pub, evidence)} />);
     const row = [...host.querySelectorAll("li")].find((item) => item.textContent?.includes(pub.name))!;
     expect(row.textContent).toContain("£4.80");
-    expect(row.textContent).toContain("Drink not recorded");
+    expect(row.textContent).toContain("Drink not listed");
     expect(row.textContent).not.toContain("Publisher not recorded. Read date unavailable.");
     expect(row.querySelector("time")).toBeNull();
     expect(row.querySelector('a[href="https://en.wikipedia.org/wiki/Test_Arms"]')).not.toBeNull();

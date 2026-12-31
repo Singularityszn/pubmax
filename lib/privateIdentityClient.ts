@@ -47,7 +47,7 @@ export async function loadPrivateIdentity(
         error:
           typeof body.error === "string"
             ? body.error
-            : "Private details could not be loaded.",
+            : "Couldn't load private details. Try again.",
       };
     }
     return {
@@ -77,7 +77,7 @@ export async function loadPrivateIdentity(
       error:
         (error as { name?: unknown })?.name === "AbortError"
           ? "Private details loading was interrupted."
-          : "Private details could not be loaded.",
+          : "Couldn't load private details. Try again.",
     };
   }
 }

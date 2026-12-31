@@ -35,7 +35,7 @@ function visitBadgeDescription(count: VisitLadder, threshold: number): string {
     return `Logged ${threshold}+ pints before 25 December 2026.`;
   }
   if (count.total >= threshold && count.visits < threshold) {
-    return `Reached ${threshold}: ${count.kept} from Regular, the rest from priced pub visits.`;
+    return `Reached ${threshold}: ${count.kept} from Regular, the rest from visits where you logged a price.`;
   }
   return `Logged prices on ${threshold} pub visits.`;
 }
@@ -47,7 +47,7 @@ function visitBadgeProgress(count: VisitLadder, threshold: number, badge: string
     target: threshold,
     label: count.total > count.visits
       ? `${current} of ${threshold} to ${badge}, with ${count.kept} from Regular`
-      : `${current} of ${threshold} priced pub visits to ${badge}`,
+      : `${current} of ${threshold} visits with a price to ${badge}`,
   };
 }
 

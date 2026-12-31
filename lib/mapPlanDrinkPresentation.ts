@@ -138,14 +138,14 @@ export function mapPlanDrinkPriceDescription(
   prices?: ReadonlyMap<string, MapLensPrice> | null,
   status: CategoryPriceIndexStatus = "idle",
 ): string {
-  if (presentation.category === "other") return "Drink prices unknown. Ask at the bar.";
+  if (presentation.category === "other") return "No drink prices. Ask at the bar.";
   if (presentation.refined) {
     const pence = mapPlanDrinkPricePence(presentation, venueId, prices);
     if (pence !== null) return `${presentation.label} ${formatPrice(pence / 100, currencyForVenueId(venueId))} · pint`;
     if (presentation.beerId && (status === "loading" || status === "degraded")) {
       return drinkLensUnknownRowLabel(presentation.label, status);
     }
-    return `${presentation.label} price unknown here. Ask at the bar.`;
+    return `${presentation.label} price not known. Ask at the bar.`;
   }
   const price = prices?.get(venueId);
   const evidence = price?.venueId === venueId
@@ -179,7 +179,7 @@ export function mapPlanDrinkDefaultContext(
   if (zeroProof || inferred.context.zeroProof || inferred.reasons.some((reason) => reason.field === "drinkCategory")) return {};
   const drink = mapPlanDrinkPresentation(selection);
   if (!drink) return {};
-  if (drink.category === "other") throw new Error("Choose a drink on the map or name one in your request.");
+  if (drink.category === "other") throw new Error("Choose a drink on the map, or type one.");
   if (drink.beerId) return { drinkCategory: "beer", beerId: drink.beerId };
   if (drink.refined) {
     const choices = [
@@ -187,7 +187,7 @@ export function mapPlanDrinkDefaultContext(
       selection?.drinkSubtype ? "the style" : null,
       selection?.topShelfOnly ? "Top shelf" : null,
     ].filter(Boolean).join(" and ");
-    throw new Error(`The planner cannot match ${drink.label} yet. Turn off ${choices} on the map, or name a different drink.`);
+    throw new Error(`Can't plan by ${drink.label} yet. Turn off ${choices} on the map, or choose another drink.`);
   }
   return drink.category === "alcohol-free" ? { zeroProof: true } : { drinkCategory: drink.category };
 }

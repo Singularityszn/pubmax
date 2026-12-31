@@ -90,7 +90,7 @@ describe("the add link survives account creation", () => {
     "drink=wine&contribute=price",
   ])("routes a sign-up from a price form back to the pub: %s", (form) => {
     // The composer's "Sign in to post" opens the sign-in door, and a stranger
-    // reads "New here" as theirs. Both doors must end on the same composer.
+    // reads "Create account" as theirs. Both doors must end on the same composer.
     const door = `/map?sel=venue-12ino21&${form}`;
     expect(loginDestination("signin", door)).toBe(door);
     const destination = loginDestination("signup", door);

@@ -55,17 +55,17 @@ export default function RepeatNight({ planId }: { planId: string }) {
 
   const back = { href: `/plan/${planId}`, label: LAST_NIGHT };
   if (!member && (read === "reading" || (read === "idle" && restored !== planId))) {
-    return <NightScreen back={back} art={<RepeatNightArt month="" day="" />} title="Same time next week?"><p role="status">Finding your last night…</p></NightScreen>;
+    return <NightScreen back={back} art={<RepeatNightArt month="" day="" />} title="Plan it again"><p role="status">Loading your last night…</p></NightScreen>;
   }
   return (
     <EmptyState
       pageHeading
-      title={read === "failed" ? "Couldn’t load your last night." : "This one’s for the host."}
+      title={read === "failed" ? "Couldn’t load your last night." : "Only the host can do this."}
       action={read === "failed"
         ? <Button onClick={retry}>Try again</Button>
-        : <Link<string> href={`/plan/${planId}` as Route} prefetch={false}>Back to the night</Link>}
+        : <Link<string> href={`/plan/${planId}` as Route} prefetch={false}>Back to the plan</Link>}
     >
-      {read === "failed" ? "Check your connection, then try again." : "Whoever planned the night can set up the next one."}
+      {read === "failed" ? "Check your signal." : "Ask them to plan the next one."}
     </EmptyState>
   );
 }
@@ -76,12 +76,12 @@ function CancelRepeat({ saved, busy, problem, close, cancel }: {
   saved: boolean; busy: boolean; problem: string; close: () => void; cancel: () => void;
 }) {
   return (
-    <NightSheet title="Cancel this repeat?" onClose={() => { if (!busy) close(); }}
-      actions={<button type="button" className="nightAction" disabled={busy} onClick={close}>Keep this repeat</button>}>
-      <p>Your last night stays as it was. {saved ? "The new invite will stop working." : "You’ll lose your changes."}</p>
+    <NightSheet title="Cancel this plan?" onClose={() => { if (!busy) close(); }}
+      actions={<button type="button" className="nightAction" disabled={busy} onClick={close}>Keep plan</button>}>
+      <p>Your last plan stays the same. {saved ? "The new invite will stop working." : "You’ll lose your changes."}</p>
       {problem ? <p role="alert">{problem}</p> : null}
       <Button size="large" shape="pill" disabled={busy} onClick={cancel}>
-        {busy ? "Cancelling…" : saved ? "Cancel this Plan" : "Discard changes"}
+        {busy ? "Cancelling…" : saved ? "Cancel plan" : "Discard changes"}
       </Button>
     </NightSheet>
   );
@@ -131,7 +131,7 @@ function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
     setInvited(new Set());
     setSheet(null);
     setIndex(0);
-    setSaid("Repeat cancelled. Your last night hasn’t changed.");
+    setSaid("Plan cancelled. Your last plan is the same.");
   }
 
   async function openInvite() {
@@ -139,18 +139,18 @@ function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
     setProblem("");
     setSelection(null);
     if (Date.parse(draft.startTime) <= Date.now()) {
-      setProblem("That time has gone. Pick another one.");
+      setProblem("That time has passed. Pick another.");
       return;
     }
     const route = repeatGroupPlan({
       plan: { ...last.plan, status: last.ending ? "completed" : last.plan.status }, stops: checked.map(({ venueId }, position) => ({ venueId, position })),
     }, londonDateTimeInputFromIso(draft.startTime) ?? "", new Date(), new Map(checked.map(stop => [stop.venueId, stop.name])));
     if (route.kind !== "draft" || Date.parse(route.startTime) !== Date.parse(draft.startTime)) {
-      return setProblem("Pick a new time and check each pub.");
+      return setProblem("Pick a time and check each pub.");
     }
     const [first, ...rest] = route.stops.map(({ venueId, venueName }) => ({ venueId, name: venueName, area: "" }));
     const body = first && repeatNightPlanBody({ pub: first, more: rest, startIso: route.startTime, hostName: host?.name ?? "" });
-    if (!body) return setProblem("Choose a new time and a different listed pub for each stop.");
+    if (!body) return setProblem("Choose a new time and a different pub for each stop.");
     setBusy(true);
     const result = await invite(body);
     setBusy(false);
@@ -175,7 +175,7 @@ function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
       return;
     }
     setSheet(null);
-    if (draft.shared) setSaid("Saved. The link you shared shows the change.");
+    if (draft.shared) setSaid("Saved. Your link shows the change.");
   }
 
   function saveTime(event: FormEvent<HTMLFormElement>) {
@@ -201,11 +201,11 @@ function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
         back={{ href: `/plan/${last.plan.id}`, label: LAST_NIGHT }}
         status={{ icon: LockKeyhole, label: draft.shared ? "Invite ready" : "Private draft" }}
         art={<RepeatNightArt month={day.month} day={day.day} />}
-        title={draft.shared ? "Your invite’s ready" : edited ? "Your next night" : "Same time next week?"}
+        title={draft.shared ? "Invite ready" : edited ? "Your next plan" : "Plan it again"}
         actions={<>
-          {said ? <p className="nightNote" role="status">{said}</p> : <NightNote icon={LockKeyhole}>No one’s added until they reply.</NightNote>}
+          {said ? <p className="nightNote" role="status">{said}</p> : <NightNote icon={LockKeyhole}>Nobody is added until they reply.</NightNote>}
           {problem && !sheet ? <p role="alert">{problem}</p> : null}
-          {failed ? <Button onClick={retry}>Check pubs again</Button> : replace >= 0 ? (
+          {failed ? <Button onClick={retry}>Try again</Button> : replace >= 0 ? (
             <Button size="large" shape="pill" data-primary-action="" onClick={() => { setIndex(replace); open("pub"); }}>Replace stop {replace + 1}</Button>
           ) : (
             <>
@@ -213,12 +213,12 @@ function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
                 <Share2 size={ICON_SIZE.inline} aria-hidden="true" />{checking ? "Checking pubs…" : busy ? "Saving…" : draft.shared ? "Share again" : "Choose guests"}
               </Button>
               {draft.planId
-                ? <Link<string> className="nightAction" href={`/plan/${draft.planId}#share` as Route} prefetch={false}>Open Plan and vote on times</Link>
-                : <button type="button" className="nightAction" onClick={() => { setIndex(0); open("pub"); }}>Change the first pub</button>}
+                ? <Link<string> className="nightAction" href={`/plan/${draft.planId}#share` as Route} prefetch={false}>Open plan</Link>
+                : <button type="button" className="nightAction" onClick={() => { setIndex(0); open("pub"); }}>Change first pub</button>}
             </>
           )}
           {!draft.shared && (edited || draft.planId) ? (
-            <button type="button" className="nightAction" disabled={busy} onClick={() => open("cancel")}>Cancel repeat</button>
+            <button type="button" className="nightAction" disabled={busy} onClick={() => open("cancel")}>Cancel plan</button>
           ) : null}
         </>}
       >
@@ -241,7 +241,7 @@ function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
         <CancelRepeat saved={!!draft.planId} busy={busy} problem={problem} close={() => setSheet(null)} cancel={() => void cancelDraft()} />
       ) : null}
       {sheet === "date" ? (
-        <NightSheet title="When shall we meet?" onClose={() => setSheet(null)}>
+        <NightSheet title="Date and time" onClose={() => setSheet(null)}>
           <form className="nightSheet__form" onSubmit={saveTime}>
             <label className="nightSheet__field">Date<input type="date" name="date" min={bounds.min} max={bounds.max} defaultValue={date} required /></label>
             <label className="nightSheet__field">Time<input type="time" name="time" defaultValue={time} required /></label>

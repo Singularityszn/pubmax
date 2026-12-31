@@ -77,7 +77,7 @@ describe("palAnswerFromBody — venue ranking", () => {
     const answer = palAnswerFromBody({ venues: [] });
     expect(answer.status).toBe("empty");
     expect(answer.message).toBe(PAL_EMPTY_MESSAGE);
-    expect(answer.message.toLowerCase()).toContain("nothing sourced");
+    expect(answer.message.toLowerCase()).toContain("i couldn't find that");
     assertNoEmDash(answer.message);
   });
 });

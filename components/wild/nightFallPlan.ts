@@ -26,7 +26,7 @@ export const NIGHT_FALL_MS = 2500;
  */
 export const NIGHT_FALL_TOAST = {
   time: "21:30",
-  text: "Night mode: a darker map until 04:00.",
+  text: "Night mode is on until 04:00.",
 } as const;
 
 const LONDON = "Europe/London";

@@ -50,7 +50,7 @@ export function isMutual(relation: FollowRelation): boolean {
 export function followActionLabel(relation: FollowRelation): string {
   switch (relation) {
     case "mates":
-      return "Mates";
+      return "Friends";
     case "following":
       return "Following";
     case "follows_you":
@@ -94,11 +94,11 @@ export function followActionDescription(
 ): string {
   switch (relation) {
     case "mates":
-      return `Stop following @${handle}. You'd no longer be mates.`;
+      return `Stop following @${handle}. You will no longer be friends.`;
     case "following":
       return `Stop following @${handle}.`;
     case "follows_you":
-      return `Follow @${handle} back to become mates.`;
+      return `Follow @${handle} back to become friends.`;
     case "none":
       return `Follow @${handle}.`;
   }

@@ -9,7 +9,7 @@ export type PalOpeningContext = {
 
 export function palOpeningMessage(name: string, context?: PalOpeningContext): string {
   const hello = name ? `Hi, I'm ${name}.` : "Hi.";
-  if (context?.memories === null) return `${hello} I could not read your saved memories just now. What kind of night are you planning?`;
+  if (context?.memories === null) return `${hello} I couldn't load your memories. What kind of night are you planning?`;
   const report = context?.memories.find((memory) => memory.kind === "night_outcome");
   if (report) return `${hello} You told me: "${report.value}" Something similar tonight?`;
   const visit = context?.taste?.lastVisit;

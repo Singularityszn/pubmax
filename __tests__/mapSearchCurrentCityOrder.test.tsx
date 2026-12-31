@@ -196,7 +196,7 @@ describe("Map search current-city priority", () => {
       const input = container.querySelector<HTMLInputElement>('[role="combobox"]')!;
       const enter = () => input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
       await search("Blackfri");
-      expect(container.textContent).toContain("Drinks menus could not load");
+      expect(container.textContent).toContain("Couldn't load drinks menus");
       act(() => { enter(); });
       expect(onSelectVenue).not.toHaveBeenCalled();
       await search("The Blackfriar");
@@ -444,10 +444,10 @@ describe("Map search current-city priority", () => {
     const groups = [...container.querySelectorAll<HTMLElement>('[role="group"]')]
       .map((group) => group.getAttribute("aria-label"));
     expect(groups.indexOf("Venues")).toBeLessThan(
-      groups.indexOf("Venues across city maps"),
+      groups.indexOf("Pubs in other cities"),
     );
     const crossCityIds = [...container.querySelectorAll<HTMLElement>(
-      '[role="group"][aria-label="Venues across city maps"] [data-venue-id]',
+      '[role="group"][aria-label="Pubs in other cities"] [data-venue-id]',
     )].map((row) => row.dataset.venueId);
     expect(crossCityIds).toEqual(["venue-mcr-black-friar"]);
 

@@ -129,7 +129,7 @@ async function installUndatedBoundary(page: Page): Promise<Boundary> {
 }
 
 function claimCard(page: Page): Locator {
-  return page.getByRole("dialog", { name: "Let's get you in" });
+  return page.getByRole("dialog", { name: "Choose your handle" });
 }
 
 async function claimWithNoBirthDate(page: Page): Promise<Locator> {
@@ -160,14 +160,14 @@ async function openVenueSheet(page: Page): Promise<Locator> {
 /** Type tonight's price and send it through the price correction door. */
 async function typeAndLog(sheet: Locator, price: string): Promise<void> {
   await sheet.getByText("Price details", { exact: true }).click();
-  await sheet.getByRole("button", { name: /^That's wrong: tell us about/ }).click();
+  await sheet.getByRole("button", { name: /^Report a mistake about/ }).click();
   await sheet.getByLabel("Price has changed").check();
-  await sheet.getByRole("button", { name: "Log the new price" }).click();
+  await sheet.getByRole("tabpanel", { name: "Overview" }).getByRole("button", { name: "Log a price" }).click();
   // A pint goes through the one Pint Drop composer.
-  const composer = sheet.getByRole("form", { name: "Pint Drop composer" });
+  const composer = sheet.getByRole("form", { name: "Log a price" });
   await expect(composer).toBeVisible();
   await expect(composer).toContainText(`Posting as @${HANDLE}`);
-  await composer.getByLabel("What did it cost?").fill(price);
+  await composer.getByLabel("What did you pay?").fill(price);
   await composer.getByRole("button", { name: "Log it" }).click();
 }
 
@@ -189,7 +189,7 @@ test("a member with no birth date logs their first price with no age door", asyn
   const boundary = await installUndatedBoundary(page);
   await page.goto("/today");
   const card = await claimWithNoBirthDate(page);
-  await card.getByRole("button", { name: "Claim handle" }).click();
+  await card.getByRole("button", { name: "Save handle" }).click();
   await expect(card).toHaveCount(0, { timeout: 20_000 });
 
   await page.goto(`/map?sel=${VENUE_ID}`);
@@ -197,7 +197,7 @@ test("a member with no birth date logs their first price with no age door", asyn
   await typeAndLog(sheet, "4.40");
 
   await expect(
-    sheet.getByRole("status").filter({ hasText: "Cheers. Your Pint Drop is live." }),
+    sheet.getByRole("status").filter({ hasText: "Posted." }),
   ).toBeVisible({ timeout: 20_000 });
   // No door stood between a new member and their first price.
   await expect(page.locator(".contributionGate")).toHaveCount(0);

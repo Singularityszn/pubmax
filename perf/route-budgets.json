@@ -152,7 +152,7 @@
         },
         "note": "Cold first visit on phone; pinReadyMs from e2e/mobile-map-chrome-fit.spec.ts on a production build with one Chromium worker and the pin SLA enforced. The target comes DOWN from 4000 to 2500 here. The measured figure is 2713, the median of five runs on the map lane's own box after #1378, so 2500 is a baseline to beat rather than a ceiling that has been met: the gap is 213 ms and it is debt, not a licence to raise the number back. (A single run on this box measured 1822 ms before #1378 landed; five runs after it is the figure to trust.) Local pub pins reveal from their painted source without waiting for remote basemap tiles; the basemap retains its independent recovery lane. The SPEC reads targetMs from here, so there is one owner of the number, and scripts/check-budget-ratchet.mjs refuses a commit that takes it back up. It is enforced only where a real renderer is available (PUBMAX_PIN_SLA_ENFORCE=1): a GPU-less runner measures SwiftShader rather than the map."
       },
-      "weighedKB": 3997
+      "weighedKB": 3979
     },
     {
       "path": "/map/london",
@@ -163,7 +163,7 @@
       "jsDecodedKB": 3400,
       "requests": 160,
       "lcpMs": 900,
-      "weighedKB": 3813
+      "weighedKB": 3795
     },
     {
       "path": "/today",
@@ -242,7 +242,7 @@
       "jsDecodedKB": 1130,
       "requests": 52,
       "lcpMs": 400,
-      "weighedKB": 1580
+      "weighedKB": 1566
     },
     {
       "path": "/compass",
@@ -313,7 +313,7 @@
       "jsDecodedKB": 1130,
       "requests": 56,
       "lcpMs": 400,
-      "weighedKB": 1884
+      "weighedKB": 1866
     },
     {
       "path": "/feed",
@@ -341,7 +341,7 @@
         "measuredSpreadPct": 37,
         "why": "Named by the 6 September sweep's own method check, alongside /today, /drinks and /crawls, with LCP samples 37 to 51 percent apart on a rig whose tracked width is 12 percent."
       },
-      "weighedKB": 1809
+      "weighedKB": 1789
     },
     {
       "path": "/drinks",
@@ -368,7 +368,7 @@
         "measuredSpreadPct": 37,
         "why": "The same social shell as /discover plus a redirect round trip, and named by the same method check. Its samples on the Avrea runner were 708/684/488, which is a 32 percent spread on a route judged by a median of three."
       },
-      "weighedKB": 1809
+      "weighedKB": 1789
     },
     {
       "path": "/messages",
@@ -457,7 +457,7 @@
         "measuredSpreadPct": 51,
         "why": "Measured 304 ms and then 612 ms inside one run of one commit, and 320 ms against a 300 ms ceiling on PR #1604, whose branch an interleaved A/B proved equal to or faster than main on this route."
       },
-      "weighedKB": 1572
+      "weighedKB": 1555
     },
     {
       "path": "/borough",

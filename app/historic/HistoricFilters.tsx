@@ -103,7 +103,7 @@ export default function HistoricFilters({
       <div
         className="historicToggles"
         role="group"
-        aria-label="Narrow the list"
+        aria-label="Filters"
       >
         <button
           type="button"
@@ -112,7 +112,7 @@ export default function HistoricFilters({
           aria-pressed={selection.listedOnly}
           onClick={() => navigate({ listedOnly: !intended.current.listedOnly })}
         >
-          Listed only
+          Listed buildings
         </button>
         <button
           type="button"
@@ -121,7 +121,7 @@ export default function HistoricFilters({
           aria-pressed={selection.hasDate}
           onClick={() => navigate({ hasDate: !intended.current.hasDate })}
         >
-          Has a date
+          Date known
         </button>
       </div>
     </section>

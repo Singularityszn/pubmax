@@ -16,7 +16,7 @@ for (const viewport of [
   { width: 390, height: 844 },
   { width: 1440, height: 900 },
 ]) {
-  test(`Plan it and Lock it in say what they need at ${viewport.width}px`, async ({ page }) => {
+  test(`Plan it and Save plan say what they need at ${viewport.width}px`, async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize(viewport);
     await openHydratedPlan(page);
@@ -32,9 +32,9 @@ for (const viewport of [
       timeout: HOST_ACTION_BUDGET_MS,
     });
 
-    await expect(page.getByText("Shown on the invite as @karan")).toBeVisible();
+    await expect(page.getByText("Invite from @karan")).toBeVisible();
     await expect(page.getByLabel("Your name")).toHaveCount(0);
-    const lock = page.getByRole("button", { name: "Lock it in" });
+    const lock = page.getByRole("button", { name: "Save plan" });
     await expect(lock).toBeEnabled();
     await expect(lock).not.toHaveAttribute("aria-disabled", "true");
   });

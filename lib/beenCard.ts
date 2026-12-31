@@ -25,11 +25,11 @@ export const BEEN_CARD_UNLOCK = 5;
 
 export const BEEN_CARD_COPY = {
   kicker: "Been card",
-  share: "Share your Been card",
+  share: "Share Been card",
   ready: "Link copied.",
-  failed: "That link did not make it. Try again shortly.",
+  failed: "Couldn't copy the link. Try again.",
   cheapestLabel: "Cheapest pint",
-  openReceipt: "Open the receipt",
+  openReceipt: "Open price",
 } as const;
 
 export function beenCardUnlocked(count: number): boolean {

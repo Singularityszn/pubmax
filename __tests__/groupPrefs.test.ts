@@ -35,16 +35,16 @@ describe("group preferences", () => {
     expect(overlap.scoreLabel).toBe("Strong overlap");
     expect(overlap.mustHaveLabels).toEqual([
       "Budget: under £6 pints",
-      "Alcohol-free options needed",
-      "Step-free access needed",
-      "Covered shelter needed",
+      "Alcohol-free drinks",
+      "Step-free access",
+      "Under cover",
     ]);
     expect(overlap.summaryLabels).toEqual([
       "Budget: under £6 pints",
-      "Alcohol-free options needed",
-      "Step-free access needed",
-      "Covered shelter needed",
-      "Shared vibe: Cosy corners",
+      "Alcohol-free drinks",
+      "Step-free access",
+      "Under cover",
+      "Everyone picked: Cosy corners",
     ]);
   });
 
@@ -78,10 +78,10 @@ describe("group preferences", () => {
 
     expect(overlap.hardConstraints.sharedAtmosphereChips).toEqual([]);
     expect(overlap.softScore).toBe(89);
-    expect(overlap.summaryLabels).toEqual(["Budget: standard-price pints", "Top vibe: Cosy corners (2/3)"]);
+    expect(overlap.summaryLabels).toEqual(["Budget: standard-price pints", "Most picked: Cosy corners (2/3)"]);
   });
 
-  it("keeps the newest valid preference per mate and clamps chips to the tap budget", () => {
+  it("keeps the newest valid preference per friend and clamps chips to the tap budget", () => {
     const parsed = parseMatePreference({
       mateId: "guest",
       budgetBand: "flexible",
@@ -114,9 +114,9 @@ describe("group preferences", () => {
     expect(overlap.hardConstraints.accessibilityRequired).toBe(true);
     expect(overlap.summaryLabels).toEqual([
       "Budget: flexible budget",
-      "Alcohol-free options needed",
-      "Step-free access needed",
-      "Shared vibe: Music-led",
+      "Alcohol-free drinks",
+      "Step-free access",
+      "Everyone picked: Music-led",
     ]);
   });
 });

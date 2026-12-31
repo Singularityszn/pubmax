@@ -34,7 +34,7 @@ describe("published Moon on the Square identity", () => {
     const { venue } = await res.json();
     expect(venue.id).toBe(canonicalId);
     const lane = venuePriceLane(venue, null, venue.sourcedPrice, venue.bundlePrices);
-    if (!lane) throw new Error("The hydrated pin lost its listed pint");
+    if (!lane) throw new Error("The hydrated pin lost its pint");
     expect(lane).toMatchObject({ lane: "listed", listed: {
       priceGbp: 1.99, publisher: "Pintchecker", sourceUrl: "https://pintchecker.co.uk/venue/227",
     } });

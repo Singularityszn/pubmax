@@ -112,7 +112,7 @@ export function buildCrawlShareText(input: CrawlShareInput): string {
   const total = gbp(input.totalGbp);
   return `${title}. ${countNoun(stopCount, "stop")}${
     total ? `, ${total} a round` : ""
-  }. Listed on PUBMAXX.`;
+  }. On PUBMAXX.`;
 }
 
 // ── Venue (map inspector share) ──────────────────────────────────────────────
@@ -170,7 +170,7 @@ export type BarTabShareInput = {
 };
 
 export function buildBarTabShareText(input: BarTabShareInput): string {
-  return `Recent pints logged at ${input.venueName} on PUBMAXX.`;
+  return `Prices and photos from ${input.venueName} on PUBMAXX.`;
 }
 
 // ── Pint Passport (profile recap) ────────────────────────────────────────────
@@ -187,7 +187,7 @@ export type PassportShareInput = {
 
 export function buildPassportShareText(input: PassportShareInput): string {
   if (input.isEmpty) {
-    return "Start a Pint Passport on PUBMAXX. Every pint stamps a page.";
+    return "Start a Pint Passport on PUBMAXX.";
   }
   const { displayName, pubs, boroughs, pints } = input;
   const areas = input.cityVisited
@@ -240,8 +240,8 @@ export function buildYearInPintsShareText(input: YearInPintsShareInput): string 
   if (input.pubs) parts.push(`${countNoun(input.pubs, "pub")} visited`);
   if (input.nights) parts.push(`${countNoun(input.nights, "night")} out`);
   if (input.stops) parts.push(`${countNoun(input.stops, "stop")} walked`);
-  if (input.prices) parts.push(`${countNoun(input.prices, "price")} mapped`);
-  return `${input.heading}${parts.length > 0 ? `: ${parts.join(", ")}` : ""}. Read yours on PUBMAXX.`;
+  if (input.prices) parts.push(`${countNoun(input.prices, "price")} logged`);
+  return `${input.heading}${parts.length > 0 ? `: ${parts.join(", ")}` : ""}. See yours on PUBMAXX.`;
 }
 
 // ── wa.me deep link ──────────────────────────────────────────────────────────

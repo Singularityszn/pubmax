@@ -100,7 +100,7 @@ export default function ShareBadge({ item, mates, handle, owner, onCancel }: Pro
           <Send size={ICON_SIZE.inline} /> {busy ? "Sending…" : `Send to @${recipient}`}
         </Button>
       ) : (
-        <div className="badgeRecipients" aria-label="Choose a mate" role="group">
+        <div className="badgeRecipients" aria-label="Choose a friend" role="group">
           {mates.map(mate => <button type="button" key={mate.handle} onClick={() => setRecipient(mate.handle)}>
             <span className="podiumFace" style={{ backgroundImage: boardFaceImage(faces.get(mate.handle)) }} />
             <span>@{mate.handle}</span>
@@ -109,7 +109,7 @@ export default function ShareBadge({ item, mates, handle, owner, onCancel }: Pro
       )}
       <Button type="button" variant="ghost" shape="pill" disabled={busy}
         onClick={() => { setError(""); if (recipient) setRecipient(undefined); else onCancel(); }}>
-        <ArrowLeft size={ICON_SIZE.inline} /> {recipient ? "Choose another mate" : "Back to badge"}
+        <ArrowLeft size={ICON_SIZE.inline} /> {recipient ? "Choose another friend" : "Back to badge"}
       </Button>
     </div>
   );

@@ -102,7 +102,7 @@ export default function InvoiceCosts({ venueId, currency, onSaved, onSheet, shee
           Type a cost
         </button>
         <button type="button" className="businessLink" disabled={busy} ref={sheetLink} onClick={onSheet}>Bring in a sheet</button>
-        {error ? <p role="alert">{error}</p> : <p>An AI model reads the photo. We do not keep it.</p>}
+        {error ? <p role="alert">{error}</p> : <p>AI reads the photo. We don’t keep it.</p>}
       </div>
     );
   }

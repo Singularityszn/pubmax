@@ -73,7 +73,7 @@ for (const { city, drink, newTab } of [
     await sheet.getByRole("button", { name: "Log it" }).click();
     const savedPrice = sheet.getByRole("region", { name: "Saved price" });
     await expect(savedPrice).toContainText("£5.20");
-    await expect(savedPrice).toContainText("It isn’t on this pub’s page yet.");
+    await expect(savedPrice).toContainText("Not on this pub’s page yet.");
     await page.reload();
     await expect(savedPrice).toContainText("£5.20", { timeout: 45_000 });
     let emailRedirect = "";

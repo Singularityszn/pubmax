@@ -69,7 +69,7 @@ export const PUBLIC_UPDATES = [
     date: "2026-12-16",
     title: "Plan first, sign in later",
     changes: [
-      "Make a plan without an account. Sign in when you want to save it and send it to your mates.",
+      "Make a plan without an account. Sign in when you want to save it and send it to your friends.",
     ],
   },
   {
@@ -157,11 +157,11 @@ export const PUBLIC_UPDATES = [
     changes: [
       "See points and levels for activity around pubs.",
       "Take on London pub challenges, including monthly challenges with bonus points.",
-      "Read a mates leaderboard and join private leagues with postcode maps.",
+      "Read a friends leaderboard and join private leagues with postcode maps.",
       "See UK pub counts before you zoom in.",
       "Find Pub of the Week and London pub guides.",
       "Open a one-pub night, read its shared facts and say I'll be there.",
-      "Ask a mate to join you at one pub.",
+      "Ask a friend to join you at one pub.",
     ],
   },
   {
@@ -171,8 +171,8 @@ export const PUBLIC_UPDATES = [
     changes: [
       "Open up to 20 saved pub pages offline, with their listed prices.",
       "Mark pubs you have visited and see your London postcode progress on the map.",
-      "See mates' recent Pint Drops on Social, then add a star rating to your own.",
-      "Find mates by QR code or shared connections and compare visited pubs.",
+      "See friends' recent Pint Drops on Social, then add a star rating to your own.",
+      "Find friends by QR code or shared connections and compare visited pubs.",
       "Share a personal Been card after five pubs.",
     ],
   },

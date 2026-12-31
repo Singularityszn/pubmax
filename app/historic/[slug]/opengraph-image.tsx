@@ -72,7 +72,7 @@ export default async function Image({
 
   // Who wrote the teaser: the source only when it wrote these words.
   const credit = pub ? hookCredit(pub) : null;
-  const creditLine = credit ? creditText(credit) : "Cited from Wikipedia and Wikidata";
+  const creditLine = credit ? creditText(credit) : "From Wikipedia and Wikidata";
 
   // Chips: only present, cited facts. Omit anything the pub doesn't have.
   const chips: string[] = [];

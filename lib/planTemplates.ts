@@ -20,28 +20,28 @@ export const PLAN_TEMPLATES: readonly PlanTemplate[] = [
     label: "Watch the match",
     title: "Match night",
     conciergeQuery: "pubs screening live sport tonight in Clapham",
-    blurb: "Screens and a pint before kick-off.",
+    blurb: "Pubs showing the match.",
   },
   {
     id: "leaving-do",
     label: "Leaving do",
     title: "Leaving do",
     conciergeQuery: "lively pubs in Canary Wharf for a leaving do of 8",
-    blurb: "A short crawl for the send-off.",
+    blurb: "A short crawl for a leaving do.",
   },
   {
     id: "birthday-ten",
     label: "Birthday for 10",
     title: "Birthday round",
     conciergeQuery: "roomy pubs in Clapham good for a birthday of about 10",
-    blurb: "A birthday crawl for about 10. Ring ahead to check there's room.",
+    blurb: "A crawl for about 10. Ring ahead to check there's room.",
   },
   {
     id: "quiz-night",
     label: "Quiz night",
     title: "Quiz night",
     conciergeQuery: "pub quiz tonight in Chiswick",
-    blurb: "Quiz listings with start times.",
+    blurb: "Pubs with a quiz, and start times.",
   },
   {
     id: "cheap-round",
@@ -55,7 +55,7 @@ export const PLAN_TEMPLATES: readonly PlanTemplate[] = [
     label: "Client dinner",
     title: "Client dinner",
     conciergeQuery: "quieter gastropubs in Canary Wharf good for a client dinner",
-    blurb: "Quieter pubs with proper food.",
+    blurb: "Quieter pubs with food.",
   },
 ] as const;
 
@@ -69,7 +69,7 @@ const CHRISTMAS_CRAWL_TEMPLATE: PlanTemplate = {
   label: "Christmas crawl",
   title: "Christmas crawl",
   conciergeQuery: "roomy pubs with cheap pints in Victoria for 8, a Christmas crawl",
-  blurb: "Cheap listed pints for the group. Ring ahead for a big table.",
+  blurb: "Cheap pints for a group. Ring ahead for a big table.",
 };
 
 /** The Christmas crawl's window, as London calendar days (month-day), both ends kept. */

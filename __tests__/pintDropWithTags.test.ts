@@ -155,7 +155,7 @@ describe("Pint Drop tags", () => {
   it("reads blocks for a crowded drop at most eight at a time and still hides an unreadable pair", async () => {
     const mate = (index: number) => ({
       profileId: `5555${String(index).padStart(4, "0")}-5555-4555-8555-555555555555`,
-      handle: `mate${index}`,
+      handle: `friend${index}`,
     });
     const crowd = Array.from({ length: 20 }, (_, index) => mate(index));
     const unreadable = mate(14);

@@ -125,7 +125,7 @@ async function openPickerAfterFailedAliasRead(page: Page) {
   const drawer = desktopVenueDrawer(page);
   await expect(drawer.getByRole("heading", { name: BLACKFRIAR_NAME })).toBeInViewport({ timeout: 30_000 });
   await openOverviewFold(drawer, "record");
-  const picker = drawer.getByRole("region", { name: "Save this venue to a list" });
+  const picker = drawer.getByRole("region", { name: "Save to a list" });
   await expect(async () => {
     await drawer.getByRole("button", { name: `Save ${BLACKFRIAR_NAME} to a list` }).click();
     await expect(picker).toBeVisible({ timeout: 1_000 });

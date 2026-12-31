@@ -8,7 +8,7 @@ import { buildFamilyShareText } from "@/lib/ledger";
 
 import "./shareWithFamilyButton.css";
 
-// One-tap "Share with family" (issue #27, PRD § "The Spill" — The Family
+// One-tap "Share link" (issue #27, PRD § "The Spill" — The Family
 // Table). Smallest honest implementation: feature-detect the Web Share API
 // and use it when available (title/text/url share sheet — the native "send
 // to Mail/Messages/WhatsApp" picker on phones, which is where most families
@@ -31,7 +31,7 @@ type ShareWithFamilyButtonProps = {
   venueName: string;
   note?: string;
   url: string;
-  /** Label override — entries use "Share with family", the section header
+  /** Label override — entries use "Share link", the section header
    *  can ask for something slightly different if it ever wants to. */
   label?: string;
   className?: string;
@@ -41,7 +41,7 @@ export default function ShareWithFamilyButton({
   venueName,
   note = "",
   url,
-  label = "Share with family",
+  label = "Share link",
   className,
 }: ShareWithFamilyButtonProps) {
   const [status, setStatus] = useState<"idle" | "shared" | "error">("idle");
@@ -81,7 +81,7 @@ export default function ShareWithFamilyButton({
       </button>
       {status === "error" ? (
         <span role="status">
-          {offlineOrMessage("Could not share this. Try again.")}
+          {offlineOrMessage("Couldn’t share this. Try again.")}
         </span>
       ) : null}
     </>

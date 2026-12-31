@@ -119,14 +119,14 @@ export default function ActiveRoundChip({
     <div className="activeRoundChip" role="status" aria-live="polite" data-testid="active-round-chip">
       <Users size={16} aria-hidden="true" />
       <div>
-        <strong>Tonight&apos;s Round</strong>
+        <strong>Tonight&apos;s round</strong>
         <span>{code}</span>
       </div>
       <RoundShare code={code} label="Share" variant="secondary" />
       <Link href={`/rounds/${code}`} className="activeRoundChipBoard">
-        Board
+        Open
       </Link>
-      <button type="button" onClick={dismiss} aria-label="Dismiss Round chip">
+      <button type="button" onClick={dismiss} aria-label="Hide this round">
         <X size={ICON_SIZE.control} aria-hidden="true" />
       </button>
     </div>

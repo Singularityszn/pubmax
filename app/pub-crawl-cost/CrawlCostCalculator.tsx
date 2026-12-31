@@ -83,7 +83,7 @@ export default function CrawlCostCalculator({ suggestion }: { suggestion: PriceS
 
       <div className="crawlCostResult" aria-live="polite">
         {result === null ? (
-          <p className="legalBody">Enter the price of a drink to see the cost.</p>
+          <p className="legalBody">Enter a drink price.</p>
         ) : !result.ok ? (
           <p className="legalBody" role="alert">{result.message}</p>
         ) : (
@@ -97,8 +97,8 @@ export default function CrawlCostCalculator({ suggestion }: { suggestion: PriceS
             </dl>
             <p className="legalBody" data-rounds-verdict>
               {result.rounds.buyingOneMore === 0
-                ? `In rounds, it is even: each person buys ${plural(result.rounds.fewest, "round", "rounds")}.`
-                : `In rounds, ${plural(result.rounds.buyingOneMore, "person buys", "people buy")} ${plural(result.rounds.fewest + 1, "round", "rounds")} and the others buy ${result.rounds.fewest}. They pay ${formatPence(result.rounds.gapPence)} more. Split the bill to balance the drinks you chose.`}
+                ? `Each person buys ${plural(result.rounds.fewest, "round", "rounds")}.`
+                : `${plural(result.rounds.buyingOneMore, "person buys", "people buy")} ${plural(result.rounds.fewest + 1, "round", "rounds")} and the others buy ${result.rounds.fewest}. They pay ${formatPence(result.rounds.gapPence)} more. Split the bill to pay the same.`}
             </p>
           </>
         )}

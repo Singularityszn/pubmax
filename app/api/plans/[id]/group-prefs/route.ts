@@ -18,7 +18,7 @@ function groupPrefsErrorResponse(error: PlanGroupPrefsError): Response {
 
 export const GET = withPlanRequestReads(async (request: Request, context: Context): Promise<Response> => {
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const seat = await planSeatToken(request, id, null, { read: true });
   if ("response" in seat) return seat.response;
   const result = await planGroupPrefsStore().list(id, seat.token);
@@ -28,7 +28,7 @@ export const GET = withPlanRequestReads(async (request: Request, context: Contex
 
 export async function POST(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const limiterKey = `plan-group-prefs:${id}:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey)) {
     return publicApiError("Too many preference saves, slow down.", "PLAN_GROUP_PREFS_RATE_LIMITED", 429, { retryable: true });
@@ -57,7 +57,7 @@ export async function POST(request: Request, context: Context): Promise<Response
 
 export async function DELETE(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const limiterKey = `plan-group-prefs-clear:${id}:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey)) {
     return publicApiError("Too many preference clears, slow down.", "PLAN_GROUP_PREFS_RATE_LIMITED", 429, { retryable: true });

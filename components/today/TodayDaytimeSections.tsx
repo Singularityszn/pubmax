@@ -15,9 +15,8 @@ export function TodayWorkSpots({ module, hoursFresh }: { module: TodayWorkSpotsM
   return (
     <section className="todayCard" aria-labelledby="today-work-title" data-testid="today-work-spots">
       <h2 className="todayCardTitle" id="today-work-title">
-        {`Work spots around ${module.areaLabel}.`}
+        {`Places to work near ${module.areaLabel}`}
       </h2>
-      <p className="todayCardLine">Wifi and hours as OpenStreetMap lists them.</p>
       <RowList className="todayDaytimeList">
         {module.rows.map((row) => (
           <RowListItem
@@ -37,7 +36,7 @@ export function TodayCoffee({ module }: { module: TodayCoffeeModule | null }) {
   return (
     <section className="todayCard" aria-labelledby="today-coffee-title" data-testid="today-coffee">
       <h2 className="todayCardTitle" id="today-coffee-title">
-        {`Coffee in ${module.areaLabel}.`}
+        {`Coffee in ${module.areaLabel}`}
       </h2>
       <RowList className="todayDaytimeList">
         {module.rows.map((row) => (
@@ -60,10 +59,10 @@ export function TodayLunch({ module }: { module: TodayLunchModule | null }) {
   return (
     <section className="todayCard" aria-labelledby="today-lunch-title" data-testid="today-lunch">
       <h2 className="todayCardTitle" id="today-lunch-title">
-        {`Lunch at the pub, around ${module.areaLabel}.`}
+        {`Pub lunch near ${module.areaLabel}`}
       </h2>
       <p className="todayCardLine">
-        Pubs whose listing says they serve food and that publish a menu. We don’t check the menu or the kitchen hours.
+        Check the menu and kitchen hours before you go.
       </p>
       <RowList className="todayDaytimeList">
         {module.rows.map((row) => (

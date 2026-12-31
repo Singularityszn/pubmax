@@ -7,7 +7,7 @@ import { personLabel } from "@/lib/handleDisplay";
 
 function roundDateLabel(iso: string): string {
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "Date not known";
+  if (Number.isNaN(date.getTime())) return "No date";
   return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
@@ -19,14 +19,14 @@ function roundDateLabel(iso: string): string {
 
 function diaryOnlyCaption(diaryOnly: number): string {
   return diaryOnly === 1
-    ? "One line stays in this diary and was not shared as a community price."
-    : `${diaryOnly} lines stay in this diary and were not shared as community prices.`;
+    ? "1 price is not on the pub’s page."
+    : `${diaryOnly} prices are not on the pub’s page.`;
 }
 
 function supersededCaption(superseded: number): string {
   return superseded === 1
-    ? "A later price from this account replaced one earlier line."
-    : `Later prices from this account replaced ${superseded} earlier lines.`;
+    ? "1 price was replaced by a newer one."
+    : `${superseded} prices were replaced by newer ones.`;
 }
 
 export function RoundSpendHistory({
@@ -37,9 +37,9 @@ export function RoundSpendHistory({
 }): React.JSX.Element | null {
   if (spends.length === 0) return null;
   return (
-    <section className="roundSpendHistory" aria-label="Rounds kept tonight">
+    <section className="roundSpendHistory" aria-label="Rounds so far">
       <h2 className="roundSectionTitle">
-        <ReceiptText size={16} aria-hidden="true" /> Rounds kept tonight
+        <ReceiptText size={16} aria-hidden="true" /> Rounds so far
       </h2>
       <ol>
         {[...spends].reverse().map((spend) => {
@@ -62,7 +62,7 @@ export function RoundSpendHistory({
                 </strong>
               </div>
               <p className="roundSpendStamp">
-                {roundDateLabel(spend.recordedAt)} · Logged in this Round by{" "}
+                {roundDateLabel(spend.recordedAt)} · Logged by{" "}
                 {personLabel(spend.recordedByHandle)}
               </p>
               {spend.items.length > 0 ? (
@@ -73,13 +73,13 @@ export function RoundSpendHistory({
                         <span>
                           {item.drinkName} · {categoryLabel(item.drinkCategory)}
                           {item.promotionStatus === "legacy_unknown"
-                            ? " · sharing status unknown"
+                            ? " · may be shared"
                             : item.promotionStatus === "superseded"
-                              ? " · superseded by a later price"
+                              ? " · replaced"
                             : item.promotionStatus === "share_requested"
-                              ? ` · Sharing unconfirmed (${item.sharedServing})`
+                              ? ` · Not confirmed as shared (${item.sharedServing})`
                             : item.promotionStatus !== "promoted"
-                              ? " · diary only"
+                              ? " · not shared"
                               : ""}
                         </span>
                         <strong>{formatPrice(item.pricePence / 100)}</strong>
@@ -96,8 +96,8 @@ export function RoundSpendHistory({
                   {legacyUnknown > 0 ? (
                     <p className="roundPriceTrust">
                       {legacyUnknown === 1
-                        ? "Sharing status for one older line is unknown."
-                        : `Sharing status for ${legacyUnknown} older lines is unknown.`}
+                        ? "We can’t tell if 1 older price was shared."
+                        : `We can’t tell if ${legacyUnknown} older prices were shared.`}
                     </p>
                   ) : null}
                   {superseded > 0 ? (

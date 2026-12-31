@@ -60,11 +60,11 @@ export function nearMeAnswerHeadline(input: {
     if (input.patchLabel) return `Cheapest ${found} on the map around ${input.patchLabel}`;
     return input.scope === "widened" ? `Nearest ${found} on the map` : `Cheapest ${found} on the map near you`;
   }
-  if (input.borough) return `Cheapest listed in ${input.borough}`;
-  if (input.patchLabel) return `Cheapest listed around ${input.patchLabel}`;
+  if (input.borough) return `Cheapest in ${input.borough}`;
+  if (input.patchLabel) return `Cheapest around ${input.patchLabel}`;
   return input.scope === "widened"
     ? "Nearest priced pubs"
-    : "Cheapest listed near you";
+    : "Cheapest near you";
 }
 
 /** Whole walking minutes for a distance, floored at 1 so nothing reads "0 min". */
@@ -410,7 +410,7 @@ export function nearSavingLine(cards: readonly NearMeCard[], nearest: NearMeCard
   // line: the reader can check the sum without opening anything.
   const where = formatNearDistance(nearest.distanceKm);
   const detail = [formatMoney(nearest.cheapestPrice, currency), where].filter(Boolean).join(", ");
-  return `${top.name} is ${formatMoney(gap, currency)} a pint less than ${nearest.name}, the nearest pub with a listed price (${detail}).`;
+  return `${top.name} is ${formatMoney(gap, currency)} a pint less than ${nearest.name}, the nearest pub with a price (${detail}).`;
 }
 
 /**

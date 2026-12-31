@@ -128,7 +128,7 @@ export default function RoundStarter({
     event.preventDefault();
     const clean = normalizeHandle(handle);
     if (!clean) {
-      setError("Pick a handle to start a Round.");
+      setError("Enter a handle to start a round.");
       return;
     }
     if (!roundIdentity) {
@@ -186,19 +186,17 @@ export default function RoundStarter({
     return (
       <div className={`${formClass} roundStarterSuccess`} role="status" aria-live="polite">
         <span className="roundStarterBadge">
-          <Users size={14} aria-hidden="true" /> Round is live
+          <Users size={14} aria-hidden="true" /> Round started
         </span>
-        <h2 className="roundStarterTitle">Get your friends in</h2>
-        <p className="roundStarterBlurb">
-          Friends join with the link or this code.
-        </p>
+        <h2 className="roundStarterTitle">Invite your friends</h2>
+        <p className="roundStarterBlurb">They can join with the link or this code.</p>
         <p className="roundStarterCode" data-testid="round-starter-code">
           {startedCode}
         </p>
         <div className="roundStarterRow">
           <RoundShare code={startedCode} />
           <Link href={`/rounds/${startedCode}`} className="crawlPrimaryBtn roundStarterBoardLink">
-            Open Round board
+            Open round
           </Link>
         </div>
         {error ? <p role="status">{error}</p> : null}
@@ -212,13 +210,13 @@ export default function RoundStarter({
           tell, and the heading already says what this is. */}
       {bare ? null : (
         <h2 className="roundStarterTitle">
-          {hasSeeds ? "Invite friends to this plan" : "Start a round"}
+          {hasSeeds ? "Start a round for this plan" : "Start a round"}
         </h2>
       )}
       <p className="roundStarterBlurb">
         {hasSeeds
-          ? "Turn this plan into a Round. Friends join from a link, and the stops are already queued."
-          : "A group crawl that builds itself. Friends join from a link, and the route grows as everyone drops pints."}
+          ? "Friends join with a link. The pubs are already added."
+          : "Friends join with a link. Keep track of who paid for each round."}
       </p>
       {/* A real label above the field, never a placeholder standing in for
           one. The drawer's dense copy keeps it for screen readers alone. */}

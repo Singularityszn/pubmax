@@ -72,7 +72,7 @@ describe("ChangeEmailCard", () => {
     await submit("  New@Example.com ");
     expect(updateUser).toHaveBeenCalledWith({ email: "new@example.com" });
     expect(container.querySelector("[role=status]")?.textContent).toBe(
-      "Check your inbox to confirm the change. The old address gets a note too.",
+      "Check your inbox to confirm. We email your old address too.",
     );
   });
 });

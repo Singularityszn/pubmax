@@ -278,7 +278,7 @@ describe("AccountOnboarding cold-open identity race", () => {
     await settleOnboarding();
     const dialog = document.querySelector('[role="dialog"]')!;
     expect(dialog.textContent).toContain("new@example.test");
-    expect([...dialog.querySelectorAll("button")].find((button) => button.textContent === "Claim handle")?.disabled).toBe(true);
+    expect([...dialog.querySelectorAll("button")].find((button) => button.textContent === "Save handle")?.disabled).toBe(true);
     const exit = [...dialog.querySelectorAll("button")].find((button) => button.textContent === "Sign out");
     expect(exit).toBeDefined();
     await commit(() => exit?.click());
@@ -319,7 +319,7 @@ describe("AccountOnboarding cold-open identity race", () => {
     await commit(() => target?.click());
     await settleOnboarding();
     expect(document.querySelector('[role="dialog"]')).not.toBeNull();
-    expect(document.querySelector('[role="alert"]')?.textContent).toContain("could not switch account");
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("Couldn't switch account");
     expect(requestState.calls).toEqual(["/api/identity/onboarding"]);
     await commit(() => target?.click());
     await settleOnboarding();

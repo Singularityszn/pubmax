@@ -9,7 +9,7 @@ const labels = {
   leashed: "Dogs on a lead",
   outside: "Dogs outside only",
   no: "No pet dogs",
-  unknown: "Dog policy unknown",
+  unknown: null,
 };
 
 export function dogPolicy(venue: DogEvidence, now = Date.now()) {

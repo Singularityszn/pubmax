@@ -29,11 +29,11 @@ function mapVenueSuggestionGroup(page: Page) {
 async function dismissVenueIndexRetryIfPresent(page: Page): Promise<boolean> {
   const retry = page
     .getByRole("status")
-    .filter({ hasText: /pub list/i })
+    .filter({ hasText: /couldn't load pubs|still loading pubs/i })
     .getByRole("button", { name: "Retry" });
   if (!(await retry.isVisible().catch(() => false))) return false;
   await retry.click();
-  await expect(page.getByText(/pub list (hasn't|still hasn't) loaded/i)).toHaveCount(0, {
+  await expect(page.getByText(/couldn't load pubs/i)).toHaveCount(0, {
     timeout: 60_000,
   });
   return true;
@@ -42,7 +42,7 @@ async function dismissVenueIndexRetryIfPresent(page: Page): Promise<boolean> {
 async function waitForVenueIndexReady(page: Page, timeout = 60_000): Promise<void> {
   await expect(async () => {
     await dismissVenueIndexRetryIfPresent(page);
-    const pending = page.getByText("Fetching the pub list…");
+    const pending = page.getByText("Loading pubs…");
     if (await pending.isVisible().catch(() => false)) {
       await expect(pending).toHaveCount(0, { timeout: 5_000 });
     }
@@ -69,7 +69,7 @@ export async function selectFirstToolbarVenue(
   timeout = 60_000,
 ): Promise<void> {
   const search = mapToolbar(page).getByRole("combobox", { name: "Search pubs" });
-  // Exact group names only: "Venues across city maps" is a different lane whose
+  // Exact group names only: "Pubs in other cities" is a different lane whose
   // first "Soho" row can be a Birmingham tavern that opens another city's map.
   await waitForVenueIndexReady(page, timeout);
   // Suggestions follow an 80ms debounce. Fill once and wait for the venue row:

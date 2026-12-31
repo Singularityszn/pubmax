@@ -22,10 +22,10 @@ export type FirstDropCopy = {
 // cluster of unpriced outer pubs. Selection is deterministic per venue (below)
 // so the same pub always speaks the same way — no reshuffling on re-render.
 const FIRST_DROP_VARIANTS: readonly [FirstDropCopy, ...FirstDropCopy[]] = [
-  { line: "No pint price logged here yet. Be the first.", cta: LOG_PRICE_DOOR_LABEL },
-  { line: "Nobody has logged a pint here. Yours can mark the pin.", cta: LOG_PRICE_DOOR_LABEL },
-  { line: "No pint on record here. Add yours.", cta: LOG_PRICE_DOOR_LABEL },
-  { line: "Prices here: none. Add yours.", cta: LOG_PRICE_DOOR_LABEL },
+  { line: "No pint price here yet.", cta: LOG_PRICE_DOOR_LABEL },
+  { line: "No pint price here yet.", cta: LOG_PRICE_DOOR_LABEL },
+  { line: "No pint price here yet.", cta: LOG_PRICE_DOOR_LABEL },
+  { line: "No pint price here yet.", cta: LOG_PRICE_DOOR_LABEL },
 ];
 
 /**
@@ -39,7 +39,7 @@ const FIRST_DROP_VARIANTS: readonly [FirstDropCopy, ...FirstDropCopy[]] = [
  * door still rides beside it, so the reader is not left at a dead end.
  */
 export const DROP_READ_UNAVAILABLE_LINE =
-  "We could not read this pub’s logged prices.";
+  "Couldn’t load prices for this pub.";
 
 /**
  * Reject absence wording after a failed drop read. This guard does not test

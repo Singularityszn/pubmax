@@ -103,11 +103,11 @@ function receiptShareDetails(receipt: PintReceipt): string {
 }
 
 export function buildReceiptShareText(receipt: PintReceipt): string {
-  return `${receiptShareDetails(receipt)}. A pint receipt on PUBMAXX.`;
+  return `${receiptShareDetails(receipt)}. On PUBMAXX.`;
 }
 
 export function buildPersonalReceiptShareText(receipt: PintReceipt): string {
-  return `${receiptShareDetails(receipt)}. My receipt on PUBMAXX.`;
+  return `${receiptShareDetails(receipt)}. Logged on PUBMAXX.`;
 }
 
 export type ReceiptShare = { dropId: string; path: Route; receipt: PintReceipt; verifiedContributor?: true };

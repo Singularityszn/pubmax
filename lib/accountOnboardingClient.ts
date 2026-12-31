@@ -46,7 +46,7 @@ export async function loadAccountOnboardingStatus(
         error:
           typeof body.error === "string"
             ? body.error
-            : "Account setup is unavailable right now.",
+            : "Couldn't set up your account. Try again.",
       };
     }
     const handle =
@@ -65,7 +65,7 @@ export async function loadAccountOnboardingStatus(
     }
     return {
       status: "unavailable",
-      error: "Account setup is unavailable right now.",
+      error: "Couldn't set up your account. Try again.",
     };
   }
 }
@@ -124,7 +124,7 @@ export async function checkAccountHandleAvailability(
     if ((error as { name?: unknown })?.name === "AbortError") {
       return {
         status: "unavailable",
-        error: "Handle check was interrupted.",
+        error: "Couldn't check that handle. Try again.",
       };
     }
     return {

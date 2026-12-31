@@ -29,14 +29,14 @@ describe("city chooser search model", () => {
     };
 
     expect(description("Camden", "london")).toBe(
-      "Part of the London city guide, with prices and crawls.",
+      "On the London map, with prices and crawls.",
     );
     expect(description("Didsbury", "manchester")).toBe(
-      "Part of the Manchester city guide, with crawls.",
+      "On the Manchester map, with crawls.",
     );
     expect(description("West Shore", "llandudno")).toBe(
-      "Part of the Llandudno city guide.",
+      "On the Llandudno map.",
     );
-    expect(description("Bathwick", "bath")).toBe("Part of the Bath city guide.");
+    expect(description("Bathwick", "bath")).toBe("On the Bath map.");
   });
 });

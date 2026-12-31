@@ -575,7 +575,7 @@ export default function PalHop({
       className="palHopLauncher palHopLauncher--desktop"
       data-out={out ? "true" : undefined}
       data-testid="wild-pal-hop"
-      title="Find the cheapest pint on screen"
+      title="Find the cheapest pint here"
       onClick={() => (out ? close() : void begin())}
     >
       <span className="palHopLauncherPerch" aria-hidden="true">
@@ -632,7 +632,7 @@ export default function PalHop({
                 <MapPin size={ICON_SIZE.inline} aria-hidden="true" />
                 Show me
               </Button>
-              <IconButton variant="ghost" aria-label="Send the Pal home" onClick={close}>
+              <IconButton variant="ghost" aria-label="Hide Pub Pal" onClick={close}>
                 <X size={ICON_SIZE.control} />
               </IconButton>
             </div>
@@ -652,7 +652,7 @@ export default function PalHop({
                   Show me {phase.note.area.name}
                 </Button>
               ) : null}
-              <IconButton variant="ghost" aria-label="Send the Pal home" onClick={close}>
+              <IconButton variant="ghost" aria-label="Hide Pub Pal" onClick={close}>
                 <X size={ICON_SIZE.control} />
               </IconButton>
             </div>

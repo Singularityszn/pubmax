@@ -60,14 +60,14 @@ test("a signed-in drinker logs a price without either photo", async ({ page }) =
   await page.goto(`/map?sel=${HATTON}`);
   const sheet = await openVenueSheet(page);
 
-  const door = sheet.getByRole("button", { name: "Log what you paid", exact: true });
+  const door = sheet.getByRole("button", { name: "Log a price", exact: true });
   const submit = sheet.locator(".dropComposer");
   await expect(async () => {
     if (await door.isVisible()) await door.click({ timeout: 2_000 });
     await expect(submit).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
 
-  await submit.getByLabel("What did it cost?").fill("4.50");
+  await submit.getByLabel("What did you pay?").fill("4.50");
   await submit.getByRole("button", { name: "Log it" }).click();
   await expect.poll(() => submitted.length).toBe(1);
   expect(submitted).toMatchObject([{ venueId: HATTON, priceGbp: 4.5, measure: "pint" }]);

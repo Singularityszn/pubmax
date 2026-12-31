@@ -95,7 +95,7 @@ it.each(["1 pt", "pt", "568 ml", "Draught", "On tap", "House Cask", "unknown"])(
     const menu = (row: UkPriceBundleRow) => basePubMenu(row.venueId, [row])[0]!;
     expect(menu(current).id).toBe(menu(legacy).id);
     expect(menu(current).provenance.assumedPint).toBe(true);
-    expect(menuBasketItems(current.venueId, [], [menu(current)])[0]?.serving).toBe("Pint, assumed");
+    expect(menuBasketItems(current.venueId, [], [menu(current)])[0]?.serving).toBe("Pint");
     expect(currentBaseListedPint([current])?.assumedPint).toBe(true);
     const brand = { id: "guinness", label: "Guinness" };
     expect(localMenuPint(current.venueId, [current], brand)?.assumedPint).toBe(true);
@@ -137,7 +137,7 @@ it.each([
       const drink = basePubMenu(id, [row])[0]!;
       expect(drink.id).toBe(legacy.id);
       expect(drink.provenance.assumedPint).toBe(true);
-      expect(menuBasketItems(id, [], [drink])[0]?.serving).toBe("Pint, assumed");
+      expect(menuBasketItems(id, [], [drink])[0]?.serving).toBe("Pint");
       expect(currentBaseListedPint([row])).toBeNull();
     }
     const stated = { ...current, servingSize: "568ml", originalServing: "568ml", sizeBasis: "printed" };
@@ -329,7 +329,7 @@ it("distinguishes a menu that states no measure from an unresolved legacy import
     const beer = iePriceRow({ ...sourcePint, servingSize })!;
     expect(beer.assumedPint).toBe(true);
     expect(currentBaseListedPint([beer])?.assumedPint).toBe(true);
-    expect(menuBasketItems(beer.venueId, [], basePubMenu(beer.venueId, [beer]))[0]?.serving).toBe("Pint, assumed");
+    expect(menuBasketItems(beer.venueId, [], basePubMenu(beer.venueId, [beer]))[0]?.serving).toBe("Pint");
   }
   // A legacy sentinel is ambiguous. A source confirming the absence is sufficient.
   const pending = { ...sourcePint, servingSize: "unknown" };
@@ -406,7 +406,7 @@ it("puts imported Irish cider on the menu without setting the beer pin", () => {
   expect(currentBaseListedPint([row])).toBeNull();
   const menu = basePubMenu(id, [row]);
   expect(menu).toMatchObject([{ category: "other", name: "Orchard Thieves", provenance: { assumedPint: true } }]);
-  expect(menuBasketItems(id, [], menu)[0]?.serving).toBe("Pint, assumed");
+  expect(menuBasketItems(id, [], menu)[0]?.serving).toBe("Pint");
 });
 
 it("uses the container on the individual drink before an Irish section heading", () => {
@@ -418,7 +418,7 @@ it("uses the container on the individual drink before an Irish section heading",
       expect(currentBaseListedPint([row])?.assumedPint, JSON.stringify(detail)).toBe(true);
       expect(localMenuPint(row.venueId, [row], brand)?.assumedPint).toBe(true);
       const menu = basePubMenu(row.venueId, [row]);
-      expect(menuBasketItems(row.venueId, [], menu)[0]?.serving).toBe("Pint, assumed");
+      expect(menuBasketItems(row.venueId, [], menu)[0]?.serving).toBe("Pint");
     }
   }
   for (const pack of ["can", "Bottle", "330ml can", "Draught and bottles"]) {
@@ -444,7 +444,7 @@ it("keeps a zero alcohol beer with the Irish menu and out of the ordinary brand 
       originalServing: null, servingSize: undefined })!;
     const drinks = basePubMenu(row.venueId, [row]);
     expect(drinks[0]?.provenance.assumedPint, drinkLabel).toBe(true);
-    expect(menuBasketItems(row.venueId, [], drinks)[0]?.serving).toBe("Pint, assumed");
+    expect(menuBasketItems(row.venueId, [], drinks)[0]?.serving).toBe("Pint");
     expect(beerMenuPints(drinks)).toEqual([]);
     expect(currentBaseListedPint([row])).toBeNull();
     expect(localMenuPint(row.venueId, [row], { id: "guinness", label: "Guinness" })).toBeNull();

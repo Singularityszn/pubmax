@@ -93,7 +93,7 @@ describe("formatReceiptItem", () => {
 describe("buildReceiptShareText", () => {
   it("keeps a half's price attached to the half", () => {
     expect(buildReceiptShareText(buildPintReceipt({ ...drop, measure: "half", priceGbp: 2.35 }))).toBe(
-      "Half of Guinness at The Sir Christopher Hatton, £2.35. A pint receipt on PUBMAXX.",
+      "Half of Guinness at The Sir Christopher Hatton, £2.35. On PUBMAXX.",
     );
   });
 });
@@ -117,7 +117,7 @@ describe("shareReceipt", () => {
     expect(outcome).toBe("shared");
     expect(shareFn).toHaveBeenCalledWith({
       title: "My receipt from The Sir Christopher Hatton",
-      text: "Pint of Guinness at The Sir Christopher Hatton, £4.70. My receipt on PUBMAXX.",
+      text: "Pint of Guinness at The Sir Christopher Hatton, £4.70. Logged on PUBMAXX.",
       url: "https://pubmaxxing.com/p/drop-1",
     });
     expect(track).toHaveBeenCalledWith("content_shared", { channel: "native", surface: "receipt" });

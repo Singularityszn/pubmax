@@ -80,7 +80,7 @@ test("London search opens the club tariff with its access warning and separate G
   await field.press("Enter");
   await expect(page).toHaveURL(/\/pubs\/venue-osm-w369231406$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("National Liberal Club");
-  await expect(page.getByText(/Check entry and which prices apply/)).toBeVisible();
+  await expect(page.getByText(/Check with the club that you can get in/)).toBeVisible();
   await page.getByRole("searchbox", { name: "Search drinks" }).fill("Guinness");
   const list = page.locator(".restaurantDrinkList");
   await expect(list.locator("li")).toHaveCount(2);

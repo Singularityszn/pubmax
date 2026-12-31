@@ -7,7 +7,7 @@ import { ROUND_CODE_LENGTH, isValidRoundCode, normalizeRoundCode } from "@/lib/r
 
 import "./roundStarter.css";
 
-const ROUND_CODE_HINT = `A Round code is ${ROUND_CODE_LENGTH} letters and numbers.`;
+const ROUND_CODE_HINT = `A round code is ${ROUND_CODE_LENGTH} letters and numbers.`;
 
 /**
  * Join a Round by its code. A mate read the code out, or it came in a text
@@ -32,13 +32,13 @@ export default function RoundCodeJoin(): React.JSX.Element {
 
   return (
     <details className="roundCodeJoin">
-      <summary className="roundCodeJoinSummary">Open a round code</summary>
+      <summary className="roundCodeJoinSummary">Join with a code</summary>
       <form className="roundCodeJoinForm" onSubmit={open}>
         <label className="roundStarterLabel" htmlFor="round-code-join-input">
           Round code
         </label>
         <p className="roundStarterBlurb" id="round-code-join-hint">
-          The {ROUND_CODE_LENGTH} letters and numbers whoever started it shared.
+          {ROUND_CODE_LENGTH} letters and numbers.
         </p>
         <div className="roundStarterRow">
           <input
@@ -60,7 +60,7 @@ export default function RoundCodeJoin(): React.JSX.Element {
             maxLength={ROUND_CODE_LENGTH + 4}
           />
           <button type="submit" className="roundCodeJoinBtn">
-            Open
+            Join
           </button>
         </div>
         {error ? (

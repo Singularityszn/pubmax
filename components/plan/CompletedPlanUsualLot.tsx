@@ -28,12 +28,12 @@ function completedPubs(stops: PlanStopDTO[]) {
 export function CompletedPlanNextLink() {
   const member = useCompletedMemberPlan();
   const pubs = member ? completedPubs(member.state.stops) : null;
-  const fallback = <Link prefetch={false} href="/plan">Make another plan</Link>;
+  const fallback = <Link prefetch={false} href="/plan">New plan</Link>;
   if (pubs?.size !== 1) return fallback;
   const [venueId, name] = [...pubs][0]!;
   const href = nextNightAtPubHref(venueId, name);
   if (!href) return fallback;
-  if (member?.role === "host") return <Link<string> prefetch={false} href={repeatNightPath(member.state.plan.id) as Route}>Same time next week?</Link>;
+  if (member?.role === "host") return <Link<string> prefetch={false} href={repeatNightPath(member.state.plan.id) as Route}>Plan it again</Link>;
   return <Link<string> prefetch={false} href={href}>Plan a night at {name}</Link>;
 }
 
@@ -46,8 +46,8 @@ function GuestNextPlan({ stops }: { stops: PlanStopDTO[] }) {
 
   return (
     <section className="lastCrewInvite planShortlist" aria-labelledby="guest-next-vote">
-      <h2 id="guest-next-vote">Your turn?</h2>
-      <p>{pair ? `Start a new vote between ${pubs.get(ids[0]!)} and ${pubs.get(ids[1]!)}.` : "Pick two or three pubs for a new vote."} The guest list, time and notes stay here.</p>
+      <h2 id="guest-next-vote">Vote on the next pub</h2>
+      <p>{pair ? `${pubs.get(ids[0]!)} or ${pubs.get(ids[1]!)}.` : "Pick two or three pubs."}</p>
       {!pair ? <div className="planShortlist__options">
         {[...pubs].map(([id, name]) => (
           <label className="planShortlist__option" key={id}>
@@ -57,9 +57,9 @@ function GuestNextPlan({ stops }: { stops: PlanStopDTO[] }) {
           </label>
         ))}
       </div> : null}
-      {ids.length < 2 ? <Button disabled>Preview my vote</Button> : (
+      {ids.length < 2 ? <Button disabled>Preview vote</Button> : (
         <Button asChild>
-          <Link<string> prefetch={false} href={`/plan?shortlist=1&comparison=${encodeURIComponent(ids.join(","))}`}>Preview my vote</Link>
+          <Link<string> prefetch={false} href={`/plan?shortlist=1&comparison=${encodeURIComponent(ids.join(","))}`}>Preview vote</Link>
         </Button>
       )}
     </section>
@@ -74,9 +74,9 @@ export default function CompletedPlanUsualLot() {
   if (!crew || crew.sourcePlanId !== member.state.plan.id || crew.names.length < 2) return null;
 
   return (
-    <section className="lastCrewInvite" aria-label="Plan another night with your lot">
+    <section className="lastCrewInvite" aria-label="Plan another night with the same friends">
       <p className="lastCrewInvite__lede">
-        Same lot again: <strong>{crew.names.join(", ")}</strong>
+        Last time with <strong>{crew.names.join(", ")}</strong>
       </p>
       <Link
         href="/plan"
@@ -85,7 +85,7 @@ export default function CompletedPlanUsualLot() {
           trackEvent("next_night_committed", nextNightCommittedProps("completed_plan", crew));
         }}
       >
-        Plan another night with them
+        Plan another night
       </Link>
     </section>
   );

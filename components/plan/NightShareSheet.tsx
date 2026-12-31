@@ -67,14 +67,14 @@ export default function NightShareSheet({ title, heading, when, line, text, link
         }
         recordShare(surface, "whatsapp");
         trackEvent("plan_invite_sent", { channel: "whatsapp" });
-        onShared("Pick who gets it in WhatsApp.");
+        onShared("Choose who to send it to in WhatsApp.");
       } else {
         onCopyBusy?.(true);
         await copy();
-        if (!present.current && onCopyBusy) return onShared("Invite link copied.", true);
+        if (!present.current && onCopyBusy) return onShared("Link copied.", true);
         recordShare(surface, "copy");
         trackEvent("plan_invite_link_copied");
-        onShared("Invite link copied.");
+        onShared("Link copied.");
       }
     } catch {
       setFailed(channel === "copy" ? "Couldn’t copy the link. Try again." : "WhatsApp didn’t open. Copy the link instead.");

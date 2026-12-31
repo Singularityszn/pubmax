@@ -36,10 +36,10 @@ describe("PinPint menu servings", () => {
       const page = renderToStaticMarkup(createElement(DrinkPricesSection, { prices: { status: "ready", rows: [row] } }));
       for (const html of [page, menu]) {
         expect(html).toContain(drinkLabel);
-        expect(html).toContain(">Pint (assumed)<");
+        expect(html).toContain(">Pint<");
       }
       expect(menuBasketItems(row.venueId, [], drinks)).toMatchObject([
-        { serving: "Pint, assumed", unitPence: 600 },
+        { serving: "Pint", unitPence: 600 },
       ]);
       expect(row.servingSize).toBe("Not stated");
       expect(namedBundleMenuUpdates([row])).toEqual([]);
@@ -85,7 +85,7 @@ describe("operator menus recorded before the menu-only flag", () => {
     const page = renderToStaticMarkup(createElement(DrinkPricesSection, { prices: { status: "ready", rows: [beer] } }));
     for (const html of [page, menu]) {
       expect(html).toContain("£6.50");
-      expect(html).toContain(">pint (assumed)<");
+      expect(html).toContain(">Pint<");
     }
     const reported: PubPintRow = { name: "CRUZCAMPO", price: 6.2, receipt: { observedOn: "2026-11-01", publisher: null } };
     expect(pintsOutsideMenu([beer], [reported])).toEqual([reported]);

@@ -15,7 +15,7 @@ vi.mock("@/components/map/pubmap/MapPlannerPanel", () => {
 
 // A map panel whose chunk fails to load fails inside itself. The old bare
 // React.lazy cached the rejected import and threw it to app/error.tsx, which
-// replaced the whole map with "Spilled." (QA finding F03).
+// replaced the whole map with "We couldn’t load this page." (QA finding F03).
 
 function Ready({ word }: { word: string }) {
   return createElement("p", { "data-testid": "ready" }, word);

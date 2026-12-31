@@ -31,8 +31,8 @@ function SummaryLine({ draft, stops }: { draft: AskDraftProposal; stops: readonl
   const { pintsGbp, unpriced, walkMinutes, overLimit } = palDraftSummary(stops, draft.pintLimitGbp);
   if (draft.showPints === false) return (
     <div className="palDraftSummary">
-      {walkMinutes !== null ? <p>{walkMinutes} min walking in total</p> : null}
-      <p>We can’t check those prices on this route.</p>
+      {walkMinutes !== null ? <p>{walkMinutes} min walking</p> : null}
+      <p>Couldn’t check prices on this route.</p>
     </div>
   );
   const beer = BEERS.find(({ id }) => id === draft.beerId);
@@ -46,11 +46,11 @@ function SummaryLine({ draft, stops }: { draft: AskDraftProposal; stops: readonl
       {pintsGbp !== null || walkMinutes !== null ? (
         <p>
           {pintsGbp !== null ? <span><b>{formatGbp(pintsGbp)}</b> for one {beer?.label ?? "pint"} at each stop</span> : null}
-          {walkMinutes !== null ? <span><b>{walkMinutes} min</b> walking in total</span> : null}
+          {walkMinutes !== null ? <span><b>{walkMinutes} min</b> walking</span> : null}
         </p>
       ) : null}
       {routeBudgetPence !== null ? (
-        <p>{overBudget ? "This draft is over your" : "Plan will check your"} {formatGbp(routeBudgetPence / 100)} budget for the whole route.</p>
+        <p>{overBudget ? "This route is over your" : "Plan will check your"} {formatGbp(routeBudgetPence / 100)} budget for the whole route.</p>
       ) : null}
       {unpriced > 0 ? <p>{unpriced === 1 ? "1 stop has" : `${unpriced} stops have`} no price yet.</p> : null}
       {draft.pintLimitGbp !== undefined && overLimit > 0 ? (
@@ -113,7 +113,7 @@ export default function PalDraft({
     const previous = undoPalDraft(draft);
     if (!previous || requestRef.current) return;
     onRevise(previous);
-    setNotice({ tone: "status", message: "Your last draft is back." });
+    setNotice({ tone: "status", message: "Swap undone." });
     // Undo leaves with the last earlier draft, so focus moves on to the next action.
     if (!previous.history?.length) openRef.current?.focus();
   };
@@ -184,7 +184,7 @@ export default function PalDraft({
             }, owner);
             if (saved) return;
             event.preventDefault();
-            setNotice({ tone: "alert", message: "This device couldn't pass the draft to Plan. Try again." });
+            setNotice({ tone: "alert", message: "Couldn't open this in Plan. Try again." });
           }}
         >
           Open in Plan

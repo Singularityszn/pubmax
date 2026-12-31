@@ -11,8 +11,6 @@ import type { SignInAsk } from "@/lib/signInAsk";
 
 export type SignInReason = { ask: SignInAsk; title: string; lead: string };
 
-const ONCE = "You only sign in once.";
-
 function under(pathname: string, roots: readonly string[]): boolean {
   return roots.some((root) => pathname === root || pathname.startsWith(`${root}/`));
 }
@@ -21,20 +19,20 @@ function under(pathname: string, roots: readonly string[]): boolean {
 function pubReason(path: string, pubName: string | null): SignInReason | null {
   const pub = pubName || "this pub";
   if (safePubVisitReturnTo(path)) {
-    return { ask: "visit", title: `Keep ${pub} for later`, lead: "A free account adds it to your Want to Visit list. The list is public." };
+    return { ask: "visit", title: `Keep ${pub} for later`, lead: "It goes on your Want to visit list. Anyone can see that list." };
   }
   if (safePubSaveReturnTo(path)) {
-    return { ask: "save", title: `Save ${pub}`, lead: "Sign in or join free to keep this place on your profile." };
+    return { ask: "save", title: `Save ${pub}`, lead: "Saved pubs show on your profile." };
   }
   if (path.includes(`${PINT_DROP_SIGN_IN_RETURN_PARAM}=`) || safePintDropDoorReturnTo(path) || safePriceContributionReturnTo(path)) {
-    return { ask: "price", title: "Sign in to keep your prices", lead: "A free account lets you post your price. Pint prices earn points." };
+    return { ask: "price", title: "Sign in to log a price", lead: "Pint prices earn points." };
   }
   const section = pubSectionReturn(path);
   if (section === "board") {
-    return { ask: "menu", title: "Sign in to scan the menu", lead: `The prices you check go in under your name. ${ONCE}` };
+    return { ask: "menu", title: "Sign in to scan the menu", lead: "Prices you log show your handle." };
   }
   if (section === "rank") {
-    return { ask: "rank", title: "Sign in to rank this pub", lead: `Say which pub you preferred and build your own list. ${ONCE}` };
+    return { ask: "rank", title: "Sign in to rank this pub", lead: "Rank the pubs you've been to." };
   }
   return null;
 }
@@ -48,27 +46,27 @@ export function signInReason(from: string | null, pubName: string | null = null)
   const path = from?.startsWith("/") ? from : "";
   const pathname = path.split(/[?#]/, 1)[0] ?? "";
   if (isBusinessPath(pathname)) {
-    return { ask: "general", title: "Sign in to run your pub", lead: "Make an account, then tell us which pub you run." };
+    return { ask: "general", title: "Sign in to run your pub", lead: "Then tell us which pub you run." };
   }
   if (under(pathname, ["/pal"])) {
-    return { ask: "pal", title: "Sign in to ask Pal", lead: `Pal plans a crawl from listed prices. ${ONCE}` };
+    return { ask: "pal", title: "Sign in to ask Pal", lead: "Pal finds pubs and plans your night." };
   }
   const pub = pubReason(path, pubName);
   if (pub) return pub;
   if (isComparisonVotePath(path)) {
-    return { ask: "vote", title: "Sign in to host the vote", lead: "Check the pubs first. You choose when to share the link." };
+    return { ask: "vote", title: "Sign in to host the vote", lead: "You choose when to share the link." };
   }
   if (pathname === "/plan" && new URLSearchParams(path.split(/[?#]/)[1]).has("shortlist")) {
-    return { ask: "shortlist", title: "Sign in to make a shortlist", lead: "Pick up to three pubs. Your mates vote from the link you send." };
+    return { ask: "shortlist", title: "Sign in to make a shortlist", lead: "Choose up to three pubs. Friends vote from your link." };
   }
   if (under(pathname, ["/plan"])) {
     return { ask: "plan", title: "Sign in to keep your plan", lead: PLAN_ACCOUNT_LEAD };
   }
   if (under(pathname, ["/crawls", "/p"])) {
-    return { ask: "crawl", title: "Sign in to send your plan", lead: `Your mates get a link. They don't need the app. ${ONCE}` };
+    return { ask: "crawl", title: "Sign in to send your plan", lead: "Your friends get a link. They don't need the app." };
   }
   if (under(pathname, ["/social", "/u", "/messages", "/activity", "/add", "/rounds", "/profile"])) {
-    return { ask: "mates", title: "Sign in to see your mates", lead: `Pick a handle so mates can find you. ${ONCE}` };
+    return { ask: "mates", title: "Sign in to see your friends", lead: "Choose a handle so friends can find you." };
   }
-  return { ask: "general", title: "Make it yours", lead: "Keep your favourite pubs, drink prices and plans together." };
+  return { ask: "general", title: "Sign in", lead: "Save pubs, log prices and plan with friends." };
 }

@@ -139,8 +139,7 @@ export default async function PintIndexEditionPage({ params }: EditionPageProps)
             <h2 id="correctionsHeading" className="pintIndexSectionTitle">Corrections</h2>
             <p className="pintIndexSectionDek">
               This edition has been corrected {corrections.length === 1 ? "once" : `${corrections.length} times`}.
-              You are reading revision {revision}. Nothing was quietly swapped. Each
-              change is dated and named here.
+              This is revision {revision}.
             </p>
             <ol className="pintIndexProse">
               {corrections.map((correction) => (
@@ -175,9 +174,7 @@ export default async function PintIndexEditionPage({ params }: EditionPageProps)
           ) : (
             <>
               <p className="pintIndexSectionDek">
-                We took the last recorded price for a pint of beer at each venue that month.
-                If several prices shared the same date and time, we took the cheapest. We left out estimates.
-                Some boroughs have just a handful of prices.
+                We used the last pint price recorded at each pub that month. If several had the same date and time, we used the cheapest. Estimates are left out. Some boroughs have only a few prices.
               </p>
               <PintIndexLeagueTable
                 rows={rows}
@@ -194,10 +191,9 @@ export default async function PintIndexEditionPage({ params }: EditionPageProps)
             not carry one that does not. */}
         {summary.dearestPint ? (
           <section className="pintIndexSection" id="dearest" aria-labelledby="dearestHeading">
-            <h2 id="dearestHeading" className="pintIndexSectionTitle">The dearest end</h2>
+            <h2 id="dearestHeading" className="pintIndexSectionTitle">Dearest pints</h2>
             <p className="pintIndexSectionDek">
-              Here’s the highest price in each borough from the same sample.
-              The dearest pint came to{" "}
+              The highest price in each borough. The dearest pint was{" "}
               {formatPrice(summary.dearestPint.maxGbp)} at{" "}
               {summary.dearestPint.maxPubName}, {summary.dearestPint.name}.
             </p>
@@ -211,15 +207,15 @@ export default async function PintIndexEditionPage({ params }: EditionPageProps)
         ) : null}
 
         <section className="pintIndexSection" aria-labelledby="editionsHeading">
-          <h2 id="editionsHeading" className="pintIndexSectionTitle">Every dated edition</h2>
+          <h2 id="editionsHeading" className="pintIndexSectionTitle">Past months</h2>
           <p className="pintIndexSectionDek">
-            These figures stay put. If we make a correction, we list it here with the date.
+            These figures don’t change. Any correction is listed here with its date.
           </p>
           <PintIndexEditions editions={editions} current={month} />
         </section>
 
         <p className="pintIndexFootnote">
-          <Link href="/pint-index" className="listingLink">See the live index</Link>
+          <Link href="/pint-index" className="listingLink">See the latest index</Link>
         </p>
       </PintIndexScreen>
     </main>

@@ -84,7 +84,7 @@ describe("GET /api/mates-prices", () => {
     expect((await ask()).status).toBe(429);
   });
 
-  it("answers three dated facts, one per mate, newest first", async () => {
+  it("answers three dated facts, one per friend, newest first", async () => {
     for (const handle of ["mate_ann_28", "mate_bo_28", "mate_cy_28", "mate_di_28"]) {
       __seedMemoryOwnedProfile(handle, `user-${handle}`);
       await mutual(handle);
@@ -137,7 +137,7 @@ describe("GET /api/mates-prices", () => {
     expect(await (await ask()).json()).toEqual({ prices: [] });
   });
 
-  it("never names a mate beside a friends-only, anonymous or unpriced drop", async () => {
+  it("never names a friend beside a friends-only, anonymous or unpriced drop", async () => {
     __seedMemoryOwnedProfile("mate_ann_28", "user-ann");
     await mutual("mate_ann_28");
     addPintDrop(drop("friends", "mate_ann_28", 5.2, "2026-10-24T19:00:00.000Z", { visibility: "friends" }));
@@ -166,7 +166,7 @@ describe("readMatesPrices", () => {
     expect(listVenueDrops).not.toHaveBeenCalled();
   });
 
-  it("leaves out demo drops and a mate whose pair check does not answer mutual", async () => {
+  it("leaves out demo drops and a friend whose pair check does not answer mutual", async () => {
     const prices = await readMatesPrices(viewer, VENUE, {
       listMutuals: async () => ["@Mate_Ann_28", "mate_bo_28"],
       listVenueDrops: async () => [

@@ -181,7 +181,7 @@ export function useScreenWakeLock(enabled: boolean): ScreenWakeLockState {
     const manager = createWakeLockManager(
       navigator as WakeLockNavigatorLike,
       setActive,
-      () => setError("Could not keep screen awake. Try again."),
+      () => setError("Couldn't keep the screen on. Try again."),
     );
     managerRef.current = manager;
     const onVisibility = () => {

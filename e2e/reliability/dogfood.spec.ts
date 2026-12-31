@@ -114,8 +114,8 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await title.focus();
       await expect(title).toBeFocused();
       await expect(page.locator(".planComposer__lock")).toHaveCSS("position", "static");
-      await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
-      const saved = await capturedAction(page, "/api/plans", ownClientIp, () => page.getByRole("button", { name: "Lock it in" }).click());
+      await expect(page.getByRole("button", { name: "Save plan" })).toBeEnabled();
+      const saved = await capturedAction(page, "/api/plans", ownClientIp, () => page.getByRole("button", { name: "Save plan" }).click());
       const body = await contract(saved, 201, { plan: { plan: { id: uuid } }, role: "host", created: true });
       await expect(page).toHaveURL(new RegExp(`/plan/${body.plan.plan.id}`));
       await page.screenshot({ path: info.outputPath("saved-plan.png") });
@@ -160,24 +160,24 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await expect(guest.getByRole("heading", { level: 1, name: "You’re going", exact: true })).toBeVisible();
       await expect(guest.locator(".inviteRsvp__guest", { hasText: `@${guestHandle}` })).toHaveCount(1);
       await page.reload();
-      await expect(page.getByRole("region", { name: /Who.s in/ }).getByText(`@${guestHandle}`, { exact: false })).toBeVisible();
+      await expect(page.getByRole("region", { name: /Who.s coming/ }).getByText(`@${guestHandle}`, { exact: false })).toBeVisible();
     });
 
     await test.step("The host opens the saved crawl", async () => {
       await page.getByRole("link", { name: "Offer spare places", exact: true }).click();
       await page.getByRole("button", { name: "Preview in Vibes", exact: true }).click();
-      await page.getByLabel("Message for newcomers").fill("Three pubs and a catch-up.");
+      await page.getByRole("textbox", { name: "Message", exact: true }).fill("Three pubs and a catch-up.");
       await contract(await capturedAction(page, `/api/plans/${planId}/open-crew`, ownClientIp, () =>
         page.getByRole("button", { name: /^Post \d+ places? in Vibes$/ }).click()), 201, { crewId: uuid });
       await expect(page).toHaveURL(/\/social\/crews\/[a-f0-9-]{36}/);
-      const hostRoster = page.getByRole("region", { name: "Who is in" });
+      const hostRoster = page.getByRole("region", { name: /Who.s coming/ });
       const hostGuest = hostRoster.getByRole("listitem").filter({ hasText: `@${guestHandle}` });
       await expect(hostGuest).toBeVisible();
       await expect(hostGuest.getByText("In", { exact: true })).toBeVisible();
       await guest.goto(`/invite/${invite}`);
       await expect(guest).toHaveURL(/\/social\/crews\/[a-f0-9-]{36}/);
       await expect(guest.getByRole("heading", { level: 1, name: "You’re in", exact: true })).toBeVisible();
-      const guestRoster = guest.getByRole("region", { name: "Who is in" });
+      const guestRoster = guest.getByRole("region", { name: /Who.s coming/ });
       const guestEntry = guestRoster.getByRole("listitem").filter({ hasText: `@${guestHandle}` });
       await expect(guestEntry).toBeVisible();
       await expect(guestEntry.getByText("In", { exact: true })).toBeVisible();
@@ -194,7 +194,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await contract(await capturedAction(page, `/api/profiles/${guestHandle}/follow`, ownClientIp, () =>
         page.getByRole("button", { name: /Follow back/ }).first().click()), 200, { following: true });
       await guest.reload();
-      await expect(guest.locator(".followBtn")).toHaveText("Mates");
+      await expect(guest.locator(".followBtn")).toHaveText("Friends");
       await contract(await capturedAction(guest, "/api/messages", ownClientIp, () =>
         guest.getByRole("button", { name: "Message", exact: true }).click()), 200, { conversationId: expect.any(String) });
       await expect(guest).toHaveURL(/\/messages\/[a-f0-9-]+/);
@@ -213,7 +213,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await guest.goto("/social");
       await guest.getByRole("button", { name: "Write a post", exact: true }).click();
       const dialog = guest.getByRole("dialog", { name: "New post", exact: true });
-      await dialog.getByRole("textbox", { name: "Write post", exact: true }).fill("Three pubs with the smoke crew.");
+      await dialog.getByRole("textbox", { name: "Post", exact: true }).fill("Three pubs with the smoke crew.");
       const posted = await contract(await action(guest, "/api/social/posts", "POST", () =>
         dialog.getByRole("button", { name: "Post", exact: true }).click()), 201, {
         post: { id: uuid, body: "Three pubs with the smoke crew.", moderationState: "approved" },

@@ -4,7 +4,7 @@ import Screen from "@/components/ui/screen";
 export default function NotFound() {
   return (
     <main className="pageWrap">
-      <Screen title="This listing is no longer here" lede="It may have ended, or its time may not be listed."
+      <Screen title="Event not found" lede="It may have ended."
         primary={<Link href="/tonight">Back to Vibes</Link>} />
     </main>
   );

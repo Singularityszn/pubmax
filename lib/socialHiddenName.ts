@@ -5,7 +5,7 @@
 // table CHECK in migration 0303; the reading rule (who sees the handle) is
 // `socialPostDTO` in `lib/socialPosts.ts`.
 //
-// WHAT HIDING THE NAME MEANS. Readers see "a PUBMAXXER" instead of the handle,
+// WHAT HIDING THE NAME MEANS. Readers see "a visitor" instead of the handle,
 // with no avatar and no profile link. PUBMAXX still knows the author. A report
 // reaches the account, a block still works, and a moderator sees the handle.
 // The author makes this choice when posting and cannot change it by editing.
@@ -16,12 +16,12 @@ import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
 export const HIDDEN_NAME_AUTHOR_LABEL = ANON_HANDLE_LABEL;
 
 export const HIDDEN_NAME_PUBLIC_ONLY_MESSAGE =
-  "A post with your name hidden is public. Choose Public to post it.";
+  "Posts with a hidden name must be public. Choose Public.";
 
 /** The composer's switch and the line under it. */
 export const HIDDEN_NAME_TOGGLE_LABEL = "Hide my name on this post";
 export const HIDDEN_NAME_TOGGLE_HINT =
-  "People see “a PUBMAXXER”, not your handle. The post is public. We still know it's you, and the house rules still apply.";
+  `People see “${ANON_HANDLE_LABEL}”, not your handle. The post is public. We can still see it's you, and the house rules apply.`;
 
 /** Under the author line of a hidden-name post. */
 export const HIDDEN_NAME_OWN_LINE = "Your name is hidden on this post";
@@ -29,7 +29,7 @@ export const HIDDEN_NAME_READER_LINE = "Name hidden";
 
 /** "Why this post?" for a reader: there is no profile to mute from. */
 export const HIDDEN_NAME_CONTROL_LINE =
-  "The name is hidden, so there's no profile to mute. Report it if it breaks the house rules.";
+  "You can't mute a hidden name. Report the post if it breaks the house rules.";
 
 /**
  * The one shape rule for a hidden-name post, shared by create, edit and the

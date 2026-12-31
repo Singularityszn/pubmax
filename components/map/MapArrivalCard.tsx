@@ -73,7 +73,7 @@ export default function MapArrivalCard({
         {/* The visible half of a pair with the iOS purpose string. See
             docs/proof/mobile-app-design/STORE_READINESS.md. */}
         <p id={leadId} className="mapArrivalCardLead">
-          Location is used only while the map is open.
+          We use your location only while the map is open.
         </p>
       </div>
       <div className="mapArrivalCardActions">

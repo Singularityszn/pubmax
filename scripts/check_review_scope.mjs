@@ -225,6 +225,7 @@ export const REGENERATED_LANES = [
     inputs: [
       /^scripts\/build_historic_index\.mjs$/,
       /^public\/data\/heritage_cache\.json$/,
+      /^data\/heritage\/nhle_london_points\.json$/,
       /^public\/data\/pint_prices_app_dataset\.json$/,
       /^public\/data\/venue_id_aliases\.json$/,
       /^lib\/heritageLanguageGate\.mjs$/,

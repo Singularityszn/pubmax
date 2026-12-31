@@ -17,7 +17,7 @@ export default function VenueSectionTabs({
 }) {
   const { ref, faded } = useTrailingEdgeFade<HTMLDivElement>();
   return (
-    <div ref={ref} className="venueTabs" role="tablist" aria-label="Venue detail sections"
+    <div ref={ref} className="venueTabs" role="tablist" aria-label="Pub details"
       onScroll={onTabStripScroll} data-trailing-fade={faded ? "on" : "off"} data-sheet-lead>
       {tabs.map(({ key, label }) => (
         <TabButton

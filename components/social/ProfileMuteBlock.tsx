@@ -19,7 +19,7 @@ import { normalizeHandle } from "@/lib/profiles";
 type Relationship = { blocked: boolean; muted: boolean };
 type Kind = "mute" | "block";
 
-const FAILED = "Couldn't change that. Try again.";
+const FAILED = "Couldn't save that. Try again.";
 
 function parseRelationship(value: unknown): Relationship | null {
   if (!value || typeof value !== "object") return null;
@@ -99,8 +99,8 @@ export default function ProfileMuteBlock({
       <div className="profileMuteBlockBody">
         <p>
           {relationship.muted
-            ? `You've muted @${target}. You won't see their posts on Social.`
-            : `Mute @${target} and you won't see their posts on Social. They won't be told.`}
+            ? `You muted @${target}. You don't see their posts.`
+            : `Muting hides @${target}'s posts from you. They won't be told.`}
         </p>
         <button
           type="button"
@@ -112,8 +112,8 @@ export default function ProfileMuteBlock({
         </button>
         <p>
           {relationship.blocked
-            ? `You've blocked @${target}. You won't see each other's posts on Social.`
-            : `Block @${target} and you won't see each other's posts on Social, and they can't react to yours.`}
+            ? `You blocked @${target}. You don't see each other's posts.`
+            : `Blocking hides your posts from each other. @${target} can't react to yours.`}
         </p>
         {relationship.blocked ? (
           <button
@@ -141,7 +141,7 @@ export default function ProfileMuteBlock({
               disabled={busy !== null}
               onClick={() => setConfirmingBlock(false)}
             >
-              Keep them
+              Cancel
             </button>
           </span>
         ) : (

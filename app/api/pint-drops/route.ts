@@ -449,7 +449,7 @@ async function keyedReplay(request: Request, drop: PintDrop, photos: PintDropPho
   try {
     const prior = await pintDropsStore().findCreated(drop, photos);
     if (prior === "conflict") {
-      return publicApiError("That Pint Drop was already sent with other details.", "IDEMPOTENCY_CONFLICT", 409);
+      return publicApiError("You already sent that with other details.", "IDEMPOTENCY_CONFLICT", 409);
     }
     return prior ? await savedDropAnswer(request, drop, prior) : null;
   } catch (err) {
@@ -635,7 +635,7 @@ export async function POST(request: Request): Promise<Response> {
     );
   } catch (err) {
     if (err instanceof PintDropReplayConflictError) {
-      return publicApiError("That Pint Drop was already sent with other details.", "IDEMPOTENCY_CONFLICT", 409);
+      return publicApiError("You already sent that with other details.", "IDEMPOTENCY_CONFLICT", 409);
     }
     if (isPintDropDailyCapError(err)) {
       return publicApiError(DAILY_PRICE_CAP_REFUSAL, "CONFLICT", 409);

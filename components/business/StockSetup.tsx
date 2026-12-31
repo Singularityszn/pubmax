@@ -24,7 +24,7 @@ export default function StockSetup({ lines, ordersReady, pending, onClose, onCos
         <button type="button" className="businessLink" onClick={onClose}>Hide guide</button>
       </div>
       {pending ? <p>Check the saved stock below before you continue.</p> : !lines.length ? (
-        <p>1 of 3 · Paste your list from Excel or upload a CSV. You can check each line before saving.</p>
+        <p>1 of 3 · Paste your list from Excel or upload a CSV.</p>
       ) : missing.length ? (
         <>
           <p>2 of 3 · You’ve counted {lines.length - missing.length} of {lines.length} lines. Count full packs and tenths of an open pack.</p>
@@ -33,8 +33,8 @@ export default function StockSetup({ lines, ordersReady, pending, onClose, onCos
       ) : (
         <>
           <p>{ordersReady === undefined ? "Check your orders below." :
-            !ordersReady ? "Orders are not available yet. You can still count your stock." :
-            "3 of 3 · Check the packs below par and review earlier orders."}</p>
+            !ordersReady ? "Orders aren’t ready yet. You can still count your stock." :
+            "3 of 3 · Check what’s below par."}</p>
           {ordersReady ? <button type="button" className="businessLink" aria-controls={ORDERS_HEADING_ID} onClick={() => jump(ORDERS_HEADING_ID)}>Review orders</button> : null}
         </>
       )}

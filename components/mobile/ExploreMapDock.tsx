@@ -134,7 +134,7 @@ export default function ExploreMapDock({
                 {pin.price ? <span className="explorePinPrice">{pin.price}</span> : null}
                 <ChevronRight size={16} aria-hidden="true" />
               </button>
-              <button type="button" className="explorePinClose" aria-label="Dismiss selected pub" onClick={onDismissPin}>
+              <button type="button" className="explorePinClose" aria-label="Close pub" onClick={onDismissPin}>
                 <X size={20} aria-hidden="true" />
               </button>
               <PinActions pin={pin} onDismissPin={onDismissPin} key={pin.id ?? pin.linkedId ?? pin.name} />

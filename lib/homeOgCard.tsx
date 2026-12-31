@@ -40,8 +40,8 @@ function homeCardCoverage(figures: HomeCardFigures | null): string[] {
 }
 
 // The card keeps the landing page's h1 and uses the metadata's description.
-// No jokes beside the coverage figures (docs/VOICE.md, "Where the jokes live").
-const HOME_CARD_EYEBROW = "Nobody pays to rank";
+// No jokes beside the coverage figures (docs/VOICE.md, "Say it once, plainly").
+const HOME_CARD_EYEBROW = "No pub can pay to rank higher";
 
 // ImageResponse cannot read CSS variables. These are the default page's
 // colours from app/globals.css, including the light body surface remap.

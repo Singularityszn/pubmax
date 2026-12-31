@@ -68,8 +68,8 @@ test("completed Plan recap stays inside 320px viewport and explicit discard surv
     await page.getByRole("button", { name: "Show tonight's plan" }).click();
     const sheet = page.getByRole("dialog", { name: "Tonight's plan" });
     await expect(sheet).toBeVisible();
-    await sheet.getByRole("button", { name: "Review private recap" }).click();
-    await expect(sheet.getByText("Private recap preview")).toBeVisible();
+    await sheet.getByRole("button", { name: "Review recap" }).click();
+    await expect(sheet.getByText("Your recap")).toBeVisible();
     const box = await sheet.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.y).toBeGreaterThanOrEqual(0);
@@ -84,7 +84,7 @@ test("completed Plan recap stays inside 320px viewport and explicit discard surv
     await page.getByRole("dialog", { name: "Tonight's plan" }).getByRole("button", { name: "Discard recap" }).click();
     await page.goto("/tonight");
     await page.getByRole("button", { name: "Show tonight's plan" }).click();
-    await expect(page.getByRole("button", { name: "Review private recap" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Review recap" })).toHaveCount(0);
   } finally {
     await host.cleanup();
   }

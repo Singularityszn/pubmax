@@ -509,14 +509,14 @@ it.each([
     expect(container.textContent).not.toContain("Public pub");
     return;
   }
-  expect(container.textContent).toContain(new Set(ids).size === 1 ? "Plan a night at Public pub 0" : "Public pub 0 and Public pub 1");
+  expect(container.textContent).toContain(new Set(ids).size === 1 ? "Plan a night at Public pub 0" : "Public pub 0 or Public pub 1");
   expect(container.textContent).not.toMatch(/Private party|Private note/);
   expect(container.querySelector("a[href*='?']")?.getAttribute("href")).toBe(href);
   planSession.role = "host";
   await show();
   if (new Set(ids).size === 1) {
     expect(container.querySelector("a[href*='?']")?.getAttribute("href")).toBe(`/plan/${planId}?again=1`);
-    expect(container.textContent).toContain("Same time next week?");
+    expect(container.textContent).toContain("Plan it again");
   } else {
     expect(container.textContent).not.toContain("Public pub");
     expect(container.querySelector("a[href*='shortlist']")).toBeNull();

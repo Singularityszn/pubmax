@@ -45,7 +45,7 @@ describe("palDraftAttempts: keep all, then keep the first, then plan from the as
     expect(bodies.map((body) => body.anchor?.venueId)).toEqual(["venue-held"]);
     expect(bodies[0]?.anchor).toEqual(held);
     expect(palDraftOutcomeLine(draft, attempts[0]!.keeps, ["The Held Pub", "The Other Pub"]))
-      .toBe("Your chosen first pub stays first. The draft does not replace your choice.");
+      .toBe("Your first pub stays first.");
   });
 
   it.each([
@@ -76,7 +76,7 @@ describe("palDraftAttempts: keep all, then keep the first, then plan from the as
     });
     for (const line of [shown.conciergeNote, shown.routeStatus]) {
       expect(line).toContain(scarcity);
-      expect(line).not.toContain("Plan built one from your ask");
+      expect(line).not.toContain("We planned a new one");
     }
   });
 });

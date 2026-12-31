@@ -34,17 +34,14 @@ export default function Error({
       <div style={{ maxWidth: "34rem", textAlign: "center" }}>
         <h1
           style={{
-            margin: "0 0 14px",
+            margin: "0 0 28px",
             fontFamily: "var(--serif, Georgia, serif)",
             fontSize: "clamp(1.8rem, 4vw, 2.6rem)",
             lineHeight: 1.1,
           }}
         >
-          Spilled.
-        </h1>
-        <p style={{ margin: "0 0 28px", color: "var(--ink-soft)", lineHeight: 1.6 }}>
           We couldn’t load this page.
-        </p>
+        </h1>
         <div
           style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}
         >

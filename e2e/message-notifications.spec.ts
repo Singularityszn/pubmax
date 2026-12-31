@@ -86,10 +86,10 @@ test("a recipient can choose message alerts without enabling public broadcasts",
   await expect(page.getByRole("button", { name: "Message notifications", exact: true })).toBeVisible();
   await page.setViewportSize({ width: testInfo.project.name.includes("iphone") ? 390 : 1440, height: 900 });
   await page.getByRole("button", { name: "Message notifications", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Turn on message alerts", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Turn on notifications", exact: true })).toBeEnabled();
   expect(await page.evaluate(() => (window as unknown as { __permissionRequests: number }).__permissionRequests)).toBe(0);
-  await page.getByRole("button", { name: "Turn on message alerts", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Turn off alerts on all devices", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Turn on notifications", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Turn off on all devices", exact: true })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { __permissionRequests: number }).__permissionRequests)).toBe(1);
   expect(actions).toEqual(["restore", "subscribe", "preferences"]);
   expect(preferences.preview).toBe(false);
@@ -98,13 +98,13 @@ test("a recipient can choose message alerts without enabling public broadcasts",
   for (const theme of ["light", "dark"] as const) {
     if (await page.locator("html").getAttribute("data-theme") !== theme) {
       await (await openHeaderThemeControl(page)).click();
-      await expect(page.getByRole("region", { name: "Message alerts", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("region", { name: "Message notifications", exact: true })).toHaveCount(0);
       await page.getByRole("button", { name: "Message notifications", exact: true }).click();
-      await expect(page.getByRole("region", { name: "Message alerts", exact: true })).toHaveAttribute("aria-busy", "false");
+      await expect(page.getByRole("region", { name: "Message notifications", exact: true })).toHaveAttribute("aria-busy", "false");
     }
     for (const width of [390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      const panel = page.getByRole("region", { name: "Message alerts", exact: true });
+      const panel = page.getByRole("region", { name: "Message notifications", exact: true });
       await expect(panel).toBeVisible();
       await expect.poll(() => panel.evaluate((element) => {
         const bounds = element.getBoundingClientRect();
@@ -117,26 +117,26 @@ test("a recipient can choose message alerts without enabling public broadcasts",
   await preview.focus();
   await expect(preview).toBeFocused();
   await preview.press("Space");
-  await expect(page.getByRole("region", { name: "Message alerts", exact: true })).toHaveAttribute("aria-busy", "true");
-  await expect(page.getByText("Could not confirm your change. Check the setting and try again.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Message notifications", exact: true })).toHaveAttribute("aria-busy", "true");
+  await expect(page.getByText("Couldn’t save that. Check the setting and try again.", { exact: true })).toBeVisible();
   await expect(preview).toBeChecked();
   await expect(preview).toBeFocused();
   await preview.uncheck();
   await expect.poll(() => preferences.preview).toBe(false);
-  await expect(page.getByRole("region", { name: "Message alerts", exact: true })).toHaveAttribute("aria-busy", "false");
-  const disable = page.getByRole("button", { name: "Turn off alerts on all devices", exact: true });
+  await expect(page.getByRole("region", { name: "Message notifications", exact: true })).toHaveAttribute("aria-busy", "false");
+  const disable = page.getByRole("button", { name: "Turn off on all devices", exact: true });
   await disable.focus();
   await disable.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
   await expect(preview).toBeFocused();
   preferences.registered = false;
   await page.getByRole("button", { name: "Message notifications", exact: true }).click();
   await page.getByRole("button", { name: "Message notifications", exact: true }).click();
-  const activate = page.getByRole("button", { name: "Turn on alerts on this device", exact: true });
+  const activate = page.getByRole("button", { name: "Turn on for this device", exact: true });
   await expect(activate).toBeVisible();
   stallNextSave = true;
   loseBindingOnSave = true;
   await activate.click();
-  await expect(page.getByText("Could not confirm your change. Check the setting and try again.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Couldn’t save that. Check the setting and try again.", { exact: true })).toBeVisible();
   await expect(activate).toBeVisible();
   expect(preferences.registered).toBe(false);
   await disable.click();

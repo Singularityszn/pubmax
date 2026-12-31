@@ -155,7 +155,7 @@ export function StockCount({ till, counts, onTap, onRetry, reloading, around, or
         })}
       </ul>
     </section>
-    {orders(reloading ? "" : conflicted ? `Remove duplicate lines or reduce the list to ${STOCK_LINES_MAX} lines before ordering.`
+    {orders(reloading ? "" : conflicted ? `Remove repeated lines, or cut the list to ${STOCK_LINES_MAX} lines, before ordering.`
       : outstanding ? "Save all counts before ordering." : null)}
     </>
   );

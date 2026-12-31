@@ -28,12 +28,14 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { Mic, MicOff, Send } from "lucide-react";
+import PalVoiceHearButton from "@/components/pubpal/PalVoiceHearButton";
 import PalVoiceBar, { useOnMapRef, usePalVoiceEngaged } from "@/components/pubpal/PalVoiceBar";
 import PalVoiceMeter, { type PalVoiceMeterMode } from "@/components/pubpal/PalVoiceMeter";
 import PalVoiceFace from "@/components/pubpal/PalVoiceFace";
 import PalVoiceTranscript from "@/components/pubpal/PalVoiceTranscript";
 import PalVoiceCountdown from "@/components/pubpal/PalVoiceCountdown";
 import PalVoiceAllowance from "@/components/pubpal/PalVoiceAllowance";
+import { claimPalVoiceAudio, holdPalVoiceAudio, lendPalVoiceAudio, releasePalVoiceAudio, usePalVoiceSilenced } from "@/components/pubpal/palVoiceAudioUnlock";
 import { playPalVoiceSound } from "@/components/pubpal/palVoiceSounds";
 import { usePageLeft } from "@/components/pubpal/usePageLeft";
 import { usePalFocusedCard, usePalPickSpeech } from "@/components/pubpal/usePalPickSpeech";
@@ -312,7 +314,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
     const current = readOwnedActivePlan(getCurrentUserId());
     if (!current || current.id !== plan.id || !isPlanActiveNow(current, Date.now())) return;
     const next = palNextStop(palNightStopsFrom(body), current.stopIndex);
-    if (next) openMapRef.current(next.href, `Opening ${next.venueName}, your next stop`);
+    if (next) openMapRef.current(next.href, `Opening ${next.venueName}`);
     else openMapRef.current();
   }, [getCurrentUserId]);
   const nightIsOnRef = useRef(nightIsOn);
@@ -389,6 +391,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
   const finalizeSession = useCallback(async (attempt: VoiceSessionAttempt) => {
     if (activeAttemptRef.current === attempt) {
       setSessionActive(false);
+      releasePalVoiceAudio();
       if (attempt.ended === null) resetPalMap();
       currentToolCalls.current.clear();
       // A map the call was still opening stays closed once the call ends.
@@ -480,6 +483,8 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
       chime?.stop?.();
       return;
     }
+    holdPalVoiceAudio();
+    claimPalVoiceAudio();
     const stopStartChime = chime ? chime.stop : playPalVoiceSound("start");
     if (!resume) {
       setEnded(null);
@@ -578,6 +583,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
         if (grant.conversationId) conversationIdRef.current = grant.conversationId;
         attempt.stopStartChime?.();
         attempt.sdkSessionStarted = true;
+        lendPalVoiceAudio();
         startSession({
           signedUrl: grant.signedUrl,
           connectionType: "websocket",
@@ -591,6 +597,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
           onStatusChange: ({ status: next }) => {
             if (next !== "connected" && next !== "disconnected") return;
             attempt.microphone.reportStartupFinished();
+            if (activeAttemptRef.current === attempt) releasePalVoiceAudio();
           },
           onMessage: ({ role, message, event_id }) => {
             if (!ownsAttempt(attempt)) return;
@@ -818,6 +825,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
   };
 
   const live = status === "connected";
+  const silenced = usePalVoiceSilenced(live);
   const meterMode = palVoiceMeterMode(voiceConnecting, live, isSpeaking);
   const faceState = palVoiceFaceState(voiceConnecting, live, isSpeaking, awaitingPal);
 
@@ -837,7 +845,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
   if (!panel) {
     return (
       <PalVoiceBar palName={palName} appearance={appearance} genome={genome} lines={lines}
-        pick={focusedPick} error={error} live={live} speaking={isSpeaking} starting={voiceConnecting} ended={ended} callEndsAt={callEndsAt}
+        pick={focusedPick} error={error} live={live} silenced={silenced} speaking={isSpeaking} starting={voiceConnecting} ended={ended} callEndsAt={callEndsAt}
         onEnd={stopCurrentAttempt} onCarryOn={() => { void start(undefined, true); }}
         onClose={() => { setEnded(null); setError(null); }} />
     );
@@ -878,9 +886,10 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
             onMemoryChange?.();
             if (liveRef.current) sendContextualUpdate?.(`The person confirmed the app's memory card: ${value}. The app completed the requested memory change.`);
           }} />)}
-        <p className="palChatProposalNote">A saved memory goes with each Pub Pal chat to ElevenLabs, which answers it. You can delete it on your Pal page.</p>
+        <p className="palChatProposalNote">Saved memories are sent with each voice chat to ElevenLabs, which answers it. You can delete them on your Pal page.</p>
       </section> : null}
       <div className="palVoiceActions">
+        {silenced && <PalVoiceHearButton palName={palName} />}
         {status === "connected" ? (
           <button type="button" onClick={stopCurrentAttempt}>
             <MicOff size={16} /> End
@@ -892,17 +901,17 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
             aria-busy={isStarting}
             onClick={() => { void start(undefined, ended !== null); }}
           >
-            <Mic size={16} /> {isStarting ? "Starting" : ended ? "Carry on" : "Start voice chat"}
+            <Mic size={16} /> {isStarting ? "Starting" : ended ? "Continue" : "Start voice chat"}
           </button>
         )}
         {voiceConnecting && (
-          <button type="button" aria-label="Cancel voice startup" onClick={stopCurrentAttempt}>
+          <button type="button" aria-label="Cancel voice" onClick={stopCurrentAttempt}>
             Cancel
           </button>
         )}
         {(voiceConnecting || error) && (
           <Link<string> className="palVoiceWriteLink" href={text.trim() ? palWrittenAskHref(text.trim()) : "/pal/chat"} prefetch={false} onNavigate={stopCurrentAttempt}>
-            <Send size={16} aria-hidden="true" /> Ask in writing
+            <Send size={16} aria-hidden="true" /> Type instead
           </Link>
         )}
         <label>
@@ -912,7 +921,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
             onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => { if (event.key === "Enter") send(); }}
             maxLength={500}
-            placeholder="Or type the night you want…"
+            placeholder="Or type here…"
           />
           <button
             type="button"
@@ -930,11 +939,11 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
         <PalVoiceAllowance key={`${ownerId}:${accountRevision}`} />
       )}
       {usingFallbackVoice && (voiceConnecting || status === "connected") && (
-        <p className="palVoiceHint" role="status">Your chosen voice isn&apos;t available. Using your Pal&apos;s default voice.</p>
+        <p className="palVoiceHint" role="status">Your voice isn&apos;t available, so Pal is using its default voice.</p>
       )}
       {error && <p className="palVoiceError" role="alert">{error}</p>}
       <p className="palVoicePrivacy">
-        No audio or transcript becomes a memory. The Pal can suggest facts, and you approve each one.
+        Audio and transcripts are never saved as memories. Pal can suggest facts and you approve each one.
       </p>
     </div>,
     panel,

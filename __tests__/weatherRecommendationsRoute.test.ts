@@ -174,7 +174,7 @@ describe("POST /api/weather-recommendations", () => {
       ok: false,
       body: {
         status: "sign_in_required",
-        error: "Sign in to contribute.",
+        error: "Sign in first.",
       },
       httpStatus: 401,
     };
@@ -191,7 +191,7 @@ describe("POST /api/weather-recommendations", () => {
     expect(rejected.status).toBe(401);
     expect(await rejected.json()).toMatchObject({
       status: "sign_in_required",
-      error: "Sign in to contribute.",
+      error: "Sign in first.",
     });
     expect(
       await memoryWeatherRecommendationStore.countForContributor("legacy_writer"),

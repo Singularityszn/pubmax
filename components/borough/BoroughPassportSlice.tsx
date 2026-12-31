@@ -82,15 +82,6 @@ export default function BoroughPassportSlice({ boroughName, venueIds }: BoroughP
       <h2 id="boroughPassportHeading" className="listingSectionTitle">
         {identityLoading ? "Borough passport" : `Your ${boroughName} passport`}
       </h2>
-      <p className="listingSectionDek">
-        {identityLoading ? (
-          <span className="boroughPassportSkeleton boroughPassportSkeletonCopy" aria-hidden="true" />
-        ) : (
-          <>
-            Pubs logged, drinks tried, and pints stamped in {boroughName} for @{handle}.
-          </>
-        )}
-      </p>
       <dl className="boroughPassportGrid" aria-label={`Passport stats for ${boroughName}`}>
         <div className="boroughPassportStat">
           <dt>Pubs visited</dt>
@@ -133,13 +124,13 @@ export default function BoroughPassportSlice({ boroughName, venueIds }: BoroughP
           ) : null}
           {/* eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference */}
           <Link href={handle ? `/u/${encodeURIComponent(handle)}` : "/u/you"}>
-            Open full passport
+            Open Pint Passport
           </Link>
         </p>
       ) : handle ? (
         <p className="boroughPassportFoot">
-          Nothing stamped in {boroughName} yet.{" "}
-          <Link prefetch={false} href={`/map?q=${encodeURIComponent(boroughName)}`}>Log a pint on the map</Link>
+          No visits in {boroughName} yet.{" "}
+          <Link prefetch={false} href={`/map?q=${encodeURIComponent(boroughName)}`}>Log a price on the map</Link>
         </p>
       ) : null}
     </section>

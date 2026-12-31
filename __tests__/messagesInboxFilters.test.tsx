@@ -41,7 +41,7 @@ async function mount(): Promise<void> {
   await act(async () => root.render(createElement(MessagesInboxClient)));
 }
 async function search(query: string): Promise<void> {
-  const input = host.querySelector<HTMLInputElement>('input[aria-label="Search conversations"]')!;
+  const input = host.querySelector<HTMLInputElement>('input[aria-label="Search chats"]')!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, query);
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -152,7 +152,7 @@ describe("message inbox filters", () => {
     fixture.request.mockImplementation(() => Promise.resolve(Response.json({ conversations: [{ id: "bob-new", otherHandle: "erin", lastBody: "Hi", unread: 0 }] })));
     await mount();
     expect(names()).toEqual(["/messages/bob-new"]);
-    expect(host.querySelector<HTMLInputElement>('input[aria-label="Search conversations"]')!.value).toBe("");
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Search chats"]')!.value).toBe("");
     const selected = host.querySelector('button[aria-pressed="true"]');
     expect(selected?.textContent).toBe("All");
   });
@@ -166,7 +166,7 @@ describe("message inbox filters", () => {
     await mount();
     await choose("Unread");
     expect(host.textContent).toContain("Some unread counts couldn't be checked.");
-    expect(host.textContent).not.toContain("You're up to date.");
+    expect(host.textContent).not.toContain("No new requests");
     await choose("Show all chats");
     expect(names()).toEqual(["/messages/unknown"]);
   });

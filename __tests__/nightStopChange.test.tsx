@@ -113,7 +113,7 @@ it("changes only the next stop, once, after the host confirms", async () => {
 it("keeps the route when the host cancels, and gives a guest no way to change it", async () => {
   await open("host");
   await askForPub();
-  await act(async () => button("Keep current route")!.click());
+  await act(async () => button("Keep route")!.click());
   expect(host.querySelector(".nightCrawl__heroName")?.textContent).toBe("Second Arms");
   await act(async () => writePlanCapability(planId, { token: "guest-seat", role: "guest", collaborationAuthorized: true }));
   await settle(() => expect(button("Ask Pub Pal")).toBeUndefined());
@@ -127,7 +127,7 @@ it("saves nothing over a newer route and shows that route", async () => {
   server = { ...saved, plan: { ...saved.plan, routeRevision: 4 }, stops: [saved.stops[0]!, pub("fifth", "Fifth Arms", 1), saved.stops[2]!] };
   await act(async () => button("Change stop")!.click());
   await settle(() => expect(host.querySelector(".nightCrawl__heroName")?.textContent).toBe("Fifth Arms"));
-  await settle(() => expect(host.textContent).toContain("Nothing was saved"));
+  await settle(() => expect(host.textContent).toContain("Yours wasn't saved"));
   expect(server.stops[1]!.venueId).toBe("fifth");
 });
 

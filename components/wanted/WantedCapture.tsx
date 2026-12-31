@@ -101,7 +101,7 @@ export default function WantedCapture({
           venueKind: wanted.venueKind,
           hasSourceUrl: Boolean(wanted.sourceUrl),
         });
-        setStatus(`Saved ${wanted.venueName} for this session.`);
+        setStatus(`Saved ${wanted.venueName} on this device.`);
         setPaste("");
         setNote("");
         setResolve(null);
@@ -122,7 +122,7 @@ export default function WantedCapture({
       }, { requiresIdentity: true });
       const body = (await res.json().catch(() => null)) as { wanted?: WantedDTO; error?: unknown; status?: string } | null;
       if (!body) {
-        setStatus("Could not save that pub.");
+        setStatus("Couldn't save that pub. Try again.");
         return;
       }
       if (!res.ok || !body.wanted) {
@@ -132,7 +132,7 @@ export default function WantedCapture({
         } else if (body.status === "sign_in_required") {
           setStatus("Sign in to save a pub to try.");
         } else {
-          setStatus(errorMessageFrom(body, "Could not save that pub."));
+          setStatus(errorMessageFrom(body, "Couldn't save that pub. Try again."));
         }
         return;
       }
@@ -140,13 +140,13 @@ export default function WantedCapture({
         venueKind: body.wanted.venueKind,
         hasSourceUrl: Boolean(body.wanted.sourceUrl),
       });
-      setStatus(`Saved ${body.wanted.venueName} for a night.`);
+      setStatus(`Saved ${body.wanted.venueName}.`);
       setPaste("");
       setNote("");
       setResolve(null);
       onSaved?.(body.wanted);
     } catch {
-      setStatus("Could not save that pub.");
+      setStatus("Couldn't save that pub. Try again.");
     } finally {
       setBusy(false);
     }
@@ -168,7 +168,7 @@ export default function WantedCapture({
           venueKind: wanted.venueKind,
           hasSourceUrl: Boolean(wanted.sourceUrl),
         });
-        setStatus("Saved here as still matching. Add a pub name when you know it.");
+        setStatus("Saved. Add the pub name when you know it.");
         setPaste("");
         setNote("");
         setResolve(null);
@@ -187,7 +187,7 @@ export default function WantedCapture({
       }, { requiresIdentity: true });
       const body = (await res.json().catch(() => null)) as { wanted?: WantedDTO; error?: unknown; status?: string } | null;
       if (!body) {
-        setStatus("Could not save that paste.");
+        setStatus("Couldn't save that. Try again.");
         return;
       }
       if (!res.ok || !body.wanted) {
@@ -197,7 +197,7 @@ export default function WantedCapture({
         } else if (body.status === "sign_in_required") {
           setStatus("Sign in to save a pub to try.");
         } else {
-          setStatus(errorMessageFrom(body, "Could not save that paste."));
+          setStatus(errorMessageFrom(body, "Couldn't save that. Try again."));
         }
         return;
       }
@@ -205,13 +205,13 @@ export default function WantedCapture({
         venueKind: "pending",
         hasSourceUrl: Boolean(body.wanted.sourceUrl),
       });
-      setStatus("Saved as still matching. Add a pub name when you know it.");
+      setStatus("Saved. Add the pub name when you know it.");
       setPaste("");
       setNote("");
       setResolve(null);
       onSaved?.(body.wanted);
     } catch {
-      setStatus("Could not save that paste.");
+      setStatus("Couldn't save that. Try again.");
     } finally {
       setBusy(false);
     }
@@ -255,19 +255,19 @@ export default function WantedCapture({
         sourcePlatform?: WantedResolveResult["sourcePlatform"];
       } | null;
       if (!body) {
-        setStatus("Could not resolve that paste.");
+        setStatus("Couldn't find that pub. Try again.");
         return;
       }
       if (!res.ok) {
         if (body.status === "sign_in_required") {
           setStatus("Sign in to save a pub to try.");
         } else {
-          setStatus(errorMessageFrom(body, "Could not resolve that paste."));
+          setStatus(errorMessageFrom(body, "Couldn't find that pub. Try again."));
         }
         return;
       }
       if (!Array.isArray(body.candidates)) {
-        setStatus("Could not resolve that paste.");
+        setStatus("Couldn't find that pub. Try again.");
         return;
       }
       const resolved: WantedResolveResult = {
@@ -282,15 +282,15 @@ export default function WantedCapture({
         setResolve(resolved);
         setStatus(
           resolved.sourceUrl && !resolved.query
-            ? "We keep the link so you know where it came from, and we never fetch Instagram or TikTok. Add a pub name, or save it as still matching."
-            : "No match yet. Save as still matching, or try another name.",
+            ? "We can't read Instagram or TikTok links. Add the pub name, or save the link."
+            : "No match. Try another name, or save it anyway.",
         );
         return;
       }
       setResolve(resolved);
-      setStatus("Confirm the pub below.");
+      setStatus("Is it one of these?");
     } catch {
-      setStatus("Could not resolve that paste.");
+      setStatus("Couldn't find that pub. Try again.");
     } finally {
       setBusy(false);
     }
@@ -308,7 +308,7 @@ export default function WantedCapture({
           className="wantedCapture__input"
           value={paste}
           onInput={(event) => setPaste(event.currentTarget.value)}
-          placeholder="Pub name, or a link you saved"
+          placeholder="Pub name or link"
           maxLength={500}
           disabled={busy}
         />
@@ -368,7 +368,7 @@ export default function WantedCapture({
           disabled={busy}
           onClick={() => void savePending(resolve.rawPaste || paste, resolve.sourceUrl)}
         >
-          Save as still matching
+          Save anyway
         </button>
       ) : null}
       {resolve && resolve.candidates.length === 0 && resolve.query ? (

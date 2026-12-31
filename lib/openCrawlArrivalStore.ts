@@ -40,7 +40,7 @@ export const openCrawlPlanSeats: OpenCrawlPlanSeats = {
 };
 
 function notFound(): never {
-  throw new SocialCrewStoreError("NOT_FOUND", 404, "Social Crew not found.");
+  throw new SocialCrewStoreError("NOT_FOUND", 404, "Crawl not found.");
 }
 
 function arrivalContext(snapshot: unknown, crewId: string, actor: SocialPostActor) {
@@ -106,6 +106,6 @@ export async function markOpenCrawlArrival(
     return { here: true as const, crewArrived: planCrewArrivedReceipts({ ...projected.plan, crew }) };
   } catch (error) {
     if (error instanceof SocialCrewStoreError) throw error;
-    throw new SocialCrewStoreError("UNAVAILABLE", 503, "Social Crew is unavailable right now.");
+    throw new SocialCrewStoreError("UNAVAILABLE", 503, "This crawl isn't loading. Try again.");
   }
 }

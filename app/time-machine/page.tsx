@@ -27,9 +27,9 @@ import "./time-machine.css";
 // ./opengraph-image reads the same year. No sign-in anywhere on this page.
 
 const PAGE_PATH = "/time-machine";
-const PAGE_TITLE = "Pint price time machine";
+const PAGE_TITLE = "Old pint prices";
 const PAGE_DESCRIPTION =
-  "Pick a year and see what a pint cost at London pubs that year.";
+  "Pick a year to see what a pint cost in London pubs.";
 
 type PageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -43,7 +43,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
       ? `${timeMachineShareText(year, rowsForYear(data, year).length)}. ${PAGE_DESCRIPTION}`
       : PAGE_DESCRIPTION;
   const image = year !== null ? `${PAGE_PATH}/opengraph-image?year=${year}` : `${PAGE_PATH}/opengraph-image`;
-  const alt = year !== null ? `Pint prices in ${year}. PUBMAXX` : "Pint price time machine. PUBMAXX";
+  const alt = year !== null ? `Pint prices in ${year}. PUBMAXX` : "Old pint prices. PUBMAXX";
   return {
     title: PAGE_TITLE,
     description,
@@ -82,7 +82,7 @@ export default async function TimeMachinePage({ searchParams }: PageProps) {
           {data && year !== null ? (
             <TimeMachineClient data={data} initialYear={year} />
           ) : (
-            <p className="tmEmpty">The price history file could not be read, so there is no year to show.</p>
+            <p className="tmEmpty">Couldn’t load old prices. Try again.</p>
           )}
           <p className="tmFoot">
             <Link href="/historic" className="listingLink">

@@ -96,7 +96,7 @@ export async function postRating(input: {
     error?: string;
   };
   if (!res.ok || !body.summary) {
-    throw new Error(errorMessageFrom(body, "Couldn't save your rating just now."));
+    throw new Error(errorMessageFrom(body, "Couldn't save your rating. Try again."));
   }
   return body.summary;
 }

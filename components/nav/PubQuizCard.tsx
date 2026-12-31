@@ -9,7 +9,7 @@ import type { PubQuizQuestion } from "@/lib/pubQuiz";
 export default function PubQuizCard({ quiz }: { quiz: PubQuizQuestion }) {
   return (
     <section className="pubQuizCard" aria-labelledby="pub-quiz-heading">
-      <h2 id="pub-quiz-heading" className="pubQuizCardHeading">Pub quiz while you wait</h2>
+      <h2 id="pub-quiz-heading" className="pubQuizCardHeading">Pub quiz</h2>
       <p className="pubQuizCardQuestion">{quiz.question}</p>
       <ul className="pubQuizCardOptions">
         {quiz.options.map((option) => (

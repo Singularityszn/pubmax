@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { CHEAPEST_PINT_PUBLISHER } from "../../lib/areaEstimateSamples.mjs";
 import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
-import { BRANCH_LISTINGS, branchMenuRows } from "@/lib/harvest/branchMenuListings";
+import { BRANCH_LISTINGS, branchMenuRows, guestAleRows } from "@/lib/harvest/branchMenuListings";
 import { DIRECTORY_LISTINGS, directoryPriceRows } from "@/lib/harvest/directoryListings";
 import { PINT_PAGES, pintPageListings } from "@/lib/harvest/pintPageListings";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID, guinndexFacts } from "@/lib/harvest/guinndex";
@@ -47,7 +47,15 @@ export function readListingPacks() {
       if (existsSync(pages)) pack.rows = guinndexFacts(pack, read(pages)).map(({ fact }) => fact);
     }
     if (listing === PINT_PAGES) return { listing, rows: pintPageListings(pack) };
-    if (branchMenu) return { listing, rows: branchMenuRows(pack, listing.sourceId) };
+    if (branchMenu) {
+      const rows = branchMenuRows(pack, listing.sourceId);
+      if (listing.sourceId === "pintchecker-uk") {
+        const rates = read(path.join(ROOT, "data/pintchecker_guest_rates.json"));
+        const directory = read(path.join(ROOT, "public/data/wetherspoons/pubs.json"));
+        rows.push(...guestAleRows(pack, rates, directory.pubs));
+      }
+      return { listing, rows };
+    }
     if (directory) return { listing, rows: directoryPriceRows(pack, listing.sourceId) };
     const gapFile = supplement && path.join(ROOT, "data/uk_prices", supplement);
     const rows = gapFile && existsSync(gapFile) && pack.sourceId === listing.sourceId

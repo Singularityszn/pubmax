@@ -150,7 +150,7 @@ test("a failed check after leaving the page keeps the open password form and wha
   });
   await (await refused).finished();
   await page.evaluate(() => new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted))));
-  await expect(page.getByText("Your profile could not load")).toHaveCount(0);
+  await expect(page.getByText("Couldn’t load your profile")).toHaveCount(0);
   await expect(password).toHaveValue("Pubmaxx1!");
   await capturePage(page, { path: `${process.env.PW_SHOTS ?? test.info().outputDir}/password-back.png` });
 });

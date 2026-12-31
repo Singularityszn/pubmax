@@ -40,8 +40,8 @@ import AddPageShell from "./AddPageShell";
 import "./add.css";
 
 export const metadata: Metadata = {
-  title: "Add to your lot",
-  description: "Add a friend to your lot on PUBMAXX.",
+  title: "Add a friend",
+  description: "Add a friend on PUBMAXX.",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

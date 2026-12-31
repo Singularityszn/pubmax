@@ -38,10 +38,10 @@ export default function DrinkBudgetSheet({ lane, drink, maxPence, currency, read
       <legend>Show {drink} prices up to your limit.</legend>
       {status === "degraded" ? (
         <div className="drinkBudgetFailed">
-          <p role="status">We could not read the {drink} prices just now.</p>
+          <p role="status">Couldn&apos;t load {drink} prices.</p>
           {onRetry ? <Button type="button" variant="secondary" onClick={onRetry}>Retry</Button> : null}
         </div>
-      ) : noPrices ? <p role="status">No {drink} prices in this view. Move the map to look somewhere else.</p> : null}
+      ) : noPrices ? <p role="status">No {drink} prices here. Move the map.</p> : null}
       {[null, ...drinkBudgetChoices(lane, maxPence)].map((limit) => (
         <label key={limit ?? "any"} className="drinkBudgetRow">
           <input type="radio" name="drink-budget" checked={maxPence === limit} onChange={() => onChange(limit)}

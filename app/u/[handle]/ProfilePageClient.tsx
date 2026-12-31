@@ -224,7 +224,7 @@ export function profileClaimOfferVisible({
 export function ProfileClaimOffer({ onClaim }: { onClaim: () => void }) {
   return (
     <button type="button" className="profileClaimBtn" data-primary-action="" onClick={onClaim}>
-      Claim this handle
+      Choose this handle
     </button>
   );
 }
@@ -263,7 +263,7 @@ function ProfileFollowBoundary({
   if (!viewerHandle) {
     return (
       <Link className="profileFollowSignIn" data-primary-action="" href="/u/you#account-settings">
-        Claim a handle to follow
+        Choose a handle to follow
       </Link>
     );
   }
@@ -306,10 +306,9 @@ function YouSignedOutSurface({
       <div className="youIdentityAvatar" aria-hidden="true">PXX</div>
       <div>
         <h1 id="you-title">Your profile</h1>
-        <p>Save pubs and share plans with friends.</p>
         {nightMemoriesInvite ? (
           <p className="youMemoriesInvite" role="status">
-            Memories need a handle. Claim yours to keep them.
+            Choose a handle to save nights.
           </p>
         ) : null}
       </div>
@@ -323,7 +322,7 @@ function YouSignedOutSurface({
           (`.siteNavBar .authUser:not(.authUserNav)`). This is the door /social and /messages
           already open. */}
       <div className="youIdentityActions">
-        <Link<string> href={YOU_SIGN_IN_HREF} data-primary-action="">Claim your @handle</Link>
+        <Link<string> href={YOU_SIGN_IN_HREF} data-primary-action="">Sign in</Link>
         <Link prefetch={false} href="/pal">Pub Pal</Link>
       </div>
     </section>
@@ -357,11 +356,9 @@ function EmptyProfileTimeline() {
   return (
     <EmptyState
       className="profileMomentsEmpty"
-      title="A good night deserves a place here."
-      action={<MapDoorLink door="/map?log=1">Log a pint</MapDoorLink>}
-    >
-      Your pints, photos and pub stories will fill this space.
-    </EmptyState>
+      title="No prices logged yet."
+      action={<MapDoorLink door="/map?log=1">Log a price</MapDoorLink>}
+    />
   );
 }
 
@@ -894,9 +891,9 @@ function ProfileView({ handle, retryFor, resetAccess }: {
     return () => controller.abort();
   }, [accountRevision, isYouRoute, routeHandle, router, socialFriendsLaunchEnabled, viewerHandle, profileReadAttempt]);
 
-  // Overlay any durable, user-owned fields on top of the synthesized identity.
+  // Only show a bio the owner wrote. The header already shows the pint figures.
   const profile: Profile = withStoredProfile(
-    deriveProfileFromDrops(routeHandle, drops as ProfileDrop[]),
+    deriveProfileFromDrops(routeHandle, []),
     stored,
   );
   const followStateReady = followStateKey === followKey;
@@ -1057,24 +1054,16 @@ function ProfileView({ handle, retryFor, resetAccess }: {
   // Identity must resolve before an action can name the viewer.
   function headerActionSlot() {
     return !identityReadyForSurface ? null : isOwnProfile ? (
-    <>
-      <button
+      <Button
         ref={editToggleRef}
         type="button"
-        className="profileEditToggle"
-        data-primary-action=""
+        variant="secondary"
+        shape="pill"
         aria-expanded={editing}
-        onClick={() => {
-          if (editing) {
-            setEditing(false);
-          } else {
-            openEditor();
-          }
-        }}
+        onClick={() => editing ? setEditing(false) : openEditor()}
       >
         {editing ? "Close editor" : "Edit profile"}
-      </button>
-    </>
+      </Button>
   ) : profileClaimOfferVisible({ isAnonymous, isYouRoute, canAdoptHandle }) ? (
     <ProfileClaimOffer onClaim={claimHandle} />
   ) : isYouRoute ? null : (
@@ -1126,13 +1115,13 @@ function ProfileView({ handle, retryFor, resetAccess }: {
     {
       id: "edit-profile",
       label: "Edit profile",
-      description: "Change your name, photos, bio, or what you're into",
+      description: "Name, photos, bio and interests",
       onSelect: openEditor,
     },
     {
       id: "analytics-settings",
       label: "Analytics choices",
-      description: "Review optional usage analytics",
+      description: "Turn usage analytics on or off",
       onSelect: () => {
         // The block is inside the account hub, a dynamic import (#1421), so a
         // tap can land before it exists. The tap still moves the hash, and the
@@ -1144,12 +1133,12 @@ function ProfileView({ handle, retryFor, resetAccess }: {
     {
       href: "/about",
       label: "About",
-      description: "What PUBMAXX is for",
+      description: "What PUBMAXX does",
     },
     {
       href: "/privacy",
       label: "Privacy",
-      description: "How PUBMAXX handles data",
+      description: "How we use your data",
     },
     {
       href: "/terms",
@@ -1161,7 +1150,6 @@ function ProfileView({ handle, retryFor, resetAccess }: {
             {
               id: "sign-out",
               label: "Sign out",
-              description: "End this account session",
               onSelect: signOut,
             } satisfies SiteNavMoreItem,
           ]
@@ -1185,11 +1173,11 @@ function ProfileView({ handle, retryFor, resetAccess }: {
       return (
         <section className="profileIdentityLoadingSurface" aria-label="Your profile is unavailable" role="status">
           <EmptyState
-            title="Your profile could not load"
-            action={<Button type="button" variant="secondary" onClick={retryIdentity}>Retry</Button>}
+            title="Couldn&rsquo;t load your profile"
+            action={<Button type="button" variant="secondary" onClick={retryIdentity}>Try again</Button>}
           />
           <Button asChild variant="ghost">
-            <Link prefetch={false} href="/pal">Meet your Pub Pal</Link>
+            <Link prefetch={false} href="/pal">Open Pub Pal</Link>
           </Button>
         </section>
       );
@@ -1212,10 +1200,9 @@ function ProfileView({ handle, retryFor, resetAccess }: {
     return (
       <section className="profileGoneState" aria-labelledby="profile-gone-title">
         <p className="profileSectionKicker">@{routeHandle}</p>
-        <h1 id="profile-gone-title">This account has left</h1>
+        <h1 id="profile-gone-title">Account deleted</h1>
         <p className="profileEmpty">
-          The handle is still reserved. Past pints stay attributed, but
-          there is no live profile here any more.
+          Nobody else can take this handle.
         </p>
         <p className="profileEmpty">
           <MapDoorLink data-primary-action="">Back to the map</MapDoorLink>
@@ -1295,7 +1282,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
             onClose={() => setEditing(false)}
           /> : (
             <div role="status">
-              <p>{publicRead === "asking" ? "Loading your profile…" : "Your profile could not be loaded."}</p>
+              <p>{publicRead === "asking" ? "Loading your profile…" : "Couldn’t load your profile."}</p>
             </div>
           )}
           {/* Linked socials are public content the owner typed in,
@@ -1327,7 +1314,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
       hasTimelineSection() ? (
         <section id="timeline" className="profileDropsSection" aria-labelledby="dropsHeading">
           <h2 id="dropsHeading" className="profileSectionHeading">
-            Timeline
+            Prices
           </h2>
 
           {/* The wait is the timeline's own cards, sampled
@@ -1365,12 +1352,9 @@ function ProfileView({ handle, retryFor, resetAccess }: {
   const showProfilePosts = profilePostsVisible(socialFriendsLaunchEnabled, youSignedOut, routeHandle);
 
   function profileJournal() {
-    const showFirstActions =
-      isOwnProfile && geographyRead?.key === geographyReadKey && drops.length === 0;
     return (
       <div className="profileJournal">
         {isOwnProfile ? <BeenHereFirstRun handle={routeHandle} /> : null}
-        {showFirstActions ? <FirstActionsRow /> : null}
 
         {isOwnProfile && savedNotice && !editing ? (
           <p className="profileSavedNotice" role="status">
@@ -1501,17 +1485,6 @@ function ProfileView({ handle, retryFor, resetAccess }: {
         {/* The cover and identity span the page. Personal activity and the
             passport share the space below on desktop. */}
         <div className="profileLayout">
-          {isOwnProfile ? (
-            <div className="profileOwnerUtilities">
-              <p className="profilePageKicker">Your corner of London</p>
-              <SiteNavMore
-                className="profileOptions"
-                label="Options"
-                ariaLabel="Profile options"
-                items={profileOptions}
-              />
-            </div>
-          ) : null}
           <div className="profileIdentityPane">
             <div className={isOwnProfile ? "youProfileIdentity" : undefined}>
               <ProfileHeader
@@ -1527,7 +1500,13 @@ function ProfileView({ handle, retryFor, resetAccess }: {
                 posts={showProfilePosts && projection === "full" ? postCount : undefined}
                 points={isOwnProfile ? points.body?.total : undefined}
                 onChangePhoto={isOwnProfile && identityReadyForSurface && projection === "full" ? openPhotoEditor : undefined}
-                actions={headerActions}
+                firstAction={isOwnProfile && geographyRead?.key === geographyReadKey && !drops.length && !editing ? <FirstActionsRow /> : null}
+                actions={isOwnProfile ? (
+                  <>
+                    {headerActions}
+                    <SiteNavMore className="profileOptions" label="" ariaLabel="Profile options" items={profileOptions} />
+                  </>
+                ) : headerActions}
                 verifiedContributor={stored?.handle === routeHandle && stored.visibility === "public" && stored.verifiedContributor}
                 showContributorShare={isOwnProfile && identityReadyForSurface}
               />
@@ -1602,7 +1581,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
       }
       if (publicRead === "failed") {
         return <EmptyState
-          title="This profile could not load"
+          title="Couldn&rsquo;t load this profile"
           action={<a href={`/u/${encodeURIComponent(routeHandle)}`}>Try again</a>}
         />;
       }

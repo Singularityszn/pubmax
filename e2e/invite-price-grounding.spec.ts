@@ -60,18 +60,18 @@ test("a guest who joined on the plan can return there from an RSVP ownership ref
     if (route.request().method() !== "POST") return route.fallback();
     await route.fulfill({
       status: 403,
-      json: { error: "Change your crew status on the plan.", code: "PLAN_INVITE_RSVP_FORBIDDEN" },
+      json: { error: "Change your reply on the plan.", code: "PLAN_INVITE_RSVP_FORBIDDEN" },
     });
   });
   await page.goto(`/plan/${id}#invite=${inviteToken}`);
-  await page.getByRole("button", { name: "I’m in", exact: true }).click();
+  await page.getByRole("button", { name: "Join", exact: true }).click();
   await expect(page.locator(".planCrew")).toContainText(`@${handle}`);
   await page.goto(`/invite/${inviteToken}`);
   await expect(page.locator(".inviteRsvp__as")).toHaveText(`Replying as @${handle}`);
   await page.getByRole("button", { name: "Maybe", exact: true }).click();
   await expect(page.getByRole("button", { name: "Maybe", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Send reply", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Change your crew status on the plan." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Change your reply on the plan." })).toBeVisible();
   const recovery = page.getByRole("link", { name: "Open the plan", exact: true });
   await expect(recovery).toHaveAttribute("href", `/plan/${id}`);
   await recovery.click();

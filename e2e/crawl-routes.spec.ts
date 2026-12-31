@@ -51,6 +51,10 @@ test.describe("crawl routes — walk-time leg annotations", () => {
     test.setTimeout(90_000);
     const errors = watchPageErrors(page);
     await prepareMobileMap(page);
+    // The live router can answer with street paths, so this journey pins the estimate.
+    await page.route("**/api/walk-route?**", (route) => route.fulfill({
+      status: 503, json: { error: "The router is unavailable.", code: "UNAVAILABLE", retryable: true },
+    }));
 
     // Deep-link straight into build mode with the crawl pre-loaded. This is the
     // same ?mode=build&pubs=… state that "start a crawl here" and shared crawl

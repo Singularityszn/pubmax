@@ -45,7 +45,7 @@ describe("locality and recency claims", () => {
       }),
     );
 
-    expect(html).toContain("Lowest prices in central London.");
+    expect(html).toContain("Cheapest in central London.");
     expect(html).not.toContain(formatObservedDate(PINT_DATASET_OBSERVED_AT));
     expect(html).not.toContain("Lowest prices near you today");
   });
