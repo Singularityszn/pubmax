@@ -74,13 +74,11 @@ export function basePintDisplayDay(rows: readonly UkPriceBundleRow[], priceGbp: 
   return matches.length && matches.every(canDisplayPintDay) ? day : null;
 }
 
-/** Require both the original menu and the shard builder's sources to support the date. */
+/** Reuse the shard builder's identity and rows. The menu can have different aliases. */
 export function basePintDayReader(pub: UkBasePub, menu: readonly UkPriceBundleRow[],
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]> | undefined) {
   const sourceName = pub.unnamed ? "" : pub.sourceName ?? pub.name;
-  const pin = byVenue ? ukBasePriceRows({ ...pub, sourceName }, (id) => byVenue.get(id) ?? []) : menu;
-  return (amount: number, day: string | null) => {
-    const supported = basePintDisplayDay(menu, amount, day);
-    return pin === menu ? supported : basePintDisplayDay(pin, amount, supported);
-  };
+  const address = pub.sourceAddress ?? pub.address;
+  const pin = byVenue ? ukBasePriceRows({ ...pub, sourceName, address }, (id) => byVenue.get(id) ?? []) : menu;
+  return (amount: number, day: string | null) => basePintDisplayDay(pin, amount, day);
 }

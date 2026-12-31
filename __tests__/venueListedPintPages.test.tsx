@@ -40,7 +40,8 @@ import * as liveClock from "@/lib/useLiveClock";
 import * as bundle from "@/lib/ukPriceBundle.server";
 import * as pubPrices from "@/lib/pubSentPrices.server";
 import * as search from "@/lib/searchPubPages.server";
-import { basePintDisplayDay } from "@/lib/ukBasePublishedPrices";
+import { basePintDayReader, basePintDisplayDay } from "@/lib/ukBasePublishedPrices";
+import { parseUkBaseShard } from "@/lib/ukBasePubs";
 import { stableVenueIdFromKey, venueCoordsGroupingKey } from "@/lib/venues";
 import * as venueDetails from "@/lib/venueDetailIndex";
 import { venueListedPint } from "@/lib/venueListedPint";
@@ -186,6 +187,25 @@ describe("the pint price on a pub page is the price on the map", () => {
       map.mockRestore();
       prices.mockRestore();
     }
+  });
+
+  it("uses the original Watergates address for price lookup and the corrected door number for visitors", async () => {
+    const address = "17, Watergate Street, Chester, CH1 2LB";
+    const [pub] = parseUkBaseShard({ pubs: [["n5581329427", "Watergates Bar", address, 53.19013, -2.89235, "", "bar"]] });
+    if (!pub) throw new Error("Missing Watergates");
+    expect(pub.address).toBe("11-15 Watergate Street, Chester, CH1 2LB");
+    const key = stableVenueIdFromKey(venueCoordsGroupingKey(pub.name, address, pub.lat, pub.lng));
+    const { rows } = await bundle.ukPriceBundleRowsFor("venue-uk-w684542220");
+    const pint = rows.find((row) => row.publisher === "Guinndex");
+    if (!pint) throw new Error("Missing Guinness fixture");
+    const earlier = { ...pint, name: pub.name, venueId: key, lane: "drink-price-update" as const };
+    const lager = { ...pint, name: pub.name, venueId: pub.id, publisher: "PubWatch UK", drinkLabel: "Lager",
+      sourceUrl: "https://pubwatchuk.co.uk/venue/watergates" };
+    const tie = new Map<string, typeof rows>([[pub.id, [lager]], [key, [earlier]]]);
+    const day = "2026-12-31";
+    expect(basePintDayReader(pub, [lager], tie)(5.66, day)).toBeNull();
+    const onlyReview = new Map([[key, [{ ...lager, lane: earlier.lane, venueId: key }]]]);
+    expect(basePintDayReader(pub, [], onlyReview)(5.66, day)).toBe(day);
   });
 
   it("does not hide a different amount, date or source at the same pub", async () => {
