@@ -4,6 +4,7 @@ import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
 import type { PricedVenue } from "@/lib/priceUpdates";
 import { pubPageUrl, pubPint, withPubSentRows, type SentPrice } from "@/lib/pubSentPrices.server";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import { canDisplayListedPintDay } from "@/lib/ukBasePintDay.server";
 import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -29,5 +30,11 @@ export async function readPublishedPubPrice(venue: Venue, sent: readonly SentPri
     };
     bundle = { ...bundle, listed };
   }
-  return { priceVenue, bundle, prices, publishedPrice: ledgerPublishedPrice(priceVenue, bundle ?? {}) };
+  const publishedPrice = ledgerPublishedPrice(priceVenue, bundle ?? {});
+  const { publishedPint, publishedLane } = publishedPrice;
+  if (publishedPint?.observedOn && publishedLane?.lane === "listed" &&
+      !await canDisplayListedPintDay(venue.id, publishedLane.listed)) {
+    publishedPrice.publishedPint = { ...publishedPint, observedOn: null };
+  }
+  return { priceVenue, bundle, prices, publishedPrice };
 }

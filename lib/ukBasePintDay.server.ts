@@ -5,6 +5,7 @@ import gaps from "@/data/uk_prices/guinndex_gaps.json";
 import revisits from "@/data/uk_prices/guinndex_revisits.json";
 import { GUINNDEX_PUBLISHER, guinndexFacts } from "@/lib/harvest/guinndex";
 import { priceRowReadDay } from "@/lib/priceReadDay.mjs";
+import type { ListedPriceInput } from "@/lib/priceTier";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { currentBaseListedPint, ukBasePriceRows } from "@/lib/ukBasePublishedPrices";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -20,17 +21,23 @@ const pages = new Map([
 
 type PublishedId = VenueAliasResolver["canonical"];
 
-function canDisplayPintDay(row: UkPriceBundleRow, publishedId: PublishedId) {
+function canDisplayPintDay(row: UkPriceBundleRow | ListedPriceInput, venueId: string, publishedId: PublishedId) {
   if (!row.sourceUrl || !URL.canParse(row.sourceUrl)) return false;
   const host = new URL(row.sourceUrl).hostname;
   const publisher = row.publisher?.trim().toLowerCase();
   const directory = GUINNDEX_PUBLISHER.toLowerCase();
   if (publisher !== directory && publisher !== directory + " uk" && !/(^|\.)guinndex\.co\.uk\.?$/.test(host)) return true;
   const fact = pages.get(row.sourceUrl);
-  return !!fact && fact.dateBasis === undefined && row.lane === "listing-site" &&
-    publishedId(fact.venueId) === publishedId(row.venueId) &&
+  const listing = "lane" in row ? row.lane === "listing-site" : row.provenance === "third-party-reported";
+  return !!fact && fact.dateBasis === undefined && listing &&
+    publishedId(fact.venueId) === publishedId(venueId) &&
     fact.observedAt === row.observedAt && fact.priceGbp === row.priceGbp &&
     fact.drinkLabel === row.drinkLabel && fact.servingSize === row.servingSize;
+}
+
+export async function canDisplayListedPintDay(venueId: string, listed: ListedPriceInput) {
+  const aliases = await loadVenueAliasResolver({ joined: false });
+  return canDisplayPintDay(listed, venueId, aliases.canonical);
 }
 
 /** Show a day only when a listed pint supports the pin and the source permits it. */
@@ -44,7 +51,7 @@ export function basePintDisplayDay(
   const matches = rows.filter((row) => Math.round(row.priceGbp * 100) === pence &&
     priceRowReadDay({ scraped_at_values: row.observedAt }) === day &&
     currentBaseListedPint([row]));
-  return matches.length && matches.every(row => canDisplayPintDay(row, publishedId)) ? day : null;
+  return matches.length && matches.every(row => canDisplayPintDay(row, row.venueId, publishedId)) ? day : null;
 }
 
 /** Reuse the shard builder's identity and rows. The menu can have different aliases. */

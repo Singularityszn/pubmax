@@ -100,6 +100,16 @@ describe("the pint price on a pub page is the price on the map", () => {
     };
   }
 
+  it("keeps a curated pint in the heading and search result without a directory read day", async () => {
+    const view = await pubPage("venue-10j13wn", "Googlebot/2.1");
+    expect(view.heading).toMatch(/^£7\.70Pint(?: price)?Guinness$/);
+    expect(view.title).toContain("£7.70");
+    expect(view.description).toContain("Listed pint £7.70.");
+    const dated = await pubPage(PRICED, "Googlebot/2.1");
+    expect(dated.heading).toContain("11 Nov");
+    expect(dated.description).toContain("Listed pint £4.19 on 11 November 2026.");
+  });
+
   it.each(["", "Googlebot/2.1"])("separates a recorded price date from a directory read for %s", async (userAgent) => {
     const forbes = await pubPage("venue-uk-w684542220", userAgent);
     expect(forbes.heading).toBe("£5.66Pint price");

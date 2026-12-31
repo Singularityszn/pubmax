@@ -398,7 +398,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   const pint = publishedPrice.publishedPint;
   const shown = read.answered ? read.pint : null;
   const day = formatRecordedPriceDay(pint?.observedOn ?? null, true);
-  const listed = day ? listedPintShown(pint, read) : null;
+  const listed = listedPintShown(pint, read);
   const rows = prices.status === "ready" ? prices.rows.filter(isListedMenuRow) : [];
   const hasPints = shownPints.length > 0 || Boolean(pint) || shown?.estimated === false;
   const labels = branchMenu ? [] : shownPints.map((row) => row.name);
@@ -406,7 +406,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   const names = labels.filter(plainDrinkName).slice(0, 2);
 
   const summary = [venue.menuUrl ? `View the menu for ${location}.` : `${location}.`];
-  if (listed) summary.push(`Listed pint ${formatPrice(listed.priceGbp)} on ${day}.`);
+  if (listed) summary.push(`Listed pint ${formatPrice(listed.priceGbp)}${day ? ` on ${day}` : ""}.`);
   const examples = menuExamples(rows);
   if (examples.length) summary.push(`See prices for ${englishList.format([...names, ...examples])}.`);
   else if (names.length) summary.push(`See pint prices for ${englishList.format(names)}.`);
