@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
-import { reachesEveryStop, type WalkLegDistance, type WalkRouteResponse } from "@/lib/walkRoute";
+import { reachesEveryStop, WALK_ROUTE_CLIENT_TIMEOUT_MS, WALK_ROUTE_MISSING, WALK_ROUTE_PART_MISSING, type WalkLegDistance, type WalkRouteResponse } from "@/lib/walkRoute";
 
 import {
   lineCoordsFromFeatureCollection,
@@ -101,7 +101,7 @@ async function fetchStopCoords(
 }
 
 /** The street paths, or no line while there are none. A straight line would cross buildings. */
-type DrawnRoute = { line: LngLat[]; source: RouteSource; segments: WalkRouteResponse["line"] | null };
+type DrawnRoute = { line: LngLat[]; source: RouteSource; segments: WalkRouteResponse["line"] | null; missing?: boolean };
 const NO_LINE: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 const STOPS_ONLY: DrawnRoute = { line: [], source: "straight", segments: null };
 
@@ -225,14 +225,20 @@ export default function PlanRouteMiniMap({
   useEffect(() => {
     if (!resolved || resolvedKey !== stopsKey) return;
     const controller = new AbortController();
+    const sayMissing = () => {
+      if (controller.signal.aborted) return;
+      setDrawn({ ...STOPS_ONLY, missing: true });
+      setDrawnKey(stopsKey);
+    };
     (async () => {
       try {
         const res = await fetch(
           `/api/walk-route?stops=${encodeURIComponent(stopsParam(resolved.coords))}`,
-          { signal: controller.signal, headers: { accept: "application/json" } },
+          { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(WALK_ROUTE_CLIENT_TIMEOUT_MS)]), headers: { accept: "application/json" } },
         );
         if (!res.ok) {
           discardBody(res);
+          sayMissing();
           return;
         }
         const body = (await res.json()) as Partial<WalkRouteResponse>;
@@ -240,7 +246,8 @@ export default function PlanRouteMiniMap({
           onLegsRef.current?.(resolved.venueIds, body.legs as WalkLegDistance[]);
         }
         const routed = lineCoordsFromFeatureCollection(body.line);
-        if (controller.signal.aborted || !body.line || routed.length < 2) return;
+        if (controller.signal.aborted) return;
+        if (!body.line || routed.length < 2) return sayMissing();
         setDrawn({
           line: routed,
           source: reachesEveryStop({ source: body.source ?? "straight", legs: body.legs }) ? "ors" : "straight",
@@ -248,7 +255,7 @@ export default function PlanRouteMiniMap({
         });
         setDrawnKey(stopsKey);
       } catch {
-        /* The numbered stops stay without a line. */
+        sayMissing();
       }
     })();
     return () => controller.abort();
@@ -299,6 +306,9 @@ export default function PlanRouteMiniMap({
     ? `Approximate stop order between ${spokenStops}.`
     : `Walking route between ${spokenStops}.`;
 
+  const accuracy = activeDrawn.source === "ors" ? "The line follows the walking route"
+    : mixed ? WALK_ROUTE_PART_MISSING : activeDrawn.missing ? WALK_ROUTE_MISSING : "Stops in order";
+
   const labelledBy = activeDrawn.source === "straight"
     ? `${titleId} ${accuracyId} ${descId}`
     : `${titleId} ${descId}`;
@@ -307,7 +317,7 @@ export default function PlanRouteMiniMap({
       <p id={titleId} className="planRouteMiniMap__title">
         {title}
       </p>{" "}
-      <p id={accuracyId} className="planRouteMiniMap__accuracy">{activeDrawn.source === "ors" ? "The line follows the walking route." : mixed ? "Part of the walking route is missing." : "Stops in order."}</p>
+      <p id={accuracyId} className="planRouteMiniMap__accuracy">{accuracy}.</p>
       {" "}
       <p id={descId} className="planRouteMiniMap__srOnly">
         {description}

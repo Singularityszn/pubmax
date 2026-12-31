@@ -54,7 +54,7 @@ export {
   PROVISIONAL_BADGE_RADIUS_MAX_PX,
 } from "./buildPubsScene";
 import { raisePalPicksScrim } from "./palPicksScrim";
-import { basemapLabelFloor, directionsLayers, doorDots } from "@/components/map/canvas/directionsLine";
+import { basemapLabelFloor, directionsLayers, walkDots } from "@/components/map/canvas/directionsLine";
 import { buildLegRoute } from "./legRouteScene";
 import { buildUkBaseOverview } from "./ukBaseOverviewLayers";
 import { buildUkBaseSelectedPill, ukBaseRingFilter } from "./ukBaseSelectedPin";
@@ -742,7 +742,7 @@ export function buildRoute(ctx: SceneCtx) {
   const underLabels = basemapLabelFloor(map);
   const street: maplibregl.FilterSpecification = ["!=", ["get", "door"], true];
   for (const layer of [
-    ...directionsLayers("route-line", "route-line", tokens, dark, { filter: street }), doorDots("route-line-door", "route-line", tokens),
+    ...directionsLayers("route-line", "route-line", tokens, dark, { filter: street }), walkDots("route-line-door", "route-line", tokens),
   ]) addLayerOnce(layer, underLabels);
 }
 

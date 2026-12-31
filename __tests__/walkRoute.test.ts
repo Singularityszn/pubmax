@@ -7,6 +7,7 @@ import {
   type WalkLeg,
 } from "@/lib/walkRoute";
 import { legDistances, legsToLineString } from "@/lib/walkRouteDraw";
+import { storedWalkLeg } from "@/lib/curatedWalkLegs.server";
 import { haversineKm } from "@/lib/haversine";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -62,6 +63,13 @@ describe("legDistances", () => {
     const dotted = [leg(A, off(B, 25), 0), leg(off(B, 25), C, 1)];
     expect(legDistances(dotted, stops).map(({ apart }) => apart)).toEqual([undefined, undefined]);
     expect(reachesEveryStop({ source: "ors", legs: legDistances(dotted, stops) })).toBe(true);
+  });
+
+  it("counts the steps to each door, so a walk is never shorter than the straight line", () => {
+    const [from, to]: LngLat[] = [[-2.59291, 51.45217], [-2.59233, 51.45189]];
+    const path = storedWalkLeg(from!, to!)!;
+    const [leg] = legDistances([{ fromIndex: 0, toIndex: 1, coordinates: path, source: "ors" }], [from!, to!]);
+    expect(defined(leg).distanceKm).toBeGreaterThanOrEqual(haversineKm(from!, to!));
   });
 
   it("reports each leg's measured length and source, in order", () => {

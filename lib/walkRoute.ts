@@ -156,9 +156,13 @@ export type WalkLegDistance = {
   source: WalkRouteSource;
   /** The point halfway along the drawn polyline, where the map's time bubble sits. */
   midpoint?: LngLat;
-  /** The line stops too far from a pub at one end. `distanceKm` counts that gap in a straight line. */
+  /** The line stops too far from a pub at one end, so its dots cannot reach it. */
   apart?: true;
 };
+
+/** What the map, the plan and the live walk say, so one fault has one name. */
+export const WALK_ROUTE_PART_MISSING = "Part of the walking route is missing";
+export const WALK_ROUTE_MISSING = "Walking route unavailable";
 
 /** True when the drawn line and its dots reach every stop. */
 export function reachesEveryStop({ source, legs }: Pick<WalkRouteResponse, "source"> & { legs?: readonly Partial<WalkLegDistance>[] }): boolean {

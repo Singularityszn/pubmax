@@ -20,7 +20,7 @@ import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
 import { hasPintPriceSemantics } from "@/lib/venues";
 import { legCacheKey, polylineDistanceKm, type LngLat } from "@/lib/walkRoute";
-import { apartKm } from "@/lib/walkRouteDraw";
+import { doorStepsKm } from "@/lib/walkRouteDraw";
 import { reserveOrsBudget } from "@/lib/walkRouteBudget";
 import { fetchWalkLeg, orsApiKey } from "@/lib/walkRouteProvider";
 import { walkRouteStore } from "@/lib/walkRouteStore";
@@ -234,7 +234,7 @@ async function comparisonWalk(from: LngLat, to: LngLat, signal?: AbortSignal): P
       } finally { await reservation.release(); }
     }
     if (!coordinates || signal?.aborted) return WALK_UNAVAILABLE;
-    return { status: "routed", minutes: walkMinutesFromKm(polylineDistanceKm(coordinates) + apartKm(coordinates[0], from) + apartKm(coordinates.at(-1), to)), method: "ors", timing: "shared-walking-pace" };
+    return { status: "routed", minutes: walkMinutesFromKm(polylineDistanceKm(coordinates) + doorStepsKm(coordinates, from, to)), method: "ors", timing: "shared-walking-pace" };
   } catch { return WALK_UNAVAILABLE; }
 }
 

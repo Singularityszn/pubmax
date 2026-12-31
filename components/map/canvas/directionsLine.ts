@@ -15,7 +15,7 @@ const LINE_WIDTH = widthWith(0);
 const EDGE_WIDTH = widthWith(1.5);
 const CASING_WIDTH = widthWith(3.5);
 
-const DOOR_WIDTH: maplibregl.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 14, 3.5, 16, 5, 18, 7];
+const DOT_WIDTH: maplibregl.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 14, 3.5, 16, 5, 18, 7];
 
 type DirectionsTokens = Pick<Tokens, "routeLine" | "routeLineEdge" | "routeLineDone" | "paper" | "inkDeep">;
 
@@ -42,15 +42,15 @@ export function directionsLayers(
   ];
 }
 
-/** The last steps from the street to a pub's door: small round dots in the route's blue. */
-export function doorDots(id: string, source: string, tokens: DirectionsTokens): maplibregl.LineLayerSpecification {
+/** Small round dots in the route's blue: the last steps from the street to a pub's door, or a walk between rides. */
+export function walkDots(id: string, source: string, tokens: DirectionsTokens, filter: maplibregl.FilterSpecification = ["==", ["get", "door"], true]): maplibregl.LineLayerSpecification {
   return {
     id,
     type: "line",
     source,
-    filter: ["==", ["get", "door"], true],
+    filter,
     layout: { "line-cap": "round" },
-    paint: { "line-color": tokens.routeLine, "line-width": DOOR_WIDTH, "line-dasharray": [0, 1.7] },
+    paint: { "line-color": tokens.routeLine, "line-width": DOT_WIDTH, "line-dasharray": [0, 1.7] },
   };
 }
 

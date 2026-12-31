@@ -16,7 +16,7 @@ import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
 import { nativePlatform } from "@/lib/nativePlatform";
 import { legMinutes } from "@/lib/routeLegs";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
-import type { LngLat } from "@/lib/walkRoute";
+import { WALK_ROUTE_PART_MISSING, type LngLat } from "@/lib/walkRoute";
 import { drawLiveWalk, removeLiveWalk, type LiveWalkPath } from "./liveWalkLayer";
 import "./liveWalk.css";
 
@@ -111,6 +111,7 @@ export default function LiveWalk({ map, target, onFocus }: {
   }, []);
 
   const { title, line } = words(view, target.name);
+  const missing = view.status === "walking" && view.apart ? WALK_ROUTE_PART_MISSING : null;
   const maps = view.status !== "arrived" && view.status !== "finding";
   return (
     <div className="liveWalk" ref={card} role="group" aria-label={`Walking to ${target.name}`} data-walk={view.status} data-focus-trap-exempt="">
@@ -118,12 +119,13 @@ export default function LiveWalk({ map, target, onFocus }: {
       <div className="liveWalkWords">
         <strong>{title}</strong>
         {line ? <span>{line}</span> : null}
+        {missing ? <span>{missing}</span> : null}
       </div>
       <button type="button" className="liveWalkEnd" aria-label="End walk" onClick={endLiveWalk}>
         <X size={20} aria-hidden="true" />
       </button>
       {/* The distance ticks with every step, so only a change of state is announced. */}
-      <span className="sr-only" role="status">{view.status === "walking" ? `Walking to ${target.name}` : `${title}. ${line ?? ""}`}</span>
+      <span className="sr-only" role="status">{view.status === "walking" ? `Walking to ${target.name}${missing ? `. ${missing}` : ""}` : `${title}. ${line ?? ""}`}</span>
       {maps ? (
         <div className="liveWalkActions">
           {path ? <Button type="button" variant="secondary" shape="pill" onClick={() => frame(path.ahead)}>Show the walk</Button> : null}

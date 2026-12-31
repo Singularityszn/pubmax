@@ -110,15 +110,16 @@ export function drawnEnd(path: readonly LngLat[]): LngLat | undefined {
   return end && nearestOnPath(end, drawnWalkPath(path));
 }
 
-/** The last steps from the end of a street path to a pub. The dots, the missing-route words and the minutes all ask this. */
+/** The last steps from the end of a street path to a pub. The dots, the missing-route words and the live walk's arrival all ask this. */
 export function doorStep(street: LngLat, pub: LngLat): "there" | "dots" | "apart" {
   const metres = metresBetween(street, pub);
   return metres < DOOR_METRES[0] ? "there" : metres <= DOOR_METRES[1] ? "dots" : "apart";
 }
 
-/** The straight distance a street path leaves out where it ends too far from its pub, or 0. */
-export function apartKm(street: LngLat | undefined, pub: LngLat | undefined): number {
-  return street && pub && doorStep(street, pub) === "apart" ? haversineKm(street, pub) : 0;
+/** The straight steps between each end of a street path and its pub. With them a walk is never shorter than the straight line. */
+export function doorStepsKm(path: readonly LngLat[], from: LngLat | undefined, to: LngLat | undefined): number {
+  const [start, end] = [path[0], path.at(-1)];
+  return (start && from ? haversineKm(from, start) : 0) + (end && to ? haversineKm(end, to) : 0);
 }
 
 export function doorFeature(street: LngLat, pub: LngLat): GeoJSON.Feature<GeoJSON.LineString> {
@@ -162,20 +163,19 @@ export function legsToLineString(legs: WalkLeg[], stops: readonly LngLat[] = [])
   };
 }
 
-/** Per-leg distances in leg order. A leg whose line stops too far from its pub counts that gap and says so. */
+/** Per-leg distances in leg order, from pub to pub. A leg whose line stops too far from its pub says so. */
 export function legDistances(legs: WalkLeg[], stops: readonly LngLat[] = []): WalkLegDistance[] {
   const runs = drawnRuns(legs, stops);
   return legs.map((leg) => {
     const doors = runs.find((run) => run.legs.includes(leg))?.doors ?? [];
-    const gapKm = doors.filter(({ stop }) => stop === leg.fromIndex || stop === leg.toIndex)
-      .reduce((km, { street, pub }) => km + apartKm(street, pub), 0);
+    const apart = doors.some(({ stop, street, pub }) => (stop === leg.fromIndex || stop === leg.toIndex) && doorStep(street, pub) === "apart");
     return {
       fromIndex: leg.fromIndex,
       toIndex: leg.toIndex,
-      distanceKm: polylineDistanceKm(leg.coordinates) + gapKm,
+      distanceKm: polylineDistanceKm(leg.coordinates) + doorStepsKm(leg.coordinates, stops[leg.fromIndex], stops[leg.toIndex]),
       source: leg.source,
       midpoint: polylineMidpoint(leg.coordinates),
-      ...(gapKm > 0 ? { apart: true as const } : {}),
+      ...(apart ? { apart: true as const } : {}),
     };
   });
 }

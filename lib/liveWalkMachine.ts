@@ -1,7 +1,7 @@
 import { haversineKm } from "@/lib/haversine";
 import { walkProgress, type WalkProgress } from "@/lib/liveWalk";
 import { distanceToPathMetres, VIEWER_WALK_MAX_KM, type LngLat, type ViewerWalk } from "@/lib/walkRoute";
-import { apartKm, drawnEnd } from "@/lib/walkRouteDraw";
+import { doorStep, doorStepsKm, drawnEnd } from "@/lib/walkRouteDraw";
 
 /** The latest route request. Its attempt fences a late answer. */
 type RouteAsk = { attempt: number; askedAt: number; open: boolean };
@@ -26,7 +26,7 @@ export type LiveWalkStep = { state: LiveWalkState; effect?: { type: "ask"; from:
 export type LiveWalkView =
   | { status: "finding" | "refused" | "lost" | "arrived" }
   | { status: "far"; km: number }
-  /** `apart` when the street ends too far from the pub. `metresLeft` then counts that gap in a straight line. */
+  /** `apart` when the street ends too far from the pub. `metresLeft` always counts the steps from the street to the pub. */
   | ({ status: "walking"; estimate: boolean; apart: boolean } & WalkProgress);
 
 export const LIVE_WALK_START: LiveWalkState = { status: "finding", at: null, ask: null };
@@ -34,8 +34,6 @@ export const LIVE_WALK_START: LiveWalkState = { status: "finding", at: null, ask
 const ARRIVED_METRES = 30;
 /** A vaguer fix can centre on the pub while the reader is streets away. */
 const ARRIVED_ACCURACY_METRES = 50;
-/** The streets stop at the kerb, which can be this far from the pub's own point. */
-const KERB_METRES = 100;
 /** Further than this from the line, on two fixes running, is another route. */
 const OFF_ROUTE_METRES = 50;
 /** The router's daily allowance is shared, so one walk asks at most this often. */
@@ -44,11 +42,18 @@ const REROUTE_GAP_MS = 20_000;
 type Following = Exclude<LiveWalkState, { status: "refused" | "arrived" }>;
 type Fix = Extract<LiveWalkEvent, { type: "fix" }>;
 
-function hasArrived(state: Following, fix: Fix, km: number): boolean {
+function endsApart(walk: ViewerWalk, to: LngLat): boolean {
+  const end = drawnEnd(walk.coordinates);
+  return end !== undefined && doorStep(end, to) === "apart";
+}
+
+/** The end of the street counts as the pub only where the dots join the two. */
+function hasArrived(state: Following, fix: Fix, km: number, to: LngLat): boolean {
   if (fix.accuracyMetres > ARRIVED_ACCURACY_METRES) return false;
   if (km * 1000 <= ARRIVED_METRES) return true;
-  const kerb = state.status === "walking" ? state.walk.coordinates.at(-1) : undefined;
-  return kerb !== undefined && km * 1000 <= KERB_METRES && haversineKm(fix.at, kerb) * 1000 <= ARRIVED_METRES / 2;
+  if (state.status !== "walking") return false;
+  const kerb = state.walk.coordinates.at(-1);
+  return kerb !== undefined && haversineKm(fix.at, kerb) * 1000 <= ARRIVED_METRES / 2 && !endsApart(state.walk, to);
 }
 
 function askFrom(ask: RouteAsk | null, fix: Fix): { ask: RouteAsk; effect: NonNullable<LiveWalkStep["effect"]> } | null {
@@ -59,7 +64,7 @@ function askFrom(ask: RouteAsk | null, fix: Fix): { ask: RouteAsk; effect: NonNu
 
 function onFix(state: Following, fix: Fix, to: LngLat): LiveWalkStep {
   const km = haversineKm(fix.at, to);
-  if (hasArrived(state, fix, km)) return { state: { status: "arrived" } };
+  if (hasArrived(state, fix, km, to)) return { state: { status: "arrived" } };
   if (km > VIEWER_WALK_MAX_KM) return { state: { status: "far", km, ask: state.ask } };
   if (state.status !== "walking") {
     const asked = askFrom(state.ask, fix);
@@ -111,8 +116,8 @@ export function liveWalkView(state: LiveWalkState, to: LngLat): LiveWalkView {
     case "far": return { status: "far", km: state.km };
     case "walking": {
       const progress = walkProgress(state.walk.coordinates, state.walk.steps, state.at);
-      const gapMetres = apartKm(drawnEnd(progress.ahead), to) * 1000;
-      return { status: "walking", estimate: state.walk.source === "straight", apart: gapMetres > 0, ...progress, metresLeft: progress.metresLeft + gapMetres };
+      const metresLeft = progress.metresLeft + doorStepsKm(progress.ahead, undefined, to) * 1000;
+      return { status: "walking", estimate: state.walk.source === "straight", apart: endsApart(state.walk, to), ...progress, metresLeft };
     }
     default: {
       const unreachable: never = state;

@@ -3,7 +3,7 @@ import type * as maplibregl from "maplibre-gl";
 import type { LegOption, LegPart } from "@/lib/legOptions";
 import { lineColour } from "@/lib/tfl";
 
-import { basemapLabelFloor } from "./directionsLine";
+import { basemapLabelFloor, directionsLayers, walkDots } from "./directionsLine";
 import type { SceneCtx } from "./buildScene";
 
 // The way to the next stop the reader chose in Night Mode ("Ways to get
@@ -80,22 +80,8 @@ export function buildLegRoute(ctx: SceneCtx) {
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": ["get", "colour"], "line-width": 6 },
   }, underLabels);
-  // A walk TfL planned: a row of round dots along the street path, on the same
-  // casing and edge as every other walk.
-  addLayerOnce({
-    id: "leg-route-walk-edge",
-    type: "line",
-    source: "leg-route",
-    filter: walk,
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": dark ? tokens.inkDeep : tokens.paper, "line-width": 11 },
-  }, underLabels);
-  addLayerOnce({
-    id: "leg-route-walk",
-    type: "line",
-    source: "leg-route",
-    filter: walk,
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": tokens.routeLine, "line-width": 7, "line-dasharray": [0, 1.5] },
-  }, underLabels);
+  // A walk TfL planned: the dots of every other route, on the casing of the
+  // crawl line. They stay dots, because a solid blue line reads as a tube ride.
+  const [casing] = directionsLayers("leg-route-walk", "leg-route", tokens, dark, { filter: walk });
+  for (const layer of [casing!, walkDots("leg-route-walk", "leg-route", tokens, walk)]) addLayerOnce(layer, underLabels);
 }

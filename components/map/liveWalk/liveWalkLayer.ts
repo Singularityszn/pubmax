@@ -1,7 +1,7 @@
 import type * as maplibregl from "maplibre-gl";
 
 import { addSceneLayer } from "@/components/map/canvas/addSceneLayer";
-import { basemapLabelFloor, directionsLayers, doorDots } from "@/components/map/canvas/directionsLine";
+import { basemapLabelFloor, directionsLayers, walkDots } from "@/components/map/canvas/directionsLine";
 import { readTokens } from "@/components/map/canvas/tokens";
 import type { LngLat } from "@/lib/walkRoute";
 import { doorFeature, doorStep, drawnEnd, drawnWalkPath } from "@/lib/walkRouteDraw";
@@ -42,7 +42,7 @@ export function drawLiveWalk(map: maplibregl.Map, path: LiveWalkPath | null, pub
   for (const layer of [
     ...directionsLayers(DONE, SOURCE, tokens, dark, { filter: ["==", ["get", "done"], true], done: true }),
     ...directionsLayers(AHEAD, SOURCE, tokens, dark, { filter: ["==", ["get", "done"], false] }),
-    doorDots(DOOR, SOURCE, tokens),
+    walkDots(DOOR, SOURCE, tokens),
   ]) addSceneLayer(map, layer, underLabels);
 }
 
