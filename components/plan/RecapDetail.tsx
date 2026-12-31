@@ -16,20 +16,9 @@ import RecapNightScreen from "@/components/plan/RecapNightScreen";
 import { Button } from "@/components/ui/button";
 import ReadUnavailable from "@/components/ui/read-unavailable";
 import { providerHasAnswered } from "@/lib/authProviderRevision";
-import type { KeptNight } from "@/lib/planKeptNight.server";
-import type { PendingPlanRecap } from "@/lib/planRecap";
-import type { RecapNight } from "@/lib/recapNight";
+import { readPlanRecap, type RecapRead } from "@/components/plan/readPlanRecap";
+import { markMorningCardShown, readPendingCompletedNight } from "@/lib/morningReentry";
 import type { RecapView } from "@/lib/recapView";
-import { fetchPlanSeat } from "@/lib/planSessionCapability";
-import { discardBody } from "@/lib/responseBody";
-
-type MemberRecap =
-  | { visibility: "member"; completed: false; stopCount: number }
-  | { visibility: "member"; completed: true; stopCount: number; view: RecapView; night: RecapNight; blank: PendingPlanRecap; kept: KeptNight | null; pintUnread?: true };
-
-type RecapResponse = { visibility: "preview" } | MemberRecap;
-
-type LoadState = { kind: "loading" } | { kind: "preview" } | { kind: "missing" } | { kind: "unavailable" } | { kind: "member"; recap: MemberRecap };
 
 function endingLine(view: RecapView): string | null {
   if (!view.ending) return null;
@@ -65,29 +54,26 @@ function RecapError({ planId, retry }: { planId: string; retry?: () => void }) {
 }
 
 function ViewerRecap({ planId }: { planId: string }) {
-  const [state, setState] = useState<LoadState>({ kind: "loading" });
+  const [state, setState] = useState<RecapRead | { kind: "loading" }>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchPlanSeat(`/api/plans/${planId}/recap`, { cache: "no-store", signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) {
-          discardBody(response);
-          return { kind: response.status === 404 ? "missing" : "unavailable" } as const;
-        }
-        const body = await response.json() as RecapResponse;
-        if (body.visibility === "member") return { kind: "member", recap: body } as const;
-        if (body.visibility === "preview") return { kind: "preview" } as const;
-        return { kind: "unavailable" } as const;
-      })
-      .then((body) => {
-        if (!controller.signal.aborted) setState(body);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setState({ kind: "unavailable" });
-      });
-    return () => controller.abort();
+    const { signal } = controller;
+    void readPlanRecap(planId, signal).then(result => {
+      if (signal.aborted) return;
+      setState(result);
+      if (result.kind === "member" && result.recap.completed && result.recap.kept
+        && readPendingCompletedNight()?.planId === planId) markMorningCardShown(planId);
+    });
+    const resume = () => {
+      if (document.visibilityState === "visible") setAttempt(value => value + 1);
+    };
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      controller.abort();
+      document.removeEventListener("visibilitychange", resume);
+    };
   }, [planId, attempt]);
 
   if (state.kind === "loading") return <LoadingRecap />;
@@ -137,7 +123,8 @@ function ViewerRecap({ planId }: { planId: string }) {
 
   return (
     <>
-      <RecapNightScreen title={view.title} night={night} blank={recap.blank} kept={recap.kept} onRetry={retry} />
+      <RecapNightScreen key={JSON.stringify([recap.blank.completionId, recap.kept?.storyId, recap.kept?.albums?.map(album => album.id)])}
+        title={view.title} night={night} blank={recap.blank} kept={recap.kept} onRetry={retry} />
 
       {visited.length > 1 ? (
         <section className="recapSection" style={step()} aria-label="Postcard">

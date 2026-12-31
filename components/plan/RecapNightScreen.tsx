@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { LockKeyhole, Map as MapIcon } from "lucide-react";
 
 import PubmaxxNightSeal from "@/components/brand/PubmaxxNightSeal";
-import VenueImage from "@/components/media/VenueImage";
+import AlbumImage from "@/components/memories/AlbumImage";
+import { readNightAlbum } from "@/components/memories/readNightAlbum";
+import { albumPeople, type AlbumPhoto } from "@/lib/nightAlbum";
 import PriceBadge from "@/components/PriceBadge";
 import RecapKeep from "@/components/plan/RecapKeep";
 import { NightScreen } from "@/components/plan/nightScreen";
@@ -15,7 +18,7 @@ import { NO_PRICE_YET } from "@/lib/planStopDrinkPrice";
 import type { KeptNight } from "@/lib/planKeptNight.server";
 import type { PendingPlanRecap } from "@/lib/planRecap";
 import type { RecapNight } from "@/lib/recapNight";
-import { nightWhen } from "@/lib/repeatNight";
+import { nightCalendarDay, nightWhen } from "@/lib/repeatNight";
 
 const FACES = 5;
 
@@ -27,13 +30,42 @@ function mateNames(mates: RecapNight["mates"]): string {
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] ?? "";
 }
 
+function NightPicture({ storyId, startTime, kept }: { storyId: string | null; startTime: string; kept: KeptNight | null }) {
+  const [loaded, setLoaded] = useState<{ source: KeptNight; photos: AlbumPhoto[] } | null>(null);
+  const photos = loaded?.source === kept ? loaded.photos : [];
+  const { day, month } = nightCalendarDay(startTime);
+  useEffect(() => {
+    if (!storyId || !kept) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    void readNightAlbum(storyId, signal).then(workspace => {
+      if (signal.aborted) return;
+      const shared = albumPeople(workspace).flatMap(person => person.photos).filter(photo => photo.shown && photo.url);
+      setLoaded({ source: kept, photos: shared.slice(0, 3) });
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, [storyId, kept]);
+  return (
+    <div className="recapArt" data-pictures={photos.length}>
+      {photos.map(photo => (
+        <AlbumImage eager key={photo.id} photo={photo} className="recapArt__picture" sizes="(min-width: 900px) 520px, 90vw"
+          onUnavailable={() => setLoaded(current => current?.source === kept
+            ? { ...current, photos: current.photos.filter(item => item.id !== photo.id) }
+            : current)} />
+      ))}
+      {!photos.length ? <span className="recapArt__date" aria-hidden="true">{day} {month}</span> : null}
+      <span className="recapArt__seal"><PubmaxxNightSeal variant="coral" size={84} /></span>
+    </div>
+  );
+}
+
 export default function RecapNightScreen({ title, night, blank, kept, onRetry }: {
   title: string; night: RecapNight; blank: PendingPlanRecap; kept: KeptNight | null; onRetry: () => void;
 }) {
   const been = night.stops.filter((stop) => stop.visited);
   const currency = planCurrency(been);
-  const missed = night.stops.filter((stop) => !stop.visited);
-  const pictures = been.filter((stop) => stop.imageUrl).slice(0, 3);
+  const here = night.mates.filter(mate => mate.here);
+  const [cover, setCover] = useState({ storyId: kept?.albums?.length ? null : kept?.storyId ?? null, version: 0 });
   const pick = night.drink === "Pints" ? "Pint" : night.drink;
   const facts = [
     been.length ? `${been.length} ${been.length === 1 ? "pub" : "pubs"}` : null,
@@ -43,37 +75,30 @@ export default function RecapNightScreen({ title, night, blank, kept, onRetry }:
   return (
     <NightScreen
       back={{ href: `/plan/${blank.planId}`, label: "Back to the plan" }}
-      status={{ icon: LockKeyhole, label: "Only people on the plan" }}
-      art={
-        <div className="recapArt" data-pictures={pictures.length}>
-          {pictures.map((stop) => (
-            <VenueImage key={stop.venueId} sources={[{ url: stop.imageUrl!, provenance: "chain" }]} alt={stop.venueName}
-              venueName={stop.venueName} fill fit="cover" credit="icon" sizes="(min-width: 900px) 200px, 33vw" className="recapArt__picture" />
-          ))}
-          <span className="recapArt__seal"><PubmaxxNightSeal variant="coral" size={92} /></span>
-        </div>
-      }
-      lead={<span>{title} · {nightWhen(night.startTime)}</span>}
-      title="Night summary"
+      status={{ icon: LockKeyhole, label: "Private recap" }}
+      art={<NightPicture key={cover.version} storyId={cover.storyId} startTime={night.startTime} kept={kept} />}
+      lead={<span>{nightWhen(night.startTime)}</span>}
+      title={title}
       actions={
         <>
-          <RecapKeep blank={blank} kept={kept} places={been.map((stop) => ({ id: stop.venueId, name: stop.venueName }))} onRetry={onRetry} />
+          <RecapKeep blank={blank} kept={kept} places={been.map((stop) => ({ id: stop.venueId, name: stop.venueName }))} onRetry={onRetry}
+            onAlbumChange={storyId => setCover(old => ({ storyId, version: old.version + 1 }))} />
           <Link className="nightAction" href="/map" prefetch={false}><MapIcon size={ICON_SIZE.inline} aria-hidden="true" />Back to the map</Link>
         </>
       }
     >
-      {night.mates.length ? (
+      {here.length ? (
         <div className="recapNight__mates">
           <span className="recapNight__faces" aria-hidden="true">
-            {night.mates.slice(0, FACES).map((mate, index) => <span key={index}>{Array.from(mate.name)[0]?.toUpperCase()}</span>)}
+            {here.slice(0, FACES).map((mate, index) => <span key={index}>{Array.from(mate.name)[0]?.toUpperCase()}</span>)}
           </span>
-          <span className="recapNight__words"><span>On the plan</span><strong>{mateNames(night.mates)}</strong></span>
+          <span className="recapNight__words"><span>Checked in</span><strong>{mateNames(here)}</strong></span>
         </div>
       ) : null}
-      {facts ? <p className="nightScreen__soft">{facts}</p> : null}
       {been.length ? (
-        <>
-          <ol className="recapNight__stops" aria-label="Pubs you checked in to">
+        <details className="recapNight__route">
+          <summary>{facts}</summary>
+          <ol className="recapNight__stops" aria-label="Pubs with a check-in">
             {been.map((stop) => (
               <li key={stop.venueId}>
                 <span className="recapNight__words"><strong>{stop.venueName}</strong><span>{pick}</span></span>
@@ -87,12 +112,8 @@ export default function RecapNightScreen({ title, night, blank, kept, onRetry }:
             <span className="recapNight__words"><strong>One drink at each</strong><span>Prices now, not what you paid.</span></span>
             {night.picksPence === null || !currency ? null : <strong className="recapNight__sum">{formatMoneyPence(night.picksPence, currency)}</strong>}
           </div>
-        </>
-      ) : null}
-      {been.length ? null : <p className="nightScreen__soft">Nobody checked in to a pub.</p>}
-      {missed.length ? (
-        <p className="nightScreen__soft">No check-in: {missed.map((stop) => stop.venueName).join(", ")}</p>
-      ) : null}
+        </details>
+      ) : <p className="nightScreen__soft">No pub check-ins this time.</p>}
     </NightScreen>
   );
 }

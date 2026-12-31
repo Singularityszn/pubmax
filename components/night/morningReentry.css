@@ -11,6 +11,9 @@
   width: min(440px, calc(100vw - 20px));
   z-index: 660; /* above the bottom night card (640), below modals (1200) */
   display: grid;
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px));
+  overflow: auto;
+  overflow-wrap: anywhere;
   gap: 10px;
   padding: 14px 16px 16px;
   border-radius: var(--radius-lg);
@@ -89,21 +92,6 @@
   color: var(--ink);
 }
 
-.morningCard__title {
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.morningCard__actions {
-  display: grid;
-  gap: 8px;
-}
-
 .morningCard__link {
   display: inline-flex;
   align-items: center;
@@ -119,12 +107,6 @@
   font-size: var(--text-sm);
   font-weight: 700;
   text-decoration: none;
-}
-
-.morningCard__link--secondary {
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink);
 }
 
 .morningCard__link:active {
