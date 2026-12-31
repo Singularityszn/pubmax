@@ -148,7 +148,7 @@ export default function TodayGetThereStrip() {
       },
       (body) => {
         // Reject stale snapshots here. A failed schema check would resend the point.
-        if (!currentTrainService(body.generatedAt, end)) {
+        if (!currentTrainService(body, end)) {
           window.clearInterval(timer);
           setResult({ kind: "none" });
           return false;
@@ -156,7 +156,7 @@ export default function TodayGetThereStrip() {
         void formatter.then((module) => {
           if (!module || controller.signal.aborted) return;
           const show = () => {
-            const summary = currentTrainService(body.generatedAt, end) ? module.summariseGetHome(body) : null;
+            const summary = currentTrainService(body, end) ? module.summariseGetHome(body) : null;
             setResult(summary ? { kind: "summary", summary } : { kind: "none" });
           };
           show();

@@ -1,5 +1,5 @@
 import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
-import { SERVICE_DAY_ROLLBACK_HOUR } from "@/lib/tfl";
+import { SERVICE_DAY_ROLLBACK_HOUR, type LastPintDecision } from "@/lib/tfl";
 
 // TfL names a timetable "Daily" when it holds one day only: the day on which
 // TfL built the answer. TfL's cache serves one answer for 24 hours, so a "Daily"
@@ -26,9 +26,27 @@ export function serviceDayEnd(now: Date): number {
   return londonWallTimeToUtcMs(year, month, day + 1, SERVICE_DAY_ROLLBACK_HOUR);
 }
 
+function validTrainTime(value: unknown): boolean {
+  return typeof value === "string" && Number.isFinite(Date.parse(value));
+}
+
 /** A reply can spend the service boundary in transit or in a browser snapshot. */
-export function currentTrainService(generatedAt: string | undefined, end: number): boolean {
-  if (!generatedAt || Date.now() >= end) return false;
+export function currentTrainService(
+  { generatedAt, decision, station }: {
+    generatedAt?: string;
+    decision?: LastPintDecision | null;
+    station?: { name?: string } | null;
+  },
+  end: number,
+): boolean {
+  if (station && typeof station.name !== "string") return false;
+  if (decision?.leaveByIso != null && !validTrainTime(decision.leaveByIso)) return false;
+  const times = decision?.leaveBys;
+  if (times !== undefined && (!Array.isArray(times) || !times.every((train) =>
+    typeof train?.lineName === "string" && typeof train.clock === "string" &&
+    validTrainTime(train.leaveByIso)
+  ))) return false;
+  if (typeof generatedAt !== "string" || Date.now() >= end) return false;
   const generated = new Date(generatedAt);
   return Number.isFinite(generated.getTime()) && serviceDayEnd(generated) === end;
 }

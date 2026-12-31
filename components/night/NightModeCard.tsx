@@ -734,6 +734,9 @@ function NightModeSheet({
     [coords, lastTrain, plan, report, stopIndex],
   );
 
+  // Discard the previous stop's answer even when we return before the next read settles.
+  if (lastTrain && !currentTrain) setLastTrain(null);
+
   usePlanScheduledEnd(plan?.plan.startTime);
   const closures = new Map(plan ? planStopsAhead(plan, stops).map((stop) => [stop.position, stop.closure]) : []);
   const currentClosure = currentStop ? closures.get(currentStop.position) : null;
@@ -760,7 +763,7 @@ function NightModeSheet({
       .catch(() => null)
       .then((body: LastTrainSlim | null) => {
         if (controller.signal.aborted) return;
-        const data = body?.station && currentTrainService(body.generatedAt, serviceEnd) ? body : { station: null };
+        const data = body?.station && currentTrainService(body, serviceEnd) ? body : { station: null };
         setLastTrain({ venueId, data });
       });
     return () => controller.abort();
@@ -996,8 +999,7 @@ function NightModeSheet({
   };
   const onPointerCancel = () => resetDrag();
 
-  const leaveBy = currentTrain?.decision?.leaveByIso;
-  const lastTrainLeaveBy = leaveBy && Number.isFinite(Date.parse(leaveBy)) ? leaveBy : null;
+  const lastTrainLeaveBy = currentTrain?.decision?.leaveByIso ?? null;
   const activeEnding = confirmedEndingForPlan(plan, chosenEnding);
   const recommendedEnding = recommendedEndingForPlan(plan, lateFood.terminals?.length ?? 0);
   const endingOptions = endingOptionsForSignals({

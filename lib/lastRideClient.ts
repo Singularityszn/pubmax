@@ -33,7 +33,7 @@ function fetchLastRide(url: string, end: number, cityId: CityId): Promise<LastRi
         : Promise.reject(new Error(String(response.status))),
     )
     .then((data: LastRidePayload) => {
-      if (cityId === "london" ? !currentTrainService(data.generatedAt, end) : Date.now() >= end) {
+      if (cityId === "london" ? !currentTrainService(data, end) : Date.now() >= end) {
         throw new Error("Service day changed");
       }
       return data;
