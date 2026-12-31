@@ -9,6 +9,19 @@
   pointer-events: none;
 }
 
+/* "Ask the map" is centred 84px up. The words stand under it, and the full chip lifts it. */
+@media (min-width: 641px) {
+  .appShell .mapStage .mappedRouteChip.walkRouteGap {
+    bottom: var(--space-6);
+  }
+
+  @media (min-height: 501px) {
+    .mapStage:has(.mappedRouteChip:not(.walkRouteGap)) .mapConciergeAsk--collapsed {
+      bottom: calc(82px + var(--route-chip-height, 64px) + var(--space-2));
+    }
+  }
+}
+
 /* Large text drops the chip's other small lines, never this one. */
 .mappedRouteChip > div > .walkRouteNote {
   display: inline-flex;

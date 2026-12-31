@@ -67,6 +67,9 @@ export function MappedRouteChip({
   walk?: CuratedWalk;
 }) {
   const chip = useChipHeight();
+  // One stop has no walk of its own, so the words are about the plan on the map beside it.
+  const note = walkRouteNote && stopCount === 1
+    ? `Your plan: ${walkRouteNote.charAt(0).toLowerCase()}${walkRouteNote.slice(1)}` : walkRouteNote;
   return (
     // An exempt surface of the desktop venue drawer's focus trap
     // (lib/useFocusTrap.ts): the chip stays pressable while a pub is open.
@@ -84,7 +87,7 @@ export function MappedRouteChip({
           <Footprints size={14} aria-hidden="true" />
           Approx. {totalKm.toFixed(1)} km · {totalMinutes} min walk
         </span> : null}
-        {stopCount > 1 && walkRouteNote ? <span className="walkRouteNote">{walkRouteNote}</span> : null}
+        {note ? <span className="walkRouteNote">{note}</span> : null}
       </div>
       <button type="button" onClick={onEdit}>
         {walk ? "View stops" : "Edit stops"}
