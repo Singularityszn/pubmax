@@ -31,8 +31,8 @@ export const regionalMenuOffers: PubOffer[] = [
     area: "Bakewell", town: "Bakewell", address: "Bridge Street, Bakewell, DE45 1DS",
     lat: 53.2139209, lng: -1.6742164, checkedAt: "2026-12-31T12:27:24.853Z",
     source: "https://www.wheatsheaf-bakewell.co.uk/_files/ugd/cf0a5f_514810070e27466ba3a523ea906613e1.pdf",
-    title: "Breakfast drinks from £1.75",
-    terms: "Fruit juice £1.75 a half or £3.50 a pint. Espresso £3 single or £3.95 double. Americano £3.50, flat white £3.80, latte or cappuccino £3.95, mocha £4.30. Breakfast tea for one or speciality tea £3.50. Hot chocolate £4 or luxury £4.50. Liquor coffee £8.50.",
+    title: "Breakfast drinks from £1.75 on the sample menu",
+    terms: "Prices may vary. Fruit juice £1.75 a half or £3.50 a pint. Espresso £3 single or £3.95 double. Americano £3.50, flat white £3.80, latte or cappuccino £3.95, mocha £4.30. Breakfast tea for one or speciality tea £3.50. Hot chocolate £4 or luxury £4.50. Liquor coffee £8.50.",
     windows: [
       { days: [1, 2, 3, 4, 5, 6], start: "09:30", end: "11:30", dealId: "wheatsheaf-bakewell-breakfast" },
       { days: [0], start: "09:30", end: "11:00", dealId: "wheatsheaf-bakewell-breakfast" },
