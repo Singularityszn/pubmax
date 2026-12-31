@@ -41,11 +41,6 @@ const nightsOpening = `(function () {
     if (wait?.count > 0) {
       script.dataset.vibesHold = "nights";
       if (wait.height > 0) document.documentElement.style.setProperty("--vibes-nights-hold", wait.height + "px");
-    } else if (wait?.count === 0) script.dataset.vibesHold = "in";
-    else {
-      for (var i = 0; i < localStorage.length; i++) {
-        if (/^sb-.+-auth-token$/.test(localStorage.key(i))) { script.dataset.vibesHold = "wait"; break; }
-      }
     }
   } catch {}
 })();`;

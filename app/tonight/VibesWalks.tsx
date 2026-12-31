@@ -28,12 +28,9 @@ function Photo({ url, name, poster = false }: { url: string | null; name: string
     sizes={poster ? WALK_POSTER.sizes : "56px"} maxWidth={poster ? WALK_POSTER.maxWidth : 384} unavailableFallback={<PlanArch name={name} />} />;
 }
 
-function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; early: boolean }) {
+function Walk({ walk }: { walk: VibesWalk }) {
   const first = walk.stops[0];
   if (!first) return null;
-  const plan = (pick?: string) => <Button asChild size="large" shape="pill" variant="secondary" className={pick}>
-    <StartPlanLink stops={walk.stops}><RouteIcon size={ICON_SIZE.inline} aria-hidden="true" /> Plan this</StartPlanLink>
-  </Button>;
   return <div className="vibesWalk" data-stops={walk.stops.length}>
     <div className="vibesWalkPoster">
       <Photo url={first.imageUrl} name={first.name} poster />
@@ -54,10 +51,9 @@ function Walk({ walk, primary, early }: { walk: VibesWalk; primary: boolean; ear
         </Link>
       </li>)}</ol>
       <div className="vibesWalkActions">
-        {/* Before the session answers, the page holds both links and the stylesheet shows the one this person will keep.
-            Each link has its own slot, so the one that stays is the same node: focus and a press in flight survive. */}
-        {early || primary ? plan(early ? "vibesWalkLead" : undefined) : null}
-        {early || !primary ? plan(early ? "vibesWalkHeld" : undefined) : null}
+        <Button asChild size="large" shape="pill" variant="secondary">
+          <StartPlanLink stops={walk.stops}><RouteIcon size={ICON_SIZE.inline} aria-hidden="true" /> Plan this</StartPlanLink>
+        </Button>
         <Button asChild variant="ghost"><Link href="/social" prefetch={false}><UsersRound size={ICON_SIZE.inline} aria-hidden="true" /> See friends’ plans</Link></Button>
       </div>
     </div>
@@ -72,7 +68,7 @@ function selectWalk(id: string, first: string | undefined) {
 }
 
 /** Every walk is in the first HTML. The browser's own radio group picks the one shown, before and after React starts. */
-export default function VibesWalks({ walks, primary, early }: { walks: VibesWalk[]; primary: boolean; early: boolean }) {
+export default function VibesWalks({ walks }: { walks: VibesWalk[] }) {
   const group = useId();
   const search = useSearchParams();
   const options = walks.filter((walk) => walk.stops.length > 0);
@@ -110,7 +106,7 @@ export default function VibesWalks({ walks, primary, early }: { walks: VibesWalk
     };
   }, [currentId, firstId]);
   if (!current) return null;
-  return <div className="vibesWalks">
+  return <section className="vibesWalks" aria-label="Pub walks">
     <div ref={groupRef} className="vibesWalkTabs" role="radiogroup" aria-label="Pick a crawl">
       {options.map(option => (
         <ChipChoice key={option.id} variant="category" name={group} value={option.id}
@@ -119,6 +115,6 @@ export default function VibesWalks({ walks, primary, early }: { walks: VibesWalk
         </ChipChoice>
       ))}
     </div>
-    {options.map((walk) => <Walk key={walk.id} walk={walk} primary={primary} early={early} />)}
-  </div>;
+    {options.map((walk) => <Walk key={walk.id} walk={walk} />)}
+  </section>;
 }

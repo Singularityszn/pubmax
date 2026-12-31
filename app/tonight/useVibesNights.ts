@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { planMeetingStop } from "@/lib/planStopsAhead";
 import { discardBody } from "@/lib/responseBody";
@@ -64,6 +64,7 @@ type NightsRead = { key: string; attempt: number; nights: VibesNight[]; status: 
 export function useVibesNights(userId: string | null, handle: string | null, past: boolean, now: number) {
   const [read, setRead] = useState<NightsRead | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const sequence = useRef(0);
   // Refresh the same nights in place. A different account or time period starts empty.
   const key = JSON.stringify([userId, handle, past]);
   if (read && read.key !== key) setRead(null);
@@ -88,6 +89,11 @@ export function useVibesNights(userId: string | null, handle: string | null, pas
     status: !userId ? "signed-out" : read?.key === key ? read.status : "loading",
     crewError: read?.key === key && read.crewError,
     refreshing: read?.key === key && read.attempt !== attempt,
-    retry: () => setAttempt((value) => value + 1),
+    completed: read?.key === key ? read.attempt : 0,
+    retry: () => {
+      const next = ++sequence.current;
+      setAttempt(next);
+      return next;
+    },
   };
 }

@@ -1,5 +1,5 @@
-.vibesWalks { display: grid; gap: var(--space-3); }
-.vibesNightsList + .vibesWalks, .vibesNightsHold + .vibesWalks { margin-top: var(--space-4); }
+.vibesWalks { grid-column: 1 / -1; display: grid; gap: var(--space-3); margin-top: var(--space-6); }
+[data-vibes-away] ~ .vibesNights[data-opening] ~ .vibesWalks { display: none; }
 .vibesWalkTabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(6em, 1fr)); gap: var(--space-2); }
 .vibesWalkTabs > * { justify-content: center; }
 .vibesWalk { display: none; gap: var(--space-2); }
@@ -29,21 +29,10 @@
 .vibesWalkPub > * { display: block; }
 .vibesWalkPub > span { margin-top: var(--space-1); color: var(--ink-soft); font-size: var(--text-sm); }
 .vibesWalkActions { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
-.vibesOwnPlan { display: grid; justify-items: center; gap: var(--space-2); margin-top: var(--space-3); }
-.vibesOwnPlan .vibesSignIn { min-height: 1lh; margin: 0; color: var(--ink-soft); font-size: var(--text-sm); text-align: center; }
-/* A Plan's name can be one long word. Under the centred sign-in line this line is centred too. */
-.vibesGuestPlans { overflow-wrap: anywhere; }
-.vibesOwnPlan + .vibesGuestPlans { text-align: center; }
-/* Keep the loading section first in the document as well as on screen. */
-.vibesOpening { display: none; grid-column: 1 / -1; min-width: 0; }
-.vibesOpening .vibesNightsHold { height: var(--vibes-nights-hold, auto); overflow: hidden; }
-:is([data-vibes-hold="nights"], [data-vibes-hold="wait"]) ~ .vibesOpening { display: block; }
-:is([data-vibes-hold="nights"], [data-vibes-hold="wait"]) ~ .vibesOpening ~ .vibesPicks .vibesActions,
-:is([data-vibes-hold="nights"], [data-vibes-hold="wait"]) ~ .vibesOpening ~ .vibesNights { display: none; }
-.vibesNights[data-early] > .vibesWalks { margin-top: 0; }
-[data-vibes-hold="in"] ~ .vibesNights[data-early] .vibesSignIn { display: none; }
-.vibesWalkHeld,
-[data-vibes-away] ~ .vibesNights[data-early] > .vibesWalks { display: none; }
+.vibesLayout > :is(.vibesNote, .vibesSignIn, .vibesGuestPlans) { grid-column: 1 / -1; }
+.vibesSignIn, .vibesGuestPlans { margin-top: var(--space-3); text-align: center; overflow-wrap: anywhere; }
+.vibesSignIn { color: var(--muted); font-size: var(--text-sm); }
+.vibesSignIn a { text-decoration: underline; text-underline-offset: var(--space-1); }
 
 @media (min-width: 768px) {
   .vibesWalkTabs { grid-template-columns: repeat(3, max-content); }

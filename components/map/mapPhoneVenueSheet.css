@@ -45,6 +45,10 @@
   overflow-wrap: anywhere;
 }
 
+.mapPhoneVenueList .mapVenueListItem:not(:has(.mapVenueThumbnail)) :is(.mapVenueListItemName, .mapVenueListItemMeta) {
+  grid-column: 1 / 3;
+}
+
 .mapPhoneVenueList .mapVenueThumbnail {
   grid-column: 2;
   grid-row: 1 / 3;

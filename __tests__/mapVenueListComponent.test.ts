@@ -85,6 +85,7 @@ describe("MapVenueList", () => {
     })));
     try {
       expect(document.body.textContent).toContain("£5.00");
+      expect(document.querySelectorAll(".mapVenueListItem .mapVenueThumbnail")).toHaveLength(1);
       expect(document.querySelector('[data-venue-id="venue-example"] .mapVenueThumbnail:empty[aria-hidden="true"]')).not.toBeNull();
       expect(document.querySelector(".mapVenueListItem .mapVenueThumbnail:not(:empty)")).toBeNull();
       const ids = Array.from(document.querySelectorAll<HTMLElement>(".mapVenueListItem"), (row) => row.dataset.venueId);

@@ -59,26 +59,43 @@ it("keeps the current person's nights during a retry and drops them on account c
   await show("two");
   expect(read.nights).toEqual([]);
 });
-it.each(["going", "declined"])("keeps the saved %s reply locked while the list refreshes", async (status) => {
-  const write = vi.fn(async () => Response.json({ ok: true }));
-  vi.stubGlobal("fetch", write);
-  const onChange = vi.fn();
-  const night = {
-    id: "sample", title: "Sunday lunch", status: "invited" as const, startsAt: "2026-12-13T14:00:00Z",
-    host: "", venueId: null, venueName: null, inviteToken: "sample", coverUrl: null, mates: [],
-  };
+it("keeps each reply locked until its own refresh finishes", async () => {
+  const pending: ((response: Response) => void)[] = [];
+  const requests = vi.fn(() => new Promise<Response>((resolve) => pending.push(resolve)));
+  vi.stubGlobal("fetch", requests);
+  const answer = (body: unknown) => act(async () => pending.shift()!(Response.json(body)));
+  function List() {
+    const { nights, completed, retry } = useVibesNights("one", null, false, 0);
+    return nights.map((night) => createElement(VibesNightRow, {
+      key: night.id, night, featured: true, past: false, now: 0, mates: new Set<string>(), completed, onChange: retry,
+    }));
+  }
+  const invited = ["x", "y"].map((id) => ({
+    id, title: id, status: "invited", startsAt: "2026-12-13T14:00:00Z", host: "",
+    venueId: null, venueName: null, inviteToken: id, coverUrl: null, mates: [],
+  }));
   container = document.body.appendChild(document.createElement("div"));
   root = createRoot(container);
-  const props = { night, now: Date.parse("2026-12-12T14:00:00Z"), mates: new Set<string>(), onChange, featured: true, past: false };
-  await act(async () => root?.render(createElement(VibesNightRow, props)));
-  const buttons = () => [...container!.querySelectorAll<HTMLButtonElement>(".vibesNightActions button")];
-  await act(async () => buttons()[status === "going" ? 0 : 1]!.click());
-  expect(onChange).toHaveBeenCalledOnce();
-  expect(buttons()).toHaveLength(2);
-  expect(buttons().every((button) => button.disabled)).toBe(true);
-  expect(container.querySelector(".vibesWho")?.textContent).toContain(status === "going" ? "Going" : "Can’t go");
-  await act(async () => buttons().forEach((button) => button.click()));
-  expect(write).toHaveBeenCalledOnce();
+  await act(async () => root?.render(createElement(List)));
+  await answer({ nights: invited });
+  const cards = () => container!.querySelectorAll(".vibesNightCard");
+  const buttons = (index: number) => [...cards()[index]!.querySelectorAll<HTMLButtonElement>(".vibesNightActions button")];
+  await act(async () => buttons(0)[0]!.click());
+  await answer({ ok: true });
+  expect(cards()[0]?.querySelector(".vibesWho")?.textContent).toContain("Going");
+  expect(buttons(0).map((b) => b.disabled)).toEqual([true, true]);
+  await act(async () => buttons(1)[1]!.click());
+
+  // X's refresh replaces Y's object before the server confirms Y's reply.
+  const going = { ...invited[0], status: "going" };
+  await answer({ nights: [going, invited[1]] });
+  await answer({ ok: true });
+  expect(cards()[1]?.querySelector(".vibesWho")?.textContent).toContain("Can’t go");
+  expect(buttons(1).map((b) => b.disabled)).toEqual([true, true]);
+  await act(async () => buttons(1).forEach((b) => b.click()));
+  expect(requests).toHaveBeenCalledTimes(5);
+  await answer({ nights: [going] });
+  expect(cards()).toHaveLength(1);
 });
 it("clears newcomer framing and rejects an older response after preference changes", async () => {
   const requests: { signal: AbortSignal; resolve: (response: Response) => void }[] = [];
