@@ -109,25 +109,29 @@ for (const width of [390, 1440]) {
     ] });
     const sourced = page.getByRole("list", { name: "Pubs from the voice answer" });
     await expect(sourced.locator("li")).toHaveCount(6);
+    // One read of the finished list: each separate read waits for the 3D Pal's next frame.
+    const rows = await sourced.locator("li").evaluateAll((items) => items.map((item) => ({
+      links: [...item.querySelectorAll("a")].map((link) => link.getAttribute("aria-label") ?? link.textContent?.trim()),
+      text: item.textContent?.replace(/\s+/g, " "),
+      badges: [...item.querySelectorAll(".priceBadge")].map((badge) => ({ text: badge.textContent?.trim(), titled: badge.hasAttribute("title") })),
+    })));
+    const rowFor = (title: string) => {
+      const matching = rows.filter((row) => row.links.includes(title));
+      expect(matching, title).toHaveLength(1);
+      return matching[0]!;
+    };
     for (const card of answer.cards) {
-      const recommendation = sourced.locator("li").filter({ has: page.getByRole("link", { name: card.title, exact: true }) });
-      await expect(recommendation).toHaveCount(1);
-      await expect(recommendation).toContainText(card.note);
-      await expect(recommendation.locator('.priceBadge[title]')).toHaveCount(typeof card.price === "number" ? 1 : 0);
-      if (typeof card.price === "number") {
-        await expect(recommendation.locator('.priceBadge')).toHaveText(`£${card.price.toFixed(2)}`);
-      } else {
-        await expect(recommendation.locator('.priceBadge')).toHaveCount(0);
-      }
+      const recommendation = rowFor(card.title);
+      expect(recommendation.text).toContain(card.note);
+      expect(recommendation.badges).toEqual(typeof card.price === "number" ? [{ text: `£${card.price.toFixed(2)}`, titled: true }] : []);
     }
-    const wine = sourced.locator("li").filter({ has: page.getByRole("link", { name: "Red wine at Shakespeares Head", exact: true }) });
-    const meal = sourced.locator("li").filter({ has: page.getByRole("link", { name: "Lunch at Shakespeares Head", exact: true }) });
-    await expect(wine).toContainText("£7.50");
-    await expect(wine).toContainText("Seen 2 October 2026. Corroboration pending.");
-    await expect(meal).toContainText("£18.00");
-    await expect(meal).toContainText("Published menu. Read 2 October 2026. Availability unknown.");
-    await expect(wine.locator('.priceBadge[title]')).toHaveCount(0);
-    await expect(meal.locator('.priceBadge[title]')).toHaveCount(0);
+    const wine = rowFor("Red wine at Shakespeares Head");
+    const meal = rowFor("Lunch at Shakespeares Head");
+    expect(wine.text).toContain("£7.50");
+    expect(wine.text).toContain("Seen 2 October 2026. Corroboration pending.");
+    expect(meal.text).toContain("£18.00");
+    expect(meal.text).toContain("Published menu. Read 2 October 2026. Availability unknown.");
+    expect([...wine.badges, ...meal.badges].filter((badge) => badge.titled)).toEqual([]);
     await expect(map).toBeVisible();
     await expect(map.locator(".palChatMapPin")).toHaveCount(4);
 
