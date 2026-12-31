@@ -87,7 +87,7 @@ export function deriveNightModeSheetRouteModel({
   const stops = progress?.stops ?? [];
   const cursor = progress?.actions.length ? progress.meetingIndex : clampStopIndex(stopIndex, stops.length);
   const currentStop = stops[cursor] ?? null;
-  const nextStop = progress?.finishedRoute ? null : stops[cursor + 1] ?? null;
+  const nextStop = plan?.ending || progress?.finishedRoute ? null : stops[cursor + 1] ?? null;
   const signals = new Map(
     (report?.stops ?? []).map((signal) => [canonicalBundledVenueId(signal.venueId), signal]),
   );
