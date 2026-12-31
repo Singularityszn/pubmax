@@ -18,7 +18,7 @@ import {
   type CityDrinkLanding,
   type CityPintLanding,
 } from "@/lib/cityPintLanding";
-import { cityPintJsonLd, loadCityDrinkLanding, loadCityPages, loadCityPintLanding } from "@/lib/cityPintLanding.server";
+import { cityPintJsonLd, loadCityPages, loadCityPintLanding } from "@/lib/cityPintLanding.server";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { loadTownPages } from "@/lib/ukTownPints.server";
 import { pricedLandingCountLabel } from "@/lib/pricedLanding";
@@ -34,7 +34,8 @@ export async function cityPintStaticParams(): Promise<Array<{ city: string }>> {
 }
 
 export async function cityDrinkStaticParams(): Promise<Array<{ city: string; brand: string }>> {
-  return [...(await loadCityPages()).values()].flatMap(({ drinks }) =>
+  const [cities, towns] = await Promise.all([loadCityPages(), loadTownPages()]);
+  return [...cities.values(), ...towns.values()].flatMap(({ drinks }) =>
     drinks.map(({ citySlug, brandSlug }) => ({ city: citySlug, brand: brandSlug })),
   );
 }
@@ -42,14 +43,15 @@ export async function cityDrinkStaticParams(): Promise<Array<{ city: string; bra
 async function landingFor({ params }: CityPintParams) {
   const { city, brand } = await params;
   // Towns first: their file is small, and a city read opens the national price bundle.
-  const town = brand === undefined ? (await loadTownPages()).get(city) : undefined;
-  if (town) return { landing: town.town, beers: [], directory: town.directory, mapHref: town.mapHref, nearby: town.nearby };
-  const pages = await loadCityPintLanding(city);
+  const town = (await loadTownPages()).get(city);
+  const pages = town ? { ...town, city: town.town } : await loadCityPintLanding(city);
   if (!pages) return null;
-  const shared = { mapHref: cityMapShareUrl(city), nearby: [] };
-  if (brand === undefined) return { ...shared, landing: pages.city, beers: pages.drinks, directory: pages.directory };
-  const landing = await loadCityDrinkLanding(city, brand);
-  return landing ? { ...shared, landing, beers: pages.drinks.filter((page) => page.brandSlug !== brand), directory: null } : null;
+  const mapHref = town?.mapHref ?? cityMapShareUrl(city);
+  if (brand === undefined) {
+    return { mapHref, nearby: town?.nearby ?? [], landing: pages.city, beers: pages.drinks, directory: pages.directory };
+  }
+  const landing = pages.drinks.find((page) => page.brandSlug === brand);
+  return landing ? { mapHref, nearby: [], landing, beers: pages.drinks.filter((page) => page !== landing), directory: null } : null;
 }
 
 function canonicalFor(landing: CityPintLanding | CityDrinkLanding): string {

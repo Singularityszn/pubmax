@@ -99,8 +99,8 @@ export default function ProfileMuteBlock({
       <div className="profileMuteBlockBody">
         <p>
           {relationship.muted
-            ? `You've muted @${target}. Their posts stay out of your Social lanes.`
-            : `Mute @${target} and their posts leave your Social lanes. They won't be told.`}
+            ? `You've muted @${target}. You won't see their posts on Social.`
+            : `Mute @${target} and you won't see their posts on Social. They won't be told.`}
         </p>
         <button
           type="button"

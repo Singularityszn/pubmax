@@ -2199,6 +2199,10 @@ html[data-theme="dark"] .planPage {
   font-size: var(--text-sm);
   line-height: 1.35;
 }
+.planStop__meta {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
 .planStop__price {
   flex: none;
   margin-right: auto;

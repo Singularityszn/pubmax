@@ -208,6 +208,7 @@ describe("Plan generation temporal evidence", () => {
     expect(claims?.issuedAt).toBe(REQUEST_NOW);
     expect(request.context).not.toHaveProperty("daypart");
     expect(request.intake.timeWindow).toBeNull();
+    expect(body.weatherEvidence).toBeNull();
   });
 
   it("uses scheduled evidence that overlaps a dated route but omits current-only weather", async () => {
@@ -226,6 +227,30 @@ describe("Plan generation temporal evidence", () => {
     const venueThreeEvidence = body.stops.find((stop: { venueId: string }) => stop.venueId === "venue-3")?.evidence ?? [];
     expect(venueThreeEvidence).toContain("Tonight: Route-wide Monday music (confirmed)");
     expect(venueThreeEvidence).not.toContain("Tonight: Current Monday music (confirmed)");
+  });
+
+  it("uses only the scheduled hours for dated and start-only Plans", async () => {
+    const { getCache } = await import("@vercel/functions");
+    const cache = getCache({ namespace: "night-weather-v1" });
+    const hours = Array.from({ length: 175 }, (_, i) => [18, i === 9 ? 80 : 5, 0]);
+    await cache.set("clapham", {
+      nightArea: "clapham", fetchedAt: REQUEST_NOW, firstHour: REQUEST_NOW, hours,
+      sourceUrl: "https://api.open-meteo.com/v1/forecast?timezone=UTC",
+    });
+    try {
+      const query = "A beer garden in Clapham";
+      const start = "2026-07-20T16:30:00.000Z";
+      const dated = await generate({ query, intake: intake(start) });
+      expect(dated.body.weatherEvidence).toMatchObject({ kind: "warm-dry", validFrom: start });
+      const automatic = await generate({ query, planStartIso: start });
+      expect(automatic.body.weatherEvidence).toMatchObject({ kind: "rainy", validUntil: "2026-07-20T22:30:00.000Z" });
+      expect(automatic.body.weatherEvidence).not.toHaveProperty("observedAt");
+      expect(automatic.body.stops[0]?.provenance).toContainEqual(expect.objectContaining({
+        label: "Open-Meteo forecast: rain possible", asOf: "2026-07-20T12:00:00.000Z",
+      }));
+    } finally {
+      await cache.delete("clapham");
+    }
   });
 
   it("keeps partial avoid claims as a conservative fence but rejects partial boosts", () => {

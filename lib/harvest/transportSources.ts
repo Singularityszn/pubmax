@@ -1,6 +1,6 @@
 import type { HarvestSource } from "./sourceRegistry";
 
-/** Transport bodies whose open-data API a builder reads into a committed pack. */
+/** Open-data APIs for stations and lines that a builder reads into a committed pack. */
 export const transportSources: readonly HarvestSource[] = [
   {
     id: "tfl-unified-api",
@@ -9,7 +9,7 @@ export const transportSources: readonly HarvestSource[] = [
     kind: "open-data",
     firstParty: false,
     nonFirstPartyException:
-      "TfL publishes its own stations and lines. Take a station's id, name, point and serving lines only. Never a time: last trains, departures and line status are read live for each request.",
+      "TfL publishes its own stations and lines. Take a station's id, name, point, serving lines and the order of stops on a line only. Never a time: last trains, departures and line status are read live for each request.",
     access: {
       allowed: true,
       evidence:
@@ -18,5 +18,21 @@ export const transportSources: readonly HarvestSource[] = [
     },
     notes:
       "Read by scripts/build_tfl_rail_stations.mjs into data/tfl_rail_stations.json: about 490 reads a run (the line list, each line's stations, and one station search at each station's point), 2.5 seconds apart. lib/dataCredits.ts carries the three attribution statements, and /credits shows them.",
+  },
+  {
+    id: "osm-overpass-train-lines",
+    label: "OpenStreetMap contributors via the Overpass API",
+    url: "https://overpass-api.de/api/interpreter",
+    kind: "open-data",
+    firstParty: false,
+    nonFirstPartyException:
+      "OSM route relations only: the name, point and order of the stops on a named train line. Publish under ODbL with attribution. Never a time, a pub or a price.",
+    access: {
+      allowed: true,
+      evidence:
+        "Read live on 31 Dec 2026: the Overpass API manual (dev.overpass-api.de/overpass-doc/en/preface/commons.html) opens the public server to queries and asks each user to stay under about 10,000 requests and 1 GB a day. The data is OpenStreetMap's under ODbL. The host's robots.txt disallows /api/ for crawlers. This is one query sent by hand to the documented API, so the licence and the manual govern it.",
+      checkedOn: "2026-12-31",
+    },
+    notes: "Read by scripts/build_line_crawls.mjs into data/line_crawls.json: one query a run, sent by hand. The line pages and /credits show the attribution.",
   },
 ];

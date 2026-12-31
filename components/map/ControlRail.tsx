@@ -24,10 +24,9 @@ import PintCapMatchSummary from "@/components/map/PintCapMatchSummary";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import type { PintCapMatches } from "@/lib/pintCapMatches";
 
+import { usePintBudgetChoices } from "@/components/map/usePintBudgetChoices";
 import {
-  chosenPintBudget,
   nearestPintPriceCapIndex,
-  pintBudgetChoices,
   pintPriceCapLabel,
 } from "@/lib/pintPriceCaps";
 import { pubSources, writerProfile } from "@/lib/curation";
@@ -144,10 +143,11 @@ export default function ControlRail({
   const searchPlaceholder = citySearchPlaceholder(cityId, cityDisplayName);
   const showWriterCard = cityId === "london";
   const maxPrice = pintBudgetForControls(filters);
-  const { options, active } = pintBudgetChoices(maxPrice, hasPintPriceCap(filters.maxPrice) && maxPrice === filters.maxPrice);
+  const { options, active, label, choose, euro } = usePintBudgetChoices(maxPrice,
+    (value) => onFiltersChange(withPintBudget(filters, value)), hasPintPriceCap(filters.maxPrice) && maxPrice === filters.maxPrice);
   const maxPintCaps = [...options].reverse();
   const maxPintCapIndex = active ? maxPintCaps.indexOf(active) : nearestPintPriceCapIndex(filters.maxPrice);
-  const maxPintCapLabel = active?.label ?? pintPriceCapLabel(filters.maxPrice);
+  const maxPintCapLabel = active ? label(active) : pintPriceCapLabel(filters.maxPrice);
   const cheapCount = filteredVenues.filter(
     (venue) => {
       const price = comparableVenuePint(venue);
@@ -183,6 +183,7 @@ export default function ControlRail({
     [filters],
   );
   function resetFilters() {
+    euro?.change(null);
     onFiltersChange({ ...initialFilters, crawlStyle: filters.crawlStyle });
   }
 
@@ -326,10 +327,10 @@ export default function ControlRail({
           aria-valuetext={maxPintCapLabel}
           onChange={(event) => {
             const next = maxPintCaps[Number(event.target.value)];
-            if (next && next !== active) onFiltersChange(withPintBudget(filters, chosenPintBudget(next)));
+            if (next && next !== active) choose(next);
           }}
         />
-        <PintCapMatchSummary matches={pintCapMatches} />
+        <PintCapMatchSummary matches={euro ? null : pintCapMatches} />
         {mode === "suggest" ? (
           <>
             <div className="rangeLine">
@@ -370,7 +371,7 @@ export default function ControlRail({
         <div className="sectionTitle">
           <Landmark size={16} />
           <span>Story filters</span>
-          {filtersDirty ? (
+          {filtersDirty || euro?.maxCents != null ? (
             <button className="resetBtn" style={{ marginLeft: "auto" }} onClick={resetFilters}>
               <Trash2 size={ICON_SIZE.inline} /> Reset
             </button>
@@ -557,10 +558,10 @@ export default function ControlRail({
           <span>Matched</span>
           <strong>{filteredVenues.length}</strong>
         </div>
-        <div>
+        {euro ? null : <div>
           <span>≤ £5.50</span>
           <strong>{cheapCount}</strong>
-        </div>
+        </div>}
         <div>
           <span>Water</span>
           <strong>{waterCount}</strong>
@@ -579,7 +580,7 @@ export default function ControlRail({
         <section className="emptyState">
           <strong>Nothing fits that</strong>
           <p>You&rsquo;ve asked for something this patch hasn&rsquo;t got. Widen the pint price, or clear a story or amenity filter.</p>
-          <button onClick={() => onFiltersChange(initialFilters)}>Reset filters</button>
+          <button onClick={() => { euro?.change(null); onFiltersChange(initialFilters); }}>Reset filters</button>
         </section>
       ) : null}
 

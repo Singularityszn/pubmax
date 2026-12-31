@@ -24,7 +24,7 @@ import { measureNamedInDrinkText } from "@/lib/drinkMeasureText.mjs";
 import type { PriceFall } from "@/lib/priceFall";
 import { priceStandingFor } from "@/lib/priceTier";
 import { type VenuePriceLane, venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
-import { isPublicRankablePub, isPubVenueKind } from "@/lib/venueKindFilters";
+import { isNonPublicVenue, isPublicRankablePub, isPubVenueKind } from "@/lib/venueKindFilters";
 import { CITY_PUBS_REACH_KM } from "@/lib/mapPriceAreas";
 import { venueHasRecordedPint, type ZonePintIndex } from "@/lib/zones";
 
@@ -98,6 +98,7 @@ export type UkBasePubListRow = {
   name: string;
   priceLabel: string;
   rankGbp?: number | null;
+  rankEur?: number;
   distanceKm?: number;
   pub: UkBasePub;
 };
@@ -106,8 +107,28 @@ export type SelectedBasePub = UkBasePub & {
   searchedPint?: { label: string; priceLabel: string | null; pending: boolean; message: string; serving?: string };
 };
 
-export function onlyEuroPubs(rows: readonly UkBasePubListRow[]): boolean {
-  return rows.length > 0 && rows.every(({ pub }) => pub.currency === "EUR");
+/** Curated venues and cafes use pounds. Mixed views keep the pound order. */
+export function onlyEuroPubs(rows: readonly UkBasePubListRow[], otherVenues = 0): boolean {
+  return otherVenues === 0 && rows.length > 0 && rows.every(({ pub }) => pub.currency === "EUR");
+}
+
+export function pintOrderNote<T>(rows: readonly T[] | null | undefined, priced: (row: T) => boolean, euro: (row: T) => boolean) {
+  if (!rows?.length) return null;
+  if (!rows.some(priced)) return "No pint prices in this view.";
+  return rows.some(euro) && !rows.every(euro) ? "Only pound prices are ranked." : null;
+}
+
+function comparableBasePint(pub: UkBasePub) {
+  // The Irish layer includes public bars with a recorded pint, never a bar's generic drink price.
+  return pub.currency === "EUR" ? pub.kind !== "club" && !isNonPublicVenue(pub) : isPublicRankablePub(pub);
+}
+
+export function basePintFigures(pub: UkBasePub, amount: number) {
+  return {
+    priceLabel: formatMoneyPence(amount, pub.currency ?? "GBP"),
+    rankGbp: pub.currency === "EUR" ? null : poundFigureFor(pub.id, amount / 100),
+    ...(pub.currency === "EUR" && comparableBasePint(pub) ? { rankEur: amount / 100 } : {}),
+  };
 }
 
 /** An empty beer lookup must never fall back to the cheapest pint. */
@@ -118,7 +139,7 @@ export function basePintPrices(
 ) {
   const prices = new Map<string, number>();
   for (const { pub } of rows) {
-    if ((pub.currency ?? "GBP") !== currency || !isPublicRankablePub(pub)) continue;
+    if ((pub.currency ?? "GBP") !== currency || !comparableBasePint(pub)) continue;
     const amount = beerPrices ? beerPrices.get(pub.id) : basePubPint(pub)?.[0];
     if (amount != null && (maxMinor === null || amount <= maxMinor)) prices.set(pub.id, amount);
   }
@@ -135,7 +156,7 @@ export function basePintSearchRows(
     const amount = prices.get(row.id);
     return amount === undefined ? [] : [{ row, amount }];
   }).sort((a, b) => a.amount - b.amount).slice(0, 6)
-    .map(({ row, amount }) => ({ ...row, priceLabel: formatMoneyPence(amount, currency) }));
+    .map(({ row, amount }) => ({ ...row, ...basePintFigures(row.pub, amount) }));
 }
 
 export type UkBasePubListModel = {
@@ -498,8 +519,9 @@ export function buildUkBasePubListModel(
     return {
       id: pub.id,
       name: pub.name,
-      priceLabel: pub.kind === "club" ? "Club" : pint ? formatMoneyPence(pint[0], pub.currency ?? "GBP") : pub.mapEstimateLabel ?? `Other ${pub.kind}`,
-      rankGbp: pint ? poundFigureFor(pub.id, pint[0] / 100) : null,
+      ...(pint ? basePintFigures(pub, pint[0]) : {
+        priceLabel: pub.kind === "club" ? "Club" : pub.mapEstimateLabel ?? `Other ${pub.kind}`, rankGbp: null,
+      }),
       ...(origin ? { distanceKm: haversineKm([origin.lng, origin.lat], [pub.lng, pub.lat]) } : {}),
       pub,
     };

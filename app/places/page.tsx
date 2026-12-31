@@ -4,15 +4,16 @@ import { cityLandingRoute, type CityPintLanding } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import { PLACES_PATH, parsePlacesCityParam, type PlacesCityGuide } from "@/lib/places";
+import { placesGuide, ukPintAnswer } from "@/lib/ukPintAverage";
 import { loadTownPages } from "@/lib/ukTownPints.server";
 
 import PlacesClient from "./PlacesClient";
 
 import "./places.css";
 
-const PAGE_TITLE = "Cheapest drinks in the UK and Ireland by city";
+const PAGE_TITLE = "How much is a pint in the UK and Ireland, by city";
 const PAGE_DESCRIPTION =
-  "Find cheap drinks in pubs across the UK and Ireland. Compare pint prices by city and town, or search for a town to open its map.";
+  "Compare the price of a pint across UK and Irish cities and towns. See what the cheapest pint averages in each place, then open its cheapest pubs.";
 
 // /places is the ONE city list, and the page the canonical names. It used to
 // ship `noindex` while /choose-city carried the canonical and the sitemap row;
@@ -33,22 +34,23 @@ export default async function PlacesPage({
   const raw = Array.isArray(params.city) ? params.city[0] : params.city;
   const cityId = parsePlacesCityParam(raw);
   if (cityId) return <PlacesClient cityId={cityId} />;
-  const [cities, towns] = await Promise.all([cityGuides(), townGuides()]);
-  return <PlacesClient cityId={null} cityGuides={cities} townGuides={towns} />;
-}
-
-async function cityGuides() {
-  const pages = await loadCityPages().catch(() => null);
-  return guideRows([...(pages?.values() ?? [])].map(({ city }) => city));
-}
-
-async function townGuides() {
-  const pages = await loadTownPages().catch(() => null);
-  return guideRows([...(pages?.values() ?? [])].map(({ town }) => town));
+  const [cities, towns] = await Promise.all([
+    loadCityPages().then((pages) => [...pages.values()].map(({ city }) => city), () => null),
+    loadTownPages().then((pages) => [...pages.values()].map(({ town }) => town), () => null),
+  ]);
+  return (
+    <PlacesClient
+      cityId={null}
+      cityGuides={guideRows(cities ?? [])}
+      townGuides={guideRows(towns ?? [])}
+      // An average over half the places would read as the whole country.
+      ukPint={cities && towns ? ukPintAnswer([...cities, ...towns]) : []}
+    />
+  );
 }
 
 function guideRows(landings: readonly CityPintLanding[]): PlacesCityGuide[] {
   return landings
-    .map((city) => ({ href: cityLandingRoute(city.citySlug), name: city.areaName, pricedPubs: city.totalPricedVenues }))
+    .map((city) => placesGuide(city, cityLandingRoute(city.citySlug)))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

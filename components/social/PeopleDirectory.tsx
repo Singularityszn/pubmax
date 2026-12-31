@@ -305,8 +305,7 @@ export default function PeopleDirectory({
       </h2>
       {directoryEmpty ? null : (
         <p className="peopleDir__body">
-          Everyone here chose a public handle. Follow a few. They become your
-          lot when they follow you back.
+          Follow a few. Once they follow you back, you’re mates.
         </p>
       )}
 
@@ -318,7 +317,7 @@ export default function PeopleDirectory({
         </div>
       ) : status === "error" ? (
         <div className="peopleDir__notice" role="alert">
-          <p>Couldn&apos;t load the directory. That&apos;s us, not you.</p>
+          <p>Couldn&apos;t load people. That&apos;s us, not you.</p>
           <button
             type="button"
             className="peopleDir__button"

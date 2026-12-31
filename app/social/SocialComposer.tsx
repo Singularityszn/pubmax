@@ -133,7 +133,7 @@ function VenueEditor({
         </div>
       ) : (
         <label>
-          Venue, friends only
+          Pub, only mates see it
           <input
             role="combobox" aria-autocomplete="list" aria-expanded={results.length > 0}
             aria-controls={listId} aria-activedescendant={activeIndex >= 0 ? `${listId}-option-${activeIndex}` : undefined}
@@ -386,15 +386,15 @@ function AudienceField({ draft, nameHidden, onDraft }: { draft: Draft; nameHidde
           onChange={(event) => onDraft({ ...draft, visibility: event.currentTarget.value as Draft["visibility"] })}
         >
           <option value="private">Private</option>
-          <option value="friends">Friends</option>
+          <option value="friends">Mates</option>
           <option value="public">Public</option>
         </select>
       </label>
       <p id={hintId}>
         {nameHidden || draft.visibility === "public"
-          ? "Anyone on Social can see your words and photos. Your circle can see your score. Only mutual friends can see the pub you tag."
+          ? "Anyone on Social can see your words and photos. Your circle can see your score. Only mates can see the pub you tag."
           : draft.visibility === "friends"
-            ? "Only people you follow who follow you back can see this."
+            ? "Only your mates can see this: people you follow who follow you back."
             : "Only you can see this."}
       </p>
     </div>
@@ -404,8 +404,7 @@ function AudienceField({ draft, nameHidden, onDraft }: { draft: Draft; nameHidde
 function PostPrompts({ editing, ready, body, onChoose }: { editing: boolean; ready: boolean; body: string; onChoose: (body: string) => void }) {
   if (editing || !ready || body) return null;
   return (
-    <div className="socialComposerPrompts" aria-label="Post prompts">
-      <span>Start with a thought</span>
+    <div className="socialComposerPrompts" role="group" aria-label="Ways to start">
       {["A pub I like", "Who's about?"].map((prompt) => (
         <button key={prompt} type="button" onClick={() => onChoose(prompt === "Who's about?" ? "Who's about? " : `${prompt}: `)}>{prompt}</button>
       ))}
@@ -425,7 +424,7 @@ export default function SocialComposer({
   draftScope: string;
   onSaved: (post?: SocialPostDTO) => void;
   contribution?: { seed: Contribution; dismiss: () => void };
-  triggerLabel?: string;
+  triggerLabel?: ReactNode;
   /** The look of the compose door, where the host is not the Screen's primary slot. */
   triggerClassName?: string;
 }) {
@@ -926,7 +925,7 @@ export default function SocialComposer({
                 </button>
               ) : null}
 
-              {temporary ? <p>Cancel discards this copy. Your original contribution stays saved.</p> : null}
+              {temporary ? <p>Cancel clears this post. What you logged stays saved.</p> : null}
               <AudienceField draft={draft} nameHidden={nameHidden} onDraft={setDraft} />
 
               <label className="socialComposerBody">
