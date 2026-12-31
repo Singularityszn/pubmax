@@ -1,4 +1,5 @@
 import { reviewedBaseClub } from "@/lib/ukBaseClubs";
+import type { UkBasePub } from "@/lib/ukBasePubs";
 import { GUINNDEX_PUBLISHER } from "@/lib/harvest/guinndex";
 import { priceRowReadDay } from "@/lib/priceReadDay.mjs";
 import { listedBeerPintRow } from "@/lib/beerPintServing";
@@ -71,4 +72,15 @@ export function basePintDisplayDay(rows: readonly UkPriceBundleRow[], priceGbp: 
     priceRowReadDay({ scraped_at_values: row.observedAt }) === day &&
     isListedMenuRow(row) && currentBaseListedPint([row]));
   return matches.length && matches.every(canDisplayPintDay) ? day : null;
+}
+
+/** Require both the original menu and the shard builder's sources to support the date. */
+export function basePintDayReader(pub: UkBasePub, menu: readonly UkPriceBundleRow[],
+  byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]> | undefined) {
+  const sourceName = pub.unnamed ? "" : pub.sourceName ?? pub.name;
+  const pin = byVenue ? ukBasePriceRows({ ...pub, sourceName }, (id) => byVenue.get(id) ?? []) : menu;
+  return (amount: number, day: string | null) => {
+    const supported = basePintDisplayDay(menu, amount, day);
+    return pin === menu ? supported : basePintDisplayDay(pin, amount, supported);
+  };
 }

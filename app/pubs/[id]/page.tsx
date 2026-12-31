@@ -64,7 +64,7 @@ import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { log } from "@/lib/log";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
-import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
+import { ukPriceBundleRowsByVenue, ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { iePriceBundleRowsFor } from "@/lib/iePriceBundle.server";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { HTML_LIMITED_BOTS } from "@/lib/htmlLimitedBots.mjs";
@@ -74,7 +74,7 @@ import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { heldPubPrices, withPubSentRows } from "@/lib/pubSentPrices.server";
 import { pintShareCardImageUrl, pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
-import { basePintDisplayDay } from "@/lib/ukBasePublishedPrices";
+import { basePintDayReader } from "@/lib/ukBasePublishedPrices";
 import { isIrelandBaseId, ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDetailIndex";
@@ -321,7 +321,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof b
               <p className="pubPage__note">The November 2025 menu lists separate day and late-night prices. Check today’s rates with the bar.</p>
             )}
             <PubPint venueId={pub.id} place={pub} shown={shown} finished={finished} currency={currency} stored={storedPint(
-              pint && priceGbp !== null ? { priceGbp, observedOn: basePintDisplayDay(prices.mapRows, priceGbp, pint[1]) } : null, pub.estimate?.priceGbp,
+              pint && priceGbp !== null ? { priceGbp, observedOn: prices.displayDay(priceGbp, pint[1]) } : null, pub.estimate?.priceGbp,
             )} />
             {pub.kind === "pub" && !pub.unnamed && (
               <PubVisitProvider venueId={pub.id} venueName={pub.name}>
@@ -429,11 +429,12 @@ async function pubSearchDetails(venue: Venue, location: string) {
 }
 
 const basePubPrices = cache(async (pub: UkBasePub) => {
-  const [prices, sent] = await Promise.all([
-    isIrelandBaseId(pub.id) ? iePriceBundleRowsFor(pub.id) : ukPriceBundleRowsFor(pub.id),
-    sentPrices(pub.id),
+  const irish = isIrelandBaseId(pub.id);
+  const [prices, sent, map] = await Promise.all([
+    irish ? iePriceBundleRowsFor(pub.id) : ukPriceBundleRowsFor(pub.id), sentPrices(pub.id), irish ? null : ukPriceBundleRowsByVenue(),
   ]);
-  return { ...prices, mapRows: prices.rows, rows: withPubSentRows(pub, prices.rows, sent) };
+  const displayDay = basePintDayReader(pub, prices.rows, map?.byVenue);
+  return { ...prices, displayDay, rows: withPubSentRows(pub, prices.rows, sent) };
 });
 const basePint = cache(shownBasePint);
 
@@ -452,12 +453,12 @@ async function basePubSearchDetails(pub: UkBasePub, page: SearchPubPage) {
     title: `${pub.name}, ${area}${page.sharedName ? ` ${postcode}` : ""} | Drink prices`,
     description: `See prices for ${choices} at ${pub.name} in ${area}, London${postcode ? ` ${postcode}` : ""}. Find the pub and nearby stops on the map.`,
   };
-  const [{ rows, mapRows }, read] = await Promise.all([basePubPrices(pub), basePint(pub)]);
+  const [{ rows, displayDay }, read] = await Promise.all([basePubPrices(pub), basePint(pub)]);
   const pints = rows.filter((row) => row.standing === "listed" && isBeerPintBundleRow(row));
   const beers = [...new Set(pints.map((row) => pintDisplayName(row.drinkLabel ?? "")).filter(plainDrinkName))].slice(0, 2);
   const drinks = [...beers, ...menuExamples(rows)];
   const shown = listedPintShown(pint, read);
-  const day = formatRecordedPriceDay(basePintDisplayDay(mapRows, pint.priceGbp, pint.observedOn), true);
+  const day = formatRecordedPriceDay(displayDay(pint.priceGbp, pint.observedOn), true);
   const listed = shown ? ` Listed pint ${formatPrice(pint.priceGbp, pub.currency ?? "GBP")}${day ? ` on ${day}` : ""}.` : "";
   return {
     title: shown ? pricedTitle({ name: pub.name, area, postcode, priceGbp: shown.priceGbp })

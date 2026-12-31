@@ -41,6 +41,7 @@ import * as bundle from "@/lib/ukPriceBundle.server";
 import * as pubPrices from "@/lib/pubSentPrices.server";
 import * as search from "@/lib/searchPubPages.server";
 import { basePintDisplayDay } from "@/lib/ukBasePublishedPrices";
+import { stableVenueIdFromKey, venueCoordsGroupingKey } from "@/lib/venues";
 import * as venueDetails from "@/lib/venueDetailIndex";
 import { venueListedPint } from "@/lib/venueListedPint";
 import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
@@ -160,6 +161,30 @@ describe("the pint price on a pub page is the price on the map", () => {
       expect(view.menu).toEqual(expect.arrayContaining(expected));
     } finally {
       sent.mockRestore();
+    }
+  });
+
+  it("checks the map's review key even when the menu has no alias for it", async () => {
+    const id = "venue-uk-w166109853";
+    const key = stableVenueIdFromKey(venueCoordsGroupingKey("Tailors", "4, Cambray Place", 51.89906, -2.07321));
+    const stout = (await bundle.ukPriceBundleRowsFor(id)).rows.find((row) => row.publisher === "Guinndex");
+    if (!stout) throw new Error("Missing Tailors Guinness");
+    const reviewed = { ...stout, venueId: key, lane: "drink-price-update" as const };
+    const lager = { ...stout, publisher: "PubWatch UK", sourceUrl: "https://pubwatchuk.co.uk/venue/tailors",
+      drinkLabel: "Lager", observedAt: "2026-12-30T01:00:00.000Z" };
+    const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [lager] });
+    const map = vi.spyOn(bundle, "ukPriceBundleRowsByVenue").mockResolvedValue({
+      status: "ready", byVenue: new Map<string, (typeof lager | typeof reviewed)[]>([[id, [lager]], [key, [reviewed]]]),
+    });
+    try {
+      const view = await pubPage(id, "Googlebot/2.1");
+      expect(view.menu).toContainEqual({ name: "Lager", price: "£7.05" });
+      expect(view.heading).toBe("£7.05Pint price");
+      map.mockResolvedValue({ status: "ready", byVenue: new Map([[id, [lager]]]) });
+      expect((await pubPage(id)).heading).toMatch(/^£7\.05Pint price30 Dec/);
+    } finally {
+      map.mockRestore();
+      prices.mockRestore();
     }
   });
 
