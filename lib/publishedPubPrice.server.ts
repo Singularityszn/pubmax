@@ -34,9 +34,10 @@ export async function readPublishedPubPrice(venue: Venue, sent: readonly SentPri
   }
   const publishedPrice = ledgerPublishedPrice(priceVenue, bundle ?? {});
   const { publishedPint, publishedLane } = publishedPrice;
-  if (publishedPint?.observedOn && publishedLane?.lane === "listed" &&
+  const readDay = publishedPint?.observedOn ?? null;
+  if (publishedPint && readDay && publishedLane?.lane === "listed" &&
       !canDisplayListedPintDay(venue.id, publishedLane.listed, prices.rows, publishedId)) {
     publishedPrice.publishedPint = { ...publishedPint, observedOn: null };
   }
-  return { priceVenue, bundle, prices, publishedPrice };
+  return { priceVenue, bundle, prices, publishedPrice, readDay };
 }
