@@ -33,7 +33,6 @@ import type { CityId } from "@/lib/cities";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 
 import type { InvitePrivacyPreviewDTO } from "@/lib/invitePrivacyPreview";
-import type { VibeTally } from "@/lib/vibeTally";
 import {
   normalizePlanStopCount,
   PLAN_STOP_COUNT_RANGE_SENTENCE,
@@ -177,7 +176,6 @@ export default function PlanSummary({
   planId: string;
   initialPreview: PlanPrivacyPreviewDTO;
   closed?: boolean;
-  vibeTally?: VibeTally | null;
 }) {
   const scope = usePlanMapScope(planId);
   const accountKey = usePlanMapAccountKey();
@@ -230,17 +228,9 @@ export default function PlanSummary({
   if (checking) return <section className="planSummary" aria-label="The route">
     <p role="status">Loading the route…</p>
   </section>;
-  if (!state) {
-    return (
-      <section className="planSummary" aria-labelledby="plan-stops-title">
-        <div className="planSummary__heading planSummary__heading--teaser">
-          <p className="planPage__eyebrow">Start time · {initialPreview.startLabel}</p>
-          <h2 id="plan-stops-title">The route</h2>
-        </div>
-        <InvitePrivacyPreview planId={planId} preview={toInvitePreview(initialPreview)} allowJoin={!closed && !scope} />
-      </section>
-    );
-  }
+  if (!state) return (
+    <InvitePrivacyPreview planId={planId} preview={toInvitePreview(initialPreview)} allowJoin={!closed && !scope} hasPageHeading={closed || Boolean(scope)} />
+  );
 
   return <PlanSummaryMember key={`${planId}:${memberMount?.mountKey ?? ""}`} planId={planId} state={state} scope={memberScope} onAdoptCanonical={adoptFromEditor} />;
 }

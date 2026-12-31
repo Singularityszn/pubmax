@@ -75,6 +75,7 @@ This system explicitly rejects purple-glow SaaS dark, cream+terracotta DTC defau
 
 **Key Characteristics:**
 
+- Photos and faces come before text.
 - One coral accent owns Plan hierarchy in both themes
 - Map plane is the hero surface; sheets support the Plan
 - Semantic roles over decorative rainbow
