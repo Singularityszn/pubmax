@@ -38,6 +38,7 @@ import InvitePage, { generateMetadata as inviteMetadata } from "@/app/invite/[to
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import * as liveClock from "@/lib/useLiveClock";
 import * as bundle from "@/lib/ukPriceBundle.server";
+import * as pubPrices from "@/lib/pubSentPrices.server";
 import { basePintDisplayDay } from "@/lib/ukBasePublishedPrices";
 import * as venueDetails from "@/lib/venueDetailIndex";
 import { venueListedPint } from "@/lib/venueListedPint";
@@ -100,6 +101,23 @@ describe("the pint price on a pub page is the price on the map", () => {
     }
     const other = await pubPage("venue-uk-w365149560", userAgent);
     expect(other.heading).toMatch(/^£1\.99Pint price27 Dec/);
+  });
+
+  it.each([
+    ["Guinness, pint", 5.66, ""],
+    ["Guinness, pint", 5.66, "Googlebot/2.1"],
+    ["Lager, pint", 6.5, ""],
+  ] as const)("keeps the map source separate from a later %s correction at %s for %s", async (field, priceGbp, userAgent) => {
+    const sent = vi.spyOn(pubPrices, "heldPubPrices").mockResolvedValue([
+      { field, priceGbp, approvedAt: "2026-12-31T18:12:00.000Z" },
+    ]);
+    try {
+      const view = await pubPage("venue-uk-w684542220", userAgent);
+      expect(sent).toHaveBeenCalledWith("venue-uk-w684542220");
+      expect(view.heading).toBe("£5.66Pint price");
+    } finally {
+      sent.mockRestore();
+    }
   });
 
   it("does not hide a different amount, date or source at the same pub", async () => {
