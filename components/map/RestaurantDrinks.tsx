@@ -2,6 +2,7 @@
 
 import { ChevronDown, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { discardBody } from "@/lib/responseBody";
 import {
   RESTAURANT_DRINK_PAGE_SIZE, RESTAURANT_DRINK_QUERY_LENGTH, type RestaurantDrink, type RestaurantDrinkPage,
 } from "@/lib/restaurantDrinkMenu";
@@ -76,6 +77,7 @@ export default function RestaurantDrinks({ id, standalone = false }: { id: strin
       try {
         const response = await fetch(url, { signal });
         if (!response.ok) {
+          discardBody(response);
           if (!signal.aborted) setAnswer({ url, page: null, limited: response.status === 429 });
           return;
         }
