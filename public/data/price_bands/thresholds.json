@@ -4,7 +4,7 @@
   "all": {
     "cheapMaxGbp": 5.3,
     "averageMaxGbp": 6.35,
-    "sampleSize": 2013
+    "sampleSize": 2014
   },
   "cities": {
     "birmingham": {
@@ -40,7 +40,7 @@
     "london": {
       "cheapMaxGbp": 5.65,
       "averageMaxGbp": 6.5,
-      "sampleSize": 1331
+      "sampleSize": 1332
     },
     "manchester": {
       "cheapMaxGbp": 4.5,
@@ -63,7 +63,7 @@
     "leeds": 73,
     "liverpool": 86,
     "llandudno": 16,
-    "london": 1331,
+    "london": 1332,
     "manchester": 167,
     "oxford": 34
   }

@@ -6,7 +6,7 @@
     "pagesRead": 565,
     "pricedPages": 558,
     "droppedUnnamed": 0,
-    "rows": 1469
+    "rows": 1475
   },
   "rows": [
     {
@@ -14531,6 +14531,66 @@
         "priceGbp": 8,
         "observedAt": "2026-10-19"
       }
+    },
+    {
+      "venueId": "venue-uk-n10847456174",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--rise-terrace-and-bar--n10847456174",
+      "category": "wine",
+      "drinkLabel": "Viognier-Grenache (Les Lauriers, Coteaux de Béziers)",
+      "servingSize": "175ml",
+      "observedAt": "2026-12-15",
+      "priceGbp": 12.0,
+      "drinkSubtype": "wine-white"
+    },
+    {
+      "venueId": "venue-uk-n10847456174",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--rise-terrace-and-bar--n10847456174",
+      "category": "wine",
+      "drinkLabel": "Baccolo Rosso (Cielo e Terra, Veneto)",
+      "servingSize": "175ml",
+      "observedAt": "2026-12-15",
+      "priceGbp": 12.0,
+      "drinkSubtype": "wine-red"
+    },
+    {
+      "venueId": "venue-uk-n5861451936",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/liverpool--castaway--n5861451936",
+      "category": "wine",
+      "drinkLabel": "Down Under Shiraz",
+      "servingSize": "175ml",
+      "observedAt": "2026-12-15",
+      "priceGbp": 6.8,
+      "drinkSubtype": "wine-red"
+    },
+    {
+      "venueId": "venue-uk-w395272584",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/rural-west-midlands--the-woodman--w395272584",
+      "category": "wine",
+      "drinkLabel": "Shiraz (Nederberg 5600, South Africa)",
+      "servingSize": "125ml",
+      "observedAt": "2026-12-15",
+      "priceGbp": 4.5,
+      "drinkSubtype": "wine-red"
+    },
+    {
+      "venueId": "venue-uk-w1320355378",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--renfrew-ferry--w1320355378",
+      "category": "wine",
+      "drinkLabel": "Dreamweaver Chardonnay",
+      "servingSize": "175ml",
+      "observedAt": "2026-12-15",
+      "priceGbp": 6.8,
+      "drinkSubtype": "wine-white"
+    },
+    {
+      "venueId": "venue-uk-w1320355378",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--renfrew-ferry--w1320355378",
+      "category": "wine",
+      "drinkLabel": "El Mazo Tempranillo",
+      "servingSize": "175ml",
+      "observedAt": "2026-12-15",
+      "priceGbp": 6.8,
+      "drinkSubtype": "wine-red"
     }
   ]
 }

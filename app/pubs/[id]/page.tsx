@@ -9,6 +9,9 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { clubMetadata, renderClub } from "./ClubPage";
+import PlaceMenuPage, { placeMenuMetadata } from "./PlaceMenuPage";
+import { placeWithMenu } from "@/lib/menuPlaces";
+import type { MenuPlace } from "@/lib/ukMenuLocations";
 import { PubOffers } from "@/components/offers/OfferWindow";
 import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
@@ -208,7 +211,10 @@ function listedPintShown<Pint extends { priceGbp: number }>(listed: Pint | null,
   return !shown || shown.priceGbp === listed?.priceGbp ? listed : null;
 }
 
-const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
+type PubPageRead = VenueDetailLookupResult | { status: "base"; pub: UkBasePub } |
+  { status: "menu"; place: MenuPlace };
+
+const lookupPubPage = cache(async (id: string): Promise<PubPageRead> => {
   const londonId = isLondonVenueId(id);
   if (!londonId && !isNationalBaseVenueId(id)) return lookupVenueDetail(id);
   if (!canonicalOsmId(id)) return { status: "missing" };
@@ -218,6 +224,11 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   if (!isNationalBaseVenueId(alias.venueId)) return lookupVenueDetail(alias.venueId);
 
   const read = await lookupUkBasePub(alias.venueId);
+  // Never shadow a pub, a redirect or an unavailable read with a place menu.
+  if (londonId && alias.venueId === baseId && read.status === "missing") {
+    const place = placeWithMenu(id);
+    if (place) return { status: "menu", place };
+  }
   if (read.status !== "ready") return read;
   const { pub } = read;
   if (pub.curatedVenueId) {
@@ -477,6 +488,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     };
   }
   const read = await lookupPubPage(id);
+  if (read.status === "menu") return placeMenuMetadata(read.place);
   if (read.status === "base") {
     const canonical = `/pubs/${encodeURIComponent(read.pub.id)}`;
     if (read.pub.kind === "club") return clubMetadata(read.pub, canonical);
@@ -571,6 +583,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   // A read we could not run is answered before the not-found card, or the
   // card would claim a pub is missing when we simply could not look.
   const read = await lookupPubPage(id);
+  if (read.status === "menu") return <PlaceMenuPage place={read.place} />;
   if (read.status === "unavailable") {
     return (
       <main id="main" className="pubPage pubPage--empty">
