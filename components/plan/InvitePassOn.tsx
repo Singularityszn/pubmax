@@ -1,11 +1,17 @@
 import ShareLinkButton from "@/components/share/ShareLinkButton";
+import { CREW_MAX_MEMBERS } from "@/lib/crew";
 import { RSVP_PLAN_CEILING, type PlanInviteRsvpSummary } from "@/lib/planInvite";
 
-/** A guest who is going passes the same invite on, while the guest list has room. */
+/** Every Going reply takes a crew seat, and the host holds one. */
+function hasRoom({ counts }: PlanInviteRsvpSummary): boolean {
+  return counts.going + 1 < CREW_MAX_MEMBERS && counts.going + counts.maybe < RSVP_PLAN_CEILING;
+}
+
+/** A guest who is going passes the same invite on, while there is room for a mate. */
 export default function InvitePassOn({ token, title, rsvp }: {
   token: string; title: string; rsvp: PlanInviteRsvpSummary | null;
 }): React.JSX.Element | null {
-  if (rsvp && rsvp.counts.going + rsvp.counts.maybe >= RSVP_PLAN_CEILING) return null;
+  if (rsvp && !hasRoom(rsvp)) return null;
   return (
     <div className="inviteRsvp__passOn">
       <ShareLinkButton path={`/invite/${encodeURIComponent(token)}`} title={title} text="Come along with us."
