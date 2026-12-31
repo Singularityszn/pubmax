@@ -201,21 +201,108 @@ function polylineMidpoint(coordinates: LngLat[]): LngLat {
   return first;
 }
 
-// Keep a single feature when all legs share a line style.
+const METRES_PER_DEGREE = 111_320;
+/** A kerb-to-kerb hop is smaller than this, so it goes. A street is wider, so the line stays on it. */
+const TIDY_METRES = 4;
+/** A dead end this short is a door or a crossing, not part of the walk. */
+const STUB_METRES = 15;
+const CORNER_METRES = 6;
+const CORNER_STEPS = 4;
+
+function metresBetween(a: LngLat, b: LngLat): number {
+  return Math.hypot(
+    (a[0] - b[0]) * METRES_PER_DEGREE * Math.cos((a[1] * Math.PI) / 180),
+    (a[1] - b[1]) * METRES_PER_DEGREE,
+  );
+}
+
+function dropStubs(path: readonly LngLat[]): LngLat[] {
+  const out: LngLat[] = [];
+  for (const point of path) {
+    if (out.length > 0 && metresBetween(out.at(-1)!, point) < 0.5) continue;
+    out.push(point);
+    for (let before = out.at(-3); before; before = out.at(-3)) {
+      const tip = out.at(-2)!;
+      if (metresBetween(tip, before) > STUB_METRES || distanceToSegmentMetres(point, before, tip) > 1) break;
+      out.splice(-2, 1);
+      if (metresBetween(before, point) < 0.5) out.pop();
+    }
+  }
+  return out;
+}
+
+function straighten(path: readonly LngLat[]): LngLat[] {
+  if (path.length < 3) return [...path];
+  const first = path[0]!;
+  const last = path.at(-1)!;
+  let furthest = 0;
+  let at = 0;
+  for (let index = 1; index < path.length - 1; index += 1) {
+    const metres = distanceToSegmentMetres(path[index]!, first, last);
+    if (metres > furthest) [furthest, at] = [metres, index];
+  }
+  if (furthest <= TIDY_METRES) return [first, last];
+  return [...straighten(path.slice(0, at + 1)).slice(0, -1), ...straighten(path.slice(at))];
+}
+
+function roundCorners(path: readonly LngLat[]): LngLat[] {
+  const toward = (from: LngLat, to: LngLat): LngLat => {
+    const length = metresBetween(from, to);
+    const share = length === 0 ? 0 : Math.min(CORNER_METRES / length, 0.5);
+    return [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
+  };
+  return path.flatMap((corner, index) => {
+    const before = path[index - 1];
+    const after = path[index + 1];
+    if (!before || !after) return [corner];
+    const start = toward(corner, before);
+    const end = toward(corner, after);
+    return Array.from({ length: CORNER_STEPS + 1 }, (_, step): LngLat => {
+      const t = step / CORNER_STEPS;
+      const [a, b, c] = [(1 - t) ** 2, 2 * t * (1 - t), t ** 2];
+      return [a * start[0] + b * corner[0] + c * end[0], a * start[1] + b * corner[1] + c * end[1]];
+    });
+  });
+}
+
+/** A routed path without its kerb hops and stubs. It stays within a few metres of the street. */
+export function tidyWalkPath(path: readonly LngLat[]): LngLat[] {
+  const tidy = straighten(dropStubs(path));
+  return tidy.map(([lng, lat]) => [Math.round(lng * 1e6) / 1e6, Math.round(lat * 1e6) / 1e6]);
+}
+
+/** The path as the map draws it: tidy, with its corners rounded. */
+export function drawnWalkPath(path: readonly LngLat[]): LngLat[] {
+  return roundCorners(tidyWalkPath(path)).map(([lng, lat]) => [Math.round(lng * 1e6) / 1e6, Math.round(lat * 1e6) / 1e6]);
+}
+
+/**
+ * The line the map draws: street paths only. A leg with no street path is left
+ * out, because a straight line would run through buildings. Neighbouring
+ * street legs are one feature, so the line has no seam at a stop.
+ */
 export function legsToLineString(legs: WalkLeg[]): GeoJSON.FeatureCollection<GeoJSON.LineString> {
-  const source = routeSource(legs);
-  const segments = source === "straight" && legs.some((leg) => leg.source === "ors")
-    ? legs
-    : [{ source, coordinates: stitchLegCoordinates(legs.map((leg) => leg.coordinates)) }];
+  const runs: LngLat[][][] = [];
+  let open = false;
+  for (const leg of legs) {
+    if (leg.source !== "ors") {
+      open = false;
+      continue;
+    }
+    if (open) runs.at(-1)!.push(leg.coordinates);
+    else runs.push([leg.coordinates]);
+    open = true;
+  }
   return {
     type: "FeatureCollection",
-    features: segments.flatMap(({ source, coordinates }) =>
-      coordinates.length < 2 ? [] : [{
-        type: "Feature",
-        properties: { source },
-        geometry: { type: "LineString", coordinates },
-      }],
-    ),
+    features: runs.flatMap((run) => {
+      const coordinates = drawnWalkPath(stitchLegCoordinates(run));
+      return coordinates.length < 2 ? [] : [{
+        type: "Feature" as const,
+        properties: { source: "ors" },
+        geometry: { type: "LineString" as const, coordinates },
+      }];
+    }),
   };
 }
 

@@ -8,14 +8,14 @@
 // answer, isLimited degrades to a per-INSTANCE in-memory budget, so under
 // Friday-night load each cold-start instance grants its own 20/min. Multiplied
 // across instances the aggregate can silently drain the daily ORS quota, after
-// which ORS 403s and EVERY route degrades to straight lines for everyone.
+// which ORS 403s and EVERY new route loses its line for everyone.
 //
 // This module adds a DURABLE global daily counter for the ACTUAL provider calls,
 // reusing check_rate_limit through lib/pintDrops reserveRateLimit
 // with a single global bucket keyed `ors-global:<UTC-date>` and a 24h window.
 // Each real provider call consumes one unit; cache hits and the keyless path
 // never call in here, so they never consume budget. Over budget -> the caller
-// skips the provider and serves the straight leg (the existing fail-soft path).
+// skips the provider and answers with a leg the map does not draw.
 //
 // COST: admission takes at most one durable round-trip per provider call, and an
 // in-process short-circuit once the day is exhausted (the exhausted verdict is
@@ -36,7 +36,7 @@
 //     looser than ORS_DAILY_BUDGET by roughly the live instance count. That is
 //     the SAME accepted trade the write-path limiter makes: durable is the
 //     design target, the in-memory budget is the fail-soft floor — never a hard
-//     stop on routing, which stays fail-soft to straight lines throughout.
+//     stop on routing, which stays fail-soft to numbered stops throughout.
 
 import { reserveRateLimit, type RateLimitReservation } from "@/lib/pintDrops";
 import { log } from "@/lib/log";

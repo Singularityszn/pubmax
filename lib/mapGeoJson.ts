@@ -433,32 +433,6 @@ export function poisToGeoJSON(pois: Poi[], landmarks: readonly Landmark[]): GeoJ
   };
 }
 
-// The instant straight-line paint: joins the stops with straight segments. It
-// carries `source: "straight"` so the map draws it as the dashed "approximate"
-// route (buildScene.buildRoute) until /api/walk-route upgrades routeLineRef to a
-// road-following LineString (source "ors", drawn solid). See PubMapCanvas.
-export function routeToLine(route: MapRouteStop[]): GeoJSON.FeatureCollection {
-  return {
-    type: "FeatureCollection",
-    features:
-      route.length > 1 && !route.some((stop) => stop.partialRouteNumber !== undefined)
-        ? [
-            {
-              type: "Feature" as const,
-              properties: { source: "straight" },
-              geometry: {
-                type: "LineString" as const,
-                coordinates: route.map((venue) => [
-                  venue.longitude,
-                  venue.latitude,
-                ]),
-              },
-            },
-          ]
-        : [],
-  };
-}
-
 type LegTime = Pick<WalkLegDistance, "distanceKm" | "source"> & Partial<Pick<WalkLegDistance, "toIndex">> & Required<Pick<WalkLegDistance, "midpoint">>;
 
 function isLegTime(leg: Partial<LegTime> | null | undefined): leg is LegTime {
@@ -488,8 +462,7 @@ export function routeLegTimes(legs: readonly Partial<LegTime>[], stops: readonly
   };
 }
 
-// The instant bubbles for the instant straight line (routeToLine), until
-// /api/walk-route answers with the routed legs.
+// The estimated minutes, until /api/walk-route answers with the routed legs.
 export function routeToLegTimes(route: MapRouteStop[]): GeoJSON.FeatureCollection {
   if (route.some((stop) => stop.partialRouteNumber !== undefined)) return { type: "FeatureCollection", features: [] };
   return routeLegTimes(legDistances(straightLegs(route.map((venue) => [venue.longitude, venue.latitude]))), route);

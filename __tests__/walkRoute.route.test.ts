@@ -89,11 +89,13 @@ describe("GET /api/walk-route", () => {
     const { line, source } = await body(res);
     expect(source).toBe("ors");
     expect(requestWalkLeg).toHaveBeenCalledTimes(2);
-    // Two 3-point legs stitched (shared vertices B dropped once) => 5 points.
-    expect((defined(line.features[0]).geometry as GeoJSON.LineString).coordinates).toHaveLength(5);
+    // One line through both legs, with no seam at the shared stop.
+    expect(line.features).toHaveLength(1);
+    const { coordinates } = defined(line.features[0]).geometry as GeoJSON.LineString;
+    expect([coordinates[0], coordinates.at(-1)]).toEqual([A, C]);
   });
 
-  it("keeps the approximate line when the daily budget service is unavailable", async () => {
+  it("still answers when the daily budget service is unavailable", async () => {
     orsApiKey.mockReturnValue("ork_secret");
     reserveOrsBudget.mockRejectedValue(new Error("budget unavailable"));
     const response = await get([A, B]);
@@ -145,7 +147,7 @@ describe("GET /api/walk-route", () => {
   it("covers every stop past the routing cap with straight legs and no provider call", async () => {
     orsApiKey.mockReturnValue("ork_secret");
     requestWalkLeg.mockImplementation(async (from: LngLat, to: LngLat) => routed([from, to]));
-    const stops = Array.from({ length: 14 }, (_, i): LngLat => [-0.1 + i * 0.001, 51.51]);
+    const stops = Array.from({ length: 14 }, (_, i): LngLat => [i / 1000, 51.51]);
     const { line, legs, source } = await body(await get(stops));
     expect(legs.map((leg) => [leg.toIndex, leg.source])).toEqual([
       ...Array.from({ length: 11 }, (_, i) => [i + 1, "ors"]),
@@ -154,7 +156,8 @@ describe("GET /api/walk-route", () => {
     ]);
     expect(requestWalkLeg).toHaveBeenCalledTimes(11);
     expect(source).toBe("straight");
-    expect(line.features.at(-1)?.geometry).toEqual({ type: "LineString", coordinates: [stops[12], stops[13]] });
+    // The unrouted legs are left out: a straight line would cross buildings.
+    expect(line.features.map(({ geometry }) => (geometry as GeoJSON.LineString).coordinates.at(-1))).toEqual([stops[11]]);
   });
 
   it("rate-limits a client past its per-window budget with a flat 429", async () => {
@@ -194,15 +197,14 @@ describe("GET /api/walk-route — global daily ORS budget", () => {
     expect(reserveOrsBudget).toHaveBeenCalledTimes(2);
   });
 
-  it("over the daily budget: skips the provider and serves the straight line", async () => {
+  it("over the daily budget: skips the provider and draws no line", async () => {
     orsApiKey.mockReturnValue("ork_secret");
     reserveOrsBudget.mockResolvedValue(null); // day exhausted
     requestWalkLeg.mockResolvedValue(routed([A, B])); // would route if ever called
     const { line, source } = await body(await get([A, B, C]));
     expect(source).toBe("straight");
     expect(requestWalkLeg).not.toHaveBeenCalled();
-    // The drawable line is the straight fallback through every stop.
-    expect((defined(line.features[0]).geometry as GeoJSON.LineString).coordinates).toEqual([A, B, C]);
+    expect(line.features).toEqual([]);
   });
 });
 

@@ -277,7 +277,7 @@ export function useMapPlanPresentation({
   const walkRouteNote = walkForMap || mappedWithGaps || routeForMap.length < 2 ? undefined
     : mapRouting === undefined ? "Finding walking route"
     : mapRouting?.source === "ors" ? undefined
-    : mapRouting?.legs?.some((leg) => leg.source === "ors") ? "Dashed legs are straight-line estimates"
+    : mapRouting?.legs?.some((leg) => leg.source === "ors") ? "Part of the walking route is missing"
     : "Walking route unavailable";
 
   return { route, routePending, routeIncomplete, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs: crawlRouting?.legs, walkRouteNote };

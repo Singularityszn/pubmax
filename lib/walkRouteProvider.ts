@@ -161,6 +161,8 @@ export async function requestWalkLeg(
           [from[0], from[1]],
           [to[0], to[1]],
         ],
+        // A crawl is on foot. Without this ORS takes the harbour boat.
+        options: { avoid_features: ["ferries"] },
       }),
       signal,
     });

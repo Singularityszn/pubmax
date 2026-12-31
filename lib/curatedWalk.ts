@@ -1,6 +1,7 @@
 import { WALK_KMH, type TimedStop } from "@/lib/routeLegs";
 import type { LngLat } from "@/lib/routeMiniMap";
 import { PLAN_HEADING } from "@/lib/planCopy";
+import { drawnWalkPath } from "@/lib/walkRoute";
 
 export type MapRouteStop = TimedStop & {
   id: string;
@@ -34,7 +35,7 @@ export function curatedWalkLine(walk: CuratedWalk): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
     features: [{ type: "Feature", properties: { source: "curated" },
-      geometry: { type: "LineString", coordinates: walk.path } }],
+      geometry: { type: "LineString", coordinates: drawnWalkPath(walk.path) } }],
   };
 }
 

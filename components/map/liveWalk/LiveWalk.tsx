@@ -17,7 +17,7 @@ import { nativePlatform } from "@/lib/nativePlatform";
 import { legMinutes } from "@/lib/routeLegs";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import type { LngLat } from "@/lib/walkRoute";
-import { drawLiveWalk, removeLiveWalk } from "./liveWalkLayer";
+import { drawLiveWalk, removeLiveWalk, type LiveWalkPath } from "./liveWalkLayer";
 import "./liveWalk.css";
 
 const distance = (metres: number) => formatDistance(metres, {
@@ -37,7 +37,7 @@ function words(view: LiveWalkView, name: string): { title: string; line: string 
     case "arrived": return { title: `You're at ${name}`, line: "Mine's a pint." };
     case "walking": return {
       title: `${view.estimate ? "About " : ""}${Math.max(1, legMinutes(view.metresLeft / 1000))} min · ${distance(view.metresLeft)}`,
-      line: view.estimate ? `Straight line to ${name}. We couldn't get the streets.`
+      line: view.estimate ? `No walking route to ${name} yet. Use Maps.`
         : view.next ? `In ${distance(view.next.metres)}, ${lowerFirst(view.next.text)}` : `Keep going to ${name}`,
     };
   }
@@ -48,11 +48,11 @@ export default function LiveWalk({ map, target, onFocus }: {
   map: maplibregl.Map; target: WalkTarget; onFocus?: CrewFocus;
 }) {
   const [view, setView] = useState<LiveWalkView>({ status: "finding" });
-  const path = view.status === "walking" ? view.ahead : null;
-  const estimate = view.status === "walking" && view.estimate;
+  // With no street path there is no line: a straight one would cross buildings.
+  const path = view.status === "walking" && !view.estimate ? view : null;
   const card = useRef<HTMLDivElement>(null);
   const framed = useRef(false);
-  const latest = useRef<{ path: LngLat[]; estimate: boolean } | null>(null);
+  const latest = useRef<LiveWalkPath | null>(null);
   useScreenWakeLock(view.status === "walking");
 
   useEffect(() => trackLiveWalk(target, (next) => {
@@ -78,17 +78,17 @@ export default function LiveWalk({ map, target, onFocus }: {
   }, [map, onFocus]);
 
   useEffect(() => {
-    latest.current = path ? { path, estimate } : null;
-    drawLiveWalk(map, path, estimate);
+    latest.current = path;
+    drawLiveWalk(map, path);
     if (path && !framed.current) {
       framed.current = true;
-      frame(path);
+      frame(path.ahead);
     }
-  }, [map, path, estimate, frame]);
+  }, [map, path, frame]);
 
   // A theme or basemap swap drops every layer, so the walk is drawn again.
   useEffect(() => {
-    const redraw = () => drawLiveWalk(map, latest.current?.path ?? null, latest.current?.estimate ?? false);
+    const redraw = () => drawLiveWalk(map, latest.current);
     map.on("style.load", redraw);
     return () => {
       map.off("style.load", redraw);
@@ -125,7 +125,7 @@ export default function LiveWalk({ map, target, onFocus }: {
       <span className="sr-only" role="status">{view.status === "walking" ? `Walking to ${target.name}` : `${title}. ${line ?? ""}`}</span>
       {maps ? (
         <div className="liveWalkActions">
-          {path ? <Button type="button" variant="secondary" shape="pill" onClick={() => frame(path)}>Show the walk</Button> : null}
+          {path ? <Button type="button" variant="secondary" shape="pill" onClick={() => frame(path.ahead)}>Show the walk</Button> : null}
           <Button asChild variant="secondary" shape="pill">
             <a href={venueDirectionsUrl({ lat: target.latitude, lng: target.longitude }, null, {
               mode: view.status === "far" ? "transit" : "walking", platform: nativePlatform(),

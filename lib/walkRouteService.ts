@@ -1,5 +1,6 @@
 import "server-only";
 
+import { storedWalkLeg } from "@/lib/curatedWalkLegs.server";
 import { log } from "@/lib/log";
 import {
   legCacheKey,
@@ -52,6 +53,8 @@ export async function resolveWalkLegs(stops: LngLat[], signal: AbortSignal): Pro
   return Promise.all(pairs.map(async ({ fromIndex, toIndex, from, to }): Promise<WalkLeg> => {
     const straight: WalkLeg = { fromIndex, toIndex, coordinates: straightLegCoordinates(from, to), source: "straight" };
     if (toIndex >= WALK_ROUTE_MAX_STOPS) return straight;
+    const stored = storedWalkLeg(from, to);
+    if (stored) return { fromIndex, toIndex, coordinates: stored, source: "ors" };
     const key = legCacheKey(from, to);
     const cached = await store.getLeg(key);
     if (cached) return { fromIndex, toIndex, coordinates: cached, source: "ors" };

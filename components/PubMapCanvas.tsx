@@ -121,14 +121,13 @@ import {
   type BasemapProvider,
 } from "@/components/map/canvas/tokens";
 import {
-  createPubPinBuilder, routeLegTimes, routeToLegTimes, routeToLine, routeToStops,
+  createPubPinBuilder, routeLegTimes, routeToLegTimes, routeToStops,
   bandCorridorGeoJSON, landmarksToGeoJSON, PIN_ENTRANCE_BUCKETS,
 } from "@/lib/mapGeoJson";
 import type { VenueWhatsOnSummary } from "@/lib/whatsOnBadges";
 import {
   applyPoiCategoryVisibility,
   TONIGHT_OPPORTUNITY_LAYERS, pubIconOpacityExpr,
-  routeLineShowsDash,
   pinEntranceIconOpacityExpr,
   selectedPinIconSizeExpr, selectedPinFilter, pinSortKeyExpr, pinPriceLabelExpr, pricePillFilter,
   selectedPricePillFilter, clusterEntranceProgress,
@@ -3678,7 +3677,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     });
     const motion = createMapMotion(map, {
       selectedId: () => selectedIdRef.current,
-      hasDash: () => routeLineShowsDash(routeLineRef.current),
       reduced: () => reducedRef.current,
       entering: () => pinEntranceActiveRef.current,
       entranceFrame(now) {
@@ -4078,7 +4076,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   // Route + selection ring → sources/filter.
   const routeCoordKey = route.map((v) => `${v.longitude},${v.latitude}`).join(";");
   useEffect(() => {
-    routeLineRef.current = walk ? curatedWalkLine(walk) : walkRouting?.line ?? routeToLine(route);
+    routeLineRef.current = walk ? curatedWalkLine(walk) : walkRouting?.line ?? { type: "FeatureCollection", features: [] };
     routeStopsRef.current = routeToStops(route, Boolean(walk));
     routeLegTimesRef.current = walk ? { type: "FeatureCollection", features: [] }
       : walkRouting?.legs ? routeLegTimes(walkRouting.legs, route) : routeToLegTimes(route);
@@ -4245,7 +4243,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     if (!mapReady) return;
     const stops = palWalkStopsFromKey(routeCoordKey);
     if (stops.length > 1) {
-      walkPals({ key: routeCoordKey, stops, path: walkRouting ? palWalkPathFrom(walkRouting.line) : stops, road: walkRouting?.line.features.some((feature) => feature.properties?.source === "ors") });
+      const road = Boolean(walk) || walkRouting?.source === "ors";
+      walkPals({ key: routeCoordKey, stops, path: road ? palWalkPathFrom(routeLineRef.current) : stops, road });
       const stop = selectedVenueId ? routeIds.split(",").indexOf(selectedVenueId) : -1;
       const visitKey = `${routeCoordKey}|${selectedVenueId}`;
       if (stop >= 0 && visitKey !== palVisitKeyRef.current && !palLeadKeyRef.current) palMarkerRef.current?.visit(stop);
@@ -4268,7 +4267,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     const speech = palPerchSpeechForPin(palSpokePerchRef.current, venue?.id ?? null, pin?.properties);
     palSpokePerchRef.current = speech.spoken;
     if (speech.say !== undefined) palMarkerRef.current?.say(speech.say);
-  }, [routeCoordKey, routeIds, selectedVenueId, venues, venueSignals, favoritePint, drinkCategory, lensPrices, spoonsValue, mapReady, walkPals, ownPal, walkRouting]);
+  }, [routeCoordKey, routeIds, selectedVenueId, venues, venueSignals, favoritePint, drinkCategory, lensPrices, spoonsValue, mapReady, walkPals, ownPal, walk, walkRouting]);
 
   // Tonight's next stop: the reader's Pal waits beside it and, tapped there,
   // opens it the way a tapped route stop does.
