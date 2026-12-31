@@ -116,6 +116,49 @@ describe("Map search current-city priority", () => {
     expect(onSelectVenue).not.toHaveBeenCalled();
   });
 
+  it("keeps pending postcode, Eircode and named branch searches independent of the menu directory", async () => {
+    const unavailable = vi.fn(() => { throw new Error("menu download failed"); });
+    const request = vi.fn();
+    const leaveMap = vi.fn(() => false);
+    vi.doMock("@/lib/menuPlaces", unavailable);
+    vi.stubGlobal("fetch", request);
+    try {
+      vi.useFakeTimers();
+      container = document.body.appendChild(document.createElement("div"));
+      root = createRoot(container);
+      for (const [query, id, name, address] of [
+        ["BT7 1JQ", "venue-uk-w480852126", "The Belfast Empire Music Hall", "Belfast BT7 1JQ"],
+        ["D02N725", "venue-ie-w294962764", "The Temple Bar", "Dublin D02 N725"],
+        ["Temple Bar Dublin", "venue-ie-w294962764", "The Temple Bar", "Temple Lane, Dublin"],
+      ] as const) {
+        leaveMap.mockClear();
+        const reply = Promise.withResolvers<Response>();
+        request.mockReturnValueOnce(reply.promise);
+        await act(async () => root!.render(createElement(MapSearchSuggest, {
+          id: "map-search", cityId: "london", query, onQueryChange: vi.fn(), venues: [], localities: [],
+          userLocation: null, mapCenter: [-0.1, 51.5], placeholder: "Search", leaveMap,
+          onSelectVenue: vi.fn(), onSelectUkBasePub: vi.fn(), onFlyToArea: vi.fn(),
+        })));
+        await act(async () => { await vi.dynamicImportSettled(); });
+        const input = container.querySelector<HTMLInputElement>('[role="combobox"]')!;
+        act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+        expect(leaveMap).not.toHaveBeenCalled();
+        await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+        await act(async () => reply.resolve(Response.json({
+          nationalStatus: "ready", nationalPubs: [{ id, name, address, lat: 54, lng: -6 }],
+        })));
+        expect(container.querySelector("[data-venue-id]")?.getAttribute("data-venue-id")).toBe(id);
+        expect(leaveMap).toHaveBeenCalledExactlyOnceWith("UK and Ireland", expect.any(Function));
+        if (query === "Temple Bar Dublin") expect(unavailable).toHaveBeenCalled();
+        else expect(unavailable).not.toHaveBeenCalled();
+      }
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      vi.doUnmock("@/lib/menuPlaces");
+    }
+  });
+
   it("keeps exact pub matches usable if the menu directory fails without choosing a partial match", async () => {
     const onSelectVenue = vi.fn();
     const unavailable = vi.fn(() => { throw new Error("menu download failed"); });

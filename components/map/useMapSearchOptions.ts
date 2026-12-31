@@ -4,9 +4,10 @@ import { listEnabledCities } from "@/lib/cities";
 import type { Beer } from "@/lib/beers";
 import { isExactMenuName, menuSearchTerm } from "@/lib/menuLabels";
 import type { MenuPlace } from "@/lib/ukMenuLocations";
-import { mapSearchMissAreaNames } from "@/lib/mapSearchRecovery";
+import { isMapPostcodeDistrict, mapSearchMissAreaNames } from "@/lib/mapSearchRecovery";
+import { pubPostalCode } from "@/lib/pubPostalCode.mjs";
 import { stationQuery } from "@/lib/stationSearch";
-import { mapSearchNameTier, mapSearchVenueScore, mapSearchPintRank, searchMapSearchIndex, type MapSearchIndex, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
+import { mapSearchNameTier, mapSearchNamesVenue, mapSearchPintRank, searchMapSearchIndex, type MapSearchIndex, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
 import { canSuggestPints, mapSearchPints } from "@/lib/mapSearchPints";
 import {
   buildMapSearchSuggestions, mapSearchDuplicateVenueLabelKeys, mapSearchVenuesLeadAreas,
@@ -45,14 +46,15 @@ export function exactSearchOption(row: FlatItem, query: string, venues: MapSearc
   if (isExactMenuName(row.item, query)) return true;
   if (row.type === "area") return row.item === exactArea || !!row.item.stationGuide;
   if (row.type === "indexedVenue") {
-    return mapSearchVenueScore(row.item, query) === 0 ||
+    return mapSearchNamesVenue(row.item, query) ||
       mapSearchNameTier(row.item.searchNames ?? [], query) === 0;
   }
   if (row.type === "pub" || row.type === "ukBase") {
     const { id, name } = row.item;
     const sourceName = row.type === "pub" ? venues.find((venue) => venue.id === id)?.sourceName
       : "pub" in row.item ? row.item.pub.sourceName : undefined;
-    return mapSearchVenueScore({ id, name, sourceName, area: "" }, query) === 0;
+    const area = row.type === "pub" ? row.item.boroughLabel : row.item.address;
+    return mapSearchNamesVenue({ id, name, sourceName, area }, query);
   }
   return false;
 }
@@ -61,7 +63,8 @@ export function exactSearchOption(row: FlatItem, query: string, venues: MapSearc
 // only for a possible menu name. Always match the latest query after loading.
 function usePlaceMenus(input: string, includeLondon: boolean) {
   const [index, setIndex] = useState<typeof import("@/lib/menuPlaces") | "failed" | null>(null);
-  const needed = Boolean(menuSearchTerm(input));
+  // Menu lookup is name-only. The national index owns UK postcodes and Eircodes.
+  const needed = Boolean(menuSearchTerm(input)) && !isMapPostcodeDistrict(input) && !pubPostalCode(input);
   useEffect(() => {
     if (!needed || index !== null) return;
     let active = true;
