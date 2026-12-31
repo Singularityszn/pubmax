@@ -20,7 +20,7 @@ export async function vibesRead(url: string, signal: AbortSignal): Promise<unkno
 async function crewNight(crewId: string, signal: AbortSignal, past: boolean, now: number, invitation?: CrewInvitationInboxItem): Promise<VibesNight | null> {
   const suffix = invitation ? `?invitation=${encodeURIComponent(invitation.invitationId)}` : "";
   const crew = parseCrewRead(await vibesRead(`/api/social/crews/${crewId}${suffix}`, signal));
-  if (!crew) throw new Error("Could not read this crew");
+  if (!crew) throw new Error("Could not read this night");
   if ((crew.phase === "ended" || Date.parse(crew.startsAt) < now - 12 * 3_600_000) !== past) return null;
   if (crew.kind === "preview") return invitation && crew.canDecideInvitation ? {
     id: crewId, crewId, invitationId: invitation.invitationId,

@@ -75,7 +75,8 @@
 .vibesCover:has(.placePhoto), .vibesCover .placePhoto { display: contents; }
 .vibesCover .placePhoto__caption { grid-area: 2 / 1 / auto / -1; }
 .vibesCover .placePhotoCredit { position: relative; z-index: 1; overflow-wrap: anywhere; }
-.vibesWalkPoster svg:is(.pubStreetArt, .vibesPoster), .vibesWalkThumb svg:is(.pubStreetArt, .vibesPoster) {
+html[data-theme="dark"] .vibesPubSky { fill: #4a3622; }
+:is(.vibesWalkPoster, .vibesWalkThumb) .vibesPoster {
   position: absolute;
   inset: 0;
   width: 100%;
