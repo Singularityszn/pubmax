@@ -146,6 +146,11 @@ describe("the pint price on a pub page is the price on the map", () => {
     }
   });
 
+  it("keeps the reported menu day at The Plume after its map ID changed", async () => {
+    const view = await pubPage("venue-uk-n13165266307");
+    expect(view.text).toContain("Guinness (Pint) was listed at £6.60 on 11 April 2026.");
+  });
+
   it("resolves a recorded listing that the builder moved to a verified national alias", async () => {
     const source = "venue-uk-n3389807022";
     const id = "venue-uk-n8700123004";
@@ -226,9 +231,9 @@ describe("the pint price on a pub page is the price on the map", () => {
     expect(at([other, pint])).toBe(date);
     const selected = currentBaseListedPint([other]);
     if (!selected) throw new Error("Missing control price");
-    expect(await canDisplayListedPintDay(pint.venueId, selected, [other, pint])).toBe(true);
-    expect(await canDisplayListedPintDay(pint.venueId, selected, [other, unsupported])).toBe(false);
-    expect(await canDisplayListedPintDay(pint.venueId, selected, [other, { ...unsupported, menuOnly: true }])).toBe(true);
+    expect(canDisplayListedPintDay(pint.venueId, selected, [other, pint])).toBe(true);
+    expect(canDisplayListedPintDay(pint.venueId, selected, [other, unsupported])).toBe(false);
+    expect(canDisplayListedPintDay(pint.venueId, selected, [other, { ...unsupported, menuOnly: true }])).toBe(true);
     expect(at([pint, unsupported])).toBeNull();
     expect(at([unsupported, pint])).toBeNull();
     expect(at([{ ...pint, venueId: "venue-uk-w684542220" }])).toBeNull();

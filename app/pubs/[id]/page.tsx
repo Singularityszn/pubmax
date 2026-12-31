@@ -171,7 +171,7 @@ const sentPrices = cache((venueId: string) => withinWait(heldPubPrices(venueId),
 const resolvePublishedPrice = cache(async (venue: Venue) => {
   const record = await readPublishedPubPrice(venue, await sentPrices(venue.id));
   const recorded = pubPintRows(venue.prices);
-  const branchMenu = branchMenuWithPints(record.prices.rows, recorded);
+  const branchMenu = branchMenuWithPints(record.prices.rows, recorded, record.prices.publishedId);
   const pints = branchMenu ? recorded : pintsOutsideMenu(record.prices.rows, recorded);
   const shownPints = pints.slice(0, SHOWN_PINTS);
   const zero = record.prices.status === "ready" ? listedZeroDrink(record.prices.rows) : null;
@@ -430,11 +430,11 @@ async function pubSearchDetails(venue: Venue, location: string) {
 
 const basePubPrices = cache(async (pub: UkBasePub) => {
   const irish = isIrelandBaseId(pub.id);
-  const [prices, sent, displayDay] = await Promise.all([
+  const [prices, sent, dates] = await Promise.all([
     irish ? iePriceBundleRowsFor(pub.id) : ukPriceBundleRowsFor(pub.id), sentPrices(pub.id),
-    irish ? (_price: number, day: string | null) => day : publishedBasePintDays(pub),
+    irish ? { displayDay: (_price: number, day: string | null) => day } : publishedBasePintDays(pub),
   ]);
-  return { ...prices, displayDay, rows: withPubSentRows(pub, prices.rows, sent) };
+  return { ...prices, ...dates, rows: withPubSentRows(pub, prices.rows, sent) };
 });
 const basePint = cache(shownBasePint);
 

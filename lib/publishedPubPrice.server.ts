@@ -7,6 +7,7 @@ import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { canDisplayListedPintDay } from "@/lib/ukBasePintDay.server";
 import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
+import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 import { withZoneEstimate } from "@/lib/zonePriceEstimate";
@@ -15,8 +16,8 @@ import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 /** `sent` holds the prices the pub sent and we approved. They stand in place of ours. */
 export async function readPublishedPubPrice(venue: Venue, sent: readonly SentPrice[] = []) {
   const priceVenue: PricedVenue = { ...venue, sourcedPrice: null };
-  const read = await ukPriceBundleRowsFor(venue.id);
-  const prices = { ...read, rows: withPubSentRows(venue, read.rows, sent) };
+  const [read, { canonical: publishedId }] = await Promise.all([ukPriceBundleRowsFor(venue.id), loadVenueAliasResolver({ joined: false })]);
+  const prices = { ...read, publishedId, rows: withPubSentRows(venue, read.rows, sent) };
   let bundle = prices.status === "unavailable" ? null : runtimeBundlePricesForCategory(read.rows, BUNDLE_DEFAULT_CATEGORY);
   if (bundle && isPubVenueKind(venue.kind)) {
     const [zone, zoneIndex] = await Promise.all([loadVenueZone(venue.id), loadZonePintIndex()]);
@@ -33,7 +34,7 @@ export async function readPublishedPubPrice(venue: Venue, sent: readonly SentPri
   const publishedPrice = ledgerPublishedPrice(priceVenue, bundle ?? {});
   const { publishedPint, publishedLane } = publishedPrice;
   if (publishedPint?.observedOn && publishedLane?.lane === "listed" &&
-      !await canDisplayListedPintDay(venue.id, publishedLane.listed, prices.rows)) {
+      !canDisplayListedPintDay(venue.id, publishedLane.listed, prices.rows, publishedId)) {
     publishedPrice.publishedPint = { ...publishedPint, observedOn: null };
   }
   return { priceVenue, bundle, prices, publishedPrice };

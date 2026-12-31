@@ -35,8 +35,8 @@ function canDisplayPintDay(row: UkPriceBundleRow | ListedPriceInput, venueId: st
     fact.drinkLabel === row.drinkLabel && fact.servingSize === row.servingSize;
 }
 
-export function canDisplayMenuDay(row: UkPriceBundleRow) {
-  return canDisplayPintDay(row, row.venueId, id => id);
+export function canDisplayMenuDay(row: UkPriceBundleRow, publishedId: PublishedId = id => id) {
+  return canDisplayPintDay(row, row.venueId, publishedId);
 }
 
 // The shard stores only amount and London day. Check every eligible tie.
@@ -47,10 +47,11 @@ function matchingPints(rows: readonly UkPriceBundleRow[], priceGbp: number, day:
     currentBaseListedPint([row]));
 }
 
-export async function canDisplayListedPintDay(venueId: string, listed: ListedPriceInput, rows: readonly UkPriceBundleRow[]) {
+export function canDisplayListedPintDay(
+  venueId: string, listed: ListedPriceInput, rows: readonly UkPriceBundleRow[], canonical: PublishedId = id => id,
+) {
   const day = priceRowReadDay({ scraped_at_values: listed.observedAt });
   if (!day) return false;
-  const { canonical } = await loadVenueAliasResolver({ joined: false });
   return canDisplayPintDay(listed, venueId, canonical) &&
     matchingPints(rows, listed.priceGbp, day).every(row => canDisplayPintDay(row, venueId, canonical));
 }
@@ -84,5 +85,5 @@ export async function publishedBasePintDays(pub: UkBasePub) {
   const [bundle, aliases] = await Promise.all([
     ukPriceBundleRowsByVenue(), loadVenueAliasResolver({ joined: false }),
   ]);
-  return basePintDayReader(pub, bundle.byVenue, aliases.canonical);
+  return { displayDay: basePintDayReader(pub, bundle.byVenue, aliases.canonical), publishedId: aliases.canonical };
 }
