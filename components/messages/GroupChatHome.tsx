@@ -17,7 +17,7 @@ export default function GroupChatHome({ controls, title, children, messages, con
   conversationId: string;
   viewer: string;
   older: boolean;
-  onAdd?: (venue?: PickedVenue) => void;
+  onAdd?: (venue?: PickedVenue, caption?: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   return <>

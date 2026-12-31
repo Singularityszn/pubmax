@@ -1027,7 +1027,8 @@ export default function MessageThread({
           controls={{ render: renderAttachment, attachPoll: composerBusy || pending || picking
             ? undefined : poll => setPending({ kind: "poll", poll }) }}
           conversationId={conversationId} messages={current ? messages : null} older={!!deletionRead?.hasOlderMessages}
-          onAdd={composerBusy || pending || picking ? undefined : venue => {
+          onAdd={composerBusy || pending || picking || draft.trim() ? undefined : (venue, caption) => {
+            if (caption) setDraft(caption);
             if (venue) setPending({ kind: "venue", venue });
             else setPicking("venue");
           }}>
