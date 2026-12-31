@@ -5,7 +5,7 @@ import MapKey from "@/components/map/MapKey";
 import PintCapMatchSummary from "@/components/map/PintCapMatchSummary";
 import type { MapPriceLegendModel } from "@/lib/mapPriceLegend";
 import type { PintCapMatches } from "@/lib/pintCapMatches";
-import { chosenPintBudget, pintBudgetChoices } from "@/lib/pintPriceCaps";
+import { usePintBudgetChoices } from "@/components/map/usePintBudgetChoices";
 import { Button } from "@/components/ui/button";
 
 import "./mobileFilterDisclosure.css";
@@ -34,7 +34,7 @@ export default function MobilePriceChoices({
   onClearFilters?: () => void;
   refinementsActive?: boolean;
 }) {
-  const { options, active } = pintBudgetChoices(maxPrice);
+  const { options, active, choose, label, euro } = usePintBudgetChoices(maxPrice, onMaxPriceChange);
   const refinements = <>{lead}{children}<MapKey legend={legend} /></>;
   return (
     <div className="mobileMapFilters">
@@ -56,14 +56,14 @@ export default function MobilePriceChoices({
                   key={cap.label}
                   className={on ? "isActive" : ""}
                   aria-pressed={on}
-                  onClick={() => { if (!on) onMaxPriceChange(chosenPintBudget(cap)); }}
+                  onClick={() => { if (!on) choose(cap); }}
                 >
-                  {cap.shortLabel}
+                  {label(cap, true)}
                 </button>
               );
             })}
           </div>
-          <PintCapMatchSummary matches={matches} />
+          <PintCapMatchSummary matches={euro ? null : matches} />
         </fieldset>
       )}
       {drinkControl}

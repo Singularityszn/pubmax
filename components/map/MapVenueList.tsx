@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ForkKnife, MapPin } from "lucide-react";
 
 import { MapRecoveryRows } from "./MapRecovery";
+import { useEuroLimit } from "./usePintBudgetChoices";
 import MapPhoneVenueSheet from "@/components/map/MapPhoneVenueSheet";
 import MapVenueThumbnail from "@/components/mobile/MapVenueThumbnail";
 import { Chip } from "@/components/ui/chip";
@@ -21,7 +22,7 @@ import type {
   LondonRestaurantListModel,
   UkBasePubListModel,
 } from "@/lib/mapVenueList";
-import { SEE_PINT_PRICE, summarizeListGroups, VENUE_LIST_READ_FAILED } from "@/lib/mapVenueList";
+import { onlyEuroPubs, pintOrderNote, SEE_PINT_PRICE, summarizeListGroups, VENUE_LIST_READ_FAILED } from "@/lib/mapVenueList";
 import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import SurfaceNav from "@/components/ui/surface-nav";
 import { Button } from "@/components/ui/button";
@@ -253,9 +254,10 @@ export default function MapVenueList({
   const onePintList = pintCapped || model.uncappedPints === true;
   const liveOrderedRows = useMemo(() => {
     if (!onePintList) return null;
+    const euro = onlyEuroPubs(visibleUkBaseModel.rows, model.rows.length);
     const entries = [
       ...model.rows.map((row) => ({ kind: "venue" as const, row, rank: row.rankGbp ?? null })),
-      ...visibleUkBaseModel.rows.map((row) => ({ kind: "base" as const, row, rank: row.rankGbp ?? null })),
+      ...visibleUkBaseModel.rows.map((row) => ({ kind: "base" as const, row, rank: (euro ? row.rankEur : row.rankGbp) ?? null })),
       ...visibleRestaurantModel.rows.map((row) => ({ kind: "restaurant" as const, row, rank: null })),
     ];
     return entries.sort((a, b) => {
@@ -289,7 +291,8 @@ export default function MapVenueList({
   }, [pressedRow]);
   const automaticFocus = useRef(false);
   const groupsRef = useRef<HTMLDivElement>(null);
-  const holdKey = useMemo(() => ({ sortMode, page, filterState, open, uncapped: model.uncappedPints, pintCap: model.pintCapPence }), [sortMode, page, filterState, open, model.uncappedPints, model.pintCapPence]);
+  const euro = useEuroLimit();
+  const holdKey = useMemo(() => ({ sortMode, page, filterState, open, uncapped: model.uncappedPints, pintCap: model.pintCapPence, euro: euro.limit }), [sortMode, page, filterState, open, model.uncappedPints, model.pintCapPence, euro.limit]);
   const currentView = useMemo(() => ({ groups: { total: liveRowCount, rows: liveOrderedRows } }), [liveRowCount, liveOrderedRows]);
   const { displayed: pointerView, release: releaseRows } = useMapSplitListPointerHold({
     current: currentView, pointerInside: pointerOnRows || pressedRow !== null || keyboardInRows,
@@ -411,13 +414,16 @@ export default function MapVenueList({
     mapUnavailable,
     sortMode,
   });
-  const status = areas.length > 0 ? mapPriceAreasStatus(areas.length) : venueStatus;
+  const notice = cheapestFirst && loaded && !viewLanding && !venueDataFailed && ukBaseStatus === "ready"
+    ? pintOrderNote(orderedRows, ({ rank, row }) => rank !== null || isStandaloneAmount(row.priceLabel),
+      (entry) => entry.kind === "base" && entry.row.pub.currency === "EUR") : null;
+  const status = areas.length > 0 ? mapPriceAreasStatus(areas.length) : notice ?? venueStatus;
   const emptyMessage =
     venueDataFailed && onRetryVenueData && total === 0
       ? VENUE_LIST_READ_FAILED.line
       // The UK layer's pubs count here, so nothing is settled while they load.
       : zoomRequired || (pintCapped && ukBaseStatus !== "ready") ? defaultEmptyMessage
-      : model.emptyMessage ?? defaultEmptyMessage;
+      : euro.empty ?? model.emptyMessage ?? defaultEmptyMessage;
 
   const pricesFailed = total === 0 && model.drinkList && onRetryPrices !== undefined && !(venueDataFailed && onRetryVenueData);
 
@@ -443,7 +449,7 @@ export default function MapVenueList({
           {model.drinkList || model.nonPintLens || zoomRequired ? null : (
             <CheaperNowList venues={cityVenues} signals={priceFalls} onSelectVenue={onSelectVenue} onPrefetchVenue={onPrefetchVenue} />
           )}
-          {onSortModeChange && (total > 0 || (model.drinkList && budgetControl)) && (!model.drinkList || model.drinkSort) ? (
+          {onSortModeChange && (total > 0 || ((model.drinkList || euro.limit != null) && budgetControl)) && (!model.drinkList || model.drinkSort) ? (
             <div className="mapVenueListSort" role="group" aria-label="Sort venues on the map">
               <Chip
                 aria-pressed={sortMode === "nearest"}
