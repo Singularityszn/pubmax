@@ -308,7 +308,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
         {outcome}
         {choices.kind === "ready" && choices.handles.length ? (
           <Button size="large" shape="pill" disabled={busy || !checked || !picked.length} aria-busy={busy} onClick={() => void invite()}>
-            {busy ? "Inviting…" : picked.length ? `Invite ${mateNames(picked)}` : "Choose friends"}
+            <span className="inviteMates__confirmation">{busy ? "Inviting…" : picked.length ? `Invite ${mateNames(picked)}` : "Choose friends"}</span>
           </Button>
         ) : (
           <Button size="large" shape="pill" onClick={() => show("link")}>Show QR code and link</Button>
