@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { expect } from "vitest";
 import { isValidUkPriceBundleRow, ukPriceBundleStorageRow, type UkPriceBundleRow } from "../../lib/ukPriceBundle";
-import { ownSiteLaneRows, regionHarvestBundleRowTest } from "../../scripts/build_uk_price_bundle.mjs";
+import { ownSiteLaneAudit } from "../../scripts/build_uk_price_bundle.mjs";
 
 type Bundle = { rowCount: number; siteHarvestRows: number };
 type Ledger = { sha256: string; rowCount: number; rowIdentitySetSha256: string };
@@ -37,23 +37,19 @@ export function latestAuditedBundle(
 
 type BundleRow = UkPriceBundleRow;
 
-/** The site-harvest bundle rows the ledger accounts for. Region scrape pack rows are not ledger rows. */
-export function ledgerSiteHarvestRows<Row extends BundleRow>(rows: readonly Row[]): Row[] {
-  const fromRegionPack = regionHarvestBundleRowTest();
-  return rows.filter((row) => row.lane === "site-harvest" && !fromRegionPack(row));
-}
-
-export function expectRegionHarvestRows(rows: readonly BundleRow[]): void {
-  const fromRegionPack = regionHarvestBundleRowTest();
+export function expectSiteHarvestRows(rows: readonly BundleRow[], ledgerCount: number | undefined): void {
   const report = { droppedInvalidRow: 0 };
-  const selected = ownSiteLaneRows(report);
+  const { fromRegionPack, regionWinners } = ownSiteLaneAudit(report);
   expect(report.droppedInvalidRow).toBe(0);
-  const identities = (items: readonly BundleRow[]) => items.filter(fromRegionPack)
+  const identities = (items: readonly BundleRow[]) => items
     .map((row) => {
       if (!isValidUkPriceBundleRow(row)) throw new Error("Invalid region price row");
       const entries = Object.entries(ukPriceBundleStorageRow(row));
       return JSON.stringify(Object.fromEntries(entries.sort(([a], [b]) => a.localeCompare(b))));
     })
     .sort();
-  expect(identities(rows)).toEqual(identities(selected));
+  const published = rows.filter((row) => row.lane === "site-harvest");
+  const regional = published.filter(fromRegionPack);
+  expect(identities(regional)).toEqual(identities(regionWinners()));
+  expect(published.length - regional.length).toBe(ledgerCount);
 }

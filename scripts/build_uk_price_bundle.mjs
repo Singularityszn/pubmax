@@ -180,21 +180,24 @@ export function regionHarvestRows() {
 // The symbol stays in this audit run, including on copies with corrected names.
 export function regionHarvestBundleRowTest() {
   const packs = regionHarvestRows();
-  if (!packs.length) return () => false;
+  return packs.length ? ownSiteLaneAudit({}, packs).fromRegionPack : () => false;
+}
+
+export function ownSiteLaneAudit(report, packs = regionHarvestRows()) {
   const pack = Symbol("region");
-  const report = {};
   const { held, push } = rowHolder(report, ukPriceAuditTime(ROOT));
   addOwnSiteLane(held, push, report, packs, (row) => {
     row[pack] = true;
     push(row);
   });
-  return (row) => {
+  const fromRegionPack = (row) => {
     if (row.lane !== "site-harvest") return false;
     const winner = held.get(ukPriceBundleCollectKey(row));
     return winner?.[pack] === true && winner.sourceUrl === row.sourceUrl && winner.observedAt === row.observedAt &&
       winner.priceGbp === row.priceGbp && winner.drinkLabel === row.drinkLabel && winner.servingSize === row.servingSize &&
       winner.priceColumn === row.priceColumn && winner.menuOnly === row.menuOnly && winner.publisher === row.publisher;
   };
+  return { fromRegionPack, regionWinners: () => [...held.values()].filter((row) => row[pack]) };
 }
 
 function jsonLines(file) {
@@ -260,13 +263,6 @@ function addOwnSiteLane(held, push, report, regionRows = regionHarvestRows(), pu
   addSiteHarvestRows(regionRows, { ...options, push: pushRegion });
   reconcilePrintedMenuReadings(held);
   return { harvest, regionRows, ...context };
-}
-
-/** Lane 1 on its own, for the ledger audit. No later lane replaces one of its rows: the lane is in the key. */
-export function ownSiteLaneRows(report, computedAt) {
-  const { held, push } = rowHolder(report, computedAt === undefined ? ukPriceAuditTime(ROOT) : Date.parse(computedAt));
-  addOwnSiteLane(held, push, report);
-  return [...held.values()];
 }
 
 /** Every lane's rows, gathered once, with the drops counted into `report`. */
