@@ -1126,5 +1126,22 @@
     "observedAt": "2026-12-22",
     "sourceUrl": "https://thetab.com/2025/01/31/exclusive-lancaster-university-students-speak-out-about-disheartening-campus-bar-closures",
     "sourceName": "The Tab"
+  },
+  {
+    "venueId": "venue-1fh0mxq",
+    "name": "The Plough & Harrow",
+    "longTerm": true,
+    "observedAt": "2026-12-31",
+    "sourceUrl": "https://camra.org.uk/pubs/plough-harrow-hammersmith-128686",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n419139639",
+    "osmRef": "n419139639",
+    "name": "The Hammersmith Ram",
+    "longTerm": true,
+    "observedAt": "2026-12-31",
+    "sourceUrl": "https://camra.org.uk/pubs/hammersmith-ram-hammersmith-128843",
+    "sourceName": "CAMRA"
   }
 ]
