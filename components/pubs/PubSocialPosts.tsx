@@ -39,7 +39,7 @@ function TaggedPosts({ venueId }: { venueId: string }) {
   return (
     <section className="pubPage__section pubPage__socialPosts" aria-labelledby="pub-social-posts-title">
       <h2 id="pub-social-posts-title">Tagged here</h2>
-      <SocialMediaTiles posts={posts} strip />
+      <SocialMediaTiles posts={posts} layout="strip" />
     </section>
   );
 }

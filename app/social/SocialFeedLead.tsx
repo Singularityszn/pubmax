@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { ICON_SIZE } from "@/lib/iconScale";
-import { Search, Share2 } from "lucide-react";
+import { Search, Share2, X } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 
 import HandleAvatar from "@/components/profile/HandleAvatar";
@@ -153,19 +153,22 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
   );
 }
 
-/** The head of the Feed, in the Beli Ledger order: search, Log a pub visit, the section tabs, stories, then the ask row. */
-export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, onMateQueryChange, loadMates = false, canRank, rankUnavailableReason, claimHandleHref }: {
+/** The head of the Feed, in a photo app's order: one bar (post, the sections, search, log a visit), then the stories. */
+export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, onMateQueryChange, loadMates = false, pending = false, canRank, rankUnavailableReason, claimHandleHref }: {
   compose?: ReactElement;
   tabs: ReactElement;
   stories?: ReactNode;
   viewerHandle: string | null;
   onMateQueryChange: (query: string) => void;
   loadMates?: boolean;
+  /** The account has not answered yet, so there is nothing to explain. */
+  pending?: boolean;
   canRank: boolean;
   rankUnavailableReason: string;
   claimHandleHref?: Route;
 }) {
   const router = useRouter();
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchStatus, setSearchStatus] = useState("");
 
@@ -184,28 +187,35 @@ export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, o
     if (query) router.push<string>(`/map?q=${encodeURIComponent(query)}`);
   }
 
+  const network = canRank && viewerHandle !== null;
+  const rank = <PubRankCompareModal compact={network} canRank={canRank} unavailableReason={rankUnavailableReason} claimHandleHref={claimHandleHref} />;
   return (
-    <div className="socialFeedLead" data-network={canRank && viewerHandle ? "true" : undefined}>
-      <form className="socialFeedSearch" role="search" onSubmit={submitSearch}>
-        <Search size={ICON_SIZE.inline} aria-hidden="true" />
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.currentTarget.value)}
-          placeholder="Search"
-          aria-label="Search a pub or a mate"
-        />
-      </form>
-      {searchStatus ? <p className="socialInviteStatus" role="status">{searchStatus}</p> : null}
-      <PubRankCompareModal canRank={canRank} unavailableReason={rankUnavailableReason} claimHandleHref={claimHandleHref} />
-      {tabs}
-      {stories}
-      {compose ? (
-        <div className="socialAskRow">
-          {viewerHandle ? <HandleAvatar handle={viewerHandle} size={40} className="socialAskAvatar" /> : null}
-          {compose}
-        </div>
+    <div className="socialFeedLead">
+      <div className="socialFeedBar">
+        {compose ? <div className="socialAskRow">{compose}</div> : null}
+        {tabs}
+        <button type="button" className="socialBarButton" aria-label={searchOpen ? "Close search" : "Search"} aria-expanded={searchOpen}
+          onClick={() => { setSearchOpen(!searchOpen); setSearchStatus(""); }}>
+          {searchOpen ? <X size={ICON_SIZE.large} aria-hidden="true" /> : <Search size={ICON_SIZE.large} aria-hidden="true" />}
+        </button>
+        {network ? rank : null}
+      </div>
+      {searchOpen ? (
+        <form className="socialFeedSearch" role="search" onSubmit={submitSearch}>
+          <Search size={ICON_SIZE.inline} aria-hidden="true" />
+          <input
+            autoFocus
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.currentTarget.value)}
+            placeholder="Pub or @mate"
+            aria-label="Search a pub or a mate"
+          />
+        </form>
       ) : null}
+      {searchStatus ? <p className="socialInviteStatus" role="status">{searchStatus}</p> : null}
+      {network || pending ? null : rank}
+      {network ? <div className="socialFeedStories">{stories}</div> : null}
     </div>
   );
 }

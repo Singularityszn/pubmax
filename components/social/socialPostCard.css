@@ -1,33 +1,23 @@
-/* The parts of a post card that the prototype adds (components/social/SocialPostCard.tsx):
-   the score disc, the picture frame, the Cheers chip, and the open feed layout. */
+/* A post, laid out like a photo app's (components/social/SocialPostCard.tsx):
+   a small face and name, the picture edge to edge, bare icons, the caption. */
 
 .socialPostScore {
-  display: grid;
+  display: inline-flex;
   flex: none;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border: 1.5px solid var(--line);
-  border-radius: 50%;
-  background: var(--panel-raised);
+  align-items: center;
+  gap: var(--space-1);
   color: var(--ink);
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.socialPostMeta__line {
-  font-size: 15px;
-  line-height: 1.35;
-}
-
-.socialPostMeta__line strong {
-  font-weight: 700;
-}
-
-.socialPostMeta__line a {
-  color: inherit;
-  text-decoration: none;
+/* A photo app's column, so a whole picture fits the screen. */
+@media (min-width: 641px) {
+  .socialPostCard {
+    width: min(100%, 500px);
+    margin-inline: auto;
+  }
 }
 
 .socialPostBody b {
@@ -60,16 +50,10 @@
   position: relative;
   flex: none;
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 5;
   overflow: hidden;
   scroll-snap-align: start;
   scroll-snap-stop: always;
-}
-
-@media (min-width: 641px) {
-  .socialPostStrip__tile {
-    aspect-ratio: 1.1;
-  }
 }
 
 .socialPostStrip__tile img {
@@ -127,31 +111,78 @@
   background: rgb(0 0 0 / 58%);
 }
 
-.socialPostVisual > .socialPostScore {
+/* The score, the picture count and the price share one dark glass pill. */
+.socialPostVisual > :is(.socialPostScore, .socialPostVisual__count, .socialPostPrice) {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  pointer-events: none;
-}
-
-.socialPostVisual__count {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  padding: 4px 10px;
   border-radius: var(--radius-pill);
   background: rgb(0 0 0 / 62%);
   color: #fff;
   font-size: var(--text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.socialPostVisual > :is(.socialPostScore, .socialPostVisual__count) {
+  top: 12px;
+  padding: 4px 10px;
   pointer-events: none;
 }
 
-.socialPostVisual__ticket {
-  position: absolute;
-  inset: auto 12px 12px;
+.socialPostVisual > .socialPostScore { left: 12px; }
+.socialPostVisual > .socialPostVisual__count { right: 12px; }
+
+.socialPostVisual > .socialPostPrice {
+  bottom: 12px;
+  left: 12px;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 0 14px 0 8px;
+  text-decoration: none;
 }
+
+.socialPostPrice > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Words in the picture's place. */
+.socialPostWords {
+  display: grid;
+  min-height: 300px;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 68px 28px;
+}
+
+.socialPostCard .socialPostWords .socialPostBody {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: var(--leading-snug);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.socialPostDots {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding-top: 10px;
+}
+
+.socialPostDots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-border);
+}
+
+.socialPostDots span[data-current] { background: var(--river); }
 
 /* A thumb swipes. A mouse gets steps. */
 .socialPostVisual__step {
@@ -200,16 +231,16 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ink-soft);
+  color: var(--color-text-muted);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
 
 .socialPostOnward > a {
   color: var(--ink);
+  font-weight: 600;
 }
 
 .socialPostOnward > :focus-visible {
@@ -221,12 +252,8 @@
   margin-block-start: 12px;
 }
 
-/* The face opens the author's profile: a 48px target beside the sentence. */
-.socialPostMeta {
-  align-items: flex-start;
-}
-
 .socialPostAvatarLink {
+  position: relative;
   display: block;
   flex: none;
   border-radius: 50%;
@@ -234,35 +261,80 @@
   text-decoration: none;
 }
 
+/* The face is small. Its target is not. */
+.socialPostAvatarLink::after {
+  position: absolute;
+  inset: -4px;
+  content: "";
+}
+
 .socialPostMeta .socialPostAvatar {
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
 }
 
-/* Only a wide post card shows a word beside the comment icon. */
-@media (min-width: 641px) {
-  .socialPostCard .socialPostAction--comment > svg {
-    width: 16px;
-    height: 16px;
-  }
-}
-
-/* Cheers is a chip: the heart and the count. The button keeps a 44px target. */
-.socialPostActions__row .socialPostAction--cheer {
+/* The three dots: why a post is here, and Report. */
+.socialPostOptions {
   position: relative;
-  min-height: 34px;
-  margin-block: 5px;
-  margin-inline-start: 8px;
-  padding: 0 12px 0 10px;
-  border-radius: 17px;
-  background: var(--panel);
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  flex: none;
+  margin-inline-end: -10px;
 }
 
-/* The name is for a screen reader. The heart says it to the eye. */
-.socialPostAction__name {
+.socialPostOptions > summary {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  list-style: none;
+  cursor: pointer;
+}
+
+.socialPostOptions > summary::-webkit-details-marker { display: none; }
+
+.socialPostOptions__panel {
+  position: absolute;
+  z-index: 3;
+  inset: 100% 0 auto auto;
+  box-sizing: border-box;
+  width: min(280px, calc(100vw - 32px));
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-overlay);
+  box-shadow: var(--shadow);
+}
+
+.socialPostOptions__panel > button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-negative);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+
+.socialPostOptions :is(summary, button):focus-visible {
+  outline: 2px solid var(--river);
+  outline-offset: -2px;
+}
+
+.socialPostTime {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin-block: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+/* Bare icons in a row. The names are for a screen reader. */
+.socialPostAction__name,
+.socialPostAction--comment > span {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -271,44 +343,25 @@
   white-space: nowrap;
 }
 
-.socialPostAction--cheer::after {
-  position: absolute;
-  inset: -5px 0;
-  content: "";
-}
+.socialPostAction--cheer[aria-pressed="true"] svg { color: var(--brass); }
 
-/* On the Social feed a post has no box. A hairline parts it from the next
-   post, and on a phone one photo runs to both screen edges. */
+/* On the feed a post has no box, and on a phone the picture runs to both
+   screen edges. */
 .socialFeed .socialPostList {
-  gap: 0;
-}
-
-.socialFeedDay {
-  margin: 0;
-  padding: 14px 0 2px;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  font-weight: 500;
+  gap: var(--space-5);
 }
 
 .socialFeed .socialPostCard {
-  padding: 16px 0 14px;
+  padding: 0 0 var(--space-2);
   border: 0;
-  border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: none;
-  overflow: visible;
 }
 
 .socialFeed .socialPostCard > :not(.socialPostVisual, .socialPostVideo) {
   margin-inline: 0;
 }
 
-.socialFeed .socialPostCard > .socialPostVisual {
-  margin-block: 12px 0;
-}
-
-/* On a phone the picture runs to both screen edges. */
 @media (max-width: 640px) {
   .socialFeed .socialPostCard > .socialPostVisual {
     margin-inline: calc(-1 * var(--page-gutter));
@@ -317,7 +370,7 @@
 
 @media (min-width: 641px) {
   .socialFeed .socialPostVisual {
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
   }
 }
 
@@ -347,10 +400,6 @@
   .socialPostHeartBurst { animation: socialHeartFade 650ms ease-out forwards; transform: translate(-50%, -50%); }
   @keyframes socialHeartFade { 0%, 100% { opacity: 0; } 30% { opacity: 1; } }
 }
-:is(.profilePosts, .socialSharedPost) .socialPostCard > .socialPostVisual {
-  margin-block-start: var(--space-3);
-}
-
 .socialPostStrip:focus-visible {
   outline: 2px solid var(--river);
   outline-offset: -4px;
@@ -361,10 +410,9 @@
   align-items: center;
   width: 100%;
   min-height: 44px;
-  padding: var(--space-2) var(--space-3);
+  padding: 0;
   border: 0;
-  border-inline-start: 2px solid var(--line);
-  background: var(--surface-subtle);
+  background: none;
   color: var(--ink);
   font: inherit;
   font-size: var(--text-sm);
@@ -372,32 +420,10 @@
   cursor: pointer;
 }
 
-.socialPostBody + .socialPostReply { margin-top: var(--space-2); }
-
 .socialPostReply span {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   overflow-wrap: anywhere;
-}
-
-.socialFeed .socialPostScore {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  width: auto;
-  height: auto;
-  padding: var(--space-2);
-  border-radius: var(--radius-pill);
-  font-variant-numeric: tabular-nums;
-}
-
-.socialFeed .socialPostScore svg { color: var(--ink); }
-.socialFeed .socialPostMeta__line { overflow-wrap: anywhere; }
-.socialFeed .socialPostCard:not([data-has-media]) .socialPostBody {
-  margin-block: var(--space-2);
-  font-size: var(--text-base);
-  line-height: var(--leading-normal);
 }
