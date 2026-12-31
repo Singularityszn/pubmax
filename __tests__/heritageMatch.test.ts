@@ -67,4 +67,11 @@ describe("evaluateMatch — structure denylist", () => {
     );
     expect(evaluateMatch(pub, stables).matched).toBe(false);
   });
+
+  it("rejects a landmark that shares the pub's name, and an object placed by the pub", () => {
+    const monument = { name: "Monument (Whitechapel)", lat: 51.5101, lng: -0.08629 };
+    expect(evaluateMatch(monument, at("THE MONUMENT", "I", { lat: 51.51014, lng: -0.08595 })).matched).toBe(false);
+    const post = at("POST ON PAVEMENT IN FRONT OF PRINCE ARTHUR PUBLIC HOUSE", "II");
+    expect(evaluateMatch({ ...PUB, name: "Prince Arthur" }, post).matched).toBe(false);
+  });
 });

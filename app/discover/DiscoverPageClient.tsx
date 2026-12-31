@@ -185,7 +185,6 @@ function pickDrops(raw: unknown): TonightDrop[] {
 const HERITAGE_CTA_LABELS: Readonly<Record<string, string>> = {
   "heritage-oldest-pubs": "Start with the oldest",
   "heritage-riverside-taverns": "Walk the Thames taverns",
-  "heritage-grade-listed": "See the listed classics",
 };
 
 function heritageCrawlCards(crawls: CuratedCrawl[]): EditorialCardData[] {
