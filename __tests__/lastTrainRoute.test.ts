@@ -77,6 +77,7 @@ function mockLastTrainResponses(
 }
 
 beforeEach(() => {
+  vi.setSystemTime(new Date("2026-12-15T20:00:00.000Z")); // an ordinary Tuesday: a holiday changes every answer
   vi.restoreAllMocks();
   setStations([]);
   __resetStableValueCache();
@@ -187,7 +188,6 @@ describe("GET /api/last-train when trains are not running", () => {
   const journeys = [{ hour: "24", minute: "10" }];
 
   it.each(["", "&scope=stable"])("prints no timetable clock on Christmas Day or New Year's Eve%s, and does on 27 December", async (scope) => {
-    vi.useFakeTimers();
     mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Friday Sunday", { victoria: "Planned Closure" });
     // 02:00 on Boxing Day still belongs to the Christmas Day service.
     for (const instant of ["2026-12-25T18:00:00.000Z", "2026-12-26T02:00:00.000Z"]) {
@@ -196,23 +196,15 @@ describe("GET /api/last-train when trains are not running", () => {
       expect(body).toMatchObject({ trains: [], departures: [] });
       if (!scope) expect(body.decision).toMatchObject({ decision: "train_risk", leaveByIso: null, disruptionSummary: "Victoria: Planned Closure" });
     }
-    // The clock goes back here, so the kept line status is not older than a minute.
-    __resetStableValueCache();
-    vi.setSystemTime(new Date("2026-12-24T18:00:00.000Z"));
-    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Thursday");
-    const eve = await read(scope);
-    expect(eve.trains).toEqual([]);
-    if (!scope) expect(eve.decision).toMatchObject({ decision: "train_risk", disruptionSummary: "Holiday timetable. Check TfL for tonight's last train." });
     vi.setSystemTime(new Date("2026-12-27T18:00:00.000Z"));
     mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Friday Sunday");
     expect((await read(scope)).trains).toMatchObject([{ clock: "00:10" }]);
-    // The Tube runs all night on New Year's Eve, so an ordinary last train is wrong until 04:00.
     mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Thursday");
-    for (const instant of ["2026-12-31T20:00:00.000Z", "2027-01-01T00:05:00.000Z"]) {
-      vi.setSystemTime(new Date(instant));
-      const newYear = await read(scope);
-      expect(newYear).toMatchObject({ trains: [], departures: [] });
-      if (!scope) expect(newYear.decision).toMatchObject({ decision: "train_risk", leaveByIso: null });
+    __resetStableValueCache(); // the clock goes back
+    const decision = { decision: "train_risk", leaveByIso: null, disruptionSummary: "Holiday timetable. Check TfL for tonight's last train." };
+    for (const eve of ["2026-12-24T18:00:00.000Z", "2026-12-31T20:00:00.000Z", "2027-01-01T00:05:00.000Z"]) {
+      vi.setSystemTime(new Date(eve));
+      expect(await read(scope)).toMatchObject({ trains: [], departures: [], ...(scope ? {} : { decision }) });
     }
   });
 
