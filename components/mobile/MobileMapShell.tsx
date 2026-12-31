@@ -315,7 +315,12 @@ export default function MobileMapShell({
             onClear={activeQuery ? onClearQuery : undefined}
             filters={filtersButton}
           >
-            <MapChipRow label="Map filters">
+            <MapChipRow label="Map filters" endAction={limitedCoverage ? null : (
+              <button type="button" className="exploreFilter" aria-label="More map controls" aria-expanded={overlay === "layers"}
+                onClick={() => overlay === "layers" ? onBack() : onOpenControls("key")}>
+                <Ellipsis size={20} aria-hidden="true" />
+              </button>
+            )}>
               {limitedCoverage ? null : (
                 <ExploreFilter label={`More drinks. ${twentyBuys ? `${budget} buys. ` : ""}Drink shown on the map: ${drinkLabel}`}
                   expanded={overlay === "drink"} pressed={twentyBuys || (!pintsActive && !experienceFilterLabel)} onClick={() => set("drink")}>
@@ -335,12 +340,6 @@ export default function MobileMapShell({
               <DealsChip mobile />
               {activeQuery ? filtersButton : null}
               <DestinationMapChip cityLabel={cityLabel} overlay={overlay} onOpen={set} />
-              {limitedCoverage ? null : (
-                <button type="button" className="exploreFilter" aria-label="More map controls" aria-expanded={overlay === "layers"}
-                  onClick={() => overlay === "layers" ? onBack() : onOpenControls("key")}>
-                  <Ellipsis size={20} aria-hidden="true" />
-                </button>
-              )}
             </MapChipRow>
           </MapTopBar>
         )}
