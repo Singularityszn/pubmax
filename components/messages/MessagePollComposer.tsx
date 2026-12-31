@@ -31,15 +31,17 @@ import {
 } from "@/lib/messagePoll";
 
 export default function MessagePollComposer({
+  initial,
   onPick,
   onCancel,
 }: {
+  initial?: MessagePollWrite;
   onPick: (poll: MessagePollWrite) => void;
   onCancel: () => void;
 }): React.JSX.Element {
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(initial?.question ?? "");
   const [options, setOptions] = useState<string[]>(
-    Array.from({ length: POLL_MIN_OPTIONS }, () => ""),
+    initial ? [...initial.options] : Array.from({ length: POLL_MIN_OPTIONS }, () => ""),
   );
   const [refused, setRefused] = useState(false);
   const questionRef = useRef<HTMLInputElement | null>(null);

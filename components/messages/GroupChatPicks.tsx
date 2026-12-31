@@ -14,10 +14,12 @@ import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { assertOlderMessagePage } from "./MessageThreadRead";
 import MessageEventCard from "./MessageEventCard";
+import GroupChatIdeas, { type GroupControls } from "./GroupChatIdeas";
 import GroupPassport from "./GroupPassport";
 import MessageVenueCard from "./MessageVenueCard";
 
-export default function GroupChatPicks({ title, messages, conversationId, viewer, older, onClose, onAdd }: {
+export default function GroupChatPicks({ controls, title, messages, conversationId, viewer, older, onClose, onAdd }: {
+  controls: GroupControls;
   title: string; messages: readonly MessageDTO[]; conversationId: string; viewer: string; older: boolean;
   onClose: () => void; onAdd?: (venue?: PickedVenue) => void;
 }) {
@@ -35,7 +37,7 @@ export default function GroupChatPicks({ title, messages, conversationId, viewer
           <h2 id={heading} className="messageConfirmTitle">{title}</h2>
           <Button type="button" variant="ghost" onClick={onClose}>Close</Button>
         </div>
-        <SharedCards key={messages[0]?.id} messages={messages} conversationId={conversationId} viewer={viewer}
+        <SharedCards controls={controls} key={messages[0]?.id} messages={messages} conversationId={conversationId} viewer={viewer}
           older={older} onClose={onClose} onAdd={onAdd} />
         {onAdd && <Button type="button" variant="secondary" onClick={() => { onClose(); onAdd(); }}>Suggest a pub</Button>}
       </div>
@@ -43,7 +45,8 @@ export default function GroupChatPicks({ title, messages, conversationId, viewer
   );
 }
 
-function SharedCards({ messages, conversationId, viewer, older, onClose, onAdd }: {
+function SharedCards({ controls, messages, conversationId, viewer, older, onClose, onAdd }: {
+  controls: GroupControls;
   messages: readonly MessageDTO[]; conversationId: string; viewer: string; older: boolean; onClose: () => void; onAdd?: (venue?: PickedVenue) => void;
 }) {
   const [extra, setExtra] = useState<{ rows: MessageDTO[]; more: boolean }>({ rows: [], more: older });
@@ -89,8 +92,10 @@ function SharedCards({ messages, conversationId, viewer, older, onClose, onAdd }
   }
 
   return <>
-    <h3>Places to try</h3>
-    {!places.length && <p className="messageConfirmLine">Pubs you send in this chat appear here.</p>}
+    <GroupChatIdeas messages={messages} conversationId={conversationId} cards={places.map(place => place.card)}
+      controls={controls} close={onClose} />
+    {!!places.length && <h3>Places to try</h3>}
+    {!places.length && !nights.length && <p className="messageConfirmLine">Pubs you send in this chat appear here.</p>}
     {places.map(({ card, people }) => (
       <div className="groupChatPick" key={card.venueId}>
         {people.size > 1 && <strong>Shared by {people.size} people</strong>}
