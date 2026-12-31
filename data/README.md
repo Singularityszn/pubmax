@@ -115,6 +115,10 @@ Closure evidence expires 365 days after its observation. Re-verify each closure
 before then to keep hiding it. The verification job preserves each observation's
 own date when it carries older closures into a new receipt.
 
+The browser downloads `confirmed_pub_closures.json`, so it holds only what a page or
+builder reads and the source link. Record each source's name in
+`confirmed_pub_closure_source_names.json`, under the same venue id.
+
 `data/amenities/london_pub_website_hours_dogs.json` holds the dog policy and
 opening hours that a pub's own page states. `npm run harvest:pub-website-hours-dogs`
 reads the page texts the amenity harvest kept, with no fetch and no model call.
