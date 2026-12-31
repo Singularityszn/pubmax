@@ -44,6 +44,7 @@ export const decemberMenuNotes: readonly [string, string][] = [
   ["venue-uk-n352650635", askAboutCocktails],
   ["venue-1aibna", wineSizes],
   ["venue-17nbxyh", wineSizes],
+  ["venue-fsp3yu", "The wine list shows 125ml, 175ml and 250ml glasses, 750ml bottles and 1.5 litre magnums. Ask about the vintage. The alcohol-free and soft drinks menu lists an optional 12.5% service charge for tables of four or more."],
   ["venue-7fc3xi", "The wine list shows one price per wine. Check the size with the pub before ordering."],
   ["venue-mn77vs", askAboutCocktails],
   ["venue-uk-n369119286", askAboutCocktails],
