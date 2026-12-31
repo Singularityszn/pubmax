@@ -68,6 +68,7 @@ describe("build scripts", () => {
       "build:uk-base",
       "build:discover-board",
       "build:uk-town-pints",
+      "build:guinness-zero",
       "build:map-opening",
     ];
     const bin = path.join(root, "node_modules", ".bin");

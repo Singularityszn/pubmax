@@ -17,6 +17,8 @@ import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { drinkCategoryRoute } from "@/lib/drinkCategoryLanding";
 import { loadDrinkCategoryBoroughLandings, loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
+import { GUINNESS_ZERO_ROUTE } from "@/lib/guinnessZero";
+import { loadGuinnessZeroLanding } from "@/lib/guinnessZero.server";
 import { buildNamedRoute, NAMED_ROUTES, namedRoutePath, type NamedRouteSlug } from "@/lib/namedRoutes";
 import { areaCanonicalRoute, areaLandingRoute, listAreaLandings } from "@/lib/areaLanding";
 import { readSpoonsValue } from "@/lib/spoonsValue.server";
@@ -98,6 +100,17 @@ async function dataFileModified(name: string): Promise<Date | undefined> {
   } catch {
     return undefined;
   }
+}
+
+async function guinnessZeroEntries(): Promise<MetadataRoute.Sitemap> {
+  const landing = await loadGuinnessZeroLanding();
+  if (!landing) return [];
+  return [{
+    url: `${SITE_URL}${GUINNESS_ZERO_ROUTE}`,
+    lastModified: newestReadDate([landing.newestOn]),
+    changeFrequency: "weekly",
+    priority: 0.75,
+  }];
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -310,6 +323,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: landing.place ? 0.6 : 0.75,
     });
   }
+
+  entries.push(...await guinnessZeroEntries());
 
   // Area root pages: every London Night Area with the area floor of priced
   // pubs (lib/areaLanding.ts, captain 30 Oct 2026). Same dataset read as the
