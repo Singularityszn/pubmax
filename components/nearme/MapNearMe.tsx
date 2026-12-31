@@ -5,7 +5,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { cheapestPintPoints } from "@/lib/cheapestPintScope";
 import { basePubPint } from "@/lib/loggedPints";
 import type { CityId } from "@/lib/cities";
-import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { isNationalBaseVenueId, venueIdMatchesCity } from "@/lib/cityVenueIds";
 import type { MapDrinkPick } from "@/lib/drinkLanes";
 import { livePintsToday } from "@/lib/goldenPint";
 import { venueToPricedPoint, WIDENED_RADIUS_KM } from "@/lib/nearMeAnswer";
@@ -134,7 +134,7 @@ export default function MapNearMe({
   const openDrinkPub = useCallback(({ id, lat, lng }: { id: string; lat: number; lng: number }) => {
     if (isNationalBaseVenueId(id)) onRestoreBasePub({ id, hint: { lat, lng } });
     // A pub of another city is not on this map, so its link opens that city.
-    else if (cityIdFromVenueId(id) !== cityId) return false;
+    else if (!venueIdMatchesCity(id, cityId)) return false;
     onSelectVenue(id);
     return true;
   }, [cityId, onRestoreBasePub, onSelectVenue]);

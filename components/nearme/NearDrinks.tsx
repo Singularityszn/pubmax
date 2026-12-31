@@ -12,6 +12,8 @@ export type NearDrinkFinderProps = {
   drink?: NearDrinkId | null;
   /** Opens the pub in place and returns true. Without it, or on false, the link opens the map. */
   onOpenPub?: (pub: { id: string; lat: number; lng: number }) => boolean;
+  /** `failed`: the page shows its own error, whose "Try again" also asks for the drinks. Each new `answer` asks again. */
+  page?: { failed: boolean; answer: number };
 };
 
 /**
@@ -20,21 +22,22 @@ export type NearDrinkFinderProps = {
  */
 export default function NearDrinks(props: NearDrinkFinderProps) {
   const [Finder, setFinder] = useState<ComponentType<NearDrinkFinderProps> | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const key = `${attempt}:${props.page?.answer ?? 0}`;
+  const [failedKey, setFailedKey] = useState<string | null>(null);
   useEffect(() => {
-    if (failed) return;
     let current = true;
     import("./NearDrinkFinder").then(
       (loaded) => { if (current) setFinder(() => loaded.default); },
-      () => { if (current) setFailed(true); },
+      () => { if (current) setFailedKey(key); },
     );
     return () => { current = false; };
-  }, [failed]);
+  }, [key]);
   if (Finder) return <Finder {...props} />;
-  return failed ? (
+  return failedKey === key && !props.page?.failed ? (
     <div role="status">
       <p>We couldn’t load the drink search.</p>
-      <Button type="button" variant="secondary" onClick={() => setFailed(false)}>Try again</Button>
+      <Button type="button" variant="secondary" onClick={() => setAttempt((count) => count + 1)}>Try again</Button>
     </div>
   ) : null;
 }

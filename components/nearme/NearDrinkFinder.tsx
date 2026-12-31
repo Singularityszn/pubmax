@@ -133,23 +133,25 @@ function Results({ drink, found, minutes, ceiling, cheapest, onOrder, onOpenPub 
   );
 }
 
-type Read = { key: string; pubs: readonly NearDrinkPub[] | null };
+type Read = { key: string; place: string; pubs: readonly NearDrinkPub[] | null };
 
 /** The pubs near the centre that list the drink, `null` when the read failed, `undefined` while it runs. */
-function useNearDrinkPubs(centre: NearDrinkFinderProps["centre"], drink: NearDrinkId, minutes: number) {
+function useNearDrinkPubs(centre: NearDrinkFinderProps["centre"], drink: NearDrinkId, minutes: number, answer = 0) {
   const { lat, lng } = centre;
   const [attempt, setAttempt] = useState(0);
   const [read, setRead] = useState<Read | null>(null);
-  const key = `${lat},${lng},${drink},${minutes},${attempt}`;
+  const place = `${lat},${lng},${drink},${minutes}`;
+  const key = `${place},${attempt},${answer}`;
   useEffect(() => {
     let current = true;
-    const answer = (pubs: Read["pubs"]) => { if (current) setRead({ key, pubs }); };
-    findNearDrinks({ lat, lng }, minutes, (cell) => readNearDrinkArea(drink, cell)).then(answer, () => answer(null));
+    const keep = (pubs: Read["pubs"]) => { if (current) setRead({ key, place, pubs }); };
+    findNearDrinks({ lat, lng }, minutes, (cell) => readNearDrinkArea(drink, cell)).then(keep, () => keep(null));
     return () => { current = false; };
-  }, [drink, key, lat, lng, minutes]);
+  }, [drink, key, lat, lng, minutes, place]);
   // The last answer still says which money this area uses while the next one loads.
   const near = read?.pubs?.[0];
-  return { pubs: read?.key === key ? read.pubs : undefined, currency: near ? currencyForVenueId(near.id) : null, retry: () => setAttempt((count) => count + 1) };
+  const pubs = read?.key === key || (read?.place === place && read.pubs) ? read.pubs : undefined;
+  return { pubs, currency: near ? currencyForVenueId(near.id) : null, retry: () => setAttempt((count) => count + 1) };
 }
 
 /** The drink kept in the visitor's own settings on this device. */
@@ -168,18 +170,19 @@ export default function NearDrinkFinder(props: NearDrinkFinderProps) {
   return isNearDrinkPlace(props.centre) ? <Finder key={key} {...props} account={account} /> : null;
 }
 
-function Finder({ centre, drink: mapDrink, onOpenPub, account }: NearDrinkFinderProps & { account: ReturnType<typeof useSavedChoiceOwner> }) {
+function Finder({ centre, drink: mapDrink, onOpenPub, page, account }: NearDrinkFinderProps & { account: ReturnType<typeof useSavedChoiceOwner> }) {
   const deviceDrink = useDeviceDrink();
   const limits = useNearDrinkLimits(account, { chip: deviceDrink ?? "pint", budget: "any", minutes: 15 }, mapDrink ?? null);
   const [cheapest, setCheapest] = useState(false);
   const { chip, budget, minutes } = limits.filters;
   const drink = nearDrink(chip) ?? NEAR_DRINK_CHOICES[0]!;
-  const { pubs, currency, retry } = useNearDrinkPubs(centre, drink.id, minutes);
+  const { pubs, currency, retry } = useNearDrinkPubs(centre, drink.id, minutes, page?.answer);
   // A drink chosen elsewhere joins the row, so the visitor can leave it and come back.
   const chosen = [...new Set([mapDrink, limits.saved?.chip, deviceDrink, chip])]
     .flatMap((id) => nearDrink(id) ?? [])
     .filter(({ id }) => !NEAR_DRINK_CHOICES.some((choice) => choice.id === id));
   const pounds = currency === "GBP";
+  if (page?.failed && !pubs && !(pubs === undefined && currency)) return null;
   return (
     <section className="nmnAnything" aria-labelledby="near-drink-title">
       <h3 id="near-drink-title" className="nmnPlayfulTitle">Find a drink nearby</h3>

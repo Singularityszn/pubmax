@@ -3,6 +3,7 @@ import { mapDrinkPickOption, type MapDrinkPick } from "@/lib/drinkLanes";
 import { formatMoneyPence, currencyForVenueId } from "@/lib/formatGbp";
 import { haversineKm } from "@/lib/haversine";
 import { localBeerBounds, localBeerCell } from "@/lib/localBeerCell";
+import { inPubMapBounds } from "@/lib/pubMapBounds.mjs";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
 
 // The closest pubs that list one drink, for anywhere in the UK and Ireland.
@@ -22,7 +23,7 @@ export type NearDrink = { id: NearDrinkId; label: string; noun: string };
 export const NEAR_DRINK_CHOICES: readonly NearDrink[] = [
   { id: "pint", label: "Pint", noun: "pint" },
   { id: "guinness", label: "Guinness", noun: "Guinness" },
-  { id: "wine", label: "House wine", noun: "wine" },
+  { id: "wine", label: "Wine", noun: "wine" },
   { id: "coke", label: "Coke", noun: "Coke" },
   { id: "coffee", label: "Coffee", noun: "coffee" },
   { id: "alcohol-free", label: "Alcohol-free", noun: "alcohol-free drink" },
@@ -87,12 +88,20 @@ function kmToCell(point: Point, cell: string): number {
 
 /** False for a spot outside the area we map. */
 export function isNearDrinkPlace(point: Point): boolean {
-  return localBeerBounds(localBeerCell(point)) !== null;
+  return inPubMapBounds(point.lat, point.lng) && localBeerBounds(localBeerCell(point)) !== null;
+}
+
+/** How many areas apart two areas are, so the eight around an area are ring 1. */
+function ringOf(home: string, cell: string): number {
+  const [[row, column], [toRow, toColumn]] = [home, cell].map((id) => id.split("_").map(Number)) as [number[], number[]];
+  return Math.max(Math.abs(row! - toRow!), Math.abs(column! - toColumn!));
 }
 
 /**
  * Every pub within the walk that lists the drink, or the closest few when the walk holds none.
- * It reads areas outward and stops once no unread area can hold a closer pub.
+ * It reads areas outward, a ring at a time, and stops once no unread area can hold a closer pub.
+ * An area that did not answer hides only what lies beyond it: when it could hold the closest pub,
+ * the whole answer fails.
  */
 export async function findNearDrinks(
   point: Point,
@@ -110,21 +119,31 @@ export async function findNearDrinks(
     pubs.sort((a, b) => a.km - b.km || a.id.localeCompare(b.id));
   };
   add(own);
-  const queue = own.cells
+  let unread = own.cells
     .filter((cell) => cell !== home)
-    .map((cell) => ({ cell, km: kmToCell(point, cell) }))
+    .map((cell) => ({ cell, km: kmToCell(point, cell), ring: ringOf(home, cell) }))
     .sort((a, b) => a.km - b.km);
-  while (queue.length > 0) {
-    const reach = walkMinutesFromKm(queue[0]!.km);
+  let missed: { km: number; error: unknown } | undefined;
+  while (unread[0]) {
     const inWalk = pubs.some((pub) => pub.minutes <= minutes);
-    const last = inWalk ? undefined : pubs[FURTHER_OUT - 1];
-    if (reach > minutes && (inWalk || (last && last.km <= queue[0]!.km))) break;
-    // Areas inside the walk are all needed, so they load together.
-    const together = Math.max(1, queue.filter(({ km }) => walkMinutesFromKm(km) <= minutes).length);
-    for (const area of await Promise.all(queue.splice(0, together).map(({ cell }) => read(cell)))) add(area);
+    const reach = inWalk ? 0 : pubs[FURTHER_OUT - 1]?.km ?? Infinity;
+    const needed = unread.filter(({ km }) => km < reach || walkMinutesFromKm(km) <= minutes);
+    if (!needed[0] || (missed && missed.km <= needed[0].km)) break;
+    const walkable = needed.filter(({ km }) => walkMinutesFromKm(km) <= minutes);
+    const batch = walkable.length > 0 ? walkable : needed.filter(({ ring }) => ring <= needed[0]!.ring);
+    const answers = await Promise.allSettled(batch.map(({ cell }) => read(cell)));
+    for (const [index, answer] of answers.entries()) {
+      if (answer.status === "fulfilled") add(answer.value);
+      else if (!missed || batch[index]!.km < missed.km) missed = { km: batch[index]!.km, error: answer.reason };
+    }
+    unread = unread.filter((area) => !batch.includes(area));
   }
+  const walkGap = missed !== undefined && walkMinutesFromKm(missed.km) <= minutes;
   const inWalk = pubs.filter((pub) => pub.minutes <= minutes);
-  return inWalk.length > 0 ? inWalk : pubs.slice(0, FURTHER_OUT);
+  if (inWalk.length > 0 && !walkGap) return inWalk;
+  const closest = pubs.filter(({ km }) => !missed || km <= missed.km).slice(0, FURTHER_OUT);
+  if (missed && (walkGap || closest.length === 0)) throw missed.error;
+  return closest;
 }
 
 /** The size most menus print for each drink, first. Any other stated size follows, then a row with none. */

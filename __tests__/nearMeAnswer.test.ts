@@ -137,4 +137,14 @@ describe("nearSavingLine: what the first answer is worth against the doorstep pu
       "Pub cheap-far is £2.70 a pint less than Pub dear-close, the nearest pub with a listed price (£7.20, 0.1 km).",
     );
   });
+
+  it("compares only prices read since the given day", () => {
+    const dated = (days: Record<string, string>) => venues.map((venue) => ({ ...venue, priceObservedAt: days[venue.id] ?? "2026-12-01" }));
+    const line = (days: Record<string, string>) => {
+      const answer = rankNearMe(here.lat, here.lng, dated(days), { compareFrom: "2026-10-03" });
+      return nearSavingLine(answer.cards, answer.nearest);
+    };
+    expect(line({ "dear-close": "2026-06-26" })).toContain("Pub mid, the nearest pub");
+    expect(line({ "cheap-far": "2026-06-26" })).toBeNull();
+  });
 });

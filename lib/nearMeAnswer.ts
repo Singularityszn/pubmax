@@ -253,8 +253,10 @@ export type NearMeAnswer = {
   qualifyingWithinWalk: number;
   /**
    * The nearest priced pub inside the walkable ring, whatever its price: the
-   * pub a reader would walk into without the answer. Null outside the
-   * "walkable" scope, where the cards are already the nearest ones.
+   * pub a reader would walk into without the answer. With `compareFrom` it is
+   * the nearest whose price is recent enough, and null when the first card's is
+   * not. Null outside the "walkable" scope, where the cards are already the
+   * nearest ones.
    */
   nearest: NearMeCard | null;
 };
@@ -264,6 +266,8 @@ export type RankNearMeOptions = {
   maxAnswers?: number;
   walkableRadiusKm?: number;
   widenedRadiusKm?: number;
+  /** The first day a price can be read on and still be compared with the nearest pub's. */
+  compareFrom?: string;
 };
 
 function qualifies(point: PricedPoint): boolean {
@@ -353,8 +357,10 @@ export function rankNearMe(
   // Enough cheap pints within the walk — the happy path.
   if (walkable.length >= min) {
     const cards = walkable.map(toCard).sort(byPriceThenDistance).slice(0, max);
+    const recent = ({ priceObservedAt = "" }: Pick<PricedPoint, "priceObservedAt">) => !options.compareFrom || priceObservedAt.slice(0, 10) >= options.compareFrom;
+    const nearest = cards[0] && recent(cards[0]) ? walkable.find(({ point }) => recent(point)) : undefined;
     return {
-      ...nameNearMeBranches(cards, walkable[0] ? toCard(walkable[0]) : null),
+      ...nameNearMeBranches(cards, nearest ? toCard(nearest) : null),
       scope: "walkable",
       radiusKm: walkRadius,
       qualifyingWithinWalk: walkable.length,

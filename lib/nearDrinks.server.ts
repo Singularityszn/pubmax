@@ -7,7 +7,7 @@ import { londonDayKey } from "@/lib/londonHour";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import type { NearDrinkArea, NearDrinkId, NearDrinkPrice, NearDrinkPubRow } from "@/lib/nearDrinks";
 import type { NearDrinkFile } from "@/lib/nearDrinksBuild.server";
-import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
+import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 const files = new Map<NearDrinkId, Promise<NearDrinkFile>>();

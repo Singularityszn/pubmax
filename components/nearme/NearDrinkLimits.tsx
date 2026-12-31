@@ -43,7 +43,7 @@ export function useNearDrinkLimits(account: Owner, initial: NearDrinkFilters, ma
       else storage.removeItem(NEAR_DRINK_FILTERS_KEY);
       if (read() !== next) { setFailed(true); return; }
       setFailed(false);
-      edit(null);
+      edit(value);
       window.dispatchEvent(new Event(NEAR_DRINK_FILTERS_KEY));
     } catch {
       setFailed(true);

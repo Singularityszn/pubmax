@@ -16,6 +16,7 @@ import { CITIES, DEFAULT_CITY_ID, enabledCityContainingPoint, type CityId } from
 import { mapHrefForCity } from "@/lib/cityPreference";
 import { nearMePlace, OUTSIDE_MAP_COPY, type NearMePlace } from "@/lib/nearMePlace";
 import { nearPriceTrustObservedAt } from "@/lib/nearPriceTrust";
+import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
 import { acceptNearVenue, VENUE_ACCEPTANCE_STORAGE_ERROR, type RawAcceptedArea } from "@/lib/venueAcceptance";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { readLocalPints } from "./useUncoveredPubs";
@@ -393,7 +394,6 @@ export default function NearMeNow({
     },
     [answerGuinness],
   );
-  const drinks = drinkCentre ? <NearDrinks {...drinkSearch} centre={drinkCentre} /> : null;
   const slimRef = useRef<PricedPoint[] | null>(venues ?? null);
   const loadingSlimRef = useRef<Promise<PricedPoint[] | null> | null>(null);
   /** The pub list or the price list did not answer, which is not an empty list. */
@@ -430,6 +430,9 @@ export default function NearMeNow({
     answerContext?.generation ?? null,
   );
   useEffect(() => { if (state === "ready" && !pintsUnread) onListed?.([...cards, nearestPub].flatMap((pub) => pub?.id ?? [])); }, [cards, nearestPub, onListed, pintsUnread, state]);
+  const drinks = drinkCentre
+    ? <NearDrinks {...drinkSearch} centre={drinkCentre} page={{ failed: pintsUnread && cards.length === 0, answer: activeAnswerGeneration }} />
+    : null;
   const savingLine = showPriceTrust ? nearSavingLine(cards, nearest) : null;
 
   const resolvedMapHref = mapHref ?? mapHrefForCity(cityId);
@@ -579,7 +582,7 @@ export default function NearMeNow({
       setActiveAnswerGeneration(generation);
       setNearest(null);
       setNearestPub(null);
-      const answer = rankNearMe(lat, lng, ranked);
+      const answer = rankNearMe(lat, lng, ranked, { compareFrom: regionalWindowFirstDay(Date.now(), REGIONAL_PRICE_WINDOW_DAYS) });
       const closest = nearestListedPub(lat, lng, ranked === slim ? slim : [...slim, ...pubsOnlyIn(ranked, slim)], answerPubIds(answer));
       setNearestPub(closest && (pubsLoadedWithin?.(lat, lng, closest.distanceKm) ?? true) ? closest : null);
       if (answer.scope === "none" && !closest && !loadPints && !unread && (!city || city === DEFAULT_CITY_ID)) {

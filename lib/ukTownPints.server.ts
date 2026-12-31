@@ -15,7 +15,7 @@ import { loadCityDrinkLanding } from "@/lib/cityPintLanding.server";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { londonDayKey } from "@/lib/londonHour";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
-import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
+import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
 import { ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
 import type { TownPints } from "@/lib/ukTownPints";
 import { readableVenueAddress } from "@/lib/venueDisplay";

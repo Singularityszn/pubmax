@@ -158,6 +158,39 @@ it.each([
   expect(geolocate).not.toHaveBeenCalled();
 });
 
+it.each([
+  ["one tap recovers both", true, "pint"],
+  ["a drink read that fails again keeps its own message", false, "guinness"],
+] as const)("shows one error when the pints and the drinks both fail: %s", async (_, drinksRecover, drink) => {
+  let online = false;
+  const drinkArea = { cells: ["206_-1"], pubs: [["test-pub", "Drink Pub", 51.5137, -0.1365, [[450, "Test Lager", "Pint", "2026-12-01"]]]] };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (!online || !String(url).includes("/api/near-drinks/")) throw new Error("offline");
+    return Response.json(drinkArea);
+  });
+  boundary.slim.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(pints);
+  const retries = () => Array.from(host.querySelectorAll("button")).filter((button) => button.textContent?.trim() === "Try again");
+  await act(async () => root?.render(createElement(NearMeNow, { ...inSoho, drinkSearch: { drink } })));
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(globalThis.fetch).toHaveBeenCalled();
+  });
+  expect(host.textContent?.match(/could ?n.t|could not/g)).toHaveLength(1);
+  expect(retries()).toHaveLength(1);
+
+  online = drinksRecover;
+  await act(async () => retries()[0]?.click());
+  if (!drinksRecover) {
+    await vi.waitFor(async () => { await act(async () => {}); expect(host.textContent).toMatch(/We couldn’t load \S+ prices\./); });
+    expect(host.querySelector(".nmnList")?.textContent).toContain("Test Pub");
+    expect(retries()).toHaveLength(1);
+    online = true;
+    await act(async () => retries()[0]?.click());
+  }
+  await vi.waitFor(async () => { await act(async () => {}); expect(host.textContent).toContain("Test Lager"); });
+  expect(retries()).toHaveLength(0);
+});
+
 it("answers a remembered borough again after a failed read", async () => {
   writeRememberedArea({ kind: "borough", name: "Westminster" });
   boundary.slim.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(pints);

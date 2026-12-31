@@ -2,7 +2,6 @@ import { isCiderLabel } from "@/lib/beerPintServing";
 import { beerForPrice } from "@/lib/beers";
 import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance, type Drink } from "@/lib/drinks";
-import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
 import { genuineTeaListing } from "@/lib/genuineTea";
 import { londonDayKey } from "@/lib/londonHour";
 import { nearDrinkForBeer, type NearDrinkId } from "@/lib/nearDrinks";
@@ -10,16 +9,17 @@ import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 
 // Which "Find a drink nearby" lists one menu line belongs to, by the line's own words.
 
-const NOT_A_GLASS_OF_WINE =
-  /\b(?:lemonade|soda|spritz|juice|cordial|tonic|cocktail|mocktail|kcal|alcohol[- ]free|non[- ]alcoholic|sangria|mulled|punch|cooler|fizz|prosecco|champagne|cava)\b|\b0(?:\.0)?%/i;
-const HOUSE_WINE_SUBTYPES: ReadonlySet<string> = new Set(["wine-red", "wine-white", "wine-rose"]);
+const MIXED_WINE =
+  /\b(?:lemonade|soda|spritz(?:er)?|cordial|tonic|cocktail|mocktail|sangria|mulled|gl[uü]hwein|punch|cooler|mimosa|bellini|kir(?![ -]yianni)|(?:orange|apple|cranberry) juice|(?:wine|tasting) flight)\b/i;
+// Many bottles name only the maker, so the houses that make nothing still are listed too.
+const SPARKLING_WINE =
+  /\b(?:spark(?:l?ing|le)|fizz|prosecco|champagne|cava|cr[eé]mant?|brut|spumante|frizz?anti?e?|frizzenti|asti spumante|moscato d.asti|lambrusco|franciacorta|sekt|p[eé]t[- ]?nat|blanc de blancs?|blanc de noirs?|classic cuv[eé]e|freixenet (?:20cl|mini)|mo[eë]t|chandon|lanson|clicquot|mumm|nyetimber|bollinger|taittinger|pol roger|laurent[- ]perrier|perrier[- ]jou[eë]t|dom p[eé]rignon|krug|ruinart|pommery|broadwood.?s folly|ridgeview|henners|hattingley|bouvet|mistinguett|billecart|joseph perrier|heide?sieck|nosecco)\b/i;
+const FORTIFIED_WINE =
+  /\b(?:port|porto|sherry|madeira|marsala|vermouth|fortified|lbv|late bottled?|tawny|ruby|(?<!tinto )fino|manzanilla|amontillado|oloross?o|pedro xim[eé]nez|ximinez|tio pepe|bristol cream|cockburn.?s?|sandeman|kopke|dow.?s|croft original|martini|cinzano|dubonnet|ginger wine|pineau d\w+ charentes|beaumes|maury|banyuls|rutherglen|frontignan|starboard)\b/i;
 
-/** A still red, white or rosé the row's own label names. */
-function isHouseWineLabel(label: string | null | undefined): boolean {
-  if (typeof label !== "string" || label.trim().length < 3) return false;
-  if (NOT_A_GLASS_OF_WINE.test(label)) return false;
-  const subtype = drinkSubtypeFromText(label, "wine");
-  return subtype !== null && HOUSE_WINE_SUBTYPES.has(subtype.id);
+/** A still wine. The menu's own section says it is wine, so its label needs no grape or colour. */
+function isStillWineLabel(label: string): boolean {
+  return label.trim().length >= 3 && ![MIXED_WINE, SPARKLING_WINE, FORTIFIED_WINE].some((words) => words.test(label));
 }
 
 const COFFEE_WORD = /\b(?:coffee|espresso|americano|latte|cappuccino|flat white|cortado|macchiato|mocha)\b/i;
@@ -40,19 +40,20 @@ function isCokeLabel(label: string): boolean {
 }
 
 const CATEGORY_LISTS: ReadonlySet<string> = new Set(["cocktail", "whisky", "gin", "rum", "vodka", "shot"]);
+const ALCOHOL: ReadonlySet<string> = new Set(["beer", "wine", ...CATEGORY_LISTS]);
 
 export function nearDrinkListsFor(drink: Pick<Drink, "name" | "category" | "servingSize">, assumedPint = false): NearDrinkId[] {
   const { name, category, servingSize } = drink;
   const lists: NearDrinkId[] = [];
+  if (ALCOHOL.has(category) && isNonAlcoholicDrink(name)) return ["alcohol-free"];
   if (category === "beer") {
-    if (isNonAlcoholicDrink(name)) return ["alcohol-free"];
     // A beer with no stated size can be a bottle, so only a printed or an assumed pint counts here.
     if (!isCiderLabel(name) && isComparablePintServing({ cheapestPint: name })
       && (assumedPint || nearDrinkSize(servingSize) === "Pint")) lists.push("pint");
     const beer = beerForPrice(name);
     if (beer) lists.push(nearDrinkForBeer(beer.id));
   }
-  if (category === "wine" && isHouseWineLabel(name)) lists.push("wine");
+  if (category === "wine" && isStillWineLabel(name)) lists.push("wine");
   if (category === "alcohol-free" && name.trim().length >= 3) lists.push("alcohol-free");
   if (category === "coffee" && isCoffeeLabel(name)) lists.push("coffee");
   if (genuineTeaListing({ category, drinkLabel: name, servingSize })) lists.push("tea");

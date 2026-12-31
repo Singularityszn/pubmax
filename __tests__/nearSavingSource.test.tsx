@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NearMeNow from "@/components/nearme/NearMeNow";
+import { londonDayKey } from "@/lib/londonHour";
 import type { NearMeCard, PricedPoint } from "@/lib/nearMeAnswer";
 import type { NearPriceTrustResponse } from "@/lib/nearPriceTrust";
 
@@ -46,7 +47,7 @@ vi.mock("@/components/nearme/useNearPriceTrust", async (original) => ({
 const here = { lat: 51.5136, lng: -0.1365 };
 const at = (id: string, dLat: number, price: number): PricedPoint => ({
   id, name: `Pub ${id}`, lat: here.lat + dLat, lng: here.lng, cheapestPrice: price, borough: "Westminster",
-  priceSource: "Pub menu", priceObservedAt: "2026-01-01",
+  priceSource: "Pub menu", priceObservedAt: londonDayKey(Date.now()),
 });
 // Five cheaper pubs a few hundred metres off, and a nearer, dearer sixth: the
 // sixth is the doorstep and falls outside the five cards.

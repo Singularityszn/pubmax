@@ -4,7 +4,7 @@ import type { Drink } from "@/lib/drinks";
 import { haversineKm } from "@/lib/haversine";
 import { localBeerCell } from "@/lib/localBeerCell";
 import { nearDrinkListsFor, nearDrinkSize, pinnedMenuPint } from "@/lib/nearDrinkMenu";
-import { cheapestNearDrinks, findNearDrinks, type NearDrinkArea, type NearDrinkPubRow } from "@/lib/nearDrinks";
+import { cheapestNearDrinks, findNearDrinks, isNearDrinkPlace, type NearDrinkArea, type NearDrinkPubRow } from "@/lib/nearDrinks";
 
 const pub = (id: string, lat: number, lng: number, prices: NearDrinkPubRow[4] = [[500, "Lager", "Pint", "2026-12-01"]]): NearDrinkPubRow =>
   [id, id, lat, lng, prices];
@@ -37,6 +37,25 @@ describe("findNearDrinks", () => {
       return read(cell);
     })).rejects.toThrow("offline");
   });
+
+  it("keeps only what is closer than an area that did not answer", async () => {
+    // North 28 km, east 19 km, and further east.
+    const pubs = [pub("east", 52.1, -1.72), pub("north", 52.35, -1.99), pub("further", 52.1, -1.4)];
+    const answer = (offline: string) => findNearDrinks({ lat: 52.1, lng: -1.99 }, 15, async (cell) => {
+      if (cell === offline) throw new Error("offline");
+      return reader(pubs)(cell);
+    }).then((found) => found.map(({ id }) => id));
+    const [east, north, further] = pubs.map(([, , lat, lng]) => localBeerCell({ lat, lng }));
+    await expect(answer("none")).resolves.toEqual(["east", "north", "further"]);
+    await expect(answer(further!)).resolves.toEqual(["east", "north"]);
+    await expect(answer(east!)).rejects.toThrow("offline");
+    await expect(answer(north!)).rejects.toThrow("offline");
+  });
+
+  it("covers Kent and Donegal, but not Calais", () => {
+    const covered = [[51.125, 1.31], [54.65, -8.1], [50.95, 1.86]].map(([lat, lng]) => isNearDrinkPlace({ lat: lat!, lng: lng! }));
+    expect(covered).toEqual([true, true, false]);
+  });
 });
 
 it("never ranks one size against another, or a euro price against a pound price", async () => {
@@ -58,6 +77,12 @@ it.each([
   ["Rum & Coke", "soft-drink", "", ["soft-drink"]],
   ["Coke Zero", "soft-drink", "330ml", ["soft-drink", "coke"]],
   ["Prosecco", "wine", "125ml", []],
+  ["House red (variety not listed)", "wine", "175ml", ["wine"]],
+  ["Barbera d'Asti", "wine", "175ml", ["wine"]],
+  ["Molina Grande Malbec 13.0% Argentina", "wine", "175ml", ["wine"]],
+  ["Moët & Chandon Impérial", "wine", "125ml", []],
+  ["Cockburns Ruby Port", "wine", "50ml", []],
+  ["Captain Morgan Spiced 0%", "rum", "25ml", ["alcohol-free"]],
 ] as const)("lists %s (%s, %s) under %j", (name, category, servingSize, lists) => {
   expect(nearDrinkListsFor({ name, category, servingSize }).map((id) => id === "guinness" ? "beer-guinness" : id)).toEqual(lists);
 });

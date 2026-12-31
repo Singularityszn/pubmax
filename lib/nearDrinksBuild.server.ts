@@ -16,7 +16,7 @@ import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
 import { isListedNearDrink, isSameDrinkName, nearDrinkListsFor, nearDrinkSize, pinnedMenuPint } from "@/lib/nearDrinkMenu";
 import { NEAR_DRINKS, type NearDrinkArea, type NearDrinkId, type NearDrinkPrice, type NearDrinkPubRow } from "@/lib/nearDrinks";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
-import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
+import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { ukBasePubsInBounds } from "@/lib/ukBaseIndex";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
