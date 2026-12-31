@@ -44,14 +44,14 @@ function menuMarkup(overrides: Record<string, unknown> = {}): string {
 
 describe("account card", () => {
 
-  it("wears the owned avatar, and initials when there is none", () => {
+  it("wears the owned avatar, and one initial when there is none", () => {
     expect(menuMarkup({ avatarUrl: "/avatars/night_person.jpg" })).toContain(
       "/avatars/night_person.jpg",
     );
 
     const fallback = menuMarkup();
     expect(fallback).not.toContain("<img");
-    expect(fallback).toContain(">NO</span>");
+    expect(fallback).toContain(">N</span>");
   });
 
   it("offers the three places a person goes, plus the way out", () => {
@@ -86,7 +86,7 @@ describe("nav account control", () => {
     };
     const html = renderToStaticMarkup(createElement(SignInButton, { compact: true }));
     expect(html).not.toContain("/photos/main-account.jpg");
-    expect(html).toContain('data-initials="SA"');
+    expect(html).toContain('data-initials="S"');
   });
 
   it("offers the account disclosure when signed in", () => {
@@ -98,7 +98,7 @@ describe("nav account control", () => {
     const html = renderToStaticMarkup(createElement(SignInButton, { compact: true }));
 
     expect(html).toContain("Account");
-    expect(html).toContain("Account options for Night Owl");
+    expect(html).toContain("Account options for @night_person");
     // The card only mounts on a tap, so a closed nav leaks no address.
     expect(html).not.toContain("someone@example.com");
   });

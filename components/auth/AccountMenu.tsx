@@ -8,7 +8,7 @@ import AccountDeviceControls from "@/components/auth/AccountDeviceControls";
 import type { SignOutScope } from "@/components/auth/AuthProvider";
 import MapDoorLink from "@/components/nav/MapDoorLink";
 import HandleAvatar from "@/components/profile/HandleAvatar";
-import { authAvatarInitials } from "@/lib/authAvatarInitials";
+import { avatarInitialFromHandle } from "@/lib/profileHandle";
 import type { DeviceAccountRecord } from "@/lib/deviceAccountSessions";
 import type { DeviceAccountSwitchOutcome } from "@/lib/deviceAccountSwitch";
 import { displayHandle, handleOnly } from "@/lib/handleDisplay";
@@ -95,7 +95,7 @@ export default function AccountMenu({
               avatarUrl={avatarUrl}
               displayName={name}
               // The nav chip's own letters, so the chip and this card agree.
-              initials={authAvatarInitials(name)}
+              initials={avatarInitialFromHandle(name)}
               className="authAccountAvatar authAccountAvatarFallback"
               imageClassName="authAccountAvatar"
               size={44}
