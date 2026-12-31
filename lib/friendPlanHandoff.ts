@@ -1,4 +1,5 @@
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
+import type { CityId } from "@/lib/cities";
 import type { FriendInvite } from "@/lib/friendAvailability";
 import { nightAreaCityIdForSlug, type NightAreaSlug } from "@/lib/nightAreaSlugs";
 import type { NightContext } from "@/lib/nightPlanning";
@@ -35,8 +36,11 @@ function savedChoices(profile: NightContext): Partial<NightContext> {
     atmosphere, foodNeeds, accessibility, transportConstraints };
 }
 
+export type SharedStart = { id: string; name: string; label: string; cityId: CityId };
+
 export function startFriendPlan(
-  { accountId, viewer, day, friends, area, time, preferences }: Selection & {
+  { accountId, viewer, day, friends, area, time, preferences, start }: Selection & {
+    start?: SharedStart;
     area: NightAreaSlug | null; time: string; preferences: NightContext | null;
   },
   confirmReplace: () => boolean,
@@ -47,12 +51,12 @@ export function startFriendPlan(
   const groupSize = friends.length ? friends.length + 1 : null;
   const budgetLimitPence = preferences?.budgetLimitPence ?? null;
   const draftKey = crypto.randomUUID();
-  const result = startPlanDraft([], () => confirmReplace() && !account.aborted, {
-    cityId: nightAreaCityIdForSlug(area) ?? "london", startTime,
+  const result = startPlanDraft(start ? [{ id: start.id, name: start.name }] : [], () => confirmReplace() && !account.aborted, {
+    cityId: start?.cityId ?? nightAreaCityIdForSlug(area) ?? "london", startTime,
     night: {
       friendDraftKey: draftKey,
-      requestIntake: planNightIntake({ area, groupSize, budgetLimitPence, description: "" }),
-      explicitNightContext: { ...(preferences && savedChoices(preferences)), partyType: "friends", nightArea: area },
+      requestIntake: planNightIntake({ area: start ? null : area, groupSize, budgetLimitPence, description: "" }),
+      explicitNightContext: { ...(preferences && savedChoices(preferences)), partyType: "friends", nightArea: start ? null : area },
     },
   });
   if (result === "started") {

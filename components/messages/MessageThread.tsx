@@ -1024,7 +1024,7 @@ export default function MessageThread({
       const current = sameThreadReadKey(deletionRead?.key ?? null, conversationId, accountRevision) && !failedRead;
       return (
         <GroupChatHome key={`${accountRevision}:${conversationId}:${current}`} title={threadName ?? "Group"} viewer={handle}
-          controls={{ render: renderAttachment, attachPoll: composerBusy || pending || picking
+          controls={{ members: identity?.members ?? [], render: renderAttachment, attachPoll: composerBusy || pending || picking
             ? undefined : poll => setPending({ kind: "poll", poll }) }}
           conversationId={conversationId} messages={current ? messages : null} older={!!deletionRead?.hasOlderMessages}
           onAdd={composerBusy || pending || picking || draft.trim() ? undefined : (venue, caption) => {

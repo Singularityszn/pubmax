@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Stamp } from "lucide-react";
 import { groupHistoryAllowed, verifiedNight } from "@/components/plan/verifiedNight";
+import PassportTrails from "@/components/profile/PassportTrails";
 import { Button } from "@/components/ui/button";
 import { subscribeAnalyticsConsent } from "@/lib/analytics";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
@@ -59,6 +60,7 @@ function Stamps({ nights, groupId, viewer }: Props) {
         <span><strong>{stamp.arrival.venueName}</strong><br />{date.format(stamp.startedAt)}</span>
       </Link>
     )) : !result.missed && <p>No completed nights with an arrival yet.</p>}
+    <PassportTrails visited={result.stamps.map(stamp => stamp.arrival.venueId)} />
     {result.missed && <><p role="status">Couldn’t check every night.</p>
       <Button variant="secondary" onClick={() => retry(n => n + 1)}>Try again</Button></>}
     <p className="messageConfirmLine">One stamp per night from the last eight shared plans.</p>

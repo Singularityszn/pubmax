@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { listCaption, sharedLists } from "@/lib/chatCollections";
+import { FriendsFreeTonight } from "@/components/profile/FriendsFreeTonight";
+import { groupStopCity, pubChoice } from "@/lib/groupChatIdeas";
 import { groupPicks } from "@/lib/groupPicks";
 import { isGroupMember } from "@/lib/messageGroupThread";
 import type { PickedVenue } from "./MessageVenuePicker";
@@ -104,6 +106,13 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
         {[...lists].map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}
       </select>
     </label>}
+    {controls.members.length > 1 && <FriendsFreeTonight key={JSON.stringify([controls.members, collection])} chat={{
+      group: { id: conversationId, kind: "group", title: null, handles: controls.members },
+      pubs: places.flatMap(({ card, people }) => {
+        const cityId = groupStopCity(card);
+        return cityId ? [{ id: card.venueId, name: card.name, label: pubChoice(card), cityId, people }] : [];
+      }),
+    }} />}
     <GroupChatIdeas key={collection} messages={messages} conversationId={conversationId} cards={places.map(place => place.card)}
       controls={controls} close={onClose} />
     {!!places.length && <h3>Places to try</h3>}

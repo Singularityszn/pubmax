@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { groupNightView } from "@/lib/groupNightView";
+import { commonStart, groupAvailability, groupNightView } from "@/lib/groupNightView";
+import { freeMatches } from "@/lib/friendAvailability";
 import { groupPassport, groupNightTotals, repeatedGroupWeeks, repeatGroupPlan, timeBallot, chooseTime } from "@/lib/groupOuting";
 
 const group = { id: "friday", kind: "group", handles: ["alder", "taylor", "brook"], title: "Friday" } as const;
@@ -82,4 +83,29 @@ it("gives a group one stamp per London date only for a confirmed arrival in its 
     { ...stamp, ...second, groupId: "elsewhere" }, { ...stamp, ...second, consented: false },
     { ...stamp, ...second, completed: false }, { ...stamp, ...second, committed: false },
   ], "friday")).toEqual([stamp]);
+});
+
+it("keeps the group date inside the current chat and the two people's chosen audiences", () => {
+  const free = { days: ["2027-01-01"], areaSlug: null, revision: "a" };
+  const board = {
+    status: "ready" as const, viewer: "alder", today: "2026-12-31",
+    mine: { ...free, audience: ["taylor", "other"] },
+    friends: ["taylor", "brook", "other"].map(handle => ({ handle, free })),
+  };
+  const visible = groupAvailability(board, group);
+  expect(visible?.friends.map(row => row.handle)).toEqual(["taylor"]);
+  expect(freeMatches(visible!)[0]?.friends.map(row => row.handle)).toEqual(["taylor"]);
+  expect(visible?.mine?.audience).toEqual(["taylor"]);
+  const near = { id: "a", people: new Set(["alder", "taylor"]) };
+  const far = { id: "b", people: new Set(["alder", "other", "brook"]) };
+  const attending = freeMatches(visible!)[0]!.friends;
+  expect(commonStart(board.viewer, attending, [far, near])).toBe(near);
+  expect(commonStart(board.viewer, attending, [far])).toBeUndefined();
+  expect(commonStart(board.viewer, [], [near])).toBeUndefined();
+  expect(commonStart(board.viewer, attending, [{ ...near, people: new Set(["taylor"]) }])).toBeUndefined();
+  expect(commonStart(board.viewer, attending, [near, { ...near, id: "c" }])).toBeUndefined();
+  expect(commonStart(board.viewer, [...attending, { handle: "brook" }], [near])).toBeUndefined();
+  expect(groupAvailability(board, { ...group, handles: ["taylor", "brook"] })).toBeNull();
+  expect(groupAvailability({ ...board, mine: null }, group)).toBeNull();
+  expect(groupAvailability(board, { ...group, kind: "direct" })).toBeNull();
 });

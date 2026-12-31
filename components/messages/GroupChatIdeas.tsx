@@ -16,6 +16,7 @@ import MessagePollComposer from "./MessagePollComposer";
 import "./groupChatIdeas.css";
 
 export type GroupControls = {
+  members: readonly string[];
   render: (message: MessageDTO, sending: boolean) => ReactNode;
   attachPoll?: (poll: MessagePollWrite) => void;
 };
