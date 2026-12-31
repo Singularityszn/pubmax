@@ -13,6 +13,19 @@ type PrintedNames = {
 // The original section establishes drink type for these house names and unusual spellings.
 // Match the exact source, venue and serving so the exception cannot transfer to a different list.
 const names = new Map<string, PrintedNames>([
+  ["venue-uk-n624518337", {
+    source: "https://www.percivalsrest.com/_files/ugd/995a14_98572b6d56bd4492b158ca9a00f33f4d.pdf",
+    observedAt: "2026-12-31T12:36:37.380Z", category: "coffee", sizes: ["Not stated"],
+    names: ["Cappaccino", "Irish Coffee", "Bailey’s Coffee", "Tia Maria Coffee", "Amaretto Coffee"],
+  }],
+  ["venue-uk-w518013387", {
+    source: "https://www.gargunnockinn.co.uk/_files/ugd/ff43f0_401fde79f2c04554be71745da448c898.pdf",
+    observedAt: "2026-12-31T12:38:15.665Z", category: "coffee", sizes: ["Not stated"],
+    names: [
+      "Regular tea", "Earl Grey tea", "Decaf tea", "Peppermint tea", "Red berries tea", "Camomile tea",
+      "Assam tea", "Green tea", "Black coffee / Americano", "Hot Chocolate with whipped cream", "Irish coffee", "Gaelic coffee",
+    ],
+  }],
   ["venue-glw-19g4ua", {
     source: "https://thegateglasgow.com",
     observedAt: "2026-12-02T20:02:21.549Z", category: "alcohol-free", sizes: ["Not stated"],

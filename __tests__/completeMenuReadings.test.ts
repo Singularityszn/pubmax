@@ -103,6 +103,23 @@ describe("published measures and restrictions", () => {
     expect(isAuthoritativeBundleRow(row)).toBe(false);
   });
 
+  it.each([
+    ["venue-uk-n624518337", "percivalsrest.com", "995a14_98572b6d56bd4492b158ca9a00f33f4d", "2026-12-31T12:36:37.380Z", "Cappaccino", 3.5],
+    ["venue-uk-w518013387", "gargunnockinn.co.uk", "ff43f0_401fde79f2c04554be71745da448c898", "2026-12-31T12:38:15.665Z", "Assam tea", 3],
+  ] as const)("keeps reviewed hot drinks on the menu and map only for %s", (venueId, publisher, file, observedAt, drinkLabel, priceGbp) => {
+    const hot = {
+      ...old, venueId, publisher, sourceUrl: `https://www.${publisher}/_files/ugd/${file}.pdf`,
+      observedAt, category: "coffee", servingSize: "Not stated", menuOnly: true, drinkLabel, priceGbp,
+    } as const;
+    expect(venueDisplayMenuUpdates([hot])).toMatchObject([{ drinkName: drinkLabel, priceGbp }]);
+    expect(basePubMenu(venueId, [hot])).toMatchObject([{ name: drinkLabel, priceGbp }]);
+    expect(isAuthoritativeBundleRow(hot)).toBe(false);
+    for (const change of [
+      { venueId: old.venueId }, { sourceUrl: old.sourceUrl }, { observedAt: old.observedAt },
+      { servingSize: "Pint" }, { category: "beer" }, { menuOnly: undefined },
+    ]) expect(hasReviewedMenuName({ ...hot, ...change }, drinkLabel)).toBe(false);
+  });
+
   it("shows both strengths from the Havn coffee menu without applying them elsewhere", () => {
     const drink = {
       ...old, name: "Havn", venueId: "venue-uk-n7141806002", category: "coffee",
