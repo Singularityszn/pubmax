@@ -43,6 +43,7 @@ type PlanCompletionResult =
   | { ok: false; error: PlanWriteError };
 
 type PlanCreateOptions = {
+  mysteryEnabled?: true;
   idempotencyKey?: string;
   groundingProofDigest?: string;
   /** Canonical submitted intent before mutable server price evidence is resolved. */
@@ -147,9 +148,10 @@ export function createRequestHash(clean: CleanPlanInput, options: PlanCreateOpti
         creatorName,
         stops: stableStops,
       };
-  if (!options.groundingProofDigest && !options.anchor) return planRequestDigest(plan);
+  if (!options.groundingProofDigest && !options.anchor && !options.mysteryEnabled) return planRequestDigest(plan);
   return planRequestDigest({
     plan,
+    ...(options.mysteryEnabled && { mysteryEnabled: true }),
     ...(options.groundingProofDigest ? { groundingProofDigest: options.groundingProofDigest } : {}),
     ...(options.anchor ? { anchor: options.anchor } : {}),
   });

@@ -14,9 +14,11 @@ type PresentationContext = {
   value: PlanPresentation | null;
   /** A settings read for this scope is still owed. Never true without a member token. */
   loading: boolean;
+  uncertain: boolean;
   pending: boolean;
   message: string | null;
   revealed: readonly string[];
+  nextHidden?: string;
   reveal: (venueId: string) => void;
   showAll: () => void;
   change: (enabled: boolean) => Promise<void>;
@@ -65,14 +67,22 @@ async function requestPresentation(url: string, options: RequestInit, controller
 
 export function usePlanNightPresentation() { return useContext(Context); }
 
-export default function PlanNightPresentation({ planId, memberToken, ownerKey, revision, saved = null, children }: {
+type Stop = { venueId: string; position: number };
+
+function sealed(setting: Pick<PresentationContext, "loading" | "uncertain" | "value" | "revealed"> | null, stop: Stop, visited: readonly number[]) {
+  return Boolean(setting?.loading || setting?.uncertain || setting?.value?.mysteryEnabled) && stop.position > 0 && !visited.includes(stop.position)
+    && !setting?.revealed.includes("*") && !setting?.revealed.includes(stop.venueId);
+}
+
+export default function PlanNightPresentation({ planId, memberToken, ownerKey, revision, saved = null, stops, visited = [], children }: {
   planId: string; memberToken: string; ownerKey: string; revision: number; children: ReactNode;
+  stops?: readonly Stop[]; visited?: readonly number[];
   /** The setting of a plan opened from this device's copy, which nothing live answers. */
   saved?: PlanPresentation | null;
 }) {
   const scope = `${planId}:${ownerKey}:${memberToken}:${revision}`;
   const currentScope = useRef(scope);
-  const [read, setRead] = useState<{ scope: string; value: PlanPresentation | null; message: string | null } | null>(null);
+  const [read, setRead] = useState<{ scope: string; value: PlanPresentation | null; message: string | null; local?: string[] } | null>(null);
   const [pendingScope, setPendingScope] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const active = useRef(true);
@@ -112,7 +122,9 @@ export default function PlanNightPresentation({ planId, memberToken, ownerKey, r
       if (!isPlanPresentation(body) || body.routeRevision !== revision) throw new Error("changed");
       if (mounted && !controller.signal.aborted && version === requestVersion.current) setRead({ scope, value: body, message: null });
     }).catch(() => {
-      if (mounted && active.current && currentScope.current === scope && version === requestVersion.current) setRead({ scope, value: null, message: "Couldn't load hidden stops. You can still see the full route." });
+      if (mounted && active.current && currentScope.current === scope && version === requestVersion.current) {
+        setRead(previous => ({ ...(previous?.scope === scope ? previous : { scope, value: null }), message: "Couldn’t check which stops to hide." }));
+      }
     });
     return () => { mounted = false; controller.abort(); };
   }, [planId, memberToken, scope, revision, saved, tick]);
@@ -131,11 +143,15 @@ export default function PlanNightPresentation({ planId, memberToken, ownerKey, r
     return () => { window.removeEventListener(REVEAL_EVENT, notify); window.removeEventListener("storage", notify); };
   }, []);
   const raw = useSyncExternalStore(subscribe, () => storedReveals(storageKey), () => "[]");
-  const revealed = parseReveals(raw);
+  const uncertain = Boolean(memberToken && !value && read?.scope === scope);
+  const revealed = uncertain ? read?.local ?? [] : parseReveals(raw);
 
   function reveal(venueId: string) {
-    if (!storageKey) return;
     const ids = [...new Set([...revealed, venueId])];
+    if (!storageKey) {
+      if (uncertain) setRead(current => current?.scope === scope ? { ...current, local: ids } : current);
+      return;
+    }
     volatileReveals.set(storageKey, JSON.stringify(ids));
     try { sessionStorage.setItem(storageKey, JSON.stringify(ids)); } catch { /* Keep the reveal usable in memory. */ }
     window.dispatchEvent(new Event(REVEAL_EVENT));
@@ -158,31 +174,38 @@ export default function PlanNightPresentation({ planId, memberToken, ownerKey, r
       if (version === requestVersion.current) setRead({ scope, value: body, message: enabled ? "Stops are hidden. Anyone can still open the full route." : "Stops are showing." });
       window.dispatchEvent(new Event(event));
     } catch {
-      if (active.current && currentScope.current === scope && version === requestVersion.current) setRead({ scope, value: null, message: "Couldn't save that. Refresh and try again." });
+      if (active.current && currentScope.current === scope && version === requestVersion.current) setRead({ scope, value, message: "Couldn’t save that change. Try again." });
     } finally {
       writing.current = false;
       if (active.current && currentScope.current === scope) setPendingScope(null);
     }
   }
 
-  return <Context.Provider value={{ value, loading: Boolean(memberToken) && read?.scope !== scope, pending: pendingScope === scope, message: read?.scope === scope ? read.message : null,
+  const loading = !saved && Boolean(memberToken) && read?.scope !== scope;
+  const nextHidden = stops?.find(stop => sealed({ loading, uncertain, value, revealed }, stop, visited))?.venueId;
+  return <Context.Provider value={{ value, loading, uncertain, nextHidden, pending: pendingScope === scope, message: read?.scope === scope ? read.message : null,
     revealed, reveal, showAll: () => reveal("*"), change, retry: () => setTick((n) => n + 1) }}>{children}</Context.Provider>;
 }
 
 /** `host` holds the host's switch in place while the setting loads, so the
     section keeps its height and the share column beside it does not jump. */
-export function PlanMysteryControls({ host = false }: { host?: boolean }) {
+export function PlanMysteryControls({ host = false, readOnly = false, unavailable = false }: { host?: boolean; readOnly?: boolean; unavailable?: boolean }) {
   const context = usePlanNightPresentation();
   if (!context) return null;
   const { value, loading, pending, message } = context;
+  const enabled = value?.mysteryEnabled;
+  const failed = host && unavailable && !loading && !enabled;
+  if (readOnly && !enabled && !failed && !message) return null;
   return <section className="planMystery" aria-label="Hidden stops" aria-busy={loading}>
     <div className="planMystery__heading"><h3>Hidden stops</h3>
-      {value?.canEdit || (host && loading) ? <Button type="button" variant="secondary" aria-pressed={value ? value.mysteryEnabled : undefined} disabled={pending || !value}
-        onClick={() => { if (value) void context.change(!value.mysteryEnabled); }}>{pending ? "Saving…" : value?.mysteryEnabled ? "Show stops" : "Hide stops"}</Button> : null}
+      {!readOnly && (value?.canEdit || (host && loading)) ? <Button type="button" variant="secondary" aria-pressed={enabled} disabled={pending || !value}
+        onClick={() => { if (value) void context.change(!value.mysteryEnabled); }}>{pending ? "Saving…" : enabled ? "Show stops" : "Hide stops"}</Button> : null}
     </div>
-    <p>{value?.mysteryEnabled ? "Tap a stop to see it." : "The host can hide the next stops as a surprise."}</p>
-    {value?.mysteryEnabled ? <Button type="button" variant="secondary" onClick={context.showAll}>Show full route</Button> : null}
-    {message ? <p role="status">{message} {!value ? <Button type="button" variant="secondary" onClick={context.retry}>Try again</Button> : null}</p> : null}
+    {failed ? <p role="alert">Plan saved. We couldn’t hide the stops. Check the route before sharing.</p>
+      : enabled ? <p>{context.revealed.includes("*") ? "You can see the whole route on this device." : "Open the next stop when you arrive."}</p>
+      : !readOnly && !context.uncertain && <p>The host can hide the next stops as a surprise.</p>}
+    {(enabled || context.uncertain) && !context.revealed.includes("*") ? <Button type="button" variant="secondary" onClick={context.showAll}>Show full route</Button> : null}
+    {message ? <p role="status">{message} {context.uncertain ? <Button type="button" variant="secondary" onClick={context.retry}>Try again</Button> : null}</p> : null}
   </section>;
 }
 
@@ -195,10 +218,17 @@ export function MysteryStopTitle({ venueId, name, position, alreadyVisited = fal
   venueId: string; name: string; position: number; alreadyVisited?: boolean;
 }) {
   const context = usePlanNightPresentation();
-  const hidden = context?.value?.mysteryEnabled && position > 0 && !alreadyVisited
-    && !context.revealed.includes("*") && !context.revealed.includes(venueId);
-  if (!hidden) return <strong className="planMystery__revealed"><PlanStopLink venueId={venueId} name={name} /></strong>;
-  return <Button type="button" variant="secondary" className="planMystery__envelope" onClick={() => context.reveal(venueId)}>
+  const focusLink = useRef(false);
+  const link = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (focusLink.current) link.current?.querySelector("a")?.focus();
+    focusLink.current = false;
+  });
+  if (!context || alreadyVisited || !sealed(context, { venueId, position }, [])) {
+    return <strong ref={link} className="planMystery__revealed"><PlanStopLink venueId={venueId} name={name} /></strong>;
+  }
+  if (context.loading || (context.nextHidden && context.nextHidden !== venueId)) return <strong>Stop {position + 1} is hidden</strong>;
+  return <Button type="button" variant="secondary" className="planMystery__envelope" onClick={() => { focusLink.current = true; context.reveal(venueId); }}>
     <Mail size={ICON_SIZE.inline} aria-hidden="true" /> Open stop {position + 1}
   </Button>;
 }
@@ -212,7 +242,5 @@ export function MysteryGlanceLine({ venueId, position, alreadyVisited = false, c
 /** Tells whether a stop is still in its envelope, by the same rule as MysteryStopTitle. */
 export function useSealedStops(visitedPositions: readonly number[] = []) {
   const context = usePlanNightPresentation();
-  return ({ venueId, position }: { venueId: string; position: number }): boolean =>
-    Boolean(context?.value?.mysteryEnabled) && position > 0 && !visitedPositions.includes(position)
-    && !context?.revealed.includes("*") && !context?.revealed.includes(venueId);
+  return (stop: Stop): boolean => sealed(context, stop, visitedPositions);
 }

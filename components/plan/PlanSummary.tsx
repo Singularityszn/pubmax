@@ -11,7 +11,7 @@ import type { PlanState } from "@/lib/plan";
 import { isPlanTerminal } from "@/lib/planTerminal";
 import PlanRoute from "@/components/plan/PlanRoute";
 import PlanCollaborationPanel from "@/components/plan/PlanCollaborationPanel";
-import PlanNightPresentation, { PlanMysteryControls } from "@/components/plan/PlanNightPresentation";
+import PlanNightPresentation, { PlanMysteryControls, usePlanNightPresentation } from "@/components/plan/PlanNightPresentation";
 import PlanNightClues from "@/components/plan/PlanNightClues";
 import PlanLiveLocation from "@/components/plan/PlanLiveLocation";
 import PlanTableBeacon from "@/components/plan/PlanTableBeacon";
@@ -60,7 +60,7 @@ import type { EditableStop, PendingRoute, RouteEditorNotice, RouteRevision } fro
 
 import { clearPendingRoute, cleanStops, parsePendingRoute, pendingRouteKey, readPendingRoute, routeRevisionFromPlanState, writePendingRoute } from "@/components/plan/planSummaryRouteStorage";
 export { PLAN_PENDING_ROUTE_PREFIX,  } from "@/components/plan/planSummaryRouteStorage";
-import { AccountTools } from "@/components/plan/useGuestPlans";
+import { AccountTools, useAccountlessSeat } from "@/components/plan/useGuestPlans";
 
 
 function planCityId(state: PlanState): CityId | null {
@@ -172,10 +172,12 @@ export default function PlanSummary({
   planId,
   initialPreview,
   closed = false,
+  mysteryUnavailable = false,
 }: {
   planId: string;
   initialPreview: PlanPrivacyPreviewDTO;
   closed?: boolean;
+  mysteryUnavailable?: boolean;
 }) {
   const scope = usePlanMapScope(planId);
   const accountKey = usePlanMapAccountKey();
@@ -232,11 +234,18 @@ export default function PlanSummary({
     <InvitePrivacyPreview planId={planId} preview={toInvitePreview(initialPreview)} allowJoin={!closed && !scope} hasPageHeading={closed || Boolean(scope)} />
   );
 
-  return <PlanSummaryMember key={`${planId}:${memberMount?.mountKey ?? ""}`} planId={planId} state={state} scope={memberScope} onAdoptCanonical={adoptFromEditor} />;
+  return <PlanSummaryMember key={`${planId}:${memberMount?.mountKey ?? ""}`} planId={planId} state={state} scope={memberScope} mysteryUnavailable={mysteryUnavailable} onAdoptCanonical={adoptFromEditor} />;
 }
 
-function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId: string; state: PlanState; scope: string; onAdoptCanonical: (state: PlanState) => void }) {
+function PlanMapRoute({ planId, state, scope }: { planId: string; state: PlanState; scope: string }) {
+  const hidden = usePlanNightPresentation()?.nextHidden;
+  useRegisterPlanMapRoute(planId, scope, hidden ? null : buildCrawlMapHref(state.stops.map(stop => stop.venueId), savedPlanDrink(state)));
+  return null;
+}
+
+function PlanSummaryMember({ planId, state, scope, mysteryUnavailable, onAdoptCanonical }: { planId: string; state: PlanState; scope: string; mysteryUnavailable: boolean; onAdoptCanonical: (state: PlanState) => void }) {
   const { user, accountRevision } = useAuth();
+  const accountless = useAccountlessSeat(planId);
   const requireAccount = usePlanActionAccount();
   const ownerKey = `${user?.id ?? "guest"}:${accountRevision}`;
   const view = planViewModel(state);
@@ -283,7 +292,6 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   const [canonicalStops, setCanonicalStops] = useState<EditableStop[]>(initialStops);
   const displayedStops = finished ? initialStops : canonicalStops;
   const drink = savedPlanDrink(state);
-  useRegisterPlanMapRoute(planId, scope, buildCrawlMapHref(displayedStops.map((stop) => stop.venueId), drink));
   const [localStops, setLocalStops] = useState<EditableStop[]>(initialStops);
   const [editing, setEditing] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -693,12 +701,13 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     if (finished && hadRouteFocus.current) routeHeading.current?.focus({ preventScroll: true });
   }, [finished]);
 
+  const visited = planVisitedRevealPositions(currentPlanState);
   const route = (
     <PlanRoute
       planId={planId}
       startTime={state.plan.startTime}
       stops={planStopsAhead(currentPlanState, canonicalRouteStops)}
-      visitedPositions={planVisitedRevealPositions(currentPlanState)}
+      visitedPositions={visited}
       drink={drink}
       cityId={planCityId(state)}
       listedPints={listedPints}
@@ -738,12 +747,13 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     <section className="planSummary" aria-labelledby="plan-stops-title"
       onFocusCapture={() => { hadRouteFocus.current = true; }}
       onBlurCapture={() => { hadRouteFocus.current = false; }}>
+      <PlanMapRoute planId={planId} state={currentPlanState} scope={scope} />
       {renderRouteHeading()}
       {finished ? <>{route}{liveLocation}</> : renderLiveNight()}
     </section>
   );
   return finished ? summary : (
-    <PlanNightPresentation planId={planId} memberToken={memberToken} ownerKey={ownerKey} revision={Number(routeRevision)}>
+    <PlanNightPresentation planId={planId} memberToken={memberToken} ownerKey={ownerKey} revision={Number(routeRevision)} stops={canonicalRouteStops} visited={visited}>
       {summary}
     </PlanNightPresentation>
   );
@@ -754,7 +764,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       {renderNotice()}
       {!editing && !pending ? (
         <>
-          {canonicalRouteStops.length > 1 ? <AccountTools planId={planId}><PlanMysteryControls host={isHost} /></AccountTools> : null}
+          {canonicalRouteStops.length > 1 ? <PlanMysteryControls host={isHost} readOnly={accountless} unavailable={mysteryUnavailable} /> : null}
           {route}
           <PlanNightClues planId={planId} ownerKey={ownerKey} stops={canonicalRouteStops} />
           <AccountTools planId={planId}><PlanTableBeacon planId={planId} memberToken={memberToken} ownerKey={ownerKey} refreshKey={planNightRefreshKey(currentPlanState)} /></AccountTools>
