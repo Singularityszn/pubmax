@@ -30,7 +30,7 @@ import { planStopsAhead } from "@/lib/planStopsAhead";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, planCapabilityOnItsWay, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
 import { usePlanCover } from "@/components/plan/usePlanCover";
-import { nightProgress } from "@/lib/nightCrawl";
+import { nightProgress } from "@/lib/nightProgress";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
