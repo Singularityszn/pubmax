@@ -20,7 +20,7 @@ it("publishes each Scottish main and drink price only at the participating pub",
     expect(liveIds.has(pub.venueId)).toBe(false);
     expect(pub.terms).toContain("Extras cost more");
     expect(pub.terms).toContain("25 ml or 35 ml by pub");
-    expect(pub.terms).toContain("No other discounts");
+    expect(pub.terms).toContain("Cannot be combined with other offers, promotions or discounts.");
     expect(pub.title).toMatch(/^Burns Night main and drink for £\d+\.\d{2}$/);
     for (let d = 18; d <= 26; d++) {
       const date = `2027-01-${d}`;

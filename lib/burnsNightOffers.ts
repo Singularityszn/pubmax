@@ -4,7 +4,7 @@ import type { PubOffer } from "@/lib/operatorOffers";
 const terms = [
   "19 to 25 January 2027. Choose haggis, vegetarian haggis, Balmoral chicken or a Balmoral burger. Extras cost more.",
   "Includes one pint of Belhaven Best, Black, Belter, Twisted Thistle or 80 Shilling, one Loch Lomond Original whisky (25 ml or 35 ml by pub), or one can of regular, Diet or Zero IRN-BRU.",
-  "Alcohol for over 18s only. Bring ID if you look under 25. No other discounts. Check availability and licensing with the pub.",
+  "Alcohol for over 18s only. Bring ID if you look under 25. Cannot be combined with other offers, promotions or discounts. The pub can withdraw the offer. Stock and licensing vary by pub. Ask about allergens.",
 ].join("\n");
 
 const dates = [
