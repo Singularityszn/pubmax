@@ -51,7 +51,7 @@ export default function NextPubs({ guide, cheaper }: {
     <ul className="pubPage__next">
       {guide ? (
         <li>
-          <Link data-pub-action="guide" href={guide.href} prefetch={false}>
+          <Link<string> data-pub-action="guide" href={guide.href} prefetch={false}>
             All {guide.name} pints by price
           </Link>
         </li>
