@@ -1,4 +1,5 @@
 import { clampStopIndex } from "@/lib/activePlan";
+import { nightProgress } from "@/lib/nightCrawl";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { crewPresence, type CrewMemberDTO } from "@/lib/crew";
 import { haversineKm } from "@/lib/haversine";
@@ -34,6 +35,7 @@ type TaggedLastTrain = {
 export type NightModeSheetRouteModel = {
   stops: PlanStopDTO[];
   cursor: number;
+  sharedProgress: boolean;
   currentStop: PlanStopDTO | null;
   nextStop: PlanStopDTO | null;
   currentSignal: PlanGetInStopDTO | null;
@@ -81,10 +83,11 @@ export function deriveNightModeSheetRouteModel({
   coords: readonly VenueCoord[] | null;
   lastTrain: TaggedLastTrain | null;
 }): NightModeSheetRouteModel {
-  const stops = plan?.stops ?? [];
-  const cursor = clampStopIndex(stopIndex, stops.length);
+  const progress = plan ? nightProgress(plan) : null;
+  const stops = progress?.stops ?? [];
+  const cursor = progress?.actions.length ? progress.meetingIndex : clampStopIndex(stopIndex, stops.length);
   const currentStop = stops[cursor] ?? null;
-  const nextStop = stops[cursor + 1] ?? null;
+  const nextStop = progress?.finishedRoute ? null : stops[cursor + 1] ?? null;
   const signals = new Map(
     (report?.stops ?? []).map((signal) => [canonicalBundledVenueId(signal.venueId), signal]),
   );
@@ -127,6 +130,7 @@ export function deriveNightModeSheetRouteModel({
   return {
     stops,
     cursor,
+    sharedProgress: Boolean(progress?.actions.length),
     currentStop,
     nextStop,
     currentSignal,

@@ -13,31 +13,27 @@
 //                                       coords (the same last-ride feed as
 //                                       LastTrainCard), leave-by ticked locally.
 //
-// No invented data: any section whose feed is absent is simply omitted. The
-// "current stop" cursor is user-advanced (never guessed) via the Here-now tap.
+// The member route supplies check-ins. Open the same Plan to record the next one.
 //
 // Mounted once in the app shell (app/layout.tsx). Renders nothing unless a plan
 // is active and undismissed — so it costs nothing on every other night.
 
 import Link from "next/link";
+import { lateFoodNearMapUrl } from "@/lib/lateFoodMap";
+import { watchPlanMember, type PlanMemberResult } from "@/lib/planMemberRead";
+import { newerPlan } from "@/lib/nightCrawl";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
-  ChevronRight,
-  Footprints,
   MapPin,
   MonitorSmartphone,
-  PlusCircle,
-  TrainFront,
   Trash2,
   X,
 } from "lucide-react";
 
 import {
-  setActivePlanStopIndex,
   setActivePlanEndingPreview,
-  clampStopIndex,
   markNightModeActiveFired,
   type ActivePlanRef,
 } from "@/lib/activePlan";
@@ -46,8 +42,7 @@ import { lateFoodHasClosed, useLateFood, type LateFoodRead } from "@/components/
 import ReadUnavailable from "@/components/ui/read-unavailable";
 import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import EmptyState from "@/components/ui/empty-state";
-import { readPlanMemberProjection, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { readPlanMemberResult, useAccountScopedState, usePlanMemberRead, usePlanRefreshOnReturn } from "@/components/plan/usePlanMemberRead";
 import { trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
 import { formatGbp } from "@/lib/formatGbp";
 import {
@@ -58,10 +53,10 @@ import {
 import { authedActionFetch } from "@/lib/authedFetch";
 import { captureProviderAccount } from "@/lib/authProviderRevision";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
-import { legKeyFor, readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
+import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { discardBody } from "@/lib/responseBody";
-import type { PlanGetInReportDTO, PlanGetInStopDTO } from "@/lib/planGetIn";
+import type { PlanGetInReportDTO } from "@/lib/planGetIn";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import type {
   CrawlEnding,
@@ -79,13 +74,11 @@ import { useNightModeEndingOwner } from "@/lib/nightModeHandoff";
 import type { NightAreaSlug } from "@/lib/nightAreas";
 import {
   lateFoodHoursConfidenceLabel,
-  lateFoodNearMapUrl,
   type LateFoodTerminal,
 } from "@/lib/lateFood";
 import {
   getHomeEndingDescription,
   keepGoingDistanceDescription,
-  nextStopWalkDescription,
 } from "@/lib/nightPresentation";
 import { RouteEndingCard,
   GetHomeHandoffRow,
@@ -127,26 +120,22 @@ import {
 } from "@/lib/planSessionCapability";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { loadSlimVenues } from "@/lib/venuesSlim";
-import { decisionAt, namedLastTrain, type LastPintDecision, type LastPintDecisionKind } from "@/lib/tfl";
-import { leaveByTarget } from "@/lib/tonightGetHome";
+import type { LastPintDecisionKind } from "@/lib/tfl";
 import {
   deriveNightModeSheetRouteModel,
   type KeepGoingExtension,
   type LastTrainSlim,
   type VenueCoord,
 } from "@/components/night/nightModeSheetModel";
-import NightWaysThere from "./NightWaysThere";
+import NightModeRoute from "./NightModeRoute";
 import "./nightMode.css";
 import PalCheer from "@/components/pal/PalCheer";
 import RankAfterVisitCard from "@/components/pubs/RankAfterVisitCard";
-import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
 import { announcePalMoment } from "@/lib/palMoments";
-import { planStopsAhead } from "@/lib/planStopsAhead";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 const SWIPE_DISMISS_PX = 72;
-
 
 function readMemberToken(planId: string): string {
   return parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token;
@@ -416,7 +405,7 @@ export default function NightModeCard() {
   // padding because the actions are mid-document, not page-bottom. The pill's
   // whole job, resume tonight's plan, is served on every in-app route, so it
   // yields on this one surface rather than cover a primary CTA.
-  if (pathname === "/") return null;
+  if (pathname === "/" || pathname.endsWith("/recap")) return null;
 
   if (!ref) return null;
   return <NightModeSurface key={ref.id} entry={ref} />;
@@ -551,30 +540,20 @@ function NightModeSheet({
   //
   // A body nobody reads is a request that never finishes (lib/responseBody.ts),
   // so every non-ok exit drains.
+  const receivePlan = useCallback((result: PlanMemberResult) => {
+    const body = result.state === "received" ? result.body as PlanState | null : null;
+    if (result.state === "refused" || isPlanPreviewProjection(body)) {
+      setPlan(null);
+      setReport(null);
+    } else if (body?.plan?.id === id && Array.isArray(body.stops)) {
+      setPlan(previous => newerPlan(previous, body));
+    }
+    setRouteFetchSettled(true);
+  }, [id, setPlan]);
   const readPlanState = useCallback((isActive: () => boolean) => {
-    // One request per Plan, shared with every other surface asking (F-34).
-    void readPlanMemberProjection(id)
-      .then((body) => body as PlanState | null)
-      .then((body: PlanState | null) => {
-        if (!isActive()) return;
-        if (body && Array.isArray(body.stops)) {
-          setPlan(body);
-          return;
-        }
-        // A READ THAT ANSWERS PREVIEW IS AN ANSWER (#1521), so the card puts
-        // down what it was holding. Before this the preview body simply had no
-        // `stops`, the branch above was skipped, and a member whose capability
-        // had been revoked kept the route and the get-in report on screen: the
-        // server withheld the data and the client did not (F-33).
-        if (isPlanPreviewProjection(body)) {
-          setPlan(null);
-          setReport(null);
-        }
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (isActive()) setRouteFetchSettled(true);
-      });
+    void readPlanMemberResult(id).then(result => {
+      if (isActive()) receivePlan(result);
+    });
     void fetchPlanSeat(`/api/plans/${id}/getin`, { cache: "no-store" })
       .then((response) => {
         if (!response.ok) {
@@ -587,8 +566,10 @@ function NightModeSheet({
         if (isActive() && body && Array.isArray(body.stops)) setReport(body);
       })
       .catch(() => undefined);
-  }, [id, setPlan]);
+  }, [id, receivePlan]);
   usePlanMemberRead(id, readPlanState);
+  useEffect(() => watchPlanMember(id, receivePlan), [id, receivePlan]);
+  usePlanRefreshOnReturn(id, Boolean(plan));
 
   useEffect(
     () =>
@@ -710,19 +691,7 @@ function NightModeSheet({
     };
   }, []);
 
-  const {
-    stops,
-    cursor,
-    currentStop,
-    nextStop,
-    currentSignal,
-    currentCoord,
-    nextCoord,
-    nextStopWalkMinutes,
-    keepGoingExtensions,
-    currentTrain,
-    arrived,
-  } = useMemo(
+  const route = useMemo(
     () =>
       deriveNightModeSheetRouteModel({
         plan,
@@ -734,14 +703,11 @@ function NightModeSheet({
     [coords, lastTrain, plan, report, stopIndex],
   );
 
+  const { stops, cursor, currentStop, nextStop, currentCoord, keepGoingExtensions, currentTrain, arrived } = route;
   // Discard the previous stop's answer even when we return before the next read settles.
   if (lastTrain && !currentTrain) setLastTrain(null);
 
   usePlanScheduledEnd(plan?.plan.startTime);
-  const closures = new Map(plan ? planStopsAhead(plan, stops).map((stop) => [stop.position, stop.closure]) : []);
-  const currentClosure = currentStop ? closures.get(currentStop.position) : null;
-  const nextClosure = nextStop ? closures.get(nextStop.position) : null;
-
   // At the final stop there is no next leg, so a way chosen for the last one
   // leaves the map (the map also draws one only for tonight's current leg).
   const atFinalStop = currentStop !== null && currentStop !== undefined && !nextStop;
@@ -779,10 +745,6 @@ function NightModeSheet({
       crew: plan.crew.length,
     });
   }, [plan, id, stops.length]);
-
-  const advance = useCallback(() => {
-    setActivePlanStopIndex(clampStopIndex(cursor + 1, stops.length));
-  }, [cursor, stops.length]);
 
   const completeEnding = useCallback(
     async (
@@ -1221,6 +1183,7 @@ function NightModeSheet({
     ) : null;
   }
 
+
   return (
     <section
       className="nightCard"
@@ -1260,83 +1223,10 @@ function NightModeSheet({
         </button>
       </div>
 
-      {currentStop ? (
-        <div className="nightCard__stop">
-          <span className="nightCard__marker">{cursor + 1}</span>
-          <div className="nightCard__stopBody">
-            <strong className="nightCard__now">{currentStop.venueName}</strong>
-            {currentClosure ? <span className="nightCard__busy">{currentClosure}</span> : <NightStopSignal signal={currentSignal} />}
-          </div>
-          {isVerifiedClosedVenue(currentStop.venueId) ? null : <Link<string>
-            href={venueMapUrl(currentStop.venueId)}
-            className="nightCard__logBtn"
-          >
-            <PlusCircle size={16} aria-hidden="true" />
-            Log a price
-          </Link>}
-        </div>
-      ) : routeFetchSettled ? (
-        <div className="nightCard__routeEmpty" role="status">
-          <EmptyState
-            title="Couldn't load tonight's route."
-            action={
-              <Link prefetch={false} href={`/plan/${encodeURIComponent(id)}`}>
-                View full plan
-              </Link>
-            }
-          >
-            Open the full plan to carry on.
-          </EmptyState>
-        </div>
-      ) : (
-        <p className="nightCard__loading">Loading tonight&rsquo;s route…</p>
-      )}
-
-      {currentTrain && (currentTrain.decision && lastTrainLeaveBy ? (
-        <LastTrainLine decision={currentTrain.decision} stationName={currentTrain.station?.name ?? null} />
-      ) : (
-        <TrainFallback />
-      ))}
-
-      {nextStop ? (
-        <button
-          type="button"
-          className="nightCard__next"
-          onClick={advance}
-          aria-label={`Next, ${nextStop.venueName}${
-            nextClosure
-              ? `, ${nextClosure}`
-              : nextStopWalkMinutes !== null
-                ? `, ${nextStopWalkDescription(nextStopWalkMinutes)}`
-                : ""
-          }. Mark here now.`}
-        >
-          <span className="nightCard__nextLabel">Next</span>
-          <strong className="nightCard__nextName">{nextStop.venueName}</strong>
-          {nextClosure ? (
-            <span className="nightCard__nextWalk">{nextClosure}</span>
-          ) : nextStopWalkMinutes !== null ? (
-            <span className="nightCard__nextWalk">
-              <Footprints size={16} aria-hidden="true" />
-              {nextStopWalkDescription(nextStopWalkMinutes)}
-            </span>
-          ) : null}
-          <span className="nightCard__nextAction">
-            Here now <ChevronRight size={16} aria-hidden="true" />
-          </span>
-        </button>
-      ) : currentStop ? (
-        renderLastStop(currentStop)
-      ) : null}
-
-      {nextStop && currentStop && currentCoord && nextCoord && !nextClosure ? (
-        <NightWaysThere
-          legKey={legKeyFor(currentStop.venueId, nextStop.venueId)}
-          from={currentCoord}
-          to={nextCoord}
-          departAt={entry.startTime}
-        />
-      ) : null}
+      <NightModeRoute entry={entry} plan={plan} route={route} settled={routeFetchSettled}
+        memberToken={readMemberToken(id)} onCollapse={onCollapse}>
+        {currentStop && !nextStop ? renderLastStop(currentStop) : null}
+      </NightModeRoute>
 
       <SafeNightStrip planId={id} />
       <CrawlBingoCard planId={id} plan={plan} stopIndex={cursor} lastTrainVenueId={lastTrainLeaveBy ? (currentStop?.venueId ?? null) : null} />
@@ -1346,12 +1236,12 @@ function NightModeSheet({
       {arrived.length > 0 ? (
         <div className="nightCard__crew">
           <span className="nightCard__crewCount">
-            {arrived.length} arriving
+            Friends · {arrived.length}
           </span>
           <ul className="nightCard__crewList">
             {arrived.map((m) => (
               <li key={m.id} data-status={m.status}>
-                {m.name}
+                {m.name} · {m.status === "here" ? "Here" : "On the way"}
               </li>
             ))}
           </ul>
@@ -1710,72 +1600,6 @@ function NightEndingResult({
         {stationName ? ` Nearest station: ${stationName}.` : ""}
       </p>
       <NightCalmLine area={nightArea} />
-    </div>
-  );
-}
-
-function NightStopSignal({ signal }: { signal: PlanGetInStopDTO | null }) {
-  if (!signal?.busyness) return null;
-  const closed = signal.busyness.isOpen === false;
-  return (
-    <span className="nightCard__busy">
-      <span
-        className="nightCard__dot"
-        data-level={signal.busyness.level}
-        aria-hidden="true"
-      />
-      {closed ? "Likely closed now" : signal.busyness.label}
-    </span>
-  );
-}
-
-function TrainFallback() {
-  return <div className="nightCard__train">Check TfL before you go.</div>;
-}
-
-function LastTrainLine({
-  decision,
-  stationName,
-}: {
-  decision: LastPintDecision;
-  stationName: string | null;
-}) {
-  // Tick a live "minutes left" off the leave-by instant the last-ride feed
-  // computed. Honest: we only ever show the leave-by clock the feed gave us.
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const current = decisionAt(decision, new Date(now));
-  const named = namedLastTrain(current);
-  const leaveBy = Date.parse(current.leaveByIso ?? "");
-  if (Number.isNaN(leaveBy)) return <TrainFallback />;
-  const minsLeft = Math.trunc((leaveBy - now) / 60_000);
-  const clock = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date(leaveBy));
-
-  const urgent = minsLeft <= 20;
-  return (
-    <div className="nightCard__train" data-urgent={urgent ? "" : undefined}>
-      <TrainFront size={16} aria-hidden="true" />
-      <span>
-        {leaveBy >= now ? (
-          <>
-            Leave by <strong>{clock}</strong>{named ? ` for ${leaveByTarget(named)}` : ""} · {minsLeft}m left
-          </>
-        ) : (
-          <>{current.finalLeaveByIso ? "The last train time" : "Leave-by time"} has passed. Check TfL</>
-        )}
-        {stationName ? (
-          <span className="nightCard__station"> · {stationName}</span>
-        ) : null}
-      </span>
     </div>
   );
 }

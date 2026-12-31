@@ -62,6 +62,27 @@ it("withdraws the shared night when a crew poll returns the public preview", asy
   expect(fixture.read).toHaveBeenCalledTimes(3);
 });
 
+it("clears a member's last check-in on a refused refresh, but keeps it through a signal loss", async () => {
+  fixture.read.mockResolvedValueOnce(Response.json(plan))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(new Response(null, { status: 403 }));
+  let remember!: (value: string) => void;
+  function Card() {
+    const [value, set] = useAccountScopedState<string>();
+    useEffect(() => { remember = set; }, [set]);
+    return createElement("span", null, value);
+  }
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  cleanup = async () => { await act(async () => root.unmount()); };
+  await act(async () => root.render(createElement(MemberPlanProvider, { planId: "plan" }, createElement(Card))));
+  await act(async () => remember("The Harp"));
+  await act(async () => { await rereadPlanMember("plan"); });
+  expect(host.textContent).toBe("The Harp");
+  await act(async () => { await rereadPlanMember("plan"); });
+  expect(host.textContent).toBe("");
+});
+
 it("gives the surfaces of an overtaken first read the newer answer", async () => {
   const newer = { ...plan, plan: { ...plan.plan, title: "Newer" } };
   let first!: (response: Response) => void;

@@ -74,10 +74,13 @@ export function planNightRefreshKey(state: PlanState): string {
 }
 
 /** New stamped arrivals keep their venue because every route write preserves the completed prefix. */
-export function planVisitedRevealPositions(state: PlanState): number[] {
+export function planVisitedActions(state: PlanState) {
   const revision = Number(state.plan.routeRevision ?? 1);
-  return (state.actions ?? []).filter((action) => typeof action.routeRevision === "number" && action.routeRevision >= 1 && action.routeRevision <= revision
+  return (state.actions ?? []).filter((action) => typeof action.routeRevision === "number" && Number.isInteger(action.routeRevision) && action.routeRevision >= 1 && action.routeRevision <= revision
     && (action.type === "arrived" || action.type === "skipped")
-    && state.stops.some((stop) => stop.position === action.stopPosition && stop.venueId === action.venueId))
-    .flatMap((action) => action.stopPosition === null ? [] : [action.stopPosition]);
+    && state.stops.some((stop) => stop.position === action.stopPosition && stop.venueId === action.venueId));
+}
+
+export function planVisitedRevealPositions(state: PlanState): number[] {
+  return planVisitedActions(state).flatMap((action) => action.stopPosition === null ? [] : [action.stopPosition]);
 }

@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PlanTableBeacon from "@/components/plan/PlanTableBeacon";
+import PlanNightPresentation from "@/components/plan/PlanNightPresentation";
 
 const props = { planId: "11111111-1111-4111-8111-111111111111", memberToken: "member-a", ownerKey: "account-a:session-one", refreshKey: "route1:arrival1" };
 function answer(canEdit = false) {
@@ -35,6 +36,19 @@ async function click(text: string) {
 }
 
 describe("Find our table at its rendered boundary", () => {
+  it("keeps the next pub out of the table sign while hidden stops load and after they are confirmed", async () => {
+    let finish!: (response: Response) => void;
+    const pending = new Promise<Response>(resolve => { finish = resolve; });
+    vi.stubGlobal("fetch", vi.fn((url: string) => url.endsWith("/presentation") ? pending : Promise.resolve(Response.json(answer()))));
+    await act(async () => {
+      root.render(<PlanNightPresentation {...props} revision={1}><PlanTableBeacon {...props} /></PlanNightPresentation>);
+    });
+    expect(container.textContent).toContain("At The First Pub");
+    expect(container.textContent).not.toContain("The Next Pub");
+    await act(async () => finish(Response.json({ routeRevision: 1, memberId: "a", canEdit: false, mysteryEnabled: true })));
+    expect(container.querySelector('a[href="/map?sel=venue-next"]')).toBeNull();
+  });
+
   it("shows a member the pub, next pub, labelled symbol and full-screen sign", async () => {
     const fetcher = vi.fn().mockResolvedValue(Response.json(answer()));
     vi.stubGlobal("fetch", fetcher);
