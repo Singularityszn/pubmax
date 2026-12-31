@@ -107,7 +107,7 @@ function useTabRead<K extends MyListTab>(tab: K, handle: string | null) {
 function RobinEmpty({ title, line, action }: { title: string; line: string; action: ReactNode }) {
   return (
     <div className="myListEmpty">
-      <img className="myListEmptyPal" src="/pal/london/robin.webp" alt="" width={85} height={112} />
+      <img src="/pal/london/robin.webp" alt="" width={85} height={112} />
       <p className="myListEmptyTitle">{title}</p>
       <p className="myListEmptyLine">{line}</p>
       <div className="myListEmptyAction">{action}</div>

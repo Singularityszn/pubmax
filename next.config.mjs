@@ -588,6 +588,7 @@ const nextConfig = {
         : []),
       cacheRule("/_next/static/:path*", HASHED_STATIC_CACHE_CONTROL),
       cacheRule("/landing/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
+      cacheRule("/pal/london/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule("/vendor/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule("/store-assets/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule("/:icon(icon-.*\\.png)", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),

@@ -82,9 +82,12 @@
   color: #fff;
 }
 
+.londonPals .londonPalsToggle:focus-visible { outline-color: #fff; }
+
 @media (prefers-reduced-motion: no-preference) {
-  .londonPals[data-playing="true"] .londonPalsPhoto { animation: londonPalsDrift 16s ease-in-out infinite alternate; }
-  .londonPals[data-playing="true"] .londonPalsPal { animation: londonPalsBob 4s ease-in-out infinite alternate; }
+  .londonPalsPhoto { animation: londonPalsDrift 16s ease-in-out infinite alternate; }
+  .londonPalsPal { animation: londonPalsBob 4s ease-in-out infinite alternate; }
+  .londonPals[data-playing="false"] :is(.londonPalsPhoto, .londonPalsPal) { animation-play-state: paused; }
 }
 
 @media (prefers-reduced-motion: reduce) {

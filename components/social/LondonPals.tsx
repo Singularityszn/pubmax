@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { ICON_SIZE } from "@/lib/iconScale";
+import { saveDataPreferred } from "@/lib/mapLocationPrompt";
 import { prefersReducedMotion } from "@/lib/reducedMotion";
 import "./londonPals.css";
 
@@ -27,35 +28,46 @@ const sources = (photo: string, format: "avif" | "webp") =>
 /** Pub Pals out in London, one place at a time. Decoration: it names no pub and no price. */
 export default function LondonPals() {
   const [turn, setTurn] = useState(0);
+  const [ahead, setAhead] = useState(1);
   const [playing, setPlaying] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const start = window.requestAnimationFrame(() => setPlaying(!prefersReducedMotion()));
-    return () => window.cancelAnimationFrame(start);
+    const start = window.requestAnimationFrame(() => {
+      setPlaying(!prefersReducedMotion() && !saveDataPreferred() && (frame.current?.offsetHeight ?? 0) > 0);
+    });
+    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const stop = () => { if (motion?.matches) setPlaying(false); };
+    motion?.addEventListener("change", stop);
+    return () => {
+      window.cancelAnimationFrame(start);
+      motion?.removeEventListener("change", stop);
+    };
   }, []);
   useEffect(() => {
     if (!playing) return;
     let left = false;
-    // On a slow connection this place stays until the next one is ready to draw.
+    // This place stays until the next one is ready to draw. One that fails to load is skipped.
     const timer = window.setInterval(async () => {
-      const next = frame.current?.querySelectorAll(".londonPalsScene")[(turn + 1) % SCENES.length];
+      const next = frame.current?.querySelectorAll(".londonPalsScene")[(turn + ahead) % SCENES.length];
       if (!next) return;
       const ready = await Promise.all(Array.from(next.querySelectorAll("img"), (image) => image.decode())).then(() => true, () => false);
-      if (ready && !left) setTurn(turn + 1);
+      if (left) return;
+      if (ready) setTurn(turn + ahead);
+      setAhead(ready || ahead === SCENES.length - 1 ? 1 : ahead + 1);
     }, SCENE_MS);
     return () => {
       left = true;
       window.clearInterval(timer);
     };
-  }, [playing, turn]);
+  }, [playing, turn, ahead]);
 
   const current = turn % SCENES.length;
   return (
     <div ref={frame} className="londonPals" data-playing={playing}>
       {SCENES.map(({ photo, place, pal, palWidth, focus }, index) => {
         // The next place loads while this one shows.
-        if (index > turn + (playing ? 1 : 0)) return null;
+        if (index > turn + (playing ? ahead : 0)) return null;
         return (
           <div key={photo} className="londonPalsScene" data-current={index === current} aria-hidden="true">
             <picture>
