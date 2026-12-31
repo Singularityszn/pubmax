@@ -13,7 +13,7 @@ import { londonDayKey } from "@/lib/londonHour";
 import type { PubPintRow } from "@/lib/pubPintRows";
 import { effectiveBeerServing, isBeerPintBundleRow, isRecordedPintPrice } from "@/lib/beerPintServing";
 import { hasIrishPintSize } from "@/lib/priceRowEligibility.mjs";
-import { currentIrishMenuRows } from "@/lib/iePriceRow";
+import { currentIrishMenuRows, earlierIrishPintLabel } from "@/lib/iePriceRow";
 import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
 import { columnPriceLabel, menuServingLabel } from "@/lib/menuServingLabel";
 import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory, menuCategoryLabel, menuDrinkName, type DrinkCategory } from "@/lib/drinks";
@@ -87,7 +87,11 @@ export function pintsOutsideMenu(prices: readonly UkPriceBundleRow[], pints: Pub
     (isBeerPintBundleRow(row) || (row.servingSize === "unknown" && isRecordedPintPrice(row)) ||
       (row.category === "other" && pourName(row.drinkLabel) === "inch")));
   return pints.filter((pint) => !listed.some((row) => {
-    if (pourName(row.drinkLabel!) !== pourName(pint.name)) return false;
+    const name = pourName(pint.name);
+    if (pourName(row.drinkLabel!) !== name) {
+      const previous = earlierIrishPintLabel(row);
+      if (!previous || pourName(previous) !== name) return false;
+    }
     const serving = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
     const irishSize = hasIrishPintSize(row);
     if (!irishSize && !/^(?:pint|568 ?ml)$/i.test(serving ?? "")) return false;
