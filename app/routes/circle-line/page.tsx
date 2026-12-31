@@ -53,7 +53,7 @@ export default async function CircleLineCrawlPage() {
         })),
         faq: [
           { question: "How many stops are on the Circle Line pub crawl?", answer: `There are ${stops.length} stations on the Circle Line loop, so the full crawl has ${stops.length} stops.` },
-          { question: "How much does the Circle Line pub crawl cost?", answer: `${cost} That uses the cheapest listed pint near each station, with no pub used twice.` },
+          { question: "How much does the Circle Line pub crawl cost?", answer: `${cost} That uses the cheapest listed pint within about ten minutes on foot of each station, with no pub used twice.` },
         ],
       })} />
       <GuidePubClicks />
@@ -67,7 +67,7 @@ export default async function CircleLineCrawlPage() {
       >
         <p className="listingSectionDek">
           {priced.length} pubs is too many for one night. Pick four or five stops in a row, or spread the loop over the year.
-          We never use a pub twice, so a neighbouring stop can be cheaper. Check the last train before you set off.
+          Every pub is about ten minutes or less from its station on foot. We never use a pub twice, so a neighbouring stop can be cheaper. Check the last train before you set off.
         </p>
         <RowList label="Circle Line pub crawl stops" className="listingRead">
           {stops.map(({ station, pub }, index) => {
