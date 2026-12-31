@@ -9,19 +9,19 @@ import { Chip } from "@/components/ui/chip";
 import { IconButton } from "@/components/ui/icon-button";
 import { samePathWithQuery } from "@/lib/appLink";
 import { discoveryIntentHref } from "@/lib/discoveryIntent";
-import { askHasLine, PAL_ASK_LIMIT, PAL_NIGHT_STARTERS, savedBudgetLine, toggleAskLine } from "@/lib/palNightAsk";
+import { askHasLine, PAL_ASK_LIMIT, PAL_NIGHT_STARTERS, palIdeaHref, savedBudgetLine, toggleAskLine } from "@/lib/palNightAsk";
 import type { PalUsual } from "./usePalUsual";
 import "./palNightAsk.css";
 
 const noSubscription = () => () => {};
 
-/** Send the ask to the chat. Only the person's own Send calls this. */
+/** A tap on a preference only edits the field. Only Send opens a preview or chat. */
 export function sendPalAsk(text: string): void {
   const ask = text.trim();
   if (!ask || ask.length > PAL_ASK_LIMIT) return;
   // A full load, so a chat already open under the sheet mounts again and
   // sends the ask. A soft push would keep its state and drop the ask.
-  window.location.assign(samePathWithQuery("/pal/chat", new URLSearchParams({ ask }).toString()));
+  window.location.assign(palIdeaHref(ask) ?? samePathWithQuery("/pal/chat", new URLSearchParams({ ask }).toString()));
 }
 
 /** The chips that build the ask. A tap edits the words in the box and sends nothing. */
@@ -126,6 +126,7 @@ export function PalNightField({ ask, onAsk, onSend, action, label = "Ask Pal" }:
 }
 
 export function PalSendButton({ ask }: { ask: string }) {
+  if (palIdeaHref(ask)) return <Button type="submit" shape="pill">Preview in Plan</Button>;
   return (
     <IconButton variant="primary" type="submit" aria-label="Send" disabled={!ask.trim()}>
       <ArrowUp size={20} aria-hidden="true" />

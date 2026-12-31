@@ -553,6 +553,16 @@ textarea.palChatInput {
     background var(--duration-base) var(--ease-out),
     opacity var(--duration-base) var(--ease-out);
 }
+.palChatSend[data-preview] {
+  width: auto;
+  max-width: 45%;
+  height: auto;
+  min-height: var(--space-12);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
 
 @media (hover: hover) and (pointer: fine) {
   .palChatSend:hover:not(:disabled) {

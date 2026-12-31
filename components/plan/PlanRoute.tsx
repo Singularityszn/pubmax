@@ -94,6 +94,7 @@ export default function PlanRoute({
   const [report, setReport] = useState<GetInReport | null>(null);
   const [state, setState] = useState<FetchState>("loading");
   const [events, setEvents] = useState<Map<string, StopEventChip>>(new Map());
+  const venueKey = stops.map((stop) => stop.venueId).join(",");
 
   useEffect(() => {
     let active = true;
@@ -110,12 +111,11 @@ export default function PlanRoute({
     return () => {
       active = false;
     };
-  }, [planId]);
+  }, [planId, venueKey]);
 
   // On-tonight event chips (C3): honest, grounded from the primary What's-On
   // spine — the same venueId-exact join the venue sheet's W1 badges use. Fail
   // soft: any fetch failure or no-match simply renders no chips.
-  const venueKey = stops.map((stop) => stop.venueId).join(",");
   useEffect(() => {
     const controller = new AbortController();
     (async () => {
@@ -143,11 +143,12 @@ export default function PlanRoute({
 
   const deals = usePlanStopDeals(venueKey, startTime);
   const isSealed = useSealedStops(visitedPositions);
+  const hidden = stops.some(isSealed);
   const signals = new Map((report?.stops ?? []).map((stop) => [stop.venueId, stop]));
   const groupSize = report?.groupSize ?? 0;
   // Keep the ordered walk when selecting one stop. A mixed-city list falls
   // back to individual venue links rather than implying a walk between cities.
-  const walkRouteHref = buildCrawlMapHref(stops.map((stop) => stop.venueId), drink);
+  const walkRouteHref = hidden ? null : buildCrawlMapHref(stops.map((stop) => stop.venueId), drink);
   const drinkName = planDrinkName(drink);
   const usesPints = !drink || planUsesPintPrices(drink);
   const planned = <T,>(rows: readonly T[]) => rows.filter((_, index) => !stops[index]?.closure);
@@ -172,8 +173,8 @@ export default function PlanRoute({
           stops, and the walking line once its streets are known. Tapping it opens the same
           map deep link. Degrades to nothing when it can't locate ≥2 stops or
           WebGL2 is unavailable, so the deep link below always stands on its own. */}
-      {stops.length >= 2 && !stops.some((stop) => stop.closure) ? (
-        <PlanRouteMiniMap stops={stops} mapHref={walkRouteHref} sealedVenueIds={stops.filter(isSealed).map((stop) => stop.venueId)} />
+      {!hidden && stops.length >= 2 && !stops.some((stop) => stop.closure) ? (
+        <PlanRouteMiniMap stops={stops} mapHref={walkRouteHref} />
       ) : null}
       {walkRouteHref ? (
         <Button asChild variant="secondary" className="planRoute__walk">
@@ -192,6 +193,7 @@ export default function PlanRoute({
         <ol className="planSummary__stops">
           {stops.map((stop, index) => {
             const signal = signals.get(stop.venueId);
+            const walk = signal?.walk;
             const pence = prices[index] ?? null;
             return (
               <li key={`${stop.position}-${stop.venueId}`} style={{ "--i": index } as CSSProperties}>
@@ -207,12 +209,17 @@ export default function PlanRoute({
                         {drinkName} · {pence !== null ? <b>{formatMoneyPence(pence, currencyForVenueId(stop.venueId))}</b> : priceEstimates.loadingVenueIds.has(stop.venueId) ? <PriceLoading label="Checking price" /> : NO_PRICE_YET}
                         {!usesPints && pence !== null && stop.selectedDrinkPriceEvidence ? ` · ${selectedDrinkReportDate(stop.selectedDrinkPriceEvidence)}` : null}
                       </small>
-                      <StopEventBadge event={events.get(stop.venueId)} />
+                      {!isSealed(stop) && <StopEventBadge event={events.get(stop.venueId)} />}
                       {isSealed(stop) ? null : <PlanStopDeal deal={deals.get(stop.venueId)} />}
                       {isVerifiedClosedVenue(stop.venueId) || isSealed(stop) ? null : <Link<string> href={walkRouteHref
                         ? `${walkRouteHref}&sel=${encodeURIComponent(stop.venueId)}` as Route
                         : venueMapUrl(stop.venueId)}>See map</Link>}
-                      <StopGetIn state={state} signal={signal} />
+                      {hidden && index > 0 && state !== "loading" && <small className="planRoute__price">
+                        {walk && walk.from === stops[index - 1]?.venueId
+                          ? `About ${walk.minutes} min walk${walk.straight ? " · straight line" : ""}`
+                          : "Walk time unknown"}
+                      </small>}
+                      <StopGetIn state={state} signal={signal} sealed={isSealed(stop)} />
                     </>
                   )}
                 </div>
@@ -225,7 +232,7 @@ export default function PlanRoute({
             {drinkName} · {priceCheckPending ? <PriceLoading label="Checking prices" /> : routePriceLabel(routePriceTotals(planned(comparablePrices), planned(stops))) ?? (hasReports ? "No total yet" : NO_PRICES_YET)}
           </p>
         ) : null}
-        {receiptTitle && planned(stops).length > 0 && !priceCheckPending ? (
+        {hidden ? null : receiptTitle && planned(stops).length > 0 && !priceCheckPending ? (
           <PlanReceipt title={receiptTitle} drinkName={drinkName} stops={planned(stops)} prices={planned(comparablePrices)} />
         ) : receiptTitle && planned(stops).length > 0 ? <span className="planRoute__signal--loading" role="status" aria-label="Loading receipt" /> : null}
       </div>
@@ -266,7 +273,7 @@ function StopEventBadge({ event }: { event: StopEventChip | undefined }) {
   );
 }
 
-function StopGetIn({ state, signal }: { state: FetchState; signal: StopSignal | undefined }) {
+function StopGetIn({ state, signal, sealed }: { state: FetchState; signal: StopSignal | undefined; sealed: boolean }) {
   const requireAccount = usePlanActionAccount();
   if (state === "loading") {
     return <span className="planRoute__signal planRoute__signal--loading" aria-hidden="true" />;
@@ -287,7 +294,7 @@ function StopGetIn({ state, signal }: { state: FetchState; signal: StopSignal | 
       <span className="planRoute__fit" title={getIn.reason}>
         {getIn.label}
       </span>
-      {booking.available && booking.href ? (
+      {!sealed && booking.available && booking.href ? (
         <a
           className="planRoute__book"
           href={booking.href}

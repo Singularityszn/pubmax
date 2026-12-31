@@ -53,6 +53,8 @@ export type ParsedPlanGenerationIntake = {
   exactNightArea: NightAreaSlug | null;
   unsupportedPatch: NightPatchId | null;
   routeWindow: { startsAt: string; endsAt: string } | null;
+  /** Derived by the planner from the ask and venue evidence, never accepted in the public intake. */
+  idea?: { maxWalkMinutes?: number; activityVenueIds?: ReadonlySet<string>; activityLabel?: string };
 };
 
 export type PlanIntakeParseResult =

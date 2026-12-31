@@ -1,7 +1,7 @@
 import type { EventSchedule } from "@/lib/planEventSchedule";
 import { currencyForVenueId } from "@/lib/formatGbp";
 import { planNightTitle } from "@/lib/planNight";
-import { NIGHT_AREAS } from "@/lib/nightAreas";
+import { NIGHT_AREAS, type NightAreaSlug } from "@/lib/nightAreas";
 import type { CityId } from "@/lib/cities";
 import type { DrinkCategory } from "@/lib/drinks";
 import { planBeerById } from "@/lib/planDrinkServing";
@@ -30,8 +30,8 @@ function clearOlderPlanHalves(session: Storage | null): void {
 export function startPlanDraft(
   stops: readonly PlanDraftStop[],
   confirmReplace: () => boolean,
-  { cityId, startTime = "", title, eventSchedule, trainCrawl, night }: {
-    cityId: CityId; startTime?: string; title?: string; eventSchedule?: EventSchedule; trainCrawl?: TrainCrawl;
+  { cityId, startTime = "", title, eventSchedule, trainCrawl, area, night }: {
+    cityId: CityId; startTime?: string; title?: string; eventSchedule?: EventSchedule; trainCrawl?: TrainCrawl; area?: NightAreaSlug | null;
     night?: Pick<StoredPlanDraft, "friendDraftKey" | "explicitNightContext" | "requestIntake">;
   },
 ): "started" | "kept" | "unsaved" | "withheld" {
@@ -43,6 +43,7 @@ export function startPlanDraft(
     title: title?.slice(0, 80).trim() || planNightTitle(startTime, null, stops[0]?.name) || "",
     creatorName: "", startTime, conciergeQuery: "", entryMode: "manual",
     cityId, eventSchedule, trainCrawl, ...night,
+    ...(area ? { explicitNightContext: { ...night?.explicitNightContext, nightArea: area } } : {}),
     stops: stops.map((stop, index) => ({ key: index + 1, venueId: stop.id, venueName: stop.name })),
   }, "manual", session);
   if (!written.v2) return "unsaved";

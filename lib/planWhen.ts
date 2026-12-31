@@ -1,6 +1,7 @@
 // The London day and time used by the start field, Pal handoff and route labels.
 
 import { NIGHT_AREAS } from "@/lib/nightAreas";
+import { wantsPlanIdeas } from "@/lib/planIdeas";
 import { NIGHT_SERVICE_END_HOUR, NIGHT_SERVICE_START_HOUR } from "@/lib/nightServiceHours";
 import type { StoredPlanDraft } from "@/lib/planDraft";
 import {
@@ -93,25 +94,38 @@ function startsPlan(prefix: string): boolean {
   if (!lead || /\b(?:start(?:s|ing)?|begin(?:s|ning)?|meet(?:ing)?|first pint)$/.test(lead)) return true;
   const clause = lead.split(/[,;.!?]/).at(-1)!;
   if (/\b(?:end(?:s|ing)?|finish(?:es|ing)?|wrap(?:s|ping)? up|leav(?:e|es|ing)|last|clos(?:e|es|ing)|home|depart(?:s|ure|ing)?)\b/.test(clause)) return false;
-  if (/\b(?:pubs?|bars?|drinks?|pints?|crawl|night out|near me)$/.test(lead)) return true;
+  if (/\b(?:pubs?|bars?|drinks?|pints?|crawl|night out|near me|surprise (?:me|us)|mystery night|night ideas)$/.test(lead)) return true;
   const place = lead.split(/\s+(?:in|around|near)\s+/).at(-1);
+  if (place && /^(?:(?:east|west|north|south|central) )?london$/.test(place)) return true;
   return NIGHT_AREAS.some((area) => [area.name, ...area.aliases].some((name) => name.toLowerCase() === place));
 }
 
-/** Only use a single start tied directly to the day. A range or an end is not a start. */
+/** A single weekday can suggest an editable evening for an idea. Never use an end time. */
 export function palPlanStartInput(query: string, now = new Date()): string | null {
-  const days = [...query.matchAll(/\b(today|tonight|tomorrow)\b/gi)];
+  const days = [...query.matchAll(/\b(today|tonight|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi)];
   const times = [...query.matchAll(/\b(\d{1,2})(?:([:.])(\d{2}))?(?:\s*([ap])\.?m)?\b\.?/gi)]
     .filter((match) => match[2] === ":" || match[4]);
-  if (days.length !== 1 || times.length !== 1) return null;
+  if (days.length !== 1 || times.length > 1) return null;
   const day = days[0]!;
+  if (/\b(?:not|except|avoid|until|after|before|last|next)\s*$/i.test(query.slice(0, day.index))) return null;
+  const weekday = WEEKDAYS.findIndex(label => day[0].toLowerCase().startsWith(label.toLowerCase()));
+  const today = londonToday(now);
+  if (!today || (weekday >= 0 && !wantsPlanIdeas(query))) return null;
+  const offset = weekday < 0 ? Number(day[0].toLowerCase() === "tomorrow")
+    : (weekday + 7 - calendarDay(today, 0).getUTCDay()) % 7;
+  const date = calendarDay(today, offset);
+  if (!times.length) {
+    if (weekday < 0 || /\b(?:last|next|by|finish|until|end|before|after|morning|lunch|afternoon|at \d)\b/i.test(query)) return null;
+    const suggestion = date.toISOString().slice(0, 10) + "T19:00";
+    return londonNightsAhead(suggestion, now)?.past === false ? suggestion : null;
+  }
   const time = times[0]!;
   const [first, last] = day.index < time.index ? [day, time] : [time, day];
   const between = query.slice(first.index + first[0].length, last.index).trim();
   if (!/^(?:(?:night|evening)\b)?,?\s*(?:start(?:ing)?\s*)?(?:at|from)?$/i.test(between)) return null;
   const before = query.slice(0, first.index);
   const after = query.slice(last.index + last[0].length);
-  if (!startsPlan(before)) return null;
+  if (!startsPlan(before.replace(/\bon\s*$/i, ""))) return null;
   if (/^\s*(?:finish|end|closes?|closing|last orders|curfew|train|bus|tube|departure)\b/i.test(after)) return null;
   if (/\d\s*(?:-|–|to|and|or)\s*$/i.test(before) || /^\s*(?:-|–|to|or)\s*\d/i.test(after)) return null;
 
@@ -126,9 +140,6 @@ export function palPlanStartInput(query: string, now = new Date()): string | nul
     if (/^\s*(?:in the )?(?:morning|afternoon|evening|night)\b/i.test(after)) return null;
   }
   if (hour > 23 || minute > 59 || (hour < 12 && /^(?:night|evening)\b/i.test(between))) return null;
-  const today = londonToday(now);
-  if (!today) return null;
-  const date = calendarDay(today, day[0].toLowerCase() === "tomorrow" ? 1 : 0);
   const value = date.toISOString().slice(0, 10) + "T" + String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
   return londonNightsAhead(value, now)?.past === false ? value : null;
 }

@@ -64,5 +64,14 @@ describe("planGetInReport", () => {
 
     // No booking link found for the second stop — degrades to unavailable, never fabricated.
     expect(defined(second).booking).toEqual({ available: false, label: "Booking link unavailable", href: null });
+    expect(defined(second).walk).toBeUndefined();
+  });
+
+  it("keeps the travel estimate in stop order and labels an unmapped walk", async () => {
+    const report = await planGetInReport(fixtureState(2), id => ({
+      latitude: id === "venue-a" ? 51.508 : 51.512, longitude: -0.13,
+    }), BUSY_FRIDAY_NIGHT);
+    expect(report.stops[0]?.walk).toBeUndefined();
+    expect(report.stops[1]?.walk).toEqual({ from: "venue-a", minutes: 6, straight: true });
   });
 });

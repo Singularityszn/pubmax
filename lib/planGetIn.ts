@@ -18,12 +18,17 @@ import {
 } from "@/lib/busyness";
 import type { PlanState } from "@/lib/plan";
 import type { GetInConfidence } from "@/lib/venueTruth";
+import { pubStreetWalkKm } from "@/lib/pubWalkPairs.server";
+import { haversineKm } from "@/lib/haversine";
+import { legMinutes, LONGEST_SHOWN_WALK_KM } from "@/lib/walkMinutes";
 
 // Minimal shape this module needs from a venue record — deliberately narrower
 // than lib/venues.ts's full Venue type so callers (and tests) don't have to
 // construct an entire venue just to exercise the mapping.
 type PlanGetInVenue = {
   bookingLink?: string | null;
+  latitude?: number;
+  longitude?: number;
 };
 
 export type VenueLookup = (
@@ -34,6 +39,7 @@ export type PlanGetInStopDTO = {
   position: number;
   venueId: string;
   venueName: string;
+  walk?: { from: string; minutes: number; straight: boolean };
   busyness: {
     level: BusynessLevel;
     label: string;
@@ -64,6 +70,17 @@ export type PlanGetInReportDTO = {
   stops: PlanGetInStopDTO[];
 };
 
+function walkToStop(from: string, to: string, a?: PlanGetInVenue | null, b?: PlanGetInVenue | null) {
+  const mapped = pubStreetWalkKm(from, to);
+  let km = mapped;
+  if (km === null) {
+    if (a?.longitude == null || a.latitude == null || b?.longitude == null || b.latitude == null) return;
+    km = haversineKm([a.longitude, a.latitude], [b.longitude, b.latitude]);
+  }
+  if (!Number.isFinite(km) || km > LONGEST_SHOWN_WALK_KM) return;
+  return { from, minutes: Math.max(1, legMinutes(km)), straight: mapped === null };
+}
+
 /**
  * Pure(-ish) builder for the /api/plans/[id]/getin contract. `venueLookup`
  * may be sync or async so the route can pass lib/venueDetailIndex's
@@ -77,54 +94,56 @@ export async function planGetInReport(
   const groupSize = Math.max(1, state.crew.length);
   const sortedStops = [...state.stops].sort((a, b) => a.position - b.position);
 
-  const stops = await Promise.all(
-    sortedStops.map(async (stop) => {
-      const venue = await venueLookup(stop.venueId);
-      const busyness = estimateBusyness({ now, timeZone: "Europe/London" });
-      const booking = resolveBookingOption(venue?.bookingLink ?? null);
-      const getIn = canGroupGetIn({
-        groupSize,
-        level: busyness.level,
-        hasBookingLink: booking.available,
-        // The Plan lane holds no opening hours and no door reports, so this is
-        // exactly the evidence `estimateBusyness` just read: an unknown door
-        // and a clock heuristic. Naming it is what stops the answer claiming a
-        // confidence it does not have.
-        evidence: {
-          openState: busyness.isOpen,
-          reportCount: busyness.reportCount,
-          busynessSource: busyness.source,
-        },
-        now,
-        timeZone: "Europe/London",
-      });
+  const venues = await Promise.all(sortedStops.map(stop => venueLookup(stop.venueId)));
+  const stops = sortedStops.map((stop, index) => {
+    const venue = venues[index];
+    const previous = sortedStops[index - 1];
+    const walk = previous && walkToStop(previous.venueId, stop.venueId, venues[index - 1], venue);
+    const busyness = estimateBusyness({ now, timeZone: "Europe/London" });
+    const booking = resolveBookingOption(venue?.bookingLink ?? null);
+    const getIn = canGroupGetIn({
+      groupSize,
+      level: busyness.level,
+      hasBookingLink: booking.available,
+      // The Plan lane holds no opening hours and no door reports, so this is
+      // exactly the evidence `estimateBusyness` just read: an unknown door
+      // and a clock heuristic. Naming it is what stops the answer claiming a
+      // confidence it does not have.
+      evidence: {
+        openState: busyness.isOpen,
+        reportCount: busyness.reportCount,
+        busynessSource: busyness.source,
+      },
+      now,
+      timeZone: "Europe/London",
+    });
 
-      return {
-        position: stop.position,
-        venueId: stop.venueId,
-        venueName: stop.venueName,
-        busyness: {
-          level: busyness.level,
-          label: busyness.label,
-          source: busyness.source,
-          isEstimate: busyness.isEstimate,
-          isOpen: busyness.isOpen,
-          explanation: busyness.explanation,
-        },
-        getIn: {
-          fit: getIn.fit,
-          label: getIn.label,
-          reason: getIn.reason,
-          confidence: getIn.confidence,
-        },
-        booking: {
-          available: booking.available,
-          label: booking.label,
-          href: booking.href,
-        },
-      } satisfies PlanGetInStopDTO;
-    }),
-  );
+    return {
+      position: stop.position,
+      venueId: stop.venueId,
+      venueName: stop.venueName,
+      ...(walk && { walk }),
+      busyness: {
+        level: busyness.level,
+        label: busyness.label,
+        source: busyness.source,
+        isEstimate: busyness.isEstimate,
+        isOpen: busyness.isOpen,
+        explanation: busyness.explanation,
+      },
+      getIn: {
+        fit: getIn.fit,
+        label: getIn.label,
+        reason: getIn.reason,
+        confidence: getIn.confidence,
+      },
+      booking: {
+        available: booking.available,
+        label: booking.label,
+        href: booking.href,
+      },
+    } satisfies PlanGetInStopDTO;
+  });
 
   return { groupSize, generatedAt: now.toISOString(), stops };
 }

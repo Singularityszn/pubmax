@@ -1,4 +1,5 @@
 import { jsonNoStore } from "@/lib/apiResponses";
+import { planPresentationStore } from "@/lib/planPresentationStore";
 import { GUEST_HOST_NAME } from "@/lib/guestPlan";
 import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { planSaveHost, type PlanSaveHost } from "@/lib/guestPlanHost.server";
@@ -226,6 +227,9 @@ async function createClassicPlan(
   const cityId = rawCity ? parseCityId(rawCity) : DEFAULT_CITY_ID;
   if (!cityId) return publicApiError("Choose a listed city.", "CITY_INVALID", 400);
   const submittedStops = Array.isArray(body.stops) ? body.stops : [];
+  if (body.mysteryEnabled !== undefined && (typeof body.mysteryEnabled !== "boolean" || (body.mysteryEnabled && submittedStops.length < 2))) {
+    return publicApiError("Choose at least two stops for a mystery night.", "PLAN_MYSTERY_INVALID", 400);
+  }
   const resolveStop = await planStopResolver(cityId, submittedStops).catch(() => null);
   if (!resolveStop) return publicApiError("Could not check the pubs. Try again.", "UNAVAILABLE", 503, { retryable: true });
   const resolvedStops = submittedStops.map((raw) => resolveStop(raw));
@@ -281,7 +285,8 @@ async function createClassicPlan(
     }
   }
   const input = { ...body, stops, creatorName: host.displayName };
-  const options = { ...host.idempotency(idempotencyKey), idempotencyStops, ...(groundingProofDigest ? { groundingProofDigest } : {}), ...(anchor ? { anchor } : {}) };
+  const options = { ...host.idempotency(idempotencyKey), idempotencyStops, ...(groundingProofDigest ? { groundingProofDigest } : {}),
+    ...(anchor ? { anchor } : {}), ...(body.mysteryEnabled && { mysteryEnabled: true as const }) };
   // The meeting may already have started. A receipt lookup must never make a late Plan.
   const clean = checkOnly || host.guestReplayKey ? cleanCreatePlan(input) : null;
   const claimed = clean && host.userId && host.guestReplayKey
@@ -294,6 +299,12 @@ async function createClassicPlan(
     : await planStore().create(input, options));
   if (!result) return publicApiError("No matching save was found in this browser.", "PLAN_SAVE_MISSING", 404);
   if (!result.ok) return classicPlanError(result.error);
+  // A retried save must never undo a later change by the host.
+  const presentation = !options.mysteryEnabled ? null : result.created && !checkOnly
+    ? await planPresentationStore.set(result.plan.plan.id, result.memberToken, {
+        mysteryEnabled: true, expectedRouteRevision: Number(result.plan.plan.routeRevision ?? 1),
+      })
+    : await planPresentationStore.read(result.plan.plan.id, result.memberToken);
   const grounded = anchor
     ? anchorGrounded
     : result.created
@@ -327,6 +338,7 @@ async function createClassicPlan(
     jsonNoStore({
       plan: result.plan,
       memberToken: claimed ? PLAN_HTTP_ONLY_SESSION : host.bodyToken(result.memberToken),
+      ...(presentation && { mysteryEnabled: presentation.ok && presentation.mysteryEnabled }),
       role: result.role,
       created: result.created,
       // The signature binds the accepted venue ids to a server-generated

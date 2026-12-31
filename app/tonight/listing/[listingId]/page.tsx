@@ -20,10 +20,10 @@ async function resolveDate({ params, searchParams }: Props) {
   const [{ listingId }, query] = await Promise.all([params, searchParams]);
   const { at, on } = query;
   if (!listingId || listingId.length > 200 || Array.isArray(at) || Array.isArray(on) || (at !== undefined && on !== undefined)) return null;
-  const { date, publication, now } = await readVibesDate(listingId);
+  const { date, publication, current, now } = await readVibesDate(listingId);
   if (date && (on !== undefined || (at !== undefined && !isVibesListingTime(at)))) return null;
   const moved = date && at !== undefined && Date.parse(at) !== Date.parse(date.event.startsAt);
-  return { listingId, at, on, date, publication, now, moved, importing: query.import === "1", clean: !moved && Object.keys(query).every(key => key === "at") };
+  return { listingId, at, on, date, publication, current, now, moved, importing: query.import === "1", clean: !moved && Object.keys(query).every(key => key === "at") };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -50,7 +50,7 @@ export default async function Page(props: Props) {
   </main>;
   if (!date && publication) notFound();
   if (!date) {
-    const listing = await loadVibesListing(listingId, { at, on }, now);
+    const listing = await loadVibesListing(listingId, { at, on }, now, resolved.current);
     if (!listing) notFound();
     return <ListingPage listing={listing} imports={importing ? await publicVibesDates(now) : undefined} />;
   }

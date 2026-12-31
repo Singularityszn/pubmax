@@ -71,6 +71,17 @@ describe("Europe/London exact time", () => {
 describe("a start time sent from Pub Pal", () => {
   const now = new Date("2026-12-25T17:00:00Z");
 
+  it("keeps one clear weekday for night ideas and leaves an ambiguous day unset", () => {
+    expect(palPlanStartInput("Six of us. Saturday. £35 each. Somewhere fun in East London.", now)).toBe("2026-12-26T19:00");
+    expect(palPlanStartInput("Night ideas in Soho on Sunday at 8pm", now)).toBe("2026-12-27T20:00");
+    expect(palPlanStartInput("Surprise me on Saturday at 8pm", now)).toBe("2026-12-26T20:00");
+    expect(palPlanStartInput("Night ideas, not Saturday", now)).toBeNull();
+    expect(palPlanStartInput("Night ideas in East London on Saturday at 8pm", now)).toBe("2026-12-26T20:00");
+    expect(palPlanStartInput("Surprise me on Saturday or Sunday", now)).toBeNull();
+    expect(palPlanStartInput("Surprise me, finish by Saturday at 8pm", now)).toBeNull();
+    expect(palPlanStartInput("Surprise me on Saturday at 7pm to 10pm", now)).toBeNull();
+  });
+
   it("uses the London calendar day and the requested clock time", () => {
     expect(palPlanStartInput("Plan a pub crawl with 3 pubs in Shoreditch tomorrow at 8pm", now)).toBe("2026-12-26T20:00");
     expect(palPlanStartInput("Camden tonight from 7:15 pm", now)).toBe("2026-12-25T19:15");

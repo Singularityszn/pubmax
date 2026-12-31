@@ -14,11 +14,13 @@ import { listingOccurrence } from "@/lib/listingRsvpSchema";
 import { canAnswerListing } from "@/lib/listingRsvpStore";
 import { loadTodayOutAnswer } from "@/lib/todayListings.server";
 import { mergeTonightListingRows } from "@/lib/tonightOutListings";
+import { listedMeeting } from "@/lib/publicVibesDates.server";
 
 export async function loadVibesListing(
   listingId: string,
   occurrence: { at?: string; on?: string },
   now = Date.now(),
+  current?: WhatsOnRow[] | null,
 ) {
   const { at, on } = occurrence;
   if (at !== undefined && on !== undefined) return null;
@@ -27,16 +29,22 @@ export async function loadVibesListing(
   const answer = await loadWhatsOn(index ? { venueMatchIndex: index } : {}, { now });
   const sameOccurrence = (candidate: WhatsOnRow) =>
     candidate.id === listingId && (at
-      ? candidate.startsAt && Date.parse(candidate.startsAt) === Date.parse(at)
+      ? Boolean(candidate.startsAt && Date.parse(candidate.startsAt) === Date.parse(at))
       : !candidate.startsAt && candidate.startsDate === on);
   const row = answer.rows.find(sameOccurrence) ?? await loadVibesOutRows(at ?? `${on}T12:00:00Z`, now).then((rows) => rows.find(sameOccurrence));
   if (!row || row.publication !== undefined) return null;
   const venue = row.venueId ? await getVenueDetail(row.venueId) : null;
-  return presentVibesListing(row, venue, index, now);
+  // A feed may be cached for a minute. The fresh listing read wins if the event has changed.
+  const latest = current?.[0];
+  const unchanged = current?.length === 1 && latest && sameOccurrence(latest) && latest.publication === undefined
+    && latest.kind === row.kind && latest.venueId === row.venueId && latest.endsAt === row.endsAt
+    && latest.title === row.title && latest.confidence === row.confidence;
+  return presentVibesListing(row, venue, index, now, answer.readStatus === "ready" && unchanged);
 }
 
 export async function presentVibesListing(
   row: WhatsOnRow, venue: Awaited<ReturnType<typeof getVenueDetail>>, index: OutVenueMatchIndex | null, now: number,
+  canPlan = false,
 ) {
   let price = venue ? mapVenueListPriceEvidence(venue, null, null, null)?.priceGbp ?? null : null;
   if (venue && price === null) {
@@ -48,6 +56,7 @@ export async function presentVibesListing(
   const rsvpOccurrence = listingOccurrence(row);
   return {
     row,
+    meeting: canPlan ? await listedMeeting(row, venue, index, now) : null,
     occurrence: rsvpOccurrence && await canAnswerListing(rsvpOccurrence) ? rsvpOccurrence : null,
     venue: venue ? {
       id: venue.id, name: venue.name, address: venue.address, imageUrl: venue.imageUrl,

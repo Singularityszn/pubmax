@@ -35,6 +35,7 @@ export type StoredPlanDraft = {
   eventSchedule?: EventSchedule;
   /** Only a random key. The selected friends live in this tab’s memory until sign-out. */
   friendDraftKey?: string;
+  mysteryEnabled?: true;
   /** The train line this crawl follows. A saved plan does not keep it. */
   trainCrawl?: TrainCrawl;
   title: string;
@@ -156,7 +157,7 @@ function parseAcceptedArea(area: unknown): PlanningIntentArea | undefined {
 }
 
 const OPTIONAL_DRAFT_KEYS = [
-  "requestedStopCount", "requestedStopCountSource", "routeReference", "explicitNightContext", "requestIntake", "eventSchedule", "trainCrawl", "friendDraftKey",
+  "requestedStopCount", "requestedStopCountSource", "routeReference", "explicitNightContext", "requestIntake", "eventSchedule", "trainCrawl", "friendDraftKey", "mysteryEnabled",
   "entryMode", "provisionalStop", "provisionalSavedAt", "handPickedVenueId", "handPickedSource", "cityId", "acceptedAnchor",
 ];
 
@@ -268,6 +269,7 @@ function parseStoredPlanDraft(value: unknown, exactKeys: boolean, now: number): 
     ...handPicked,
     ...(eventSchedule && { eventSchedule }),
     ...friendKey(value.friendDraftKey),
+    ...(value.mysteryEnabled === true && stops.length >= 2 && { mysteryEnabled: true as const }),
     ...(isTrainCrawl(value.trainCrawl) && { trainCrawl: value.trainCrawl }),
   };
   if (value.acceptedAnchor !== undefined) {

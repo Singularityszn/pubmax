@@ -2,7 +2,7 @@
 
 import CountTurn from "@/components/motion/CountTurn";
 import { ICON_SIZE } from "@/lib/iconScale";
-import { ArrowLeft, Beer, CalendarDays, ChevronRight, MapPin, Minus, Plus, Users, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Beer, CalendarDays, ChevronRight, Dices, MapPin, Minus, Plus, Users, X, type LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -16,7 +16,7 @@ import { Chip } from "@/components/ui/chip";
 import { IconButton } from "@/components/ui/icon-button";
 import { formatPence } from "@/lib/formatGbp";
 import { PLAN_HEADING } from "@/lib/planCopy";
-import { londonDateTimeInputToIso, tonightLondonStartInput } from "@/lib/planIntake";
+import { londonDateTimeInputToIso, PLAN_ACCESSIBILITY_NEEDS, tonightLondonStartInput } from "@/lib/planIntake";
 import { PLAN_NIGHT_BUDGET_HINT, PLAN_NIGHT_MAX_PEOPLE, planNightBudgetPence, planNightWhen, type PlanNightAnswers, type PlanNightArea } from "@/lib/planNight";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import { planDayChoices, planTimeChoices } from "@/lib/planWhen";
@@ -29,6 +29,30 @@ const ROWS = ["start", "time", "people", "budget"] as const;
 type Row = (typeof ROWS)[number];
 const EDITOR_TITLES: Record<Row, string> = { start: "Choose a pub or area", time: "Date and time", people: "How many people", budget: "Budget each" };
 const BUDGET_POUNDS = [15, 20, 25, 30] as const;
+
+function IdeaPreferences({ answers, onChange, busy }: {
+  answers: PlanNightAnswers; onChange: (edit: Partial<PlanNightAnswers>) => void; busy: boolean;
+}) {
+  const needs = answers.accessibilityNeeds ?? [];
+  return <div className="planNight__mystery">
+    <div className="planNight__field" role="group" aria-label="Total walk between pubs">Total walk between pubs
+      <div className="planNight__chips">
+        {[...new Set([5, 10, 15, 20, ...(answers.maxWalkMinutes ? [answers.maxWalkMinutes] : [])])].map(minutes => <Chip key={minutes} disabled={busy} aria-pressed={answers.maxWalkMinutes === minutes}
+          onClick={() => onChange({ maxWalkMinutes: answers.maxWalkMinutes === minutes ? undefined : minutes })}>≤ {minutes} min</Chip>)}
+      </div>
+    </div>
+    <div className="planNight__field" role="group" aria-label="Access at every pub">Access at every pub
+      <div className="planNight__chips">
+        {PLAN_ACCESSIBILITY_NEEDS.map(({ id, label }) => <Chip key={id} disabled={busy} aria-pressed={needs.includes(id)}
+          onClick={() => onChange({ accessibilityNeeds: needs.includes(id) ? needs.filter(item => item !== id) : [...needs, id] })}>{label}</Chip>)}
+      </div>
+    </div>
+    <label className="planNight__field">Describe your night
+      <textarea rows={3} maxLength={500} value={answers.description} disabled={busy} placeholder="A game of pool, close to the Tube"
+        onChange={event => onChange({ description: event.target.value })} />
+    </label>
+  </div>;
+}
 
 function Editor({ children, onDone }: { children: ReactNode; onDone: () => void }) {
   return (
@@ -167,6 +191,20 @@ export default function PlanNightForm({
   const mapPlace = comparing ? comparison : place;
   const [peopleDraft, setPeopleDraft] = useState<number | null>(null);
   const returnTo = useRef<Row | null>(null);
+  const surpriseButton = useRef<HTMLButtonElement>(null);
+  const changingMode = useRef(false);
+  const surprise = answers.surprise;
+  const choosingIdeas = surprise || answers.ideas || Boolean(answers.maxWalkMinutes || answers.accessibilityNeeds?.length);
+  function changeMode(enabled: boolean) {
+    changingMode.current = true;
+    onUse();
+    onChange({ surprise: enabled });
+  }
+  useLayoutEffect(() => {
+    if (!changingMode.current) return;
+    changingMode.current = false;
+    (surprise ? heading.current : surpriseButton.current)?.focus();
+  }, [surprise]);
   const focusAfter = useRef<string | null>(null);
   const earlyPeople = useRef<ReturnType<typeof takePlanEarlyPeople>>(null);
   const earlyHandOff = useRef<number | null | undefined>(undefined);
@@ -212,9 +250,12 @@ export default function PlanNightForm({
   const open = (row: Row) => { onUse(); returnTo.current = row; setPeopleDraft(null); setEditing(row); };
   const close = () => setEditing(null);
   const area = areas.find(({ slug }) => slug === answers.area);
+  const eastLondon = answers.ideas && /\beast london\b/i.test(answers.description) && !/\b(?:north|south)[ -]east london\b/i.test(answers.description)
+    && areas.some(item => item.slug === "shoreditch");
+  const options = eastLondon ? areas.filter(item => ["shoreditch", "dalston", "canary-wharf"].includes(item.slug)) : areas;
   const start = pub?.venueName ? `Start at ${pub.venueName}` : pub ? "Start at this pub" : area ? `Start in ${area.name}` : null;
   const rows: { row: Row; icon: LucideIcon; value: string | null; ask: string }[] = [
-    { row: "start", icon: MapPin, value: start, ask: "Choose a pub or area" },
+    { row: "start", icon: MapPin, value: start, ask: eastLondon ? "Where in East London?" : "Choose a pub or area" },
     { row: "time", icon: CalendarDays, value: live ? planNightWhen(startInput) : "\u00a0", ask: "Pick a time" },
     { row: "people", icon: Users, value: answers.groupSize === null ? null : answers.groupSize === 1 ? "1 person" : `${answers.groupSize} people`, ask: "How many people" },
     { row: "budget", icon: Beer, value: answers.budgetLimitPence === null ? null : `Up to ${formatPence(answers.budgetLimitPence).replace(/\.00$/, "")} each`, ask: "Set a budget" },
@@ -228,6 +269,7 @@ export default function PlanNightForm({
   return (
     <div ref={root} className="planNight" suppressHydrationWarning onKeyDown={(event) => {
       if (editing && event.key === "Escape") { event.stopPropagation(); close(); }
+      else if (surprise && !busy && event.key === "Escape") { event.stopPropagation(); changeMode(false); }
     }}>
       <div className="planNight__map" data-streets={live && londonStreets && !comparing ? "" : undefined}>
         {mapPlace ? <PlanNightMap place={mapPlace} /> : null}
@@ -236,15 +278,15 @@ export default function PlanNightForm({
       <IconButton type="button" className="planNight__close" aria-label="Close and go back" onClick={goBack}><X size={20} aria-hidden="true" /></IconButton>
       <section className="planNight__sheet" aria-labelledby="plan-night-title" data-editing={editing ?? undefined}>
         <div className="planNight__heading">
-          {editing ? <IconButton type="button" variant="ghost" aria-label="Back" onClick={close}><ArrowLeft size={20} aria-hidden="true" /></IconButton> : null}
-          <h1 id="plan-night-title" ref={heading} tabIndex={-1}>{editing ? EDITOR_TITLES[editing] : PLAN_HEADING}</h1>
+          {editing || surprise ? <IconButton type="button" variant="ghost" aria-label="Back" disabled={busy} onClick={editing ? close : () => changeMode(false)}><ArrowLeft size={20} aria-hidden="true" /></IconButton> : null}
+          <h1 id="plan-night-title" ref={heading} tabIndex={-1}>{editing ? EDITOR_TITLES[editing] : surprise ? "Mystery night" : answers.ideas ? "Night ideas" : PLAN_HEADING}</h1>
         </div>
         {editing === "start" ? (
           <div className="planNight__editor">
             <PlanOwnCrawlSearch starting pubs={pubs} selected={new Set(pub ? [pub.venueId] : [])} indexStatus={indexStatus} onRetry={onRetry}
               onPick={(next) => { onPub(next); close(); }} />
             <div className="planNight__chips" role="group" aria-label="Areas">
-              {areas.map(({ slug, name }) => (
+              {options.map(({ slug, name }) => (
                 <Chip key={slug} aria-pressed={!pub && slug === answers.area} onClick={() => { onChange({ area: slug }); close(); }}>{name}</Chip>
               ))}
             </div>
@@ -256,6 +298,7 @@ export default function PlanNightForm({
         {live ? null : <EarlyPeopleEditor value={answers.groupSize ?? 2} keep={keepEarlyPeople} />}
         <div className="planNight__body" hidden={editing !== null}>
           {notice}
+          {surprise && <p>See the first pub now. Reveal the rest as you go, or see them all before you save.</p>}
           <div className="planNight__rows">
             {rows.map(({ row, icon: Icon, value, ask }) => (
               <button key={row} type="button" data-night-row={row} disabled={live && busy} onClick={() => open(row)}>
@@ -266,12 +309,16 @@ export default function PlanNightForm({
             ))}
           </div>
           <script dangerouslySetInnerHTML={{ __html: PLAN_EARLY_ROW_SCRIPT }} />
-          <ComparisonMap value={setComparison}>{more}</ComparisonMap>
+          {choosingIdeas ? <IdeaPreferences answers={answers} onChange={onChange} busy={busy} />
+            : <ComparisonMap value={setComparison}>{more}</ComparisonMap>}
         </div>
         <div className="planNight__actions" hidden={editing !== null}>
           {message}
-          <Button type="button" shape="pill" size="large" data-night-row="start" aria-busy={busy || undefined} disabled={live && busy} onClick={() => start ? onFind() : open("start")}>{busy ? "Finding pubs…" : pub ? "Build a crawl" : "Find pubs"}</Button>
-          <Button type="button" variant="ghost" shape="pill" data-night-row="own" disabled={live && busy} onClick={onPickOwn}>Pick pubs</Button>
+          <Button type="button" shape="pill" size="large" data-night-row="start" aria-busy={busy || undefined} disabled={live && busy} onClick={() => start ? onFind() : open("start")}>{busy ? "Finding pubs…" : surprise ? "Preview my night" : choosingIdeas ? "Compare nights" : pub ? "Build a crawl" : "Find pubs"}</Button>
+          {!surprise && <div className="planNight__choices">
+            <Button type="button" variant="ghost" shape="pill" data-night-row="own" disabled={live && busy} onClick={onPickOwn}>Pick pubs</Button>
+            <Button ref={surpriseButton} type="button" variant="ghost" shape="pill" disabled={!live || busy} onClick={() => changeMode(true)}><Dices size={ICON_SIZE.inline} aria-hidden="true" /> Surprise me</Button>
+          </div>}
         </div>
       </section>
     </div>

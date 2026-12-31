@@ -148,10 +148,10 @@ function requiredAccessibilityNeeds(
   context: NightContext,
   intake: ParsedPlanGenerationIntake | null,
 ): PlanAccessibilityNeed[] {
-  if (intake && !intake.handoff.skipped.includes("accessibility")) {
+  if (!intake?.idea && intake && !intake.handoff.skipped.includes("accessibility")) {
     return [...intake.handoff.accessibilityNeeds];
   }
-  const contextNeeds = new Set(context.accessibility);
+  const contextNeeds = new Set([...context.accessibility, ...(intake?.handoff.accessibilityNeeds ?? [])]);
   return PLAN_ACCESSIBILITY_NEEDS.flatMap(({ id }) => contextNeeds.has(id) ? [id] : []);
 }
 
@@ -170,6 +170,8 @@ function groundedConstraints(
     groupSize: context.groupSize,
     stopCount: normalizePlanStopCount(context.stopCount),
     transportConstraints: context.transportConstraints,
+    maxWalkMinutes: intake?.idea?.maxWalkMinutes,
+    activityVenueIds: intake?.idea?.activityVenueIds,
     routeWindow: intake?.routeWindow ?? null,
     now,
     streetWalkKm: pubStreetWalkKm,
@@ -213,6 +215,8 @@ function mustHaveWords(
     ...PLAN_ACCESSIBILITY_NEEDS.flatMap(({ id, label }) => accessibilityNeeds.includes(id) ? [label.toLowerCase()] : []),
     ...(context.budgetLimitPence !== null ? [`a ${formatGbp(context.budgetLimitPence / 100)} budget`] : []),
     ...(intake?.routeWindow ? ["the time you picked"] : []),
+    ...(intake?.idea?.maxWalkMinutes !== undefined ? [`up to ${intake.idea.maxWalkMinutes} minutes of walking`] : []),
+    ...(intake?.idea?.activityLabel ? [intake.idea.activityLabel] : []),
     ...(intake?.exactNightArea ? ["the exact patch"] : []),
     ...(stopCount !== DEFAULT_PLAN_STOP_COUNT ? [`${stopCount} stops`] : []),
   ];
