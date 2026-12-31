@@ -287,6 +287,10 @@
   line-height: var(--leading-normal);
 }
 
+.placesSectionLine + .placesSectionLine {
+  margin-top: var(--space-2);
+}
+
 /* The UK map, a quiet ink link inside the section's line. Its 44px box rides
    padding the line gives back, so the sentence keeps one line height. */
 .placesUkLink {
