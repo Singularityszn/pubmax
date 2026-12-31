@@ -27,6 +27,12 @@ async function PricedLine({ priced }: { priced: Promise<NearbyPub[]> }) {
   return cheaperOf(pubs) ? <CheaperLine pubs={pubs} /> : held;
 }
 
+export type PubGuide = { name: string; href: Route };
+
+export function boroughGuide(borough: string | null | undefined): PubGuide | null {
+  return borough ? { name: borough, href: `/borough/${slugifyBorough(borough)}` as Route } : null;
+}
+
 type Prices = { priced: Promise<NearbyPub[]>; finished: NearbyPub[] | null };
 
 /** The top names a cheaper pub only beside a listed pint. Any other pub keeps the saving in its nearby list. */
@@ -34,19 +40,19 @@ export function topCheaper(listedPint: object | null, nearest: NearbyPub[], pric
   return listedPint && nearest.length ? prices : null;
 }
 
-/** The two ways on from a pub page: the borough's pubs by price, and a cheaper pint close by. */
-export default function NextPubs({ borough, cheaper }: {
-  borough: string | null | undefined;
+/** The two ways on from a pub page: the borough's or the city's pubs by price, and a cheaper pint close by. */
+export default function NextPubs({ guide, cheaper }: {
+  guide: PubGuide | null;
   /** Its line is last and holds its height, so nothing moves while the prices load. */
   cheaper?: Prices | null;
 }) {
-  if (!borough && !cheaper) return null;
+  if (!guide && !cheaper) return null;
   return (
     <ul className="pubPage__next">
-      {borough ? (
+      {guide ? (
         <li>
-          <Link<string> data-pub-action="guide" href={`/borough/${slugifyBorough(borough)}` as Route} prefetch={false}>
-            All {borough} pints by price
+          <Link<string> data-pub-action="guide" href={guide.href} prefetch={false}>
+            All {guide.name} pints by price
           </Link>
         </li>
       ) : null}

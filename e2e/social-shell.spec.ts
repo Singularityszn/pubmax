@@ -150,7 +150,7 @@ test("preview shows one safe boundary and never requests or leaks protected post
     page.getByRole("link", { name: "Feed", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("Protected words")).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Post lanes" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Whose posts" })).toHaveCount(0);
   expect(postReads).toBe(0);
   expect(activityReads).toBe(0);
 

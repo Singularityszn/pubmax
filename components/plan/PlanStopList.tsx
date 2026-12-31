@@ -3,13 +3,14 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { ArrowLeftRight, Ellipsis, X } from "lucide-react";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import PlanAddMorePubs from "@/components/plan/PlanAddMorePubs";
 import { draftStopClosure, planStopPrice } from "@/components/plan/planStopPrice";
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import { useStopGestures } from "@/components/plan/useStopGestures";
 import { stopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { categoryLabel } from "@/lib/drinks";
 import { crawlWalkSummary, planWalkLeg, planWalkText } from "@/components/plan/planWalkLeg";
 import { selectedDrinkReportDate } from "@/lib/planSelectedDrinkPriceEvidence";
@@ -26,6 +27,7 @@ import { offeredPlanPubs, type PlanVenueOption } from "@/lib/planVenueOptions";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import type { TrainCrawl } from "@/lib/planDraft";
+import { warmVenueDetail } from "@/lib/warmVenueDetail";
 import type { ZonePintIndex } from "@/lib/zones";
 
 /**
@@ -52,15 +54,32 @@ function stopKeyHints(
   return { shortcuts, howTo };
 }
 
-function StopMeta({ stop, areaName, venue, meet }: {
+function useStopPlace(venue?: PlanVenueOption) {
+  const [detail, setDetail] = useState<{ id: string; address: string } | null>(null);
+  // The city list can give just a borough. The invite reads the street from venue detail.
+  const id = venue && !venue.address && !venue.locality && !isNationalBaseVenueId(venue.id) ? venue.id : null;
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    void warmVenueDetail(id).then((result) => {
+      if (!active || result.status !== "found" || result.savedAt || result.venue.retired || result.venue.id !== id) return;
+      const address = typeof result.venue.address === "string" && result.venue.address.trim();
+      if (address) setDetail({ id, address });
+    });
+    return () => { active = false; };
+  }, [id]);
+  return detail?.id === id ? detail.address : venue && placeOf(venue);
+}
+
+function StopMeta({ stop, venue, meet }: {
   stop: DraftStop;
-  areaName?: string | null;
   venue?: PlanVenueOption;
   meet: boolean;
 }) {
+  const place = useStopPlace(stop.selectedDrinkPriceEvidence ? undefined : venue);
   const meta = stop.selectedDrinkPriceEvidence
     ? `${categoryLabel(stop.selectedDrinkPriceEvidence.category)} · ${selectedDrinkReportDate(stop.selectedDrinkPriceEvidence)}`
-    : (stop.reason ? areaName : null) ?? venue?.borough ?? venue?.address;
+    : place;
   if (!meet && !meta) return null;
   return (
     <span className="planStop__meta">
@@ -154,7 +173,6 @@ function StopFinder({
 export type PlanStopListProps = {
   stops: readonly DraftStop[];
   publicPriceAbsent?: ReadonlySet<string>;
-  areaName?: string | null;
   heldVenueId?: string | null;
   allowHeldStopEdits?: boolean;
   ownCrawl?: boolean;
@@ -194,7 +212,6 @@ export type PlanStopListProps = {
 export default function PlanStopList({
   stops,
   publicPriceAbsent = NO_MISSING_PRICES,
-  areaName = null,
   heldVenueId = null,
   allowHeldStopEdits = false,
   ownCrawl = false,
@@ -371,7 +388,7 @@ export default function PlanStopList({
                         >
                           <span className="planStop__name">{stop.venueName.trim() || UNRESOLVED_ACCEPTED_STOP_LABEL}</span>
                         </Link>
-                        <StopMeta stop={stop} areaName={areaName} venue={venue} meet={ownCrawl && index === 0} />
+                        <StopMeta stop={stop} venue={venue} meet={ownCrawl && index === 0} />
                       </div>
                       <div className="planStop__aside">
                         {shownStamp ? (

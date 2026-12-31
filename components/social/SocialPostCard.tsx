@@ -249,7 +249,7 @@ function PostOnward({ venueId, onComments }: { venueId: string | null; onComment
   return (
     <div className="socialPostOnward">
       <button type="button" aria-haspopup="dialog" onClick={(event) => onComments(event.currentTarget)}>View comments</button>
-      {planHref ? <Link<string> prefetch={false} href={planHref}><CalendarPlus size={ICON_SIZE.inline} aria-hidden="true" /> Plan here</Link> : null}
+      {planHref ? <Link<string> prefetch={false} href={planHref}><CalendarPlus size={ICON_SIZE.inline} aria-hidden="true" /> Plan a night</Link> : null}
     </div>
   );
 }
@@ -260,7 +260,7 @@ function PostTime({ post }: { post: SocialPostCardPost }) {
   return (
     <p className="socialPostTime">
       {when ? <time dateTime={post.createdAt}>{when}</time> : null}
-      {post.visibility === "public" ? null : <span>{post.visibility === "friends" ? "Mutual friends" : "Only you"}</span>}
+      {post.visibility === "public" ? null : <span>{post.visibility === "friends" ? "Mates only" : "Only you"}</span>}
       {post.editedAt ? <span>Edited</span> : null}
     </p>
   );

@@ -1,6 +1,6 @@
 import CityPintPage, { cityDrinkStaticParams, cityPintMetadata, type CityPintParams } from "@/components/city/CityPintPage";
 
-// One beer in one UK city, published when three pubs list it as a pint.
+// One beer in one place: three pubs publish it in a UK map city, ten in a UK or Irish town.
 // Prerendered like the city page above it.
 export const dynamic = "force-static";
 export const revalidate = 3600;

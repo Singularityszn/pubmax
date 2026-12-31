@@ -20,7 +20,7 @@ export function transitionPubVisit(state: PubVisitState, event: VisitEvent): Pub
     case "read":
       if (state.phase !== "idle") return state;
       return event.saved === null
-        ? { scope, phase: "failed", saved: false, message: "Couldn’t check your list. Tap Want to visit to save this pub." }
+        ? { scope, phase: "failed", saved: false, message: "Couldn’t check your list. You can still save this pub." }
         : { scope, phase: "ready", saved: event.saved };
     case "change": return state.phase === "changing" ? state : { scope, phase: "changing", wanted: event.wanted };
     case "confirmed": return state.phase === "changing" ? { scope, phase: "ready", saved: state.wanted } : state;

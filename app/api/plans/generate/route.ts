@@ -11,6 +11,7 @@ import { pubStreetWalkKm } from "@/lib/pubWalkPairs.server";
 import { planGenerationEndings } from "@/lib/planGenerationEndings.server";
 import {
 	buildPlanGenerationStops,
+	planWeatherProvenance,
 	planBudgetSummary,
 	planRouteTimingDisclosure,
 	planUsesPintPrices,
@@ -215,11 +216,7 @@ export async function POST(request: Request): Promise<Response> {
 		],
 		provenance: [
 			{ kind: "venue_dataset", label: "PUBMAXX Venue Dataset" },
-			...(planningWeather ? [{
-				kind: "night_signal" as const,
-				label: `${planningWeather.source.publisher}: ${planningWeather.condition}`,
-				asOf: planningWeather.observedAt,
-			}] : []),
+			...(planningWeather ? [planWeatherProvenance(planningWeather)] : []),
 		],
 	};
 	const budgetSummary = planBudgetSummary(context, pricePence);
