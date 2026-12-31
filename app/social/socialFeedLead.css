@@ -27,6 +27,22 @@
   cursor: pointer;
 }
 
+/* A mug alone does not say what it does, so it carries its words. */
+.socialBarButton--labelled {
+  width: auto;
+  min-width: 44px;
+  height: auto;
+  /* As much room above the mug as its words take below, so it lines up with the other icons. */
+  margin-block: -0.6em;
+  padding: 1.2em var(--space-1) 0;
+  border-radius: var(--radius-lg);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 .socialBarButton:disabled { cursor: progress; }
 
 .socialBarButton:focus-visible {
@@ -42,15 +58,24 @@
   justify-content: safe center;
   overflow-x: auto;
   scrollbar-width: none;
-  gap: var(--space-1);
+  gap: 0;
   padding-top: 0;
 }
 
 .socialFeedBar .socialSectionTabs a[href] {
-  padding-inline: var(--space-2);
+  padding-inline: var(--space-1);
   border-bottom: 0;
   font-size: var(--text-base);
   white-space: nowrap;
+}
+
+/* A small phone still shows all three names whole. */
+@media (max-width: 389px) {
+  .socialFeedBar .socialSectionTabs a[href] { font-size: var(--text-sm); }
+}
+
+@media (min-width: 768px) {
+  .socialFeedBar .socialSectionTabs a[href] { padding-inline: var(--space-3); }
 }
 
 /* The row keeps its height while the stories arrive. */
@@ -107,26 +132,6 @@
   text-align: start;
   cursor: pointer;
   text-decoration: none;
-}
-
-.socialInviteButton {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--control-radius);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  font: inherit;
-  font-weight: 700;
-}
-
-.socialInviteButton:focus-visible {
-  outline: 3px solid var(--river);
-  outline-offset: 3px;
 }
 
 .socialInviteStatus {
@@ -321,13 +326,6 @@
 .socialTonightNote button:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
-}
-
-.socialInviteRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
 }
 
 /* The lanes and the first post follow the stories close. */

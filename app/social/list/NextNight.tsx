@@ -179,7 +179,7 @@ function AccountUpdates({ account, handle, saved }: Props & { account: string })
     if (!event.currentTarget.open) { setFriends(false); setDates(false); }
   }}>
     <summary>Your next night</summary>
-    <p className="myListNote">Place mutes save to your night preferences. Friend mutes last for this visit. No messages are sent.</p>
+    <p className="myListNote">Muted places stay muted. Muted friends are back next time you open this. Nobody is told.</p>
     <div className="myPlacesLinks">
       <label><input type="checkbox" checked={dates} onChange={(e) => setDates(e.target.checked)} /> Saved places</label>
       {social && <label><input type="checkbox" checked={friends} onChange={(e) => setFriends(e.target.checked)} /> Friends out tonight</label>}
@@ -188,7 +188,7 @@ function AccountUpdates({ account, handle, saved }: Props & { account: string })
     {status === "unavailable" && <ReadUnavailable subject="your mutes" onRetry={refresh} />}
     {saving && <p role="status">Saving your mutes.</p>}
     {active && message && <p role="status">{message}</p>}
-    {active && prefs.muteAll && <p role="status">Updates are muted in your night preferences.</p>}
+    {active && prefs.muteAll && <p role="status">You turned these updates off in your night preferences.</p>}
     {ready && dates && (saved.size ? <>
       <div className="myPlacesLinks">
         <select aria-label="Event city" value={city} onChange={(e) => setCity(e.target.value as CityId)}>
