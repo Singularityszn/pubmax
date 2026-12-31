@@ -1,3 +1,4 @@
+import { discardBody } from "@/lib/responseBody";
 import { haversineKm } from "@/lib/haversine";
 import { AREA_VIEW_KM } from "@/lib/mapViewReach";
 import type { NameAt } from "@/lib/placeNameCells";
@@ -50,7 +51,10 @@ export function localPlaceName(
 export async function readPlaceNames(cellId: string): Promise<NameAt> {
   if (!cells.includes(cellId)) return () => null;
   const response = await fetch(`/data/uk_place_names/${cellId}.json`);
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok) {
+    discardBody(response);
+    throw new Error(`HTTP ${response.status}`);
+  }
   const rows = await response.json() as readonly PlaceNameRow[];
   return (center, viewKm, options) => localPlaceName(rows, center, viewKm, options);
 }
