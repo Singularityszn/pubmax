@@ -30,7 +30,7 @@ const member = () => Response.json({
   },
   kept: null, blank: { planId, completionId: "completion-one", title: "Our Saturday", stops: [] },
   night: {
-    startTime: "2026-12-19T19:00:00Z", mates: [{ name: "Maya", here: true }], drink: "Pints", picksPence: null, distance: null,
+    startTime: "2026-12-19T19:00:00Z", mates: [{ name: "Maya", here: true }, { name: "Unconfirmed guest", here: false }], drink: "Pints", picksPence: null, distance: null,
     stops: [{ position: 0, venueId: "venue-one", venueName: "The Ship", visited: true, imageUrl: null, pickPence: null }],
   },
 });
@@ -57,6 +57,8 @@ it.each(["switch", "sign out", "new revision", "unresolved identity", "late resp
       if (change !== "late response") {
         await act(async () => first.resolve(member()));
         expect(host.textContent).toContain("Our Saturday");
+        expect(host.textContent).toContain("Maya");
+        expect(host.textContent).not.toContain("Unconfirmed guest");
         expect(host.textContent).toContain("The Ship");
         expect(host.querySelector(".recapNight__stops")).not.toBeNull();
       }

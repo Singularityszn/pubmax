@@ -4,20 +4,23 @@ import type { Route } from "next";
 import Link from "next/link";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { CalendarDays, LockKeyhole, MapPin, Share2 } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
 import { InviteSheet } from "@/components/plan/PlanInviteMates";
 import { useRepeatPubs } from "@/components/plan/useRepeatPubs";
 import RepeatNightArt from "@/components/plan/RepeatNightArt";
 import RepeatPubPicker from "@/components/plan/RepeatPubPicker";
-import { NightFaces, NightFact, NightNote, NightScreen, NightSheet } from "@/components/plan/nightScreen";
+import { NightFact, NightNote, NightScreen, NightSheet } from "@/components/plan/nightScreen";
 import { useCompletedMemberPlan, useMemberPlanReach, useMemberPlanReadStatus } from "@/components/plan/useMemberPlanForShare";
+import { usePlanRefreshOnReturn } from "@/components/plan/usePlanMemberRead";
 import { useRepeatNightPlan } from "@/components/plan/useRepeatNightPlan";
 import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/ui/empty-state";
 import { trackEvent } from "@/lib/analytics";
-import { nextNightCommittedProps, readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
+import { nextNightCommittedProps } from "@/lib/lastCrew";
+import { crewPresence } from "@/lib/crew";
+import { displayHandle } from "@/lib/handleDisplay";
 import { hostOnDateBounds, hostOnDateStartIso, HOST_ON_DATE_RANGE_LINE } from "@/lib/openCrawl";
 import type { PlanState } from "@/lib/plan";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
@@ -30,12 +33,13 @@ import { repeatGroupPlan } from "@/lib/groupOuting";
 
 const LAST_NIGHT = "Last night";
 
-/** Only the host of a finished night gets the offer. Everyone else gets a way back. */
+/** The member who starts the new Plan becomes its host. */
 export default function RepeatNight({ planId }: { planId: string }) {
-  const { user } = useAuth();
+  const { user, accountRevision, handle } = useAuth();
   const member = useCompletedMemberPlan();
   const read = useMemberPlanReadStatus();
-  const { retry } = useMemberPlanReach();
+  const { reach, retry } = useMemberPlanReach();
+  usePlanRefreshOnReturn(planId, member?.state.plan.id === planId);
   const [restored, setRestored] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
 
@@ -45,27 +49,28 @@ export default function RepeatNight({ planId }: { planId: string }) {
     return () => { active = false; };
   }, [planId]);
 
-  const pubs = member?.role === "host" ? numberPlanStops(member.state.stops).map(stop =>
+  const pubs = member?.state.plan.id === planId ? numberPlanStops(member.state.stops).map(stop =>
     repeatNightPub([stop]) ?? { venueId: stop.venueId, name: stop.venueName, area: "" }) : [];
   const [pub, ...more] = pubs;
   const startTime = member ? sameTimeNextWeek(member.state.plan.startTime, now) : null;
   if (member && pub && startTime && user) {
-    return <NextNight key={`${user.id}:${planId}`} userId={user.id} last={member.state} pub={pub} more={more} startTime={startTime} now={now} />;
+    return <NextNight key={`${user.id}:${accountRevision}:${planId}`} userId={user.id} hostName={handle ? displayHandle(handle) : "Host"} last={member.state} pub={pub} more={more} startTime={startTime} now={now} />;
   }
 
-  const back = { href: `/plan/${planId}`, label: LAST_NIGHT };
+  const back = { href: `/plan/${planId}/recap`, label: LAST_NIGHT };
   if (!member && (read === "reading" || (read === "idle" && restored !== planId))) {
     return <NightScreen back={back} art={<RepeatNightArt month="" day="" />} title="Plan it again"><p role="status">Loading your last night…</p></NightScreen>;
   }
+  const canRetry = read === "failed" && reach !== "gone";
   return (
     <EmptyState
       pageHeading
-      title={read === "failed" ? "Couldn’t load your last night." : "Only the host can do this."}
-      action={read === "failed"
+      title={canRetry ? "Couldn’t load your last night." : "This night isn’t available."}
+      action={canRetry
         ? <Button onClick={retry}>Try again</Button>
         : <Link<string> href={`/plan/${planId}` as Route} prefetch={false}>Back to the plan</Link>}
     >
-      {read === "failed" ? "Check your signal." : "Ask them to plan the next one."}
+      {canRetry ? "Try opening it again." : "Open a finished plan you joined."}
     </EmptyState>
   );
 }
@@ -87,8 +92,8 @@ function CancelRepeat({ saved, busy, problem, close, cancel }: {
   );
 }
 
-function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
-  userId: string; last: PlanState; pub: RepeatPub; more: RepeatPub[]; startTime: string; now: number;
+function NextNight({ userId, hostName, last, pub: lastPub, more, startTime, now }: {
+  userId: string; hostName: string; last: PlanState; pub: RepeatPub; more: RepeatPub[]; startTime: string; now: number;
 }) {
   const { draft, invite, change, cancel, markShared } = useRepeatNightPlan(
     `pubmax-repeat-night:${userId}:${last.plan.id}`, { pub: lastPub, more, startTime }, last.plan.id,
@@ -106,10 +111,8 @@ function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
   const failed = checked.some(pub => pub.failed);
   const checking = checked.some(pub => pub.checking);
   const pub = checked[index] ?? checked[0]!;
-  const [host, ...friends] = last.crew;
-  const crew = useSyncExternalStore(subscribeLastCrew, readLastCrew, () => null);
-  const names = friends.map(({ name }) => name).filter(Boolean);
-  const previous = crew?.sourcePlanId === last.plan.id ? [...new Set([...names, ...crew.names.filter(name => name !== host?.name)])] : names;
+  const names = [...new Set(last.crew.filter(member => crewPresence(member.status).arrived)
+    .map(member => member.name.trim()).filter(name => name && name !== hostName))];
   const when = nightWhen(draft.startTime);
   const edited = draft.startTime !== startTime || pubs.some((stop, index) => stop.venueId !== [lastPub, ...more][index]?.venueId);
 
@@ -149,7 +152,7 @@ function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
       return setProblem("Pick a time and check each pub.");
     }
     const [first, ...rest] = route.stops.map(({ venueId, venueName }) => ({ venueId, name: venueName, area: "" }));
-    const body = first && repeatNightPlanBody({ pub: first, more: rest, startIso: route.startTime, hostName: host?.name ?? "" });
+    const body = first && repeatNightPlanBody({ pub: first, more: rest, startIso: route.startTime, hostName });
     if (!body) return setProblem("Choose a new time and a different pub for each stop.");
     setBusy(true);
     const result = await invite(body);
@@ -198,18 +201,18 @@ function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
   return (
     <>
       <NightScreen
-        back={{ href: `/plan/${last.plan.id}`, label: LAST_NIGHT }}
+        back={{ href: `/plan/${last.plan.id}/recap`, label: LAST_NIGHT }}
         status={{ icon: LockKeyhole, label: draft.shared ? "Invite ready" : "Private draft" }}
         art={<RepeatNightArt month={day.month} day={day.day} />}
         title={draft.shared ? "Invite ready" : edited ? "Your next plan" : "Plan it again"}
         actions={<>
-          {said ? <p className="nightNote" role="status">{said}</p> : <NightNote icon={LockKeyhole}>Nobody is added until they reply.</NightNote>}
+          {said ? <p className="nightNote" role="status">{said}</p> : !draft.shared ? <NightNote icon={LockKeyhole}>Nobody is invited yet.</NightNote> : null}
           {problem && !sheet ? <p role="alert">{problem}</p> : null}
           {failed ? <Button onClick={retry}>Try again</Button> : replace >= 0 ? (
             <Button size="large" shape="pill" data-primary-action="" onClick={() => { setIndex(replace); open("pub"); }}>Replace stop {replace + 1}</Button>
           ) : (
             <>
-              <Button size="large" shape="pill" data-primary-action="" disabled={busy || checking} onClick={() => void openInvite()}>
+              <Button size="large" shape="pill" data-primary-action="" disabled={checking} aria-disabled={busy || checking} onClick={() => void openInvite()}>
                 <Share2 size={ICON_SIZE.inline} aria-hidden="true" />{checking ? "Checking pubs…" : busy ? "Saving…" : draft.shared ? "Share again" : "Choose guests"}
               </Button>
               {draft.planId
@@ -231,8 +234,7 @@ function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
         </div>
         {names.length ? (
           <div className="nightScreen__with nightScreen__rule">
-            <NightFaces count={Math.min(names.length + 1, 4)} />
-            <span>Last time with {lastTimeWith(names)}</span>
+            <span>Checked in last time · {lastTimeWith(names)}</span>
           </div>
         ) : null}
       </NightScreen>
@@ -258,7 +260,7 @@ function NextNight({ userId, last, pub: lastPub, more, startTime, now }: {
         </NightSheet>
       ) : null}
       {sheet === "invite" && selection ? (
-        <InviteSheet state={selection.night} inviteToken={selection.token} link={selection.url} previous={previous}
+        <InviteSheet state={selection.night} inviteToken={selection.token} link={selection.url} previous={names}
           invited={invited} onInvited={handle => setInvited(current => new Set(current).add(handle))}
           onShared={shared} onClose={() => setSheet(null)} />
       ) : null}

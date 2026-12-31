@@ -47,6 +47,8 @@ export function albumPeople(workspace: StoryWorkspace): AlbumPerson[] {
   }
   for (const moment of workspace.moments) {
     if (!moment.hasPhoto) continue;
+    const shown = isShown(workspace, moment);
+    if (!moment.ownedByCaller && (!shown || moment.consent !== "approved")) continue;
     people.get(moment.ownedByCaller ? "" : moment.ownerHandle ?? "?")?.photos.push({
       id: moment.id,
       url: moment.mediaUrl,
@@ -55,7 +57,7 @@ export function albumPeople(workspace: StoryWorkspace): AlbumPerson[] {
       venueId: moment.venueId,
       venueName: moment.venueName,
       mine: moment.ownedByCaller,
-      shown: isShown(workspace, moment),
+      shown,
     });
   }
   return [...people.values()];

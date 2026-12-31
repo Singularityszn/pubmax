@@ -13,6 +13,7 @@ import { albumPeople, albumPlaces, type AlbumPhoto, type AlbumPlace, failureLine
 import { preparePhotoUpload } from "@/lib/preparePhotoUpload";
 
 import { type AlbumUpload, OwnPhotos, PeoplePhotos, PhotoViewer } from "./AlbumViews";
+import { readNightAlbum } from "./readNightAlbum";
 import GatherPhotos from "./GatherPhotos";
 import ShareNight, { newShareDraft, type ShareDraft } from "./ShareNight";
 import "./nightAlbum.css";
@@ -50,39 +51,37 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
   const closed = useRef(new AbortController());
   const base = `/api/night-stories/${encodeURIComponent(storyId)}`;
 
-  const read = useCallback(async (signal: AbortSignal) => {
-    const { response, body } = await authedActionJson<StoryWorkspace & { error?: string }>(
-      `${base}/workspace`, { cache: "no-store", signal }, { requiresIdentity: true },
-    );
-    if (!response.ok || !body.story) throw new Error(errorMessageFrom(body, LOAD_FAILED));
-    return body;
-  }, [base]);
-
-  async function reload(signal: AbortSignal) {
-    try {
-      const next = await read(signal);
-      if (!signal.aborted) setWorkspace(next);
-    } catch (cause) {
-      if (!signal.aborted) setMessage(failureLine(cause, LOAD_FAILED));
-    }
-  }
+  const readVersion = useRef(0);
+  const reload = useCallback((signal: AbortSignal, openSharing = false) => {
+    const request = ++readVersion.current;
+    return readNightAlbum(storyId, signal).then(next => {
+      if (signal.aborted || request !== readVersion.current) return;
+      setWorkspace(next);
+      if (!openSharing) return;
+      const own = albumPeople(next)[0]?.photos.find(item => item.url);
+      if (!own) return setMessage("Add a photo first.");
+      setDraft(newShareDraft(title, own));
+      setView({ name: "share" });
+    }, cause => {
+      if (signal.aborted || request !== readVersion.current) return;
+      setWorkspace(null);
+      setMessage(failureLine(cause, LOAD_FAILED));
+    });
+  }, [storyId, title]);
 
   useEffect(() => {
     const controller = new AbortController();
     closed.current = controller;
-    read(controller.signal).then((next) => {
-      if (controller.signal.aborted) return;
-      setWorkspace(next);
-      if (!startSharing) return;
-      const own = albumPeople(next)[0]?.photos.find((item) => item.url);
-      if (!own) return setMessage("Add a photo first.");
-      setDraft(newShareDraft(title, own));
-      setView({ name: "share" });
-    }, (cause) => {
-      if (!controller.signal.aborted) setMessage(failureLine(cause, LOAD_FAILED));
-    });
-    return () => controller.abort();
-  }, [read, startSharing, title]);
+    void reload(controller.signal, startSharing);
+    const resume = () => {
+      if (document.visibilityState === "visible") void reload(controller.signal);
+    };
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      controller.abort();
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [reload, startSharing]);
 
   const people = useMemo(() => workspace ? albumPeople(workspace) : [], [workspace]);
   const photos = people.flatMap((person) => person.photos);
