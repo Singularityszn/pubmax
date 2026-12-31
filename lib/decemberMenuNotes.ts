@@ -5,6 +5,7 @@ const askAboutCocktails = "The July 2026 menu shows full prices. Ask when two fo
 
 export const decemberMenuNotes: readonly [string, string][] = [
   ["venue-ie-n14078952701", "Adega gives its address as 1 Cathedral Square, Waterford, X91 A447. The drinks list linked on 31 December 2026 dates from June 2024. The glass symbols give no volumes. Check prices with the bar."],
+  ["venue-ie-w662919753", "The Bohemian’s wine list is undated. It gives no currency symbol. We show euros. The pub lists glasses and bottles without volumes. Under-18s must be with an adult and leave by 7pm. The pub serves alcohol to people aged 18 and over."],
   ["venue-uk-n823564051", "These are sample dessert prices. The menu changes daily. Check today’s choices and prices. Decaf is available."],
   ["venue-uk-n13845442142", "Drinks start at 9am. Syrups cost 80p extra. Oat or soya milk also costs 80p extra."],
   ["venue-uk-w237794203", "These prices come from the dessert menu. Switching the Espresso Martini to Baileys costs £1 extra."],
