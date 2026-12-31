@@ -75,7 +75,7 @@ export default function TodayGetThereStrip() {
 
   // Expiry must not send the reader's location again.
   useTrainServiceDay(() => {
-    if (origin) setResult({ kind: "none" });
+    if (result?.kind === "summary") setResult({ kind: "none" });
   });
 
   const egressPoint = origin ? coarsenViewerPoint(origin) : null;

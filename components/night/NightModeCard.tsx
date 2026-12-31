@@ -71,6 +71,7 @@ import type {
   PlanStopDTO,
 } from "@/lib/plan";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import { CITIES, pointInCityBounds } from "@/lib/cities";
 import { currentTrainService } from "@/lib/tflDailyTimetable";
 import { useTrainServiceDay } from "@/lib/useTrainServiceDay";
 import { lastRideFetchUrl } from "@/lib/lastRide";
@@ -503,7 +504,9 @@ function NightModeSheet({
     venueId: string;
     data: LastTrainSlim;
   } | null>(null);
-  const serviceEnd = useTrainServiceDay(() => setLastTrain(null));
+  const serviceEnd = useTrainServiceDay(() => {
+    setLastTrain((last) => last && { venueId: last.venueId, data: { station: null } });
+  });
   const [dragY, setDragY] = useState(0);
   const dragStart = useRef<number | null>(null);
   // Track the live drag distance in a ref too: a fast pointer-up can fire before
@@ -745,22 +748,21 @@ function NightModeSheet({
 
   const lateFood = useLateFood(plan?.context?.nightArea, currentStop?.venueId, currentCoord);
 
-  // Last-train for the current venue (London last-ride feed) — omitted entirely
-  // when we have no coords or the feed can't produce a station.
+  // Only a settled London read can give a train time or direct someone to TfL.
   useEffect(() => {
-    if (!currentCoord) return;
+    if (!currentCoord || !pointInCityBounds(currentCoord.lat, currentCoord.lng, CITIES.london)) return;
     const venueId = currentCoord.id;
     const url = lastRideFetchUrl("london", currentCoord.lat, currentCoord.lng);
     if (!url) return;
     const controller = new AbortController();
     fetch(url, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
       .then((body: LastTrainSlim | null) => {
         if (controller.signal.aborted) return;
-        const valid = body?.station && currentTrainService(body.generatedAt, serviceEnd);
-        setLastTrain(valid ? { venueId, data: body } : null);
-      })
-      .catch(() => undefined);
+        const data = body?.station && currentTrainService(body.generatedAt, serviceEnd) ? body : { station: null };
+        setLastTrain({ venueId, data });
+      });
     return () => controller.abort();
   }, [currentCoord, serviceEnd]);
 
@@ -994,7 +996,8 @@ function NightModeSheet({
   };
   const onPointerCancel = () => resetDrag();
 
-  const lastTrainLeaveBy = currentTrain?.decision?.leaveByIso ?? null;
+  const leaveBy = currentTrain?.decision?.leaveByIso;
+  const lastTrainLeaveBy = leaveBy && Number.isFinite(Date.parse(leaveBy)) ? leaveBy : null;
   const activeEnding = confirmedEndingForPlan(plan, chosenEnding);
   const recommendedEnding = recommendedEndingForPlan(plan, lateFood.terminals?.length ?? 0);
   const endingOptions = endingOptionsForSignals({
@@ -1289,12 +1292,11 @@ function NightModeSheet({
         <p className="nightCard__loading">Loading tonight&rsquo;s route…</p>
       )}
 
-      {currentTrain?.decision && lastTrainLeaveBy ? (
-        <LastTrainLine
-          decision={currentTrain.decision}
-          stationName={currentTrain?.station?.name ?? null}
-        />
-      ) : null}
+      {currentTrain && (currentTrain.decision && lastTrainLeaveBy ? (
+        <LastTrainLine decision={currentTrain.decision} stationName={currentTrain.station?.name ?? null} />
+      ) : (
+        <TrainFallback />
+      ))}
 
       {nextStop ? (
         <button
@@ -1731,6 +1733,10 @@ function NightStopSignal({ signal }: { signal: PlanGetInStopDTO | null }) {
   );
 }
 
+function TrainFallback() {
+  return <div className="nightCard__train">Check TfL before you head out.</div>;
+}
+
 function LastTrainLine({
   decision,
   stationName,
@@ -1749,7 +1755,7 @@ function LastTrainLine({
   const current = decisionAt(decision, new Date(now));
   const named = namedLastTrain(current);
   const leaveBy = Date.parse(current.leaveByIso ?? "");
-  if (Number.isNaN(leaveBy)) return null;
+  if (Number.isNaN(leaveBy)) return <TrainFallback />;
   const minsLeft = Math.trunc((leaveBy - now) / 60_000);
   const clock = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/London",
