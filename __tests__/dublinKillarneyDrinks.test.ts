@@ -75,7 +75,9 @@ it("keeps the six Killarney bottles distinct from unmarked volumes", async () =>
 });
 
 it("shows the milk surcharge with the Killarney coffee prices", () => {
-  expect(venueMenuNote(killarney)).toContain("Oat, almond, soya and coconut milk cost extra.");
+  expect(venueMenuNote(killarney)).toContain("“+0.50c”");
+  expect(venueMenuNote(killarney)).toContain("oat, almond, soya and coconut milk");
+  expect(venueMenuNote(killarney)).toContain("Confirm the surcharge");
 });
 
 it("keeps the punch price without asserting that blackberry liqueur is alcohol-free", async () => {
