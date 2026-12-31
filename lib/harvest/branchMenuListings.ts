@@ -200,3 +200,48 @@ export function branchMenuRows(pack: BranchMenuPack, sourceId: string, curatedOn
   }
   return rows;
 }
+
+type GuestRates = {
+  publisher: string;
+  source: string;
+  currency: string;
+  measurements: string[];
+  products: string[][];
+  branches: Record<string, {
+    ref: number; observedAt: string; checkedAt: string; pageSha256: string; rates: number[][];
+  }>;
+};
+
+type DirectoryPub = { jdwPubId: string; name: string; postcode: string; fullAddress: string; statuses: string[] };
+
+// Each row of the rotating table has three printed amounts. Never derive a
+// missing measure from another one or substitute the regular menu's amount.
+export function guestAleRows(pack: BranchMenuPack, guests: GuestRates, pubs: DirectoryPub[]) {
+  requireFact(pack.sourceId === "pintchecker-uk" && guests.publisher === pack.source && guests.currency === "GBP" &&
+    JSON.stringify(guests.measurements) === '["Third pint","Half pint","Pint"]', "guest table");
+  const receipts = new Map(pack.revisits?.map(branch => [branch.venueId, branch]));
+  const directory = new Map(pubs.map(pub => [pub.jdwPubId, pub]));
+  return Object.entries(guests.branches).flatMap(([venueId, guest]) => {
+    const receipt = receipts.get(venueId);
+    const pub = directory.get(String(guest.ref));
+    const sourceUrl = openDataSourceUrl(pack.sourceId, "/venue/" + guest.ref).href;
+    requireFact(receipt && receipt.venueRef === guest.ref && receipt.observedAt === guest.observedAt &&
+      receipt.checkedAt === guest.checkedAt && receipt.pageSha256 === guest.pageSha256 &&
+      sourceUrl === guests.source + guest.ref && pub && pub.postcode === receipt.postcode &&
+      pub.name === receipt.publisherName.trim() && pub.fullAddress.includes(receipt.postcode) && pub.statuses.includes("Open"), "guest receipt " + venueId);
+    const seen = new Set<string>();
+    return guest.rates.flatMap(([index, ...amounts]) => {
+      requireFact(index !== undefined && Number.isSafeInteger(index), "guest product " + venueId);
+      const [drinkLabel, strength] = guests.products[index] ?? [];
+      requireFact(drinkLabel && drinkLabel.includes(" - ") && !seen.has(drinkLabel) &&
+        strength && /^\d{1,2}\.\d%$/.test(strength) && amounts.length === guests.measurements.length &&
+        amounts.every(pence => Number.isSafeInteger(pence) && pence > 0), "guest serving " + venueId);
+      seen.add(drinkLabel);
+      return amounts.map((pence, position) => ({
+        venueId, venueName: receipt.venueName, sourceUrl, observedAt: receipt.observedAt,
+        category: "beer", drinkLabel, servingSize: guests.measurements[position], priceGbp: pence / 100,
+        additional: true, guestAleVenueId: venueId, abv: Number(strength.slice(0, -1)),
+      }));
+    });
+  });
+}

@@ -1,47 +1,43 @@
 import "server-only";
 
-import pack from "@/data/pintchecker_guest_rates.json";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
-import { formatPence } from "@/lib/formatGbp";
-import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { formatGbp } from "@/lib/formatGbp";
+import { isListedMenuRow, isValidUkPriceBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
-const branches = new Map(Object.entries(pack.branches));
 type MenuLine = { name: string; serving: string | null; price: string; fromPintList?: true };
 
 // Only the pub's own dated menu can unlock its rotating taps. These rates
 // stay here on the page, outside price comparisons and the ordinary menu.
 export function GuestAles({ prices, menu }: { prices: readonly UkPriceBundleRow[]; menu: readonly MenuLine[] }) {
-  const receipt = prices.find(row => {
-    const branch = branches.get(row.venueId);
-    return branch && row.publisher === pack.publisher && row.sourceUrl === pack.source + branch.ref &&
-      row.observedAt === branch.observedAt && isListedMenuRow(row);
-  });
-  if (!receipt) return null;
-  const { rates, observedAt } = branches.get(receipt.venueId)!;
+  const first = prices.find(row => row.guestAleVenueId && isValidUkPriceBundleRow(row));
+  if (!first || !prices.some(row => row.venueId === first.venueId && row.publisher === first.publisher &&
+      row.sourceUrl === first.sourceUrl && row.observedAt === first.observedAt && isListedMenuRow(row))) return null;
+  const { observedAt } = first;
   // The separate pint list omits the measure in its visible label and existing anchors.
   const listed = new Set(menu.map(row => JSON.stringify([
     row.name, row.fromPintList ? "pint" : row.serving?.toLowerCase(), row.price,
   ])));
-  const ales = rates.flatMap(([product, ...amounts]) => {
-    const [name, strength] = pack.products[product!]!;
-    const measures = amounts.flatMap((pence, index) => {
-      const size = pack.measurements[index]!;
-      const price = formatPence(pence);
-      if (listed.has(JSON.stringify([name, size.toLowerCase(), price]))) return [];
-      return [`${size}\u00a0${price}`];
-    });
-    return measures.length ? [{ name, strength, measures }] : [];
-  });
-  if (!ales.length) return null;
+  const ales = new Map<string, { strength: string; measures: string[] }>();
+  for (const row of prices) {
+    if (row.guestAleVenueId !== first.venueId || row.sourceUrl !== first.sourceUrl || row.observedAt !== observedAt ||
+        !isValidUkPriceBundleRow(row) || !row.drinkLabel || !row.servingSize || !row.abv) continue;
+    const name = row.drinkLabel;
+    const price = formatGbp(row.priceGbp);
+    if (listed.has(JSON.stringify([name, row.servingSize.toLowerCase(), price]))) continue;
+    const ale = ales.get(name) ?? { strength: row.abv.toFixed(1) + "%", measures: new Array<string>() };
+    ale.measures.push(`${row.servingSize}\u00a0${price}`);
+    ales.set(name, ale);
+  }
+  if (!ales.size) return null;
   return (
     <details className="pubPage__drinkGroup">
-      <summary>Guest ales ({ales.length})</summary>
+      <summary>Guest ales ({ales.size})</summary>
       <p className="pubPage__note">
         Listed on <time dateTime={observedAt}>{formatObservedDate(new Date(observedAt))}</time>.
         {" "}The taps change. Ask what’s pouring.
       </p>
       <ul className="pubPage__pints">
-        {ales.map(({ name, strength, measures }) => (
+        {Array.from(ales, ([name, { strength, measures }]) => (
           <li key={name}>
             <div>
               <span>{name} · {strength}</span>

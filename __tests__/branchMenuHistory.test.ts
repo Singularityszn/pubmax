@@ -5,7 +5,7 @@ import { branchMenuWithPints, DrinkPricesSection } from "@/app/pubs/[id]/DrinkPr
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
 import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
-import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows, isListedMenuRow, parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { venueMenuForInspector } from "@/lib/venueMenu";
 
@@ -26,6 +26,15 @@ describe("a branch menu and a rotating tap board", () => {
     const show = (input: UkPriceBundleRow[]) => renderToStaticMarkup(
       createElement(DrinkPricesSection, { prices: { status: "ready", rows: input } }),
     );
+    const beast = rows.filter(row => row.drinkLabel === "Exmoor - Beast");
+    expect(beast.map(row => [row.servingSize, row.priceGbp, row.menuOnly])).toEqual([
+      ["Third pint", 1.06, true], ["Half pint", 1.60, true], ["Pint", 3.19, true],
+    ]);
+    expect(authoritativeBundleRows(beast)).toEqual([]);
+    expect(beast.filter(isListedMenuRow)).toEqual([]);
+    expect(parseUkPriceBundleRows(beast.map(row => ({ ...row, menuOnly: undefined })))).toEqual([]);
+    expect(show(rows.filter(row => !row.guestAleVenueId))).not.toContain("Guest ales (");
+    expect(show(beast)).not.toContain("Guest ales (");
     const menu = show(rows);
     const guest = menu.split("<summary>Guest ales (")[1]?.split("</details>")[0];
     expect(guest).toContain("27 December 2026");
