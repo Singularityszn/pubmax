@@ -59,6 +59,8 @@ export type HistoricPub = {
   /** The Historic England list entry the grade comes from. */
   listedRef?: string;
   venueStatus?: HistoricVenueStatus | null;
+  /** Set when a reviewed correction says the building is a restaurant now. */
+  venueKind?: "restaurant";
   sourced: true;
 };
 

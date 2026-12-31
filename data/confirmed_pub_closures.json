@@ -1126,5 +1126,79 @@
     "observedAt": "2026-12-22",
     "sourceUrl": "https://thetab.com/2025/01/31/exclusive-lancaster-university-students-speak-out-about-disheartening-campus-bar-closures",
     "sourceName": "The Tab"
+  },
+  {
+    "venueId": "venue-1nf2n6v",
+    "name": "Fallow Buck Inn",
+    "goneForGood": "Homes since 2014",
+    "observedAt": "2026-12-31",
+    "sourceUrl": "https://camra.org.uk/pubs/fallow-buck-enfield-157831",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-fp6kvx",
+    "name": "Shuckburgh Arms",
+    "observedAt": "2026-12-31",
+    "sourceUrl": "https://camra.org.uk/pubs/shuckburgh-arms-chelsea-129673",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1nkx1mo",
+    "name": "Mawson Arms",
+    "longTerm": true,
+    "observedAt": "2026-12-31",
+    "sourceUrl": "https://camra.org.uk/pubs/mawson-arms-fox-hounds-chiswick-122063",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-106ibh7",
+    "name": "White Lion",
+    "longTerm": true,
+    "observedAt": "2026-12-31",
+    "sourceUrl": "https://camra.org.uk/pubs/wahoo-putney-140442",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-159lkk9",
+    "name": "The Centre Page",
+    "longTerm": true,
+    "observedAt": "2026-12-31",
+    "sourceUrl": "https://camra.org.uk/pubs/centre-page-london-156698",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1a7si7a",
+    "name": "The Denmark Arms",
+    "longTerm": true,
+    "observedAt": "2026-12-31",
+    "sourceUrl": "https://camra.org.uk/pubs/denmark-arms-east-ham-155937",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1r447i7",
+    "osmRef": "w220287081",
+    "name": "The Tipperary",
+    "longTerm": true,
+    "observedAt": "2026-12-31",
+    "sourceUrl": "https://camra.org.uk/pubs/tipperary-london-156716",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-541yyj",
+    "osmRef": "w829086948",
+    "name": "The Hansom Cab",
+    "longTerm": true,
+    "observedAt": "2026-12-31",
+    "sourceUrl": "https://camra.org.uk/pubs/hansom-cab-kensington-129318",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-ynhgke",
+    "osmRef": "w154952350",
+    "name": "The Warrington Hotel",
+    "reopensBy": "2027-06-30",
+    "observedAt": "2026-12-31",
+    "sourceUrl": "https://camra.org.uk/pubs/warrington-hotel-maida-vale-128962",
+    "sourceName": "CAMRA"
   }
 ]

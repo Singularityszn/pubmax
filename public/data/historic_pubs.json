@@ -3040,7 +3040,8 @@
     "dateLabel": null,
     "listed": "II",
     "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1299760",
-    "sourced": true
+    "sourced": true,
+    "venueKind": "restaurant"
   },
   {
     "venueId": "venue-i60qoa",
@@ -3181,7 +3182,8 @@
     "dateLabel": null,
     "listed": "II",
     "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1358636",
-    "sourced": true
+    "sourced": true,
+    "venueKind": "restaurant"
   },
   {
     "venueId": "venue-1nr9puc",
@@ -6179,7 +6181,8 @@
     "dateType": null,
     "dateLabel": null,
     "listed": null,
-    "sourced": true
+    "sourced": true,
+    "venueKind": "restaurant"
   },
   {
     "venueId": "venue-ynhgke",

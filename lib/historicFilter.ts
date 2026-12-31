@@ -65,9 +65,9 @@ export function isOpenAndOnTheMap<Pub extends Pick<HistoricPub, "venueId" | "ven
   return typeof pub.venueId === "string" && pub.venueId.length > 0 && !pub.venueStatus;
 }
 
-/** A listed pub a person can still drink in. A closed one keeps its grade on its own page. */
-export function isOpenListed(pub: Pick<HistoricPub, "listed" | "venueStatus">): boolean {
-  return Boolean(pub.listed) && !pub.venueStatus;
+/** A listed pub a person can still drink in. A closed one, or one that is a restaurant now, keeps its grade on its own page. */
+export function isOpenListed(pub: Pick<HistoricPub, "listed" | "venueStatus" | "venueKind">): boolean {
+  return Boolean(pub.listed) && !pub.venueStatus && !pub.venueKind;
 }
 
 /** Venue lifecycle badge from stored status only — never guessed from hook text. */

@@ -41,6 +41,7 @@ import {
 import { haversineMeters } from "../lib/greatCircle.mjs";
 import { heritagePlaceConflict } from "../lib/heritagePlaceConflict.mjs";
 import { classifyHeritageDate } from "../lib/heritageDate.mjs";
+import { legacyOsmVenueKind } from "../lib/legacyOsmVenueKind.mjs";
 import { stableVenueIdFromKey, venueGroupingKey } from "./lib/venueMatch.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -117,6 +118,7 @@ export function buildVenueIdIndex(dataset) {
       name: String(row.pub_name),
       address: String(row.address ?? ""),
       borough: row.primary_borough ? String(row.primary_borough) : null,
+      isRestaurant: legacyOsmVenueKind([row]) === "restaurant",
       lat: Number.isFinite(lat) ? lat : null,
       lng: Number.isFinite(lng) ? lng : null,
     });
@@ -442,6 +444,7 @@ export function buildHistoricPublication({
         listedRef: register?.url ?? null,
         sourced: true,
         venueStatus: VENUE_STATUS_BY_CACHE_KEY[cacheKey] ?? null,
+        isRestaurant: match.isRestaurant === true,
         _eraSort: eraSort, // private sort key, stripped before emit
       });
     }
@@ -482,6 +485,7 @@ export function buildHistoricPublication({
       ...(rec.listedRef ? { listedRef: rec.listedRef } : {}),
       sourced: rec.sourced,
       ...(rec.venueStatus ? { venueStatus: rec.venueStatus } : {}),
+      ...(rec.isRestaurant ? { venueKind: "restaurant" } : {}),
     };
   });
 
