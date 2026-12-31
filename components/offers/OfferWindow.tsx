@@ -55,7 +55,7 @@ export function OfferWindow({ slot, now, inFinder }: { inFinder?: boolean; slot:
 
 export function DayDeal({ deal, now, inFinder }: { inFinder?: boolean; deal: ReturnType<typeof weeklyDeals>[number]; now: number }) {
   return <>
-    <p className="pubOfferTime">{offerDayName(deal.date, now)} · Check times with {reviewedBaseClub(deal.pub.venueId)?.name ?? "the pub"}</p>
+    <p className="pubOfferTime">{offerDayName(deal.date, now)} · Check times with {reviewedBaseClub(deal.pub.venueId)?.name ?? "them"}</p>
     <strong className="pubOfferTitle">{deal.title}</strong>
     <p className="pubOfferTerms">{deal.terms}</p>
     <div className="pubOfferActions">

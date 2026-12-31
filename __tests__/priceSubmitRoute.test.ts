@@ -649,7 +649,7 @@ describe("POST /api/price-submit", () => {
 
     expect(res.status).toBe(400);
     const body = (await res.json()) as { error?: string };
-    expect(body.error).toMatch(/Pick a venue from the map|unknown venue|not a pub/i);
+    expect(body.error).toMatch(/Pick a pub from the map|unknown venue|not a pub/i);
     expect(await readCommunityPrices(venueId)).toEqual([]);
   });
 
@@ -670,7 +670,7 @@ describe("POST /api/price-submit", () => {
 
     expect(res.status).toBe(503);
     const data = (await res.json()) as PriceBody;
-    expect(data.error).toContain("try again");
+    expect(data.error).toContain("Try again");
     // Nothing was stored while the membership check could not run.
     expect(await readCommunityPrices(venueId)).toEqual([]);
   });
@@ -1293,7 +1293,7 @@ describe("POST /api/price-submit UK base pubs", () => {
     const res = await POST(post({ venueId, drinkCategory: "beer", priceGbp: 4.2 }));
     expect(res.status).toBe(400);
     const data = (await res.json()) as PriceBody;
-    expect(data.error).toContain("Pick a venue");
+    expect(data.error).toContain("Pick a pub");
     expect(await readCommunityPrices(venueId)).toEqual([]);
   });
 

@@ -99,7 +99,7 @@ describe("NearMeSavedDrink", () => {
     });
     authState.current = transition === "sign-out" ? { signedIn: false } : { signedIn: true, id: "account-b" };
     render("beer");
-    expect(host.textContent).toContain("Your saved drink is Wine.");
+    expect(host.textContent).toContain("Your drink: Wine.");
   });
 });
 

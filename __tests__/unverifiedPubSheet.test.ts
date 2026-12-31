@@ -134,7 +134,7 @@ describe("UnverifiedPubSheet", () => {
 
     for (const html of frames) {
       expect(html).not.toContain("No price yet");
-      expect(html).not.toContain("No drink prices yet");
+      expect(html).not.toContain("No regular drink prices yet");
     }
     expect(frames[0]).not.toContain("Checking community prices");
     expect(frames[1]).toContain("£4.60");
@@ -178,7 +178,7 @@ describe("UnverifiedPubSheet", () => {
 
     expect(html).toContain("Couldn’t load prices");
     expect(html).toContain("Couldn&#x27;t load prices");
-    expect(html).not.toContain("No drink prices yet");
+    expect(html).not.toContain("No regular drink prices yet");
     expect(html).not.toContain("Checking community prices");
   });
 

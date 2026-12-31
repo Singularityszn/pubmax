@@ -57,8 +57,8 @@ describe("private identity editor", () => {
     expect(html).toContain("Prefer not to say");
     // Defect 4: one Gender field. The legacy sex question never renders.
     expect(html).not.toContain("<label>Sex");
-    expect(html).toContain("Only your handle is public");
-    expect(html).toContain("stay private");
+    expect(html).toContain("Only you can see these details");
+    expect(html).toContain("never show on your profile");
   });
 
   it("shows a sensible Gender for an account with only a legacy sex answer", () => {

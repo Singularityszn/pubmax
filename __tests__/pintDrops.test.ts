@@ -831,7 +831,7 @@ describe("POST /api/pint-drops (create)", () => {
     });
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({
-      error: "Couldn't load the pubs. Try again.",
+      error: "Venue list is unavailable right now, try again shortly.",
       code: "UNAVAILABLE",
       retryable: true,
     });

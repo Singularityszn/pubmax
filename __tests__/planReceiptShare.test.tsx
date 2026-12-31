@@ -71,7 +71,7 @@ it("saves the image when the share sheet cannot carry a file", async () => {
 
   expect(share).not.toHaveBeenCalled();
   expect(click).toHaveBeenCalledTimes(1);
-  expect(host.textContent).toContain("Receipt saved");
+  expect(host.textContent).toContain("Saved");
   click.mockRestore();
 });
 

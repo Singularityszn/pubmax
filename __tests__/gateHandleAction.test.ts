@@ -17,6 +17,7 @@ vi.mock("@/lib/identityHandleStore", () => ({
 }));
 
 import { callerUserId } from "@/lib/authServer";
+import { HandleUnavailableError } from "@/lib/handleUnavailableError";
 import { gateHandleAction } from "@/lib/profileOwnership";
 import {
   memoryProfileStore,
@@ -124,7 +125,7 @@ describe("gateHandleAction", () => {
     mockedCaller.mockResolvedValue("user-new");
     const createSpy = vi
       .spyOn(memoryProfileStore, "createOwned")
-      .mockRejectedValueOnce(new Error("That handle isn't available."));
+      .mockRejectedValueOnce(new HandleUnavailableError());
     const gate = await gateHandleAction(req({ method: "POST" }), "racy");
     expect(gate.allowed).toBe(false);
     if (!gate.allowed) expect(gate.status).toBe(409);

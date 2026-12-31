@@ -300,7 +300,7 @@ describe("pint receipts on venue pages", () => {
       .filter((headingId) => root.querySelector(`#${headingId}`));
 
     expect(priceSections).toHaveLength(1);
-    expect(root.textContent).not.toContain("No drink prices yet.");
+    expect(root.textContent).not.toContain("No regular drink prices yet.");
     expect(root.querySelector("[data-price-day]")?.textContent).toBe(date);
   });
 

@@ -154,7 +154,7 @@ export function ResultPanel({
   return (
     <>
       <p className="firstRunEyebrow">
-        {result!.widened ? "Nearest priced pubs" : "Cheapest listed"} {areaLabel}
+        {result!.widened ? "Nearest priced pubs" : "Cheapest"} {areaLabel}
       </p>
       <h1 className="firstRunQuestion">
         {formatGbp(best.cheapestPrice)} at {best.name}.

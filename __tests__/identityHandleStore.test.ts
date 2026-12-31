@@ -19,6 +19,7 @@ vi.mock("@/lib/supabase", () => ({
     }),
   }),
   isSupabaseConfigured: () => true,
+  requiresSupabaseStore: () => false,
 }));
 
 import { memoryIdentityHandleStore, supabaseIdentityHandleStore } from "@/lib/identityHandleStore";

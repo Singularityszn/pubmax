@@ -126,7 +126,7 @@ it("still retries safely, and says so, when the browser stores nothing", async (
   await pick("tom");
   await press("Send to 1 friend");
   await reload();
-  expect(host.textContent).toContain("Don’t reload before you finish.");
+  expect(host.textContent).toContain("Don’t reload until you finish.");
   await press("Finish sending to 1 friend", 2);
   expect([sends.length, idsFor("tom").size, push.mock.calls.length]).toEqual([2, 1, 1]);
 });

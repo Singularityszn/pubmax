@@ -86,7 +86,7 @@ function CrewShare({ planId, planTitle, userId, crew }: LastCrewInviteProps & {
         const restored = await restorePlanCapability(planId).catch(() => null);
         if (!sameCrew()) return;
         if (!restored?.token || !parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token) {
-          setStatus("Sign in to this plan again to invite your friends.");
+          setStatus("Sign in again to invite your friends.");
           return;
         }
       }

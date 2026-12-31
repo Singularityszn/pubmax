@@ -191,7 +191,7 @@ function factsForPub(read: { id: string; facts: OsmPubFacts } | null, pubId: str
 function sheetTag(hasPrice: boolean, hasMenu: boolean, readStatus: VenuePriceReadStatus): string {
   if (hasPrice) return "";
   if (hasMenu) return "Menu prices";
-  if (readStatus === "ready") return "No price yet";
+  if (readStatus === "ready") return "No regular price yet";
   return readStatus === "degraded" ? "Couldn't load prices" : "";
 }
 
@@ -274,7 +274,7 @@ function NoPriceLead({
   if (pricesKnown) {
     return (
       <p className="unverifiedPubLead">
-        No drink prices yet.
+        No regular drink prices yet.
       </p>
     );
   }

@@ -97,7 +97,7 @@ describe("the Overview fold table", () => {
   });
   it("waits for the selected drink index before claiming absence", () => {
     const host = render(props("pub", { drinkLensCategory: "coffee", lensPriceShown: false, lensPriceStatus: "loading" }));
-    expect(host.textContent).not.toMatch(/No matching regular coffee price here yet/i);
+    expect(host.textContent).not.toMatch(/No coffee price here/i);
     expect(host.textContent).toContain("Loading");
   });
   it.each([false, true])("keeps the tea question separate from a soft drink report (report present: %s)", (hasReport) => {
@@ -109,7 +109,7 @@ describe("the Overview fold table", () => {
       ]);
     }
     const host = render(input);
-    expect(host.textContent).toContain("No matching tea price here yet.");
+    expect(host.textContent).toContain("No tea price here");
     expect(host.querySelector(".venueDrinkPricesLog")).toBeNull();
     if (hasReport) expect(host.querySelector(".venueDrinkPrices")?.textContent).toContain("£2.60");
   });

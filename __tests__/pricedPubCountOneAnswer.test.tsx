@@ -86,8 +86,8 @@ function text(html: string): string {
 
 describe("one priced-pub count", () => {
   it.each([
-    { listPubs: 2_034, pricedPubs: 960, sentence: "960 of the 2,034 pubs in our London pub list have a pint price on record." },
-    { listPubs: 10, pricedPubs: 3, sentence: "3 of the 10 pubs in our London pub list have a pint price on record." },
+    { listPubs: 2_034, pricedPubs: 960, sentence: "960 of the 2,034 pubs in our London pub list have a pint price." },
+    { listPubs: 10, pricedPubs: 3, sentence: "3 of the 10 pubs in our London pub list have a pint price." },
   ])("prints the specified count on the Pint Index for $pricedPubs priced pubs", async ({ listPubs, pricedPubs, sentence }) => {
     fixtures.read.count = { listPubs, pricedPubs };
     fixtures.read.coverage = { ...fixtures.read.coverage, total: listPubs, pricedPubs,
