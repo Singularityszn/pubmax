@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groupNightView } from "@/lib/groupNightView";
-import { groupNightTotals, repeatedGroupWeeks, repeatGroupPlan, timeBallot, chooseTime } from "@/lib/groupOuting";
+import { groupPassport, groupNightTotals, repeatedGroupWeeks, repeatGroupPlan, timeBallot, chooseTime } from "@/lib/groupOuting";
 
 const group = { id: "friday", kind: "group", handles: ["alder", "taylor", "brook"], title: "Friday" } as const;
 const left = { ...group, handles: ["alder", "taylor"] };
@@ -73,4 +73,13 @@ it("counts distinct local dates in one chat, independently of a shared host", ()
   expect(groupNightTotals([first, { ...second, committed: false }, { ...retry, completed: false }], "friday"))
     .toEqual({ dates: 1, consecutive: 0 });
   expect(groupNightTotals([first, { ...second, consented: false }], "saturday")).toBeNull();
+});
+
+it("gives a group one stamp per London date only for a confirmed arrival in its own finished plan", () => {
+  const stamp = { ...first, arrival: { venueId: "a", venueName: "The Angel" } };
+  expect(groupPassport([
+    stamp, { ...stamp, id: "copy" }, { ...stamp, ...second, arrival: null },
+    { ...stamp, ...second, groupId: "elsewhere" }, { ...stamp, ...second, consented: false },
+    { ...stamp, ...second, completed: false }, { ...stamp, ...second, committed: false },
+  ], "friday")).toEqual([stamp]);
 });

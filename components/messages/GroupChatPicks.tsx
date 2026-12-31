@@ -14,6 +14,7 @@ import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { assertOlderMessagePage } from "./MessageThreadRead";
 import MessageEventCard from "./MessageEventCard";
+import GroupPassport from "./GroupPassport";
 import MessageVenueCard from "./MessageVenueCard";
 
 export default function GroupChatPicks({ title, messages, conversationId, viewer, older, onClose, onAdd }: {
@@ -103,6 +104,8 @@ function SharedCards({ messages, conversationId, viewer, older, onClose, onAdd }
       </div>
     ))}
     {nights.length > 0 && <>
+      <GroupPassport key={JSON.stringify(nights.slice(0, 8).map(night => night.planId))}
+        nights={nights} groupId={conversationId} viewer={viewer} />
       <h3>Shared plans</h3>
       {nights.map(night => <MessageEventCard key={night.planId} card={night} />)}
     </>}
