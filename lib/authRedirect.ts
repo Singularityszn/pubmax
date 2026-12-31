@@ -3,6 +3,7 @@ import { bindOutingInvitation, noteOutingCallback } from "@/lib/outingInvitation
 import { bindPubVisitAttempt } from "@/lib/pubVisitReturn";
 import { canonicalAuthStartUrl, siteOrigin } from "@/lib/siteUrl";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { isOneUseLinkUrl } from "@/lib/oneUseLink";
 import { bindGuestPlanAsk } from "@/lib/guestPlanAsk";
 import { AUTH_ACTIVE_ATTEMPT_KEY, AUTH_ATTEMPT_TTL_MS, noteTabAttempt } from "@/lib/guestPlanProof";
 import { applyStorageMutations, type AuthFragmentStorage, type StorageMutation } from "@/lib/authFragmentStorage";
@@ -24,12 +25,11 @@ export function safeAuthNext(raw: string | null | undefined, origin: string): st
     const allowedOrigin = new URL(origin).origin;
     const destination = new URL(trimmed, allowedOrigin);
     if (destination.origin !== allowedOrigin) return "/";
-    // Validate the path AFTER normalisation. `/..//evil.example` parses as a
-    // same-origin URL whose pathname is `//evil.example`. Returning that path
-    // makes the next `new URL(path, origin)` a protocol-relative redirect, and
-    // the auth callback would carry the session fragment to that other origin.
+    // Validate AFTER normalisation: `/..//evil.example` has the pathname `//evil.example`, which the
+    // next `new URL(path, origin)` sends to that origin with the session fragment.
+    // A one-use link page clears its own fragment, so session tokens would be lost there.
     const serialised = `${destination.pathname}${destination.search}${destination.hash}` || "/";
-    if (!serialised.startsWith("/") || serialised.startsWith("//")) return "/";
+    if (!serialised.startsWith("/") || serialised.startsWith("//") || isOneUseLinkUrl(serialised)) return "/";
     if (new URL(serialised, allowedOrigin).origin !== allowedOrigin) return "/";
     return serialised;
   } catch {

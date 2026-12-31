@@ -1,3 +1,4 @@
+import { withAllergyWarning } from "@/lib/ask/ukPriceAnswer.server";
 import { PalChatDeadlineExceeded, assertPalChatDeadline, beforePalChatDeadline } from "@/lib/palChatDeadline";
 import { openPalConversation } from "@/lib/palOpening.server";
 import { palOpeningAcceptance, palOpeningFollowUp } from "@/lib/palOpening";
@@ -301,7 +302,7 @@ async function keylessTurn(
             tasteFit,
           });
           if (picked.cards.length > 0) {
-            return jsonNoStore(novelty.tell({ ...picked, answer: `${tasteAsk.because} ${picked.answer}` }));
+            return jsonNoStore(novelty.tell({ ...picked, answer: withAllergyWarning(`${tasteAsk.because} ${picked.answer}`, picked.cards, query, turns) }));
           }
         }
         return jsonNoStore({

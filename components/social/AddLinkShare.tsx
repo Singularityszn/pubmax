@@ -10,25 +10,29 @@ import { Button } from "@/components/ui/button";
 import "./addLinkUrl.css";
 
 /** The parent supplies the complete link, including a mutual invite token when available. */
-export default function AddLinkShare({ url, mutual = false }: { url: string; mutual?: boolean }) {
+export default function AddLinkShare({ url, mutual = false, onShared }: { url: string; mutual?: boolean; onShared?: () => void }) {
   const [notice, setNotice] = useState("");
   const text = "Add me on PUBMAXX.";
   async function share() {
     const outcome = await shareLinkViaSheet({ title: "Add me on PUBMAXX", text, url, surface: "add_link" });
     setNotice(outcome === "failed" ? "Share is unavailable here. Copy your link below." : "");
+    if (outcome === "shared") onShared?.();
   }
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
       recordShare("add_link", "copy");
       setNotice("Link copied.");
+      onShared?.();
     } catch {
       setNotice("Could not copy. Select the link below to copy it.");
     }
   }
   function intent(href: string, channel: "whatsapp" | "x") {
-    if (openExternalTab(href)) recordShare("add_link", channel);
-    else setNotice("Could not open sharing. Copy your link below.");
+    if (openExternalTab(href)) {
+      recordShare("add_link", channel);
+      onShared?.();
+    } else setNotice("Could not open sharing. Copy your link below.");
   }
   return (
     <section className="findLot__invite" aria-label="Your add link">

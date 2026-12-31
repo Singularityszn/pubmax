@@ -49,7 +49,7 @@ import { fitsPintCeiling, type PlanPriceEvidence } from "@/lib/planRouteEvidence
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { planGenerationLimitKey } from "@/lib/planStarterAdmission.server";
 import { normalizePlanStopCount } from "@/lib/planStopCount";
-import type { ParsedPlanGenerationIntake } from "@/lib/planGenerationIntake";
+import { planRouteWindowEndIso, type ParsedPlanGenerationIntake } from "@/lib/planGenerationIntake";
 import { planScoringDrinkCategory, scoreVenueForPlan } from "@/lib/planGenerationRanking";
 import {
 	parsePlanGenerationRequest,
@@ -77,7 +77,8 @@ import { loadVenueMenuEnrichmentIndex } from "@/lib/venueMenuEnrichment";
 import { loadBaselineWhatsOn } from "@/lib/whatsOnStore";
 import { matchedWetherspoonsVenueIds } from "@/lib/wetherspoonsMatch.server";
 import nightSignalSnapshot from "@/public/data/night_signals/latest.json";
-import weatherSnapshot from "@/public/data/weather/latest.json";
+import { cachedWeatherRecommendationSnapshot } from "@/lib/weatherRecommendationSnapshotMemo.server";
+import { forecastForPlan } from "@/lib/weatherForecast.server";
 
 let bundledWhatsOn: WhatsOnRow[] | null = null;
 
@@ -340,6 +341,17 @@ function planCandidateGeography(context: NightContext, area: NightArea) {
 	return { focus, origin: focus ? nightAreaFocusCentre(focus) : area.centre };
 }
 
+async function loadPlanWeather(
+	area: NightArea, now: number, route: ParsedPlanGenerationIntake["routeWindow"] | undefined, start?: string,
+) {
+	if (area.cityId !== "london") return { weatherSnapshot: null };
+	if (!route && !start) return { weatherSnapshot: await cachedWeatherRecommendationSnapshot(now) };
+	// A start without a preset uses the same open-ended window as the intake.
+	const endsAt = !route && start ? planRouteWindowEndIso(null, start) : null;
+	const window = route ?? (start && endsAt ? { startsAt: start, endsAt } : null);
+	return { weatherSnapshot: null, scheduledWeather: window ? await forecastForPlan(area.slug, now, window) : null };
+}
+
 export async function preparePlanGeneration(
 	request: Request,
 	requestNow: number = Date.now(),
@@ -417,10 +429,14 @@ export async function preparePlanGeneration(
 	}
 	const routeReady = isNightAreaRouteReady(area, new Date(requestNow));
 	const coverage = publicNightAreaCoverage(area);
+	const [whatsOnRows, weather] = await Promise.all([
+		loadPlanGenerationBaselineWhatsOn(requestNow),
+		loadPlanWeather(area, requestNow, intake?.routeWindow, parsedRequest.value.planStartIso),
+	]);
 	const temporalEvidence = planTemporalEvidence({
-		weatherSnapshot,
+		...weather,
 		nightSignalSnapshot,
-		whatsOnRows: await loadPlanGenerationBaselineWhatsOn(requestNow),
+		whatsOnRows,
 		nightArea: area.slug,
 		requestNow,
 		routeWindow: intake?.routeWindow,

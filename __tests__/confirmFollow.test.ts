@@ -199,7 +199,7 @@ function mountEnvironment(): ReturnType<typeof memoryStorage> {
     sessionStorage,
     localStorage,
     history: { state: null, replaceState: vi.fn() },
-    location: { href: "http://localhost/add/karan?auto=1", origin: "http://localhost" },
+    location: { href: `http://localhost/add/karan?t=${"a".repeat(64)}&auto=1`, origin: "http://localhost" },
     HTMLElement: TestElement,
     HTMLIFrameElement: class {},
     Node: TestNode,
@@ -359,12 +359,11 @@ describe("ConfirmFollow", () => {
     // The door marker is one-shot. A second account on the same tab cannot
     // inherit the first account's return and auto-follow.
     expect(followAction.request).toHaveBeenCalledTimes(1);
-    expect(window.history.replaceState).toHaveBeenCalled();
-    expect(container?.textContent).not.toContain("mates at once");
+    expect(container?.textContent).toContain("mates at once");
     expect(container?.textContent).not.toContain("@karan is in your lot.");
   });
 
-  it("drops a pending token when the account changes before handle setup completes", async () => {
+  it("keeps the invite but never adds by itself when the account changes before handle setup completes", async () => {
     const storage = mountEnvironment();
     markAddLinkDoorTaken(storage, Date.now(), "karan");
     auth.user = { id: "account-a" };
@@ -374,8 +373,10 @@ describe("ConfirmFollow", () => {
     viewer.handle = "viewer-b";
     await commitReactWork(() => { root?.render(createElement(ConfirmFollow, props)); });
     expect(followAction.request).not.toHaveBeenCalled();
-    expect(window.history.replaceState).toHaveBeenCalled();
-    expect(container?.textContent).not.toContain("mates at once");
+    const kept = new URL(String(vi.mocked(window.history.replaceState).mock.lastCall?.[2]));
+    expect(kept.searchParams.get("t")).toBe(props.token);
+    expect(kept.searchParams.has("auto")).toBe(false);
+    expect(container?.textContent).toContain("mates at once");
   });
 
   it("does not auto-add a crafted auto=1 that never took a door", async () => {

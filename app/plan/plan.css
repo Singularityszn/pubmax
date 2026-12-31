@@ -441,7 +441,7 @@
 .planCrew__list { list-style: none; margin: 22px 0; padding: 0; display: grid; gap: 8px; }
 .planCrew__list li { min-height: 48px; padding: 10px 12px; display: flex; justify-content: space-between; gap: 12px; align-items: center; border-bottom: 1px solid var(--line-soft); }
 .planCrew__list small { color: var(--color-text-muted); font-weight: 750; }
-.planCrew__empty { color: var(--muted); }
+.planCrew__empty { margin-top: 22px; color: var(--muted); }
 .planCrew__join { margin-top: 22px; }
 .planCrew__join label { display: block; margin-bottom: 8px; font-size: var(--text-sm); color: var(--ink-soft); }
 .planCrew__join > div { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
@@ -2198,6 +2198,10 @@ html[data-theme="dark"] .planPage {
   color: var(--muted);
   font-size: var(--text-sm);
   line-height: 1.35;
+}
+.planStop__meta {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .planStop__price {
   flex: none;

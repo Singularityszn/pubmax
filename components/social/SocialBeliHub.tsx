@@ -40,7 +40,7 @@ export default function SocialBeliHub({
               </article>
             ))}
           </div>
-        ) : <p className="socialEmptyNote" role="status">No listed London pints are ready to show.</p>}
+        ) : <p className="socialEmptyNote" role="status">No London pints to show yet.</p>}
       </section>
 
       <section className="socialFeedSection" aria-labelledby="social-crawl-ideas">

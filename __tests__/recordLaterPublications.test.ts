@@ -185,6 +185,83 @@ describe("saved publication replay ledger preservation", () => {
     }
   });
 
+  it("uses the recorded bundle time when reconciling competing menu readings", () => {
+    const { root, replay, runScript } = fixture(false);
+    try {
+      const region = { venueId: "venue-test", category: "cocktail", drinkLabel: "Negroni", priceGbp: 14,
+        sourceUrl: "https://region.example/menu", observedAt: "2026-11-21T12:00:00.000Z" };
+      writeFileSync(join(root, "data/uk_prices/london_scrape.jsonl"), JSON.stringify(region) + "\n");
+      expect(replay().status).toBe(0);
+      const epoch = (day: number) => String(Date.UTC(2026, 10, day) / 1000);
+      // At build time neither price had a usable date, so the higher amount won.
+      const build = runScript("scripts/build_uk_price_bundle.mjs", epoch(20));
+      expect(build.status, build.stderr).toBe(0);
+      const packed = JSON.parse(readFileSync(join(root, "public/data/uk_prices/rows.json"), "utf8"));
+      const rows = expandUkPriceBundleRows(packed) as { lane: string; drinkLabel: string; priceGbp: number }[];
+      expect(rows.find((row) => row.drinkLabel === "Negroni")?.priceGbp).toBe(14);
+      const audit = runScript("scripts/harvest/uk-prices/record-later-publications.mjs", epoch(23));
+      expect(audit.status, audit.stderr).toBe(0);
+      const report = JSON.parse(readFileSync(join(root, "data/uk_prices/site_harvest_reconciliation.json"), "utf8"));
+      expect(report.bundleReconciliations.at(-1).currentBundle.siteHarvestRows)
+        .toBe(rows.filter((row) => row.lane === "site-harvest").length - 1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps the source of a corrected regional glass when the ledger shares its capture", () => {
+    const { root, replay, runScript } = fixture(false);
+    try {
+      const sourceUrl = "https://thelamb.example/menu";
+      const earlier = "2026-11-21T12:00:00.000Z", later = "2026-11-22T12:00:00.000Z";
+      const venueId = "venue-test", priceGbp = 6.5;
+      const before = { category: "wine", drinkLabel: "Rioja", servingSize: "75ml" };
+      const after = { ...before, drinkLabel: "Rioja, Spain (75cl)" };
+      const bottle = { ...after, servingSize: "75cl Bottle", priceGbp: 48 };
+      const wine = { venueId, priceGbp, sourceUrl, observedAt: later };
+      const pack = [{ ...wine, ...before, observedAt: earlier }, { ...wine, ...after }, { ...wine, ...bottle }];
+      const review = { venueId, sourceUrl, earlier, later,
+        drinks: [{ priceGbp, before, after, correction: { drinkLabel: "Rioja, Spain" } }] };
+      writeFileSync(join(root, "data/uk_prices/london_scrape.jsonl"), pack.map((row) => JSON.stringify(row)).join("\n") + "\n");
+      writeFileSync(join(root, "data/uk_prices/reviewed_menu_readings.json"), JSON.stringify([review]));
+      expect(replay().status).toBe(0);
+      const build = runScript("scripts/build_uk_price_bundle.mjs");
+      expect(build.status, build.stderr).toBe(0);
+      const audit = runScript("scripts/harvest/uk-prices/record-later-publications.mjs");
+      expect(audit.status, audit.stderr).toBe(0);
+      const report = JSON.parse(readFileSync(join(root, "data/uk_prices/site_harvest_reconciliation.json"), "utf8"));
+      const published = expandUkPriceBundleRows(JSON.parse(readFileSync(join(root, "public/data/uk_prices/rows.json"), "utf8")));
+      const site = (published as { lane: string; drinkLabel: string }[]).filter((row) => row.lane === "site-harvest");
+      expect(site.map((row) => row.drinkLabel)).toEqual(expect.arrayContaining(["Rioja, Spain", "Rioja, Spain (75cl)"]));
+      expect(report.bundleReconciliations.at(-1).currentBundle.siteHarvestRows).toBe(site.length - 2);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("attributes different drinks on one capture to the ledger and region pack separately", () => {
+    const { root, replay, runScript } = fixture(false);
+    try {
+      const pack = join(root, "data/uk_prices/london_scrape.jsonl");
+      const extra = { venueId: "venue-test", category: "cocktail", drinkLabel: "Martini", priceGbp: 12,
+        sourceUrl: "https://thelamb.example/menu", observedAt: "2026-11-22T12:00:00.000Z" };
+      writeFileSync(pack, JSON.stringify(extra) + "\n");
+      const run = replay();
+      expect(run.status, run.stderr).toBe(0);
+      const build = runScript("scripts/build_uk_price_bundle.mjs");
+      expect(build.status, build.stderr).toBe(0);
+      const audit = runScript("scripts/harvest/uk-prices/record-later-publications.mjs");
+      expect(audit.status, audit.stderr).toBe(0);
+      const report = JSON.parse(readFileSync(join(root, "data/uk_prices/site_harvest_reconciliation.json"), "utf8"));
+      const published = expandUkPriceBundleRows(JSON.parse(readFileSync(join(root, "public/data/uk_prices/rows.json"), "utf8")));
+      const site = (published as { lane: string; drinkLabel: string }[]).filter((row) => row.lane === "site-harvest");
+      expect(site.map((row) => row.drinkLabel)).toEqual(expect.arrayContaining(["Old Fashioned", "Negroni", "Martini"]));
+      expect(report.bundleReconciliations.at(-1).currentBundle.siteHarvestRows).toBe(site.length - 1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it.each(["2026-11-21T12:00:00.000Z", "2026-11-23T12:00:00.000Z"])(
     "reconciles a competing region row observed at %s", (observedAt) => {
       const { root, replay, runScript } = fixture(false);

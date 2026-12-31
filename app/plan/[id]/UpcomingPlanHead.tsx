@@ -26,7 +26,7 @@ export default function UpcomingPlanHead({ planId, title, stopCount, hostName, c
 }) {
   const { user, identityResolved } = useAuth();
   const userId = user?.id ?? null;
-  const [invite] = usePlanInviteToken(planId, userId);
+  const invite = usePlanInviteToken(planId, userId);
   const subscribe = useCallback((onChange: () => void) => {
     const event = planCapabilityEvent(planId);
     window.addEventListener(event, onChange);

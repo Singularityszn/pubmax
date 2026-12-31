@@ -21,7 +21,7 @@ it("renders app_price_002044's price and serving without price evidence", async 
   vi.stubEnv("TYPESAFE_API_KEY", "");
   vi.stubEnv("ANTHROPIC_API_KEY", "");
   const ask = createPalChatSession({ fetchImpl: async (_url, init) => POST(new Request("http://localhost/api/pub-pal/chat", init)) });
-  const result = await ask("Cheapest pint near Soho", "london");
+  const result = await ask("Cheapest Paulaner near Soho", "london");
   if (!result || result.status !== "answered") throw new Error("The recorded pint must produce cards");
   const card = result.cards.find((item) => item.venueId === "venue-122cuu1");
   expect(card).toBeDefined();

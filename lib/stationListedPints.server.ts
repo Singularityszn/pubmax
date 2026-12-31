@@ -4,6 +4,7 @@ import { stationDisplayName } from "@/lib/stationSearch";
 import { cheapestAnswer } from "@/lib/answerFirst";
 import { priceConfidence } from "@/lib/priceConfidence";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
+import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
 import { stationBasePints } from "@/lib/stationBasePints.server";
 import { stationMapPubs } from "@/lib/stationMapPubs.server";
 import {
@@ -31,23 +32,27 @@ function straightMetres(station: Station, venue: Venue | { lat: number; lng: num
     : haversineMeters(station.lat, station.lng, venue.latitude, venue.longitude);
 }
 
-async function pintsWithin(station: Station, details: readonly Venue[], index: Index, metres: number) {
-  const mapPubs = await stationMapPubs(station, details, metres);
-  const found = mapPubs.filter((pub) => pub.listedPint).map((pub) => pub.id);
-  return [...curatedPints(station, details, index, metres), ...await stationBasePints(station, found, metres)];
+async function mapPints(station: Station, details: readonly Venue[], metres: number) {
+  return stationBasePints(station, await stationMapPubs(station, details, metres), metres);
 }
 
-/** The listed pints within the station radius, cheapest first, as the station page prints them. */
-export async function stationListedPints(station: Station, details: readonly Venue[], index: Index) {
-  const local = curatedPints(station, details, index);
-  if (local.length > FEW_LISTED_PINTS) return local;
-  return (await pintsWithin(station, details, index, STATION_RADIUS_METRES))
+/**
+ * The listed pints within the station radius, cheapest first, as the station page prints them.
+ * A guide with enough pubs of its own takes only recent prices from the national map, so an old one never leads it.
+ */
+export async function stationListedPints(
+  station: Station, details: readonly Venue[], index: Index, withinMetres = STATION_RADIUS_METRES, now = Date.now(),
+) {
+  const local = curatedPints(station, details, index, withinMetres);
+  const firstDay = local.length > FEW_LISTED_PINTS ? regionalWindowFirstDay(now, REGIONAL_PRICE_WINDOW_DAYS) : "";
+  const further = (await mapPints(station, details, withinMetres)).filter(({ evidence }) => evidence.observedAt.slice(0, 10) >= firstDay);
+  return [...local, ...further]
     .sort((a, b) => a.price - b.price || a.venue.name.localeCompare(b.venue.name) || a.venue.id.localeCompare(b.venue.id));
 }
 
 /** The closest listed pints outside the station radius, nearest first. Never part of the guide's own list. */
 export async function pintsFurtherOut(station: Station, details: readonly Venue[], index: Index) {
-  return (await pintsWithin(station, details, index, FURTHER_OUT_METRES))
+  return [...curatedPints(station, details, index, FURTHER_OUT_METRES), ...await mapPints(station, details, FURTHER_OUT_METRES)]
     .map((row) => ({ ...row, distanceMetres: straightMetres(station, row.venue) }))
     .filter((row) => row.distanceMetres > STATION_RADIUS_METRES)
     .sort((a, b) => a.distanceMetres - b.distanceMetres)

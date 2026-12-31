@@ -1,12 +1,14 @@
 # London OSM restaurants
 
 The map reads `manifest.json` and its immutable chunks only after the reader enables
-**More restaurants (unpriced)**, or opens an explicit restaurant link. Existing curated restaurant
+**More restaurants**, or opens an explicit restaurant link. Existing curated restaurant
 pins keep their separate Restaurants filter. Loading waits for the map's initial pin hold
 to end. Full-layer loading and drawing start from zoom 12. Explicit links can load a
 sheet below this zoom. Outside the food view, a drink-owned map hides the switch and
 suppresses the layer except for an explicit restaurant selection.
 The switch keeps its previous setting when it becomes available again.
+A restaurant sheet can show reviewed operator drinks from a separate, limited
+[menu read](../uk_prices/README.md#london-restaurant-drinks). Prices never enter these map chunks.
 Without a full-layer request, an explicit link reads only the chunk whose OSM id range contains the selection.
 Selecting another place preserves a pending full-layer read and can retry a failed read.
 

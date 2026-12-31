@@ -17,7 +17,7 @@ export default function SocialFeedLanes({ feed, refresh, onOpenReels }: {
 }) {
   return (
     <div className="socialLaneRow">
-      <nav className="socialLaneNav" aria-label="Post lanes">
+      <nav className="socialLaneNav" aria-label="Whose posts">
         {LANES.map((lane) => (
           <IntentLink key={lane.feed} href={lane.href} aria-current={feed === lane.feed ? "page" : undefined}>{lane.label}</IntentLink>
         ))}

@@ -178,7 +178,7 @@ export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<strin
       cheapest: rowPint(town.rows[0]),
       page: cityLandingRoute(town.citySlug),
     })),
-    cityBeers: [...(cityPages?.values() ?? [])].flatMap(({ drinks: beers }) =>
+    cityBeers: [...(cityPages?.values() ?? []), ...(townPages?.values() ?? [])].flatMap(({ drinks: beers }) =>
       beers.map((beer) => ({
         city: beer.areaName,
         label: beer.brandLabel,

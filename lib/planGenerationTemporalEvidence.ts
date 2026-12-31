@@ -5,6 +5,7 @@ import {
 import type { NightAreaSlug } from "@/lib/nightPlanning";
 import {
   planningWeatherForArea,
+  type PlanningForecast,
   type PlanningWeather,
 } from "@/lib/weatherSnapshots";
 import {
@@ -85,12 +86,11 @@ function signalClaimsForWindow(
  * evidence must cover the whole route; reviewed avoid claims use conservative
  * any-overlap exclusion. The weather snapshot is a current
  * observation whose expiry is a cache-freshness bound, not a forecast window;
- * it is therefore omitted for every explicitly future route.
- *
- * A request without an intake keeps the legacy request-time behaviour exactly.
+ * only a separate forecast can describe a scheduled outing.
  */
 export function planTemporalEvidence(input: {
   weatherSnapshot: unknown;
+  scheduledWeather?: PlanningForecast | null;
   nightSignalSnapshot: unknown;
   whatsOnRows: WhatsOnRow[];
   nightArea: NightAreaSlug;
@@ -99,8 +99,8 @@ export function planTemporalEvidence(input: {
 }): PlanTemporalEvidence {
   const routeWindow = input.routeWindow ?? null;
   return {
-    weather: routeWindow
-      ? null
+    weather: routeWindow || input.scheduledWeather
+      ? input.scheduledWeather ?? null
       : planningWeatherForArea(input.weatherSnapshot, input.nightArea, input.requestNow),
     whatsOn: whatsOnForWindow(input.whatsOnRows, input.requestNow, routeWindow),
     signalClaims: signalClaimsForWindow(

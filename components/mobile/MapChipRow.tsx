@@ -2,8 +2,11 @@
 
 import type { ReactNode } from "react";
 
-/** One sideways-scrolling row of map chips (#3913). */
-export function MapChipRow({ label, children }: { label: string; children: ReactNode }) {
+export function MapChipRow({ label, children, endAction }: {
+  label: string;
+  children: ReactNode;
+  endAction?: ReactNode;
+}) {
   return (
     <div
       className="mapChipRow"
@@ -15,7 +18,8 @@ export function MapChipRow({ label, children }: { label: string; children: React
         }
       }}
     >
-      {children}
+      <div className="mapChipStrip">{children}</div>
+      {endAction}
     </div>
   );
 }

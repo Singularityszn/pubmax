@@ -4,14 +4,14 @@ import { drinkComparePair, drinkCompareRows, type DrinkCompareRow } from "@/lib/
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { Venue } from "@/lib/venues";
 
-const row = (id: string, priceGbp: number, distanceKm: number, serving: string | null = "Pint"): DrinkCompareRow =>
-  ({ id, name: id, priceGbp, distanceKm, serving });
+const row = (id: string, price: number, distanceKm: number, serving: string | null = "Pint"): DrinkCompareRow =>
+  ({ id, name: id, price, distanceKm, serving });
 
 const pub = (id: string, over: Partial<Venue> = {}) =>
   ({ id, name: id, latitude: 51.5, longitude: -0.1, prices: [], kind: "pub", ...over }) as Venue;
 
 const read = (venues: Venue[], lensPrices: ReadonlyMap<string, MapLensPrice> | null = null, maxPence: number | null = null) =>
-  drinkCompareRows({ venues, origin: [-0.1, 51.5], lensPrices, signals: null, zoneIndex: null, maxPence, pintLabel: "Pint" }).map(({ id, priceGbp }) => [id, priceGbp]);
+  drinkCompareRows({ venues, origin: [-0.1, 51.5], lensPrices, signals: null, zoneIndex: null, maxPence, pintLabel: "Pint" }).map(({ id, price }) => [id, price]);
 
 describe("the pubs a phone map compares", () => {
   it("never compares a pub that has no recorded price", () => {

@@ -285,7 +285,7 @@ describe("runPalElevenLabsChatTurn", () => {
     const deniedFetch = vi.fn(offlineFetch);
     vi.stubGlobal("fetch", deniedFetch);
     const outcome = await runPalElevenLabsChatTurn({ query, ownerId: "11111111-1111-4111-8111-111111111111" });
-    expect(outcome).toMatchObject({ ok: true, toolsUsed: ["search_venues"] });
+    expect(outcome).toMatchObject({ ok: true, toolsUsed: [query.startsWith("Cheap pints") ? "cheapest_pint_near" : "search_venues"] });
     if (!outcome.ok) return;
     expect(outcome.cards.length).toBe(query.startsWith("Find") ? 3 : 4);
     expect(outcome.cards.every((card) => typeof card.price === "number" && card.price > 0)).toBe(true);
@@ -351,6 +351,16 @@ describe("runPalElevenLabsChatTurn", () => {
     expect(wsState.socketsOpened).toBe(0);
   });
 
+  it.each(["Cheapest wine in Soho", "Cheapest Guinness in Soho", "Cheapest pint in Leeds"])("answers %s from every pub we hold", async (query) => {
+    const outcome = await runPalElevenLabsChatTurn({ query, ownerId: "11111111-1111-4111-8111-111111111111" });
+    expect(outcome.ok && outcome.cards).toHaveLength(4);
+    if (!outcome.ok) return;
+    const prices = outcome.cards.map((card) => card.price ?? 0);
+    expect(prices[0]).toBeGreaterThan(0);
+    expect(prices).toEqual([...prices].sort((a, b) => a - b));
+    expect(wsState.socketsOpened).toBe(0);
+  });
+
   it.each(QUALIFIED_PRICE_REQUEST_SAMPLE)("fences the full qualified subject before configured startup: $query", async ({ query, wording }) => {
     const outcome = await runPalElevenLabsChatTurn({ query, ownerId: "11111111-1111-4111-8111-111111111111" });
     expect(outcome).toMatchObject({ ok: true, message: expect.stringMatching(wording), cards: [], proposals: [], toolsUsed: [] });
@@ -361,9 +371,7 @@ describe("runPalElevenLabsChatTurn", () => {
 
   it.each([
     ["Cheapest vegan food in Camden", "I can't compare meal prices or check dietary options yet. I can help you find pubs with food."],
-    ["Cheapest wine in Soho", "I can compare listed pint prices, but not other drinks across pubs yet. Name a pub and I'll check its recorded drinks."],
     ["Cheapest vegan curry in Camden", "I can compare listed pint prices, but not prices for that item yet. Ask about pints or name a pub to check its recorded drinks."],
-    ["Cheapest sparkling water in Camden", "I can compare listed pint prices, but not prices for that item yet. Ask about pints or name a pub to check its recorded drinks."],
     ["Cheapest pub lunch in Camden", "I can't compare meal prices or check dietary options yet. I can help you find pubs with food."],
     ["How much is a pint and food at The Lamb?", "I can't compare meal prices or check dietary options yet. I can help you find pubs with food."],
     ["Costs for burgers in Camden", "I can't compare meal prices or check dietary options yet. I can help you find pubs with food."],

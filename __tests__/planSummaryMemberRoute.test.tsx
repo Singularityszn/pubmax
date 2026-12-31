@@ -185,7 +185,7 @@ describe("finished Plan routes", () => {
     expect(read).toHaveBeenCalledOnce();
   });
 
-  it.each(["member", "preview", "failed"])("keeps Join out of a finished guest's seat check until the %s answer", async (answer) => {
+  it.each(["member", "preview", "failed"])("checks a finished guest's seat without offering Join before or after the %s answer", async (answer) => {
     capability.role = "guest";
     capability.token = "earlier-seat";
     const saved = memberState(["The George"], 1);
@@ -202,7 +202,8 @@ describe("finished Plan routes", () => {
       : jsonResponse(answer === "member" ? finished : preview)));
     expect(checking).toEqual({ stops: [], join: false, status: true });
     expect(renderedStops()).toEqual(answer === "member" ? ["The George"] : []);
-    expect(Boolean(container.querySelector(".invitePreview__join"))).toBe(answer !== "member");
+    expect(Boolean(container.querySelector(".invitePreview"))).toBe(answer !== "member");
+    expect(container.querySelector(".invitePreview__join")).toBeNull();
   });
 
   it("hides a finished route when a guest loses their seat before the next read resolves", async () => {

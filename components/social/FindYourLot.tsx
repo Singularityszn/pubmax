@@ -276,8 +276,8 @@ export function FindYourLotBody({
       className={compact ? "findLot findLot--compact" : "findLot"}
       aria-labelledby="find-lot-title"
     >
-      <h2 id="find-lot-title" className="findLot__title">
-        {searchOnly ? "Find a mate" : "Find your lot"}
+      <h2 id="find-lot-title" className={searchOnly ? "findLot__title" : "srOnly"}>
+        {searchOnly ? "Find a mate" : "Find your mates"}
       </h2>
       <p className="findLot__body">
         Follow each other to become mates.
@@ -294,7 +294,7 @@ export function FindYourLotBody({
             autoComplete="off"
             spellCheck={false}
             inputMode="search"
-            placeholder="PUBMAXX or linked social handle"
+            placeholder="Their handle"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             maxLength={100}
@@ -337,8 +337,8 @@ export function FindYourLotBody({
       {status === "ready" && matches.length === 0 ? (
         <p className="findLot__muted" role="status">
           {viewer && !searchOnly
-            ? "No claimed handles match that. Check the spelling, or invite them below."
-            : "No claimed handles match that. Check the spelling and try another handle."}
+            ? "Nobody here has that handle. Check the spelling, or send them your link."
+            : "Nobody here has that handle. Check the spelling."}
         </p>
       ) : null}
 
@@ -387,18 +387,24 @@ export function FindYourLotBody({
   );
 }
 
-export default function FindYourLot(props: Parameters<typeof FindYourLotBody>[0]) {
-  const [open, setOpen] = useState(false);
+export default function FindYourLot({ open: heldOpen, onOpenChange, ...props }: Parameters<typeof FindYourLotBody>[0] & {
+  /** Set by a search elsewhere on the page, whose answer shows in this sheet. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = heldOpen ?? ownOpen;
+  const setOpen = onOpenChange ?? setOwnOpen;
   const enabled = useSocialFriendsLaunch();
   if (!enabled) return null;
   return (
     <>
-      <button className="findLot__follow" type="button" onClick={() => setOpen(true)}>Get your mates on</button>
+      <button className="findLot__follow" type="button" onClick={() => setOpen(true)}>Invite mates</button>
       {open ? (
-        <StoryDialog label="Get your mates on" className="friendHubSheet" onClose={() => setOpen(false)}>
+        <StoryDialog label="Find or invite mates" className="friendHubSheet" onClose={() => setOpen(false)}>
           <header className="friendHubSheet__header">
-            <h2>Get your mates on</h2>
-            <SurfaceNav backLabel={null} homeLabel="Close friend hub" onHome={() => setOpen(false)} />
+            <h2>Find or invite mates</h2>
+            <SurfaceNav backLabel={null} homeLabel="Close" onHome={() => setOpen(false)} />
           </header>
           <FindYourLotBody {...props} />
         </StoryDialog>

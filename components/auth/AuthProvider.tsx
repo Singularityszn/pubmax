@@ -471,14 +471,14 @@ export function AuthProvider({
       settled = true;
       window.clearTimeout(timeout);
     };
-    // Offer Retry and free other readers after eight seconds. The original
-    // answer can still arrive until a retry, handle or session change.
+    // Offer Retry and free other readers after eight seconds. The original answer can still
+    // arrive until a retry, handle or session change. Until then a resolved one is this account's.
     let offeredRetry = false;
     const unavailable = () => {
       if (!current() || offeredRetry) return;
       offeredRetry = true;
       forgetCurrentIdentityRead();
-      setCanonicalIdentityState({ status: "unavailable" });
+      setCanonicalIdentityState((known) => known.status === "resolved" ? known : { status: "unavailable" });
     };
     const onChanged = (event: Event) => {
       if (!ownsAccount()) return;

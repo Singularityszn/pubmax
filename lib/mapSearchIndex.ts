@@ -120,6 +120,7 @@ function namesVenueInArea(splits: readonly MapSearchNameThenArea[], names: reado
   return false;
 }
 
+const NAME_IN_AREA_TIER = 3.5;
 const FUZZY_NAME_TIER = 4;
 
 /** Lower score wins. */
@@ -136,7 +137,7 @@ function matchScore(
 
   const normalisedArea = prepared ? area : normaliseMapSearchText(area);
   // Many pubs share one name. The area is what tells them apart, so it ranks after a match on the name and before a near miss.
-  if (nameThenArea.length > 0 && normalisedArea && namesVenueInArea(nameThenArea, searchNames, normalisedArea)) return 3.5;
+  if (nameThenArea.length > 0 && normalisedArea && namesVenueInArea(nameThenArea, searchNames, normalisedArea)) return NAME_IN_AREA_TIER;
   if (nameTier !== null) return nameTier;
   if (normalisedArea) {
     if (normalisedArea === query.text) return 5;
@@ -151,6 +152,12 @@ export function mapSearchVenueScore(venue: MapSearchVenue, rawQuery: string): nu
   const query = prepareMapSearchQuery(rawQuery);
   if (!query) return null;
   return matchScore(query, mapSearchNameThenArea(query), mapVenueNames(venue), venue.area);
+}
+
+/** A complete venue name, optionally followed by a location in the recorded address. */
+export function mapSearchNamesVenue(venue: MapSearchVenue, rawQuery: string): boolean {
+  const score = mapSearchVenueScore(venue, rawQuery);
+  return score === 0 || score === NAME_IN_AREA_TIER;
 }
 
 export function mapSearchPintRank(kind: VenueKind | undefined, price: number | null | undefined, hasPintPrice = false): number {
