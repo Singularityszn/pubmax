@@ -8,7 +8,7 @@ import { curatedCrawlsForCityAsync } from "@/lib/cityStoryCatalog.async";
 import { curatedCrawlMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { buildCrawlRoute, type CrawlRoute } from "@/lib/namedRoutes";
-import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
+import { loadRegionalPubPints, REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
@@ -22,10 +22,10 @@ export async function cityRouteCrawl({ city, crawlId }: CityCrawlRoute): Promise
   return crawl;
 }
 
-/** The route with each pub's published pint. `open` means that every stop is a trading pub we hold, because the planner takes nothing else. */
+/** The route with each pub's recent listed pint, or none. `open` means that every stop is a trading pub we hold, because the planner takes nothing else. */
 export async function loadCityCrawlRoute(entry: CityCrawlRoute): Promise<{ route: CrawlRoute; venues: Venue[]; open: boolean }> {
   const [crawl, index, regions] = await Promise.all([
-    cityRouteCrawl(entry), readCityVenueIndex(getCity(entry.city)), loadRegionalPubPints(),
+    cityRouteCrawl(entry), readCityVenueIndex(getCity(entry.city)), loadRegionalPubPints({ days: REGIONAL_PRICE_WINDOW_DAYS }),
   ]);
   if (!index?.size || !regions) throw new Error(`city crawl route: ${entry.city} data unavailable`);
   const venues = crawl.venueIds.flatMap((id) => {
