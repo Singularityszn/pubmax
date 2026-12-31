@@ -1,6 +1,6 @@
 "use client";
 
-import { ukPlaceMapUrl, type UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
+import { ukPlaceMapUrl, type UkPlaceMapArrival } from "@/lib/ukPlaceMapArrival";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ICON_SIZE } from "@/lib/iconScale";

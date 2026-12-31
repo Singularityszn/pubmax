@@ -16,7 +16,7 @@ import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { londonDayKey } from "@/lib/londonHour";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
-import { ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
+import { ukPlaceMapUrl } from "@/lib/ukPlaceMapArrival";
 import type { TownPints } from "@/lib/ukTownPints";
 import { readableVenueAddress } from "@/lib/venueDisplay";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";

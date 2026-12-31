@@ -15,7 +15,8 @@ import { inSearchArea, matchesSearchLimit, readMapSearchView, searchLimitLabel, 
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 import { ukPlacesNamed } from "@/lib/ukPlaceIndex.server";
-import { exactPlaceLeads, UK_PLACE_KIND_RANK, ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
+import { ukPlaceMapUrl } from "@/lib/ukPlaceMapArrival";
+import { exactPlaceLeads, UK_PLACE_KIND_RANK } from "@/lib/ukPlaceSearch";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { normalizeSearchText } from "@/lib/textSlug";
 import { formatPrice } from "@/lib/venues";

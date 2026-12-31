@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { CITIES } from "@/lib/cities";
 import { mapHrefForCity } from "@/lib/cityPreference";
 import type { NearArea } from "@/lib/nearAreas.server";
-import { indexedUkPlace, ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
+import { ukPlaceMapUrl } from "@/lib/ukPlaceMapArrival";
+import { indexedUkPlace } from "@/lib/ukPlaceSearch";
 import { useUkPlaceIndex } from "@/lib/useUkPlaceIndex";
 
 import NearDrinks from "./NearDrinks";

@@ -6,12 +6,8 @@ import {
 } from "@/lib/cities";
 import { getCityCapabilityProfile } from "@/lib/cityCapabilities";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
-import {
-  normaliseUkPlaceQuery,
-  searchUkPlaces,
-  ukPlaceMapUrl,
-  type UkPlace,
-} from "@/lib/ukPlaceSearch";
+import { ukPlaceMapUrl } from "@/lib/ukPlaceMapArrival";
+import { normaliseUkPlaceQuery, searchUkPlaces, type UkPlace } from "@/lib/ukPlaceSearch";
 
 export type CityChooserSearchResult =
   | {
