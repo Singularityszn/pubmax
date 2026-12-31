@@ -146,9 +146,6 @@ test("preview shows one safe boundary and never requests or leaks protected post
     page.getByRole("heading", { level: 1, name: SOCIAL_TITLE, exact: true }),
   ).toBeVisible();
   await expect(page.getByText(SOCIAL_PREVIEW_BOUNDARY, { exact: true })).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Feed", exact: true }),
-  ).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("Protected words")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Which posts" })).toHaveCount(0);
   expect(postReads).toBe(0);

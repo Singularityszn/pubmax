@@ -1,5 +1,5 @@
 /* The head of the Feed (app/social/SocialFeedLead.tsx): one bar of bare icons
-   round the section tabs, then the stories. */
+   round the page name, then the stories. */
 
 .socialFeedLead {
   display: grid;
@@ -50,32 +50,23 @@
   outline-offset: -3px;
 }
 
-/* The tabs sit between the icons, with no rule under them. */
-.socialFeedBar .socialSectionTabs {
+/* The page name sits between the icons, as a photo app's does. */
+.socialFeedBarName {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+/* Equal sides keep the name in the middle while the icons arrive. */
+.socialFeedBarSide {
+  display: flex;
   flex: 1 1 0;
-  min-width: 0;
-  grid-auto-columns: auto;
-  justify-content: safe center;
-  overflow-x: auto;
-  scrollbar-width: none;
-  gap: 0;
-  padding-top: 0;
+  align-items: center;
 }
 
-.socialFeedBar .socialSectionTabs a[href] {
-  padding-inline: var(--space-1);
-  border-bottom: 0;
-  font-size: var(--text-base);
-  white-space: nowrap;
-}
-
-/* A small phone still shows all three names whole. */
-@media (max-width: 389px) {
-  .socialFeedBar .socialSectionTabs a[href] { font-size: var(--text-sm); }
-}
-
-@media (min-width: 768px) {
-  .socialFeedBar .socialSectionTabs a[href] { padding-inline: var(--space-3); }
+.socialFeedBarSide:last-child {
+  justify-content: flex-end;
 }
 
 /* The row keeps its height while the stories arrive. */
