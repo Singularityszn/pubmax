@@ -52,12 +52,13 @@ import PlanManualStops from "@/components/plan/PlanManualStops";
 import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { PlanArrivedPub, PlanPaintedHold } from "@/components/plan/PlanPubReturn";
 import { Button } from "@/components/ui/button";
-import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
+import { eventStopBlock } from "@/components/plan/eventStopBlock";
 import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet";
 import PlanManualArrivalNotice from "@/components/plan/PlanManualArrivalNotice";
 import { planNewYearHoursNote } from "@/lib/planPresentation";
 import PlanWhen from "@/components/plan/PlanWhen";
 import { matchingEvent, matchingEventEnd } from "@/lib/planWhen";
+import { goesByTrain } from "@/components/plan/planWalkLeg";
 import { trackPlanStopAddition } from "@/lib/planAnalytics";
 import { planLockFailureText, serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
 import PlanNightForm, { PlanNightDescription } from "@/components/plan/PlanNightForm";
@@ -127,7 +128,6 @@ import { cleanNightContext, cleanNightContextPatch, inferNightContext, type Nigh
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { loadPlanVenueOptions, nationalStopKey } from "@/components/plan/loadPlanVenueOptions";
 import type { ZonePintIndex } from "@/lib/zones";
-import PlanDrinkSelect from "@/components/plan/PlanDrinkSelect";
 import { planBeerNamesChanged } from "@/lib/planPriceLimits";
 import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import {
@@ -223,8 +223,10 @@ import {
 // Tune details loads its own CSS.
 const PlanIntake = dynamic(() => import("@/components/plan/PlanIntake"), { loading: () => null });
 const PlanTimeSelect = dynamic(() => import("@/components/plan/PlanTimeSelect"), { loading: () => null });
+const PlanDrinkSelect = dynamic(() => import("@/components/plan/PlanDrinkSelect"), { loading: () => null });
 const PlanTemplateRow = dynamic(() => import("@/components/plan/PlanTemplateRow"), { loading: () => null });
 const PlanRouteStaleNotice = dynamic(() => import("@/components/plan/PlanRouteStaleNotice"), { loading: () => null });
+const PlanEventChoice = dynamic(() => import("@/components/plan/PlanEventChoice"), { loading: () => null });
 const PlanDryRoundLedger = dynamic(() => import("@/components/plan/PlanDryRoundLedger"), { ssr: false });
 
 type RouteRevision = string | number;
@@ -1002,7 +1004,7 @@ function keepsProvisionalComposerIntake(input: {
 }
 
 function composerSessionDraftForSave(
-  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "eventSchedule" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource" | "cityId">,
+  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "eventSchedule" | "trainCrawl" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource" | "cityId">,
   input: {
     provisionalStop: boolean;
     retainedPreview: ReturnType<typeof retainedComposerPreviewForSave>;
@@ -2335,6 +2337,7 @@ function PlanComposerForm({
     activityRef.current = "idle";
     setActivity("idle");
   };
+  const byTrain = ownCrawl && goesByTrain(recoveredDraft?.trainCrawl, stops);
   // Walk minutes the browser measured between stops, merged over the route's
   // life so a reorder re-times a leg the generator never walked.
   const [measured, setMeasured] = useState<MeasuredLegMinutes>(() => new Map());
@@ -2572,6 +2575,7 @@ function PlanComposerForm({
       ...(persistedCityId ? { cityId: persistedCityId } : {}),
       startTime,
       eventSchedule: matchingEvent(recoveredDraft, startTime, stops),
+      trainCrawl: recoveredDraft?.trainCrawl,
       conciergeQuery,
       stops,
       requestIntake: planIntake,
@@ -3820,7 +3824,7 @@ function PlanComposerForm({
         {building && drinkLabel ? <p><strong>Drink ·</strong> {drinkLabel}</p> : null}
         {creatorName ? <p>Shown on the invite as {creatorName}</p> : null}
       </div>
-      {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} eventEnd={matchingEventEnd(recoveredDraft, startTime, stops)} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
+      {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} eventEnd={matchingEventEnd(recoveredDraft, startTime, stops)} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} untimed={byTrain} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
       {hoursNote ? <p className="planComposer__contextNote planComposer__field--wide" role="status">{hoursNote}</p> : null}
     </>
   );
@@ -3900,6 +3904,7 @@ function PlanComposerForm({
         mapHref={buildCrawlMapHref(stripStops.map((stop) => stop.venueId), planContext)}
         variant="strip"
         drawKey={routeDrawKey ?? undefined}
+        orderOnly={byTrain}
         onLegs={onMeasuredLegs}
       />
   ) : null;
@@ -4046,7 +4051,7 @@ function PlanComposerForm({
           stops={stops}
           lockedFirstVenueId={manualMapArrival ? null : heldVenueId ?? planAnchor?.venueId}
           displayStops={priceStops} perHead={perHead?.amount}
-          venues={pricedVenues} areaCityId={nationalStops ? undefined : acceptedCityId} areaPricedCounts={areaPricedCounts} initialArea={night.area ?? builderArea} measured={measured}
+          venues={pricedVenues} areaCityId={nationalStops ? undefined : acceptedCityId} areaPricedCounts={areaPricedCounts} initialArea={night.area ?? builderArea} measured={measured} train={recoveredDraft?.trainCrawl}
           onChange={updateOwnStops}
           indexStatus={venueIndexStatus}
           onRetry={() => {

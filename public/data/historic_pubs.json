@@ -24,7 +24,8 @@
     "datePrecision": "year",
     "dateType": "founding",
     "dateLabel": "Founded 1520",
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1357505",
     "sourced": true
   },
   {
@@ -82,6 +83,7 @@
     "dateType": "construction",
     "dateLabel": "Built 18th century",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1260573",
     "sourced": true
   },
   {
@@ -105,6 +107,7 @@
     "dateType": "founding",
     "dateLabel": "Founded 18th century",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1290567",
     "sourced": true
   },
   {
@@ -134,6 +137,7 @@
     "dateType": "construction",
     "dateLabel": "Built 18th century",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1379274",
     "sourced": true
   },
   {
@@ -226,6 +230,7 @@
     "dateType": "construction",
     "dateLabel": "Built 1850",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1271397",
     "sourced": true
   },
   {
@@ -255,6 +260,7 @@
     "dateType": "construction",
     "dateLabel": "Built 1886",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1192681",
     "sourced": true
   },
   {
@@ -278,6 +284,7 @@
     "dateType": "construction",
     "dateLabel": "Built 1888",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1264595",
     "sourced": true
   },
   {
@@ -307,6 +314,7 @@
     "dateType": "construction",
     "dateLabel": "Built 1897",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1264051",
     "sourced": true
   },
   {
@@ -359,6 +367,7 @@
     "dateType": "construction",
     "dateLabel": "Built 1903",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1264458",
     "sourced": true
   },
   {
@@ -368,11 +377,11 @@
     "borough": "Westminster",
     "lat": 51.5113,
     "lng": -0.119747,
-    "hook": "The Lyceum Tavern at 354 Strand takes its name from the neighbouring Lyceum Theatre; a tavern has stood on the site since the 1840s and the present building dates from 1906. It is a Grade II listed pub.",
+    "hook": "The Lyceum Tavern at 354 Strand takes its name from the neighbouring Lyceum Theatre; a tavern has stood on the site since the 1840s and the present building dates from 1906.",
     "facts": [
       {
         "source": "seed",
-        "fact": "The Lyceum Tavern at 354 Strand takes its name from the neighbouring Lyceum Theatre; a tavern has stood on the site since the 1840s and the present building dates from 1906. It is a Grade II listed pub.",
+        "fact": "The Lyceum Tavern at 354 Strand takes its name from the neighbouring Lyceum Theatre; a tavern has stood on the site since the 1840s and the present building dates from 1906.",
         "sourceRef": "https://camra.org.uk/pubs/lyceum-tavern-london-128972"
       }
     ],
@@ -381,7 +390,7 @@
     "datePrecision": "year",
     "dateType": "construction",
     "dateLabel": "Built 1906",
-    "listed": "II",
+    "listed": null,
     "sourced": true
   },
   {
@@ -420,6 +429,7 @@
     "dateType": "construction",
     "dateLabel": "Built 1910",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1240781",
     "sourced": true
   },
   {
@@ -489,7 +499,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1066148",
     "sourced": true
   },
   {
@@ -512,7 +523,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1376546",
     "sourced": true
   },
   {
@@ -604,7 +616,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1358709",
     "sourced": true
   },
   {
@@ -650,7 +663,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1358380",
     "sourced": true
   },
   {
@@ -673,7 +687,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1065115",
     "sourced": true
   },
   {
@@ -696,7 +711,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1192979",
     "sourced": true
   },
   {
@@ -765,7 +781,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1065148",
     "sourced": true
   },
   {
@@ -788,7 +805,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1065584",
     "sourced": true
   },
   {
@@ -926,7 +944,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1378857",
     "sourced": true
   },
   {
@@ -1041,7 +1060,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1064410",
     "sourced": true
   },
   {
@@ -1064,7 +1084,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1079501",
     "sourced": true
   },
   {
@@ -1087,7 +1108,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1322124",
     "sourced": true
   },
   {
@@ -1110,7 +1132,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II*",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1080148",
     "sourced": true
   },
   {
@@ -1156,7 +1179,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1427230",
     "sourced": true
   },
   {
@@ -1202,7 +1226,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1066924",
     "sourced": true
   },
   {
@@ -1225,7 +1250,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1225769",
     "sourced": true
   },
   {
@@ -1248,7 +1274,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1116984",
     "sourced": true
   },
   {
@@ -1271,7 +1298,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1427801",
     "sourced": true
   },
   {
@@ -1317,7 +1345,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1357990",
     "sourced": true
   },
   {
@@ -1363,7 +1392,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II*",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1393600",
     "sourced": true
   },
   {
@@ -1386,7 +1416,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1188920",
     "sourced": true
   },
   {
@@ -1409,7 +1440,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1413050",
     "sourced": true
   },
   {
@@ -1501,7 +1533,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1052278",
     "sourced": true
   },
   {
@@ -1593,7 +1626,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1358664",
     "sourced": true
   },
   {
@@ -1616,7 +1650,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1219538",
     "sourced": true
   },
   {
@@ -1731,7 +1766,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1426296",
     "sourced": true
   },
   {
@@ -1754,7 +1790,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1079213",
     "sourced": true
   },
   {
@@ -1823,7 +1860,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1224373",
     "sourced": true
   },
   {
@@ -1869,7 +1907,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1079777",
     "sourced": true
   },
   {
@@ -1915,7 +1954,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1193734",
     "sourced": true
   },
   {
@@ -1938,7 +1978,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1253017",
     "sourced": true
   },
   {
@@ -2007,7 +2048,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1379102",
     "sourced": true
   },
   {
@@ -2030,7 +2072,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1358204",
     "sourced": true
   },
   {
@@ -2053,7 +2096,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1262397",
     "sourced": true
   },
   {
@@ -2076,7 +2120,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1079826",
     "sourced": true
   },
   {
@@ -2099,7 +2144,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1392791",
     "sourced": true
   },
   {
@@ -2122,7 +2168,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1079156",
     "sourced": true
   },
   {
@@ -2168,7 +2215,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1357683",
     "sourced": true
   },
   {
@@ -2191,7 +2239,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1190785",
     "sourced": true
   },
   {
@@ -2214,7 +2263,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1065264",
     "sourced": true
   },
   {
@@ -2237,7 +2287,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1265122",
     "sourced": true
   },
   {
@@ -2260,7 +2311,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II*",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1189443",
     "sourced": true
   },
   {
@@ -2352,7 +2404,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1224737",
     "sourced": true
   },
   {
@@ -2421,7 +2474,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II*",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1358692",
     "sourced": true
   },
   {
@@ -2467,7 +2521,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1184425",
     "sourced": true
   },
   {
@@ -2490,7 +2545,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1222798",
     "sourced": true
   },
   {
@@ -2513,7 +2569,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1330367",
     "sourced": true
   },
   {
@@ -2536,7 +2593,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1066336",
     "sourced": true
   },
   {
@@ -2628,7 +2686,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1286531",
     "sourced": true
   },
   {
@@ -2697,7 +2756,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1064198",
     "sourced": true
   },
   {
@@ -2789,7 +2849,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1381202",
     "sourced": true
   },
   {
@@ -2858,7 +2919,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1222426",
     "sourced": true
   },
   {
@@ -2904,7 +2966,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II*",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1378884",
     "sourced": true
   },
   {
@@ -2927,7 +2990,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II*",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1079170",
     "sourced": true
   },
   {
@@ -2950,7 +3014,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1096066",
     "sourced": true
   },
   {
@@ -2973,8 +3038,10 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
-    "sourced": true
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1299760",
+    "sourced": true,
+    "venueKind": "restaurant"
   },
   {
     "venueId": "venue-i60qoa",
@@ -2996,7 +3063,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1426984",
     "sourced": true
   },
   {
@@ -3042,7 +3110,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1065248",
     "sourced": true
   },
   {
@@ -3111,8 +3180,10 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
-    "sourced": true
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1358636",
+    "sourced": true,
+    "venueKind": "restaurant"
   },
   {
     "venueId": "venue-1nr9puc",
@@ -3226,7 +3297,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1385969",
     "sourced": true
   },
   {
@@ -3249,7 +3321,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1225644",
     "sourced": true
   },
   {
@@ -3296,6 +3369,7 @@
     "dateType": null,
     "dateLabel": null,
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1279661",
     "sourced": true
   },
   {
@@ -3318,7 +3392,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1079029",
     "sourced": true
   },
   {
@@ -3341,7 +3416,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1191297",
     "sourced": true
   },
   {
@@ -3364,7 +3440,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1065502",
     "sourced": true
   },
   {
@@ -3387,7 +3464,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1322062",
     "sourced": true
   },
   {
@@ -3410,7 +3488,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1261429",
     "sourced": true
   },
   {
@@ -3433,7 +3512,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1213696",
     "sourced": true
   },
   {
@@ -3479,7 +3559,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1285707",
     "sourced": true
   },
   {
@@ -3525,7 +3606,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II*",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1079594",
     "sourced": true
   },
   {
@@ -3571,7 +3653,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1065204",
     "sourced": true
   },
   {
@@ -3778,7 +3861,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1428416",
     "sourced": true
   },
   {
@@ -3801,7 +3885,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1379240",
     "sourced": true
   },
   {
@@ -4008,7 +4093,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1065039",
     "sourced": true
   },
   {
@@ -4031,7 +4117,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1293693",
     "sourced": true
   },
   {
@@ -4077,7 +4164,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1358124",
     "sourced": true
   },
   {
@@ -4102,6 +4190,7 @@
     "dateType": "associated_event",
     "dateLabel": "Linked to 1701",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1242395",
     "sourced": true
   },
   {
@@ -4124,7 +4213,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1064623",
     "sourced": true
   },
   {
@@ -4147,7 +4237,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1267696",
     "sourced": true
   },
   {
@@ -4170,7 +4261,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1431970",
     "sourced": true
   },
   {
@@ -4216,7 +4308,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1061360",
     "sourced": true
   },
   {
@@ -4241,6 +4334,7 @@
     "dateType": null,
     "dateLabel": null,
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1235282",
     "sourced": true
   },
   {
@@ -4332,7 +4426,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1375684",
     "sourced": true
   },
   {
@@ -4567,7 +4662,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1268490",
     "sourced": true
   },
   {
@@ -4659,7 +4755,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1322190",
     "sourced": true
   },
   {
@@ -4683,6 +4780,7 @@
     "dateType": null,
     "dateLabel": null,
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1379053",
     "sourced": true
   },
   {
@@ -4728,7 +4826,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II*",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1357394",
     "sourced": true
   },
   {
@@ -4751,7 +4850,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1263519",
     "sourced": true
   },
   {
@@ -4866,7 +4966,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "I",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1378357",
     "sourced": true
   },
   {
@@ -4889,7 +4990,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1240090",
     "sourced": true
   },
   {
@@ -4958,7 +5060,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1225932",
     "sourced": true
   },
   {
@@ -5004,7 +5107,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II*",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1064735",
     "sourced": true
   },
   {
@@ -5050,7 +5154,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1379875",
     "sourced": true
   },
   {
@@ -5073,7 +5178,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1408530",
     "sourced": true
   },
   {
@@ -5119,7 +5225,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1252344",
     "sourced": true
   },
   {
@@ -5147,7 +5254,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1379276",
     "sourced": true
   },
   {
@@ -5193,7 +5301,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1065149",
     "sourced": true
   },
   {
@@ -5285,7 +5394,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1080827",
     "sourced": true
   },
   {
@@ -5308,7 +5418,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1064658",
     "sourced": true
   },
   {
@@ -5331,7 +5442,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1322071",
     "sourced": true
   },
   {
@@ -5354,7 +5466,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1064387",
     "sourced": true
   },
   {
@@ -5377,7 +5490,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1195587",
     "sourced": true
   },
   {
@@ -5400,7 +5514,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1061361",
     "sourced": true
   },
   {
@@ -5423,7 +5538,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1267004",
     "sourced": true
   },
   {
@@ -5446,7 +5562,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1359197",
     "sourced": true
   },
   {
@@ -5492,7 +5609,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1427142",
     "sourced": true
   },
   {
@@ -5584,7 +5702,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II*",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1066328",
     "sourced": true
   },
   {
@@ -5607,7 +5726,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1268142",
     "sourced": true
   },
   {
@@ -5653,7 +5773,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1342072",
     "sourced": true
   },
   {
@@ -5676,7 +5797,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1079967",
     "sourced": true
   },
   {
@@ -5699,7 +5821,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1064234",
     "sourced": true
   },
   {
@@ -5722,7 +5845,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II*",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1358865",
     "sourced": true
   },
   {
@@ -5745,7 +5869,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1244097",
     "sourced": true
   },
   {
@@ -5791,7 +5916,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1192980",
     "sourced": true
   },
   {
@@ -5861,7 +5987,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1064863",
     "sourced": true
   },
   {
@@ -5907,7 +6034,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1357183",
     "sourced": true
   },
   {
@@ -6004,7 +6132,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1223459",
     "sourced": true
   },
   {
@@ -6027,7 +6156,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1251734",
     "sourced": true
   },
   {
@@ -6051,7 +6181,8 @@
     "dateType": null,
     "dateLabel": null,
     "listed": null,
-    "sourced": true
+    "sourced": true,
+    "venueKind": "restaurant"
   },
   {
     "venueId": "venue-ynhgke",
@@ -6073,7 +6204,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1066160",
     "sourced": true
   },
   {
@@ -6096,7 +6228,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1273925",
     "sourced": true
   },
   {
@@ -6119,7 +6252,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1078300",
     "sourced": true
   },
   {
@@ -6142,7 +6276,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1250279",
     "sourced": true
   },
   {
@@ -6165,7 +6300,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1079538",
     "sourced": true
   },
   {
@@ -6188,7 +6324,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1251180",
     "sourced": true
   },
   {
@@ -6234,7 +6371,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1065804",
     "sourced": true
   },
   {
@@ -6257,7 +6395,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1078950",
     "sourced": true
   },
   {
@@ -6280,7 +6419,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1223568",
     "sourced": true
   },
   {
@@ -6349,7 +6489,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1379166",
     "sourced": true
   },
   {
@@ -6441,7 +6582,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1184658",
     "sourced": true
   },
   {
@@ -6464,7 +6606,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1350348",
     "sourced": true
   },
   {
@@ -6510,7 +6653,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1393696",
     "sourced": true
   },
   {
@@ -6579,7 +6723,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1064662",
     "sourced": true
   },
   {
@@ -6609,6 +6754,7 @@
     "dateType": "associated_event",
     "dateLabel": "Listed 1977",
     "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1192621",
     "sourced": true
   },
   {
@@ -6631,7 +6777,8 @@
     "datePrecision": null,
     "dateType": null,
     "dateLabel": null,
-    "listed": null,
+    "listed": "II",
+    "listedRef": "https://historicengland.org.uk/listing/the-list/list-entry/1078281",
     "sourced": true
   },
   {

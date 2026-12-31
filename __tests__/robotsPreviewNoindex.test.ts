@@ -44,7 +44,7 @@ function ruleList(
 
 describe("search crawlers use the public/private policy", () => {
   const searchAgents = ["Googlebot", "Bingbot", "DuckDuckBot", "facebookexternalhit",
-    "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Claude-SearchBot", "Claude-User", "meta-webindexer", "Applebot"];
+    "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Claude-SearchBot", "Claude-User", "meta-webindexer", "Applebot", "Google-Extended"];
   const publicPaths = ["/", "/sitemap.xml", "/llms-full.txt", "/about", "/map", "/crawls", "/historic", "/tonight", "/plan", "/pint-index", "/bar-tab/venue-eltcmh", "/ledger/venue-eltcmh", "/board/venue-eltcmh"];
   // Shared links: readable for their preview, and noindex on the page itself.
   const sharedLinks = ["/rounds/BCDFGH", "/rounds/opengraph-image", "/invite/shared-token"];
@@ -53,7 +53,7 @@ describe("search crawlers use the public/private policy", () => {
   it("refuses AI and bulk collection while keeping the permission notice readable", () => {
     vi.stubEnv("VERCEL_ENV", "production");
     const parsed = parseRobotsTxt(resolveRobots(robots()));
-    for (const agent of ["meta-externalagent", "Amazonbot", "GPTBot", "Google-Extended", "Applebot-Extended", "ClaudeBot", "AhrefsBot"]) {
+    for (const agent of ["meta-externalagent", "Amazonbot", "GPTBot", "Applebot-Extended", "ClaudeBot", "AhrefsBot"]) {
       const group = parsed.groups.get(agent.toLowerCase()) ?? parsed.groups.get("*")!;
       const rules = { groups: new Map([["*", group]]), sitemaps: parsed.sitemaps };
       for (const path of ["/", "/map", "/llms-full.txt", "/data/uk_base/manifest.json", "/api/home-card"]) {

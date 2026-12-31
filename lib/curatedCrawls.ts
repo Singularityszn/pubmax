@@ -79,7 +79,7 @@ export const curatedCrawls: CuratedCrawl[] = [
     id: "fleet-street-writers",
     name: "Fleet Street & the Writers",
     blurb:
-      "Six pubs from the Strand to Fleet Street, where the newspapers used to be.",
+      "Five pubs from the Strand to Fleet Street, where the newspapers used to be.",
     crawlStyle: "writerTrail",
     // Walkable west→east along the Strand and Fleet St, WC2/EC4.
     venueIds: [
@@ -88,7 +88,6 @@ export const curatedCrawls: CuratedCrawl[] = [
       "venue-11n82fd", // The Seven Stars — 53 Carey St
       "venue-lrlyh8", // The Old Bank of England — 194 Fleet St
       "venue-1sx1vco", // Ye Olde Cock Tavern — 22 Fleet Street
-      "venue-1r447i7", // The Tipperary — 66 Fleet St
     ],
     startLandmarkId: "somerset-house",
     placeStoryBandId: "fleet-street-writers",

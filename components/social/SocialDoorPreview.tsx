@@ -1,7 +1,7 @@
 import { BOARD_EARN_RULES } from "@/lib/points";
 
-// The three tabs a member sees, in their order (SocialSectionTabs).
-const TABS = [
+// What a member gets on Social.
+const PARTS = [
   { name: "Feed", line: "Posts and photos" },
   { name: "My list", line: "Ranked and saved pubs" },
   { name: "Leaderboard", line: "Points and rankings" },
@@ -15,11 +15,11 @@ const EARN_LABELS: Record<(typeof BOARD_EARN_RULES)[number]["key"], string> = {
   district: "Log every pub we list in a postcode",
 };
 
-/** What each Social tab holds. It shows no person, post or pub. */
+/** What each part of Social holds. It shows no person, post or pub. */
 export default function SocialDoorPreview() {
   return (
     <ul className="socialGatePreview">
-      {TABS.map(({ name, line }) => (
+      {PARTS.map(({ name, line }) => (
         <li key={name}>
           <strong>{name}</strong>
           <span>{line}</span>

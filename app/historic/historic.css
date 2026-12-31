@@ -224,6 +224,12 @@
   font-size: var(--text-sm);
 }
 
+.historicEntryPint {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
 /* The cited sentence, whole. Hooks run from a few words to five lines, so
    nothing is clipped and nothing needs a "Show more". */
 .historicHook {
@@ -328,6 +334,7 @@
 }
 
 .historicPaneLead a,
+.historicPaneFigures a,
 .historicPaneOldest a {
   color: var(--color-text);
   font-weight: 600;
@@ -338,12 +345,14 @@
 
 @media (hover: hover) and (pointer: fine) {
   .historicPaneLead a:hover,
+  .historicPaneFigures a:hover,
   .historicPaneOldest a:hover {
     text-decoration-color: currentColor;
   }
 }
 
 .historicPaneLead a:focus-visible,
+.historicPaneFigures a:focus-visible,
 .historicPaneOldest a:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;

@@ -12,4 +12,12 @@ describe("the public discovery metadata", () => {
     const sorted = await historicMetadata({ searchParams: Promise.resolve({ page: "2", sort: "az" }) });
     expect(sorted.alternates?.canonical).toBe("/historic");
   });
+
+  it("gives the listed pubs their own title and address", async () => {
+    const listed = await historicMetadata({ searchParams: Promise.resolve({ listed: "1", page: "2" }) });
+    expect(listed.title).toBe("Listed pubs in London, page 2");
+    expect(listed.alternates?.canonical).toBe("/historic?listed=1&page=2");
+    const narrowed = await historicMetadata({ searchParams: Promise.resolve({ listed: "1", borough: "Camden" }) });
+    expect(narrowed.alternates?.canonical).toBe("/historic?listed=1");
+  });
 });

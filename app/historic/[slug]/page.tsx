@@ -18,13 +18,12 @@ import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { BRAND_NAME } from "@/lib/brandNaming";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
-import { getPricedVenues, getVenuePriceDataset } from "@/lib/venuePriceIndex";
+import { getVenuePriceDataset } from "@/lib/venuePriceIndex";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { londonDayKey } from "@/lib/londonHour";
 import { isCurrentVenueRow } from "@/lib/priceRowEligibility.mjs";
 import { stableVenueIdFromKey, venueGroupingKey } from "@/lib/venues";
-import { readPublishedPubPrice } from "@/lib/publishedPubPrice.server";
-import { heldPubPrices } from "@/lib/pubSentPrices.server";
+import { historicListedPint } from "@/lib/historicListedPint.server";
 import { signFoundingYear } from "@/lib/wildPubSign";
 import HistoricPubDetail from "./HistoricPubDetail";
 
@@ -165,16 +164,6 @@ function historicPubJsonLd(pub: HistoricPub) {
       : {}),
     ...(identityRefs.length === 1 ? { sameAs: identityRefs } : {}),
   };
-}
-
-// Only a successful read can say that no price has been logged.
-async function historicListedPint(pub: HistoricPub) {
-  if (!pub.venueId || pub.venueStatus) return undefined;
-  const venue = (await getPricedVenues().catch(() => [])).find((row) => row.id === pub.venueId);
-  if (!venue || venue.retired) return undefined;
-  const { prices, publishedPrice } = await readPublishedPubPrice(venue, await heldPubPrices(venue.id).catch(() => []));
-  if (prices.status === "unavailable") return undefined;
-  return publishedPrice.publishedPint;
 }
 
 async function historicMeetupPub(site: HistoricPub) {

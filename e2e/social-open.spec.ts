@@ -168,9 +168,6 @@ test.describe("social open dress rehearsal", () => {
     await expect(page.getByText("Handle available.")).toBeVisible();
     await page.getByRole("button", { name: "Claim handle" }).click();
 
-    const feed = page.getByRole("link", { name: "Feed", exact: true });
-    await expect(feed).toBeVisible();
-    await expect(feed).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeEnabled();
   });
 

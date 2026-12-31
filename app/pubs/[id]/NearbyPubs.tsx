@@ -20,7 +20,7 @@ import { readVenuePintDisplays, type VenuePintDisplay } from "@/lib/venuePintDis
 import type { Venue } from "@/lib/venues";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
-import { withinWait } from "./withinWait";
+import { withinWait } from "@/lib/withinWait";
 
 export type NearbyPub = { slim: SlimVenue; metres: number; priceGbp?: number; savingGbp?: number };
 

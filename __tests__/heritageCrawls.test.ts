@@ -26,7 +26,7 @@ function fact(text: string) {
   return { source: "wikipedia" as const, fact: text, sourceRef: "https://en.wikipedia.org/wiki/Test" };
 }
 
-// A fixture engineered so all three themes qualify (>= 3 routable stops each),
+// A fixture engineered so both themes qualify (>= 3 routable stops each),
 // with a couple of deliberately unroutable rows that must be excluded.
 const FIXTURE: HistoricPub[] = [
   // Oldest + riverside (wharf in hook) + listed II*
