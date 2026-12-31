@@ -62,8 +62,10 @@ it("keeps the six year-end Guinness reports separate from the Dungannon page rea
       london: venueId === "venue-uk-w326328749", priceSource: readOnly ? null : "crowdsourced",
       servingSize: "Pint", originalServing: null, sizeBasis: "user-default-pint", assumedPint: true,
     })]);
-    expect(branch[0].dateBasis).toBe(readOnly ? "read" : undefined);
-    expect(isReviewedGapRead(branch[0])).toBe(readOnly);
+    const [report] = branch;
+    if (!report) throw new Error(`Missing Guinness report for ${venueId}`);
+    expect(report.dateBasis).toBe(readOnly ? "read" : undefined);
+    expect(isReviewedGapRead(report)).toBe(readOnly);
     expect(Date.parse(observedAt)).toBeLessThanOrEqual(Date.parse(gaps.readAt));
   }
 });
