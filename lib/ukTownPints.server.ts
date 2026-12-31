@@ -4,7 +4,14 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import { CITIES, type CityId } from "@/lib/cities";
-import { buildCityPintLanding, cityLandingRoute, type CityPintLanding } from "@/lib/cityPintLanding";
+import {
+  buildCityPintLanding,
+  cityLandingRoute,
+  listCityDrinkLandings,
+  type CityDrinkLanding,
+  type CityPintLanding,
+} from "@/lib/cityPintLanding";
+import { loadCityDrinkLanding } from "@/lib/cityPintLanding.server";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { londonDayKey } from "@/lib/londonHour";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
@@ -16,6 +23,7 @@ import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 type TownPage = {
   town: CityPintLanding;
+  drinks: CityDrinkLanding[];
   mapHref: ReturnType<typeof ukPlaceMapUrl>;
   nearby: TownPints["nearby"];
   directory: { id: string; name: string; address?: string }[];
@@ -43,7 +51,7 @@ function townPage({ slug, name, lat, lng, nearby, pubs }: TownPints, now: number
   const firstDay = regionalWindowFirstDay(now, REGIONAL_PRICE_WINDOW_DAYS);
   const open = pubs.filter(({ id, observedOn }) => observedOn <= today && !isVerifiedClosedVenue(id))
     .map((pub) => ({ ...pub, address: pub.address ? readableVenueAddress(pub.address) : undefined }));
-  const town = buildCityPintLanding({
+  const priced = {
     cityId: slug,
     cityName: name,
     pubs: open.filter(({ observedOn }) => observedOn >= firstDay).map((pub) => ({
@@ -54,11 +62,13 @@ function townPage({ slug, name, lat, lng, nearby, pubs }: TownPints, now: number
       latitude: pub.lat,
       longitude: pub.lng,
       pint: { priceGbp: pub.priceGbp, pintName: pub.drink, observedOn: pub.observedOn },
-      pintRows: [],
+      beers: pub.beers ?? {},
     })),
-  });
+  };
+  const town = buildCityPintLanding(priced);
   return town && {
     town,
+    drinks: listCityDrinkLandings(priced, now, firstDay, "town-drink"),
     mapHref: ukPlaceMapUrl({ name, lat, lng }),
     nearby,
     directory: open.map((pub) => ({ id: pub.id, name: pub.name, address: pub.address })),
@@ -107,6 +117,12 @@ function loadTowns(now: number): Promise<Towns> {
 /** Every UK and Irish town page above the floor today, by its address segment. A failed read throws and is asked again. */
 export async function loadTownPages(now: number = Date.now()): Promise<ReadonlyMap<string, TownPage>> {
   return (await loadTowns(now)).pages;
+}
+
+/** One beer's page in a UK or Irish town or a map city, or null where neither publishes it. */
+export async function loadPlaceDrinkLanding(place: string, brandSlug: string): Promise<CityDrinkLanding | null> {
+  const town = (await loadTownPages()).get(place);
+  return town ? town.drinks.find((page) => page.brandSlug === brandSlug) ?? null : loadCityDrinkLanding(place, brandSlug);
 }
 
 /** The /places guide that lists this pub, or null where no guide does. */

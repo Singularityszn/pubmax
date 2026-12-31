@@ -7,20 +7,22 @@ import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import { bundleHuntPints, type HuntPlaceResolver } from "@/lib/cheapestHunt";
+import { bundleHuntPints, huntPriceIsCorroborated, type HuntPlaceResolver } from "@/lib/cheapestHunt";
 import { CITIES, enabledCityContainingPoint, parseCityId, type CityId } from "@/lib/cities";
 import { IE_BASE_ID_PREFIX, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { pubBeerPrices } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { isPintServingField } from "@/lib/comparablePint.mjs";
 import { iePriceBundleReader } from "@/lib/iePriceBundle.server";
 import { PRICED_LANDING_PUBLICATION_FLOORS } from "@/lib/pricedLanding";
 import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
+import { runtimePintBundleRows } from "@/lib/runtimeBundlePrices";
 import { ukBaseIdFor } from "@/lib/ukBasePubs";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
 import { UK_OSM_PUBS_FILE } from "@/lib/ukOsmPubsFile.mjs";
 import { UK_PLACE_INDEX_FILE } from "@/lib/ukPlaceIndexFile.mjs";
 import { parseUkPlaceIndex } from "@/lib/ukPlaceSearch";
-import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows, BUNDLE_DEFAULT_CATEGORY, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import {
   groupTownPints,
@@ -49,7 +51,7 @@ function venueIdForOsm(osmId: string, irish: boolean): string {
 }
 
 /** Listed pints that state a pint, at open pubs outside every map city, under the "cheapest" rules. */
-async function nationalPints(records: ReadonlyMap<string, OsmPub>) {
+async function nationalPints(records: ReadonlyMap<string, OsmPub>, now: number) {
   const [bundle, irish, catalog] = [await ukPriceBundleRowsByVenue(), await iePriceBundleReader(), getUkNationalPubCatalog()];
   if (bundle.status === "unavailable" || irish.status !== "ready" || catalog.status !== "ready") throw new Error("town pints: a price read is unavailable");
   const pubs = new Map(catalog.pubs.map((pub) => [pub.id, pub]));
@@ -72,10 +74,25 @@ async function nationalPints(records: ReadonlyMap<string, OsmPub>) {
       (isPintServingField(row.servingSize) || isPintServingField(row.drinkLabel)));
     if (!pub || !statesPint) return [];
     const record = records.get(pub.id);
+    const stated = runtimePintBundleRows(authoritativeBundleRows(byVenue.get(pub.id) ?? [])).filter((row) =>
+      row.category === BUNDLE_DEFAULT_CATEGORY && row.standing === "listed" &&
+      (isPintServingField(row.servingSize) || isPintServingField(row.drinkLabel)) &&
+      huntPriceIsCorroborated({ lane: "uk-bundle", sourceUrl: row.sourceUrl, pub: { name: pub.name, placeName: "", address: pub.address } }));
     return [{
       id: pub.id, name: pub.name, address: pub.address, locality: record?.locality?.trim() || null, postcode: record?.postcode ?? null,
       lat: pub.lat, lng: pub.lng, priceGbp: pint.priceGbp, drink: pint.drinkLabel ?? null, observedOn: pint.observedOn,
+      beers: pubBeerPrices(stated, now),
     }];
+  });
+}
+
+/** Keeps the beers enough of these pubs list to fill a page. */
+function withPageBeers(pubs: readonly TownPint[]): TownPint[] {
+  const counts = new Map<string, number>();
+  for (const beer of pubs.flatMap(({ beers }) => Object.keys(beers ?? {}))) counts.set(beer, (counts.get(beer) ?? 0) + 1);
+  return pubs.map(({ beers, ...pub }) => {
+    const kept = Object.entries(beers ?? {}).filter(([beer]) => counts.get(beer)! >= PRICED_LANDING_PUBLICATION_FLOORS["town-drink"]);
+    return kept.length > 0 ? { ...pub, beers: Object.fromEntries(kept) } : pub;
   });
 }
 
@@ -87,7 +104,7 @@ export async function buildUkTownPints(now = Date.now()): Promise<{ towns: TownP
   const pints = await nationalPints(new Map([
     ...osmFile.pubs.map((pub) => [venueIdForOsm(pub.osmId, false), pub] as const),
     ...irishOsmFile.pubs.map((pub) => [venueIdForOsm(pub.osmId, true), pub] as const),
-  ]));
+  ]), now);
   const firstDay = regionalWindowFirstDay(now, REGIONAL_PRICE_WINDOW_DAYS);
   const passing = groupTownPints(parseUkPlaceIndex(placeFile), [...osmFile.pubs, ...irishOsmFile.pubs], pints)
     // The map answers a point inside a map city as that city.
@@ -108,7 +125,7 @@ export async function buildUkTownPints(now = Date.now()): Promise<{ towns: TownP
     if (slugs.has(slug) || parseCityId(slug)) throw new Error(`town pints: two places share /places/${slug}`);
     slugs.add(slug);
     pubs.sort((a, b) => a.priceGbp - b.priceGbp || a.name.localeCompare(b.name, "en-GB") || a.id.localeCompare(b.id));
-    return { slug, name: town.name, lat: town.lat, lng: town.lng, pubs };
+    return { slug, name: town.name, lat: town.lat, lng: town.lng, pubs: withPageBeers(pubs) };
   });
   const guides = [
     ...published,
