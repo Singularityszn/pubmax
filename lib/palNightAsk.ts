@@ -6,10 +6,10 @@ export const PAL_ASK_LIMIT = 500;
 
 /** Parts of a night to build the ask from. Each is a whole sentence, so any mix reads as one message. */
 export const PAL_NIGHT_STARTERS = [
-  { label: "Three pubs", line: "Plan three pubs with short walks." },
-  { label: "For four", line: "There are four of us." },
-  { label: "Quiet", line: "Somewhere quiet enough to talk." },
-  { label: "Food too", line: "We want food." },
+  { label: "Three pubs", picture: "🚶", line: "Plan three pubs with short walks." },
+  { label: "For four", picture: "👥", line: "There are four of us." },
+  { label: "Quiet", picture: "🌿", line: "Somewhere quiet enough to talk." },
+  { label: "Food too", picture: "🍔", line: "We want food." },
 ] as const;
 
 const USUAL_KINDS: ReadonlySet<PubPalMemoryKind> = new Set([

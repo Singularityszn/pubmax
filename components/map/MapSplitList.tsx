@@ -15,6 +15,7 @@ import type * as maplibregl from "maplibre-gl";
 
 import type { CoffeePilotListRow } from "@/lib/coffeePilot";
 
+import { venueListPicture } from "./venueListPicture";
 import PriceBadge from "@/components/PriceBadge";
 import CheaperNowList, { CheaperNowMark } from "@/components/map/CheaperNowList";
 import MapPriceAreas, { useMapPriceAreas } from "@/components/map/MapPriceAreas";
@@ -659,7 +660,10 @@ export default function MapSplitList({
                   }}
                 >
                   <span className="mapSplitListRowMain">
-                    <span className="mapSplitListRowName">{row.name}</span>
+                    <span>
+                      <span aria-hidden="true">{venueListPicture(row.group === "venue" ? row.venue?.kind : row.group === "base" ? "pub" : row.group, row.price?.drinkCategory, row.price?.anchor?.label)} </span>
+                      <span className="mapSplitListRowName">{row.name}</span>
+                    </span>
                     {row.group === "venue" ? <CheaperNowMark signals={venueSignals} venueId={row.id} /> : null}
                     {facts.length > 0 ? (
                       <span className="mapSplitListRowFacts">{facts.join(" · ")}</span>

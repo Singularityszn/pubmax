@@ -113,13 +113,17 @@ describe("the list beside the map, at desktop width", () => {
     const bar = { ...venue("bar-lens", "Bar", 4), kind: "bar" as const,
       anchorLabel: "House cocktail", anchorObservedAt: "2026-07-26",
       anchorSourceUrl: "https://example.com/menu" };
-    render({ visibleVenues: [bar], filteredVenues: [bar], lensNoun: "Wine", lensPrices: new Map([
+    const pubs = [bar, venue("without-wine", "Pub without a wine price", 4)];
+    render({ visibleVenues: pubs, filteredVenues: pubs, lensNoun: "Wine", lensPrices: new Map([
       [bar.id, { venueId: bar.id, category: "wine", categoryLabel: "House wine", priceGbp: 6.4,
         observedAt: "2026-10-28", source: "community" }],
     ]) });
-    const row = rows()[0]!;
+    const row = rows().find((item) => item.textContent?.includes("House wine"))!;
+    const other = rows().find((item) => item.textContent?.includes("Pub without a wine price"))!;
+    expect(other.querySelector('.mapSplitListRowMain [aria-hidden="true"]')?.textContent?.trim()).toBe("📍");
     expect(row.textContent).toContain("£6.40");
     expect(row.textContent).toContain("House wine");
+    expect(row.querySelector('.mapSplitListRowMain [aria-hidden="true"]')?.textContent?.trim()).toBe("🍷");
     expect(row.textContent).not.toContain("House cocktail");
     expect(row.textContent).not.toContain("example.com");
   });

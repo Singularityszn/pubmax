@@ -55,6 +55,9 @@ import "./vibes.css";
 export type InitialVibesListings = { hostEnabled?: boolean; whatsOn: LoadWhatsOnResult | null; out: TonightOutAnswer; renderedAt: number };
 const LABELS = { deal: "Offers", crawls: "Pub crawls", quiz: "Pub quiz", music: "Live music", sport: "Sport", christmas: "Christmas", event: "Events" };
 type Category = keyof typeof LABELS;
+const PICTURES: Record<Category, string> = {
+  deal: "🏷️", crawls: "🚶", quiz: "📝", music: "🎶", sport: "⚽", christmas: "🎄", event: "📅",
+};
 const PICKS_SHOWN = 12;
 // Reserve only the visible part of a cold finder, including when it resolves empty or fails.
 function holdOfferSpace(slot: HTMLDivElement | null) {
@@ -350,11 +353,11 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
             }}>
             {retainedFields}
             <Chip type="submit" variant="category" aria-pressed={active === null}>All</Chip>
-            <Chip variant="category" popoverTarget="vibes-filter" aria-label={tag ? `Vibe: ${OPEN_CRAWL_TAG_LABELS[tag]}` : "Vibe"}>{tag ? "Vibe (1)" : "Vibe"} <ChevronDown size={14} aria-hidden="true" /></Chip>
-            <Chip variant="category" aria-pressed={joinable} onClick={onJoinable}>Open to join</Chip>
+            <Chip variant="category" popoverTarget="vibes-filter" aria-label={tag ? `Vibe: ${OPEN_CRAWL_TAG_LABELS[tag]}` : "Vibe"}><span aria-hidden="true">🎭</span>{tag ? "Vibe (1)" : "Vibe"} <ChevronDown size={14} aria-hidden="true" /></Chip>
+            <Chip variant="category" aria-pressed={joinable} onClick={onJoinable}><span aria-hidden="true">👥</span>Open to join</Chip>
             {categories.map((kind) => kind === "deal"
-              ? <Chip variant="category" key={kind} type="submit" name="view" value="offers" onPointerDown={warmOffers} aria-pressed={active === kind}>{LABELS[kind]}</Chip>
-              : <Chip variant="category" key={kind} aria-pressed={active === kind} onClick={() => onSelect(kind)}>{LABELS[kind]}</Chip>)}
+              ? <Chip variant="category" key={kind} type="submit" name="view" value="offers" onPointerDown={warmOffers} aria-pressed={active === kind}><span aria-hidden="true">{PICTURES[kind]}</span>{LABELS[kind]}</Chip>
+              : <Chip variant="category" key={kind} aria-pressed={active === kind} onClick={() => onSelect(kind)}><span aria-hidden="true">{PICTURES[kind]}</span>{LABELS[kind]}</Chip>)}
           </form> : null}
           <div id="vibes-filter" className="vibesFilterPopover" popover="auto" role="dialog" aria-label="Vibe"><div className="vibesFilterHead"><h3>Vibe</h3><Button variant="ghost" popoverTarget="vibes-filter" popoverTargetAction="hide">Close</Button></div><OpenCrawlTagFilter value={tag} onChange={(value) => { onTag(value); document.getElementById("vibes-filter")?.hidePopover(); }} /></div>
           {active === "deal" ? <>

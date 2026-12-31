@@ -11,6 +11,8 @@
   color: var(--color-text-muted);
 }
 
+.mapVenuePicture { font-size: 28px; line-height: 1; }
+
 .mapVenueThumbnail .venueImage {
   display: grid;
   place-items: center;

@@ -53,9 +53,9 @@ export type PlanEntryStarter = {
  * to type. Two pub nights and one Culture Crawl, in one row, all from the closed
  * sets (the full lists still serve `?occasion=` links and Tonight).
  */
-const DESCRIBE_FIRST_SHOWN_EXAMPLES: readonly { key: string; label: string; query: string; culture: boolean }[] = [
-  ...DESCRIBE_FIRST_CHIPS.slice(0, 2).map((query) => ({ key: query, label: query, query, culture: false })),
-  ...CULTURE_CRAWL_CHIPS.slice(0, 1).map((chip) => ({ key: chip.id, label: chip.label, query: chip.query, culture: true })),
+const DESCRIBE_FIRST_SHOWN_EXAMPLES: readonly { key: string; label: string; query: string; picture: string; culture: boolean }[] = [
+  ...DESCRIBE_FIRST_CHIPS.slice(0, 2).map((query, index) => ({ key: query, label: query, query, picture: index === 0 ? "🌿" : "🍺", culture: false })),
+  ...CULTURE_CRAWL_CHIPS.slice(0, 1).map((chip) => ({ key: chip.id, label: chip.label, query: chip.query, picture: "🎨", culture: true })),
 ];
 
 // The remembered area is read from this device's storage, which the server
@@ -405,7 +405,7 @@ export default function PlanDescribeFirst({
                 setDryRound((on) => !on);
               }}
             >
-              {DRY_ROUND_LABEL}
+              <span aria-hidden="true">🥤</span>{DRY_ROUND_LABEL}
             </Chip>
             <p id="plan-describe-first-dry-note" className="planDescribeFirst__budgetNote">{DRY_ROUND_NOTE}</p>
           </div>
@@ -436,7 +436,7 @@ export default function PlanDescribeFirst({
                 aria-disabled={ready ? undefined : true}
                 onClick={() => submitChip(example.query)}
               >
-                {example.label}
+                <span aria-hidden="true">{example.picture}</span> {example.label}
               </button>
             ))}
           </div>

@@ -10,14 +10,17 @@ const MapVenueArtwork = lazy(() => import("./MapVenueArtwork").catch(() => ({
   default: () => <MapPin size={20} />,
 })));
 
-export default function MapVenueThumbnail({ name, venueId }: { name: string; venueId?: string }) {
+export default function MapVenueThumbnail({ name, venueId, picture }: { name: string; venueId?: string; picture?: string }) {
   const slot = useRef<HTMLSpanElement>(null);
   const imageUrl = useVisibleVenuePhoto(slot, venueId && !isRecordlessMapSelection(venueId) ? venueId : undefined);
+  const placeholder = picture ? <span className="mapVenuePicture">{picture}</span> : undefined;
   return (
     <span ref={slot} className="mapVenueThumbnail" aria-hidden="true">
-      <Suspense fallback={<MapPin size={20} />}>
-        <MapVenueArtwork name={name} imageUrl={imageUrl} />
-      </Suspense>
+      {placeholder && !imageUrl ? placeholder : (
+        <Suspense fallback={placeholder ?? <MapPin size={20} />}>
+          <MapVenueArtwork name={name} imageUrl={imageUrl} placeholder={placeholder} />
+        </Suspense>
+      )}
     </span>
   );
 }

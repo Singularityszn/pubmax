@@ -1629,7 +1629,7 @@ describe("the Plan result", () => {
     window.history.replaceState({}, "", `/plan${search ?? ""}`);
     await mountComposer();
     for (const label of chips) {
-      await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === label)!.click());
+      await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.lastChild?.textContent?.trim() === label)!.click());
     }
     if (selected) {
       await act(async () => [...document.querySelectorAll<HTMLButtonElement>('[aria-label="Number of stops"] button')].find((button) => button.textContent?.trim() === "5")!.click());
@@ -2737,7 +2737,7 @@ describe("automatic First pint generation", () => {
     await mountComposer();
     await act(async () => {
       [...document.querySelectorAll<HTMLButtonElement>("button")]
-        .find((button) => button.textContent === "Quiet in Clapham for 4, not pricey")!.click();
+        .find((button) => button.lastChild?.textContent?.trim() === "Quiet in Clapham for 4, not pricey")!.click();
     });
     await settle();
     await act(async () => {
