@@ -59,6 +59,25 @@ function freshMondaySchedule(): PlanOpeningSchedule {
 }
 
 describe("selectGroundedPlanRoute", () => {
+  it("keeps a requested activity and the whole walk inside the limit, including swaps", () => {
+    const pubs = [candidate("pool"), candidate("a"), candidate("b"), candidate("c", { score: 9 })];
+    const options = constraints({
+      stopCount: 2,
+      activityVenueIds: new Set(["pool"]),
+      maxWalkMinutes: 5,
+      streetWalkKm: (a, b) => [a, b].includes("c") ? 0.8 : 0.2,
+    });
+    const result = selectGroundedPlanRoute(pubs, options);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const activity = result.stops.findIndex(stop => stop.venueId === "pool");
+    expect(activity).toBeGreaterThanOrEqual(0);
+    expect(result.timing.walkingMinutes).toBeLessThanOrEqual(5);
+    expect(result.alternatives[activity]).toHaveLength(0);
+    expect(selectGroundedPlanRoute(pubs, { ...options, maxWalkMinutes: 1 }).ok).toBe(false);
+    expect(selectGroundedPlanRoute(pubs.slice(1), options).ok).toBe(false);
+  });
+
   it.each([4, 5, 6, 10])("selects exactly %i distinct grounded stops", (stopCount) => {
     const candidates = Array.from({ length: stopCount + 1 }, (_, index) => candidate(`venue-${index}`));
     const result = selectGroundedPlanRoute(candidates, constraints({ stopCount } as Partial<GroundedPlanRouteConstraints>));

@@ -83,6 +83,46 @@ describe("Culture Crawl chips through POST /api/plans/generate", () => {
     vi.unstubAllEnvs();
   });
 
+  it("offers distinct grounded ideas in the chosen area and refuses an unverified access request", async () => {
+    priceFixture.on = true;
+    try {
+      const query = "Surprise me. Up to 15 minutes walking. £20 each in Soho.";
+      const { status, body } = await generate(query);
+      expect(status).toBe(200);
+      const ideas = [body, ...body.otherIdeas];
+      expect(ideas.length).toBeGreaterThanOrEqual(2);
+      expect(ideas.length).toBeLessThanOrEqual(3);
+      expect(new Set(ideas.map(idea => idea.idea.kind)).size).toBe(ideas.length);
+      const ids = new Set<string>();
+      for (const idea of ideas) {
+        expect(idea.inferredContext.nightArea).toBe("piccadilly-soho");
+        expect(idea.stops).toHaveLength(3);
+        expect(idea.grounded).toBe(true);
+        expect(idea.routeTotals.estimatedWalkingMinutes).toBeLessThanOrEqual(15);
+        for (const stop of idea.stops) {
+          expect(stop.estimatedPintPricePence).toBe(550);
+          expect(ids.has(stop.venueId)).toBe(false);
+          ids.add(stop.venueId);
+        }
+      }
+      expect((await generate(query + " Accessible toilet.")).status).toBe(422);
+      expect((await generate(query + " £10 each.")).status).toBe(422);
+    } finally {
+      priceFixture.on = false;
+    }
+  });
+
+  it("never substitutes unrelated pubs for a dated event or an activity it cannot verify", async () => {
+    for (const ask of ["a pub quiz", "live music", "karaoke"]) {
+      const { status, body } = await generate(`Surprise me in Shoreditch with ${ask}`);
+      expect(status, ask).toBe(422);
+      expect(body.error).toContain("Vibes");
+      expect(body.stops).toBeUndefined();
+    }
+    expect((await generate("Surprise me in Shoreditch, with a gallery and step-free access")).status).toBe(422);
+    expect((await generate("Surprise me in Soho under 1 minute walking")).status).toBe(422);
+  });
+
   it.each(CULTURE_CRAWL_CHIPS)(
     "weaves a POI waypoint and three pub stops for $id",
     async (chip) => {

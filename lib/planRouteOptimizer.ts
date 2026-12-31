@@ -84,6 +84,8 @@ export type GroundedPlanRouteConstraints = {
   selectedDrinkPrice?: boolean;
   groupSize: number | null;
   transportConstraints: readonly string[];
+  maxWalkMinutes?: number;
+  activityVenueIds?: ReadonlySet<string>;
   routeWindow: { startsAt: string; endsAt: string } | null;
   now: number;
   /** Requested number of pub stops. Missing means the original 3-stop default. */
@@ -284,12 +286,14 @@ function evaluateRoute<T>(
   legFor = measureLeg<T>,
 ): EvaluatedRoute<T> | null {
   if (constraints.oneStopPerOperator && repeatsOperator(route)) return null;
+  const activity = constraints.activityVenueIds;
+  if (activity && !route.some(stop => activity.has(stop.venueId))) return null;
   if (constraints.budgetLimitPence !== null) {
     if (!route.every((candidate) => priceEvidenceUsableForCeiling(candidate.price))) return null;
     if (route.reduce((total, candidate) => total + candidate.price.pence!, 0) > constraints.budgetLimitPence) return null;
   }
   const timing = routeTiming(route, constraints, legFor);
-  if (!timing) return null;
+  if (!timing || (constraints.maxWalkMinutes !== undefined && timing.walkingMinutes > constraints.maxWalkMinutes)) return null;
   const visits = timing.visitWindows;
   if (!route.every((candidate, position) => constraints.accessibilityNeeds.every((need) =>
     accessNeedSatisfied(candidate.access, need, visits[position]?.startsAt ?? null)))) return null;
