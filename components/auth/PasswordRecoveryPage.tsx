@@ -8,6 +8,7 @@ import PasswordPolicyHint from "@/components/auth/PasswordPolicyHint";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { captureRecoverySessionBaseline, installRecoveredSession } from "@/lib/authClient";
+import { isAuthResponseFragment } from "@/lib/authRedirect";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { forgetTabSignIn } from "@/lib/guestPlanProof";
 import { noteResetAsked, noteResetSignIn } from "@/lib/passwordResetProof";
@@ -115,6 +116,7 @@ export default function PasswordRecoveryPage({ reset = false }: { reset?: boolea
     mounted.current = true;
     const capture = () => {
       if (!reset) return;
+      if (isAuthResponseFragment(window.location.hash)) { dispatch({ type: "invalid" }); return; }
       token.current = recoveryToken(window.location.hash);
       linkOpenedAt.current = token.current ? Date.now() : null;
       disposeFinisher(finisher.current);

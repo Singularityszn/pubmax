@@ -1,4 +1,5 @@
-import { datedMenuServings, type DatedMenu, type PrintedMeasure } from "@/lib/datedMenuServings";
+import { decemberMenuNotes } from "@/lib/decemberMenuNotes";
+import { bridgwaterTariff, datedMenuServings, type DatedMenu, type PrintedMeasure } from "@/lib/datedMenuServings";
 
 /** Keep the printed amount and show any terms that affect a visit. */
 const littleMill = "venue-uk-w670306544";
@@ -96,7 +97,6 @@ const servingMenus = new Map<string, ServingMenu>([
     measures: [["alcohol-free", "Pint", "HEINEKEN 0.0%"]],
   }],
 ]);
-const menusByVenue = new Map(Array.from(servingMenus.values(), (menu) => [menu.venue, menu]));
 
 function hasPrintedMeasure(menu: ServingMenu | undefined, category: unknown, size: unknown, label: unknown): boolean {
   return menu?.measures.some(([type, serving, name]) => type === category && serving === size && name === label) ?? false;
@@ -439,6 +439,77 @@ export function isSampleCoffee(venueId: string, url: string | null, label: strin
 }
 
 const menuNotes = new Map<string, string>([
+  ...decemberMenuNotes,
+  ["venue-uk-n291304778", "The Gary Cooper lists two Greene King IPAs. The regular IPA is 3.4%. The guest IPA, including the third of a pint, is 3.6%. Check availability at the bar."],
+  ["venue-uk-n1436288414", "The July 2026 menu shows full prices. Two for one all day, every day. Order two of the same eligible cocktail or mocktail. Sharing serves are excluded. The Lip Sharer includes six Tequila Rose shots. The December offer lists MiXR prices all day Monday to Thursday. Pay £4.45 for a pint, £4.75 for a glass of wine or £3.45 for bottled Corona. On Fridays a bottle of Vinuva Prosecco is £20. Check eligible drinks and holiday dates with the bar."],
+  ["venue-uk-n261743426", "Some prices come from the October 2021 and December 2022 tariffs. The £5.80 Guinness is from the April 2026 menu. Check current prices at the bar."],
+  ["venue-uk-n28345948", "The Woolly Sheep prices include a 2025 menu and a separate undated list. Regular soft drinks have no printed volume. Ask which flavours and prices apply today."],
+  ["venue-uk-n3189512571", "The Balcony Bar lists bombs at £2.50 each and cocktail jugs at £10 each."],
+  ["venue-uk-w1043791458", "We assume pints for Impossibrew IPA and NuWave Lager. The Imperial Arms lists Three Spirits on the rocks or with a mixer. Ask about mixer charges."],
+  ["venue-uk-w205408905", "The Light Bar takes cards only and adds a discretionary service charge. The Copper Bar serves only POSH and Camden on draught. The Timber Loft serves only Asahi and Camden on draught. Where doubles are standard, mixers cost £3.50 extra. Vintages may change. The Other Sparkling list gives no sizes."],
+  ["venue-uk-w232946880", "The Pheasant lists draught prices without sizes, so we assume pints. Tea and coffee come with homemade amaretti biscuits. Ask which ales are available."],
+  ["venue-uk-w309216709", "Five’s also offers half pints. We assume pints for beer and cider without a printed size. Check the serving before ordering."],
+  ["venue-uk-w492644797", "The Errigle lists 175ml glasses separately. Some wine prices have no stated serving size."],
+  ["venue-uk-w70298958", "The Neck Oil prices come from a menu file created in May 2026. The dessert menu lists a discretionary 12.5% service charge."],
+  ["venue-uk-w815659597", "Paternoster Tavern’s earlier menu lists £5 pints. Check today’s prices at the bar. The menu includes VAT and adds a discretionary 12.5% service charge. The tavern is cashless. The £4 espresso has no stated size. The double is £4.50."],
+  ["venue-uk-w155000474", "The Doyen’s menu file is labelled January 2026. Check availability and current prices with the bar."],
+  ["venue-uk-w736600487", "The Poet lists beer prices without sizes. We assume pints for those prices. The bar adds a discretionary 10% service charge for groups of six or more."],
+  ["venue-uk-n1615888475", "The Chelsea lists wine by the glass separately. Some prices on the December menu have no stated measure."],
+  ["venue-uk-n13233166101", "The Ram Bar lists four-pint jugs and two-pint sharing cocktails. The menu also lists two spritzes for £10 or two sharing cocktails for £13.99. A dash is a mixer measure."],
+  ["venue-uk-w223734495", "The Farmers Union lists bombs and shooters at £3.90 each or two for £5. Ask the bar for the other flavours. We assume pints for the alcohol-free beers with no stated measure."],
+  ["venue-bhm-1wqg66y", "Saint Paul’s House includes VAT and adds a discretionary 10% service charge. Check today’s prices against the February 2026 menu."],
+  ["venue-ie-n12339780852", "The wine list gives drink-in prices. Take €15 off for takeaway unless the wine is marked drink-in only. The evening wine bar takes walk-ins only."],
+  ["venue-ie-n1263991636", "The Graduate lists Hot Whiskey, Irish Coffee, Hot Port, Black Barrel Hot Apple Toddy and Birdhouse Irish Coffee as winter warmers."],
+  ["venue-ie-n697570678", "The restaurant lists a main course minimum and a 10% service charge for parties of five or more. Ask if these apply to drinks alone. Vintages can change."],
+  ["venue-ie-n7017217477", "The Big Romance changes its draught beers regularly."],
+  ["venue-ie-w177705346", "The Oyster House lists its June 2026 drinks menu from noon to 8.30pm. The breakfast menu lists tea, coffee and orange juice. Orange juice is €3.95 at breakfast and €3.50 on the drinks menu."],
+  ["venue-ie-n9925226609", "Taylor’s lists full prices. It offers 20% off cocktails and pitchers Sunday to Thursday, except on bank holiday Sundays."],
+  ["venue-ie-w1050331704", "Mabel Lane serves breakfast from 9am daily. Hot drinks and iced coffee use the breakfast list. Alternative milks and syrups cost €0.60 extra. Alcoholic drinks use the dessert list."],
+  ["venue-ie-n4038480265", "The Brook Inn lists separate bar prices for hot drinks. Hot breakfasts include tea or coffee."],
+  ["venue-ie-n2688905835", "The Strand lists hot drinks on the dinner menu from 4pm. The €2.60 coffee and €6.20 liqueur coffee come from an earlier menu. Check availability."],
+  ["venue-ie-n5008337294", "The Empty Glass prints “pb” beside these wine prices. Ask the bar which serving that means."],
+  ["venue-ie-w96255067", "The Cow adds 12.5% service to tables of five or more."],
+  ["venue-ie-n467744860", "Prices exclude service. The Old Storehouse takes walk-ins only. The kitchen opens from noon to 9pm Monday to Thursday and 11am to 9pm Friday to Sunday."],
+  ["venue-ie-n467744856", "The December 2025 dessert menu adds 12.5% service to tables of four or more. The Celt does not split bills for these tables."],
+  ["venue-ie-n5155648422", "The Market Bar adds an optional 12.5% tip to every bill. Ask staff to remove it. The pub directs guests to its Christmas menu for current prices."],
+  ["venue-ie-n4249403390", "House Dublin adds an optional 12.5% service charge for tables of six or more. The breakfast list gives tea at €3.50 and herbal tea at €4. Breakfast runs from 8am to 11am Monday to Saturday and 9am to 11am on Sunday."],
+  ["venue-ie-n9238631400", "IdleWild adds an optional 12.5% tip to table bills. All of it goes to staff. Ask your server to remove it."],
+  ["venue-ie-w252812519", "Mema’s adds an optional 10% service charge to tables of six or more."],
+  ["venue-ie-w250345931", "The Dublin menu adds an optional 12.5% service charge for parties of five or more. Coffee prices vary between menus. Hot chocolate is €5.60 online and €5.95 on the winter dessert list."],
+  ["venue-ie-w449880747", "The West says its menu and prices can change with the seasons."],
+  ["venue-ie-n298721803", "Hot chocolate comes from the January 2025 breakfast menu. Breakfast runs from 10am to noon Monday to Saturday. The menu says no alcohol before 10.30am. The 6 February 2026 list prices Jameson Irish Coffee at €9.95. Prices may change. There is no service or live music charge. Tips go through a separate card terminal or in cash."],
+  ["venue-ie-w80567253", "The September 2026 drinks list charges 50c extra for oat or almond milk. The Guinness 0.0 pint, Espresso Martini, Mojito and Whiskey Sour come from the February list. Aperol Spritz, Margarita and Old Fashioned come from the August menu."],
+  ["venue-ie-n10699763484", "The terrace serves drinks daily from 11am to 9pm and hot food from noon. Most aperitifs, port and sherry are 71ml. The coffee menu gives one price for single or double espresso. Syrup costs 50c extra, an extra shot €1 and plant milk 80c."],
+  ["venue-ie-w52304330", "The wine and cheese shop adds €10 corkage to bottles bought to drink on site. The drinks list gives no measures for the German beers from the fridge."],
+  ["venue-ie-n652953542", "The Sligo menu has a December 2025 link. Check current prices at the bar."],
+  ["venue-ie-n598519953", "The Eagle says the menu can change with the seasons and availability."],
+  ["venue-ie-w372124632", "The café lists a single espresso at €2 and Sweet Espresso with condensed milk at €3.50."],
+  ["venue-ie-n569979277", "The Palm’s 2026 menu gives two prices without measures for most draught beers. Ask at the bar which sizes they cover."],
+  ["venue-ie-n1515997591", "The cocktail list changes as drinks sell out. Ask at the bar for current beer and wine prices."],
+  ["venue-ie-w279140841", "The file labelled January 2026 specifies 33.5ml for a single spirit measure. The Midleton Very Rare release depends on the year."],
+  ["venue-ie-n10001219786", "McMunn’s lists glass, pint and bottled cider separately. A pint bottle and a draught pint have different prices."],
+  ["venue-ie-n446785628", "Fidelity’s beer list can change. Sister7 adds 12.5% service to food for tables of six or more. The Christmas menu costs €55 per person. It is available for four or more and compulsory for groups of six."],
+  ["venue-ie-w555548153", "The draught list distinguishes a glass from a pint. Some limited whiskies are available on request."],
+  ["venue-ie-n2457893964", "The drinks file was created in November 2025. The prosecco price comes from a separate wine list."],
+  ["venue-ie-n2860454401", "Molloy’s lists draught and packaged drinks separately. It gives no size for the draught beers."],
+  ["venue-ie-w436623985", "The file labelled February 2026 prices prosecco by the 20cl and 75cl bottle. The Pornstar Martini includes a shot of prosecco."],
+  ["venue-ie-w270968057", "The draught list gives two prices without serving sizes. Ask which size each price covers. The food menu with coffees is a sample."],
+  ["venue-ie-w281772553", "The Swan’s whiskey list gives prices without measures."],
+  ["venue-ie-n12170327422", "These prices include the winter 2026 list at No. 27. Ask which seasonal cocktails are available."],
+  ["venue-ie-n5581103828", "Baileys Coffee and Regular Hot Chocolate appear under Winter Warmers. Check seasonal availability at Crown Bar."],
+  ["venue-ie-n1835875195", "Trade House Central offers decaf tea and coffee on request."],
+  ["venue-ie-w228968686", "The cocktail menu file was created in 2025. Check current prices and availability at 4 Dame Lane."],
+  ["venue-ie-w597489937", "Treaty City’s rotating draught changes at The Curragower. Ask which beer is on tap."],
+  ["venue-ie-n1908063400", "The Black Bull Inn groups its cocktails by season. Check which drinks are available today."],
+  ["venue-ie-w1532670313", "Bunkers lists these hot drinks with breakfast, served daily from 9am to 12.30pm. Syrup for a latte or cappuccino costs 95c extra."],
+  ["venue-ie-w231199022", "JL O’Neill lists the drinks with its dinner menu. Food is served from noon to 9pm daily. Prices exclude service."],
+  ["venue-ie-n4710373867", "Fitzgerald’s takes walk-ins only. It opens at 4pm Monday to Thursday, 3pm Friday and 2pm on weekends. Holiday hours may vary. Negroni, Jameson, Redbreast (€12.50) and Ginger Beer/Ale are from the 2025 list. Other prices are from October 2026."],
+  ["venue-ie-w283771391", "The dinner menu adds 12.5% service for groups of six or more and says bills cannot be split. The pub also lists drinks on separate undated pages. Check current choices at the bar."],
+  ["venue-ie-w229061164", "Slattery’s on Capel Street lists Irish Coffee, Prosecco and Mimosa with breakfast. Breakfast starts at 9am Monday to Saturday and 12.30pm on Sundays."],
+  ["venue-ie-n10601110758", "Café en Seine lists a 12.5% service charge for tables of six or more."],
+  ["venue-ie-n2004657419", "Dining at The Legal Eagle? Dinner requires two starters or one main per person. Sunday dining requires three snacks or small plates, or one roast per person. Sunday tables pay 10% service. Dinner and Christmas group menus add 12.5% for five or more."],
+  ["venue-ie-w352173368", "Sullivan’s lists Coke, Sprite and Fanta at €6.50 on its website and €3.50 in its PDF. Check the price at the bar. Order there or by QR code at the table. Rotating beers appear on the specials boards."],
+  ["venue-ie-n5073432440", "Urban Brewing rotates its draught beers. The list gives two beers for tap 5. Ask which one is on. Wines and vintages can change."],
   ["venue-ie-n941319049", "McNeill’s adds 10% service for groups of five or more. The Thursday steak and family offers let you add a pint or house wine. The menus disagree on the supplement (€5.50 or €6), so check with the pub."],
   ["venue-ie-n4799036110", "Some prices come from the April 2026 menu at The Bridge 1859. Check current prices with the pub."],
   ["venue-e7wfn7", "The Coach & Horses lists Guinness 0.0, Corona 0.0 and Lucky Saint without measures. Their pint sizes are assumed. Guest taps can change."],
@@ -450,7 +521,7 @@ const menuNotes = new Map<string, string>([
   ["venue-uk-w979332633", "Y Talbot’s August 2026 menu gives glasses in ml. Some other wine prices have no size. Check the serving at the bar."],
   ["venue-uk-w601313370", "The White Lion in Cerrigydrudion lists mixers separately. The July 2026 menu omits sizes for draught and alcohol-free beers and ciders."],
   ["venue-uk-w169291627", "Ye Three Lords’ January 2026 menu says prices can rise on event nights. Guest taps change. The 30% takeaway discount is for single cans."],
-  ["venue-uk-w174015901", "Old Red Lion’s September 2026 menu includes rotating cask beers. Ask which beers and cider flavours are available."],
+  ["venue-uk-w174015901", "Old Red Lion’s September 2026 menu lists Guinness at £6.20 a pint. A later listing gives £6. Ask which cask beers and cider flavours are available."],
   ["venue-uk-w286088040", "The Queen Elizabeth lists glass and pint measures for soft drinks. Check which size the single Sprite and Fanta price covers."],
   ["venue-tih8y3", "Some prices come from The Surprise’s autumn 2026 list. The December list omits these drinks or measures. Check availability at the bar."],
   [bellAndCrownZeals, "The Bell & Crown’s July 2026 list includes Mahou, Thatchers Gold and Kicking Goat. The December list has different taps. Check what’s on today."],
@@ -471,6 +542,7 @@ const menuNotes = new Map<string, string>([
   [whiteHorse, "New London Light prices exclude the mixer. The children’s menu lists the Cawston Press pouches and glass of milk."],
   ["venue-uk-w696102275", "The Cat & Custard Pot adds an optional 12.5% service charge."],
   [boteco, "Boteco do Brasil in Glasgow adds a 10% service charge to the bill."],
+  [bridgwaterTariff.venue, "These are Lions Club prices. Check guest access and current prices with the club. It takes cash and cards."],
   [crucible, "The Crucible is for over 18s. Non-members need a £5 guest pass per person per visit. Table hire costs extra."],
   ["venue-uk-n806171946", "Three Jolly Sailors adds an optional 12% service charge for tables of eight or more. Oat milk costs 80p extra, coffee syrups £1 each and coffee liqueurs £2.80 per measure. Doubling any spirit costs £3 extra."],
   ["venue-uk-w284422200", "Bottled Coke costs 50p extra at Finnegan’s Inn. The mixer price is separate."],
@@ -510,7 +582,11 @@ const menuNotes = new Map<string, string>([
   ["venue-uk-w915475128", "The Bell’s menu mentions a 10% service charge. It also describes service as optional. Ask what applies to your order."],
   ["venue-uk-n14170132810", "Bondi Green lists seasonal drinks and a £9.80 Cordon Cut without a serving size. It mentions an optional £1 donation per person from 19 to 31 December. Marshmallows cost £1 extra."],
   ["venue-uk-n14486188067", "Two Drops lists winter specials on its December 2026 menu. Card only. The 13.5% service charge is optional."],
+  ["venue-uk-w127099420", "Classic cocktails cost £12.75 each. Two for one on Fridays. Closed on 1 January. The menu gives no size for some beers and ciders, so we assume a pint."],
+  ["venue-uk-n1122370186", "The Chequer Inn gives no size for several draught drinks, so we assume a pint. The menu gives no volume for half serves of Bitburger Drive or soft drinks."],
+  ["venue-uk-n5869015353", "The single malt of the moment changes at Biblos. Ask which whisky is available."],
   [duckAndTipple, "Duck and Tipple lists small and medium wines without volumes. Ask what’s on the £4.60 Tipple Tap before ordering."],
+  ["venue-uk-w1504147535", "The Three Horseshoes adds a discretionary 12.5% service charge. The guest ale changes. Ask which ale is on tap."],
   [georgeStreet, "The July 2026 George Street menu advertises 50% off cocktails, including alcohol-free and sharing options. Prices are as printed. Check the discount with the bar."],
 ]);
 
@@ -595,7 +671,7 @@ function isSpirit(category: unknown): boolean {
 
 /** These menus print prices in columns but omit some or all measures. */
 export function hasRestrictedMenuColumn(
-  venueId: string, url: string, category: unknown, column: unknown, drinkLabel: string,
+  venueId: string, url: string, category: unknown, column: unknown, drinkLabel: string, priceGbp: unknown,
 ): boolean {
   if (venueId === "venue-uk-w131345429") {
     return servingMenus.get(url)?.venue === venueId && category === "wine" && (column === 1 || column === 2 || column === 3) &&
@@ -603,6 +679,11 @@ export function hasRestrictedMenuColumn(
   }
   if (venueId === enstone) return category === "wine" && (column === 2 || column === 3);
   if (column !== 1 && column !== 2) return false;
+  const menu = servingMenus.get(url);
+  if (menu?.venue === venueId && menu.scope === "whole-menu" && menu.pricePairs) {
+    return menu.pricePairs.some(([type, name, first, second]) =>
+      category === type && drinkLabel === name && priceGbp === (column === 1 ? first : second));
+  }
   if (venueId === rBar) {
     return (category === "other" && drinkLabel === "Take Pineapple Tequila") ||
       (category === "alcohol-free" && drinkLabel === "Three Spirit Livener");
@@ -699,10 +780,11 @@ const restrictedMeasures = new Map<string, MeasureRule>([
 
 /** Keep measured drinks at these venues out of comparisons when extra terms apply. */
 export function hasRestrictedMenuMeasure(
-  venueId: string, category: unknown, size: unknown, drinkLabel: string,
+  venueId: string, url: string, category: unknown, size: unknown, drinkLabel: string,
 ): boolean {
   if (typeof size !== "string") return false;
-  if (hasPrintedMeasure(menusByVenue.get(venueId), category, size, drinkLabel)) return true;
+  const menu = servingMenus.get(url);
+  if (menu?.venue === venueId && hasPrintedMeasure(menu, category, size, drinkLabel)) return true;
   if (category === "wine" && sampleLists.get(venueId)?.wine?.includes(size)) return true;
   return restrictedMeasures.get(venueId)?.(category, size, drinkLabel) ?? false;
 }

@@ -1,3 +1,4 @@
+import { isBoardBeerPint } from "./boardBeerPint.mjs";
 import { isComparablePintServing, isPintServingField, labelStatesPint } from "./comparablePint.mjs";
 import { namesServingVessel } from "./drinkMeasureText.mjs";
 import { isPrintedPintSize } from "./priceRowEligibility.mjs";
@@ -74,6 +75,7 @@ function otherIrishServing(original: string, pack: string, size: string, previou
   return { servingSize: previous };
 }
 
+
 function beerServing(row: Record<string, unknown>, units: {
   original: string; pack: string; size: string; previous: string; missing: boolean; flagged: boolean;
 }) {
@@ -109,6 +111,7 @@ function beerServing(row: Record<string, unknown>, units: {
     return ratedServing("Size not stated", previous);
   }
   if (!missing && !flagged) return { servingSize: previous };
+  if (isBoardBeerPint(row.drinkLabel, "Pint")) return { servingSize: "Pint", assumedPint: true as const };
   if (!isComparablePintServing({ cheapestPint: row.drinkLabel })) return ratedServing("Size not stated", previous);
   return { ...ratedServing("Pint", previous), assumedPint: true as const };
 }

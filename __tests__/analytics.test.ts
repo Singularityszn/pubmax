@@ -113,7 +113,7 @@ describe("trackEvent", () => {
     expect(consentAwareBeforeSend({ type: "pageview", url: "/tonight" })).toBeNull();
   });
 
-  it.each(["/auth/reset-password#token_hash=secret", "https://pubmaxxing.com/auth/reset-password#token_hash=secret"])("excludes recovery URLs from both Vercel analytics sinks after consent: %s", url => {
+  it.each(["/auth/reset-password#token_hash=secret", "https://pubmaxxing.com/auth/reset-password#token_hash=secret", "/auth/email-link"])("excludes one-use link URLs from both Vercel analytics sinks after consent: %s", url => {
     setWindow();
     setAnalyticsConsent(true);
     expect(consentAwareBeforeSend({ type: "pageview", url })).toBeNull();

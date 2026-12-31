@@ -21,6 +21,7 @@ import { COFFEE_PILOT_NAMED_DRINKS } from "../../../lib/coffeePricePilot.ts";
 import { addSiteHarvestRows, basePubs, curatedOwners, reconcilePrintedMenuReadings, regionHarvestBundleRowTest, regionHarvestRows, siteHarvestContext } from "../../build_uk_price_bundle.mjs";
 import { bundleRowSupersedes, isCategoryQuarantined, isValidUkPriceBundleRow, ukPriceBundleCollectKey, ukPriceBundleStorageRow } from "../../../lib/ukPriceBundle.ts";
 import { readPdfText } from "../../../lib/harvest/pdfText.ts";
+import { ukPriceAuditTime } from "../../lib/ukPriceAuditTime.mjs";
 
 const ROOT = process.cwd();
 const LEDGER_PATH = path.join(ROOT, "data/uk_prices/site_harvest.jsonl");
@@ -466,6 +467,7 @@ function reconcileRecordedBundle(report, head) {
   const aliases = existsSync(aliasPath) ? JSON.parse(readFileSync(aliasPath, "utf8")).aliases ?? {} : {};
   const identity = (row) => JSON.stringify(Object.fromEntries(Object.entries(ukPriceBundleStorageRow(row)).sort(([a], [b]) => a.localeCompare(b))));
   const selected = new Map();
+  const asOf = ukPriceAuditTime(ROOT);
   const boundariesPath = path.join(ROOT, "data/london_boroughs_simplified.json");
   const reportDrops = {};
   addSiteHarvestRows(laneRows, {
@@ -476,7 +478,7 @@ function reconcileRecordedBundle(report, head) {
     push: (row) => {
       if (isCategoryQuarantined(row) || !isValidUkPriceBundleRow(row)) return;
       const key = ukPriceBundleCollectKey(row);
-      if (bundleRowSupersedes(row, selected.get(key))) selected.set(key, row);
+      if (bundleRowSupersedes(row, selected.get(key), asOf)) selected.set(key, row);
     },
   });
   reconcilePrintedMenuReadings(selected);

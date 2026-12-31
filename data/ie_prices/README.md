@@ -2,6 +2,11 @@
 
 Ireland prices are stored separately from the UK price bundle.
 
+The `superseded/` directory holds earlier menu readings outside the active
+batches. Some earlier descriptions or measures needed correction. The builder
+reads only `batches/`. The venue can link an older score when its menu identifies
+the same product. Scores remain separate and only the current item has a price.
+
 - Seed packs: `data/osm/ie/ie_osm_pubs.json` and `data/osm/ie/ie_osm_bars.json`.
 - Crawl commands: `npm run harvest:ie-prices-contextdev -- --kind pub-site` and
   `npm run harvest:uk-prices-contextdev -- --country ie --kind pub-site`.

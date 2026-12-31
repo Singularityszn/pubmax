@@ -9,12 +9,20 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { clubMetadata, renderClub } from "./ClubPage";
+import PlaceMenuPage, { placeMenuMetadata } from "./PlaceMenuPage";
+import { placeWithMenu } from "@/lib/menuPlaces";
+import type { MenuPlace } from "@/lib/ukMenuLocations";
 import { PubOffers } from "@/components/offers/OfferWindow";
 import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
 import NearbyPubs, { nearbyPubs, pricedNearbyPubs, pubGuides } from "./NearbyPubs";
 import { withinWait } from "./withinWait";
 
+import earlierDates from "@/data/earlier_menu_dates.json";
+import EarlierMenus from "./EarlierMenus";
+import { IrishMenuExtras } from "./IrishMenuExtras";
+import { brunchBarAfterMiss } from "@/lib/irishMenuExtras.server";
+import BrunchPage from "./BrunchPage";
 import { displayDrinkName } from "@/components/listing/displayCase";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { PintPriceBadge } from "@/components/PriceBadge";
@@ -125,6 +133,12 @@ const AMENITIES: ReadonlyArray<{ key: keyof Venue["amenities"]; label: string }>
   { key: "happyHour", label: "Happy hour" },
 ];
 const SHOWN_PINTS = 6;
+const datedMenus = new Map(Object.entries(earlierDates));
+
+function PubMenuHistory({ id }: { id: string }) {
+  const dates = datedMenus.get(id);
+  return dates ? <EarlierMenus key={id} venueId={id} dates={dates} /> : null;
+}
 
 function hoursLine(windows: Array<{ opens: string; closes: string }> | undefined): string {
   if (windows === undefined) return "Not stated";
@@ -207,7 +221,10 @@ function listedPintShown<Pint extends { priceGbp: number }>(listed: Pint | null,
   return !shown || shown.priceGbp === listed?.priceGbp ? listed : null;
 }
 
-const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
+type PubPageRead = VenueDetailLookupResult | { status: "base"; pub: UkBasePub } |
+  { status: "menu"; place: MenuPlace };
+
+const lookupPubPage = cache(async (id: string): Promise<PubPageRead> => {
   const londonId = isLondonVenueId(id);
   if (!londonId && !isNationalBaseVenueId(id)) return lookupVenueDetail(id);
   if (!canonicalOsmId(id)) return { status: "missing" };
@@ -217,6 +234,11 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   if (!isNationalBaseVenueId(alias.venueId)) return lookupVenueDetail(alias.venueId);
 
   const read = await lookupUkBasePub(alias.venueId);
+  // Never shadow a pub, a redirect or an unavailable read with a place menu.
+  if (londonId && alias.venueId === baseId && read.status === "missing") {
+    const place = placeWithMenu(id);
+    if (place) return { status: "menu", place };
+  }
   if (read.status !== "ready") return read;
   const { pub } = read;
   if (pub.curatedVenueId) {
@@ -301,6 +323,12 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
           titleId="pub-title"
           answer={<div className="pubPage__answer">
             <Suspense fallback={null}><BaseDogPolicy id={pub.id} /></Suspense>
+            {pub.id === "venue-ie-n10983896409" && (
+              <p className="pubPage__note">The castle reported a temporary closure on 29 December 2026. Check before visiting.</p>
+            )}
+            {pub.id === "venue-ie-n1423559526" && (
+              <p className="pubPage__note">The November 2025 menu lists separate day and late-night prices. Check today’s rates with the bar.</p>
+            )}
             <PubPint venueId={pub.id} place={pub} shown={shown} finished={finished} currency={currency} stored={storedPint(
               pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null, pub.estimate?.priceGbp,
             )} />
@@ -324,7 +352,9 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
         <PubWhatsOn venueId={pub.id} />
         <PubDeals venueId={pub.id} />
+        {currency === "EUR" && <IrishMenuExtras id={pub.id} />}
         <DrinkPricesUnlessLogged prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} shown={shown} finished={finished} pintAnchor currency={currency} />
+        <PubMenuHistory id={pub.id} />
         {!pub.unnamed ? (
           <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
         ) : null}
@@ -468,6 +498,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     };
   }
   const read = await lookupPubPage(id);
+  if (read.status === "menu") return placeMenuMetadata(read.place);
   if (read.status === "base") {
     const canonical = `/pubs/${encodeURIComponent(read.pub.id)}`;
     if (read.pub.kind === "club") return clubMetadata(read.pub, canonical);
@@ -488,6 +519,13 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
       alternates: { canonical },
       openGraph: { title, type: "website", url: canonical, images },
       twitter: { card: "summary_large_image", title, images },
+      robots: { index: false, follow: true },
+    };
+  }
+  if (read.status === "missing") {
+    const bar = await brunchBarAfterMiss(id);
+    if (bar) return {
+      title: `${bar.name} brunch menu`, alternates: { canonical: `/pubs/${bar.id}` },
       robots: { index: false, follow: true },
     };
   }
@@ -555,6 +593,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   // A read we could not run is answered before the not-found card, or the
   // card would claim a pub is missing when we simply could not look.
   const read = await lookupPubPage(id);
+  if (read.status === "menu") return <PlaceMenuPage place={read.place} />;
   if (read.status === "unavailable") {
     return (
       <main id="main" className="pubPage pubPage--empty">
@@ -574,6 +613,13 @@ export default async function PubPage({ params, searchParams }: PageProps) {
     if (read.pub.kind === "club") return renderClub(read.pub);
     const prices = await basePubPrices(read.pub);
     return renderBasePub(read.pub, prices, await searchPage(read.pub.id));
+  }
+  if (read.status === "missing") {
+    const bar = await brunchBarAfterMiss(id);
+    if (bar) {
+      redirectMergedVenueId("/pubs", id, bar.id);
+      return <BrunchPage bar={bar} />;
+    }
   }
   if (read.status !== "found") notFound();
   const { venue } = read;
@@ -709,6 +755,7 @@ async function renderPub(venue: Venue) {
 
         <div className="pubPage__rest">
           <PubPriceSections venueId={venue.id} venueName={venue.name} record={record} />
+          <PubMenuHistory id={venue.id} />
           <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
           {priceRecord}
 

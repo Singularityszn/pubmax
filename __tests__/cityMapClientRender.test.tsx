@@ -26,8 +26,15 @@ it("renders /map/london on a client navigation with no dead script tag, and load
     );
     expect(warm?.async).toBe(true);
   } finally {
-    act(() => root.unmount());
-    host.remove();
-    errors.mockRestore();
+    // The preview waits one task for a replacement map before clearing its document state.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      act(() => root.unmount());
+      vi.runOnlyPendingTimers();
+    } finally {
+      vi.useRealTimers();
+      host.remove();
+      errors.mockRestore();
+    }
   }
 });
