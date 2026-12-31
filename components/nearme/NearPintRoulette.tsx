@@ -224,7 +224,6 @@ export default function NearPintRoulette({
           </>
         ) : null}
       </div>
-      <p className="nmnHint">Your location stays on this device.</p>
     </section>
   );
 }

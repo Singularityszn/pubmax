@@ -165,10 +165,10 @@ function atmosphereFit(
   if (context.atmosphere.includes("garden") && venue.amenities.beerGarden) {
     if (weather?.kind === "warm-dry") {
       score += 2;
-      reasons.push("beer garden, dry weather forecast");
+      reasons.push("beer garden, warm and dry");
     } else if (weather?.kind === "rainy" || weather?.kind === "cold") {
       score -= 1.5;
-      reasons.push(`beer garden, but ${weather.kind} weather forecast`);
+      reasons.push(`beer garden, but ${weather.kind} weather`);
     } else {
       score += 0.75;
       reasons.push("beer garden, no forecast yet");
