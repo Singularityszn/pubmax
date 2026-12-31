@@ -161,7 +161,7 @@ test.describe("social open dress rehearsal", () => {
 
     await page.goto("/social");
     await expect(
-      page.getByRole("heading", { name: "Let's get you in" }),
+      page.getByRole("heading", { name: "Choose your handle" }),
     ).toBeVisible();
 
     await page.getByLabel("Your handle").fill(access.handle!);

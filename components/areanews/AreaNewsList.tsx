@@ -34,9 +34,8 @@ export default function AreaNewsList({
 
   return (
     <section className="areaNews" aria-labelledby={headingId}>
-      <p className="areaNewsEyebrow">New round here</p>
       <h2 id={headingId} className="areaNewsHeading">
-        {areaLabel}, lately
+        New in {areaLabel}
       </h2>
       {status === "unavailable" ? (
         <p className="areaNewsUnavailable" role="status">

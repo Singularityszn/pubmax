@@ -86,7 +86,7 @@ export const CITIES: Record<CityId, CityConfig> = {
   london: city({
     id: "london",
     displayName: "London",
-    tagline: "Price-aware crawls across the capital",
+    tagline: "Pub prices and crawls across London",
     country: "england",
     // Start at useful street-level context. The London button still exposes the
     // full-city overview, while granted location refines this to the local pub cloud.

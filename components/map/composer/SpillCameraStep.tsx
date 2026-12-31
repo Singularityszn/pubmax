@@ -53,7 +53,6 @@ export function SpillCameraStep({
             <span className="spillCameraLens">
               <Camera size={30} />
             </span>
-            <span className="spillShotStamp">Rear camera first</span>
           </div>
           <div className="spillCameraActions">
           {/* Rear camera first — the pour is the hero. `capture="environment"`

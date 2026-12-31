@@ -119,10 +119,9 @@ export function AccountOnboardingForm({
         aria-describedby="account-onboarding-lead account-onboarding-privacy"
       >
         <header className="accountOnboardingHead">
-          <h2 id="account-onboarding-title">Let&apos;s get you in</h2>
+          <h2 id="account-onboarding-title">Choose your handle</h2>
           <p id="account-onboarding-lead">
-            Pick the name people see.{" "}
-            {"Your public handle appears on every contribution you make."}
+            It appears on everything you post.
           </p>
         </header>
 

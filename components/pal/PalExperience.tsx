@@ -271,7 +271,7 @@ function PalHomeScreen({
           <p>Your {signalCopy[pal.appearance.signalAffinity].toLowerCase()} {pal.appearance.species}, set up for your nights out. You decide what it can do.</p>
           <div className="palPrintRow">
             <PalPrint print={genome.print} />
-            <span>{pal.name}&apos;s print. No other Pal has this one.</span>
+            <span>{pal.name}&apos;s print</span>
           </div>
           <PalHomeAsk palName={pal.name} memories={memories} />
           <PubPalVoice muted={pal.muted} onStateChange={setPalAnimationState} palName={pal.name} signal={voiceSignal} appearance={pal.appearance} genome={genome} onMemoryChange={onMemoryChange} />

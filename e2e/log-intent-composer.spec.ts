@@ -144,7 +144,7 @@ async function newDrinkerLogsFirstPint(page: Page): Promise<string[]> {
   await returned.goto(link);
   taps.push("open the emailed link");
 
-  const onboarding = returned.getByRole("dialog", { name: "Let's get you in", exact: true });
+  const onboarding = returned.getByRole("dialog", { name: "Choose your handle", exact: true });
   await expect(onboarding).toBeVisible({ timeout: 30_000 });
   const handleField = onboarding.getByRole("textbox", { name: "Your handle", exact: true });
   await tap(handleField, "handle field");

@@ -85,7 +85,7 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await expect(card).not.toContainText(/streak|rank|points/i);
 
   // The story, by keyboard: what was recorded, chapter by chapter, and focus returns to its door.
-  const relive = card.getByRole("button", { name: "Relive my year" });
+  const relive = card.getByRole("button", { name: "Play my year" });
   await expect(relive).toBeEnabled();
   await relive.click();
   const story = page.getByRole("dialog");

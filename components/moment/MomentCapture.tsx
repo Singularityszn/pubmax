@@ -493,7 +493,7 @@ function MomentCaptureSession({
         as="main"
         id="main"
         className="momentMain"
-        title="Keep this one."
+        title="Save a moment"
         titleId="moment-title"
         primary={
           <button

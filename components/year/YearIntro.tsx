@@ -39,10 +39,10 @@ export default function YearIntro({ read, titleId, titleRef, playRef, onPlay }: 
           ? <MapDoorLink className="yearGo">Find your first pub</MapDoorLink>
           : (
             <button ref={playRef} type="button" className="yearGo" onClick={onPlay} disabled={reading}>
-              {reading ? "Reading your year…" : <><Play size={16} fill="currentColor" aria-hidden="true" />Relive my year</>}
+              {reading ? "Reading your year…" : <><Play size={16} fill="currentColor" aria-hidden="true" />Play my year</>}
             </button>
           )}
-        <small>Free forever · {span} {journey.year}</small>
+        <small>{span} {journey.year}</small>
       </div>
     </div>
   );

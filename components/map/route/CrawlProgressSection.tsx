@@ -88,7 +88,7 @@ export default function CrawlProgressSection({
           <p className="crawlCelebrationTitle">You walked it</p>
           <p className="crawlCelebrationCopy">
             {placeStoryBandId
-              ? "Place story complete. Drop a memory, share the route, or stamp your passport."
+              ? "Place story complete."
               : "Crawl complete."}
           </p>
           <div className="crawlCelebrationActions">

@@ -976,7 +976,7 @@ export default function PrivacyPage() {
               seen, and message IDs used to prevent duplicate alerts.
               Your device also keeps the device binding and pending requests
               to detach it. Browser previews are off by default. You can choose to show
-              the sender and a short preview while PubMaxxing is open in the
+              the sender and a short preview while PUBMAXX is open in the
               background. Phone alerts show the sender&rsquo;s name or handle on the lock screen, with no message text.
               Closed-app browser alerts show no message text. A displayed preview can remain after a message is unsent.
               In the inbox, open Message notifications and choose Turn off

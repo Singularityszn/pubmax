@@ -759,7 +759,7 @@ function RoundSpendComposer({
       : parsedTotal !== null && parsedTotal > 0
         ? parsedTotal
         : null;
-  const keepLabel = amount ? `Keep ${formatPrice(amount)}` : "Keep this round";
+  const keepLabel = amount ? `Log ${formatPrice(amount)}` : "Log this round";
 
   function openForm() {
     setPayerHandle(currentHandle ?? recorderHandle);
@@ -930,11 +930,11 @@ function RoundSpendComposer({
   }
 
   return (
-    <section className="roundSpendPanel" aria-label="Record this round">
+    <section className="roundSpendPanel" aria-label="Log this round">
       <form className="roundSpendForm" onSubmit={submit}>
         <div className="roundSpendHead">
           <div>
-            <p className="roundSectionTitle">Keep this round</p>
+            <p className="roundSectionTitle">Log this round</p>
           </div>
           <button
             type="button"

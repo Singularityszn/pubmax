@@ -129,7 +129,7 @@ async function installUndatedBoundary(page: Page): Promise<Boundary> {
 }
 
 function claimCard(page: Page): Locator {
-  return page.getByRole("dialog", { name: "Let's get you in" });
+  return page.getByRole("dialog", { name: "Choose your handle" });
 }
 
 async function claimWithNoBirthDate(page: Page): Promise<Locator> {

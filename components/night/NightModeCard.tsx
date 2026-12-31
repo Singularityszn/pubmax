@@ -1056,7 +1056,7 @@ function NightModeSheet({
           <div className="nightCard__recapInvite">
             <PalCheer moment="night-finished" stops={stops.length} />
             <p className="nightCard__recapLede">
-              Keep the night as a private Memory. Nothing is posted.
+              Save the route and your notes as a private Memory. Nothing is posted.
             </p>
             <div className="nightCard__recapActions">
               <button

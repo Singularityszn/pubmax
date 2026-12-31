@@ -318,7 +318,7 @@ export default function PeopleDirectory({
         </div>
       ) : status === "error" ? (
         <div className="peopleDir__notice" role="alert">
-          <p>Couldn&apos;t load people. Try again.</p>
+          <p>Couldn&apos;t load people.</p>
           <button
             type="button"
             className="peopleDir__button"

@@ -337,7 +337,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
   // (components/identity/AccountOnboarding.tsx).
   await page.goto("/today");
   const onboarding = page.getByRole("dialog", {
-    name: "Let's get you in",
+    name: "Choose your handle",
   });
   await expect(onboarding).toBeVisible();
   await expect(onboarding.getByLabel("Your handle")).toBeVisible();

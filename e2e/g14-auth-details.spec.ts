@@ -26,7 +26,7 @@ async function seed(page: Page, needed = false, width = 1440, theme = 'light') {
   await page.route('**/api/identity/handle/availability**', route => route.fulfill({ json: { available: true } }));
   await page.route('**/api/auth/session', route => route.fulfill({ json: { status: 'stored' } }));
   await page.goto('/login', { waitUntil: 'domcontentloaded' });
-  const dialog = page.getByRole('dialog', { name: "Let's get you in", exact: true });
+  const dialog = page.getByRole('dialog', { name: "Choose your handle", exact: true });
   if (needed) await expect(dialog).toBeVisible();
   else await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.A.handle);
   return { dialog, reads: () => reads };

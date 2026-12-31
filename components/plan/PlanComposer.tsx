@@ -150,7 +150,7 @@ import {
   type PlanStopCountSource,
 } from "@/lib/planStopCount";
 import { DEFAULT_PLAN_COMPOSER_TITLE, planHasRoute, type PlanState } from "@/lib/plan";
-import { USUAL_LOT_PLAN_TITLE } from "@/lib/planTitles";
+import { isOwnCrawlTitle, USUAL_LOT_PLAN_TITLE } from "@/lib/planTitles";
 import { canonicalPlanDraftForWrite, planDraftCityId, parsePlanDraftCopies, PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope, type PlanDraftWriteResult, type StoredPlanDraft } from "@/lib/planDraft";
 import { consumePlanManualArrivalIntent, initialPlanManualArrivalStops, namePlanStopsFromPubList, resolvePlanManualArrival } from "@/lib/planManualArrival";
 import { parsePlanRouteDraftV2, reconcilePlanRouteDrafts, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, type ParsedPlanRouteDraft } from "@/lib/planRouteDraft";
@@ -2130,7 +2130,7 @@ function PlanComposerForm({
     budgetLimitPence: planIntake.answers.budgetLimitPence,
     description: conciergeQuery,
   } : EMPTY_PLAN_NIGHT);
-  const [pickingOwn, setPickingOwn] = useState(ownCrawl && (stops.length > 1 || Boolean(title.trim() && title !== DEFAULT_PLAN_COMPOSER_TITLE)));
+  const [pickingOwn, setPickingOwn] = useState(ownCrawl && (stops.length > 1 || isOwnCrawlTitle(title)));
   function startOwnCrawl() {
     if (!showPlanEntry || !canPersist) return;
     setTitle("");

@@ -320,7 +320,7 @@ export default function A2HSInstallPrompt(): React.JSX.Element | null {
       {surface === "android" ? (
         <>
           <p id="a2hsBody" className="a2hsBody">
-            Keep the listed prices one tap away.
+            Add PUBMAXX to your home screen.
           </p>
           {installError ? (
             <p className="a2hsError" role="status">
@@ -343,8 +343,7 @@ export default function A2HSInstallPrompt(): React.JSX.Element | null {
       ) : (
         <>
           <p id="a2hsBody" className="a2hsBody">
-            Keep the listed prices one tap away. Safari has no install button,
-            so it&apos;s three taps:
+            Safari has no install button, so it&apos;s three taps:
           </p>
           <ol className="a2hsSteps">
             <li className="a2hsStep">

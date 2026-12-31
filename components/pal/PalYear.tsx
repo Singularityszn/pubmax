@@ -99,7 +99,7 @@ export default function PalYear({ palName, print, readsAccount }: {
               ))}
             </ol>
           ) : (
-            <p className="palYearEmpty">Our year starts with your first night out. {palName} will keep it here.</p>
+            <p className="palYearEmpty">No nights out yet.</p>
           )}
           {read.missing ? (
             <div className="palYearNote" role="status">
