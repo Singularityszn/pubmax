@@ -162,7 +162,8 @@ jobs:
   # Search engines hear about changed pages only after the live site passes.
   # Each send keeps the sitemap it covered, and the next one sends every page
   # that is new or has another date. A release this misses is therefore picked
-  # up by the next, and so is a price that lands days after it was read.
+  # up by the next, and so is a price that lands days after it was read. With
+  # no usable kept copy it sends every page once, so none is missed.
   announce:
     name: Tell search engines what changed
     needs: smoke
@@ -184,6 +185,7 @@ jobs:
         uses: ./.github/actions/pubmax-setup-node
 
       - name: Install dependencies
+        timeout-minutes: 4
         run: |
           npm ci
           npm run deps:install-scripts
@@ -191,6 +193,7 @@ jobs:
       # A fork pull request can upload an artifact under any name, so only
       # this repository's own runs count.
       - name: Fetch the sitemap they were last told about
+        timeout-minutes: 2
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -200,23 +203,20 @@ jobs:
             | sort_by(.created_at) | last | .id // empty')
           if [ -z "$id" ]; then echo "No sitemap is kept yet."; exit 0; fi
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/told.zip"
-          unzip -q "$RUNNER_TEMP/told.zip" -d "$RUNNER_TEMP/told"
+          unzip -q "$RUNNER_TEMP/told.zip" -d "$RUNNER_TEMP/told" || echo "::warning::The kept sitemap does not unpack."
 
       - name: Send the changed pages
-        run: |
-          told="$RUNNER_TEMP/told/sitemap-told.xml"
-          if [ -f "$told" ]; then
-            npm run indexnow -- --sitemap --previous "$told" --send
-          else
-            npm run indexnow -- --sitemap --since "$(date -u -d '14 days ago' +%F)" --send
-          fi
+        timeout-minutes: 2
+        run: npm run indexnow -- --sitemap --previous "$RUNNER_TEMP/told/sitemap-told.xml" sitemap-told.xml --send
 
       - name: Keep the sitemap for next time
+        timeout-minutes: 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sitemap-told
           path: sitemap-told.xml
           if-no-files-found: error
+          overwrite: true
           retention-days: 90
 
   # Reports only. continue-on-error keeps a slow or failed score out of the
