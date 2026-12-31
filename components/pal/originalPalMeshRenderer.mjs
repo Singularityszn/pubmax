@@ -2,6 +2,13 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const REST = { yaw: 0, pitch: 0, roll: 0, lean: 0, lift: 0, scale: 1 };
+// What the dressing code needs. It arrives later and must not import three (palShapes.mjs).
+const PARTS = {
+  BufferAttribute: THREE.BufferAttribute, BufferGeometry: THREE.BufferGeometry, Color: THREE.Color,
+  DoubleSide: THREE.DoubleSide, FrontSide: THREE.FrontSide, Group: THREE.Group, Matrix4: THREE.Matrix4, Mesh: THREE.Mesh,
+  MeshBasicMaterial: THREE.MeshBasicMaterial, MeshStandardMaterial: THREE.MeshStandardMaterial,
+  Vector3: THREE.Vector3, Vector4: THREE.Vector4,
+};
 const radians = (degrees) => degrees * Math.PI / 180;
 
 function disposeModel(model) {
@@ -29,11 +36,13 @@ function disposeModel(model) {
 
 // The existing Pal pose loop owns time, voice reads and visibility. This surface
 // only draws a supplied pose, so it cannot create a second animation loop.
-export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
+export function mountOriginalPalMesh(host, { modelUrl, dressing = null, onStatus }) {
   const controller = new AbortController();
   let disposed = false;
   let contextLost = false;
   let model = null;
+  let palLook = null;
+  let wanted = dressing;
   let lastPose = REST;
   let yaw = 0;
   let drag = null;
@@ -58,7 +67,9 @@ export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
   const poseGroup = new THREE.Group();
   const originalOrientation = new THREE.Group();
   originalOrientation.rotation.y = -Math.PI / 2;
-  poseGroup.add(originalOrientation);
+  const body = new THREE.Group();
+  body.add(originalOrientation);
+  poseGroup.add(body);
   scene.add(poseGroup);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 20);
   camera.position.set(0, 0, 1.9);
@@ -91,7 +102,7 @@ export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
     renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   } catch {
     status("graphics-unavailable");
-    return { renderPose() { return false; }, setYaw() {}, turnYaw() {}, endDrag() {}, setVisible() {}, dispose() { disposed = true; controller.abort(); } };
+    return { renderPose() { return false; }, dress() {}, setYaw() {}, turnYaw() {}, endDrag() {}, setVisible() {}, dispose() { disposed = true; controller.abort(); } };
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -170,6 +181,7 @@ export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
       if (resourceFailed) { disposeModel(gltf.scene); throw new Error("Model texture unavailable"); }
       model = gltf.scene;
       originalOrientation.add(model);
+      dress();
       resize();
       if (draw(performance.now(), true)) {
         canvas.style.visibility = "visible";
@@ -184,6 +196,13 @@ export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
       }
     });
 
+  // An undressed Pal keeps the untouched original material.
+  function dress() {
+    if (!model || !wanted) return;
+    palLook ??= wanted.createPalLook(PARTS, model, body);
+    palLook.apply(wanted.look);
+  }
+
   function dispose() {
     if (disposed) return;
     disposed = true;
@@ -196,6 +215,7 @@ export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
     canvas.removeEventListener("pointermove", pointerMove);
     canvas.removeEventListener("pointerup", pointerEnd);
     canvas.removeEventListener("pointercancel", pointerEnd);
+    palLook?.dispose();
     if (model) disposeModel(model);
     renderer.dispose();
     renderer.forceContextLoss();
@@ -206,6 +226,11 @@ export function mountOriginalPalMesh(host, { modelUrl, onStatus }) {
     renderPose(pose, now) {
       lastPose = pose;
       return draw(now);
+    },
+    dress(next) {
+      wanted = next;
+      dress();
+      draw(performance.now(), true);
     },
     setYaw(degrees) {
       yaw = radians(degrees);

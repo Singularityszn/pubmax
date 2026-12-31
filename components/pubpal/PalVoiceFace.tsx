@@ -25,7 +25,7 @@ export default function PalVoiceFace({
   genome?: PalGenome;
 }) {
   const frameRef = useRef<HTMLSpanElement>(null);
-  usePalHead3D(frameRef, { signal, state, temperament: genome?.temperament, modelUrl: pubPalMascotModelSrc(appearance.species), decorative: true });
+  usePalHead3D(frameRef, { signal, state, temperament: genome?.temperament, modelUrl: pubPalMascotModelSrc(appearance.species), appearance, decorative: true });
   // A legacy species with no rendered master has no face to turn.
   if (!pubPalMascotSlugFor(appearance.species)) return null;
   return (

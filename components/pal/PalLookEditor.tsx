@@ -1,0 +1,33 @@
+"use client";
+
+import { useEffect, useRef, type MouseEvent } from "react";
+import { Button } from "@/components/ui/button";
+import type { PubPalAppearance } from "@/lib/pubPal";
+import PalLookPicker from "./PalLookPicker";
+
+/** Dressing a Pal that is already saved. Nothing is stored until Save. */
+export default function PalLookEditor({ trying, saving, error, onTry, onSave, onCancel }: {
+  trying: PubPalAppearance;
+  saving: boolean;
+  error: string | null;
+  onTry: (appearance: PubPalAppearance) => void;
+  onSave: (event: MouseEvent<HTMLElement>) => void;
+  onCancel: (event: MouseEvent<HTMLElement>) => void;
+}) {
+  const editor = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const section = editor.current;
+    section?.focus({ preventScroll: true });
+    section?.closest(".palHomeHero")?.scrollIntoView({ block: "start" });
+  }, []);
+  return (
+    <section ref={editor} tabIndex={-1} className="palLookEditor" aria-label="Change its look">
+      <PalLookPicker appearance={trying} onChange={(change) => onTry({ ...trying, ...change })} />
+      {error ? <p className="palError" role="alert">{error}</p> : null}
+      <div className="palLookActions">
+        <Button type="button" shape="pill" disabled={saving} onClick={onSave}>{saving ? "Saving" : "Save its look"}</Button>
+        <Button type="button" variant="ghost" shape="pill" disabled={saving} onClick={onCancel}>Cancel</Button>
+      </div>
+    </section>
+  );
+}

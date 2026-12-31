@@ -1,0 +1,50 @@
+.palLookPicker { text-align: left; }
+.palLookTabs[role="tablist"] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: visible;
+  background: var(--paper);
+}
+.palLookTabs [role="tab"] { min-width: 0; min-height: 44px; padding-inline: var(--space-1); }
+.palLookChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.4rem), 1fr));
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+/* Three rows hold every list but Drink. The height is kept, so nothing below moves between those parts. */
+.palLookPicker [role="tabpanel"] { min-height: calc(3 * 44px + 2 * var(--space-2)); }
+.palLookChoices .palOption { position: relative; padding-inline: var(--space-1); }
+.palLookChoices .palOption i { width: 18px; height: 18px; }
+.palLookChoices .palOption svg {
+  position: absolute;
+  top: -5px;
+  right: -3px;
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+}
+.palLookActions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.palLookEditor {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-raised);
+}
+.palLookEditor:focus { outline: none; }
+.palHomeCopy:has(> .palLookEditor) > :is(.palEyebrow, h1, .palHomeLead) { display: none; }
+.palHomeCopy > .palLookEditor { margin-top: 0; }
+@media (max-width: 900px) {
+  /* The Pal and its choices share one screen, as they do at setup. */
+  body:has(.palLookEditor) .mobileTabBar { display: none; }
+  .palHomeHero:has(.palLookEditor) { padding-top: 0; gap: var(--space-3); }
+  .palHomeHero:has(.palLookEditor) .palHomePortrait { min-height: 0; }
+  .palHomeHero:has(.palLookEditor) .palPortrait { width: min(12rem, 26svh); }
+  .palHomeHero:has(.palLookEditor) .palPortraitCore { width: 100%; }
+}

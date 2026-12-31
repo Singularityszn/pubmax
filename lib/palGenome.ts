@@ -3,7 +3,7 @@
 // Every Pal of a species is the same rendered master photograph ("Every Pub
 // Pal is a rendered master", docs/rules/components-design-system-and-launch-
 // primitives.md), so the genome never draws the animal and never recolours
-// it. It decides how that photograph is HELD and how it MOVES:
+// it (its owner can: lib/palLook.ts). It decides how that photograph is HELD and how it MOVES:
 // - which way the Pal faces, how close it is framed and where, and the angle
 //   it rests its head at;
 // - where the light catches it;

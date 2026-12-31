@@ -78,6 +78,7 @@ export default function PalPortrait({ appearance, name, compact = false, compact
     state,
     temperament: genome?.temperament,
     modelUrl: hasModel ? pubPalMascotModelSrc(appearance.species) : null,
+    appearance,
     decorative: compact,
     enabled: hasModel,
   });
@@ -143,7 +144,6 @@ export default function PalPortrait({ appearance, name, compact = false, compact
           </span>
         ) : null}
       </span>
-      {appearance.accessory !== "none" ? <span className="palPortraitAccessory" aria-hidden="true">{appearance.accessory.replace("-", " ")}</span> : null}
     </div>
   );
 }
