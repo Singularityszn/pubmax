@@ -61,7 +61,7 @@ test("concierge picks become a public Plan that a friend answers as their accoun
   await page.getByRole("button", { name: "Save plan" }).click();
   await expect.poll(() => createIdempotencyKey).toMatch(/^create-[0-9a-f-]{36}$/);
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/);
-  await expect(page.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Who.s coming/ })).toBeVisible();
   await expect(page.locator("#crew").getByText(`@${planHost.handle}`, { exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.localStorage.getItem("pubmax:plan-intake:v1"))).toBeNull();
   expect(await page.evaluate(() => window.localStorage.getItem("pubmaxx:plan-route-draft:v1"))).toBeNull();
@@ -149,7 +149,7 @@ test("host sends the invite first after Lock and meets Night mode on the next vi
   await expect(page.getByRole("button", { name: "Save plan" })).toBeEnabled();
   await page.getByRole("button", { name: "Save plan" }).click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}#share$/);
-  await expect(page.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Who.s coming/ })).toBeVisible();
 
   // Nobody is invited a second after Lock, so the share step leads and the
   // night waits behind its entry.

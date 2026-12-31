@@ -160,7 +160,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await expect(guest.getByRole("heading", { level: 1, name: "You’re going", exact: true })).toBeVisible();
       await expect(guest.locator(".inviteRsvp__guest", { hasText: `@${guestHandle}` })).toHaveCount(1);
       await page.reload();
-      await expect(page.getByRole("region", { name: /Who.s in/ }).getByText(`@${guestHandle}`, { exact: false })).toBeVisible();
+      await expect(page.getByRole("region", { name: /Who.s coming/ }).getByText(`@${guestHandle}`, { exact: false })).toBeVisible();
     });
 
     await test.step("The host opens the saved crawl", async () => {

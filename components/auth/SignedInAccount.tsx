@@ -19,7 +19,7 @@ import type { PublicProfileCard } from "@/components/auth/publicProfileCard";
 import { usePublicProfileCard } from "@/components/auth/usePublicProfileCard";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { Button } from "@/components/ui/button";
-import { authAvatarInitials } from "@/lib/authAvatarInitials";
+import { avatarInitialFromHandle } from "@/lib/profileHandle";
 import type { DeviceAccountRecord } from "@/lib/deviceAccountSessions";
 import type { DeviceAccountSwitchOutcome } from "@/lib/deviceAccountSwitch";
 import { displayHandle, handleOnly } from "@/lib/handleDisplay";
@@ -28,7 +28,7 @@ import "./signedInAccount.css";
 
 /**
  * What the signed-in card calls this person: the name on their public profile,
- * then the one their identity provider gave, then the handle they claimed. The
+ * then the handle they claimed, then the one their identity provider gave. The
  * email is a last resort and never the card's name; it is printed once, under
  * the name, as account plumbing.
  */
@@ -43,9 +43,9 @@ function displayName(
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
   return (
     card?.displayName ||
+    (handle ? displayHandle(handle) : "") ||
     (typeof meta.full_name === "string" && meta.full_name) ||
     (typeof meta.name === "string" && meta.name) ||
-    (handle ? displayHandle(handle) : "") ||
     user.email ||
     "Signed in"
   );
@@ -110,7 +110,7 @@ export default function SignedInAccount({
           handle={handle ?? ""}
           avatarUrl={avatar}
           displayName={name}
-          initials={authAvatarInitials(name)}
+          initials={avatarInitialFromHandle(handle ?? "", name)}
           className="authAvatarFallback loginPageAvatar"
           imageClassName="authAvatar loginPageAvatar"
           size={48}

@@ -213,7 +213,7 @@ async function timeAcknowledgedSave(page: Page): Promise<number> {
     await lockIn.click();
     await page.waitForURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/, { timeout: 20_000 });
   }).toPass({ timeout: PRODUCT_TIMING_CEILING_MS });
-  await expect(page.getByRole("heading", { name: /Who.s in/ })).toBeVisible({
+  await expect(page.getByRole("heading", { name: /Who.s coming/ })).toBeVisible({
     timeout: PRODUCT_TIMING_CEILING_MS,
   });
   return Date.now() - startedAt;

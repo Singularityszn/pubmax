@@ -123,7 +123,7 @@ test.describe("signed-in journeys", () => {
     const body = (await response.json()) as { plan: { plan: { id: string } }; memberToken: string };
     created.plan = { id: body.plan.plan.id, memberToken: body.memberToken, creation: response.request() };
     await expect(page).toHaveURL(new RegExp(`/plan/${created.plan.id}(?:#share)?$`));
-    await expect(page.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Who.s coming/ })).toBeVisible();
     await expect(page.getByText(`@${HANDLE}`, { exact: true }).first()).toBeVisible();
     await evidence(page, "plan-locked");
   });
