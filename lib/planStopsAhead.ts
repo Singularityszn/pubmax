@@ -32,6 +32,17 @@ function positionsOf(night: PlanNight, ...types: PlanActionDTO["type"][]): numbe
     types.includes(action.type) && action.stopPosition !== null ? [action.stopPosition] : []);
 }
 
+/** The first agreed stop past every arrival and skip. A closed stop needs a new decision. */
+export function nextUnvisitedStop<Stop extends Pick<PlanStopDTO, "venueId" | "position">>(
+  night: PlanNight,
+  stops: readonly Stop[],
+): Stop | null {
+  if (night.plan.status !== "active" || night.ending) return null;
+  const passed = Math.max(-1, ...positionsOf(night, "arrived", "skipped"));
+  const next = [...stops].sort((a, b) => a.position - b.position).find(stop => stop.position > passed);
+  return next && !pubClosureLabel(next.venueId) ? next : null;
+}
+
 /**
  * The stops in order. Stops up to the last arrival or skip are history and stay
  * as they were, which is also the part of the route that the server no longer

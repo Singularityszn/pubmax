@@ -4,7 +4,8 @@ import { PLANNED_NIGHT_STATUSES } from "@/lib/plan";
 import { memoryPlans } from "@/lib/planMemory.server";
 import { inviteRsvpSubmitterHash } from "@/lib/planInviteRsvpAccount.server";
 import { accountPlanInviteReplies } from "@/lib/planInviteRsvpStore";
-import { planMeetingStop } from "@/lib/planStopsAhead";
+import { mysteryPlanIds } from "@/lib/planPresentationStore";
+import { nextUnvisitedStop, planMeetingStop } from "@/lib/planStopsAhead";
 import { planStateResult } from "@/lib/planStore";
 import { ownPlanInviteToken } from "@/lib/planOwnInviteToken.server";
 import { readPlanCover } from "@/lib/planCoverStore";
@@ -72,6 +73,7 @@ export async function readVibesNights(userId: string, past: boolean, now: number
   const byId = new Map(plans.map((plan) => [plan.id, { ...plan, seated: true }]));
   for (const reply of replies) if (reply.status !== "declined" && !byId.has(reply.planId)) byId.set(reply.planId, { id: reply.planId, host: false, seated: false });
   const statuses = new Map(replies.map((reply) => [reply.planId, reply.status]));
+  const ahead = new Map<string, NonNullable<VibesNight["nextStop"]>>();
   const rows = await Promise.all([...byId.values()].map(async ({ id, host: owned, memberId, clock, seated }): Promise<VibesNight | null> => {
     if (provesOtherPeriod(clock, past, now)) return null;
     const result = await planStateResult(id);
@@ -83,8 +85,13 @@ export async function readVibesNights(userId: string, past: boolean, now: number
     const token = seated ? await ownPlanInviteToken(id, userId) : null;
     const cover = token ? await readPlanCover(id, { inviteToken: token }) : null;
     const stop = seated ? planMeetingStop(state, state.stops) : null;
+    const next = seated ? nextUnvisitedStop(state, state.stops) : null;
+    if (next) ahead.set(id, { venueId: next.venueId, venueName: next.venueName });
     return {
       id, title: state.plan.title, startsAt: state.plan.startTime,
+      ...(seated && state.plan.status === "completed" ? { destination: "recap" as const }
+        : seated && (state.plan.status === "active" || state.plan.status === "ending")
+          ? { destination: "night" as const } : {}),
       status: host ? "hosting" : statuses.get(id) === "maybe" ? "maybe" : "going",
       host: state.crew[0]?.name ?? "",
       venueId: stop?.venueId ?? null, venueName: stop?.venueName ?? null,
@@ -92,6 +99,14 @@ export async function readVibesNights(userId: string, past: boolean, now: number
       inviteToken: token, mates: seated ? await guestHandles(id, state.crew[0]?.id, userId) : [],
     };
   }));
+  // A failed presentation read leaves every later stop inside Night Mode.
+  if (ahead.size) {
+    const hidden = await mysteryPlanIds([...ahead.keys()]).catch(() => null);
+    if (hidden) for (const row of rows) {
+      const next = row && ahead.get(row.id);
+      if (row && next && !hidden.has(row.id)) row.nextStop = next;
+    }
+  }
   return rows.filter((row): row is VibesNight => row !== null).sort((a, b) => past
     ? Date.parse(b.startsAt) - Date.parse(a.startsAt) : Date.parse(a.startsAt) - Date.parse(b.startsAt));
 }

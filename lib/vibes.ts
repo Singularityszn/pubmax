@@ -1,3 +1,4 @@
+import { isPlanActiveNow } from "@/lib/activePlan";
 import { londonNightServiceDate } from "@/lib/nightServiceDay";
 
 export type VibesNight = {
@@ -14,6 +15,8 @@ export type VibesNight = {
   mates: string[];
   crewId?: string;
   invitationId?: string;
+  destination?: "night" | "recap";
+  nextStop?: { venueId: string; venueName: string };
 };
 
 const TIME = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "numeric", minute: "2-digit", hour12: true });
@@ -45,4 +48,17 @@ export function vibesWhen(at: string, now: number): string {
 export function vibesStartsIn(at: string, now: number): string | null {
   const hours = (Date.parse(at) - now) / 3_600_000;
   return hours > 0 && hours <= 12 ? hours < 1 ? `In ${Math.ceil(hours * 60)}m` : `In ${Math.ceil(hours)}h` : null;
+}
+
+export function liveVibesNight(night: VibesNight, now: number) {
+  return night.destination === "night" && !night.crewId &&
+    isPlanActiveNow({ id: night.id, startTime: night.startsAt, stopIndex: 0 }, now);
+}
+
+/** Keep the full list in time order. Feature the night already under way. */
+export function nextVibesNight(nights: readonly VibesNight[], now: number) {
+  return nights.find(night => liveVibesNight(night, now))
+    ?? nights.find(night => (night.status === "hosting" || night.status === "going") &&
+      (Date.parse(night.startsAt) >= now || vibesDay(night.startsAt, now).label === "Tonight"))
+    ?? nights[0];
 }
