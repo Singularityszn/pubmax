@@ -96,6 +96,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
         anchorVenueId={plan.anchorVenueId}
         nextPub={meet && !meet.shut && !meet.closure ? meet : undefined}
         onSaved={saved => setEdited(inviteDetails(saved, initial.stops))}
+        upcoming={plan.canAddToCalendar}
         actions={directions || canAddToCalendar ? (
           <div className="invite__actions">
             {directions ? (

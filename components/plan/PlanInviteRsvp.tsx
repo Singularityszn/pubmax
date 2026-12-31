@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import Link from "next/link";
 import type { PlanState } from "@/lib/plan";
 
+import InvitePassOn from "@/components/plan/InvitePassOn";
 import InviteReplyForm from "@/components/plan/InviteReplyForm";
 import InviteReplySummary, { InviteFace } from "@/components/plan/InviteReplySummary";
 import KeepNightSheet from "@/components/plan/KeepNightSheet";
@@ -330,6 +331,7 @@ export default function PlanInviteRsvp({
   nextPub,
   onSaved,
   actions,
+  upcoming,
   pubs,
   children,
 }: {
@@ -346,6 +348,8 @@ export default function PlanInviteRsvp({
   onSaved?: (state: PlanState) => void;
   /** What a person who is coming does next. */
   actions?: ReactNode;
+  /** The night has not started, so a guest can still pass the invite on. */
+  upcoming?: boolean;
   pubs?: ReactNode;
   /** When and where. `directionsBelow` is true while `actions` is on the page. */
   children?: (directionsBelow: boolean) => ReactNode;
@@ -411,7 +415,7 @@ export default function PlanInviteRsvp({
   const { replayTapped, replayMissing, missingReplayNotice, setMissingReplayNotice } = useInviteReplay(token, accountReady, startTime);
   const answered = reply !== null && !changing && !missingReplayNotice ? reply : null;
   const coming = answered !== null && answered.status !== "declined";
-  const nextNight = coming && !isHost && nextPub ? nextNightAtPubHref(nextPub.venueId, nextPub.venueName) : null;
+  const nextNight = answered && !isHost && nextPub ? nextNightAtPubHref(nextPub.venueId, nextPub.venueName) : null;
 
   // The reply form leaves the page once it is sent, so focus goes to the answer.
   useEffect(() => {
@@ -651,6 +655,7 @@ export default function PlanInviteRsvp({
       {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} onSaved={onSaved} /> : null}
 
       {coming && !voting ? actions : null}
+      {upcoming && !isHost && answered?.status === "going" ? <InvitePassOn token={token} title={title} rsvp={rsvp} /> : null}
       {voting || answered || isHost ? null : (
         <InviteReplyForm
           handle={accountReady ? handle : null}
@@ -686,9 +691,9 @@ export default function PlanInviteRsvp({
       {memberToken && role === "guest" && !rsvpPlanRecovery ? (
         <Link className="inviteRsvp__textButton" prefetch={false} href={`/plan/${planId}`}>Open the plan</Link>
       ) : null}
-      {coming && (isGuest || nextNight) ? (
+      {(coming && isGuest) || nextNight ? (
         <div className="invite__actions">
-          {isGuest ? (
+          {coming && isGuest ? (
             <button type="button" className="inviteRsvp__textButton" onClick={openAccountDoor}>Create an account to vote on the plan</button>
           ) : null}
           {nextNight && nextPub ? (
