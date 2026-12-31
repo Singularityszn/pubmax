@@ -10,7 +10,7 @@ import PlanTuneSheet from "@/components/plan/PlanTuneSheet";
 import { trackEvent } from "@/lib/analytics";
 import { authedActionJson } from "@/lib/authedFetch";
 import { transferGeneratedRouteToDraft, type MapGeneratedRouteResponse } from "@/lib/mapRouteTransfer";
-import { planCrawlRouteGeoJSON } from "@/lib/planCrawlRouteMap";
+import { planCrawlRouteStops } from "@/lib/planCrawlRouteMap";
 import type { ImportCandidate, PubListNightDraft } from "@/lib/pubListImport";
 import type { LngLat } from "@/lib/routeMiniMap";
 import { safeLocalStorage } from "@/lib/safeStorage";
@@ -20,6 +20,8 @@ import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 
 
 const ListMapCanvas = dynamic(() => import("@/components/map/canvas/PlanCrawlRouteMapCanvas"), { ssr: false });
+
+const NO_LINE: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 function ListMap(props: ComponentProps<typeof ListMapCanvas>) {
   const [canDraw, setCanDraw] = useState<boolean | null>(null);
@@ -98,7 +100,7 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
   const located = useMemo(() => unique.filter((venue): venue is ImportCandidate & { lat: number; lng: number } =>
     Number.isFinite(venue.lat) && Number.isFinite(venue.lng)), [unique]);
   const coords = useMemo<LngLat[]>(() => located.map((venue) => [venue.lng, venue.lat]), [located]);
-  const points = useMemo(() => planCrawlRouteGeoJSON({ coords, names: located.map((venue) => venue.name), venueIds: located.map((venue) => venue.id), areaDescription: "" }, [], "straight"), [coords, located]);
+  const routeStops = useMemo(() => planCrawlRouteStops({ coords, names: located.map((venue) => venue.name), venueIds: located.map((venue) => venue.id), areaDescription: "" }, []), [coords, located]);
   const routeIds = Array.isArray(route?.stops) ? route.stops.map((stop) => stop.venueId) : [];
   const remaining = unique.filter((venue) => !routeIds.includes(venue.id));
 
@@ -206,7 +208,7 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
           </li>)}</ol>
           {mapShown && located.length ? <section aria-label="Imported pubs on the map">
             <h3>Your listed pubs</h3><p>The numbers follow the matched pubs in your list. They do not show a route.</p>
-            <div className="pubImport__map"><ListMap stopCoords={coords} routeLine={points.routeLine} routeStops={points.routeStops} lineCoords={[]} /></div>
+            <div className="pubImport__map"><ListMap stopCoords={coords} routeLine={NO_LINE} routeStops={routeStops} lineCoords={[]} /></div>
             <Button type="button" variant="ghost" onClick={() => setMapShown(false)}>Dismiss map highlights</Button>
           </section> : null}
           {unresolved ? <p>Choose a pub or remove each unclear line before planning or saving.</p> : null}

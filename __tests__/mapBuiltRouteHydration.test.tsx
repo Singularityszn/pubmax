@@ -8,7 +8,7 @@ import { useBuiltRouteHydration } from "@/components/map/pubmap/useBuiltRouteHyd
 import { useMapPlanPresentation } from "@/components/map/pubmap/useMapPlanCoordinator";
 import { warmVenueDetail, type VenueDetailLookupResult } from "@/lib/warmVenueDetail";
 import type { Venue } from "@/lib/venues";
-import { routeToLegTimes, routeToLine, routeToStops } from "@/lib/mapGeoJson";
+import { routeToLegTimes, routeToStops } from "@/lib/mapGeoJson";
 
 vi.mock("@/lib/warmVenueDetail", () => ({ warmVenueDetail: vi.fn() }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -32,7 +32,6 @@ function Probe({ requestedIds = builtIds, initialVenues = [] }: { requestedIds?:
   return createElement("output", {
     "data-areas": stops.map((stop) => venueById.get(stop.id)?.locality).join("|"),
     "data-labels": routeToStops(stops).features.map((stop) => stop.properties?.label).join(","),
-    "data-lines": routeToLine(stops).features.length,
     "data-times": routeToLegTimes(stops).features.length,
   }, JSON.stringify({ pending: result.routePending, ids: stops.map((venue) => venue.id) }));
 }
@@ -47,10 +46,10 @@ afterEach(() => { act(() => root.unmount()); host.remove(); vi.clearAllMocks(); 
 it.each(["missing", "failed"] as const)("settles a %s route stop without dropping the valid stops", async (status) => {
   act(() => root.render(createElement(Probe)));
   expect(JSON.parse(host.textContent ?? "{}")).toEqual({ pending: true, ids: ["west", "east"] });
-  expect(host.querySelector("output")?.dataset).toMatchObject({ labels: "1,3", lines: "0", times: "0" });
+  expect(host.querySelector("output")?.dataset).toMatchObject({ labels: "1,3", times: "0" });
   await act(async () => resolveLookup({ status }));
   expect(JSON.parse(host.textContent ?? "{}")).toEqual({ pending: false, ids: ["west", "east"] });
-  expect(host.querySelector("output")?.dataset).toMatchObject({ labels: "1,3", lines: "0", times: "0" });
+  expect(host.querySelector("output")?.dataset).toMatchObject({ labels: "1,3", times: "0" });
   act(() => root.render(createElement(Probe)));
   expect(JSON.parse(host.textContent ?? "{}")).toEqual({ pending: false, ids: ["west", "east"] });
 });

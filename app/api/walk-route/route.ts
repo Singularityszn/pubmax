@@ -7,8 +7,6 @@ import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import {
   isValidLngLat,
-  legDistances,
-  legsToLineString,
   parseStops,
   routeSource,
   VIEWER_WALK_MAX_KM,
@@ -16,6 +14,7 @@ import {
   WALK_ROUTE_RATE_WINDOW_MS,
   WALK_ROUTE_SERVER_DEADLINE_MS,
 } from "@/lib/walkRoute";
+import { legDistances, legsToLineString } from "@/lib/walkRouteDraw";
 import { resolveViewerWalk, resolveWalkLegs } from "@/lib/walkRouteService";
 
 assertServerEnv();
@@ -46,7 +45,7 @@ export async function GET(request: Request): Promise<Response> {
   const stops = parseStops(url.searchParams.get("stops"));
   const legs = await resolveWalkLegs(stops, signal);
   const source = routeSource(legs);
-  const body = { line: legsToLineString(legs), source, legs: legDistances(legs) };
+  const body = { line: legsToLineString(legs, stops), source, legs: legDistances(legs, stops) };
   return source === "ors" ? jsonCached(body) : jsonNoStore(body);
 }
 

@@ -6,7 +6,6 @@ import {
   priceBucket,
   pubsToGeoJSON,
   routeLegTimes,
-  routeToLine,
 } from "@/lib/mapGeoJson";
 import type { VenueSignal } from "@/lib/venueSignal";
 import {
@@ -85,27 +84,9 @@ describe("route time bubbles", () => {
       { distanceKm: 0.5, source: "straight", midpoint: [-0.12, 51.51] },
       { distanceKm: 0.5, source: "ors" },
       { distanceKm: 0, source: "ors", midpoint: [-0.11, 51.51] },
+      { distanceKm: 0.5, source: "ors", midpoint: [-0.1, 51.51], apart: true },
     ]);
-    expect(fc.features.map((feature) => feature.properties?.label)).toEqual(["7 min", "~7 min"]);
-  });
-});
-
-describe("routeToLine", () => {
-
-  it("returns a single LineString with coords in order for >=2", () => {
-    const a = makeVenue({ id: "a", longitude: -0.1, latitude: 51.5 });
-    const b = makeVenue({ id: "b", longitude: -0.2, latitude: 51.6 });
-    const fc = routeToLine([a, b]);
-    expect(fc.features).toHaveLength(1);
-    const geom = fc.features[0]?.geometry;
-    expect(geom?.type).toBe("LineString");
-    expect((geom as GeoJSON.LineString).coordinates).toEqual([
-      [-0.1, 51.5],
-      [-0.2, 51.6],
-    ]);
-    // Marks the instant paint as the approximate (dashed) route until the
-    // /api/walk-route road geometry upgrades it.
-    expect(fc.features[0]?.properties).toEqual({ source: "straight" });
+    expect(fc.features.map((feature) => feature.properties?.label)).toEqual(["7 min", "~7 min", "~7 min"]);
   });
 });
 

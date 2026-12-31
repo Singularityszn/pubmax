@@ -187,7 +187,7 @@ import { useLogIntentRevealScope } from "@/components/map/pubmap/useLogIntentRev
 import { curatedPlannerTitle, curatedWalkSheetProps } from "@/lib/curatedWalk";
 import { PlannerDrawerHeader } from "@/components/map/route/PlannerDrawerHeader";
 import { useCuratedWalkFocus } from "@/components/map/route/useCuratedWalkFocus";
-import { MappedRouteChip, showMappedRouteChip } from "@/components/map/pubmap/MappedRouteChip";
+import { MappedRouteChip, showMappedRouteChip, WalkRouteGap } from "@/components/map/pubmap/MappedRouteChip";
 import { BandOnboardingChip } from "@/components/map/pubmap/BandOnboardingChip";
 import { useNearMeNotice } from "@/components/map/pubmap/useNearMeNotice";
 import { useReplaceRouteQuestion } from "@/components/map/pubmap/useReplaceRouteQuestion";
@@ -1246,7 +1246,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // Pals walk together: the crew's opted-in Pals walk only the plan's own
   // route, never a crawl the reader is building beside it.
   const crewPals = useCrewPals();
-  const { route, routePending, routeIncomplete, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs, walkRouteNote } = useMapPlanPresentation({
+  const { route, routePending, routeIncomplete, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs, walkRouteNote, walkRouteGap } = useMapPlanPresentation({
     mode,
     builtIds,
     routeMapped,
@@ -4224,7 +4224,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           onCheckLastTrain={checkLastTrainAtRouteEnd}
           onHide={routeMappedActive ? hideRoute : undefined}
         />
-      ) : null}
+      ) : walkRouteGap ? <WalkRouteGap>{walkRouteGap}</WalkRouteGap> : null}
       {/* G3: Place story deep-link chip when `?band=` resolves. Distinct
           dismiss key from curated onboarding; suppresses that overlay while
           visible. */}

@@ -286,17 +286,10 @@
 
 .mapKeyMarker--walking-route::before {
   width: 24px;
-  height: 3px;
+  height: 4px;
   border-radius: var(--radius-pill);
   background: var(--map-key-marker-colour);
-  box-shadow: 0 0 0 1px var(--panel-raised);
-  content: "";
-}
-
-.mapKeyMarker--straight-route::before {
-  width: 24px;
-  height: 0;
-  border-top: 3px dashed var(--map-key-marker-colour);
+  box-shadow: 0 0 0 1px var(--route-line-edge);
   content: "";
 }
 
