@@ -97,7 +97,7 @@ export default function PlanCoverPicker({ planId, alt, sizes, onCoverChange }: P
             }}
           />
           <Button type="button" variant="secondary" shape="pill" disabled={saving} onClick={() => input.current?.click()}>
-            {saving ? "Saving…" : coverId ? "Change cover" : "Add a cover photo"}
+            {saving ? "Saving…" : coverId ? "Change cover" : "Add a photo"}
           </Button>
           {coverId && !saving ? (
             <Button type="button" variant="secondary" shape="pill" onClick={() => void run(() => removePlanCover(planId))}>

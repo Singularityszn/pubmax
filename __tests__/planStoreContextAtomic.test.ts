@@ -143,7 +143,7 @@ describe("Supabase Plan creation context", () => {
       listedPint: {
         priceGbp: 5, pintName: "Lager", observedOn: "2026-01-01",
         publisher: { label: "Menu", url: "https://example.com/menu" },
-      }, reasons: ["Listed pint meets the per-pint limit"],
+      }, reasons: ["Under your pint limit"],
     };
     let receipt: { id: string; creation_request_hash: string } | null = null;
     supabase.rpc.mockImplementation(async (_fn, args) => {
@@ -159,7 +159,7 @@ describe("Supabase Plan creation context", () => {
     const first = await supabasePlanStore.create(input, { idempotencyKey: key, shortlist: { options: [option], requestHash } });
     expect(first.ok && first.created).toBe(true);
 
-    const expired = { ...option, listedPint: null, reasons: ["No current listed pint to check against the limit"] };
+    const expired = { ...option, listedPint: null, reasons: ["No price to check against your pint limit"] };
     const replay = await supabasePlanStore.create({ ...input, stops: [expired] }, {
       idempotencyKey: key, shortlist: { options: [expired], requestHash },
     });

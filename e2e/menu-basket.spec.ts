@@ -35,7 +35,7 @@ for (const [width, theme] of [[320, "light"], [390, "dark"], [1440, "light"]] as
     await basket.getByRole("combobox", { name: "Add an item" }).selectOption(food!.id);
     await basket.getByRole("combobox", { name: "Add an item" }).selectOption(drink!.id);
     await expect(basket.getByRole("status")).toContainText(`£${(expectedPence / 100).toFixed(2)}`);
-    await expect(basket.getByRole("status")).toContainText("Full cost unknown");
+    await expect(basket.getByRole("status")).toContainText("may be extra");
     const quantities = basket.getByRole("spinbutton");
     const itemPence = [food!, drink!].map((choice) => Math.round(Number(choice.text.match(/£([0-9.]+)/)?.[1]) * 100));
     for (const index of [0, 1]) {

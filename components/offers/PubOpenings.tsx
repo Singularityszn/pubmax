@@ -15,7 +15,7 @@ export default function PubOpenings({ date, time, space, seats, matches }: {
 }) {
   const read = usePubOpenings(date);
   if (!read) return <p role="status">Checking with the pubs…</p>;
-  if (!read.slots) return <p role="status">I couldn’t check availability just now. Please contact the pub.</p>;
+  if (!read.slots) return <p role="status">Couldn&apos;t check availability. Contact the pub.</p>;
   const slots = read.slots.filter(slot => slot.space === space && (!time || slot.time === time)
     && (!seats || (space === "room" ? slot.seats >= seats : slot.seats === seats)) && matches(slot));
   const day = offerDayName(date, read.now);
@@ -26,7 +26,7 @@ export default function PubOpenings({ date, time, space, seats, matches }: {
         <Link<string> prefetch={false} className="pubOfferPub" href={venueMapUrl(slot.venueId)}>{slot.name} · {slot.area}</Link>
         <strong>{slot.space === "room" ? "Private room for up to" : "Table for"} {slot.seats} at {slot.time}</strong>
         {slot.fee !== null && <p className="pubOfferTerms">Room hire {formatGbp(slot.fee / 100)}</p>}
-        <p className="pubOfferTerms">Reported at {reportedAt.format(slot.submitted)} UK time. Confirm directly with the pub. No booking has been made.</p>
+        <p className="pubOfferTerms">Reported at {reportedAt.format(slot.submitted)} UK time. Confirm with the pub. This is not a booking.</p>
         {slot.href && <div className="pubOfferActions"><a href={slot.href} target="_blank" rel="noreferrer">{slot.direct ? "Check booking page" : "Pub website"}</a></div>}
       </li>)}</ul>}
   </section>;

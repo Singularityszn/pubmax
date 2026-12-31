@@ -17,7 +17,7 @@ import type { MessageRecipient } from "./useMessageRecipientSearch";
 
 const OPEN_FAILED = "Couldn’t open that chat. Try again.";
 
-/** The end of the inbox: mates with no chat yet, then Add friends. A tap on a mate opens the chat and sends nothing. */
+/** The end of the inbox: mates with no chat yet, then Add mates. A tap on a mate opens the chat and sends nothing. */
 export default function MessageMateRows({ viewer, mates, beside }: {
   viewer: string;
   mates: readonly MessageRecipient[];
@@ -59,7 +59,7 @@ export default function MessageMateRows({ viewer, mates, beside }: {
   return (
     <>
       {error ? <p className="sendPubError" role="alert">{error}</p> : null}
-      {mates.length > 0 ? <ul className="mateList" aria-label="Mates to message">
+      {mates.length > 0 ? <ul className="mateList" aria-label="Friends to message">
         {mates.map((person) => (
           <li key={person.handle}>
             <button type="button" className="mateRow" aria-disabled={opening ? true : undefined}

@@ -56,7 +56,7 @@ it("contains a rejected chunk and requests fresh code on retry while keeping the
   await settle();
 
   expect(host.querySelector("h1")?.textContent).toBe("Primary Pint answer");
-  expect(host.querySelector('[role="alert"]')?.textContent).toContain("Price check could not load.");
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load the price check.");
   const retry = host.querySelector<HTMLButtonElement>("button")!;
   expect(retry.textContent).toBe("Try again");
   expect(retry.type).toBe("button");
@@ -148,7 +148,7 @@ it("keeps the Pint answer visible and announces a held price-check import", asyn
   await act(async () => root!.render(<><h1>Primary Pint answer</h1><Panel cards={cards} enabled /></>));
 
   expect(host.querySelector("h1")?.textContent).toBe("Primary Pint answer");
-  expect(host.querySelector('[role="status"]')?.textContent).toBe("Loading price check.");
+  expect(host.querySelector('[role="status"]')?.textContent).toBe("Loading…");
 });
 
 it("does not request optional code or show its status before verified sign-in", async () => {

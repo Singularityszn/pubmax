@@ -74,26 +74,26 @@ function SelectedMat({ venueId, compact }: { venueId: string; compact: boolean }
     };
   }, [venueId, attempt]);
 
-  if (failure === "missing") return <p role="status">No public pub details for this beermat.</p>;
+  if (failure === "missing") return <p role="status">No beermat for this pub.</p>;
   if (failure) return (
     <div>
       <p role="status">Couldn’t make this beermat.</p>
       <Button type="button" variant="ghost" onClick={() => { setFailure(null); setAttempt(attempt + 1); }}>Try again</Button>
     </div>
   );
-  if (!mat) return <p role="status">Making your beermat…</p>;
+  if (!mat) return <p role="status">Loading…</p>;
 
   async function share(selected: Mat) {
     try {
       if (selected.postcard) {
         const outcome = await shareNativePostcard(selected.postcard, selected.name);
         if (outcome !== "unavailable") {
-          setMessage(outcome === "shared" ? "Share sheet opened." : "");
+          setMessage(outcome === "shared" ? "Shared." : "");
           return;
         }
       }
       const result = await shareOrDownloadImage(selected.file, selected.name);
-      setMessage(result === "saved" ? "Check your downloads or sharing app." : "");
+      setMessage(result === "saved" ? "Saved. Check your downloads." : "");
     } catch {
       setMessage("Couldn’t save the image. Try again.");
     }
@@ -106,12 +106,12 @@ function SelectedMat({ venueId, compact }: { venueId: string; compact: boolean }
         {compact ? null : (
           <>
             <strong aria-live="polite">{[mat.name, mat.area].filter(Boolean).join(" · ")}</strong>
-            <p className="passportQuiet">The image shows just this pub, without your name or list.</p>
+            <p className="passportQuiet">The image shows only this pub, not your name or list.</p>
           </>
         )}
-        <Button type="button" variant="secondary" onClick={() => void share(mat)}>Save or share</Button>
+        <Button type="button" variant="secondary" onClick={() => void share(mat)}>Share</Button>
         {mat.plan ? (
-          <Button asChild variant="ghost"><Link<string> prefetch={false} href={mat.plan}>Start a plan here</Link></Button>
+          <Button asChild variant="ghost"><Link<string> prefetch={false} href={mat.plan}>Plan a night here</Link></Button>
         ) : null}
         {message ? <p role="status">{message}</p> : null}
       </div>

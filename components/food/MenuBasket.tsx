@@ -30,7 +30,7 @@ export default function MenuBasket({ venueId, food, drinks, currency = "GBP" }: 
     <details className="menuBasket">
       <summary>{drinksOnly ? "Add up drinks" : "Add up food and drinks"}</summary>
       <div className="menuBasketBody">
-        <p id={labelId}>Choose your items and quantities.</p>
+        <p id={labelId}>Choose items and how many of each.</p>
         <label className="menuBasketAdd">
           Add an item
           <select aria-label="Add an item" value="" onChange={(event) => {
@@ -67,11 +67,11 @@ export default function MenuBasket({ venueId, food, drinks, currency = "GBP" }: 
         <div role="status" aria-live="polite" aria-atomic="true" className="menuBasketResult">
           {selected.length ? <>
             <p>Menu subtotal: <strong>{subtotal === null ? "Incomplete" : money(subtotal, currency)}</strong></p>
-            {pending ? <p>Enter a whole quantity from 0 to 100 for each item.</p> : null}
+            {pending ? <p>Enter a whole number from 0 to 100 for each item.</p> : null}
             {menuNote && <p className="menuBasketNotice">{menuNote}</p>}
-            <p>Full cost unknown. Required fees, tax, deposits and availability need checking.</p>
+            <p>Fees, tax and deposits may be extra. Check what’s available.</p>
             <Button variant="ghost" type="button" onClick={() => setQuantities({})}>Clear items</Button>
-          </> : <p>Choose an item to see the menu subtotal.</p>}
+          </> : <p>Choose an item to see the total.</p>}
         </div>
       </div>
     </details>

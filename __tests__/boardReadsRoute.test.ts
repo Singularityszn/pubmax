@@ -77,7 +77,7 @@ describe("POST /api/board-reads", () => {
   it("refuses a caller with no identity, before the photo or the model", async () => {
     seams.identity.mockResolvedValue({
       ok: false,
-      body: { status: "sign_in_required", error: "Sign in to contribute." },
+      body: { status: "sign_in_required", error: "Sign in first." },
       httpStatus: 401,
     });
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
@@ -96,7 +96,7 @@ describe("POST /api/board-reads", () => {
   it("spends the paid ceiling last and answers its refusal", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     seams.budget.mockResolvedValue(
-      new Response(JSON.stringify({ error: "We have answered as much as we can today.", code: "DAILY_BUDGET_SPENT" }), { status: 429 }),
+      new Response(JSON.stringify({ error: "We've reached today's limit. Try again tomorrow.", code: "DAILY_BUDGET_SPENT" }), { status: 429 }),
     );
     const { POST } = await import("@/app/api/board-reads/route");
 

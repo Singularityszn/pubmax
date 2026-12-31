@@ -22,14 +22,6 @@
   gap: var(--space-3);
 }
 
-.nmnLede {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  line-height: 1.25;
-  color: var(--ink);
-}
-
 /* /near's idle head is the Screen primitive (components/ui/screen.css). The
    page shell keeps the gutter, so the screen does not pad it a second time;
    the mode switch above already sets the head off, so its top inset is
@@ -428,12 +420,6 @@
 .nmnAccept:active {
   transform: scale(0.97);
   --shared-press-scale: 1;
-}
-
-.nmnAcceptReceipt {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--muted);
 }
 
 .nmnAcceptError {

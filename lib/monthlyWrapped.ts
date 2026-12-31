@@ -79,11 +79,11 @@ export type MonthlyWrapped = ReturnType<typeof monthlyWrapped>;
 export function wrappedLines(wrap: MonthlyWrapped, crewDay: string) {
   const lines: { label: string; value: string }[] = [];
   if (wrap.pubs) lines.push({ label: "Pubs visited", value: String(wrap.pubs) });
-  if (wrap.topDrink) lines.push({ label: "Top logged drink", value: wrap.topDrink });
+  if (wrap.topDrink) lines.push({ label: "Most logged drink", value: wrap.topDrink });
   if (wrap.savings) lines.push({ label: "Below the London average", value: formatGbp(wrap.savings.amountGbp) });
   if (wrap.crewDays.includes(crewDay)) {
     const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-    lines.push({ label: "My best crew night", value: date.format(new Date(`${crewDay}T12:00:00Z`)) });
+    lines.push({ label: "Best night with friends", value: date.format(new Date(`${crewDay}T12:00:00Z`)) });
   }
   return lines;
 }

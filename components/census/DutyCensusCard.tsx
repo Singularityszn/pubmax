@@ -23,11 +23,10 @@ export default function DutyCensusCard({
 }) {
   const { count, countedAt, elapsed } = view;
   return (
-    <section className={`dutyCensus ${className}`.trim()} aria-label="Pint price census">
+    <section className={`dutyCensus ${className}`.trim()} aria-label="Pint price count">
       <div className="dutyCensusSay">
-        <p className="dutyCensusKicker">Pint price census</p>
+        <p className="dutyCensusKicker">Pint price count</p>
         <p className="dutyCensusLine">{DUTY_CENSUS_LINE}</p>
-        <p className="dutyCensusWhy">What you log now goes on the record as the before.</p>
       </div>
 
       <div className="dutyCensusTally">

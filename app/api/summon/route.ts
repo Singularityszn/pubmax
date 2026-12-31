@@ -68,7 +68,7 @@ export async function GET(request: Request): Promise<Response> {
       route: "GET /api/summon",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Your mates are unavailable right now.", "UNAVAILABLE", 503, {
+    return publicApiError("Your friends are unavailable right now.", "UNAVAILABLE", 503, {
       retryable: true,
       headers: NO_STORE,
     });
@@ -102,7 +102,7 @@ export async function POST(request: Request): Promise<Response> {
     ? body.mates.filter((mate): mate is string => typeof mate === "string")
     : [];
   if (mates.length === 0) {
-    return publicApiError("Pick at least one mate.", "INVALID_REQUEST", 400, { headers: NO_STORE });
+    return publicApiError("Pick at least one friend.", "INVALID_REQUEST", 400, { headers: NO_STORE });
   }
 
   const access = await requireVerifiedSocialActor(request);
@@ -126,7 +126,7 @@ export async function POST(request: Request): Promise<Response> {
     case "unavailable":
       return unavailable();
     case "no_mates":
-      return publicApiError("None of those mates can be summoned.", "INVALID_REQUEST", 400, {
+      return publicApiError("You can only invite friends.", "INVALID_REQUEST", 400, {
         headers: NO_STORE,
       });
     case "sent":

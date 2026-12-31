@@ -50,11 +50,11 @@ const AUTH_RETURN_PARAMS: readonly string[] = [
   "code", AUTH_CALLBACK_MARKER, AUTH_ATTEMPT_PARAM, REFERRAL_SIGNUP_PROOF_PARAM, "authError", AUTH_ACCOUNT_BANNED_PARAM,
 ];
 export const AUTH_ATTEMPT_IN_PROGRESS_MESSAGE =
-  "A sign-in is already in progress in this browser. Finish that attempt before starting another.";
+  "You are already signing in on another tab. Finish there first.";
 export const AUTH_STORAGE_UNAVAILABLE_MESSAGE =
   "Sign-in needs browser storage. Enable site storage, then try again.";
 export const AUTH_COORDINATION_UNAVAILABLE_MESSAGE =
-  "This browser cannot safely coordinate sign-in tabs. Close other PUBMAXX tabs, update your browser, and try again.";
+  "Close other PUBMAXX tabs, update your browser, then try again.";
 export const AUTH_RETURN_FRAGMENT_RESTORED_EVENT =
   "pubmax-auth-return-fragment-restored";
 

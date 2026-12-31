@@ -105,7 +105,7 @@ describe("resolveProfileProjection \u2014 a private account", () => {
     expect(projection.profile?.bio).toBe("Withheld-bio-sentence");
   });
 
-  it("answers the full card to a mate", async () => {
+  it("answers the full card to a friend", async () => {
     const { projection } = await resolve({
       visibility: "private",
       callerUserId: MATE_USER_ID,

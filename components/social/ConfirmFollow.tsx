@@ -106,9 +106,9 @@ async function performAdd(
       trackEvent("add_link_added", { surface: ADD_LINK_SURFACE, outcome: "unavailable" });
       return;
     }
-    if (!res.ok) throw new Error(errorMessageFrom(data, "Could not add them."));
+    if (!res.ok) throw new Error(errorMessageFrom(data, "Couldn't add them. Try again."));
     if (data?.following === false) {
-      setAccountFollowResult(setResults, accountId, { state: "gone", error: "You already used this link. You can add them again from their profile." });
+      setAccountFollowResult(setResults, accountId, { state: "gone", error: "You already used this link. Add them from their profile." });
       return;
     }
     setAccountFollowResult(setResults, accountId, { state: "done", error: "", mutual: data?.mutual === true, fallback: data?.inviteStatus === "fallback" });
@@ -161,7 +161,7 @@ function addButtonLabel(
   relation: FollowRelation | null,
   target: string,
 ): string {
-  if (state === "working") return "Adding.";
+  if (state === "working") return "Adding…";
   return relation === "follows_you"
     ? `Add ${displayHandle(target)} back`
     : `Add ${displayHandle(target)}`;
@@ -174,7 +174,7 @@ function inviteLanded(result: FollowResult | null | undefined, state: FollowStat
 
 function receiptBody(landed: string, result: FollowResult | null | undefined) {
   if (landed === "mates") return ADD_LINK_COPY.mates;
-  return result?.fallback ? "This mutual link has ended. You added them. They can add you back." : ADD_LINK_RECEIPT_BODY;
+  return result?.fallback ? "This auto-add link has ended. You're friends once they add you back." : ADD_LINK_RECEIPT_BODY;
 }
 
 export default function ConfirmFollow({
@@ -275,7 +275,7 @@ export default function ConfirmFollow({
   if (!target) {
     return (
       <section className="confirmFollow">
-        <p className="confirmFollowError">That link is missing a handle.</p>
+        <p className="confirmFollowError">This link doesn&rsquo;t work. Ask for a new one.</p>
         <Link className="confirmFollowGhost" href="/social">
           Back to Social
         </Link>
@@ -305,7 +305,7 @@ export default function ConfirmFollow({
         size={56}
       />
       <p className="confirmFollowEyebrow">{ADD_LINK_COPY.eyebrow}</p>
-      <h1 className="confirmFollowTitle">Add {name || displayHandle(target)}?</h1>
+      <h1 className="confirmFollowTitle">Follow {name || displayHandle(target)}?</h1>
       {name ? <p className="confirmFollowMeta">{displayHandle(target)}</p> : null}
     </>
   );
@@ -425,7 +425,7 @@ export default function ConfirmFollow({
   return (
     <section className="confirmFollow" aria-label={`Add ${displayHandle(target)}`}>
       {card}
-      {activeToken ? <p className="confirmFollowBody">Add them to become mates at once. If this mutual link has ended, you will follow them instead.</p> : <AddOfferBody state={state} relation={relation} />}
+      {activeToken ? <p className="confirmFollowBody">You become friends straight away. If this link has ended, you just follow them.</p> : <AddOfferBody state={state} relation={relation} />}
       {errorLine}
       {state === "gone" ? null : (
         <button

@@ -105,7 +105,7 @@ export default async function Image({
     collapseWhitespace: true,
     collapseBeforeFilter: true,
   });
-  const tagline = clampOgText(city?.tagline, 72, "Price-aware pub crawls", {
+  const tagline = clampOgText(city?.tagline, 72, "Pub prices and crawls", {
     collapseWhitespace: true,
     collapseBeforeFilter: true,
   });

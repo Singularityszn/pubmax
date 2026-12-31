@@ -31,7 +31,7 @@ export type ListingRsvpState =
   | { phase: "failed"; message: string; summary?: ListingRsvpSummary };
 
 export function listingReplyLine(state: ListingRsvpState): string | null {
-  if (state.phase === "saving") return "Saving your event reply…";
+  if (state.phase === "saving") return "Saving…";
   if (state.phase !== "ready") return null;
   const { status } = state.summary;
   const going = listingGoingLine(state.summary);

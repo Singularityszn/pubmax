@@ -292,7 +292,7 @@ export default function SignInButton({
       navigating = leaving === true && !signInError;
       if (ownsOperation() && !accountSignal.aborted && signInError) setError(signInError);
     } catch {
-      if (ownsOperation() && !accountSignal.aborted) setError("Sign-in could not be started. Try again.");
+      if (ownsOperation() && !accountSignal.aborted) setError("Couldn't start sign-in. Try again.");
     } finally {
       if (ownsOperation() && !navigating) {
         operationRef.current = null;

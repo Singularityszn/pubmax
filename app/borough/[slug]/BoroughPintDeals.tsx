@@ -28,7 +28,7 @@ export default function BoroughPintDeals({ name, now }: { name: string; now: num
   return (
     <section className="boroughSection" aria-labelledby="boroughPintDealsHeading">
       <h2 id="boroughPintDealsHeading" className="listingSectionTitle">Pint deals in {name}</h2>
-      <p className="listingSectionDek">These offers only apply at the listed times. We exclude them from regular pint prices.</p>
+      <p className="listingSectionDek">These offers only apply at the listed times.</p>
       <RowList className="boroughRows listingRead">
         {deals.map(({ pub, title, terms, source, date, startsAt, start, end }) => (
           <RowListItem

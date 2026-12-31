@@ -47,7 +47,7 @@ export const PAL_VOICE_RESUME_UPDATE_LEAD = "This call carries on from the perso
 
 /** What the call says about itself once it has ended. */
 export function palVoiceEndedStatus(why: PalVoiceEndedWhy, palName: string): string {
-  if (why === "away") return `${palName} hung up while you were away`;
+  if (why === "away") return `Voice stopped while you were away`;
   return why === "cap" ? "Time's up for this call" : `${palName} ended the call`;
 }
 
@@ -58,7 +58,7 @@ function palVoiceMinutesLeftLine(minutes: number): string {
 export function palVoicePanelStatus(call: { starting: boolean; live: boolean; speaking: boolean; ended: PalVoiceEnded | null; palName: string }): string {
   if (call.starting) return "Starting voice";
   if (call.live) return call.speaking ? "Pal is talking" : "Pal is listening";
-  return call.ended ? palVoiceEndedStatus(call.ended.why, call.palName) : "Voice ready when you are";
+  return call.ended ? palVoiceEndedStatus(call.ended.why, call.palName) : "Voice is ready";
 }
 
 /** The minutes left, shown once a call has ended and before the next tap. Null while a call runs or when unknown. */

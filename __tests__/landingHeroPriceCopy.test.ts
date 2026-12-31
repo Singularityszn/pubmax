@@ -26,12 +26,12 @@ describe("the landing hero", () => {
       createElement(LandingHero, { pourLanes: [beer], priceTotals: { listed: 12_345, estimates: 456, venues: 789 }, socialFriendsLaunchEnabled: true }),
     )).window.document;
     const phone = rendered.querySelector(".lpHero")?.textContent;
-    const summary = "12,345 listed drink prices and 456 estimates across 789 UK venues.";
+    const summary = "12,345 drink prices and 456 estimates across 789 UK pubs and bars.";
     expect(phone).toContain(summary);
     expect(rendered.querySelector(".dpPriceTotals")?.textContent).toBe(summary);
     expect(phone).not.toMatch(/£\d/);
     const answer = rendered.querySelector(".dpBudgetAnswer");
     expect(answer?.querySelector("strong")?.textContent).toBe("2 London pubs at £5.00 or less");
-    expect(answer?.textContent).toContain("Latest listed pint price at each of 3 pubs checked in the past 12 months.");
+    expect(answer?.textContent).toContain("Latest pint price at each of 3 pubs checked in the past 12 months.");
   });
 });

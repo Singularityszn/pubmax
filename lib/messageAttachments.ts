@@ -298,7 +298,7 @@ export const MESSAGE_EVENT_PICK_PLACEHOLDER = "Paste a plan link";
 export const MESSAGE_PHOTO_FAILED_LINE = "Could not send that photo. Try again.";
 
 /** A photo whose bytes would not come back. Says so, and stays out of the way. */
-export const MESSAGE_PHOTO_UNREADABLE_LINE = "This photo won't open just now.";
+export const MESSAGE_PHOTO_UNREADABLE_LINE = "Couldn't open this photo.";
 
 /**
  * What an inbox row says when the last message was a picture or a pub and
@@ -317,13 +317,13 @@ export function messageAttachmentPreview(kind: MessageAttachmentKind): string {
   return ATTACHMENT_PREVIEW[kind];
 }
 
-export const MESSAGE_VENUE_SEARCH_EMPTY_LINE = "No pubs by that name yet.";
+export const MESSAGE_VENUE_SEARCH_EMPTY_LINE = "No pubs found.";
 
 export const MESSAGE_VENUE_SEARCH_FAILED_LINE =
-  "Could not search pubs just now. Try again in a moment.";
+  "Couldn't search pubs. Try again.";
 
 export const MESSAGE_VENUE_CARD_UNRESOLVED_LINE =
-  "We could not read this pub just now.";
+  "Couldn't load this pub.";
 
 /**
  * A handle nobody holds any more, or a read we could not make. Worded the same
@@ -331,10 +331,10 @@ export const MESSAGE_VENUE_CARD_UNRESOLVED_LINE =
  * the person it could not find.
  */
 export const MESSAGE_CONTACT_CARD_UNRESOLVED_LINE =
-  "We could not read this handle just now.";
+  "Couldn't load this person.";
 
 export const MESSAGE_EVENT_CARD_UNRESOLVED_LINE =
-  "We could not read this plan just now.";
+  "Couldn't load this plan.";
 
 /**
  * What an event card says instead of a route. The card is the anonymous
@@ -343,7 +343,7 @@ export const MESSAGE_EVENT_CARD_UNRESOLVED_LINE =
  * capability's answer at /plan/<id>.
  */
 export const MESSAGE_EVENT_CARD_PRIVACY_LINE =
-  "The route shows to the crew. Open it to see if you're on it.";
+  "Only people on the plan can see the route.";
 
 const MESSAGE_EVENT_OPEN_LABEL = "Open the plan";
 const MESSAGE_CONTACT_OPEN_LABEL = "Open profile";

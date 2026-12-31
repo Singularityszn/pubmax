@@ -10,7 +10,7 @@ export default function EmbedPintBadge({ id }: Props) {
   return (
     <details className="embedPintBadge">
       <summary>Embed this pint price</summary>
-      <p>Copy this code to add a dated pint price to your website.</p>
+      <p>Copy this code to your website.</p>
       <textarea aria-label="Badge embed code" readOnly value={snippet} rows={4} />
     </details>
   );

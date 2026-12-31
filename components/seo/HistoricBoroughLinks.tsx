@@ -37,10 +37,6 @@ export default function HistoricBoroughLinks({
       <h2 id="historicBoroughHeading" className="listingSectionTitle">
         Oldest pubs by borough
       </h2>
-      <p className="listingSectionDek">
-        Cited historic pubs, grouped by area. Every date comes from the pub&rsquo;s
-        sourced heritage record. Jump to a borough for the full, cited list.
-      </p>
       <RowList label="Oldest pubs by borough" className="historicBoroughList listingRead">
         {boroughs.map((row) => (
           <RowListItem
@@ -50,7 +46,7 @@ export default function HistoricBoroughLinks({
             title={row.borough}
             meta={
               <>
-                {row.count} cited {row.count === 1 ? "pub" : "pubs"}
+                {row.count} {row.count === 1 ? "pub" : "pubs"}
                 {row.oldestName ? (
                   <>
                     , the oldest is {row.oldestName}

@@ -200,7 +200,7 @@ test.describe("one Map surface history owner", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openMap(page, "/map?history-loaded-crawl=1");
 
-    const onboarding = page.getByRole("dialog", { name: "Start with a story" });
+    const onboarding = page.getByRole("dialog", { name: "Suggested crawls" });
     await expect(onboarding).toBeVisible({ timeout: 20_000 });
     await onboarding
       .getByRole("button", {

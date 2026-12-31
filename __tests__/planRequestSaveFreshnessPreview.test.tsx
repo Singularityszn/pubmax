@@ -76,7 +76,7 @@ it.each([
   advance(2000);
   await mountComposer();
   expect(readPlanningIntent({ storage: sessionStorage })).toEqual(accepted);
-  expect(document.querySelector("[aria-label='Accepted plan context']")?.textContent).toContain("Pub A");
+  expect(document.querySelector("[aria-label='Your first stop']")?.textContent).toContain("Pub A");
   expect(readPlanDraftEnvelope(sessionStorage)?.draft.acceptedAnchor)
     .toMatchObject({ venueId: "venue-a", source: "near", cityId: "london" });
   expect(readPlanDraftEnvelope(sessionStorage)).toMatchObject({
@@ -96,7 +96,7 @@ it.each([
   advance(3000);
   await remountComposer();
   expect(readPlanningIntent({ storage: sessionStorage })).toEqual(accepted);
-  expect(document.querySelector("[aria-label='Accepted plan context']")?.textContent).toContain("Pub A");
+  expect(document.querySelector("[aria-label='Your first stop']")?.textContent).toContain("Pub A");
   expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe("6");
   expect(sessionStorage.getItem(PLAN_DRAFT_KEY)).toBe(sessionV1);
   expect(sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBe(sessionV2);
@@ -161,11 +161,11 @@ it.each([
     expect(reference).toBeNull();
     expect(lockButton().getAttribute("aria-disabled")).toBe("true");
   }
-  expect(document.body.textContent).not.toContain("could not be saved");
+  expect(document.body.textContent).not.toMatch(/Couldn't save|but not the route details/);
   advance(2000);
   await remountComposer();
   expect(displayedStops()).toEqual(names);
-  expect(document.body.textContent).not.toContain("could not be saved");
+  expect(document.body.textContent).not.toMatch(/Couldn't save|but not the route details/);
   if (edit === "reorder") {
     expect(lockButton().getAttribute("aria-disabled")).toBeNull();
     expect(await saveRoute()).toMatchObject({
@@ -201,7 +201,7 @@ it.each(["empty", "anchor-conflict", "failure", "unsupported"] as const)(
     expect(document.querySelector(".planStop__name")).toBeNull();
     await attemptRouteSave();
     await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Restore previous plan")!.click();
+      [...document.querySelectorAll("button")].find((button) => button.textContent === "Open last plan")!.click();
     });
     await settle();
     expect(document.querySelector(".planStop__name")?.textContent).toBe("Pub A");

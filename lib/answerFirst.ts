@@ -35,7 +35,7 @@ export function cheapestAnswer(subject: string, pint: AnswerPint): CheapestAnswe
   const checked = read === null ? null : { iso: new Date(read).toISOString(), label: formatObservedDate(new Date(read)) };
   const drink = pint.drink?.trim() || null;
   const detail = [drink, checked ? `checked ${checked.label}` : null].filter(Boolean).join(", ");
-  const intro = `The cheapest listed ${subject} is `;
+  const intro = `The cheapest ${subject} is `;
   const price = formatPrice(pint.priceGbp, pint.currency);
   const suffix = pint.venueSuffix ?? "";
   return {

@@ -72,7 +72,7 @@ export default function DrinkRatingAction({
           value={rating.handle}
           onChange={(event) => rating.setHandle(event.target.value)}
           placeholder="your handle"
-          aria-label={`Handle to rate ${drinkName} as`}
+          aria-label={`Your handle`}
         />
       ) : null}
       {rating.error ? (

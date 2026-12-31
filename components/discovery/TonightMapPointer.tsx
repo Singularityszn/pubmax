@@ -26,7 +26,7 @@ export default function TonightMapPointer() {
         href="/map?src=discover-tonight"
         onClick={() => trackEvent("whats_on_filter")}
       >
-        Open Tonight on the map
+        See on the map
       </Link>
     </section>
   );

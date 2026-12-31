@@ -120,7 +120,7 @@ export default function CrawlReceipt({ crawl }: { crawl: WildCrawl }) {
   return (
     <section className="crawlReceipt" aria-labelledby={headingId}>
       <h2 className="crawlReceipt__heading" id={headingId}>
-        The crawl receipt
+        Crawl cost
       </h2>
       <p className="crawlReceipt__dek">
         Selected pints subtotal. It covers one pint for each person at every{" "}
@@ -180,7 +180,7 @@ export default function CrawlReceipt({ crawl }: { crawl: WildCrawl }) {
                   </p>
                   {listedUnpriced > 0 ? (
                     <p className="crawlReceipt__warn">
-                      {listedUnpriced} {listedUnpriced === 1 ? "stop has" : "stops have"} no listed price, so the
+                      {listedUnpriced} {listedUnpriced === 1 ? "stop has" : "stops have"} no price, so the
                       total leaves {listedUnpriced === 1 ? "it" : "them"} out.
                     </p>
                   ) : null}
@@ -246,11 +246,11 @@ export default function CrawlReceipt({ crawl }: { crawl: WildCrawl }) {
               ) : (
                 <>
                   <p className="crawlReceipt__warn">
-                    No stop on this crawl has a listed price yet, so there is nothing to add up.
+                    No stop on this crawl has a price yet.
                   </p>
                   {listedUnpriced > 0 ? (
                     <p className="crawlReceipt__warn">
-                      {listedUnpriced} {listedUnpriced === 1 ? "stop has" : "stops have"} no listed price.
+                      {listedUnpriced} {listedUnpriced === 1 ? "stop has" : "stops have"} no price.
                     </p>
                   ) : null}
                   {missingWarn}
@@ -269,13 +269,13 @@ export default function CrawlReceipt({ crawl }: { crawl: WildCrawl }) {
               </p>
               <p className="crawlReceipt__small">
                 {hasWalk
-                  ? "A straight-line estimate. The streets add a bit."
-                  : "We cannot place every stop, so we give no walking total."}
+                  ? "A straight-line estimate. The walk can be longer."
+                  : "No walking total. Some stops have no location."}
               </p>
 
               <hr className="crawlReceipt__rule" />
 
-              <p className="crawlReceipt__foot crawlReceipt__foot--strong">Pay what the bar charges.</p>
+              <p className="crawlReceipt__foot crawlReceipt__foot--strong">The bar may charge a different price.</p>
               <Barcode seed={crawl.name} />
             </div>
             <svg className="crawlReceipt__tear" width="100%" height="8" aria-hidden="true">
@@ -293,7 +293,7 @@ export default function CrawlReceipt({ crawl }: { crawl: WildCrawl }) {
 
       <div className="crawlReceipt__actions">
         <Button type="button" variant="ghost" onClick={printAgain}>
-          Print it again
+          Replay
         </Button>
       </div>
     </section>

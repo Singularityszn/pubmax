@@ -75,7 +75,7 @@ async function openLiveVoice(page: Page, memoryProposals = false, firstMessage?:
   const { opened } = await preparePalAccount(page, memoryProposals, firstMessage, hidden, false, context);
   const start = page.getByRole("button", { name: "Start voice chat", exact: true });
   await expect(start).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator(".palVoiceEmpty")).toContainText("the conversation shows up here");
+  await expect(page.locator(".palVoiceEmpty")).toContainText("Cheap pints near Soho");
   // Only a dropped tap is tapped again. A taken tap swaps Start for End, and
   // a session that is slow to say it is listening must not be re-tapped
   // through a button that is gone (e2e/price-intent-lifecycle.spec.ts).
@@ -224,7 +224,7 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
     // The fake microphone plays a steady tone, so the live "hearing you" row
     // can sit under the final line; the final line is what is asserted.
     await expect(log.locator(".palVoiceLine--you:not(.palVoiceLine--live)").last()).toHaveText("YouCheap pints near Soho for four of us");
-    say(socket, "The Toucan on Carlisle Street has a listed pint at £5.20. Want me to plan a route from there?");
+    say(socket, "The Toucan on Carlisle Street has a pint price at £5.20. Want me to plan a route from there?");
     await expect(log.locator(".palVoiceLine--pal").last()).toContainText("The Toucan");
 
     hear(socket, "Show me the map");
@@ -477,12 +477,12 @@ for (const action of ["mute", "delete", "leave", "sign out"] as const) {
     const socket = await openLiveVoice(page);
     let closed = false;
     socket.onClose(() => { closed = true; });
-    if (action === "mute") await page.getByRole("button", { name: "Voice allowed Tap to mute everywhere", exact: true }).click();
+    if (action === "mute") await page.getByRole("button", { name: "Voice allowed Tap to mute Pal everywhere", exact: true }).click();
     if (action === "delete") {
       page.once("dialog", dialog => dialog.accept());
-      await page.getByRole("button", { name: "Delete Ripley Deletes the Pal and every confirmed memory", exact: true }).click();
+      await page.getByRole("button", { name: "Delete Ripley Deletes your Pal and all its memories", exact: true }).click();
     }
-    if (action === "leave") await page.getByRole("link", { name: "Pick the pubs yourself", exact: true }).click();
+    if (action === "leave") await page.getByRole("link", { name: "Choose pubs yourself", exact: true }).click();
     if (action === "sign out") {
       hear(socket, "Show me the map");
       await expect(page).toHaveURL(/\/map(?:\?|$)/);

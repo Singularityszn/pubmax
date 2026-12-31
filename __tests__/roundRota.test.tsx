@@ -91,7 +91,7 @@ describe("a private turn order", () => {
     vi.stubGlobal("fetch", fetch);
     await show(); await add("Sam"); await add("Priya"); await press("Next person");
     expect(host.querySelector(".roundRotaCurrent")?.textContent).toContain("Priya");
-    expect(host.textContent).toContain("cannot keep this order after a reload");
+    expect(host.textContent).toContain("won't be kept if you reload");
     expect(fetch).not.toHaveBeenCalled();
   });
 });

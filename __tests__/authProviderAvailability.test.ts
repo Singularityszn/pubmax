@@ -218,7 +218,7 @@ describe("same-origin social auth provider availability", () => {
           loadSocialAuthProviders(fetchImpl, { fresh: true }),
         ),
       ).resolves.toMatchObject({
-        result: { error: "Google sign-in isn't available right now. Use email instead." },
+        result: { error: "Google sign-in isn't available. Use email." },
       });
       expect(start).not.toHaveBeenCalled();
     });
@@ -344,7 +344,7 @@ describe("social OAuth provider guard", () => {
     ).resolves.toEqual({
       availability: { google: false, apple: false, microsoft: false },
       result: {
-        error: "Google sign-in isn't available right now. Use email instead.",
+        error: "Google sign-in isn't available. Use email.",
       },
     });
     expect(start).not.toHaveBeenCalled();
@@ -358,7 +358,7 @@ describe("social OAuth provider guard", () => {
     ).resolves.toEqual({
       availability: null,
       result: {
-        error: "Apple sign-in isn't available right now. Use email instead.",
+        error: "Apple sign-in isn't available. Use email.",
       },
     });
     expect(start).not.toHaveBeenCalled();

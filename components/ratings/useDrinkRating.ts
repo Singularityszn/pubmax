@@ -77,7 +77,7 @@ export function useDrinkRating(
       const clean = handle.trim();
       if (!clean) {
         setNeedsHandle(true);
-        setError("Add a handle to rate.");
+        setError("Choose a handle to rate.");
         return;
       }
       const revision = readProviderAccountRevision();
@@ -103,7 +103,7 @@ export function useDrinkRating(
         // shown: a newer tap that landed meanwhile is not this failure's to undo.
         setMyRating((current) => (current === value ? savedRating.current : current));
         setError(
-          err instanceof Error ? err.message : "Couldn't save your rating just now.",
+          err instanceof Error ? err.message : "Couldn't save your rating. Try again.",
         );
       }
     })();

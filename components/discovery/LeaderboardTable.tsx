@@ -22,7 +22,7 @@ export default function LeaderboardTable({
   if (entries.length === 0) {
     return (
       <p className="discoverEmpty" role="status">
-        No priced pints to rank yet. The table fills in as prices come in.
+        No prices yet.
       </p>
     );
   }

@@ -68,7 +68,7 @@ export function VenueActionFavoritePintPrice({ venue, beer, checking, compact = 
 }) {
   const hero = useVenueHeroPriceSlot();
   const price = favoritePintPriceEvidence(venue, beer.id);
-  if (!price) return <span><small>{checking ? "Loading…" : `${beer.label} price unavailable`}</small></span>;
+  if (!price) return <span><small>{checking ? "Loading…" : `No ${beer.label} price`}</small></span>;
   return (
     <span className={compact ? "venueCompactPrice" : undefined}>
       <PriceBadge size={hero ? "display" : undefined} band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id, venue))}>
@@ -122,7 +122,7 @@ export default function VenueActionSummary({
           >
             {typeof walkMinutes === "number" ? `${walkMinutes} min` : walkMinutes === "far" ? "Over an hour" : "Near me"}
           </strong>
-          <small>{walkMinutes === "rough" ? "Location too rough for walk times" : walkMinutes !== null ? "walk" : "Turn on location for walk times"}</small>
+          <small>{walkMinutes === "rough" ? "Location not exact enough for walk times" : walkMinutes !== null ? "walk" : "Turn on location for walk times"}</small>
         </span> : null}
         {planDoor}
       </div>

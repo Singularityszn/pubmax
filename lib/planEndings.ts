@@ -16,7 +16,7 @@ export type GroundedPlanExtension = {
 function foodOption(terminal: LateFoodTerminal): PlanEndingOption {
   const distance = terminal.walkingDetour.minutes === null
     ? "distance from final stop unavailable"
-    : `${terminal.walkingDetour.minutes} min direct-distance estimate`;
+    : `${terminal.walkingDetour.minutes} min walk, estimated`;
   return {
     id: terminal.id,
     label: terminal.name,
@@ -38,7 +38,7 @@ function extensionOption(extension: GroundedPlanExtension): PlanEndingOption {
   return {
     id: extension.venueId,
     label: extension.venueName,
-    detail: `${extension.distanceKm.toFixed(1)} km straight-line · ${price} · closing time not checked`,
+    detail: `${extension.distanceKm.toFixed(1)} km in a straight line · ${price} · closing time not checked`,
     priceImpactPence: extension.estimatedPintPricePence,
     closingConfidence: "unknown",
     provenance: [{ kind: "venue_dataset", label: `PUBMAXX venue record for ${extension.venueName}` }],
@@ -75,7 +75,7 @@ export function buildPlanEndingRecommendations({
       requiresConfirmation: true,
       confidence: foodOptions.some((option) => option.closingConfidence !== "unknown") ? "medium" : "low",
       warnings: foodOptions.length > 0
-        ? ["Kitchens can shut early. Check tonight's hours before you leave the last pub."]
+        ? ["Kitchens can shut early. Check before you leave the last pub."]
         : ["Check kitchen hours before you leave the last pub."],
       options: foodOptions,
     },
@@ -88,11 +88,11 @@ export function buildPlanEndingRecommendations({
       preselected: preferred === "get_home",
       requiresConfirmation: true,
       confidence: "low",
-      warnings: ["The live journey and last-service times are not checked. Check TfL before travel."],
+      warnings: ["We haven't checked live or last train times. Check TfL before you go."],
       options: [{
         id: `transport:${transportAnchor.toLocaleLowerCase().replaceAll(" ", "-")}`,
         label: transportAnchor,
-        detail: "Open TfL only after you confirm.",
+        detail: "Opens TfL.",
         href: "https://tfl.gov.uk/plan-a-journey/",
         provenance: [],
       }],
@@ -107,8 +107,8 @@ export function buildPlanEndingRecommendations({
       requiresConfirmation: true,
       confidence: "low",
       warnings: extensionOptions.length > 0
-        ? ["Closing times are not checked. We show extra spend only when a price is recorded."]
-        : ["No extra pub was returned with this route."],
+        ? ["We haven't checked closing times."]
+        : ["No more pubs near this route."],
       options: extensionOptions,
     },
   ];

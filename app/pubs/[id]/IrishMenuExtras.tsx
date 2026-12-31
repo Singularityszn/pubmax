@@ -8,7 +8,7 @@ const euro = (cents: number) => formatMoneyPence(cents, "EUR");
 const date = new Intl.DateTimeFormat("en-IE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 function measure(item: Item) {
-  if (item.assumedPint) return "Pint (assumed)";
+  if (item.assumedPint) return "Pint";
   return item.serving;
 }
 
@@ -26,7 +26,7 @@ function Tariff({ sheet }: { sheet: ExtraMenu }) {
           <tr key={item.label}>
             <th scope="row">
               {item.label}
-              {(!item.serving || !item.label.replace(/ \(GF\)$/, "").endsWith(item.serving)) && <small>{measure(item) ?? "Size not listed"}</small>}
+              {(!item.serving || !item.label.replace(/ \(GF\)$/, "").endsWith(item.serving)) && <small>{measure(item) ?? "Size not known"}</small>}
             </th>
             <td>{euro(item.minor)}</td>
             <td>{"night" in item && item.night !== undefined ? euro(item.night) : <small>No late price</small>}</td>
@@ -41,7 +41,7 @@ function Choices({ items, bundle = false }: { items: Item[]; bundle?: boolean })
   return (
     <ul className={styles.choices}>
       {items.map((item) => {
-        const size = measure(item) ?? (bundle ? null : "Size not listed");
+        const size = measure(item) ?? (bundle ? null : "Size not known");
         const note = "terms" in item && item.terms !== size ? item.terms : null;
         return (
           <li key={JSON.stringify([item.label, item.serving, item.category])}>
@@ -77,7 +77,7 @@ function MenuSheet({ sheet }: { sheet: ExtraMenu }) {
   if (sheet.kind === "dayNight") return (
     <details className="pubPage__drinkGroup">
       <summary>{sheet.caption} · {sheet.items.length} drinks</summary>
-      <p className="pubPage__note">Edition from the file name. Menu read {readOn(sheet)}.</p>
+      <p className="pubPage__note">Menu read {readOn(sheet)}.</p>
       <Tariff sheet={sheet} />
     </details>
   );
@@ -114,7 +114,7 @@ export function IrishMenuExtras({ id }: { id: string }) {
         return (
           <details key={kind} data-menu-part={kind} open={count <= 2}>
             <summary>{title}<span>{kind === "dayNight" ? "Two editions" : `${count} ${count === 1 ? "item" : "items"}`}</span></summary>
-            {kind === "package" && <p>Each price covers the offer shown. Check availability before you go.</p>}
+            {kind === "package" && <p>Check with the pub before you go.</p>}
             {group.map((sheet) => <MenuSheet key={sheet.sourceUrl} sheet={sheet} />)}
           </details>
         );

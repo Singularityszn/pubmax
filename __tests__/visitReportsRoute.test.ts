@@ -47,7 +47,7 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
 vi.mock("@/lib/venueWriteTarget.server", () => ({
   resolveWritableVenueId: async (venueId: string) =>
     venueId === "venue-unknown"
-      ? { ok: false, status: 400, error: "Pick a venue from the map." }
+      ? { ok: false, status: 400, error: "Pick a pub from the map." }
       : { ok: true, venueId: venueId === "venue-old-alias" ? "venue-1" : venueId },
 }));
 
@@ -143,7 +143,7 @@ describe("POST /api/visit-reports (create)", () => {
       ok: false,
       body: {
         status: "sign_in_required",
-        error: "Sign in to contribute.",
+        error: "Sign in first.",
       },
       httpStatus: 401,
     };
@@ -160,7 +160,7 @@ describe("POST /api/visit-reports (create)", () => {
     expect(rejected.status).toBe(401);
     expect(await rejected.json()).toMatchObject({
       status: "sign_in_required",
-      error: "Sign in to contribute.",
+      error: "Sign in first.",
     });
     const legacyRead = await GET(get("?venueId=venue-legacy"));
     expect(await legacyRead.json()).toMatchObject({

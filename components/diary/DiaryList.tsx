@@ -124,12 +124,12 @@ export default function DiaryList(): React.JSX.Element | null {
         Your diary
       </h2>
       <p className="diaryPanel__lede">
-        Every visit you log. Only you can see it.
+        Only you can see this.
       </p>
       {current?.status === "ready" && <DiaryVisitStreak entries={current.entries} />}
       {current === null ? (
         <p className="diaryPanel__empty" role="status">
-          Opening your diary.
+          Loading your diary…
         </p>
       ) : current.status === "gated" && current.door ? (
         <ContributionGateDoor
@@ -140,7 +140,7 @@ export default function DiaryList(): React.JSX.Element | null {
         <ReadUnavailable subject="your diary" onRetry={() => { setRead(null); setAttempt((n) => n + 1); }} />
       ) : current.entries.length === 0 ? (
         <p className="diaryPanel__empty">
-          Nothing logged yet. Open a pub or restaurant on the map and tap Log this visit.
+          No visits yet. Open a pub or restaurant on the map and tap Log this visit.
         </p>
       ) : (
         <>
@@ -237,7 +237,7 @@ export function DiaryEntryRow({
 
   async function save() {
     if (!visitedOn || visitedOn > latest || visitedOn < DIARY_EARLIEST_VISITED_ON) {
-      setError("Pick the day you were there. It cannot be in the future.");
+      setError("Pick the day you went. It can’t be in the future.");
       return;
     }
     setBusy("save");
@@ -262,7 +262,7 @@ export function DiaryEntryRow({
     }
     setEditing(false);
     if (result.tagsSent === false) {
-      setNotice("Saved. The tags did not go through, so try them again shortly.");
+      setNotice("Saved, but not the tags. Try them again.");
     }
     onChanged(entry.privateVisit ? { ...result.entry, privateVisit: true } : result.entry, result.tagsSent === true);
   }
@@ -290,7 +290,7 @@ export function DiaryEntryRow({
   }
 
   async function remove() {
-    if (!window.confirm(`Remove your diary entry for ${entry.venueName}? It cannot be undone.`)) return;
+    if (!window.confirm(`Remove your diary entry for ${entry.venueName}? You can’t undo this.`)) return;
     setBusy("delete");
     setError(null);
     const result = await deleteDiaryEntry(entry.id);
@@ -315,7 +315,7 @@ export function DiaryEntryRow({
       {editing ? (
         <div className="diaryRow__edit" data-testid="diary-entry-edit">
           <label className="visitReportDate">
-            <span>When were you there?</span>
+            <span>When?</span>
             <input
               type="date"
               value={visitedOn}
@@ -345,7 +345,7 @@ export function DiaryEntryRow({
           </div>
           <DiaryNote value={review} onChange={setReview} />
           <label className="visitReportNoteWrap">
-            <span>Your usual here</span>
+            <span>Your usual drink here</span>
             <input
               className="diaryUsualInput"
               data-testid="diary-edit-usual"
@@ -353,7 +353,7 @@ export function DiaryEntryRow({
               value={usualDrink}
               maxLength={MAX_DIARY_USUAL_DRINK * 2}
               onChange={(event) => setUsualDrink(clampDiaryUsualDrinkInput(event.target.value))}
-              placeholder="A drink name, if you have one"
+              placeholder="Optional"
               autoComplete="off"
             />
           </label>
@@ -395,7 +395,6 @@ export function DiaryEntryRow({
                 placeholder="@handle"
                 autoComplete="off"
               />
-              <small>Tags appear when you save your changes.</small>
             </label>}
           </fieldset>}
           <div className="diaryRow__actions">

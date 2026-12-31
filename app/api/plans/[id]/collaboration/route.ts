@@ -8,7 +8,7 @@ import { withPlanRequestReads } from "@/lib/planRequestReads.server";
 
 export const GET = withPlanRequestReads(async (request: Request, context: RouteContext<"/api/plans/[id]/collaboration">): Promise<Response> => {
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const seat = await planSeatToken(request, id, undefined, { read: true });
   if ("response" in seat) return seat.response;
   const result = await planCollaborationStore().list(id, seat.token);

@@ -11,8 +11,8 @@ const PARTS = [
 const EARN_LABELS: Record<(typeof BOARD_EARN_RULES)[number]["key"], string> = {
   priceLogged: "Log a price",
   priceChecked: "Your price gets confirmed",
-  been: "Log a pub that's new to you",
-  district: "Log every pub we list in a postcode",
+  been: "Log a price at a new pub",
+  district: "Log a price at every pub in a postcode",
 };
 
 /** What each part of Social holds. It shows no person, post or pub. */

@@ -30,11 +30,8 @@ export default function BoroughCoverageStatus({
   return (
     <section className="boroughCoverage" aria-labelledby="boroughCoverageHeading">
       <h2 id="boroughCoverageHeading" className="boroughCoverageTitle">
-        Community price checks
+        Prices drinkers have confirmed
       </h2>
-      <p className="boroughCoverageDek">
-        These targets count pint prices that drinkers confirmed together.
-      </p>
       {summary.kind === "shared" ? (
         <>
           <p className="boroughCoverageCopy">{summary.line}</p>

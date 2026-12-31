@@ -250,7 +250,7 @@ it.each([
   const body = await (await ask(request(query))).json();
   expect(body.toolsUsed).toEqual(["venue_drinks"]);
   expect(body.cards).toEqual([]);
-  expect(body.answer).toMatch(/listed pub/i);
+  expect(body.answer).toMatch(/Name a pub/i);
 });
 
 it.each([
@@ -260,7 +260,7 @@ it.each([
   const body = await (await ask(request(query))).json();
   expect(body.toolsUsed).toEqual(["city_status", "venue_drinks"]);
   expect(body.answer).toContain("Fox and Anchor");
-  expect(body.answer).toContain("City status is unavailable just now.");
+  expect(body.answer).toContain("I couldn't check tubes and weather.");
   const result = await runAskTool("venue_prices", { venueName: "The Lamb" }, { cityId: "london", query, skipModel: true });
   expect(result.tool).toBe("venue_drinks");
   expect(result.data).toMatchObject({ venueId: "venue-phg4ss", listedPint: null });

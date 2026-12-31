@@ -63,7 +63,7 @@ describe("MapVenueList", () => {
     } finally { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); vi.useRealTimers(); }
   });
 
-  it("shows one listed price on a phone while the linked base pin retires, and keeps a different pub with the same name", () => {
+  it("shows one price on a phone while the linked base pin retires, and keeps a different pub with the same name", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
     const host = document.createElement("div");
@@ -163,10 +163,10 @@ describe("MapVenueList", () => {
     const panel = new JSDOM(html).window.document;
 
     expect(panel.querySelector('[role="status"]')?.textContent).toBe("Pubs didn’t load");
-    expect(panel.querySelector(".mapVenueListFailed")?.textContent).toBe("The pub list hasn’t loaded, so we can’t say what’s in view.Retry");
+    expect(panel.querySelector(".mapVenueListFailed")?.textContent).toBe("Couldn’t load pubs.Retry");
     expect(html).not.toContain("No pint prices in view.");
     expect(html).not.toContain("Nothing matches");
-    expect(html).not.toContain("No places in view. Move the map to look somewhere else.");
+    expect(html).not.toContain("No places here. Move the map.");
     expect([...panel.querySelectorAll("button")].map((button) => button.textContent)).toContain("Retry");
   });
 });

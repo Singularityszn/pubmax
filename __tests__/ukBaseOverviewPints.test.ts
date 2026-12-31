@@ -4,7 +4,7 @@ import { parseUkBaseOverview, ukBaseOverviewToGeoJSON, ukBaseOverviewWithin } fr
 import { buildUkBaseOverview } from "../scripts/lib/ukBaseOverview.mjs";
 
 describe("UK base overview pints", () => {
-  it("says the lowest listed pint of an open pub, at that pub, and never an estimate", () => {
+  it("says the lowest pint of an open pub, at that pub, and never an estimate", () => {
     const overview = buildUkBaseOverview({ urlPrefix: "/x/" }, [
       {
         id: "a",

@@ -48,7 +48,7 @@ export function MapRecoveryPanel() {
   if (!recovery) return null;
   return (
     <aside className="mapRecoveryPanel" aria-label="Prices while the map loads">
-      <strong>Map still loading</strong>
+      <strong>Loading map</strong>
       <MapRecoveryRows retry={false} />
       <div className="mapRecoveryActions">
         {recoveryFailed(recovery) ? <Button type="button" variant="secondary" onClick={recovery.onRetry}>Retry prices</Button> : null}
@@ -82,8 +82,8 @@ export function MapRecoveryRows({ retry = true }: { retry?: boolean }) {
   const failed = recoveryFailed(recovery);
   const partial = priceStatus === "partial";
   const waiting = !ready || recovery.pending || priceStatus === "loading" || (priceStatus === "idle" && recovery.input[3] !== null);
-  const empty = failed ? "Some prices could not load." : partial ? "Some prices may be missing." : waiting
-    ? "No prices loaded here yet." : "No prices in the loaded area.";
+  const empty = failed ? "Couldn't load some prices." : partial ? "Some prices may be missing." : waiting
+    ? "No prices here yet." : "No prices here.";
   return (
     <section className="mapRecoveryRows" aria-label="Nearby prices" data-no-prices={rows.length || failed || partial ? undefined : ""}>
       <p>Prices within {MAP_RECOVERY_RADIUS_KM} km of {recovery.centerLabel}.</p>
@@ -99,7 +99,7 @@ export function MapRecoveryRows({ retry = true }: { retry?: boolean }) {
           ))}
         </ul>
       ) : <p role="status">{empty}</p>}
-      {rows.length && (failed || partial) ? <p>{failed ? "Some prices could not load." : "Some prices may be missing."}</p> : null}
+      {rows.length && (failed || partial) ? <p>{failed ? "Couldn't load some prices." : "Some prices may be missing."}</p> : null}
       {failed && retry ? <button type="button" className="mapFallbackRetry" onClick={recovery.onRetry}>Retry prices</button> : null}
     </section>
   );

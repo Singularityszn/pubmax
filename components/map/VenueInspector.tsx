@@ -68,16 +68,16 @@ import "./accessibilityFilters.css";
 const VenueOverviewTab = lazyPanel(loadVenueOverview, "Couldn't load the details.", PARENT_SUSPENSE);
 const VenueStoryTab = lazyPanel(
   () => import("./inspector/VenueStoryTab"),
-  "Couldn't load the story.",
-  <span role="status">Loading story…</span>,
+  "Couldn't load the history.",
+  <span role="status">Loading history…</span>,
 );
 const VenueMenuTab = lazyPanel(
   () => import("./inspector/VenueMenuTab"),
-  "The menu did not open. Check your signal.",
+  "The menu didn't open. Check your signal.",
 );
 const VenuePintsTab = lazyPanel(
   () => import("./inspector/VenuePintsTab"),
-  "Prices did not open. Check your signal.",
+  "Prices didn't open. Check your signal.",
 );
 
 // TabKey is imported by other modules from this file — keep it re-exported here.

@@ -15,10 +15,10 @@ function countLabel(total: number): string {
 function laneLine(entry: { prices: number; reviews: number; recommendations: number }): string {
   const lanes: string[] = [];
   if (entry.prices > 0) lanes.push(`${entry.prices} ${entry.prices === 1 ? "price" : "prices"}`);
-  if (entry.reviews > 0) lanes.push(`${entry.reviews} ${entry.reviews === 1 ? "Visit Report" : "Visit Reports"}`);
+  if (entry.reviews > 0) lanes.push(`${entry.reviews} ${entry.reviews === 1 ? "visit report" : "visit reports"}`);
   if (entry.recommendations > 0) {
     lanes.push(
-      `${entry.recommendations} ${entry.recommendations === 1 ? "Recommendation" : "Recommendations"}`,
+      `${entry.recommendations} ${entry.recommendations === 1 ? "recommendation" : "recommendations"}`,
     );
   }
   return lanes.join(" · ");
@@ -42,32 +42,29 @@ export default function ContributorRecord({
     <Screen
       as="section"
       className="contributorRecord"
-      kicker="Contributors"
-      title="Contributor record"
+      title="Top contributors"
       titleId="contributor-title"
       lede={
         <>
-          Price logs, Visit Reports and Recommendations from public profiles,
-          counted over all time. Equal totals share a place.
+          Prices, visit reports and recommendations from public profiles.
         </>
       }
-      primary={<Link href="/map?log=1">Drop a pint</Link>}
+      primary={<Link href="/map?log=1">Log a price</Link>}
       secondary={<Link href="/map">Open the map</Link>}
     >
       {board.status === "degraded" ? (
         <div role="status">
-          <EmptyState title="Record unavailable">
-            We could not load the record just now, so no partial totals are
-            shown.
+          <EmptyState title="Couldn't load contributors.">
+            Try again later.
           </EmptyState>
         </div>
       ) : board.entries.length === 0 ? (
-        <EmptyState title="The record starts with the first pint">
-          Log a price with a public profile and it counts here.
+        <EmptyState title="No contributors yet">
+          Log a price with a public profile to appear here.
         </EmptyState>
       ) : (
         <>
-          {thin ? <p className="contributorThin">Early record: a few names so far.</p> : null}
+          {thin ? <p className="contributorThin">Only a few people so far.</p> : null}
           <RowList label="Contributors by total" className="contributorList">
             {board.entries.map((entry) => (
               <RowListItem

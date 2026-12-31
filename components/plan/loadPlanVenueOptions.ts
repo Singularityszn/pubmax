@@ -31,7 +31,7 @@ async function cityVenueOptions(cityId: CityId, signal?: AbortSignal) {
   const [response, logged] = await Promise.all([signal ? fetch(path, { signal }) : fetch(path), fetchLoggedPints()]);
   if (!response.ok) {
     discardBody(response);
-    throw new Error("Could not read the city's pubs");
+    throw new Error("Couldn't load pubs");
   }
   const payload: unknown = await response.json();
   const rows = (rowsFromSlimPayload(payload) ?? []).filter((row): row is SlimVenue => isRecord(row));

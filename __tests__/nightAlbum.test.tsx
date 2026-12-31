@@ -79,7 +79,7 @@ it("calls a photo private only while nobody else can see it", async () => {
   await open([moment("published"), moment("approved-unpublished", { consent: "approved" }), moment("kept")], {
     status: "published", visibility: "public", publishedMomentIds: ["published"],
   });
-  await press("Hold to gather");
+  await press("Hold to see all 3 photos");
   await press("See all 3 photos");
   const labels = [...container.querySelectorAll("li button")].map((item) => item.textContent);
   expect(labels).toEqual(["", "Only you", "Only you"]);
@@ -89,7 +89,7 @@ it("lets the owner take a published photo out of the recap and keeps the private
   await open([moment("mine"), moment("private")], {
     status: "published", visibility: "unlisted", publishedMomentIds: ["mine"],
   });
-  await press("Hold to gather");
+  await press("Hold to see all 2 photos");
   await press("See all 2 photos");
   await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Open photo 1 from You"]')!.click());
   const workspace = server.workspace as StoryWorkspace;
@@ -97,8 +97,8 @@ it("lets the owner take a published photo out of the recap and keeps the private
   await press("Remove from recap");
   expect(server.choices).toEqual([{ momentId: "mine", status: "withdrawn" }]);
   expect(container.textContent).not.toContain("Remove from recap");
-  expect(container.textContent).toContain("Share this photo");
-  expect(container.textContent).not.toContain("Show this one to mates");
+  expect(container.textContent).toContain("Share photo");
+  expect(container.textContent).not.toContain("Show everyone here");
 });
 
 it("offers the night's pubs to a photo added without one, and a search when there are none", async () => {
@@ -106,13 +106,13 @@ it("offers the night's pubs to a photo added without one, and a search when ther
     moment("new-photo"),
     moment("stop", { kind: "venue", hasPhoto: false, mediaUrl: null, venueId: "harp", venueName: "The Harp" }),
   ]);
-  await press("Share a night");
+  await press("Share photos");
   expect([...container.querySelectorAll(".shareNight__pub option")].map((item) => item.textContent)).toEqual(["The Harp", "No pub"]);
   expect(container.querySelector<HTMLSelectElement>(".shareNight__pub select")?.value).toBe("");
 
   await act(async () => root.render(null));
   await open([moment("new-photo")]);
-  await press("Share a night");
+  await press("Share photos");
   await press("Choose a pub");
   expect(container.querySelector('input[type="search"]')).not.toBeNull();
 });
@@ -121,7 +121,7 @@ it("keeps a way to finish hiding a photo when the Story was published meanwhile"
   await open([moment("a", { consent: "approved" })]);
   server.refuse = "This Moment is not out of the Story yet. Try again.";
   server.workspace = { ...(server.workspace as StoryWorkspace), story: { ...(server.workspace as StoryWorkspace).story, status: "published" } };
-  await press("Mates can see my 1 photo");
+  await press("Everyone here can see my 1 photo");
   expect(container.querySelector("[role=status]")?.textContent).toBe(server.refuse);
   expect(container.querySelector("[role=switch]")).toBeNull();
 

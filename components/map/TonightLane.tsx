@@ -203,7 +203,7 @@ function TonightReadState({ status, inSheet, onRetry, toggleOverlay, overlayCoun
         <div className="tonightLaneTitleMeta">
           <h2 className="tonightLaneTitle">On tonight</h2>
           <span className="tonightLaneChecked">
-            {status === "idle" ? "Checking tonight’s list…" : null}
+            {status === "idle" ? "Loading…" : null}
           </span>
         </div>
         {status === "error" ? <ReadUnavailable subject="tonight’s list" onRetry={onRetry} /> : null}
@@ -221,7 +221,7 @@ function TonightLaneEmptySheet() {
       aria-label="On tonight near you"
     >
       <p className="tonightLaneEmpty" role="status">
-        Nothing listed on tonight near you right now.
+        Nothing on near you tonight.
       </p>
     </section>
   );
@@ -396,8 +396,8 @@ function TonightLaneOpen({
       {cards.length === 0 ? (
         <p className="tonightLaneEmpty" role="status">
           {activeKind !== null
-            ? "Nothing listed in this category tonight. Choose All to clear this filter."
-            : "Nothing listed on tonight near you right now."}
+            ? "Nothing here tonight. Choose All."
+            : "Nothing on near you tonight."}
         </p>
       ) : null}
       <ul className="tonightLaneScroll" data-testid="tonight-lane">
@@ -506,7 +506,7 @@ function TonightLaneCardBody({
         ) : null}
       </div>
       <p className="tonightLaneCardTitle">{card.title}</p>
-      {card.kind === "sport" && card.confidence === "derived" ? <p>Shows live sport. Check with the pub that this match is on.</p> : null}
+      {card.kind === "sport" && card.confidence === "derived" ? <p>Check with the pub that this match is on.</p> : null}
       <p className="tonightLaneCardPlace">
         <MapPin size={14} aria-hidden="true" />
         <span>{card.placeName}</span>

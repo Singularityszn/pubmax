@@ -14,7 +14,7 @@ assertServerEnv();
 
 export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/presence">): Promise<Response> {
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const limiterKey = `plan-presence:${id}:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey)) {
     return publicApiError("Too many updates, slow down.", "PLAN_PRESENCE_RATE_LIMITED", 429, { retryable: true });
@@ -35,9 +35,9 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   if ("response" in seat) return seat.response;
   const result = await planStore().updatePresence(id, seat.token, body.status);
   if (!result.ok) {
-    if (result.error === "closed") return publicApiError("This Plan has ended.", "PLAN_CLOSED", 409, { retryable: false });
+    if (result.error === "closed") return publicApiError("This plan has ended.", "PLAN_CLOSED", 409, { retryable: false });
     const status = result.error === "invalid" ? 400 : result.error === "not_found" ? 404 : result.error === "forbidden" ? 403 : 503;
-    const error = result.error === "forbidden" ? "That member token isn't valid." : result.error === "invalid" ? "Choose a valid crew status." : result.error === "not_found" ? "That Plan doesn't exist." : "Could not update presence.";
+    const error = result.error === "forbidden" ? "Open the plan again, then try that." : result.error === "invalid" ? "Choose a valid status." : result.error === "not_found" ? "That plan doesn't exist." : "Couldn't save that. Try again.";
     return publicApiError(error, result.error === "error" ? "PLAN_PRESENCE_UNAVAILABLE" : result.error === "not_found" ? "PLAN_NOT_FOUND" : result.error === "forbidden" ? "PLAN_PRESENCE_FORBIDDEN" : "PLAN_PRESENCE_INVALID", status, { retryable: result.error === "error" });
   }
   // P0 item 7: the night's arrival bands ride back on every successful status

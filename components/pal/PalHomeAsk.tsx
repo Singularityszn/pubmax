@@ -14,12 +14,12 @@ export default function PalHomeAsk({ palName, memories }: { palName: string; mem
   const [ask, setAsk] = useState("");
   return (
     <section className="palHomeAsk" aria-label={`Ask ${palName} for a plan`}>
-      <h2>What&apos;s the plan?</h2>
+      <h2>Plan a night</h2>
       <PalNightField ask={ask} onAsk={setAsk} onSend={() => sendPalAsk(ask)} action={<PalSendButton ask={ask} />} />
       <PalNightChoices ask={ask} onAsk={setAsk} usual={lines.length > 0 ? { status: "ready", lines } : undefined} />
       <p className="palHomeAskDoors">
-        {lines.length > 0 ? <a href="#pal-memory-title">Change what {palName} remembers</a> : null}
-        <Link prefetch={false} href="/plan">Pick the pubs yourself</Link>
+        {lines.length > 0 ? <a href="#pal-memory-title">Edit memories</a> : null}
+        <Link prefetch={false} href="/plan">Choose pubs yourself</Link>
       </p>
     </section>
   );

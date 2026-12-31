@@ -14,7 +14,7 @@ const venues = new Map([["venue-1", { id: "venue-1", name: "Example Arms", borou
 
 afterEach(() => { vi.useRealTimers(); __resetPriceAlertStore(); });
 
-describe("listed price alerts", () => {
+describe("price alerts", () => {
   it.each([
     { observedAt: "2024-11-20T14:00:00Z", eventCount: 0 },
     { observedAt: "2026-05-24T13:59:59Z", eventCount: 0 },

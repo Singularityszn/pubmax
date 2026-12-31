@@ -189,12 +189,12 @@ async function settleComposerEffects(): Promise<void> {
 async function openTuneDetails(): Promise<void> {
   if (document.querySelector("#plan-concierge-query")) return;
   const tune = Array.from(document.querySelectorAll("button")).find((button) =>
-    button.textContent?.includes("Tune details"),
+    button.textContent?.includes("Edit details"),
   );
   if (!tune) return;
   await act(async () => { tune.click(); });
   await vi.waitFor(() => {
-    if (!document.querySelector("#plan-concierge-query")) throw new Error("Tune details has not mounted");
+    if (!document.querySelector("#plan-concierge-query")) throw new Error("Edit details has not mounted");
   }, { timeout: 4000 });
 }
 
@@ -331,7 +331,7 @@ describe("PlanComposer describe prefill", () => {
     });
     expect(drinks?.value).toBe("cocktail");
     expect(document.querySelector('label[for="plan-time"]')?.textContent).toBe("First stop");
-    expect(document.querySelector("#plan-route-status")?.textContent).toContain("Route needs refreshing");
+    expect(document.querySelector("#plan-route-status")?.textContent).toContain("Your plan changed. Refresh the route.");
 
     await openTuneDetails();
     await act(async () => {
@@ -599,7 +599,7 @@ describe("PlanComposer never drops a URL ask", () => {
 
     const typed = "Something else entirely, in Peckham";
     await act(async () => { typeInto("#plan-concierge-query", typed); });
-    await act(async () => { clickButton("Release this pub"); });
+    await act(async () => { clickButton("Change"); });
 
     expect(await conciergeFieldValue()).toBe(typed);
   });
@@ -616,6 +616,6 @@ describe("The host name comes from the account", () => {
   it("does not show a previous host name from the device", async () => {
     localStorage.setItem(PLAN_HOST_NAME_KEY, "Karan");
     await generateRoute();
-    expect(document.body.textContent).not.toContain("Shown on the invite as Karan");
+    expect(document.body.textContent).not.toContain("Invite from Karan");
   });
 });

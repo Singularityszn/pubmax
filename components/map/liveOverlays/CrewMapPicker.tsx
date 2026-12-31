@@ -66,8 +66,8 @@ export default function CrewMapPicker({ people, failed, now, map, night, onCrewF
   }
 
   return (
-    <CrewDialog label="Find your crew" picker onDismiss={onDismiss}>
-      {failed ? <p role="status">Couldn’t check who’s sharing. We’ll try again.</p> : !people ? <p role="status">Checking who’s sharing…</p> : !people.length ? <p role="status">No locations to show.</p> : (
+    <CrewDialog label="Find your group" picker onDismiss={onDismiss}>
+      {failed ? <p role="status">Couldn’t load locations. Trying again.</p> : !people ? <p role="status">Checking who’s sharing…</p> : !people.length ? <p role="status">No locations to show.</p> : (
         <>
           <ul>{people.map((member) => {
             const age = ageLabel(member, now);
@@ -81,7 +81,7 @@ export default function CrewMapPicker({ people, failed, now, map, night, onCrewF
           {people.length > 1 && <Button onClick={() => show(people)}>Show everyone</Button>}
         </>
       )}
-      {problem && <p role="alert">We can’t show that on this map.</p>}
+      {problem && <p role="alert">Not on this map.</p>}
       <Button variant="ghost" onClick={onDismiss}>Close</Button>
     </CrewDialog>
   );

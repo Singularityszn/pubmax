@@ -226,7 +226,7 @@ export function DrinkPricesSection({ prices, venueName, branchMenu, mapLink, has
       )}
       {rows.length > 0 && menuNote && <p className="pubPage__note">{menuNote}</p>}
       {prices.status === "unavailable" ? (
-        <p role="status">The price record did not answer just now.</p>
+        <p role="status">Couldn’t load drink prices.</p>
       ) : rows.length ? <DrinkMenu rows={rows} pintAnchor={pintAnchor} /> : <p>No regular drink prices listed yet.</p>}
       {guests}
     </section>

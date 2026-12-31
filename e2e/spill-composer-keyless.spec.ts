@@ -23,7 +23,7 @@ test("keyless mobile priced submit refuses an unverified handle without saving",
   const pintsPanel = venueSheet.locator("#venuePanel-pints");
   await venueSheet.getByRole("tab", { name: "Prices", exact: true }).click();
   await expect(pintsPanel).toBeVisible();
-  await pintsPanel.getByRole("button", { name: /log what you paid/i }).click();
+  await pintsPanel.getByRole("button", { name: /log a price/i }).click();
   const form = page.locator("form.dropComposer");
   await expect(form).toBeVisible();
 
@@ -36,8 +36,8 @@ test("keyless mobile priced submit refuses an unverified handle without saving",
   await form.getByRole("textbox", { name: "Drink", exact: true }).fill("Codex test pint");
 
   // The story is optional, behind the disclosure.
-  await form.getByRole("button", { name: "Add a photo or story" }).click();
-  await form.getByLabel("Story").fill(story);
+  await form.getByRole("button", { name: "Add a photo or note" }).click();
+  await form.getByLabel("Note", { exact: true }).fill(story);
 
   await attachSpillBill(form);
   const submitted = page.waitForResponse(

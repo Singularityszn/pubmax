@@ -215,7 +215,7 @@ export default function RecapWashingLine({ photos }: { photos: readonly WashingL
   }
 
   return (
-    <div className="washingLine" aria-roledescription="carousel" aria-label="Moments the crew shared">
+    <div className="washingLine" aria-roledescription="carousel" aria-label="Photos of the night">
       <div
         ref={viewportRef}
         className="washingLineViewport"
@@ -256,7 +256,7 @@ export default function RecapWashingLine({ photos }: { photos: readonly WashingL
                 <img
                   className="washingLinePhoto"
                   src={photo.url}
-                  alt={photo.caption ?? "A moment from the night"}
+                  alt={photo.caption ?? "Photo from the night"}
                   loading="lazy"
                   draggable={false}
                 />

@@ -35,7 +35,7 @@ export default function ComparisonShortlist({ comparison }: { comparison: string
       .then((pubs) => {
         if (!controller.signal.aborted) setOptions(pubs);
       }).catch(() => {
-        if (!controller.signal.aborted) setMessage(offlineOrMessage("Could not check these pubs. Try again."));
+        if (!controller.signal.aborted) setMessage(offlineOrMessage("Couldn't check these pubs. Try again."));
       });
     return () => controller.abort();
   }, [comparison, retry, valid]);
@@ -43,7 +43,7 @@ export default function ComparisonShortlist({ comparison }: { comparison: string
   async function publish() {
     if (!ids || !options || options.length !== ids.length || submitting.current) return;
     if (!attempt.current) {
-      if (!globalThis.crypto?.randomUUID) { setMessage("Could not prepare the vote. Try another browser."); return; }
+      if (!globalThis.crypto?.randomUUID) { setMessage("Couldn't start the vote. Try another browser."); return; }
       attempt.current = { key: crypto.randomUUID(), startTime: new Date().toISOString() };
     }
     submitting.current = true;
@@ -57,20 +57,20 @@ export default function ComparisonShortlist({ comparison }: { comparison: string
         body: JSON.stringify({ shortlist: { comparisonVenueIds: ids }, startTime: attempt.current.startTime }),
       }, { requiresIdentity: true });
       if (response.status === 409) { setOptions(null); attempt.current = null; }
-      if (!response.ok || !body?.planId) throw new Error(errorMessageFrom(body, "Could not create the vote. Try again."));
+      if (!response.ok || !body?.planId) throw new Error(errorMessageFrom(body, "Couldn't create the vote. Try again."));
       if (body.created) trackEvent("plan_shortlist_created");
       router.push(`/plan/${body.planId}`);
     } catch (error) {
       if (controller.signal.aborted) return;
-      setMessage(offlineOrMessage(error instanceof Error ? error.message : "Could not create the vote. Try again."));
+      setMessage(offlineOrMessage(error instanceof Error ? error.message : "Couldn't create the vote. Try again."));
       submitting.current = false;
       setBusy(false);
     }
   }
 
-  return <Screen title="Your pub vote" lede="Only the pubs go in your vote. Your order and price comparison stay private.">
+  return <Screen title="Your pub vote" lede="Your friends see the pubs, not your order or prices.">
     <div className="planShortlist">
-      {!valid ? <p>This vote needs two or three different pubs.</p> : null}
+      {!valid ? <p>Pick two or three different pubs.</p> : null}
       {options ? <ShortlistDrinkComparison options={options}>{(priceFor, labelFor) => (
         <div className="planShortlist__options" aria-label="Pubs in your vote">
           {options.map((option) => <article className="planShortlist__option" key={option.venueId}>
@@ -78,12 +78,12 @@ export default function ComparisonShortlist({ comparison }: { comparison: string
           </article>)}
         </div>
       )}</ShortlistDrinkComparison> : null}
-      {options && ids && options.length !== ids.length ? <p>Some of these pubs cannot be used in a vote. Return to the comparison and choose other pubs.</p> : null}
+      {options && ids && options.length !== ids.length ? <p>Some of these pubs can&apos;t go in a vote. Go back and pick others.</p> : null}
       {valid && !options && !message ? <p role="status">Checking pubs…</p> : null}
       {message ? <p role="status">{message}</p> : null}
       {valid && !options && message ? <Button variant="secondary" onClick={() => { setMessage(""); setRetry((value) => value + 1); }}>Try again</Button> : null}
       {options && ids && options.length === ids.length ? <Button type="button" disabled={busy} onClick={() => void publish()}>{busy ? "Creating vote…" : "Create vote"}</Button> : null}
-      <Link href="/plan#compare-pubs" prefetch={false}>Back to pub comparison</Link>
+      <Link href="/plan#compare-pubs" prefetch={false}>Back to compare</Link>
     </div>
   </Screen>;
 }

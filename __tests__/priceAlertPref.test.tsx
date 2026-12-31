@@ -89,7 +89,7 @@ it("saves an alert with the fixed £5 threshold", async () => {
     const writes = fixture.fetch.mock.calls.filter(([, init]) => init?.method === "POST");
     expect(writes).toHaveLength(1);
     expect(JSON.parse(writes[0]![1].body)).toEqual({ area: "camden", thresholdPence: 500, token: "device-a" });
-    expect(container.querySelector('[role="status"]')?.textContent).toBe("Alert setup is pending.");
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("Setting up your alert.");
   } finally {
     await act(async () => root.unmount());
     container.remove();
@@ -221,7 +221,7 @@ it("cancels a guest offer without reading or changing the preference", async () 
     await act(async () => button("Tell me about pints under £5")!.click());
     const area = container.querySelector("select")!;
     await act(async () => { area.value = "camden"; area.dispatchEvent(new Event("change", { bubbles: true })); });
-    await act(async () => button("Close alert options")!.click());
+    await act(async () => button("Close")!.click());
     expect(container.querySelector("select")).toBeNull();
     expect(fixture.register).not.toHaveBeenCalled();
     expect(fixture.fetch).not.toHaveBeenCalled();
@@ -246,8 +246,8 @@ it("keeps Want to Visit available when notification setup is cancelled", async (
     await act(async () => button("Turn alert on")!.click());
     expect(fixture.register).toHaveBeenCalledTimes(1);
     expect(fixture.fetch.mock.calls.filter(([, options]) => options.method === "POST")).toHaveLength(0);
-    expect(container.textContent).toContain("Notification setup did not finish");
-    expect(container.textContent).toContain("save pubs to Want to Visit");
+    expect(container.textContent).toContain("Couldn't turn on alerts");
+    expect(container.textContent).toContain("Check your browser settings");
   } finally {
     await act(async () => root.unmount());
     container.remove();

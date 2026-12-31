@@ -113,7 +113,7 @@ it.each([null, "ios", "android"] as const)("registers and removes this %s device
   await start(platform);
   await finishSetup();
   expect(planPushEnabled("fake-a")).toBe(true);
-  expect(container.querySelectorAll("button")[0]?.textContent).toBe("Turn off Plan alerts");
+  expect(container.querySelectorAll("button")[0]?.textContent).toBe("Turn off plan alerts");
   await act(async () => { container.querySelectorAll("button")[1]!.click(); });
   expect(planPushEnabled("fake-a")).toBe(false);
   expect(fixture.fetch.mock.calls.filter(([, init]) => init.method).map(([, init]) => JSON.parse(String(init.body)).optOut)).toEqual([undefined, undefined]);
@@ -124,11 +124,11 @@ it("changes account consent without registering a device and retains it on failu
   await act(async () => { root!.render(createElement(PlanPushPref)); });
   await act(async () => { container.querySelectorAll("button")[0]!.click(); });
   expect(JSON.parse(String(fixture.fetch.mock.calls.at(-1)![1].body))).toEqual({ optOut: false });
-  expect(container.querySelectorAll("button")[0]?.textContent).toBe("Turn off Plan alerts");
+  expect(container.querySelectorAll("button")[0]?.textContent).toBe("Turn off plan alerts");
   fixture.fetch.mockResolvedValueOnce(new Response(null, { status: 503 }));
   await act(async () => { container.querySelectorAll("button")[0]!.click(); });
-  expect(container.querySelectorAll("button")[0]?.textContent).toBe("Turn off Plan alerts");
-  expect(container.textContent).toContain("Could not update Plan alerts");
+  expect(container.querySelectorAll("button")[0]?.textContent).toBe("Turn off plan alerts");
+  expect(container.textContent).toContain("Couldn't update plan alerts");
 });
 
 it("requires a fresh account read after switching away and back", async () => {

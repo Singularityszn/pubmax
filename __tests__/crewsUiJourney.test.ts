@@ -178,7 +178,7 @@ describe("start a crew", () => {
   });
 });
 
-describe("invite a mate", () => {
+describe("invite a friend", () => {
   it("sends the target's profile id and gets the invitation id the link needs", async () => {
     store.invite.mockResolvedValue({
       code: "invited",

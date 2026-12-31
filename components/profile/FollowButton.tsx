@@ -147,7 +147,7 @@ export default function FollowButton({
         setError(
           offlineOrMessage(res.status === 429
             ? RATE_LIMIT_RETRY_MESSAGE
-            : errorMessageFrom(body, "Could not update. Try again."))
+            : errorMessageFrom(body, "Couldn't update. Try again."))
         );
         return;
       }
@@ -161,7 +161,7 @@ export default function FollowButton({
       setFollowing(!next); // roll back on network error
       if (!next) changed("uncertain");
       setError(
-        offlineOrMessage("Could not update. Try again.")
+        offlineOrMessage("Couldn't update. Try again.")
       );
     } finally {
       busyRef.current = false;

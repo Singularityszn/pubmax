@@ -80,7 +80,7 @@ export default function VenueOccupancyRow({
   const receiptLine = receipt?.venueId === venueId ? receipt.line : null;
 
   const line = useMemo(() => {
-    if (!reading) return "Checking how busy it is.";
+    if (!reading) return "Loading…";
     return occupancyReadingLine(reading);
   }, [reading]);
 
@@ -133,7 +133,7 @@ export default function VenueOccupancyRow({
 
   return (
     <section className="venueOccupancy" aria-label="How busy it is right now">
-      {!compactEmpty || reportingOpen ? <h3 className="venueOccupancyQuestion">How busy is it right now?</h3> : null}
+      {!compactEmpty || reportingOpen ? <h3 className="venueOccupancyQuestion">How busy is it now?</h3> : null}
       {!compactEmpty ? <p
         className={
           [
@@ -180,7 +180,7 @@ export default function VenueOccupancyRow({
       {reading?.id && reading.now ? (
         flaggedIds.has(reading.id) ? (
           <p className="venueOccupancyFlagged" role="status">
-            Reported. We&rsquo;ll take a look.
+            Reported.
           </p>
         ) : (
           <p className="venueOccupancyFlag">
@@ -189,7 +189,7 @@ export default function VenueOccupancyRow({
               className="reportBtn"
               disabled={flagging}
               onClick={() => void onFlag()}
-              aria-label="Report this crowd reading"
+              aria-label="Report this"
             >
               Report
             </button>{" "}

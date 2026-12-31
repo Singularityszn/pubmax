@@ -70,7 +70,7 @@ describe("account card", () => {
   it("sends an unclaimed account to the surface that claims a handle", () => {
     const html = menuMarkup({ handle: null });
 
-    expect(html).toContain("Claim your @handle");
+    expect(html).toContain("Choose a handle");
     expect(html).toContain('href="/u/you"');
     expect(html).toContain('href="/u/you?edit=1"');
   });

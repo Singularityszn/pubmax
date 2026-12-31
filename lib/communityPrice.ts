@@ -206,7 +206,7 @@ export function validateCommunityPrice(input: unknown): CommunityPriceValidation
   const raw = input as Record<string, unknown>;
 
   const venueId = cleanVenueId(raw.venueId);
-  if (!venueId) return { ok: false, error: "Choose a venue." };
+  if (!venueId) return { ok: false, error: "Choose a pub." };
 
   const category = typeof raw.drinkCategory === "string" ? raw.drinkCategory.trim().toLowerCase() : "";
   if (!isDrinkCategory(category)) {
@@ -234,7 +234,7 @@ export function validateCommunityPrice(input: unknown): CommunityPriceValidation
   if (parsed > COMMUNITY_PRICE_MAX_GBP) {
     return {
       ok: false,
-      error: `${formatMoney(COMMUNITY_PRICE_MAX_GBP, currency).replace(".00", "")} is our ceiling for one drink. Double-check that one?`,
+      error: `${formatMoney(COMMUNITY_PRICE_MAX_GBP, currency).replace(".00", "")} is the most for one drink. Check the price.`,
     };
   }
 
@@ -712,21 +712,21 @@ export function communityReachNote(
   if (category === "beer") {
     if (reach === "paint") return "";
     if (reach === "mark") {
-      return "It marks this pub's pin straight away.";
+      return "It marks this pub's pin.";
     }
     return "It stays on this pub's page.";
   }
   if (isMapLensDrinkCategory(category)) {
     return reach === "paint" ? "" : "It stays on this pub's page.";
   }
-  return "The map prices pints, so it stays on this pub's page.";
+  return "It stays on this pub's page.";
 }
 
 /**
  * The provisional mark in one short line, for the map hover card.
  */
 export const COMMUNITY_PROVISIONAL_SHORT_NOTE =
-  "A Pint Drop at this pub.";
+  "Someone logged a price here.";
 
 /**
  * The dated half of the restamp: "today" / "yesterday" / "3 Jul". Deliberately

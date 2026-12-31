@@ -70,7 +70,7 @@ function LocalPicks({ area }: { area: NightArea }) {
       <ReadUnavailable subject="nearby pubs" onRetry={retry} /> : <>
       {partial && <ReadUnavailable subject="some nearby pubs" onRetry={retry} />}
       {read.rows.length > 0 ? <MeetingPicks nearby candidates={read.rows} needs={needs} count={1} retryPrefs={retry} />
-        : !partial && <p>No pubs found in this area. Try another area.</p>}
+        : !partial && <p>No pubs found. Try another area.</p>}
       {read.pubs.length > read.checked && <Button variant="secondary" size="sm" disabled={!!loading}
         onClick={() => setLimit(limit + pageSize)}>{loading ? "Checking pubs…" : "Check more pubs"}</Button>}
     </>}

@@ -8,7 +8,7 @@ import VibesNightRow from "./VibesNightRow";
 const KEY = "pubmax:vibes-nights-wait";
 const SAMPLE_NOW = Date.parse("2000-01-01T12:00:00Z");
 const SAMPLE_NIGHT: VibesNight = {
-  id: "loading", title: "A night with your mates", startsAt: "2000-01-01T19:00:00Z", status: "going", host: "Your crew",
+  id: "loading", title: "A night with your friends", startsAt: "2000-01-01T19:00:00Z", status: "going", host: "Your group",
   venueId: null, venueName: "The pub", coverUrl: null, inviteToken: null, mates: [],
 };
 const NO_MATES = new Set<string>();
@@ -52,7 +52,7 @@ export function useNightsWait(view: string, status: string, shown: number, list:
 }
 
 export default function VibesNightsWait({ count, height, emptyLine, past }: { past: boolean; count: number; height: number; emptyLine: string }) {
-  return <SampleSkeleton label="Getting your nights together">
+  return <SampleSkeleton label="Loading your nights">
     {count ? <ul className="vibesNightsList" style={height ? { height, overflow: "hidden" } : undefined}>{Array.from({ length: count }, (_, index) => <VibesNightRow key={index} featured={!past && index === 0} past={past} night={SAMPLE_NIGHT} now={SAMPLE_NOW} mates={NO_MATES} onChange={() => {}} />)}</ul>
       : <p className="vibesEmpty">{emptyLine}</p>}
   </SampleSkeleton>;

@@ -67,8 +67,8 @@ describe("plan group prefs store", () => {
         },
         mustHaveLabels: expect.arrayContaining([
           "Budget: under £6 pints",
-          "Alcohol-free options needed",
-          "Step-free access needed",
+          "Alcohol-free drinks",
+          "Step-free access",
         ]),
       },
     });
@@ -98,9 +98,9 @@ describe("plan group prefs store", () => {
     });
     expect(guest.overlap.mustHaveLabels).toEqual([
       "Budget: under £6 pints",
-      "Alcohol-free options needed",
-      "Step-free access needed",
-      "Covered shelter needed",
+      "Alcohol-free drinks",
+      "Step-free access",
+      "Under cover",
     ]);
   });
 

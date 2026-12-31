@@ -97,7 +97,7 @@ describe("the Overview fold table", () => {
   });
   it("waits for the selected drink index before claiming absence", () => {
     const host = render(props("pub", { drinkLensCategory: "coffee", lensPriceShown: false, lensPriceStatus: "loading" }));
-    expect(host.textContent).not.toMatch(/No matching regular coffee price here yet/i);
+    expect(host.textContent).not.toMatch(/No coffee price here/i);
     expect(host.textContent).toContain("Loading");
   });
   it.each([false, true])("keeps the tea question separate from a soft drink report (report present: %s)", (hasReport) => {
@@ -109,7 +109,7 @@ describe("the Overview fold table", () => {
       ]);
     }
     const host = render(input);
-    expect(host.textContent).toContain("No matching tea price here yet.");
+    expect(host.textContent).toContain("No tea price here");
     expect(host.querySelector(".venueDrinkPricesLog")).toBeNull();
     if (hasReport) expect(host.querySelector(".venueDrinkPrices")?.textContent).toContain("£2.60");
   });
@@ -119,7 +119,7 @@ it.each([
   ["a cheap pint with a publisher and a day", 2.99, "2026-10-19", 1],
   ["a cheap pint with no day", 2.99, "", 0],
   ["a dear pint", 8.4, "2026-10-19", 0],
-])("offers Share this pint on a listed price: %s", (_case, price, observedAt, buttons) => {
+])("offers Share this pint on a price: %s", (_case, price, observedAt, buttons) => {
   const input = props();
   Object.assign(input.venue, {
     cheapestPrice: price, prices: [], priceSource: "Evidence publisher", priceObservedAt: observedAt,

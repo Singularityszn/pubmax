@@ -44,12 +44,6 @@
   gap: 16px;
 }
 
-.profilePage .profilePageKicker {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
 .profilePage .profileSidebar,
 .profilePage .profileJournal {
   display: grid;
@@ -347,15 +341,6 @@
   font: 750 var(--text-xs)/1.2 var(--font-body);
   letter-spacing: .12em;
 }
-.profilePage .profileCoverMotto {
-  max-width: 100%;
-  margin-inline-start: auto;
-  font: 700 clamp(1.4rem, 3vw, 2.25rem)/1.02 var(--font-display);
-  letter-spacing: -.035em;
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-
 /* Holding a photograph, the band's rendered aspect ratio IS the cropper's
    (`profileImageSlotSpec.cover.aspectRatio`, 3:1). That equality is the point:
    a band with a fixed height over a fluid width shows a different rectangle at

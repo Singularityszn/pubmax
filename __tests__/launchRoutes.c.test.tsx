@@ -145,7 +145,7 @@ const DURABLE_STORY: DurableStory = {
 };
 
 describe("launch routes (group c) carry one primary action", () => {
-  it("opens the exact pub from the first listed pint on the Richmond guide", async () => {
+  it("opens the exact pub from the first pint on the Richmond guide", async () => {
     const html = renderToStaticMarkup(
       await BoroughPage({ params: Promise.resolve({ slug: "richmond-upon-thames" }) }),
     );

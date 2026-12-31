@@ -30,10 +30,10 @@ export function NightGlance({ at, hero, next, heroPosition, stopCount, visited, 
   });
   const now = { stop: at ?? hero, position: at ? heroPosition - 1 : heroPosition };
   const then = { stop: at ? hero : next, position: now.position + 1 };
-  return <div className="nightCrawl__glance" aria-label="Tonight at a glance">
+  return <div className="nightCrawl__glance" aria-label="Tonight">
     <p className="nightCrawl__glanceNow"><MysteryGlanceLine venueId={now.stop?.venueId} position={now.position} alreadyVisited={Boolean(at) || visited.includes(now.position)}>{glance.currentLine}</MysteryGlanceLine></p>
     {glance.nextLine ? <p className="nightCrawl__glanceNext"><MysteryGlanceLine venueId={then.stop?.venueId} position={then.position} alreadyVisited={visited.includes(then.position)}>{glance.nextLine}</MysteryGlanceLine></p> : null}
-    {at && homeHref ? <Link<string> className="nightGlance__log" prefetch={false} href={mapPath(at, `sel=${encodeURIComponent(at.venueId)}&log=1`)}>Log what you paid</Link> : null}
+    {at && homeHref ? <Link<string> className="nightGlance__log" prefetch={false} href={mapPath(at, `sel=${encodeURIComponent(at.venueId)}&log=1`)}>Log a price</Link> : null}
     {homeHref ? <a className="nightCrawl__glanceHome" href={homeHref} target="_blank" rel="noreferrer">
       {glance.homeLine}
     </a> : null}
@@ -48,6 +48,6 @@ function mapPath(stop: PlanStopDTO, query: string): Route {
 export function NightWalkLink({ hero, stopCount }: { hero: PlanStopDTO; stopCount: number }) {
   return <Link<string> className="nightGlance__walk" prefetch={false} href={mapPath(hero, stopCount > 1 ? "" : `sel=${encodeURIComponent(hero.venueId)}`)}>
     <MapIcon size={ICON_SIZE.inline} aria-hidden="true" />
-    <span>See the walk on the map{stopCount > 1 ? <small>Shows every stop tonight</small> : null}</span>
+    <span>See the walk on the map</span>
   </Link>;
 }

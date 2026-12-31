@@ -41,13 +41,13 @@ export async function updateMessageOnline(action: "beat" | "setting", visible?: 
       discardBody(response);
       const rateLimited = action === "setting" && response.status === 429;
       if (rateLimited && attempt === generation && revision === readProviderAccountRevision()) publish(previous);
-      throw rateLimited ? new MessageOnlineRateLimitError("Online setting was not saved") : new Error("Online status unavailable");
+      throw rateLimited ? new MessageOnlineRateLimitError("Couldn't save that. Try again.") : new Error("Online status unavailable");
     }
     const body: unknown = await response.json();
     if (attempt !== generation || revision !== readProviderAccountRevision() || signal?.aborted) return false;
     if (!body || typeof body !== "object" || !("available" in body) || body.available !== true ||
         !("online" in body) || !Array.isArray(body.online) || !("showOnline" in body) || typeof body.showOnline !== "boolean") {
-      if (action === "setting") throw new Error("Online status could not be confirmed");
+      if (action === "setting") throw new Error("Couldn't save that. Try again.");
       publish(empty);
       return false;
     }

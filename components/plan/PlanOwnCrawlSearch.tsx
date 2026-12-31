@@ -40,7 +40,7 @@ export default function PlanOwnCrawlSearch({
 
   return (
     <section className="planOwnCrawl__search" aria-label={replacing ? `Replace ${replacing}` : starting ? "Pubs" : "Add pubs"}>
-      <label htmlFor={inputId}>{replacing ? "Find a replacement pub" : "Find a pub"}</label>
+      <label htmlFor={inputId}>{replacing ? "Find another pub" : "Find a pub"}</label>
       <div className="planOwnCrawl__searchField">
         <Search size={ICON_SIZE.inline} aria-hidden="true" />
         <input
@@ -54,7 +54,7 @@ export default function PlanOwnCrawlSearch({
           onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
         />
       </div>
-      {onCancel ? <Button type="button" variant="secondary" onClick={onCancel}>Cancel swap</Button> : null}
+      {onCancel ? <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button> : null}
       {listingFailed || fallback.failed ? (
         <div role="alert">
           <p>Couldn&rsquo;t load pubs.</p>

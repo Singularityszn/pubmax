@@ -24,7 +24,7 @@ export default function DesktopSignIn({ disabled, redirectTo, children }: {
       <HandlePasswordSignIn alone disabled={disabled} redirectTo={redirectTo} />
       <PhoneSignIn disabled={disabled} redirectTo={redirectTo} />
       <Link className="loginPageQuietLink" href="/login?mode=signup" target="_blank" prefetch={false}>
-        Make an account in your browser
+        Create account in browser
       </Link>
     </div>
   );

@@ -63,7 +63,7 @@ describe("PUBMAXX handle policy", () => {
       expect(assessPubmaxxHandle(handle)).toEqual({
         ok: false,
         reason: "reserved",
-        error: "That handle is not available.",
+        error: "That handle isn't available.",
       });
     },
   );

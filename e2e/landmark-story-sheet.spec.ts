@@ -5,7 +5,7 @@ import { watchPageErrors } from "./helpers/pageErrors";
 //
 // Captain's 390 shot, 2026-09-05: the story was a card the canvas pinned over
 // the map. Its title sat under the chip row, pins and prices showed through
-// its edges, its last "Story pubs nearby" rows disappeared under the planning
+// its edges, its last "Historic pubs nearby" rows disappeared under the planning
 // pill and the dock, the hero was a broken-image glyph with the credit bar
 // still under it, and every row repeated "straight-line". The story is now the
 // phone's shared bottom sheet (the landmark's name in the chrome, the body

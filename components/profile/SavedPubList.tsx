@@ -46,7 +46,7 @@ export default function SavedPubList({
       <>
         <section className="savedSection" aria-labelledby="savedHeading" aria-busy={!error}>
           <h2 id="savedHeading" className="savedHeading">
-            Saved venues
+            Saved pubs
           </h2>
           {error}
         </section>
@@ -72,15 +72,14 @@ export default function SavedPubList({
       <>
         <section className="savedSection" aria-labelledby="savedHeading">
           <h2 id="savedHeading" className="savedHeading">
-            Saved venues
+            Saved pubs
           </h2>
           <EmptyState
-            title="No saved venues yet."
+            title="No saved pubs yet."
             mascot="heart"
             action={<MapDoorLink>Open the map</MapDoorLink>}
           >
-            Save a venue from the map to start a list. Favourites, want-to-try,
-            whatever you call it.
+            Save a pub from the map.
           </EmptyState>
         </section>
         <FollowedLists lists={followedLists} />
@@ -92,7 +91,7 @@ export default function SavedPubList({
     <>
       <section className="savedSection" aria-labelledby="savedHeading">
         <h2 id="savedHeading" className="savedHeading">
-          Saved venues
+          Saved pubs
         </h2>
         <div className="savedLists">
           {populated.map((listType) => {

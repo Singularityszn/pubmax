@@ -83,7 +83,7 @@ test.describe("the stop cards under a thumb", () => {
     await expect(page.locator(".planOwnCrawl__summary")).toContainText("£12.20");
 
     await page.getByRole("button", { name: "Swap The Elephant Inn", exact: true }).tap();
-    await page.getByRole("searchbox", { name: "Find a replacement pub" }).fill("The Oxford Arms");
+    await page.getByRole("searchbox", { name: "Find another pub" }).fill("The Oxford Arms");
     await page.getByRole("button", { name: "Swap to The Oxford Arms", exact: true }).tap();
     await page.getByRole("searchbox", { name: "Find a pub" }).fill("The Black Heart");
     await page.getByRole("button", { name: "Add The Black Heart", exact: true }).tap();
@@ -94,13 +94,13 @@ test.describe("the stop cards under a thumb", () => {
     await page.reload();
 
     await expect(page.locator(".planStop__name")).toHaveText(order);
-    await expect(page.getByRole("button", { name: "Create & get invite link", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Create plan", exact: true })).toBeEnabled();
     await expect(page.locator(".planComposer__routeStale")).toHaveCount(0);
-    await expect(page.getByText("We kept your route, but it's out of date. Refresh it before you lock it in.")).toHaveCount(0);
+    await expect(page.getByText("Your route is out of date. Refresh it before you save.")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "You", exact: true }).first()).toBeVisible();
     const created = page.waitForResponse((response) =>
       new URL(response.url()).pathname === "/api/plans" && response.request().method() === "POST");
-    await page.getByRole("button", { name: "Create & get invite link", exact: true }).tap();
+    await page.getByRole("button", { name: "Create plan", exact: true }).tap();
     const response = await created;
     expect(response.status()).toBe(201);
     expect(response.request().postDataJSON().context).toMatchObject({
@@ -171,11 +171,11 @@ test.describe("the stop cards under a thumb", () => {
     await page.getByRole("button", { name: "Remove The Black Heart", exact: true }).tap();
     await expect(page.locator(".planStop__name")).toHaveText(["The Oxford Arms", "The Elephants Head"]);
     await expect(page.locator(".planStop__walkLabel")).toContainText(/\d+ min walk/);
-    await page.getByLabel("Name the plan").fill("Camden with mates");
+    await page.getByLabel("Name the plan").fill("Camden with friends");
     await page.reload();
 
     await expect(page.locator(".planStop__name")).toHaveText(["The Oxford Arms", "The Elephants Head"]);
-    await expect(page.getByLabel("Name the plan")).toHaveValue("Camden with mates");
+    await expect(page.getByLabel("Name the plan")).toHaveValue("Camden with friends");
     expect(generations).toBe(0);
   });
 });

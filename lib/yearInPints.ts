@@ -255,7 +255,7 @@ export function yearShareLine(
       return share.stops !== undefined ? `${count(share.stops, "stop walked", "stops walked")}.` : null;
     case "favourite": {
       const name = share.favourite ? venueNames[share.favourite.venueId] : undefined;
-      return share.favourite && name ? `Kept coming back to ${name}. ${share.favourite.visits} crawls in all.` : null;
+      return share.favourite && name ? `Most visited: ${name}, on ${share.favourite.visits} crawls.` : null;
     }
     case "first": {
       if (!share.first) return null;
@@ -267,7 +267,7 @@ export function yearShareLine(
     case "prices": {
       if (!share.prices) return null;
       const where = share.prices.boroughs > 1 ? ` across ${share.prices.boroughs} boroughs` : "";
-      return `${count(share.prices.count, "price mapped", "prices mapped")}${where}. Every one helps the next person.`;
+      return `${count(share.prices.count, "price logged", "prices logged")}${where}.`;
     }
   }
 }

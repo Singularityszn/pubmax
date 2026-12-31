@@ -336,11 +336,11 @@ export function describeDisruption(d: MaterialDisruption): string {
     case "suspended":
       return `${line} suspended tonight, plan the bus or the walk`;
     case "part_suspended":
-      return `${line} part suspended tonight, check your branch is running`;
+      return `${line} part suspended tonight. Check your branch is running`;
     case "severe_delays":
-      return `Severe delays on the ${line} tonight, leave more time to get home`;
+      return `Severe delays on the ${line} tonight. Leave more time`;
     case "planned_closure":
-      return `${line} closed tonight for planned works, plan another way home`;
+      return `${line} closed tonight. Plan another way home`;
     case "part_closure":
       return `${line} part closed tonight for planned works, check your branch`;
   }

@@ -68,9 +68,9 @@ const CRAWL_BINGO_SIZE = CRAWL_BINGO_SQUARE_IDS.length;
  */
 const CRAWL_BINGO_LABELS: Record<CrawlBingoSquareId, string> = {
   price: "Log one price here",
-  photo: "Take a photo for the pub's wall",
-  lastTrain: "Work out the last train",
-  listed: "Find the listed-building plaque",
+  photo: "Take a photo of the pub",
+  lastTrain: "Check the last train",
+  listed: "Find the heritage plaque",
   story: "Ask the bar staff the pub's story",
   garden: "Sit in the garden",
   darts: "Find the dartboard",
@@ -169,7 +169,7 @@ export function crawlBingoCountLine(count: number): string {
  */
 export function crawlBingoShareLine(planTitle: string): string {
   const title = planTitle.trim().replace(/^the\s+/i, "");
-  return title ? `Full house at the ${title}` : "Full house on tonight's crawl";
+  return title ? `All done at the ${title}` : "All done on tonight's crawl";
 }
 
 /**

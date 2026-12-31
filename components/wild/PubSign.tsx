@@ -375,7 +375,7 @@ export default function PubSign({
         <figcaption className="pubSign__caption">
 
           <p className="pubSign__note">
-            A sign drawn from its name. No photo of this pub yet.
+            No photo yet.
             {photoDoor ? <> <PhotoDoor /></> : null}
           </p>
         </figcaption>

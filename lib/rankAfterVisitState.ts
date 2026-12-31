@@ -63,8 +63,8 @@ function recoveredCheckpoint(state: Extract<VisitRankingState, { kind: "checking
     (ids[position - 1] ?? null) === pending.neighbours.aboveVenueId &&
     (ids[position + 1] ?? null) === pending.neighbours.belowVenueId;
   const notice = confirmed
-    ? pending.shareRequested ? "We could not confirm whether your lot saw it." : null
-    : pending.uncertain ? "Your list is checked. Choose how to rank it again." : "Your list changed in another tab. One more go.";
+    ? pending.shareRequested ? "We couldn’t confirm your friends saw it." : null
+    : pending.uncertain ? "That didn’t save. Rank it again." : "Your list changed in another tab. Try again.";
   return { loaded, confirmed, notice };
 }
 

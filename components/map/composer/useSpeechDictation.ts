@@ -95,7 +95,7 @@ export function useSpeechDictation({
       recognition.onerror = () => {
         setListening(false);
         setError(
-          offlineOrMessage("Could not start dictation. Try typing instead.")
+          offlineOrMessage("Couldn't start dictation. Type instead.")
         );
       };
       recognition.onend = () => {
@@ -107,7 +107,7 @@ export function useSpeechDictation({
     } catch {
       setListening(false);
       setError(
-        offlineOrMessage("Could not start dictation. Try typing instead.")
+        offlineOrMessage("Couldn't start dictation. Type instead.")
       );
     }
   }

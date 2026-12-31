@@ -70,7 +70,7 @@ const publicDrop = serverDrop("existing-public-price");
 const otherPending: DropWithPhotos = {
   ...serverDrop("optimistic-other-request"),
   optimistic: {
-    state: "pending", message: "Posting Spill", uploadProgress: null,
+    state: "pending", message: "Posting", uploadProgress: null,
     canRetry: false, clientRequestId: "other-request",
   },
 };
@@ -199,7 +199,7 @@ it("keeps an unsent Pint Drop comment private across an account switch and a reo
 it("does not celebrate an optimistic price that the server refuses", async () => {
   await act(async () => root.render(createElement(Probe, { feedback: true })));
   const { pending } = await startPrice(false, false);
-  expect(container.textContent).toContain("Saving your Pint Drop");
+  expect(container.textContent).toContain("Saving…");
   expect(drops.dropMsg?.saved).toBeUndefined();
   expect(haptic).not.toHaveBeenCalled();
   expect(vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "pint_drop_price_submitted")).toHaveLength(0);
@@ -231,7 +231,7 @@ it.each([false, true])("disposes the abandoned account's pending price after a r
   // background bill check matches it (captain 5 Nov 2026).
   expect(optimistic.priceEvidence).toBe("unchecked");
   expect(storedIds()).toContain(optimistic.id);
-  expect(container.textContent).toBe("Cheers. Saving your Pint Drop…");
+  expect(container.textContent).toBe("Saving…");
   expect(revoked()).toEqual([]);
 
   await act(async () => {
@@ -309,7 +309,7 @@ it("keeps the form and all that it holds when a heavy bill does not open", async
   fitMomentPhoto.mockResolvedValue({ outcome: "unreadable" });
   const { pending } = await startPrice(false, false, UPLOAD_PHOTO_MAX_BYTES + 1);
   await act(async () => { await pending; });
-  expect(drops.dropMsg).toMatchObject({ ok: false, text: "Could not open that photo. Remove it, then choose another one." });
+  expect(drops.dropMsg).toMatchObject({ ok: false, text: "Couldn't open that photo. Choose another one." });
   expect([drops.composerOpen, drops.submitting, drops.dropForm.price, drops.dropForm.drink]).toEqual([true, false, "5.50", "Pale ale"]);
   expect(drops.receiptPhoto).not.toBeNull();
   expect(requests).toEqual([]);

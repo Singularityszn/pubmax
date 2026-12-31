@@ -54,8 +54,8 @@ async function registerMessageAlerts(native: boolean, signal: AbortSignal): Prom
 
 function settingsError(native: boolean, enabling: boolean): string {
   if (native && enabling) return "Check your phone’s notification settings and try again.";
-  if (!native && webPushSupport() === "blocked") return "Allow notifications in this browser’s site settings to enable alerts.";
-  return "Could not save message alerts. Try again.";
+  if (!native && webPushSupport() === "blocked") return "Allow notifications in your browser’s site settings.";
+  return "Couldn’t save that. Try again.";
 }
 
 export default function MessageNotificationSettings({ conversationId, compact }: Props): React.JSX.Element | null {
@@ -92,7 +92,7 @@ function AccountMessageNotificationSettings({ userId, conversationId, compact }:
     controllerRef.current = controller;
     void readSettings(conversationId, controller.signal).then((body) => {
       if (!controller.signal.aborted) { loadedRef.current = true; setSettings(body); setError(""); }
-    }).catch(() => { if (!controller.signal.aborted) setError("Could not load message alerts. Try again."); });
+    }).catch(() => { if (!controller.signal.aborted) setError("Couldn’t load notification settings. Try again."); });
     return () => controller.abort();
   }, [open, userId, conversationId, retry]);
 
@@ -120,7 +120,7 @@ function AccountMessageNotificationSettings({ userId, conversationId, compact }:
       if (!controller.signal.aborted && typeof error === "object" && error !== null && "name" in error && error.name === "TimeoutError") {
         const confirmation = new AbortController();
         controllerRef.current = confirmation;
-        let confirmationError = "Could not confirm your change. Check the setting and try again.";
+        let confirmationError = "Couldn’t save that. Check the setting and try again.";
         const deadline = setTimeout(() => confirmation.abort(new DOMException("The read timed out.", "TimeoutError")), 3_000);
         try {
           const confirmed = await readSettings(conversationId, confirmation.signal);
@@ -154,22 +154,22 @@ function AccountMessageNotificationSettings({ userId, conversationId, compact }:
         {settings?.muted ? <BellOff size={20} aria-hidden="true" /> : <Bell size={20} aria-hidden="true" />}
         {!conversationId && !compact ? "Message notifications" : null}
       </IconButton>
-      {open ? <div id={panelId} className="messageAlertsPanel" role="region" aria-label="Message alerts" aria-busy={pending || (!settings && !error)}>
-        <h2>Message alerts</h2>
+      {open ? <div id={panelId} className="messageAlertsPanel" role="region" aria-label="Message notifications" aria-busy={pending || (!settings && !error)}>
+        <h2>Message notifications</h2>
         <MessageOnlineSetting conversationId={conversationId} />
         {settings ? <>
           {conversationId ? <Button variant="secondary" className="pressable" aria-disabled={pending} onClick={() => void change("muted")}>{settings.muted ? "Unmute this chat" : "Mute this chat"}</Button> : <>
-            <Button className="pressable" disabled={!native && !onThisDevice && support !== "supported"} aria-disabled={pending} onClick={() => void change("enabled")}>{saving === "enabled" ? "Saving…" : onThisDevice ? "Turn off alerts on all devices" : settings.enabled ? "Turn on alerts on this device" : "Turn on message alerts"}</Button>
-            {native ? <p className="messageAlertsHint">Alerts show who sent the message. Muted chats stay quiet.</p> : <>
-              <label><input type="checkbox" checked={settings.preview} aria-disabled={pending} onClick={(event) => { if (pending) event.preventDefault(); }} onChange={() => void change("preview")} /> Show the sender and a short preview while PubMaxxing is open in the background</label>
-              <p className="messageAlertsHint">Closed-app alerts never show message text. Muted chats stay quiet.</p>
-              {settings.preview ? <p className="messageAlertsHint">A preview can stay in a notification after a message is unsent.</p> : null}
-              {support === "unsupported" ? <p className="messageAlertsHint">On iPhone, open PubMaxxing in Safari, choose Share, then Add to Home Screen. Open the installed app to enable alerts.</p> : null}
-              {support === "blocked" ? <p className="messageAlertsHint">Notifications are blocked. Allow them in this browser’s site settings.</p> : null}
+            <Button className="pressable" disabled={!native && !onThisDevice && support !== "supported"} aria-disabled={pending} onClick={() => void change("enabled")}>{saving === "enabled" ? "Saving…" : onThisDevice ? "Turn off on all devices" : settings.enabled ? "Turn on for this device" : "Turn on notifications"}</Button>
+            {native ? <p className="messageAlertsHint">Notifications show who sent the message. Muted chats don’t notify you.</p> : <>
+              <label><input type="checkbox" checked={settings.preview} aria-disabled={pending} onClick={(event) => { if (pending) event.preventDefault(); }} onChange={() => void change("preview")} /> Show the sender and a short preview while PUBMAXX is open</label>
+              <p className="messageAlertsHint">When PUBMAXX is closed, notifications never show message text. Muted chats don’t notify you.</p>
+              {settings.preview ? <p className="messageAlertsHint">A preview can stay after a message is unsent.</p> : null}
+              {support === "unsupported" ? <p className="messageAlertsHint">On iPhone, open PUBMAXX in Safari, tap Share, then Add to Home Screen.</p> : null}
+              {support === "blocked" ? <p className="messageAlertsHint">Notifications are blocked. Allow them in your browser’s site settings.</p> : null}
             </>}
-            {settings.enabled && !settings.registered && !pending ? <Button variant="secondary" className="pressable" aria-disabled={pending} onClick={() => void change("enabled", false)}>Turn off alerts on all devices</Button> : null}
+            {settings.enabled && !settings.registered && !pending ? <Button variant="secondary" className="pressable" aria-disabled={pending} onClick={() => void change("enabled", false)}>Turn off on all devices</Button> : null}
           </>}
-        </> : !error ? <p role="status">Loading message alerts…</p> : null}
+        </> : !error ? <p role="status">Loading…</p> : null}
         {error ? <><p role="status">{error}</p><Button variant="secondary" aria-disabled={pending} onClick={() => { if (!pending) setRetry((value) => value + 1); }}>Try again</Button></> : null}
       </div> : null}
     </div>

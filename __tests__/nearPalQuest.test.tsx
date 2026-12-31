@@ -125,14 +125,14 @@ describe("the Pal's price quest while /near stays open", () => {
   it("starts afresh for the next account: the old stamp leaves and the new Pal asks", async () => {
     await render();
     await answer();
-    expect(quest()?.textContent).toContain("Ripley stamped The Crown");
+    expect(quest()?.textContent).toContain("The Crown is stamped");
     // The account changes on this device: its identity keys go, the book with them.
     window.localStorage.removeItem(PAL_QUEST_STAMPS_KEY);
     state.pal = moss;
     await rerender();
     expect(host.textContent).not.toContain("Ripley");
     expect(quest()?.dataset.state).toBe("ask");
-    expect(quest()?.textContent).toContain("Moss's quest for today");
+    expect(quest()?.textContent).toContain("Today: log a price at");
   });
 
   it("drops a price answer that lands after the account switched, so the next owner's book stays theirs", async () => {
@@ -145,7 +145,7 @@ describe("the Pal's price quest while /near stays open", () => {
     storePal(moss);
     state.pal = moss;
     await rerender();
-    expect(quest()?.textContent).toContain("Moss's quest for today");
+    expect(quest()?.textContent).toContain("Today: log a price at");
     // A's answer lands now.
     await act(async () => late());
     await settle();

@@ -7,7 +7,7 @@ import { currencyForVenueId, formatMoneyPence } from "@/lib/formatGbp";
 import { routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
 import { NO_PRICE_YET, NO_PRICES_YET } from "@/lib/planStopDrinkPrice";
 
-export const RECEIPT_HEADER = "ESTIMATE · NOT A BILL";
+export const RECEIPT_HEADER = "NOT A BILL";
 
 export type PlanReceipt = {
   title: string;

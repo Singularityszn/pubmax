@@ -17,7 +17,7 @@ type Step = "name" | "birthday" | "done" | "tips";
 const TIPS: readonly { title: string; body: string; art: ReactNode }[] = [
   {
     title: "Check the price",
-    body: "Tap a pub to check the price.",
+    body: "Tap a pub to see its price.",
     art: (
       <div className="newAccountTipPrices" aria-hidden="true">
         <span className="is-cheap">£3.15</span>
@@ -27,13 +27,13 @@ const TIPS: readonly { title: string; body: string; art: ReactNode }[] = [
     ),
   },
   {
-    title: "Log what you paid",
-    body: "No price yet? Log what you paid. It helps the next person choose.",
+    title: "Log a price",
+    body: "Add a price when a pub has none.",
     art: <div className="newAccountTipLog" aria-hidden="true"><span>+</span> £4.80</div>,
   },
   {
-    title: "Ask Pal to plan the night",
-    body: "Say where and when. Pal puts the pubs in order.",
+    title: "Ask Pub Pal",
+    body: "Say where and when to get a route.",
     art: <PubPalMascot size={128} circular decorative className="newAccountTipPal" />,
   },
 ];
@@ -104,7 +104,7 @@ export default function NewAccountSteps({
     const trimmed = name.trim();
     if (!trimmed || busy) return;
     const path = `/api/profiles/${encodeURIComponent(handle)}`;
-    if (await save(path, { displayName: trimmed }, "That name could not be saved.")) {
+    if (await save(path, { displayName: trimmed }, "Couldn't save that name. Try again.")) {
       setSavedName(trimmed);
       go("birthday");
     }
@@ -122,7 +122,7 @@ export default function NewAccountSteps({
       setError("That date does not look right.");
       return;
     }
-    if (await save("/api/identity/onboarding", { dateOfBirth: iso }, "Your birthday could not be saved.")) {
+    if (await save("/api/identity/onboarding", { dateOfBirth: iso }, "Couldn't save your birthday. Try again.")) {
       setBirthdaySaved(true);
       go("done");
     }
@@ -145,7 +145,7 @@ export default function NewAccountSteps({
           <form className="newAccountStep" onSubmit={(event) => void submitName(event)}>
             <progress className="newAccountProgress" max={3} value={1} aria-label="Step 1 of 3" />
             <h2 id="new-account-step-title">What should we call you?</h2>
-            <p>Your mates see this on crawls and rankings.</p>
+            <p>Other people see this name.</p>
             <input
               className="newAccountInput"
               aria-label="First name"
@@ -168,7 +168,7 @@ export default function NewAccountSteps({
           <form className="newAccountStep" onSubmit={(event) => void submitBirthday(event)}>
             <progress className="newAccountProgress" max={3} value={2} aria-label="Step 2 of 3" />
             <h2 id="new-account-step-title">When&apos;s your birthday?</h2>
-            <p>It stays private. Nobody else sees it.</p>
+            <p>Only you can see it.</p>
             <fieldset className="newAccountBirthday">
               <legend className="newAccountSrOnly">Date of birth</legend>
               <label>
@@ -198,15 +198,14 @@ export default function NewAccountSteps({
               <PubPalMascot size={160} circular decorative priority />
               <span className="newAccountBadgeCheck" aria-hidden="true"><Check size={ICON_SIZE.control} /></span>
             </div>
-            <h2 id="new-account-step-title">{savedName ? `You're in, ${savedName}.` : "You're in."}</h2>
-            <p>That&apos;s you sorted.</p>
+            <h2 id="new-account-step-title">{savedName ? `You're set up, ${savedName}.` : "You're set up."}</h2>
             <ul className="newAccountChecks">
               <li><Check size={16} aria-hidden="true" /> @{handle} is yours</li>
-              {savedName ? <li><Check size={16} aria-hidden="true" /> Your mates see {savedName}</li> : null}
-              {birthdaySaved ? <li><Check size={16} aria-hidden="true" /> Birthday saved, private</li> : null}
+              {savedName ? <li><Check size={16} aria-hidden="true" /> Your friends see {savedName}</li> : null}
+              {birthdaySaved ? <li><Check size={16} aria-hidden="true" /> Birthday saved. Only you can see it</li> : null}
             </ul>
             <div className="newAccountActions">
-              <Button type="button" size="large" onClick={() => go("tips")}>Show me around</Button>
+              <Button type="button" size="large" onClick={() => go("tips")}>Quick tour</Button>
               <Button type="button" variant="ghost" onClick={onDone}>Skip</Button>
             </div>
           </div>
@@ -228,7 +227,7 @@ export default function NewAccountSteps({
               {tip < TIPS.length - 1 ? (
                 <Button type="button" size="large" onClick={() => setTip(tip + 1)}>Next</Button>
               ) : (
-                <Button type="button" size="large" onClick={onDone}>Let&apos;s go</Button>
+                <Button type="button" size="large" onClick={onDone}>Done</Button>
               )}
             </div>
           </div>

@@ -66,7 +66,7 @@ export default function TonightArcChips({
          is called; it printed on the map and in the accessibility tree, which
          docs/VOICE.md rule 2 bans. The chips name the venue types themselves,
          so the group needs no title above them, only this accessible name. */
-      aria-label="Venue types"
+      aria-label="Types of place"
     >
       <div className="tonightArcRow">
         {chips.map((chip) => {

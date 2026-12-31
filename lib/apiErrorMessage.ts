@@ -1,7 +1,7 @@
 const SAFE_FALLBACK_MESSAGE = "Something went wrong. Try again.";
 
-const OFFLINE_RETRY_MESSAGE = "You look offline. Reconnect, then try again.";
-export const RATE_LIMIT_RETRY_MESSAGE = "Please wait a moment before trying again.";
+const OFFLINE_RETRY_MESSAGE = "You're offline. Reconnect, then try again.";
+export const RATE_LIMIT_RETRY_MESSAGE = "Wait a moment, then try again.";
 
 function isBrowserOffline(): boolean {
   return typeof navigator !== "undefined" && navigator.onLine === false;

@@ -111,7 +111,7 @@ test("mismatched access and refresh identities reject without replacing B", asyn
   await stub.signedInAs("B");
   await page.goto(callbackUrl(accessJwt(ACCOUNTS.A), ACCOUNTS.B.refreshToken));
 
-  await expect(page.locator(".authCallbackNotice")).toContainText("Sign-in could not be completed");
+  await expect(page.locator(".authCallbackNotice")).toContainText("Couldn't sign you in");
   await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
   expect((await storedSession(page))?.user.id).toBe(ACCOUNTS.B.id);
   expect((await storedSession(page))?.refresh_token).toBe(ACCOUNTS.B.refreshToken);
@@ -132,7 +132,7 @@ test("owned callback in a signed-out tab is greeted and counted once; a reload i
     if (typeof body.name === "string") events.push(body.name);
     await route.fulfill({ status: 204, headers: { "cache-control": "no-store" } });
   });
-  const greeting = page.getByText(`Welcome back, @${ACCOUNTS.A.handle}.`);
+  const greeting = page.getByText(`Signed in as @${ACCOUNTS.A.handle}.`);
   await page.goto("/about");
   const attemptId = "b".repeat(32);
   await page.evaluate((id) => {
@@ -190,7 +190,7 @@ for (const failure of ["503", "network", "unknown"] as const) {
       await providerError(route, failure === "503" ? 503 : 403, "unexpected_failure", "Identity unavailable");
     });
     await page.goto(callbackUrl(accessJwt(ACCOUNTS.A), ACCOUNTS.B.refreshToken));
-    await expect(page.locator(".authCallbackNotice")).toContainText("Sign-in could not be completed");
+    await expect(page.locator(".authCallbackNotice")).toContainText("Couldn't sign you in");
     await expect(page.getByRole("button", { name: "Continue", exact: true })).toHaveCount(0);
     expect((await storedSession(page))?.user.id).toBe(ACCOUNTS.B.id);
     await expectScrubbed(page);
@@ -224,7 +224,7 @@ for (const { refreshAccount, clock } of (["A", "B"] as const).flatMap((refreshAc
       await expect.poll(async () => (await storedSession(page))?.user.id).toBe(ACCOUNTS.A.id);
       expect((await storedSession(page))?.refresh_token).toBe(`${ACCOUNTS.A.refreshToken}-rotated`);
     } else {
-      await expect(page.locator(".authCallbackNotice")).toContainText("Sign-in could not be completed");
+      await expect(page.locator(".authCallbackNotice")).toContainText("Couldn't sign you in");
       expect((await storedSession(page))?.user.id).toBe(ACCOUNTS.B.id);
     }
     await expectScrubbed(page);

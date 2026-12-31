@@ -133,7 +133,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
         body: JSON.stringify({ expiresInMinutes: 1_440 }),
       }, { seat: memberToken });
       const body = await response.json();
-      if (!response.ok || !body?.token || !body?.invite) throw new Error(errorMessageFrom(body, "Could not create an invite."));
+      if (!response.ok || !body?.token || !body?.invite) throw new Error(errorMessageFrom(body, "Couldn't create an invite. Try again."));
       const url = `${window.location.origin}/plan/${planId}#invite=${encodeURIComponent(body.token)}`;
       setInvite({ value: body.invite, url });
       // invite.id is the invite's own row id — an opaque, non-secret database
@@ -145,10 +145,10 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
         if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
         await navigator.clipboard.writeText(url);
         finishPlanActionShare(safeSessionStorage(), user?.id, planId);
-        setStatus("Private one-use invite copied. It expires when the plan ends, or sooner.");
+        setStatus("Invite copied. It works once and ends with the plan, or sooner.");
       } catch {
         setStatus(
-          offlineOrMessage("Invite created, but could not copy it. Try again.")
+          offlineOrMessage("Invite created, but not copied. Try again.")
         );
       }
       await refresh();
@@ -156,7 +156,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
       setError(
         offlineOrMessage(caught instanceof Error
             ? caught.message
-            : "Could not create an invite.")
+            : "Couldn't create an invite. Try again.")
       );
     }
     finally { setPending(""); }
@@ -170,7 +170,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
         headers: { "idempotency-key": operationKey() },
       }, { seat: memberToken });
       const body = await response.json();
-      if (!response.ok) throw new Error(errorMessageFrom(body, "Could not revoke this invite."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't cancel this invite. Try again."));
       if (invite?.value.id === inviteId) setInvite(null);
       setRevokeConfirmId(null);
       announce("invite");
@@ -179,7 +179,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
       setError(
         offlineOrMessage(caught instanceof Error
             ? caught.message
-            : "Could not revoke this invite.")
+            : "Couldn't cancel this invite. Try again.")
       );
     }
     finally { setPending(""); }
@@ -196,10 +196,10 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
         body: JSON.stringify({ kind, priority, value: constraintValue }),
       }, { seat: memberToken });
       const body = await response.json();
-      if (!response.ok) throw new Error(errorMessageFrom(body, "Could not add that need."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't add that. Try again."));
       announce("constraint");
-      setConstraintValue(""); setStatus("Crew need added to this plan."); await refresh();
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not add that need."); }
+      setConstraintValue(""); setStatus("Added."); await refresh();
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Couldn't add that. Try again."); }
     finally { setPending(""); }
   }
 
@@ -216,11 +216,11 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
         body: JSON.stringify({ reason: proposalReason, expectedRouteRevision: revision, stops: draftStops, resolvedConstraintIds: [] }),
       }, { seat: memberToken });
       const body = await response.json();
-      if (!response.ok) throw new Error(errorMessageFrom(body, "Could not send that route proposal."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't send that change. Try again."));
       announce("proposal");
-      setProposalReason(""); setStatus("Proposal sent. The host must confirm before the route changes.");
+      setProposalReason(""); setStatus("Sent. The route changes if the host agrees.");
       onProposalCreated(); await refresh();
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not send that route proposal."); }
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Couldn't send that change. Try again."); }
     finally { setPending(""); }
   }
 
@@ -238,10 +238,10 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
         body: JSON.stringify({ evidence: { proposalId: proposal.id, routeRevision: proposal.expectedRouteRevision, sources } }),
       }, { seat: memberToken });
       const body = await response.json();
-      if (!response.ok) throw new Error(errorMessageFrom(body, "Could not check those sources."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't save those links. Try again."));
       announce("constraint");
-      setResolutionConstraintId(""); setEvidenceProposalId(""); setEvidenceSources({}); setStatus("Sources added to this proposal."); await refresh();
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not check those sources."); }
+      setResolutionConstraintId(""); setEvidenceProposalId(""); setEvidenceSources({}); setStatus("Links added."); await refresh();
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Couldn't save those links. Try again."); }
     finally { setPending(""); }
   }
 
@@ -261,11 +261,11 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
         body: JSON.stringify(decision ? { decision: operation } : { value: operation }),
       }, { seat: memberToken });
       const body = await response.json();
-      if (!response.ok) throw new Error(errorMessageFrom(body, decision ? "The route was not changed." : "Could not record your vote."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, decision ? "The route was not changed." : "Couldn't save your vote. Try again."));
       proposalMutationKeys.current.delete(scope);
       if (operation === "accepted") trackEvent("planned_night_action", { type: "swapped" });
       announce(decision ? "decision" : "vote");
-      setStatus(decision ? `Proposal ${operation}.` : "Your vote is in.");
+      setStatus(decision ? `Proposal ${operation}.` : "Vote saved.");
       await refresh();
       if (operation === "accepted") {
         // Confirming a route proposal is a first meaningful plan action, the
@@ -273,7 +273,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
         recordWebPushHighIntentAction();
         window.location.reload();
       }
-    } catch (caught) { setError(caught instanceof Error ? caught.message : decision ? "The route was not changed." : "Could not record your vote."); }
+    } catch (caught) { setError(caught instanceof Error ? caught.message : decision ? "The route was not changed." : "Couldn't save your vote. Try again."); }
     finally { proposalMutationInFlight.current = false; setPending(""); }
   }
 
@@ -283,7 +283,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
   return (
     <section className="planCollab" aria-labelledby="plan-collab-title">
       <div className="planCollab__heading">
-        <div><p className="planPage__eyebrow">Crew decisions</p><h3 id="plan-collab-title">Plan it together</h3></div>
+        <div><h3 id="plan-collab-title">Plan it together</h3></div>
         <span>{isHost ? "Host" : "Guest"}</span>
       </div>
 
@@ -292,21 +292,21 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
           {/* The special case (launch review 3.5): the host's own invite link
               already lets every guest vote, propose and check in. This mints a
               one-use link for one named person. */}
-          <h4 id="plan-collab-private-invite" className="planPage__eyebrow">Private invite for one person</h4>
-          <button type="button" onClick={() => void createInvite()} disabled={Boolean(pending)}>Create private invite</button>
+          <h4 id="plan-collab-private-invite" className="planPage__eyebrow">Invite one person</h4>
+          <button type="button" onClick={() => void createInvite()} disabled={Boolean(pending)}>Create invite</button>
           <small className="planCollab__status">{invitePrivacyBlurb()}</small>
           {invite ? <output aria-label="Private invite link">{invite.url}</output> : null}
           {state.invites.map((activeInvite) => (
             <div className="planCollab__activeInvite" key={activeInvite.id}>
               <small>
-                One-use · {formatInviteExpiry(activeInvite.expiresAt)}
+                Works once · {formatInviteExpiry(activeInvite.expiresAt)}
                 {" · "}
                 {new Date(activeInvite.expiresAt).toLocaleString()}
               </small>
               {revokeConfirmId === activeInvite.id ? (
                 <span className="planCollab__actions">
                   <button type="button" onClick={() => void revokeInvite(activeInvite.id)} disabled={Boolean(pending)}>
-                    Confirm revoke
+                    Yes, cancel it
                   </button>
                   <button type="button" className="planCollab__quiet" onClick={() => setRevokeConfirmId(null)} disabled={Boolean(pending)}>
                     Keep
@@ -319,7 +319,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
                   onClick={() => setRevokeConfirmId(activeInvite.id)}
                   disabled={Boolean(pending)}
                 >
-                  Revoke
+                  Cancel invite
                 </button>
               )}
             </div>
@@ -345,38 +345,38 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
           <select aria-label="Need type" value={kind} onChange={(event) => setKind(event.target.value as PlanConstraintKind)}>{CONSTRAINT_KINDS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select>
           <select aria-label="Need priority" value={priority} onChange={(event) => setPriority(event.target.value as PlanConstraint["priority"])}><option value="preference">Preference</option><option value="required">Must-have</option></select>
         </div>
-        <div className="planCollab__inputRow"><input type="text" maxLength={180} value={constraintValue} onChange={(event) => setConstraintValue(event.target.value)} placeholder="e.g. step-free entrance" aria-label="Describe this crew need" /><button disabled={pending === "constraint" || !constraintValue.trim()}>Add</button></div>
+        <div className="planCollab__inputRow"><input type="text" maxLength={180} value={constraintValue} onChange={(event) => setConstraintValue(event.target.value)} placeholder="e.g. step-free entrance" aria-label="Describe the need" /><button disabled={pending === "constraint" || !constraintValue.trim()}>Add</button></div>
       </form>
 
       {state.constraints.length ? <ul className="planCollab__constraints">{state.constraints.map((constraint) => <li key={constraint.id}><span>{constraint.value}</span><small>{constraint.priority} · {constraint.kind.replace("_", " ")}</small></li>)}</ul> : null}
 
       {isHost && pendingProposals.length > 0 && state.constraints.some((constraint) => constraint.priority === "required") ? (
         <form className="planCollab__form" onSubmit={resolveConstraint}>
-          <strong>Check each must-have</strong>
-          <select aria-label="Must-have need to review" value={resolutionConstraintId} onChange={(event) => setResolutionConstraintId(event.target.value)}><option value="">Choose a must-have need</option>{state.constraints.filter((constraint) => constraint.priority === "required").map((constraint) => <option key={constraint.id} value={constraint.id}>{constraint.value}</option>)}</select>
-          <select aria-label="Route proposal to check" value={evidenceProposalId} onChange={(event) => { setEvidenceProposalId(event.target.value); setEvidenceSources({}); }}><option value="">Choose a route proposal</option>{pendingProposals.map((proposal) => <option key={proposal.id} value={proposal.id}>{proposal.reason}</option>)}</select>
-          {evidenceProposal?.stops.map((stop) => <div className="planCollab__source" key={stop.venueId}><strong>{stop.venueName}</strong><input type="url" value={evidenceSources[stop.venueId]?.sourceUrl ?? ""} onChange={(event) => setEvidenceSources((current) => ({ ...current, [stop.venueId]: { sourceUrl: event.target.value, publisher: current[stop.venueId]?.publisher ?? "" } }))} placeholder="https://source.example/listing" aria-label={`Source URL for ${stop.venueName}`} /><input type="text" value={evidenceSources[stop.venueId]?.publisher ?? ""} onChange={(event) => setEvidenceSources((current) => ({ ...current, [stop.venueId]: { sourceUrl: current[stop.venueId]?.sourceUrl ?? "", publisher: event.target.value } }))} placeholder="Publisher or venue" aria-label={`Source publisher for ${stop.venueName}`} /></div>)}
-          <p className="planCollab__evidenceNote">Add a source for every stop. It only counts for this version of the route. A stop without one stays unchecked.</p>
-          <button disabled={pending === "resolution" || !resolutionConstraintId || !evidenceProposal || evidenceProposal.stops.some((stop) => !evidenceSources[stop.venueId]?.sourceUrl.trim() || !evidenceSources[stop.venueId]?.publisher.trim())}>Check this proposal</button>
+          <strong>Check must-haves</strong>
+          <select aria-label="Must-have to check" value={resolutionConstraintId} onChange={(event) => setResolutionConstraintId(event.target.value)}><option value="">Choose a must-have</option>{state.constraints.filter((constraint) => constraint.priority === "required").map((constraint) => <option key={constraint.id} value={constraint.id}>{constraint.value}</option>)}</select>
+          <select aria-label="Route change to check" value={evidenceProposalId} onChange={(event) => { setEvidenceProposalId(event.target.value); setEvidenceSources({}); }}><option value="">Choose a route change</option>{pendingProposals.map((proposal) => <option key={proposal.id} value={proposal.id}>{proposal.reason}</option>)}</select>
+          {evidenceProposal?.stops.map((stop) => <div className="planCollab__source" key={stop.venueId}><strong>{stop.venueName}</strong><input type="url" value={evidenceSources[stop.venueId]?.sourceUrl ?? ""} onChange={(event) => setEvidenceSources((current) => ({ ...current, [stop.venueId]: { sourceUrl: event.target.value, publisher: current[stop.venueId]?.publisher ?? "" } }))} placeholder="https://source.example/listing" aria-label={`Link for ${stop.venueName}`} /><input type="text" value={evidenceSources[stop.venueId]?.publisher ?? ""} onChange={(event) => setEvidenceSources((current) => ({ ...current, [stop.venueId]: { sourceUrl: current[stop.venueId]?.sourceUrl ?? "", publisher: event.target.value } }))} placeholder="Website or pub name" aria-label={`Website or pub for ${stop.venueName}`} /></div>)}
+          <p className="planCollab__evidenceNote">Add a link for each stop that shows it meets the need.</p>
+          <button disabled={pending === "resolution" || !resolutionConstraintId || !evidenceProposal || evidenceProposal.stops.some((stop) => !evidenceSources[stop.venueId]?.sourceUrl.trim() || !evidenceSources[stop.venueId]?.publisher.trim())}>Save links</button>
         </form>
       ) : null}
 
       {canPropose ? (
         <form className="planCollab__form" onSubmit={createProposal}>
-          <strong>{isHost ? "Share this route change" : "Propose this swap"}</strong>
-          <textarea maxLength={300} value={proposalReason} onChange={(event) => setProposalReason(event.target.value)} placeholder="Why this route works better" aria-label="Explain this route proposal" />
-          {state.constraints.some((constraint) => constraint.priority === "required") ? <p className="planCollab__evidenceNote">A must-have need isn&rsquo;t ticked off until the host confirms every stop can actually meet it. A proposal can&rsquo;t promise that on its own.</p> : null}
-          <button disabled={pending === "proposal" || !proposalReason.trim()}>Send for crew review</button>
+          <strong>{isHost ? "Share this change" : "Suggest this change"}</strong>
+          <textarea maxLength={300} value={proposalReason} onChange={(event) => setProposalReason(event.target.value)} placeholder="Why it's better" aria-label="Why this route is better" />
+          {state.constraints.some((constraint) => constraint.priority === "required") ? <p className="planCollab__evidenceNote">Must-haves stay unchecked until the host confirms every stop.</p> : null}
+          <button disabled={pending === "proposal" || !proposalReason.trim()}>Send</button>
         </form>
       ) : null}
 
-      {pendingProposals.length ? <div className="planCollab__proposals"><strong>Open proposals</strong>{pendingProposals.map((proposal) => {
+      {pendingProposals.length ? <div className="planCollab__proposals"><strong>Suggested changes</strong>{pendingProposals.map((proposal) => {
         const votes = state.votes.filter((vote) => vote.proposalId === proposal.id);
         const approveCount = votes.filter((vote) => vote.value === "approve").length;
         const rejectCount = votes.filter((vote) => vote.value === "reject").length;
         const myVote = votes.find((vote) => vote.memberId === state.memberId)?.value;
         const unresolved = state.constraints.filter((constraint) => proposal.unresolvedConstraintIds.includes(constraint.id));
-        return <article key={proposal.id}><p>{proposal.reason}</p><ol>{proposal.stops.map((stop) => <li key={stop.venueId}>{stop.venueName}</li>)}</ol><small>{approveCount} for · {rejectCount} against</small>{unresolved.length ? <div className="planCollab__blocked"><strong>Must-have needs left</strong><ul>{unresolved.map((constraint) => <li key={constraint.id}>{constraint.value}</li>)}</ul></div> : null}<div className="planCollab__actions"><button aria-pressed={myVote === "approve"} onClick={() => void mutateProposal(proposal.id, "approve")} disabled={Boolean(pending)}>Vote for</button><button aria-pressed={myVote === "reject"} className="planCollab__quiet" onClick={() => void mutateProposal(proposal.id, "reject")} disabled={Boolean(pending)}>Vote against</button>{isHost ? <><button onClick={() => void mutateProposal(proposal.id, "accepted")} disabled={Boolean(pending) || unresolved.length > 0}>Accept route</button><button className="planCollab__quiet" onClick={() => void mutateProposal(proposal.id, "rejected")} disabled={Boolean(pending)}>Reject</button></> : null}</div></article>;
+        return <article key={proposal.id}><p>{proposal.reason}</p><ol>{proposal.stops.map((stop) => <li key={stop.venueId}>{stop.venueName}</li>)}</ol><small>{approveCount} for · {rejectCount} against</small>{unresolved.length ? <div className="planCollab__blocked"><strong>Must-haves not checked</strong><ul>{unresolved.map((constraint) => <li key={constraint.id}>{constraint.value}</li>)}</ul></div> : null}<div className="planCollab__actions"><button aria-pressed={myVote === "approve"} onClick={() => void mutateProposal(proposal.id, "approve")} disabled={Boolean(pending)}>Vote for</button><button aria-pressed={myVote === "reject"} className="planCollab__quiet" onClick={() => void mutateProposal(proposal.id, "reject")} disabled={Boolean(pending)}>Vote against</button>{isHost ? <><button onClick={() => void mutateProposal(proposal.id, "accepted")} disabled={Boolean(pending) || unresolved.length > 0}>Accept route</button><button className="planCollab__quiet" onClick={() => void mutateProposal(proposal.id, "rejected")} disabled={Boolean(pending)}>Reject</button></> : null}</div></article>;
       })}</div> : null}
       {status ? <p className="planCollab__status" role="status">{status}</p> : null}
       {error ? <p className="planComposer__error" role="alert">{error}</p> : null}

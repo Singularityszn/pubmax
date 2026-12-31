@@ -24,7 +24,7 @@ import { isUnderFivePintPrice } from "@/lib/priceAlert";
 
 const PintDropComposer = lazyPanel(
   () => import("@/components/map/PintDropComposer"),
-  "The price form did not open. Check your signal.",
+  "Couldn't open the price form. Check your signal.",
 );
 
 export default function VenuePintsTab({
@@ -78,7 +78,7 @@ export default function VenuePintsTab({
         {composerOpen ? (
           dealComposerOpen ? <DealPriceComposer venueId={venue.id} visible={tab === "pints"} onClose={() => setDealComposerOpen(false)} /> : (
             <div>
-              <Button type="button" variant="secondary" onClick={() => setDealComposerOpen(true)}>Log a timed deal</Button>
+              <Button type="button" variant="secondary" onClick={() => setDealComposerOpen(true)}>Log a deal</Button>
               <PintDropComposer venueId={venue.id} state={pintDrops} venueName={venue.name} lastTrainDecision={lastTrainDecision} recordedPintGbp={venue.cheapestPrice} />
             </div>
           )
@@ -103,8 +103,7 @@ export default function VenuePintsTab({
           {hasDemoDrops ? (
             <div className="demoDataNote">
               <span>Demo data</span>
-              These are example Pint Drops for the walkthrough. Real ones work the same
-              way.
+              These are examples.
             </div>
           ) : null}
           {composerOpen ? null : (
@@ -115,9 +114,9 @@ export default function VenuePintsTab({
                   onComposerOpen?.();
                   setComposerOpen(true);
                 }}
-                aria-label={`Log what you paid at ${venue.name}`}
+                aria-label={`Log a price at ${venue.name}`}
               >
-                <PlusCircle size={16} /> Log what you paid
+                <PlusCircle size={16} /> Log a price
               </button>
             </div>
           )}
@@ -127,7 +126,7 @@ export default function VenuePintsTab({
           {!composerOpen && dropMsg?.ok && dropMsg.census ? <DutyCensusAfterLog /> : null}
           {drops.length === 0 && (emptyMessage !== undefined || !hasDisplayedPrice) ? (
             <p className="description muted" role="status">
-              {emptyMessage ?? "No Pint Drops here yet."}
+              {emptyMessage ?? "No prices logged yet."}
             </p>
           ) : drops.length > 0 ? (
             <PintDropsList

@@ -48,7 +48,7 @@ export default function StepVisual({ step, phone, best, appearance, companion, b
         <p aria-live="polite">
           {companion
             ? `${companion.label} will help you plan your first night.`
-            : "Pick a Pal to help plan your first night."}
+            : "Pick your Pub Pal."}
         </p>
       </div>
     ) : step === "budget" ? (
@@ -58,8 +58,8 @@ export default function StepVisual({ step, phone, best, appearance, companion, b
           {budget ? (budget.ceiling ? `£${budget.ceiling}` : "Any") : "£?"}
         </p>
         <p>{budget
-          ? budget.ceiling ? `A pint at ${budget.label.toLowerCase()}.` : "All listed pint prices."
-          : "Choose how much you’d pay for a pint."}</p>
+          ? budget.ceiling ? `A pint at ${budget.label.toLowerCase()}.` : "All pint prices."
+          : "Set your pint budget."}</p>
       </div>
     ) : step === "result" && best ? (
       <div className="firstRunFigureHero">

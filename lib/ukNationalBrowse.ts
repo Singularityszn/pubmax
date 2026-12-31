@@ -31,7 +31,7 @@ export const UK_TOWN_SEARCH_HREF = "/places";
 
 export const UK_NATIONAL_BROWSE_COPY = {
   title: "Pubs across the UK and Ireland",
-  body: "Zoom in to load pubs on the map. Prices show where available.",
+  body: "Zoom in to see pubs.",
 } as const;
 
 export const UK_NATIONAL_ENTRY_LABEL = "Browse pubs across the UK and Ireland";

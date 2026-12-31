@@ -258,7 +258,7 @@ describe("a pub save through sign-up", () => {
     if (reason === "expired") vi.setSystemTime(Date.now() + 31 * 60_000);
     await arrive(path);
     expect(authedActionJson).not.toHaveBeenCalled();
-    expect(container.textContent).toContain("Choose a list again");
+    expect(container.textContent).toContain("Choose a list to save this pub.");
     expect(getSaved()).toEqual([]);
   });
 });

@@ -30,5 +30,5 @@ export default function SportFixturesHint() {
   });
   const fixtures = [...new Map(listedFixtures.map((fixture) => [fixture.title, fixture])).values()].slice(0, 3);
   if (fixtures.length === 0) return null;
-  return <div><strong>Fixtures tonight</strong><ul>{fixtures.map((fixture) => <li key={fixture.title}>{fixture.title} · <a href={fixture.source.url}>{fixture.source.label}</a></li>)}</ul><p>These pubs show live sport. Check with the pub that your match is on.</p><Link href="/plan?shortlist&match" prefetch={false}>Find pubs showing a match</Link></div>;
+  return <div><strong>Fixtures tonight</strong><ul>{fixtures.map((fixture) => <li key={fixture.title}>{fixture.title} · <a href={fixture.source.url}>{fixture.source.label}</a></li>)}</ul><p>Check with the pub that your match is on.</p><Link href="/plan?shortlist&match" prefetch={false}>Find pubs showing a match</Link></div>;
 }

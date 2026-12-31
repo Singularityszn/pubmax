@@ -265,11 +265,11 @@ it.each(["owner", "mutual"])("renders both permitted lifetime areas for the sign
   });
   await render();
   const areaStat = [...host.querySelectorAll(".passportStat")].find(
-    (node) => node.querySelector(".passportStatLabel")?.textContent === "Boroughs + City",
+    (node) => node.querySelector(".passportStatLabel")?.textContent === "Boroughs and City",
   );
   expect(areaStat?.querySelector(".passportStatValue")?.textContent).toBe("2");
   expect(host.querySelector(".passportBoroughs")?.textContent)
-    .toBe("Boroughs + City crossed: City of London · Hackney");
+    .toBe("Boroughs and City: City of London · Hackney");
 
   // Restoring and changing the viewer must refresh the same mounted profile.
   const signedInUser = session.user;
@@ -277,7 +277,7 @@ it.each(["owner", "mutual"])("renders both permitted lifetime areas for the sign
   Object.assign(session, { user: null, handle: "", revision: 1 });
   await render();
   expect(host.querySelector(".passportBoroughs")?.textContent)
-    .toBe("Boroughs + City crossed: City of London");
+    .toBe("Boroughs and City: City of London");
   expect(readSurfaceSnapshot<{ passportAreas: string[] }>(`/api/pint-drops?author=${author}`)?.passportAreas)
     .toEqual(["City of London"]);
 
@@ -287,7 +287,7 @@ it.each(["owner", "mutual"])("renders both permitted lifetime areas for the sign
   session.resolved = true;
   await render();
   expect(host.querySelector(".passportBoroughs")?.textContent)
-    .toBe("Boroughs + City crossed: City of London · Hackney");
+    .toBe("Boroughs and City: City of London · Hackney");
   expect(readSurfaceSnapshot<{ passportAreas: string[] }>(`/api/pint-drops?author=${author}`)?.passportAreas)
     .toEqual(["City of London"]);
 
@@ -297,5 +297,5 @@ it.each(["owner", "mutual"])("renders both permitted lifetime areas for the sign
   });
   await render();
   expect(host.querySelector(".passportBoroughs")?.textContent)
-    .toBe("Boroughs + City crossed: City of London");
+    .toBe("Boroughs and City: City of London");
 });

@@ -81,7 +81,7 @@ export default function BoroughBingo({
     } catch (error) {
       // Closing the share sheet is not a failure.
       if (!(error instanceof DOMException && error.name === "AbortError")) {
-        setShareLine("That link did not make it. Try again shortly.");
+        setShareLine("Couldn't share your card. Try again.");
       }
     } finally {
       setSharing(false);
@@ -96,12 +96,12 @@ export default function BoroughBingo({
         </h2>
         {mark ? (
           <Button type="button" variant="secondary" onClick={() => void share()} disabled={sharing}>
-            Share your card
+            Share card
           </Button>
         ) : null}
       </div>
       <p className="boroughBingo__line" data-testid="borough-bingo-count">
-        {countLine}. One square for each borough and the City, filled by the first pint you log there.
+        {countLine}. Log a price in a borough to fill its square.
       </p>
       {shareLine ? (
         <p className="boroughBingo__line" role="status">

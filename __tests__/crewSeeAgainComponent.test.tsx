@@ -38,32 +38,32 @@ function button(label: string) {
 describe("private see-again mounted component", () => {
   it("requires explicit friendship consent, rereads after save, and never follows automatically", async () => {
     await mount();
-    expect(button("See @bea again as a mate").disabled).toBe(true);
+    expect(button("See @bea again as a friend").disabled).toBe(true);
     await act(async () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
-    await act(async () => button("See @bea again as a mate").click());
+    await act(async () => button("See @bea again as a friend").click());
     expect(fixture.writes).toEqual([{ memberId, context: "friendship", action: "choose", consent: true }]);
     expect(host.querySelector('a[href="/add/bea"]')).toBeNull();
-    await act(async () => button("Add @bea as a mate").click());
+    await act(async () => button("Add @bea as a friend").click());
     expect(host.querySelector('a[href="/add/bea"]')).not.toBeNull();
   });
   it("clears mutual controls when a resumed read fails and recovers through retry", async () => {
     fixture.data = { open: true, closesAt: "2099-11-20T00:00:00Z", items: [row(true)] };
     await mount();
-    expect(button("Add @bea as a mate")).toBeDefined();
+    expect(button("Add @bea as a friend")).toBeDefined();
     fixture.fail = true;
     await act(async () => window.dispatchEvent(new Event("focus")));
     expect(host.querySelector('a[href="/add/bea"]')).toBeNull();
-    expect([...host.querySelectorAll("button")].some(b => b.textContent === "Add @bea as a mate")).toBe(false);
+    expect([...host.querySelectorAll("button")].some(b => b.textContent === "Add @bea as a friend")).toBe(false);
     fixture.fail = false;
     await act(async () => button("Try again").click());
-    expect(button("Add @bea as a mate")).toBeDefined();
+    expect(button("Add @bea as a friend")).toBeDefined();
   });
   it("cannot carry an old account's choice intent across a switch during its fresh read", async () => {
     await mount();
     await act(async () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
     let resolve!: (value: Response) => void;
     fixture.pauseNext = new Promise<Response>(yes => { resolve = yes; });
-    await act(async () => button("See @bea again as a mate").click());
+    await act(async () => button("See @bea again as a friend").click());
     await act(async () => { setProviderIdentity("supabase", "bob"); });
     await act(async () => resolve(Response.json(fixture.data)));
     expect(fixture.writes).toEqual([]);
@@ -73,7 +73,7 @@ describe("private see-again mounted component", () => {
     fixture.data = { open: false, closesAt: "2026-11-17T00:00:00Z", items: [{ ...row(true), choice: "none" }] };
     await mount();
     expect(host.querySelector('input[type="checkbox"]')).toBeNull();
-    await act(async () => button("Dismiss reconnection with @bea").click());
+    await act(async () => button("Dismiss @bea").click());
     expect(fixture.writes).toEqual([{ memberId, context: "friendship", action: "withdraw", consent: false }]);
   });
 
@@ -90,7 +90,7 @@ describe("private see-again mounted component", () => {
     await act(async () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
     let resolve!: (response: Response) => void;
     fixture.actionResponse = new Promise<Response>(yes => { resolve = yes; });
-    await act(async () => button("See @bea again as a mate").click());
+    await act(async () => button("See @bea again as a friend").click());
     await act(async () => setProviderIdentity("supabase", "bob"));
     const cancelled = vi.fn();
     await act(async () => resolve(new Response(new ReadableStream({ cancel: cancelled }), { status: 200 })));
@@ -101,7 +101,7 @@ describe("private see-again mounted component", () => {
   it("offers a focused retry after action authorisation fails without making a write", async () => {
     await mount();
     await act(async () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
-    const control = button("See @bea again as a mate");
+    const control = button("See @bea again as a friend");
     control.focus(); fixture.fail = true;
     await act(async () => control.click());
     expect(fixture.writes).toEqual([]);

@@ -53,7 +53,7 @@ export async function GET(request: Request): Promise<Response> {
       route: "GET /api/mates-prices",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Your mates' prices are unavailable right now.", "MATES_PRICES_UNAVAILABLE", 503, {
+    return publicApiError("Your friends' prices are unavailable right now.", "MATES_PRICES_UNAVAILABLE", 503, {
       retryable: true,
       headers: NO_STORE,
     });

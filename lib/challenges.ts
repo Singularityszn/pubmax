@@ -239,12 +239,12 @@ export const CHALLENGE_COPY = {
     monopoly: "The London Monopoly board",
   } satisfies Record<ChallengeId, string>,
   deks: {
-    "red-lion": "Every pub called the Red Lion that we list in London.",
-    "kings-head": "Every pub called the King's Head that we list in London.",
-    ship: "Every pub called the Ship that we list in London.",
-    "every-district": "One pub in each London postcode district where we list a pub.",
-    trades: "The Bricklayers Arms, Carpenters Arms and other trade names on our London pub list.",
-    monopoly: "One listed pub on each street, or within 150 metres of a listed address there. Streets we cannot place are left out.",
+    "red-lion": "Every Red Lion on our London map.",
+    "kings-head": "Every King's Head on our London map.",
+    ship: "Every Ship on our London map.",
+    "every-district": "One pub in each London postcode district.",
+    trades: "The Bricklayers Arms, Carpenters Arms and other London pubs named after trades.",
+    monopoly: "One pub on or within 150 metres of each street. Streets we can't place are left out.",
   } satisfies Record<ChallengeId, string>,
   units: {
     "red-lion": "pubs",
@@ -258,5 +258,5 @@ export const CHALLENGE_COPY = {
   doubled: "Finished in its month. Double points.",
   finished: "Finished.",
   leftTitle: "Still to do",
-  fence: "Counts come from the pubs we list. A pub counts once you log a Pint Drop there.",
+  fence: "A pub counts once you log a price there.",
 } as const;

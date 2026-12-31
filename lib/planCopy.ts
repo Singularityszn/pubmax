@@ -18,9 +18,9 @@ export const PLAN_SUBMIT_LABEL = "Plan it";
 export const PLAN_RESUBMIT_LABEL = "Plan it again";
 
 /** The submit action on the new crawl builder. */
-export const PLAN_CREATE_SAVE_LABEL = "Create & get invite link";
+export const PLAN_CREATE_SAVE_LABEL = "Create plan";
 /** The same button while the crawl has no pub. It takes the reader to the pub search. */
-export const PLAN_CREATE_NEEDS_PUB_LABEL = "Add a pub to create it";
+export const PLAN_CREATE_NEEDS_PUB_LABEL = "Add a pub";
 export const PLAN_CREATE_SAVING_LABEL = "Saving plan…";
 
 /** The quiet way into the step-by-step form instead of typing. */
@@ -30,8 +30,8 @@ export const PLAN_STEP_BY_STEP_LABEL = "Step by step";
  * Beside the time choices an area cannot meet. A time needs listed opening
  * hours at every stop (lib/planAreaHours.ts).
  */
-export const PLAN_TIME_NONE_LINE = "Opening hours are only checked at some pubs here, so we can't plan by time yet.";
-export const PLAN_TIME_SOME_LINE = "Opening hours are only checked at some pubs here, so some times can't be planned yet.";
+export const PLAN_TIME_NONE_LINE = "We can't plan by time here yet. We don't have enough opening hours.";
+export const PLAN_TIME_SOME_LINE = "Some times can't be planned here. We don't have every pub's hours.";
 
 /**
  * What the held Stop 1 card prints while its name is unresolved. The venue may

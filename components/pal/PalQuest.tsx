@@ -51,7 +51,7 @@ export default function PalQuest({
       </span>
       <div className="palQuestWords">
         <p className="palQuestLine">
-          {done ? palQuestDoneLine(pal.name, done.venueName) : palQuestLine(pal.name, ask!.reason, ask!.venueName)}
+          {done ? palQuestDoneLine(done.venueName) : palQuestLine(ask!.reason, ask!.venueName)}
         </p>
         {done ? null : <p className="palQuestSmall">{PAL_QUEST_NO_DRINK}</p>}
       </div>

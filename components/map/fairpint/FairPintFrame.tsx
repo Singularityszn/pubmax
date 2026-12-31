@@ -61,7 +61,7 @@ export default function FairPintFrame({
   return (
     <aside
       className="fairPintCard fairPintAsk"
-      aria-label="Your fair pint"
+      aria-label="Your pint budget"
       hidden={prelude}
       data-stand-down={standDown || undefined}
       data-fair-prelude={prelude || undefined}
@@ -83,7 +83,7 @@ export default function FairPintFrame({
           className="fairPintRange"
           name="fair-pint-price"
           type="range"
-          aria-label="Fair pint price"
+          aria-label="Pint budget"
           min={MIN_PENCE}
           max={MAX_PENCE}
           step={10}

@@ -17,12 +17,6 @@
   color: var(--ink);
 }
 
-.planDryRound__lede {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-
 .planDryRound__rows {
   display: flex;
   flex-direction: column;

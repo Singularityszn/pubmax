@@ -172,7 +172,7 @@ describe("AccountHub's device-only drink choice", () => {
       if (legacy) writeDeviceNightProfile({ ...DEFAULT_NIGHT_PROFILE_INPUT, context });
       else writeDeviceNightContext(context, "london");
     });
-    expect(host.textContent).toContain("Your saved drink is Wine.");
+    expect(host.textContent).toContain("Your drink: Wine.");
   }
 
   it.each([false, true])("keeps Wine and refreshes the device budget after an account save with legacy=%s", async (legacy) => {
@@ -190,31 +190,31 @@ describe("AccountHub's device-only drink choice", () => {
     expect(profileWrites).toEqual([expect.objectContaining({ profile: expect.objectContaining({ context: expect.objectContaining({ budget: "treat" }) }) })]);
     expect(budget!.value).toBe("treat");
     expect(readDeviceNightProfile()?.context.budget).toBe("treat");
-    expect(host.textContent).toContain("Your saved drink is Wine.");
+    expect(host.textContent).toContain("Your drink: Wine.");
     expect(host.querySelector('[aria-labelledby="night-profile-merge-title"]')).toBeNull();
   });
 
-  it.each([false, true])("keeps Wine after choosing Keep account preferences with legacy=%s", async (legacy) => {
+  it.each([false, true])("keeps Wine after choosing Keep account with legacy=%s", async (legacy) => {
     await mountNightProfile(legacy);
     const group = host.querySelector('[aria-labelledby="night-profile-merge-title"]');
-    const keep = [...(group?.querySelectorAll("button") ?? [])].find((button) => button.textContent?.trim() === "Keep account preferences");
+    const keep = [...(group?.querySelectorAll("button") ?? [])].find((button) => button.textContent?.trim() === "Keep account");
     expect(keep).toBeDefined();
     await act(async () => keep!.click());
     expect(profileWrites).toEqual([]);
     expect(readDeviceNightProfile()?.context.budget).toBe("standard");
-    expect(host.textContent).toContain("Your saved drink is Wine.");
+    expect(host.textContent).toContain("Your drink: Wine.");
     expect(host.querySelector('[aria-labelledby="night-profile-merge-title"]')).toBeNull();
   });
 
   it("keeps legacy Wine after importing device preferences", async () => {
     await mountNightProfile(true);
     const group = host.querySelector('[aria-labelledby="night-profile-merge-title"]');
-    const bring = [...(group?.querySelectorAll("button") ?? [])].find((button) => button.textContent?.trim() === "Bring this device");
+    const bring = [...(group?.querySelectorAll("button") ?? [])].find((button) => button.textContent?.trim() === "Use this device");
     expect(bring).toBeDefined();
     await act(async () => bring!.click());
     await vi.waitFor(() => expect(profileWrites).toHaveLength(1));
     expect(readDeviceNightProfile()?.context.budget).toBe("treat");
-    expect(host.textContent).toContain("Your saved drink is Wine.");
+    expect(host.textContent).toContain("Your drink: Wine.");
   });
 });
 
@@ -222,7 +222,7 @@ describe("AccountHub's confirmed private recap claim", () => {
   it("keeps the draft and sends no write when the reader chooses keep-device", async () => {
     await mount();
     expect(posts).toEqual([]);
-    await choose("Keep only on this device");
+    await choose("Keep on this device");
     expect(posts).toEqual([]);
     expect(listPendingPlanRecaps().map((recap) => recap.completionId)).toEqual([COMPLETION_A]);
   });
@@ -230,7 +230,7 @@ describe("AccountHub's confirmed private recap claim", () => {
   it("sends the HttpOnly sentinel to the exact Plan path with the account bearer", async () => {
     await mount();
     expect(posts).toEqual([]);
-    await choose("Bring this device");
+    await choose("Save to account");
     await vi.waitFor(() => expect(listPendingPlanRecaps()).toEqual([]));
     expect(posts).toHaveLength(1);
     expect(posts[0]?.path).toBe(`/api/plans/${PLAN_A}/recap`);
@@ -239,8 +239,8 @@ describe("AccountHub's confirmed private recap claim", () => {
       memberToken: PLAN_HTTP_ONLY_SESSION,
       recap: { planId: PLAN_A, completionId: COMPLETION_A },
     });
-    expect(host.textContent).toContain("Your device recap is now a private Memory. Nothing was published.");
-    await vi.waitFor(() => expect(host.querySelector('[aria-label="Your private Memories"]')?.textContent)
+    expect(host.textContent).toContain("Your recap is now in your saved nights. Only you can see it.");
+    await vi.waitFor(() => expect(host.querySelector('[aria-label="Your nights"]')?.textContent)
       .toContain("Private Thursday"));
   });
 
@@ -250,12 +250,12 @@ describe("AccountHub's confirmed private recap claim", () => {
       ? Response.json({ error: "Try this recap again." }, { status: 503 })
       : saved(path);
     await mount([draft(PLAN_A, COMPLETION_A), draft(PLAN_B, COMPLETION_B)]);
-    await choose("Bring this device");
+    await choose("Save to account");
     await vi.waitFor(() => expect(host.textContent).toContain("Try this recap again."));
-    await vi.waitFor(() => expect(host.querySelector('[aria-label="Your private Memories"]')?.children).toHaveLength(1));
+    await vi.waitFor(() => expect(host.querySelector('[aria-label="Your nights"]')?.children).toHaveLength(1));
     expect(listPendingPlanRecaps().map((recap) => recap.completionId).sort()).toEqual([COMPLETION_A, COMPLETION_B]);
     failSecond = false;
-    await choose("Bring this device");
+    await choose("Save to account");
     await vi.waitFor(() => expect(listPendingPlanRecaps()).toEqual([]));
     expect(posts).toHaveLength(4);
     const expectedPaths = [`/api/plans/${PLAN_A}/recap`, `/api/plans/${PLAN_B}/recap`];
@@ -266,7 +266,7 @@ describe("AccountHub's confirmed private recap claim", () => {
   it("waits for the account write gate before sending the confirmed recap", async () => {
     await mount();
     publishAuthActionState({ status: "unknown", identityResolved: false });
-    await choose("Bring this device");
+    await choose("Save to account");
     expect(posts).toEqual([]);
     expect(listPendingPlanRecaps().map((recap) => recap.completionId)).toEqual([COMPLETION_A]);
     await act(async () => {
@@ -283,7 +283,7 @@ describe("AccountHub's confirmed private recap claim", () => {
       ? new Promise<Response>((resolve) => { release = resolve; })
       : saved(path);
     await mount([draft(PLAN_A, COMPLETION_A), draft(PLAN_B, COMPLETION_B)]);
-    await choose("Bring this device");
+    await choose("Save to account");
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     await act(async () => {
       auth.session = { user: auth.user, access_token: "refreshed-token-a" };
@@ -304,14 +304,14 @@ describe("AccountHub's confirmed private recap claim", () => {
       ? Response.json({ error: "Sign in again." }, { status: 401 })
       : saved(path);
     await mount([draft(PLAN_A, COMPLETION_A), draft(PLAN_B, COMPLETION_B)]);
-    await choose("Bring this device");
+    await choose("Save to account");
     await vi.waitFor(() => expect(host.textContent).toContain("Sign in again."));
     expect(listPendingPlanRecaps()).toHaveLength(2);
     await act(async () => {
       auth.session = { user: auth.user, access_token: "refreshed-token-a" };
       root.render(createElement(PubmaxxAccountHub));
     });
-    await choose("Bring this device");
+    await choose("Save to account");
     await vi.waitFor(() => expect(listPendingPlanRecaps()).toEqual([]));
     expect(posts.map((entry) => new Headers(entry.init.headers).get("authorization")))
       .toEqual(["Bearer account-token-a", "Bearer refreshed-token-a", "Bearer refreshed-token-a"]);
@@ -321,7 +321,7 @@ describe("AccountHub's confirmed private recap claim", () => {
     let release: (response: Response) => void = () => {};
     save = async () => new Promise<Response>((resolve) => { release = resolve; });
     await mount([draft(PLAN_A, COMPLETION_A), draft(PLAN_B, COMPLETION_B)]);
-    await choose("Bring this device");
+    await choose("Save to account");
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     await act(async () => {
       auth.user = { id: "recap-owner-b" };
@@ -335,7 +335,7 @@ describe("AccountHub's confirmed private recap claim", () => {
     expect(posts[0]?.init.signal?.aborted).toBe(true);
     expect(new Headers(posts[0]?.init.headers).get("authorization")).toBe("Bearer account-token-a");
     expect(listPendingPlanRecaps().map((recap) => recap.completionId).sort()).toEqual([COMPLETION_A, COMPLETION_B]);
-    expect(host.textContent).not.toContain("Your device recaps are now private Memories.");
+    expect(host.textContent).not.toContain("Your recaps are now in your saved nights.");
   });
 });
 

@@ -236,7 +236,7 @@ export function resolveAskPriceIntent(query: string): AskPriceIntent {
       kind: "unsupported",
       coverage: {
         code: "UNSUPPORTED_FOOD_PRICE_COMPARISON",
-        answer: "I can't compare meal prices or check dietary options yet. I can help you find pubs with food.",
+        answer: "I can find pubs with food, but can't compare meal prices or check dietary options yet.",
       },
     };
   }
@@ -254,8 +254,8 @@ export function resolveAskPriceIntent(query: string): AskPriceIntent {
       coverage: {
         code: "UNSUPPORTED_DRINK_PRICE_COMPARISON",
         answer: venueName
-          ? "I can't verify a price for that drink or serving yet. Ask about a recorded drink category at this pub."
-          : "I can compare listed pint prices, but not other drinks across pubs yet. Name a pub and I'll check its recorded drinks.",
+          ? "I don't have a price for that drink or size. Ask about another drink here."
+          : "I can only compare pint prices across pubs. Name a pub and I'll check its other drinks.",
       },
     };
   }
@@ -263,7 +263,7 @@ export function resolveAskPriceIntent(query: string): AskPriceIntent {
     kind: "unsupported",
     coverage: {
       code: "UNSUPPORTED_PRICE_COMPARISON",
-      answer: "I can compare listed pint prices, but not prices for that item yet. Ask about pints or name a pub to check its recorded drinks.",
+      answer: "I can only compare pint prices across pubs. Ask about pints, or name a pub to check its drinks.",
     },
   };
 }

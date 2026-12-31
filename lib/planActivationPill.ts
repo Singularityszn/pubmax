@@ -39,7 +39,7 @@ export function planActivationPill(input: {
       active: true,
       strong: `${picked} picked`,
       small: "Add stops",
-      label: `Edit your plan, ${picked} picked`,
+      label: `Edit plan, ${picked} picked`,
     };
   }
   if (input.planActive) {
@@ -47,13 +47,13 @@ export function planActivationPill(input: {
       active: true,
       strong: `${input.planStopCount}-stop walk`,
       small: "View stops",
-      label: `View active ${input.planStopCount}-stop walk`,
+      label: `View ${input.planStopCount}-stop walk`,
     };
     return {
       active: true,
       strong: `${input.planStopCount}-stop plan`,
       small: "Edit route",
-      label: `Edit active ${input.planStopCount}-stop plan`,
+      label: `Edit ${input.planStopCount}-stop plan`,
     };
   }
   return { active: false, strong: DESCRIBE_OUTING_LABEL, small: null, label: DESCRIBE_OUTING_LABEL };

@@ -81,7 +81,7 @@ export default function MessageEventPicker({
       />
       {unreadable ? (
         <p className="composerVenueNote" role="status">
-          That link has no plan in it. Copy the address from the plan itself.
+          That isn&rsquo;t a plan link. Copy the link from your plan.
         </p>
       ) : null}
       <div className="composerPickerActions">

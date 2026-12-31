@@ -144,7 +144,7 @@ export function palYearLines(facts: PalYearFacts, venueNames: Readonly<Record<st
   }
   if (facts.pricesMapped > 0) {
     const where = facts.boroughs > 1 ? ` across ${facts.boroughs} boroughs` : "";
-    lines.push(`You have mapped ${plural(facts.pricesMapped, "price", "prices")}${where} so far. Every one helps the next person.`);
+    lines.push(`You have logged ${plural(facts.pricesMapped, "price", "prices")}${where} so far.`);
   }
   return lines;
 }

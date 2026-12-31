@@ -123,7 +123,7 @@ export default function DealLayer({ map, mapFailure, london, open, active, close
       </div>}
       {showingAlerts ? <PriceAlertOffer venueId={null} venueName="the map" returnArea={area} suggestion={suggestion} />
         : mapFailure ? <>
-          <p role="alert">The map is unavailable. We can’t show deals in this view.</p>
+          <p role="alert">Couldn’t load the map, so deals can’t show.</p>
           {mapFailure.retry
             ? <Button variant="secondary" onClick={mapFailure.retry}>Retry map</Button>
             : <Button variant="secondary" onClick={dismiss}>View nearby pubs</Button>}
@@ -131,15 +131,15 @@ export default function DealLayer({ map, mapFailure, london, open, active, close
         {failed ? <>
           <p role="alert">Couldn’t load deals.</p>
           <Button variant="secondary" onClick={retry}>Try again</Button>
-        </> : !ready ? <p role="status">{map ? "Checking deals…" : "Waiting for the map…"}</p> : <>
+        </> : !ready ? <p role="status">{map ? "Checking deals…" : "Loading map…"}</p> : <>
           <h3 aria-live="polite">{live.length ? `${live.length} live ${live.length === 1 ? "deal" : "deals"} in view` : "No live deals in view"}</h3>
-          {live.length === 0 && <p>{upcoming.length ? "Coming up nearby" : "Move the map or zoom out to check another area."}</p>}
+          {live.length === 0 && <p>{upcoming.length ? "Coming up nearby" : "Move the map or zoom out."}</p>}
           {rows.slice(0, showAll ? rows.length : PREVIEW_COUNT).map((deal) =>
             <DealRow key={deal.pub.venueId + offerSlotKey(deal)} deal={deal} now={now} />)}
           {rows.length > PREVIEW_COUNT && <Button variant="ghost" onClick={() => setShowAll(!showAll)}>
             {showAll ? "Show fewer deals" : `See all ${rows.length} deals`}
           </Button>}
-          {rows.length > 0 && <p>Times follow the pub’s schedule. Zoom in for more markers.</p>}
+          {rows.length > 0 && <p>Zoom in for more deals.</p>}
         </>}
         {(active || ready) && <Button variant={active ? "secondary" : "primary"} onClick={() => close(!active)}>
           {active ? "Hide deal markers" : "Show live deals on map"}

@@ -88,7 +88,7 @@ function toAbsoluteUrl(url: string): string {
 
 /** A Plan saved with no account has one browser that can change it, and its maker may have opened it in another. */
 function noSeatLine(closed: boolean | undefined, guestSaved: boolean | undefined): string {
-  return guestSaved && !closed ? `${NOT_IN_CREW_LINE} Made this plan? Open it in the browser you made it in.` : NOT_IN_CREW_LINE;
+  return guestSaved && !closed ? `${NOT_IN_CREW_LINE} Made it yourself? Open it in the browser you used.` : NOT_IN_CREW_LINE;
 }
 
 export default function PlanInviteNextStep({
@@ -193,7 +193,7 @@ export default function PlanInviteNextStep({
       const opened = openExternalTab(whatsappShareHref(shareText, absolute), resume ? "_self" : undefined);
       if (!opened) {
         setShareError(
-          offlineOrMessage("Could not open WhatsApp. Try again.")
+          offlineOrMessage("Couldn't open WhatsApp. Try again.")
         );
         return;
       }
@@ -201,7 +201,7 @@ export default function PlanInviteNextStep({
       finishPlanActionShare(safeSessionStorage(), userId, planId);
     } catch {
       setShareError(
-        offlineOrMessage("Could not open WhatsApp. Try again.")
+        offlineOrMessage("Couldn't open WhatsApp. Try again.")
       );
     }
   }, [inviteToken, relativeUrl, shareText, requireAccount, userId, planId]);
@@ -259,7 +259,7 @@ export default function PlanInviteNextStep({
         </a>
       ) : !memberToken || inviteState === "unknown" ? (
         <p className="planInviteNext__whatsapp planInviteNext__whatsapp--pending" role="status">
-          {!memberToken ? "Restoring your invite tools…" : "Preparing your WhatsApp invite…"}
+          {!memberToken ? "Loading your invite…" : "Loading your invite…"}
         </p>
       ) : null}
       {accountHost ? (
@@ -276,7 +276,7 @@ export default function PlanInviteNextStep({
         type="button"
         className="planInviteNext__more"
         aria-expanded={moreOpen}
-        aria-label={moreOpen ? "Fewer options for sharing" : "More options for sharing"}
+        aria-label={moreOpen ? "Fewer options" : "More options"}
         onClick={() => setMoreOpen((value) => !value)}
       >
         {moreOpen ? "Fewer options" : "More options"}

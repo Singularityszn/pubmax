@@ -1,7 +1,6 @@
 "use client";
 
 import { MapPinned, Signpost, Ticket } from "lucide-react";
-import type { CSSProperties } from "react";
 
 import MapDoorLink from "@/components/nav/MapDoorLink";
 import ShareBar from "@/components/share/ShareBar";
@@ -83,7 +82,7 @@ export default function PintPassport({
   const shareUrl = `/u/${encodeURIComponent(handle)}`;
   const discovery = isOwn && ownerBadges ? ownerBadges : [];
   const cityVisited = boroughs.includes("City of London");
-  const areaLabel = cityVisited ? "Boroughs + City" : "Boroughs";
+  const areaLabel = cityVisited ? "Boroughs and City" : "Boroughs";
   const shareTitle = `${displayName}'s Pint Passport. PUBMAXX`;
   const shareText = buildPassportShareText({
     displayName,
@@ -120,8 +119,8 @@ export default function PintPassport({
         <div className="passportFirstRun">
           <p className="passportFirstRunLead">
             {isOwn
-              ? "Your passport is blank, for now."
-              : "This passport is blank, for now."}
+              ? "No pubs logged yet."
+              : "No pubs logged yet."}
           </p>
           {/* A stranger's blank passport is its one line. The owner gets the one first step. */}
           {isOwn ? (
@@ -141,25 +140,25 @@ export default function PintPassport({
           header's own zeros said the same nothing twice (taste plan, 18 Oct
           2026). The grid arrives with the first pint. */}
       {isEmpty ? null : (
-      <div className="passportGrid" role="group" aria-label="Passport statistics">
+      <div className="passportGrid" role="group" aria-label="Your numbers">
         <Stat label="Pubs" value={pubs} />
         <Stat label={areaLabel} value={boroughs.length} />
         <Stat label="Beers" value={beers} />
         <Stat label="Crawls" value={formatStatCount(crawls)} />
         <Stat label="Pints" value={pints} />
         <Stat label="Cheapest pint" value={formatCheapestPint(cheapestPintGbp)} />
-        <Stat label="Story posts" value={formatStatCount(storyPosts)} />
+        <Stat label="Stories" value={formatStatCount(storyPosts)} />
         <Stat label="Badges" value={badges.length + discovery.length} />
       </div>
       )}
 
       {stamps > 0 ? (
-        <a className="passportCta" href="#passport-been">See your stamps</a>
+        <a className="passportCta" href="#passport-been">See stamps</a>
       ) : null}
 
       {boroughs.length ? (
         <p className="passportBoroughs">
-          <span className="passportBoroughsLabel">{areaLabel} crossed:</span>{" "}
+          <span className="passportBoroughsLabel">{areaLabel}:</span>{" "}
           {boroughs.join(" · ")}
         </p>
       ) : null}

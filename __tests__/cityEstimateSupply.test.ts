@@ -70,7 +70,7 @@ describe("the estimate basis a city would need", () => {
     expect(unpriced.filter((pub) => !estimatedPubs.has(pub.id))).toEqual([]);
   });
 
-  it("gives every unowned pub a listed price or estimate in the published base shards", () => {
+  it("gives every unowned pub a price or estimate in the published base shards", () => {
     const manifest = readJson("public/data/uk_base/manifest.json") as { urlPrefix: string; estimateComputedAt?: string; shards: { id: string }[] };
     let pubs = 0;
     const clubs: string[] = [];
@@ -131,7 +131,7 @@ describe("what a city's price capability may claim", () => {
     for (const city of listEnabledCities()) {
       if (city.id === "london") continue;
       expect(getCityCapabilityProfile(city.id).prices.explanation, city.id).toBe(
-        "Price coverage varies by place.",
+        "Some places have no prices yet.",
       );
     }
   });

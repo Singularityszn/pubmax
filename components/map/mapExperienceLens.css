@@ -29,13 +29,6 @@
   letter-spacing: -0.005em;
 }
 
-.mapExperienceLensHead > small {
-  min-width: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-2xs);
-  text-align: right;
-}
-
 /* One segmented control: ONE shared hairline around the group, never three
    boxes. Selection is the fill; an unselected segment carries no edge at all. */
 .mapExperienceLensOptions {
@@ -119,10 +112,6 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 2px;
-  }
-
-  .mapExperienceLensHead > small {
-    text-align: left;
   }
 }
 

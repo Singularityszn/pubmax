@@ -129,24 +129,24 @@ function AddMorePubsPanel({
       <div className="planAddMore__head">
         <span>
           <strong id="plan-add-more-title">Add more pubs</strong>
-          <small role="status">{canAdd ? summary : `${summary}. A plan holds ${stopCount} stops at most.`}</small>
+          <small role="status">{canAdd ? summary : `${summary}. ${stopCount} is the most a plan can have.`}</small>
         </span>
         <Button type="button" variant="secondary" shape="pill" onClick={() => { setOpen(false); setQuery(""); }}>Done</Button>
       </div>
       <SearchField value={query} onChange={setQuery} label="Search a pub or area" placeholder="Search a pub or area" autoComplete="off" enterKeyHint="search" onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
       <div ref={listRef} className="planAddMore__list">
-        {rows.length === 0 ? <p className="planAddMore__none">{query ? "No pubs match that search." : lastStop ? "No pubs to add near here." : "Search for a pub to start."}</p> : null}
+        {rows.length === 0 ? <p className="planAddMore__none">{query ? "No pubs found." : lastStop ? "No pubs near here." : "Search for a pub."}</p> : null}
         {list.near.length > 0 ? <ul>{list.near.map((item, index) => row(item, index))}</ul> : null}
         {list.far.length > 0 ? (
           <>
-            <p className="planAddMore__far">Over 30 min walk</p>
+            <p className="planAddMore__far">More than 30 min walk</p>
             <ul data-far="true">{list.far.map((item, index) => row(item, list.near.length + index))}</ul>
           </>
         ) : null}
       </div>
       {onAddByHand ? (
         <button className="planComposer__add planStops__add" type="button" disabled={!canAdd} onClick={onAddByHand}>
-          Add another stop
+          Add a stop
         </button>
       ) : null}
     </section>

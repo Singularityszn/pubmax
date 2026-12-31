@@ -99,7 +99,7 @@ export function buildFiltersChip(input: {
   if (input.lastOrdersActive) parts.push("last orders");
   if (input.beerGardenActive) parts.push("beer garden");
   if (input.outdoorSeatingActive) parts.push("outdoor seating");
-  if (input.hiddenKinds) parts.push("venue types");
+  if (input.hiddenKinds) parts.push("types of place");
   return {
     label: "Filters",
     refinements,

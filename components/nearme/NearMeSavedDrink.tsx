@@ -36,7 +36,7 @@ export function SavedDrinkOffer({
   if (!saved || savedDrinkIsShowing(saved, { drinkLane, noAlcoholView })) return null;
   return (
     <div className="nmnSavedDrink">
-      <p className="nmnSavedDrinkText">Your saved drink is {saved.label}. {accountDrink?.kind === "zero-proof" ? "Saved to your account." : "Saved on this device."}</p>
+      <p className="nmnSavedDrinkText">Your drink: {saved.label}. {accountDrink?.kind === "zero-proof" ? "Saved to your account." : "Saved on this device."}</p>
       <Button variant="secondary" disabled={checkChoice.busy} onClick={() => {
         const current = () => account.isCurrent()
           && (accountDrink?.kind === "zero-proof" || savedDrinkFromProfile(readDeviceNightDrink(), cityId) === saved);

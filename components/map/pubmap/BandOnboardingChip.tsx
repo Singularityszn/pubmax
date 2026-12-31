@@ -39,7 +39,7 @@ export function BandOnboardingChip({
           Walk this story
         </button>
       ) : null}
-      <button type="button" onClick={onDismiss} aria-label="Dismiss Place story intro">
+      <button type="button" onClick={onDismiss} aria-label="Close">
         <X size={ICON_SIZE.control} aria-hidden="true" />
       </button>
     </div>

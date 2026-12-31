@@ -227,7 +227,7 @@ function BadgeDialog({ badges, mates, count, initial, onClose }: Props & {
             <HatGlasses size={ICON_SIZE.inline} /> {wearing ? "Take it off" : "Wear it"}
           </Button>
           {mates.length > 0 && <Button type="button" variant="secondary" size="large" shape="pill" onClick={() => setMode("share")}>
-            <UserRoundPlus size={ICON_SIZE.inline} /> Show a mate
+            <UserRoundPlus size={ICON_SIZE.inline} /> Show a friend
           </Button>}
         </div>}
         {mode === "share" && item.earned && badges.handle && badges.owner && (
@@ -241,6 +241,6 @@ function BadgeDialog({ badges, mates, count, initial, onClose }: Props & {
 
 function goal(id: string) {
   if (id === "price-scout") return "Log your first price.";
-  if (id === "pub-explorer") return "Log a Pint Drop at five different pubs.";
+  if (id === "pub-explorer") return "Log a price at five different pubs.";
   return "Fill three squares on your Borough bingo card.";
 }

@@ -6,29 +6,29 @@ type PalTurnLine = { role: string; content: string };
 type PalConfirmedMemoryLine = { kind?: string; label: string; value: string };
 
 export const PAL_ASK_FOR_CONSTRAINT = "Tell me an area, a mood or a budget and I'll find you a pub.";
-export const PAL_RECORDS_UNREAD = "I couldn't check the records for that just now. Try again.";
+export const PAL_RECORDS_UNREAD = "I couldn't check that. Try again.";
 
 const START_TIME_RE = /\b(?:tonight|today|tomorrow|this (?:evening|afternoon|weekend)|weekend|after work|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d{1,2}(?:[:.]\d{2})?\s?[ap]m|\d{1,2}:\d{2}|noon|midday)\b/i;
 const MEMORY_ASK_RE = /\b(?:what do you (?:remember|know) about me|what have i told you|my (?:saved )?(?:memories|preferences))\b/i;
 const PAST_NIGHT_ASK_RE = /\b(?:what|where|when|how much)\b[^?]*\b(?:i|my)\b[^?]*\b(?:last time|last night|last visit|last went|previous night|spent)\b/i;
 
 const TOOL_PROGRESS: Readonly<Record<string, string>> = {
-  search_venues: "Checking the listed pubs.",
+  search_venues: "Checking pubs.",
   cheapest_pint_near: "Loading prices…",
-  propose_plan: "Checking which listed pubs walk as a crawl.",
+  propose_plan: "Planning the route.",
   whats_on: "Checking the listings.",
   venue_prices: "Loading prices…",
-  venue_drinks: "Checking the drinks record.",
-  venue_heritage: "Checking the pub's record.",
-  tonight_now: "Checking what is listed tonight.",
-  city_status: "Checking London live status.",
+  venue_drinks: "Checking drink prices.",
+  venue_heritage: "Checking the pub's history.",
+  tonight_now: "Checking what's on tonight.",
+  city_status: "Checking tubes and weather.",
   journey: "Checking the journey.",
   area_buzz: "Checking the area.",
   propose_map_action: "Finding it on the map.",
-  find_desk: "Checking the listed work spots.",
+  find_desk: "Checking work spots.",
   report_occupancy: "Getting your report ready.",
-  recall_memories: "Reading your confirmed memories.",
-  propose_memory: "Making a memory card for you to check.",
+  recall_memories: "Checking your memories.",
+  propose_memory: "Making a memory for you to check.",
 };
 
 export function palToolProgressLine(tool: string): string {
@@ -44,14 +44,14 @@ export function palSocialReply(query: string, turns: readonly PalTurnLine[]): st
 
 export function palProposalReply(proposals: readonly AskProposal[]): string | null {
   return proposals.some((proposal) => proposal.kind === "remember_memory")
-    ? "Check the memory card. Nothing is saved until you confirm it."
+    ? "Check this. Nothing is saved until you confirm it."
     : null;
 }
 
 function crawlQuestion(needsArea: boolean, needsTime: boolean): string | null {
-  if (needsArea && needsTime) return "Happy to plan the crawl. Which area, and what time are you starting?";
-  if (needsArea) return "Happy to plan the crawl. Which area should it be in?";
-  if (needsTime) return "Happy to plan the crawl. What time are you starting?";
+  if (needsArea && needsTime) return "Which area, and what time are you starting?";
+  if (needsArea) return "Which area?";
+  if (needsTime) return "What time are you starting?";
   return null;
 }
 
@@ -76,19 +76,19 @@ function palNoRecordAnswer(
   const social = palSocialReply(query, turns);
   if (social) return { reply: social };
   if (MEMORY_ASK_RE.test(query)) {
-    if (!memories) return { reply: "Your saved memories could not be read just now." };
+    if (!memories) return { reply: "I couldn't load your memories. Try again." };
     return {
       reply: memories.length > 0
         ? `You confirmed: ${memories.map((memory) => `${memory.label}: ${memory.value}`).join("; ")}.`
-        : "You have not confirmed anything for me to remember yet.",
+        : "No memories saved yet.",
     };
   }
   if (PAST_NIGHT_ASK_RE.test(query)) {
-    if (!memories) return { reply: "Your saved memories could not be read just now." };
+    if (!memories) return { reply: "I couldn't load your memories. Try again." };
     const reports = memories.filter((memory) => memory.kind === "night_outcome");
     return { reply: reports.length
       ? `You confirmed these past-night reports: ${reports.map((report) => report.value).join("; ")}`
-      : "I don't have a confirmed past-night report for you." };
+      : "I don't have a report of a past night for you." };
   }
   const asks = turns.filter((turn) => turn.role === "user").map((turn) => turn.content);
   const routed = refineRoutedAskQuery(query, asks.at(-1), asks);

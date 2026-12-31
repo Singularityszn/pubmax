@@ -160,7 +160,7 @@ describe("a tile", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
 
     await act(async () => button("Remove").click());
-    expect(confirm).toHaveBeenCalledWith("Delete this photo for good? It comes off the photo wall.");
+    expect(confirm).toHaveBeenCalledWith("Delete this photo for good? It comes off Photos.");
     const deletion = take((request) => request.url.pathname === "/api/venue-photos");
     expect(JSON.parse(String(deletion.init?.body))).toEqual({ action: "delete", id: "mine" });
     const response = new Response(JSON.stringify({ ok: true }), { status: 200 });

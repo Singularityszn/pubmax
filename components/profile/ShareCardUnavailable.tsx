@@ -14,7 +14,7 @@ export default function ShareCardUnavailable() {
         <EmptyState
           pageHeading
           title="This card is no longer available."
-          action={<Link prefetch={false} href="/map">Explore the map</Link>}
+          action={<Link prefetch={false} href="/map">Open the map</Link>}
         />
       </main>
     </div>

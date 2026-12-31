@@ -68,12 +68,6 @@ export default async function Image({ params }: PageProps) {
             >
               {`@${handle}`}
             </div>
-            <div style={{ fontSize: 28, color: CREAM_DIM, marginTop: 8 }}>
-              Pint passport on PUBMAXX
-            </div>
-            <div style={{ fontSize: 24, color: CREAM_DIM, marginTop: 4 }}>
-              Pubs · boroughs · beers · nights
-            </div>
           </div>
           <div
             style={{

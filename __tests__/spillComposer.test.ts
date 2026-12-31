@@ -32,7 +32,7 @@ describe("resolveDestination", () => {
 describe("buildSpillPreview", () => {
   it("withholds the handle and initial when anonymous", () => {
     const model = buildSpillPreview({ ...BASE_INPUT, visibility: "anonymous" });
-    expect(model.shownHandle).toMatch(/PUBMAXXER/);
+    expect(model.shownHandle).toMatch(/^a visitor$/);
     // Must NOT leak the first letter of the real handle ("t" from thirsty_ted).
     expect(model.initial).not.toBe("T");
   });

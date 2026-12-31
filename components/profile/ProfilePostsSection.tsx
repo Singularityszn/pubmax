@@ -157,10 +157,10 @@ function ProfilePosts({ authorHandle, isOwn, onCountChange }: Props) {
       ) : state === "error" ? (
         <div role="alert">
           <EmptyState
-            title="Posts are unavailable right now."
+            title="Couldn't load posts."
             action={
               <button type="button" onClick={() => { setState("loading"); setAttempt((value) => value + 1); }}>
-                Retry
+                Try again
               </button>
             }
           />
@@ -168,7 +168,7 @@ function ProfilePosts({ authorHandle, isOwn, onCountChange }: Props) {
       ) : posts.length === 0 ? (
         <div role="status">
           <EmptyState
-            title={isOwn ? "You haven't posted yet. Your first one lands here." : `No posts from @${authorHandle} yet.`}
+            title={isOwn ? "No posts yet." : `No posts from @${authorHandle} yet.`}
           />
         </div>
       ) : (

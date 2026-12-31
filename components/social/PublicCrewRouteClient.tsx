@@ -154,7 +154,7 @@ function MissingCrewNotice() {
   return (
     <Shell>
       <section className="crews__notice" role="status">
-        <h1>{"This crew isn't open to you."}</h1>
+        <h1>{"You can't open this group."}</h1>
         <Link className="crews__button" href="/social">Back to Social</Link>
       </section>
     </Shell>
@@ -420,7 +420,7 @@ export default function PublicCrewRouteClient({
         }, { requiresIdentity: true },
       );
       const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
-      if (!response.ok) throw new Error(errorMessageFrom(body, "That didn't go through."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't do that. Try again."));
       if (
         scopeRef.current !== operationScope ||
         scopeGeneration.current !== operationGeneration
@@ -439,7 +439,7 @@ export default function PublicCrewRouteClient({
       ) {
         return;
       }
-      setProblem(error instanceof Error ? error.message : "That didn't go through.");
+      setProblem(error instanceof Error ? error.message : "Couldn't do that. Try again.");
       setProblemScope(operationScope);
     } finally {
       if (
@@ -544,7 +544,7 @@ export default function PublicCrewRouteClient({
       <Shell>
         <section className="crews__notice" role="status">
           <h1>{socialBoundaryCopy("onboarding_required")}</h1>
-          <Link className="crews__button" href="/social">Set up Social</Link>
+          <Link className="crews__button" href="/social">Choose a handle</Link>
         </section>
       </Shell>
     );
@@ -593,7 +593,7 @@ export default function PublicCrewRouteClient({
     return (
       <Shell>
         <section className="crews__notice" role="alert">
-          <h1>Could not load this crew.</h1>
+          <h1>Couldn&rsquo;t load this group.</h1>
           <button
             type="button"
             className="crews__button"

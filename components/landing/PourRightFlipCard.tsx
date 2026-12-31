@@ -167,7 +167,7 @@ export default function PourRightFlipCard({
   return (
     <aside
       className={flipped ? "prfcCard isFlipped" : "prfcCard"}
-      aria-label="Where in London and what the budget buys"
+      aria-label="What your budget buys in London"
     >
       <div className="prfcTopBar">
         <div
@@ -236,7 +236,7 @@ export default function PourRightFlipCard({
                   const isLit = litBoroughs.has(tile.name);
                   const hasSample = allLaneBoroughs.has(tile.name);
                   const state = isLit ? "lit" : hasSample ? "above" : "none";
-                  const label = `${tile.name}: ${isLit ? "within budget" : hasSample ? "above budget" : "no listed prices"}`;
+                  const label = `${tile.name}: ${isLit ? "within budget" : hasSample ? "above budget" : "no prices"}`;
                   const props = {
                     className: `prfcBoroughTile prfcBoroughTile--${state}`,
                     style: { gridColumn: tile.col + 1, gridRow: tile.row + 1 },
@@ -257,7 +257,7 @@ export default function PourRightFlipCard({
               <div className="prfcBoroughLegend" aria-hidden="true">
                 <span><i className="prfcLegDot prfcLegDot--lit" /> In budget</span>
                 <span><i className="prfcLegDot prfcLegDot--above" /> Higher</span>
-                <span><i className="prfcLegDot prfcLegDot--none" /> Unlisted</span>
+                <span><i className="prfcLegDot prfcLegDot--none" /> None yet</span>
               </div>
             </div>
           </section>
@@ -273,7 +273,7 @@ export default function PourRightFlipCard({
             <div className="prfcBackContent">
               {cheapestRound && premiumRound ? (
                 <>
-                  <div className="prfcCompare" role="group" aria-label="Recorded drink comparison at this budget">
+                  <div className="prfcCompare" role="group" aria-label="Drinks you could buy">
                     <div className="prfcCompareLine">
                       <strong className="prfcCompareText" title={compareLead(premiumRound)}>
                         <span className="prfcFigure">{premiumRound.pours}x</span> {premiumRound.row.drink}{" "}
@@ -296,7 +296,7 @@ export default function PourRightFlipCard({
                     ) : null}
                   </div>
 
-                  <ul className="prfcRoundList" aria-label="Recorded drinks and exact round maths">
+                  <ul className="prfcRoundList" aria-label="How we worked it out">
                     {roundRows.map((round) => (
                       <li key={round.key} className="prfcRoundRow">
                         <div className="prfcRoundCopy">
@@ -319,7 +319,7 @@ export default function PourRightFlipCard({
                 <p className="prfcEmpty">
                   {cheapestLaneRow
                     ? `${lane.label} start at ${formatPence(cheapestLaneRow.pricePence)} (${cheapestLaneRow.drink} at ${cheapestLaneRow.pub})`
-                    : `No ${lane.label.toLowerCase()} prices listed yet.`}
+                    : `No ${lane.label.toLowerCase()} prices yet.`}
                 </p>
               )}
             </div>

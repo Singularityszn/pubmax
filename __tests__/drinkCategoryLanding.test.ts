@@ -43,7 +43,7 @@ describe("buildDrinkCategoryLanding", () => {
     const [landing] = await loadDrinkCategoryLandings(Date.parse("2026-12-27T12:00:00Z"));
     expect(landing?.page.slug).toBe("wine");
     expect(landing!.rows.every((row) => /\b(?:125|175|250)\s*ml\b/i.test(row.pintName))).toBe(true);
-    expect(drinkCategoryAnswer(landing!).text).toMatch(/^The cheapest listed glass of wine in London is £\d+\.\d\d at .+ml.*\.$/);
+    expect(drinkCategoryAnswer(landing!).text).toMatch(/^The cheapest glass of wine in London is £\d+\.\d\d at .+ml.*\.$/);
     expect(drinkCategoryFaq(landing!).map((entry) => entry.question)).toEqual([
       "Where is the cheapest glass of wine in London?",
       "How many London pubs list a price for a glass of wine?",
@@ -59,7 +59,7 @@ describe("buildDrinkCategoryLanding", () => {
       ["/borough/camden/drink/wine", floor],
       ["/borough/westminster/drink/wine", 30 - (2 * floor - 1)],
     ]);
-    expect(drinkCategoryAnswer(boroughs[0]!).text).toMatch(/^The cheapest listed glass of wine in Camden is £5\.00 at Pub venue-00 \(/);
+    expect(drinkCategoryAnswer(boroughs[0]!).text).toMatch(/^The cheapest glass of wine in Camden is £5\.00 at Pub venue-00 \(/);
     expect(buildDrinkCategoryBoroughLandings(wine, offers(19), inBorough)).toEqual([]);
   });
 

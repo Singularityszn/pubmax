@@ -39,7 +39,7 @@ function generation(stops: unknown[] = [stop("a", 249), stop("b", 620), stop("c"
 }
 
 describe("what the page prints from a generation", () => {
-  it("names the area, sums the listed pints and keeps each price's serving, publisher and day", () => {
+  it("names the area, sums the pints and keeps each price's serving, publisher and day", () => {
     const view = planStarterView(PLAN_STARTER_ASK, generation(), NOW)!;
     expect(view.heading).toBe("Cheap pints in Shoreditch");
     expect(view.summary).toBe("3 stops · £12.19 a head");
@@ -54,7 +54,7 @@ describe("what the page prints from a generation", () => {
   it.each([
     ["a stop with no price", generation([stop("a", 249), stop("b", null), stop("c", 350)])],
     ["an estimated price", generation([stop("a", 249, { priceKind: "estimated" })])],
-    ["a listed price with no record", generation([stop("a", 249, { priceEvidence: undefined })])],
+    ["a price with no record", generation([stop("a", 249, { priceEvidence: undefined })])],
     ["a drink-specific price", generation([stop("a", 249, { selectedDrinkPriceEvidence: { pence: 500 } })])],
     ["an ungrounded route", { ...generation(), grounded: false }],
     ["an unknown area", { ...generation(), inferredContext: { nightArea: "atlantis" } }],

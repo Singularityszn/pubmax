@@ -34,12 +34,6 @@
   text-wrap: balance;
 }
 
-.dutyCensusWhy {
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-  text-wrap: pretty;
-}
 
 /* The census window as a calendar: start day, the track with today on it,
    the rise day and the rise itself. Every figure on it is a date or a rate. */

@@ -32,7 +32,7 @@ export function createCrewSeeAgainStore(deps?: Dependencies) {
   return {
     async read(crewId: string, actor: SocialPostActor): Promise<SeeAgainDTO> {
       const result = await call("read_social_crew_see_again", { p_actor: actor.accountId, p_profile: actor.profileId, p_crew: crewId });
-      if (result === null) throw new SocialCrewStoreError("NOT_FOUND", 404, "Social Crew not found.");
+      if (result === null) throw new SocialCrewStoreError("NOT_FOUND", 404, "Crawl not found.");
       return parseSeeAgain(result) ?? unavailable();
     },
     async write(crewId: string, actor: SocialPostActor, input: { memberId: string; context: "friendship" | "dating"; action: "choose" | "withdraw"; consent: boolean }) {

@@ -209,7 +209,7 @@ function communityPriceStamp(drop: VenuePriceStoryDrop, now: number): VenuePrice
     label: !priceDateKnown
       ? "Reported price"
       : submittedAt === null
-      ? "Community report · log date unknown"
+      ? "Logged price · date not known"
       : isFresh ? "Community tonight" : freshness,
     evidence: {
       drink: drop.drink?.trim() || null,
@@ -267,7 +267,7 @@ function selectedPriceRecord(venue: Venue, drops: VenuePriceStoryDrop[], now: nu
       stamp: {
           gbp,
           provenance: update.provenance,
-          label: "Listed update on record",
+          label: "Later price",
           evidence: {
             drink: null,
             serving: null,
@@ -303,7 +303,7 @@ function selectedPriceRecord(venue: Venue, drops: VenuePriceStoryDrop[], now: nu
               priceDateKnown: false,
             },
           }),
-          label: "Community price on record",
+          label: "Logged price",
         },
       };
     }
@@ -369,7 +369,7 @@ function lensPriceStamp(price: MapLensPrice, now: number): VenuePriceStamp {
   return {
     gbp: price.priceGbp,
     provenance: community ? "contributor" : "sourced",
-    label: community ? "Community price on record" : trustPillLabel("listed"),
+    label: community ? "Logged price" : trustPillLabel("listed"),
     evidence: {
       drink: price.drinkLabel?.trim() || price.categoryLabel,
       serving: price.servingSize?.trim() || null,

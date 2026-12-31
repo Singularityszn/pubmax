@@ -29,12 +29,12 @@ async function expectDrinkRoute(route: Locator, drink: "beer" | "wine" | "gin") 
     await expect(planStops(route).nth(0)).toContainText("£6.15");
     await expect(planStops(route).nth(1)).toContainText("£6.30");
     await expect(facts).toContainText("£12.45 a head");
-    await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(1);
+    await expect(route.getByRole("button", { name: "Save this crawl", exact: true })).toHaveCount(1);
   } else {
     await expect(route.getByRole("heading", { name: `${drink === "wine" ? "Wine" : "Gin"} plan`, exact: true })).toBeVisible();
     if (drink === "wine") await expect(facts).toContainText("£7.30 for 1 priced stop");
     else await expect(facts).not.toContainText("£");
-    await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(0);
+    await expect(route.getByRole("button", { name: "Save this crawl", exact: true })).toHaveCount(0);
   }
   await expect(route.locator(".planColumnStops")).not.toContainText("AMSTEL");
 }
@@ -191,7 +191,7 @@ test("phone planner refuses an unsupported Gin brand before requesting a generic
   await intent.getByRole("textbox", { name: "Where, how many, what budget" }).fill("Soho");
   await intent.getByRole("button", { name: "Make a plan", exact: true }).click();
   const alert = intent.getByRole("alert");
-  await expect(alert).toContainText("The planner cannot match Sipsmith yet.");
+  await expect(alert).toContainText("Can't plan by Sipsmith yet.");
   expect(generationRequests).toBe(0);
   await alert.scrollIntoViewIfNeeded();
 });
@@ -211,7 +211,7 @@ test("generated Beer clears the previous Gin brand and style", async ({ page }) 
   expect(params.has("brand")).toBe(false);
   expect(params.has("sub")).toBe(false);
   await expect(route.getByRole("radio", { name: "Pint", exact: true })).toHaveAttribute("aria-checked", "true");
-  await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(1);
+  await expect(route.getByRole("button", { name: "Save this crawl", exact: true })).toHaveCount(1);
   const calendar = page.waitForEvent("download");
   await route.getByRole("button", { name: "Add to calendar (.ics)", exact: true }).click();
   const download = await calendar;
@@ -239,12 +239,12 @@ test("Top shelf Beer plan keeps its refinement and unknown money through share a
   const expectTopShelfPlan = async () => {
     await expect(planStops(route)).toHaveCount(2);
     await expect(route.getByRole("heading", { name: "Top shelf beer plan", exact: true })).toBeVisible();
-    await expect(planStops(route).nth(0)).toContainText("Top shelf beer price unknown here. Ask at the bar.");
+    await expect(planStops(route).nth(0)).toContainText("Top shelf beer price not known. Ask at the bar.");
     await expect(route.locator(".planColumnStops")).not.toContainText("AMSTEL");
     await expect(route.locator(".planColumnStops")).not.toContainText("no Top shelf beer price");
     await expect(route.locator(".planColumnFacts")).not.toContainText("£");
     await openPlanOptions(route);
-    await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(0);
+    await expect(route.getByRole("button", { name: "Save this crawl", exact: true })).toHaveCount(0);
   };
   await openPlanner();
   await expectTopShelfPlan();
@@ -291,7 +291,7 @@ test("phone planner refuses a Top shelf Beer default before requesting a generic
   await intent.getByRole("textbox", { name: "Where, how many, what budget", exact: true }).fill("Soho");
   await intent.getByRole("button", { name: "Make a plan", exact: true }).click();
   await expect(intent.getByRole("alert")).toContainText(
-    "The planner cannot match Top shelf beer yet. Turn off Top shelf on the map, or name a different drink.",
+    "Can't plan by Top shelf beer yet. Turn off Top shelf on the map, or choose another drink.",
   );
   expect(generationRequests).toBe(0);
 });
@@ -331,7 +331,7 @@ for (const scenario of [
     const reportedPrice = rows.first().locator("button p");
     const reportDate = new Date(reportedAt).toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "Europe/London" });
     const priceLabel = scenario.unpriced
-      ? "Drink prices unknown. Ask at the bar."
+      ? "No drink prices. Ask at the bar."
       : `${scenario.heading.replace(/ plan$/, "")} £4.60. Reported ${reportDate}.`;
     await expect(reportedPrice).toHaveText(priceLabel);
     const names = [await rows.nth(0).locator("strong").innerText(), await rows.nth(1).locator("strong").innerText()];
@@ -344,7 +344,7 @@ for (const scenario of [
     await expect(view).toHaveAttribute("aria-pressed", "true");
     await sheet.getByRole("button", { name: "Close Prices and places", exact: true }).click();
     await expect(sheet).toHaveCount(0);
-    await openPhonePlanFromLayers(page, "Edit active 2-stop plan", route);
+    await openPhonePlanFromLayers(page, "Edit 2-stop plan", route);
     await expect(route.getByRole("heading", { name: scenario.heading, exact: true })).toBeVisible();
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText(names[0]!);
@@ -362,7 +362,7 @@ for (const scenario of [
     await expect(route.locator(".routeMetrics")).not.toContainText("estimated round");
     await expect(route).not.toContainText("pint stop");
     await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
-    await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(0);
+    await expect(route.getByRole("button", { name: "Save this crawl", exact: true })).toHaveCount(0);
     await route.locator(".routeHeader").scrollIntoViewIfNeeded();
     const calendar = page.waitForEvent("download");
     await route.getByRole("button", { name: "Add to calendar (.ics)", exact: true }).click();
@@ -389,7 +389,7 @@ for (const scenario of [
     expect((await page.goto(copied.href))?.status()).toBe(200);
     await page.reload();
     expect(new URL(page.url()).searchParams.get("drink")).toBe(scenario.drink);
-    await openPhonePlanFromLayers(page, "Edit active 2-stop plan", route);
+    await openPhonePlanFromLayers(page, "Edit 2-stop plan", route);
     await expect(route.getByRole("heading", { name: scenario.heading, exact: true })).toBeVisible();
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText(names[0]!);
