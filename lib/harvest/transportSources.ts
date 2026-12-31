@@ -1,6 +1,6 @@
 import type { HarvestSource } from "./sourceRegistry";
 
-/** Open-data APIs for stations and lines that a builder reads into a committed pack. */
+/** Open-data APIs for stations, lines and place names that a builder reads into a committed pack. */
 export const transportSources: readonly HarvestSource[] = [
   {
     id: "tfl-unified-api",
@@ -34,5 +34,22 @@ export const transportSources: readonly HarvestSource[] = [
       checkedOn: "2026-12-31",
     },
     notes: "Read by scripts/build_line_crawls.mjs into data/line_crawls.json: one query a run, sent by hand. The line pages and /credits show the attribution.",
+  },
+  {
+    id: "osm-overpass-place-nodes",
+    label: "OpenStreetMap place names via the Overpass API",
+    url: "https://overpass-api.de/api/interpreter",
+    kind: "open-data",
+    firstParty: false,
+    nonFirstPartyException:
+      "OSM place nodes only: the name, point, kind and population of a city, town, village or suburb. Publish under ODbL with attribution. Never a pub, a price or a time.",
+    access: {
+      allowed: true,
+      evidence:
+        "Read live on 31 Dec 2026: openstreetmap.org/copyright licenses the data under ODbL, free to copy, distribute, transmit and adapt with credit, and a changed copy may be shared only under the same licence. The Overpass API manual (dev.overpass-api.de/overpass-doc/en/preface/commons.html) asks each user to stay under about 10,000 requests and 1 GB a day. The host's robots.txt disallows /api/ for crawlers (a first read without our user agent answered 406, a second with it answered 200). A run is six queries sent by hand to the documented API, so the licence and the manual govern it.",
+      checkedOn: "2026-12-31",
+    },
+    notes:
+      "Read by scripts/fetch_uk_place_nodes.mjs into data/osm/uk/uk_place_nodes.json: one query for each of six bands of latitude, 8 seconds apart, sent by hand. The permission covers this host only, so the script never uses the shared client's mirrors. /credits shows the attribution.",
   },
 ];

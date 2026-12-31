@@ -7,18 +7,21 @@
 // town in the middle of its postal district. King's Lynn, Skegness and Coleraine
 // were unnamed at their own centres. A `place` node is what OSM keeps for this
 // question. One request per band of latitude, no inference.
-// Re-run with `npm run fetch:uk-places`, then `npm run build:uk-base`.
+// Re-run with `npm run fetch:uk-places`, then `npm run build:uk-names`.
 
 import path from "node:path";
 import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
+import { openDataSourceUrl } from "../lib/harvest/sourcePolicy.ts";
 import { inPubMapBounds, UK_AND_IRELAND_BOUNDS } from "../lib/pubMapBounds.mjs";
 import { displayUkPlaceName, isPublishableUkPlaceName } from "../lib/ukPlaceName.mjs";
 import { fetchOverpass, INTER_CHUNK_DELAY_MS, QUERY_TIMEOUT_S, sleep } from "./lib/overpassClient.mjs";
 
 const OUTPUT_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "data", "osm", "uk", "uk_place_nodes.json");
 const KINDS = ["city", "town", "village", "suburb"];
+// The registry owns the host. An unregistered or refused source stops the run here.
+const SOURCE_URL = openDataSourceUrl("osm-overpass-place-nodes", "/api/interpreter");
 const LATITUDE_BANDS = [51.2, 52.2, 53.2, 54.2, 56];
 
 function placeRow({ lat, lon, tags }) {
@@ -37,7 +40,7 @@ let observedAt = "";
 for (let band = 0; band + 1 < edges.length; band += 1) {
   if (band > 0) await sleep(INTER_CHUNK_DELAY_MS);
   const box = `${edges[band]},${west},${edges[band + 1]},${east}`;
-  const raw = await fetchOverpass(`[out:json][timeout:${QUERY_TIMEOUT_S}];node["place"~"^(${KINDS.join("|")})$"]["name"](${box});out body;`);
+  const raw = await fetchOverpass(`[out:json][timeout:${QUERY_TIMEOUT_S}];node["place"~"^(${KINDS.join("|")})$"]["name"](${box});out body;`, { url: SOURCE_URL });
   const kept = raw.elements.flatMap(placeRow);
   places.push(...kept);
   const stamp = String(raw.osm3s?.timestamp_osm_base ?? "");

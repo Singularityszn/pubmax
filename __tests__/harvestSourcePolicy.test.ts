@@ -2,7 +2,7 @@
 // not notice this". Every source carries a decision, and every refusal carries
 // the rule and the day it was checked.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   allowedHarvestSources,
@@ -17,6 +17,7 @@ import {
   isHarvestableOperatorUrl,
   openDataSourceUrl,
 } from "@/lib/harvest/sourcePolicy";
+import { fetchOverpass, OVERPASS_ENDPOINTS } from "../scripts/lib/overpassClient.mjs";
 import { createHarvestReporter, countDrops, harvestShortfallLines } from "@/lib/harvest/runReport";
 import {
   COMMON_FETCH_GAP_MS,
@@ -94,12 +95,35 @@ describe("every source is a decision with evidence", () => {
     }
   });
 
+  it("keeps a registered Overpass read on its own host and refuses a redirect", async () => {
+    const asked: [string, RequestInit["redirect"]][] = [];
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      asked.push([url, init.redirect]);
+      return new Response("busy", { status: 504 });
+    });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const url = openDataSourceUrl("osm-overpass-place-nodes", "/api/interpreter");
+      const read = expect(fetchOverpass("query", { url })).rejects.toThrow(/504/);
+      await vi.runAllTimersAsync();
+      await read;
+      expect(asked.length).toBeGreaterThan(1);
+      expect(new Set(asked.map(String))).toEqual(new Set(["https://overpass-api.de/api/interpreter,error"]));
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
+  });
+
   it("registers the open-data APIs, and hands their builders only their own host", () => {
     expect(harvestSourcesOfKind("open-data").map((source) => source.id).sort()).toEqual([
       "fsa-fhrs-api",
       "historic-england-nhle",
       "openfootball-fixtures",
       "osm-geofabrik-london-restaurants",
+      "osm-overpass-place-nodes",
       "osm-overpass-train-lines",
       "tfl-unified-api",
       "wikidata-query-service",
@@ -132,6 +156,9 @@ describe("every source is a decision with evidence", () => {
       "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/ArcGIS/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/0/query?f=json",
     );
     expect(() => openDataSourceUrl("nope", "/")).toThrow(/no open-data source/);
+    for (const mirror of OVERPASS_ENDPOINTS.slice(1)) {
+      expect(() => openDataSourceUrl("osm-overpass-place-nodes", mirror)).toThrow(/is not osm-overpass-place-nodes/);
+    }
     // Only an open-data row hands out a URL, however permitted another row is.
     expect(() => openDataSourceUrl("wetherspoon-food-drink", "/")).toThrow(/no open-data source/);
   });

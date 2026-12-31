@@ -121,13 +121,16 @@ export function isFreshOverpassSnapshot(raw, nowMs = Date.now()) {
  * POST one Overpass query, retrying retryable statuses across the endpoint list
  * with exponential backoff. Throws when every attempt is spent.
  *
+ * `url` is a registered source's own address. The query then goes to that host
+ * on every attempt, and a redirect off it fails.
+ *
  * @param {string} query
- * @param {{ allowStale?: boolean }} [options]
+ * @param {{ allowStale?: boolean, url?: URL }} [options]
  */
-export async function fetchOverpass(query, { allowStale = false } = {}) {
+export async function fetchOverpass(query, { allowStale = false, url } = {}) {
   let lastError = null;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-    const endpoint = endpointForAttempt(attempt);
+    const endpoint = url?.href ?? endpointForAttempt(attempt);
     try {
       const response = await fetch(endpoint, {
         method: "POST",
@@ -137,6 +140,7 @@ export async function fetchOverpass(query, { allowStale = false } = {}) {
           "User-Agent": USER_AGENT,
         },
         body: `data=${encodeURIComponent(query)}`,
+        redirect: url ? "error" : "follow",
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       if (!response.ok) {

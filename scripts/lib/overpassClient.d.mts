@@ -31,7 +31,7 @@ export function isFreshOverpassSnapshot(
 ): boolean;
 export function fetchOverpass(
   query: string,
-  options?: { allowStale?: boolean },
+  options?: { allowStale?: boolean; url?: URL },
 ): Promise<OverpassRawResponse>;
 export function writeJsonAtomic(filePath: string, content: string): Promise<void>;
 export function writeCompact(filePath: string, value: unknown): Promise<void>;
