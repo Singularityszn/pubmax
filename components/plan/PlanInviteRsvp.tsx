@@ -331,7 +331,7 @@ export default function PlanInviteRsvp({
   nextPub,
   onSaved,
   actions,
-  upcoming,
+  canPassOn,
   pubs,
   children,
 }: {
@@ -348,8 +348,8 @@ export default function PlanInviteRsvp({
   onSaved?: (state: PlanState) => void;
   /** What a person who is coming does next. */
   actions?: ReactNode;
-  /** The night has not started, so a guest can still pass the invite on. */
-  upcoming?: boolean;
+  /** The night has not started and had a free seat when the page loaded. */
+  canPassOn?: boolean;
   pubs?: ReactNode;
   /** When and where. `directionsBelow` is true while `actions` is on the page. */
   children?: (directionsBelow: boolean) => ReactNode;
@@ -655,7 +655,7 @@ export default function PlanInviteRsvp({
       {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} onSaved={onSaved} /> : null}
 
       {coming && !voting ? actions : null}
-      {upcoming && !isHost && answered?.status === "going" ? <InvitePassOn token={token} title={title} rsvp={rsvp} /> : null}
+      {canPassOn && voting !== "loading" && !isHost && answered?.status === "going" ? <InvitePassOn token={token} title={title} rsvp={rsvp} /> : null}
       {voting || answered || isHost ? null : (
         <InviteReplyForm
           handle={accountReady ? handle : null}

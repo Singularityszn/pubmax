@@ -36,11 +36,13 @@ function pubsLine(count: number, costPence: number | null, currency: PriceCurren
   return `${pubs}, ${formatMoneyPence(costPence, currency)} for a pint${beer ? ` of ${beer}` : ""}${count === 1 ? "" : " in each"}`;
 }
 
-export default function PlanInviteCard({ initial, hostHandle, token, hasCover, rsvp }: {
+export default function PlanInviteCard({ initial, hostHandle, token, hasCover, full, rsvp }: {
   initial: InviteDetails;
   hostHandle: string;
   token: string;
   hasCover: boolean;
+  /** Every seat is taken. The guest list alone misses people who joined without a reply. */
+  full: boolean;
   /** Null when the replies could not be read. */
   rsvp: PlanInviteRsvpSummary | null;
 }) {
@@ -96,7 +98,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
         anchorVenueId={plan.anchorVenueId}
         nextPub={meet && !meet.shut && !meet.closure ? meet : undefined}
         onSaved={saved => setEdited(inviteDetails(saved, initial.stops))}
-        upcoming={plan.canAddToCalendar}
+        canPassOn={plan.canAddToCalendar && !full}
         actions={directions || canAddToCalendar ? (
           <div className="invite__actions">
             {directions ? (
