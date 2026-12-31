@@ -35,9 +35,24 @@ function canDisplayPintDay(row: UkPriceBundleRow | ListedPriceInput, venueId: st
     fact.drinkLabel === row.drinkLabel && fact.servingSize === row.servingSize;
 }
 
-export async function canDisplayListedPintDay(venueId: string, listed: ListedPriceInput) {
-  const aliases = await loadVenueAliasResolver({ joined: false });
-  return canDisplayPintDay(listed, venueId, aliases.canonical);
+export function canDisplayMenuDay(row: UkPriceBundleRow) {
+  return canDisplayPintDay(row, row.venueId, id => id);
+}
+
+// The shard stores only amount and London day. Check every eligible tie.
+function matchingPints(rows: readonly UkPriceBundleRow[], priceGbp: number, day: string) {
+  const pence = Math.round(priceGbp * 100);
+  return rows.filter(row => Math.round(row.priceGbp * 100) === pence &&
+    priceRowReadDay({ scraped_at_values: row.observedAt }) === day &&
+    currentBaseListedPint([row]));
+}
+
+export async function canDisplayListedPintDay(venueId: string, listed: ListedPriceInput, rows: readonly UkPriceBundleRow[]) {
+  const day = priceRowReadDay({ scraped_at_values: listed.observedAt });
+  if (!day) return false;
+  const { canonical } = await loadVenueAliasResolver({ joined: false });
+  return canDisplayPintDay(listed, venueId, canonical) &&
+    matchingPints(rows, listed.priceGbp, day).every(row => canDisplayPintDay(row, venueId, canonical));
 }
 
 /** Show a day only when a listed pint supports the pin and the source permits it. */
@@ -45,12 +60,7 @@ export function basePintDisplayDay(
   rows: readonly UkPriceBundleRow[], priceGbp: number, day: string | null, publishedId: PublishedId = id => id,
 ) {
   if (!day) return null;
-  // The shard stores only amount and London day. Check all ties, even if
-  // another drink now leads the menu. A directory read is not a price date.
-  const pence = Math.round(priceGbp * 100);
-  const matches = rows.filter((row) => Math.round(row.priceGbp * 100) === pence &&
-    priceRowReadDay({ scraped_at_values: row.observedAt }) === day &&
-    currentBaseListedPint([row]));
+  const matches = matchingPints(rows, priceGbp, day);
   return matches.length && matches.every(row => canDisplayPintDay(row, row.venueId, publishedId)) ? day : null;
 }
 

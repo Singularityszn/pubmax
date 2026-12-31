@@ -17,6 +17,7 @@ import { currentIrishMenuRows } from "@/lib/iePriceRow";
 import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
 import { columnPriceLabel, menuServingLabel } from "@/lib/menuServingLabel";
 import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory, menuCategoryLabel, menuDrinkName, type DrinkCategory } from "@/lib/drinks";
+import { canDisplayMenuDay } from "@/lib/ukBasePintDay.server";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { formatPrice } from "@/lib/venues";
@@ -68,7 +69,7 @@ function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency =
     const measured = !row.assumedPint && row.drinkLabel && serving && row.servingSize?.trim() &&
       !/^(unknown|not stated|pint \(assumed\))$/i.test(row.servingSize.trim()) && row.priceColumn === undefined;
     const observedAt = measured && isValidObservedAt(row.observedAt, Date.now()) &&
-      isValidObservedOn(row.observedAt.slice(0, 10), Infinity) ? row.observedAt : undefined;
+      isValidObservedOn(row.observedAt.slice(0, 10), Infinity) && canDisplayMenuDay(row) ? row.observedAt : undefined;
     return [{ name, serving, price, category, observedAt, venueId: row.venueId, terms: row.restaurantTerms, abv: row.abv, pintPrice: pint ? row.priceGbp : null }];
   });
 }

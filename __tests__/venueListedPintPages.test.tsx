@@ -43,7 +43,7 @@ import * as pubPrices from "@/lib/pubSentPrices.server";
 import * as search from "@/lib/searchPubPages.server";
 import * as ukBase from "@/lib/ukBaseIndex";
 import * as venueAliases from "@/lib/venueAliases";
-import { basePintDayReader, basePintDisplayDay } from "@/lib/ukBasePintDay.server";
+import { basePintDayReader, basePintDisplayDay, canDisplayListedPintDay } from "@/lib/ukBasePintDay.server";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { parseUkBaseShard } from "@/lib/ukBasePubs";
 import { stableVenueIdFromKey, venueCoordsGroupingKey } from "@/lib/venues";
@@ -87,6 +87,7 @@ describe("the pint price on a pub page is the price on the map", () => {
     const buttons = Array.from(root.querySelectorAll("button"));
     const heldLines = heading?.querySelectorAll<HTMLElement>("[data-room] [data-line]") ?? [];
     return {
+      text: root.textContent,
       heading: heading?.textContent ?? null,
       menu: Array.from(root.querySelectorAll(".pubPage__drinks li"), (item) => ({
         name: item.querySelector("div > span")?.textContent, price: item.lastElementChild?.textContent,
@@ -105,6 +106,8 @@ describe("the pint price on a pub page is the price on the map", () => {
     expect(view.heading).toMatch(/^£7\.70Pint(?: price)?Guinness$/);
     expect(view.title).toContain("£7.70");
     expect(view.description).toContain("Listed pint £7.70.");
+    expect(view.text).not.toContain("1 December 2026");
+    expect(view.menu).toContainEqual({ name: "Guinness", price: "£7.70" });
     const dated = await pubPage(PRICED, "Googlebot/2.1");
     expect(dated.heading).toContain("11 Nov");
     expect(dated.description).toContain("Listed pint £4.19 on 11 November 2026.");
@@ -137,6 +140,7 @@ describe("the pint price on a pub page is the price on the map", () => {
       const view = await pubPage(id, "Googlebot/2.1");
       expect(view.heading).toMatch(/^£7\.80Pint price5 Apr/);
       expect(view.description).toContain("Listed pint £7.80 on 5 April 2026.");
+      expect(view.text).toContain("Guinness (Pint) was listed at £7.80 on 5 April 2026.");
     } finally {
       pages.mockRestore();
     }
@@ -220,6 +224,11 @@ describe("the pint price on a pub page is the price on the map", () => {
     expect(at([pint])).toBe(date);
     expect(at([pint, other])).toBe(date);
     expect(at([other, pint])).toBe(date);
+    const selected = currentBaseListedPint([other]);
+    if (!selected) throw new Error("Missing control price");
+    expect(await canDisplayListedPintDay(pint.venueId, selected, [other, pint])).toBe(true);
+    expect(await canDisplayListedPintDay(pint.venueId, selected, [other, unsupported])).toBe(false);
+    expect(await canDisplayListedPintDay(pint.venueId, selected, [other, { ...unsupported, menuOnly: true }])).toBe(true);
     expect(at([pint, unsupported])).toBeNull();
     expect(at([unsupported, pint])).toBeNull();
     expect(at([{ ...pint, venueId: "venue-uk-w684542220" }])).toBeNull();
