@@ -41,7 +41,8 @@ import * as bundle from "@/lib/ukPriceBundle.server";
 import * as ireland from "@/lib/iePriceBundle.server";
 import * as pubPrices from "@/lib/pubSentPrices.server";
 import * as search from "@/lib/searchPubPages.server";
-import { basePintDayReader, basePintDisplayDay, currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
+import { basePintDayReader, basePintDisplayDay } from "@/lib/ukBasePintDay.server";
+import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
 import { parseUkBaseShard } from "@/lib/ukBasePubs";
 import { stableVenueIdFromKey, venueCoordsGroupingKey } from "@/lib/venues";
 import * as venueDetails from "@/lib/venueDetailIndex";
@@ -97,17 +98,60 @@ describe("the pint price on a pub page is the price on the map", () => {
     };
   }
 
-  it.each(["", "Googlebot/2.1"])("keeps Guinness directory dates off the national pint heading for %s", async (userAgent) => {
-    for (const [id, amount] of [
-      ["venue-uk-w684542220", "£5.66"], ["venue-uk-w326328749", "£7.90"],
+  it.each(["", "Googlebot/2.1"])("separates a recorded price date from a directory read for %s", async (userAgent) => {
+    const forbes = await pubPage("venue-uk-w684542220", userAgent);
+    expect(forbes.heading).toBe("£5.66Pint price");
+    expect(forbes.heldLines).not.toMatch(/Dec|guinndex/i);
+    expect(forbes.menu).toContainEqual({ name: "Guinness", price: "£5.66" });
+    for (const [id, amount, day] of [
+      ["venue-uk-w326328749", "£7.90", "30 Dec"],
+      ["venue-uk-n3389807022", "£7.80", "5 Apr"],
     ] as const) {
       const view = await pubPage(id, userAgent);
-      expect(view.heading).toBe(amount + "Pint price");
-      expect(view.heldLines).not.toMatch(/Dec|guinndex/i);
+      expect(view.heading).toContain(amount + "Pint price" + day);
       expect(view.menu).toContainEqual({ name: "Guinness", price: amount });
     }
     const other = await pubPage("venue-uk-w365149560", userAgent);
     expect(other.heading).toMatch(/^£1\.99Pint price27 Dec/);
+  });
+
+  it("shows the recorded price day in the indexable Ferry Inn description", async () => {
+    const id = "venue-uk-n3389807022";
+    const pages = vi.spyOn(search, "searchPubPages").mockResolvedValue(new Map([[id, {
+      id, name: "Ferry Inn", address: "Salcombe", town: "Salcombe", nearby: [],
+      pint: { priceGbp: 7.8, pintName: "Guinness", observedOn: "2026-04-05" },
+    }]]));
+    try {
+      const view = await pubPage(id, "Googlebot/2.1");
+      expect(view.heading).toMatch(/^£7\.80Pint price5 Apr/);
+      expect(view.description).toContain("Listed pint £7.80 on 5 April 2026.");
+    } finally {
+      pages.mockRestore();
+    }
+  });
+
+  it("accepts a dated Guinndex pint only when the exact recorded price supports every tied date", async () => {
+    const { rows } = await bundle.ukPriceBundleRowsFor("venue-uk-n3389807022");
+    const pint = rows.find(row => row.publisher === "Guinndex");
+    if (!pint) throw new Error("Missing Ferry Inn Guinness");
+    const date = "2026-04-05";
+    const at = (items: typeof rows, price = 7.8) => basePintDisplayDay(items, price, date);
+    const other = { ...pint, publisher: "PubWatch UK", drinkLabel: "Lager", sourceUrl: "https://pubwatchuk.co.uk/venue/ferry" };
+    const unsupported = { ...pint, observedAt: "2026-04-05T18:10:06.000Z" };
+    expect(at([pint])).toBe(date);
+    expect(at([pint, other])).toBe(date);
+    expect(at([other, pint])).toBe(date);
+    expect(at([pint, unsupported])).toBeNull();
+    expect(at([unsupported, pint])).toBeNull();
+    expect(at([{ ...pint, venueId: "venue-uk-w684542220" }])).toBeNull();
+    expect(at([{ ...pint, sourceUrl: "https://guinndex.co.uk/pub/forbes-bar-dungannon" }])).toBeNull();
+    expect(at([{ ...pint, priceGbp: 7.81 }], 7.81)).toBeNull();
+    expect(at([{ ...pint, drinkLabel: "Lager" }])).toBeNull();
+    expect(at([{ ...pint, servingSize: "Half pint" }])).toBeNull();
+    expect(at([{ ...pint, menuOnly: true }])).toBeNull();
+    expect(at([pint, { ...unsupported, priceGbp: 8.1 }])).toBe(date);
+    expect(at([pint, { ...unsupported, observedAt: "2026-04-06" }])).toBe(date);
+    expect(at([pint, { ...unsupported, menuOnly: true }])).toBe(date);
   });
 
   it("keeps the Irish shard date when the euro menu is unavailable", async () => {

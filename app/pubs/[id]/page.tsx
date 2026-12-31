@@ -74,7 +74,7 @@ import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { heldPubPrices, withPubSentRows } from "@/lib/pubSentPrices.server";
 import { pintShareCardImageUrl, pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
-import { basePintDayReader } from "@/lib/ukBasePublishedPrices";
+import { basePintDayReader } from "@/lib/ukBasePintDay.server";
 import { isIrelandBaseId, ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDetailIndex";
