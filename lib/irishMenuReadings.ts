@@ -75,14 +75,29 @@ export function isReviewedIrishServing(row: Item): boolean {
      (row.drinkLabel === "NV Etienne Calsac, ‘Les Rocheforts’, BdB 100C – 25% Res" && row.priceEur === 240));
 }
 
+function greenBarPageFour(row: Item): boolean {
+  return row.venueId === "venue-ie-w826248291" && row.host === "thegreen1918.ie" && row.sourceUrl === greenBarMenu &&
+    row.observedAt === "2026-12-31" && row.country === "IE" && row.currency === "EUR" &&
+    row.sourceType === "pdf_menu" && row.sourcePage === 4 && row.menuOnly === true &&
+    row.servingSize === undefined && row.originalServing === undefined && row.sourceOutlet === undefined &&
+    row.package === undefined && row.priceColumn === undefined && row.assumedPint === undefined && row.sizeBasis === undefined;
+}
+
+const winterWarmers = [
+  ["Baileys Latte", "coffee", 8], ["Hot Port", "wine", 7], ["Irish Coffee", "coffee", 8],
+  ["Hot Whiskey", "whisky", 7], ["Hot Toddy", "cocktail", 7], ["Hot Brandy", "other", 8],
+] as const;
+
+export function isReviewedWinterWarmer(row: Item): boolean {
+  return row.sourceSection === "Winter Warmers" && greenBarPageFour(row) &&
+    winterWarmers.some(([label, category, price]) =>
+      row.drinkLabel === label && row.category === category && row.priceEur === price);
+}
+
 export function isPrintedCellarTitle(row: Item): boolean {
   // The numbers form part of this cocktail's name, not a serving window.
-  if (row.venueId === "venue-ie-w826248291" && row.drinkLabel === "Too Much 10-10-20") {
-    return row.host === "thegreen1918.ie" && row.sourceUrl === greenBarMenu && row.observedAt === "2026-12-31" &&
-      row.country === "IE" && row.currency === "EUR" && row.sourceType === "pdf_menu" && row.sourcePage === 4 &&
-      row.sourceSection === "Cocktails" && row.category === "cocktail" && row.priceEur === 10 && row.menuOnly === true &&
-      row.servingSize === undefined && row.originalServing === undefined && row.sourceOutlet === undefined &&
-      row.package === undefined && row.priceColumn === undefined && row.assumedPint === undefined && row.sizeBasis === undefined;
+  if (row.drinkLabel === "Too Much 10-10-20") {
+    return greenBarPageFour(row) && row.sourceSection === "Cocktails" && row.category === "cocktail" && row.priceEur === 10;
   }
   if (!exactEdition(row)) return false;
   const { venueId, host, sourceUrl, category, drinkLabel, servingSize, priceEur, menuOnly } = row;

@@ -32,6 +32,21 @@ it("uses the reviewed wine and shot names without admitting a changed price, ven
   }
 });
 
+it("keeps the six seasonal drinks on the reviewed Green Bar menu only", () => {
+  const warmers = greenMenu.filter((row) => row.sourceSection === "Winter Warmers");
+  expect(warmers).toHaveLength(6);
+  for (const source of warmers) {
+    expect(iePriceRow(source)?.menuOnly).toBe(true);
+    for (const patch of [
+      { venueId: "venue-ie-n1" }, { sourceUrl: "https://example.invalid" }, { observedAt: "2026-12-30" },
+      { sourcePage: 3 }, { priceEur: 1 }, { drinkLabel: "New winter special" },
+      { menuOnly: undefined, category: "beer", servingSize: "Pint" },
+    ]) {
+      expect(iePriceRow({ ...source, ...patch })).toBeNull();
+    }
+  }
+});
+
 const decemberMenus = readFileSync("data/ie_prices/batches/2026-12-31-dublin-tipperary-menus.jsonl", "utf8")
   .trimEnd().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
 
