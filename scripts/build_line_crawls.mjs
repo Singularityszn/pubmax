@@ -5,7 +5,7 @@
 // networks, because no operator feed we hold states their stop order.
 // A failed read or an unnamed stop stops the run and writes nothing.
 //
-// Run: node scripts/build_line_crawls.mjs   (about one minute)
+// Run: npm run build:line-crawls   (about one minute)
 
 import { writeFile } from "node:fs/promises";
 import path from "node:path";

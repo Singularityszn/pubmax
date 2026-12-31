@@ -12,7 +12,7 @@ export type LineCrawlStop = {
 };
 
 /** Positions of the stations from one stop to another, by the service with the fewest stops. Null when no train runs through both. */
-export function lineStretch(routes: readonly (readonly number[])[], from: number, to: number): number[] | null {
+function lineStretch(routes: readonly (readonly number[])[], from: number, to: number): number[] | null {
   let best: number[] | null = null;
   const keep = (stretch: number[]) => { if (!best || stretch.length < best.length) best = stretch; };
   for (const route of routes) {
