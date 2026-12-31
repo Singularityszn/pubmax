@@ -86,7 +86,7 @@ export function pricesByServing(prices: readonly GuinnessZeroPrice[]): GuinnessZ
 }
 
 type Priced = { pub: GuinnessZeroPub; price: GuinnessZeroPrice };
-export type GuinnessZeroServingSummary = {
+type GuinnessZeroServingSummary = {
   label: string;
   pubs: number;
   lowPence: number;
