@@ -26,7 +26,7 @@ import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
 import type { ZonePintIndex } from "@/lib/zones";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
-import { nextVibesNight, vibesDay } from "@/lib/vibes";
+import { liveVibesNight, nextVibesNight, vibesDay } from "@/lib/vibes";
 import { isVibesListingForTonight } from "@/lib/vibesListingPresentation";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { listingHasStarted } from "@/lib/listingTiming";
@@ -47,7 +47,7 @@ import { useVibesNights } from "./useVibesNights";
 import { VibesPhotos, type PubPhotos } from "./VibesCover";
 import type { VibesWalk } from "@/lib/vibesWalks";
 import VibesWalks from "./VibesWalks";
-import VibesNightRow from "./VibesNightRow";
+import VibesNightRow, { hasInvitation } from "./VibesNightRow";
 import VibesNightsWait, { useNightsWait } from "./VibesNightsWait";
 import { VibesCrawlRow, VibesListingRow } from "./VibesPickRow";
 import "./vibes.css";
@@ -272,6 +272,10 @@ function YourNights({ section, nights, full, past, now, mates, actions, signIn }
 }) {
   const { shown, list, wait, opening, vibesHref, nightsHref } = section;
   const failed = nights.status === "error" || nights.crewError;
+  const featured = shown[0];
+  const invites = !full && !past && !failed && featured && !liveVibesNight(featured, now)
+    ? nights.nights.filter(night => night !== featured && night.status === "invited" && hasInvitation(night)).length
+    : 0;
   const emptyLine = past ? "No past nights yet." : "No nights planned yet.";
   return (
     <section aria-labelledby="vibes-nights-title" className="vibesNights" data-opening={opening ? "" : undefined}>
@@ -289,7 +293,9 @@ function YourNights({ section, nights, full, past, now, mates, actions, signIn }
         </ul>
       ) : null}
       {!full && !past && nights.nights.length > shown.length ? (
-        <Link<string> className="vibesBack" href={nightsHref} prefetch={false}>See all nights ({nights.nights.length})</Link>
+        <Link<string> className="vibesBack" href={nightsHref} prefetch={false}>
+          See all nights ({nights.nights.length}){invites > 0 ? ` · ${invites} ${invites === 1 ? "invite" : "invites"}` : ""}
+        </Link>
       ) : null}
       {full ? <Link<string> className="vibesBack" href={vibesHref} prefetch={false}>Back to Vibes</Link> : null}
     </section>
