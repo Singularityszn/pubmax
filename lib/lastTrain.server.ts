@@ -540,14 +540,14 @@ export function stableCacheControl(requestedAt: Date, sentAt: number): string {
 
 function json(
   body: unknown,
-  opts: { status?: number; cacheControl?: string } = {},
+  opts: { status?: number } = {},
 ): Response {
-  const { status = 200, cacheControl = "no-store" } = opts;
+  const { status = 200 } = opts;
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": cacheControl,
+      "cache-control": "no-store",
     },
   });
 }
@@ -732,22 +732,26 @@ export async function runLastTrainRoute(request: Request): Promise<Response> {
 
   // Check after serialization. Even formatting the answer can cross 04:00.
   const end = serviceDayEnd(nowInstant);
-  const forCurrentService = (response: Response) => Date.now() < end ? response : withoutTimes(nearest);
+  const forCurrentService = (response: Response) => {
+    const sentAt = Date.now();
+    if (sentAt >= end) return withoutTimes(nearest);
+    if (stableOnly && trains.length > 0) {
+      response.headers.set("cache-control", stableCacheControl(nowInstant, sentAt));
+    }
+    return response;
+  };
   if (stableOnly) {
-    return forCurrentService(json(
-      {
-        station: {
-          id: nearest.id,
-          name: nearest.commonName ?? "Nearest station",
-          distanceM: Math.round(nearest.distance ?? 0),
-        },
-        trains,
-        departures,
-        nearestPubs,
-        generatedAt: new Date().toISOString(),
+    return forCurrentService(json({
+      station: {
+        id: nearest.id,
+        name: nearest.commonName ?? "Nearest station",
+        distanceM: Math.round(nearest.distance ?? 0),
       },
-      { cacheControl: trains.length > 0 ? stableCacheControl(nowInstant, Date.now()) : "no-store" },
-    ));
+      trains,
+      departures,
+      nearestPubs,
+      generatedAt: new Date().toISOString(),
+    }));
   }
 
   const { walkMinutesEstimate, walkBasis } = walkToStation({ lat, lng }, nearest);
