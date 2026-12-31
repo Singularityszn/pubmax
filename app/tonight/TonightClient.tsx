@@ -2,6 +2,8 @@
 
 import { ukPlaceMapUrl, type UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
 import Link from "next/link";
+import dynamic from "next/dynamic";
+import { offerFriends } from "@/lib/vibesFriendPrompt";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -53,6 +55,11 @@ import { VibesCrawlRow, VibesListingRow } from "./VibesPickRow";
 import "./vibes.css";
 
 export type InitialVibesListings = { hostEnabled?: boolean; whatsOn: LoadWhatsOnResult | null; out: TonightOutAnswer; renderedAt: number };
+const FriendsFreeTonight = dynamic(
+  () => import("@/components/profile/FriendsFreeTonight").then(module => module.FriendsFreeTonight),
+  { ssr: false },
+);
+
 const LABELS = { deal: "Offers", crawls: "Pub crawls", quiz: "Pub quiz", music: "Live music", sport: "Sport", christmas: "Christmas", event: "Events" };
 type Category = keyof typeof LABELS;
 const PICTURES: Record<Category, string> = {
@@ -181,6 +188,7 @@ function NightActions({ destination, hostEnabled, nightsHref, hasPlan, menuId = 
       </Button>
     </div>
     <div id={menuId} className="vibesMore" hidden={!open}>
+      {nightsHref && <Link<string> className="vibesSoloPlan" href={planHref(destination)} prefetch={false}>Plan a night</Link>}
       {nightsHref ? <Link<string> href={nightsHref} prefetch={false}>Your nights</Link> : null}
       {hostEnabled ? <Link href="/tonight?gather=all" prefetch={false}>Host or join an event</Link> : null}
       <Link href="/tonight?import=1" prefetch={false}>Add an event link</Link>
@@ -511,6 +519,10 @@ export default function TonightClient({ opening, pubPhotos = {}, city, to, place
     <div className="vibesLayout">
       <VibesPhotos value={pubPhotos}>
         {opening}
+        {offerFriends({
+          status: nights.status, crewError: nights.crewError, refreshing: nights.refreshing,
+          full, past, hasPlan: section.visible, filtering: Boolean(destination || filteredOffers || joinable || tag || active),
+        }) && <FriendsFreeTonight />}
         {section.visible || (opening && section.opening) ? (
           <YourNights section={section} nights={nights} full={full} past={past} now={now} mates={mates} signIn={signIn}
             actions={section.opening ? <NightActions menu={menu} hostEnabled={initialListings?.hostEnabled} destination={destination} menuId="vibes-opening-more" /> : actions} />
