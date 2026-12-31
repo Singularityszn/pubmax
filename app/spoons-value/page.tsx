@@ -25,16 +25,17 @@ import "@/components/listing/listing.css";
 import "./spoons-value.css";
 
 const SITE_URL = "https://pubmaxxing.com";
+const SEARCH_TITLE = "Wetherspoons drinks prices: what £10 buys at each UK pub";
 
 // A PUBLIC READING SURFACE, gated exactly as a price surface is: that is, not
 // at all. This page takes nothing from anybody.
 export const metadata: Metadata = {
-  title: SPOONS_VALUE_PAGE_TITLE,
+  title: SEARCH_TITLE,
   description:
     "Every UK Wetherspoon ranked by the alcohol units the best £10 round holds, with the round itself beside each pub.",
   alternates: { canonical: SPOONS_VALUE_ROUTE },
   openGraph: {
-    title: SPOONS_VALUE_PAGE_TITLE,
+    title: SEARCH_TITLE,
     description:
       "Every UK Wetherspoon ranked by what a tenner actually buys, with the round beside each pub.",
     type: "website",
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     images: ["/og.png?v=20261230-uk-ireland"],
-    title: SPOONS_VALUE_PAGE_TITLE,
+    title: SEARCH_TITLE,
     description: "Every UK Wetherspoon ranked by what a tenner actually buys.",
   },
 };
