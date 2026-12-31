@@ -11,6 +11,7 @@
 // members table, and every refusal a 1:1 made it still makes.
 
 import { groupPicks } from "@/lib/groupPicks";
+import { sharedRoute, wherePoll, groupMemories } from "@/lib/groupChatIdeas";
 import type { MessageDTO } from "@/lib/messages";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -309,4 +310,25 @@ it("counts distinct senders for the same resolved pub without restoring hidden m
   ]);
   expect(result.places).toEqual([{ card, people: new Set(["ken", "tom"]) }]);
   expect(result.nights).toEqual([]);
+});
+
+it("only prepares a walk and poll from current, distinct places and never pulls in an unrelated chat photo", () => {
+  const card = { venueId: "venue-114", name: "The Angel", area: "Islington", priceGbp: null, mapUrl: "/map", planUrl: "/plan" } as const;
+  const sameName = { ...card, venueId: "venue-116", area: "Soho" };
+  const otherCity = { ...card, venueId: "venue-mcr-12" };
+  const closed = { ...card, venueId: "venue-143", planUrl: undefined };
+  const cards = [card, sameName, otherCity, closed];
+  expect(sharedRoute(cards, ["venue-116", "venue-114"])?.stops.map(stop => stop.id)).toEqual(["venue-116", "venue-114"]);
+  for (const id of ["venue-143", "venue-100", "venue-mcr-12", "venue-114"]) {
+    expect(sharedRoute(cards, ["venue-114", id])).toBeNull();
+  }
+  expect(wherePoll([card, sameName])?.options).toEqual(["The Angel · Islington", "The Angel · Soho"]);
+  expect(wherePoll([card, { ...sameName, area: "Islington" }])).toBeNull();
+  const photo: MessageDTO = {
+    id: "a", conversationId: "group", senderHandle: "ken", createdAt: "2026-12-01", read: true, flagged: false, body: "",
+    attachment: { kind: "photo", url: "/api/messages/abc", width: 300, height: 300 },
+  };
+  const rows: MessageDTO[] = [photo, { ...photo, id: "b", flagged: true }, { ...photo, id: "c", unsent: true },
+    { ...photo, id: "d", conversationId: "other" }];
+  expect(groupMemories("group", rows).photos).toEqual([photo]);
 });

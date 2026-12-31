@@ -35,14 +35,20 @@ export function groupPickStep(state: Picker, action: Action): Picker {
 
 type Pick = { card: MessageVenueCard; people: Set<string> };
 
+export function visibleShare(conversationId: string, row: MessageDTO) {
+  const sender = normalizeHandle(row.senderHandle);
+  return row.conversationId === conversationId && !row.unsent && !row.flagged && !row.groupEvent &&
+    sender && !isDeletedUserHandle(sender) ? sender : null;
+}
+
 // Only cards still visible to this member count. A share is not a visit.
 export function groupPicks(conversationId: string, messages: readonly MessageDTO[]) {
   const places = new Map<string, Pick>();
   const nights = new Map<string, MessageEventCard>();
   for (let i = messages.length - 1; i >= 0; i--) {
     const row = messages[i]!;
-    const sender = normalizeHandle(row.senderHandle);
-    if (row.conversationId !== conversationId || row.unsent || row.flagged || row.groupEvent || !sender || isDeletedUserHandle(sender)) continue;
+    const sender = visibleShare(conversationId, row);
+    if (!sender) continue;
     const item = row.attachment;
     if (item?.kind === "venue" && item.card) {
       const id = item.card.venueId;
