@@ -19,6 +19,7 @@ import { drinkCategoryRoute } from "@/lib/drinkCategoryLanding";
 import { loadDrinkCategoryBoroughLandings, loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
 import { buildNamedRoute, NAMED_ROUTES, namedRoutePath, type NamedRouteSlug } from "@/lib/namedRoutes";
 import { areaCanonicalRoute, areaLandingRoute, listAreaLandings } from "@/lib/areaLanding";
+import { loadSpoonsBeerPrices } from "@/lib/spoonsBeerPrices.server";
 import { readSpoonsValue } from "@/lib/spoonsValue.server";
 import { pricePulseLastModified, publishedEditions } from "@/lib/pricePulse";
 import { PRICE_PULSE_EDITION_FILES } from "@/lib/pricePulseEditions";
@@ -100,6 +101,13 @@ async function dataFileModified(name: string): Promise<Date | undefined> {
   }
 }
 
+/** The newest pint price on the page, or the ranking's own read date without one. */
+async function readSpoonsValueModified(): Promise<Date | undefined> {
+  const [beers, { pack }] = await Promise.all([loadSpoonsBeerPrices(), readSpoonsValue()]);
+  const read = beers?.readTo ?? pack?.provenance.retrievedAt;
+  return read ? new Date(read) : undefined;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // loadHistoricPubs() swallows read errors to [] (shared lib contract), and the
   // historic index is never empty in practice (346 cited pubs), so an empty read
@@ -125,7 +133,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     drinkBrandAreaLandings,
     boroughBeers,
     stationBeers,
-    spoonsValueRead,
+    spoonsValueModified,
     regions,
     cityPages,
     londonDrinks,
@@ -140,15 +148,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     loadDrinkBrandAreaLandings(),
     loadDrinkBrandPlaceLandings("borough"),
     loadDrinkBrandPlaceLandings("station"),
-    readSpoonsValue(),
+    readSpoonsValueModified(),
     loadRegionalPubPints(),
     loadCityPages(),
     loadLondonDrinkExamples(),
     ukPriceBundleReader(),
   ]);
-  const spoonsValueModified = spoonsValueRead.pack
-    ? new Date(spoonsValueRead.pack.provenance.retrievedAt)
-    : undefined;
   const pintIndexPublished = new Date(pintIndexSnapshot.generatedAt);
 
   const entries: MetadataRoute.Sitemap = [];
