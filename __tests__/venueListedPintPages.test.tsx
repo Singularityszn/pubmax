@@ -126,7 +126,10 @@ describe("the pint price on a pub page is the price on the map", () => {
   it.each([
     ["Guinness, pint", 5.66, ""],
     ["Guinness, pint", 5.66, "Googlebot/2.1"],
+    ["Guinness, pint", 6.2, ""],
+    ["Guinness, pint", 6.2, "Googlebot/2.1"],
     ["Lager, pint", 6.5, ""],
+    ["Lager, pint", 6.5, "Googlebot/2.1"],
   ] as const)("keeps the map source separate from a later %s correction at %s for %s", async (field, priceGbp, userAgent) => {
     const sent = vi.spyOn(pubPrices, "heldPubPrices").mockResolvedValue([
       { field, priceGbp, approvedAt: "2026-12-31T18:12:00.000Z" },
@@ -135,9 +138,10 @@ describe("the pint price on a pub page is the price on the map", () => {
       const view = await pubPage("venue-uk-w684542220", userAgent);
       expect(sent).toHaveBeenCalledWith("venue-uk-w684542220");
       expect(view.heading).toBe("£5.66Pint price");
-      expect(view.menu).toContainEqual({ name: field.split(",")[0], price: `£${priceGbp.toFixed(2)}` });
-      expect(view.menu).toContainEqual({ name: "Guinness", price: "£5.66" });
-      expect(view.menu.filter((d) => d.name === "Guinness")).toHaveLength(1);
+      const corrected = { name: field.split(",")[0], price: `£${priceGbp.toFixed(2)}` };
+      const expected = field === "Guinness, pint" ? [corrected] : [corrected, { name: "Guinness", price: "£5.66" }];
+      expect(view.menu).toHaveLength(expected.length);
+      expect(view.menu).toEqual(expect.arrayContaining(expected));
     } finally {
       sent.mockRestore();
     }
