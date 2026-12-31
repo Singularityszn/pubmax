@@ -7,6 +7,7 @@ import {
   cityLandingRoute,
   cityLandingTitle,
   listCityDrinkLandings,
+  pubBeerPrices,
   type CityDrinkLanding,
   type CityPintLanding,
   type CityPricedPubs,
@@ -30,7 +31,7 @@ type CityPages = {
 
 // The address the pub's own page prints. The slim pin's address is a lower-case
 // search string, so it is never printed here.
-async function cityPricedPubs({ city, displayName, pubs }: RegionalPubs): Promise<CityPricedPubs> {
+async function cityPricedPubs({ city, displayName, pubs }: RegionalPubs, now: number): Promise<CityPricedPubs> {
   return {
     cityId: city,
     cityName: displayName,
@@ -45,7 +46,7 @@ async function cityPricedPubs({ city, displayName, pubs }: RegionalPubs): Promis
         latitude: venue.latitude,
         longitude: venue.longitude,
         pint: { priceGbp: pint.priceGbp, pintName: pint.pintName, observedOn: pint.observedOn },
-        pintRows,
+        beers: pubBeerPrices(pintRows, now),
       };
     })),
   };
@@ -64,7 +65,7 @@ async function buildCityPages(now: number): Promise<ReadonlyMap<CityId, CityPage
   const pages = new Map<CityId, CityPages>();
   for (const region of regions) {
     // Keep older venue pages reachable by name, outside the price comparison.
-    const all = await cityPricedPubs(region);
+    const all = await cityPricedPubs(region, now);
     const pubs = { ...all, pubs: all.pubs.filter(({ pint }) => pint.observedOn >= firstDay) };
     const city = buildCityPintLanding(pubs);
     if (city) pages.set(region.city, {

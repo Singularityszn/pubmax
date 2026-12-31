@@ -37,7 +37,7 @@ export default function PubVisitProvider({ venueId, venueName, children }: { ven
     dispatch({ type: "change", scope, wanted: true });
     const result = await saveWantToVisit(owner, venueId);
     if (result === "saved") trackEvent("pub_visit_saved", { resumed });
-    dispatch(result ? { type: "confirmed", scope } : { type: "failed", scope, message: "Couldn’t confirm the save. Tap Want to visit to retry." });
+    dispatch(result ? { type: "confirmed", scope } : { type: "failed", scope, message: "Couldn’t confirm the save. Try again." });
     return result === "saved";
   }, [owner, scope, venueId]);
 
@@ -79,7 +79,7 @@ export default function PubVisitProvider({ venueId, venueName, children }: { ven
       const rows = await toggleSaveDurable(owner, venueId, WANT_TO_VISIT_LIST, undefined, "pub", false);
       dispatch(rows && !rows.some((row) => row.venueId === venueId && row.listType === WANT_TO_VISIT_LIST)
         ? { type: "confirmed", scope }
-        : { type: "failed", scope, message: "Couldn’t confirm removal. Tap Want to visit to retry." });
+        : { type: "failed", scope, message: "Couldn’t confirm removal. Try again." });
       return false;
     }
     trackEvent("pub_visit_save_requested", { account: signedOut ? "guest" : "signed_in" });
@@ -98,7 +98,7 @@ export default function PubVisitProvider({ venueId, venueName, children }: { ven
     return false;
   }
 
-  const message = identityUnavailable ? "Couldn’t check your account. Tap Want to visit to retry." :
+  const message = identityUnavailable ? "Couldn’t check your account. Try again." :
     state.phase === "failed" ? state.message : null;
   const listHref = state.phase === "ready" && saved && owner ? savedListPath(owner, WANT_TO_VISIT_LIST) : null;
   return <PubVisitContext value={{ saved, listHref, busy, message, press }}>{children}</PubVisitContext>;

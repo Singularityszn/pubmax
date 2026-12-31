@@ -7,7 +7,7 @@
 import PintCapMatchSummary from "@/components/map/PintCapMatchSummary";
 import { pintBudgetForControls, withPintBudget } from "@/lib/mapSearchView";
 import type { PintCapMatches } from "@/lib/pintCapMatches";
-import { chosenPintBudget, pintBudgetChoices } from "@/lib/pintPriceCaps";
+import { usePintBudgetChoices } from "@/components/map/usePintBudgetChoices";
 import type { Filters } from "@/lib/venues";
 
 // The caps are the one shared set (lib/pintPriceCaps.ts): the phone sheet and
@@ -25,7 +25,8 @@ export default function MapPriceFilterChips({
   onPicked: () => void;
   matches?: PintCapMatches | null;
 }) {
-  const { options, active } = pintBudgetChoices(pintBudgetForControls(filters));
+  const { options, active, choose, label, euro } = usePintBudgetChoices(pintBudgetForControls(filters),
+    (value) => onFiltersChange(withPintBudget(filters, value)));
   return (
     <div className="mapLayersPriceBlock">
       <p className="mapLayersSectionLabel">Maximum pint price</p>
@@ -43,7 +44,7 @@ export default function MapPriceFilterChips({
               className={on ? "mapLayersPriceChip isOn" : "mapLayersPriceChip"}
               aria-pressed={on}
               onClick={() => {
-                if (!on) onFiltersChange(withPintBudget(filters, chosenPintBudget(option)));
+                if (!on) choose(option);
                 onPicked();
               }}
             >
@@ -51,12 +52,12 @@ export default function MapPriceFilterChips({
                 className={`mapLayersPriceDot ${option.tone}`}
                 aria-hidden="true"
               />
-              {option.label}
+              {label(option)}
             </button>
           );
         })}
       </div>
-      <PintCapMatchSummary matches={matches} />
+      <PintCapMatchSummary matches={euro ? null : matches} />
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { MapDeals } from "@/components/map/deals/MapDeals";
 import { BudgetContext, mapBudget } from "@/components/map/twentyBuys/BudgetContext";
+import { EuroBudgetContext, type EuroBudget } from "@/components/map/usePintBudgetChoices";
 import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
 import { loadMapCanvas } from "@/components/map/loadMapCanvas";
@@ -106,6 +107,7 @@ type MapControls = Pick<CanvasProps,
 type MapAppView = {
   selectedBasePub: UkBasePub | null;
   localBeerPrices?: ReadonlyMap<string, number>;
+  euroBudget: EuroBudget | null;
   className: string;
   walkOpen: boolean;
   navigation: ReactNode;
@@ -158,7 +160,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
     savedIds: savedOnly ? savedIds : null,
     pubs: renderedBasePubs,
     maxPrice: maxBasePrice,
-    hides: baseKindFilter?.hides,
+    hides: app.euroBudget?.maxCents != null ? (pub: UkBasePub) => !app.localBeerPrices?.has(pub.id) : baseKindFilter?.hides,
     onSelect: app.controls.onUkBasePubClick,
   } : undefined;
 
@@ -237,7 +239,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
         lensPrices={activeLensPrices}
         priceStandings={pinPriceStandings}
         ukBaseSuspended={baseSuspended}
-        ukBasePrices={{ maxListedPrice: app.localBeerPrices ? null : maxBasePrice, beerPrices: app.localBeerPrices }}
+        ukBasePrices={{ maxListedPrice: app.localBeerPrices ? null : maxBasePrice, beerPrices: app.localBeerPrices, onlyMatches: app.euroBudget?.maxCents != null }}
         ukBaseKindFilter={baseKindFilter}
         spoonsValue={spoonsValueLane}
         lensNoun={activeLensNoun?.toLowerCase() ?? null}
@@ -309,6 +311,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
       search={arrivalSearch}
     >
     <BudgetContext value={mapBudget(renderedBasePubs)}>
+    <EuroBudgetContext value={app.euroBudget}>
     <main id="main" className={app.className}>
       {app.navigation}
       {app.list}
@@ -325,6 +328,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
       </section>
       {app.panels}
     </main>
+    </EuroBudgetContext>
     </BudgetContext>
     </MapDeals>
   );

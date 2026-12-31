@@ -82,9 +82,16 @@ type PlanGenerationDtoWalking = {
 
 type PlanGenerationDtoWeather = {
   condition: string;
-  observedAt: string;
   source: { publisher: string };
-};
+} & ({ observedAt: string } | { fetchedAt: string });
+
+export function planWeatherProvenance(weather: PlanGenerationDtoWeather) {
+  return {
+    kind: "night_signal" as const,
+    label: `${weather.source.publisher}${"fetchedAt" in weather ? " forecast" : ""}: ${weather.condition}`,
+    asOf: "fetchedAt" in weather ? weather.fetchedAt : weather.observedAt,
+  };
+}
 
 function venueDistanceKm(left: PlanGenerationDtoVenue, right: PlanGenerationDtoVenue): number {
   return haversineKm([left.lng, left.lat], [right.lng, right.lat]);
@@ -220,11 +227,7 @@ export function buildPlanGenerationStops(params: {
           label: grounded.opening.source.label,
           asOf: grounded.opening.source.observedAt,
         }] : []),
-        ...(planningWeather ? [{
-          kind: "night_signal" as const,
-          label: `${planningWeather.source.publisher}: ${planningWeather.condition}`,
-          asOf: planningWeather.observedAt,
-        }] : []),
+        ...(planningWeather ? [planWeatherProvenance(planningWeather)] : []),
       ],
       reason: `${distance < 0.5 ? "Close to the heart of the area" : `${distance.toFixed(1)} km from the area centre`}${reasons.length ? `, ${reasons.slice(0, 2).join(", ")}` : ""}.`,
       // A cheap or budgeted ask is offered its cheapest pubs, so a swap can keep to the ask.

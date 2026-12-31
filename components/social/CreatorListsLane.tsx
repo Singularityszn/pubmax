@@ -152,7 +152,7 @@ function CreatorListsContent({
       <h2 id="creator-lists-title">Creator lists</h2>
       {status === "unavailable" ? (
         <div className="creatorListsState" role="status">
-          <p>We could not reach creator lists.</p>
+          <p>We couldn’t load these lists.</p>
           <button type="button" onClick={onRetry}>Try again</button>
         </div>
       ) : (
@@ -205,7 +205,7 @@ function CreatorListsContent({
                     href={list.planUrl}
                     onClick={() => trackEvent("creator_list_plan_started")}
                   >
-                    Plan night
+                    Plan a night
                   </Link>
                   <CreatorListFollowAction list={list} viewerHandle={viewerHandle} />
                 </div>

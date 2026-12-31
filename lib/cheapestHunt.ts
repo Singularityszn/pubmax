@@ -312,7 +312,7 @@ type HuntEvidence =
  * source URL names no branch, or names this one. Everything else may stay on
  * the map and the sheet, and may not stand in a cheapest or dearest line.
  */
-function huntPriceIsCorroborated(evidence: HuntEvidence): boolean {
+export function huntPriceIsCorroborated(evidence: HuntEvidence): boolean {
   if (evidence.lane === "london-list") return legacyPriceSeenAtPub(evidence.row);
   if (!evidence.sourceUrl) return false;
   const { name, placeName, address } = evidence.pub;

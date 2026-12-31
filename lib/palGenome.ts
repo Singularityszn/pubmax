@@ -3,7 +3,7 @@
 // Every Pal of a species is the same rendered master photograph ("Every Pub
 // Pal is a rendered master", docs/rules/components-design-system-and-launch-
 // primitives.md), so the genome never draws the animal and never recolours
-// it. It decides how that photograph is HELD and how it MOVES:
+// it (its owner can: lib/palLook.ts). It decides how that photograph is HELD and how it MOVES:
 // - which way the Pal faces, how close it is framed and where, and the angle
 //   it rests its head at;
 // - where the light catches it;
@@ -118,13 +118,16 @@ export function palGenomeFor(seed: string, personality?: Partial<PubPalPersonali
   return { flip, zoom, focusX, focusY, tilt, sheenX, sheenY, temperament, print: palPrint(random) };
 }
 
-/** The genome as the CSS custom properties app/pal/pal.css reads. */
-export function palGenomeStyle(genome: PalGenome): Record<`--${string}`, string> {
+/**
+ * The genome as the CSS custom properties app/pal/pal.css reads. `whole` keeps
+ * the turn and the tilt but not the close crop, which would cut off a hat or a drink.
+ */
+export function palGenomeStyle(genome: PalGenome, whole = false): Record<`--${string}`, string> {
   return {
     "--genome-flip": String(genome.flip),
-    "--genome-zoom": String(genome.zoom),
-    "--genome-x": `${genome.focusX}%`,
-    "--genome-y": `${genome.focusY}%`,
+    "--genome-zoom": whole ? "1" : String(genome.zoom),
+    "--genome-x": whole ? "0%" : `${genome.focusX}%`,
+    "--genome-y": whole ? "0%" : `${genome.focusY}%`,
     "--genome-tilt": `${genome.tilt}deg`,
     "--genome-sheen-x": `${genome.sheenX}%`,
     "--genome-sheen-y": `${genome.sheenY}%`,

@@ -23,6 +23,7 @@ import {
   type MapLensPrice,
 } from "@/lib/mapExperienceLens";
 import {
+  onlyEuroPubs,
   pendingPintLabel,
   type LondonRestaurantListModel,
   type UkBasePubListModel,
@@ -93,6 +94,7 @@ export type MapSplitListRow = {
   walkMinutes: number | null;
   /** The sheet's reading for a curated venue; null for the unpriced groups. */
   price: MapSplitListPrice | null;
+  rankEur?: number;
   /** What an unpriced row says instead ("Other pub · no listed price"). */
   unpricedLabel: string | null;
   venue: Venue | null;
@@ -298,8 +300,8 @@ function sortMapSplitListRows(
 ): MapSplitListRow[] {
   if (sort === "nearest") return [...rows].sort(byDistance);
   return [...rows].sort((left, right) => {
-    const leftRank = left.price?.rankGbp ?? null;
-    const rightRank = right.price?.rankGbp ?? null;
+    const leftRank = left.price?.rankGbp ?? left.rankEur ?? null;
+    const rightRank = right.price?.rankGbp ?? right.rankEur ?? null;
     if (leftRank !== null && rightRank !== null) {
       return (
         leftRank - rightRank ||
@@ -390,12 +392,14 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
   const pintCapPence = input.drinkList && input.lensNoun == null && input.lensPrices == null ? input.maxDrinkPence ?? null : null;
   const basePubs = pintCapPence !== null ? basePubsWithinPintCap(input.basePubs, pintCapPence)
     : (input.drinkList || input.lensNoun != null) && !noCocktailPrices ? [] : input.basePubs;
+  const euro = onlyEuroPubs(basePubs, venueRows.length + (input.cafes?.length ?? 0));
   const baseRows = basePubs.map<MapSplitListRow>((row) => ({
     id: row.id,
     name: row.name,
     lng: row.pub.lng,
     lat: row.pub.lat,
     group: "base",
+    rankEur: euro ? row.rankEur : undefined,
     distanceOrigin,
     distanceKm: distanceFrom(origin, row.pub.lng, row.pub.lat),
     walkMinutes: walkFrom(reader, row.pub.lng, row.pub.lat),

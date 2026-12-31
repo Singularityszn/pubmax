@@ -11,7 +11,7 @@ import "@/components/messages/messagePlanCard.css";
 import "@/components/messages/messageThreadActions.css";
 import "@/components/messages/messageVenuePicker.css";
 import "@/components/mobile/mobileSharedSheet.css";
-import "@/components/social/pubStreetArt.css";
+import "@/components/social/londonPals.css";
 import "@/components/social/socialSignInGate.css";
 import "@/components/ui/sampleSkeleton.css";
 
