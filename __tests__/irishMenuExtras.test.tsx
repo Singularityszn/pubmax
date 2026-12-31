@@ -7,6 +7,16 @@ import { brunchBarAfterMiss, extraMenus } from "@/lib/irishMenuExtras.server";
 
 const menu = (id: string) => renderToStaticMarkup(<IrishMenuExtras id={id} />);
 
+it("keeps the Rearden’s class separate from the cocktail prices and the second building pin", () => {
+  const text = menu("venue-ie-n13021692299");
+  expect(text).toContain("Cocktail masterclass");
+  expect(text).toContain("€40.00");
+  expect(text).toContain("two-hour session");
+  expect(text).toContain("per person");
+  expect(text).not.toContain("€13.00");
+  expect(menu("venue-ie-w258916507")).not.toContain("Cocktail masterclass");
+});
+
 it("resolves a previous brunch bar id only when it leads to a verified venue", async () => {
   const alias = vi.spyOn(aliases, "lookupCanonicalVenueId");
   try {

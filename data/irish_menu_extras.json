@@ -1,4 +1,7 @@
 [
+  {"venueId":"venue-ie-n13021692299","kind":"package","sourceUrl":"https://www.reardens.com/drinks/","readAt":"2026-12-31T16:15:05.819Z","edition":"undated","terms":"Book a private two-hour session with the bar. The price is per person.","caption":"No menu date given.","items":[
+    {"label":"Cocktail masterclass","minor":4000,"category":"Cocktail class","serving":"Per person","assumedPint":false}
+  ]},
   {"venueId":"venue-ie-n7959946182","kind":"package","sourceUrl":"https://bankhousebundoran.com/the-bank-bar","readAt":"2026-12-31T12:00:32.024Z","edition":"undated","terms":"Order and pay for two of the same cocktail together. Available all day, every day.","caption":"The Bank Bar does not give an end date.","items":[
     {"label":"Two matching cocktails","minor":1200,"category":"Cocktails","serving":"For two cocktails","assumedPint":false}
   ]},
