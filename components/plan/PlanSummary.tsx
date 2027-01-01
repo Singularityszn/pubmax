@@ -413,6 +413,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   }));
   const listedPints = new Map(state.stops.flatMap((stop) => stop.listedPint ? [[stop.venueId, stop.listedPint] as const] : []));
   const currentPlanState: PlanState = { ...state, plan: { ...state.plan, routeRevision: Number(routeRevision) }, stops: canonicalRouteStops };
+  const comparedPlanState: PlanState = { ...currentPlanState, stops: canonicalRouteStops.map((stop) => ({ ...stop, listedPint: listedPints.get(stop.venueId) })) };
 
   function adoptCanonical(canonical: PlanState): void {
     const savedStops = orderedRouteStops(cleanStops(canonical.stops));
@@ -773,7 +774,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       ) : null}
       {memberToken && canCollaborate ? (
         <AccountTools planId={planId}><PlanCollaborationPanel
-          planState={currentPlanState}
+          planState={comparedPlanState}
           ownerKey={ownerKey}
           planId={planId}
           memberToken={memberToken}
