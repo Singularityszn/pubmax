@@ -34,6 +34,7 @@ import { assertCrewChatEdits, CREW_CHAT_LINK } from "./helpers/crewChatPermissio
 import { completedPlanRecap } from "./helpers/planSeatPermissionCases";
 import { assertPlanAlertSettingsPrivate, assertPriceAlertPreferencesPrivate } from "./helpers/pushAlertPermissionCases";
 import { addLinkInvitePermissionCases } from "./helpers/addLinkInvitePermissionCases";
+import { friendAvailabilityPermissionCases } from "./helpers/friendAvailabilityPermissionCases";
 import { listingRsvpPermissionCases } from "./helpers/listingRsvpPermissionCases";
 import { venueAreaPermissionCases } from "./helpers/venueAreaPermissionCases";
 import { accountOutingPermissionCases } from "./helpers/accountOutingPermissionCases";
@@ -632,6 +633,7 @@ function planStopOrder(): string {
   );
 }
 
+friendAvailabilityPermissionCases({ actors: ACTORS, truth, attemptAsRole, request });
 listingRsvpPermissionCases({ actors: ACTORS, truth, visibleRows, request });
 addLinkInvitePermissionCases({ actors: ACTORS, truth, attemptAsRole, request });
 venueAreaPermissionCases({ actors: ACTORS, truth, attemptAsRole, request, reloadSchema: () => requireSession().reloadPostgrestSchema() });

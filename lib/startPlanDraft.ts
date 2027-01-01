@@ -5,7 +5,7 @@ import { NIGHT_AREAS } from "@/lib/nightAreas";
 import type { CityId } from "@/lib/cities";
 import type { DrinkCategory } from "@/lib/drinks";
 import { planBeerById } from "@/lib/planDrinkServing";
-import { planDraftAcceptsCity, readPlanDraftEnvelope, writePlanDraftEnvelope, type TrainCrawl } from "@/lib/planDraft";
+import { planDraftAcceptsCity, readPlanDraftEnvelope, writePlanDraftEnvelope, type StoredPlanDraft, type TrainCrawl } from "@/lib/planDraft";
 import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftStorage";
 import { readPlanIntakeDraftWithMetadata, type PlanIntakeDraft } from "@/lib/planIntake";
 import { planInProgress } from "@/lib/planInProgress";
@@ -30,8 +30,9 @@ function clearOlderPlanHalves(session: Storage | null): void {
 export function startPlanDraft(
   stops: readonly PlanDraftStop[],
   confirmReplace: () => boolean,
-  { cityId, startTime = "", title, eventSchedule, trainCrawl }: {
+  { cityId, startTime = "", title, eventSchedule, trainCrawl, night }: {
     cityId: CityId; startTime?: string; title?: string; eventSchedule?: EventSchedule; trainCrawl?: TrainCrawl;
+    night?: Pick<StoredPlanDraft, "friendDraftKey" | "explicitNightContext" | "requestIntake">;
   },
 ): "started" | "kept" | "unsaved" | "withheld" {
   if (readPlanOwnerHold().withheld) return "withheld";
@@ -41,7 +42,7 @@ export function startPlanDraft(
   const written = writePlanDraftEnvelope({
     title: title?.slice(0, 80).trim() || planNightTitle(startTime, null, stops[0]?.name) || "",
     creatorName: "", startTime, conciergeQuery: "", entryMode: "manual",
-    cityId, eventSchedule, trainCrawl,
+    cityId, eventSchedule, trainCrawl, ...night,
     stops: stops.map((stop, index) => ({ key: index + 1, venueId: stop.id, venueName: stop.name })),
   }, "manual", session);
   if (!written.v2) return "unsaved";

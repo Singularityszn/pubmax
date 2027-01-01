@@ -7,6 +7,7 @@ import { ICON_SIZE } from "@/lib/iconScale";
 import { Search, X } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 
+import { FriendAvailability } from "@/components/profile/FriendsFreeTonight";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import PubRankCompareModal from "@/components/social/PubRankCompareModal";
 import { authedActionFetch } from "@/lib/authedFetch";
@@ -196,6 +197,7 @@ export default function SocialFeedLead({ compose, refresh, name, stories, viewer
       {searchStatus ? <p className="socialInviteStatus" role="status">{searchStatus}</p> : null}
       {network || pending ? null : rank}
       {network ? <div className="socialFeedStories">{stories}</div> : null}
+      {network && viewerHandle ? <FriendAvailability viewerHandle={viewerHandle} /> : null}
     </div>
   );
 }

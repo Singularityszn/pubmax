@@ -11350,6 +11350,12 @@ export type Database = {
         };
         Returns: string;
       };
+      friend_availability_for: {
+        Args: {
+          p_profile: string | null;
+        };
+        Returns: Json;
+      };
       get_or_create_referral_invite_code: {
         Args: {
           p_inviter_user_id: string | null;
@@ -13204,6 +13210,16 @@ export type Database = {
           p_positions: Json;
         };
         Returns: undefined;
+      };
+      replace_friend_availability: {
+        Args: {
+          p_profile: string | null;
+          p_expected: string | null;
+          p_viewers: string[] | null;
+          p_days: string[] | null;
+          p_area_slug: string | null;
+        };
+        Returns: boolean;
       };
       replace_plan_route_atomic: {
         Args: {

@@ -1,25 +1,29 @@
-import Link from "next/link";
+"use client";
 
-import { planOccasionHref } from "@/lib/planOccasion";
+import dynamic from "next/dynamic";
 
-type Props = {
-  /** Own beacon on You vs a crew mate's profile line. */
-  variant: "self" | "crew";
-};
+import { Button } from "@/components/ui/button";
+import { useFriendAvailability, useFriendSheet } from "@/components/profile/useFriendAvailability";
 
-/**
- * Quiet handoff from the friends-only out-tonight beacon into a soft plan.
- * Friends-gated by the parent: only mounts on mutual-follow surfaces.
- */
-export default function OutTonightPlanCta({ variant }: Props) {
-  const href = planOccasionHref("quiet", { src: "out-tonight" });
-  const label = variant === "self" ? "Plan with friends" : "Plan tonight";
+const PlanSheet = dynamic(() => import("./FriendPlanSheet"), { loading: () => <p role="status">Opening…</p> });
 
+type Props = { viewer: string; first?: string; checkInId: string };
+
+export default function OutTonightPlanCta({ viewer, first, checkInId }: Props) {
+  const { sheet, trigger, close } = useFriendSheet();
+  const open = sheet === "plan";
+  const { board, failed, retry, checked } = useFriendAvailability(open ? viewer : null, "out");
+  const active = board?.status === "out" && (first ? board.friends.find(row => row.handle === first) : board.mine);
+  const stale = checked && !failed && (!active || active.id !== checkInId);
   return (
-    <p className="beaconPlanCta">
-      <Link<string> className="beaconPlanCtaLink" href={href}>
-        {label}
-      </Link>
-    </p>
+    <div className="beaconPlanCta">
+      <Button type="button" variant="secondary" shape="pill" {...trigger("plan", open ? retry : undefined)}>
+        {first ? "Plan tonight" : "Plan with friends"}
+      </Button>
+      {open && !checked && <p role="status">Checking who’s out…</p>}
+      {failed || stale ? <p role="status">{stale ? "This check-in has changed." : "Couldn’t check who’s out. Try again."}</p> : null}
+      {open && board && !stale && <PlanSheet viewer={viewer} board={board} first={first}
+        onClose={close} onStale={retry} />}
+    </div>
   );
 }

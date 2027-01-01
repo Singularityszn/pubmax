@@ -18,6 +18,7 @@ import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/
 import { projectPublicAuthors } from "@/lib/avatarResolve";
 import { validateCheckInInput, type CheckInInputRaw } from "@/lib/checkIn";
 import { isCheckInLimited } from "@/lib/checkInRateLimit";
+import { availabilityRequest } from "@/lib/friendAvailability.server";
 import { makeIpRateLimiter } from "@/lib/ipRateLimit";
 import { checkInStore } from "@/lib/checkInStore";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
@@ -58,6 +59,7 @@ export async function GET(request: Request): Promise<Response> {
   const scope = readString(new URL(request.url).searchParams.get("scope") ?? undefined);
 
   try {
+    if (scope === "availability") return await availabilityRequest(request, false);
     if (scope === "area") {
       const checkIns = await projectPublicAuthors(await areaPublicCheckIns());
       return jsonNoStore({ checkIns }, { status: 200 });
@@ -96,7 +98,22 @@ async function ownCheckIn(request: Request): Promise<Response> {
   }
 }
 
+// A distinct verb keeps a private choice from becoming a regular check-in on an older server.
+export async function PUT(request: Request): Promise<Response> {
+  if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {
+    return publicApiError(SOCIAL_ROLLBACK_ERROR, SOCIAL_ROLLBACK_CODE, 503);
+  }
+  if (new URL(request.url).searchParams.get("scope") !== "availability") return wrongScope();
+  if (await isCheckInAddressLimited(request)) return publicApiError("Too many changes. Try again shortly.", "RATE_LIMITED", 429, { retryable: true });
+  return availabilityRequest(request, true);
+}
+
+function wrongScope() {
+  return publicApiError("Check the request.", "INVALID_REQUEST", 400);
+}
+
 export async function POST(request: Request): Promise<Response> {
+  if (new URL(request.url).searchParams.get("scope") === "availability") return wrongScope();
   if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {
     return publicApiError(SOCIAL_ROLLBACK_ERROR, SOCIAL_ROLLBACK_CODE, 503);
   }
@@ -201,6 +218,7 @@ export async function POST(request: Request): Promise<Response> {
 // "we're out" state per handle) and short-lived by design (2h TTL), so
 // deleteForHandle needs no extra scoping to stay correct.
 export async function DELETE(request: Request): Promise<Response> {
+  if (new URL(request.url).searchParams.get("scope") === "availability") return wrongScope();
   if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {
     return publicApiError(SOCIAL_ROLLBACK_ERROR, SOCIAL_ROLLBACK_CODE, 503);
   }

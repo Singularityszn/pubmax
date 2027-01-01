@@ -34,6 +34,8 @@ import { changedAnswers, editsTheArea, generatedRouteFeedback, NO_NIGHT_EDITS, n
 import { planRouteHasDetails } from "@/components/plan/planRouteHasDetails";
 import { usePlanDestinationPrefill } from "@/components/plan/usePlanDestinationPrefill";
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
+import { planDraftSaveNotice, type ComposerDraftSaveFailure } from "@/components/plan/planDraftSaveNotice";
+import { bindFriendInvites } from "@/lib/friendPlanHandoff";
 import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
 import { planHandleClaimBeforeSave } from "@/lib/planAccountGate";
 import { deviceAccountOwner, noteTypedPlan, readTabOwnedAskPlanDraft } from "@/lib/deviceAccountIdentity";
@@ -1004,7 +1006,7 @@ function keepsProvisionalComposerIntake(input: {
 }
 
 function composerSessionDraftForSave(
-  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "eventSchedule" | "trainCrawl" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource" | "cityId">,
+  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "eventSchedule" | "friendDraftKey" | "trainCrawl" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource" | "cityId">,
   input: {
     provisionalStop: boolean;
     retainedPreview: ReturnType<typeof retainedComposerPreviewForSave>;
@@ -1319,7 +1321,6 @@ function preserveComposerRouteRevocation(
   return !routeSorted && (recoveredDraft?.routeReference === null || previousIntake?.routeReference === null);
 }
 
-type ComposerDraftSaveFailure = "all" | "route" | "route-details" | "description" | "request" | null;
 
 function composerStopIdentity(stops: StoredPlanDraft["stops"]): string {
   return JSON.stringify(stops.map(({ venueId, venueName }) => venueId ? { venueId } : { venueName }));
@@ -2576,6 +2577,7 @@ function PlanComposerForm({
       startTime,
       eventSchedule: matchingEvent(recoveredDraft, startTime, stops),
       trainCrawl: recoveredDraft?.trainCrawl,
+      friendDraftKey: recoveredDraft?.friendDraftKey,
       conciergeQuery,
       stops,
       requestIntake: planIntake,
@@ -3562,6 +3564,7 @@ function PlanComposerForm({
       haptic("plan-locked");
       rememberLockedReportLine(planId, generatedReportRef.current, completeStops);
       bindPlanActionToSavedPlan(safeSessionStorage(), user?.id, planId, signedOut);
+      bindFriendInvites(recoveredDraft?.friendDraftKey, user?.id, planId);
       router.push(`/plan/${planId}#share`);
     } catch (caught) {
       if (signal.aborted) return;
@@ -3601,25 +3604,10 @@ function PlanComposerForm({
           : "")}
     </p>
   );
-  const draftSaveMessage = draftSaveFailure === "all"
-    ? "Couldn't save your changes on this device. Keep this page open."
-    : draftSaveFailure === "route"
-      ? "Couldn't save your route on this device. Keep this page open."
-      : draftSaveFailure === "route-details"
-        ? "Saved your stops, but not the route details or first pub. Keep this page open."
-        : draftSaveFailure === "request"
-          ? "Couldn't save your plan on this device. Keep this page open."
-        : draftSaveFailure === "description"
-          ? "Couldn't save your description on this device. Keep this page open."
-          : "";
-  const descriptionRestoreMessage = recoveredIntent.descriptionUnavailable && !conciergeQuery.trim() && !askDraftQuery.trim()
-    ? "Couldn't load your description. Enter it again." : "";
-  const draftSaveNotice = draftSaveMessage || descriptionRestoreMessage ? (
-    <>
-      {draftSaveMessage ? <p className="planComposer__error" role="alert">{draftSaveMessage}</p> : null}
-      {descriptionRestoreMessage ? <p className="planComposer__error" role="alert">{descriptionRestoreMessage}</p> : null}
-    </>
-  ) : null;
+  const draftSaveNotice = planDraftSaveNotice({
+    failure: draftSaveFailure, friendDraftKey: recoveredDraft?.friendDraftKey, startTime,
+    descriptionMissing: recoveredIntent.descriptionUnavailable && !conciergeQuery.trim() && !askDraftQuery.trim(),
+  });
   const stopCountControl = (
       <label htmlFor="plan-context-stops">Stops<select id="plan-context-stops" aria-describedby="plan-route-status" value={normalizePlanStopCount(requestedStopCount)} onChange={(event) => {
         const stopCount = normalizePlanStopCount(Number(event.target.value));
@@ -4007,6 +3995,7 @@ function PlanComposerForm({
     }
     const { drinkCategory, drinkServing, zeroProof, beerId } = newOrder ?? explicitNightContext ?? {};
     submitFromEntry(night.description.trim(), undefined, planNightIntake(night), {
+      ...(recoveredDraft?.friendDraftKey ? explicitNightContext : {}),
       nightArea,
       ...(hasDrink ? { drinkCategory, drinkServing, zeroProof, beerId } : {}),
     }, undefined, null);

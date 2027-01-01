@@ -44,6 +44,7 @@ import {
   messageNewPairMatesRefusal,
 } from "@/lib/messageSafety.server";
 import { messagesStore, visiblePlanChats } from "@/lib/messagesStore";
+import { friendInviteRefusal } from "@/lib/friendAvailability.server";
 import { groupNightView } from "@/lib/groupNightView";
 import { isPlanId } from "@/lib/planId";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
@@ -229,6 +230,11 @@ async function sendDirectMessage(request: Request, body: Record<string, unknown>
     const refusal = await storyReplyRefusal(request, body.storyId, handle, other);
     if (refusal) return refusal;
     messageBody = `Reply to your story: ${text}`;
+  }
+  if (body.sourceAvailability !== undefined) {
+    if (body.handle !== handle) return publicApiError("Check your account.", "FORBIDDEN", 403);
+    const refusal = await friendInviteRefusal(request, handle, other, body.sourceAvailability);
+    if (refusal) return refusal;
   }
   if (body.sourceGroup !== undefined) {
     if (normalizeHandle(readString(body.handle) ?? "") !== handle) return publicApiError("Check your account.", "FORBIDDEN", 403);
