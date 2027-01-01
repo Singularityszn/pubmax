@@ -121,7 +121,7 @@ export default function TableRequests({ pub, inbox, answers, areas, heading }: L
         : !failed && !data ? <p role="status">Loading your table requests…</p> : null}
       {failed || (data && !ready) ? (
         <div className="businessRetry" role="status">
-          <p>We could not check for new table requests just now.</p>
+          <p>We couldn&apos;t check for new table requests.</p>
           <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
         </div>
       ) : null}

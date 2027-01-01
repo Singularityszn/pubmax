@@ -279,7 +279,7 @@ describe("handle claim parity", () => {
     const response = await profile("alice", "sam");
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({
-      error: "Profile storage is unavailable.", code: "STORE_UNAVAILABLE", retryable: true,
+      error: "Something went wrong. Try again.", code: "STORE_UNAVAILABLE", retryable: true,
     });
   });
 

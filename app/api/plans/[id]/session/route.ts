@@ -41,14 +41,14 @@ export async function GET(request: Request, context: Context): Promise<Response>
 export async function POST(request: Request, context: Context): Promise<Response> {
   const limiterKey = `plan-session:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const { id } = await context.params;
   if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404, { details: { active: false } });
   const seat = await planSeatToken(request, id, undefined, { read: "exchange", accountless: "session-exchange" });
   if ("response" in seat) return seat.response;
-  if (!seat.token) return publicApiError("That Plan link is not valid.", "PLAN_SESSION_REQUIRED", 401, { details: { active: false } });
+  if (!seat.token) return publicApiError("This plan link doesn't work.", "PLAN_SESSION_REQUIRED", 401, { details: { active: false } });
   if (!seat.identity) return publicApiError("That Plan link is no longer active.", "PLAN_SESSION_FORBIDDEN", 401, { details: { active: false } });
   return attachPlanMemberSession(jsonNoStore({
     active: true,
@@ -74,7 +74,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   const auth = await verifyCallerAuth(request);
   if (auth.status === "unavailable") {
     return publicApiError(
-      "Account verification is temporarily unavailable.",
+      "We couldn't check your account. Try again.",
       "PLAN_ACCOUNT_RECOVERY_UNAVAILABLE",
       503,
       { retryable: true },
@@ -102,7 +102,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
       PLAN_ACCOUNT_RECOVERY_PER_PLAN_LIMIT,
     )
   ) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   const memberToken = planAccountRecoveryToken(id, auth.identity.id);
   const recovered = await recoverPlanMembership(
@@ -113,7 +113,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (!recovered.ok) {
     if (recovered.error === "error") {
       return publicApiError(
-        "Plan data is temporarily unavailable.",
+        "Plans aren't working right now. Try again.",
         "PLAN_ACCOUNT_RECOVERY_UNAVAILABLE",
         503,
         { retryable: true },
@@ -121,7 +121,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
     }
     if (recovered.error === "conflict") {
       return publicApiError(
-        "This Plan membership could not be restored.",
+        "We couldn't get you back into this plan.",
         "PLAN_ACCOUNT_RECOVERY_CONFLICT",
         409,
       );
@@ -147,7 +147,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
 export async function PUT(request: Request, context: Context): Promise<Response> {
   const limiterKey = `plan-account-claim:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 20)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const { id } = await context.params;
@@ -157,7 +157,7 @@ export async function PUT(request: Request, context: Context): Promise<Response>
   const auth = await verifyCallerAuth(request);
   if (auth.status === "unavailable") {
     return publicApiError(
-      "Account verification is temporarily unavailable.",
+      "We couldn't check your account. Try again.",
       "PLAN_ACCOUNT_CLAIM_UNAVAILABLE",
       503,
       { retryable: true },
@@ -181,7 +181,7 @@ export async function PUT(request: Request, context: Context): Promise<Response>
   const member = await planMemberIdentityResult(id, token);
   if (!member.ok) {
     return publicApiError(
-      "Plan data is temporarily unavailable.",
+      "Plans aren't working right now. Try again.",
       "PLAN_ACCOUNT_CLAIM_UNAVAILABLE",
       503,
       { retryable: true },
@@ -192,7 +192,7 @@ export async function PUT(request: Request, context: Context): Promise<Response>
     : await crawlPlanSeatId(id, token);
   if (!seat.ok) {
     return publicApiError(
-      "Plan data is temporarily unavailable.",
+      "Plans aren't working right now. Try again.",
       "PLAN_ACCOUNT_CLAIM_UNAVAILABLE",
       503,
       { retryable: true },
@@ -217,7 +217,7 @@ export async function PUT(request: Request, context: Context): Promise<Response>
   );
   if (outcome === "error") {
     return publicApiError(
-      "Plan data is temporarily unavailable.",
+      "Plans aren't working right now. Try again.",
       "PLAN_ACCOUNT_CLAIM_UNAVAILABLE",
       503,
       { retryable: true },

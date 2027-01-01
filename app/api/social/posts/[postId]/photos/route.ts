@@ -46,7 +46,7 @@ export async function POST(request: Request, context: RouteContext<"/api/social/
   const altText = cleanText(form.get("altText"), 300) || null;
   const slot = Number(form.get("slot"));
   if (!(photo instanceof File)) return publicApiError("Choose a photo.", "INVALID_PHOTO", 400, { headers: NO_STORE });
-  if (!altText) return publicApiError("Add photo alt text.", "PHOTO_ALT_REQUIRED", 400, { headers: NO_STORE });
+  if (!altText) return publicApiError("Describe the photo.", "PHOTO_ALT_REQUIRED", 400, { headers: NO_STORE });
   if (!isSocialPostExtraSlot(slot)) return publicApiError("A post holds up to four photos.", "INVALID_SLOT", 400, { headers: NO_STORE });
   try {
     // The caller's own post, with its first photo, whichever store answers.
@@ -65,6 +65,6 @@ export async function POST(request: Request, context: RouteContext<"/api/social/
       const status = error.code === "SLOT_TAKEN" ? 409 : error.code === "PHOTO_NOT_FOUND" ? 404 : error.code === "PHOTO_UNAVAILABLE" ? 503 : 400;
       return publicApiError(error.message, error.code, status, { retryable: status === 503, headers: NO_STORE });
     }
-    return publicApiError("Photos are unavailable right now.", "PHOTO_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
+    return publicApiError("Something went wrong. Try again.", "PHOTO_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
   }
 }

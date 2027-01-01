@@ -26,7 +26,7 @@ let planId: string;
 beforeEach(async () => {
   __resetMemoryPlans();
   const created = await memoryPlanStore.create({ title: "Test night", startTime: "2026-07-11T17:30:00.000Z", creatorName: "Host", stops: [{ venueId: "venue-xjf3n0", venueName: "Arnos Arms", position: 0 }] });
-  if (!created.ok) throw new Error("Could not create the test Plan");
+  if (!created.ok) throw new Error("Couldn't create the test Plan");
   planId = created.plan.plan.id;
   __setMemoryPlanOwnerUserId(planId, "fake-user");
   __resetMemoryPushTokens(); vi.mocked(fireAndForgetPush).mockClear(); send.mockClear(); notice.mockClear();

@@ -147,7 +147,7 @@ function claimError(
     error:
       typeof error === "string" && error
         ? error
-        : "Profile storage is unavailable.",
+        : "Something went wrong. Try again.",
   };
 }
 
@@ -281,7 +281,7 @@ export const supabasePrivateIdentityStore: PrivateIdentityStore = {
     const { data, error } = await write.select("*").limit(1);
     if (error) throw new Error(error.message);
     const updated = (data ?? [])[0];
-    if (!updated) throw new Error("Account details could not be saved.");
+    if (!updated) throw new Error("We couldn't save your details. Try again.");
     return fromRow(updated as Record<string, unknown>);
   },
 

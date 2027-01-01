@@ -60,7 +60,7 @@ export async function GET(request: Request): Promise<Response> {
     const data = await readBusinessTabs(pub.venueId, typeof pub.writer === "string" && asked.get("tabs") !== "open");
     return await shiftResponse(pub, "tabs", jsonNoStore(data));
   } catch (error) {
-    return failed(error, "We could not load your tabs just now.");
+    return failed(error, "We couldn't load your tabs. Try again.");
   }
 }
 

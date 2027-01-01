@@ -86,7 +86,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
       {sheetOpen ? <CostSheet venueId={venueId} currency={currency} onClose={(changed) => { restoreFocus.current = true; setSheetOpen(false); if (changed) refresh(); }} /> : null}
       {failed ? (
         <div className="businessRetry" role="status">
-          <p>We could not load your costs just now.</p>
+          <p>We couldn&apos;t load your costs.</p>
           <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
         </div>
       ) : !data || data === stale ? <p role="status">Loading your costs…</p>

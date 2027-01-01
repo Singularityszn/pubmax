@@ -58,7 +58,7 @@ export async function POST(request: Request): Promise<Response> {
   const ipHash = hashIp(clientIp(request));
   const ipKey = `rating-ip:${ipHash}`;
   if (await isLimited(ipKey, ipKey, RATING_IP_LIMIT, RATING_IP_WINDOW_MS)) {
-    return publicApiError("Too many ratings, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try {
@@ -96,7 +96,7 @@ export async function POST(request: Request): Promise<Response> {
   // handle per vote. 429 when either is spent.
   const key = `rating:${ownership.handle}:${ipHash}`;
   if (await isLimited(key, key)) {
-    return publicApiError("Too many ratings, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   try {
@@ -120,7 +120,7 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 function ratingsUnavailable(): Response {
-  return publicApiError("Ratings storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
 }
 
 export async function GET(request: Request): Promise<Response> {

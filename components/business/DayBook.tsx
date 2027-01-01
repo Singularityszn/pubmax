@@ -82,7 +82,7 @@ export default function DayBook({ read, onGo }: {
   const book = read.data?.book;
   const day = book ? <Day book={book} onGo={onGo} /> : read.failed ? (
     <div className="businessRetry" role="status">
-      <p>We could not load today just now.</p>
+      <p>We couldn&apos;t load today.</p>
       <Button shape="pill" type="button" variant="secondary" size="sm" onClick={read.refresh}>Try again</Button>
     </div>
   ) : null;
@@ -130,7 +130,7 @@ function Day({ book, onGo }: { book: Book; onGo: (need: DayNeed) => void }) {
           {waiting !== null ? <div><dt>Tables waiting</dt><dd>{waiting}</dd></div> : null}
         </dl>
       ) : null}
-      {lost.length > 0 ? <p role="status">We could not load {listed.format(lost)} just now.</p> : null}
+      {lost.length > 0 ? <p role="status">We couldn&apos;t load {listed.format(lost)}.</p> : null}
       {needs.length > 0 ? (
         <div className="businessDayNeeds">
           <h3 id="business-day-needs">Needs you</h3>

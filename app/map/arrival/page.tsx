@@ -8,21 +8,19 @@ import PintIndexMapArrival from "@/components/pintindex/PintIndexMapArrival";
 import PubMaxingShell from "@/components/PubMaxingShell";
 import { curatedCrawls } from "@/lib/curatedCrawls";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
-import { firstSearchParam, stopCountFromPubsParam } from "@/lib/cityShare";
+import { cityMapMetadata, mapSearchParams } from "@/lib/cityShare";
 import { WHOLE_MAP_NAME } from "@/lib/mapDisplayName";
 import { nationalBrowseCopy } from "@/lib/nationalBrowseCopy";
-import { londonMapMetadata } from "@/lib/londonMapMetadata";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
 import { readUkPriceTotals } from "@/lib/ukPriceTotals.server";
-import { pintShareCardVenue, pintShareMetadata } from "@/lib/pintShare";
 import { resolveUkPlaceMapArrival } from "@/lib/ukPlaceIndex.server";
 import {
   UK_NATIONAL_MAP_HREF,
   hasNationalWalk,
   isUkNationalBrowse,
 } from "@/lib/ukNationalBrowse";
-import { ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
+import { ukPlaceMapUrl, type UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
 
 // The per-request half of `/map`.
 //
@@ -41,151 +39,76 @@ type MapArrivalPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
-function placeArrivalFor(
-  sp: Record<string, string | string[] | undefined> | undefined,
-) {
-  return resolveUkPlaceMapArrival(
-    new URLSearchParams({
-      place: firstSearchParam(sp?.place) ?? "",
-      lat: firstSearchParam(sp?.lat) ?? "",
-      lng: firstSearchParam(sp?.lng) ?? "",
-    }),
-  );
+type Arrival =
+  | { kind: "place"; place: UkPlaceMapArrival }
+  | { kind: "walk" }
+  | { kind: "browse" }
+  | { kind: "map" };
+
+function arrivalFor(params: URLSearchParams): Arrival {
+  const place = resolveUkPlaceMapArrival(params);
+  if (place) return { kind: "place", place };
+  if (hasNationalWalk(params)) return { kind: "walk" };
+  if (isUkNationalBrowse(params)) return { kind: "browse" };
+  return { kind: "map" };
 }
 
-function arrivalParams(
-  sp: Record<string, string | string[] | undefined> | undefined,
-) {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(sp ?? {})) {
-    const first = firstSearchParam(value);
-    if (first !== undefined) params.set(key, first);
-  }
-  return params;
-}
-
-export async function generateMetadata({
-  searchParams,
-}: MapArrivalPageProps): Promise<Metadata> {
-  const sp = searchParams ? await searchParams : undefined;
-  const placeArrival = placeArrivalFor(sp);
-  const params = arrivalParams(sp);
-  if (!placeArrival && hasNationalWalk(params)) {
-    const title = "Your pub walk";
-    const description = "Open the stops on the map.";
-    return {
-      title, description, alternates: { canonical: "/map" }, robots: { index: false, follow: true },
-      openGraph: { title, description, type: "website" },
-      twitter: { card: "summary", title, description },
-    };
-  }
-  if (!placeArrival && isUkNationalBrowse(params)) {
-    const { title, body: description } = nationalBrowseCopy(WHOLE_MAP_NAME);
-    return {
-      title,
-      description,
-      alternates: { canonical: "/map" },
-      robots: { index: false, follow: true },
-      openGraph: {
-        title,
-        description,
-        type: "website",
-        url: UK_NATIONAL_MAP_HREF,
-      },
-      twitter: {
-        card: "summary",
-        title,
-        description,
-      },
-    };
-  }
-  if (placeArrival) {
-    const title = `${placeArrival.name} pub map`;
-    const description = `Browse pubs mapped in ${placeArrival.name}.`;
-    const url = ukPlaceMapUrl(placeArrival);
-    return {
-      title,
-      description,
-      // One place per query string is an unbounded URL space with no page of
-      // its own to rank, so the crawlable address stays /map.
-      alternates: { canonical: "/map" },
-      robots: { index: false, follow: true },
-      openGraph: {
-        title,
-        description,
-        type: "website",
-        url,
-      },
-      twitter: {
-        card: "summary",
-        title,
-        description,
-      },
-    };
-  }
-  // A "Share this pint" link: the pub's own card, which the card route reads.
-  const pintVenue = pintShareCardVenue(
-    firstSearchParam(sp?.card),
-    firstSearchParam(sp?.sel),
-  );
-  if (pintVenue) {
-    return {
-      ...pintShareMetadata(pintVenue),
-      alternates: { canonical: "/map" },
-      robots: { index: false, follow: true },
-    };
-  }
-  const band = firstSearchParam(sp?.band);
-  const crawl = firstSearchParam(sp?.crawl);
-  const stopCount = stopCountFromPubsParam(firstSearchParam(sp?.pubs));
+function summary(title: string, description: string, url?: string): Metadata {
   return {
-    ...londonMapMetadata({ band, crawl, stopCount }),
+    title, description,
     alternates: { canonical: "/map" },
     robots: { index: false, follow: true },
+    openGraph: { title, description, type: "website", ...(url ? { url } : {}) },
+    twitter: { card: "summary", title, description },
   };
 }
 
-export default async function MapArrivalPage({
-  searchParams,
-}: MapArrivalPageProps) {
-  const sp = searchParams ? await searchParams : undefined;
-  const placeArrival = placeArrivalFor(sp);
-  const params = arrivalParams(sp);
-  const ukNationalBrowse = !placeArrival && isUkNationalBrowse(params);
-  const nationalWalk = !placeArrival && hasNationalWalk(params);
-  const sharedWalk = nationalWalk || placeArrival || ukNationalBrowse || isDrinkShapeArrival(`?${params}`)
-    ? undefined
-    : curatedCrawls.find((crawl) => crawl.walk && crawl.id === params.get("crawl"));
-  if (!sharedWalk?.walk) return MapArrivalShell({ placeArrival, ukNationalBrowse, nationalWalk });
+export async function generateMetadata({ searchParams }: MapArrivalPageProps): Promise<Metadata> {
+  const params = mapSearchParams(await searchParams);
+  const arrival = arrivalFor(params);
+  switch (arrival.kind) {
+    case "place": {
+      const { name } = arrival.place;
+      return summary(`${name} pub map`, `Browse pubs mapped in ${name}.`, ukPlaceMapUrl(arrival.place));
+    }
+    case "walk":
+      return summary("Your pub walk", "Open the stops on the map.");
+    case "browse": {
+      const { title, body } = nationalBrowseCopy(WHOLE_MAP_NAME);
+      return summary(title, body, UK_NATIONAL_MAP_HREF);
+    }
+    case "map":
+      return { ...(await cityMapMetadata("map", params)), robots: { index: false, follow: true } };
+  }
+}
+
+export default async function MapArrivalPage({ searchParams }: MapArrivalPageProps) {
+  const params = mapSearchParams(await searchParams);
+  const arrival = arrivalFor(params);
+  if (arrival.kind !== "map" || isDrinkShapeArrival(`?${params}`)) return MapArrivalShell({ arrival });
+  const sharedWalk = curatedCrawls.find((crawl) => crawl.walk && crawl.id === params.get("crawl"));
+  if (!sharedWalk?.walk) return MapArrivalShell({ arrival });
   return (
     <>
       <CuratedWalkOpening name={sharedWalk.name} walk={sharedWalk.walk} />
       <Suspense fallback={<MapLoadingSkeleton routeLevel />}>
-        <MapArrivalShell placeArrival={placeArrival} ukNationalBrowse={ukNationalBrowse} />
+        <MapArrivalShell arrival={arrival} />
       </Suspense>
     </>
   );
 }
 
-async function MapArrivalShell({ placeArrival, ukNationalBrowse, nationalWalk = false }: {
-  nationalWalk?: boolean;
-  placeArrival: ReturnType<typeof placeArrivalFor>;
-  ukNationalBrowse: boolean;
-}) {
+async function MapArrivalShell({ arrival }: { arrival: Arrival }) {
   const zonePintIndex = await loadZonePintIndex();
-  // London's bundled prices date the London map only: a UK-wide browse or an
-  // uncovered place arrival opens somewhere those prices do not describe.
-  const pricesReadLine =
-    placeArrival || ukNationalBrowse || nationalWalk
-      ? null
-      : mapPricesReadLineFor("london", zonePintIndex);
+  // The bundled London figures only describe the default map.
+  const pricesReadLine = arrival.kind === "map" ? mapPricesReadLineFor("london", zonePintIndex) : null;
   return (
     <>
       <PubMaxingShell
         cityId="london"
-        placeArrival={placeArrival}
-        ukNationalBrowse={ukNationalBrowse}
-        nationalWalk={nationalWalk}
+        placeArrival={arrival.kind === "place" ? arrival.place : null}
+        ukNationalBrowse={arrival.kind === "browse"}
+        nationalWalk={arrival.kind === "walk"}
         zonePintIndex={zonePintIndex}
         pricesReadLine={pricesReadLine}
         priceTotals={readUkPriceTotals()}

@@ -499,7 +499,7 @@ export function createMemorySocialPostStore(options: {
       };
       if (video) {
         const receiver = memoryVideoUploadReceiver();
-        if (!receiver || !requestDigest) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
+        if (!receiver || !requestDigest) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload isn't working right now. Try again.");
         receiver.attach(actor, post.id, video.uploadId, video.sourceBytes, video.durationSeconds);
         videoRequests.set(requestKey, { postId: post.id, digest: requestDigest });
       }

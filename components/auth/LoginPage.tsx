@@ -513,7 +513,7 @@ export default function LoginPage({
       try {
         await signOut(scope);
       } catch {
-        if (mountedRef.current) setError("Could not sign out. Check your connection and try again.");
+        if (mountedRef.current) setError("Couldn't sign out. Check your connection and try again.");
       } finally {
         if (mountedRef.current && operationRef.current === operation) {
           operationRef.current = null;

@@ -141,7 +141,7 @@ describe("Plan start alerts", () => {
       creatorName: "Host",
       stops: [venue],
     }, { shortlist: { options: [{ ...venue, lat: 51.6, lng: -0.1, listedPint: null, reasons: [] }], requestHash: "shortlist-alert" } });
-    if (!saved.ok) throw new Error("Could not create the shortlist");
+    if (!saved.ok) throw new Error("Couldn't create the shortlist");
     const id = saved.plan.plan.id;
     __seedMemoryOwnedProfile("plan_host", "test-host");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
