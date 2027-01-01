@@ -126,7 +126,9 @@ export function useVenueDraft({
       const serving = beer ?? pintDropServingFromSearch(params, venueId) ?? held?.serving ?? null;
       const price = priceSeed ?? held?.price ?? null;
       linkSeed.current = { venueId, price, serving, beerReport: namedReport };
-      const lastDrink = draft || serving ? null : readLastLoggedDrink(safeLocalStorage(), ownedAccount);
+      const remembered = draft || serving ? null : readLastLoggedDrink(safeLocalStorage(), ownedAccount);
+      // A price that came with the door is for a pint. The last drink joins it only when it was a pint.
+      const lastDrink = price && remembered?.measure !== DEFAULT_DRINK_MEASURE ? null : remembered;
       const servingSeed = serving ?? lastDrink;
       seededServing.current = draft ? null : servingSeed;
       const seeded = seededPintDropDraftForm(draft?.form ?? null, price, servingSeed);
@@ -147,7 +149,7 @@ export function useVenueDraft({
       // Consume a named beer only after the correct pub has read the request.
       // A refresh keeps the selection and filter without reopening the form.
       if (requestedBeer && !params.has("contribute")) dropLogParamFromUrl();
-      if (!draft && !serving && !lastDrink && ownedAccount) {
+      if (!draft && !serving && !remembered && ownedAccount) {
         const accountRevision = readProviderAccountRevision();
         const expected = seeded ?? { drink: "", measure: DEFAULT_DRINK_MEASURE };
         void authedActionFetch("/api/pint-drops?ownLatestDrink=1", {}, { requiresIdentity: true })
@@ -159,6 +161,7 @@ export function useVenueDraft({
             writeLastLoggedDrink(safeLocalStorage(), ownedAccount, drink);
             setDropForm((current) => {
               if (current.drink !== expected.drink || current.measure !== expected.measure || savedInForm.current) return current;
+              if (current.price && drink.measure !== DEFAULT_DRINK_MEASURE) return current;
               seededServing.current = drink;
               const next = { ...current, ...drink };
               if (untouched.current.has(current)) untouched.current.set(next, null);

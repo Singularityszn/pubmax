@@ -76,8 +76,8 @@ const otherPending: DropWithPhotos = {
   },
 };
 
-function Probe({ composer = false, feedback = false, venueId = "venue-1" }: { composer?: boolean | "when-open"; feedback?: boolean; venueId?: string }) {
-  const state = usePintDrops();
+function Probe({ composer = false, feedback = false, venueId = "venue-1", priceSeed = null }: { composer?: boolean | "when-open"; feedback?: boolean; venueId?: string; priceSeed?: string | null }) {
+  const state = usePintDrops(undefined, undefined, priceSeed);
   useEffect(() => { drops = state; }, [state]);
   if (feedback) return state.dropMsg ? createElement(PintDropMessage, { msg: state.dropMsg }) : null;
   return composer && (composer === true || state.composerOpen)
@@ -615,6 +615,13 @@ it.each([null, pint("Lager")])("retains the cached drink: %j", async (latestDrin
   await act(async () => root.render(createElement(Probe, { composer: true })));
   expect(drops.dropForm.drink).toBe("Guinness");
   expect(readLastLoggedDrink(localStorage, auth.id)).toEqual(pint("Guinness"));
+});
+
+it("keeps a linked pint price a pint after a half was logged", async () => {
+  localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, auth.id);
+  writeLastLoggedDrink(localStorage, auth.id, { ...pint("Guinness"), measure: "half" });
+  await act(async () => root.render(createElement(Probe, { composer: true, priceSeed: "4.50" })));
+  expect(drops.dropForm).toMatchObject({ price: "4.50", measure: "pint" });
 });
 
 it("retains a drink logged while the latest-drink read is pending", async () => {
