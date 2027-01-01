@@ -25,6 +25,7 @@ import MessageAvatar from "@/components/messages/MessageAvatar";
 import { MessageOnlineThreadCount, MessageOnlineText } from "@/components/messages/MessageOnlineLabels";
 import { personLabel, profileHref } from "@/lib/handleDisplay";
 import GroupChatHome from "./GroupChatHome";
+import { captionListName } from "@/lib/chatCollections";
 import GroupChatAvatar from "@/components/messages/GroupChatAvatar";
 import { ThreadLoading, ThreadLoadingShell } from "@/components/messages/MessageLoading";
 import MessageContactCard from "@/components/messages/MessageContactCard";
@@ -939,12 +940,17 @@ export default function MessageThread({
   const threadName = threadHeaderPrimaryLine(identity, otherHandle, handle, card?.displayName);
   const threadHandle = threadHeaderSecondaryLine(identity, otherHandle, card?.displayName);
 
+  /** A list name belongs to its pub, so it leaves the composer with it. */
+  function dropListCaption(): void {
+    setDraft(text => captionListName(text) ? "" : text);
+  }
+
   /** Whichever picker is open, in the composer dock. One at a time, by design. */
   function renderPicker(): React.JSX.Element | null {
     if (picking === "venue") {
       return (
         <MessageVenuePicker
-          onCancel={() => setPicking(null)}
+          onCancel={() => { setPicking(null); dropListCaption(); }}
           onPick={(venue) => {
             setPicking(null);
             setPending({ kind: "venue", venue });
@@ -1010,7 +1016,7 @@ export default function MessageThread({
               <MapPin size={16} aria-hidden="true" className="composerPendingIcon" />
             )}
             <span className="composerPendingLabel" role="status">{pendingMessageLabel(pending)}</span>
-            <button type="button" className="composerPendingRemove" onClick={clearPending}>
+            <button type="button" className="composerPendingRemove" onClick={() => { clearPending(); dropListCaption(); }}>
               Remove
             </button>
           </div>
