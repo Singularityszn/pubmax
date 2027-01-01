@@ -6,7 +6,7 @@ import { discoveryBlocked, shownToStrangers } from "@/lib/peopleYouMayKnow.serve
 import { followStore, type FollowEdges } from "@/lib/followStore";
 import { resolveFollowRelation, type FollowRelation } from "@/lib/followRelation";
 import { normalizeHandle } from "@/lib/profiles";
-import { isProfileNameQuery, searchProfilesByName } from "@/lib/profileNameSearch.server";
+import { isProfileNameQuery, profilesByName } from "@/lib/profileNameSearch.server";
 import {
   filterProfilesWithdrawnFromPublic,
   withdrawnHandles,
@@ -92,26 +92,31 @@ export async function readProfileSearch(request: Request, q: string): Promise<Pu
     const profile = handle ? await store.getByHandle(handle) : null;
     if (profile && !rows.some((row) => row.id === profile.id)) rows.push(profile);
   }
-  const [prefixes, named] = await Promise.all([
-    /^[a-z0-9_]+$/.test(q) ? store.searchClaimedByHandlePrefix(q, SEARCH_LIMIT) : [],
-    isProfileNameQuery(q) ? searchProfilesByName(q, SEARCH_LIMIT) : [],
-  ]);
-  for (const row of [...prefixes, ...named]) {
-    if (!rows.some((held) => held.id === row.id)) rows.push(row);
-  }
+  const prefixes = /^[a-z0-9_]+$/.test(q) ? await store.searchClaimedByHandlePrefix(q, SEARCH_LIMIT) : [];
+  rows.push(...prefixes.filter((row) => !rows.some((exact) => exact.id === row.id)));
   const userId = await callerUserId(request);
   const viewerHandle = userId ? await store.getHandleByUserId(userId) : null;
   const viewerProfile = viewerHandle ? await store.getByHandle(viewerHandle) : null;
   if (userId && !viewerProfile) return [];
-  const live = rows.filter(
-    (row) => Boolean(row.userId) && shownToStrangers(row) && !isProfileTombstoned(row),
-  );
   const visible: ProfileRecord[] = [];
-  for (const row of await filterProfilesWithdrawnFromPublic(live)) {
-    if (viewerProfile && await discoveryBlocked(viewerProfile, row).catch(() => true)) continue;
-    visible.push(row);
+  const show = async (found: readonly ProfileRecord[]) => {
+    const live = found.filter(
+      (row) => Boolean(row.userId) && shownToStrangers(row) && !isProfileTombstoned(row) && !visible.some((held) => held.id === row.id),
+    );
+    for (const row of await filterProfilesWithdrawnFromPublic(live)) {
+      if (visible.length >= SEARCH_LIMIT) return;
+      if (viewerProfile && await discoveryBlocked(viewerProfile, row).catch(() => true)) continue;
+      visible.push(row);
+    }
+  };
+  await show(rows);
+  if (isProfileNameQuery(q) && visible.length < SEARCH_LIMIT) {
+    for await (const page of profilesByName(q)) {
+      await show(page);
+      if (visible.length >= SEARCH_LIMIT) break;
+    }
   }
-  const matches = visible.slice(0, SEARCH_LIMIT).map(toPublicMatch);
+  const matches = visible.map(toPublicMatch);
   const viewer = normalizeHandle(new URL(request.url).searchParams.get("viewer") ?? "");
   return withRelations(matches, viewer);
 }

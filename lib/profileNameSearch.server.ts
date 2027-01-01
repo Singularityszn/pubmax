@@ -11,37 +11,61 @@ export function isProfileNameQuery(query: string): boolean {
   return NAME_QUERY.test(query) && /[\p{L}\p{N}]/u.test(query);
 }
 
-/** Handles of claimed, live accounts whose display name has a word that starts with the query. */
-async function supabaseHandles(query: string, limit: number): Promise<string[]> {
+const PAGE = 24;
+/** Hidden accounts cannot make one search read more than this many pages of each kind. */
+const MAX_PAGES = 4;
+
+/** One page, by handle, of claimed live accounts whose name starts with the query, or has a later word that does. */
+type NamePage = (query: string, word: "first" | "later", after: string) => Promise<string[]>;
+
+const supabasePage: NamePage = async (query, word, after) => {
   const start = `${query.replace(/[\\%_]/g, "\\$&")}%`;
-  const read = async (pattern: string) => {
-    const { data, error } = await requireSupabaseAdmin()
-      .from("profiles")
-      .select("handle")
-      .not("user_id", "is", null)
-      .is("tombstoned_at", null)
-      .ilike("display_name", pattern)
-      .order("handle", { ascending: true })
-      .limit(limit);
-    if (error) throw new Error(error.message);
-    return (data ?? []).map((row) => row.handle);
-  };
-  const [first, later] = await Promise.all([read(start), read(`% ${start}`)]);
-  return [...new Set([...first, ...later])].slice(0, limit);
-}
+  let read = requireSupabaseAdmin()
+    .from("profiles")
+    .select("handle")
+    .not("user_id", "is", null)
+    .is("tombstoned_at", null)
+    .ilike("display_name", word === "first" ? start : `% ${start}`)
+    .order("handle", { ascending: true })
+    .limit(PAGE);
+  if (after) read = read.gt("handle", after);
+  const { data, error } = await read;
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => row.handle);
+};
 
-async function memoryHandles(query: string, limit: number): Promise<string[]> {
-  const profiles = await profileStore().listClaimedProfiles({ limit: 48 });
-  return profiles
-    .filter((profile) => ` ${profile.displayName?.toLowerCase() ?? ""}`.includes(` ${query}`))
-    .map((profile) => profile.handle)
-    .slice(0, limit);
-}
+const memoryPage: NamePage = async (query, word, after) => {
+  const handles: string[] = [];
+  for (let afterHandle = after; handles.length < PAGE;) {
+    const profiles = await profileStore().listClaimedProfiles({ limit: 48, afterHandle });
+    for (const { handle, displayName } of profiles) {
+      const name = displayName?.toLowerCase() ?? "";
+      if (word === "first" ? name.startsWith(query) : name.includes(` ${query}`)) handles.push(handle);
+    }
+    const last = profiles.at(-1);
+    if (!last || profiles.length < 48) break;
+    afterHandle = last.handle;
+  }
+  return handles.slice(0, PAGE);
+};
 
-/** Who may be shown is the caller's rule (`readProfileSearch`). This only finds them. */
-export async function searchProfilesByName(query: string, limit: number): Promise<ProfileRecord[]> {
-  const handles = await selectStore(memoryHandles, supabaseHandles)(query, limit);
-  const store = profileStore();
-  const profiles = await Promise.all(handles.map((handle) => store.getByHandle(handle)));
-  return profiles.filter((profile) => profile !== null);
+/**
+ * People by name, a page at a time, names that start with the query first. Who
+ * may be shown is the caller's rule (`readProfileSearch`), so it stops reading
+ * when it has enough.
+ */
+export async function* profilesByName(query: string): AsyncGenerator<ProfileRecord[]> {
+  const read = selectStore(memoryPage, supabasePage);
+  for (const word of ["first", "later"] as const) {
+    let after = "";
+    for (let page = 0; page < MAX_PAGES; page += 1) {
+      const handles = await read(query, word, after);
+      const last = handles.at(-1);
+      if (!last) break;
+      const found = await profileStore().getDiscoveryProfilesByHandles(handles);
+      yield handles.flatMap((handle) => found.get(handle) ?? []);
+      if (handles.length < PAGE) break;
+      after = last;
+    }
+  }
 }
