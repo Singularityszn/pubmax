@@ -17,6 +17,34 @@ function batch(group: "batches" | "superseded") {
 }
 const additions = batch("batches");
 
+it("lists each Greystones serving once and keeps the smaller Frizzante separate", async () => {
+  const id = "venue-ie-n8986676856";
+  const { rows } = await iePriceBundleRowsFor(id);
+  const menu = basePubMenu(id, rows);
+  expect(menu).toHaveLength(39);
+  expect(new Set(menuBasketItems(id, [], menu).map(item => item.id)).size).toBe(39);
+  const pours = menu.filter(item => item.name === "Porta Leone Frizzante");
+  expect(pours.map(item => [item.servingSize, item.priceGbp]).sort()).toEqual([
+    ["Bottle", 35], ["Snipe", 10],
+  ]);
+  const snipe = rows.find(row => row.servingSize === "Snipe")!;
+  expect(venueDisplayMenuUpdates([{ ...snipe, priceGbp: 35 }])).toHaveLength(0);
+  expect(currentBaseListedPint(rows)).toBeNull();
+  const danns = (await iePriceBundleRowsFor("venue-ie-n5418953112")).rows;
+  expect(danns.some(row => row.sourceUrl === snipe.sourceUrl)).toBe(false);
+});
+
+it("shows The Vintage once at Reidy's and keeps the mocktail and menu conditions", async () => {
+  const id = "venue-ie-n6859936150";
+  const menu = basePubMenu(id, (await iePriceBundleRowsFor(id)).rows);
+  expect(menu).toHaveLength(15);
+  expect(menu.filter(item => item.name === "The Vintage")).toMatchObject([{ priceGbp: 14 }]);
+  expect(menu.find(item => item.name === "Gin & Elderflower Spritz (Tanqueray 0.0)"))
+    .toMatchObject({ category: "alcohol-free", priceGbp: 9 });
+  expect(venueMenuNote(id)).toContain("18 and over");
+  expect(venueMenuNote(id)).toContain("on request");
+});
+
 it("checks the full title, edition, serving and price before accepting a name that sounds like a deal", () => {
   const titles = new Set(["WHIPLASH – SETTING SUN", "WHIPLASH – MUTINY AFTER MIDNIGHT",
     "After hours Hazy Pale Ale - 4.2%", "Nikka Whisky from The Barrel", "Nikka from The Barrel, Japan", "The After 8", "MON AMOUR"]);
