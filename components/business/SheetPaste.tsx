@@ -33,7 +33,7 @@ export default function SheetPaste({ label, placeholder, text, busy, error, onTy
   async function choose(file: File) {
     if (busy) return;
     const id = ++attempt.current;
-    const result = await readSheetFile(file).catch(() => ({ refusal: "We could not read that file. Try again." }));
+    const result = await readSheetFile(file).catch(() => ({ refusal: "We couldn't read that file. Try again." }));
     if (id !== attempt.current) return;
     if ("refusal" in result) return onRefused(result.refusal);
     onType(result.text);

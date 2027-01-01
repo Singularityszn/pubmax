@@ -28,13 +28,13 @@ export async function GET(request: Request): Promise<Response> {
   }
   const key = `social-pub-reviews:${hashActor(access.actor.profileId)}`;
   if (await isLimited(key, key, 120, 60_000, { read: true })) {
-    return publicApiError("Too many requests. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: NO_STORE });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true, headers: NO_STORE });
   }
   try {
     const venue = await resolveSocialVenueId(venueId);
     if (!venue.ok) {
       return venue.unavailable
-        ? publicApiError("Venue search is unavailable right now.", "VENUE_LOOKUP_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE })
+        ? publicApiError("Pub search isn't working right now. Try again.", "VENUE_LOOKUP_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE })
         : publicApiError("Choose a pub.", "INVALID_VENUE", 400, { headers: NO_STORE });
     }
     const { reviews, scores } = await socialPostReviewStore().lotVenue(access.actor, venue.venueId, 20);
@@ -51,6 +51,6 @@ export async function GET(request: Request): Promise<Response> {
     }));
     return Response.json({ reviews: shown, summary }, { headers: NO_STORE });
   } catch {
-    return publicApiError("Your lot's reviews are unavailable right now.", "SOCIAL_REVIEWS_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
+    return publicApiError("We couldn't load your friends' reviews. Try again.", "SOCIAL_REVIEWS_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
   }
 }

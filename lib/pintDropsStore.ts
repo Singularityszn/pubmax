@@ -2005,7 +2005,7 @@ export class PhotoRefusalError extends Error {}
  * invites a retry of the same file.
  */
 export const UNREADABLE_PHOTO_REFUSAL =
-  "That photo could not be read. Choose a different image.";
+  "We couldn't read that photo. Choose another.";
 
 export async function preparePhoto(
   slot: "pint" | "venue" | "receipt",

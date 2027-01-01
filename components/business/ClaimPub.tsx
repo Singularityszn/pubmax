@@ -73,7 +73,7 @@ export default function ClaimPub({ refused, onSent, onCancel }: {
         </RowList>
       ) : search ? (
         <>
-          <p role="status">{search.pubs ? "No pub or bar by that name. Check the spelling, or add it." : "We could not search pubs just now. Try again."}</p>
+          <p role="status">{search.pubs ? "No pub or bar by that name. Check the spelling, or add it." : "We couldn't search pubs just now. Try again."}</p>
           {search.pubs ? <a className="businessLink" href={`/add-a-pub?name=${encodeURIComponent(search.query)}`} target="_blank" rel="noopener">Add your pub</a> : null}
         </>
       ) : null}
@@ -103,9 +103,9 @@ function ProveIt({ pub, onSent, onBack }: { pub: FoundPub; onSent: () => void; o
         discardBody(response);
         return onSent();
       }
-      setError(errorMessageFrom(await response.json().catch(() => ({})), "We could not send that. Try again."));
+      setError(errorMessageFrom(await response.json().catch(() => ({})), "We couldn't send that. Try again."));
     } catch {
-      setError("We could not send that. Try again.");
+      setError("We couldn't send that. Try again.");
     }
     setSending(false);
   }

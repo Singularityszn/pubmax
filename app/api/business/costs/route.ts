@@ -45,7 +45,7 @@ export async function GET(request: Request): Promise<Response> {
   try {
     return jsonNoStore(await readBusinessCosts(pub.venueId));
   } catch (error) {
-    return failed(error, "We could not load your costs just now.");
+    return failed(error, "We couldn't load your costs. Try again.");
   }
 }
 

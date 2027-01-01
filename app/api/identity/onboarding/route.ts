@@ -60,7 +60,7 @@ export async function GET(request: Request): Promise<Response> {
       ...privateDetails(privateIdentity),
     });
   } catch {
-    return publicApiError("Account details are unavailable right now.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load account details. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }
 
@@ -70,7 +70,7 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError("Sign in to finish setting up your account.", "UNAUTHENTICATED", 401);
   }
   if (await isHandleClaimLimited(request, userId)) {
-    return publicApiError("Too many handle attempts. Try again shortly.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try {
@@ -114,7 +114,7 @@ export async function PATCH(request: Request): Promise<Response> {
   }
   const detailsKey = `identity-details:${userId}:${hashIp(clientIp(request))}`;
   if (await isLimited(detailsKey, detailsKey, DETAILS_LIMIT, DETAILS_WINDOW_MS)) {
-    return publicApiError("Too many changes. Try again shortly.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try {
@@ -151,6 +151,6 @@ export async function PATCH(request: Request): Promise<Response> {
       ...privateDetails(privateIdentity),
     });
   } catch {
-    return publicApiError("Account details could not be saved.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't save your details. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }

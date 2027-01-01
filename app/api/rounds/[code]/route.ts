@@ -92,7 +92,7 @@ export async function GET(request: Request, ctx: Ctx): Promise<Response> {
     return publicApiError("That round doesn't exist.", "NOT_FOUND", 404);
   }
   if (await isRoundsReadLimited(request)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   let state: RoundState | null;
   try {
@@ -114,7 +114,7 @@ function roundBudgetFailure(budget: RoundPriceBudget): Response | null {
   if (budget.allowed) return null;
   if (budget.mode === "degraded") {
     return publicApiError(
-      "Your round is kept, but price sharing is unavailable. Try again shortly.",
+      "We've kept your round, but couldn't share the prices. Try again.",
       "UNAVAILABLE",
       503,
       {
@@ -124,9 +124,9 @@ function roundBudgetFailure(budget: RoundPriceBudget): Response | null {
     );
   }
   if (budget.mode === "rejected") {
-    return publicApiError("Your round is kept, but price sharing could not be checked.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We've kept your round, but couldn't share the prices. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
-  return publicApiError("Your round is kept. Price logging is busy. Try those prices again.", "RATE_LIMITED", 429, { retryable: true });
+  return publicApiError("We've kept your round, but you've logged a lot of prices. Try those again later.", "RATE_LIMITED", 429, { retryable: true });
 }
 
 async function preparePendingRoundPrices(input: {
@@ -239,7 +239,7 @@ async function promoteReadyRoundPrices(input: {
   if (receipt && observations.length > 0) scheduleBillChecks(receipt, observations);
 
   if (completed !== ready.length) {
-    return publicApiError("Your round is kept, but some prices need another try.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We've kept your round, but couldn't share some prices. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   const state = await input.store.getByCode(input.code).catch(() => null);
   if (!state) return errorResponse("error");
@@ -261,7 +261,7 @@ async function roundPubVenue(
   if (venueLookup.status === "unavailable") {
     return {
       ok: false,
-      response: publicApiError("Venue list is unavailable right now, try again shortly.", "UNAVAILABLE", 503, { retryable: true }),
+      response: publicApiError("We couldn't load the pub list. Try again.", "UNAVAILABLE", 503, { retryable: true }),
     };
   }
   if (venueLookup.status !== "found" || !isPubVenueKind(venueLookup.venue.kind)) {
@@ -411,7 +411,7 @@ export async function POST(request: Request, ctx: Ctx): Promise<Response> {
   }
 
   const addressKey = `round-action-ip:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many updates, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let parsed: Awaited<ReturnType<typeof readRoundPostBody>>;
   try { parsed = await readRoundPostBody(request); }
   catch (error) {
@@ -435,7 +435,7 @@ export async function POST(request: Request, ctx: Ctx): Promise<Response> {
   // One limiter budget per handle+IP across every Round action.
   const key = `round-action:${handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key)) {
-    return publicApiError("Too many updates, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const store = roundsStore();

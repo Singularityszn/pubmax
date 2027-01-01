@@ -14,7 +14,7 @@ import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvi
 export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/proposals">): Promise<Response> {
   const limiterKey = `plan-proposals:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const { id } = await context.params;
@@ -26,11 +26,11 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   let past: ReturnType<typeof pastClosedStops> = [];
   if (seat.identity && closedStopLine(body.stops)) {
     const saved = await planStateResult(id);
-    if (!saved.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
+    if (!saved.ok) return publicApiError("Plans aren't working right now. Try again.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
     if (saved.plan) past = pastClosedStops(saved.plan);
   }
   const stops = await canonicalPlanRoute(body.stops, past).catch(() => "unavailable" as const);
-  if (stops === "unavailable") return publicApiError("Could not check the pubs. Try again.", "UNAVAILABLE", 503, { retryable: true });
+  if (stops === "unavailable") return publicApiError("We couldn't check the pubs. Try again.", "UNAVAILABLE", 503, { retryable: true });
   const closedLine = stops ? null : closedStopLine(body.stops, past);
   if (closedLine) return publicApiError(closedLine, "PLAN_ROUTE_INVALID", 400);
   const submitted = Array.isArray(body.stops) ? body.stops : [];

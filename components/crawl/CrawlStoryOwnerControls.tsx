@@ -18,7 +18,7 @@ import { discardBody } from "@/lib/responseBody";
 // app/api/crawls/[slug]/route.ts). It hides the controls from non-owners; the API
 // is what actually enforces ownership, and since it began requiring a VERIFIED
 // ACTOR a signed-out viewer whose device remembers this handle is refused there
-// with a 401. That refusal gets its own line, because "Could not delete this
+// with a 401. That refusal gets its own line, because "Couldn't delete this
 // crawl." would read as an outage over a door the reader can still walk through.
 
 // The server cannot know the viewer, so it renders nothing, and hydration must
