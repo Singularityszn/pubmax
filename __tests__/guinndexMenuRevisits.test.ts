@@ -5,7 +5,7 @@ import { venueMenuNote } from "@/lib/menuTerms";
 import { reviewListings } from "@/lib/reviewedListingRules.server";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 
-it("keeps the Dungannon retrieval timestamp internal and labels the pint assumption on the drink", async () => {
+it("keeps the Dungannon retrieval timestamp internal and shows the unstated measure as a pint", async () => {
   const id = "venue-uk-w684542220";
   const { rows } = await ukPriceBundleRowsFor(id);
   const pint = rows.find((row) => row.sourceUrl === "https://guinndex.co.uk/pub/forbes-bar-dungannon");
@@ -16,7 +16,7 @@ it("keeps the Dungannon retrieval timestamp internal and labels the pint assumpt
   const reviewed = await reviewListings(id, [pint, { ...pint, observedAt: "2026-12-30" }]);
   expect(reviewed).toEqual({ rows: [0], guinnessReadOnly: true });
   expect(menuServingLabel(pint.category, pint.servingSize ?? null, pint.drinkLabel, pint.publisher, "menu", pint.assumedPint, id))
-    .toBe("Pint (assumed)");
+    .toBe("Pint");
   expect(venueMenuNote(id)).toBeNull();
 });
 
