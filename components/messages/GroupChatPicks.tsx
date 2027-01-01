@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
-import { groupPicks } from "@/lib/groupPicks";
+import { groupPicks, refreshShares, type SharePages } from "@/lib/groupPicks";
 import { isGroupMember } from "@/lib/messageGroupThread";
 import type { PickedVenue } from "./MessageVenuePicker";
 import type { MessageDTO } from "@/lib/messages";
@@ -37,7 +37,7 @@ export default function GroupChatPicks({ controls, title, messages, conversation
           <h2 id={heading} className="messageConfirmTitle">{title}</h2>
           <Button type="button" variant="ghost" onClick={onClose}>Close</Button>
         </div>
-        <SharedCards controls={controls} key={messages[0]?.id} messages={messages} conversationId={conversationId} viewer={viewer}
+        <SharedCards controls={controls} messages={messages} conversationId={conversationId} viewer={viewer}
           older={older} onClose={onClose} onAdd={onAdd} />
         {onAdd && <Button type="button" variant="secondary" onClick={() => { onClose(); onAdd(); }}>Suggest a pub</Button>}
       </div>
@@ -49,7 +49,9 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
   controls: GroupControls;
   messages: readonly MessageDTO[]; conversationId: string; viewer: string; older: boolean; onClose: () => void; onAdd?: (venue?: PickedVenue) => void;
 }) {
-  const [extra, setExtra] = useState<{ rows: MessageDTO[]; more: boolean }>({ rows: [], more: older });
+  const [pages, setPages] = useState<SharePages>({ rows: [], latest: messages, more: older, run: 0 });
+  const extra = pages.latest === messages ? pages : refreshShares(pages, messages, older);
+  if (extra !== pages) setPages(extra);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const request = useRef<AbortController | null>(null);
@@ -82,7 +84,9 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
       const group = page.conversation;
       if (group?.kind !== "group" || group.id !== conversationId || !Array.isArray(group.members) || !isGroupMember(group.members, viewer)) return onClose();
       assertOlderMessagePage(page, before);
-      setExtra({ rows: [...page.messages, ...extra.rows], more: page.hasOlderMessages });
+      const earlier = page.messages;
+      const more = page.hasOlderMessages;
+      setPages(now => now.run === extra.run ? { ...now, rows: [...earlier, ...now.rows], more } : now);
     } catch {
       if (!signal.aborted) setError(true);
     } finally {
