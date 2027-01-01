@@ -373,6 +373,9 @@ jobs:
         if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request' && (needs.queue-proof.outputs.passed != 'true' || steps.build-cache.outputs.cache-hit != 'true')
         background: true
         env:
+          # Vercel builds with this set. Without it a data script that names no
+          # deploy revision passes here and fails the release.
+          NODE_ENV: production
           NODE_OPTIONS: "--max-old-space-size=6144"
         run: npm run build
 

@@ -47,7 +47,7 @@ const REPORT_PER_ACTOR_LIMIT = 1;
 
 export async function POST(request: Request): Promise<Response> {
   const addressKey = `visit-reports-admission:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown> | null;
   try { body = await boundedJson(request) as Record<string, unknown> | null; }
   catch (error) {
@@ -75,7 +75,7 @@ export async function POST(request: Request): Promise<Response> {
         REPORT_PER_ACTOR_LIMIT,
       ))
     ) {
-      return publicApiError("Too many reports, slow down.", "RATE_LIMITED", 429, { retryable: true });
+      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
     }
     try {
       const done = await visitReportsStore().report(id, readString(body.reason), actorHash);
@@ -87,7 +87,7 @@ export async function POST(request: Request): Promise<Response> {
         route: "POST /api/visit-reports",
         error: err instanceof Error ? err.message : String(err),
       });
-      return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
     }
   }
 
@@ -107,7 +107,7 @@ export async function POST(request: Request): Promise<Response> {
         route: "POST /api/visit-reports",
         error: err instanceof Error ? err.message : String(err),
       });
-      return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
     }
   }
 
@@ -134,7 +134,7 @@ export async function POST(request: Request): Promise<Response> {
   const ipHash = hashIp(clientIp(request));
   const key = `visit-report:${contributor.actor}:${ipHash}`;
   if (await isLimited(key, key, undefined, CREATE_WINDOW_MS)) {
-    return publicApiError("Too many submissions, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   // A report is stored under the venue's canonical id through the shared
@@ -152,7 +152,7 @@ export async function POST(request: Request): Promise<Response> {
       route: "POST /api/visit-reports",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -178,7 +178,7 @@ export async function GET(request: Request): Promise<Response> {
         route: "GET /api/visit-reports",
         error: err instanceof Error ? err.message : String(err),
       });
-      return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
     }
   }
 
@@ -193,7 +193,7 @@ export async function GET(request: Request): Promise<Response> {
   // "nothing written" separate from "we could not check".
   const venueId = readString(params.get("venueId"));
   if (!venueId) {
-    return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
+    return publicApiError("Choose a place.", "INVALID_REQUEST", 400);
   }
   const result = await visitReportsStore().readForVenue(venueId);
   return jsonNoStore(result, { status: 200 });

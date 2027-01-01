@@ -43,7 +43,7 @@ export async function GET(request: Request): Promise<Response> {
   const key = `account-export:${caller}:${hashIp(clientIp(request))}`;
   if (await isLimited(caller, key, EXPORT_LIMIT)) {
     return publicApiError(
-      "Too many export requests, slow down.",
+      "Wait a moment, then try again.",
       "RATE_LIMITED",
       429,
       { retryable: true },
@@ -62,7 +62,7 @@ export async function GET(request: Request): Promise<Response> {
   const unavailable = unavailableExportLanes(document);
   if (unavailable.length > 0) {
     return publicApiError(
-      "Your data could not be prepared.",
+      "We couldn't get your data ready. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true, details: { lanes: unavailable } },

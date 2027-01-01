@@ -39,6 +39,6 @@ export async function GET(request: Request): Promise<Response> {
     const summary = await resolveTonightConditions({ point, now: new Date() });
     return jsonNoStore({ summary });
   } catch {
-    return publicApiErrorFromStatus("Tonight's conditions are unavailable.", 503);
+    return publicApiErrorFromStatus("We couldn't load tonight's weather. Try again.", 503);
   }
 }

@@ -36,7 +36,7 @@ export async function leagueDoor(request: Request, limit: LeagueLimit): Promise<
   }
   const key = `${limit.name}:${hashActor(access.actor.profileId)}`;
   if (await isLimited(key, key, limit.max, limit.windowMs)) {
-    return { ok: false, response: leagueError("Too many requests. Slow down.", "RATE_LIMITED", 429, true) };
+    return { ok: false, response: leagueError(limit.windowMs > 60_000 ? "Too many tries. Try again later." : "Wait a moment, then try again.", "RATE_LIMITED", 429, true) };
   }
   return { ok: true, viewer: { ...access.actor, authUserId: access.authUserId } };
 }
@@ -67,5 +67,5 @@ export const leagueNotFound = () => leagueError(LEAGUES_COPY.notFound, "NOT_FOUN
 export function leagueFailure(err: unknown, route: string): Response {
   if (err instanceof LeagueStoreError) return leagueError(LEAGUES_COPY.notOpen, "LEAGUES_NOT_OPEN", 503);
   log("error", "leagues.request_failed", { route, error: err instanceof Error ? err.message : String(err) });
-  return leagueError("Leagues are unavailable right now.", "LEAGUES_UNAVAILABLE", 503, true);
+  return leagueError("Leagues aren't working right now. Try again.", "LEAGUES_UNAVAILABLE", 503, true);
 }

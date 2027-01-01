@@ -114,7 +114,7 @@ export async function createSocialStory(actor: SocialPostActor, input: StoryInpu
   if (prior && prior.state !== "uploading") return readSocialStory(actor, prior.id);
   const venue = venueId ? await resolveSocialVenueId(venueId) : null;
   if (venue && !venue.ok) {
-    if (venue.unavailable) throw new Error("Venue search is unavailable.");
+    if (venue.unavailable) throw new Error("Pub search isn't working right now. Try again.");
     throw new StoryWriteError("Choose a pub from the search results.", "INVALID_VENUE");
   }
   const video = uploadId ? await prepareSocialStoryClip(actor, uploadId) : null;

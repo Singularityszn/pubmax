@@ -158,7 +158,7 @@ describe("tab-local private state across account events", () => {
     await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
     const ownerSignal = readProviderAccountSignal();
     const created = await memoryPlanStore.create({ title: "Our night", startTime: new Date().toISOString(), creatorName: "Host", stops: [{ venueId: "a", venueName: "Pub a", position: 0 }] });
-    if (!created.ok) throw new Error("Could not create the test Plan.");
+    if (!created.ok) throw new Error("Couldn't create the test Plan.");
     const id = created.plan.plan.id;
     const memberId = created.plan.crew[0]!.id;
     const authority = { kind: "plan" as const, token: created.memberToken };

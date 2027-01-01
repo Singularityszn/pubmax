@@ -28,10 +28,10 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 
 async function night(startTime = NOW.toISOString()) {
   const created = await memoryPlanStore.create({ title: "Our night", startTime, creatorName: "Host", stops: [{ venueId: "a", venueName: "Pub a", position: 0 }] });
-  if (!created.ok) throw new Error("Could not create the test plan.");
+  if (!created.ok) throw new Error("Couldn't create the test plan.");
   const id = created.plan.plan.id;
   const joined = await memoryPlanStore.join(id, "Guest", GUEST_JOIN);
-  if (!joined.ok) throw new Error("Could not join the test plan.");
+  if (!joined.ok) throw new Error("Couldn't join the test plan.");
   const guestId = joined.plan.crew.find((member) => member.name === "Guest")!.id;
   return { id, host: created.memberToken, guest: joined.memberToken, guestId };
 }
@@ -93,7 +93,7 @@ describe("live location through the private plan route", () => {
     const { id, guest } = await night();
     await PUT(request(id, guest, "PUT", FIX), context(id));
     const nameOnly = await memoryPlanStore.join(id, "Name only");
-    if (!nameOnly.ok) throw new Error("Could not create a name-only guest.");
+    if (!nameOnly.ok) throw new Error("Couldn't create a name-only guest.");
     const missing = "11111111-1111-4111-8111-111111111111";
     const stranger = await GET(request(id, "not-a-member"), context(id));
     const named = await GET(request(id, nameOnly.memberToken), context(id));
@@ -145,7 +145,7 @@ describe("live location through the private plan route", () => {
   it("lets a seat stop itself without permission to read other people's positions", async () => {
     const { id, host } = await night();
     const named = await memoryPlanStore.join(id, "Name only");
-    if (!named.ok) throw new Error("Could not create a name-only guest.");
+    if (!named.ok) throw new Error("Couldn't create a name-only guest.");
     await PUT(request(id, host, "PUT", FIX), context(id));
     expect((await GET(request(id, named.memberToken), context(id))).status).toBe(404);
     const stopped = await DELETE(request(id, named.memberToken, "DELETE"), context(id));
@@ -182,7 +182,7 @@ describe("live location through the private plan route", () => {
     expect(removeMemoryPlanInviteRsvpMember(id, guestId)).toBe(true);
     expect(await read(id, host)).toMatchObject({ people: [] });
     const rejoined = await memoryPlanStore.join(id, "Guest", GUEST_JOIN);
-    if (!rejoined.ok) throw new Error("Could not rejoin the test plan.");
+    if (!rejoined.ok) throw new Error("Couldn't rejoin the test plan.");
     expect(rejoined.plan.crew.find((member) => member.name === "Guest")?.id).toBe(guestId);
     expect((await PUT(request(id, rejoined.memberToken, "PUT", FIX), context(id))).status).toBe(409);
     expect(await read(id, host)).toMatchObject({ people: [] });

@@ -12,13 +12,13 @@ export async function GET(request: Request): Promise<Response> {
   const result = await listNightStoryInbox(ownerId);
   return result.ok
     ? jsonNoStore({ stories: result.value })
-    : publicApiError("The Story inbox is temporarily unavailable.", "STORY_INBOX_UNAVAILABLE", 503, { retryable: true });
+    : publicApiError("Something went wrong. Try again.", "STORY_INBOX_UNAVAILABLE", 503, { retryable: true });
 }
 
 export async function POST(request: Request): Promise<Response> {
   const limiterKey = `night-story-create:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   // Solo-operator emergency freeze (U15): creating a Night Story is a social write.

@@ -107,7 +107,7 @@ function photoError(error: unknown): Response {
       retryable: error.code === "STORAGE_UNAVAILABLE",
     });
   }
-  return publicApiError("Photo could not be processed.", "PROCESSING_FAILED", 400);
+  return publicApiError("We couldn't use that photo. Choose another.", "PROCESSING_FAILED", 400);
 }
 
 /** The multipart body a composer sends: one JSON part and one file. */
@@ -242,7 +242,7 @@ export async function GET(request: Request, { params }: Ctx): Promise<Response> 
 export async function POST(request: Request, { params }: Ctx): Promise<Response> {
   const { id } = await params;
   const addressKey = `message-thread-ip:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   const contentType = (request.headers.get("Content-Type") ?? "").toLowerCase();
   const multipart = contentType.startsWith("multipart/form-data");
 
@@ -299,7 +299,7 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
     // once the participation read has answered, so a failed read writes nothing.
     const reportKey = `msg-report:${handle}:${hashIp(clientIp(request))}`;
     if (await isLimited(reportKey, reportKey, SEND_LIMIT, SEND_WINDOW_MS)) {
-      return publicApiError("Too many reports, slow down.", "RATE_LIMITED", 429, {
+      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
         retryable: true,
       });
     }
@@ -326,7 +326,7 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
 
   const key = `msg-send:${handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, SEND_LIMIT, SEND_WINDOW_MS)) {
-    return publicApiError("Too many messages, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -460,7 +460,7 @@ async function voteOnPoll(request: Request, input: ThreadActionInput): Promise<R
   if (!messageId) return publicApiError("Missing message id.", "INVALID_REQUEST", 400);
   const key = `msg-vote:${handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, VOTE_LIMIT, VOTE_WINDOW_MS)) {
-    return publicApiError("Too many taps, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -479,14 +479,14 @@ async function leaveGroup(request: Request, input: ThreadActionInput): Promise<R
   const { conversationId, handle, store } = input;
   const key = `msg-leave:${handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, SEND_LIMIT, SEND_WINDOW_MS)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
   const outcome = await store.leaveGroupConversation(conversationId, handle);
   if (outcome === "left") return jsonNoStore({ left: true, line: GROUP_LEFT_LINE });
   if (outcome === "unavailable") {
-    return publicApiError("Couldn't leave that group just now.", "UNAVAILABLE", 503, {
+    return publicApiError("We couldn't take you out of that group. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -505,7 +505,7 @@ async function unsendMessage(request: Request, input: ThreadActionInput): Promis
   if (!messageId) return publicApiError("Missing message id.", "INVALID_REQUEST", 400);
   const key = `msg-unsend:${handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, SEND_LIMIT, SEND_WINDOW_MS)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -539,7 +539,7 @@ async function deleteChat(request: Request, input: ThreadActionInput): Promise<R
   const { conversationId, handle, store, body } = input;
   const key = `msg-delete:${handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, SEND_LIMIT, SEND_WINDOW_MS)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -603,7 +603,7 @@ async function sendPhoto(
       failClosed: true,
     })
   ) {
-    return publicApiError("Too many photos, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("You can't add a photo right now. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -663,7 +663,7 @@ async function sendPhoto(
       route: "POST /api/messages/[id]",
       error: error instanceof Error ? error.message : String(error),
     });
-    return publicApiError("Storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }

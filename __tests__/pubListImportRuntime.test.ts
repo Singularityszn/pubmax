@@ -180,7 +180,7 @@ describe("pub list import with runtime venue data", () => {
     const { importPubList } = await import("@/lib/pubListImport.server");
 
     await expect(importPubList({ text: "The Harp\nThe Blue Bell" }))
-      .rejects.toThrow("The pub catalogue is unavailable. Try again.");
+      .rejects.toThrow("We couldn't load the pub list. Try again.");
     expect((await importPubList({ text: "The Harp\nThe Blue Bell" })).items[0])
       .toMatchObject({ state: "matched", venue: { id: "venue-harp", layer: "curated" } });
   });

@@ -689,7 +689,7 @@ describe("POST /api/plans/generate", () => {
     expect(response.status).toBe(422);
     const body = await response.json();
     expect(body).toMatchObject({ code: "MEAL_CONSTRAINTS_UNSUPPORTED" });
-    expect(body.error).toMatch(/meal.*dietary.*calorie/i);
+    expect(body.error).toMatch(/meal prices, diets or calories/i);
     expect(body).not.toHaveProperty("stops");
   });
 
@@ -738,7 +738,7 @@ describe("POST /api/plans/generate", () => {
     expect(response.status).toBe(422);
     const body = await response.json();
     expect(body).toMatchObject({ code: "MEAL_CONSTRAINTS_UNSUPPORTED" });
-    expect(body.error).toMatch(/meal.*dietary.*calorie/i);
+    expect(body.error).toMatch(/meal prices, diets or calories/i);
     expect(body).not.toHaveProperty("stops");
   });
 
@@ -1214,7 +1214,7 @@ describe("POST /api/plans/generate", () => {
     expect(response.status).toBe(503);
     expect(response.headers.get("retry-after")).toBe("60");
     expect(await response.json()).toEqual({
-      error: "Plan saving is temporarily unavailable. Try again.",
+      error: "Plans aren't working right now. Try again.",
       code: "PLAN_SIGNING_UNAVAILABLE",
       retryable: true,
     });
@@ -1332,7 +1332,7 @@ describe("POST /api/plans/generate", () => {
 
     expect(limited.status).toBe(429);
     expect(await limited.json()).toEqual({
-      error: "Too many requests.",
+      error: "Wait a moment, then try again.",
       code: "RATE_LIMITED",
       retryable: true,
     });
