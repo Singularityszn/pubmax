@@ -1021,7 +1021,7 @@ export default function MessageThread({
 
   function renderThreadWith(): React.JSX.Element {
     if (isGroup) {
-      const current = sameThreadReadKey(deletionRead?.key ?? null, conversationId, accountRevision) && !failedRead;
+      const current = sameThreadReadKey(deletionRead?.key ?? null, conversationId, accountRevision);
       return (
         <GroupChatHome key={`${accountRevision}:${conversationId}:${current}`} title={threadName ?? "Group"} viewer={handle}
           controls={{ render: renderAttachment, attachPoll: composerBusy || pending || picking
