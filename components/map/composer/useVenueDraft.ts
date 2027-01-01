@@ -7,6 +7,7 @@ import {
   isEmptyPintDropDraft,
   readPintDropDraft,
   readLastLoggedDrink,
+  readLoggedDrink,
   takePintDropSignInHandoff,
   writeLastLoggedDrink,
   seededPintDropDraftForm,
@@ -25,6 +26,7 @@ import { markPubmaxTiming } from "@/lib/performanceMarks";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { noteTypedWork } from "@/lib/tabNotes";
 import { pintDropBeerFromSearch, pintDropServingFromSearch, type PintDropServing } from "@/lib/pintDropServing";
+import { DEFAULT_DRINK_MEASURE } from "@/lib/drinkMeasure";
 import type { PintDropRating } from "@/lib/pintDropRating";
 import { dropLogParamFromUrl } from "@/components/map/pubmap/mapSessionSupport";
 import type { PintDropsState } from "@/components/map/usePintDrops";
@@ -89,7 +91,6 @@ export function useVenueDraft({
     }
     return live;
   });
-  const seededDrink = useRef<string | null>(null);
   const seededServing = useRef<PintDropServing | null>(null);
   // Each form that this hook filled, with the draft it came from. An edit makes a new form, even one with the same values.
   const untouched = useRef(new WeakMap<PintDropDraftForm, PintDropDraft | null>());
@@ -126,9 +127,9 @@ export function useVenueDraft({
       const price = priceSeed ?? held?.price ?? null;
       linkSeed.current = { venueId, price, serving, beerReport: namedReport };
       const lastDrink = draft || serving ? null : readLastLoggedDrink(safeLocalStorage(), ownedAccount);
-      seededDrink.current = lastDrink;
-      seededServing.current = draft ? null : serving;
-      const seeded = seededPintDropDraftForm(draft?.form ?? null, price, lastDrink, serving);
+      const servingSeed = serving ?? lastDrink;
+      seededServing.current = draft ? null : servingSeed;
+      const seeded = seededPintDropDraftForm(draft?.form ?? null, price, servingSeed);
       if (seeded) untouched.current.set(seeded, draft);
       edited.current = false;
       if (draft) {
@@ -148,18 +149,18 @@ export function useVenueDraft({
       if (requestedBeer && !params.has("contribute")) dropLogParamFromUrl();
       if (!draft && !serving && !lastDrink && ownedAccount) {
         const accountRevision = readProviderAccountRevision();
-        const expectedDrink = seeded?.drink ?? "";
+        const expected = seeded ?? { drink: "", measure: DEFAULT_DRINK_MEASURE };
         void authedActionFetch("/api/pint-drops?ownLatestDrink=1", {}, { requiresIdentity: true })
           .then((response) => response.ok ? response.json() : null)
           .then((data: { latestDrink?: unknown } | null) => {
             if (!active || accountRevision !== readProviderAccountRevision() || deviceAccountOwner(safeLocalStorage()) !== ownedAccount) return;
-            const drink = typeof data?.latestDrink === "string" ? data.latestDrink.trim() : "";
+            const drink = readLoggedDrink(data?.latestDrink);
             if (!drink || readLastLoggedDrink(safeLocalStorage(), ownedAccount)) return;
             writeLastLoggedDrink(safeLocalStorage(), ownedAccount, drink);
             setDropForm((current) => {
-              if (current.drink !== expectedDrink || savedInForm.current) return current;
-              seededDrink.current = drink;
-              const next = { ...current, drink };
+              if (current.drink !== expected.drink || current.measure !== expected.measure || savedInForm.current) return current;
+              seededServing.current = drink;
+              const next = { ...current, ...drink };
               if (untouched.current.has(current)) untouched.current.set(next, null);
               return next;
             });
@@ -193,9 +194,8 @@ export function useVenueDraft({
     const unchangedServing = serving && draft.form.drink === serving.drink
       && draft.form.measure === serving.measure && draft.form.measureLabel === serving.measureLabel;
     const withoutSeed = { ...draft, form: { ...draft.form, drink: "" } };
-    const uneditedSeed = unchangedServing || (seededDrink.current !== null && draft.form.drink === seededDrink.current);
     writePintDropDraft(safeSessionStorage(), venueId,
-      uneditedSeed && isEmptyPintDropDraft(withoutSeed) ? withoutSeed : draft);
+      unchangedServing && isEmptyPintDropDraft(withoutSeed) ? withoutSeed : draft);
 
   }, [revision, venueId, draftReadyVenueId, dropForm, transientVoiceNoteBaseline, visibility, vibeTags, rating]);
 
