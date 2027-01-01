@@ -2642,8 +2642,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       onRetry={namedBeer?.status === "degraded" ? namedBeer.retry : undefined} banded={activeLensPrices === null}
       onSelectVenue={selectVenueFromSearch} onCompare={searchedBrand ? compareSearchedBeer : undefined} /> : null,
     priceAnswer: {
-      loading: searchView.pricesLoading, ready: !localPriceSearch && Boolean(searchView.priceRows?.length),
-      compare: searchedBrand ? compareSearchedBeer : undefined,
+      loading: searchView.pricesLoading || Boolean(localPints && localBeer.waiting),
+      ...(localPriceSearch ? { ready: Boolean(localPints && localBeer.prices?.size) }
+        : { ready: Boolean(searchView.priceRows?.length), compare: searchedBrand ? compareSearchedBeer : undefined }),
     },
     onSelectUkBasePub: selectUkBasePubFromSearch,
     onSelectPlace: selectPlaceFromSearch,

@@ -161,7 +161,7 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
     (entry: FlatItem | undefined) => {
       if (!querySettled) return;
       if (!entry) {
-        if (priceResults && priceAnswer?.ready) {
+        if (priceAnswer?.ready) {
           closeToolbarPanel();
           (priceAnswer.compare ?? onClose)?.();
           return;
@@ -218,13 +218,13 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
         closeToolbarPanel();
       }
     },
-    [closeToolbarPanel, leaveMap, onClose, priceAnswer, priceResults, onFlyToArea, onQueryChange, onSelectCity, onSelectPlace, onSelectUkBasePub, onSelectVenue, querySettled, trimmed],
+    [closeToolbarPanel, leaveMap, onClose, priceAnswer, onFlyToArea, onQueryChange, onSelectCity, onSelectPlace, onSelectUkBasePub, onSelectVenue, querySettled, trimmed],
   );
 
   const { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter } = useMapSearchKeyboard({
     query, querySettled, items, itemKey, activate, mode, setToolbarFocused, onClose, pendingEnter,
     searchIndexLoading: searchIndexLoading || Boolean(priceAnswer?.loading),
-    defaultItem: enterTarget(trimmed, options, venues, priceResults ? cityId : null),
+    defaultItem: enterTarget(trimmed, options, venues, priceAnswer?.ready ? cityId : null),
   });
 
   // Typing invalidates the highlight — reset it in the change handler (an event,

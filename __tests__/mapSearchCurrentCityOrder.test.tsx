@@ -331,7 +331,7 @@ describe("Map search current-city priority", () => {
     const here = pub("venue-here", "The Corona", "london");
     const compare = vi.fn();
     const onSelectVenue = vi.fn();
-    const enter = async (query: string, venues: typeof here[], loading = false) => {
+    const enter = async (query: string, venues: typeof here[], loading = false, ready = true) => {
       act(() => root?.unmount());
       container?.remove();
       vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({ cities: SEARCH_INDEX.cities, venues });
@@ -340,7 +340,7 @@ describe("Map search current-city priority", () => {
         root!.render(createElement(MapSearchSuggest, {
           id: "map-search", mode: "overlay", cityId: "london", query, onQueryChange: vi.fn(), venues: [], localities: [],
           userLocation: null, mapCenter: [-0.1, 51.5], placeholder: "Search", onSelectVenue, onFlyToArea: vi.fn(),
-          priceResults: "Cheapest", priceAnswer: { loading: waiting, ready: !waiting, compare },
+          priceResults: "Cheapest", priceAnswer: { loading: waiting, ready: ready && !waiting, compare },
         }));
       });
       root = createRoot(container);
@@ -361,6 +361,10 @@ describe("Map search current-city priority", () => {
     expect(onSelectVenue).toHaveBeenCalledExactlyOnceWith("venue-here", "london");
     compare.mockClear();
     await enter("guinness", [bar], true);
+    expect(compare).toHaveBeenCalledTimes(1);
+    // No prices for the beer: the names are the only answer.
+    await enter("guinness", [bar], false, false);
+    expect(onSelectVenue).toHaveBeenLastCalledWith("venue-bri-bar", "manchester");
     expect(compare).toHaveBeenCalledTimes(1);
   });
 
