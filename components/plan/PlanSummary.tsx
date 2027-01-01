@@ -21,8 +21,7 @@ import RoundStarter from "@/components/round/RoundStarter";
 import { planViewModel } from "@/components/plan/planPresentation";
 import { anchorConflictMessage, routeStopsFromGenerated } from "@/components/plan/PlanComposer";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
-import { invalidatePlanMember } from "@/lib/planMemberRead";
-import { readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { announcePlanRouteChanged, readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { eventTimings } from "@/lib/planEventSchedule";
 import { planStopsAhead } from "@/lib/planStopsAhead";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
@@ -613,7 +612,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         return;
       }
       adoptCanonical(canonical);
-      invalidatePlanMember(planId);
+      announcePlanRouteChanged(planId);
       closeEditor();
       announce(ROUTE_SAVED_LINE);
     } catch (caught) {
@@ -723,7 +722,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
               {loadingPreview ? "Finding alternatives…" : editing ? "Editing" : isHost ? "Edit route" : "Propose swap"}
             </button>
           ) : null}
-          {!finished && isHost ? <PlanEditModal planId={planId} lockedFirstVenueId={state.plan.anchorVenueId} onSaved={(next) => { adoptCanonical(next); invalidatePlanMember(planId); }} /> : null}
+          {!finished && isHost ? <PlanEditModal planId={planId} lockedFirstVenueId={state.plan.anchorVenueId} onSaved={(next) => { adoptCanonical(next); announcePlanRouteChanged(planId); }} /> : null}
           {canSkipFirst && !editing && !pending ? (
             <button type="button" className="planSummary__edit" onClick={skipFirstStop} disabled={loadingPreview || saving || refreshingRoute}>
               Skip to stop 2
