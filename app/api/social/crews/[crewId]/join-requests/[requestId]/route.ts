@@ -1,48 +1,21 @@
-import {
-  isSocialCrewId,
-  socialCrewActor,
-  socialCrewBody,
-  socialCrewExactKeys,
-  socialCrewIdempotencyKey,
-  socialCrewInvalidResponse,
-  socialCrewMutation,
-  socialCrewNotFoundResponse,
-} from "@/lib/socialCrewHttp";
 import { crewJoinAcceptedNotice, deferCrewJoinNotice } from "@/lib/crewJoinNotice.server";
+import { crewMembershipWrite } from "@/lib/crewMembershipWrite.server";
 import { siteOrigin } from "@/lib/siteUrl";
-import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
+import { socialCrewExactKeys, socialCrewInvalidResponse, socialCrewMutation } from "@/lib/socialCrewHttp";
 import { createSocialCrewStore } from "@/lib/socialCrewStore";
 
 const store = createSocialCrewStore();
 
-export async function PATCH(request: Request, context: RouteContext<"/api/social/crews/[crewId]/join-requests/[requestId]">): Promise<Response> {
-  const access = await requireVerifiedSocialActor(request);
-  const authority = await socialCrewActor(access, true);
-  if (!authority.ok) return authority.response;
-
-  const idempotencyKey = socialCrewIdempotencyKey(request);
-  if (!idempotencyKey) return socialCrewInvalidResponse();
-  const { crewId, requestId } = await context.params;
-  if (!isSocialCrewId(crewId) || !isSocialCrewId(requestId)) {
-    return socialCrewNotFoundResponse();
-  }
-  const input = await socialCrewBody(request);
-  if (!input.ok) return input.response;
-  if (!socialCrewExactKeys(input.body, ["decision"]) ||
-    (input.body.decision !== "accept" && input.body.decision !== "decline")) {
+export const PATCH = crewMembershipWrite(["crewId", "requestId"], "json", ({
+  actor, body, params: { crewId, requestId }, idempotencyKey,
+}, request) => {
+  const { decision } = body;
+  if (!socialCrewExactKeys(body, ["decision"]) || (decision !== "accept" && decision !== "decline")) {
     return socialCrewInvalidResponse();
   }
-
-  const actor = authority.actor;
   return socialCrewMutation(async () => {
-    const result = await store.decideJoin(actor, {
-      crewId,
-      requestId,
-      decision: input.body.decision as "accept" | "decline",
-      idempotencyKey,
-    });
-    // P0 item 3: a new acceptance tells the guest. A decline or a replay tells nobody.
-    const memberId = result.memberId;
+    const result = await store.decideJoin(actor, { crewId, requestId, decision, idempotencyKey });
+    const { memberId } = result;
     if (result.code === "accepted" && memberId) {
       deferCrewJoinNotice(
         () => crewJoinAcceptedNotice(() => store.read(crewId, actor), actor, crewId, memberId, requestId),
@@ -51,4 +24,4 @@ export async function PATCH(request: Request, context: RouteContext<"/api/social
     }
     return result;
   });
-}
+});
