@@ -31,6 +31,14 @@ const teaPots: readonly PrintedMeasure[] = [
 ];
 
 export const additionalServingMenus: readonly [string, DatedMenu][] = [
+  ["https://theblueboar.co.uk/menu", {
+    venue: "venue-uk-w251684718", observedAt: "2026-12-31T14:05:52.645Z",
+    scope: "named-servings",
+    measures: [
+      ["wine", "50ml", "Harveys Solera Sherry"], ["wine", "50ml", "Cockburn's Port"],
+      ["wine", "50ml", "Pajzos Tokaji Aszú 2017"],
+    ],
+  }],
   ["https://www.newpinchellaston.co.uk/food-drink", {
     venue: "venue-uk-n651003948", observedAt: "2026-12-03T01:42:00.925Z",
     scope: "named-servings",

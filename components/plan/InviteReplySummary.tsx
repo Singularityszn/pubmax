@@ -17,7 +17,8 @@ export function repliesLine({ going, maybe }: PlanInviteRsvpSummary["counts"]): 
   return [going ? `${going} going` : "", maybe ? `${maybe} maybe` : ""].filter(Boolean).join(", ");
 }
 
-export default function InviteReplySummary({ rsvp, isHost, removingId, removeGuest, retry, retrying }: {
+export default function InviteReplySummary({ host, rsvp, isHost, removingId, removeGuest, retry, retrying }: {
+  host: string | null;
   rsvp: PlanInviteRsvpSummary | null;
   isHost: boolean;
   removingId: string | null;
@@ -25,21 +26,32 @@ export default function InviteReplySummary({ rsvp, isHost, removingId, removeGue
   retry: () => void;
   retrying: boolean;
 }) {
+  const hosting = host ? <span>{host} is hosting</span> : null;
+  const hostOnly = hosting ? <p className="invite__host"><InviteFace order="host" />{hosting}</p> : null;
   if (!rsvp) return (
-    <div className="inviteRsvp__error">
-      <p role="status">We couldn’t load the replies.</p>
-      <Button type="button" variant="ghost" onClick={retry} disabled={retrying} aria-busy={retrying}>{retrying ? "Trying again…" : "Try again"}</Button>
-    </div>
+    <>
+      {hostOnly}
+      <div className="inviteRsvp__error">
+        <p role="status">We couldn’t load the replies.</p>
+        <Button type="button" variant="ghost" onClick={retry} disabled={retrying} aria-busy={retrying}>{retrying ? "Trying again…" : "Try again"}</Button>
+      </div>
+    </>
   );
-  if (rsvp.counts.going + rsvp.counts.maybe === 0) return null;
+  if (rsvp.counts.going + rsvp.counts.maybe === 0) return hostOnly;
   // Newest first, so counting from the end keeps a face with its guest as others reply.
   const people = rsvp.guests.map((guest, index) => ({ ...guest, order: rsvp.guests.length - 1 - index }));
 
   return (
     <details className="invite__more inviteRsvp__who">
       <summary>
-        <span className="invite__faces">{people.slice(0, 4).map((guest) => <InviteFace key={guest.id} order={guest.order} />)}</span>
-        <span className="inviteRsvp__summary">{repliesLine(rsvp.counts)}</span>
+        <span className="invite__faces">
+          {host ? <InviteFace order="host" /> : null}
+          {people.slice(0, host ? 3 : 4).map((guest) => <InviteFace key={guest.id} order={guest.order} />)}
+        </span>
+        <span className="inviteRsvp__people">
+          {hosting}
+          <span className="inviteRsvp__summary">{repliesLine(rsvp.counts)}</span>
+        </span>
         <ChevronDown size={ICON_SIZE.inline} aria-hidden="true" />
       </summary>
       <ul className="inviteRsvp__guests">

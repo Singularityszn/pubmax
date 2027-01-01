@@ -66,7 +66,7 @@ export async function GET(request: Request): Promise<Response> {
       route: "GET /api/step-out-nudge",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -74,7 +74,7 @@ export async function GET(request: Request): Promise<Response> {
 
 export async function POST(request: Request): Promise<Response> {
   const addressKey = `step-out-nudge-admission:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown> | null;
   try { body = await boundedJson(request) as Record<string, unknown> | null; }
   catch (error) {
@@ -91,7 +91,7 @@ export async function POST(request: Request): Promise<Response> {
   const ipHash = hashIp(clientIp(request));
   const key = `step-out-nudge:${owner.contributor.actor}:${ipHash}`;
   if (await isLimited(key, key, undefined, MUTATE_WINDOW_MS)) {
-    return publicApiError("Too many submissions, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -109,7 +109,7 @@ export async function POST(request: Request): Promise<Response> {
     const token = typeof body.token === "string" ? body.token.trim() : "";
     if (!token || !decodeWebPushSubscription(token)) {
       return publicApiError(
-        "Turn on web push on this device before opting in.",
+        "Turn on notifications on this device first.",
         "INVALID_REQUEST",
         400,
       );
@@ -129,7 +129,7 @@ export async function POST(request: Request): Promise<Response> {
       route: "POST /api/step-out-nudge",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -142,7 +142,7 @@ export async function DELETE(request: Request): Promise<Response> {
   const ipHash = hashIp(clientIp(request));
   const key = `step-out-nudge:delete:${owner.contributor.actor}:${ipHash}`;
   if (await isLimited(key, key, undefined, MUTATE_WINDOW_MS)) {
-    return publicApiError("Too many submissions, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -155,7 +155,7 @@ export async function DELETE(request: Request): Promise<Response> {
       route: "DELETE /api/step-out-nudge",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }

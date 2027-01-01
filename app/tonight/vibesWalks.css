@@ -1,5 +1,5 @@
-.vibesWalks { display: grid; gap: var(--space-3); }
-.vibesNightsList + .vibesWalks, .vibesNightsHold + .vibesWalks { margin-top: var(--space-4); }
+.vibesWalks { grid-column: 1 / -1; display: grid; gap: var(--space-3); margin-top: var(--space-6); }
+[data-vibes-away] ~ .vibesNights[data-opening] ~ .vibesWalks { display: none; }
 .vibesWalkTabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(6em, 1fr)); gap: var(--space-2); }
 .vibesWalkTabs > * { justify-content: center; }
 .vibesWalk { display: none; gap: var(--space-2); }
@@ -29,22 +29,10 @@
 .vibesWalkPub > * { display: block; }
 .vibesWalkPub > span { margin-top: var(--space-1); color: var(--ink-soft); font-size: var(--text-sm); }
 .vibesWalkActions { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
-.vibesOwnPlan { display: grid; justify-items: center; gap: var(--space-2); margin-top: var(--space-3); }
-.vibesOwnPlan .vibesSignIn { min-height: 1lh; margin: 0; color: var(--ink-soft); font-size: var(--text-sm); text-align: center; }
-/* A Plan's name can be one long word. Under the centred sign-in line this line is centred too. */
-.vibesGuestPlans { overflow-wrap: anywhere; }
-.vibesOwnPlan + .vibesGuestPlans { text-align: center; }
-/* The adjacent script only affects this server-rendered walk until the session answers. */
-.vibesNights[data-early] > .vibesNightsHold { display: none; }
-.vibesNights[data-early] > .vibesWalks { margin-top: 0; }
-[data-vibes-hold="in"] ~ .vibesNights[data-early] .vibesSignIn { display: none; }
-:is([data-vibes-hold="nights"], [data-vibes-hold="wait"]) ~ .vibesNights[data-early] > .vibesSectionHead { min-height: var(--control-height); }
-:is([data-vibes-hold="nights"], [data-vibes-hold="wait"]) ~ .vibesNights[data-early] > .vibesNightsHold { display: block; height: var(--vibes-nights-hold, auto); overflow: hidden; }
-[data-vibes-hold="nights"] ~ .vibesNights[data-early] > .vibesWalks { margin-top: var(--space-4); }
-.vibesLayout:not(:has(> [data-vibes-hold="nights"])) .vibesWalkHeld,
-[data-vibes-hold="nights"] ~ .vibesNights[data-early] > .vibesWalks .vibesWalkLead { display: none; }
-:is([data-vibes-hold="nights"], [data-vibes-hold="wait"]) ~ .vibesNights[data-early] > .vibesOwnPlan,
-[data-vibes-hold="wait"] ~ .vibesNights[data-early] > .vibesWalks { display: none; }
+.vibesLayout > :is(.vibesNote, .vibesSignIn, .vibesGuestPlans) { grid-column: 1 / -1; }
+.vibesSignIn, .vibesGuestPlans { margin-top: var(--space-3); text-align: center; overflow-wrap: anywhere; }
+.vibesSignIn { color: var(--muted); font-size: var(--text-sm); }
+.vibesSignIn a { text-decoration: underline; text-underline-offset: var(--space-1); }
 
 @media (min-width: 768px) {
   .vibesWalkTabs { grid-template-columns: repeat(3, max-content); }

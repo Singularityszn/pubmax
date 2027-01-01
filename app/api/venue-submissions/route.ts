@@ -60,13 +60,13 @@ const JSON_BODY_MAX_BYTES = 32 * 1024;
 const SUBMISSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function storeUnavailable(): Response {
-  return publicApiError("Storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+  return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
     retryable: true,
   });
 }
 
-function rateLimited(): Response {
-  return publicApiError("Too many submissions, slow down.", "RATE_LIMITED", 429, { retryable: true });
+function rateLimited(message = "Wait a moment, then try again."): Response {
+  return publicApiError(message, "RATE_LIMITED", 429, { retryable: true });
 }
 
 async function parseJson(request: Request): Promise<Record<string, unknown> | null> {
@@ -102,7 +102,7 @@ function fileError(error: unknown): Response {
       retryable: error.code === "STORAGE_UNAVAILABLE",
     });
   }
-  return publicApiError("That file could not be read. Choose another.", "PROCESSING_FAILED", 400);
+  return publicApiError("We couldn't read that file. Choose another.", "PROCESSING_FAILED", 400);
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -118,7 +118,7 @@ export async function GET(request: Request): Promise<Response> {
 
 async function attachFile(request: Request, ownerUserId: string, actor: string): Promise<Response> {
   const key = `venue-submission-file:${actor}`;
-  if (await isLimited(key, key, UPLOAD_LIMIT, HOUR_MS)) return rateLimited();
+  if (await isLimited(key, key, UPLOAD_LIMIT, HOUR_MS)) return rateLimited("Too many tries. Try again later.");
 
   const upload = await parseUpload(request);
   if (!upload) return publicApiError("Send one menu file at a time.", "MALFORMED_REQUEST", 400);
@@ -194,7 +194,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!body) return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
 
   const createKey = `venue-submission-create:${owner.actor}`;
-  if (await isLimited(createKey, createKey, CREATE_LIMIT, HOUR_MS)) return rateLimited();
+  if (await isLimited(createKey, createKey, CREATE_LIMIT, HOUR_MS)) return rateLimited("Too many tries. Try again later.");
 
   const result = validateVenueSubmission(owner.accountId, body);
   if (!result.ok) {

@@ -28,7 +28,7 @@ async function handlePost(request: Request): Promise<Response> {
   try {
     const limiterKey = `ask:${hashIp(clientIp(request))}`;
     if (await isLimited(limiterKey, limiterKey, RATE_LIMIT, RATE_WINDOW_MS, { failClosed: true })) {
-      return publicApiError("Too many asks, slow down.", "RATE_LIMITED", 429, { retryable: true });
+      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
     }
     let body: unknown;
     try {
@@ -65,6 +65,6 @@ async function handlePost(request: Request): Promise<Response> {
     return jsonNoStore(answer);
   } catch (error) {
     console.error("ask.unexpected_error", error);
-    return publicApiError("Couldn't answer that right now.", "ASK_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't answer that. Try again.", "ASK_UNAVAILABLE", 503, { retryable: true });
   }
 }

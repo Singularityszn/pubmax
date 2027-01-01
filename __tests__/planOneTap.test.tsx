@@ -123,12 +123,11 @@ describe("the tap on the empty page", () => {
 
   it.each(["click", "Enter"])("carries all chosen options onto the starter with %s", async (method) => {
     const { onSubmit } = await mount(STARTER);
-    const four = [...host!.querySelectorAll<HTMLButtonElement>("[aria-label='Number of stops'] button")]
-      .find((choice) => choice.textContent === "4")!;
-    await act(async () => four.click());
+    const add = host!.querySelector<HTMLButtonElement>('[aria-label="Add a stop"]')!;
+    await act(async () => add.click());
     await act(async () => {
-      host!.querySelector<HTMLButtonElement>(".planDescribeFirst__budget button")!.click();
-      host!.querySelector<HTMLButtonElement>(".planDescribeFirst__dry button")!.click();
+      host!.querySelector<HTMLButtonElement>('[aria-describedby="plan-describe-first-budget-note"]')!.click();
+      host!.querySelector<HTMLButtonElement>('[aria-describedby="plan-describe-first-dry-note"]')!.click();
     });
     await activate(method);
 

@@ -117,7 +117,7 @@ function guestPlanHost(request: Request): PlanSaveHost {
       if (!saved) return response;
       // A replay hands out the Plan and its seat again. Once an account took the Plan, this browser's id no longer earns that.
       const free = body?.created === true || await hasNoOwner(String(body?.plan?.plan?.id)).catch(() => null);
-      if (free === null) return publicApiError("Could not create the Plan.", "PLAN_CREATE_UNAVAILABLE", 503, { retryable: true });
+      if (free === null) return publicApiError("We couldn't create the plan. Try again.", "PLAN_CREATE_UNAVAILABLE", 503, { retryable: true });
       return free ? browser.remember(response) : planSignInRequiredResponse();
     },
   };

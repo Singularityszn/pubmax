@@ -4,7 +4,7 @@ import { ukPlaceMapUrl, type UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ICON_SIZE } from "@/lib/iconScale";
-import { ArrowRight, ChevronDown, ChevronRight, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import OpenCrawlTagFilter from "@/components/social/OpenCrawlTagFilter";
 import { matchesOpenCrawlTag, OPEN_CRAWL_TAGS, OPEN_CRAWL_TAG_LABELS, type OpenCrawlTag } from "@/lib/openCrawlTags";
@@ -44,7 +44,7 @@ import OfferFinder from "./LazyOfferFinder";
 import PubDayFacts, { usePubTonightEvents } from "./PubDayFacts";
 import TonightDestinationPicker from "./TonightDestinationPicker";
 import { useVibesNights } from "./useVibesNights";
-import VibesPoster from "@/components/plan/VibesPoster";
+import { VibesPhotos, type PubPhotos } from "./VibesCover";
 import type { VibesWalk } from "@/lib/vibesWalks";
 import VibesWalks from "./VibesWalks";
 import VibesNightRow from "./VibesNightRow";
@@ -55,6 +55,9 @@ import "./vibes.css";
 export type InitialVibesListings = { hostEnabled?: boolean; whatsOn: LoadWhatsOnResult | null; out: TonightOutAnswer; renderedAt: number };
 const LABELS = { deal: "Offers", crawls: "Pub crawls", quiz: "Pub quiz", music: "Live music", sport: "Sport", christmas: "Christmas", event: "Events" };
 type Category = keyof typeof LABELS;
+const PICTURES: Record<Category, string> = {
+  deal: "🏷️", crawls: "🚶", quiz: "📝", music: "🎶", sport: "⚽", christmas: "🎄", event: "📅",
+};
 const PICKS_SHOWN = 12;
 // Reserve only the visible part of a cold finder, including when it resolves empty or fails.
 function holdOfferSpace(slot: HTMLDivElement | null) {
@@ -154,27 +157,36 @@ function hasLocalCrawls(picks: LocatedTonightPick[], wholeCity: boolean): boolea
   return picks.some((pick) => pick.crawl && pick.distanceKm === null) ? null : false;
 }
 
-function FirstNight({ destination, signedOut, underWalk, held = false }: { destination: TonightDestination | null; signedOut: boolean; underWalk: boolean; held?: boolean }) {
-  const signIn = signedOut ? <>Got an invite? <Link<string> href={signInHref(destination)} prefetch={false}>Sign in</Link> to see your nights.</> : null;
-  // Under a walk the sign-in line keeps its room while the session answers, so nothing moves when it does.
-  if (underWalk) return <div className="vibesOwnPlan">
-    <Button asChild variant="secondary"><PendingLink href={planHref(destination)}><Plus size={16} aria-hidden="true" /> Plan a night</PendingLink></Button>
-    {signIn || held ? <p className="vibesSignIn">{signIn}</p> : null}
-  </div>;
-  const area = destination && (typeof destination === "string" || destination.kind !== "near-me") ? destinationName(destination) : null;
-  return (
-    <div className="vibesFirstNight">
-      <VibesPoster caption="PUB NIGHT" />
-      <div className="vibesFirstBody">
-        <h3>Plan a night</h3>
-        <p>{area ? `Pick pubs in ${area}` : "Pick the pubs"}, then send your friends one link.</p>
-        <Button asChild size="large" shape="pill" className="vibesPlanCard" data-primary-action="">
-          <PendingLink href={planHref(destination)}>{placeSearch(destination) ? "Choose pubs on the map" : "Start"} <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" /></PendingLink>
-        </Button>
-        {signIn ? <p className="vibesSignIn">{signIn}</p> : null}
-      </div>
+function NightActions({ destination, hostEnabled, nightsHref, menuId = "vibes-more", menu }: {
+  destination: TonightDestination | null; hostEnabled?: boolean; nightsHref?: Route; menuId?: string;
+  menu: [boolean, (open: boolean) => void];
+}) {
+  const [open, setOpen] = menu;
+  const more = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (open && document.activeElement === document.body) more.current?.focus({ preventScroll: true });
+  }, [open]);
+  return <div className="vibesActions" onKeyDown={(event) => {
+    if (open && event.key === "Escape") {
+      setOpen(false);
+      more.current?.focus();
+    }
+  }}>
+    <div className="vibesButtons">
+      <Button asChild shape="pill" className="vibesPlanCard" data-primary-action="">
+        <PendingLink href={planHref(destination)}>Plan a night</PendingLink>
+      </Button>
+      <Button ref={more} variant="ghost" aria-controls={menuId} aria-expanded={open} onClick={() => setOpen(!open)}>
+        More <ChevronDown size={ICON_SIZE.inline} aria-hidden="true" />
+      </Button>
     </div>
-  );
+    <div id={menuId} className="vibesMore" hidden={!open}>
+      {nightsHref ? <Link<string> href={nightsHref} prefetch={false}>Your nights</Link> : null}
+      {hostEnabled ? <Link href="/tonight?gather=all" prefetch={false}>Host or join an event</Link> : null}
+      <Link href="/tonight?import=1" prefetch={false}>Add an event link</Link>
+      {open ? <TonightDestinationPicker destination={destination} /> : null}
+    </div>
+  </div>;
 }
 
 function viewerNights(read: ReturnType<typeof useVibesNights>, signedOut: boolean, userId: string | null): ReturnType<typeof useVibesNights> {
@@ -217,29 +229,14 @@ function latestShows(rows: WhatsOnRow[]) {
   return Array.from(shows.values());
 }
 
-function nightsView({ status, crewError }: ReturnType<typeof useVibesNights>, { full, past }: { full: boolean; past: boolean }, count: { shown: number; hold: boolean; walks: number }) {
-  const signedOut = status === "signed-out";
-  const loading = status === "loading";
-  // Nothing says this viewer has nights, so the walk opens the page while the session answers.
-  const early = loading && !full && !past && count.walks > 0 && !count.hold;
-  const featured = !past && ((loading && !early) || count.shown > 0);
-  const failed = status === "error" || crewError;
-  const showStart = !past && !featured && !failed && (!loading || early);
-  return { signedOut, loading, early, featured, failed, showStart };
-}
-
-function NightsHead({ nightsHref, planTo, plan, tabs, full, past }: {
-  nightsHref: Route; planTo: ReturnType<typeof planHref>; plan: "ghost" | "primary" | null; tabs: boolean; full: boolean; past: boolean;
+function NightsHead({ nightsHref, actions, tabs, full, past }: {
+  actions: React.ReactNode; nightsHref: Route; tabs: boolean; full: boolean; past: boolean;
 }) {
   const router = useRouter();
   return (
     <header className="vibesSectionHead">
       <h2 id="vibes-nights-title"><Link<string> href={nightsHref} prefetch={false}>Your nights <ChevronRight size={ICON_SIZE.inline} aria-hidden="true" /></Link></h2>
-      {plan ? (
-        <Button asChild variant={plan} className="vibesPlanCard" data-primary-action={plan === "primary" ? "" : undefined}>
-          <PendingLink href={planTo}><Plus size={16} aria-hidden="true" /> Plan a night</PendingLink>
-        </Button>
-      ) : null}
+      {actions}
       {tabs ? (
         <div className={`vibesPeriod${full ? " vibesPeriodFull" : ""}`} role="tablist" aria-label="Your nights">
           <TabButton variant="switch" selected={!past} onClick={() => router.push<string>(nightsHref)}>Upcoming</TabButton>
@@ -250,50 +247,59 @@ function NightsHead({ nightsHref, planTo, plan, tabs, full, past }: {
   );
 }
 
-function YourNights({ nights, full, past, now, mates, destination, walks }: {
-  walks: VibesWalk[];
-  destination: TonightDestination | null;
+function useNightsSection(nights: ReturnType<typeof useVibesNights>, signedIn: boolean, full: boolean, past: boolean, destination: TonightDestination | null) {
+  const shown = full ? nights.nights : nights.nights.slice(0, 3);
+  const list = useRef<HTMLUListElement>(null);
+  const wait = useNightsWait(`${full ? "all" : "top"}:${past ? "past" : "upcoming"}`, nights.crewError ? "error" : nights.status, shown.length, list);
+  const loading = nights.status === "loading";
+  const visible = full || past || shown.length > 0 || (loading && (wait.count === null ? signedIn : wait.count > 0));
+  const placeQuery = placeSearch(destination);
+  const vibesHref = `/tonight${placeQuery}` as Route;
+  const nightsHref = `${vibesHref}${placeQuery ? "&" : "?"}nights=all` as Route;
+  return { shown, list, wait, visible, vibesHref, nightsHref, opening: loading && wait.count === null && !visible };
+}
+
+function YourNights({ section, nights, full, past, now, mates, actions, signIn }: {
+  section: ReturnType<typeof useNightsSection>;
+  actions: React.ReactNode;
+  signIn: React.ReactNode;
   nights: ReturnType<typeof useVibesNights>;
   full: boolean;
   past: boolean;
   now: number;
   mates: Set<string>;
 }) {
-  const placeQuery = placeSearch(destination);
-  const vibesHref = `/tonight${placeQuery}` as Route;
-  const nightsHref = `${vibesHref}${placeQuery ? "&" : "?"}nights=all` as Route;
-  const visibleNights = full ? nights.nights : nights.nights.slice(0, 3);
-  const list = useRef<HTMLUListElement>(null);
-  const wait = useNightsWait(`${full ? "all" : "top"}:${past ? "past" : "upcoming"}`, nights.status, visibleNights.length, list);
-  const { signedIn } = useViewerSession();
-  const hold = wait.count > 0 || (signedIn && !wait.knownEmpty);
-  const { signedOut, loading, early, featured, failed, showStart } = nightsView(nights, { full, past }, { shown: visibleNights.length, hold, walks: walks.length });
-  const emptyLine = "No past nights yet.";
+  const { shown, list, wait, opening, vibesHref, nightsHref } = section;
+  const failed = nights.status === "error" || nights.crewError;
+  const emptyLine = past ? "No past nights yet." : "No nights planned yet.";
   return (
-    <section aria-labelledby="vibes-nights-title" className="vibesNights" data-early={early ? "" : undefined}>
-      <NightsHead nightsHref={nightsHref} planTo={planHref(destination)} plan={showStart ? null : featured ? "ghost" : "primary"} tabs={(!signedOut && !early) || full} full={full} past={past} />
-      {loading ? <div className="vibesNightsHold"><VibesNightsWait count={wait.count || (past ? 0 : 1)} height={wait.height} emptyLine={emptyLine} past={past} /></div>
-        : showStart ? (walks.length ? null : <FirstNight destination={destination} signedOut={signedOut} underWalk={false} />)
-        : signedOut ? <p className="vibesEmpty"><Link<string> href={signInHref(destination)} prefetch={false}>Sign in</Link> to see your nights.</p>
-        : past && !visibleNights.length && !failed ? <p className="vibesEmpty">{emptyLine}</p> : null}
-      {visibleNights.length ? (
+    <section aria-labelledby="vibes-nights-title" className="vibesNights" data-opening={opening ? "" : undefined}>
+      <NightsHead actions={actions} nightsHref={nightsHref} tabs={nights.status !== "signed-out" || full} full={full} past={past} />
+      {signIn}
+      <NightsError nights={nights} />
+      {nights.status === "loading" ? <div className="vibesNightsHold"><VibesNightsWait count={wait.count || (past ? 0 : 1)} height={wait.height} emptyLine={emptyLine} past={past} /></div>
+        : !failed && !shown.length && nights.status === "ready" ? <p className="vibesEmpty">{emptyLine}</p> : null}
+      {shown.length ? (
         <ul ref={list} className="vibesNightsList">
-          {visibleNights.map((night, index) => (
-            <VibesNightRow key={night.id} night={night} now={now} mates={mates} onChange={nights.retry} featured={featured && index === 0} past={past} />
+          {shown.map((night, index) => (
+            <VibesNightRow key={night.id} night={night} now={now} mates={mates} onChange={nights.retry}
+              completed={nights.completed} lastSuccess={nights.lastSuccess(night)} featured={!past && index === 0} past={past} />
           ))}
         </ul>
       ) : null}
-      {failed ? (
-        <p className="vibesNote" role="status">
-          {nights.status === "error" ? "Couldn’t load your nights." : "Couldn’t load your groups."} <Button variant="ghost" onClick={nights.retry}>Try again</Button>
-        </p>
-      ) : null}
-      {showStart || (!full && !past && (!loading || wait.count > 0)) ? <VibesWalks walks={walks} primary={showStart} early={early} /> : null}
-      {showStart && walks.length ? <FirstNight destination={destination} signedOut={signedOut} underWalk held={early} /> : null}
-      <GuestPlansHere className="vibesEmpty vibesGuestPlans" />
       {full ? <Link<string> className="vibesBack" href={vibesHref} prefetch={false}>Back to Vibes</Link> : null}
     </section>
   );
+}
+
+function NightsError({ nights }: { nights: ReturnType<typeof useVibesNights> }) {
+  if (nights.status !== "error" && !nights.crewError) return null;
+  return <p className="vibesNote" role="status">
+    {nights.status === "error" ? "Couldn’t load your nights." : "Couldn’t load your groups."}{" "}
+    <Button variant="ghost" disabled={nights.refreshing} onClick={nights.retry}>
+      {nights.refreshing ? "Trying again…" : "Try again"}
+    </Button>
+  </p>;
 }
 
 function EmptyNights({ loading, active, joinable, tag, destination }: {
@@ -306,7 +312,8 @@ function EmptyNights({ loading, active, joinable, tag, destination }: {
   return <>Nothing listed tonight. <Link<string> href={href} prefetch={false}>Host a night</Link></>;
 }
 
-function PickedForYou({ retainedFields, picks, showFilters, groups, active, categories, onSelect, zoneIndex, loading, listingError, socialFailed, retry, destination, destinationCity, joinable, onJoinable, localCrawls, now, tag, onTag }: {
+function PickedForYou({ actions, retainedFields, picks, showFilters, groups, active, categories, onSelect, zoneIndex, loading, listingError, socialFailed, retry, destination, destinationCity, joinable, onJoinable, localCrawls, now, tag, onTag }: {
+  actions: React.ReactNode;
   retainedFields: React.ReactNode;
   picks: Pick[];
   showFilters: boolean;
@@ -338,10 +345,15 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
     return [key, visible] as const;
   }).filter(([, rows]) => rows.length > 0);
   const totalPicks = [...groups.values()].reduce((count, rows) => count + rows.length, 0);
+  const city = destination ? destinationName(destination) : active === "deal" ? null : destinationCity;
   return (<section className="vibesPicks" aria-labelledby="vibes-picks-title">
-          <header className="vibesSectionHead"><h2 id="vibes-picks-title">{destination || picks.some((pick) => pick.mate) ? "Picked for you" : "What’s on"}</h2>{active !== "deal" && destinationCity ? <p className="vibesCity">{destinationCity}</p> : null}</header>
-          <p className="vibesEmpty"><Link href="/tonight?import=1" prefetch={false}>Add an event link</Link></p>
-          <TonightDestinationPicker destination={destination} />
+          <header className="vibesSectionHead">
+            <div>
+              <h2 id="vibes-picks-title">{destination || picks.some((pick) => pick.mate) ? "Picked for you" : "What’s on"}</h2>
+              {city ? <p className="vibesCity">{city}</p> : null}
+            </div>
+            {actions}
+          </header>
           {showFilters ? <form className="vibesCategories" aria-label="Filter nights" action="/tonight#vibes-picks-title" method="get"
             onSubmit={(event) => {
               event.preventDefault();
@@ -350,11 +362,11 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
             }}>
             {retainedFields}
             <Chip type="submit" variant="category" aria-pressed={active === null}>All</Chip>
-            <Chip variant="category" popoverTarget="vibes-filter" aria-label={tag ? `Vibe: ${OPEN_CRAWL_TAG_LABELS[tag]}` : "Vibe"}>{tag ? "Vibe (1)" : "Vibe"} <ChevronDown size={14} aria-hidden="true" /></Chip>
-            <Chip variant="category" aria-pressed={joinable} onClick={onJoinable}>Open to join</Chip>
+            <Chip variant="category" popoverTarget="vibes-filter" aria-label={tag ? `Vibe: ${OPEN_CRAWL_TAG_LABELS[tag]}` : "Vibe"}><span aria-hidden="true">🎭</span>{tag ? "Vibe (1)" : "Vibe"} <ChevronDown size={14} aria-hidden="true" /></Chip>
+            <Chip variant="category" aria-pressed={joinable} onClick={onJoinable}><span aria-hidden="true">👥</span>Open to join</Chip>
             {categories.map((kind) => kind === "deal"
-              ? <Chip variant="category" key={kind} type="submit" name="view" value="offers" onPointerDown={warmOffers} aria-pressed={active === kind}>{LABELS[kind]}</Chip>
-              : <Chip variant="category" key={kind} aria-pressed={active === kind} onClick={() => onSelect(kind)}>{LABELS[kind]}</Chip>)}
+              ? <Chip variant="category" key={kind} type="submit" name="view" value="offers" onPointerDown={warmOffers} aria-pressed={active === kind}><span aria-hidden="true">{PICTURES[kind]}</span>{LABELS[kind]}</Chip>
+              : <Chip variant="category" key={kind} aria-pressed={active === kind} onClick={() => onSelect(kind)}><span aria-hidden="true">{PICTURES[kind]}</span>{LABELS[kind]}</Chip>)}
           </form> : null}
           <div id="vibes-filter" className="vibesFilterPopover" popover="auto" role="dialog" aria-label="Vibe"><div className="vibesFilterHead"><h3>Vibe</h3><Button variant="ghost" popoverTarget="vibes-filter" popoverTargetAction="hide">Close</Button></div><OpenCrawlTagFilter value={tag} onChange={(value) => { onTag(value); document.getElementById("vibes-filter")?.hidePopover(); }} /></div>
           {active === "deal" ? <>
@@ -422,8 +434,9 @@ function useTonightFilters() {
   };
 }
 
-export default function TonightClient({ opening, city, to, place, initialListings, zoneIndex = null, walks = [], full = false, past = false }: {
+export default function TonightClient({ opening, pubPhotos = {}, city, to, place, initialListings, zoneIndex = null, walks = [], full = false, past = false }: {
   opening?: React.ReactNode;
+  pubPhotos?: PubPhotos;
   place?: UkPlaceMapArrival | null;
   city?: string | null;
   to?: string | null;
@@ -472,17 +485,29 @@ export default function TonightClient({ opening, city, to, place, initialListing
     : social?.failed ? "failed" : "ready";
   const matesTonight = ranked.filter((pick) => mateIsOutTonight(pick, now));
 
+  const section = useNightsSection(nights, viewer.signedIn, full, past, destination);
+  const menu = useState(false);
+  const signIn = nights.status === "signed-out" ? <p className="vibesSignIn">
+    <Link<string> href={signInHref(destination)} prefetch={false}>Sign in</Link> to see your nights.
+  </p> : null;
+  const actions = <NightActions menu={menu} hostEnabled={initialListings?.hostEnabled} destination={destination}
+    nightsHref={viewer.signedIn && !section.visible ? section.nightsHref : undefined} />;
   return <main id="main" className="vibesPage" data-testid="tonight-screen">
     <SiteNav active="tonight" />
     <h1 className="sr-only">Vibes</h1>
     <div className="vibesLayout">
-      {opening}
-      <YourNights nights={nights} full={full} past={past} now={now} mates={mates} destination={destination} walks={walksFor(destination, walks)} />
-      {initialListings?.hostEnabled && <div className="vibesHostedLink"><Button asChild variant="secondary">
-        <Link prefetch={false} href="/tonight?gather=all">Host or join an event</Link>
-      </Button></div>}
-      <PickedForYou retainedFields={<TonightFields destination={destination} city={city} to={to} full={full} past={past} />} destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={setTag} now={now} destination={destination} joinable={joinable} onJoinable={toggleJoinable} localCrawls={localCrawls} picks={filtered} showFilters={showFilters} groups={groups} active={active} categories={categories} onSelect={setSelected} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={!filteredOffers && (listingError || coming.failed)} socialFailed={!filteredOffers && social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); coming.retry(); retrySocial(); }} />
-      <MatesTonightRail picks={matesTonight} status={matesStatus} retry={userId ? retrySocial : auth.retryIdentity} />
+      <VibesPhotos value={pubPhotos}>
+        {opening}
+        {section.visible || (opening && section.opening) ? (
+          <YourNights section={section} nights={nights} full={full} past={past} now={now} mates={mates} signIn={signIn}
+            actions={section.opening ? <NightActions menu={menu} hostEnabled={initialListings?.hostEnabled} destination={destination} menuId="vibes-opening-more" /> : actions} />
+        ) : <NightsError nights={nights} />}
+        <PickedForYou actions={section.visible ? null : actions} retainedFields={<TonightFields destination={destination} city={city} to={to} full={full} past={past} />} destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={setTag} now={now} destination={destination} joinable={joinable} onJoinable={toggleJoinable} localCrawls={localCrawls} picks={filtered} showFilters={showFilters} groups={groups} active={active} categories={categories} onSelect={setSelected} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={!filteredOffers && (listingError || coming.failed)} socialFailed={!filteredOffers && social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); coming.retry(); retrySocial(); }} />
+        <MatesTonightRail picks={matesTonight} status={matesStatus} retry={userId ? retrySocial : auth.retryIdentity} />
+        {!past && !full ? <VibesWalks walks={walksFor(destination, walks)} /> : null}
+        {!section.visible ? signIn : null}
+        <GuestPlansHere className="vibesEmpty vibesGuestPlans" />
+      </VibesPhotos>
     </div>
   </main>;
 }

@@ -12,7 +12,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
 function forbidden(): Response {
-  return publicApiError("Moderator access required.", "FORBIDDEN", 403, { headers: NO_STORE });
+  return publicApiError("Only moderators can do that.", "FORBIDDEN", 403, { headers: NO_STORE });
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -27,14 +27,14 @@ export async function GET(request: Request): Promise<Response> {
     }
     return Response.json({ stories: await storiesForReview() }, { headers: NO_STORE });
   } catch {
-    return publicApiError("Story reports are unavailable.", "UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
+    return publicApiError("We couldn't load story reports. Try again.", "UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
   }
 }
 
 export async function POST(request: Request): Promise<Response> {
   const limiterKey = `admin-social-videos:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 60)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true, headers: NO_STORE });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true, headers: NO_STORE });
   }
   if (!isModerator(request)) return forbidden();
   let input: unknown;
@@ -60,6 +60,6 @@ export async function POST(request: Request): Promise<Response> {
     }
     return Response.json({ ok: true }, { headers: NO_STORE });
   } catch {
-    return publicApiError("Story reports are unavailable.", "UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
+    return publicApiError("Something went wrong. Try again.", "UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
   }
 }

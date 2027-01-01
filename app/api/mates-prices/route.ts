@@ -39,7 +39,7 @@ export async function GET(request: Request): Promise<Response> {
   }
   const key = `mates-prices:${hashActor(access.actor.profileId)}`;
   if (await isLimited(key, key, READ_LIMIT, READ_WINDOW_MS, { read: true })) {
-    return publicApiError("Too many requests. Slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
       headers: NO_STORE,
     });
@@ -53,7 +53,7 @@ export async function GET(request: Request): Promise<Response> {
       route: "GET /api/mates-prices",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Your friends' prices are unavailable right now.", "MATES_PRICES_UNAVAILABLE", 503, {
+    return publicApiError("We couldn't load your friends' prices. Try again.", "MATES_PRICES_UNAVAILABLE", 503, {
       retryable: true,
       headers: NO_STORE,
     });

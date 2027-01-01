@@ -181,7 +181,7 @@ describe("finished Plan routes", () => {
     capability.token = "cookie-seat";
     await act(async () => { window.dispatchEvent(new Event(`pubmax:plan-capability:${PLAN}`)); });
     expect(renderedStops()).toEqual(["The George"]);
-    expect(container.querySelector(".invitePreview__join")).toBeNull();
+    expect(container.querySelector(".invitePreview")).toBeNull();
     expect(read).toHaveBeenCalledOnce();
   });
 
@@ -196,14 +196,14 @@ describe("finished Plan routes", () => {
     await mountWithMemberRead(null);
     capability.token = "recovered-seat";
     await act(async () => { window.dispatchEvent(new Event(`pubmax:plan-capability:${PLAN}`)); });
-    const checking = { stops: renderedStops(), join: !!container.querySelector(".invitePreview__join"),
+    const checking = { stops: renderedStops(), join: !!container.querySelector(".invitePreview"),
       status: !!container.querySelector('[role="status"]') };
     await act(async () => resolveRead(answer === "failed" ? new Response(null, { status: 503 })
       : jsonResponse(answer === "member" ? finished : preview)));
     expect(checking).toEqual({ stops: [], join: false, status: true });
     expect(renderedStops()).toEqual(answer === "member" ? ["The George"] : []);
     expect(Boolean(container.querySelector(".invitePreview"))).toBe(answer !== "member");
-    expect(container.querySelector(".invitePreview__join")).toBeNull();
+    expect(container.querySelector(".invitePreview a, .invitePreview button")).toBeNull();
   });
 
   it("hides a finished route when a guest loses their seat before the next read resolves", async () => {

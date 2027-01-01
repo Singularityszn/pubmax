@@ -54,7 +54,7 @@ export async function handleVenuePhotoServe(
   const ipHash = hashIp(clientIp(request));
   const key = `venue-photo-serve:${ipHash}`;
   if (await isLimited(key, key, 480, 60_000)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
       headers: { "Cache-Control": "private, no-store" },
     });
@@ -103,7 +103,7 @@ export async function handleDrinkWallPhotoServe(
   const ipHash = hashIp(clientIp(request));
   const key = `drink-wall-serve:${ipHash}`;
   if (await isLimited(key, key, 480, 60_000)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
       headers: { "Cache-Control": "private, no-store" },
     });

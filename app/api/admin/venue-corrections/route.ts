@@ -78,7 +78,7 @@ export async function GET(request: Request): Promise<Response> {
 
   const ipKey = hashIp(clientIp(request));
   if (await isLimited(`admin-venue-corrections:${ipKey}`, `admin-venue-corrections:${ipKey}`)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const requested = new URL(request.url).searchParams.get("status") ?? "open";
@@ -101,7 +101,7 @@ export async function PATCH(request: Request): Promise<Response> {
   const ipKey = hashIp(clientIp(request));
   const writeKey = `admin-venue-corrections-write:${ipKey}`;
   if (await isLimited(writeKey, writeKey, MODERATION_WRITE_LIMIT)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   let body: Record<string, unknown>;
@@ -134,7 +134,7 @@ export async function PATCH(request: Request): Promise<Response> {
     }
     return jsonNoStore({ ok: true }, { status: 200 });
   } catch {
-    return publicApiError("Storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }

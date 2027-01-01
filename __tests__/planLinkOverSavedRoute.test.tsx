@@ -51,7 +51,7 @@ import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, writePlanRouteDraftEnvel
 import { acceptMapVenue } from "@/lib/mapAcceptance";
 import { giveBackOwnerPlan, setAsideOwnerPlan } from "@/lib/planOwnerHold";
 import { forgetTabPlan, holdGuestPlanForLink, keepGuestPlanForSignIn, noteTabWrote } from "@/lib/planSignIn";
-import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
+import { choosePlanStops, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { planRequestQuestion, pressStartNewRequest, startNewRequest } from "./helpers/planRequestQuestion";
 import { registerPlanSaveSuite, editInput, editTuneControl, fetchMock, generatedProofFixture, generateFromDescription, mountComposer, openTune, pinClock, remountComposer, REQUEST_FIELDS, root, seedStaleRoute, START, T0 } from "./helpers/planRequestSaveHarness";
 
@@ -147,15 +147,14 @@ it("asks before an onboarding request replaces an answer the reader gave without
   openLink(`from=onboarding&query=${encodeURIComponent(NEW_REQUEST)}`);
   await mountComposer();
   await editInput(REQUEST_FIELDS, "");
-  const five = () => document.querySelector<HTMLButtonElement>('.planStopCount button:nth-of-type(5)')!;
-  await act(async () => five().click());
+  await choosePlanStops(5);
   await settle();
   expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({ conciergeQuery: "", requestIntake: { answers: { stopCount: 5 } } });
 
   await remountComposer();
   expect(planRequestQuestion()?.textContent).toContain("Your plan: the plan you started");
   await keepExistingPlan();
-  expect(five().getAttribute("aria-pressed")).toBe("true");
+  expect(document.querySelector(".planStopCount output")?.textContent).toBe("5");
   expect(describedNight()).toBe("");
 });
 

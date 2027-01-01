@@ -207,16 +207,26 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
     const head = page.locator(".palHomePortrait .palPortrait");
     await head.scrollIntoViewIfNeeded();
     await expect(head).toHaveAttribute("data-head-3d", LIVE_HEAD);
+    // The reply lasts 1.5 seconds, which a slow runner can spend on one read.
+    // The page records the lift and the mode, so neither can pass unseen.
+    const panel = page.locator(".palVoice");
+    const spoken = await panel.evaluateHandle((element, portrait) => {
+      const seen = { lift: 0, modes: [] as string[] };
+      const observer = new MutationObserver(() => {
+        seen.lift = Math.max(seen.lift, Number.parseFloat(getComputedStyle(portrait!).getPropertyValue("--pal-lift")) || 0);
+        seen.modes.push(element.getAttribute("data-mode") ?? "");
+      });
+      observer.observe(element, { attributes: true, attributeFilter: ["data-mode"] });
+      observer.observe(portrait!, { attributes: true, attributeFilter: ["style"] });
+      return seen;
+    }, await head.elementHandle());
     say(socket, "Evening. I'm Ripley. Tell me the night you want and I'll find it.");
-    await expect.poll(
-      () => head.evaluate((element) => Number.parseFloat(getComputedStyle(element).getPropertyValue("--pal-lift")) || 0),
-      { timeout: 5_000, intervals: [50] },
-    ).toBeGreaterThan(0.5);
+    await expect.poll(() => spoken.evaluate((seen) => seen.lift), { timeout: 5_000 }).toBeGreaterThan(0.5);
     const log = page.getByRole("log", { name: "Voice chat transcript" });
     await expect(log.locator(".palVoiceLine--pal")).toContainText("Tell me the night you want");
-    await expect(page.locator(".palVoice")).toHaveAttribute("data-mode", "speaking");
+    await expect.poll(() => spoken.evaluate((seen) => seen.modes)).toContain("speaking");
 
-    await expect(page.locator(".palVoice")).toHaveAttribute("data-mode", "listening", { timeout: 10_000 });
+    await expect(panel).toHaveAttribute("data-mode", "listening", { timeout: 10_000 });
     hear(socket, "cheap pints near", true);
     await expect(log.locator(".palVoiceLine--live")).toContainText("cheap pints near");
 

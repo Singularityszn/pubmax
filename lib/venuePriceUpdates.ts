@@ -62,7 +62,13 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
     if (row.priceColumn !== undefined && (!row.menuOnly || row.lane !== "site-harvest")) return [];
     if (!isMenuDrinkName(row, row.drinkLabel.trim())) return [];
     const servingSize = row.priceColumn === undefined ? row.servingSize : columnPriceLabel(row.priceColumn);
-    const update: DrinkPriceUpdate = { venueKey: row.venueId, drinkName: row.drinkLabel, category: row.category, priceGbp: row.priceGbp, source: { label: row.publisher, url: row.sourceUrl, licence: "Published menu price facts" }, observedAt: row.observedAt ?? "", lane: "publisher", ...(servingSize ? { servingSize } : {}) };
+    const licence = row.lane === "listing-site" && row.venueId.startsWith("venue-ie-")
+      ? "Third-party price report" : "Published menu price facts";
+    const update: DrinkPriceUpdate = {
+      venueKey: row.venueId, drinkName: row.drinkLabel, category: row.category, priceGbp: row.priceGbp,
+      source: { label: row.publisher, url: row.sourceUrl, licence },
+      observedAt: row.observedAt ?? "", lane: "publisher", ...(servingSize ? { servingSize } : {}),
+    };
     if (row.abv !== undefined) update.abv = row.abv;
     if (row.assumedPint) update.assumedPint = true;
     if (row.pintRatingSize && servingSize && !sharesRatingAcrossServings(row.category)) {

@@ -66,7 +66,7 @@ export const DATA_CREDITS: readonly DataCredit[] = [
     licence: ODBL,
     attribution: "© OpenStreetMap contributors",
     usedFor:
-      "Where pubs, bars, cafés and restaurants are across the UK, their names, addresses and place names, and the tags that link a pub to its hygiene rating and its Wikidata item.",
+      "Where pubs, bars, cafés and restaurants are across the UK, their names and addresses, the names of towns, villages and city areas, and the tags that link a pub to its hygiene rating and its Wikidata item.",
     packMarks: ["OpenStreetMap"],
   },
   {

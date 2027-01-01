@@ -31,6 +31,6 @@ export async function GET(request: Request): Promise<Response> {
     });
   } catch (error) {
     log("error", "business.export_failed", { error: error instanceof Error ? error.message : String(error) });
-    return publicApiError("We could not get your list just now.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't get your list. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

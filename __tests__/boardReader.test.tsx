@@ -123,7 +123,7 @@ describe("BoardReader", () => {
   it("sends the selected drinks with one photo and refreshes the venue on success", async () => {
     const reload = vi.fn();
     seams.boundFetch.mockResolvedValueOnce(Response.json(READ_ANSWER))
-      .mockResolvedValueOnce(Response.json({ error: "Could not save. Try again." }, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ error: "Couldn't save. Try again." }, { status: 503 }))
       .mockResolvedValueOnce(Response.json({ id: "fake-menu-record", checkedAt: "2026-11-23T12:00:00Z" }, { status: 201 }));
     await act(async () => root.render(<BoardReader venueId="venue-eltcmh" venueName="Test Pub" onLogged={reload} />));
     await choosePhoto(boardPhoto());

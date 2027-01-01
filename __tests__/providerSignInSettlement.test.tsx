@@ -319,7 +319,7 @@ describe("a still-mounted email form after its native start loses ownership", ()
     await mountPage();
     h.clientFailure = failure;
     await submit();
-    await vi.waitFor(() => expect(container.querySelector(ALERTS)?.textContent).toBe("Sign-in is not configured."), { timeout: 1000 });
+    await vi.waitFor(() => expect(container.querySelector(ALERTS)?.textContent).toBe("Sign-in isn't working right now."), { timeout: 1000 });
     await expectNoEmailStarted();
   });
 

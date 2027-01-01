@@ -8,18 +8,18 @@ import { getPubPalResult, listPalMemoriesResult } from "@/lib/pubPalStore";
 export async function GET(request: Request): Promise<Response> {
   const limiterKey = `pub-pal-export:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 10)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const ownerId = await callerUserId(request);
-  if (!ownerId) return publicApiError("Sign in to export Pal memory.", "AUTH_REQUIRED", 401);
+  if (!ownerId) return publicApiError("Sign in to download what your Pal remembers.", "AUTH_REQUIRED", 401);
   const palResult = await getPubPalResult(ownerId);
-  if (!palResult.ok) return publicApiError("Pal memory export is temporarily unavailable.", "PAL_MEMORY_STORE_UNAVAILABLE", 503, { retryable: true });
+  if (!palResult.ok) return publicApiError("We couldn't download that. Try again.", "PAL_MEMORY_STORE_UNAVAILABLE", 503, { retryable: true });
   const pal = palResult.value;
   if (!pal) return publicApiError("Pub Pal not found.", "PUB_PAL_NOT_FOUND", 404);
   const result = await listPalMemoriesResult(ownerId);
   if (!result.ok) return result.error === "error"
-    ? publicApiError("Pal memory export is temporarily unavailable.", "PAL_MEMORY_STORE_UNAVAILABLE", 503, { retryable: true })
+    ? publicApiError("We couldn't download that. Try again.", "PAL_MEMORY_STORE_UNAVAILABLE", 503, { retryable: true })
     : publicApiError("Pub Pal not found.", "PUB_PAL_NOT_FOUND", 404);
   const memories = result.value;
   return jsonNoStore({

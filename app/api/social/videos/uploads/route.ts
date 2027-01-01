@@ -52,6 +52,6 @@ export async function POST(request: Request): Promise<Response> {
       const status = error.code === "TOO_MANY_UPLOADS" ? 429 : error.code === "VIDEO_UNAVAILABLE" ? 503 : 400;
       return publicApiError(error.message, error.code, status, { retryable: status !== 400, headers: NO_STORE });
     }
-    return publicApiError("Video upload is unavailable right now.", "VIDEO_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
+    return publicApiError("Video upload isn't working right now. Try again.", "VIDEO_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
   }
 }
