@@ -115,7 +115,7 @@ describe("the pint price on a pub page is the price on the map", () => {
 
   it.each(["", "Googlebot/2.1"])("separates a recorded price date from a directory read for %s", async (userAgent) => {
     const forbes = await pubPage("venue-uk-w684542220", userAgent);
-    expect(forbes.heading).toBe("£5.66Pint price");
+    expect(forbes.heading).toBe("£5.66Pint priceGuinness");
     expect(forbes.heldLines).not.toMatch(/Dec|guinndex/i);
     expect(forbes.menu).toContainEqual({ name: "Guinness", price: "£5.66" });
     for (const [id, amount, day] of [
@@ -123,11 +123,11 @@ describe("the pint price on a pub page is the price on the map", () => {
       ["venue-uk-n3389807022", "£7.80", "5 Apr"],
     ] as const) {
       const view = await pubPage(id, userAgent);
-      expect(view.heading).toContain(amount + "Pint price" + day);
+      expect(view.heading).toContain(amount + "Pint priceGuinness" + day);
       expect(view.menu).toContainEqual({ name: "Guinness", price: amount });
     }
     const other = await pubPage("venue-uk-w365149560", userAgent);
-    expect(other.heading).toMatch(/^£1\.99Pint price27 Dec/);
+    expect(other.heading).toMatch(/^£1\.99Pint priceBud Light27 Dec/);
   });
 
   it("shows the recorded price day in the indexable Ferry Inn description", async () => {
@@ -138,7 +138,7 @@ describe("the pint price on a pub page is the price on the map", () => {
     }]]));
     try {
       const view = await pubPage(id, "Googlebot/2.1");
-      expect(view.heading).toMatch(/^£7\.80Pint price5 Apr/);
+      expect(view.heading).toMatch(/^£7\.80Pint priceGuinness5 Apr/);
       expect(view.description).toContain("Pint £7.80 on 5 April 2026.");
       expect(view.text).toContain("Guinness (Pint) was listed at £7.80 on 5 April 2026.");
     } finally {
@@ -208,20 +208,20 @@ describe("the pint price on a pub page is the price on the map", () => {
     }]]));
     try {
       const view = await pubPage(id, "Googlebot/2.1");
-      expect(view.heading).toContain("£7.80Pint price5 Apr");
+      expect(view.heading).toContain("£7.80Pint priceGuinness5 Apr");
       expect(view.description).toContain("Pint £7.80 on 5 April 2026.");
       expect(fixture).toHaveBeenCalledWith({ joined: false });
       lookup.mockResolvedValue({ status: "ready", pub: { ...joined, id } });
       const pinned = await pubPage(id, "Googlebot/2.1");
-      expect(pinned.heading).toContain("£7.80Pint price5 Apr");
+      expect(pinned.heading).toContain("£7.80Pint priceGuinness5 Apr");
       expect(pinned.description).toContain("Pint £7.80 on 5 April 2026.");
       map.mockResolvedValue({ status: "ready", byVenue: owners });
       const owned = await pubPage(id, "Googlebot/2.1");
-      expect(owned.heading).toContain("£7.80Pint price5 Apr");
+      expect(owned.heading).toContain("£7.80Pint priceGuinness5 Apr");
       expect(owned.description).toContain("Pint £7.80 on 5 April 2026.");
       fixture.mockResolvedValue(aliases);
       const unrelated = await pubPage(id, "Googlebot/2.1");
-      expect(unrelated.heading).toBe("£7.80Pint price");
+      expect(unrelated.heading).toBe("£7.80Pint priceGuinness");
       expect(unrelated.description).toContain("Pint £7.80.");
     } finally {
       pages.mockRestore();
@@ -311,7 +311,7 @@ describe("the pint price on a pub page is the price on the map", () => {
     });
     try {
       const view = await pubPage(id, "Googlebot/2.1");
-      expect(view.heading).toBe("£5.66Pint price");
+      expect(view.heading).toBe(`£5.66Pint price${status === "ready" || status === "newer lager" ? "Guinness" : ""}`);
       expect(view.description).toContain("Pint £5.66.");
       expect(view.description).not.toMatch(/guinndex|31 Dec/i);
       if (status === "estimate only") expect(view.menu).toHaveLength(0);
@@ -338,7 +338,7 @@ describe("the pint price on a pub page is the price on the map", () => {
     try {
       const view = await pubPage("venue-uk-w684542220", userAgent);
       expect(sent).toHaveBeenCalledWith("venue-uk-w684542220");
-      expect(view.heading).toBe("£5.66Pint price");
+      expect(view.heading).toBe(`£5.66Pint price${field === "Guinness, pint" && priceGbp !== 5.66 ? "" : "Guinness"}`);
       const corrected = { name: field.split(",")[0], price: `£${priceGbp.toFixed(2)}` };
       const expected = field === "Guinness, pint" ? [corrected] : [corrected, { name: "Guinness", price: "£5.66" }];
       expect(view.menu).toHaveLength(expected.length);
@@ -363,9 +363,9 @@ describe("the pint price on a pub page is the price on the map", () => {
     try {
       const view = await pubPage(id, "Googlebot/2.1");
       expect(view.menu).toContainEqual({ name: "Lager", price: "£7.05" });
-      expect(view.heading).toBe("£7.05Pint price");
+      expect(view.heading).toBe("£7.05Pint priceLager");
       map.mockResolvedValue({ status: "ready", byVenue: new Map([[id, [lager]]]) });
-      expect((await pubPage(id)).heading).toMatch(/^£7\.05Pint price30 Dec/);
+      expect((await pubPage(id)).heading).toMatch(/^£7\.05Pint priceLager30 Dec/);
     } finally {
       map.mockRestore();
       prices.mockRestore();
