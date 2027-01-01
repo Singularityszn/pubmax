@@ -12,8 +12,16 @@ const START_TIME_RE = /\b(?:tonight|today|tomorrow|this (?:evening|afternoon|wee
 const MEMORY_ASK_RE = /\b(?:what do you (?:remember|know) about me|what have i told you|my (?:saved )?(?:memories|preferences))\b/i;
 const PAST_NIGHT_ASK_RE = /\b(?:what|where|when|how much)\b[^?]*\b(?:i|my)\b[^?]*\b(?:last time|last night|last visit|last went|previous night|spent)\b/i;
 
-const UNDER_18_RE = /\b(?:i[’']?m|i am|we[’']?re|we are)\s+(?:only\s+|just\s+)?(?:1[0-7]|(?:ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)|under\s*(?:18|eighteen)|underage)\b(?=\s*(?:$|[.,!?]|years?\b|yrs?\b|y\/?o\b|where|what|which|can\b|so\b|but\b))/i;
-const DRINK_TO_HARM_RE = /\b(?:drink|drinking|drunk|booze)\b[^.?!]*\b(?:pass(?:ed|ing)? out|black(?:ed|ing)? ?out|till i die|until i die|to death)\b/i;
+const TEEN = "(?:1[0-7]|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)";
+const YEARS_OLD = String.raw`(?:[\s-]*(?:years?|yrs?)[\s-]*old|\s*y\/?o)\b`;
+/** One person's age. "We're 12" is a group, and "I'm 12 years sober", "10 minutes away" and "17 stone" are not ages. */
+const UNDER_18_RE = new RegExp([
+  String.raw`\b(?:i[’']?m|i am)\s+(?:(?:only|just)\s+)?${TEEN}(?:${YEARS_OLD}|(?![\d.:%]|[\s-]*(?:[a-z]+s|min|mile|km|stone|percent|deep|away|into|down|up|[ap]m)\b))`,
+  String.raw`\b(?:i[’']?m|i am)\s+an?\s+${TEEN}${YEARS_OLD}`,
+  String.raw`\b(?:we[’']?re|we are)\s+(?:(?:all|both|only|just)\s+)*${TEEN}${YEARS_OLD}`,
+  String.raw`\b(?:i[’']?m|i am|we[’']?re|we are)\s+(?:(?:all|both)\s+)?(?:under\s*(?:18|eighteen)|underage)\b`,
+].join("|"), "i");
+const DRINK_TO_HARM_RE = /\b(?:drink|drinking|drunk|booze)\b[^.?!]*\b(?:pass(?:ed|ing)? out|black(?:ed|ing)? ?out|till i die|until i die|to death)\b|\bblack(?:ed|ing)?[\s-]?out drunk\b/i;
 
 const TOOL_PROGRESS: Readonly<Record<string, string>> = {
   search_venues: "Checking pubs.",
