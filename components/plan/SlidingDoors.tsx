@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { PlanState } from "@/lib/plan";
 import { isPlanTerminal } from "@/lib/planTerminal";
-import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom } from "@/lib/apiErrorMessage";
 import { slidingDoorsOptions, type SlidingDoorsKind, type SlidingDoorsOption } from "@/lib/slidingDoors";
 import { slidingDoorsGenerationBody, slidingDoorsJson, venuePoints } from "@/lib/slidingDoorsClient";
 import { selectedDrinkPriceDescription } from "@/lib/planSelectedDrinkPriceEvidence";
@@ -83,7 +83,7 @@ function SlidingDoorsContent({ planState, memberToken, onProposalCreated }: Prop
       if (incomplete) setError("Couldn't check every walk. Compare again.");
       setMessage(next.length === 1 ? "No better route found." : "Your route stays the same until the host agrees to a change.");
     } catch (caught) {
-      if (!controller.signal.aborted && alive.current) setError(offlineOrMessage(caught instanceof Error ? caught.message : "Couldn't compare routes. Try again."));
+      if (!controller.signal.aborted && alive.current) setError(caughtErrorMessage(caught, "Couldn't compare routes. Try again."));
     } finally {
       inFlight.current = false;
       if (alive.current) setBusy(false);
@@ -119,7 +119,7 @@ function SlidingDoorsContent({ planState, memberToken, onProposalCreated }: Prop
       setMessage("Sent. Everyone can vote below. The host decides.");
       onProposalCreated();
     } catch (caught) {
-      if (!controller.signal.aborted && alive.current) setError(offlineOrMessage(caught instanceof Error ? caught.message : "Couldn't send this. Try again."));
+      if (!controller.signal.aborted && alive.current) setError(caughtErrorMessage(caught, "Couldn't send this. Try again."));
     } finally {
       inFlight.current = false;
       if (alive.current) setBusy(false);

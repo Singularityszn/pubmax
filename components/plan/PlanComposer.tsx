@@ -60,7 +60,7 @@ import PlanWhen from "@/components/plan/PlanWhen";
 import { matchingEvent, matchingEventEnd } from "@/lib/planWhen";
 import { goesByTrain } from "@/components/plan/planWalkLeg";
 import { trackPlanStopAddition } from "@/lib/planAnalytics";
-import { planLockFailureText, serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
+import { serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
 import PlanNightForm, { PlanNightDescription } from "@/components/plan/PlanNightForm";
 import { planNightPlace } from "@/components/plan/planNightPlace";
 import { EMPTY_PLAN_NIGHT, planNightIntake, planNightTitle, type PlanNightAnswers } from "@/lib/planNight";
@@ -186,7 +186,7 @@ import { markPalRouteActivation } from "@/lib/pubPal";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { clearPersistentPlanMutationKey, preparePlanMutationKey, rememberPlanMutationKey, type StoredMutationKey } from "@/lib/planMutationKey";
 import { writeDeviceNightContext } from "@/lib/nightProfileClient";
-import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import {
   buildPlanGenerationIntakeBody,
@@ -3367,7 +3367,7 @@ function PlanComposerForm({
       if (signal.aborted) return;
       trackEvent("plan_step", { step: "generation_failed" });
       givePalDraftBack(requestOwner.current);
-      const message = caught instanceof Error ? caught.message : "Couldn't build a route. Try another area or filter.";
+      const message = caughtErrorMessage(caught, "Couldn't build a route. Try another area or filter.");
       if (areaMismatchMessage) {
         if (editsTheArea(routeNightLink.current.edits)) {
           if (!routeSorted) setRouteStatus("");
@@ -3566,7 +3566,7 @@ function PlanComposerForm({
     } catch (caught) {
       if (signal.aborted) return;
       trackEvent("plan_step", { step: "save_failed" });
-      setError(planLockFailureText(caught));
+      setError(caughtErrorMessage(caught, "Couldn't save the plan. Try again."));
       // The save bar is pinned and the message is not. A refused save must never look like a dead tap.
       setRouteRevealTick((tick) => tick + 1);
     } finally {

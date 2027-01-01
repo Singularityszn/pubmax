@@ -40,7 +40,7 @@ import {
 import { useAuth } from "@/components/auth/AuthProvider";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import PlanEditModal from "@/components/plan/PlanEditModal";
-import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom } from "@/lib/apiErrorMessage";
 import { tryGetNightArea } from "@/lib/nightAreas";
 import {
   canBeginPlanRouteEdit,
@@ -480,7 +480,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       announce(`Swap a stop, then ${isHost ? "save" : "send it to the host"}.`);
     } catch (caught) {
       if (!canEditByHand) setEditing(false);
-      refuse(`${caught instanceof Error ? caught.message : "Couldn't find another route."} Your route is the same.`);
+      refuse(`${caughtErrorMessage(caught, "Couldn't find another route.")} Your route is the same.`);
     } finally {
       previewInFlight.current = false;
       setLoadingPreview(false);
@@ -617,7 +617,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       closeEditor();
       announce(ROUTE_SAVED_LINE);
     } catch (caught) {
-      refuse(caught instanceof Error ? caught.message : "Couldn't save the route. Try again.");
+      refuse(caughtErrorMessage(caught, "Couldn't save the route. Try again."));
     } finally {
       saveInFlight.current = false;
       setSaving(false);

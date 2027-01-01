@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
+import { offlineOrMessage } from "@/lib/apiErrorMessage";
 import type { PlanState } from "@/lib/plan";
 
 import InvitePassOn from "@/components/plan/InvitePassOn";
@@ -457,7 +458,7 @@ export default function PlanInviteRsvp({
           };
         });
       } catch {
-        setRemoveError("Couldn't remove that reply. Try again.");
+        setRemoveError(offlineOrMessage("Couldn't remove that reply. Try again."));
       } finally {
         setRemovingId(null);
       }
@@ -551,7 +552,7 @@ export default function PlanInviteRsvp({
         }
       } catch (error) {
         if (!action.same()) return;
-        setRsvpError(error instanceof AuthActionSessionError ? error.message : "Couldn't send your reply. Try again.");
+        setRsvpError(offlineOrMessage(error instanceof AuthActionSessionError ? error.message : "Couldn't send your reply. Try again."));
       } finally {
         setSubmittingRsvp(false);
       }
