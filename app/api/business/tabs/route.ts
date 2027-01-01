@@ -2,6 +2,7 @@
 //   GET   ?venueId=[&tabs=open]                   -> 200 BusinessTabs   the open tabs and tonight's closed ones
 //     `tabs=open` leaves the closed tabs out, for a screen that shows only the open ones.
 //     `stock=<drink>`, once for each drink, also answers which of them still take nothing off the stock, for the operator.
+//     No `notInStock` in an answer means that it could not be worked out, never that all is well.
 //   POST  { venueId, key, label }                 -> 201 { tab }        opens a tab for a place in the pub
 //   PATCH { venueId, key, id, revision, change }  -> 200 { tab }
 //     change: { type: "add", lines: [{ field, name, quantity, unitPence }] }   a round

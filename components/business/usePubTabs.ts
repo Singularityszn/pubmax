@@ -46,8 +46,9 @@ export function usePubTabs(venueId: string, shown: boolean, onChanged: () => voi
     send: async ({ key, id, revision, change }, stop) => {
       const answer = await sendTab(venueId, "PATCH", { key, id, revision, change }, stop, shift);
       if (change.type === "add" && answer?.status === 200) {
-        const now = (answer.body as { notInStock?: NotInStock[] } | null)?.notInStock ?? [];
-        setNotInStock((held) => [...held.filter((drink) => !change.lines.some((line) => line.field === drink.field)), ...now]);
+        const now = (answer.body as { notInStock?: NotInStock[] } | null)?.notInStock;
+        // With no answer about the stock, a line on screen stays.
+        if (now) setNotInStock((held) => [...held.filter((drink) => !change.lines.some((line) => line.field === drink.field)), ...now]);
       }
       return answer;
     },

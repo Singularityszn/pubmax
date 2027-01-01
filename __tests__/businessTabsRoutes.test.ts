@@ -350,18 +350,24 @@ describe("a pub's tabs", () => {
     const still = async () => ((await (await GET(new Request(`http://x/api/business/tabs?venueId=${PUB}&tabs=open&stock=${encodeURIComponent(GUINNESS.field)}`))).json()) as { notInStock?: unknown[] }).notInStock;
     // No stock list, so there is nothing to say.
     const first = await sell(await open("Table 1"));
-    expect(first).not.toHaveProperty("notInStock");
+    expect(first.notInStock).toEqual([]);
     await pubStockStore().add(PUB, "alice", [{ name: "Lager", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, tied: false }]);
     const second = await sell(first.tab);
     expect(second.notInStock).toEqual([{ field: GUINNESS.field, why: "no_cost" }]);
     expect(await still()).toEqual(second.notInStock);
+    // The stock or the recipes cannot be read. That is no answer, so a line on screen stays.
+    for (const broken of [vi.spyOn(pubStockStore(), "read"), vi.spyOn(pubCostsStore(), "pours")]) {
+      broken.mockRejectedValue(new Error("unavailable"));
+      expect(await still()).toBeUndefined();
+      broken.mockRestore();
+    }
     // Its cost is linked to a keg that the stock list does not hold, so a round still books nothing.
     await pubCostsStore().linkDrink(PUB, "alice", GUINNESS.field, keg);
     const third = await sell(second.tab);
     expect(third.notInStock).toEqual([{ field: GUINNESS.field, why: "no_line" }]);
     await pubStockStore().add(PUB, "alice", [{ name: "Guinness", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, tied: false }]);
     expect(await still()).toEqual([]);
-    expect(await sell(third.tab)).not.toHaveProperty("notInStock");
+    expect((await sell(third.tab)).notInStock).toEqual([]);
   });
 
   it("gives back what a drink's own round booked, and nothing after a count, a rename or a delete of the stock line", async () => {

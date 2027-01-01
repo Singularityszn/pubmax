@@ -14,7 +14,7 @@ import { tabLineChanges, tabPours, type PubRecipes } from "@/lib/tabSales";
 
 type TabWithTotal = BusinessTabs["open"][number];
 type TabOutcome =
-  | { outcome: "saved" | "repeated" | "conflict"; tab: TabWithTotal; notInStock?: NotInStock[] }
+  | { outcome: "saved" | "repeated" | "conflict"; tab: TabWithTotal; /** Absent when nobody could tell, or the caller is not told. */ notInStock?: NotInStock[] }
   | { outcome: "missing" | "refused" }
   /** The round names a price that is not the pub's price now. Nothing was written. */
   | { outcome: "priced"; prices: RoundPrice[] };
@@ -35,13 +35,14 @@ async function pubRecipes(venueId: string): Promise<PubRecipes | null> {
   return { links: pours.links, specs: pours.specs, spiritMeasureMl: pours.spiritMeasureMl ?? SPIRIT_MEASURE_ML[currencyForVenueId(venueId)] };
 }
 
-/** The pub's stock list, or none when it cannot be read: then nothing is said about the stock. */
-async function stockKeys(venueId: string): Promise<Set<string>> {
+/** The pub's stock list. Null when it cannot be read, which is not a pub with no list. Before migration 0333 there is none. */
+async function stockKeys(venueId: string): Promise<Set<string> | null> {
   const lines = await pubStockStore().read(venueId).catch((error: unknown) => {
-    if (!stockNotReady(error)) log("error", "business.tab_stock_read_failed", { error: error instanceof Error ? error.message : String(error) });
-    return [];
+    if (stockNotReady(error)) return [];
+    log("error", "business.tab_stock_read_failed", { error: error instanceof Error ? error.message : String(error) });
+    return null;
   });
-  return new Set(lines.map((line) => stockLineKey(line.name, line.pack)));
+  return lines && new Set(lines.map((line) => stockLineKey(line.name, line.pack)));
 }
 
 /** The drinks that take nothing off the stock of a pub that keeps a stock list. */
@@ -54,10 +55,10 @@ function takesNoStock(fields: readonly string[], recipes: PubRecipes, stock: Rea
   });
 }
 
-/** Which of these drinks a round would still take off no stock. None when it cannot be worked out. */
-export async function drinksNotInStock(venueId: string, fields: readonly string[]): Promise<NotInStock[]> {
+/** Which of these drinks a round would still take off no stock. Null when it cannot be worked out. */
+export async function drinksNotInStock(venueId: string, fields: readonly string[]): Promise<NotInStock[] | null> {
   const [recipes, stock] = await Promise.all([pubRecipes(venueId), stockKeys(venueId)]);
-  return recipes ? takesNoStock(fields, recipes, stock) : [];
+  return recipes && stock && takesNoStock(fields, recipes, stock);
 }
 
 /**
@@ -111,6 +112,6 @@ export async function changeBusinessTab(venueId: string, accountId: PubWriter, i
   });
   if (answer.outcome === "refused" && prices.length > 0) return { outcome: "priced", prices };
   if (!("tab" in answer)) return answer;
-  const notInStock = round && recipes && stock && answer.outcome === "saved" ? takesNoStock(round.map((line) => line.field), recipes, stock) : [];
-  return { outcome: answer.outcome, tab: withTotal(answer.tab), ...(notInStock.length > 0 ? { notInStock } : {}) };
+  const notInStock = round && recipes && stock && answer.outcome === "saved" ? takesNoStock(round.map((line) => line.field), recipes, stock) : null;
+  return { outcome: answer.outcome, tab: withTotal(answer.tab), ...(notInStock ? { notInStock } : {}) };
 }
