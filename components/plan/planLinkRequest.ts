@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { getCity } from "@/lib/cities";
 import { DEFAULT_PLAN_COMPOSER_TITLE } from "@/lib/planTitles";
 import { PLAN_START_PARAM, planStartFromWords } from "@/lib/planWhen";
@@ -81,13 +82,23 @@ export function planLinkKept(ask: string | null): boolean {
 }
 
 /** The start that the map's planner read from the words. Taken once, so a reload keeps the reader's own later choice. */
-export function takePlanLinkStart(): string | null {
+function takePlanLinkStart(): string | null {
   const url = new URL(window.location.href);
   const start = url.searchParams.get(PLAN_START_PARAM);
   if (!start) return null;
   url.searchParams.delete(PLAN_START_PARAM);
   window.history.replaceState(window.history.state, "", url);
   return londonNightsAhead(start)?.past === false ? start : null;
+}
+
+/** Gives the link's start to the page once the page may read its link. */
+export function usePlanLinkStart(ready: boolean, onStart: (start: string) => void): void {
+  const give = useRef(onStart);
+  useEffect(() => { give.current = onStart; });
+  useEffect(() => {
+    const start = ready ? takePlanLinkStart() : null;
+    if (start) void Promise.resolve().then(() => give.current(start));
+  }, [ready]);
 }
 
 export function timedPlanLink(ask: string, recoveredStart?: string | null) {

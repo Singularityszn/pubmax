@@ -105,7 +105,7 @@ import {
   waitingDraftWords,
 } from "@/lib/palPlanHandoff";
 import { shouldAutoGeneratePalHandoffPlan } from "@/lib/planOccasion";
-import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, resumeTimedPlanLink, savedPlanOpensRequest, startPlanLink, takePlanLinkStart, timedPlanLink } from "@/components/plan/planLinkRequest";
+import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, resumeTimedPlanLink, savedPlanOpensRequest, startPlanLink, timedPlanLink, usePlanLinkStart } from "@/components/plan/planLinkRequest";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
 import { getNightArea, getNightAreasForCity, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
@@ -2818,10 +2818,7 @@ function PlanComposerForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canPersist, allowUrlPrefill, urlPrefill.handoffAsk]);
 
-  useEffect(() => {
-    const start = canPersist && allowUrlPrefill ? takePlanLinkStart() : null;
-    if (start) void Promise.resolve().then(() => { pendingDraftSave.current = true; setStartTime(start); });
-  }, [canPersist, allowUrlPrefill]);
+  usePlanLinkStart(canPersist && allowUrlPrefill, (start) => { pendingDraftSave.current = true; setStartTime(start); });
 
   function updatePlanStartTime(value: string) {
     if (value !== startTime) {
