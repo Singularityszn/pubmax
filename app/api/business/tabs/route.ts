@@ -109,7 +109,7 @@ export async function PATCH(request: Request): Promise<Response> {
     switch (answer.outcome) {
       case "saved":
       case "repeated":
-        return jsonNoStore({ tab: answer.tab });
+        return jsonNoStore({ tab: answer.tab, ...(answer.notInStock ? { notInStock: answer.notInStock } : {}) });
       case "conflict":
         return publicApiError(
           answer.tab.status === "open" ? "This tab changed on another phone. Here it is now." : "This tab is no longer open. Here it is now.",

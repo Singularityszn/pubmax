@@ -32,6 +32,7 @@ export function usePubTabs(venueId: string, shown: boolean, onChanged: () => voi
   const { data, began, refresh, failed } = useBusinessRead<BusinessTabs>(`/api/business/tabs?venueId=${encodeURIComponent(venueId)}&tabs=open`, REFRESH_MS, false, !shown);
   const [mine, setMine] = useState<Record<string, OwnTab>>({});
   const [troubles, setTroubles] = useState<Record<string, TabTrouble>>({});
+  const [notInStock, setNotInStock] = useState<readonly string[]>([]);
   const [saving, setSaving] = useState<Record<string, true>>({});
   const open = useMemo(() => (data?.ready ? openTabs(data.open, began, mine) : []), [data, began, mine]);
 
@@ -42,7 +43,14 @@ export function usePubTabs(venueId: string, shown: boolean, onChanged: () => voi
     onChanged();
   }, [refresh, onChanged]);
   const [changes] = useState(() => tabChanges({
-    send: ({ key, id, revision, change }, stop) => sendTab(venueId, "PATCH", { key, id, revision, change }, stop, shift),
+    send: async ({ key, id, revision, change }, stop) => {
+      const answer = await sendTab(venueId, "PATCH", { key, id, revision, change }, stop, shift);
+      if (change.type === "add" && answer?.status === 200) {
+        const now = (answer.body as { notInStock?: string[] } | null)?.notInStock ?? [];
+        setNotInStock((held) => [...held.filter((field) => !change.lines.some((line) => line.field === field)), ...now]);
+      }
+      return answer;
+    },
     onTab: took,
     onTrouble: (id, next) => {
       setTroubles((held) => (next ? { ...held, [id]: next } : without(held, id)));
@@ -64,6 +72,8 @@ export function usePubTabs(venueId: string, shown: boolean, onChanged: () => voi
     tabs: useMemo(() => (data?.ready ? { ...data, open } : null), [data, open]),
     /** What went wrong with the last change to a tab, for each tab the person has not been told about. */
     troubles: shownTroubles,
+    /** The drinks sold here that did not come off the stock, because the pub has not said what they are poured from. */
+    notInStock,
     /** The tabs with a change that is out or waits its turn. */
     saving,
     /** The person leaves a tab, or the list. They have read what went wrong with it, and that a tab is no longer open. */

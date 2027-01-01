@@ -5,14 +5,15 @@ import { currencyForVenueId } from "@/lib/formatGbp";
 import { log } from "@/lib/log";
 import { SPIRIT_MEASURE_ML } from "@/lib/pubCosts";
 import { costsNotReady, pubCostsStore } from "@/lib/pubCostsStore";
-import { changeTab, roundPrices, tabTotalPence, tradingNightStart, type BusinessTabs, type RoundPrice, type Tab, type TabChange } from "@/lib/pubTabs";
+import { changeTab, roundPrices, tabTotalPence, tradingNightStart, type BusinessTabs, type RoundPrice, type Tab, type TabChange, type TabLine } from "@/lib/pubTabs";
 import type { PubWriter } from "@/lib/pubStaffStore";
+import { pubStockStore, stockNotReady } from "@/lib/pubStockStore";
 import { pubTabsStore, tabsNotReady } from "@/lib/pubTabsStore";
 import { tabLineChanges, tabPours, type PubRecipes } from "@/lib/tabSales";
 
 type TabWithTotal = BusinessTabs["open"][number];
 type TabOutcome =
-  | { outcome: "saved" | "repeated" | "conflict"; tab: TabWithTotal }
+  | { outcome: "saved" | "repeated" | "conflict"; tab: TabWithTotal; notInStock?: string[] }
   | { outcome: "missing" | "refused" }
   /** The round names a price that is not the pub's price now. Nothing was written. */
   | { outcome: "priced"; prices: RoundPrice[] };
@@ -31,6 +32,18 @@ async function pubRecipes(venueId: string): Promise<PubRecipes | null> {
   });
   if (!pours || pours.specs === null) return null;
   return { links: pours.links, specs: pours.specs, spiritMeasureMl: pours.spiritMeasureMl ?? SPIRIT_MEASURE_ML[currencyForVenueId(venueId)] };
+}
+
+/** The drinks of a round that took nothing off the stock, for a pub that keeps a stock list. A fault here says nothing. */
+async function takesNoStock(venueId: string, round: readonly TabLine[], recipes: PubRecipes): Promise<string[]> {
+  const fields = [...new Set(round.map((line) => line.field))].filter((field) =>
+    tabPours([{ field, unitPence: 0, was: 0, now: 1 }], recipes).length === 0);
+  if (fields.length === 0) return [];
+  const lines = await pubStockStore().read(venueId).catch((error: unknown) => {
+    if (!stockNotReady(error)) log("error", "business.tab_stock_read_failed", { error: error instanceof Error ? error.message : String(error) });
+    return [];
+  });
+  return lines.length > 0 ? fields : [];
 }
 
 /**
@@ -80,5 +93,8 @@ export async function changeBusinessTab(venueId: string, accountId: PubWriter, i
     return next === tab || !recipes ? next : { ...next, specs: recipes.specs, pours: tabPours(tabLineChanges(tab.lines, next.lines), recipes) };
   });
   if (answer.outcome === "refused" && prices.length > 0) return { outcome: "priced", prices };
-  return "tab" in answer ? { outcome: answer.outcome, tab: withTotal(answer.tab) } : answer;
+  if (!("tab" in answer)) return answer;
+  // Only the operator can link a cost, so staff are not told.
+  const notInStock = round && recipes && answer.outcome === "saved" && typeof accountId === "string" ? await takesNoStock(venueId, round, recipes) : [];
+  return { outcome: answer.outcome, tab: withTotal(answer.tab), ...(notInStock.length > 0 ? { notInStock } : {}) };
 }

@@ -25,7 +25,7 @@ import "./businessTonight.css";
 const AREAS_REFRESH_MS = 20_000;
 
 /** What the bar needs during service: the day so far, a guest's code, who is coming, where there is room, and the open tabs. */
-export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes, onPrices, onStock }: {
+export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes, onPrices, onCosts, onStock }: {
   pub: BusinessPub;
   /** False while another section is open. */
   shown: boolean;
@@ -35,6 +35,8 @@ export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes
   takesCodes: boolean;
   /** Opens the Prices section. */
   onPrices: () => void;
+  /** Opens the costs in the Prices section. */
+  onCosts: () => void;
   /** Opens the Stock section at one line, or at what to order. */
   onStock: (lineId: string | null) => void;
 }) {
@@ -84,7 +86,7 @@ export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes
         {ready && areas.data?.hosted && <HostedTables venueId={pub.venueId} rows={hosted} refresh={areas.refresh} />}
         <TableRequests pub={pub} inbox={inbox} answers={answers} areas={named} heading={requestsHeading} />
         {/* The tabs come last: they show only once their own read answers, and nothing sits under them to move. */}
-        <PubTabs venueId={pub.venueId} shown={shown} onPrices={onPrices} handle={tabs} onChanged={day.soon} />
+        <PubTabs venueId={pub.venueId} shown={shown} onPrices={onPrices} onCosts={onCosts} handle={tabs} onChanged={day.soon} />
       </div>
     </div>
   );
