@@ -16,8 +16,11 @@ import { MATE_NAMES_PATH, parseMateNames } from "@/lib/matesBoard";
 import { parseOpenCrawlListing, type OpenCrawlListing } from "@/lib/openCrawl";
 import { discardBody } from "@/lib/responseBody";
 import { crewPath } from "@/lib/socialCrewsUi";
+import { socialLazy } from "./SocialLazy";
 
 import "./socialFeedLead.css";
+
+const SocialSearchResults = socialLazy(() => import("@/components/social/SocialSearchResults"), "Search results", <p role="status">Searching…</p>);
 
 type TonightPlan = OpenCrawlListing & { mine: boolean };
 
@@ -147,6 +150,7 @@ export default function SocialFeedLead({ compose, refresh, name, stories, viewer
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchStatus, setSearchStatus] = useState("");
+  const [searched, setSearched] = useState("");
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -159,7 +163,9 @@ export default function SocialFeedLead({ compose, refresh, name, stories, viewer
       onMateSearch(query.slice(1));
       return;
     }
-    if (query) router.push<string>(`/map?q=${encodeURIComponent(query)}`);
+    // Only a signed-in reader can look people up. Everybody else searches pubs.
+    if (loadMates) setSearched(query);
+    else if (query) router.push<string>(`/map?q=${encodeURIComponent(query)}`);
   }
 
   const network = canRank && viewerHandle !== null;
@@ -174,7 +180,7 @@ export default function SocialFeedLead({ compose, refresh, name, stories, viewer
         <span className="socialFeedBarName" aria-hidden="true">{name}</span>
         <div className="socialFeedBarSide">
           <button type="button" className="socialBarButton" aria-label={searchOpen ? "Close search" : "Search"} aria-expanded={searchOpen}
-            onClick={() => { setSearchOpen(!searchOpen); setSearchStatus(""); }}>
+            onClick={() => { setSearchOpen(!searchOpen); setSearchStatus(""); setSearched(""); }}>
             {searchOpen ? <X size={ICON_SIZE.large} aria-hidden="true" /> : <Search size={ICON_SIZE.large} aria-hidden="true" />}
           </button>
           {network ? rank : null}
@@ -187,12 +193,13 @@ export default function SocialFeedLead({ compose, refresh, name, stories, viewer
             autoFocus
             type="search"
             value={searchQuery}
-            onChange={(event) => setSearchQuery(event.currentTarget.value)}
-            placeholder="Pub or @name"
-            aria-label="Search pubs or friends"
+            onChange={(event) => { setSearchQuery(event.currentTarget.value); setSearched(""); }}
+            placeholder={loadMates ? "Name or pub" : "Pub"}
+            aria-label={loadMates ? "Search people or pubs" : "Search pubs"}
           />
         </form>
       ) : null}
+      {searchOpen && searched ? <SocialSearchResults key={searched} query={searched} /> : null}
       {searchStatus ? <p className="socialInviteStatus" role="status">{searchStatus}</p> : null}
       {network || pending ? null : rank}
       {network ? <div className="socialFeedStories">{stories}</div> : null}

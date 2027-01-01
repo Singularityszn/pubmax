@@ -43,6 +43,7 @@ const auth = vi.hoisted(() => ({ userId: null as string | null }));
 vi.mock("@/lib/authServer", () => ({ callerUserId: async () => auth.userId }));
 
 const searchState = vi.hoisted(() => ({
+  nameReads: 0,
   rows: [] as Array<{
     id: string;
     handle: string;
@@ -60,6 +61,13 @@ vi.mock("@/lib/profileStore", async (importOriginal) => {
     ...actual,
     profileStore: () => ({
       searchClaimedByHandlePrefix: async (q: string, limit: number) => searchState.rows.filter((row) => row.handle.startsWith(q)).slice(0, limit),
+      listClaimedProfiles: async ({ limit = 24, afterHandle = "" }) => searchState.rows
+        .filter((row) => row.userId && !row.tombstonedAt && row.handle > afterHandle)
+        .sort((a, b) => a.handle < b.handle ? -1 : 1).slice(0, limit),
+      getDiscoveryProfilesByHandles: async (handles: readonly string[]) => {
+        searchState.nameReads += 1;
+        return new Map(searchState.rows.filter((row) => handles.includes(row.handle)).map((row) => [row.handle, row]));
+      },
       getHandleByUserId: async (id: string) => searchState.rows.find((row) => row.userId === id)?.handle ?? null,
       getById: async (id: string) => searchState.rows.find((row) => row.id === id) ?? null,
       getByHandle: async (handle: string) => searchState.rows.find((row) => row.handle === handle) ?? null,
@@ -93,6 +101,7 @@ beforeEach(() => {
   clearSocialMemoryBlocks();
   limitState.limited = false;
   searchState.rows = [];
+  searchState.nameReads = 0;
   withdrawn.handles.clear();
   __resetMemoryFollows();
 });
@@ -138,6 +147,51 @@ describe("GET /api/profiles/search", () => {
     ]) {
       expect(raw).not.toContain(leak);
     }
+  });
+
+  it("finds a person by any word of their name, and keeps private and blocked people out", async () => {
+    searchState.rows = [
+      { id: "viewer-profile", handle: "viewer", userId: "viewer-user" },
+      { id: "shown", handle: "pintfan", userId: "u1", displayName: "Sam One" },
+      { id: "private", handle: "quiet", userId: "u2", displayName: "Sam One", visibility: "private" },
+      { id: "blocked", handle: "rude", userId: "u3", displayName: "Sam One" },
+    ];
+    auth.userId = "viewer-user";
+    setSocialMemoryBlock("blocked", "viewer-profile", true);
+    const found = async (q: string) =>
+      (await (await search(q)).json()).matches.map((match: { handle: string }) => match.handle);
+    expect(await found("Sam  One")).toEqual(["pintfan"]);
+    expect(await found("one")).toEqual(["pintfan"]);
+    expect(await found("am one")).toEqual([]);
+    expect((await search("sam*")).status).toBe(400);
+  });
+
+  const named = (prefix: string, count: number, name: string, visibility?: "private") =>
+    Array.from({ length: count }, (_, n) => {
+      const handle = `${prefix}${String(n).padStart(3, "0")}`;
+      return { id: `p-${handle}`, handle, userId: `u-${handle}`, displayName: name, visibility };
+    });
+
+  it("finds a public person behind hidden people with the same name", async () => {
+    searchState.rows = [...named("a", 30, "Sam One", "private"), ...named("z", 1, "Sam One")];
+    for (const q of ["sam one", "one"]) {
+      expect((await (await search(q)).json()).matches.map((match: { handle: string }) => match.handle)).toEqual(["z000"]);
+    }
+  });
+
+  it("finds a name past the first page of in-memory profiles", async () => {
+    searchState.rows = [...named("a", 48, "Somebody Else"), ...named("z", 1, "Sam One")];
+    expect((await (await search("sam")).json()).matches).toHaveLength(1);
+  });
+
+  it("stops reading names at a limit, and as soon as the list is full", async () => {
+    searchState.rows = named("a", 400, "Sam One", "private");
+    expect((await (await search("sam one")).json()).matches).toEqual([]);
+    expect(searchState.nameReads).toBe(4);
+    searchState.nameReads = 0;
+    searchState.rows = named("a", 400, "Sam One");
+    expect((await (await search("sam one")).json()).matches).toHaveLength(8);
+    expect(searchState.nameReads).toBe(1);
   });
 
   it("rate-limits with the public envelope", async () => {
