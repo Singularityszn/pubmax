@@ -14,6 +14,8 @@ export type MessageRecipient = {
   avatarUrl?: string;
   /** Where the viewer stands with them, when the search said. */
   relation?: FollowRelation;
+  /** Whether the server lets the viewer open a chat with them, when the search said. */
+  canMessage?: boolean;
 };
 
 type SearchState = {
@@ -42,6 +44,7 @@ export function recipientRows(value: unknown, viewer: string): MessageRecipient[
       ...(typeof row.displayName === "string" ? { displayName: row.displayName } : {}),
       ...(typeof row.avatarUrl === "string" ? { avatarUrl: row.avatarUrl } : {}),
       ...(isFollowRelation(row.relation) ? { relation: row.relation } : {}),
+      ...(typeof row.canMessage === "boolean" ? { canMessage: row.canMessage } : {}),
     });
   }
   return rows;
@@ -68,7 +71,7 @@ export function useMessageRecipientSearch(viewer: string) {
       void (async () => {
         try {
           const response = await authedFetch(
-            `/api/profiles/search?q=${encodeURIComponent(prefix)}&viewer=${encodeURIComponent(viewer)}`,
+            `/api/profiles/search?q=${encodeURIComponent(prefix)}&viewer=${encodeURIComponent(viewer)}&chats=1`,
             { cache: "no-store", signal: controller.signal },
             { requiresIdentity: true },
           );

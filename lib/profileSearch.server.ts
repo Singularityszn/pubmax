@@ -3,6 +3,7 @@ import "server-only";
 import { callerUserId } from "@/lib/authServer";
 import { socialConnectionStore } from "@/lib/socialConnectionStore";
 import { discoveryBlocked, shownToStrangers } from "@/lib/peopleYouMayKnow.server";
+import { messageableHandles } from "@/lib/messageSafety.server";
 import { followStore, type FollowEdges } from "@/lib/followStore";
 import { resolveFollowRelation, type FollowRelation } from "@/lib/followRelation";
 import { normalizeHandle } from "@/lib/profiles";
@@ -26,6 +27,8 @@ export type PublicMatch = {
   avatarUrl?: string;
   /** What the asking viewer is to this match; absent when nobody was named. */
   relation?: FollowRelation;
+  /** Whether the signed-in caller can open a chat with them; only when asked with `chats=1`. */
+  canMessage?: boolean;
 };
 
 function toPublicMatch(profile: ProfileRecord): PublicMatch {
@@ -104,6 +107,10 @@ export async function readProfileSearch(request: Request, q: string): Promise<Pu
     visible.push(row);
   }
   const matches = visible.slice(0, SEARCH_LIMIT).map(toPublicMatch);
-  const viewer = normalizeHandle(new URL(request.url).searchParams.get("viewer") ?? "");
-  return withRelations(matches, viewer);
+  const params = new URL(request.url).searchParams;
+  const answer = await withRelations(matches, normalizeHandle(params.get("viewer") ?? ""));
+  // Who somebody has chatted with is private, so only the verified caller is told.
+  if (!viewerHandle || params.get("chats") !== "1") return answer;
+  const open = await messageableHandles(viewerHandle, answer.map((match) => match.handle));
+  return answer.map((match) => ({ ...match, canMessage: open.has(match.handle) }));
 }

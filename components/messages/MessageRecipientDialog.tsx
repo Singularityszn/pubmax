@@ -39,10 +39,8 @@ type DialogProps = {
   suggestedRecipients: MessageRecipient[];
 };
 
-function RecipientResults({ rows, chats, selected, busy, onToggle, onMessage }: {
+function RecipientResults({ rows, selected, busy, onToggle, onMessage }: {
   rows: MessageRecipient[];
-  /** People the viewer already has a chat with. */
-  chats: MessageRecipient[];
   selected: MessageRecipient[];
   busy: boolean;
   onToggle: (recipient: MessageRecipient) => void;
@@ -55,7 +53,7 @@ function RecipientResults({ rows, chats, selected, busy, onToggle, onMessage }: 
         const chosen = selected.some((recipient) => recipient.handle === person.handle);
         // The server starts a new chat between friends only, and reopens one that exists.
         const friend = !person.relation || isMutual(person.relation);
-        const chat = onMessage && (friend || chats.some((recipient) => recipient.handle === person.handle));
+        const chat = onMessage && (person.canMessage ?? friend);
         if (!friend && !chat) return (
           <div key={person.handle} className="messagesRecipientRow messagesRecipientStranger">
             <MessageAvatar handle={person.handle} avatarUrl={person.avatarUrl} />
@@ -295,7 +293,7 @@ export default function MessageRecipientDialog({
         </p>
         <SearchStatus status={busy ? "opening" : search.status} error={search.error} count={rows.length}
           hasSuggestions={rows.length > 0} onRetry={search.retry} />
-        <RecipientResults rows={rows} chats={suggestedRecipients} selected={selected} busy={busy} onToggle={toggle}
+        <RecipientResults rows={rows} selected={selected} busy={busy} onToggle={toggle}
           onMessage={allowDirect && selected.length === 0 ? (person) => void create(person) : undefined} />
         {group || !allowDirect ? (
           <>
