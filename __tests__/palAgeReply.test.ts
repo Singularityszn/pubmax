@@ -13,7 +13,7 @@ it.each([
 it.each([
   "We're 12, where can we go for a pint in Soho", "I'm 12 years sober, where has good alcohol-free beer",
   "We're 10 years married, somewhere nice in Soho", "I'm 10 minutes from Bank", "I'm 15 mins away", "I'm 17 stone",
-  "I'm with my 15 year old, where can we eat", "I'm 18, cheap pints near Leeds", "I'm 11:30 at the pub", "I'm 15.5 miles away", "I'm 12 pints in",
+  "I'm with my 15 year old, where can we eat", "I'm 18, cheap pints near Leeds", "I'm 11:30 at the pub", "I'm 15.5 miles away", "I'm 10,000 steps in", "I'm 12 pints in",
   "I'm tense after work, where can I drink", "I'm tending bar tonight", "I am tentatively free", "I'm 10 stops from home",
   "I'm 10 out of 10 hungry", "I'm 12 in the queue",
 ])("does not take an adult for a child: %s", (query) => {
