@@ -94,9 +94,22 @@ describe("PubMaxx for Business reads", () => {
     const body = await (await pubs()).json();
     expect(body.pubs).toHaveLength(2);
     expect(body.pubs).toEqual(expect.arrayContaining([
-      { venueId: "venue-crown", name: "The Crown", area: "Camden", state: "verified" },
-      { venueId: "venue-lamb", name: "The Lamb", area: "Camden", state: "pending" },
+      { venueId: "venue-crown", name: "The Crown", area: "Camden", state: "verified", sentAt: expect.any(String) },
+      { venueId: "venue-lamb", name: "The Lamb", area: "Camden", state: "pending", sentAt: expect.any(String) },
     ]));
+  });
+
+  it("tells the owner why we said no, and drops the reason once they send something else", async () => {
+    const store = venueOperatorsStore();
+    const evidence = { accountId: "alice", venueId: "venue-crown", evidenceKind: "phone", evidenceNote: "Ring the bar" } as const;
+    const filed = await store.claim(evidence);
+    await store.setState(filed.id, "rejected", filed.createdAt, "That number did not ring");
+    state.caller = "alice";
+    expect((await (await pubs()).json()).pubs).toMatchObject([{ state: "rejected", reason: "That number did not ring" }]);
+    await store.claim(evidence);
+    const [pub] = (await (await pubs()).json()).pubs;
+    expect(pub.state).toBe("pending");
+    expect(pub).not.toHaveProperty("reason");
   });
 
   it("finds the same Belfast and Dublin branches in claim search and after a pending claim", async () => {
@@ -113,7 +126,7 @@ describe("PubMaxx for Business reads", () => {
       expect(match).toMatchObject({ id, area: expect.stringContaining(code) });
       expect((await submit(id)).status).toBe(201);
       await expect((await pubs()).json()).resolves.toMatchObject({
-        pubs: expect.arrayContaining([{ venueId: id, name: match.name, area: match.area, state: "pending" }]),
+        pubs: expect.arrayContaining([{ venueId: id, name: match.name, area: match.area, state: "pending", sentAt: expect.any(String) }]),
       });
       expect((await summary(id)).status).toBe(403);
       const inbox = () => tableRequests(new Request("https://pubmaxxing.com/api/table-requests?venueId=" + id));
