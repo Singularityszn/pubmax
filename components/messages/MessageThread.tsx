@@ -753,7 +753,7 @@ export default function MessageThread({
         if (!res.ok) {
           const body: unknown = await res.json().catch(() => null);
           setReportError(
-            offlineOrMessage(errorMessageFrom(body, "Could not report that message. Try again."))
+            offlineOrMessage(errorMessageFrom(body, "Couldn't report that message. Try again."))
           );
           return;
         }
@@ -761,7 +761,7 @@ export default function MessageThread({
         await refresh();
       } catch {
         setReportError(
-          offlineOrMessage("Could not report that message. Try again.")
+          offlineOrMessage("Couldn't report that message. Try again.")
         );
       }
     },

@@ -63,7 +63,7 @@ function StaffList({ pub, onClose }: { pub: BusinessPub; onClose: () => void }) 
         <h1 id="business-team">Staff at {pub.name}</h1>
         <Button type="button" variant="ghost" onClick={onClose}>Back to pub</Button>
       </div>
-      {failed ? <p role="alert">We could not check your staff list. <button type="button" className="businessLink" onClick={refresh}>Try again</button></p>
+      {failed ? <p role="alert">We couldn&apos;t check your staff list. <button type="button" className="businessLink" onClick={refresh}>Try again</button></p>
         : !data ? <p role="status">Checking staff…</p>
         : !data.members ? <p>Staff access is not ready yet.</p> : <>
           {data.members.map((member) => {

@@ -77,7 +77,7 @@ describe("GET /api/citymcp/buzz", () => {
     expect(responses.slice(0, 60).every((res) => res.status !== 429)).toBe(true);
     expect(defined(responses[60]).status).toBe(429);
     expect(await defined(responses[60]).json()).toEqual({
-      error: "Too many requests, slow down.",
+      error: "Wait a moment, then try again.",
       code: "RATE_LIMITED",
       retryable: true,
       buzz: null,

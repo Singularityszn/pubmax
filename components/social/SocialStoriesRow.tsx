@@ -108,7 +108,7 @@ export default function SocialStoriesRow({ viewerHandle, onPostToFeed }: { viewe
       const { response } = await authedActionJson(SOCIAL_STORIES_PATH, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: story.id, action: "seen" }),
       }, { requiresIdentity: true });
-      if (!response.ok) throw new Error("Could not record view");
+      if (!response.ok) throw new Error("Couldn't record view");
       setStories((current) => current.map((item) => item.id === story.id ? { ...item, seen: true } : item));
     } catch {
       seen.current.delete(story.id);

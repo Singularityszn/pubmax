@@ -22,7 +22,7 @@ export default function DealPriceModeration({ sessionReady }: { sessionReady: bo
       if (!Array.isArray(body.deals)) throw new Error("Invalid response");
       setRows(body.deals);
       setMessage(body.deals.length ? "" : "No reported or hidden deals.");
-    } catch { setRows([]); setMessage("Could not load deal reports. Open a moderation session and try again."); }
+    } catch { setRows([]); setMessage("Couldn't load deal reports. Open a moderation session and try again."); }
   }, []);
   useEffect(() => { if (sessionReady) void Promise.resolve().then(load); }, [load, sessionReady]);
   async function decide(row: Row, action: "hide" | "restore" | "keep") {
@@ -34,7 +34,7 @@ export default function DealPriceModeration({ sessionReady }: { sessionReady: bo
       if (response.status === 409) { await load(); setMessage("The deal changed. Review it again."); return; }
       if (!response.ok) throw new Error("Update failed");
       await load();
-    } catch { setMessage("Could not update the deal. Try again."); }
+    } catch { setMessage("We couldn't update the deal. Try again."); }
     finally { setBusy(false); }
   }
   return <section aria-label="Deal moderation">

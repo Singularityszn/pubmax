@@ -15,28 +15,28 @@ export async function GET(request: Request): Promise<Response> {
   if (!venueId || !/^venue-[a-zA-Z0-9-]+$/.test(venueId)) return publicApiError("Choose a pub.", "INVALID_REQUEST", 400);
   const actor = deriveCommunityPriceActor(request) ?? "anon";
   const key = `deal-read:${actor}`;
-  if (await isLimited(key, key, 120, 60_000, { read: true })) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(key, key, 120, 60_000, { read: true })) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   try {
     return jsonNoStore({ deals: await dealPriceStore().read(venueId) });
   } catch {
-    return publicApiError("Deals are unavailable right now.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load deals. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }
 
 export async function POST(request: Request): Promise<Response> {
   let body: unknown;
-  try { body = await boundedJson(request); } catch { return publicApiError("Could not read the deal.", "MALFORMED_REQUEST", 400); }
+  try { body = await boundedJson(request); } catch { return publicApiError("We couldn't read the deal.", "MALFORMED_REQUEST", 400); }
   if (body && typeof body === "object" && "action" in body && body.action === "report") {
     const id = "id" in body ? body.id : null;
     if (typeof id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return publicApiError("Choose a deal to report.", "INVALID_REQUEST", 400);
     const actor = deriveCommunityPriceActor(request);
-    if (!actor) return publicApiError("Could not report the deal right now.", "UNAVAILABLE", 503, { retryable: true });
+    if (!actor) return publicApiError("We couldn't report the deal. Try again.", "UNAVAILABLE", 503, { retryable: true });
     const key = `deal-report:${actor}`;
-    if (await isLimited(key, key, 30, 3_600_000)) return publicApiError("Too many reports, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    if (await isLimited(key, key, 30, 3_600_000)) return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
     try {
       if (!await dealPriceStore().report(id, actor)) return publicApiError("That deal was not found.", "NOT_FOUND", 404);
       return jsonNoStore({ ok: true });
-    } catch { return publicApiError("Could not report the deal right now.", "UNAVAILABLE", 503, { retryable: true }); }
+    } catch { return publicApiError("We couldn't report the deal. Try again.", "UNAVAILABLE", 503, { retryable: true }); }
   }
   const contributor = await resolveContributionIdentity(request);
   if (!contributor.ok) return jsonNoStore(contributor.body, { status: contributor.httpStatus });
@@ -46,11 +46,11 @@ export async function POST(request: Request): Promise<Response> {
   const venue = await resolveWritableVenueId(parsed.value.venueId, { pubsOnly: true });
   if (!venue.ok) return publicApiErrorFromStatus(venue.error, venue.status);
   const key = `deal-write:${contributor.actor}`;
-  if (await isLimited(key, key, 30, 3_600_000)) return publicApiError("Too many logs, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(key, key, 30, 3_600_000)) return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   try {
     const saved = await dealPriceStore().submit({ ...parsed.value, venueId: venue.venueId, accountId: contributor.accountId });
     return jsonNoStore({ deal: saved.deal, visible: !saved.hidden }, { status: 201 });
   } catch {
-    return publicApiError("Could not save the deal right now.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't save the deal. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }

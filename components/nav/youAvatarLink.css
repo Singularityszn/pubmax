@@ -43,11 +43,9 @@
   background: var(--ink);
 }
 
-@media (min-width: 641px) {
-  html:not([data-theme="dark"]) .authUserNavAccount .authCompactTrigger {
-    border-color: var(--hairline);
-    background: var(--color-surface-raised);
-  }
+html:not([data-theme="dark"]) :is(.siteNavYouAvatar, .authUserNavAccount .authCompactTrigger) {
+  border-color: var(--hairline);
+  background: var(--color-surface-raised);
 }
 
 .authUserNavAccount .authCompactTrigger[aria-expanded="true"] {

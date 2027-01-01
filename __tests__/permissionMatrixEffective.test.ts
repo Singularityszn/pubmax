@@ -588,7 +588,7 @@ beforeAll(async () => {
       '${VISIT_REPORT}', '${DOOR_VENUE}', 'secret_author', '2026-09-01', 'how the night felt', 'visible', 'staff-only-note'
     );
   `);
-  if (!seeded.ok) throw new Error(`Could not seed the permission matrix: ${seeded.err}`);
+  if (!seeded.ok) throw new Error(`Couldn't seed the permission matrix: ${seeded.err}`);
 }, 180_000);
 
 afterAll(async () => {

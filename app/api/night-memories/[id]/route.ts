@@ -17,7 +17,7 @@ import { removeNightMemory } from "@/lib/nightMemoryStore";
 export async function DELETE(request: Request, context: RouteContext<"/api/night-memories/[id]">): Promise<Response> {
   const limiterKey = `night-memory-remove:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const verification = await verifyCallerAuth(request);
@@ -45,7 +45,7 @@ export async function DELETE(request: Request, context: RouteContext<"/api/night
     }
     if (removed.reason === "error") {
       return publicApiError(
-        "That Memory could not be removed. Try again.",
+        "We couldn't remove that memory. Try again.",
         "UNAVAILABLE",
         503,
         { retryable: true },

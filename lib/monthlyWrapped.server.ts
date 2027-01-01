@@ -45,7 +45,7 @@ async function readWrap(owner: Owner, month: string) {
 export async function monthlyWrappedResponse(request: Request, owner: Owner, month: string): Promise<Response> {
   if (!isClosedWrappedMonth(month, new Date())) return publicApiError("Choose a completed month.", "INVALID_MONTH", 400);
   const limited = await ogCardRateLimitedResponse(request, "monthly-wrapped");
-  if (limited) return publicApiError("Too many requests. Try again shortly.", "RATE_LIMITED", 429);
+  if (limited) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429);
   const wrap = await readWrap(owner, month);
   if (request.headers.get("accept") !== "image/png") return jsonNoStore(wrap);
   const crewDay = request.headers.get("x-pubmax-crew-day") ?? "";

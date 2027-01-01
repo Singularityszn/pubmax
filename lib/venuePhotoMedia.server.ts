@@ -80,11 +80,11 @@ export async function prepareVenuePhoto(file: File): Promise<PreparedVenuePhoto>
 export const supabaseVenuePhotoStorage: VenuePhotoStorage = {
   async upload(path, bytes, contentType) {
     if (!isSupabaseConfigured()) {
-      throw new VenuePhotoError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+      throw new VenuePhotoError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
     }
     // Through the shared writer, which is where the Blob wrap lives.
     const error = await uploadUploadedImageObject(path, bytes, contentType);
-    if (error) throw new VenuePhotoError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+    if (error) throw new VenuePhotoError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
   },
   readBack: readUploadedImageObject,
   async remove(paths) {
@@ -114,14 +114,14 @@ export async function stagePreparedWallPhoto(
       !stagingKey.startsWith(`${VENUE_PHOTO_STORAGE_PREFIX}/${venueId}/`) ||
       !isVenuePhotoServingKey(venueId, photoId, objectKey)
     ) {
-      throw new VenuePhotoError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+      throw new VenuePhotoError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
     }
   } else {
     if (
       !stagingKey.startsWith(`${DRINK_WALL_STORAGE_PREFIX}/`) ||
       !isDrinkWallServingKey(photoId, objectKey)
     ) {
-      throw new VenuePhotoError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+      throw new VenuePhotoError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
     }
   }
   await storage.upload(stagingKey, prepared.bytes, prepared.contentType);
@@ -136,7 +136,7 @@ export async function promoteStagedVenuePhoto(
     ? isVenuePhotoServingKey(staged.venueId, staged.photoId, staged.objectKey)
     : isDrinkWallServingKey(staged.photoId, staged.objectKey);
   if (!keyOk) {
-    throw new VenuePhotoError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+    throw new VenuePhotoError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
   }
   await storage.upload(staged.objectKey, staged.bytes, staged.contentType);
 

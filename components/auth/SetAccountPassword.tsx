@@ -181,7 +181,7 @@ function AccountPasswordForm(): React.JSX.Element | null {
           setError(
             hasPassword === true
               ? PASSWORD_CHANGE_GENERIC_ERROR
-              : errorMessageFrom(body, "Could not set your password. Try again."),
+              : errorMessageFrom(body, "Couldn't set your password. Try again."),
           );
         }
         return;
@@ -235,7 +235,7 @@ function AccountPasswordForm(): React.JSX.Element | null {
           ? error.message
           : hasPassword === true
             ? PASSWORD_CHANGE_GENERIC_ERROR
-            : "Could not set your password. Try again.",
+            : "Couldn't set your password. Try again.",
       );
     } finally {
       setBusy(false);

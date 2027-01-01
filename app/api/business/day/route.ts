@@ -38,6 +38,6 @@ export async function GET(request: Request): Promise<Response> {
     return await operatorResponse(caller.accountId, pub.venueId, profit ? jsonNoStore({ profit }) : teamChanged(), before);
   } catch (error) {
     log("error", "business.day_failed", { error: error instanceof Error ? error.message : String(error) });
-    return publicApiError("We could not load your day just now.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load your day. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

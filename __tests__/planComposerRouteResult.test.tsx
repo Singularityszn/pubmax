@@ -367,7 +367,7 @@ describe("route failure recovery", () => {
   it.each([["web", "_blank"], ["ios", null], ["android", null]] as const)("offers the map without losing the request on %s", async (platform, target) => {
     vi.stubGlobal("Capacitor", { isNativePlatform: () => platform !== "web", getPlatform: () => platform });
     fetchMock.mockImplementation(async (input) => String(input).includes("/api/plans/generate")
-      ? Response.json({ error: { message: "We could not verify a 3-stop route in Soho with the information available." } }, { status: 422 })
+      ? Response.json({ error: { message: "We couldn't find a 3-stop route in Soho." } }, { status: 422 })
       : Response.json([]));
     await mountComposer();
     const field = document.querySelector<HTMLInputElement>("#plan-describe-first-query")!;
@@ -379,7 +379,7 @@ describe("route failure recovery", () => {
     await settle();
     const map = document.querySelector<HTMLAnchorElement>('a[data-plan-recovery="map"]');
     expect([map?.getAttribute("href"), map?.getAttribute("target")]).toEqual(["/map", target]);
-    expect(document.body.textContent).toContain("could not verify");
+    expect(document.body.textContent).toContain("couldn't find a 3-stop route");
     expect(JSON.stringify(sessionStorage)).toContain("step-free");
   });
 });
@@ -2607,7 +2607,7 @@ describe("the Plan result", () => {
 
   it.each([
     ["an expired check", 422, { error: "This route is out of date. Plan it again, then save.", code: "PLAN_ANCHOR_PROOF_EXPIRED" }, "Opening hours may have changed since this route was built"],
-    ["a key spent on other details", 409, { error: "That request key was already used for a different Plan.", code: "PLAN_IDEMPOTENCY_CONFLICT" }, "Your plan changed"],
+    ["a key spent on other details", 409, { error: "Something went wrong. Start again.", code: "PLAN_IDEMPOTENCY_CONFLICT" }, "Your plan changed"],
     ["stops that no longer match the check", 422, { error: "These stops no longer match the planned route. Draft the route again.", code: "PLAN_ANCHOR_PROOF_ROUTE_MISMATCH" }, "Your plan changed"],
   ])("gives a refused Lock the server's reason for %s", async (_reason, status, body, line) => {
     const generate = fetchMock.getMockImplementation()!;
@@ -3457,7 +3457,7 @@ describe("an accepted place the venue index has no name for", () => {
         ? Response.json({
           grounded: false, outcome: "anchor-conflict", anchored: true, routeReady: false, stops: [],
           reason: "ANCHOR_ROUTE_CONFLICT",
-          message: "We could not build a route from that pub right now. Try a different pub.",
+          message: "We couldn't find a route from that pub. Try another.",
         })
         : Response.json({ error: { code: "NIGHT_AREA_REQUIRED", message: "Choose an area." } }, { status: 422 });
     }));

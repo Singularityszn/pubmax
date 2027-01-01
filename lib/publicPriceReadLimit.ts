@@ -10,7 +10,7 @@ import { clientIp, hashIp } from "@/lib/supabase";
 export function publicPriceReadLimit(request: Request): Response | null {
   const key = `public-price-read:${hashIp(clientIp(request))}`;
   if (!isRateLimited(key, Date.now(), applyE2ERateLimitAllowance(120), 60_000)) return null;
-  return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+  return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
     retryable: true,
     headers: { "Retry-After": "60" },
   });

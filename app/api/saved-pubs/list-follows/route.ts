@@ -90,7 +90,7 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError(SOCIAL_ROLLBACK_ERROR, SOCIAL_ROLLBACK_CODE, 503);
   }
   const addressKey = `list-follow-ip:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many list follows, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown>;
   try {
     body = requireJsonObject(await boundedJson(request));
@@ -122,11 +122,11 @@ export async function POST(request: Request): Promise<Response> {
 
   const actorHash = hashIp(clientIp(request));
   if (await isLimited(`list-follow:${follower}`, `list-follow:${follower}:${actorHash}`)) {
-    return publicApiError("Too many list follows, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
-    return publicApiError("List follow storage is not configured.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 
   const unfollow = readString(body.action) === "unfollow";
@@ -143,6 +143,6 @@ export async function POST(request: Request): Promise<Response> {
     const counts = hidden ? { followers: null, savedPubs: null } : await s.counts(owner, listType);
     return jsonNoStore({ following, counts }, { status: 200 });
   } catch {
-    return publicApiError("List follow storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

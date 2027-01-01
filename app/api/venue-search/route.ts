@@ -9,7 +9,7 @@
 // serves. The country-wide file never leaves the server.
 
 import { parseCityId } from "@/lib/cities";
-import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
+import { searchComparisonPubs, searchPubsToPick } from "@/lib/comparisonPubs.server";
 import { publicApiError } from "@/lib/apiError";
 import {
   CURATED_VENUE_SEARCH_MIN_QUERY,
@@ -42,20 +42,20 @@ export async function GET(request: Request): Promise<Response> {
 
   const city = parseCityId(params.get("city"));
   if (params.has("city") && !city) {
-    return publicApiError("Choose a listed city.", "INVALID_REQUEST", 400);
+    return publicApiError("Choose a city.", "INVALID_REQUEST", 400);
   }
 
   const limiterKey = `venue-search:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, RATE_LIMIT, RATE_WINDOW_MS, { read: true })) {
-    return publicApiError("Too many searches, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
 
   try {
     const scope = params.get("scope");
-    const venues = scope === "pub-comparison" || scope === "business"
-      ? await searchComparisonPubs(query, MAX_HITS, scope)
+    const venues = scope === "pub-comparison" ? await searchPubsToPick(query, MAX_HITS)
+      : scope === "business" ? await searchComparisonPubs(query, MAX_HITS, scope)
       : await searchCuratedVenues(query, MAX_HITS, "all", city);
     return Response.json(
       { status: "ready", venues },
@@ -64,7 +64,7 @@ export async function GET(request: Request): Promise<Response> {
   } catch {
     // An index we could not open is a fact about us. Say so and stay open to a
     // retry rather than reading as a city with no pubs in it.
-    return publicApiError("Could not search pubs just now.", "UNAVAILABLE", 503, {
+    return publicApiError("We couldn't search pubs. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
     });
   }

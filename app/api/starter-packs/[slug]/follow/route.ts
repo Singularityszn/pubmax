@@ -74,7 +74,7 @@ export async function POST(
   const pack = starterPackBySlug((await params).slug);
   if (!pack) return notFound();
   const addressKey = `starter-pack-admission:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many follows, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
 
   // An absent or empty body is fine: a signed-in browser needs to say nothing
   // but its bearer token. Malformed JSON is still malformed.
@@ -115,14 +115,14 @@ export async function POST(
   // ONE spend for the whole pack: the drinker made one decision.
   const key = `starter-pack-follow:${follower}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, PACK_FOLLOW_LIMIT, PACK_FOLLOW_WINDOW_MS)) {
-    return publicApiError("Too many follow changes, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
 
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
     return publicApiError(
-      "Starter packs are unavailable right now.",
+      "Something went wrong. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -134,7 +134,7 @@ export async function POST(
     view = await loadStarterPack(pack);
   } catch {
     return publicApiError(
-      "Starter packs are unavailable right now.",
+      "Something went wrong. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },

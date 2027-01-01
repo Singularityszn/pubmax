@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { trackEvent } from "@/lib/analytics";
-import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionJson } from "@/lib/authedFetch";
 import { parseComparisonVenueIds } from "@/lib/pubComparison";
 import type { ShortlistOption } from "@/lib/planShortlist";
@@ -62,7 +62,7 @@ export default function ComparisonShortlist({ comparison }: { comparison: string
       router.push(`/plan/${body.planId}`);
     } catch (error) {
       if (controller.signal.aborted) return;
-      setMessage(offlineOrMessage(error instanceof Error ? error.message : "Couldn't create the vote. Try again."));
+      setMessage(caughtErrorMessage(error, "Couldn't create the vote. Try again."));
       submitting.current = false;
       setBusy(false);
     }

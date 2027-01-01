@@ -1,7 +1,7 @@
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import type { StopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
 import { currencyForVenueId, formatMoneyPence } from "@/lib/formatGbp";
-import { matchingPlanPintPriceEvidence, planStopListedPintFallback } from "@/lib/planPintPrice";
+import { matchingPlanPintPriceEvidence, planStopListedPintFallback, type PlanPintPriceFields } from "@/lib/planPintPrice";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import { pubClosureLabel } from "@/lib/verifiedClosedPubs";
@@ -44,4 +44,22 @@ export function planStopPrice(
   const band = pint && currency === "GBP" ? priceBand(pence / 100, priceBandAreaForVenue(stop.venueId, venue)) : null;
   const figure = formatMoneyPence(pence, currency);
   return { text: figure, bandClass: priceBandClass(band), pence, pint };
+}
+
+type SwapRow = PlanPintPriceFields & Pick<DraftStop, "venueId" | "selectedDrinkPriceEvidence">;
+
+/**
+ * The stop and its alternatives with the prices that their cards show. A swap
+ * compares these, so it never says that a priced pub has no price.
+ */
+export function swapStopWithShownPrices(
+  stop: DraftStop,
+  venueById: ReadonlyMap<string, PlanVenueOption>,
+  allowPintPrices: boolean,
+): DraftStop {
+  const shown = <Row extends SwapRow>(row: Row): Row => {
+    const listed = allowPintPrices ? planStopListedPintFallback(row, venueById.get(row.venueId), false) : null;
+    return listed ? { ...row, estimatedPintPricePence: listed.pence, priceKind: "listed", pintPriceEvidence: listed } : row;
+  };
+  return { ...shown(stop), alternatives: stop.alternatives.map(shown) };
 }

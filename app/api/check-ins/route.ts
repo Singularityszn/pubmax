@@ -77,7 +77,7 @@ export async function GET(request: Request): Promise<Response> {
 
 /** An empty list says that nobody is out, so a read that failed never answers with one. */
 function unreadCheckIns(): Response {
-  return publicApiError("Could not check who is out. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  return publicApiError("We couldn't check who is out. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
 }
 
 async function ownCheckIn(request: Request): Promise<Response> {
@@ -92,7 +92,7 @@ async function ownCheckIn(request: Request): Promise<Response> {
     const mine = (await ownCheckInsForHandle(ownership.handle))[0] ?? null;
     return jsonNoStore({ mine }, { status: 200, headers: { "Cache-Control": "private, no-store" } });
   } catch {
-    return publicApiError("Could not check your check-in. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't check your check-in. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }
 
@@ -103,7 +103,7 @@ export async function POST(request: Request): Promise<Response> {
   // Solo-operator emergency freeze (U15): posting a check-in is a social write.
   const frozen = socialFreezeResponse();
   if (frozen) return frozen;
-  if (await isCheckInAddressLimited(request)) return publicApiError("Too many check-ins, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isCheckInAddressLimited(request)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
 
   let body: Record<string, unknown>;
   try {
@@ -140,13 +140,13 @@ export async function POST(request: Request): Promise<Response> {
   // SAME `check-in:<handle>:<ipHash>` key. This is also the route's
   // certification boundary (rate_limit).
   if (await isCheckInLimited(request, ownership.handle)) {
-    return publicApiError("Too many check-ins, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
 
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
-    return publicApiError("Check-in storage is not configured.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -188,7 +188,7 @@ export async function POST(request: Request): Promise<Response> {
       { status: 201 },
     );
   } catch {
-    return publicApiError("Check-in storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -204,7 +204,7 @@ export async function DELETE(request: Request): Promise<Response> {
   if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {
     return publicApiError(SOCIAL_ROLLBACK_ERROR, SOCIAL_ROLLBACK_CODE, 503);
   }
-  if (await isCheckInAddressLimited(request)) return publicApiError("Too many check-ins, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isCheckInAddressLimited(request)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown>;
   try {
     body = requireJsonObject(await boundedJson(request));
@@ -234,13 +234,13 @@ export async function DELETE(request: Request): Promise<Response> {
   }
 
   if (await isCheckInLimited(request, ownership.handle)) {
-    return publicApiError("Too many check-ins, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
 
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
-    return publicApiError("Check-in storage is not configured.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -249,7 +249,7 @@ export async function DELETE(request: Request): Promise<Response> {
     await checkInStore().deleteForHandle(ownership.handle);
     return jsonNoStore({ ok: true }, { status: 200 });
   } catch {
-    return publicApiError("Check-in storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }

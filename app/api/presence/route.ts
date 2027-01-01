@@ -52,7 +52,7 @@ async function isPresenceAddressLimited(request: Request): Promise<boolean> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (await isPresenceAddressLimited(request)) return publicApiError("Too many check-ins, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isPresenceAddressLimited(request)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown>;
   try {
     body = (await boundedJson(request)) as Record<string, unknown>;
@@ -67,7 +67,7 @@ export async function POST(request: Request): Promise<Response> {
   const handle = await resolveMessageHandle(request, readString(body.handle));
   const venueId = readString(body.venueId).trim();
   if (!handle) return publicApiError("Add a handle first.", "INVALID_REQUEST", 400);
-  if (!venueId) return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
+  if (!venueId) return publicApiError("Choose a place.", "INVALID_REQUEST", 400);
 
   const ownership = await gateHandleAction(request, handle);
   if (!ownership.allowed) {
@@ -76,7 +76,7 @@ export async function POST(request: Request): Promise<Response> {
   // Rate-limit the tap: durable key = handle + hashed IP; in-memory backstop
   // keyed on handle alone (same shape as the pint-drops write path).
   if (await isPresenceLimited(request, ownership.handle)) {
-    return publicApiError("Too many check-ins, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   // Cleaning/capping happens inside the store. A write that did not land is
@@ -84,7 +84,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     await markPresence({ handle: ownership.handle, venueId, actorHash: presenceActorHash(ownership) });
   } catch {
-    return publicApiError("Could not mark you here. Try again.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't mark you here. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   // Quiet Wanted fulfilment: landing at a saved place closes the Wanted.
   const fulfilled = await fulfilWantedsForHandleAtVenue(ownership.handle, venueId);
@@ -102,7 +102,7 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function DELETE(request: Request): Promise<Response> {
-  if (await isPresenceAddressLimited(request)) return publicApiError("Too many check-ins, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isPresenceAddressLimited(request)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown>;
   try {
     body = (await boundedJson(request)) as Record<string, unknown>;
@@ -121,13 +121,13 @@ export async function DELETE(request: Request): Promise<Response> {
     return publicApiErrorFromStatus(ownership.error, ownership.status);
   }
   if (await isPresenceLimited(request, ownership.handle)) {
-    return publicApiError("Too many check-ins, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   try {
     await leavePresence({ handle: ownership.handle, actorHash: presenceActorHash(ownership) });
     return jsonNoStore({ ok: true }, { status: 200 });
   } catch {
-    return publicApiError("Could not remove your mark. Try again.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't remove your mark. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }
 

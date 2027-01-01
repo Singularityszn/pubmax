@@ -46,7 +46,7 @@ export async function resolveContributionIdentity(
       ok: false,
       body: {
         code: "AUTH_VERIFICATION_UNAVAILABLE",
-        error: "Sign-in verification is unavailable right now. Try again.",
+        error: "We couldn't check your sign-in. Try again.",
         retryable: true,
       },
       httpStatus: 503,
@@ -86,7 +86,7 @@ export async function resolveContributionIdentity(
     return {
       ok: false,
       accountId: userId,
-      body: { error: "Contribution identity is unavailable right now." },
+      body: { error: "Something went wrong. Try again." },
       httpStatus: 503,
     };
   }

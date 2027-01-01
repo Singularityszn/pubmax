@@ -54,7 +54,7 @@ function photoError(error: unknown): Response {
       retryable: error.code === "STORAGE_UNAVAILABLE",
     });
   }
-  return publicApiError("Photo could not be processed.", "PROCESSING_FAILED", 400);
+  return publicApiError("We couldn't use that photo. Choose another.", "PROCESSING_FAILED", 400);
 }
 
 async function parseUpload(
@@ -121,7 +121,7 @@ export async function POST(request: Request): Promise<Response> {
       failClosed: true,
     })
   ) {
-    return publicApiError("Too many photos, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("You can't add a photo right now. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -140,7 +140,7 @@ export async function POST(request: Request): Promise<Response> {
       route: "POST /api/drink-wall",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -212,7 +212,7 @@ export async function POST(request: Request): Promise<Response> {
       route: "POST /api/drink-wall",
       error: error instanceof Error ? error.message : String(error),
     });
-    return publicApiError("Storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -221,7 +221,7 @@ export async function POST(request: Request): Promise<Response> {
 export async function GET(request: Request): Promise<Response> {
   const key = `drink-wall-list:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, 120, 60_000, { read: true })) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   const params = new URL(request.url).searchParams;
   const scope = params.get("scope") === "near" ? "near" : "all";

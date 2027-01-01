@@ -268,7 +268,7 @@ function AccountOnboardingForUser({
     try {
       await signOut(scope);
     } catch {
-      if (active.current) setError(offlineOrMessage("Could not sign out. Try again."));
+      if (active.current) setError(offlineOrMessage("Couldn't sign out. Try again."));
     } finally {
       if (active.current) setBusy(false);
     }
