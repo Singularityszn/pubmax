@@ -362,6 +362,10 @@ it("requires a claimed account for shortlist votes and personal reads, and refus
   const other = await accountWithHandle("anotherguest");
   expect(await (await guestShortlist(request(other), context)).json()).toMatchObject({ shortlist: { myVote: null } });
 
+  // The plan's start is only the moment it was made until the host confirms, so votes stay open past it.
+  vi.setSystemTime(new Date("2026-06-29T21:00:00Z"));
+  expect((await voteShortlist(request(account, "POST"), context)).status).toBe(200);
+
   // The link lasts seven days. After that the server refuses the read and the vote.
   vi.setSystemTime(new Date("2026-07-06T12:00:01Z"));
   const expiredRead = await guestShortlist(request(account), context);

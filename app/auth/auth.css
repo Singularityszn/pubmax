@@ -485,10 +485,9 @@
   background: var(--state-selected-surface);
 }
 
-/* Tablet band and the narrowest phone bars (≤360px) need the account trigger's
-   width back. At 361–640px SiteNav hides the compact label in the bar via
-   siteNav.css; the icon disc keeps the accessible name on a 44px control. */
-@media (max-width: 360px), (min-width: 641px) and (max-width: 900px) {
+/* The narrowest phones (≤360px) give the account trigger's width back.
+   In the site nav bar, siteNav.css shows the words in place of the icon. */
+@media (max-width: 360px) {
   .authUserNav .authCompactLabel {
     display: none;
   }

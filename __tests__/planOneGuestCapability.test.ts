@@ -43,6 +43,7 @@ import { POST as MEMBER_RSVP, DELETE as REMOVE_RSVP } from "@/app/api/plans/[id]
 import { POST as PUBLIC_RSVP } from "@/app/api/invite/[token]/rsvp/route";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryRsvps } from "@/lib/planInviteRsvpStore";
+import { memoryTimePolls } from "@/lib/planMemory.server";
 import { __resetMemoryPlans, memoryPlanStore, planMemberIdentity } from "@/lib/planStore";
 import { __resetMemoryProfiles } from "@/lib/profileStore";
 import { accountWithHandle } from "./helpers/inviteRsvpAccount";
@@ -117,6 +118,49 @@ describe("one guest capability through the host's classic link", () => {
     expect(firstMember?.memberId).toBeTruthy();
     expect(secondMember?.memberId).toBe(firstMember?.memberId);
     expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(2);
+  });
+
+  it("closes joins and seated replies once the night is over", async () => {
+    const { planId, inviteToken } = await hostWithClassicLink();
+    const headers = await accountWithHandle("late_reply_guest");
+    const joined = await JOIN(new Request(`${URL}/${planId}/join`, {
+      method: "POST", headers: { ...headers, "idempotency-key": `late-reply-${crypto.randomUUID()}` },
+      body: JSON.stringify({ inviteToken }),
+    }), ctx(planId));
+    const { memberToken } = await joined.json() as { memberToken: string };
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 30 * 60 * 60 * 1000 });
+    try {
+      const reply = await MEMBER_RSVP(new Request(`${URL}/${planId}/invite-rsvp`, {
+        method: "POST", headers, body: JSON.stringify({ inviteToken, memberToken, status: "maybe" }),
+      }), ctx(planId));
+      const late = await classicJoin(planId, inviteToken, "Sam");
+      for (const response of [reply, late]) {
+        expect(response.status).toBe(409);
+        expect(await response.json()).toMatchObject({ code: "PLAN_CLOSED" });
+      }
+      expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps joins open past the first start while a time vote is open", async () => {
+    const { planId, inviteToken } = await hostWithClassicLink();
+    const state = await memoryPlanStore.get(planId);
+    const startTime = Date.parse(state!.plan.startTime);
+    const now = startTime + 13 * 60 * 60 * 1000;
+    memoryTimePolls.set(planId, {
+      kind: "open", starts: [1, 2].map((day) => new Date(now + day * 24 * 60 * 60 * 1000).toISOString()), votes: new Map(),
+      startTime, revision: Number(state!.plan.routeRevision ?? 1), invite: inviteToken, expires: now + 2 * 24 * 60 * 60 * 1000,
+    });
+    vi.useFakeTimers({ toFake: ["Date"], now });
+    try {
+      expect((await classicJoin(planId, inviteToken, "Sam")).status).toBe(200);
+      memoryTimePolls.delete(planId);
+      expect((await classicJoin(planId, inviteToken, "Alex")).status).toBe(409);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each(["going", "maybe", "declined"] as const)("accepts a first %s reply after joining", async (status) => {

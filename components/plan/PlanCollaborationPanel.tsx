@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
-import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
 import type { PlanConstraint, PlanConstraintKind, PlanInvite, PlanRouteProposal, PlanVote } from "@/lib/planCollaborationStore";
 import { discardBody } from "@/lib/responseBody";
@@ -154,9 +154,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
       await refresh();
     } catch (caught) {
       setError(
-        offlineOrMessage(caught instanceof Error
-            ? caught.message
-            : "Couldn't create an invite. Try again.")
+        caughtErrorMessage(caught, "Couldn't create an invite. Try again.")
       );
     }
     finally { setPending(""); }
@@ -177,9 +175,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
       setStatus("Invite revoked."); await refresh();
     } catch (caught) {
       setError(
-        offlineOrMessage(caught instanceof Error
-            ? caught.message
-            : "Couldn't cancel this invite. Try again.")
+        caughtErrorMessage(caught, "Couldn't cancel this invite. Try again.")
       );
     }
     finally { setPending(""); }
@@ -199,7 +195,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
       if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't add that. Try again."));
       announce("constraint");
       setConstraintValue(""); setStatus("Added."); await refresh();
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "Couldn't add that. Try again."); }
+    } catch (caught) { setError(caughtErrorMessage(caught, "Couldn't add that. Try again.")); }
     finally { setPending(""); }
   }
 
@@ -220,7 +216,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
       announce("proposal");
       setProposalReason(""); setStatus("Sent. The route changes if the host agrees.");
       onProposalCreated(); await refresh();
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "Couldn't send that change. Try again."); }
+    } catch (caught) { setError(caughtErrorMessage(caught, "Couldn't send that change. Try again.")); }
     finally { setPending(""); }
   }
 
@@ -241,7 +237,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
       if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't save those links. Try again."));
       announce("constraint");
       setResolutionConstraintId(""); setEvidenceProposalId(""); setEvidenceSources({}); setStatus("Links added."); await refresh();
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "Couldn't save those links. Try again."); }
+    } catch (caught) { setError(caughtErrorMessage(caught, "Couldn't save those links. Try again.")); }
     finally { setPending(""); }
   }
 
@@ -273,7 +269,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
         recordWebPushHighIntentAction();
         window.location.reload();
       }
-    } catch (caught) { setError(caught instanceof Error ? caught.message : decision ? "The route was not changed." : "Couldn't save your vote. Try again."); }
+    } catch (caught) { setError(caughtErrorMessage(caught, decision ? "The route was not changed." : "Couldn't save your vote. Try again.")); }
     finally { proposalMutationInFlight.current = false; setPending(""); }
   }
 

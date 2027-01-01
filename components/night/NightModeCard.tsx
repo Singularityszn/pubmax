@@ -57,7 +57,7 @@ import {
 } from "@/lib/analyticsEvents";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { captureProviderAccount } from "@/lib/authProviderRevision";
-import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom } from "@/lib/apiErrorMessage";
 import { legKeyFor, readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { discardBody } from "@/lib/responseBody";
@@ -896,9 +896,7 @@ function NightModeSheet({
         setActivePlanEndingPreview(id, null);
       } catch (caught) {
         setEndingError(
-          caught instanceof Error
-            ? `${caught.message} Nothing changed.`
-            : "Couldn't save. Nothing changed.",
+          `${caughtErrorMessage(caught, "Couldn't save.")} Nothing changed.`,
         );
       } finally {
         endingSavingRef.current = false;
@@ -953,9 +951,7 @@ function NightModeSheet({
       trackEvent("night_memory_created", { source: "completed_plan" });
     } catch (caught) {
       setRecapMessage(
-        caught instanceof Error
-          ? caught.message
-          : "Couldn't save. Your recap is still on this device.",
+        caughtErrorMessage(caught, "Couldn't save. Your recap is still on this device."),
       );
     } finally {
       recapSavingRef.current = false;

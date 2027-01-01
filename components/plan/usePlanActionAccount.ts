@@ -18,7 +18,7 @@ export function usePlanActionRecovery() {
 
 /**
  * `guestMay` opens the gate to a person with no account: to save a Plan, and to
- * share one they host. The server decides what that browser may change.
+ * share or change one they host. The server decides what that browser may change.
  */
 export function usePlanActionAccount(onBlocked?: (message: string) => void, onSignIn?: () => void, allowRecovery = false, guestMay = false) {
   const { signedIn, signedOut, unresolved } = useViewerSession();

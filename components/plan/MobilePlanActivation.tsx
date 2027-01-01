@@ -37,7 +37,7 @@ import {
 } from "@/lib/planStopCount";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { recordKeptAction } from "@/lib/nativeReviewPrompt";
-import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
 import { mapPlanDrinkDefaultContext, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 
 type GeneratedStop = { venueId: string; venueName: string; estimatedPintPricePence?: number | null };
@@ -252,7 +252,7 @@ export function MobilePlanActivation({
       startTransition(() => onGenerated(generated));
     } catch (caught) {
       if (controller.signal.aborted) return;
-      setError(caught instanceof Error ? caught.message : "Couldn't build a route. Try another area.");
+      setError(caughtErrorMessage(caught, "Couldn't build a route. Try another area."));
     } finally {
       if (requestRef.current === controller) {
         requestRef.current = null;

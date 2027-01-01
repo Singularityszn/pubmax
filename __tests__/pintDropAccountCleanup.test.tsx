@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 // The hook, action fetch and account abort signal are real. Authentication,
 // tokens, analytics and the HTTP transport are boundary doubles.
+const pint = (drink: string) => ({ drink, measure: "pint" as const, measureLabel: "" });
 const auth = vi.hoisted(() => ({ id: "pending-account-a", handle: "alice" }));
 vi.mock("@/components/auth/authContext", () => ({
   useAuth: () => ({
@@ -75,8 +76,8 @@ const otherPending: DropWithPhotos = {
   },
 };
 
-function Probe({ composer = false, feedback = false, venueId = "venue-1" }: { composer?: boolean | "when-open"; feedback?: boolean; venueId?: string }) {
-  const state = usePintDrops();
+function Probe({ composer = false, feedback = false, venueId = "venue-1", priceSeed = null }: { composer?: boolean | "when-open"; feedback?: boolean; venueId?: string; priceSeed?: string | null }) {
+  const state = usePintDrops(undefined, undefined, priceSeed);
   useEffect(() => { drops = state; }, [state]);
   if (feedback) return state.dropMsg ? createElement(PintDropMessage, { msg: state.dropMsg }) : null;
   return composer && (composer === true || state.composerOpen)
@@ -589,7 +590,7 @@ it("prefills the latest own drink when the public feed contains an older Lager",
   const originalFetch = vi.mocked(fetch).getMockImplementation()!;
   vi.mocked(fetch).mockImplementation((url, init) => {
     if (String(url).includes("/api/pint-drops?ownLatestDrink=1")) {
-      return Promise.resolve(new Response(JSON.stringify({ latestDrink: "Guinness" }), { status: 200 }));
+      return Promise.resolve(new Response(JSON.stringify({ latestDrink: pint("Guinness") }), { status: 200 }));
     }
     if (String(url).startsWith("/api/pint-drops")) {
       return Promise.resolve(new Response(JSON.stringify({ drops: [{ ...publicDrop, drink: "Lager" }] }), { status: 200 }));
@@ -601,9 +602,9 @@ it("prefills the latest own drink when the public feed contains an older Lager",
   expect(drops.dropForm.price).toBe("");
 });
 
-it.each([null, "Lager"])("retains the cached drink: %s", async (latestDrink) => {
+it.each([null, pint("Lager")])("retains the cached drink: %j", async (latestDrink) => {
   localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, auth.id);
-  writeLastLoggedDrink(localStorage, auth.id, "Guinness");
+  writeLastLoggedDrink(localStorage, auth.id, pint("Guinness"));
   const originalFetch = vi.mocked(fetch).getMockImplementation()!;
   vi.mocked(fetch).mockImplementation((url, init) => {
     if (String(url).includes("/api/pint-drops?ownLatestDrink=1")) {
@@ -613,7 +614,14 @@ it.each([null, "Lager"])("retains the cached drink: %s", async (latestDrink) => 
   });
   await act(async () => root.render(createElement(Probe, { composer: true })));
   expect(drops.dropForm.drink).toBe("Guinness");
-  expect(readLastLoggedDrink(localStorage, auth.id)).toBe("Guinness");
+  expect(readLastLoggedDrink(localStorage, auth.id)).toEqual(pint("Guinness"));
+});
+
+it("keeps a linked pint price a pint after a half was logged", async () => {
+  localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, auth.id);
+  writeLastLoggedDrink(localStorage, auth.id, { ...pint("Guinness"), measure: "half" });
+  await act(async () => root.render(createElement(Probe, { composer: true, priceSeed: "4.50" })));
+  expect(drops.dropForm).toMatchObject({ price: "4.50", measure: "pint" });
 });
 
 it("retains a drink logged while the latest-drink read is pending", async () => {
@@ -627,11 +635,11 @@ it("retains a drink logged while the latest-drink read is pending", async () => 
     return originalFetch(url, init);
   });
   await act(async () => root.render(createElement(Probe, { composer: true })));
-  writeLastLoggedDrink(localStorage, auth.id, "Guinness");
+  writeLastLoggedDrink(localStorage, auth.id, pint("Guinness"));
   await act(async () => answerHistory(new Response(JSON.stringify({
-    latestDrink: "Lager",
+    latestDrink: pint("Lager"),
   }), { status: 200 })));
-  expect(readLastLoggedDrink(localStorage, auth.id)).toBe("Guinness");
+  expect(readLastLoggedDrink(localStorage, auth.id)).toEqual(pint("Guinness"));
   expect(drops.dropForm.drink).toBe("");
   await act(async () => root.render(createElement(Probe, { composer: true, venueId: "venue-2" })));
   expect(drops.dropForm.drink).toBe("Guinness");
@@ -668,7 +676,7 @@ it.each(["", "Lager"])("preserves price edits while the latest drink fills an un
   });
   await act(async () => root.render(createElement(Probe, { composer: true })));
   await act(async () => drops.setDropForm((form) => ({ ...form, price: "5.20", note: "My note", drink: editedDrink })));
-  await act(async () => answerHistory!(new Response(JSON.stringify({ latestDrink: "Pale ale" }), { status: 200 })));
+  await act(async () => answerHistory!(new Response(JSON.stringify({ latestDrink: pint("Pale ale") }), { status: 200 })));
   expect(drops.dropForm).toMatchObject({ price: "5.20", note: "My note", drink: editedDrink || "Pale ale" });
 });
 
@@ -684,7 +692,7 @@ it("never leaves one account's saved price to the next, and sign-out takes every
 
 it.each(["Stout", ""])("restores a saved half of %j whole over the cached drink, once, and keeps later edits", async (drink) => {
   bindDeviceAccountOwner(auth.id, localStorage);
-  writeLastLoggedDrink(localStorage, auth.id, "Lager");
+  writeLastLoggedDrink(localStorage, auth.id, pint("Lager"));
   await act(async () => drops.seedComposerPrice("3.50"));
   holdPrice({ venueId: "venue-1", drinkCategory: "beer", priceGbp: 3.5 }, { owner: auth.id, serving: { drink, measure: "half", measureLabel: "" } });
   await act(async () => root.render(createElement(Probe, { composer: true })));

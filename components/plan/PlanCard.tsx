@@ -16,7 +16,7 @@ import PlanCoverPicker from "@/components/plan/PlanCoverPicker";
 import PlanCoverArtwork from "@/components/plan/PlanCoverArtwork";
 import { canonicalStateFromBody } from "@/components/plan/PlanSummary";
 import PlanRoundForecast from "@/components/plan/PlanRoundForecast";
-import { AccountTools } from "@/components/plan/useGuestPlans";
+import { AccountTools, useAccountlessSeat } from "@/components/plan/useGuestPlans";
 import { readPlanMemberProjection, readPlanMemberResult, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { Button } from "@/components/ui/button";
 import { isPlanActiveNow, subscribeActivePlan } from "@/lib/activePlan";
@@ -276,7 +276,9 @@ export default function PlanCard({ planId, completed = false }: { planId: string
       window.removeEventListener(NIGHT_CRAWL_STOP_CONFIRMED_EVENT, onConfirmed);
     };
   }, [planId, readPlan]);
-  const tonight = usePlanOnTonight(planId, state?.plan.startTime ?? null);
+  const nightOn = usePlanOnTonight(planId, state?.plan.startTime ?? null);
+  // Night mode needs an account (AccountTools), so a seat without one keeps the invite as its main button.
+  const tonight = useAccountlessSeat(planId) ? "off" : nightOn;
   usePlanScheduledEnd(state?.plan.startTime);
   const onTonight = tonight === "on";
   const sentChatId = usePlanChatSent(planId);

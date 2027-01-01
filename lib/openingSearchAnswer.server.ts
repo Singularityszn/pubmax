@@ -9,7 +9,8 @@ import { comparablePint } from "@/lib/comparablePint.mjs";
 import { listedBeerPrices } from "@/lib/listedBeerPrices.server";
 import { mapAreaHref } from "@/lib/mapAreaArrival";
 import { loadOpeningIndex, openingVenueRows, type OpeningSearchRow } from "@/lib/mapOpeningSearch.server";
-import { mapSearchNameTier, searchMapSearchIndex, type MapSearchIndex } from "@/lib/mapSearchIndex";
+import { matchTier } from "@/lib/mapSearchAreaMatches";
+import { mapSearchNamesVenue, mapSearchNameTier, searchMapSearchIndex, type MapSearchIndex } from "@/lib/mapSearchIndex";
 import { defaultSearchIndex, mapSearchPints, pintChoiceQuery } from "@/lib/mapSearchPints";
 import { inSearchArea, matchesSearchLimit, readMapSearchView, searchLimitLabel, type SearchPriceLimit } from "@/lib/mapSearchView";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
@@ -17,8 +18,11 @@ import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 import { ukPlacesNamed } from "@/lib/ukPlaceIndex.server";
 import { ukPlaceMapUrl } from "@/lib/ukPlaceMapArrival";
 import { exactPlaceLeads, UK_PLACE_KIND_RANK } from "@/lib/ukPlaceSearch";
+import { stations } from "@/lib/stationPageStations";
+import { stationDisplayName, stationLabels, stationQuery, stationSlug } from "@/lib/stationSearch";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { normalizeSearchText } from "@/lib/textSlug";
+import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { formatPrice } from "@/lib/venues";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
@@ -113,6 +117,30 @@ function cityRows(query: string): OpeningSearchRow[] {
   ].slice(0, 2);
 }
 
+/** A station opens its own page of nearby pints, because a map link cannot aim at one. */
+function stationRows(query: string): { exact: OpeningSearchRow[]; partial: OpeningSearchRow[] } {
+  const { needle } = stationQuery(query);
+  const found = needle.length < 2 ? [] : stations.flatMap((station) => {
+    const tier = matchTier(stationLabels(station.name), needle);
+    return tier === null || tier > 1 ? [] : [{
+      tier, row: { name: stationDisplayName(station.name), area: `Station · Zone ${station.zone}`, href: `/stations/${stationSlug(station.name)}` },
+    }];
+  });
+  const rows = (wanted: number) => found.filter(({ tier }) => tier === wanted).slice(0, 2).map(({ row }) => row);
+  const exact = rows(0);
+  return { exact, partial: exact.length ? [] : rows(1) };
+}
+
+/** London pubs that only the UK list holds, such as three of Soho's Blue Posts. */
+async function londonBaseRows(query: string): Promise<OpeningSearchRow[]> {
+  const aliases = await loadVenueAliasResolver();
+  // Without the joined ids, one pub could show twice.
+  if (aliases.status !== "ready") return [];
+  return searchUkNationalPubs(query, 500).hits
+    .filter(({ id, lat, lng }) => aliases.canonical(id) === id && enabledCityContainingPoint(lat, lng)?.id === "london")
+    .map(({ id, name, address }) => ({ name, area: address, href: pubHref(id) }));
+}
+
 /** A town named exactly should beat a pub that only contains the name. */
 function townRows(query: string): OpeningSearchRow[] {
   return ukPlacesNamed(query)
@@ -180,12 +208,20 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
   const named = near && words.some((word) => PUB_WORDS.has(word)) && words.every((word) => FILLER_WORDS.has(word)) ? near.area.name : query;
   const places = cityRows(named);
   const towns = places.length > 0 ? [] : townRows(query);
-  const matches = searchMapSearchIndex(index, named, LIMIT - places.length - towns.length, { preferPints: true });
-  const pubs = openingVenueRows(matches).map(({ id, name, area, qualifier }) => {
+  const station = stationRows(query);
+  const room = LIMIT - places.length - towns.length - station.exact.length;
+  const matches = searchMapSearchIndex(index, named, room, { preferPints: true });
+  const pubs: OpeningSearchRow[] = openingVenueRows(matches).map(({ id, name, area, qualifier }) => {
     const pin = pins?.get(id);
     return { name, area, ...(qualifier ? { qualifier } : {}), ...(pin ? { price: formatPrice(pin.priceGbp) } : {}), href: pubHref(id) };
   });
-  const matchesHere = orderSearchRows(text, places, towns, pubs);
+  if (pubs.length > 0 && pubs.length < room) pubs.push(...(await londonBaseRows(named)).slice(0, room - pubs.length));
+  const found = [...orderSearchRows(text, places, towns, pubs), ...station.partial];
+  // The app's own order: a pub or area with the whole name, then the station.
+  const first = matches[0];
+  const nameLeads = places.length === 0 && first?.kind === "venue" && mapSearchNamesVenue(first, query);
+  const lead = nameLeads || normalizeSearchText(places[0]?.name ?? "") === text ? 1 : 0;
+  const matchesHere = [...found.slice(0, lead), ...station.exact, ...found.slice(lead)].slice(0, LIMIT);
   const suggestions = (other: OpeningSearchRow[]) => {
     const results = [...drinks, ...other].slice(0, LIMIT);
     return drinks.length ? { results, defaultIndex: defaultSearchIndex(results.length, drinks.length) } : { results };
