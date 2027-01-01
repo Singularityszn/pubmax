@@ -10,9 +10,14 @@ describe("errorMessageFrom", () => {
       .toBe("Wait a moment, then try again.");
   });
   it("returns a non-empty string error", () => {
-    expect(errorMessageFrom({ error: "Could not save that." }, "fallback")).toBe(
-      "Could not save that.",
+    expect(errorMessageFrom({ error: "Couldn't save that." }, "fallback")).toBe(
+      "Couldn't save that.",
     );
+  });
+
+  it("prefers the screen's own words over the server's general one", () => {
+    expect(errorMessageFrom({ error: "Something went wrong. Try again." }, "Couldn't save your price."))
+      .toBe("Couldn't save your price.");
   });
 
   it("returns a legacy nested error message", () => {

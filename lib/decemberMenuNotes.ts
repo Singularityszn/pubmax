@@ -4,6 +4,8 @@ const sameCocktail = "The July 2026 menu shows full prices. Two for one all day,
 const askAboutCocktails = "The July 2026 menu shows full prices. Ask when two for one applies. Order two of the same eligible cocktail or mocktail. Sharing serves are excluded.";
 
 export const decemberMenuNotes: readonly [string, string][] = [
+  ["venue-ie-n6551427836", "Zozimus says prices can change. The Dublin list gives no currency symbol. We show euros. The two wine prices keep the order on the menu. It gives no sizes for them."],
+  ["venue-ie-n12178833840", "The menu calls The Devil’s Punch non-alcoholic but lists blackberry liqueur. Check with the bar before ordering. Paired wine prices follow the menu order without sizes. The first draught price assumes a pint. The menu marks each half pint. It lists “+0.50c” for oat, almond, soya and coconut milk. Confirm the surcharge with the bar."],
   ["venue-ie-n14078952701", "Adega gives its address as 1 Cathedral Square, Waterford, X91 A447. The drinks list linked on 31 December 2026 dates from June 2024. The glass symbols give no volumes. Check prices with the bar."],
   ["venue-ie-w662919753", "The Bohemian’s wine list is undated. It gives no currency symbol. We show euros. The pub lists glasses and bottles without volumes. Under-18s must be with an adult and leave by 7pm. The pub serves alcohol to people aged 18 and over."],
   ["venue-uk-n823564051", "These are sample dessert prices. The menu changes daily. Check today’s choices and prices. Decaf is available."],

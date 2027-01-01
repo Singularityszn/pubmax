@@ -64,7 +64,7 @@ export async function GET(request: Request): Promise<Response> {
     return json({ status: "unavailable", options: [], departure: null });
   }
   if (await isLastRideLimited(request, "leg-options")) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   const answer = await fetchLegOptions(from, to, { timeoutMs: TFL_TIMEOUT_MS, signal: request.signal, departAt });
   if (!answer || answer.options.length === 0) return json({ status: "unavailable", options: [], departure: null });

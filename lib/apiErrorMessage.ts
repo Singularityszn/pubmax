@@ -34,7 +34,7 @@ export function errorMessageFrom(body: unknown, fallback: string): string {
   const message = typeof error === "string" ? error
     : error && typeof error === "object" ? (error as { message?: unknown }).message
       : undefined;
-  if (typeof message === "string" && message.trim()) {
+  if (typeof message === "string" && message.trim() && message.trim() !== SAFE_FALLBACK_MESSAGE) {
     return /^too many requests[.!]?$/i.test(message.trim())
       ? RATE_LIMIT_RETRY_MESSAGE
       : message.trim();

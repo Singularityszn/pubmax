@@ -60,7 +60,7 @@ export async function GET(request: Request): Promise<Response> {
   }
   const limiterKey = `starter-packs:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, undefined, undefined, { read: true })) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -74,7 +74,7 @@ export async function GET(request: Request): Promise<Response> {
   }
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
     return publicApiError(
-      "Starter packs are unavailable right now.",
+      "We couldn't load starter packs. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -103,7 +103,7 @@ export async function GET(request: Request): Promise<Response> {
     );
   } catch {
     return publicApiError(
-      "Starter packs are unavailable right now.",
+      "We couldn't load starter packs. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },

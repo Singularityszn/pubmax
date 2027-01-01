@@ -24,6 +24,6 @@ export async function GET(request: Request): Promise<Response> {
     return await shiftResponse(pub, "tabs", jsonNoStore(menu));
   } catch (error) {
     log("error", "business.prices_failed", { error: error instanceof Error ? error.message : String(error) });
-    return publicApiError("We could not load your prices just now.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load your prices. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

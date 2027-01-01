@@ -28,7 +28,7 @@ export const GET = withRouteTiming("night-calm", getHandler);
 
 async function getHandler(request: Request): Promise<Response> {
   if (await isNightCalmLimited(request)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const area = new URL(request.url).searchParams.get("area")?.trim() ?? null;

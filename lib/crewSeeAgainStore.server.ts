@@ -9,7 +9,7 @@ type Rpc = "read_social_crew_see_again" | "write_social_crew_see_again" | "expor
 type Dependencies = { rpc(name: Rpc, input: Record<string, unknown>): Promise<unknown> };
 export type SeeAgainConnectionExportRead = { status: "ready" | "degraded"; records: SeeAgainVisibleConnection[] };
 export type SeeAgainExportRead = { status: "ready" | "degraded"; records: SeeAgainOwnRecord[] };
-const unavailable = (): never => { throw new SocialCrewStoreError("UNAVAILABLE", 503, "Reconnection is unavailable right now."); };
+const unavailable = (): never => { throw new SocialCrewStoreError("UNAVAILABLE", 503, "Something went wrong. Try again."); };
 const durable: Dependencies = {
   async rpc(name, input) {
     const { data, error } = await requireDynamicSupabaseAdmin().rpc(name, input as never);
