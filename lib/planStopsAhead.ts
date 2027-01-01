@@ -21,7 +21,7 @@ type StopAhead = {
 };
 
 /** A night is over when it was ended, or when its scheduled end has passed. */
-function isNightOver({ plan, actions, ending }: PlanNight): boolean {
+export function isNightOver({ plan, actions, ending }: PlanNight): boolean {
   if (isPlanTerminal(plan.status) || ending) return true;
   const end = planScheduledEndMs(plan.startTime);
   return end === null ? Boolean(actions?.some((action) => action.type === "arrived")) : end <= Date.now();
