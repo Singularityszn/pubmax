@@ -159,7 +159,7 @@ export async function nearbyComparisonPubs(origin: { id?: string; point: LngLat 
   });
 }
 
-/** Rows kept for pubs that only share the town's name, such as The Brighton in Liverpool. */
+/** Rows kept for the less likely meaning of a name that is both a town and a pub, such as The Brighton in Liverpool. */
 const NAMESAKE_ROWS = 2;
 
 /**
@@ -182,9 +182,13 @@ async function townPubs(query: string, limit: number): Promise<PickedPub[]> {
 export async function searchPubsToPick(query: string, limit: number): Promise<PickedPub[]> {
   const [named, town] = await Promise.all([searchComparisonPubs(query, limit), townPubs(query, limit).catch(() => [])]);
   if (!town.length) return named;
-  const inTown = new Set(town.map(({ id }) => id));
   const bare = (name: string) => normaliseUkPlaceQuery(name).replace(/^the /, "");
-  const namesakes = named.filter(({ id }) => !inTown.has(id))
-    .sort((a, b) => Number(bare(b.name) === bare(query)) - Number(bare(a.name) === bare(query))).slice(0, NAMESAKE_ROWS);
-  return [...town.slice(0, limit - namesakes.length), ...namesakes];
+  const isNamesake = ({ name }: { name: string }) => bare(name) === bare(query);
+  const inTown = new Set(town.map(({ id }) => id));
+  const others = named.filter(({ id }) => !inTown.has(id)).sort((a, b) => Number(isNamesake(b)) - Number(isNamesake(a)));
+  // Royal Oak is a village near Filey, but hundreds of pubs have the name. Enough of them to fill the list come first.
+  const namesFill = searchUkNationalPubs(query, 1000).hits.filter(isNamesake).length >= limit;
+  const [first, second] = namesFill ? [others, town] : [town, others];
+  const kept = second.slice(0, Math.max(NAMESAKE_ROWS, limit - first.length));
+  return [...first.slice(0, limit - kept.length), ...kept];
 }

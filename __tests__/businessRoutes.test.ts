@@ -105,6 +105,9 @@ describe("PubMaxx for Business reads", () => {
       const [first, second] = (await result.json()).venues;
       expect([first.area, second.area]).toEqual([expect.stringContaining(code), expect.stringContaining(code)]);
     }
+    const oaks = await searchPubs(new Request("https://pubmaxxing.com/api/venue-search?scope=pub-comparison&q=Royal%20Oak"));
+    const names = (await oaks.json()).venues.map(({ name }: { name: string }) => name);
+    expect(names.slice(0, 6).every((name: string) => name.includes("Royal Oak"))).toBe(true);
   });
 
   it("finds the same Belfast and Dublin branches in claim search and after a pending claim", async () => {
