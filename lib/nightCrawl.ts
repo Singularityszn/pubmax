@@ -13,8 +13,10 @@
 // The cursor is user-advanced only (a tap on We-are-here / Skip), never guessed.
 
 import { clampStopIndex } from "@/lib/activePlan";
+import { NIGHT_MODE_HASH } from "@/lib/nightModeLink";
 import type { PlanActionDTO, PlanState, PlanStopDTO } from "@/lib/plan";
 
+export { NIGHT_MODE_HASH };
 export type NightCrawlActionType = "arrived" | "skipped";
 export type StopDisposition = NightCrawlActionType;
 type NightCrawlSlot = "done" | "current" | "upcoming";
@@ -283,9 +285,6 @@ export function newerPlan(held: PlanState | null, read: PlanState): PlanState {
   const behind = revision(read) < revision(held) || (read.actions?.length ?? 0) < (held.actions?.length ?? 0);
   return behind ? held : read;
 }
-
-/** On the plan page's address, opens Night mode at once while the night is on. */
-export const NIGHT_MODE_HASH = "#night";
 
 /** Glance copy: the pub just checked in to or the one ahead, the next name, get-home affordance label. */
 export function nightCrawlGlance(input: {

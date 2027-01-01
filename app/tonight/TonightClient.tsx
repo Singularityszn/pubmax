@@ -2,6 +2,7 @@
 
 import { ukPlaceMapUrl, type UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -26,7 +27,7 @@ import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
 import type { ZonePintIndex } from "@/lib/zones";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
-import { vibesDay } from "@/lib/vibes";
+import { liveVibesNight, nextVibesNight, vibesDay } from "@/lib/vibes";
 import { isVibesListingForTonight } from "@/lib/vibesListingPresentation";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { listingHasStarted } from "@/lib/listingTiming";
@@ -42,15 +43,16 @@ import { useVibesSocial } from "./useVibesSocial";
 import { useTonightPlaces } from "./useTonightPlaces";
 import OfferFinder from "./LazyOfferFinder";
 import PubDayFacts, { usePubTonightEvents } from "./PubDayFacts";
-import TonightDestinationPicker from "./TonightDestinationPicker";
 import { useVibesNights } from "./useVibesNights";
 import { VibesPhotos, type PubPhotos } from "./VibesCover";
 import type { VibesWalk } from "@/lib/vibesWalks";
 import VibesWalks from "./VibesWalks";
-import VibesNightRow from "./VibesNightRow";
+import VibesNightRow, { hasInvitation } from "./VibesNightRow";
 import VibesNightsWait, { useNightsWait } from "./VibesNightsWait";
 import { VibesCrawlRow, VibesListingRow } from "./VibesPickRow";
 import "./vibes.css";
+
+const TonightDestinationPicker = dynamic(() => import("./TonightDestinationPicker"), { loading: () => <p role="status">Loading areas…</p> });
 
 export type InitialVibesListings = { hostEnabled?: boolean; whatsOn: LoadWhatsOnResult | null; out: TonightOutAnswer; renderedAt: number };
 const LABELS = { deal: "Offers", crawls: "Pub crawls", quiz: "Pub quiz", music: "Live music", sport: "Sport", christmas: "Christmas", event: "Events" };
@@ -157,8 +159,8 @@ function hasLocalCrawls(picks: LocatedTonightPick[], wholeCity: boolean): boolea
   return picks.some((pick) => pick.crawl && pick.distanceKm === null) ? null : false;
 }
 
-function NightActions({ destination, hostEnabled, nightsHref, menuId = "vibes-more", menu }: {
-  destination: TonightDestination | null; hostEnabled?: boolean; nightsHref?: Route; menuId?: string;
+function NightActions({ destination, hostEnabled, nightsHref, hasPlan, menuId = "vibes-more", menu }: {
+  destination: TonightDestination | null; hostEnabled?: boolean; nightsHref?: Route; menuId?: string; hasPlan?: boolean;
   menu: [boolean, (open: boolean) => void];
 }) {
   const [open, setOpen] = menu;
@@ -173,7 +175,7 @@ function NightActions({ destination, hostEnabled, nightsHref, menuId = "vibes-mo
     }
   }}>
     <div className="vibesButtons">
-      <Button asChild shape="pill" className="vibesPlanCard" data-primary-action="">
+      <Button asChild shape="pill" className="vibesPlanCard" variant={hasPlan ? "secondary" : "primary"} data-primary-action={hasPlan ? undefined : ""}>
         <PendingLink href={planHref(destination)}>Plan a night</PendingLink>
       </Button>
       <Button ref={more} variant="ghost" aria-controls={menuId} aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -247,8 +249,9 @@ function NightsHead({ nightsHref, actions, tabs, full, past }: {
   );
 }
 
-function useNightsSection(nights: ReturnType<typeof useVibesNights>, signedIn: boolean, full: boolean, past: boolean, destination: TonightDestination | null) {
-  const shown = full ? nights.nights : nights.nights.slice(0, 3);
+function useNightsSection(nights: ReturnType<typeof useVibesNights>, signedIn: boolean, full: boolean, past: boolean, destination: TonightDestination | null, now: number) {
+  const next = nextVibesNight(nights.nights, now);
+  const shown = full || past ? nights.nights : next ? [next] : [];
   const list = useRef<HTMLUListElement>(null);
   const wait = useNightsWait(`${full ? "all" : "top"}:${past ? "past" : "upcoming"}`, nights.crewError ? "error" : nights.status, shown.length, list);
   const loading = nights.status === "loading";
@@ -271,6 +274,10 @@ function YourNights({ section, nights, full, past, now, mates, actions, signIn }
 }) {
   const { shown, list, wait, opening, vibesHref, nightsHref } = section;
   const failed = nights.status === "error" || nights.crewError;
+  const featured = shown[0];
+  const invites = !full && !past && !failed && featured && !liveVibesNight(featured, now)
+    ? nights.nights.filter(night => night !== featured && night.status === "invited" && hasInvitation(night)).length
+    : 0;
   const emptyLine = past ? "No past nights yet." : "No nights planned yet.";
   return (
     <section aria-labelledby="vibes-nights-title" className="vibesNights" data-opening={opening ? "" : undefined}>
@@ -286,6 +293,11 @@ function YourNights({ section, nights, full, past, now, mates, actions, signIn }
               completed={nights.completed} lastSuccess={nights.lastSuccess(night)} featured={!past && index === 0} past={past} />
           ))}
         </ul>
+      ) : null}
+      {!full && !past && nights.nights.length > shown.length ? (
+        <Link<string> className="vibesBack" href={nightsHref} prefetch={false}>
+          See all nights ({nights.nights.length}){invites > 0 ? ` · ${invites} ${invites === 1 ? "invite" : "invites"}` : ""}
+        </Link>
       ) : null}
       {full ? <Link<string> className="vibesBack" href={vibesHref} prefetch={false}>Back to Vibes</Link> : null}
     </section>
@@ -494,12 +506,12 @@ export default function TonightClient({ opening, pubPhotos = {}, city, to, place
     : social?.failed ? "failed" : "ready";
   const matesTonight = ranked.filter((pick) => mateIsOutTonight(pick, now));
 
-  const section = useNightsSection(nights, viewer.signedIn, full, past, destination);
+  const section = useNightsSection(nights, viewer.signedIn, full, past, destination, now);
   const menu = useState(false);
   const signIn = nights.status === "signed-out" ? <p className="vibesSignIn">
     <Link<string> href={signInHref(destination)} prefetch={false}>Sign in</Link> to see your nights.
   </p> : null;
-  const actions = <NightActions menu={menu} hostEnabled={initialListings?.hostEnabled} destination={destination}
+  const actions = <NightActions menu={menu} hasPlan={!past && section.shown.length > 0} hostEnabled={initialListings?.hostEnabled} destination={destination}
     nightsHref={viewer.signedIn && !section.visible ? section.nightsHref : undefined} />;
   return <main id="main" className="vibesPage" data-testid="tonight-screen">
     <SiteNav active="tonight" />

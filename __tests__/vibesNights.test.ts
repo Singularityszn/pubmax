@@ -6,10 +6,12 @@ vi.mock("@/lib/supabase", async (importOriginal) => ({ ...(await importOriginal<
 import { __resetMemoryPlans, __setMemoryPlanOwnerUserId, planStore, rotateInviteToken } from "@/lib/planStore";
 import { __resetMemoryRsvps, rsvpStore } from "@/lib/planInviteRsvpStore";
 import { inviteRsvpSubmitterHash } from "@/lib/planInviteRsvpAccount.server";
+import { nextVibesNight, liveVibesNight, vibesDay, vibesWhen } from "@/lib/vibes";
 import { readVibesNights } from "@/lib/vibesNights.server";
 import * as planCovers from "@/lib/planCoverStore";
 import { memoryPlans } from "@/lib/planMemory.server";
 import * as plans from "@/lib/planStore";
+import * as presentation from "@/lib/planPresentationStore";
 
 const NOW = Date.parse("2026-12-10T14:00:00Z");
 const HOST = "00000000-0000-4000-8000-000000000001";
@@ -29,6 +31,14 @@ beforeEach(() => { __resetMemoryPlans(); __resetMemoryRsvps(); });
 afterEach(() => vi.restoreAllMocks());
 
 describe("Vibes account nights", () => {
+  it("keeps late starts in Tonight but dates the invitation by the London calendar", () => {
+    const beforeMidnight = Date.parse("2027-07-02T22:30:00Z");
+    const start = "2027-07-02T23:42:00Z";
+    expect(vibesDay(start, beforeMidnight).label).toBe("Tonight");
+    expect(vibesWhen(start, beforeMidnight)).toMatch(/^Sat 3 Jul,/);
+    expect(vibesWhen(start, Date.parse("2027-07-02T23:30:00Z"))).toMatch(/^Today,/);
+  });
+
   it("shows an account's own hosted night and does not reveal it to a stranger", async () => {
     const id = await plan();
     expect(await readVibesNights(HOST, false, NOW)).toMatchObject([{ id, status: "hosting", venueName: "The Harp" }]);
@@ -84,4 +94,58 @@ describe("Vibes account nights", () => {
     expect(await readVibesNights(HOST, true, NOW)).toMatchObject([{ id: ended }]);
     expect(readIds()).toEqual(new Set([ended, undated]));
   });
+});
+
+/** A Plan as Save plan leaves it, with check-ins and skips through the same store. */
+async function lockedPlan(startTime: string, names = ["Harp", "Rose", "Bell"]) {
+  const created = await planStore().create({ title: "Soho pub crawl", creatorName: "host", startTime,
+    stops: names.map(name => ({ venueId: `venue-${name.toLowerCase()}`, venueName: `The ${name}` })) });
+  if (!created.ok) throw new Error("Plan fixture failed");
+  const { plan: { id }, stops } = created.plan;
+  __setMemoryPlanOwnerUserId(id, HOST);
+  expect(await planStore().update(id, created.memberToken, { status: "ready" })).toMatchObject({ ok: true, plan: { plan: { status: "ready" } } });
+  const act = async (type: "arrived" | "skipped", index: number) => {
+    const stop = stops[index]!;
+    expect(await planStore().addAction(id, created.memberToken, { type, stopPosition: stop.position, venueId: stop.venueId,
+      expectedRouteRevision: 1, idempotencyKey: crypto.randomUUID() })).toMatchObject({ ok: true });
+  };
+  return { id, act };
+}
+
+it("shows a saved night as live from an hour before, with no check-in, and lets an unfinished one give way", async () => {
+  const afternoon = await lockedPlan("2026-12-10T13:00:00Z");
+  const { id } = await lockedPlan("2026-12-10T20:00:00Z");
+  await rsvpStore().upsert(id, inviteRsvpSubmitterHash(GUEST), "guest", "maybe", undefined, GUEST);
+  const at = (time: string) => Date.parse(`2026-12-10T${time}:00Z`);
+  const upcoming = await readVibesNights(HOST, false, at("19:30"));
+  const night = upcoming.find(row => row.id === id)!;
+  expect(night).toMatchObject({ destination: "night", nextStop: { venueId: "venue-harp", venueName: "The Harp" } });
+  expect(["18:30", "19:30"].map(time => liveVibesNight(night, at(time)))).toEqual([false, true]);
+  expect(liveVibesNight(night, at("19:30") + 24 * 3_600_000)).toBe(false);
+  expect(["18:30", "19:30"].map(time => nextVibesNight(upcoming, at(time))?.id)).toEqual([afternoon.id, id]);
+  expect((await readVibesNights(GUEST, false, at("19:30")))[0]).not.toHaveProperty("destination");
+  memoryPlans.get(id)!.plan.status = "completed";
+  expect(await readVibesNights(HOST, true, at("19:30"))).toMatchObject([{ id, destination: "recap" }]);
+  expect((await readVibesNights(GUEST, true, at("19:30")))[0]).not.toHaveProperty("destination");
+});
+
+it("offers the plan page's next stop and never reveals a hidden route or a reply-only guest’s stop", async () => {
+  const { id, act } = await lockedPlan("2026-12-10T14:00:00Z");
+  await rsvpStore().upsert(id, inviteRsvpSubmitterHash(GUEST), "guest", "maybe", undefined, GUEST);
+  await rsvpStore().upsert(id, inviteRsvpSubmitterHash(MATE), "mate", "going", undefined, MATE);
+  const current = async (user = HOST) => (await readVibesNights(user, false, NOW))[0];
+  const setting = vi.spyOn(presentation, "mysteryPlanIds").mockResolvedValue(new Set([id]));
+  expect(await current()).toMatchObject({ nextStop: { venueId: "venue-harp" } });
+  await act("arrived", 1);
+  expect(await current()).toMatchObject({ nextStop: { venueId: "venue-harp" } });
+  await act("skipped", 0);
+  expect(await current()).not.toHaveProperty("nextStop");
+  setting.mockResolvedValueOnce(null);
+  expect(await current()).not.toHaveProperty("nextStop");
+  setting.mockRestore();
+  expect(await current()).toMatchObject({ nextStop: { venueId: "venue-bell", venueName: "The Bell" } });
+  expect(await current(MATE)).toMatchObject({ nextStop: { venueId: "venue-bell" } });
+  expect(await current(GUEST)).not.toHaveProperty("nextStop");
+  await act("arrived", 2);
+  expect(await current()).not.toHaveProperty("nextStop");
 });
