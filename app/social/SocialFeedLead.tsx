@@ -91,7 +91,7 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
     <>
       {tonight.status === "error" ? (
         <section className="socialTonight" aria-labelledby="social-tonight-title">
-          <h2 id="social-tonight-title">Tonight with your mates</h2>
+          <h2 id="social-tonight-title">Tonight with your friends</h2>
           <div className="socialTonightNote" role="status">
             <b>Couldn&rsquo;t load tonight&rsquo;s plans</b>
             <button type="button" onClick={retry}>Try again</button>
@@ -99,7 +99,7 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
         </section>
       ) : plans.length > 0 ? (
         <section className="socialTonight" aria-labelledby="social-tonight-title">
-          <h2 id="social-tonight-title">Tonight with your mates</h2>
+          <h2 id="social-tonight-title">Tonight with your friends</h2>
           <ul>
             {plans.map((plan) => {
               const closure = crawlMeetingClosure(plan.meetingVenueId, plan.startTime);
@@ -115,7 +115,7 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
                 </p>
                 <p className="socialTonightFoot">
                   <span><span className="socialTonightFigure">{plan.memberCount}</span> going</span>
-                  <Link<string> prefetch={false} href={crewPath(plan.crewId)}>{plan.mine ? "Open" : "Ask to join"}</Link>
+                  <Link<string> prefetch={false} href={crewPath(plan.crewId)}>{plan.mine ? "Open" : "View crawl"}</Link>
                 </p>
               </li>
               );
@@ -127,10 +127,12 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
   );
 }
 
-/** The head of the Feed, in a photo app's order: one bar (post, the sections, search, log a visit), then the stories. */
-export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, onMateSearch, loadMates = false, pending = false, canRank, rankUnavailableReason, claimHandleHref }: {
+/** The head of the Feed, in a photo app's order: one bar (post, refresh, the page name, search, log a visit), then the stories. */
+export default function SocialFeedLead({ compose, refresh, name, stories, viewerHandle, onMateSearch, loadMates = false, pending = false, canRank, rankUnavailableReason, claimHandleHref }: {
   compose?: ReactElement;
-  tabs: ReactElement;
+  refresh?: ReactNode;
+  /** Printed in the bar when the page heading is for screen readers only. */
+  name: string | null;
   stories?: ReactNode;
   viewerHandle: string | null;
   onMateSearch: (query: string) => void;
@@ -151,7 +153,7 @@ export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, o
     const query = searchQuery.trim();
     if (query.startsWith("@")) {
       if (!loadMates) {
-        setSearchStatus("Sign in to search for mates.");
+        setSearchStatus("Sign in to search for friends.");
         return;
       }
       onMateSearch(query.slice(1));
@@ -165,13 +167,18 @@ export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, o
   return (
     <div className="socialFeedLead">
       <div className="socialFeedBar">
-        {compose ? <div className="socialAskRow">{compose}</div> : null}
-        {tabs}
-        <button type="button" className="socialBarButton" aria-label={searchOpen ? "Close search" : "Search"} aria-expanded={searchOpen}
-          onClick={() => { setSearchOpen(!searchOpen); setSearchStatus(""); }}>
-          {searchOpen ? <X size={ICON_SIZE.large} aria-hidden="true" /> : <Search size={ICON_SIZE.large} aria-hidden="true" />}
-        </button>
-        {network ? rank : null}
+        <div className="socialFeedBarSide">
+          {compose ? <div className="socialAskRow">{compose}</div> : null}
+          {refresh}
+        </div>
+        <span className="socialFeedBarName" aria-hidden="true">{name}</span>
+        <div className="socialFeedBarSide">
+          <button type="button" className="socialBarButton" aria-label={searchOpen ? "Close search" : "Search"} aria-expanded={searchOpen}
+            onClick={() => { setSearchOpen(!searchOpen); setSearchStatus(""); }}>
+            {searchOpen ? <X size={ICON_SIZE.large} aria-hidden="true" /> : <Search size={ICON_SIZE.large} aria-hidden="true" />}
+          </button>
+          {network ? rank : null}
+        </div>
       </div>
       {searchOpen ? (
         <form className="socialFeedSearch" role="search" onSubmit={submitSearch}>
@@ -181,8 +188,8 @@ export default function SocialFeedLead({ compose, tabs, stories, viewerHandle, o
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.currentTarget.value)}
-            placeholder="Pub or @mate"
-            aria-label="Search a pub or a mate"
+            placeholder="Pub or @name"
+            aria-label="Search pubs or friends"
           />
         </form>
       ) : null}

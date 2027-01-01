@@ -179,15 +179,15 @@ export function pollOptionShare(votes: number, totalVotes: number): number {
 
 export const POLL_COMPOSE_LABEL = "Start a poll";
 export const POLL_QUESTION_LABEL = "Question";
-export const POLL_QUESTION_PLACEHOLDER = "Where are we starting?";
+export const POLL_QUESTION_PLACEHOLDER = "Where shall we start?";
 export const POLL_OPTION_LABEL = "Option";
 export const POLL_ADD_OPTION_LABEL = "Add an option";
 export const POLL_ATTACH_LABEL = "Attach poll";
 
 export const POLL_INVALID_LINE =
   "A poll needs a question and at least two different answers.";
-export const POLL_VOTE_FAILED_LINE = "Couldn't record that answer. Try again.";
-export const POLL_UNREADABLE_LINE = "This poll won't open just now.";
+export const POLL_VOTE_FAILED_LINE = "Couldn't save that answer. Try again.";
+export const POLL_UNREADABLE_LINE = "Couldn't load this poll.";
 
 /** The tally line under a poll. Says nothing about WHO, by design (rule 2). */
 export function pollTotalLine(totalVotes: number): string {

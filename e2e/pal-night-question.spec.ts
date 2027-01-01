@@ -50,13 +50,13 @@ test("once tonight's plan is saved, the Pal hands out the crew link", async ({ p
   await page.goto("/pal");
 
   const card = page.getByTestId("pal-night-question");
-  await expect(card.getByRole("status").first()).toHaveText("A big one it is. Four lively pubs, on a budget, and mind the last train.", { timeout: 60_000 });
+  await expect(card.getByRole("status").first()).toHaveText("Four lively pubs, on a budget. Check your last train.", { timeout: 60_000 });
   const who = card.getByRole("button", { name: "Who's coming?" });
   await expect(who).toBeVisible({ timeout: 30_000 });
   await who.click();
-  await expect(card).toContainText("Sent. Now they tap Going.");
+  await expect(card).toContainText("Sent. They tap Going to join.");
   const shared = await page.evaluate(() => (window as unknown as { __shared: Array<{ text: string; url: string }> }).__shared);
   expect(shared).toHaveLength(1);
-  expect(shared[0]!.text).toBe("Ripley's got a plan for tonight. Can you make it?");
+  expect(shared[0]!.text).toBe("Ripley has a plan for tonight. Can you make it?");
   expect(new URL(shared[0]!.url).pathname).toBe(`/invite/${inviteToken}`);
 });

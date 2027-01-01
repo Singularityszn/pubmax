@@ -3,7 +3,6 @@
 .planEditModal::backdrop { background: color-mix(in srgb, var(--ink-deep) 46%, transparent); }
 .planEditModal__form { display: grid; gap: var(--space-4); width: 100%; padding: max(var(--space-5), env(safe-area-inset-top)) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom)); }
 .planEditModal__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.planEditModal__eyebrow { margin: 0 0 var(--space-1); color: var(--muted); font-size: var(--text-sm); }
 .planEditModal__header h2 { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); }
 .planEditModal__field { display: grid; gap: var(--space-2); color: var(--ink-soft); font-weight: 600; }
 .planEditModal__field input, .planEditModal__field textarea, .planEditModal__field select { width: 100%; min-height: 48px; padding: var(--field-padding); border: var(--field-border); border-radius: var(--radius); color: var(--ink); background: var(--panel-raised); font: inherit; }

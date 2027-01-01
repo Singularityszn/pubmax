@@ -62,8 +62,8 @@ export default function TimeMachineClient({
   const onUnavailable = useCallback(() => setMapFailed(true), []);
   const countLine =
     count === 0
-      ? `No pub has a dated record from ${year}.`
-      : `${pubCountLabel(count)} with a dated record in ${year}.`;
+      ? `No prices from ${year}.`
+      : `${pubCountLabel(count)} with a price from ${year}.`;
 
   return (
     <div className="tmBody">
@@ -80,7 +80,7 @@ export default function TimeMachineClient({
           step={1}
           value={year}
           onChange={onYear}
-          aria-valuetext={`${year}, ${pubCountLabel(count)} lit`}
+          aria-valuetext={`${year}, ${pubCountLabel(count)}`}
         />
         <div className="tmYearBounds" aria-hidden="true">
           <span>{data.minYear}</span>
@@ -95,7 +95,7 @@ export default function TimeMachineClient({
 
       <div className="tmMap">
         {mapFailed ? (
-          <p className="tmMapFallback">The map could not load here. The list below holds every lit pub.</p>
+          <p className="tmMapFallback">Couldn’t load the map. The same pubs are listed below.</p>
         ) : (
           <TimeMachineMapCanvas venues={data.venues} lit={lit} onUnavailable={onUnavailable} />
         )}
@@ -107,7 +107,7 @@ export default function TimeMachineClient({
         </h2>
         {count === 0 ? (
           <p className="tmEmpty">
-            Nobody left a dated price in a review we hold for {year}. Move the slider to another year.
+            Try another year.
           </p>
         ) : (
           <ul className="tmList">

@@ -5,6 +5,7 @@ import type { PlanStopDTO } from "@/lib/plan";
 import { memoryPlans, type MemoryPlan } from "@/lib/planMemory.server";
 import {
   DEFAULT_PLAN_COMPOSER_TITLE,
+  isOwnCrawlTitle,
 } from "@/lib/planTitles";
 import { savedNight } from "@/lib/savedNight";
 import { listOwnSavedPlans } from "@/lib/savedPlans.server";
@@ -53,4 +54,8 @@ describe("a saved crawl on its owner's profile", () => {
       { name: "Mia's birthday", when: "Mon 26 Oct · 18:00", route: null },
     ]);
   });
+});
+
+it("reads neither default as a title the person gave their crawl", () => {
+  expect(["", "Tonight, sorted", DEFAULT_PLAN_COMPOSER_TITLE, "Mia's birthday"].map(isOwnCrawlTitle)).toEqual([false, false, false, true]);
 });

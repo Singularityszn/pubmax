@@ -8,7 +8,7 @@ import VibesNightRow from "./VibesNightRow";
 const KEY = "pubmax:vibes-nights-wait";
 const SAMPLE_NOW = Date.parse("2000-01-01T12:00:00Z");
 const SAMPLE_NIGHT: VibesNight = {
-  id: "loading", title: "A night with your mates", startsAt: "2000-01-01T19:00:00Z", status: "going", host: "Your crew",
+  id: "loading", title: "A night with your friends", startsAt: "2000-01-01T19:00:00Z", status: "going", host: "Your group",
   venueId: null, venueName: "The pub", coverUrl: null, inviteToken: null, mates: [],
 };
 const NO_MATES = new Set<string>();
@@ -36,24 +36,25 @@ function store(waits: Waits | null) {
 const subscribe = () => () => {};
 
 export function useNightsWait(view: string, status: string, shown: number, list: RefObject<HTMLUListElement | null>) {
-  const wait = parse(useSyncExternalStore(subscribe, stored, () => null))[view];
+  const snapshot = useSyncExternalStore(subscribe, stored, () => null);
+  const wait = parse(snapshot)[view];
   useEffect(() => {
     if (status === "signed-out") store(null);
     if (status !== "ready") return;
-    const remember = () => store({ ...parse(stored()), [view]: { count: shown, height: list.current?.offsetHeight ?? 0 } });
+    const remember = () => store({ ...parse(stored()), [view]: { count: shown, height: list.current?.getBoundingClientRect().height ?? 0 } });
     remember();
     if (!list.current) return;
     const observer = new ResizeObserver(remember);
     observer.observe(list.current);
     return () => observer.disconnect();
   }, [view, status, shown, list]);
-  const count = typeof wait?.count === "number" && Number.isInteger(wait.count) && wait.count > 0 ? wait.count : 0;
-  return { count, knownEmpty: wait?.count === 0, height: count && typeof wait?.height === "number" ? wait.height : 0 };
+  const count = typeof wait?.count === "number" && Number.isInteger(wait.count) && wait.count >= 0 ? wait.count : null;
+  return { count, height: count && typeof wait?.height === "number" ? wait.height : 0 };
 }
 
 export default function VibesNightsWait({ count, height, emptyLine, past }: { past: boolean; count: number; height: number; emptyLine: string }) {
-  return <SampleSkeleton label="Getting your nights together">
-    {count ? <ul className="vibesNightsList" style={height ? { height, overflow: "hidden" } : undefined}>{Array.from({ length: count }, (_, index) => <VibesNightRow key={index} featured={!past && index === 0} past={past} night={SAMPLE_NIGHT} now={SAMPLE_NOW} mates={NO_MATES} onChange={() => {}} />)}</ul>
+  return <SampleSkeleton label="Loading your nights">
+    {count ? <ul className="vibesNightsList" style={height ? { height, overflow: "hidden" } : undefined}>{Array.from({ length: count }, (_, index) => <VibesNightRow key={index} featured={!past && index === 0} past={past} night={SAMPLE_NIGHT} now={SAMPLE_NOW} mates={NO_MATES} completed={0} lastSuccess={0} onChange={() => 0} />)}</ul>
       : <p className="vibesEmpty">{emptyLine}</p>}
   </SampleSkeleton>;
 }

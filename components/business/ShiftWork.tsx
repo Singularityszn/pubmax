@@ -12,7 +12,7 @@ import type { StockLine } from "@/lib/pubStock";
 function ManagerCount({ venueId }: { venueId: string }) {
   const { data, failed, refresh, began } = useBusinessRead<{ lines: StockLine[] }>(`/api/business/stock?venueId=${encodeURIComponent(venueId)}`, 30_000);
   const { counts, tap, retry } = useStockCounts(venueId, data?.lines ?? null, began, refresh);
-  if (failed) return <p role="alert">We could not check stock. <button type="button" className="businessLink" onClick={refresh}>Try again</button></p>;
+  if (failed) return <p role="alert">We couldn&apos;t check stock. <button type="button" className="businessLink" onClick={refresh}>Try again</button></p>;
   if (!data) return <p role="status">Checking stock…</p>;
   if (!counts.length) return <p>There is no stock to count yet.</p>;
   return <div className="businessStock">

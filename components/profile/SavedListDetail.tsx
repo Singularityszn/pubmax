@@ -203,7 +203,7 @@ export default function SavedListDetail({
         setFollowing(!next);
         setCounts(previousCounts);
         setError(
-          offlineOrMessage(errorMessageFrom(body, "Could not update this list. Try again."))
+          offlineOrMessage(errorMessageFrom(body, "Couldn't update this list. Try again."))
         );
         return;
       }
@@ -223,7 +223,7 @@ export default function SavedListDetail({
       setFollowing(!next);
       setCounts(previousCounts);
       setError(
-        offlineOrMessage("Could not update this list. Try again.")
+        offlineOrMessage("Couldn't update this list. Try again.")
       );
     } finally {
       setBusy(false);
@@ -275,17 +275,17 @@ export default function SavedListDetail({
         </div>
         {mapHref ? (
           <Link<string> className="listMapAction" href={mapHref}>
-            View list on the map
+            Open on the map
           </Link>
         ) : null}
       </section>
 
       <section className="savedSection" aria-labelledby="listVenuesHeading">
         <h2 id="listVenuesHeading" className="savedHeading">
-          Venues in this list
+          Pubs in this list
         </h2>
         {venues.length === 0 ? (
-          <p className="profileEmpty">@{owner} has not saved any venues to this list yet.</p>
+          <p className="profileEmpty">@{owner} hasn&apos;t saved any pubs here yet.</p>
         ) : (
           <ul className="savedListItems">
             {venues.map((venue) => (

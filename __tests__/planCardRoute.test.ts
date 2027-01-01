@@ -88,7 +88,7 @@ describe("GET /api/plan-card", () => {
     });
     if (!created.ok) throw new Error("fixture Plan was not created");
     const id = created.plan.plan.id;
-    const guest = await memoryPlanStore.join(id, "Mate", { collaborationAuthorized: true });
+    const guest = await memoryPlanStore.join(id, "Friend", { collaborationAuthorized: true });
     if (!guest.ok) throw new Error("guest join failed");
     const store = planCollaborationStore();
     expect(await store.recordVibeVote(id, created.memberToken, "bender", "card-vibe-1")).toMatchObject({ ok: true });

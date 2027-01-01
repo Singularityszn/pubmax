@@ -106,7 +106,7 @@ export function guardianView(input: {
   if (input.ending !== "get_home") return null;
   const badge = lastTrainBadge(input.dropCreatedAt, input.leaveByIso, input.decision);
   if (!badge) return null;
-  const label = badge.tone === "safe" ? "Home before the last train" : "Out past the last train";
+  const label = badge.tone === "safe" ? "Home before the last train" : "Out after the last train";
   return { label, tone: badge.tone };
 }
 
@@ -119,13 +119,13 @@ function dryLondonClosingLine(view: {
   if (view.guardian) {
     return view.guardian.tone === "safe"
       ? "The night ended before the last train."
-      : "The night continued after the last train.";
+      : "The night went on after the last train.";
   }
   if (view.ending?.kind === "food") {
     return "Ended with food.";
   }
   if (view.ending?.kind === "keep_going") {
-    return "The night continued after this route ended.";
+    return "The night went on after the last stop.";
   }
   if (view.stats.stopCount >= 4) {
     return "Route complete.";
@@ -284,5 +284,5 @@ export function buildRecapShareText(input: RecapShareInput): string {
   const stopClause = stops > 0 ? `. ${stops} ${stops === 1 ? "stop" : "stops"}` : "";
   const spendClause =
     typeof input.totalGbp === "number" && input.totalGbp > 0 ? `, ${formatGbp(input.totalGbp)} across the night` : "";
-  return `${title}${stopClause}${spendClause}. Night logged on PUBMAXX.`;
+  return `${title}${stopClause}${spendClause}. On PUBMAXX.`;
 }

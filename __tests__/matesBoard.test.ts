@@ -39,7 +39,7 @@ function deps(overrides: Partial<MatesBoardDependencies> = {}): Partial<MatesBoa
 const handles = (rows: readonly MatesBoardRow[]) => rows.map((row) => row.handle);
 
 describe("readMatesBoard", () => {
-  it("uses the owner and mate scopes for memory points", async () => {
+  it("uses the owner and friend scopes for memory points", async () => {
     const board = await readMatesBoard(VIEWER, deps({
       standing: async (_owner, scope) => ({ status: "ready", total: scope === "self" ? 3 : 2, level: 1 }),
     }));
@@ -47,7 +47,7 @@ describe("readMatesBoard", () => {
     expect(board.rows.find((row) => row.handle === "ada")?.total).toBe(2);
   });
 
-  it("puts the reader and each mate on the board once, with their own points", async () => {
+  it("puts the reader and each friend on the board once, with their own points", async () => {
     const board = await readMatesBoard(VIEWER, deps());
     expect(board).toMatchObject({ status: "ready", capped: false });
     expect(handles(board.rows)).toEqual(["me", "ada", "bo", "cy"]);
@@ -55,7 +55,7 @@ describe("readMatesBoard", () => {
     expect(board.rows.filter((row) => row.self)).toHaveLength(1);
   });
 
-  it("leaves off a mate the live check refuses: a block, a mute or a lapsed follow", async () => {
+  it("leaves off a friend the live check refuses: a block, a mute or a lapsed follow", async () => {
     const asked: string[] = [];
     const board = await readMatesBoard(
       VIEWER,
@@ -71,22 +71,22 @@ describe("readMatesBoard", () => {
     expect(asked).not.toContain("bo");
   });
 
-  it("leaves off a mate moderation withdrew from public view", async () => {
+  it("leaves off a friend moderation withdrew from public view", async () => {
     const board = await readMatesBoard(VIEWER, deps({ withdrawn: async () => new Set(["cy"]) }));
     expect(handles(board.rows)).toEqual(["me", "ada", "bo"]);
   });
 
-  it("is unavailable, not short, when a mate check cannot answer", async () => {
+  it("is unavailable, not short, when a friend check cannot answer", async () => {
     await expect(
       readMatesBoard(
         VIEWER,
         deps({
           mates: async () => {
-            throw new Error("Mate relationship unavailable");
+            throw new Error("Friend relationship unavailable");
           },
         }),
       ),
-    ).rejects.toThrow("Mate relationship unavailable");
+    ).rejects.toThrow("Friend relationship unavailable");
     await expect(
       readMatesBoard(
         VIEWER,
@@ -99,7 +99,7 @@ describe("readMatesBoard", () => {
     ).rejects.toThrow("withdrawal read failed");
   });
 
-  it("shows the reader alone when they have no mates", async () => {
+  it("shows the reader alone when they have no friends", async () => {
     const board = await readMatesBoard(VIEWER, deps({ listMutuals: async () => [] }));
     expect(board.rows).toEqual([{ handle: "me", self: true, total: 120, level: 2 }]);
   });
@@ -115,8 +115,8 @@ describe("readMatesBoard", () => {
     expect(board.status).toBe("degraded");
   });
 
-  it("ranks a bounded number of mates and says the board is capped", async () => {
-    const many = Array.from({ length: MATES_BOARD_MAX_MATES + 5 }, (_, i) => `mate${String(i).padStart(3, "0")}`);
+  it("ranks a bounded number of friends and says the board is capped", async () => {
+    const many = Array.from({ length: MATES_BOARD_MAX_MATES + 5 }, (_, i) => `friend${String(i).padStart(3, "0")}`);
     const board = await readMatesBoard(VIEWER, deps({ listMutuals: async () => many }));
     expect(board.rows).toHaveLength(MATES_BOARD_MAX_MATES + 1);
     expect(board.capped).toBe(true);
@@ -124,7 +124,7 @@ describe("readMatesBoard", () => {
 });
 
 describe("readMateNames", () => {
-  it("names mode never calls `profile` or `standing`, and still refuses a muted, blocked or withdrawn mate", async () => {
+  it("names mode never calls `profile` or `standing`, and still refuses a muted, blocked or withdrawn friend", async () => {
     const profileRead = vi.fn(async (handle: string) => profile(handle));
     const standing = vi.fn(async () => STANDINGS.me!);
     const checks = { mates: matesWhere((handle) => handle !== "bo"), withdrawn: async () => new Set(["cy"]) };
@@ -177,7 +177,7 @@ describe("readCrewMatesBoard", () => {
     expect(board).toBeNull();
   });
 
-  it("shows only the viewer if none of the current members is a mate", async () => {
+  it("shows only the viewer if none of the current members is a friend", async () => {
     const board = await readCrewMatesBoard(VIEWER, crewId, {
       ...deps(), readCrew: async () => ({ kind: "member", title: "Fixture Crew", members: [{ handle: "me" }] }),
     });
@@ -222,11 +222,11 @@ describe("parseMatesBoard", () => {
     expect(parseMatesBoard({ ...answer, rows: [{ ...answer.rows[0], total: 1.5 }] })).toBeNull();
   });
 
-  it("never reads a names answer as a board of zero scores, or an error body as no mates", () => {
+  it("never reads a names answer as a board of zero scores, or an error body as no friends", () => {
     const names = { rows: [{ handle: "me", self: true }] };
     expect(parseMateNames(names)).toEqual(names);
     expect(parseMatesBoard({ status: "ready", capped: false, ...names })).toBeNull();
-    expect(parseMateNames({ error: "The board is unavailable right now." })).toBeNull();
+    expect(parseMateNames({ error: "We couldn't load the leaderboard. Try again." })).toBeNull();
     expect(parseMateNames({ rows: [{ handle: "me" }] })).toBeNull();
   });
 });
@@ -246,14 +246,14 @@ describe("crew board access", () => {
     try {
       const ask = (query: string) => GET(new Request(`http://localhost/api/social/mates-board?${query}`));
       const preview = await ask(`crew=${id}`);
-      read.mockRejectedValue(new crews.SocialCrewStoreError("NOT_FOUND", 404, "Social Crew not found."));
+      read.mockRejectedValue(new crews.SocialCrewStoreError("NOT_FOUND", 404, "Crawl not found."));
       const former = await ask(`crew=${id}`);
       const invalid = await ask("crew=");
       const duplicate = await ask(`crew=${id}&crew=${id}`);
       for (const response of [preview, former, invalid, duplicate]) {
         expect(response.status).toBe(404);
         expect(response.headers.get("cache-control")).toBe("private, no-store");
-        expect(await response.json()).toEqual({ code: "SOCIAL_CREW_NOT_FOUND", error: "Social Crew not found.", retryable: false });
+        expect(await response.json()).toEqual({ code: "SOCIAL_CREW_NOT_FOUND", error: "Group not found.", retryable: false });
       }
     } finally {
       factory.mockRestore();

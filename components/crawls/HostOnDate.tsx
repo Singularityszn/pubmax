@@ -36,7 +36,7 @@ import "./hostOnDate.css";
 // door is for a signed-in viewer. A signed-out viewer gets the sign-in line,
 // read through the one session seam: a null user is not sign-out.
 
-const HOST_ON_DATE_LABEL = "Host this on a date";
+const HOST_ON_DATE_LABEL = "Pick a date for this";
 
 export default function HostOnDate({
   title,
@@ -74,7 +74,7 @@ export default function HostOnDate({
     }
     const body = hostOnDatePlanBody({ title, creatorName: handle ?? "", startIso, stops });
     if (!body) {
-      setProblem(plannable.length ? "Couldn't set this night up." : HOST_ON_DATE_NO_STOPS_LINE);
+      setProblem(plannable.length ? "Couldn’t make the plan. Try again." : HOST_ON_DATE_NO_STOPS_LINE);
       return;
     }
     const sent = JSON.stringify(body);
@@ -95,7 +95,7 @@ export default function HostOnDate({
         | null;
       const planId = created?.plan?.plan?.id;
       if (!response.ok || typeof planId !== "string") {
-        setProblem(errorMessageFrom(created, "Couldn't set this night up."));
+        setProblem(errorMessageFrom(created, "Couldn’t make the plan. Try again."));
         setWorking(false);
         return;
       }
@@ -106,7 +106,7 @@ export default function HostOnDate({
       // Still working until the plan page replaces this one, so a second tap makes no second plan.
       router.push<string>(`/plan/${planId}` as Route);
     } catch {
-      setProblem(offlineOrMessage("Couldn't set this night up."));
+      setProblem(offlineOrMessage("Couldn’t make the plan. Try again."));
       setWorking(false);
     }
   }
@@ -148,7 +148,7 @@ export default function HostOnDate({
         />
       </label>
       <button type="submit" className="hostOnDate__go" disabled={working}>
-        {working ? "Setting it up…" : "Make the plan"}
+        {working ? "Saving…" : "Make the plan"}
       </button>
       {problem ? <p className="hostOnDate__problem" role="alert">{problem}</p> : null}
     </form>

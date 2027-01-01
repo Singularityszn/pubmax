@@ -44,7 +44,7 @@ export function mapSearchPints(query: string | null, filters?: Parameters<typeof
     return { drinks: [], heading: `${step} to compare ${name} prices.` };
   }
   const drinks = enabled ? matches : [];
-  const heading = drinks.length ? `Compare ${name} prices` : `We can’t compare ${name} prices here yet.`;
+  const heading = drinks.length ? `Compare ${name} prices` : `No ${name} prices to compare here.`;
   return { drinks, heading };
 }
 

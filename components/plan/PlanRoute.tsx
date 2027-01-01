@@ -178,14 +178,14 @@ export default function PlanRoute({
       {walkRouteHref ? (
         <Button asChild variant="secondary" className="planRoute__walk">
           <Link<string> href={walkRouteHref}>
-            See the walking route
+            See the walk
             <ArrowUpRight size={ICON_SIZE.inline} aria-hidden="true" />
           </Link>
         </Button>
       ) : null}
       {state === "ready" && groupSize > 0 ? (
         <p className="planRoute__basis">
-          Get-in estimate for {groupSize === 1 ? "one" : groupSize} going. Never a guarantee of entry.
+          How easy it may be to get in with {groupSize === 1 ? "one" : groupSize}. Entry isn&apos;t guaranteed.
         </p>
       ) : null}
       <div className="planRoute__stopsTrack">
@@ -211,7 +211,7 @@ export default function PlanRoute({
                       {isSealed(stop) ? null : <PlanStopDeal deal={deals.get(stop.venueId)} />}
                       {isVerifiedClosedVenue(stop.venueId) || isSealed(stop) ? null : <Link<string> href={walkRouteHref
                         ? `${walkRouteHref}&sel=${encodeURIComponent(stop.venueId)}` as Route
-                        : venueMapUrl(stop.venueId)}>Open on the map</Link>}
+                        : venueMapUrl(stop.venueId)}>See map</Link>}
                       <StopGetIn state={state} signal={signal} />
                     </>
                   )}
@@ -222,12 +222,12 @@ export default function PlanRoute({
         </ol>
         {planned(stops).length > 0 ? (
           <p className="planRoute__total" data-testid="plan-route-total">
-            {drinkName} · {priceCheckPending ? <PriceLoading label="Checking prices" /> : routePriceLabel(routePriceTotals(planned(comparablePrices), planned(stops))) ?? (hasReports ? "Total unavailable" : NO_PRICES_YET)}
+            {drinkName} · {priceCheckPending ? <PriceLoading label="Checking prices" /> : routePriceLabel(routePriceTotals(planned(comparablePrices), planned(stops))) ?? (hasReports ? "No total yet" : NO_PRICES_YET)}
           </p>
         ) : null}
         {receiptTitle && planned(stops).length > 0 && !priceCheckPending ? (
           <PlanReceipt title={receiptTitle} drinkName={drinkName} stops={planned(stops)} prices={planned(comparablePrices)} />
-        ) : receiptTitle && planned(stops).length > 0 ? <span className="planRoute__signal--loading" role="status" aria-label="Preparing receipt" /> : null}
+        ) : receiptTitle && planned(stops).length > 0 ? <span className="planRoute__signal--loading" role="status" aria-label="Loading receipt" /> : null}
       </div>
     </div>
   );
@@ -235,7 +235,7 @@ export default function PlanRoute({
 
 /** A stop whose pub has closed keeps its place. Only a member who can edit the route can swap it. */
 function ClosedStop({ label, number, anchored, onSwap }: { label: string; number: number; anchored: boolean; onSwap?: () => void }) {
-  const wayOut = anchored ? " This plan starts here, so make a new plan to meet somewhere else."
+  const wayOut = anchored ? " This plan starts here. Make a new plan to meet elsewhere."
     : onSwap ? "" : " Ask the host to swap it.";
   return (
     <>
@@ -281,7 +281,7 @@ function StopGetIn({ state, signal }: { state: FetchState; signal: StopSignal | 
       {busyness ? (
         <span className="planRoute__busy" title={busyness.explanation}>
           <span className="planRoute__dot" data-level={busyness.level} aria-hidden="true" />
-          {closed ? "Likely closed now" : busyness.label}
+          {closed ? "Probably closed now" : busyness.label}
         </span>
       ) : null}
       <span className="planRoute__fit" title={getIn.reason}>

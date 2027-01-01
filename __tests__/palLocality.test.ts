@@ -60,7 +60,7 @@ describe("a named place the taxonomy cannot place, with a remembered area", () =
       expect(locality.scope, query).toBe("remembered");
       expect(locality.area, query).toEqual({ kind: "night-patch", id: "soho" });
       expect(locality.unplaced, query).toBeUndefined();
-      expect(palLocalityLine(locality), query).toBe("Around Soho, the area you last picked.");
+      expect(palLocalityLine(locality), query).toBe("Around Soho, your last area.");
     }
   });
 });

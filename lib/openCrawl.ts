@@ -36,23 +36,23 @@ export const HOST_ON_DATE_DEFAULT_TIME = "19:00";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const OPEN_CRAWL_CAPACITY_LINE =
-  `Pick a crew size between ${OPEN_CRAWL_CAPACITY_MIN} and ${OPEN_CRAWL_CAPACITY_MAX}.`;
-const OPEN_CRAWL_MEETING_LINE = "Meet at one of the plan's own pubs.";
-const OPEN_CRAWL_DESCRIPTION_EMPTY_LINE = "Add one line so people know what the night is.";
+  `Pick a group size between ${OPEN_CRAWL_CAPACITY_MIN} and ${OPEN_CRAWL_CAPACITY_MAX}.`;
+const OPEN_CRAWL_MEETING_LINE = "Pick one of the plan's pubs to meet at.";
+const OPEN_CRAWL_DESCRIPTION_EMPTY_LINE = "Add one line about the night.";
 const OPEN_CRAWL_DESCRIPTION_LONG_LINE =
   `Keep it to one line, ${OPEN_CRAWL_DESCRIPTION_MAX} characters at most.`;
 export const OPEN_CRAWL_DESCRIPTION_CONTACT_LINE =
   "Leave out links, numbers and email addresses. People ask to join here.";
 const OPEN_CRAWL_DESCRIPTION_WORD_LINE =
-  "Say what the night is, not how much gets drunk.";
+  "Leave out how much people will drink.";
 export const OPEN_CRAWL_EMPTY_LINE =
-  "No open crawls this week yet. Host one from a route below and it shows up here.";
-export const OPEN_CRAWL_UNREAD_LINE = "We couldn't check open crawls just now.";
+  "No open crawls this week. Host one from a route below.";
+export const OPEN_CRAWL_UNREAD_LINE = "Couldn't load open crawls.";
 export const HOST_ON_DATE_SIGNED_OUT_LINE = "Sign in to host this crawl on a date.";
 export const HOST_ON_DATE_RANGE_LINE =
   `Pick a time from now to ${HOST_ON_DATE_MAX_DAYS} days ahead.`;
-export const HOST_ON_DATE_NO_HANDLE_LINE = "A host needs a handle people can see.";
-export const HOST_ON_DATE_NO_STOPS_LINE = "This crawl has no listed pubs to plan.";
+export const HOST_ON_DATE_NO_HANDLE_LINE = "Add a handle to host. People will see it.";
+export const HOST_ON_DATE_NO_STOPS_LINE = "This crawl has no pubs to plan.";
 
 /**
  * Words a stranger-facing line may not use. They sell quantity, and the house
@@ -145,9 +145,9 @@ export function validateOpenCrawlInput(
   stops: readonly OpenCrawlStop[],
 ): OpenCrawlInputResult {
   const tags = parseOpenCrawlTags(body.tags === undefined ? [] : body.tags);
-  if (!tags) return { ok: false, field: "tags", line: "Choose up to three different tags from the list." };
+  if (!tags) return { ok: false, field: "tags", line: "Choose up to three tags." };
   if (body.newFacesWelcome !== undefined && typeof body.newFacesWelcome !== "boolean") {
-    return { ok: false, field: "newFacesWelcome", line: "Choose whether new faces are welcome." };
+    return { ok: false, field: "newFacesWelcome", line: "Choose whether new people can join." };
   }
   if (!isOpenCrawlCapacity(body.capacity)) {
     return { ok: false, field: "capacity", line: OPEN_CRAWL_CAPACITY_LINE };
@@ -367,7 +367,7 @@ export function hostOnDatePlanBody(input: HostOnDateInput): Record<string, unkno
 // A one-pub night on the open-crawl page. The counts are
 // rows: people who joined or were accepted, and seats marked here.
 
-const STILL_TRUE_EMPTY_LINE = "Nobody has said yes yet.";
+const STILL_TRUE_EMPTY_LINE = "No replies yet.";
 
 const STILL_TRUE_READ_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const STILL_TRUE_COUNT_MAX = 10000;

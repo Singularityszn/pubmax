@@ -36,12 +36,12 @@ export function RoundSharePrice({ sharing, spendId, lineIndex, drink }: {
           action: "sharePrice", handle: sharing.handle, spendId, lineIndex, measure, measureLabel: label,
         });
         const data = await response.json();
-        if (!response.ok) throw new Error(errorMessageFrom(data, "Could not share this price."));
+        if (!response.ok) throw new Error(errorMessageFrom(data, "Couldn’t share this price."));
         return data as RoundState;
       });
       if (result.current) sharing.onSaved(result.value);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not share this price. Try again.");
+      setError(err instanceof Error ? err.message : "Couldn’t share this price. Try again.");
     } finally {
       sending.current = false;
       setBusy(false);
@@ -51,16 +51,16 @@ export function RoundSharePrice({ sharing, spendId, lineIndex, drink }: {
   if (!open) return <button type="button" className="roundSecondaryBtn" onClick={() => setOpen(true)}>Share price</button>;
   return (
     <div className="roundPriceShare">
-      <label className="roundField">Serving size for {drink}
+      <label className="roundField">Size of {drink}
         <select value={measure} onChange={(event) => setMeasure(event.target.value)} disabled={busy}>
-          <option value="">Choose a serving</option>
+          <option value="">Choose a size</option>
           {DRINK_MEASURES.map((value) => <option key={value} value={value}>{DRINK_MEASURE_LABEL[value]}</option>)}
         </select>
       </label>
       {measure === "other" && <label className="roundField">Serving
         <input value={label} maxLength={DRINK_MEASURE_LABEL_MAX} disabled={busy} onChange={(event) => setLabel(event.target.value)} />
       </label>}
-      <p>This price will appear on the pub’s page under your handle.</p>
+      <p>Everyone will see this price and your handle on the pub’s page.</p>
       <button type="button" className="roundPrimaryBtn" disabled={busy || !measure || (measure === "other" && !label.trim())}
         onClick={() => void publish()}>{busy ? "Sharing…" : "Share price"}</button>
       <button type="button" className="roundSecondaryBtn" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>

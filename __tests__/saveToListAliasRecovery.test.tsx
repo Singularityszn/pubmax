@@ -122,7 +122,7 @@ describe("SaveToListControl when the alias lookup fails and then recovers", () =
     expect(ui.toast()).toBe(`Saved to "${LIST}" on this device`);
   });
 
-  it("keeps the old save and its note when Create & save names the list it is in, twice", async () => {
+  it("keeps the old save and its note when Create names the list it is in, twice", async () => {
     window.localStorage.setItem(STORAGE_KEY, ORIGINAL_RAW);
     const ui = await openAfterFailedAliasRead();
     expect(ui.chip(LIST).getAttribute("aria-pressed")).toBe("false");

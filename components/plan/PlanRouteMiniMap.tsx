@@ -310,7 +310,7 @@ export default function PlanRouteMiniMap({
     ? `Approximate stop order between ${spokenStops}.`
     : `Walking route between ${spokenStops}.`;
 
-  const accuracy = activeDrawn.source === "ors" ? "The line follows the walking route"
+  const accuracy = activeDrawn.source === "ors" ? "The line shows the walk"
     : mixed ? WALK_ROUTE_PART_MISSING : activeDrawn.missing ? WALK_ROUTE_MISSING : "Stops in order";
 
   const labelledBy = activeDrawn.source === "straight"

@@ -50,12 +50,12 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
       const body = await readApiJson(response) as HostShortlist | null;
       if (signal?.aborted || version.current !== current) return;
       withdrawIfRefused(response);
-      if (!response.ok || !body?.shortlist) throw new Error(errorMessageFrom(body, "Could not load the shortlist."));
+      if (!response.ok || !body?.shortlist) throw new Error(errorMessageFrom(body, "Couldn't load the vote. Try again."));
       setHost(body);
       setOrigin(window.location.origin);
       setMessage("");
     }).catch((error: unknown) => {
-      if (!signal?.aborted && version.current === current) setMessage(offlineOrMessage(error instanceof Error ? error.message : "Could not load the shortlist."));
+      if (!signal?.aborted && version.current === current) setMessage(offlineOrMessage(error instanceof Error ? error.message : "Couldn't load the vote. Try again."));
     });
   }, [endpoint, identityResolved, planId, withdrawIfRefused]);
 
@@ -98,7 +98,7 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
       trackEvent("plan_shortlist_shared", { channel: "copy" });
       setMessage("Invite link copied");
     } catch {
-      if (version.current === current) setMessage("Select the invite link to copy it.");
+      if (version.current === current) setMessage("Couldn't copy. Select the link.");
     }
   }
 
@@ -116,12 +116,12 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
       if (!isCurrent() || result.state === "unconfirmed") return;
       if (result.state === "refused") {
         withdrawIfRefused(result.response);
-        throw new Error(errorMessageFrom(result.body, "Could not make a new invite link."));
+        throw new Error(errorMessageFrom(result.body, "Couldn't make a new link. Try again."));
       }
       setHost({ ...host, token: result.token });
-      setMessage("New invite link ready");
+      setMessage("New link ready");
     } catch (error) {
-      if (isCurrent()) setMessage(offlineOrMessage(error instanceof Error ? error.message : "Could not make a new invite link."));
+      if (isCurrent()) setMessage(offlineOrMessage(error instanceof Error ? error.message : "Couldn't make a new link. Try again."));
     } finally {
       finishWrite(isCurrent);
     }
@@ -134,7 +134,7 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
     const data = new FormData(event.currentTarget);
     const startTime = host.shortlist.fixture?.kickoff ?? londonDateTimeInputToIso(String(data.get("start")), new Date());
     if (!startTime) {
-      setMessage("Choose a valid future London time.");
+      setMessage("Choose a London time in the future.");
       return;
     }
     requestPending.current = true;
@@ -150,12 +150,12 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
       if (isCurrent()) withdrawIfRefused(response);
       const result = await readApiJson(response) as { shortlist?: ShortlistView; changed?: boolean } | null;
       if (!isCurrent()) return;
-      if (!response.ok || !result?.shortlist) throw new Error(errorMessageFrom(result, "Could not confirm the pub and time."));
+      if (!response.ok || !result?.shortlist) throw new Error(errorMessageFrom(result, "Couldn't confirm. Try again."));
       setHost({ ...host, shortlist: result.shortlist });
       setMessage("Pub and time confirmed");
       if (result.changed) trackEvent("plan_shortlist_confirmed");
     } catch (error) {
-      if (isCurrent()) setMessage(offlineOrMessage(error instanceof Error ? error.message : "Could not confirm the pub and time."));
+      if (isCurrent()) setMessage(offlineOrMessage(error instanceof Error ? error.message : "Couldn't confirm. Try again."));
     } finally {
       finishWrite(isCurrent);
     }
@@ -165,7 +165,7 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
   const expired = host?.expired;
   const fixture = view?.fixture;
   return (
-    <Screen className="planShortlistHost" title={host?.title || DEFAULT_PLAN_SHORTLIST_TITLE} lede={fixture ? "Share the shortlist, then choose where to watch." : "Share the shortlist, then confirm the pub and time."}>
+    <Screen className="planShortlistHost" title={host?.title || DEFAULT_PLAN_SHORTLIST_TITLE} lede={fixture ? "Share the vote, then pick the pub." : "Share the vote, then pick the pub and time."}>
       {view?.confirmed
         ? <ActivePlanMarker id={planId} startTime={view.confirmed.startTime} />
         : <PlanAccountClaim id={planId} />}
@@ -181,19 +181,19 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
               <Button type="button" variant="secondary" disabled={pending} onClick={() => void copy()}>Copy invite link</Button>
             </div>
             <label>Invite link<input type="url" readOnly value={url} onFocus={(event) => event.currentTarget.select()} /></label>
-            <Button type="button" variant="secondary" disabled={pending} onClick={() => void rotate()}>Make new invite link</Button>
+            <Button type="button" variant="secondary" disabled={pending} onClick={() => void rotate()}>New link</Button>
           </div>
         ) : null}
         {expired ? <p>This invite link has expired.</p> : null}
         {view?.confirmed ? <ConfirmedShortlist view={view} /> : null}
         {view && !expired ? <ShortlistDrinkComparison options={view.options} /> : null}
         {host?.budgetLimitPence != null ? (
-          <p>Whole outing budget per person {formatGbp(host.budgetLimitPence / 100)}. Total cost unchecked.</p>
+          <p>Budget each: {formatGbp(host.budgetLimitPence / 100)}. We don&apos;t check the total.</p>
         ) : null}
         {view && !view.confirmed && !expired ? (view.options.length ? (
           <form onSubmit={confirm} className="planShortlist__fields">
             <Button type="button" variant="secondary" disabled={pending} onClick={() => void load()}>Refresh votes</Button>
-            <label>Pub to confirm
+            <label>Pub
               <select name="venueId" required defaultValue="">
                 <option value="" disabled>Choose a pub</option>
                 {view.options.map((option) => <option key={option.venueId} value={option.venueId}>{option.venueName}</option>)}
@@ -203,10 +203,10 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
               {view.options.map((option) => <li key={option.venueId}>{option.venueName} · {view.counts[option.venueId]}</li>)}
             </ul>
             {!fixture ? <label>Meet at (London time)<input name="start" type="datetime-local" defaultValue={defaultLondonStartInput()} required /></label> : null}
-            <Button type="submit" disabled={pending}>Confirm pub and time</Button>
+            <Button type="submit" disabled={pending}>Confirm</Button>
           </form>
-        ) : <p>No shortlisted pubs still confirm this fixture.</p>) : null}
-        <p role="status">{message || (!view ? "Loading shortlist…" : "")}</p>
+        ) : <p>None of these pubs still show this match.</p>) : null}
+        <p role="status">{message || (!view ? "Loading vote…" : "")}</p>
         {message && (!view || (!url && !expired)) ? <Button type="button" onClick={() => void load()}>Try again</Button> : null}
       </div>
     </Screen>

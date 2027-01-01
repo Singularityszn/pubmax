@@ -61,12 +61,12 @@ function VotePreview({ path }: { path: string }) {
     return () => controller.abort();
   }, [comparison]);
 
-  return names.length ? <>Choose <strong>{new Intl.ListFormat("en-GB", { type: "disjunction" }).format(names)}</strong>. Your drink order stays private.</>
-    : <>You can share the link, see the votes and confirm the pub.</>;
+  return names.length ? <>Choose <strong>{new Intl.ListFormat("en-GB", { type: "disjunction" }).format(names)}</strong>. Only you see your drink order.</>
+    : <>Share the link, see the votes and pick the pub.</>;
 }
 
 function signInTitle(vote: boolean): string {
-  return vote ? "Sign in to host the vote" : "Sign in to make a shortlist";
+  return vote ? "Sign in to start a vote" : "Sign in to start a pub vote";
 }
 
 /** A shortlist or a vote opens for an account with a handle. Everyone else gets the one step before it. */
@@ -108,7 +108,7 @@ export default function PlanAccountGate({ children, quiet = false }: {
       {state === "sign-in" ? (
         <>
           <EmptyState pageHeading title={signInTitle(vote)}>
-            {vote ? <VotePreview key={plannerPath} path={plannerPath} /> : "Pick up to three pubs. Your mates vote from the link you send."}
+            {vote ? <VotePreview key={plannerPath} path={plannerPath} /> : "Pick up to three pubs. Your friends vote from a link."}
           </EmptyState>
           <Button asChild variant="primary" shape="pill">
             <Link<string>
@@ -126,7 +126,7 @@ export default function PlanAccountGate({ children, quiet = false }: {
       ) : state === "claim" ? (
         <EmptyState
           pageHeading
-          title={vote ? "Choose a handle to host the vote" : "Choose a handle to make a shortlist"}
+          title={vote ? "Choose a handle to start a vote" : "Choose a handle to start a pub vote"}
           action={
             <Link<string> href={planHandleClaimHref(plannerPath)}>Choose a handle</Link>
           }
@@ -134,7 +134,7 @@ export default function PlanAccountGate({ children, quiet = false }: {
       ) : (
         <EmptyState
           pageHeading
-          title="We couldn't check your account."
+          title="Couldn't check your account."
           action={
             <button type="button" onClick={retryIdentity}>
               Try again

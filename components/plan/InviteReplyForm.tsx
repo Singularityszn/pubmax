@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 import { displayHandle } from "@/lib/handleDisplay";
 import type { RsvpStatus } from "@/lib/planInvite";
 
-const CHOICES: ReadonlyArray<{ status: RsvpStatus; label: string }> = [
-  { status: "going", label: "Going" },
-  { status: "maybe", label: "Maybe" },
-  { status: "declined", label: "Can't go" },
+const CHOICES: ReadonlyArray<{ status: RsvpStatus; label: string; picture: string }> = [
+  { status: "going", label: "Going", picture: "🍻" },
+  { status: "maybe", label: "Maybe", picture: "🤔" },
+  { status: "declined", label: "Can't go", picture: "👋" },
 ];
 
 /** What a signed-out person fills in. Null once the reply belongs to an account. */
@@ -26,19 +26,19 @@ export default function InviteReplyForm({ handle, guest, status, onStatus, choic
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   return (
-    <form className="inviteRsvp__form" aria-labelledby="invite-reply-heading" onSubmit={onSubmit}>
-      <h2 id="invite-reply-heading">Can you make it?</h2>
+    <form className="inviteRsvp__form" aria-label="Can you make it?" onSubmit={onSubmit}>
       <div className="inviteRsvp__statusRow">
         {CHOICES.map((choice) => (
           <button
             key={choice.status}
-            type="button"
             className="inviteRsvp__statusButton"
+            data-primary={choice.status === "going" && !status && !needsHandle ? "" : undefined}
+            type="button"
             disabled={choiceDisabled}
             aria-pressed={status === choice.status}
             onClick={() => onStatus(choice.status)}
           >
-            {choice.label}
+            <span aria-hidden="true">{choice.picture}</span> {choice.label}
           </button>
         ))}
       </div>
@@ -69,7 +69,7 @@ export default function InviteReplyForm({ handle, guest, status, onStatus, choic
           <button type="button" className="inviteRsvp__textButton" onClick={guest.onSignIn}>Sign in</button>
         </p>
       ) : null}
-      {onCancel ? <button type="button" className="inviteRsvp__textButton" onClick={onCancel}>Keep my reply</button> : null}
+      {onCancel ? <button type="button" className="inviteRsvp__textButton" onClick={onCancel}>Cancel</button> : null}
     </form>
   );
 }

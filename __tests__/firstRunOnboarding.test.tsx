@@ -157,7 +157,7 @@ it("does not replace an already kept pub when choosing the new result", async ()
   await settle();
   await tap("Keep this pub");
   expect(readPlanningIntent()?.acceptedVenueId).toBe("garden-shed");
-  expect(container.querySelector('[role="alert"]')?.textContent).toContain("already kept a pub");
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain("already have a plan");
   expect(router.push).not.toHaveBeenCalled();
 });
 
@@ -249,11 +249,11 @@ describe("first-run location ask", () => {
     await reachLocation();
     await tap("Use my location");
 
-    expect(container.textContent).toContain("No location, no problem. Pick where you're drinking.");
+    expect(container.textContent).toContain("Location is off. Choose an area.");
     await tap("Soho");
     await settle();
 
-    expect(container.textContent).toContain("Cheapest listed around Soho");
+    expect(container.textContent).toContain("Cheapest around Soho");
     expect(title()).toBe("£4.90 at The Crown.");
     // "Your location is never stored" has to stay true: neither the fix nor the picked
     // patch is written anywhere.
@@ -271,7 +271,7 @@ describe("first-run location ask", () => {
     await settle();
 
     expect(title()).toBe("Where in London?");
-    expect(container.textContent).toContain("We don't list prices where you are yet. Choose a London area.");
+    expect(container.textContent).toContain("No prices where you are yet. Choose a London area.");
     expect(container.textContent).not.toContain("Keep this pub");
 
     // The answer that never landed leaves no screen behind browser Back.
@@ -298,8 +298,8 @@ describe("first-run answers that arrive late or not at all", () => {
     await tap("Soho");
     await settle();
 
-    expect(title()).toBe("We couldn\u2019t load prices just now.");
-    expect(container.textContent).not.toContain("No listed prices around Soho");
+    expect(title()).toBe("Couldn't load prices.");
+    expect(container.textContent).not.toContain("No prices around Soho");
   });
 });
 
@@ -315,7 +315,7 @@ describe("first-run result and companion choice", () => {
 
   it("opens the map on the area just answered, and never carries a coordinate", async () => {
     await reachResult();
-    await tap("Explore the map");
+    await tap("Open the map");
     await historySettles();
     expect(router.push).toHaveBeenCalledWith("/map?to=piccadilly-soho");
     expect(hasSeenTour()).toBe(true);

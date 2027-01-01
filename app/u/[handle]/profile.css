@@ -37,19 +37,6 @@
   display: contents;
 }
 
-.profilePage .profileOwnerUtilities {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.profilePage .profilePageKicker {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
 .profilePage .profileSidebar,
 .profilePage .profileJournal {
   display: grid;
@@ -59,24 +46,11 @@
   gap: 24px;
 }
 
-@media (min-width: 641px) {
-  .profilePage .profileOwnerUtilities {
-    display: flex;
-    min-height: 44px;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-
 @media (min-width: 1024px) {
   .profilePage .profileLayout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     row-gap: 24px;
-  }
-
-  .profilePage .profileOwnerUtilities {
-    grid-column: 1;
   }
 
   /* The hero is the page's full width, which is what a banner band means. It
@@ -231,7 +205,6 @@
 .profilePage .profileJournal .profileTimeline { max-width: none; }
 .profilePage .profileSidebar .pintPassport { padding: 22px; box-shadow: none; }
 .profilePage .profileSidebar .passportHolder { font-size: var(--text-lg); }
-.profilePage .profileJournal .firstActionsRow { margin: 0; }
 
 
 /* Follow/edit action slot rides at the far end of the identity row. */
@@ -314,8 +287,7 @@
   overflow: hidden;
 }
 
-/* The default cover uses a shorter band because it has no photograph to crop.
-   Only uploaded covers need the falloff behind the avatar. */
+/* Keep the skyline short. Only photos need the full crop. */
 .profilePage .profileCover {
   position: relative;
   height: clamp(132px, 13vw, 164px);
@@ -333,29 +305,11 @@
   --shared-press-scale: 1;
 }
 
-.profilePage .profileCoverDefault {
+.profilePage .profileCoverDefault,
+.profilePage .profileHeaderWithCover .profileCover:empty {
   min-height: inherit;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 24px var(--profile-hero-pad);
-  color: var(--color-on-inverse);
+  background: var(--ink-deep) center bottom / max(100%, 48rem) auto no-repeat url(/brand/board/horizon.svg);
 }
-.profilePage .profileCoverWordmark {
-  font: 750 var(--text-xs)/1.2 var(--font-body);
-  letter-spacing: .12em;
-}
-.profilePage .profileCoverMotto {
-  max-width: 100%;
-  margin-inline-start: auto;
-  font: 700 clamp(1.4rem, 3vw, 2.25rem)/1.02 var(--font-display);
-  letter-spacing: -.035em;
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-
 /* Holding a photograph, the band's rendered aspect ratio IS the cropper's
    (`profileImageSlotSpec.cover.aspectRatio`, 3:1). That equality is the point:
    a band with a fixed height over a fluid width shows a different rectangle at
@@ -387,36 +341,32 @@
   opacity: 1;
 }
 
-.profilePage .profileCoverFalloff {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--panel-raised) 4%, transparent) 0%,
-    color-mix(in srgb, var(--panel-raised) 22%, transparent) 45%,
-    color-mix(in srgb, var(--panel-raised) 72%, transparent) 75%,
-    color-mix(in srgb, var(--panel-raised) 96%, transparent) 100%
-  );
-}
-
 .profilePage .profileHeroBody {
   display: grid;
   gap: 18px;
   padding: 0 var(--profile-hero-pad) var(--profile-hero-pad);
 }
 
-/* The face hangs over the band's bottom edge, which is what ties the two halves
-   of the hero together. The band is painted whether or not a photograph loaded,
-   so the overlap is unconditional and a brass-only profile gets the same
-   composition rather than a second layout nobody designed. */
 .profilePage .profileIdentity {
   position: relative;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: clamp(14px, 2vw, 26px);
-  margin-top: calc(-1 * var(--profile-avatar-overlap));
+  padding-top: var(--space-3);
 }
+
+.profilePage .profileIdentity > :is(.profileAvatar, .profileAvatarFrame) {
+  margin-top: calc(-1 * (var(--profile-avatar-overlap) + var(--space-3)));
+}
+
+.profilePage .profileOptions .siteNavMoreBtn {
+  width: 44px;
+  padding: 0;
+  gap: 0;
+}
+.profilePage .profileOptions .siteNavMoreBtn > span { display: none; }
+.profilePage .profileOptions .siteNavMoreChevron { display: block; }
 
 /* Over a photograph the face needs its own edge, or it dissolves into the
    backdrop the way a pin without a casing dissolves into a dark basemap. The
@@ -444,6 +394,7 @@
 /* The names sit BESIDE the face, on its bottom edge, so the two read as one
    introduction rather than as a photo with a caption under it. */
 .profilePage .profileNames {
+  overflow-wrap: anywhere;
   min-width: 0;
   padding-bottom: 4px;
 }
@@ -457,6 +408,10 @@
 }
 
 .profilePage .profileHandle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
   margin: 5px 0 0;
   color: var(--color-text-muted);
   font-size: clamp(0.98rem, 1.2vw, 1.12rem);
@@ -464,7 +419,9 @@
 }
 
 .profilePage .profileHomeCity {
-  margin: 6px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--ink-soft);
   font-size: var(--text-sm);
 }
@@ -588,13 +545,27 @@
   outline-offset: 2px;
 }
 
-/* Stats row */
-/* The stat row is a BAND below the hero, spanning the whole card. Six figures
-   wrapped inside a narrow identity column is what made them read as a receipt;
-   given the full width they read as six doors, which is what they are. */
+.profilePage .profileConnections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+
+.profilePage .profileConnections a {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.profilePage .profileConnections a:hover { text-decoration: underline; }
+
 .profilePage .profileStats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 1px;
   margin: 0;
   padding: 0;
@@ -603,19 +574,11 @@
 }
 
 .profilePage .profileStat {
+  flex: 1 1 7rem;
+  min-width: 0;
   border: 0;
   border-radius: 0;
   background: var(--panel);
-}
-
-.profilePage .profileSocialStats {
-  display: flex;
-  margin-top: var(--space-6);
-}
-
-.profilePage .profileSocialStats .profileStat {
-  flex: 1;
-  min-width: 0;
 }
 
 /* The whole tile is the target, so the 44px floor is the tile, not the label. */
@@ -624,8 +587,9 @@
   flex-direction: column-reverse;
   justify-content: center;
   gap: 6px;
-  min-height: 76px;
-  padding: 12px 16px;
+  min-height: 68px;
+  padding: 10px 16px;
+  overflow-wrap: anywhere;
   border-radius: inherit;
   color: inherit;
   text-decoration: none;
@@ -1008,12 +972,7 @@
   }
 }
 
-/* ── Owner actions: edit toggle + claim ──────────────────────────────── */
-/* Text buttons read the --control-* row (docs/DESIGN_SYSTEM.md): these wore
-   6px corners at 0.9rem/600 beside the page's 14px-corner controls, and the
-   outlined pair printed the raw coral as a WORD on the light ground (2.9:1),
-   so the word takes the accent's ink and the fill keeps its coral. */
-.profilePage .profileEditToggle,
+/* Claim an unclaimed profile. */
 .profilePage .profileClaimBtn {
   min-height: var(--control-height);
   padding: 0 var(--control-pad-x);
@@ -1027,47 +986,37 @@
   transition: background 0.18s ease, color 0.18s ease;
 }
 
-.profilePage .profileEditToggle,
 .profilePage .profileClaimBtn {
   background: var(--brass);
   color: var(--color-on-accent);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .profilePage .profileEditToggle:hover {
-    background: color-mix(in srgb, var(--brass) 88%, var(--ink));
-  }
   .profilePage .profileClaimBtn:hover {
     background: color-mix(in srgb, var(--brass) 88%, var(--ink));
   }
 }
 
-.profilePage .profileEditToggle:focus-visible,
 .profilePage .profileClaimBtn:focus-visible {
   outline: 2px solid var(--brass);
   outline-offset: 2px;
 }
 
 /* ── Edit mode: the editing state must be unmistakable ───────────────── */
-.profilePage .profileEditToggle[aria-expanded="true"] {
-  background: var(--brass);
-  color: var(--color-on-accent);
-}
-
 .profilePage .profileEditingSurface {
   display: grid;
   gap: 18px;
   padding: clamp(18px, 4vw, 26px);
-  border: 2px solid var(--brass);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--brass) 8%, var(--panel));
+  background: var(--panel);
   scroll-margin-top: 84px;
 }
 
 .profilePage .profileEditingSurface > h2 {
   margin: 0;
   font-size: var(--text-md);
-  color: var(--brass-bright);
+  color: var(--ink);
 }
 
 .profilePage .profileSavedNotice {
@@ -1235,7 +1184,7 @@
   place-items: center;
   font-size: var(--text-lg);
   font-weight: 700;
-  background: color-mix(in srgb, var(--brass) 18%, var(--panel));
+  background: var(--surface-subtle);
   color: var(--ink);
 }
 
@@ -1433,18 +1382,6 @@
 }
 
 /* ── Responsive ──────────────────────────────────────────────────────── */
-@media (min-width: 641px) {
-  /* The default cover keeps the avatar overlap. Names and actions sit below it. */
-  .profilePage .profileHeader:not(.profileHeaderWithCover):not(.profileHeaderLoading) .profileIdentity {
-    margin-top: 0;
-    padding-top: 18px;
-    align-items: flex-start;
-  }
-  .profilePage .profileHeader:not(.profileHeaderWithCover):not(.profileHeaderLoading) .profileAvatar {
-    margin-top: calc(-1 * (var(--profile-avatar-overlap) + 18px));
-  }
-}
-
 @media (max-width: 640px) {
 
   /* On a phone the name goes UNDER the face rather than beside it: at 390px a
@@ -1486,21 +1423,15 @@
   .profilePage .profileActions > :not(.profileFollow, .profileMessageBtn),
   .profilePage .profileActions :is(.followHint, .followError) { order: 1; }
   .profilePage .profileActions .followHint { flex-basis: 100%; }
-  /* `flex-basis: 100%` was written for the ROW header, where it means "take a
-     whole line". The rule above turns .profileIdentity into a COLUMN, and in a
-     column the basis is the MAIN axis - the HEIGHT - so the action row stretched
-     to the identity's full 318px. `align-content` then spread its two wrapped
-     lines across that height and dropped the third action 120px down, on top of
-     the bio and the card fields: an owner who opened the editor found "Meet
-     your Pub Pal" sitting over their own DRINKS row. Content-sized, packed to
-     the top; the width is already 100% from the rule above. */
-  .profilePage .youProfileIdentity .profileActions { flex-basis: auto; align-content: flex-start; align-items: stretch; }
-  .profilePage .youProfileIdentity .profileActions > * { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; text-align: center; }
+  .profilePage .youProfileIdentity .profileIdentity {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .profilePage .youProfileIdentity .profileNames { grid-column: 1 / -1; grid-row: 2; }
+  .profilePage .youProfileIdentity .profileActions { justify-content: flex-end; gap: var(--space-2); }
 
   /* Two-up stat tiles read better than one long column on a phone. */
   .profilePage .youProfileIdentity .profileHeader { box-shadow: none; }
-  .profilePage .profileStats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .profilePage .youProfileIdentity .profileStats { gap: 1px; }
   .profilePage .youProfileIdentity .profileStat { text-align: center; }
   .profilePage .youProfileIdentity .profileStatLink { padding: 9px 6px; }
   .profilePage .youProfileIdentity .profileStatLabel { font-size: var(--text-xs); }
@@ -1508,7 +1439,6 @@
 }
 
 @media (max-width: 640px) {
-  html[data-text-scale="large"] .profilePage .youProfileIdentity .profileStats,
   html[data-text-scale="large"] .profilePage .passportGrid,
   html[data-text-scale="large"] .profilePage .youProfileTabs {
     grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
@@ -1525,10 +1455,6 @@
 
 @media (max-width: 360px) {
   .profilePage .profileHeader { --profile-avatar-size: 78px; }
-
-  .profilePage .profileStats {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* ── Motion (gated) ──────────────────────────────────────────────────── */
@@ -1803,10 +1729,10 @@
 .accountHubReferralMark {
   align-self: start;
   padding: 3px 10px;
-  border: 1px solid color-mix(in srgb, var(--brass) 34%, var(--line));
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--brass) 9%, transparent);
-  color: var(--brass);
+  background: transparent;
+  color: var(--ink);
   font-size: var(--text-xs);
   font-weight: 600;
   line-height: 1.35;

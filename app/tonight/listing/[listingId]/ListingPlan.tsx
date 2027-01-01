@@ -40,7 +40,7 @@ export default function ListingPlan({ event, pubs, renderedAt }: {
 
   function start() {
     if ((first ? first.at : Date.parse(event.startsAt)) <= Date.now()) {
-      setNotice("That time has passed. Refresh the listing to check the times.");
+      setNotice("That time has passed. Refresh to check the times.");
       return;
     }
     const stops = [...(first ? [first] : []), event.venue, ...(last ? [last] : [])];
@@ -52,25 +52,25 @@ export default function ListingPlan({ event, pubs, renderedAt }: {
       walk: last?.walkMinutes ?? null,
       venues: stops.map(stop => stop.id),
     };
-    const result = startPlanDraft(stops, () => window.confirm("Replace the Plan you started? Cancel to keep it."),
+    const result = startPlanDraft(stops, () => window.confirm("Replace the plan you started? Cancel to keep it."),
       { cityId: "london", startTime: time, title: event.title, eventSchedule });
     if (result === "started" || result === "withheld") router.push("/plan");
-    if (result === "unsaved") setNotice("This browser couldn’t keep the draft. Allow site storage and try again.");
+    if (result === "unsaved") setNotice("Couldn’t save the plan. Allow site storage in your browser, then try again.");
   }
 
   return <section className="listingBlock listingMeet" aria-labelledby="listing-meet">
     <h2 id="listing-meet">Meet at {event.venue.name}</h2>
     {before && <MeetingChoice choice={before} label="Meet first" checked={early} select={setEarly} />}
     {after && <MeetingChoice choice={after} label="Afterwards" checked={Boolean(last)} select={value => setLaterId(value ? after.id : undefined)} />}
-    {event.endsAt && pubs.length > 0 && (last || delay > 0 || !after) && <label>Extra time before you leave
+    {event.endsAt && pubs.length > 0 && (last || delay > 0 || !after) && <label>Leave how long after it ends?
       <select value={delay} onChange={e => setDelay(Number(e.target.value))}>
         {[0, 15, 30, 60].map(minutes => <option key={minutes} value={minutes}>{minutes} min</option>)}
       </select>
     </label>}
-    {laterId && after && !last && <p role="status">The later pub has changed. Select it to add it to your Plan.</p>}
-    {!after && <p className="listingMuted">{event.endsAt ? "We couldn’t find a later stop nearby." : "No finish time listed. Add a later pub when you know."}</p>}
-    <Button onClick={start} type="button">Start a private Plan</Button>
-    <p className="listingMuted">One invite for all stops. This won’t book a place or change your reply.</p>
+    {laterId && after && !last && <p role="status">The later pub changed. Select it again to add it.</p>}
+    {!after && <p className="listingMuted">{event.endsAt ? "No pubs nearby for after." : "No finish time listed, so there’s no pub for after."}</p>}
+    <Button onClick={start} type="button">Plan this</Button>
+    <p className="listingMuted">This doesn’t book a place.</p>
     {notice && <p role="status">{notice}</p>}
   </section>;
 }

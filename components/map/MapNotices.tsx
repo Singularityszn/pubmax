@@ -15,7 +15,7 @@ export function SelectionNotice({ notice, retiredName, onDismiss }: {
       data-testid={notice === "unknown" ? "unknown-map-selection" : notice === "retired" ? "retired-map-selection" : "map-selection-lookup-failed"}>
       <MapPinned className="ukPlaceArrivalIcon" size={16} aria-hidden="true" />
       <span className="ukPlaceArrivalCopy"><strong>{mapSelectionNoticeCopy(notice, retiredName)}</strong></span>
-      <button type="button" className="ukPlaceArrivalDismiss" onClick={onDismiss} aria-label="Dismiss pub lookup note">
+      <button type="button" className="ukPlaceArrivalDismiss" onClick={onDismiss} aria-label="Close">
         <X size={20} aria-hidden="true" />
       </button>
     </aside>
@@ -28,7 +28,7 @@ export function NearMeNotice({ message, onDismiss }: { message: string; onDismis
     <aside className="ukPlaceArrival" role="alert">
       <LocateOff className="ukPlaceArrivalIcon" size={16} aria-hidden="true" />
       <span className="ukPlaceArrivalCopy">{message}</span>
-      <button type="button" className="ukPlaceArrivalDismiss" onClick={onDismiss} aria-label="Dismiss the location message">
+      <button type="button" className="ukPlaceArrivalDismiss" onClick={onDismiss} aria-label="Close">
         <X size={20} aria-hidden="true" />
       </button>
     </aside>
@@ -45,9 +45,9 @@ export function ClosedStopsNotice({ closed, onDismiss }: { closed: ClosedStops; 
       <MapPinned className="ukPlaceArrivalIcon" size={16} aria-hidden="true" />
       <span className="ukPlaceArrivalCopy">
         <strong>{closedPubsLine(ids)}</strong>{" "}
-        {closed.crawlClosed ? "The crawl in this link has no pubs left." : `We left ${ids.length === 1 ? "it" : "them"} out of this crawl.`}
+        {closed.crawlClosed ? "The pubs in this crawl have closed." : `${ids.length === 1 ? "It is" : "They are"} not in this crawl.`}
       </span>
-      <button type="button" className="ukPlaceArrivalDismiss" onClick={onDismiss} aria-label="Dismiss closed pub note">
+      <button type="button" className="ukPlaceArrivalDismiss" onClick={onDismiss} aria-label="Close">
         <X size={20} aria-hidden="true" />
       </button>
     </aside>
@@ -68,8 +68,8 @@ export function MarkSpotPrompt({ map, onMark, onDismiss }: {
         map.getContainer(),
       )}
       <MapPinned className="ukPlaceArrivalIcon" size={ICON_SIZE.inline} aria-hidden="true" />
-      <Button type="button" variant="secondary" onClick={onMark}>Mark this spot</Button>
-      <button type="button" className="ukPlaceArrivalDismiss" onClick={onDismiss} aria-label="Dismiss spot suggestion">
+      <Button type="button" variant="secondary" onClick={onMark}>Save this spot</Button>
+      <button type="button" className="ukPlaceArrivalDismiss" onClick={onDismiss} aria-label="Close">
         <X size={20} aria-hidden="true" />
       </button>
     </aside>

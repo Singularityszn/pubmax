@@ -93,7 +93,7 @@ it("sends the plan to the group chat the host picks, remembers it and opens that
   try {
     await act(async () => root.render(createElement("div", null, createElement(PlanChatSend, { planId: PLAN, inviteUrl: INVITE }), createElement(SentProbe))));
     expect(host.querySelector("output")?.textContent).toBe("unsent");
-    await click(host, "Send to the group chat");
+    await click(host, "Send to a group chat");
     // A group chat is offered. A direct thread is not.
     expect([...host.querySelectorAll("fieldset button")].map((node) => node.textContent)).toEqual(["Friday lot"]);
     await click(host, "Friday lot");
@@ -103,7 +103,7 @@ it("sends the plan to the group chat the host picks, remembers it and opens that
     expect(JSON.parse(init.body)).toMatchObject({ action: "send", handle: "karan", body: INVITE, planId: PLAN });
     expect(readPlanChatSent(localStorage, "host-account", PLAN)).toBe("chat-friday");
     expect(host.querySelector("output")?.textContent).toBe("chat-friday");
-    expect(host.textContent).not.toContain("Send to the group chat");
+    expect(host.textContent).not.toContain("Send to a group chat");
     expect(push).toHaveBeenCalledWith(`/messages/chat-friday?from=${encodeURIComponent(`/plan/${PLAN}`)}`);
   } finally {
     await act(async () => root.unmount());
@@ -122,7 +122,7 @@ it("checks every current chat for the card before sending the same Plan to anoth
   const root = createRoot(host);
   try {
     await act(async () => root.render(createElement(PlanChatSend, { planId: PLAN, inviteUrl: INVITE })));
-    await click(host, "Send to another group");
+    await click(host, "Send to another chat");
     expect([...host.querySelectorAll("fieldset button")].map(button => button.textContent)).toEqual(["sunday"]);
     expect(post).toHaveBeenCalledOnce();
     expect(post.mock.calls[0]?.[0]).toBe(`/api/messages?handle=karan&planId=${PLAN}`);
@@ -164,9 +164,9 @@ it("keeps the plan unsent when the chat refuses it, and a retry reuses its messa
   try {
     await act(async () => root.render(createElement(PlanChatSend, { planId: PLAN, inviteUrl: INVITE })));
     // A degraded inbox read is not an empty inbox: the host can ask again.
-    await click(host, "Send to the group chat");
-    expect(host.textContent).not.toContain("No group chats available");
-    await click(host, "Send to the group chat");
+    await click(host, "Send to a group chat");
+    expect(host.textContent).not.toContain("No group chats yet");
+    await click(host, "Send to a group chat");
     await click(host, "Friday lot");
     await click(host, "Friday lot");
     const keys = post.mock.calls.map(([, init]) => JSON.parse(init.body).clientMessageId);
@@ -194,11 +194,11 @@ it("offers the most recent group from another plan as a separate explicit send",
   const root = createRoot(host);
   try {
     await act(async () => root.render(createElement(PlanChatSend, { planId: PLAN, inviteUrl: INVITE })));
-    await click(host, "Send to the group chat");
+    await click(host, "Send to a group chat");
 
     const choices = [...host.querySelectorAll("fieldset button")].map((node) => node.textContent);
     expect(choices).toEqual(["Send to Friday lot again", "Saturday lot"]);
-    expect(host.querySelector('button[aria-label="Send to Friday lot again. Last used for another Plan."]')).not.toBeNull();
+    expect(host.querySelector('button[aria-label="Send to Friday lot again."]')).not.toBeNull();
     expect(post).not.toHaveBeenCalled();
 
     await click(host, "Send to Friday lot again");
@@ -224,7 +224,7 @@ it("does not offer a previous group after the current inbox says the host left i
   const root = createRoot(host);
   try {
     await act(async () => root.render(createElement(PlanChatSend, { planId: PLAN, inviteUrl: INVITE })));
-    await click(host, "Send to the group chat");
+    await click(host, "Send to a group chat");
 
     expect([...host.querySelectorAll("fieldset button")].map((node) => node.textContent)).toEqual(["Saturday lot"]);
   } finally {
@@ -244,7 +244,7 @@ it("does not reuse a saved group when browser storage is unavailable", async () 
   const root = createRoot(host);
   try {
     await act(async () => root.render(createElement(PlanChatSend, { planId: PLAN, inviteUrl: INVITE })));
-    await click(host, "Send to the group chat");
+    await click(host, "Send to a group chat");
 
     expect([...host.querySelectorAll("fieldset button")].map((node) => node.textContent)).toEqual(["Friday lot"]);
   } finally {
@@ -263,13 +263,13 @@ it("drops an open group choice when the invite token changes", async () => {
   const root = createRoot(host);
   try {
     await act(async () => root.render(createElement(PlanChatSend, { planId: PLAN, inviteUrl: INVITE })));
-    await click(host, "Send to the group chat");
+    await click(host, "Send to a group chat");
     expect(host.textContent).toContain("Friday lot");
 
     await act(async () => root.render(createElement(PlanChatSend, { planId: PLAN, inviteUrl: ROTATED_INVITE })));
     expect(host.textContent).not.toContain("Friday lot");
-    expect(host.querySelector("button")?.textContent).toBe("Send to the group chat");
-    await click(host, "Send to the group chat");
+    expect(host.querySelector("button")?.textContent).toBe("Send to a group chat");
+    await click(host, "Send to a group chat");
     await click(host, "Friday lot");
     expect(JSON.parse(post.mock.calls[0]![1].body)).toMatchObject({ body: ROTATED_INVITE, planId: PLAN });
   } finally {
@@ -302,7 +302,7 @@ it("does not show an inbox response after the account identity changes", async (
     ] }));
 
     expect(host.textContent).not.toContain("Friday lot");
-    await click(host, "Send to the group chat");
+    await click(host, "Send to a group chat");
     expect([...host.querySelectorAll("fieldset button")].map((node) => node.textContent)).toEqual(["New group"]);
     expect(inbox).toHaveBeenLastCalledWith("new-account", "newhandle", expect.any(AbortSignal));
   } finally {
@@ -332,17 +332,17 @@ it("checks two verified dates only with consent, and drops the result when chat 
   const render = () => act(async () => root.render(createElement(GroupNightHistory, { planId: PLAN })));
   try {
     await render();
-    expect(host.textContent).not.toContain("Count repeat nights");
+    expect(host.textContent).not.toContain("Count nights");
     expect(post).not.toHaveBeenCalled();
     expect(read).not.toHaveBeenCalled();
     decision.mockReturnValue("granted");
     await render();
-    await click(host, "Count repeat nights");
-    expect(host.textContent).toContain("Completed group dates: 2. Consecutive week pairs: 1.");
+    await click(host, "Count nights");
+    expect(host.textContent).toContain("Nights finished: 2. Weeks in a row: 1.");
     post.mockImplementationOnce(async () => Response.json({ chats: [] }));
-    await click(host, "Count repeat nights");
-    expect(host.textContent).toContain("can’t verify");
-    expect(host.textContent).not.toContain("Completed group dates");
+    await click(host, "Count nights");
+    expect(host.textContent).toContain("Couldn’t count this group’s nights");
+    expect(host.textContent).not.toContain("Nights finished");
   } finally {
     await act(async () => root.unmount());
     host.remove();

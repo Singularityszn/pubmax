@@ -28,7 +28,7 @@ assertServerEnv();
 
 export async function POST(request: Request): Promise<Response> {
   const addressKey = `round-create-ip:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many Rounds, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many rounds. Wait a minute.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown>;
   try {
     body = requireJsonObject(await boundedJson(request));
@@ -38,7 +38,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const handle = await resolveMessageHandle(request, readString(body.handle) ?? "");
-  if (!handle) return publicApiError("Add a handle to start a Round.", "INVALID_REQUEST", 400);
+  if (!handle) return publicApiError("Add a handle to start a round.", "INVALID_REQUEST", 400);
 
   const ownership = await gateHandleAction(request, handle);
   if (!ownership.allowed) {
@@ -47,7 +47,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const key = `round-create:${handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key)) {
-    return publicApiError("Too many Rounds, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many rounds. Wait a minute.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   // A retried start resends its first key, so a lost answer and a second tap
@@ -57,17 +57,17 @@ export async function POST(request: Request): Promise<Response> {
     id = clientRequestRowId("round", handle, body.clientRequestId) ?? undefined;
   } catch (err) {
     if (!isTrustedSigningKeyUnavailableError(err)) throw err;
-    return publicApiErrorFromStatus("Could not start the Round. Try again.", 503);
+    return publicApiErrorFromStatus("Couldn't start the round. Try again.", 503);
   }
   const result = await roundsStore().create({ title: body.title, createdByHandle: handle, id });
   if (!result.ok) {
     if (result.error === "conflict") {
-      return publicApiError("That Round was already started with other details.", "IDEMPOTENCY_CONFLICT", 409);
+      return publicApiError("You already started that round with other details.", "IDEMPOTENCY_CONFLICT", 409);
     }
     // A store failure is a degraded dependency (503, fail-soft), not a bug (500)
     // — the house contract every other write route uses (see pint-drops).
     const status = result.error === "invalid" ? 400 : 503;
-    return publicApiErrorFromStatus("Could not start the Round.", status);
+    return publicApiErrorFromStatus("Couldn't start the round.", status);
   }
   return jsonNoStore(await projectRoundView(request, result.state), {
     status: result.created ? 201 : 200,

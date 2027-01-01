@@ -104,7 +104,7 @@ function ExclusiveModal() {
   useFocusTrap(open, modalRef, "strict-modal");
   useDismissOnEscape(open, () => setOpen(false), modalRef, false, true);
   return open ? (
-    <section ref={modalRef} className="escapeOwnershipModal" role="dialog" aria-modal="true" aria-label="Summon mates">
+    <section ref={modalRef} className="escapeOwnershipModal" role="dialog" aria-modal="true" aria-label="Summon friends">
       <button type="button">Send</button>
     </section>
   ) : null;

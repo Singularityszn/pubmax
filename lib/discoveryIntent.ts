@@ -39,6 +39,6 @@ export function discoveryIntentCoverageNote(
   cityId: CityId | null = null,
 ): string {
   return cityId === "london"
-    ? "Coffee prices and Work spots start in Shoreditch, London."
-    : "Coffee and Work spots are London only. Both choices open in Shoreditch.";
+    ? "Coffee and Work spots are in Shoreditch, London."
+    : "Coffee and Work spots are only in Shoreditch, London.";
 }

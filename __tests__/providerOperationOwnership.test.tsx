@@ -112,7 +112,7 @@ describe.each(["page", "nav"] as const)("%s provider operation ownership", (surf
     expect(google().disabled).toBe(false);
     expect(host.querySelector<HTMLInputElement>('input[type="email"]')?.disabled).toBe(false);
     expect(alertText()?.trim() ?? null).toBe(settlement === "success" ? null : settlement === "error"
-      ? "Provider refused this attempt." : "Sign-in could not be started. Try again.");
+      ? "Provider refused this attempt." : "Couldn't start sign-in. Try again.");
   });
 
   // The page is leaving for the provider, so a second tap must not start a

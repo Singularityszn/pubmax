@@ -24,18 +24,18 @@ export default function CompletedPlanHead({ title, stopCount }: { title: string;
       <Screen
         as="section"
         className="planDetailScreen"
-        kicker="That was the night"
+        kicker="Night finished"
         title={title}
         titleId="plan-title"
         lede={member ? (
           <>
             {pubs}
-            {ending ? `, and you ${ending}` : ""}. Your private recap is ready. We share nothing until you approve it.
+            {ending ? `, and you ${ending}` : ""}. Your recap is private until you choose to share it.
           </>
-        ) : `${pubs}. The recap is private to the crew.`}
+        ) : `${pubs}. Only people on the plan can see the recap.`}
         primary={member
-          ? <Link prefetch={false} href={`/plan/${member.state.plan.id}/recap`}>Open your recap</Link>
-          : <Link prefetch={false} href="/plan">Plan your own night</Link>}
+          ? <Link prefetch={false} href={`/plan/${member.state.plan.id}/recap`}>Open recap</Link>
+          : <Link prefetch={false} href="/plan">Plan a night</Link>}
         secondary={member?.role === "host" && member.state.stops.length > 1
           ? <Link<string> prefetch={false} href={repeatNightPath(member.state.plan.id) as Route}>Repeat these stops</Link>
           : member ? <CompletedPlanNextLink /> : undefined}

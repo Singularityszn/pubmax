@@ -238,8 +238,8 @@ export function profileCoverCapLine(): string {
 
 export function profileCoverEmptyLine(status: ProfileCoverReadStatus): string {
   return status === "degraded"
-    ? "We could not read your cover photos just now. Try again in a moment."
-    : "No cover photo yet. The first one you add sits behind your name.";
+    ? "Couldn't load your cover photos. Try again."
+    : "No cover photo yet.";
 }
 
 /**
@@ -251,7 +251,7 @@ export function profileCoverEmptyLine(status: ProfileCoverReadStatus): string {
 export function profileCoverRotationNote(count: number): string | null {
   if (count < 2) return null;
   const seconds = Math.round(PROFILE_COVER_ROTATION_MS / 1000);
-  return `Your ${count} covers take turns behind your name, ${seconds} seconds each. A reader who asks for less motion sees the first one only.`;
+  return `Your ${count} covers change every ${seconds} seconds. People with reduced motion on see only the first.`;
 }
 
 /** The accessible name of one thumbnail in the editor's list. */
@@ -268,7 +268,7 @@ export const PROFILE_COVER_ADD_LABEL = "Add cover";
 
 /** Shown before a field-level remove clears every cover and restores the default band. */
 export function profileCoverRemoveConfirmLine(): string {
-  return "Remove your cover photo? Your profile will go back to the default backdrop.";
+  return "Remove your cover photo? Your profile will show the default one.";
 }
 
 /**
@@ -321,5 +321,5 @@ export function profileCoverStatusLine(state: ProfileCoverReadState): string | n
  * receipt that said it was gone.
  */
 export function profileCoverRemoveUnavailableLine(): string {
-  return "We could not read your cover photos just now, so nothing was removed. Try again in a moment.";
+  return "Couldn't load your cover photos, so nothing was removed. Try again.";
 }

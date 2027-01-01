@@ -47,11 +47,11 @@ function PubHero({ pub }: { pub: MessageVenueCard }) {
 }
 
 function matesLabel(count: number): string {
-  return count === 1 ? "1 mate" : `${count} mates`;
+  return count === 1 ? "1 friend" : `${count} friends`;
 }
 
 const ROW_LINE: Record<PubSendOutcome, string> = {
-  new: "Your mate", waiting: "Not sent yet", failed: "Didn’t send", unsure: "May have it already", sent: "Sent",
+  new: "Your friend", waiting: "Not sent yet", failed: "Didn’t send", unsure: "May have it already", sent: "Sent",
 };
 
 export default function SendPubToMates({ pub }: { pub: MessageVenueCard }) {
@@ -138,7 +138,7 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
   const summary = unfinished ? [
     sent.length > 0 ? `Sent to ${matesLabel(sent.length)}.` : "",
     error,
-    unsure.length > 0 ? `${unsure.length === 1 ? nameOf(unsure[0]!) : matesLabel(unsure.length)} may have it already. Finishing won’t send it twice.` : "",
+    unsure.length > 0 ? `${unsure.length === 1 ? nameOf(unsure[0]!) : matesLabel(unsure.length)} may have it already. It won’t send twice.` : "",
   ].filter(Boolean).join(" ") : error;
 
   return (
@@ -146,14 +146,14 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
       <PubHero pub={pub} />
       {!viewer || status === "loading" ? <InboxLoading /> : status === "failed" ? (
         <div role="alert">
-          <EmptyState title="Couldn’t load your mates." action={<button type="button" onClick={retry}>Try again</button>} />
+          <EmptyState title="Couldn’t load your friends." action={<button type="button" onClick={retry}>Try again</button>} />
         </div>
       ) : mates.length === 0 ? (
-        <EmptyState title="No mates to send to yet." action={<Link<string> href={ADD_FRIENDS_HREF} prefetch={false}>Add friends</Link>}>
-          You’re mates when you follow each other.
+        <EmptyState title="No friends to send to yet." action={<Link<string> href={ADD_FRIENDS_HREF} prefetch={false}>Add friends</Link>}>
+          You’re friends when you follow each other.
         </EmptyState>
       ) : (
-        <ul className="mateList" aria-label="Your mates">
+        <ul className="mateList" aria-label="Your friends">
           {mates.map((person) => {
             const outcome = pubSendRow(batch, person.handle)?.outcome ?? "new";
             const wasSent = outcome === "sent";
@@ -174,10 +174,10 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
           })}
         </ul>
       )}
-      {full ? <p className="sendPubNote" role="status">That’s the most you can pick at once.</p> : null}
+      {full ? <p className="sendPubNote" role="status">You can’t pick any more.</p> : null}
       <div className="messagesFoot">
         {summary ? <p className="sendPubError" role="alert">{summary}</p> : null}
-        {unfinished && !kept ? <p className="sendPubNote">Don’t reload before you finish. This browser can’t remember who has it.</p> : null}
+        {unfinished && !kept ? <p className="sendPubNote">Don’t reload until you finish. You could send it twice.</p> : null}
         {done ? (
           <>
             <p className="sendPubNote" role="status">Sent to {matesLabel(sent.length)}.</p>
@@ -189,7 +189,7 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
           <Button type="button" size="large" shape="pill" data-primary-action=""
             disabled={chosen.length === 0} aria-disabled={sending || undefined} onClick={() => void send()}>
             <SendHorizontal size={ICON_SIZE.inline} aria-hidden="true" />
-            {sending ? "Sending…" : chosen.length === 0 ? "Choose mates" : resuming ? `Finish sending to ${matesLabel(chosen.length)}` : `Send to ${matesLabel(chosen.length)}`}
+            {sending ? "Sending…" : chosen.length === 0 ? "Choose friends" : resuming ? `Finish sending to ${matesLabel(chosen.length)}` : `Send to ${matesLabel(chosen.length)}`}
           </Button>
         ) : null}
       </div>
@@ -209,7 +209,7 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
           setShareNotice("");
           void sharePubLink({ id: pub.venueId, name: pub.name, priceGbp: null }).then((line) => setShareNotice(line ?? ""));
         }}>
-          Share a link instead
+          Share link
         </Button>
         {shareNotice ? <p className="sendPubNote" role="status">{shareNotice}</p> : null}
       </div>

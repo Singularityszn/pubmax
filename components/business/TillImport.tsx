@@ -73,7 +73,7 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
     setError(null);
     const confirm = flow.step === "check" && !recheck;
     const choices = Object.fromEntries(questions.map(({ key }) => [key, Number(answers[key])]));
-    const failure = confirm ? "We could not check the save. Try again. A day only saves once." : "We could not check the report. Try again.";
+    const failure = confirm ? "We couldn't check the save. Try again. A day only saves once." : "We couldn't check the report. Try again.";
     try {
       const response = await authedActionFetch("/api/business/import", {
         method: "POST", headers: { "content-type": "application/json" },
@@ -104,7 +104,7 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
   if (flow.step === "paste") return (
     <div className="businessSheet">
       <p>Use one full day from 5am to 5am, including closed tabs. Give each drink and size one row.</p>
-      <p>Gross includes VAT before refunds. Enter refunds as positive amounts, or 0. Leave out customer and card details.</p>
+      <p>Gross includes VAT, before refunds. Enter refunds as positive amounts, or 0. Leave out customer and card details.</p>
       <p>The headings are Day, Item, Sold, Gross and Refunds.</p>
       <SheetPaste label="Till sales" placeholder={"Day,Item,Sold,Gross,Refunds\n2026-10-05,RED250,3,18.00,1.20"}
         text={flow.text} onType={(text) => change({ type: "paste", text })} busy={busy} error={error}
@@ -115,7 +115,7 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
   return (
     <div className="businessSheet">
       <h3>{ready ? "Check your sales" : "Match your drinks"} · <StockDate day={flow.sheet.day} /></h3>
-      {matching && (failed || history.failed ? <p role="alert">We could not load your drinks. <button type="button" className="businessLink" onClick={() => { refresh(); history.refresh(); }}>Try again</button></p>
+      {matching && (failed || history.failed ? <p role="alert">We couldn&apos;t load your drinks. <button type="button" className="businessLink" onClick={() => { refresh(); history.refresh(); }}>Try again</button></p>
         : !data || (!drinks.length && !history.data) ? <p role="status">Reading your drinks…</p>
           : !drinks.length ? <p>Link your drinks to products or ingredients in Prices first.</p> : null)}
       <ul>
@@ -134,7 +134,7 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
             <p>{row.sold} sold · {money(row.gross)} · {money(row.refunds)} refunded</p>
             {ready && flow.sheet.rows.length > 1 && <p>{flow.preview.report.lines[index]!.fromTabs} already on tabs</p>}
             {ready && !!flow.preview.report.lines[index]!.unverified && (
-              <p>We can’t check the stock used for {flow.preview.report.lines[index]!.unverified} of these tab sales. We’ll leave that stock alone. Its cost is unknown.</p>
+              <p>We can’t check the stock used for {flow.preview.report.lines[index]!.unverified} of these tab sales. We won’t change that stock, and its cost is unknown.</p>
             )}
           </li>
         ))}

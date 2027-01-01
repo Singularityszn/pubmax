@@ -11,7 +11,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   const { id } = await context.params;
   const read = await readNightStory(id, await callerUserId(request));
   if (read.status === "unavailable") {
-    return publicApiError("The Story store is temporarily unavailable.", "STORY_STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORY_STORE_UNAVAILABLE", 503, { retryable: true });
   }
   if (read.status === "absent") return publicApiError("Night Story not found.", "NOT_FOUND", 404);
   return jsonNoStore({ story: read.story });
@@ -20,7 +20,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
 export async function PATCH(request: Request, context: Context): Promise<Response> {
   const limiterKey = `night-story-edit:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const actorId = await callerUserId(request);
@@ -32,8 +32,8 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   const { id } = await context.params;
   const result = await updateNightStoryDraftResult(actorId, id, body);
   if (result.ok) return jsonNoStore({ story: safeNightStory(result.value) });
-  if (result.error === "error") return publicApiError("The Story store is temporarily unavailable.", "STORY_STORE_UNAVAILABLE", 503, { retryable: true });
+  if (result.error === "error") return publicApiError("Something went wrong. Try again.", "STORY_STORE_UNAVAILABLE", 503, { retryable: true });
   if (result.error === "not_found") return publicApiError("That Story was not found.", "STORY_NOT_FOUND", 404);
   if (result.error === "invalid") return publicApiError("Add a valid title to an editable Story draft.", "STORY_DRAFT_INVALID", 400);
-  return publicApiError("Only an accepted host or editor can edit a private Story draft.", "STORY_EDIT_FORBIDDEN", 403);
+  return publicApiError("Only the host or an editor can change this Story.", "STORY_EDIT_FORBIDDEN", 403);
 }

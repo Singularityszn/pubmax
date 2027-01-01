@@ -116,7 +116,7 @@ export default function DealsTonightLane({
           <span>Deals tonight</span>
         </h2>
         <span className="dealsTonightChecked">
-          {rows.length} listed deal{rows.length === 1 ? "" : "s"}
+          {rows.length} deal{rows.length === 1 ? "" : "s"}
         </span>
       </div>
       <ul ref={dealList} className="dealsTonightList">

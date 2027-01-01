@@ -62,7 +62,7 @@ describe("palCommunityPrices", () => {
     expect(await shown({ hasRecordedPrice: true })).toEqual([]);
   });
 
-  it("withholds it behind a listed price or fair-pint evidence", async () => {
+  it("withholds it behind a price or fair-pint evidence", async () => {
     expect(await shown({ hasRecordedPrice: false, priceSource: "Published menu" })).toEqual([]);
     expect(await shown({ hasRecordedPrice: false, fairPint: [1, 2, 3] })).toEqual([]);
   });

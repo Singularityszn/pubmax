@@ -102,6 +102,6 @@ describe("the receipt over a crawl that has lost a stop", () => {
     expect(text).toContain("one each at every priced stop.");
     expect(text).toContain("1 planned stop is missing from our pub list, so it is not shown or counted.");
     // Every listed stop has a price, so no listed stop is said to lack one.
-    expect(text).not.toContain("no listed price, so the total");
+    expect(text).not.toContain("no price, so the total");
   });
 });

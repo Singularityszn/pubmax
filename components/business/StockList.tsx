@@ -69,7 +69,7 @@ export default function StockList({ venueId, stock, onChanged, setup }: {
   return (
     <section className="businessStockList" aria-label={setup ? "Your stock list" : undefined} aria-labelledby={setup ? undefined : "business-stock-list"}>
       {!setup && <h2 id="business-stock-list">Your stock list</h2>}
-      {!setup && stock.lines.length === 0 ? <p>Paste cells from Excel, choose a CSV file or add a line by hand. You’ll see each line before you save.</p> : null}
+      {!setup && stock.lines.length === 0 ? <p>Paste from Excel, choose a CSV file or add a line. You can check before you save.</p> : null}
       {setup && open && <p>Par is how many packs you want to keep.</p>}
       {stock.lines.length > 0 ? (
         <ul>

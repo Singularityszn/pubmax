@@ -65,7 +65,7 @@ export function usePlanActionSignIn(
     if (next) openPlanSignIn(`/login?from=${encodeURIComponent(next)}`);
     else {
       reportFailure();
-      onBlocked("Your browser could not keep this Plan for sign-in.");
+      onBlocked("This browser can't save your plan while you sign in.");
     }
   }, [onBlocked, reportFailure, signInReturn]);
   const prompt = useCallback(() => {
@@ -83,7 +83,7 @@ export function usePlanActionSignIn(
     const next = signInReturn();
     if (!next) {
       reportFailure();
-      setError("Your browser could not keep this Plan for sign-in.");
+      setError("This browser can't save your plan while you sign in.");
       return;
     }
     const attempt = ++operation.current;
@@ -101,7 +101,7 @@ export function usePlanActionSignIn(
     } catch {
       if (operation.current !== attempt) return;
       reportFailure();
-      setError("Could not start sign-in. Try again.");
+      setError("Couldn't start sign-in. Try again.");
     } finally {
       if (operation.current === attempt && !navigating) resetProvider();
     }
@@ -128,9 +128,9 @@ export function usePlanActionSignIn(
           fullLabels
           appleFirst
         />
-        <button type="button" className="authSignIn" disabled={busy} onClick={openLogin}>More sign-in options</button>
+        <button type="button" className="authSignIn" disabled={busy} onClick={openLogin}>Other ways to sign in</button>
         {error ? <p role="alert" className="authError">{error}</p> : null}
-        <button type="button" className="planSignIn__later" onClick={close}>{action === "save" ? "Back to your draft" : "Keep planning"}</button>
+        <button type="button" className="planSignIn__later" onClick={close}>{action === "save" ? "Back to plan" : "Keep planning"}</button>
       </div>
     </PlanTuneSheet>
   ) : null;
@@ -157,7 +157,7 @@ function PlanActionElsewhere() {
   if (!path || !id) return null;
   return (
     <p role="status">
-      You&apos;re signed in. <Link<string> href={path as Route} prefetch={false}>Go back to your plan</Link>
+      You&apos;re signed in. <Link<string> href={path as Route} prefetch={false}>Back to plan</Link>
     </p>
   );
 }

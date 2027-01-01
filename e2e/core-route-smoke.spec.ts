@@ -31,11 +31,11 @@ const CORE_ROUTES: CoreRoute[] = [
   { name: "Today", path: "/today", ready: '[data-testid="today-screen"] h1', signedIn: true },
   { name: "Vibes", path: "/tonight", ready: '[data-testid="tonight-screen"] h1', signedIn: true },
   { name: "Explore map", path: "/map", ready: ".mapCanvasWrap", allowMapTeardownErrors: true },
-  { name: "Moment", path: "/moment", ready: 'form[aria-label="Private Moment composer"]' },
+  { name: "Moment", path: "/moment", ready: 'form[aria-label="Save a photo"]' },
   { name: "Social", path: "/social", ready: "h1.screenTitle" },
   { name: "You", path: "/u/you", ready: "#you-title" },
   { name: "PubMaxx for Business", path: "/business", ready: ".businessWelcome h1" },
-  { name: "Unclaimed profile", path: "/u/testdrinker", ready: 'h1:has-text("Nobody has claimed @testdrinker")', status: 404 },
+  { name: "Unclaimed profile", path: "/u/testdrinker", ready: 'h1:has-text("@testdrinker isn’t taken")', status: 404 },
 ];
 
 test.beforeEach(async ({ page }) => {

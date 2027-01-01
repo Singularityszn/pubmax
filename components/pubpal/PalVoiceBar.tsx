@@ -122,14 +122,14 @@ export default function PalVoiceBar({
       </div>
       {silenced ? <PalVoiceHearButton palName={palName} /> : null}
       {live || starting ? (
-        <button type="button" onClick={onEnd} aria-label={live ? undefined : "Cancel voice startup"}>
+        <button type="button" onClick={onEnd} aria-label={live ? undefined : "Cancel voice"}>
           <MicOff size={16} aria-hidden="true" /> {live ? "End" : "Cancel"}
         </button>
       ) : (
         <>
           {ended ? (
             <button type="button" onClick={onCarryOn}>
-              <Mic size={16} aria-hidden="true" /> Carry on
+              <Mic size={16} aria-hidden="true" /> Continue
             </button>
           ) : null}
           <button type="button" className="palVoiceBarClose" onClick={onClose} aria-label="Close voice chat">

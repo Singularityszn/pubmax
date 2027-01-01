@@ -62,7 +62,7 @@ export default function VenueWikidataHistory({ venueId, venueName }: Props) {
   if (facts.length === 0) return null;
   const read = heritageReadLabel(facts[0]?.observedAt);
   return (
-    <section className="unverifiedPubHistory" aria-label={`On record about ${venueName}`}>
+    <section className="unverifiedPubHistory" aria-label={`History of ${venueName}`}>
       <ul>
         {facts.map((fact) => (
           <li key={fact.fact}>

@@ -230,7 +230,7 @@ describe("the tabs screen", () => {
     expect(host.textContent).toContain("You have no prices yet.");
     state.prices = { drinks: [], sent: [{ field: "Estrella, pint", price: 6.65, status: "pending" }] };
     await pass(60_000);
-    expect(host.textContent).toContain("We’re checking");
+    expect(host.textContent).toContain("You can open a tab once we confirm a price.");
     state.prices = { drinks: [ESTRELLA], sent: [{ field: "Estrella, pint", price: 6.65, status: "accepted" }] };
     await pass(60_000);
     expect(button("Open a tab")).toBeTruthy();

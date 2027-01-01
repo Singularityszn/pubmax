@@ -58,11 +58,11 @@ async function assertLandingContract(page: Page): Promise<void> {
   // The answer, the description and the first row name one pub at one price.
   const firstVenue = page.locator(".drinkBrandDirectory__venue").first();
   const cheapestPub = await firstVenue.innerText();
-  await expect(answer).toContainText(`The cheapest listed ${BRAND} pint in London is ${cheapest} at ${cheapestPub}`);
+  await expect(answer).toContainText(`The cheapest ${BRAND} pint in London is ${cheapest} at ${cheapestPub}`);
 
   const summary = page.locator(".drinkBrandDirectory__summary");
   await expect(summary).toHaveText(
-    /^[1-9]\d* pubs with listed Guinness pints\. The median is £\d+\.\d{2} using the lowest listing per pub\. Prices recorded (on \d{1,2} \w+ \d{4}|from \d{1,2} \w+ \d{4} to \d{1,2} \w+ \d{4})\.$/,
+    /^[1-9]\d* pubs with Guinness pints\. The median is £\d+\.\d{2} using the lowest price at each pub\. Prices recorded (on \d{1,2} \w+ \d{4}|from \d{1,2} \w+ \d{4} to \d{1,2} \w+ \d{4})\.$/,
   );
   const total = Number((await summary.innerText()).split(" ")[0]);
   expect(total).toBeGreaterThan(20);
@@ -71,7 +71,7 @@ async function assertLandingContract(page: Page): Promise<void> {
   );
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
-    new RegExp(`^${literal(`The cheapest listed ${BRAND} pint in London is ${cheapest} at ${cheapestPub}`)}.*\\. ${total} London pubs list a ${BRAND} pint\\.$`),
+    new RegExp(`^${literal(`The cheapest ${BRAND} pint in London is ${cheapest} at ${cheapestPub}`)}.*\\. ${total} London pubs list a ${BRAND} pint\\.$`),
   );
 
   const actions = page.locator(".screenActions");
@@ -161,7 +161,7 @@ test.describe("Guinness landing cross-surface journey", () => {
     await logLink.click();
     const price = mobileVenueSheet(page)
       .getByTestId("spill-price-step")
-      .getByRole("textbox", { name: "What did it cost?" });
+      .getByRole("textbox", { name: "What did you pay?" });
     await expect(price).toBeInViewport();
     await expect(price).toBeEditable();
     await expect(price).toHaveValue("");

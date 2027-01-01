@@ -140,7 +140,7 @@ describe("a pub named inside a sentence", () => {
     expect(matchVenueByNameKeyless([crown], "The Crown & Sceptre")).toBeNull();
   });
 
-  it("answers the listed price through the venue_prices tool", async () => {
+  it("answers the price through the venue_prices tool", async () => {
     state.venues = [other, blackfriar];
     const result = await runAskTool("venue_prices", {}, ctx("How much is a pint at The Blackfriar?"));
     expect(result.ok).toBe(true);

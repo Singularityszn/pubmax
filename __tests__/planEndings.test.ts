@@ -23,7 +23,7 @@ describe("buildPlanEndingRecommendations", () => {
     expect(recommendations[0]?.options[0]).toMatchObject({ closingConfidence: "unknown" });
     expect(recommendations[1]?.options[0]).toMatchObject({ label: "Piccadilly Circus" });
     expect(recommendations[1]?.confidence).toBe("low");
-    expect(recommendations[1]?.warnings.join(" ")).toContain("not checked");
+    expect(recommendations[1]?.warnings.join(" ")).toContain("haven't checked");
     expect(recommendations[1]?.options[0]?.provenance).toEqual([]);
     expect(recommendations[2]?.options).toHaveLength(2);
   });
@@ -42,6 +42,6 @@ describe("buildPlanEndingRecommendations", () => {
     expect(recommendations[0]?.warnings).toContain("Check kitchen hours before you leave the last pub.");
     expect(recommendations[2]?.options).toEqual([]);
     expect(recommendations[2]?.reason).toBe("No extra pub suggestions.");
-    expect(recommendations[2]?.warnings).toEqual(["No extra pub was returned with this route."]);
+    expect(recommendations[2]?.warnings).toEqual(["No more pubs near this route."]);
   });
 });

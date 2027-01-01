@@ -44,7 +44,7 @@ export default function SparePlaces({ planId }: { planId: string }) {
   if (!member && (read === "reading" || (read === "idle" && restored !== planId))) {
     return (
       <NightScreen back={{ href: `/plan/${planId}`, label: "Your plan" }} art={<SparePlacesArt quiz={false} />} title="Spare places">
-        <p role="status">Finding your night…</p>
+        <p role="status">Loading your plan…</p>
       </NightScreen>
     );
   }
@@ -52,13 +52,13 @@ export default function SparePlaces({ planId }: { planId: string }) {
   return (
     <EmptyState
       pageHeading
-      title={failed ? "Couldn’t load your night." : host ? "No places to offer." : "This one’s for the host."}
+      title={failed ? "Couldn’t load your plan." : host ? "No places to offer." : "Only the host can do this."}
       action={failed
         ? <Button onClick={retry}>Try again</Button>
         : <Link<string> href={`/plan/${planId}` as Route} prefetch={false}>Back to the plan</Link>}
     >
-      {failed ? "Check your connection, then try again."
-        : host ? "Your night is full, has started, or has no open pub to meet at." : "Whoever planned the night can offer its spare places."}
+      {failed ? "Check your signal."
+        : host ? "Your plan is full, has started, or has no open pub to meet at." : "Ask them to offer places."}
     </EmptyState>
   );
 }
@@ -119,7 +119,7 @@ function Offer({ state }: { state: PlanState }) {
         <div className="nightScreen__stepper nightScreen__rule">
           <span className="nightFact__words">
             <strong>Spare places</strong>
-            <span>For a {quiz ? "team" : "group"} of {going + places}{range.min > 1 && places === range.min ? ". Vibes starts at 4." : ""}</span>
+            <span>For a {quiz ? "team" : "group"} of {going + places}{range.min > 1 && places === range.min ? ". The smallest group is 4." : ""}</span>
           </span>
           <IconButton aria-label="One fewer place" disabled={places <= range.min} onClick={() => setPlaces(places - 1)}><Minus size={ICON_SIZE.control} aria-hidden="true" /></IconButton>
           <strong aria-live="polite">{places}</strong>

@@ -35,12 +35,12 @@ export function drinkBrandFaq(landing: DrinkBrandLanding): { question: string; a
     { question: `What is the cheapest ${drink} in London?`, answer: drinkBrandAnswer(landing).text },
     {
       question: `How many London pubs list a ${drink} price?`,
-      answer: `${landing.totalPricedVenues} London pubs have a listed ${drink} price on PUBMAXX.`,
+      answer: `${landing.totalPricedVenues} London pubs have a ${drink} price on PUBMAXX.`,
     },
     ...(sample
       ? [{
           question: `How much is a ${drink} in London?`,
-          answer: `The middle price is ${formatPence(sample.medianPence)}, from the cheapest listed ${drink} at each of ${landing.totalPricedVenues} pubs.`,
+          answer: `The middle price is ${formatPence(sample.medianPence)}, from the cheapest ${drink} at each of ${landing.totalPricedVenues} pubs.`,
         }]
       : []),
   ];
@@ -98,8 +98,8 @@ export default function DrinkBrandLandingContent({
         secondary={<Link<string> href={contribution.href}>{contribution.label}</Link>}
       >
         <p className="drinkBrandDirectory__summary">
-          {landing.totalPricedVenues} pubs with listed {landing.brandLabel} pints.
-          {sample && <> The median is <strong>{formatPence(sample.medianPence)}</strong> using the lowest listing per pub.</>}
+          {landing.totalPricedVenues} pubs with {landing.brandLabel} pints.
+          {sample && <> The median is <strong>{formatPence(sample.medianPence)}</strong> using the lowest price at each pub.</>}
           {start && end && (start === end
             ? <> Prices recorded on <time dateTime={sample?.oldest ?? undefined}>{start}</time>.</>
             : ` Prices recorded from ${start} to ${end}.`)}

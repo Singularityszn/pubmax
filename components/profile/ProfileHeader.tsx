@@ -19,7 +19,6 @@ import { profileCoverUrls } from "@/lib/profileCovers";
 import {
   computeBadges,
   formatCheapestPint,
-  formatStatCount,
   type Badge,
   type Profile,
   type ProfileDrop,
@@ -49,6 +48,7 @@ type ProfileHeaderProps = {
   onChangePhoto?: () => void;
   drops?: readonly ProfileDrop[];
   actions?: ReactNode;
+  firstAction?: ReactNode;
   sectionLinks?: { timeline: boolean; crawls: boolean; memories: boolean };
   verifiedContributor?: boolean;
   showContributorShare?: boolean;
@@ -137,6 +137,10 @@ export default function ProfileHeader({
   return <ProfileHeaderCard {...props} />;
 }
 
+function positive(value: number | null | undefined): value is number {
+  return value != null && value > 0;
+}
+
 function ProfileHeaderCard({
   profile,
   stats,
@@ -151,6 +155,7 @@ function ProfileHeaderCard({
   onChangePhoto,
   drops,
   actions,
+  firstAction,
   sectionLinks,
   verifiedContributor,
   showContributorShare,
@@ -179,36 +184,36 @@ function ProfileHeaderCard({
 
   const earnedBadges: Badge[] = pintStatsUnavailable ? [] : computeBadges(drops, stats).filter((b) => b.earned);
 
-  const followStats = (
-    <>
-      {typeof followers === "number" ? (
-        <ProfileStatTile
-          label="Followers"
-          value={followers}
-          href={profileHref("/people/followers")}
-          hint="See who follows this handle"
-        />
-      ) : null}
-      {typeof following === "number" ? (
-        <ProfileStatTile
-          label="Following"
-          value={following}
-          href={profileHref("/people/following")}
-          hint="See who this handle follows"
-        />
-      ) : null}
-      {typeof points === "number" ? (
-        <ProfileStatTile
-          label="Points"
-          value={points.toLocaleString("en-GB")}
-          href={profileHref("#points-level")}
-          hint="Open your points"
-        />
-      ) : null}
-    </>
-  );
-  // Posts, Followers, Following and the owner's Points read as one row.
-  const socialRow = typeof posts === "number" || typeof points === "number";
+  const connections = [
+    { count: followers, path: "followers", hint: "See followers" },
+    { count: following, path: "following", hint: "See who they follow" },
+  ].filter(({ count }) => positive(count));
+
+  const activity = [
+    positive(posts) ? (
+      <ProfileStatTile key="posts" label="Posts" value={posts} href={profileHref("#posts")} hint="Open posts" />
+    ) : null,
+    positive(points) ? (
+      <ProfileStatTile key="points" label="Points" value={points.toLocaleString("en-GB")} href={profileHref("#points-level")} hint="Open points" />
+    ) : null,
+    !pintStatsUnavailable && stats.pintsLogged > 0 ? (
+      <ProfileStatTile key="prices" label="Prices logged" value={stats.pintsLogged}
+        href={sectionLinks?.timeline ? profileHref("#timeline") : undefined} hint="Open prices" />
+    ) : null,
+    !pintStatsUnavailable && positive(stats.cheapestPintGbp) ? (
+      <ProfileStatTile key="cheapest" label="Cheapest pint" value={formatCheapestPint(stats.cheapestPintGbp)}
+        href={sectionLinks?.timeline ? profileHref("#timeline") : undefined} hint="Open prices" />
+    ) : null,
+    positive(crawlsPosted) ? (
+      <ProfileStatTile key="crawls" label="Crawls" value={crawlsPosted}
+        href={sectionLinks?.crawls ? profileHref(`#${PROFILE_CRAWLS_SECTION}`) : undefined} hint="Open crawls" />
+    ) : null,
+    !pintStatsUnavailable && memoriesPosted > 0 ? (
+      <ProfileStatTile key="memories" label="Saved nights" value={memoriesPosted}
+        href={sectionLinks?.memories ? profileHref("#night-memories") : undefined} hint="Open saved nights" />
+    ) : null,
+  ].filter(Boolean);
+
   const avatar = (
     <HandleAvatar
       key={handle}
@@ -230,15 +235,9 @@ function ProfileHeaderCard({
           half. An unfilled slot wears the house cover, so a new profile still reads as a card. */}
       <div className="profileCover" aria-hidden="true" data-sample-block="">
         {showCover ? (
-          <>
-            <ProfileCoverCarousel key={handle} covers={covers} />
-            <span className="profileCoverFalloff" />
-          </>
+          <ProfileCoverCarousel key={handle} covers={covers} />
         ) : (
-          <div className="profileCoverDefault">
-            <span className="profileCoverWordmark">PUBMAXX</span>
-            <span className="profileCoverMotto">Good pubs.<br />Better company.</span>
-          </div>
+          <div className="profileCoverDefault" />
         )}
       </div>
 
@@ -257,12 +256,18 @@ function ProfileHeaderCard({
 
           <div className="profileNames">
             <h1 className="profileDisplayName">{displayName}</h1>
-            <p className="profileHandle">{displayHandle(handle)}</p>
-            {homeCity ? (
-              <p className="profileHomeCity">
-                <MapPin size={14} aria-hidden="true" />{" "}
-                {homeCity}
-              </p>
+            <p className="profileHandle">
+              {displayHandle(handle)}
+              {homeCity ? <span className="profileHomeCity"><MapPin size={14} aria-hidden="true" /> {homeCity}</span> : null}
+            </p>
+            {connections.length ? (
+              <div className="profileConnections">
+                {connections.map(({ count, path, hint }) => (
+                  <Link<string> key={path} href={profileHref(`/people/${path}`)} aria-description={hint}>
+                    <strong>{count?.toLocaleString("en-GB")}</strong> {path === "followers" && count === 1 ? "follower" : path}
+                  </Link>
+                ))}
+              </div>
             ) : null}
             {/* Beside the name, because that is what it is about: when this
                 person arrived. It is not a badge in the earned-badge row below,
@@ -312,44 +317,9 @@ function ProfileHeaderCard({
         ) : null}
       </div>
 
-      {socialRow ? (
-        <div className="profileStats profileSocialStats" role="list" aria-label="Social statistics">
-          {typeof posts === "number" ? (
-            <ProfileStatTile label="Posts" value={posts} href={profileHref("#posts")} hint="Open Social posts" />
-          ) : null}
-          {followStats}
-        </div>
-      ) : null}
-
-      {/* A statistic opens only a section this page can render. Private or
-          absent sections keep their figures without a destination. */}
-      <div className="profileStats" role="list" aria-label="Profile statistics">
-        <ProfileStatTile
-          label="Pints logged"
-          value={pintStatsUnavailable ? "Couldn't check" : stats.pintsLogged}
-          href={sectionLinks?.timeline ? profileHref("#timeline") : undefined}
-          hint="Open the pint timeline"
-        />
-        <ProfileStatTile
-          label="Cheapest pint"
-          value={pintStatsUnavailable ? "Couldn't check" : formatCheapestPint(stats.cheapestPintGbp)}
-          href={sectionLinks?.timeline ? profileHref("#timeline") : undefined}
-          hint="Open the pint timeline"
-        />
-        {socialRow ? null : followStats}
-        <ProfileStatTile
-          label="Crawls"
-          value={formatStatCount(crawlsPosted)}
-          href={sectionLinks?.crawls ? profileHref(`#${PROFILE_CRAWLS_SECTION}`) : undefined}
-          hint="Open the crawls"
-        />
-        <ProfileStatTile
-          label="Memories"
-          value={pintStatsUnavailable ? "Couldn't check" : memoriesPosted}
-          href={sectionLinks?.memories ? profileHref("#night-memories") : undefined}
-          hint="Open night memories"
-        />
-      </div>
+      {activity.length ? (
+        <div className="profileStats" role="list" aria-label="Profile statistics">{activity}</div>
+      ) : !pintStatsUnavailable && crawlsPosted === 0 ? firstAction : null}
     </header>
   );
 }

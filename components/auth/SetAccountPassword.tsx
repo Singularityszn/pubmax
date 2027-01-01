@@ -120,7 +120,7 @@ function AccountPasswordForm(): React.JSX.Element | null {
       return;
     }
     setChangeOpen(true);
-    setMessage("Password saved. You can sign in with your handle next time.");
+    setMessage("Password saved. You can now sign in with your handle.");
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -130,7 +130,7 @@ function AccountPasswordForm(): React.JSX.Element | null {
     setError(null);
 
     if (!hasHandle) {
-      setError("Claim a handle before setting a password.");
+      setError("Choose a handle before you set a password.");
       return;
     }
     const check = checkPassword(password);
@@ -181,7 +181,7 @@ function AccountPasswordForm(): React.JSX.Element | null {
           setError(
             hasPassword === true
               ? PASSWORD_CHANGE_GENERIC_ERROR
-              : errorMessageFrom(body, "Could not set your password. Try again."),
+              : errorMessageFrom(body, "Couldn't set your password. Try again."),
           );
         }
         return;
@@ -235,7 +235,7 @@ function AccountPasswordForm(): React.JSX.Element | null {
           ? error.message
           : hasPassword === true
             ? PASSWORD_CHANGE_GENERIC_ERROR
-            : "Could not set your password. Try again.",
+            : "Couldn't set your password. Try again.",
       );
     } finally {
       setBusy(false);
@@ -248,8 +248,8 @@ function AccountPasswordForm(): React.JSX.Element | null {
     hasPassword === true ? "Change password" : "Create password";
   const intro =
     hasPassword === true
-      ? "Pick a new password for signing in with your handle."
-      : "You sign in with an email link. Add a password and you can use your handle instead.";
+      ? "You use this password with your handle."
+      : "Add a password to sign in with your handle.";
 
   const passwordForm = (
     <form

@@ -1,6 +1,6 @@
 "use client";
 
-// Your crews on /social: the nights you are in, and one way to start another.
+// Your groups on /social: the nights you are in, and one way to start another.
 //
 // A crew is a night (lib/socialCrewsUi.ts owns why), so starting one is a plan
 // create followed by a crew create. `/api/plans` returns the host capability in
@@ -231,7 +231,7 @@ export default function CrewsPanel({
       venue: venue ? { id: venue.id, name: venue.name } : { id: "", name: "" },
     });
     if (!body) {
-      setProblem("Name the night, choose when it starts, and pick the first pub.");
+      setProblem("Add a name, a start time and a first pub.");
       return;
     }
     setStart("working");
@@ -249,7 +249,7 @@ export default function CrewsPanel({
       const planId = planBody?.plan?.plan?.id;
       const memberToken = planBody?.memberToken;
       if (!planResponse.ok || typeof planId !== "string" || typeof memberToken !== "string") {
-        throw new Error(errorMessageFrom(planBody, "Could not set the night up."));
+        throw new Error(errorMessageFrom(planBody, "Couldn't start the group. Try again."));
       }
 
       const crewResponse = await authedActionFetch("/api/social/crews", {
@@ -274,7 +274,7 @@ export default function CrewsPanel({
         if (crewResponse.status < 500) {
           await abandonUnusedPlan(planId, memberToken);
         }
-        throw new Error(errorMessageFrom(crewBody, "Could not start the crew."));
+        throw new Error(errorMessageFrom(crewBody, "Couldn't start the group. Try again."));
       }
 
       trackPlanCreation(planBody?.created, planBody?.plan?.stops);
@@ -287,7 +287,7 @@ export default function CrewsPanel({
       setAttempt((value) => value + 1);
     } catch (error) {
       setStart("naming");
-      setProblem(error instanceof Error ? error.message : "Could not start the crew.");
+      setProblem(error instanceof Error ? error.message : "Couldn't start the group. Try again.");
     }
   }, [name, start, venue, viewerHandle, visibility, when]);
 
@@ -303,12 +303,12 @@ export default function CrewsPanel({
         aria-labelledby="crews-title"
       >
         <h2 id="crews-title" className="crews__title">
-          Your crews
+          Your groups
         </h2>
         <SocialViewerState
           phase={viewerPhase}
-          loadingLabel="Loading your crews"
-          inviteMessage="See your crews."
+          loadingLabel="Loading your groups"
+          inviteMessage="See your groups."
         />
       </section>
     );
@@ -326,7 +326,7 @@ export default function CrewsPanel({
     >
       <div className="crews__head">
         <h2 id="crews-title" className="crews__title">
-          Your crews
+          Your groups
         </h2>
         {start === "idle" ? (
           <button
@@ -334,13 +334,13 @@ export default function CrewsPanel({
             className="crews__button"
             onClick={() => setStart("naming")}
           >
-            Start a crew
+            Start a group
           </button>
         ) : null}
       </div>
 
       {status === "ready" && !hasMoreCrews && crews.length > 1 ? (
-        <div className="crews__filters" role="group" aria-label="Filter your crews">
+        <div className="crews__filters" role="group" aria-label="Filter your groups">
           {(["all", ...Object.keys(CREW_PHASE_LABEL)] as (SocialCrewPhase | "all")[]).map((phase) => {
             const count = phase === "all"
               ? crews.length
@@ -350,7 +350,7 @@ export default function CrewsPanel({
               <Chip
                 key={phase}
                 aria-pressed={phaseFilter === phase}
-                aria-label={`${label}, ${count} ${count === 1 ? "crew" : "crews"}`}
+                aria-label={`${label}, ${count} ${count === 1 ? "group" : "groups"}`}
                 onClick={() => setPhaseFilter(phase)}
               >
                 {label}
@@ -362,7 +362,7 @@ export default function CrewsPanel({
       ) : null}
 
       {status === "loading" && !sampled ? (
-        <div role="status" aria-label="Loading your crews" aria-busy="true">
+        <div role="status" aria-label="Loading your groups" aria-busy="true">
           <div className="crews__skeletons" aria-hidden="true">
             <span />
             <span />
@@ -386,9 +386,9 @@ export default function CrewsPanel({
         </>
       ) : visibleCrews.length === 0 ? (
         <div className="crews__notice" role="status">
-          <p>No crews match this filter.</p>
+          <p>No groups here.</p>
           <button className="crews__button" type="button" onClick={() => setPhaseFilter("all")}>
-            Show all crews
+            Show all
           </button>
         </div>
       ) : (
@@ -425,7 +425,7 @@ export default function CrewsPanel({
           }}
         >
           <label className="crews__field">
-            <span>Name the night</span>
+            <span>Name</span>
             <input
               type="text"
               autoComplete="off"
@@ -513,7 +513,7 @@ export default function CrewsPanel({
               className="crews__button crews__button--primary"
               disabled={start === "working"}
             >
-              {start === "working" ? "Starting…" : "Start the crew"}
+              {start === "working" ? "Starting…" : "Start group"}
             </button>
             <button
               type="button"

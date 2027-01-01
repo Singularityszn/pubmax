@@ -26,7 +26,7 @@ import {
 } from "@/lib/dryRound";
 import type { NearDrinkRow } from "@/lib/nearCheapestAnything";
 
-describe("which listed price a pub shows, and which pubs may be stops", () => {
+describe("which price a pub shows, and which pubs may be stops", () => {
   const rows: NearDrinkRow[] = [
     ["a", 3.2, "2026-09-21", "a.example", "Cheaper, size unstated", null],
     ["a", 4.9, "2026-09-21", "a.example", "Lucky Saint", "bottle"],

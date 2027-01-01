@@ -49,7 +49,7 @@ export function transitionFairPintSave(state: FairPintSaveState, event: FairPint
         : {
             ...state,
             link: event.url ? { phase: "ready", url: event.url } : { phase: "failed" },
-            notice: event.url ? "" : "Could not prepare the link. Try again.",
+            notice: event.url ? "" : "Couldn't make the link. Try again.",
           };
     case "notice":
       return state.phase === "saving"
@@ -66,7 +66,7 @@ export function transitionFairPintSave(state: FairPintSaveState, event: FairPint
                 ? "Shared."
                 : event.outcome === "whatsapp"
                   ? "Opened WhatsApp."
-                  : "Could not open sharing. Copy the link instead.",
+                  : "Couldn't share. Copy the link instead.",
           };
     default: {
       const never: never = event;

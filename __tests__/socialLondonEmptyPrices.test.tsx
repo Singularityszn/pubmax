@@ -106,8 +106,8 @@ describe("Social first view dated pints", () => {
     try {
       await act(async () => { root.render(createElement(SocialLondonEmpty, { openTable: { status: "unavailable" } })); });
       expect(host.querySelector('a[href="/crawls"]')).not.toBeNull();
-      expect(host.querySelector(".socialOpenTable")?.textContent).toContain("couldn't check open crawls");
-      expect(host.querySelector(".socialOpenTable")?.textContent).toContain("couldn't check this week's featured night");
+      expect(host.querySelector(".socialOpenTable")?.textContent).toContain("Couldn't load open crawls");
+      expect(host.querySelector(".socialOpenTable")?.textContent).toContain("Couldn't load this week's featured night");
     } finally {
       await act(async () => root.unmount());
       host.remove();

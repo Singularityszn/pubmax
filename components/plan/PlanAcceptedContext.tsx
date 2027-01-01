@@ -49,11 +49,10 @@ export function AcceptedContextPanel({
   return (
     <>
       {handoff.showAcceptedSummary && (
-        <section className="planComposer__accepted" aria-label="Accepted plan context">
-          <span className="planPage__eyebrow">Carried over from what you accepted</span>
+        <section className="planComposer__accepted" aria-label="Your first stop">
           <dl className="planComposer__acceptedList">
             {handoff.heldVenueId && (
-              <div><dt>Venue</dt><dd>{venueName}</dd></div>
+              <div><dt>First stop</dt><dd>{venueName}</dd></div>
             )}
             {handoff.area && (
               <div><dt>Area</dt><dd>{acceptedPlanAreaLabel(handoff.area)}</dd></div>
@@ -63,7 +62,7 @@ export function AcceptedContextPanel({
             )}
           </dl>
           <p className="planComposer__acceptedNote">
-            You can change the area and the date below. Stop 1 stays this pub until you release it. Releasing keeps every stop.
+            This pub stays as stop 1.
           </p>
           {onRelease && handoff.heldVenueId ? (
             <button
@@ -71,7 +70,7 @@ export function AcceptedContextPanel({
               type="button"
               onClick={onRelease}
               disabled={releaseDisabled}
-            >Release this pub</button>
+            >Change</button>
           ) : null}
         </section>
       )}

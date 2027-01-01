@@ -258,7 +258,7 @@ function scoreOne(
         date: "Good date-night fit",
         food: "Food available",
         cocktails: "Cocktails available",
-        heritage: "Venue heritage on record",
+        heritage: "Known pub history",
       };
       if (label[mood]) reasons.push(label[mood]!);
     } else if (mood === "quiet") {

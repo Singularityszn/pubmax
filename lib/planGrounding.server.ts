@@ -201,15 +201,15 @@ export type PlanGroundingRejectionV2 =
 export function planGroundingRejectionError(reason: PlanGroundingRejectionV2): { message: string; code: string } {
   switch (reason) {
     case "missing":
-      return { message: "We couldn't check this route. Draft it again and save.", code: "PLAN_ANCHOR_PROOF_MISSING" };
+      return { message: "We couldn't check this route. Plan it again, then save.", code: "PLAN_ANCHOR_PROOF_MISSING" };
     case "expired":
-      return { message: "This route has gone stale. Draft it again and save.", code: "PLAN_ANCHOR_PROOF_EXPIRED" };
+      return { message: "This route is out of date. Plan it again, then save.", code: "PLAN_ANCHOR_PROOF_EXPIRED" };
     case "route-mismatch":
-      return { message: "These stops no longer match the planned route. Draft the route again.", code: "PLAN_ANCHOR_PROOF_ROUTE_MISMATCH" };
+      return { message: "These stops don't match the route. Plan it again.", code: "PLAN_ANCHOR_PROOF_ROUTE_MISMATCH" };
     case "operation-mismatch":
       return { message: "This route was drafted for a different save. Draft it again and save.", code: "PLAN_ANCHOR_PROOF_OPERATION_MISMATCH" };
     default:
-      return { message: "That saved route could not be checked.", code: "PLAN_ANCHOR_PROOF_INVALID" };
+      return { message: "We couldn't check that route.", code: "PLAN_ANCHOR_PROOF_INVALID" };
   }
 }
 

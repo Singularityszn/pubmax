@@ -129,10 +129,10 @@ function candidateFacts(row: MeetingCandidate, needs: Needs, fit: PalTasteFit | 
     budgetAsked: !!budget || needs.budgetBand === "under6",
   }, fit);
   const reasons = [
-    price !== null ? `${formatGbp(price)} a pint` : "Pint price unknown",
+    price !== null ? `${formatGbp(price)} a pint` : "No price yet",
     cost?.ok && `${formatPence(cost.roundPence)} for ${people} pints`,
     stepFree && "Step-free entry", zeroProof && "Alcohol-free options",
-    state === "unknown" ? "Hours unknown" : closesAt ? `Listed until ${closesAt}` : "Listed open on arrival",
+    state === "unknown" ? "Hours unknown" : closesAt ? `Open until ${closesAt}` : "Open when you arrive",
     taste?.reason,
   ].filter(Boolean);
   return {
@@ -166,22 +166,22 @@ function AccountPicks({ candidates, needs, count, retryPrefs, nearby }: Paramete
   if (nearby && fit) picks.sort((a, b) => (byId.get(b.id)?.preference ?? 0) - (byId.get(a.id)?.preference ?? 0));
   const invalid = budget && (!(parsePriceToPence(budget) > 0) || !(parseWholeNumber(people) > 0 && parseWholeNumber(people) <= 40));
   return <>
-    <strong>Best fit for the group</strong>
+    <strong>Best pubs for everyone</strong>
     <div className={nearby ? "myPlacesLinks" : "matchGroupPrefs__actions"}>
-      <label>Round limit (£) <input size={5} inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} /></label>
+      <label>Most for a round (£) <input size={5} inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} /></label>
       {budget && <label>People <input size={3} inputMode="numeric" value={people} onChange={(e) => setPeople(e.target.value)} /></label>}
     </div>
-    {available && <label><input type="checkbox" checked={enabled} onChange={() => { retry(); setEnabled(!enabled); }} /> Use my Pal taste{nearby ? "" : " for close calls"}</label>}
+    {available && <label><input type="checkbox" checked={enabled} onChange={() => { retry(); setEnabled(!enabled); }} /> Use what my Pal knows I like{nearby ? "" : " for close calls"}</label>}
     {enabled && available && <p role="status">
-      {!taste ? "Checking your Pal settings." : taste.kind === "off" ? <>Taste is off. <Link prefetch={false} href="/pal">Pal settings</Link></>
-        : taste.kind === "unavailable" ? <>Using group picks only. <button type="button" onClick={retry}>Retry taste</button></>
-        : taste.kind === "empty" ? "No personal history yet. Using group picks only." : "Only you see your taste matches."}
+      {!taste ? "Checking your Pal settings…" : taste.kind === "off" ? <>This is off. <Link prefetch={false} href="/pal">Pal settings</Link></>
+        : taste.kind === "unavailable" ? <>Couldn&apos;t load your Pal. <button type="button" onClick={retry}>Try again</button></>
+        : taste.kind === "empty" ? "Your Pal doesn't know what you like yet." : "Only you see this."}
     </p>}
-    {!needs ? <p role="status">Waiting for group picks. <button type="button" onClick={retryPrefs}>Check again</button></p>
-      : invalid ? <p role="status">Enter a round limit and 1 to 40 people. Allow one pint each.</p>
-      : !picks.length ? <p role="status">No pub here clearly matches all your picks. Check prices, access and hours on the map.</p>
+    {!needs ? <p role="status">Waiting for everyone&apos;s picks. <button type="button" onClick={retryPrefs}>Check again</button></p>
+      : invalid ? <p role="status">Enter an amount and 1 to 40 people. It counts one pint each.</p>
+      : !picks.length ? <p role="status">No pub matches every pick. Check prices, access and hours on the map.</p>
       : <>
-        <p className="matchGroupPrefs__intro">{nearby ? "Estimated walk from the area centre if you leave now." : "The shortest trip for the furthest traveller comes first."} {hasRoutes ? "Only complete routes count." : !nearby && "Based on walking estimates."}</p>
+        <p className="matchGroupPrefs__intro">{nearby ? "Estimated walk from the area centre." : "Shortest trip for whoever is furthest comes first."} {hasRoutes ? "Pubs without a full route are left out." : !nearby && "Walks are estimates."}</p>
         <ol aria-label="Suggested meeting pubs">
           {picks.map((pick) => {
             const row = byId.get(pick.id)!;

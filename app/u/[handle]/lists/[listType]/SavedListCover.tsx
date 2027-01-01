@@ -31,7 +31,7 @@ export default function SavedListCover({ cover, listType }: Props) {
       ) : (
         <div className="savedListCover__placeholder" aria-hidden="true" />
       )}
-      <figcaption className="savedListCover__caption">First up: {cover.venueName}</figcaption>
+      <figcaption className="savedListCover__caption">First: {cover.venueName}</figcaption>
     </figure>
   );
 }

@@ -136,7 +136,7 @@ describe("same-origin social auth provider availability", () => {
     // Chromium keeps a response whose body is never read in flight, so a
     // signed-out page that met a 503 here never reached network idle.
     const refused = new Response(
-      JSON.stringify({ error: "Sign-in providers could not be read." }),
+      JSON.stringify({ error: "Sign-in isn't working right now. Try again." }),
       { status: 503 },
     );
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(refused);
@@ -218,7 +218,7 @@ describe("same-origin social auth provider availability", () => {
           loadSocialAuthProviders(fetchImpl, { fresh: true }),
         ),
       ).resolves.toMatchObject({
-        result: { error: "Google sign-in isn't available right now. Use email instead." },
+        result: { error: "Google sign-in isn't available. Use email." },
       });
       expect(start).not.toHaveBeenCalled();
     });
@@ -344,7 +344,7 @@ describe("social OAuth provider guard", () => {
     ).resolves.toEqual({
       availability: { google: false, apple: false, microsoft: false },
       result: {
-        error: "Google sign-in isn't available right now. Use email instead.",
+        error: "Google sign-in isn't available. Use email.",
       },
     });
     expect(start).not.toHaveBeenCalled();
@@ -358,7 +358,7 @@ describe("social OAuth provider guard", () => {
     ).resolves.toEqual({
       availability: null,
       result: {
-        error: "Apple sign-in isn't available right now. Use email instead.",
+        error: "Apple sign-in isn't available. Use email.",
       },
     });
     expect(start).not.toHaveBeenCalled();

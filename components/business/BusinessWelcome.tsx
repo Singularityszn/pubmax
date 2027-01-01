@@ -18,19 +18,19 @@ const SampleShift = lazyPanel(() => import("@/components/business/SampleShift"),
 const HELP: readonly { title: string; text: string }[] = [
   {
     title: "People find you",
-    text: "Locals and visitors look here for a cheap pint, a deal tonight or a pub near their station. We show them yours.",
+    text: "We show your pub to people looking for a cheap pint, a deal or a pub near them.",
   },
   {
     title: "Regulars come back",
-    text: "They show a code at your bar each time they visit. You choose what they earn, such as a free snack after 5 visits.",
+    text: "They show a code at your bar on each visit. You choose the reward, such as a free snack after 5 visits.",
   },
   {
     title: "You see if it’s working",
-    text: "Your page shows how often people looked at your pub, asked for directions and put you in a plan, and how many visits you confirmed at the bar. You see this week and last week.",
+    text: "See how often people looked at your pub, asked for directions, added you to a plan and visited. Compare this week with last week.",
   },
   {
     title: "Groups ask for a table",
-    text: "Switch on requests when you have room. Groups of 6 to 20 can ask for a table. You choose which ones to confirm.",
+    text: "Turn on requests when you have room. Groups of 6 to 20 can ask. You choose which to confirm.",
   },
 ];
 
@@ -63,7 +63,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
 
 const STEPS = [
   "Find your pub or bar.",
-  "Show us you run it. A work email, a phone number or paperwork will do.",
+  "Show us you run it with a work email, phone number or paperwork.",
   "We check, then your page opens.",
 ] as const;
 
@@ -95,7 +95,7 @@ export default function BusinessWelcome({ signUp }: { signUp: Route }) {
         <Screen
           as="div"
           title="Get more people into your pub"
-          lede="Help people find you. Keep tabs, count stock and see what to order."
+          lede="Keep tabs, count stock and see what to order too."
         >
           <div className="businessWelcomeAction">
             <Button asChild size="large" shape="pill" data-primary-action="">

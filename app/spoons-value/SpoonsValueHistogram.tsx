@@ -60,10 +60,10 @@ export default function SpoonsValueHistogram({
     <figure
       className="spoonsHistogram"
       role="img"
-      aria-label={`Units a tenner buys across ${values.length} pubs: the least is ${formatUnits(least)}, the median ${formatUnits(middle)}, the most ${formatUnits(most)}. The commonest is ${binLabel(commonest)}, at ${tallest} pubs.`}
+      aria-label={`Units £10 buys across ${values.length} pubs: the least is ${formatUnits(least)}, the median ${formatUnits(middle)}, the most ${formatUnits(most)}. The commonest is ${binLabel(commonest)}, at ${tallest} pubs.`}
     >
       <figcaption className="spoonsHistogramTitle">
-        Units a tenner buys, across {values.length} pubs
+        Units £10 buys at {values.length} pubs
       </figcaption>
       <div className="spoonsHistogramPlot" aria-hidden="true">
         <div className="spoonsHistogramBars">

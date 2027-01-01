@@ -217,7 +217,7 @@ export default function PersonaLensPicker({
         <button
           type="button"
           className="personaLensClear"
-          aria-label="Clear persona lens"
+          aria-label="Clear"
           onClick={() => choose(null)}
         >
           <X size={ICON_SIZE.control} aria-hidden="true" />
@@ -236,7 +236,7 @@ export default function PersonaLensPicker({
               aria-expanded="true"
               aria-controls={listId}
               aria-activedescendant={safeActive >= 0 ? optionId(safeActive) : undefined}
-              aria-label="Search personas by name or drink"
+              aria-label="Search people or drinks"
               onChange={(event) => handleQueryChange(event.target.value)}
               onKeyDown={handleSearchKeyDown}
               placeholder="Search people or drinks"
@@ -258,7 +258,7 @@ export default function PersonaLensPicker({
             ) : null}
 
             {sections.length === 0 ? (
-              <p className="personaLensEmpty">No personas match that search.</p>
+              <p className="personaLensEmpty">No matches.</p>
             ) : null}
 
             {sections.map((section) => (

@@ -27,6 +27,6 @@ export async function GET(request: Request): Promise<Response> {
       providers: socialProviderAvailability(),
     });
   } catch {
-    return publicApiError("Connected accounts are unavailable.", "SOCIAL_CONNECTIONS_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load connected accounts. Try again.", "SOCIAL_CONNECTIONS_UNAVAILABLE", 503, { retryable: true });
   }
 }

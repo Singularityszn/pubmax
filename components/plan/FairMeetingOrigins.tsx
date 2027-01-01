@@ -19,9 +19,9 @@ type Props = {
 type StopRead = { key: string; venues: Map<string, Venue | null> };
 const AREAS: readonly NightArea[] = getNightAreasForCity("london");
 const PRIVACY_NOTE =
-  "Pick broad area names only. They stay on this device and are never shared with the plan.";
+  "Pick areas, not addresses. They stay on this device and are never shared with the plan.";
 const BASIS_NOTE =
-  "Straight-line walking estimates from each area's centre. The real walk may be longer, and we haven't checked for step-free access.";
+  "Walks are straight-line estimates from each area's centre. The real walk may be longer. Step-free access isn't checked.";
 
 function ChosenAreas({ areas, onRemove }: { areas: readonly NightArea[]; onRemove: (slug: string) => void }) {
   return (
@@ -84,7 +84,7 @@ function JourneyComparison({ stops, origins, venues, needs, retryPrefs, retryVen
   const rows = stops.map(({ venueId: id, venueName: name, listedPint }) => {
     const venue = venues.get(id);
     if (!venue) return <li key={id}>{name}: journey time unknown</li>;
-    if (!londonDestination(id, venue)) return <li key={id}>{name}: outside London coverage</li>;
+    if (!londonDestination(id, venue)) return <li key={id}>{name}: outside London</li>;
     const route = routes?.get(id);
     const journeys = route?.minutes ?? origins.map((area) => walkFrom(area, venue));
     const average = Math.ceil(journeys.reduce((sum, value) => sum + value, 0) / journeys.length);
@@ -95,13 +95,13 @@ function JourneyComparison({ stops, origins, venues, needs, retryPrefs, retryVen
   });
   return <>
     <ul aria-label="Journey comparison">{rows}</ul>
-    {[...venues.values()].includes(null) && <button type="button" className="planCollab__quiet" onClick={retryVenues}>Retry missing pubs</button>}
+    {[...venues.values()].includes(null) && <button type="button" className="planCollab__quiet" onClick={retryVenues}>Try again</button>}
     {candidates.length > 0 && <>
-      <p className="matchGroupPrefs__intro">Check trips leaving now. The planner receives area centres and pub locations. Routes can include walking. Step-free entry describes the pub only.</p>
+      <p className="matchGroupPrefs__intro">For trips leaving now. We send area centres and pub locations to the route planner. Step-free covers the pub only, not the trip.</p>
       <button type="button" className="planCollab__quiet" disabled={checking} onClick={() => void checkRoutes()}>
         {checking ? "Checking routes…" : routes ? "Check routes again" : "Check public transport"}
       </button>
-      {routes && routes.size < candidates.length && <p role="status">Some routes are unavailable. Walking estimates are marked above.</p>}
+      {routes && routes.size < candidates.length && <p role="status">Some routes aren&apos;t available. Those show a walking estimate.</p>}
       <MeetingPicks candidates={candidates} needs={needs} count={origins.length} retryPrefs={retryPrefs} />
     </>}
   </>;
@@ -133,7 +133,7 @@ function Comparison({ stops, needs, retryPrefs }: Props) {
   }, [enabled, stopKey, attempt, supported]);
 
   if (stops.length === 0) return null;
-  if (!supported) return <p className="matchGroupPrefs__status">Journey comparison is available for London Plans only.</p>;
+  if (!supported) return <p className="matchGroupPrefs__status">You can only compare journeys in London.</p>;
   const venues = read?.key === stopKey ? read.venues : null;
 
   function toggle() {
@@ -155,14 +155,14 @@ function Comparison({ stops, needs, retryPrefs }: Props) {
       <strong>Meeting point</strong>
       <div className="matchGroupPrefs__actions">
         <button type="button" className="matchGroupPrefs__chip" aria-pressed={enabled} onClick={toggle}>
-          Compare journeys from broad areas
+          Compare journeys
         </button>
       </div>
       {enabled ? (
         <>
           <p className="matchGroupPrefs__intro">{PRIVACY_NOTE}</p>
           <div className="matchGroupPrefs__actions">
-            <select aria-label="Broad starting area" value={choice} onChange={(event) => setChoice(event.target.value)}>
+            <select aria-label="Starting area" value={choice} onChange={(event) => setChoice(event.target.value)}>
               <option value="">Choose an area</option>
               {AREAS.filter((area) => !areaSlugs.includes(area.slug)).map((area) => (
                 <option key={area.slug} value={area.slug}>{area.name}</option>
@@ -181,7 +181,7 @@ function Comparison({ stops, needs, retryPrefs }: Props) {
                   venues={venues} needs={needs} retryPrefs={retryPrefs}
                   retryVenues={() => { setRead(null); setAttempt((n) => n + 1); }} />
               ) : (
-                <p className="matchGroupPrefs__status" role="status">Finding the pubs on this plan.</p>
+                <p className="matchGroupPrefs__status" role="status">Loading pubs…</p>
               )}
             </>
           ) : null}

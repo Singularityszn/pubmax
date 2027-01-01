@@ -72,7 +72,7 @@ async function writeGate(request: Request): Promise<{ access: Access; input: Rec
   if (access instanceof Response) return access;
   const key = `social-pub-ranking:${hashActor(access.actor.profileId)}`;
   if (await isLimited(key, key, WRITE_LIMIT, WRITE_WINDOW_MS)) {
-    return publicApiError("Too many changes for now. Try again later.", "RATE_LIMITED", 429, { retryable: true, headers: NO_STORE });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true, headers: NO_STORE });
   }
   let input: unknown;
   try {
@@ -97,7 +97,7 @@ export async function GET(request: Request): Promise<Response> {
   try {
     return await listFor(access, subject && subject.length <= 100 ? subject : null);
   } catch {
-    return publicApiError("Your ranking is unavailable right now.", "RANKING_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
+    return publicApiError("We couldn't load your ranking. Try again.", "RANKING_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
   }
 }
 
@@ -126,7 +126,7 @@ export async function POST(request: Request): Promise<Response> {
     const venue = await resolveSocialVenueId(input.venueId);
     if (!venue.ok) {
       return venue.unavailable
-        ? publicApiError("Venue search is unavailable right now.", "VENUE_LOOKUP_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE })
+        ? publicApiError("Pub search isn't working right now. Try again.", "VENUE_LOOKUP_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE })
         : publicApiError("Choose a pub from the search.", "INVALID_VENUE", 400, { headers: NO_STORE });
     }
     await socialPubRankingStore().place(access.actor, venue.venueId, input.band, above, below);
@@ -145,7 +145,7 @@ export async function POST(request: Request): Promise<Response> {
     if (error instanceof SocialPubRankingError) {
       return publicApiError(error.message, error.code, error.code === "STALE_RANKING" ? 409 : 400, { headers: NO_STORE });
     }
-    return publicApiError("Your ranking is unavailable right now.", "RANKING_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
+    return publicApiError("Something went wrong. Try again.", "RANKING_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
   }
 }
 
@@ -161,6 +161,6 @@ export async function DELETE(request: Request): Promise<Response> {
     await socialPubRankingStore().remove(access.actor, input.venueId);
     return await listFor(access);
   } catch {
-    return publicApiError("Your ranking is unavailable right now.", "RANKING_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
+    return publicApiError("Something went wrong. Try again.", "RANKING_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
   }
 }

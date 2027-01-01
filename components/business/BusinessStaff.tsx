@@ -20,7 +20,7 @@ function useChange(refresh: () => void) {
     if (busy) return false;
     setBusy(true);
     setError("");
-    const fallback = "We could not confirm that change. Check the list and try again.";
+    const fallback = "That may not have saved. Check the list and try again.";
     try {
       const response = await authedActionFetch("/api/business/pubs", {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ venueId, ...next }),
@@ -63,7 +63,7 @@ function StaffList({ pub, onClose }: { pub: BusinessPub; onClose: () => void }) 
         <h1 id="business-team">Staff at {pub.name}</h1>
         <Button type="button" variant="ghost" onClick={onClose}>Back to pub</Button>
       </div>
-      {failed ? <p role="alert">We could not check your staff list. <button type="button" className="businessLink" onClick={refresh}>Try again</button></p>
+      {failed ? <p role="alert">We couldn&apos;t check your staff list. <button type="button" className="businessLink" onClick={refresh}>Try again</button></p>
         : !data ? <p role="status">Checking staff…</p>
         : !data.members ? <p>Staff access is not ready yet.</p> : <>
           {data.members.map((member) => {
@@ -78,7 +78,7 @@ function StaffList({ pub, onClose }: { pub: BusinessPub; onClose: () => void }) 
             event.preventDefault();
             setMessage("");
             if (await save(pub.venueId, { action: "invite", handle, role })) {
-              setMessage("Invitation ready. Ask them to open Business on their own account to accept.");
+              setMessage("Invited. They accept in Business on their own account.");
               setHandle("");
             }
           }}>
@@ -91,7 +91,7 @@ function StaffList({ pub, onClose }: { pub: BusinessPub; onClose: () => void }) 
                 {Object.entries(STAFF_ROLES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
             </label>
-            <p>{duties(role)} Only operators see costs and manage staff.</p>
+            <p>{duties(role)} They can&apos;t see costs or manage staff.</p>
             <Button type="submit" shape="pill" disabled={busy || !handle.trim()}>Invite {STAFF_ROLES[role].toLowerCase()}</Button>
           </form>
           {message && <p role="status">{message}</p>}

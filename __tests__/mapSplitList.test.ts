@@ -124,7 +124,7 @@ describe("which venues the list shows", () => {
     });
     expect(rows[1]).toMatchObject({
       id: "lager",
-      price: { figure: null, caption: "Guinness price unavailable", rankGbp: null },
+      price: { figure: null, caption: "No Guinness price", rankGbp: null },
     });
   });
 
@@ -199,7 +199,7 @@ describe("a row's price is the venue sheet's own reading", () => {
     expect(priced).toMatchObject({ figure: "£6.40", caption: "House wine", bandGbp: null, rankGbp: 6.4 });
     const unknown = mapSplitListPrice(venue({ id: "venue-other", cheapestPrice: 5 }), undefined, lens);
     expect(unknown.figure).toBeNull();
-    expect(unknown.caption).toBe("no matching wine price");
+    expect(unknown.caption).toBe("no wine price");
   });
 });
 

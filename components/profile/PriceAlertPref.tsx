@@ -73,7 +73,7 @@ export function PriceAlertOffer({
         aria-controls={panelId}
         onClick={() => setOpen((current) => !current)}
       >
-        {open ? "Close alert options" : "Tell me about pints under £5"}
+        {open ? "Close" : "Tell me about pints under £5"}
       </Button>
       <div id={panelId} className="priceAlertOfferPanel" hidden={!open}>
         {offerContent}
@@ -223,11 +223,11 @@ function AccountPriceAlert({
         const native = isNativeApp();
         const pushSupport = native ? "supported" : webPushSupport();
         if (pushSupport === "unsupported") {
-          setNotice("Price alerts need a browser that supports notifications. You can still save pubs to Want to Visit.");
+          setNotice("This browser can't show notifications.");
           return;
         }
         if (pushSupport === "blocked") {
-          setNotice("Notifications are blocked in this browser. Change its settings to enable alerts. You can still save pubs to Want to Visit.");
+          setNotice("Notifications are blocked. Allow them in your browser settings.");
           return;
         }
         const token = native
@@ -236,8 +236,8 @@ function AccountPriceAlert({
         if (!ownsSession()) return;
         if (!token) {
           setNotice(native
-            ? "Could not turn on alerts. Check notification permissions in your phone settings and try again."
-            : "Notification setup did not finish. Check this browser's settings. You can still save pubs to Want to Visit.");
+            ? "Couldn't turn on alerts. Allow notifications in your phone settings."
+            : "Couldn't turn on alerts. Check your browser settings.");
           return;
         }
         body = { area, thresholdPence: PRICE_ALERT_THRESHOLD_PENCE, token };
@@ -248,16 +248,16 @@ function AccountPriceAlert({
       if (!response.ok) {
         const door = readContributionDoor(result);
         if (door) setGate(door);
-        else if (!turnOff && response.status === 503 && isNativeApp()) setNotice("Price alerts are unavailable on this phone. Try again later.");
-        else setNotice("Could not save your price alert. Try again.");
+        else if (!turnOff && response.status === 503 && isNativeApp()) setNotice("Price alerts don't work on this phone yet.");
+        else setNotice("Couldn't save your price alert. Try again.");
         return;
       }
       if (isNativeApp()) rememberPriceAlertDevice(userId, body.token ?? null);
       setEnabled(!turnOff);
       setPending(!turnOff && result.status === "pending");
-      setNotice(turnOff ? "Price alert off." : result.status === "pending" ? "Alert setup is pending." : "Price alert is on for this device.");
+      setNotice(turnOff ? "Price alert off." : result.status === "pending" ? "Setting up your alert." : "Price alert is on for this device.");
     } catch {
-      if (ownsSession()) setNotice("Could not save your price alert. Try again.");
+      if (ownsSession()) setNotice("Couldn't save your price alert. Try again.");
     } finally {
       if (!scope.signal.aborted) setBusy(false);
       if (controller.current === scope) controller.current = null;
@@ -265,13 +265,13 @@ function AccountPriceAlert({
   }
 
   const readNotice = readState === "loading" ? "Loading your price alert…"
-    : readState === "failed" ? "Could not load your price alert." : "";
+    : readState === "failed" ? "Couldn't load your price alert." : "";
 
   return (
     <div className="priceAlertPreference">
       <h3>Price alert</h3>
       <p>{alertExplanation(area)}</p>
-      {enabled && !gate && <p>Only one device gets alerts. Updating sends them here.</p>}
+      {enabled && !gate && <p>Only one device gets alerts. Updating moves them to this one.</p>}
       {gate ? <ContributionGateDoor status={gate} subject="turn on a price alert" /> : readState === "ready" && (
         <div className="priceAlertPreferencesGrid">
           <PriceAlertAreaSelect suggestion={suggestion} value={area} onChange={setArea} disabled={busy} />
@@ -281,7 +281,7 @@ function AccountPriceAlert({
           </div>
         </div>
       )}
-      {!gate && <p role="status">{readNotice || notice || (pending ? "Alert setup is pending." : enabled ? "Price alert is on." : "Price alert off.")}</p>}
+      {!gate && <p role="status">{readNotice || notice || (pending ? "Setting up your alert." : enabled ? "Price alert is on." : "Price alert off.")}</p>}
       {readState === "failed" && <Button variant="secondary" type="button" onClick={retryRead}>Try again</Button>}
     </div>
   );

@@ -64,21 +64,21 @@ describe("account onboarding surface", () => {
   it("offers a retry when account status cannot be loaded", async () => {
     const request = async () =>
       new Response(
-        JSON.stringify({ error: "Account details are unavailable right now." }),
+        JSON.stringify({ error: "We couldn't load account details. Try again." }),
         { status: 503 },
       );
     await expect(loadAccountOnboardingStatus(request)).resolves.toEqual({
       status: "unavailable",
-      error: "Account details are unavailable right now.",
+      error: "We couldn't load account details. Try again.",
     });
 
     const html = renderToStaticMarkup(
       createElement(AccountOnboardingLoadError, {
-        error: "Account details are unavailable right now.",
+        error: "We couldn't load account details. Try again.",
         onRetry: noop,
       }),
     );
-    expect(html).toContain("Account details are unavailable right now.");
+    expect(html).toContain("load account details");
     expect(html).toContain("Try again");
   });
 
@@ -88,7 +88,7 @@ describe("account onboarding surface", () => {
     };
     await expect(loadAccountOnboardingStatus(offline)).resolves.toEqual({
       status: "unavailable",
-      error: "Account setup is unavailable right now.",
+      error: "Couldn't set up your account. Try again.",
     });
   });
 

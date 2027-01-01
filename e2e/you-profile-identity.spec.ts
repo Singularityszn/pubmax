@@ -85,15 +85,15 @@ for (const mode of [
           has: page.getByText(`@${ACCOUNTS[key].handle}`, { exact: true }),
         });
       };
-      const expectSecondaryAvatar = async (name: string) => {
+      const expectSecondaryAvatar = async (name: string, cardName = name) => {
         await expect(trigger).toHaveAttribute("aria-label", `Account options for ${name}`);
         await expect(trigger.locator("img")).toHaveCount(0);
-        await expect(trigger.locator(".authAvatarFallback")).toHaveAttribute("data-initials", "KM");
+        await expect(trigger.locator(".authAvatarFallback")).toHaveAttribute("data-initials", "K");
         await openMenu();
-        await expect(menu.locator(".authAccountName")).toHaveText(name);
+        await expect(menu.locator(".authAccountName")).toHaveText(cardName);
         await expect(menu.locator(".authAccountHandle")).toHaveText(`@${ACCOUNTS.B.handle}`);
         await expect(menu.locator(".authAccountCard img")).toHaveCount(0);
-        await expect(menu.locator(".authAccountAvatarFallback")).toHaveText("KM");
+        await expect(menu.locator(".authAccountAvatarFallback")).toHaveText("K");
       };
 
       await expect(page.locator(".profileAvatar")).toHaveAttribute("src", new RegExp(PHOTO));
@@ -102,7 +102,7 @@ for (const mode of [
 
       await stub.signedInAs("B");
       await page.goto(`/u/${ACCOUNTS.B.handle}`);
-      await expect(page.locator(".profileHandle")).toHaveText(`@${ACCOUNTS.B.handle}`);
+      await expect(page.locator(".profileHandle")).toHaveText(`@${ACCOUNTS.B.handle} London`);
       await expect(page.locator(".profileAvatarFallback")).toHaveText("K");
       await expectSecondaryAvatar(ACCOUNTS.B.name);
       let mountedUrl = page.url();
@@ -146,7 +146,8 @@ for (const mode of [
         await activate(secondary);
         await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.B.handle);
         if (mode.touch) await openOwnProfile("B");
-        await expectSecondaryAvatar(ACCOUNTS.B.name);
+        // Until the public profile answers, the claimed handle names the account.
+        await expectSecondaryAvatar(`@${ACCOUNTS.B.handle}`, ACCOUNTS.B.handle);
         await expect.poll(() => heldProfileState().requested).toBeGreaterThan(0);
         expect(heldProfileState().completed).toBe(0);
         await expectSameDocument();
@@ -164,7 +165,7 @@ for (const mode of [
         } });
         await expect.poll(() => heldProfileState().completed).toBeGreaterThan(0);
         await expectSecondaryAvatar(updatedSecondaryName);
-        await expect(page.locator(".profileHandle")).toHaveText(`@${ACCOUNTS.B.handle}`);
+        await expect(page.locator(".profileHandle")).toHaveText(`@${ACCOUNTS.B.handle} London`);
         await expectSameDocument();
       } finally {
         releaseProfile();
@@ -174,7 +175,7 @@ for (const mode of [
       await expect(loginCard.locator(".loginPageIdentity img")).toHaveCount(0);
       await expect(loginCard.locator(".loginPageWho")).toHaveText(updatedSecondaryName);
       await expect(loginCard.locator(".loginPageHandle")).toHaveText(`@${ACCOUNTS.B.handle}`);
-      await expect(loginCard.locator(".loginPageIdentity .authAvatarFallback")).toHaveText("KM");
+      await expect(loginCard.locator(".loginPageIdentity .authAvatarFallback")).toHaveText("K");
 
       if (mode.touch) {
         // Signing out only B would activate the remembered A session.

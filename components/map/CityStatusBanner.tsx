@@ -384,7 +384,7 @@ export default function CityStatusBanner({ cityId, viewedArea = null, allowCityw
         <button
           type="button"
           className="cityStatusBannerDismiss"
-          aria-label="Dismiss city status"
+          aria-label="Close"
           onClick={dismiss}
         >
           <X size={ICON_SIZE.control} aria-hidden="true" />
@@ -402,7 +402,7 @@ export default function CityStatusBanner({ cityId, viewedArea = null, allowCityw
             <button
               type="button"
               className="cityStatusSignalSheetClose"
-              aria-label="Close signals list"
+              aria-label="Close updates"
               onClick={closeDetails}
             >
               <X size={ICON_SIZE.control} aria-hidden="true" />

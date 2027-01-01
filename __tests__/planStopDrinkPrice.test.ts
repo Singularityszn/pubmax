@@ -17,13 +17,13 @@ const pints = { drinkCategory: null, zeroProof: false };
 const wine = { drinkCategory: "wine" as const, zeroProof: false };
 
 describe("a made plan prices a stop only in the plan's drink", () => {
-  it("shows the listed pint on a pint plan", () => {
+  it("shows the pint on a pint plan", () => {
     expect(planStopDrinkPence({ listedPint }, pints)).toBe(590);
     expect(planStopDrinkPence({ listedPint }, { drinkCategory: "beer", zeroProof: false })).toBe(590);
     expect(planStopDrinkPence({ listedPint }, null)).toBe(590);
   });
 
-  it("uses the builder's area estimate after the listed pint and before no price", () => {
+  it("uses the builder's area estimate after the pint and before no price", () => {
     expect(planStopDrinkPence({ estimatedPintPricePence: 530 }, pints)).toBe(530);
     expect(planStopDrinkPence({ listedPint, estimatedPintPricePence: 530 }, pints)).toBe(590);
     expect(planStopDrinkPence({ estimatedPintPricePence: 530 }, wine)).toBeNull();

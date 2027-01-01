@@ -1317,7 +1317,7 @@ async function createPairedDrop(
   if (error) throw new Error(error.message);
   if (data?.status === "superseded") throw new OneTapPriceSupersededError();
   if (data?.status !== "saved" || !data.drop || !data.price || typeof data.created !== "boolean") {
-    throw new Error("Could not save the price and Pint Drop.");
+    throw new Error("Couldn't save that price.");
   }
   if (!data.created) await deletePhotos(uploaded);
   resetCommunityPriceCategoryIndexMemo();
@@ -2005,7 +2005,7 @@ export class PhotoRefusalError extends Error {}
  * invites a retry of the same file.
  */
 export const UNREADABLE_PHOTO_REFUSAL =
-  "That photo could not be read. Choose a different image.";
+  "We couldn't read that photo. Choose another.";
 
 export async function preparePhoto(
   slot: "pint" | "venue" | "receipt",

@@ -10,20 +10,8 @@
   background: var(--panel);
 }
 
-/* "New round here" is a sentence, not a category tag, so it stays in sentence
-   case. Set in caps it shouted, which is the one register this block must not
-   have: it sits above dated, sourced facts. Weight and colour carry the label
-   job that the capitals were doing. */
-.areaNewsEyebrow {
-  margin: 0;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--muted);
-}
-
 .areaNewsHeading {
-  margin: 2px 0 12px;
+  margin: 0 0 12px;
   font-family: var(--serif);
   font-size: var(--text-md);
   color: var(--ink);

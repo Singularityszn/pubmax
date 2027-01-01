@@ -194,12 +194,12 @@ const AccountOnboarding = nextDynamic(
 );
 
 const AUTH_CALLBACK_ERROR_MESSAGE =
-  "Sign-in could not be completed. The link may be invalid or expired. Try again.";
-const AUTH_STATE_UNCONFIRMED_MESSAGE = "Your sign-in state could not be confirmed. Try again.";
+  "Couldn't sign you in. The link may have expired. Try again.";
+const AUTH_STATE_UNCONFIRMED_MESSAGE = "Couldn't check your sign-in. Try again.";
 // An obsolete start cannot publish a sent claim or an alert.
 const NATIVE_EMAIL_SUPERSEDED: MagicLinkResult = { status: "cancelled", message: "" };
 // The native sheet reports a closed sheet and a provider failure the same way.
-const AUTH_PROVIDER_INCOMPLETE_MESSAGE = "Sign-in was cancelled or could not be completed. Try again.";
+const AUTH_PROVIDER_INCOMPLETE_MESSAGE = "Sign-in didn't finish. Try again.";
 
 function signedInAsMessage(user: User): string {
   const address = authCallbackConfirmationLabel({
@@ -1220,7 +1220,7 @@ export function AuthProvider({
     if (!ticket.current()) return { error: null };
     const supabase = await ensureSupabaseBrowser().catch(() => null);
     if (!ticket.current()) return { error: null };
-    if (!supabase) return { error: "Sign-in is not configured." };
+    if (!supabase) return { error: "Sign-in isn't working right now." };
     const activeSession = await supabase.auth.getSession().catch(() => null);
     if (!ticket.current()) return { error: null };
     if (!activeSession || activeSession.error) return { error: AUTH_STATE_UNCONFIRMED_MESSAGE };
@@ -1350,7 +1350,7 @@ export function AuthProvider({
     if (!ticket.current()) return NATIVE_EMAIL_SUPERSEDED;
     const activeSession = await supabase?.auth.getSession().catch(() => null);
     if (!ticket.current()) return NATIVE_EMAIL_SUPERSEDED;
-    if (!supabase) return { status: "error", message: "Sign-in is not configured." };
+    if (!supabase) return { status: "error", message: "Sign-in isn't working right now." };
     if (!activeSession || activeSession.error) return { status: "error", message: AUTH_STATE_UNCONFIRMED_MESSAGE };
     if (activeSession.data.session) {
       const page = new URL(window.location.href);
@@ -1367,7 +1367,7 @@ export function AuthProvider({
     if ("navigationStarted" in attempt) return { status: "error", message: "Continue sign-in on pubmaxxing.com." };
     if (!attempt.ok) return ticket.current() ? { status: "error", message: attempt.message } : NATIVE_EMAIL_SUPERSEDED;
     const config = nativeEmailAuthConfig();
-    if (!config) { releaseBrowserAuthAttempt(attempt.id); return { status: "error", message: "Sign-in is not configured." }; }
+    if (!config) { releaseBrowserAuthAttempt(attempt.id); return { status: "error", message: "Sign-in isn't working right now." }; }
     const prepared = await prepareNativeEmailReceipt(attempt, email, browserLocalStorage(), Date.now(), ticket.current, config);
     if (!ticket.current()) {
       removeNativeEmailReceipt(browserLocalStorage(), attempt.id); releaseBrowserAuthAttempt(attempt.id);
@@ -1377,7 +1377,7 @@ export function AuthProvider({
       removeNativeEmailReceipt(browserLocalStorage(), attempt.id); releaseBrowserAuthAttempt(attempt.id);
       return prepared.status === "storage"
         ? { status: "error", message: "Sign-in needs browser storage. Enable site storage, then try again." }
-        : { status: "error", message: "Sign-in could not be started. Try again." };
+        : { status: "error", message: "Couldn't start sign-in. Try again." };
     }
     const result = email === null
       ? await requestResumeLink(prepared.receipt.callbackUrl, fetch, { codeChallenge: prepared.challenge })
@@ -1397,7 +1397,7 @@ export function AuthProvider({
       if (!systemBrowser) return { error: null, navigating: true };
       if (!url) {
         releaseBrowserAuthAttempt(attemptId);
-        return { error: "Sign-in could not be started. Try again." };
+        return { error: "Couldn't start sign-in. Try again." };
       }
       const outcome = await openOAuthInSystemBrowser(url);
       if (outcome === "opened") return { error: null };
@@ -1420,7 +1420,7 @@ export function AuthProvider({
     const supabase = await ensureSupabaseBrowser().catch(() => null);
     if (!supabase) {
       releaseBrowserAuthAttempt(attempt.id);
-      return { error: "Sign-in is not configured." };
+      return { error: "Sign-in isn't working right now." };
     }
     // origin is only read inside this handler (post-mount, browser-only), so it
     // is SSR-safe. redirectTo must be an allowed URL in Supabase Auth settings.
@@ -1440,7 +1440,7 @@ export function AuthProvider({
       return handOffToSystemBrowser(systemBrowser, data?.url, attempt.id);
     } catch {
       releaseBrowserAuthAttempt(attempt.id);
-      return { error: "Sign-in could not be started. Try again." };
+      return { error: "Couldn't start sign-in. Try again." };
     }
   }, [handOffToSystemBrowser, startNativeIOSOAuth]);
 
@@ -1456,7 +1456,7 @@ export function AuthProvider({
     const supabase = await ensureSupabaseBrowser().catch(() => null);
     if (!supabase) {
       releaseBrowserAuthAttempt(attempt.id);
-      return { error: "Sign-in is not configured." };
+      return { error: "Sign-in isn't working right now." };
     }
     markAppleSignInAttempt(browserLocalStorage(), attempt.id);
     try {
@@ -1475,7 +1475,7 @@ export function AuthProvider({
       return handOffToSystemBrowser(systemBrowser, data?.url, attempt.id);
     } catch {
       releaseBrowserAuthAttempt(attempt.id);
-      return { error: "Sign-in could not be started. Try again." };
+      return { error: "Couldn't start sign-in. Try again." };
     }
   }, [handOffToSystemBrowser, startNativeIOSOAuth]);
 
@@ -1491,7 +1491,7 @@ export function AuthProvider({
     const supabase = await ensureSupabaseBrowser().catch(() => null);
     if (!supabase) {
       releaseBrowserAuthAttempt(attempt.id);
-      return { error: "Sign-in is not configured." };
+      return { error: "Sign-in isn't working right now." };
     }
     try {
       const systemBrowser = oauthOpensInSystemBrowser();
@@ -1510,7 +1510,7 @@ export function AuthProvider({
       return handOffToSystemBrowser(systemBrowser, data?.url, attempt.id);
     } catch {
       releaseBrowserAuthAttempt(attempt.id);
-      return { error: "Sign-in could not be started. Try again." };
+      return { error: "Couldn't start sign-in. Try again." };
     }
   }, [handOffToSystemBrowser, startNativeIOSOAuth]);
 
@@ -1570,7 +1570,7 @@ export function AuthProvider({
       const supabase = await ensureSupabaseBrowser().catch(() => null);
       if (!supabase) {
         releaseBrowserAuthAttempt(attempt.id);
-        return { status: "error", message: "Sign-in is not configured." };
+        return { status: "error", message: "Sign-in isn't working right now." };
       }
       const result = await requestMagicLink(supabase.auth, email, attempt.callbackUrl);
       if (result.status !== "sent") {

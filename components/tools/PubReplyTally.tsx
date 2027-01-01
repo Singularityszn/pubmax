@@ -43,7 +43,7 @@ function CheckOrder({ id, items }: { id: string; items: NonNullable<PubChoice["i
       const complete = pub.items.every(item => item.status === "matched" && !item.substituted);
       setResult(complete && pub.totalPence !== null
         ? `${firstChoicesOnly ? "First choices" : "Your order"} here: ${comparisonMoney(pub.totalPence, pub.id)}.`
-        : firstChoicesOnly ? "No price for all first choices here." : "No price for the full order here.");
+        : firstChoicesOnly ? "Some first choices have no price here." : "Some drinks have no price here.");
     } catch {
       if (current.current === controller) setResult("Couldn’t check your order. Try again.");
     } finally {
@@ -75,7 +75,7 @@ function CopyMeetup({ venues, time }: Pick<Question, "venues" | "time">) {
     setManual("");
     const when = time ? ukMeetingTime(time) : "";
     if (when === null) {
-      setStatus("Choose a future UK time.");
+      setStatus("Choose a later UK time.");
       return;
     }
     const text = [
@@ -149,11 +149,11 @@ function ThirdPub({ venues, when, time }: Question) {
   function canAsk() {
     if (!time || ukMeetingTime(time)) return true;
     setManual(false);
-    setStatus("Choose a future UK time.");
+    setStatus("Choose a later UK time.");
     return false;
   }
 
-  if (pub === null) return <p role="status">No third pub found within 2 km of both. Try a different pair.</p>;
+  if (pub === null) return <p role="status">No other pub within 2 km of both.</p>;
   if (!pub) return <>
     <Button type="button" disabled={busy} onClick={() => void suggest()}>{busy ? "Checking nearby…" : "Try a third pub"}</Button>
     {status ? <p role="status">{status}</p> : null}
@@ -165,11 +165,11 @@ function ThirdPub({ venues, when, time }: Question) {
     <div className="pubPairSign" aria-hidden="true">
       <VenueImage sources={[]} alt="" venueName={pub.name} venueArea={pub.borough} />
     </div>
-    <h3>📍 {name}</h3>
+    <h3><span aria-hidden="true">📍</span> {name}</h3>
     <p>{venues.map((venue, i) => `${Math.round(pub.distances[i]! * 1000)} m from ${label(venue, venues)}`).join(" · ")} in a straight line.</p>
     <a href={pub.mapHref} target="_blank" rel="noopener noreferrer">See on map</a>
     {items?.length ? <CheckOrder id={pub.id} items={items} /> : null}
-    <p>Check the walk and opening times. Ask everyone again.</p>
+    <p>Check the walk and opening times, then ask again.</p>
     <div className="pubComparisonActions">
       <Button type="button" variant="secondary" onClick={async () => {
         try {
@@ -202,7 +202,7 @@ export default function PubReplyTally(question: Question) {
     (index === 0 ? summary.first : summary.second) === summary.count) : [];
   return <details className="pubPairTally">
     <summary>Count replies from your chat</summary>
-    <p>Tap once per reply. Only you see this. Changing the time clears it.</p>
+    <p>Tap once per reply. Only you see this. A new time clears it.</p>
     <div className="pubPairAnswers">
       {answers.map((answer, index) => (
         <Button key={answer} type="button" variant="secondary" onClick={() => setReplies(current => [...current, index])}>
@@ -219,7 +219,7 @@ export default function PubReplyTally(question: Question) {
     {agreed.length ? <CopyMeetup key={replies.length} venues={agreed} time={question.time} /> : null}
     {summary ? <div className="pubComparisonActions">
       <Button type="button" variant="ghost" onClick={() => setReplies(current => current.slice(0, -1))}>Undo last reply</Button>
-      <Button type="button" variant="ghost" onClick={() => setReplies([])}>Clear tally</Button>
+      <Button type="button" variant="ghost" onClick={() => setReplies([])}>Clear replies</Button>
     </div> : null}
     {summary?.split ? <ThirdPub {...question} /> : null}
   </details>;

@@ -16,7 +16,7 @@ export default function CellarNotice(): null {
     console.log(
       "%cPUBMAXX",
       "font: 700 13px/1.4 ui-sans-serif, system-ui; letter-spacing: .14em",
-      "\nYou found the cellar. Mind your head.",
+      "\nYou found the cellar.",
     );
   }, []);
 

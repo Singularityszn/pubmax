@@ -70,7 +70,7 @@ export default function MapOpeningSearch({ version, summary, venues, priceTotals
                   ))}
                 </ul>
               </>
-            ) : <p>Search for a pub, area or drink to see listed prices on the London map.</p>}
+            ) : <p>Search for a pub, area or drink.</p>}
             <LondonMapGuides cityId="london" summary={summary} />
           </div>
           <p className="mapOpeningSearchStatus" role="status" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />

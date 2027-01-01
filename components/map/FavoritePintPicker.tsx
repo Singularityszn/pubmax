@@ -86,7 +86,7 @@ export default function FavoritePintPicker({
           </Button>
         ) : null}
         {!currentLabel && !savedLabel ? (
-          <p className="favoritePintUsualEmpty">Choose a beer to save it as your usual.</p>
+          <p className="favoritePintUsualEmpty">Choose your usual beer.</p>
         ) : null}
       </div>
     </div>

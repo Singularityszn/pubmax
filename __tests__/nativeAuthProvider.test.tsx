@@ -158,7 +158,7 @@ describe("tab-local private state across account events", () => {
     await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
     const ownerSignal = readProviderAccountSignal();
     const created = await memoryPlanStore.create({ title: "Our night", startTime: new Date().toISOString(), creatorName: "Host", stops: [{ venueId: "a", venueName: "Pub a", position: 0 }] });
-    if (!created.ok) throw new Error("Could not create the test Plan.");
+    if (!created.ok) throw new Error("Couldn't create the test Plan.");
     const id = created.plan.plan.id;
     const memberId = created.plan.crew[0]!.id;
     const authority = { kind: "plan" as const, token: created.memberToken };
@@ -474,7 +474,7 @@ describe("AuthProvider's installed iPhone OAuth consumer", () => {
 
   it.each(["unresolved", "unavailable"] as const)("refuses native sign-in while the canonical state is %s", async (state) => {
     await act(async () => { setProviderAuthState("supabase", state); });
-    await act(async () => { expect((await actions.signInWithGoogle()).error).toMatch(/could not be confirmed/); });
+    await act(async () => { expect((await actions.signInWithGoogle()).error).toMatch(/Couldn't check your sign-in/); });
     expect(h.authenticate).not.toHaveBeenCalled();
     expect(h.nativeOAuth).not.toHaveBeenCalled();
     expect(h.setSession).not.toHaveBeenCalled();
@@ -612,7 +612,7 @@ describe("AuthProvider's installed iPhone OAuth consumer", () => {
 
       h.clientOffline = false;
       h.bootstrapOffline = false;
-      await act(async () => { expect((await actions.signInWithApple()).error).toMatch(/could not be confirmed/); });
+      await act(async () => { expect((await actions.signInWithApple()).error).toMatch(/Couldn't check your sign-in/); });
       expect(h.authenticate).not.toHaveBeenCalled();
       await act(async () => { wake(); await vi.runAllTimersAsync(); });
       expect(readProviderAuthState("supabase")).toBe("signed-out");
@@ -629,7 +629,7 @@ describe("AuthProvider's installed iPhone OAuth consumer", () => {
     const next = "/map/manchester?sel=venue-1&drink=wine&contribute=price";
     holdPrice({ venueId: "venue-1", drinkCategory: "wine", priceGbp: 5.2 }, { owner: null });
     h.authenticate.mockRejectedValue(new Error("cancelled"));
-    await act(async () => { expect((await actions.signInWithGoogle(next)).error).toMatch(/could not be completed/); });
+    await act(async () => { expect((await actions.signInWithGoogle(next)).error).toMatch(/Sign-in didn't finish/); });
     expect(h.setSession).not.toHaveBeenCalled();
     expect(container.textContent).toBe("signed-out");
     expect(heldPriceFor("venue-1", "wine", replacement.user.id)).toBeNull();
@@ -641,7 +641,7 @@ describe("AuthProvider's installed iPhone OAuth consumer", () => {
     h.authenticate.mockRejectedValue(new Error("Sign-in was cancelled or could not be completed."));
     let result!: Awaited<ReturnType<AuthContextValue["signInWithGoogle"]>>;
     await act(async () => { result = await actions.signInWithGoogle(); });
-    expect(result).toEqual({ error: "Sign-in was cancelled or could not be completed. Try again." });
+    expect(result).toEqual({ error: "Sign-in didn't finish. Try again." });
   });
 
   it("preserves a restored account that arrives before the native exchange finishes", async () => {

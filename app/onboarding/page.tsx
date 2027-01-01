@@ -12,8 +12,8 @@ import "./onboardingPhone.css";
 import "./onboardingWelcome.css";
 
 export const metadata: Metadata = {
-  title: "Set up your first night",
-  description: "Choose a London area or use your location, and see a real pub and its pint price before the map opens.",
+  title: "Set up",
+  description: "Choose a London area or use your location to see pubs and pint prices.",
   robots: { index: false, follow: false },
 };
 

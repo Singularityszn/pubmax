@@ -39,7 +39,7 @@ export default function BusinessWeek({ venueId }: { venueId: string }) {
       {data ? <Week summary={data.summary} retry={failed ? undefined : refresh} /> : failed ? null : <p role="status">Loading your figures…</p>}
       {failed ? (
         <div className="businessRetry" role="status">
-          <p>{data ? "These figures may be out of date." : "We could not load your figures just now."}</p>
+          <p>{data ? "These figures may be out of date." : "We couldn't load your figures. Try again."}</p>
           <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
         </div>
       ) : null}
@@ -69,12 +69,12 @@ function Week({ summary, retry }: { summary: BusinessSummary; retry?: () => void
         <h3>Guests who came back</h3>
         {summary.returning === "unavailable" ? (
           <div className="businessRetry" role="status">
-            <p>We could not load returning guests just now.</p>
+            <p>We couldn&apos;t load returning guests.</p>
             {retry && <Button shape="pill" type="button" variant="secondary" onClick={retry}>Try again</Button>}
           </div>
         ) : <p>{summary.returning == null
-          ? `We show a count when at least ${RETURNING_GUESTS_MIN} guests visited in both of the last two full weeks, Monday to Sunday.`
-          : `${summary.returning.toLocaleString("en-GB")} guests visited in both of the last two full weeks, Monday to Sunday. Each guest counts once.`}</p>}
+          ? `Shows once at least ${RETURNING_GUESTS_MIN} guests visited in both of the last two full weeks, Monday to Sunday.`
+          : `${summary.returning.toLocaleString("en-GB")} guests visited in both of the last two full weeks, Monday to Sunday.`}</p>}
         <a className="businessLink" href="#business-offers">Rewards for regulars</a>
       </div>
       <OpensChart opens={summary.opens} since={summary.since} />

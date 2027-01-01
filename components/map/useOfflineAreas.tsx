@@ -56,7 +56,7 @@ export function useOfflineAreas() {
         finish("Couldn't save. Check your connection.");
       }
     } catch {
-      finish("Couldn't save. Check your connection and storage.");
+      finish("Couldn't save. Check your connection and free space.");
     }
   }
 

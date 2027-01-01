@@ -380,7 +380,7 @@ export function spoonsValueMapKeyRow(
 }
 
 /** The map key's row for a pub the ranking says nothing about. */
-export const SPOONS_VALUE_UNRANKED_KEY_LABEL = "Not in the ranking";
+export const SPOONS_VALUE_UNRANKED_KEY_LABEL = "Not ranked";
 
 // ---------------------------------------------------------------------------
 // Words and figures
@@ -430,9 +430,9 @@ export function bestValueRoundLine(row: SpoonsValueRow): string {
 export const BEST_VALUE_ROUND_LABEL = "Best value round";
 
 /** The lens's own name, on the control and in a sentence. */
-export const SPOONS_VALUE_LENS_LABEL = "Spoons value";
+export const SPOONS_VALUE_LENS_LABEL = "Wetherspoon value";
 
-export const SPOONS_VALUE_PAGE_TITLE = "What a tenner buys in a Wetherspoon";
+export const SPOONS_VALUE_PAGE_TITLE = "Wetherspoons: what £10 buys";
 
 /**
  * The line that rides every surface this lane touches. Voice rule 4: we do not
@@ -440,7 +440,7 @@ export const SPOONS_VALUE_PAGE_TITLE = "What a tenner buys in a Wetherspoon";
  * rather than at the reader. So it states what the ranking is FOR and stops.
  */
 export const SPOONS_VALUE_RESPONSIBLE_LINE =
-  "This ranks what a tenner buys, not what to drink. Know your limits.";
+  "This compares prices, not what to drink. Know your limits.";
 
 /**
  * THE TABLE IS THE ANSWER, so the words in front of it are rationed to one
@@ -454,8 +454,8 @@ export function spoonsValueLede(
   highestMilliunits: number,
   modal: number | null,
 ): string {
-  const swing = `Same tenner, and the answer runs from ${formatUnits(lowestMilliunits)} units to ${formatUnits(highestMilliunits)}.`;
-  const usual = modal === null ? "" : ` Most pubs pour ${formatUnits(modal)}.`;
+  const swing = `£10 buys from ${formatUnits(lowestMilliunits)} to ${formatUnits(highestMilliunits)} units.`;
+  const usual = modal === null ? "" : ` Most pubs: ${formatUnits(modal)}.`;
   return `${swing}${usual} ${SPOONS_VALUE_RESPONSIBLE_LINE}`;
 }
 

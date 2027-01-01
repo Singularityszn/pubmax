@@ -33,7 +33,7 @@ import type { DeviceAccountSwitchOutcome } from "@/lib/deviceAccountSwitch";
 import { displayHandle } from "@/lib/handleDisplay";
 
 const SWITCH_FAILED =
-  "We could not switch account just now. Try again in a moment.";
+  "Couldn't switch account. Try again.";
 
 export default function AccountSwitcher({
   accounts,

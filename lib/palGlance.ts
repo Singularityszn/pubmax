@@ -41,28 +41,28 @@ const KIND_WORDS: ReadonlyArray<{
   many: string;
 }> = [
   { kind: "quiz", one: "pub quiz", many: "pub quizzes" },
-  { kind: "sport", one: "match on", many: "matches on" },
+  { kind: "sport", one: "match", many: "matches" },
   { kind: "music", one: "gig", many: "gigs" },
-  { kind: "deal", one: "deal running", many: "deals running" },
-  { kind: "event", one: "listed night", many: "listed nights" },
+  { kind: "deal", one: "deal", many: "deals" },
+  { kind: "event", one: "event", many: "events" },
 ];
 
 /**
  * One line for the glance panel, or null when there is nothing honest to say
  * (no rows). Only non-zero kinds are named, in evening order, e.g.
- * "In our London listings tonight: 12 pub quizzes, 3 matches on, 31 deals running."
+ * "Tonight in London: 12 pub quizzes, 3 matches, 31 deals."
  */
 export function tonightGlanceLine(counts: TonightGlanceCounts): string | null {
   const parts = KIND_WORDS.filter(({ kind }) => counts[kind] > 0).map(
     ({ kind, one, many }) => `${counts[kind]} ${counts[kind] === 1 ? one : many}`,
   );
   if (parts.length === 0) return null;
-  return `In our London listings tonight: ${parts.join(", ")}.`;
+  return `Tonight in London: ${parts.join(", ")}.`;
 }
 
 /** The quiet-night line: honest, and hands the user somewhere real to go. */
-export const GLANCE_QUIET_LINE = "No listings in this view tonight.";
-export const GLANCE_QUIET_EXIT = "The map still knows where the cheap pints are.";
+export const GLANCE_QUIET_LINE = "Nothing listed tonight.";
+export const GLANCE_QUIET_EXIT = "See prices on the map.";
 
 // ── Cheapest-pint glance row (judge-w2 polish item 1) ───────────────────────
 //
@@ -93,12 +93,12 @@ export function cheapestGlanceLine(
   if (!card || !Number.isFinite(card.cheapestPrice)) return null;
   const walk =
     card.walkMinutes != null && Number.isFinite(card.walkMinutes)
-      ? `, about ${card.walkMinutes} min on foot`
+      ? `, ${card.walkMinutes} min walk`
       : "";
   const area = card.scope === "walkable"
     ? `Cheapest pint within 1 km of ${areaLabel}`
     : card.scope === "widened"
-      ? `Cheapest pint among nearby pubs around ${areaLabel}`
+      ? `Cheapest pint near ${areaLabel}`
       : `Pint price around ${areaLabel}`;
   return `${area}: ${formatPrice(card.cheapestPrice)} at ${card.name}${walk}.`;
 }
@@ -111,5 +111,5 @@ export function tonightGlanceReceipt(rows: readonly WhatsOnRow[], now = Date.now
   const date = reads.every((ms) => Number.isFinite(ms) && ms <= now)
     ? formatObservedDate(new Date(Math.min(...reads)))
     : null;
-  return `Sources: ${sources}. ${date ? `Oldest listing observed ${date}` : "Listing read date unknown"}.`;
+  return `From ${sources}.${date ? ` Checked ${date}.` : ""}`;
 }

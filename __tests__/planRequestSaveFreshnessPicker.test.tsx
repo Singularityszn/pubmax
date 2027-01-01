@@ -116,7 +116,7 @@ it.each([
     savedAt: "2026-11-03T12:00:01.000Z",
     draft: { routeReference: { savedAt: "2026-11-03T12:00:00.000Z", operationKey: "proof-operation" } },
   });
-  expect(document.body.textContent).not.toContain("could not be saved");
+  expect(document.body.textContent).not.toMatch(/Couldn't save|but not the route details/);
   advance(2000);
   await remountComposer();
   expect(document.querySelector("#plan-lock-hint")?.textContent ?? "").not.toContain("Refresh the route");
@@ -187,7 +187,7 @@ describe("Lock owns the composer while it runs", () => {
         return Response.json([{ id: "venue-new", name: "New Pub" }]);
       });
       await act(async () => lockButton().click());
-      await vi.waitFor(() => expect(document.querySelector("#plan-composer-error")?.textContent).toBe("The plan could not be saved. Try again."));
+      await vi.waitFor(() => expect(document.querySelector("#plan-composer-error")?.textContent).toBe("Couldn't save the plan. Try again."));
       const firstKey = new Headers(creations()[0]![1]?.headers).get("idempotency-key");
       expect(firstKey).toEqual(expect.any(String));
       await remountComposer();
@@ -222,7 +222,7 @@ describe("Lock owns the composer while it runs", () => {
     const { generated } = await generateAcceptedRouteForLock();
     const heldRecords = acceptanceRecords();
     const finish = pendingCreation(generated);
-    const release = button("Release this pub")!;
+    const release = button("Change")!;
     expect(release.disabled).toBe(false);
 
     await act(async () => {
@@ -232,7 +232,7 @@ describe("Lock owns the composer while it runs", () => {
     await vi.waitFor(() => expect(creations()).toHaveLength(1));
     expect(release.disabled).toBe(true);
     await act(async () => release.click());
-    expect(document.querySelector("[aria-label='Accepted plan context']")?.textContent).toContain("New Pub");
+    expect(document.querySelector("[aria-label='Your first stop']")?.textContent).toContain("New Pub");
     expect(displayedStops()).toEqual(["New Pub", "Pub B", "Pub C"]);
     expect(acceptanceRecords()).toEqual(heldRecords);
     expect(JSON.parse(String(creations()[0]![1]?.body))).toMatchObject({
@@ -243,7 +243,7 @@ describe("Lock owns the composer while it runs", () => {
     await act(async () => finish(Response.json({ error: "Try again" }, { status: 503 })));
     await vi.waitFor(() => expect(release.disabled).toBe(false));
     await act(async () => release.click());
-    expect(document.querySelector("[aria-label='Accepted plan context']")).toBeNull();
+    expect(document.querySelector("[aria-label='Your first stop']")).toBeNull();
     expect(storedRoute()).toMatchObject({ groundingProof: null, planAnchor: null });
     expect(displayedStops()).toEqual(["New Pub", "Pub B", "Pub C"]);
   });
@@ -269,7 +269,7 @@ describe("Lock owns the composer while it runs", () => {
 
   it.each([
     { status: 422, body: { error: "Include the accepted pub for this route.", code: "PLAN_ANCHOR_REQUIRED" } },
-    { status: 409, body: { error: "That request key was already used for a different Plan.", code: "PLAN_IDEMPOTENCY_CONFLICT" } },
+    { status: 409, body: { error: "Something went wrong. Start again.", code: "PLAN_IDEMPOTENCY_CONFLICT" } },
   ])("a $status Lock leaves a route to refresh, and the refreshed route locks with its own key", async ({ status, body }) => {
     const generated = await lockableRoute();
     fetchMock.mockImplementation(async (input) => (String(input) === "/api/plans"
@@ -335,20 +335,20 @@ it.each(["saved", "rejected", "discarded"] as const)(
     expect(readPlanIntakeDraftWithMetadata()?.savedAt).toBe("2026-11-03T12:00:02.000Z");
     const preview = JSON.parse(local.getItem(PLAN_ROUTE_DRAFT_KEY)!);
     expect(preview).toEqual({ ...accepted, routeStale: mode === "saved" });
-    const warning = "route details, checks and starting pub could not be saved";
-    if (mode === "saved") expect.soft(document.body.textContent).not.toContain("could not be saved");
+    const warning = "but not the route details or first pub";
+    if (mode === "saved") expect.soft(document.body.textContent).not.toMatch(/Couldn't save|but not the route details/);
     else expect.soft(document.body.textContent).toContain(warning);
     await attemptRouteSave();
     advance(3000);
     await remountComposer();
-    expect(document.body.textContent).toContain("Shown on the invite as @Captain");
+    expect(document.body.textContent).toContain("Invite from @Captain");
     expect(document.querySelector<HTMLInputElement>("#plan-time")?.value).toBe("2026-11-03T21:00");
     expect([...document.querySelectorAll(".planStop__name")].map((node) => node.textContent))
       .toEqual(["Pub A", "Pub B", "Pub C"]);
     expect(lockButton().getAttribute("aria-disabled")).toBe("true");
     expect(readPlanDraftEnvelope(sessionStorage)?.draft.routeReference).toBeNull();
     if (mode === "saved") {
-      expect(document.body.textContent).not.toContain("could not be saved");
+      expect(document.body.textContent).not.toMatch(/Couldn't save|but not the route details/);
       expect(JSON.parse(local.getItem(PLAN_ROUTE_DRAFT_KEY)!)).toMatchObject({
         savedAt: accepted.savedAt, routeStale: true, groundingProof: null, createOperationKey: null,
       });

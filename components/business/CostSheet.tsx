@@ -18,7 +18,7 @@ import { isSheetText, readSheetRows, type SheetRow } from "@/lib/sheetText";
 
 const NOT_SAVED = "That did not save. Try again.";
 /** No answer came back, so the save may have landed. The same attempt is never stored twice. */
-const SAVE_NOT_HEARD = "We did not hear back. Try again: a cost that did save is not added twice.";
+const SAVE_NOT_HEARD = "No reply. Try again. Nothing is added twice.";
 const ROLE: Record<CostRole, string> = { product: "Product", pack: "Pack", inPack: "Number in a pack", cost: "Cost", supplier: "Supplier", quantity: "How many", date: "Date" };
 const SPLIT: Record<CostSheetSeparator, string> = { "\t": "Tabs", ",": "Commas", ";": "Semicolons" };
 /** Rows of costs shown under the headings: enough to see what each column holds. */
@@ -182,7 +182,7 @@ function Lines({ read, answers, written, currency }: { read: CostSheetRead; answ
       ) : null}
       {read.lines.length > 0 ? (
         <>
-          <h3>As they will be stored</h3>
+          <h3>Check these</h3>
           <ul aria-label="Costs ready">
             {read.lines.map((line) => {
               const words = costLineWords(line, written(line.row), answers, currency);
@@ -304,7 +304,7 @@ export default function CostSheet({ venueId, currency, onClose }: { venueId: str
   const leftOut = shown && shown.problems.length > 0 ? `${count(shown.problems.length, "row")} left out.` : "";
   const summary = "needs" in answers ? `${count(answers.needs.length, "answer")} to give before your costs show.`
     : !shown ? `Bring in up to ${IMPORT_ROWS_MAX} rows at a time. This sheet has ${read?.rowCount}.`
-      : shown.lines.length === 0 ? `No row on that sheet reads yet. ${leftOut}` : `${count(shown.lines.length, "cost")} ready. ${leftOut}`;
+      : shown.lines.length === 0 ? `We can’t read any rows yet. ${leftOut}` : `${count(shown.lines.length, "cost")} ready. ${leftOut}`;
   const error = flow.phase === "checked" ? flow.error : null;
   const bringIn = shown && shown.lines.length > 0 ? (
     <Button shape="pill" type="button" variant="secondary" size="large" disabled={saving} onClick={() => void save()}>
@@ -315,7 +315,7 @@ export default function CostSheet({ venueId, currency, onClose }: { venueId: str
     <div className="businessCostSheet">
       <h3 ref={head} tabIndex={-1}>What each column holds</h3>
       {/* Other cells are other columns, so the starting values are read again. What was typed stays. */}
-      {rows.some((row) => row.cells.length > COST_COLUMN_MAX) ? <p>Only the first {COST_COLUMN_MAX} columns are available. Move any columns you need to the left.</p> : null}
+      {rows.some((row) => row.cells.length > COST_COLUMN_MAX) ? <p>We read the first {COST_COLUMN_MAX} columns only. Move the ones you need to the left.</p> : null}
       <Columns rows={rows} draft={draft} saving={saving} answer={answer}
         onRole={(column, role) => send({ type: "answered", draft: withRole(draft, column, role) })}
         onSplit={(separator) => send({ type: "answered", draft: resplitCostSheet(flow.text, VAT_PERCENT[currency], separator, draft) })} />

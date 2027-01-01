@@ -358,9 +358,9 @@ export function palHopAnswer(winner: PalHopStop, beer: string | null): PalHopAns
 export type PalHopEmptyReason = "unpriced" | "lens" | "unread";
 
 export function palHopEmptyLine(reason: PalHopEmptyReason): string {
-  if (reason === "lens") return "I only hunt pints. The map is showing another drink right now.";
-  if (reason === "unread") return "I could not read the prices on screen just now.";
-  return "No listed pint price on screen here.";
+  if (reason === "lens") return "I only find pints. The map is showing another drink.";
+  if (reason === "unread") return "I couldn't load the prices.";
+  return "No pint prices on screen.";
 }
 
 /**

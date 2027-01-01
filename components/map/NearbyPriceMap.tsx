@@ -148,7 +148,7 @@ export default function NearbyPriceMap({ rows, center, onSearch, onUnavailable }
   }, [center, rows]);
 
   return <>
-    <div className="nearbyMap" ref={host} role="region" aria-label="Map of listed pint prices" />
+    <div className="nearbyMap" ref={host} role="region" aria-label="Map of pint prices" />
     {searchReady ? <Chip onClick={() => {
       const map = mapRef.current;
       if (!map) return;

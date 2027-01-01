@@ -35,11 +35,11 @@ export async function saveMomentFromRequest(
       if (error instanceof RequestBodyTooLargeError) {
         return publicApiError(`Photo must be ${UPLOAD_PHOTO_MAX_LABEL} or smaller.`, "TOO_LARGE", 413);
       }
-      return publicApiError("That photo could not be read.", "INVALID_REQUEST", 400);
+      return publicApiError("We couldn't read that photo. Choose another.", "INVALID_REQUEST", 400);
     }
     const photo = form.get("photo");
     if (!(photo instanceof File) || photo.size === 0) {
-      return publicApiError("Choose a photo for this Moment.", "INVALID_REQUEST", 400);
+      return publicApiError("Choose a photo.", "INVALID_REQUEST", 400);
     }
     try {
       photoDigest = createHash("sha256").update(new Uint8Array(await photo.arrayBuffer())).digest("hex");
@@ -52,7 +52,7 @@ export async function saveMomentFromRequest(
         return publicApiError(error.message, "INVALID_REQUEST", 400);
       }
       return publicApiError(
-        "That photo could not be saved. Your draft is safe. Try again.",
+        "We couldn't save that photo. Your draft is safe. Try again.",
         "UNAVAILABLE",
         503,
         { retryable: true },
@@ -81,7 +81,7 @@ export async function saveMomentFromRequest(
     moment = await save(body, { mediaObjectKey: uploadedKey, photoDigest });
   } catch {
     // The row may have landed and name this photo, so the photo stays.
-    return publicApiError("That Moment could not be saved. Your draft is safe.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't save that photo. It's still here. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   // A resent photo answers with the Moment it already made, so this copy goes.
   if (uploadedKey && moment?.mediaObjectKey !== uploadedKey) await removeNightMomentPhoto(uploadedKey, ownerId);

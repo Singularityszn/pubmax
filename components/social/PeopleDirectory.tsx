@@ -222,7 +222,7 @@ export default function PeopleDirectory({
       }
     } catch {
       if (accountRevisionRef.current !== requestRevision || viewerRef.current !== requestViewer) return;
-      setProblem("Could not load more people.");
+      setProblem("Couldn't load more people.");
     } finally {
       if (accountRevisionRef.current === requestRevision && viewerRef.current === requestViewer) {
         setLoadingMore(false);
@@ -243,7 +243,7 @@ export default function PeopleDirectory({
   async function follow(handle: string) {
     const clean = normalizeHandle(handle);
     if (!viewer) {
-      setProblem("Sign in and claim a handle first.");
+      setProblem("Sign in and choose a handle first.");
       return;
     }
     if (clean === viewer || working) return;
@@ -264,7 +264,7 @@ export default function PeopleDirectory({
         following?: boolean;
         error?: string;
       };
-      if (!response.ok) throw new Error(errorMessageFrom(body, "Could not follow them."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't follow them. Try again."));
       if (accountRevisionRef.current !== requestRevision || viewerRef.current !== requestViewer) return;
       const nowFollowing = body.following !== false;
       setFollowed((current) => {
@@ -283,7 +283,7 @@ export default function PeopleDirectory({
       }
     } catch (error) {
       if (accountRevisionRef.current !== requestRevision || viewerRef.current !== requestViewer) return;
-      setProblem(error instanceof Error ? error.message : "Could not follow them.");
+      setProblem(error instanceof Error ? error.message : "Couldn't follow them. Try again.");
     } finally {
       if (accountRevisionRef.current === requestRevision && viewerRef.current === requestViewer) {
         setWorking(null);
@@ -305,7 +305,7 @@ export default function PeopleDirectory({
       </h2>
       {directoryEmpty ? null : (
         <p className="peopleDir__body">
-          Follow a few. Once they follow you back, you’re mates.
+          You&apos;re friends once you follow each other.
         </p>
       )}
 
@@ -317,7 +317,7 @@ export default function PeopleDirectory({
         </div>
       ) : status === "error" ? (
         <div className="peopleDir__notice" role="alert">
-          <p>Couldn&apos;t load people. That&apos;s us, not you.</p>
+          <p>Couldn&apos;t load people.</p>
           <button
             type="button"
             className="peopleDir__button"
@@ -372,7 +372,7 @@ export default function PeopleDirectory({
                     href={viewerSession.signedIn ? "/u/you" : "/login?mode=signin&from=%2Fsocial"}
                   >
                     {viewerSession.signedIn
-                      ? "Claim a handle to follow"
+                      ? "Choose a handle to follow"
                       : "Sign in to follow"}
                   </Link>
                 ) : (

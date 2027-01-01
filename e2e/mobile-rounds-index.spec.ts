@@ -35,7 +35,7 @@ test("mobile Rounds index starts a round and explains link-based joining", async
   expect(response?.status()).toBe(200);
 
   // The quiet secondary from the launch table, in plain words.
-  const openCode = page.getByText("Open a round code", { exact: true });
+  const openCode = page.getByText("Join with a code", { exact: true });
   await expect(openCode).toBeVisible();
 
   // F18: "Start a round" is a real flow on this page, not a link to a bare map.
@@ -51,18 +51,18 @@ test("mobile Rounds index starts a round and explains link-based joining", async
   // answers in place.
   await openCode.click();
   const code = page.getByRole("textbox", { name: "Round code" });
-  const openRound = page.getByRole("button", { name: "Open", exact: true });
+  const openRound = page.getByRole("button", { name: "Join", exact: true });
   await expectTapTarget(code, "round code field");
   await expectTapTarget(openRound, "open round button");
   await code.fill("ab1");
   await openRound.click();
-  await expect(page.locator("#round-code-join-error")).toHaveText("A Round code is 6 letters and numbers.");
+  await expect(page.locator("#round-code-join-error")).toHaveText("A round code is 6 letters and numbers.");
   await expect(page).toHaveURL(/\/rounds$/);
 
   // An empty handle answers in place instead of doing nothing.
   await handle.fill("");
   await start.click();
-  await expect(page.locator(".roundStarterError")).toHaveText("Pick a handle to start a Round.");
+  await expect(page.locator(".roundStarterError")).toHaveText("Enter a handle to start a round.");
   await expect(page).toHaveURL(/\/rounds$/);
 
   await handle.fill("round-starter-e2e");

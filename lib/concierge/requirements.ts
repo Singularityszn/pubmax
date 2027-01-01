@@ -444,15 +444,15 @@ export function requirementProofLine(
   const fromGarden = observedFeature(proof.requirement, venue.features?.garden, "beerGarden", now) !== null;
   switch (requirement.kind) {
     case "garden":
-      return `Beer garden on record${dated}`;
+      return `Beer garden${dated}`;
     case "outdoor-seating":
-      return `${fromGarden ? "Beer garden" : "Outdoor seating"} on record${dated}`;
+      return `${fromGarden ? "Beer garden" : "Outdoor seating"}${dated}`;
     case "darts":
-      return `Darts on record${dated}`;
+      return `Darts${dated}`;
     case "pool":
-      return `Pool table on record${dated}`;
+      return `Pool table${dated}`;
     case "dogs":
-      return `Dogs welcome on record${dated}`;
+      return `Dogs welcome${dated}`;
     case "quiz":
       return `Quiz listed${dated}`;
     case "drink":
@@ -510,19 +510,18 @@ export function requirementScarcityLine(input: {
   const gaps = input.requirements.filter((requirement) => input.coverageGaps?.includes(requirementKey(requirement)));
   const unverified = input.unverified ?? 0;
   const tagged = unverified
-    ? ` ${unverified}${input.found ? " more" : ""} listed ${unverified === 1 ? "pub has" : "pubs have"} an unchecked tag for it, which is not proof either way.`
+    ? ` ${unverified}${input.found ? " more" : ""} ${unverified === 1 ? "pub" : "pubs"} might, but nobody has checked.`
     : "";
-  if (gaps.length) return `${gaps.map(coverageGapReason).join(". ")}, so I won't name a pub as confirmed.${tagged}`;
+  if (gaps.length) return `${gaps.map(coverageGapReason).join(". ")}.${tagged}`;
   const named = listed(input.requirements.map(item =>
     item.kind === "quiz" && input.quizWhen ? requirementLabel(item) + input.quizWhen : requirementLabel(item),
   ));
   const area = input.area?.trim();
   const where = input.within ? ` ${input.within}` : area && area.toLocaleLowerCase("en-GB") !== "london" ? ` in ${area}` : "";
-  const record = unverified ? `a dated record of ${named}` : `${named} on record`;
   const line = input.found === 0
-    ? `No listed pub${where} has ${record}, so I won't guess.`
-    : `Only ${input.found} listed ${input.found === 1 ? "pub" : "pubs"}${where} ${input.found === 1 ? "has" : "have"} ${record}.`;
+    ? `We don't know of a pub${where} with ${named}.`
+    : `We only know of ${input.found} ${input.found === 1 ? "pub" : "pubs"}${where} with ${named}.`;
   return input.outdoorSeatingOnly
-    ? `${line} More have outdoor seating on record but no garden. Ask to sit outside to see them.${tagged}`
+    ? `${line} More have outdoor seating. Ask to sit outside to see them.${tagged}`
     : `${line}${tagged}`;
 }

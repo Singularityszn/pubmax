@@ -31,6 +31,6 @@ describe("toLedgerEntry", () => {
 
   it("shows an anonymous drop as the withheld label, never as a handle", () => {
     const entry = toLedgerEntry(makeDrop({ handle: ANON_HANDLE_LABEL }));
-    expect(entry.handle).toBe("a PUBMAXXER");
+    expect(entry.handle).toBe("a visitor");
   });
 });

@@ -387,13 +387,13 @@ describe("message thread request budget", () => {
     await mount();
     await typeAndSend("Yo");
     await act(async () => {
-      fetchLog.pendingPosts[0]!(Response.json({ error: "Storage is unavailable." }, { status: 503 }));
+      fetchLog.pendingPosts[0]!(Response.json({ error: "Something went wrong. Try again." }, { status: 503 }));
     });
     await flush();
 
     expect(container.querySelectorAll(".messageRow")).toHaveLength(1);
     expect(container.querySelector<HTMLTextAreaElement>(".composerInput")!.value).toBe("Yo");
-    expect(container.querySelector(".threadError")?.textContent).toContain("Storage is unavailable.");
+    expect(container.querySelector(".threadError")?.textContent).toContain("send that message");
     expect(fetchLog.calls.filter((c) => c.method === "GET")).toHaveLength(1);
   });
 });
@@ -514,7 +514,7 @@ describe("the send is latched and carries an idempotency key", () => {
     await mount();
     await typeAndSend("same words");
     await act(async () => {
-      fetchLog.pendingPosts[0]!(Response.json({ error: "Storage is unavailable." }, { status: 503 }));
+      fetchLog.pendingPosts[0]!(Response.json({ error: "Something went wrong. Try again." }, { status: 503 }));
     });
     await flush();
     // The words came back to the field. Send them again, unchanged.
@@ -522,7 +522,7 @@ describe("the send is latched and carries an idempotency key", () => {
       container.querySelector<HTMLButtonElement>(".composerSend")!.click();
     });
     await act(async () => {
-      fetchLog.pendingPosts[1]!(Response.json({ error: "Storage is unavailable." }, { status: 503 }));
+      fetchLog.pendingPosts[1]!(Response.json({ error: "Something went wrong. Try again." }, { status: 503 }));
     });
     await flush();
     await typeAndSend("same words, edited");
@@ -617,7 +617,7 @@ describe("a refused send never eats the message", () => {
     await type("meanwhile");
 
     await act(async () => {
-      fetchLog.pendingPosts[0]!(Response.json({ error: "Storage is unavailable." }, { status: 503 }));
+      fetchLog.pendingPosts[0]!(Response.json({ error: "Something went wrong. Try again." }, { status: 503 }));
     });
     await flush();
 
@@ -680,7 +680,7 @@ describe("an empty thread still knows whose it is", () => {
 
     // A head with no name is a cosmetic gap, never a thread that failed.
     expect(container.querySelector(".threadEmpty")).not.toBeNull();
-    expect(container.textContent).not.toContain("With you in a sec");
+    expect(container.textContent).not.toContain("Loading…");
     expect(head()).toBe("Conversation");
 
     fetchLog.inboxThrows = false;
@@ -780,8 +780,8 @@ describe("council photo send regressions", () => {
   });
   it("shows the server's photo budget error instead of a text-message error", async () => {
     await mount(); await choose([photo()]); await typeAndSend("");
-    await act(async () => fetchLog.pendingPosts[0]!(Response.json({ error: "Too many photos, slow down." }, { status: 429 })));
-    expect(container.querySelector(".threadError")?.textContent).toContain("Too many photos");
+    await act(async () => fetchLog.pendingPosts[0]!(Response.json({ error: "Wait a moment, then try again." }, { status: 429 })));
+    expect(container.querySelector(".threadError")?.textContent).toContain("Wait a moment");
   });
   it("keeps replacement preparation active when a message report fails", async () => {
     await mount(); await choose([photo(0)]);

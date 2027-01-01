@@ -109,7 +109,7 @@ export function openCrawlShareTitle(card: Pick<OpenCrawlShareCard, "title" | "ho
 }
 
 export function openCrawlShareDescription(card: OpenCrawlShareCard): string {
-  const when = openCrawlShareWhen(card.startsAt) ?? "Time to be confirmed";
+  const when = openCrawlShareWhen(card.startsAt) ?? "Time not set";
   const area = openCrawlShareAreaLine(card.area);
   const sentences = [area ? `${when} ${area}.` : `${when}.`, crawlMeetingLine(card.meetingPubName, card.meetingPubClosure)];
   const places = openCrawlSharePlacesLine(card.placesLeft);

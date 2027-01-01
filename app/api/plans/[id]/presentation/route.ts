@@ -15,7 +15,7 @@ function answer(result: PlanPresentationResult): Response {
   const status = { invalid: 400, forbidden: 403, conflict: 409, error: 503 }[result.error];
   const message = {
     invalid: "Choose a valid mystery setting.", forbidden: "This Plan session cannot use that setting.",
-    conflict: "The route changed. Refresh the Plan before changing its setting.", error: "Mystery settings are temporarily unavailable.",
+    conflict: "The route changed. Refresh the Plan before changing its setting.", error: "Something went wrong. Try again.",
   }[result.error];
   return publicApiError(message, `PLAN_PRESENTATION_${result.error.toUpperCase()}`, status, { retryable: result.error === "error" || result.error === "conflict" });
 }
@@ -31,7 +31,7 @@ export async function PUT(request: Request, context: Context): Promise<Response>
   const { id } = await context.params;
   if (!isPlanId(id)) return answer({ ok: false, error: "invalid" });
   const limiterKey = `plan-presentation:${id}:${hashIp(clientIp(request))}`;
-  if (await isLimited(limiterKey, limiterKey)) return publicApiError("Too many changes. Try again shortly.", "PLAN_PRESENTATION_RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(limiterKey, limiterKey)) return publicApiError("Wait a moment, then try again.", "PLAN_PRESENTATION_RATE_LIMITED", 429, { retryable: true });
   let row: Record<string, unknown>;
   try {
     row = requireJsonObject(await boundedJson(request));

@@ -93,7 +93,7 @@ export default function SpoonsValueTable({
       <div className="spoonsTableScroll" id="spoons-ranking">
         <table className="spoonsTable">
           <caption className="spoonsTableCaption" aria-live="polite">
-            {`Showing ${range} of ${shown.length} matching pubs. Rank is national, so it does not change when you narrow the list.`}
+            {`Showing ${range} of ${shown.length} matching pubs. Rank is out of every pub.`}
           </caption>
           <thead>
             {/* THREE COLUMNS AT EVERY WIDTH. A fourth for the round did not fit
@@ -154,7 +154,7 @@ export default function SpoonsValueTable({
         </table>
       </div>
       <div className="spoonsTablePages">
-        <Pagination page={current} totalPages={totalPages} label="Spoons ranking pages"
+        <Pagination page={current} totalPages={totalPages} label="Ranking pages"
           hrefForPage={(target) => spoonsPageHref(cut, query.trim(), target)} />
       </div>
     </>

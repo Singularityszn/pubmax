@@ -37,14 +37,14 @@ export async function handleCreatorListDiscoveryRequest(
 ): Promise<Response> {
   const limiterKey = `creator-list-discovery:${hashIp(clientIp(request))}`;
   if (await dependencies.isLimited(limiterKey, limiterKey)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
 
   if (!dependencies.isStoreAvailable()) {
     return publicApiError(
-      "Creator lists are unavailable right now.",
+      "Something went wrong. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -75,7 +75,7 @@ export async function handleCreatorListDiscoveryRequest(
     return jsonNoStore(result, { status: 200 });
   } catch {
     return publicApiError(
-      "Creator lists are unavailable right now.",
+      "Something went wrong. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },

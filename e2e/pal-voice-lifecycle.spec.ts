@@ -7,7 +7,7 @@ import { ACCOUNTS, installAuthDoubles } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
 // D5 and the R1 decision are the oracle: leaving ends the call, permission
-// inactivity does not, and returning requires an explicit Carry on tap.
+// inactivity does not, and returning requires an explicit Continue tap.
 // Only the provider and native bridge are disposable boundary doubles. The
 // mounted product, ElevenLabs SDK, browser microphone and worklets are real.
 const evidence = process.env.PUBMAX_LIFECYCLE_EVIDENCE_DIR ?? "artifacts/pal-voice-lifecycle";
@@ -25,7 +25,7 @@ test("cancelling during permission wait stops the tap chime and prevents a late 
   const app = await setup(page, false, true);
   await app.start();
   await expect.poll(() => page.evaluate(() => window.lifecycleProbe.microphoneCalls)).toBe(1);
-  await page.getByRole("button", { name: "Cancel voice startup" }).click();
+  await page.getByRole("button", { name: "Cancel voice" }).click();
   const chime = await page.evaluate(() => {
     const audio = (window as Window & { cancelledStartChime?: HTMLMediaElement }).cancelledStartChime;
     return { requested: Boolean(audio), paused: audio?.paused };
@@ -199,21 +199,21 @@ for (const failure of ["grant", "sdk", "cancel"] as const) {
     await recommend(app);
     await expect(page.getByRole("list", { name: "Pubs from the voice answer" })).toContainText("Disposable QA Pub");
     await page.clock.fastForward(180_000);
-    await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
     if (failure === "grant") app.refuseNextGrant(503);
     else { app.useMinutes(12); app.hold(); }
-    await page.getByRole("button", { name: "Carry on", exact: true }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     if (failure !== "grant") {
       await expect.poll(app.pending).toBe(true);
-      if (failure === "cancel") await page.getByRole("button", { name: "Cancel voice startup" }).click();
+      if (failure === "cancel") await page.getByRole("button", { name: "Cancel voice" }).click();
       else await app.dropStartup();
       if (failure === "cancel") app.finish();
     }
-    await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeEnabled();
     await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
     await expect(page.getByRole("list", { name: "Pubs from the voice answer" })).toContainText("Disposable QA Pub");
     await expect(page.getByText(`At least ${failure === "grant" ? 27 : 18} minutes of voice left this month`, { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Carry on", exact: true }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await app.connected();
     expect(app.sent().filter(event => event.type === "conversation_initiation_client_data").at(-1)?.conversation_config_override?.agent?.first_message).toBe("Right, where were we?");
     await expect.poll(() => app.sent().filter(event => event.type === "contextual_update").map(event => event.text).join(" ")).toContain("Cheap pints in Soho");
@@ -234,7 +234,7 @@ test("background ends a connected call, preserves transcript and Carry on resume
   await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
   await nativeEvent(page, "pause");
   await nativeEvent(page, "pause");
-  await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
   await stopped(page);
   await expect.poll(app.releases).toBe(1);
   await expect.poll(app.closed).toBe(1);
@@ -242,7 +242,7 @@ test("background ends a connected call, preserves transcript and Carry on resume
   expect(app.grants()).toBe(1);
   await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Evening. Where are we drinking?");
   await expect(page.getByText("At least 27 minutes of voice left this month", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Carry on", exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await app.connected();
   expect(app.grants()).toBe(2);
   await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Evening. Where are we drinking?");
@@ -270,7 +270,7 @@ test("the Pal is told to wrap up, the last seconds count down, and the cap keeps
   await expect.poll(() => app.sent().filter(event => event.type === "contextual_update").map(event => event.text))
     .toContain("About 30 seconds are left in this call. Finish the answer in one short sentence.");
   await page.clock.fastForward(30_000);
-  await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
   await expect(page.getByRole("timer")).toBeHidden();
   await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
   await expect(page.getByText("At least 27 minutes of voice left this month", { exact: true })).toBeVisible();
@@ -328,9 +328,9 @@ test("a real browser tab hide ends the call and returning offers Carry on withou
     await session.send("Target.activateTarget", { targetId: targetInfo.targetId });
     await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe("visible");
     await app.save("real-tab-returned");
-    await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
     expect(app.grants()).toBe(1);
-    await page.getByRole("button", { name: "Carry on", exact: true }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await app.connected();
     expect(app.grants()).toBe(2);
     await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Your conversation stays here when you return.");
@@ -349,7 +349,7 @@ test("Cancel stops SDK tracks immediately and a retry waits for the old SDK star
   await app.start();
   await expect.poll(app.pending).toBe(true);
   await expect.poll(() => page.evaluate(() => window.lifecycleProbe.tracks.some(track => track.readyState === "live"))).toBe(true);
-  await page.getByRole("button", { name: "Cancel voice startup" }).click();
+  await page.getByRole("button", { name: "Cancel voice" }).click();
   await stopped(page);
   await expect.poll(app.releases).toBe(1);
   await app.start();
@@ -357,7 +357,7 @@ test("Cancel stops SDK tracks immediately and a retry waits for the old SDK star
   expect(app.closed()).toBe(0);
   expect(app.sockets()).toBe(1);
   expect(await page.evaluate(() => window.lifecycleProbe.microphoneCalls)).toBe(3);
-  await expect(page.getByRole("button", { name: "Cancel voice startup" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancel voice" })).toBeVisible();
   const refusal = await page.evaluate(async () => {
     try { await navigator.mediaDevices.getUserMedia({ audio: true }); return "opened"; }
     catch (error) { return (error as DOMException).name; }
@@ -388,7 +388,7 @@ test("a real SDK microphone stream delivered after Cancel is stopped", async ({ 
   });
   await app.start();
   await expect.poll(() => page.evaluate(() => Boolean(window.lifecycleProbe.allowMicrophone))).toBe(true);
-  await page.getByRole("button", { name: "Cancel voice startup" }).click();
+  await page.getByRole("button", { name: "Cancel voice" }).click();
   await page.evaluate(() => window.lifecycleProbe.allowMicrophone?.());
   await stopped(page);
   await expect.poll(app.releases).toBe(1);

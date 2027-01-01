@@ -72,16 +72,16 @@ function AccountDealPriceComposer({ venueId, visible = true, onClose }: Props) {
           const response = await accountBoundFetch(auth, "/api/deal-prices", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(result.value) });
           const data = await response.json();
           if (!response.ok) {
-            const error = typeof data?.error === "string" ? data.error : "Could not save the deal.";
+            const error = typeof data?.error === "string" ? data.error : "Couldn't save the deal.";
             const status = readContributionGateStatus(data?.status) ?? (response.status === 401 ? "sign_in_required" : null);
             if (status) return { status, error };
             setMessage(error);
             return;
           }
           window.dispatchEvent(new Event("pubmax:deals-changed"));
-          setMessage(data.visible === false ? "Deal saved for review." : "Deal saved.");
+          setMessage(data.visible === false ? "Deal sent. We'll check it first." : "Deal saved.");
         } catch {
-          setMessage("Could not save the deal. Try again.");
+          setMessage("Couldn't save the deal. Try again.");
         } finally { setSaving(false); }
       });
     } finally { inFlight.current = false; }
@@ -90,8 +90,8 @@ function AccountDealPriceComposer({ venueId, visible = true, onClose }: Props) {
   return (
     <form ref={formRef} className="dealComposer" onSubmit={(event) => { void submit(event); }} aria-label="Log a deal">
       <h3>Log a deal</h3>
-      <p>Tell us when this price applies. Add any conditions.</p>
-      {signedOut ? <div><p>Sign in before you enter the deal.</p><SignInButton next={pintDropDoorHref(venueId)} /></div> : null}
+      <p>When does it apply? Add any conditions.</p>
+      {signedOut ? <div><p>Sign in to log a deal.</p><SignInButton next={pintDropDoorHref(venueId)} /></div> : null}
       <label>Drink<input required maxLength={100} value={drink} onChange={(e) => setDrink(e.target.value)} /></label>
       <label>Drink type<select value={category} onChange={(e) => setCategory(e.target.value)}>{DRINK_CATEGORIES.map((item) => <option key={item} value={item}>{CATEGORY_META[item].label}</option>)}</select></label>
       <label>Serving<select value={measure} onChange={(e) => setMeasure(e.target.value)}>{DRINK_MEASURES.map((item) => <option key={item} value={item}>{DRINK_MEASURE_LABEL[item]}</option>)}</select></label>
@@ -103,7 +103,7 @@ function AccountDealPriceComposer({ venueId, visible = true, onClose }: Props) {
       <label>Conditions (optional)<input maxLength={200} value={conditions} onChange={(e) => setConditions(e.target.value)} placeholder="For example, with a meal" /></label>
       <p role="status">{message}</p>
       {contributionGateDialog}
-      <div className="dealActions"><Button type="submit" variant="secondary" disabled={saving}>{saving ? "Saving…" : "Save deal"}</Button>{onClose ? <Button type="button" variant="ghost" onClick={onClose}>Back to price log</Button> : null}</div>
+      <div className="dealActions"><Button type="submit" variant="secondary" disabled={saving}>{saving ? "Saving…" : "Save deal"}</Button>{onClose ? <Button type="button" variant="ghost" onClick={onClose}>Back</Button> : null}</div>
     </form>
   );
 }

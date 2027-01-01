@@ -56,7 +56,7 @@ export default function SampleShift({ signUp }: { signUp: Route }) {
                       <p className="sampleMessage">{draft.message}</p>
                     </div>
                   ))}
-                  <p>Nothing will be sent. This is a practice order.</p>
+                  <p>This is practice. Nothing is sent.</p>
                 </>
               ) : <Button type="button" shape="pill" size="large" onClick={() => setReview(true)}>Check the order</Button>}
             </>
@@ -87,7 +87,7 @@ export default function SampleShift({ signUp }: { signUp: Route }) {
           <dl aria-live="polite">
             {stock.map((line) => <div key={line.id}><dt>{line.name}</dt><dd>{line.onHandTenths} of {BOTTLES} bottles</dd></div>)}
           </dl>
-          <p>The draft uses whole cases to keep at least {BOTTLES} bottles of each drink in stock.</p>
+          <p>This order uses whole cases to keep at least {BOTTLES} bottles of each drink in stock.</p>
         </div>
       </div>
       <div className="businessActions">

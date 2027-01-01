@@ -197,7 +197,7 @@ describe("mergeCommunityPriceSignals trust gate", () => {
     expect(merged.get("v1")?.latestContributorPrice).toBe(4.2);
   });
 
-  it("keeps a source-listed price behind the existing corroboration gate", () => {
+  it("keeps a source-price behind the existing corroboration gate", () => {
     const observation = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true as const };
     const merged = mergeCommunityPriceSignals(
       signals([["v1", baseline]]),
@@ -384,7 +384,7 @@ describe("provisionalCommunityPriceVenueIds", () => {
     expect(pending([["v1", contradiction]]).size).toBe(0);
   });
 
-  it("does not mark a pub whose lone account pint paints the pin, and marks one with a listed price", () => {
+  it("does not mark a pub whose lone account pint paints the pin, and marks one with a price", () => {
     const account = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true as const };
     const mark = (venue: { id: string; cheapestPrice: number | null; hasRecordedPrice?: boolean; priceSource?: string }) =>
       provisionalCommunityPriceVenueIds(new Map([["v1", account]]), new Map(), [venue]);

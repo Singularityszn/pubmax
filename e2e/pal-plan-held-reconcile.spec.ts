@@ -14,7 +14,7 @@ const PUBS = [
   { id: "venue-e7wfn7", name: "The Coach & Horses" },
 ];
 const OTHER = { id: "venue-1fz0jhj", name: "The London and South Western" };
-const HELD_LINE = "Your chosen first pub stays first. The draft does not replace your choice.";
+const HELD_LINE = "Your first pub stays first.";
 type Options = { query: string; origin?: "pal" | "map"; held?: string };
 type GenerationRequest = {
   anchor?: { venueId: string; venueIds?: string[]; source: string; startsAt: string | null };
@@ -70,9 +70,9 @@ async function openHandoff(page: Page, options: Options) {
   });
   await page.goto(`/plan?query=${encodeURIComponent(options.query)}`);
   if (options.held) {
-    await expect(page.getByRole("region", { name: "Choose a planning request" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Choose a plan" })).toBeVisible();
     expect(requests).toHaveLength(0);
-    await page.getByRole("button", { name: "Keep your existing plan" }).click();
+    await page.getByRole("button", { name: "Keep your plan" }).click();
     await page.getByRole("textbox", { name: "Where, how many, what budget" }).fill(options.query);
     await page.getByRole("button", { name: "Make a plan", exact: true }).click();
   }

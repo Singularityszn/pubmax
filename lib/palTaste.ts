@@ -338,7 +338,7 @@ export function palTastePreamble(taste: PalTaste | null, voice: keyof typeof VOI
       lines.push(`- At that visit ${w.i} recorded ${listed(prices)}. These are recorded prices, not a bill total or proof of what ${w.i} drank.`);
     }
   }
-  if (taste.patches.length > 0) lines.push(`- ${w.My} usual patches: ${listed(taste.patches)}.`);
+  if (taste.patches.length > 0) lines.push(`- ${w.My} usual areas: ${listed(taste.patches)}.`);
   if (taste.regulars.length > 0) lines.push(`- Pubs ${w.i} keep going back to: ${listed(taste.regulars)}.`);
   if (taste.loved.length > 0) lines.push(`- Pubs ${w.i} rated highest: ${listed(taste.loved)}.`);
   if (taste.notKeen.length > 0) lines.push(`- Pubs ${w.i} rated low, so do not push them: ${listed(taste.notKeen)}.`);
@@ -398,7 +398,7 @@ export function palTasteAsk(taste: PalTaste | null, knownAreas: readonly string[
     .filter(Boolean)
     .join(" ");
   const leaned = [
-    area ? `${area}, your usual patch` : "",
+    area ? `${area}, your usual area` : "",
     lean ? lean.said : "",
     cap ? "about what you usually pay" : "",
   ].filter(Boolean);

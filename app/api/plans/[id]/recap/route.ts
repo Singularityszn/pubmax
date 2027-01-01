@@ -23,7 +23,7 @@ function error(error: string, code: string, status: number, retryable = false): 
 
 /** The same sentence and code the Plan route already spends for this outcome. */
 function planStoreUnavailable(): Response {
-  return error("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, true);
+  return error("Plans aren't working right now. Try again.", "PLAN_STORE_UNAVAILABLE", 503, true);
 }
 
 /**
@@ -34,12 +34,12 @@ function planStoreUnavailable(): Response {
  */
 export async function GET(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
-  if (!isPlanId(id)) return error("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return error("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   // A read we could not RUN is not a plan that has gone, so it is a retryable
   // 503 rather than the 404 that tells a crew their own night is over.
   const read = await planStore().read(id);
   if (read.status === "unavailable") return planStoreUnavailable();
-  if (read.status !== "found") return error("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (read.status !== "found") return error("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const state = read.state;
   const projection = await resolvePlanProjection({ request, planId: id, state });
   if ("response" in projection) return projection.response;
@@ -48,7 +48,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   }
   const assembled = await assembleMemberRecap(id);
   if (assembled.status === "unavailable") return planStoreUnavailable();
-  if (assembled.status === "absent") return error("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (assembled.status === "absent") return error("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const { assembly } = assembled;
   if (!assembly.completed) return jsonNoStore({ visibility: "member", ...assembly }, { status: 200 });
   // Only the signed-in account's own answer. Null says that nobody could be asked, never "not kept".
@@ -60,11 +60,11 @@ export async function GET(request: Request, context: Context): Promise<Response>
 export async function POST(request: Request, context: Context): Promise<Response> {
   const limiterKey = `plan-recap:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const { id } = await context.params;
-  if (!isPlanId(id)) return error("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return error("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const ownerId = await callerUserId(request);
   if (!ownerId) return error("Sign in to save this private recap.", "AUTH_REQUIRED", 401);
 
@@ -108,8 +108,8 @@ export async function POST(request: Request, context: Context): Promise<Response
     if (result.error === "member_unavailable" || result.error === "completion_unavailable") {
       return error(
         result.error === "completion_unavailable"
-          ? "The completed Plan is temporarily unavailable."
-          : "The Plan member check is temporarily unavailable.",
+          ? "We couldn't load this plan. Try again."
+          : "Something went wrong. Try again.",
         result.error === "completion_unavailable"
           ? "COMPLETION_LOOKUP_UNAVAILABLE"
           : "MEMBER_LOOKUP_UNAVAILABLE",
@@ -128,7 +128,7 @@ export async function POST(request: Request, context: Context): Promise<Response
       );
     }
     return error(
-      "That private recap could not be saved. Your local draft is safe.",
+      "We couldn't save that recap. It's still on this device.",
       "RECAP_SAVE_FAILED",
       503,
       true,

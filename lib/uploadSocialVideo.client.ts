@@ -13,12 +13,12 @@ export async function uploadSocialVideo(video: File, signal?: AbortSignal): Prom
     },
     { requiresIdentity: true },
   );
-  if (!response.ok || !body.upload) throw new Error(errorMessageFrom(body, "That video could not start uploading."));
+  if (!response.ok || !body.upload) throw new Error(errorMessageFrom(body, "Couldn't upload that video. Try again."));
   const { uploadId, uploadUrl } = body.upload;
   const init = { method: "PUT", headers: { "Content-Type": video.type }, body: video, signal };
   const put = uploadUrl.startsWith("/")
     ? await authedActionFetch(uploadUrl, { ...init, credentials: "same-origin" }, { requiresIdentity: true })
     : await fetch(uploadUrl, init);
-  if (!put.ok) throw new Error("That video did not finish uploading. Try again.");
+  if (!put.ok) throw new Error("Couldn't finish uploading that video. Try again.");
   return uploadId;
 }

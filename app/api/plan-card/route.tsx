@@ -93,7 +93,7 @@ export async function GET(request: Request): Promise<Response> {
     : "A night out";
   const clampedHeadline = clampOgText(safeHeadline, 62, "", { collapseWhitespace: true });
   const start = preview.startLabel;
-  const stopsLine = `${preview.stopCount} ${preview.stopCount === 1 ? "stop" : "stops"} · Join the crew to see the route`;
+  const stopsLine = `${preview.stopCount} ${preview.stopCount === 1 ? "stop" : "stops"} · Join to see the route`;
 
   return sharePicture(
     (
@@ -154,21 +154,7 @@ export async function GET(request: Request): Promise<Response> {
                 {vibeLabel}
               </div>
             </div>
-          ) : (
-            <div
-              style={{
-                display: "flex",
-                color: OG.muted,
-                fontSize: 24,
-                fontWeight: 700,
-                letterSpacing: 5,
-                textTransform: "uppercase",
-                marginBottom: 14,
-              }}
-            >
-              Your night is sorted
-            </div>
-          )}
+          ) : null}
           <div
             style={{
               display: "flex",

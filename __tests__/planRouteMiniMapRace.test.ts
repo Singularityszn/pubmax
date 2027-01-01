@@ -217,7 +217,7 @@ describe("PlanRouteMiniMap request identity", () => {
     const words = () => host.querySelector(".planRouteMiniMap__accuracy")?.textContent;
     expect(words()).toBe("Stops in order.");
     await act(async () => resolvePending("/api/walk-route?", answer()));
-    expect(words()).toBe("Walking route unavailable.");
+    expect(words()).toBe("No walking route.");
   });
 
   it("keeps the map up through a reorder and locates nothing again", async () => {

@@ -211,8 +211,8 @@ export function arrivalWelcomeLine(
   const named = handle.replace(/^@/, "");
   if (!named) return "";
   return intent === "signup"
-    ? `You are in, @${named}.`
-    : `Welcome back, @${named}.`;
+    ? `Account created, @${named}.`
+    : `Signed in as @${named}.`;
 }
 
 const ARRIVAL_PATH_ORIGIN = "https://pubmax.invalid";

@@ -89,11 +89,11 @@ describe("timeline and words", () => {
 
   it("fails closed with no recorded garden or no building data", () => {
     const noGarden = estimateSun({ point: LONDON, hasRecordedOutdoorSpace: false, buildings: [OWN_PUB], from });
-    expect(sunHeadline(noGarden, from, true)).toBe("No sun estimate: no recorded garden or outdoor seating.");
+    expect(sunHeadline(noGarden, from, true)).toBe("No garden or outdoor seating listed.");
     for (const buildings of [null, [], [box(90, 400, 20)]]) {
       const noData = estimateSun({ point: LONDON, hasRecordedOutdoorSpace: true, buildings, from });
       expect(noData).toEqual({ kind: "no-estimate", reason: "no-building-data" });
-      expect(sunHeadline(noData, from, true)).toBe("No sun estimate: no building heights loaded here.");
+      expect(sunHeadline(noData, from, true)).toBe("No sun estimate here.");
     }
   });
 
@@ -130,7 +130,7 @@ describe("review fixes: what the basemap really serves", () => {
     expect(shadowDiscLoaded(LONDON, edge)).toBe(false);
     const estimate = estimateSun({ point: LONDON, hasRecordedOutdoorSpace: true, buildings: [OWN_PUB], from: JUNE_NOON, loadedArea: edge });
     expect(estimate).toEqual({ kind: "no-estimate", reason: "edge-of-view" });
-    expect(sunHeadline(estimate, JUNE_NOON, true)).toBe("No sun estimate: move the map so this pub is not at its edge.");
+    expect(sunHeadline(estimate, JUNE_NOON, true)).toBe("Move the map to see the sun estimate.");
   });
 
   it("hands each pub only the buildings a shadow could reach", () => {

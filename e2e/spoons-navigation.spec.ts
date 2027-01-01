@@ -9,7 +9,7 @@ test("More opens Spoons before scripts arrive and stays open through hydration",
   });
   const trigger = page.getByRole("button", { name: "More pages" });
   const menu = page.getByRole("menu", { name: "More pages" });
-  const spoons = menu.getByRole("menuitem", { name: /^Spoons/ });
+  const spoons = menu.getByRole("menuitem", { name: /^Wetherspoons/ });
   try {
     await page.goto("/tonight", { waitUntil: "commit" });
     await expect(trigger).toBeEnabled();

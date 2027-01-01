@@ -92,9 +92,9 @@ describe("useDrinkRating's optimistic vote", () => {
     await act(async () => state.rate(4));
     expect(state.myRating).toBe(4);
 
-    client.postRating.mockRejectedValueOnce(new Error("Couldn't save your rating just now."));
+    client.postRating.mockRejectedValueOnce(new Error("Couldn't save your rating. Try again."));
     await act(async () => state.rate(2));
     expect(state.myRating).toBe(4);
-    expect(state.error).toBe("Couldn't save your rating just now.");
+    expect(state.error).toBe("Couldn't save your rating. Try again.");
   });
 });

@@ -58,7 +58,7 @@ export function useNearMeRequests({
   setNearbyRequestToken: (token: number) => void;
   setPendingNearMeRequest: (request: PendingNearMeRequest | null) => void;
   openChooseAreaRef: RefObject<(note?: string | null, openingFlow?: boolean) => void>;
-  /** The planner holds "Pubs near me" and the words beside it. */
+  /** The planner holds "Plan a route near me" and the words beside it. */
   openPlanning: () => void;
   replaceRoute: ReplaceRoute;
 }) {
@@ -111,7 +111,7 @@ export function useNearMeRequests({
       router.push<string>(cityAwareMapPath(place, crawlStops === null || crawlStops === initialFilters.stopCount ? null : `stops=${crawlStops}`));
     };
     // The stops of this city do not go along, so a map of another city replaces them too.
-    if (replaceRoute(crawlStops === null ? `The ${getCity(place).displayName} map` : "Pubs near me", [], go)) request.finish();
+    if (replaceRoute(crawlStops === null ? `The ${getCity(place).displayName} map` : "A route near you", [], go)) request.finish();
     return true;
   }, [cityId, replaceRoute, router]);
 
@@ -163,8 +163,8 @@ export function useNearMeRequests({
     const trip = takeTrip();
     if (carried?.cityId !== cityId) {
       if (trip?.cityId === cityId && Date.now() - Number(trip.at) < TRIP_LASTS_MS) {
-        const button = trip.crawl ? "Pubs near me" : isMobileViewport() ? "Near me" : "Use my location";
-        setNearbyError(`${getCity(cityId).displayName} didn’t load the first time. Press “${button}” again.`);
+        const button = trip.crawl ? "Plan a route near me" : isMobileViewport() ? "Near me" : "Use my location";
+        setNearbyError(`${getCity(cityId).displayName} didn’t load. Tap “${button}” again.`);
         if (trip.crawl) openPlanning();
       }
       return;

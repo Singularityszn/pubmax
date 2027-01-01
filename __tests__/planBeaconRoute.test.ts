@@ -25,12 +25,12 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 
 async function night() {
   const created = await memoryPlanStore.create({ title: "Our night", startTime: NOW.toISOString(), creatorName: "Host", stops: STOPS });
-  if (!created.ok) throw new Error("Could not create the test plan.");
+  if (!created.ok) throw new Error("Couldn't create the test plan.");
   const id = created.plan.plan.id;
   const joined = await memoryPlanStore.join(id, "Guest", { collaborationAuthorized: true, userId: "beacon-guest-account" });
-  if (!joined.ok) throw new Error("Could not join the test plan.");
+  if (!joined.ok) throw new Error("Couldn't join the test plan.");
   const arrived = await memoryPlanStore.addAction(id, created.memberToken, { type: "arrived", stopPosition: 0, expectedRouteRevision: 1, venueId: STOPS[0]!.venueId, idempotencyKey: "beacon-arrival-one" });
-  if (!arrived.ok) throw new Error("Could not record the test arrival.");
+  if (!arrived.ok) throw new Error("Couldn't record the test arrival.");
   return { id, host: created.memberToken, guest: joined.memberToken, arrivalId: arrived.plan.actions!.at(-1)!.id };
 }
 
@@ -73,7 +73,7 @@ describe("Find our table through the private plan route", () => {
   it("rejects a name-only guest at the read door and a crew member at the write door", async () => {
     const { id, guest, arrivalId } = await night();
     const joined = await memoryPlanStore.join(id, "Name only");
-    if (!joined.ok) throw new Error("Could not create a name-only guest.");
+    if (!joined.ok) throw new Error("Couldn't create a name-only guest.");
     expect((await GET(request(id, joined.memberToken), context(id))).status).toBe(404);
     const response = await PUT(request(id, guest, "PUT", {
       symbol: "moon", note: "Near the door", expectedRouteRevision: 1, expectedArrivalId: arrivalId,

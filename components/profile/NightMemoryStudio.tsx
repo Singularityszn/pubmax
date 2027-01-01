@@ -34,7 +34,7 @@ type PublicationConfirmation = { storyId: string; proposalId: string; confirmati
 /** Every kind a kept Moment can be, so a saved photo is never printed by its id. */
 const MOMENT_KIND_LABELS: Record<NightMomentKind, string> = {
   photo: "Photo",
-  pint_drop: "Pint Drop",
+  pint_drop: "Price",
   event: "Event",
   venue: "Place",
   quote: "Quote",
@@ -184,14 +184,14 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       if (controller.signal.aborted) return;
       if (!response.ok || !body.story) {
         setWorkspace(null);
-        setMessage(errorMessageFrom(body, "That Story preview could not be loaded."));
+        setMessage(errorMessageFrom(body, "Couldn't load that recap."));
         return;
       }
       setWorkspace(body);
       setSelectedMomentIds(body.story.publishedMomentIds ?? []);
       setConfirmation(null);
     }).catch(() => {
-      if (!controller.signal.aborted) setMessage("That Story preview could not be loaded.");
+      if (!controller.signal.aborted) setMessage("Couldn't load that recap.");
     });
     return () => controller.abort();
   }, [selectedStoryId]);
@@ -200,7 +200,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
     if (!storyId) return false;
     const response = await authedActionFetch(`/api/night-stories/${encodeURIComponent(storyId)}/workspace`, {}, { requiresIdentity: true });
     const body = await response.json().catch(() => ({})) as StoryWorkspace & { error?: string };
-    if (!response.ok || !body.story) throw new Error(errorMessageFrom(body, "That Story preview could not be loaded."));
+    if (!response.ok || !body.story) throw new Error(errorMessageFrom(body, "Couldn't load that recap."));
     if (selectedStoryIdRef.current !== storyId) return false;
     setWorkspace(body);
     setStories((current) => current.map((story) => story.id === body.story.id ? body.story : story));
@@ -243,16 +243,16 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
     }, { requiresIdentity: true });
     const body = await response.json().catch(() => ({})) as { memory?: Memory; error?: string };
     setSaving(false);
-    if (!response.ok || !body.memory) return setMessage(errorMessageFrom(body, "Could not create that Memory."));
+    if (!response.ok || !body.memory) return setMessage(errorMessageFrom(body, "Couldn't save that night."));
     refreshMemoriesAfterMutation();
     setMemories((current) => [body.memory!, ...current]);
     update({ memoryTitle: "", selectedMemoryId: body.memory.id, storyTitle: body.memory.title });
-    setMessage("Memory saved. Only you can see it. Add some Moments next.");
+    setMessage("Night saved. Only you can see it.");
   }
 
   async function addMoment(event: FormEvent) {
     event.preventDefault();
-    if (!draft.selectedMemoryId) return setMessage("Create or choose a Memory first.");
+    if (!draft.selectedMemoryId) return setMessage("Choose a night first.");
     if (draft.venueId && !draft.venueName) return setMessage("Choose the pub again before saving.");
     setSaving(true);
       const response = await authedActionFetch(`/api/night-memories/${encodeURIComponent(draft.selectedMemoryId)}/moments`, {
@@ -267,16 +267,16 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
     }, { requiresIdentity: true });
     const body = await response.json().catch(() => ({})) as { moment?: Moment; error?: string };
     setSaving(false);
-    if (!response.ok || !body.moment) return setMessage(errorMessageFrom(body, "Could not save that Moment."));
+    if (!response.ok || !body.moment) return setMessage(errorMessageFrom(body, "Couldn't save that. Try again."));
     setMoments((current) => [body.moment!, ...current]);
     update({ momentCaption: "", venueId: "", venueName: "" });
     trackEvent("night_moment_saved", { kind: body.moment.kind, visibility: "private" });
-    setMessage("Moment saved privately.");
+    setMessage("Saved. Only you can see it.");
   }
 
   async function createStory(event: FormEvent) {
     event.preventDefault();
-    if (!draft.selectedMemoryId) return setMessage("Choose a Memory before drafting its Story.");
+    if (!draft.selectedMemoryId) return setMessage("Choose a night first.");
     setSaving(true);
       const response = await authedActionFetch("/api/night-stories", {
       method: "POST",
@@ -285,12 +285,12 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
     }, { requiresIdentity: true });
     const body = await response.json().catch(() => ({})) as { story?: Story; error?: string };
     setSaving(false);
-    if (!response.ok || !body.story) return setMessage(errorMessageFrom(body, "Could not create that Story draft."));
+    if (!response.ok || !body.story) return setMessage(errorMessageFrom(body, "Couldn't create that recap."));
     const ownedStory: Story = { ...body.story, membership: { role: "host", status: "accepted", joinedAt: null } };
     setStories((current) => [ownedStory, ...current]);
     selectStory(body.story.id);
     update({ storyTitle: "", storySummary: "" });
-    setMessage("Story draft created. It stays private until you review and publish it.");
+    setMessage("Recap draft created. It stays private until you publish it.");
   }
 
   /**
@@ -310,15 +310,15 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         { requiresIdentity: true },
       );
       const body = await response.json().catch(() => ({})) as { error?: string };
-      if (!response.ok) throw new Error(errorMessageFrom(body, "That Memory could not be removed."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't remove that night."));
       refreshMemoriesAfterMutation();
       setPendingRemoval(null);
       setMemories((current) => current.filter((memory) => memory.id !== memoryId));
       setStories((current) => current.filter((story) => story.memoryId !== memoryId));
       setDraft((current) => current.selectedMemoryId === memoryId ? { ...current, selectedMemoryId: "" } : current);
-      setMessage("Memory removed. Its Moments and their photos went with it.");
+      setMessage("Night removed, with its photos and notes.");
     } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : "That Memory could not be removed.");
+      setMessage(caught instanceof Error ? caught.message : "Couldn't remove that night.");
     } finally {
       setSaving(false);
     }
@@ -335,12 +335,12 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         { requiresIdentity: true },
       );
       const body = await response.json().catch(() => ({})) as { error?: string };
-      if (!response.ok) throw new Error(errorMessageFrom(body, "That Moment could not be removed."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't remove that."));
       setPendingRemoval(null);
       setMoments((current) => current.filter((moment) => moment.id !== momentId));
-      setMessage("Moment removed. Its photo went with it.");
+      setMessage("Removed, with its photo.");
     } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : "That Moment could not be removed.");
+      setMessage(caught instanceof Error ? caught.message : "Couldn't remove that.");
     } finally {
       setSaving(false);
     }
@@ -359,15 +359,15 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         body: JSON.stringify({ title: preview.title, summary: preview.summary }),
       }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { story?: Story; error?: string };
-      if (!response.ok || !body.story) throw new Error(errorMessageFrom(body, "That Story preview could not be saved."));
+      if (!response.ok || !body.story) throw new Error(errorMessageFrom(body, "Couldn't save that recap."));
       if (selectedStoryIdRef.current !== storyId) return;
       setEditedCopy(null);
       setWorkspace((current) => current ? { ...current, story: body.story! } : current);
       setStories((current) => current.map((story) => story.id === body.story!.id ? body.story! : story));
       setConfirmation(null);
-      setMessage("Story preview saved privately.");
+      setMessage("Recap saved. It is still private.");
     } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : "That Story preview could not be saved.");
+      setMessage(caught instanceof Error ? caught.message : "Couldn't save that recap.");
     } finally {
       setSaving(false);
     }
@@ -381,11 +381,11 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         method: decision === "accept" ? "PATCH" : "DELETE",
       }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { error?: string };
-      if (!response.ok) throw new Error(errorMessageFrom(body, "That Story invitation could not be updated."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't update that invite."));
       if (decision === "decline") {
         setStories((current) => current.filter((story) => story.id !== storyId));
         if (selectedStoryIdRef.current === storyId) selectStory("");
-        setMessage("Story invitation declined.");
+        setMessage("Invite declined.");
         return;
       }
       setStories((current) => current.map((story) => story.id === storyId
@@ -393,9 +393,9 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         : story));
       if (selectedStoryIdRef.current !== storyId) selectStory(storyId);
       else await refreshWorkspace(storyId);
-      setMessage("Story invitation accepted. You control which of your Moments may be included.");
+      setMessage("Invite accepted. You choose which of your photos and notes are included.");
     } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : "That Story invitation could not be updated.");
+      setMessage(caught instanceof Error ? caught.message : "Couldn't update that invite.");
     } finally {
       setSaving(false);
     }
@@ -412,13 +412,13 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         body: JSON.stringify({ momentId, status }),
       }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { error?: string };
-      if (!response.ok) throw new Error(errorMessageFrom(body, "That consent choice could not be saved."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't save your choice."));
       if (!await refreshWorkspace(workspace.story.id)) return;
       if (status === "withdrawn") setSelectedMomentIds((current) => current.filter((id) => id !== momentId));
       setConfirmation(null);
-      setMessage(status === "approved" ? "This Moment can be included in the proposed Story." : "Publication consent withdrawn.");
+      setMessage(status === "approved" ? "The host can now include this in the recap." : "Approval withdrawn.");
     } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : "That consent choice could not be saved.");
+      setMessage(caught instanceof Error ? caught.message : "Couldn't save your choice.");
     } finally {
       setSaving(false);
     }
@@ -438,13 +438,13 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         body: JSON.stringify({ altText }),
       }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { altTextConfirmed?: boolean; error?: string };
-      if (!response.ok) throw new Error(errorMessageFrom(body, "That photo description could not be saved."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't save that description."));
       if (!await refreshWorkspace(workspace.story.id)) return;
       setMessage(body.altTextConfirmed
-        ? "Photo description saved. This photo can now be published."
-        : "Photo description cleared. Add one before publishing this photo.");
+        ? "Description saved. This photo can now be published."
+        : "Description removed. Add one before you publish this photo.");
     } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : "That photo description could not be saved.");
+      setMessage(caught instanceof Error ? caught.message : "Couldn't save that description.");
     } finally {
       setSaving(false);
     }
@@ -468,13 +468,13 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         }),
       }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { moment?: Moment; error?: string };
-      if (!response.ok || !body.moment) throw new Error(errorMessageFrom(body, "That Moment could not be added to this Story."));
+      if (!response.ok || !body.moment) throw new Error(errorMessageFrom(body, "Couldn't add that."));
       if (!await refreshWorkspace(storyId)) return;
       setContributionDraft({ kind: "quote", caption: "", venueId: "" });
-      setMessage("Moment added privately. Approve it below only when you are ready for the host to include it.");
+      setMessage("Added. The host can't include it until you approve it below.");
       trackEvent("night_moment_saved", { kind: body.moment.kind, visibility: "private", source: "story_contribution" });
     } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : "That Moment could not be added to this Story.");
+      setMessage(caught instanceof Error ? caught.message : "Couldn't add that.");
     } finally {
       setSaving(false);
     }
@@ -492,13 +492,13 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         body: JSON.stringify({ handle: inviteHandle, role: "contributor" }),
       }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { error?: string };
-      if (!response.ok) throw new Error(errorMessageFrom(body, "That contributor could not be invited."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't invite them."));
       setInviteHandle("");
       if (!await refreshWorkspace(workspace.story.id)) return;
       setConfirmation(null);
-      setMessage("Invite sent. Their Moments stay private until they agree to share them.");
+      setMessage("Invite sent. Their photos and notes stay private until they agree to share them.");
     } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : "That contributor could not be invited.");
+      setMessage(caught instanceof Error ? caught.message : "Couldn't invite them.");
     } finally {
       setSaving(false);
     }
@@ -519,7 +519,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         body: JSON.stringify({ momentIds: chosenIds, visibility: publishVisibility }),
       }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { proposal?: { id: string }; confirmationToken?: string; error?: string };
-      if (!response.ok || !body.proposal || !body.confirmationToken) throw new Error(errorMessageFrom(body, "That publication proposal could not be created."));
+      if (!response.ok || !body.proposal || !body.confirmationToken) throw new Error(errorMessageFrom(body, "Couldn't prepare that recap."));
       if (selectedStoryIdRef.current !== storyId || previewRevisionRef.current !== revision) return;
       setConfirmation({
         storyId,
@@ -531,7 +531,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       });
       setMessage("Ready to share. Check who will see it, then confirm.");
     } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : "That publication proposal could not be created.");
+      setMessage(caught instanceof Error ? caught.message : "Couldn't prepare that recap.");
     } finally {
       setSaving(false);
     }
@@ -547,15 +547,15 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         body: JSON.stringify({ proposalId: confirmation.proposalId, confirmationToken: confirmation.confirmationToken }),
       }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { story?: Story; error?: string };
-      if (!response.ok || !body.story) throw new Error(errorMessageFrom(body, "That Story could not be published."));
+      if (!response.ok || !body.story) throw new Error(errorMessageFrom(body, "Couldn't publish that recap."));
       setConfirmation(null);
       trackEvent("night_story_published", { contributors: workspace.contributors.length, moments: chosenIds.length });
       trackEvent("story_published", { visibility: publishVisibility, contributors: workspace.contributors.length, moments: chosenIds.length });
       trackMeaningfulCoreAction("story_published");
       if (!await refreshWorkspace(workspace.story.id)) return;
-      setMessage("Story published. Its recap page is linked below. Your private Memory stays private.");
+      setMessage("Recap published. The rest of this night stays private.");
     } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : "That Story could not be published.");
+      setMessage(caught instanceof Error ? caught.message : "Couldn't publish that recap.");
     } finally {
       setSaving(false);
     }
@@ -570,57 +570,54 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
     <section className="memoryStudio" id="night-memories" aria-labelledby="memory-studio-title">
       <div className="memoryStudioHeader">
         <div>
-          <h3 id="memory-studio-title">Your saved nights out</h3>
+          <h3 id="memory-studio-title">Saved nights</h3>
         </div>
-        <p>Everything starts private.</p>
-        <Link className="memoryCaptureLink" href="/moment">Save a Moment</Link>
+        <p>Only you can see these until you share them.</p>
+        <Link className="memoryCaptureLink" href="/moment">Save a photo</Link>
       </div>
 
       {!loadFailed && shouldShowFirstRun(studioLoaded, memories, stories) ? (
         <div className="memoryStudioFirstRun" role="status">
-          <p className="memoryStudioFirstRunTitle">No memories yet.</p>
-          <p className="memoryStudioFirstRunBody">
-            A Memory is your private record of a night out. Name one to start.
-          </p>
+          <p className="memoryStudioFirstRunTitle">No saved nights yet.</p>
         </div>
       ) : null}
 
       <div className="memoryStudioFlow">
         <form onSubmit={createMemory}>
           <span className="memoryStudioStep">1</span>
-          <h4>Start a Memory</h4>
-          <label><span>Name this night</span><input value={draft.memoryTitle} onChange={(event) => update({ memoryTitle: event.target.value })} maxLength={120} placeholder="Friday detour" required /></label>
-          <Button variant="secondary" type="submit" disabled={saving}>Create private Memory</Button>
+          <h4>Save a night</h4>
+          <label><span>Name</span><input value={draft.memoryTitle} onChange={(event) => update({ memoryTitle: event.target.value })} maxLength={120} placeholder="Friday in Soho" required /></label>
+          <Button variant="secondary" type="submit" disabled={saving}>Save night</Button>
         </form>
 
         {memories.length ? <form onSubmit={addMoment}>
           <span className="memoryStudioStep">2</span>
-          <h4>Add a Moment</h4>
-          <label><span>Memory</span><select value={draft.selectedMemoryId} onChange={(event) => update({ selectedMemoryId: event.target.value })} required><option value="">Choose a Memory</option>{memories.map((memory) => <option value={memory.id} key={memory.id}>{memory.title}</option>)}</select></label>
+          <h4>Add a photo or note</h4>
+          <label><span>Night</span><select value={draft.selectedMemoryId} onChange={(event) => update({ selectedMemoryId: event.target.value })} required><option value="">Choose a night</option>{memories.map((memory) => <option value={memory.id} key={memory.id}>{memory.title}</option>)}</select></label>
           <label><span>Kind</span><select value={draft.momentKind} onChange={(event) => update({ momentKind: event.target.value as MemoryStudioDraft["momentKind"] })}>{Object.entries(MOMENT_LABELS).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
-          <label><span>What happened?</span><textarea value={draft.momentCaption} onChange={(event) => update({ momentCaption: event.target.value })} maxLength={500} rows={3} placeholder="We followed the music and found a tiny basement set." required /></label>
+          <label><span>What happened?</span><textarea value={draft.momentCaption} onChange={(event) => update({ momentCaption: event.target.value })} maxLength={500} rows={3} placeholder="We found a band in a basement bar." required /></label>
           <OptionalVenueField venueId={draft.venueId} venueName={draft.venueName} disabled={saving} onChange={(venue) => update({ venueId: venue?.id ?? "", venueName: venue?.name ?? "" })} />
-          <Button variant="secondary" type="submit" disabled={saving || !draft.selectedMemoryId || Boolean(draft.venueId && !draft.venueName)}>Save private Moment</Button>
+          <Button variant="secondary" type="submit" disabled={saving || !draft.selectedMemoryId || Boolean(draft.venueId && !draft.venueName)}>Save note</Button>
         </form> : null}
 
         {memories.length ? <form onSubmit={createStory}>
           <span className="memoryStudioStep">3</span>
-          <h4>Make a Story</h4>
-          <label><span>Story title</span><input value={draft.storyTitle} onChange={(event) => update({ storyTitle: event.target.value })} maxLength={120} placeholder="The night we missed the last train" required /></label>
-          <label><span>Opening line <small>optional</small></span><textarea value={draft.storySummary} onChange={(event) => update({ storySummary: event.target.value })} maxLength={500} rows={3} placeholder="A plan for two turned into a table of eight." /></label>
-          <Button variant="secondary" type="submit" disabled={saving || !draft.selectedMemoryId}>Create private Story draft</Button>
+          <h4>Make a recap</h4>
+          <label><span>Title</span><input value={draft.storyTitle} onChange={(event) => update({ storyTitle: event.target.value })} maxLength={120} placeholder="Friday in Soho" required /></label>
+          <label><span>Intro <small>optional</small></span><textarea value={draft.storySummary} onChange={(event) => update({ storySummary: event.target.value })} maxLength={500} rows={3} placeholder="What happened that night?" /></label>
+          <Button variant="secondary" type="submit" disabled={saving || !draft.selectedMemoryId}>Create draft</Button>
         </form> : null}
       </div>
 
       {memories.length || stories.length ? <div className="memoryStudioShelf">
-        <div><strong>{memories.length}</strong><span>Memories</span></div>
-        <div><strong>{moments.length}</strong><span>Moments in this Memory</span></div>
-        <div><strong>{stories.length}</strong><span>Stories</span></div>
+        <div><strong>{memories.length}</strong><span>Nights</span></div>
+        <div><strong>{moments.length}</strong><span>Photos and notes</span></div>
+        <div><strong>{stories.length}</strong><span>Recaps</span></div>
       </div> : null}
       {memories.length ? (
         <section className="memoryKeepShelf" aria-labelledby="memory-keep-title">
-          <h4 id="memory-keep-title">What you are keeping</h4>
-          <ul className="memoryKeepList" aria-label="Your private Memories">
+          <h4 id="memory-keep-title">Your nights</h4>
+          <ul className="memoryKeepList" aria-label="Your nights">
             {memories.map((memory) => {
               const held = memory.id === draft.selectedMemoryId;
               const armed = pendingRemoval?.kind === "memory" && pendingRemoval.id === memory.id;
@@ -634,7 +631,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
                       onClick={() => { setPendingRemoval(null); update({ selectedMemoryId: memory.id }); }}
                     >
                       <span>{memory.title}</span>
-                      {held ? <small>{moments.length === 1 ? "1 Moment" : `${moments.length} Moments`}</small> : null}
+                      {held ? <small>{moments.length === 1 ? "1 item" : `${moments.length} items`}</small> : null}
                     </button>
                     {armed ? null : (
                       <button
@@ -649,7 +646,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
                   </div>
                   {armed ? (
                     <div className="memoryKeepConfirm" role="group" aria-label={`Remove ${memory.title}`}>
-                      <p>Remove this Memory and every Moment in it?</p>
+                      <p>Remove this night and all its photos and notes?</p>
                       <button type="button" disabled={saving} onClick={() => void removeMemory(memory.id)}>
                         Remove for good
                       </button>
@@ -668,7 +665,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
             })}
           </ul>
           {moments.length ? (
-            <ul className="memoryKeepList memoryKeepList--moments" aria-label="Moments in this Memory">
+            <ul className="memoryKeepList memoryKeepList--moments" aria-label="Photos and notes from this night">
               {moments.map((moment) => {
                 const armed = pendingRemoval?.kind === "moment" && pendingRemoval.id === moment.id;
                 const title = moment.caption || moment.venueId || MOMENT_KIND_LABELS[moment.kind];
@@ -692,7 +689,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
                     </div>
                     {armed ? (
                       <div className="memoryKeepConfirm" role="group" aria-label={`Remove ${title}`}>
-                        <p>Remove this Moment, and its photo with it?</p>
+                        <p>Remove this and its photo?</p>
                         <button type="button" disabled={saving} onClick={() => void removeMoment(moment.id)}>
                           Remove for good
                         </button>
@@ -715,12 +712,12 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       ) : null}
 
       {stories.length ? (
-        <ul className="memoryStoryList" aria-label="Your Night Stories">
+        <ul className="memoryStoryList" aria-label="Your recaps">
           {visibleStories.map((story) => (
             <li key={story.id} data-active={story.id === selectedStoryId ? "" : undefined}>
               <button className="memoryStoryList__select" type="button" onClick={() => selectStory(story.id)} aria-pressed={story.id === selectedStoryId} disabled={story.membership?.status === "invited"}>
                 <span>{story.title}</span>
-                <small>{story.membership?.status === "invited" ? "Consent invitation" : story.status === "draft" ? "Private draft" : story.visibility}</small>
+                <small>{story.membership?.status === "invited" ? "Invite" : story.status === "draft" ? "Private draft" : story.visibility}</small>
               </button>
               {story.membership?.status === "invited" ? <div className="memoryStoryList__invite"><Button variant="secondary" type="button" disabled={saving} onClick={() => void decideStoryInvitation(story.id, "accept")}>Accept</Button><Button variant="secondary" type="button" disabled={saving} onClick={() => void decideStoryInvitation(story.id, "decline")}>Decline</Button></div> : null}
             </li>
@@ -732,34 +729,34 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
         <section className="memoryStoryReview" aria-labelledby="story-review-title">
           <div className="memoryStoryReview__header">
             <div>
-              <p className="profileSectionKicker">{workspace.caller.canEdit ? "Editable Story preview" : "Story consent preview"}</p>
-              <h4 id="story-review-title">{workspace.caller.canEdit ? "Review what people will see." : "Control which of your Moments may appear."}</h4>
+              <p className="profileSectionKicker">{workspace.caller.canEdit ? "Recap preview" : "Recap preview"}</p>
+              <h4 id="story-review-title">{workspace.caller.canEdit ? "What people will see" : "Choose what the recap can include"}</h4>
             </div>
-            <span className="memoryStoryReview__privacy"><LockKeyhole size={16} aria-hidden="true" />{workspace.story.status === "draft" ? "Private until confirmed" : `Published · ${workspace.story.visibility}`}</span>
+            <span className="memoryStoryReview__privacy"><LockKeyhole size={16} aria-hidden="true" />{workspace.story.status === "draft" ? "Private" : `Published · ${workspace.story.visibility}`}</span>
           </div>
 
           <NightAlbumDoor storyId={workspace.story.id} title={workspace.story.title} onClosed={() => { invalidatePublication(); void refreshWorkspace().catch((cause: Error) => setMessage(cause.message)); }} />
           <form className="memoryStoryReview__copy" onSubmit={saveStoryPreview}>
-            <label><span>Story title</span><input value={preview?.title ?? ""} maxLength={120} disabled={workspace.story.status !== "draft" || !workspace.caller.canEdit || saving} onChange={(event) => { invalidatePublication(); setEditedCopy({ ...(preview ?? workspace.story), title: event.currentTarget.value }); }} required /></label>
-            <label><span>Opening line</span><textarea value={preview?.summary ?? ""} maxLength={500} rows={3} disabled={workspace.story.status !== "draft" || !workspace.caller.canEdit || saving} onChange={(event) => { invalidatePublication(); setEditedCopy({ ...(preview ?? workspace.story), summary: event.currentTarget.value }); }} /></label>
-            {workspace.story.status === "draft" && workspace.caller.canEdit ? <Button variant="secondary" type="submit" disabled={saving}>Save private preview</Button> : null}
+            <label><span>Title</span><input value={preview?.title ?? ""} maxLength={120} disabled={workspace.story.status !== "draft" || !workspace.caller.canEdit || saving} onChange={(event) => { invalidatePublication(); setEditedCopy({ ...(preview ?? workspace.story), title: event.currentTarget.value }); }} required /></label>
+            <label><span>Intro</span><textarea value={preview?.summary ?? ""} maxLength={500} rows={3} disabled={workspace.story.status !== "draft" || !workspace.caller.canEdit || saving} onChange={(event) => { invalidatePublication(); setEditedCopy({ ...(preview ?? workspace.story), summary: event.currentTarget.value }); }} /></label>
+            {workspace.story.status === "draft" && workspace.caller.canEdit ? <Button variant="secondary" type="submit" disabled={saving}>Save</Button> : null}
           </form>
 
           {workspace.story.status === "draft" && !workspace.caller.canEdit ? (
             <form className="memoryStoryReview__contribution" onSubmit={addStoryContribution}>
               <div>
-                <strong>Add one of your Moments</strong>
-                <p>It stays private until you approve it below. The host cannot publish it without your current consent.</p>
+                <strong>Add a photo or note</strong>
+                <p>It stays private until you approve it below. The host can&rsquo;t publish it without your approval.</p>
               </div>
               <label><span>Kind</span><select value={contributionDraft.kind} disabled={saving} onChange={(event) => setContributionDraft((current) => ({ ...current, kind: event.target.value as NightMomentKind }))}>{Object.entries(MOMENT_LABELS).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
-              <label><span>What happened?</span><textarea value={contributionDraft.caption} disabled={saving} onChange={(event) => setContributionDraft((current) => ({ ...current, caption: event.target.value }))} maxLength={500} rows={3} placeholder="The line or moment you want the host to consider." required /></label>
+              <label><span>What happened?</span><textarea value={contributionDraft.caption} disabled={saving} onChange={(event) => setContributionDraft((current) => ({ ...current, caption: event.target.value }))} maxLength={500} rows={3} placeholder="What would you add?" required /></label>
               <OptionalVenueField venueId={contributionDraft.venueId} venueName={contributionDraft.venueName} disabled={saving} onChange={(venue) => setContributionDraft((current) => ({ ...current, venueId: venue?.id ?? "", venueName: venue?.name ?? "" }))} />
-              <Button variant="secondary" type="submit" disabled={saving || !contributionDraft.caption.trim()}>Add private Moment</Button>
+              <Button variant="secondary" type="submit" disabled={saving || !contributionDraft.caption.trim()}>Add</Button>
             </form>
           ) : null}
 
           <div className="memoryStoryReview__moments">
-            <div><strong>{workspace.story.status === "draft" ? "Choose approved Moments" : "Story Moments"}</strong>
+            <div><strong>{workspace.story.status === "draft" ? "Choose what to include" : "In this recap"}</strong>
               {workspace.story.status === "draft" ? <span>{chosenIds.length} selected</span> : null}
             </div>
             {offered.length ? (
@@ -771,7 +768,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
                     <li key={moment.id}>
                       <label>
                         {workspace.caller.canEdit && workspace.story.status === "draft" ? <input type="checkbox" checked={selectedMomentIds.includes(moment.id)} disabled={!canSelect || saving} onChange={(event) => { invalidatePublication(); setSelectedMomentIds((current) => event.target.checked ? [...new Set([...current, moment.id])] : current.filter((id) => id !== moment.id)); }} /> : null}
-                        <span><strong>{moment.caption || moment.venueName || MOMENT_KIND_LABELS[moment.kind]}</strong><small>{published ? "On the recap page" : moment.ownedByCaller ? "Your private Moment" : moment.consent === "approved" ? "Contributor approved" : "Waiting for contributor approval"}</small></span>
+                        <span><strong>{moment.caption || moment.venueName || MOMENT_KIND_LABELS[moment.kind]}</strong><small>{published ? "On the recap page" : moment.ownedByCaller ? "Private" : moment.consent === "approved" ? "Contributor approved" : "Waiting for approval"}</small></span>
                       </label>
                       {moment.ownedByCaller ? (
                         <StoryMomentControls moment={moment} draft={workspace.story.status === "draft"} published={published}
@@ -781,35 +778,35 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
                   );
                 })}
               </ul>
-            ) : <p>{workspace.caller.canEdit ? "Add a private Moment before shaping this Story." : "Add your first private Moment above, then choose whether to approve it."}</p>}
-            {held.map((pub, index) => <p key={index}>{pub} stays private. We can’t confirm a check-in there.</p>)}
+            ) : <p>{workspace.caller.canEdit ? "Add a photo or note first." : "Nothing added yet."}</p>}
+            {held.map((pub, index) => <p key={index}>{pub} stays private. We can’t confirm you checked in there.</p>)}
           </div>
 
           {workspace.story.status === "draft" && workspace.caller.canEdit ? (
             <div className="memoryStoryReview__controls">
               <form onSubmit={inviteContributor}>
-                <label><span><UserPlus size={16} aria-hidden="true" />Invite affected contributor</span><input value={inviteHandle} onChange={(event) => setInviteHandle(event.target.value)} placeholder="PUBMAXX handle" maxLength={30} /></label>
+                <label><span><UserPlus size={16} aria-hidden="true" />Invite someone</span><input value={inviteHandle} onChange={(event) => setInviteHandle(event.target.value)} placeholder="Handle" maxLength={30} /></label>
                 <Button variant="secondary" type="submit" disabled={saving || !inviteHandle.trim()}>Invite</Button>
               </form>
               <div className="memoryStoryReview__publish">
-                <label><span>Audience</span><select value={publishVisibility} disabled={saving} onChange={(event) => { setPublishVisibility(event.target.value as "public" | "unlisted"); invalidatePublication(); }}><option value="unlisted">Anyone with the link</option><option value="public">Public recap page</option></select></label>
-                {unsaved ? <p role="status">Save the private preview before you review publication.</p> : null}
-                <Button variant="secondary" type="button" disabled={saving || unsaved || chosenIds.length === 0} onClick={() => void proposePublication()}><Eye size={16} aria-hidden="true" />Review publication</Button>
+                <label><span>Who can see it</span><select value={publishVisibility} disabled={saving} onChange={(event) => { setPublishVisibility(event.target.value as "public" | "unlisted"); invalidatePublication(); }}><option value="unlisted">Anyone with the link</option><option value="public">Public recap page</option></select></label>
+                {unsaved ? <p role="status">Save your changes first.</p> : null}
+                <Button variant="secondary" type="button" disabled={saving || unsaved || chosenIds.length === 0} onClick={() => void proposePublication()}><Eye size={16} aria-hidden="true" />Review</Button>
               </div>
             </div>
           ) : null}
 
           {workspace.story.status === "published" ? (
             <p className="memoryStoryReview__recap">
-              <Link<string> href={storyRecapHref(workspace.story.id)}>Open the recap page</Link>
+              <Link<string> href={storyRecapHref(workspace.story.id)}>Open recap</Link>
             </p>
           ) : null}
 
           {confirmation ? (
-            <div className="memoryStoryReview__confirmation" role="group" aria-label="Confirm Story publication">
+            <div className="memoryStoryReview__confirmation" role="group" aria-label="Confirm publishing">
               <Check size={16} aria-hidden="true" />
-              <div><strong>Publish {confirmation.momentCount} Moment{confirmation.momentCount === 1 ? "" : "s"}?</strong><p>{confirmation.visibility === "public" ? "This Story gets a public recap page that anyone can open and search engines can list." : "Only people with its link will be able to open it."} Consent is checked again when you confirm.</p></div>
-              <Button variant="secondary" type="button" disabled={saving} onClick={() => void confirmPublication()}>{saving ? "Confirming…" : "Confirm publication"}</Button>
+              <div><strong>Publish {confirmation.momentCount} {confirmation.momentCount === 1 ? "item" : "items"}?</strong><p>{confirmation.visibility === "public" ? "Anyone can open this recap, and search engines can list it." : "Only people with the link can open it."} We check everyone&rsquo;s approval again when you publish.</p></div>
+              <Button variant="secondary" type="button" disabled={saving} onClick={() => void confirmPublication()}>{saving ? "Publishing…" : "Publish"}</Button>
               <Button variant="secondary" type="button" className="memoryStoryReview__cancel" onClick={() => setConfirmation(null)}>Cancel</Button>
             </div>
           ) : null}
@@ -818,7 +815,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       {message ? <p role="status" className="accountHubMessage">{message}</p> : null}
       {loadFailed ? (
         <div role="status">
-          <p className="accountHubMessage">Your memories could not be loaded.</p>
+          <p className="accountHubMessage">Couldn&rsquo;t load your saved nights.</p>
           <Button
             variant="secondary"
             type="button"

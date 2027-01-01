@@ -32,8 +32,6 @@ import {
 } from "@/lib/tfl";
 import { lineDisplayLabel } from "@/lib/tflDisruption";
 import { latestLastTrain, leaveByTarget } from "@/lib/tonightGetHome";
-import type { VenueKind } from "@/lib/venues";
-import { isPubVenueKind } from "@/lib/venueKindFilters";
 
 type LastTrainCardProps = {
   lat: number;
@@ -41,7 +39,6 @@ type LastTrainCardProps = {
   venueName?: string;
   /** Drives provider path + Last Pint / Last Tram copy. Defaults to London. */
   cityId?: CityId;
-  venueKind?: VenueKind;
   // Optional: when provided, tapping one of the 3 station pubs calls this.
   onSelectVenue?: (venueId: string) => void;
   // Optional: lifts the live Last Pint decision up to the orchestrator so the
@@ -93,35 +90,17 @@ function toState(
   return { status: "empty", requestKey };
 }
 
-// Pub-voice copy for each decision state (user story 21) — this is the whole
-// point: it should read like PUBMAXX, not a transit dashboard.
-function lastRideLabelForVenue(
-  rideLabel: string,
-  venueKind: VenueKind | undefined,
-): string {
-  return !isPubVenueKind(venueKind) && rideLabel === "Last Pint"
-    ? "Last train"
-    : rideLabel;
+function lastRideLabel(cityId: CityId): string {
+  return getCity(cityId).lastRideLabel;
 }
 
-function lastRideDecisionCopy(
+/** The warning a risky or unread train needs. The other states need only the leave-by time. */
+function lastRideWarning(
   kind: LastPintDecisionKind,
   modeLabel: string,
   provider: string | undefined,
-  venueKind: VenueKind | undefined,
-): string {
-  if (!isPubVenueKind(venueKind)) {
-    if (kind === "order_one_more") return "Time in hand";
-    if (kind === "half_pint_only") return "Brief stop only";
-    if (kind === "settle_up_now") return "Head off now";
-  }
+): string | null {
   switch (kind) {
-    case "order_one_more":
-      return "Order one more";
-    case "half_pint_only":
-      return "Half pint only";
-    case "settle_up_now":
-      return "Settle up now";
     case "train_risk":
       if (modeLabel === "tram") return "Tram risk tonight";
       if (modeLabel === "subway") return "Subway risk tonight";
@@ -131,6 +110,8 @@ function lastRideDecisionCopy(
       if (provider === "spt-subway") return "Can't check the Subway right now";
       if (provider === "merseyrail") return "Can't check Merseyrail right now";
       return "Can't check TfL right now";
+    default:
+      return null;
   }
 }
 
@@ -143,8 +124,8 @@ const DECISION_COLOUR: Record<LastPintDecisionKind, string> = {
   live_data_unavailable: "var(--ink-soft, #6b726a)",
 };
 
-const NO_LAST_TRAIN_TIME_NOTE = "No last train time here tonight. Check TfL before you head out.";
-const STATION_OUT_OF_REACH_NOTE = "No Tube, Overground, DLR or Elizabeth line station is a short walk from here. Check TfL before you head out.";
+const NO_LAST_TRAIN_TIME_NOTE = "No last train time here tonight. Check TfL before you go.";
+const STATION_OUT_OF_REACH_NOTE = "No station within a short walk. Check TfL before you go.";
 
 // A TfL caption must describe only the times on screen, even if the live request fails.
 export function lastRideTimingCopy(
@@ -156,16 +137,16 @@ export function lastRideTimingCopy(
   }
   if (!trains.length && !departures?.length) {
     if (staticFallback) {
-      return { note: "Station from our map. Live train times unavailable until TfL responds again." };
+      return { note: "Couldn't load train times. Check TfL before you go." };
     }
     if (decision) return {};
     return { note: stationOutOfReach ? STATION_OUT_OF_REACH_NOTE : NO_LAST_TRAIN_TIME_NOTE };
   }
   if (!departures?.some((line) => line.live)) {
-    return { provenance: "Scheduled times from TfL, not a live feed." };
+    return { provenance: "TfL timetable, not live times." };
   }
-  if (trains.length) return { provenance: "Live departures from TfL; last train uses the timetable." };
-  return { ...(decision ? {} : { note: NO_LAST_TRAIN_TIME_NOTE }), provenance: "Live departures from TfL." };
+  if (trains.length) return { provenance: "Live TfL times. The last train is from the timetable." };
+  return { ...(decision ? {} : { note: NO_LAST_TRAIN_TIME_NOTE }), provenance: "Live TfL times." };
 }
 
 // What the station line says about getting there. A street-walk answer
@@ -202,7 +183,7 @@ function formatLeaveBy(iso: string | null): string | null {
 
 type CrewShareOutcome = "shared" | "idle" | "error";
 
-// Hand the composed crew message to the platform: native share sheet first
+// Hand the composed message to the platform: native share sheet first
 // (mobile-first — that's where WhatsApp is), else the wa.me deep link. A
 // cancelled sheet resolves to "idle" (no error UI); a blocked popup is "error".
 async function dispatchCrewShare(shareText: string): Promise<CrewShareOutcome> {
@@ -233,20 +214,20 @@ function staticStationLine(cityId: CityId, lat: number, lng: number): string | n
   if (!nearest) return null;
   const minutes = walkMinutesForKm(nearest.distanceKm);
   if (!Number.isFinite(minutes) || minutes > 30) return null;
-  return `Nearest station on our map: ${nearest.name} (${nearest.lines.slice(0, 3).join(", ")}), about ${minutes} min on foot.`;
+  return `Nearest station: ${nearest.name} (${nearest.lines.slice(0, 3).join(", ")}), about ${minutes} min walk.`;
 }
 
 function emptyNoteForCity(cityId: CityId): string {
   if (!lastRideProviderForCity(cityId)) {
-    return `We don't have ${getCity(cityId).lastRideLabel.toLowerCase()} times for ${getCity(cityId).displayName} yet.`;
+    return `No ${lastRideLabel(cityId).toLowerCase()} times for ${getCity(cityId).displayName} yet.`;
   }
   if (cityId === "manchester") {
-    return "Couldn't check Metrolink just now. Check before you head out.";
+    return "Couldn't check Metrolink. Check before you go.";
   }
   if (cityId === "glasgow") {
-    return "Couldn't check the Subway just now. Check before you head out.";
+    return "Couldn't check the Subway. Check before you go.";
   }
-  return "Couldn't reach TfL just now. Check before you head out.";
+  return "Couldn't reach TfL. Check before you go.";
 }
 
 function lastServiceLineLabel(lineName: string, mode: string): string {
@@ -254,7 +235,7 @@ function lastServiceLineLabel(lineName: string, mode: string): string {
   return `Last ${lineDisplayLabel(lineName)}`;
 }
 
-// The pub-native decision + live leave-by countdown + "send to crew" share.
+// The pub-native decision + live leave-by countdown + share.
 // Extracted from the card body so each stays legible (and under the repo's
 // cyclomatic-complexity ceiling). Purely presentational — the parent owns the
 // fetch, the decision, and the share dispatch.
@@ -266,7 +247,6 @@ function DecisionBlock({
   countdownPhrase,
   shareState,
   onShare,
-  venueKind,
 }: {
   decision: LastPintDecision;
   mode: string;
@@ -275,19 +255,26 @@ function DecisionBlock({
   countdownPhrase: string | null;
   shareState: "idle" | "shared" | "error";
   onShare: () => void;
-  venueKind?: VenueKind;
 }) {
   const showLeaveBy = Boolean(leaveBy) && decision.decision !== "live_data_unavailable";
   const named = namedLastTrain(decision);
+  const warning = lastRideWarning(decision.decision, mode, provider);
   return (
     <div style={styles.decision}>
-      <p style={{ ...styles.decisionLine, color: DECISION_COLOUR[decision.decision] }}>
-        {lastRideDecisionCopy(decision.decision, mode, provider, venueKind)}
-      </p>
       {showLeaveBy ? (
-        <p style={styles.leaveBy}>
-          Leave by {leaveBy} for {named ? leaveByTarget(named) : `the last ${mode}`}
-          {countdownPhrase ? <span style={styles.countdown}> · {countdownPhrase}</span> : null}.
+        <>
+          <p style={{ ...styles.decisionLine, color: DECISION_COLOUR[decision.decision] }}>
+            Leave by {leaveBy}
+          </p>
+          <p style={styles.leaveBy}>
+            for {named ? leaveByTarget(named) : `the last ${mode}`}
+            {countdownPhrase ? <span style={styles.countdown}> · {countdownPhrase}</span> : null}
+          </p>
+        </>
+      ) : null}
+      {warning ? (
+        <p style={showLeaveBy ? styles.disruption : { ...styles.decisionLine, color: DECISION_COLOUR[decision.decision] }}>
+          {warning}
         </p>
       ) : null}
       {decision.disruptionSummary ? (
@@ -295,11 +282,11 @@ function DecisionBlock({
       ) : null}
       <div style={styles.shareRow}>
         <button type="button" style={styles.shareButton} onClick={onShare}>
-          {shareState === "shared" ? "Sent to crew" : "Send to crew"}
+          {shareState === "shared" ? "Shared" : "Share"}
         </button>
         {shareState === "error" ? (
           <span style={styles.shareError}>
-            {offlineOrMessage("Couldn't open the share. Try again.")}
+            {offlineOrMessage("Couldn't share. Try again.")}
           </span>
         ) : null}
       </div>
@@ -312,14 +299,10 @@ export default function LastTrainCard({
   lng,
   venueName,
   cityId = DEFAULT_CITY_ID,
-  venueKind,
   onSelectVenue,
   onDecision,
 }: LastTrainCardProps) {
-  const rideLabel = lastRideLabelForVenue(
-    getCity(cityId).lastRideLabel,
-    venueKind,
-  );
+  const rideLabel = lastRideLabel(cityId);
   const [state, setState] = useState<LastTrainCardState>({ status: "loading" });
   // Live countdown clock. `nowTick` is bumped on an interval so the relative
   // "leave in N min" phrase stays honest without re-fetching; the absolute
@@ -441,22 +424,21 @@ export default function LastTrainCard({
 
   return (
     <section aria-label={rideLabel} style={styles.card}>
-      <div style={styles.header}>
-        <span style={styles.eyebrow}>{rideLabel}</span>
-        {readyData ? (
+      {readyData ? (
+        <div style={styles.header}>
           <span style={styles.station}>
             {readyData.station.name}
             {walkCopy ? <span style={styles.distance}> · {walkCopy}</span> : null}
           </span>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       {displayState.status === "loading" ? (
         <>
           {staticStation ? (
             <p style={styles.note}>{staticStation}</p>
           ) : null}
-          <p style={styles.note}>Checking live {mode}s from near {venueName ?? "here"}…</p>
+          <p style={styles.note}>Checking {mode} times…</p>
         </>
       ) : null}
 
@@ -480,7 +462,6 @@ export default function LastTrainCard({
           countdownPhrase={countdownPhrase}
           shareState={shareState}
           onShare={shareToCrew}
-          venueKind={venueKind}
         />
       ) : null}
 
@@ -516,7 +497,7 @@ export default function LastTrainCard({
       {readyData?.nearestPubs && readyData.nearestPubs.length > 0 ? (
         <div style={styles.pubsBlock}>
           <span style={styles.eyebrow}>
-            {cityId !== "london" && !readyData.trains.length ? "Pubs near the stop" : "One more by the platform"}
+            {cityId !== "london" && !readyData.trains.length ? "Pubs near the stop" : "Pubs near the station"}
           </span>
           <ul style={styles.pubList}>
             {readyData.nearestPubs.map((pub) =>

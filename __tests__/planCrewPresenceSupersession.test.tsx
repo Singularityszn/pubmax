@@ -235,7 +235,7 @@ it("keeps newer identical-marker authority when an older presence refusal arrive
   // snapshot bytes. Its existing public event must still supersede this request.
   await act(async () => writePlanCapability(PLAN, { ...MEMBER }));
   await act(async () => finishFirst(Response.json({
-    error: "Your crew session needs refreshing.", code: "PLAN_PRESENCE_REQUIRED", retryable: false,
+    error: "Refresh the page and try again.", code: "PLAN_PRESENCE_REQUIRED", retryable: false,
   }, { status: 401 })));
   await settled(() => expect(statusButton().disabled).toBe(false));
   expect(host.querySelector('[role="alert"]')).toBeNull();
@@ -266,14 +266,14 @@ it("recovers the lost crew session when presence finds only the HttpOnly marker"
 
   // The capability cookie expired, so the server holds no member authority.
   await act(async () => finishFirst(Response.json({
-    error: "Your crew session needs refreshing.", code: "PLAN_PRESENCE_REQUIRED", retryable: false,
+    error: "Refresh the page and try again.", code: "PLAN_PRESENCE_REQUIRED", retryable: false,
   }, { status: 401 })));
 
   // The optimistic status rolls back, the page says what to do, and the
   // signed-in account restores the crew session without a reload.
   await settled(() => {
     expect(host.querySelector('[role="alert"]')?.textContent).toBe(
-      "Couldn't save your status. Tap it again when your crew is back.",
+      "Couldn't save your status. Try again.",
     );
     expect(statusButton().getAttribute("aria-pressed")).toBe("false");
     expect(requests.filter((row) => row.path.endsWith("/session") && row.method === "PATCH")).toHaveLength(1);

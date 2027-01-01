@@ -25,7 +25,7 @@ export default function CrawlAdmissionSettings({ planId, settings, busy, onSave 
       finishPlanActionShare(safeSessionStorage(), user?.id, planId);
       setCopyStatus("Link copied");
     } catch {
-      setCopyStatus("Could not copy the link.");
+      setCopyStatus("Couldn't copy the link.");
     }
   }
 
@@ -42,13 +42,13 @@ export default function CrawlAdmissionSettings({ planId, settings, busy, onSave 
           Accept join requests
         </label>
         <label className="crews__field">
-          <span>Capacity, including the host</span>
+          <span>Places, including you</span>
           <input type="number" name="capacity" min={4} max={20} required defaultValue={settings.capacity} disabled={busy} />
         </label>
         <div className="crews__admission">
           <button className="crews__button crews__button--primary" type="submit" disabled={busy}>Save settings</button>
           {settings.shareToken ? (
-            <button className="crews__button" type="button" onClick={() => void copyLink()}>Copy crawl link</button>
+            <button className="crews__button" type="button" onClick={() => void copyLink()}>Copy link</button>
           ) : null}
           {copyStatus ? <span role="status" className="crews__muted">{copyStatus}</span> : null}
         </div>

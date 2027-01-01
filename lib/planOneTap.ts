@@ -46,14 +46,14 @@ export function oneTapLabel(area: NightArea | null): string {
 export function oneTapMessage(reason: NearMeLocationFailure | "out-of-range"): string {
   switch (reason) {
     case "out-of-range":
-      return "You're more than 3 km from the areas we can plan. Type an area instead.";
+      return "We can't plan where you are yet. Type an area instead.";
     case "denied":
-      return "Location access was denied. Type an area instead.";
+      return "Location is off. Type an area instead.";
     case "timeout":
-      return "We could not get your location in time. Type an area instead.";
+      return "Couldn't get your location. Type an area instead.";
     case "unsupported":
-      return "This browser cannot share your location. Type an area instead.";
+      return "This browser can't share your location. Type an area instead.";
     default:
-      return "We could not find your location. Type an area instead.";
+      return "Couldn't get your location. Type an area instead.";
   }
 }

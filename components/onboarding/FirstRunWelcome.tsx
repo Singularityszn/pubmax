@@ -19,9 +19,9 @@ import { useFocusTrap } from "@/lib/useFocusTrap";
 export type LocateState = "idle" | "requesting" | "denied" | "unavailable" | "outside";
 
 const LOCATE_NOTE: Record<Exclude<LocateState, "idle" | "requesting">, string> = {
-  denied: "No location, no problem. Pick where you're drinking.",
-  unavailable: "We couldn't find you just now. Pick where you're drinking.",
-  outside: "We don't list prices where you are yet. Choose a London area.",
+  denied: "Location is off. Choose an area.",
+  unavailable: "Couldn't find your location. Choose an area.",
+  outside: "No prices where you are yet. Choose a London area.",
 };
 
 const AREA_STRIP = ["southwark-shard", "leadenhall-boxhall", "thames-st-pauls"];
@@ -127,7 +127,7 @@ export default function FirstRunWelcome({
             <h1>Fancy a&nbsp;pint<span>?</span></h1>
             {pub ? <PubCard pub={pub} /> : null}
           </div>
-          <p className="firstRunWelcomeLede">Check prices, find a London pub and get your mates there.</p>
+          <p className="firstRunWelcomeLede">Compare drink prices at pubs near you.</p>
           <div className="firstRunWelcomeActions">
             <Button type="button" variant="primary" size="large" shape="pill" onClick={onLocate}>
               <Navigation size={ICON_SIZE.inline} aria-hidden="true" /> Find pubs near me
@@ -175,7 +175,6 @@ function AreaSheet({ state, onLocate, onClose, onPickPatch }: {
           </button>
         </header>
         <div className="firstRunAreaBody">
-          <p className="firstRunAreaLede">Choose a starting point for the walk.</p>
           {state !== "idle" && !requesting ? <p className="firstRunAreaNote" role="status">{LOCATE_NOTE[state]}</p> : null}
           <div className="firstRunAreaStrip" aria-hidden="true">
             {AREA_STRIP.map((id) => {
@@ -188,7 +187,7 @@ function AreaSheet({ state, onLocate, onClose, onPickPatch }: {
               <li key={patch.id}>
                 <button type="button" onClick={() => onPickPatch(patch.id)}>
                   <MapPin size={ICON_SIZE.inline} aria-hidden="true" />
-                  <span><strong>{patch.label}</strong> <small>Explore from here</small></span>
+                  <span><strong>{patch.label}</strong> <small>Open the map</small></span>
                   <ChevronRight size={ICON_SIZE.inline} aria-hidden="true" />
                 </button>
               </li>

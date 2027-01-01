@@ -31,6 +31,7 @@ import {
   type DeskCard,
   type DeskKindFilter,
   type DeskPatchReason,
+  DESK_WIFI_UNKNOWN,
 } from "@/lib/nearDesk";
 import { loadDeskVenues, type DeskVenueLoad } from "@/lib/nearDeskVenues";
 import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
@@ -63,7 +64,7 @@ type LocateState = "idle" | "requesting" | "ready";
 type PatchReason = DeskPatchReason | null;
 
 function deskIntroLede(): string {
-  return "Somewhere to sit and work near you.";
+  return "Work spots near me";
 }
 
 const DESK_FILTER_LABELS: Record<DeskKindFilter, string> = {
@@ -141,12 +142,12 @@ function DeskFacts({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean }
     <>
       <ul className="ndnFacts">
         {card.address ? <li>{card.address}</li> : null}
-        {card.amenityLines.filter((line) => !(hasListedWifi && line === "Wi-Fi not stated")).map((line) => (
+        {card.amenityLines.filter((line) => !(hasListedWifi && line === DESK_WIFI_UNKNOWN)).map((line) => (
           <li key={line}>{line}</li>
         ))}
         {card.verifiedWorkAccess.length > 0
           ? card.verifiedWorkAccess.map((fact) => <li key={fact.statement}>{fact.statement}</li>)
-          : <li>Work access terms and costs not stated</li>}
+          : <li>Cost and terms not listed</li>}
         <li>{hoursFresh ? card.hoursCaption : "Hours unknown"}</li>
       </ul>
       {hoursFresh && card.hoursRaw ? (
@@ -197,7 +198,7 @@ function DeskCardList({ cards, hoursFresh }: { cards: DeskCard[]; hoursFresh: bo
       <ol className="nmnList" aria-label="More work spots nearby">{renderCards(rest.slice(0, 4))}</ol>
       {rest.length > 4 ? (
         <details className="ndnMore">
-          <summary>Show more coworking spaces</summary>
+          <summary>Show more</summary>
           <ol className="nmnList" aria-label="Other coworking spaces">{renderCards(rest.slice(4))}</ol>
         </details>
       ) : null}
@@ -442,7 +443,6 @@ export default function NearDeskNow({
         <Screen
           as="div"
           className="nmnScreen"
-          kicker="Near you"
           title={deskIntroLede()}
           titleId="near-title"
           primary={
@@ -451,7 +451,7 @@ export default function NearDeskNow({
             </ReadyButton>
           }
         >
-          <p className="nmnHint">You can choose a London area without sharing your location.</p>
+          <p className="nmnHint">Or choose a London area.</p>
           <DeskControls
             kindFilter={kindFilter}
             onKindFilterChange={changeKindFilter}
@@ -506,7 +506,7 @@ export default function NearDeskNow({
             {answer.scope === "widened" ? (
               <p className="nmnWiden">{deskWidenCaption(kindFilter)}</p>
             ) : (
-              <p className="nmnSub">Within about a 12-minute walk.</p>
+              <p className="nmnSub">Within a 12-minute walk.</p>
             )}
           </header>
           <DeskControls

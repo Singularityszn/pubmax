@@ -65,7 +65,7 @@ describe("the shipped index keeps the three Cheshire Cheeses apart", () => {
 });
 
 describe("no shipped record contradicts its own borough", () => {
-  it("every published fact agrees with the venue it was joined to", () => {
+  it("every published fact agrees with the pub it was joined to", () => {
     const offences: string[] = [];
     for (const row of historicRows()) {
       for (const fact of row.facts) {

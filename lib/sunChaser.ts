@@ -408,7 +408,7 @@ export function estimateSun(input: {
 
 // Words. Every line is an estimate and says so through SUN_ESTIMATE_CAVEAT.
 
-export const SUN_ESTIMATE_CAVEAT = "Estimate from building heights and sun angle, not a weather report.";
+export const SUN_ESTIMATE_CAVEAT = "An estimate from building heights, not a weather report.";
 
 /**
  * "17:40" in London time. A change found to the minute is shown to five, and
@@ -471,9 +471,9 @@ export function sunSkyNote(
 }
 
 const NO_ESTIMATE_LINES: Record<Extract<SunEstimate, { kind: "no-estimate" }>["reason"], string> = {
-  "no-outdoor-space": "No sun estimate: no recorded garden or outdoor seating.",
-  "no-building-data": "No sun estimate: no building heights loaded here.",
-  "edge-of-view": "No sun estimate: move the map so this pub is not at its edge.",
+  "no-outdoor-space": "No garden or outdoor seating listed.",
+  "no-building-data": "No sun estimate here.",
+  "edge-of-view": "Move the map to see the sun estimate.",
 };
 
 /**

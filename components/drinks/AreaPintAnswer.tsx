@@ -51,7 +51,7 @@ export function areaPintDescription(landing: Landing) {
   const typical = areaMedianText(landing);
   if (typical) return `${areaPintAnswer(landing).text} ${typical}`;
   const count = pricedLandingCountLabel(landing.totalPricedVenues, landing.rows.length);
-  return `${areaPintAnswer(landing).text} ${count} with listed prices ${placeWords(landing, true)}.`;
+  return `${areaPintAnswer(landing).text} ${count} with prices ${placeWords(landing, true)}.`;
 }
 
 export default function AreaPintAnswer({ landing }: { landing: Landing }) {
@@ -63,7 +63,7 @@ export default function AreaPintAnswer({ landing }: { landing: Landing }) {
         <CheapestAnswerText answer={areaPintAnswer(landing)} />
       </p>
       <p className="drinkBrandDirectory__summary">
-        {typical ?? `${landing.totalPricedVenues} pubs with listed ${drinks}.`}
+        {typical ?? `${landing.totalPricedVenues} pubs with ${drinks}.`}
         {"averageGbp" in landing && landing.averageGbp !== null ? ` The average is ${formatPrice(landing.averageGbp, landingCurrency(landing))}.` : null}
       </p>
     </>
@@ -81,19 +81,19 @@ export function areaPintFaq(landing: Landing): { question: string; answer: strin
     { question: `What is the cheapest ${drink} ${place}?`, answer: areaPintAnswer(landing).text },
     {
       question: `How many pubs ${place} list a ${drink} price?`,
-      answer: `${landing.totalPricedVenues} pubs ${placeWords(landing, true)} have a listed ${drink} price on PUBMAXX.`,
+      answer: `${landing.totalPricedVenues} pubs ${placeWords(landing, true)} have a ${drink} price on PUBMAXX.`,
     },
     ...(typical && "brandLabel" in landing ? [{
       question: `How much is a pint of ${landing.brandLabel} ${place}?`,
-      answer: `${typical} Each pub contributes its lowest listed price for this beer.`,
+      answer: `${typical} We use each pub's lowest price for this beer.`,
     }] : []),
     ...(median === null
       ? []
       : [{
           question: `How much is a pint ${"brandLabel" in landing ? `of ${landing.brandLabel} ` : ""}${place}?`,
           answer: average === null
-            ? `The middle price is ${formatPrice(median, landingCurrency(landing))}, from the cheapest listed ${drink} at each of ${landing.totalPricedVenues} pubs.`
-            : `The average is ${formatPrice(average, landingCurrency(landing))} and the middle price is ${formatPrice(median, landingCurrency(landing))}, from the cheapest listed ${drink} at each of ${landing.totalPricedVenues} pubs.`,
+            ? `The middle price is ${formatPrice(median, landingCurrency(landing))}, from the cheapest ${drink} at each of ${landing.totalPricedVenues} pubs.`
+            : `The average is ${formatPrice(average, landingCurrency(landing))} and the middle price is ${formatPrice(median, landingCurrency(landing))}, from the cheapest ${drink} at each of ${landing.totalPricedVenues} pubs.`,
         }]),
   ];
 }

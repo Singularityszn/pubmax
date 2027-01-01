@@ -165,12 +165,12 @@ describe("Wanted row controls", () => {
     const [, init] = authedActionFetch.mock.calls[0]! as [string, { body: string }];
     expect(JSON.parse(init.body)).toEqual({ action: "delete", id: "wanted-1" });
     expect(container.querySelectorAll("li.wantedRow")).toHaveLength(0);
-    expect(container.textContent).toContain("Nothing on your list yet.");
+    expect(container.textContent).toContain("No pubs saved yet.");
   });
 
   it("says so, and keeps the row, when the removal fails", async () => {
     authedFetch.mockResolvedValue(json({ wanteds: [wanted()] }));
-    authedActionFetch.mockResolvedValue(json({ error: "Storage is unavailable." }, 503));
+    authedActionFetch.mockResolvedValue(json({ error: "Something went wrong. Try again." }, 503));
     vi.spyOn(window, "confirm").mockReturnValue(true);
     await act(async () => {
       root.render(createElement(WantedListBody));
@@ -183,7 +183,7 @@ describe("Wanted row controls", () => {
     await settle();
 
     expect(container.querySelectorAll("li.wantedRow")).toHaveLength(1);
-    expect(container.querySelector("[role=alert]")?.textContent).toContain("Storage is unavailable.");
+    expect(container.querySelector("[role=alert]")?.textContent).toContain("Couldn't remove that. Try again.");
   });
 });
 

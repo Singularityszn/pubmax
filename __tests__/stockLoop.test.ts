@@ -38,7 +38,7 @@ describe("a save from the Stock screen", () => {
     expect(saves.of("move:a")).toMatchObject({ out: true, trouble: null });
     answer(null);
     expect(await first).toBe(false);
-    expect(saves.of("move:a").trouble).toEqual({ message: "We did not hear back. Try again and it counts once.", again: true });
+    expect(saves.of("move:a").trouble).toEqual({ message: "No reply. Try again. It only counts once.", again: true });
     expect(isHeld(saves.of("move:a"))).toBe(true);
     // The first try may have landed, so the screen reads again, and nothing else was sent.
     expect(read).toHaveBeenCalledTimes(1);

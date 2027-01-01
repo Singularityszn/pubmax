@@ -201,7 +201,7 @@ describe("table request arrival", () => {
     window.history.replaceState(null, "", `/map?sel=${VENUE_ID}&table=8`);
     await show(venue({ bookingLink: "https://pub.example/book" }));
     const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog?.textContent).toContain("does not take new requests here");
+    expect(dialog?.textContent).toContain("isn't taking requests here");
     expect(dialog?.querySelector("form")).toBeNull();
     const booking = defined(dialog?.querySelector("a") ?? undefined);
     expect(booking.href).toBe("https://pub.example/book");

@@ -15,7 +15,7 @@ export function saveMessageNotificationSetting(body: Record<string, unknown>, si
   const revision = messagePushDepartureRevision();
   if (body.action === "subscribe" || body.action === "restore") return queueMessagePushOperation(async () => {
     if (signal?.aborted || revision !== messagePushDepartureRevision()) throw new Error("Account changed.");
-    if (await currentMessagePushToken(signal) !== body.token) throw new Error("This device needs a new subscription. Try again.");
+    if (await currentMessagePushToken(signal) !== body.token) throw new Error("Couldn't turn on notifications. Try again.");
     if (signal?.aborted || revision !== messagePushDepartureRevision()) throw new Error("Account changed.");
     await writeSetting(body, AbortSignal.timeout(3_000));
   });
@@ -33,10 +33,10 @@ async function writeSetting(body: Record<string, unknown>, signal?: AbortSignal,
   const response = await authedActionFetch("/api/message-notifications", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(binds ? { ...body, sequence } : body), signal,
   }, { requiresIdentity: true });
-  if (!response.ok) { discardBody(response); throw new Error("Could not save message alerts. Try again."); }
+  if (!response.ok) { discardBody(response); throw new Error("Couldn't save that. Try again."); }
   if (binds) {
     const binding = await waitForWebPushWork(response.json(), signal) as { bound?: boolean; sessionId?: string };
-    if ((body.action === "subscribe" && binding.bound !== true) || typeof binding.bound !== "boolean" || (binding.bound && typeof binding.sessionId !== "string")) throw new Error("Could not confirm this device. Try again.");
+    if ((body.action === "subscribe" && binding.bound !== true) || typeof binding.bound !== "boolean" || (binding.bound && typeof binding.sessionId !== "string")) throw new Error("Couldn't set up this device. Try again.");
     const accepted = recordMessagePushBinding(String(body.token), binding.bound ? binding.sessionId! : null, revision, sequence);
     if (accepted && binding.bound && restoration && !restoration.signal.aborted && providerOwnsSession("supabase", restoration.userId)) {
       window.dispatchEvent(new CustomEvent<MessagePushRestored>(MESSAGE_PUSH_RESTORED, { detail: { userId: restoration.userId, token: String(body.token), sessionId: binding.sessionId!, departureRevision: revision } }));

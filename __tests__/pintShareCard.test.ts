@@ -100,7 +100,7 @@ describe("readPintCard", () => {
     expect(await readPintCard(UNPRICED)).toMatchObject({ venue: { name: "The King and Queen" }, priceGbp: null });
   });
 
-  it("draws a UK pub outside the map cities with its town and listed pint", async () => {
+  it("draws a UK pub outside the map cities with its town and pint", async () => {
     const page = [...(await searchPubPages()).values()].find((row) => row.pint && !row.borough)!;
     const card = await readPintCard(page.id);
     expect(card.venue).toEqual({ id: page.id, name: page.name, area: page.town });
@@ -160,7 +160,7 @@ describe("GET /api/pint-card", () => {
     expect(poster.equals(await picture("venue=venue-gone", "198.51.100.73"))).toBe(true);
   });
 
-  it("keeps no card from a failed read, and still draws the listed price when the logs fail", async () => {
+  it("keeps no card from a failed read, and still draws the price when the logs fail", async () => {
     const listed = await picture(`venue=${BOHEMIA}`, "198.51.100.74");
     vi.spyOn(pintDropPrices, "heldPricedDropsByVenue").mockRejectedValueOnce(new Error("Read failed"));
     expect(listed.equals(await picture(`venue=${BOHEMIA}`, "198.51.100.75", "no-store"))).toBe(true);

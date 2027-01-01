@@ -112,7 +112,7 @@ export const OPTIONAL_BILL_LINE = "A photo of the bill is optional.";
  * lib/communityPrice.ts).
  */
 export const RECEIPT_OPTIONAL_LINE =
-  "A photo of the bill is optional. The map can mark your price once we read it.";
+  "A photo of the bill is optional.";
 
 /**
  * What the composer's receipt adds after an UNCHECKED price lands, when the
@@ -123,7 +123,7 @@ export const UNCHECKED_RECEIPT_LINE =
   "Price saved.";
 
 /** The drop landed and its pint price did not reach the pub's record. Shown with a retry. */
-export const PUB_PRICE_NOT_SAVED_LINE = "Your Pint Drop is saved, but we could not add its price to the pub.";
+export const PUB_PRICE_NOT_SAVED_LINE = "Posted, but we couldn't add the price to the pub.";
 
 /**
  * The line the drinker reads after a price with a bill lands. The check runs
@@ -131,7 +131,7 @@ export const PUB_PRICE_NOT_SAVED_LINE = "Your Pint Drop is saved, but we could n
  * happened. Copy may claim the mark and never the colour.
  */
 export const BILL_READING_RECEIPT_LINE =
-  "We're reading your bill. If it shows this price, the map marks it.";
+  "Checking your bill.";
 
 /** What each price form says once the bill is in. */
 export const BILL_READY_LINE = "Bill ready";
@@ -140,4 +140,4 @@ export const BILL_READY_LINE = "Bill ready";
 export const RECEIPT_PHOTO_LABEL = "Receipt";
 
 /** The optional second photo, offered right after the bill. One line, playful. */
-export const PINT_PHOTO_FUN_LINE = "A photo of your pint, if you fancy.";
+export const PINT_PHOTO_FUN_LINE = "Add a photo of your pint.";

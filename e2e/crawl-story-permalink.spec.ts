@@ -9,7 +9,7 @@ test("a signed-out crawl save with a stop price is refused before anything is st
     stops: [{ venueId: "venue-e1srzr", priceGbp: 5.4 }, { venueId: "venue-15i2wst" }],
   } });
   expect(refused.status()).toBe(401);
-  expect(await refused.json()).toEqual({ status: "sign_in_required", error: "Sign in to contribute." });
+  expect(await refused.json()).toEqual({ status: "sign_in_required", error: "Sign in first." });
 });
 
 for (const width of [390, 1440]) {
@@ -26,7 +26,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
     await expect(page.getByText("Shakespeares Head (Soho)", { exact: true })).toBeVisible();
     await expect(page.getByText("Golden Lion (Soho)", { exact: true })).toBeVisible();
-    await expect(page.getByRole("group", { name: "Crawl total", exact: true })).toContainText("Prices unknown");
+    await expect(page.getByRole("group", { name: "Crawl total", exact: true })).toContainText("No prices");
     await expect(page.getByRole("group", { name: "Crawl total", exact: true })).not.toContainText("£0.00");
     expect(await page.locator('meta[property="og:image"]').getAttribute("content")).not.toContain("total=");
     await expect(page.getByRole("link", { name: "Share on WhatsApp", exact: true })).not.toHaveAttribute("href", /a%20round/);

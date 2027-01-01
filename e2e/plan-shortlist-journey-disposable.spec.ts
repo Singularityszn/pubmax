@@ -51,10 +51,10 @@ test("organiser and guest agree on one pub using the same invite link", { tag: "
   host = await seedRealPlanHost(page);
   await completeRealPlanHostOnboarding(page);
   await page.goto("/pubs");
-  await page.getByRole("link", { name: "Shortlist pubs" }).click();
-  await expect(page.getByRole("heading", { name: "Shortlist pubs" })).toBeVisible();
+  await page.getByRole("link", { name: "Pub vote" }).click();
+  await expect(page.getByRole("heading", { name: "Pub vote" })).toBeVisible();
   await page.getByLabel("Meet in").selectOption("piccadilly-soho");
-  await page.getByLabel("Whole outing budget per person").fill("25");
+  await page.getByLabel("Budget each (£)").fill("25");
   const findPubs = page.getByRole("button", { name: "Find pubs" });
   await expect(async () => {
     await findPubs.click();
@@ -64,7 +64,7 @@ test("organiser and guest agree on one pub using the same invite link", { tag: "
   await expect(choices).toHaveCount(6);
   await choices.nth(0).check();
   await choices.nth(1).check();
-  await page.getByRole("button", { name: "Create shortlist" }).click();
+  await page.getByRole("button", { name: "Start vote" }).click();
   const share = page.getByRole("link", { name: "Send on WhatsApp" });
   await expect(share).toBeVisible();
   const evidence = process.env.PW_SHORTLIST_EVIDENCE;
@@ -74,7 +74,7 @@ test("organiser and guest agree on one pub using the same invite link", { tag: "
   expect(inviteUrl).toMatch(/\/invite\/[0-9a-f]{32}$/);
   await expect(page.getByLabel("Invite link")).toHaveValue(inviteUrl);
   await page.getByRole("button", { name: "Copy invite link" }).click();
-  await expect(page.getByRole("status").filter({ hasText: /Invite link copied|Select the invite link to copy it/ })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /Invite link copied|Couldn't copy. Select the link/ })).toBeVisible();
   await page.context().route("https://wa.me/**", (route) => route.abort());
   const popup = page.waitForEvent("popup");
   await share.click();
@@ -101,9 +101,9 @@ test("organiser and guest agree on one pub using the same invite link", { tag: "
     const voteButtons = guest.getByRole("button", { name: /^Vote for / });
     await expect(voteButtons).toHaveCount(2);
     const names = (await voteButtons.allTextContents()).map((label) => label.replace(/^Vote for /, ""));
-    const logPrice = guest.getByRole("link", { name: "Log what you paid" });
+    const logPrice = guest.getByRole("link", { name: "Log a price" });
     await expect(logPrice).toHaveCount(0);
-    await expect(guest.getByText(/Whole outing budget/)).toHaveCount(0);
+    await expect(guest.getByText(/Budget each/)).toHaveCount(0);
     const forbidden = await guest.request.post(`/api${hostPath.replace("/plan/", "/plans/")}/shortlist`, {
       data: { venueId: "not-a-pub", startTime: meeting },
     });
@@ -123,9 +123,9 @@ test("organiser and guest agree on one pub using the same invite link", { tag: "
     if (evidence) await guest.screenshot({ path: join(evidence, `${testInfo.project.name}-vote.png`) });
     await expect(guest.getByText("1 vote", { exact: true })).toHaveCount(1);
 
-    const [selectedVenueId] = await page.getByLabel("Pub to confirm").selectOption({ label: names[1] });
+    const [selectedVenueId] = await page.getByRole("combobox", { name: "Pub", exact: true }).selectOption({ label: names[1] });
     await page.getByLabel("Meet at (London time)").fill(londonDateTimeInputFromIso(meeting)!);
-    await page.getByRole("button", { name: "Confirm pub and time" }).click();
+    await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page.getByText("Pub and time confirmed")).toBeVisible();
     const late = guest.waitForResponse((response) => response.url().endsWith(votePath) && response.request().method() === "POST");
     await first.click();
@@ -134,7 +134,7 @@ test("organiser and guest agree on one pub using the same invite link", { tag: "
     await guest.reload();
     await expect(guest).toHaveURL(inviteUrl);
     await expect(guest.getByText(/London time/)).toBeVisible();
-    await expect(guest.getByRole("link", { name: "Open directions" })).toHaveAttribute("href", /google\.com\/maps/);
+    await expect(guest.getByRole("link", { name: "Directions" })).toHaveAttribute("href", /google\.com\/maps/);
 
     if (evidence) await guest.screenshot({ path: join(evidence, `${testInfo.project.name}-confirmed.png`) });
     const reportUrl = new URL((await logPrice.getAttribute("href"))!, guest.url());
@@ -154,8 +154,8 @@ test("organiser and guest agree on one pub using the same invite link", { tag: "
     if (evidence) writeFileSync(join(evidence, `${testInfo.project.name}-analytics.json`), JSON.stringify({ events, accepted }, null, 2));
 
     page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Make new invite link" }).click();
-    await expect(page.getByText("New invite link ready")).toBeVisible();
+    await page.getByRole("button", { name: "New link" }).click();
+    await expect(page.getByText("New link ready")).toBeVisible();
     await guest.reload();
     await expect(guest.getByRole("heading", { name: /invite link isn.t valid/i })).toBeVisible();
     } finally {

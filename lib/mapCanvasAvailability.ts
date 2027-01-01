@@ -138,7 +138,7 @@ export function mapCanvasSlotState(availability: MapCanvasAvailability): string 
 export function mapCanvasUnavailableHeading(
   reason: MapCanvasUnavailableReason,
 ): string {
-  return reason === "module" ? "Map couldn't load" : "Map didn't finish loading";
+  return reason === "module" ? "Map couldn't load" : "Map didn't load";
 }
 
 /**
@@ -148,8 +148,8 @@ export function mapCanvasUnavailableHeading(
  */
 export function mapCanvasUnavailableLine(reason: MapCanvasUnavailableReason): string {
   return reason === "module"
-    ? "The map's own code never arrived."
-    : "The map is taking longer than it should.";
+    ? "Couldn't load the map."
+    : "The map is slow to load.";
 }
 
 /** The one control on that card. Same word the canvas's own card uses. */

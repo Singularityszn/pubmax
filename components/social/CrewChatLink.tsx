@@ -57,7 +57,7 @@ function CrewChatEditor({
     try {
       await onSave(url);
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : "Could not save the chat link.");
+      setProblem(error instanceof Error ? error.message : "Couldn't save the chat link.");
     } finally {
       setSaving(false);
     }
@@ -87,7 +87,7 @@ function CrewChatEditor({
           void save(url);
         }}>
           <label className="crews__field">
-            <span>Link for crew members</span>
+            <span>Chat link</span>
             <input
               type="url"
               autoComplete="off"

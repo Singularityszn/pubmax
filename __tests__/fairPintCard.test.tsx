@@ -266,7 +266,7 @@ it.each([
     createElement(Flow, { priceReader: fairPence, mobile: true, cityId: "london", bounds: { west: -0.1, east: -0.08, south: 51.52, north: 51.545 }, center: [-0.09, 51.53], venueDataReady, onCommit: () => {}, onRoute: () => {} });
   try {
     await act(async () => mounted.render(flow(false)));
-    expect(host.textContent).toContain("Could not load prices. Try again.");
+    expect(host.textContent).toContain("Couldn't load prices. Try again.");
     if (recovery === "map") {
       blocked = false;
       await act(async () => mounted.render(flow(true)));
@@ -291,12 +291,12 @@ it("keeps the in-view count beside a draw-area failure, names it on the button's
   // The view's own count is a complete answer and stays on the card; the
   // draw read's failure is named where it lands, on the Draw button.
   expect(host.querySelector(".fairPintCount")?.textContent).toBe("2 pubs in this map area list a pint at £5.50 or less.");
-  expect(host.querySelector(".fairPintReason")?.textContent).toContain("Could not load prices in");
+  expect(host.querySelector(".fairPintReason")?.textContent).toContain("Couldn't load prices in");
   // A card with no position still speaks its first answer once it lands.
   expect(spoken()).toContain("2 pubs in this map area list a pint");
   control.drawFails = false;
   await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Retry")!.click());
-  expect(host.querySelector(".fairPintReason")?.textContent ?? "").not.toContain("Could not load prices");
+  expect(host.querySelector(".fairPintReason")?.textContent ?? "").not.toContain("Couldn't load prices");
   await done();
 });
 
@@ -393,7 +393,7 @@ it.each(["pan", "retry"])("keeps loaded prices and draw readiness after %s", asy
       expect(draw().disabled).toBe(true);
       await act(async () => root.render(createElement(Flow, props)));
     } else {
-      expect(host.textContent).toContain("Could not load prices. Try again.");
+      expect(host.textContent).toContain("Couldn't load prices. Try again.");
       expect(draw().disabled).toBe(true);
       const slider = host.querySelector("input")!;
       act(() => { slider.value = "530"; slider.dispatchEvent(new Event("input", { bubbles: true })); });

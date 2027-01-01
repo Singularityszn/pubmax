@@ -299,7 +299,7 @@ describe("unowned auth callback confirmation", () => {
   it("leaves an invalid unowned callback unsigned-in", async () => {
     harness.getUser.mockResolvedValue({ data: { user: null }, error: new Error("invalid") });
     await mount();
-    await vi.waitFor(() => expect(container?.textContent).toContain("Sign-in could not be completed."));
+    await vi.waitFor(() => expect(container?.textContent).toContain("Couldn't sign you in."));
     expect(harness.setSession).not.toHaveBeenCalled();
   });
 
@@ -315,7 +315,7 @@ describe("unowned auth callback confirmation", () => {
       session: { access_token: "access-b", refresh_token: "refresh-b" },
     });
     await mount();
-    await vi.waitFor(() => expect(container?.textContent).toContain("Sign-in could not be completed."));
+    await vi.waitFor(() => expect(container?.textContent).toContain("Couldn't sign you in."));
     expect(container?.textContent).not.toContain("Sign in as a@example.com?");
     expect(harness.setSession).not.toHaveBeenCalled();
   });

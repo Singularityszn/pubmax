@@ -143,7 +143,7 @@ export default function BlockedAccountsCard(): React.JSX.Element | null {
     <section className="accountHubRelationships" aria-labelledby="account-relationships-title">
       <h4 id="account-relationships-title">Blocked and muted</h4>
       {current === null && !error ? <p>Loading your list.</p> : null}
-      {empty ? <p>Nobody muted or blocked.</p> : null}
+      {empty ? <p>No one muted or blocked.</p> : null}
       {current && current.blocked.length > 0 ? (
         <>
           <p>Blocked. You don&rsquo;t see each other&rsquo;s posts on Social.</p>
@@ -152,7 +152,7 @@ export default function BlockedAccountsCard(): React.JSX.Element | null {
       ) : null}
       {current && current.muted.length > 0 ? (
         <>
-          <p>Muted. You won’t see their posts on Social.</p>
+          <p>Muted. You don&rsquo;t see their posts on Social.</p>
           {rows("mute", current.muted)}
         </>
       ) : null}
@@ -163,7 +163,7 @@ export default function BlockedAccountsCard(): React.JSX.Element | null {
             <>
               {" "}
               <Button type="button" variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
-                Load again
+                Try again
               </Button>
             </>
           ) : null}

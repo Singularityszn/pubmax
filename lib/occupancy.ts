@@ -248,7 +248,7 @@ export function occupancyAnswerAfter(
 }
 
 export function occupancyReadingLine(answer: OccupancyNowAnswer): string {
-  if (answer.degraded) return "Could not check how busy it is.";
+  if (answer.degraded) return "Couldn't check how busy it is.";
   if (!answer.now || answer.ageMinutes == null) return "No fresh reading";
   const count = occupancyReportersCaption(answer.reportersLast90);
   const base = `${OCCUPANCY_LEVEL_LABELS[answer.now]} · ${occupancyAgeLabel(answer.ageMinutes)}`;

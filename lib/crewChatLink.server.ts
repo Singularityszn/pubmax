@@ -31,10 +31,10 @@ export async function saveCrewChat(
     const chat = parseCrewChat(data);
     if (chat) return chat;
     if (data && typeof data === "object" && "code" in data) {
-      if (data.code === "not_found") throw new SocialCrewStoreError("NOT_FOUND", 404, "Social Crew not found.");
+      if (data.code === "not_found") throw new SocialCrewStoreError("NOT_FOUND", 404, "Crawl not found.");
       if (data.code === "invalid") throw new SocialCrewStoreError("INVALID", 422, "Chat link is not valid.");
       if (data.code === "conflict") throw new SocialCrewStoreError("CONFLICT", 409, "Chat link changed before this request.");
     }
   }
-  throw new SocialCrewStoreError("UNAVAILABLE", 503, "Crew chat link is unavailable right now.");
+  throw new SocialCrewStoreError("UNAVAILABLE", 503, "The group chat link isn't working right now. Try again.");
 }

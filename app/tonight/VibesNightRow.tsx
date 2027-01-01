@@ -1,7 +1,6 @@
 "use client";
 
 import type { Route } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { Clock, MapPin } from "lucide-react";
 import { useState } from "react";
@@ -15,7 +14,6 @@ import { clearingBell } from "@/lib/notificationBellRead";
 import { closedPubLine } from "@/lib/verifiedClosedPubs";
 import { crewInvitePath, crewPath } from "@/lib/socialCrewsUi";
 import { vibesDay, vibesStartsIn, vibesWhen, type VibesNight } from "@/lib/vibes";
-import VibesPoster from "@/components/plan/VibesPoster";
 import VibesCover, { useVibesVenue } from "./VibesCover";
 
 export function VibesMates({ handles }: { handles: string[] }) {
@@ -24,32 +22,48 @@ export function VibesMates({ handles }: { handles: string[] }) {
   return <div className="vibesMates"><span className="vibesFacepile">{handles.slice(0, 3).map((handle) => <HandleAvatar key={handle} handle={handle} size={20} className="vibesMateAvatar" />)}</span><span>{names} {handles.length === 1 ? "is" : "are"} going</span></div>;
 }
 
-export default function VibesNightRow({ night, now, mates, onChange, featured, past }: { featured: boolean; past: boolean; night: VibesNight; now: number; mates: Set<string>; onChange: () => void }) {
-  const venue = useVibesVenue(featured ? null : night.venueId);
+function nightHref({ id, crewId, invitationId }: VibesNight) {
+  if (!crewId) return `/plan/${id}` as Route;
+  return invitationId ? crewInvitePath(crewId, invitationId) : crewPath(crewId);
+}
+
+function hasInvitation({ status, crewId, invitationId, inviteToken }: VibesNight) {
+  return (status === "invited" || status === "maybe") && Boolean(crewId ? invitationId : inviteToken);
+}
+
+export default function VibesNightRow({ night, now, mates, onChange, completed, lastSuccess, featured, past }: {
+  featured: boolean; past: boolean; night: VibesNight; now: number; mates: Set<string>; onChange: () => number;
+  completed: number; lastSuccess: number;
+}) {
   const closure = past ? null : night.venueClosure ?? crawlMeetingClosure(night.venueId, night.startsAt);
-  const [busy, setBusy] = useState(false);
+  const venueId = closure || night.coverUrl ? null : night.venueId;
+  const venue = useVibesVenue(featured ? null : venueId);
+  const [sending, setSending] = useState(false);
+  const [saved, setSaved] = useState<{ id: string; status: "going" | "declined"; attempt: number } | null>(null);
+  const pending = saved?.id === night.id && saved.attempt > lastSuccess ? saved : null;
+  const busy = sending || (pending?.attempt ?? 0) > completed;
   const [message, setMessage] = useState("");
   // A sampled row (VibesNightsWait) has no night behind it, so it links nowhere.
   const sampled = useIsSample();
-  const href = night.crewId ? night.invitationId ? crewInvitePath(night.crewId, night.invitationId) : crewPath(night.crewId) : `/plan/${night.id}` as Route;
+  const href = nightHref(night);
   const day = vibesDay(night.startsAt, now);
   const startsIn = vibesStartsIn(night.startsAt, now);
-  const canReply = !past && (night.status === "invited" || night.status === "maybe")
-    && Boolean(night.crewId ? night.invitationId : night.inviteToken);
-  const [failedCover, setFailedCover] = useState<string | null>(null);
-  const action = { variant: featured ? "primary" : "inverse", shape: "pill", "data-primary-action": featured ? "" : undefined } as const;
-  const host = night.host || "your crew";
+  const canReply = !past && hasInvitation(night);
+  const action = { variant: "secondary", shape: "pill" } as const;
+  const host = night.host || "your group";
   const byline = {
     hosting: "You’re hosting",
     going: `Going · Hosted by ${host}`,
+    declined: "Can’t go",
     invited: `Invited by ${host}`,
     maybe: `Maybe · Hosted by ${host}`,
-  }[night.status];
-  const openLabel = past ? "View night" : night.status === "hosting" ? "Manage night" : night.crewId ? "Open crew" : "Open plan";
+  }[pending?.status ?? night.status];
+  const openLabel = past ? "View night" : night.status === "hosting" ? "Manage night" : night.crewId ? "Open group" : "Open plan";
   const goingMates = night.mates.filter((name) => mates.has(name.replace(/^@/, "").toLowerCase()));
 
   async function reply(status: "going" | "declined") {
-    setBusy(true);
+    if (busy) return;
+    setSending(true);
     setMessage("");
     try {
       const url = night.crewId && night.invitationId ? `/api/social/crews/${night.crewId}/invitations/${night.invitationId}`
@@ -59,9 +73,9 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
       }, { requiresIdentity: true }));
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) { setMessage(errorMessageFrom(body, "Couldn’t save your reply. Try again.")); return; }
-      onChange();
+      setSaved({ id: night.id, status, attempt: onChange() });
     } catch { setMessage("Couldn’t save your reply. Try again."); }
-    finally { setBusy(false); }
+    finally { setSending(false); }
   }
 
   async function invite() {
@@ -69,7 +83,7 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
     try {
       if (navigator.share) await navigator.share({ title: night.title, url });
       else { await navigator.clipboard.writeText(url); setMessage("Invite copied"); }
-    } catch (error) { if ((error as { name?: string }).name !== "AbortError") setMessage("Couldn’t share the invite. Open the night to try again."); }
+    } catch (error) { if ((error as { name?: string }).name !== "AbortError") setMessage("Couldn’t share the invite. Try again."); }
   }
 
   return (
@@ -77,14 +91,11 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
       {!featured ? <div className="vibesDate"><b>{day.label === "Tonight" ? "Today" : day.label}</b><span>{day.weekday}</span></div> : null}
       <div className="vibesNightRail">
         <article className="vibesNightCard">
-          {!featured ? <VibesCover title={night.title} coverUrl={night.coverUrl} venue={venue} status={night.status} />
-            : night.coverUrl && failedCover !== night.coverUrl
-              ? <Image className="vibesPoster" src={night.coverUrl} alt="" width={720} height={352} unoptimized onError={() => setFailedCover(night.coverUrl)} />
-              : <VibesPoster caption={day.weekday.toUpperCase() || "PUB NIGHT"} going={night.status === "going"} />}
+          <VibesCover title={night.title} venueId={venueId} coverUrl={night.coverUrl} venue={venue} featured={featured} />
           <div className="vibesRowBody">
             <p className="vibesWho">
               {night.host ? <HandleAvatar handle={night.host} size={18} className="vibesHostAvatar" /> : null}
-              <span>{featured ? byline : night.status === "hosting" ? "You" : night.host || "Your crew"}</span>
+              <span aria-live="polite">{byline}</span>
               {startsIn && !past ? <span className="vibesStartsIn">{startsIn}</span> : null}
             </p>
             <h3 className="vibesRowTitle">{sampled ? <span>{night.title}</span> : <Link<string> href={href} prefetch={false}>{night.title}</Link>}</h3>
@@ -94,7 +105,7 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
             <div className="vibesNightActions">
               {canReply ? (
                 <>
-                  <Button {...action} disabled={busy} onClick={() => void reply("going")}>Count me in</Button>
+                  <Button {...action} disabled={busy} onClick={() => void reply("going")}>Going</Button>
                   <Button variant="ghost" disabled={busy} onClick={() => void reply("declined")}>Can&apos;t go</Button>
                 </>
               ) : (

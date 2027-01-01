@@ -122,7 +122,7 @@ export function validateOperatorClaim(
   if (!account) return { ok: false, error: "Sign in to run a pub." };
 
   const venueId = readString(raw.venueId);
-  if (!venueId) return { ok: false, error: "Choose a venue." };
+  if (!venueId) return { ok: false, error: "Choose a pub." };
   if (venueId.length > MAX_OPERATOR_VENUE_ID) {
     return { ok: false, error: "That venue reference is too long." };
   }

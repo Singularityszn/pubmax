@@ -93,7 +93,7 @@ describe("guest comparison conversion events", () => {
 
     state.session = { phase: "signed-in", signedIn: true, signedOut: false, unresolved: false };
     await renderShare();
-    await click("Let my mates choose");
+    await click("Let my friends choose");
     state.session = { phase: "signed-out", signedIn: false, signedOut: true, unresolved: false };
     await renderShare();
 
@@ -103,7 +103,7 @@ describe("guest comparison conversion events", () => {
 
   it("does not count a preview if an unresolved session answers signed in before sign-out", async () => {
     await renderShare();
-    await click("Let my mates choose");
+    await click("Let my friends choose");
 
     state.session = { phase: "signed-in", signedIn: true, signedOut: false, unresolved: false };
     await renderShare();
@@ -132,7 +132,7 @@ describe("guest comparison conversion events", () => {
 
   it("counts a guest vote preview once each time it opens for eligible results", async () => {
     await renderShare();
-    await click("Let my mates choose");
+    await click("Let my friends choose");
     expect(callsFor("plan_shortlist_guest_previewed")).toHaveLength(0);
 
     state.session = { phase: "signed-out", signedIn: false, signedOut: true, unresolved: false };
@@ -140,15 +140,15 @@ describe("guest comparison conversion events", () => {
     await renderShare();
     expect(callsFor("plan_shortlist_guest_previewed")).toHaveLength(1);
 
-    await click("Let my mates choose");
-    await click("Let my mates choose");
+    await click("Let my friends choose");
+    await click("Let my friends choose");
     expect(callsFor("plan_shortlist_guest_previewed")).toHaveLength(2);
   });
 
   it("does not count a guest preview when fewer than two venues have complete totals", async () => {
     state.session = { phase: "signed-out", signedIn: false, signedOut: true, unresolved: false };
     await renderShare([venues[0]!, { ...venues[1]!, totalPence: null }]);
-    await click("Let my mates choose");
+    await click("Let my friends choose");
     expect(callsFor("plan_shortlist_guest_previewed")).toHaveLength(0);
   });
 });

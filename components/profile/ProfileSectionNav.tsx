@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 const SECTIONS = [
-  { id: "timeline", label: "Moments" },
+  { id: "timeline", label: "Prices" },
   { id: "posts", label: "Posts" },
   { id: "passport", label: "Passport" },
   { id: "wanted", label: "Pubs to try" },

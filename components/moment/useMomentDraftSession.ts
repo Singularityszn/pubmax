@@ -20,12 +20,12 @@ import {
 type Current<T> = { current: T };
 
 export const MOMENT_DRAFT_KEPT_LINE = "Your draft stays on this device until you save it.";
-const RESTORED_LINE = "Your unfinished Moment is back.";
-const CLAIM_FAILED_LINE = "Your Moment is still on this device, but we couldn't move it into your account.";
-const CLAIM_WAITING_LINE = "The Moment you started before you signed in is still on this device. Save or clear this one, then bring it back.";
-const CLAIM_OTHER_LINE = "A Moment started before you signed in is still on this device. Bring it back to keep it in this account.";
-const CLAIM_GONE_LINE = "That Moment changed or moved in another tab. Refresh to see the latest one.";
-const HANDOVER_FAILED_LINE = "This device couldn't keep your latest changes, so don't close this page. Save it now, or try again.";
+const RESTORED_LINE = "Your draft is back.";
+const CLAIM_FAILED_LINE = "Couldn’t move your draft into your account. It’s still on this device.";
+const CLAIM_WAITING_LINE = "You have another draft on this device from before you signed in. Save or clear this one, then bring it back.";
+const CLAIM_OTHER_LINE = "A draft from before you signed in is still on this device. Bring it back to keep it in this account.";
+const CLAIM_GONE_LINE = "That draft changed in another tab. Refresh to see the latest.";
+const HANDOVER_FAILED_LINE = "Couldn’t keep your latest changes on this device. Don’t close this page. Save now, or try again.";
 
 export type MomentOwnerSession = {
   ownerKey: string;
@@ -307,7 +307,7 @@ export function useMomentDraftSession({
     const channel = new BroadcastChannel(MOMENT_DRAFT_CHANNEL);
     channel.onmessage = (event: MessageEvent<{ ownerKey?: string; revision?: number }>) => {
       if (event.data.ownerKey === draft.ownerKey && Number(event.data.revision) > draft.revision) {
-        setMessage("This Moment changed in another tab. Refresh to load the latest draft.");
+        setMessage("This draft changed in another tab. Refresh to see the latest.");
       }
     };
     return () => channel.close();

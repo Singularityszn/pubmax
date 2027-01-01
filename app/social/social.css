@@ -14,8 +14,8 @@
   --shared-press-scale: 1;
 }
 
-/* The Feed's heading is for screen readers: the Social tabs above it already
-   name the page. The heading itself is clipped, not just its text, so it keeps
+/* The Feed's heading is for screen readers: the bar under it already names the
+   page. The heading itself is clipped, not just its text, so it keeps
    a box and takes no row in the head. */
 .socialPage .screenTitle:has(> .srOnly),
 .socialPage .srOnly,
@@ -1903,10 +1903,6 @@ span.socialPostAvatar {
   cursor: pointer;
 }
 
-.socialLaneRow > .socialRefresh {
-  margin-inline-start: auto;
-}
-
 @media (max-width: 640px) {
   .socialLaneRow { flex-wrap: wrap; gap: 0; }
   .socialLaneRow .socialLaneNav { gap: 0; }
@@ -2036,7 +2032,7 @@ span.socialPostAvatar {
 }
 
 /* Hidden-name posts (lib/socialHiddenName.ts). The author line says the name
-   is hidden in words, so a reader never mistakes "a PUBMAXXER" for a handle. */
+   is hidden in words, so a reader never mistakes "a visitor" for a handle. */
 .socialPostMeta__hidden {
   display: block;
   color: var(--ink-soft);

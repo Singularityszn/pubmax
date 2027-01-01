@@ -125,7 +125,7 @@ describe("MapExperienceLens", () => {
       priceAuthLoading: false,
       priceFocusRequest: 0,
     });
-    const emptyNote = "No matching regular alcohol-free or soft drink price here yet.";
+    const emptyNote = "No regular alcohol-free or soft drink price here yet.";
     const container = document.createElement("div");
     const root = createRoot(container);
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -145,7 +145,7 @@ describe("MapExperienceLens", () => {
         } else {
           expect(text).not.toContain(emptyNote);
           expect(text).toContain(status === "degraded"
-            ? "We could not read this pub's regular alcohol-free or soft drink prices just now."
+            ? "Couldn't load regular alcohol-free or soft drink prices here."
             : "Loading…");
         }
         await act(async () => sheetRoot.render(createElement(UnverifiedPubSheet, {
@@ -160,22 +160,22 @@ describe("MapExperienceLens", () => {
         if (status === "ready") expect(sheet).toContain(emptyNote);
         else expect(sheet).not.toContain(emptyNote);
         if (status === "degraded") {
-          expect(sheet).toContain("We could not read what has been logged here just now.");
+          expect(sheet).toContain("Couldn’t load prices.");
         }
       }
       // Beer needs both reads. The no-alcohol view does not depend on Pint Drops.
       for (const [priceStatus, dropStatus, expected] of [
         ["ready", "idle", "Loading…"],
         ["loading", "ready", "Loading…"],
-        ["ready", "unavailable", "We could not read this pub's regular beer prices just now."],
-        ["degraded", "ready", "We could not read this pub's regular beer prices just now."],
-        ["ready", "ready", "No matching regular beer price here yet."],
+        ["ready", "unavailable", "Couldn't load regular beer prices here."],
+        ["degraded", "ready", "Couldn't load regular beer prices here."],
+        ["ready", "ready", "No regular beer price here yet."],
       ] as const) {
         await act(async () => root.render(overview(priceStatus, dropStatus, "all")));
         expect(container.querySelector(".venueDrinkPrices")?.textContent).toContain(expected);
         if (priceStatus !== "ready" || dropStatus !== "ready") {
           expect(container.querySelector(".venueDrinkPrices")?.textContent)
-            .not.toContain("No matching regular beer price here yet.");
+            .not.toContain("No regular beer price here yet.");
         }
       }
       await act(async () => root.render(overview("ready", "unavailable")));
@@ -216,13 +216,13 @@ describe("MapExperienceLens", () => {
         expect(sheet).not.toContain("£6.50");
         expect(sheet).not.toContain(category === "coffee" ? "£2.75" : "£3.25");
         await act(async () => root.render(overview("ready", "ready", "all", "pub", [], category)));
-        expect(container.querySelector(".venueDrinkPrices")?.textContent).toContain("No matching regular " + noun + " price here yet.");
+        expect(container.querySelector(".venueDrinkPrices")?.textContent).toContain("No regular " + noun + " price here yet.");
       }
       await act(async () => root.render(overview("ready", "ready", "food", "pub", mixedRows)));
       expect(container.querySelector(".venueDrinkPrices")).toBeNull();
       await act(async () => root.render(overview("ready", "idle", "all", "bar")));
       expect(container.querySelector(".venueDrinkPrices")?.textContent)
-        .toContain("No matching regular beer price here yet.");
+        .toContain("No regular beer price here yet.");
     } finally {
       await act(async () => root.unmount());
       await act(async () => sheetRoot.unmount());

@@ -118,7 +118,7 @@ describe("map drink default in the phone planner", () => {
     await render({ drinkCategory: "gin", drinkBrand: "sipsmith", drinkSubtype: "" });
     await generate();
     expect(requests).toHaveLength(0);
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain("The planner cannot match Sipsmith yet.");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Can't plan by Sipsmith yet.");
   });
 });
 

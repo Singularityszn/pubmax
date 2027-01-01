@@ -61,7 +61,7 @@ describe("price contribution pub picker", () => {
         onResetFilters: vi.fn(), onLocation: locate,
       })));
       await act(async () => [...host.querySelectorAll("button")].find((item) => item.textContent === "Near me")!.click());
-      expect(host.textContent).toContain("Search for your pub instead");
+      expect(host.textContent).toContain("Search for the pub.");
       expect(locate).not.toHaveBeenCalled();
       await act(async () => [...host.querySelectorAll("button")].find((item) => item.textContent === "Search pubs")!.click());
       expect(search).toHaveBeenCalledOnce();

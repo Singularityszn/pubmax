@@ -108,7 +108,7 @@ export async function POST(request: Request): Promise<Response> {
   if (isCrossSiteRequest(request)) {
     return publicApiError("Cross-site requests are not accepted.", "FORBIDDEN", 403);
   }
-  if (await limited(request, "admission", 120, 60_000)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await limited(request, "admission", 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
 
   let body: Record<string, unknown>;
   try {
@@ -130,7 +130,7 @@ export async function DELETE(request: Request): Promise<Response> {
     return publicApiError("Cross-site requests are not accepted.", "FORBIDDEN", 403);
   }
   if (await limited(request, "clear", PERSIST_LIMIT, LIMIT_WINDOW_MS)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -146,13 +146,13 @@ async function persist(
   const refusal = await limited(request, "persist", PERSIST_LIMIT, LIMIT_WINDOW_MS);
   if (refusal) {
     // The page stops its retries on this window (lib/authSessionResumeClient.ts).
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
       details: refusal === true ? { window: "hour" } : undefined,
     });
   }
   if (!supabaseAuthConfig()) {
-    return publicApiError("Sign-in is not configured.", "UNAVAILABLE", 503);
+    return publicApiError("Sign-in isn't working right now.", "UNAVAILABLE", 503);
   }
   const refreshToken = body.refreshToken;
   if (!isPlausibleRefreshToken(refreshToken)) {
@@ -196,7 +196,7 @@ async function persist(
 
 async function redeem(request: Request): Promise<Response> {
   if (await limited(request, "redeem", REDEEM_LIMIT, LIMIT_WINDOW_MS)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -325,7 +325,7 @@ async function resume(
   }
   const config = supabaseAuthConfig();
   if (!config) {
-    return publicApiError("Sign-in is not configured.", "UNAVAILABLE", 503);
+    return publicApiError("Sign-in isn't working right now.", "UNAVAILABLE", 503);
   }
   const payload = cookiePayload(request);
   if (!payload?.email) {

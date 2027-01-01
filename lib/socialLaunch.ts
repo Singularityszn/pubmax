@@ -39,7 +39,7 @@ export function socialBoundaryCopy(
   const surface = socialSurfaceName(friendsLaunchEnabled);
   switch (state) {
     case "preview":
-      return `${surface} is invite-only for now. It opens more widely soon.`;
+      return `${surface} is invite-only for now.`;
     case "sign_in_required":
       return `Sign in to use ${surface}.`;
     case "onboarding_required":
@@ -47,7 +47,7 @@ export function socialBoundaryCopy(
     case "suspended":
       return `${surface} access is suspended.`;
     case "unavailable":
-      return `${surface} is unavailable right now.`;
+      return `${surface} isn't working right now. Try again.`;
   }
 }
 
@@ -63,7 +63,7 @@ export function socialBoundaryCopy(
  * 320x568 and 32px type a lede pushes that primary off the first screen.
  */
 export const SOCIAL_SIGNED_OUT_VALUE_LINE =
-  "Nights your lot post land here, in the order they went up, with crews for a regular round.";
+  "See posts and plans from your friends, and start a group.";
 
 /** Body dataset written by root layout (`data-social-friends-launch`). */
 export function readSocialFriendsLaunchFromDocument(): boolean {

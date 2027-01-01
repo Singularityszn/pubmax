@@ -79,7 +79,7 @@ describe("the add-account door", () => {
     authState.current = SIGNED_IN;
     const html = markup({ from: "/today" });
 
-    expect(html).toContain("Your pubs");
+    expect(html).toContain("Your account");
     expect(html).not.toContain("Add another account");
     expect(html).not.toContain("authMagicLink");
   });
@@ -89,7 +89,7 @@ describe("the add-account door", () => {
 
     // The flag says "I already have a session". Without one there is nothing to
     // add to, so the page is exactly the door it always was.
-    expect(html).toContain("Sign in or create your account");
+    expect(html).toContain("Sign in or create an account");
     expect(html).not.toContain("Welcome back");
     expect(html).not.toContain("Add another account");
     expect(html).toContain("authMagicLink");

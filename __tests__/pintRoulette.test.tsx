@@ -133,7 +133,7 @@ describe("the map's wheel", () => {
       cheapestPrice: price, priceSource: "Pint Prices", priceObservedAt: "2026-10-02", ...extra,
     }));
 
-  it("spins a pin's listed pint and never a pin that only carries a modelled estimate", () => {
+  it("spins a pin's pint and never a pin that only carries a modelled estimate", () => {
     const estimated = mapPin("estimated", null, {
       estimate: { priceGbp: 4.1, basis: "regional_baseline:westminster", sampleSize: 40, computedAt: "2026-10-02T12:00:00.000Z" },
     });

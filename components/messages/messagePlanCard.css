@@ -1,6 +1,6 @@
 /* A plan in a chat, for a member of it: the night, its stops in order with the
-   prices the plan holds, who is in, and one door to the plan. Ink in light, a
-   raised card at night, the same pair as Tonight's Your plan card. */
+   prices the plan holds, who is in, and one door to the plan. A raised card
+   in both themes (app/theme.css owns the light one). */
 .messagePlanShare {
   display: grid;
   gap: var(--space-2);

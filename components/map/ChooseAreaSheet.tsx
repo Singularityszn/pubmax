@@ -102,7 +102,7 @@ export default function ChooseAreaSheet({
         <SheetStepProgress steps={OPENING_STEPS} label="Opening progress" variant="map" />
       ) : null}
       {spots ? <MapSpotChoices cityId={cityId} {...spots} /> : null}
-      {destination ? <button type="button" className="chooseAreaRow" onClick={() => clearMapChosenArea()}>Clear destination</button> : null}
+      {destination ? <button type="button" className="chooseAreaRow" onClick={() => clearMapChosenArea()}>Clear place</button> : null}
       <SavedMapChoices cityId={cityId} drinkLane={drinkLane} noAlcoholView={noAlcoholView} onShowDrink={onShowDrink} onPick={onPick} />
       <div className="chooseAreaSearch">
         <label htmlFor="choose-area-search">Search areas</label>
@@ -118,7 +118,7 @@ export default function ChooseAreaSheet({
       {query.trim() && filtered.length === 0 ? (
         <div className="chooseAreaNote" role="status">
           <p>{isMapPostcodeDistrict(query) || pubPostalCode(query)
-            ? "Try an area name here, or a full postcode or Eircode in map search."
+            ? "Try an area name. For a postcode or Eircode, use map search."
             : "No match. Try a nearby area."}</p>
           <button type="button" className="chooseAreaRow" onClick={() => setQuery("")}>Show all areas</button>
         </div>

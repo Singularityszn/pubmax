@@ -74,7 +74,7 @@ function CommentForm({ postId, parentId, onSent }: {
       request.current = null;
       setDraft("");
     } catch {
-      setNotice("That didn't send. Try again.");
+      setNotice("Couldn't send that. Try again.");
     } finally {
       inFlight.current = false;
       setSending(false);
@@ -117,7 +117,7 @@ function CommentItem({ postId, comment, canReply, writable, onRemove }: {
       discardBody(await writeCommentAction({ action: "remove_comment", id: comment.id }));
       onRemove(comment.id);
     } catch {
-      setNotice("That comment could not be deleted. Try again.");
+      setNotice("Couldn't delete that comment. Try again.");
       setPending(false);
     }
   }
@@ -129,7 +129,7 @@ function CommentItem({ postId, comment, canReply, writable, onRemove }: {
       discardBody(await writeCommentAction({ action: "report", kind: "comment", id: comment.id, reason }));
       setNotice("Comment reported.");
     } catch {
-      setNotice("That report did not send. Try again.");
+      setNotice("Couldn't send that report. Try again.");
     } finally {
       setPending(false);
     }
@@ -225,7 +225,7 @@ function CommentThread({ postId, parentId, writable, lead }: { postId: string; p
       {!page && !error ? <p role="status">{parentId ? "Loading replies…" : "Loading comments…"}</p> : null}
       {error ? (
         <div role="alert">
-          <p>{parentId ? "Replies could not load." : "Comments could not load."}</p>
+          <p>{parentId ? "Couldn't load replies." : "Couldn't load comments."}</p>
           <button type="button" onClick={() => {
             if (page) void loadMore();
             else { setError(false); setAttempt((value) => value + 1); }

@@ -67,22 +67,22 @@ export function foundingMemberMark(value: unknown): string | null {
 export function foundingMemberMarkDetail(value: unknown): string | null {
   const number = parseFoundingMemberNumber(value);
   if (number === null) return null;
-  return `One of the first ${FOUNDING_MEMBER_CAP} handles on PUBMAXX. Number ${number}. It unlocks nothing.`;
+  return `One of the first ${FOUNDING_MEMBER_CAP} handles on PUBMAXX. Number ${number}. No perks.`;
 }
 
 /** The wall's heading and its one honest line. */
-export const FOUNDERS_WALL_TITLE = "The first hundred";
+export const FOUNDERS_WALL_TITLE = "Founding members";
 
 export const FOUNDERS_WALL_LEDE =
-  "The first hundred people to claim a handle here, listed by number. There are no perks and nothing is gated behind it.";
+  "The first hundred people here, by number. There are no perks.";
 
 /** What the wall says before anybody has claimed a handle. */
 export const FOUNDERS_WALL_EMPTY =
-  "Nobody has claimed a handle yet. The first hundred who do get a number.";
+  "No founding members yet.";
 
 /** What the wall says when the read failed. Never worded as an empty city. */
 export const FOUNDERS_WALL_UNAVAILABLE =
-  "Couldn't load the founders list just now. Give it a moment and try again.";
+  "Couldn't load founding members. Try again.";
 
 /**
  * The wall's address, and the one label a surface may give it.

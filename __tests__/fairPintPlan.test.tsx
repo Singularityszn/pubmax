@@ -156,7 +156,7 @@ it("recovers a failed planner download through local Retry", async () => {
       [...host.querySelectorAll("button")].find((node) => node.textContent?.startsWith("Plan a night in"))!.click();
       await vi.dynamicImportSettled();
     });
-    expect(host.querySelector('[role="alert"]')?.textContent).toBe("Could not load your night. Try again.");
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe("Couldn't load your night. Try again.");
     expect(host.querySelector<HTMLInputElement>("input[type=range]")).toBe(slider);
     expect(slider.value).toBe("700");
     expect(host.querySelector('[aria-label="Close"]')).not.toBeNull();

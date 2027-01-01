@@ -39,9 +39,9 @@ const POST_CAPTION_MAX = 2000;
 const AUDIENCES: Record<Audience, { label: string; line: string }> = {
   friends: { label: "Friends only", line: "Only people you follow who follow you back can see this." },
   private: { label: "Only me", line: "Only you can see this." },
-  public: { label: "Everyone on Social", line: "Anyone on Social can see your words and photo. Only mutual friends can see the pub you tag." },
+  public: { label: "Everyone on Social", line: "Anyone on Social can see your words and photo. Only friends can see the pub you tag." },
 };
-const STORY_LINE = "People who follow you and people in your crews can see this for 24 hours. If your account is private, only friends can.";
+const STORY_LINE = "Your followers and people in your groups can see this for 24 hours. If your account is private, only friends can.";
 
 export function newShareDraft(title: string, photo: AlbumPhoto | undefined): ShareDraft {
   return {
@@ -58,7 +58,7 @@ export function newShareDraft(title: string, photo: AlbumPhoto | undefined): Sha
 
 async function photoFile(photo: AlbumPhoto, signal: AbortSignal): Promise<File> {
   const response = await fetch(photo.url!, { signal }).catch(() => null);
-  if (!response?.ok) throw new Error("That photo could not be opened. Go back and open the photos again.");
+  if (!response?.ok) throw new Error("Couldn’t open that photo. Go back and try again.");
   const blob = await response.blob();
   return new File([blob], "night.jpg", { type: blob.type });
 }
@@ -91,7 +91,7 @@ async function send(draft: ShareDraft, photo: AlbumPhoto, signal: AbortSignal): 
     { method: "POST", body: form, signal, ...(story ? {} : { headers: { "Idempotency-Key": draft.requestKey } }) },
     { requiresIdentity: true },
   );
-  if (!response.ok) throw new Error(errorMessageFrom(body, "That did not go up. Your words are still here."));
+  if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn’t post that. Your words are still here."));
 }
 
 export default function ShareNight({ photos, places, mates, draft, onDraft, onBusy, onDone }: {
@@ -139,7 +139,7 @@ export default function ShareNight({ photos, places, mates, draft, onDraft, onBu
       await send(draft, photo, controller.signal);
       if (!controller.signal.aborted) setSent(true);
     } catch (cause) {
-      if (!controller.signal.aborted) setError(failureLine(cause, "No answer came back. Your words are still here. Try again."));
+      if (!controller.signal.aborted) setError(failureLine(cause, "Couldn’t post that. Your words are still here. Try again."));
     } finally {
       inFlight.current = null;
       if (!controller.signal.aborted) {
@@ -153,10 +153,10 @@ export default function ShareNight({ photos, places, mates, draft, onDraft, onBu
     return (
       <div className="shareNight shareNight--sent" role="status">
         <AlbumImage photo={photo} className="shareNight__photo" sizes="560px" />
-        <h3>{story ? "Your story is up." : "You shared a night."}</h3>
+        <h3>{story ? "Story posted." : "Posted."}</h3>
         <p>{story ? STORY_LINE : AUDIENCES[draft.audience].line}</p>
         <Button asChild size="large"><Link href="/social" prefetch={false}>See it on Social</Link></Button>
-        <Button variant="secondary" type="button" onClick={onDone}>Back to the photos</Button>
+        <Button variant="secondary" type="button" onClick={onDone}>Back to photos</Button>
       </div>
     );
   }
@@ -184,8 +184,8 @@ export default function ShareNight({ photos, places, mates, draft, onDraft, onBu
           </ul>
         ) : null}
         <label className="shareNight__field">
-          <span>Caption{tooLong ? <small role="alert">{draft.caption.length - captionMax} letters too long for a {story ? "story" : "post"}</small> : null}</span>
-          <textarea rows={2} value={draft.caption} aria-invalid={tooLong || undefined} placeholder="How was the night?" onChange={(event) => update({ caption: event.currentTarget.value })} />
+          <span>Caption{tooLong ? <small role="alert">{draft.caption.length - captionMax} characters too long for a {story ? "story" : "post"}</small> : null}</span>
+          <textarea rows={2} value={draft.caption} aria-invalid={tooLong || undefined} placeholder="Write a caption" onChange={(event) => update({ caption: event.currentTarget.value })} />
         </label>
         {places.length ? null : (
           <OptionalVenueField venueId={draft.venueId} venueName={draft.venueName} disabled={busy}
@@ -202,11 +202,11 @@ export default function ShareNight({ photos, places, mates, draft, onDraft, onBu
           <>
             <label className="shareNight__field">
               <span>Describe the photo</span>
-              <input required maxLength={300} value={draft.altText} placeholder="For someone who cannot see it" onChange={(event) => update({ altText: event.currentTarget.value })} />
+              <input required maxLength={300} value={draft.altText} placeholder="For people who can’t see it" onChange={(event) => update({ altText: event.currentTarget.value })} />
             </label>
             {mates.length ? (
-              <div className="shareNight__row" role="group" aria-label="Tag mates">
-                <strong>Tag mates</strong>
+              <div className="shareNight__row" role="group" aria-label="Tag friends">
+                <strong>Tag friends</strong>
                 <span>
                   {mates.map((name) => {
                     const on = draft.tags.includes(name);

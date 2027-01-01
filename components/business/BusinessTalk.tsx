@@ -12,7 +12,7 @@ export function AskForCall() {
 export default function BusinessTalk() {
   return (
     <aside className="businessTalk" aria-label="Talk to us">
-      <p>Stuck, or want a hand? Email {CONTACT_EMAIL} and we’ll ring you.</p>
+      <p>Need help? Email {CONTACT_EMAIL} and we’ll ring you.</p>
       <AskForCall />
     </aside>
   );

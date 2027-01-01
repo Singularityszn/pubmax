@@ -59,7 +59,7 @@ function mergeItems(
 function stateLabel(item: OutboxItem): string {
   if (item.moderationState === "needs_review") return "Unpublished";
   if (item.moderationState === "pending") return "Unpublished";
-  if (!isPost(item)) return "Moderation approved";
+  if (!isPost(item)) return "Approved";
   return {
     private: "Private",
     friends: "Friends",
@@ -117,8 +117,8 @@ export default function SocialOutbox({
     } catch {
       if (signal?.aborted) return;
       setError(cursor
-        ? "Older posts are unavailable right now."
-        : "Posts are unavailable right now.");
+        ? "Couldn't load older posts. Try again."
+        : "Couldn't load your posts. Try again.");
     } finally {
       if (!signal?.aborted) {
         if (cursor) setLoadingMore(false);
@@ -181,7 +181,7 @@ export default function SocialOutbox({
                     <SocialPostEditor
                       post={item}
                       draftScope={draftScope}
-                      triggerLabel={item.visibility === "private" ? "Edit private post" : "Edit"}
+                      triggerLabel="Edit"
                       onSaved={(updated) => {
                         if (updated) {
                           setItems((current) => mergeItems(current, [updated], "save"));
