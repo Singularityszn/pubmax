@@ -51,7 +51,9 @@ function deadInviteLine(status: number, body: unknown): string | undefined {
   return body && typeof body === "object" ? DEAD_INVITE_LINES.get((body as { code?: unknown }).code) : undefined;
 }
 
-function joinNotice(closed: boolean, invite: string | null, refused: string) {
+function joinNotice(closed: boolean, cancelled: boolean, invite: string | null, refused: string) {
+  if (cancelled && invite) return { text: "This invite link doesn't work." };
+  if (closed && invite) return { text: "This night is over, so replies are closed." };
   if (closed) return { text: "Only people on the plan can see this list." };
   if (planInviteIsMalformed(invite)) return { text: "This invite link doesn't work.", alert: true };
   if (invite) return null;
@@ -109,7 +111,7 @@ type PresenceRequestScope = {
 // §4.10: the server passes only the host display name, never the crew list. The
 // full crew (names + presence + size) is fetched on mount from the
 // capability-gated /api/plans/[id] and only ever arrives for a valid member.
-export default function PlanCrew({ planId, hostName, closed = false }: { planId: string; hostName: string; closed?: boolean }) {
+export default function PlanCrew({ planId, hostName, closed = false, cancelled = false }: { planId: string; hostName: string; closed?: boolean; cancelled?: boolean }) {
   const { user, handle, identityResolved, identityUnavailable, accountRevision } = useAuth();
   const userId = user?.id ?? null;
   const accountIdRef = useRef(userId);
@@ -137,7 +139,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
   const [sessionAttempt, setSessionAttempt] = useState(0);
   const [deadInvite, setDeadInvite] = useState("");
   const hashInviteToken = usePlanInviteToken(planId, userId);
-  const notice = joinNotice(closed, hashInviteToken, deadInvite);
+  const notice = joinNotice(closed, cancelled, hashInviteToken, deadInvite);
   const tokenEvent = planCapabilityEvent(planId);
   const crewReads = useRef({ issued: 0, settled: 0 });
   const discardCrewReads = useCallback(() => {
