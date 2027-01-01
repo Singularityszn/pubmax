@@ -335,7 +335,6 @@ function PalChatBody({ owner }: { owner: string }) {
     return () => { active = false; };
   }, []);
   const [threadReady, setThreadReady] = useState(false);
-  const inputReady = threadReady && hasDraft !== null;
   const [pending, setPending] = useState(false);
   // The answer text so far while the Pal is still writing it, "" until it starts.
   const [streamText, setStreamText] = useState("");
@@ -353,7 +352,7 @@ function PalChatBody({ owner }: { owner: string }) {
     readSoftKeyboardOpen,
     serverSoftKeyboardOpen,
   );
-  const canSend = inputReady && !pending && Boolean(query.trim());
+  const canSend = threadReady && !pending && Boolean(query.trim());
   const openingReadRef = useRef(0);
   const sessionRef = useRef<ReturnType<typeof createPalChatSession> | null>(null);
   const sessionControllerRef = useRef<AbortController | null>(null);
@@ -386,7 +385,7 @@ function PalChatBody({ owner }: { owner: string }) {
   }, []);
 
   useEffect(() => {
-    if (!owner || entries.length || sessionRef.current) return;
+    if (hasDraft === null || !owner || entries.length || sessionRef.current) return;
     const request = ++openingReadRef.current;
     let active = true;
     let restoreTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -400,7 +399,7 @@ function PalChatBody({ owner }: { owner: string }) {
         ]);
         if (!active || request !== openingReadRef.current) return;
         setThreadReady(true);
-        if (saved?.entries.length) {
+        if (saved?.entries.length && !(hasDraft && isPalOpening(saved.entries, false))) {
           sessionRef.current = createSession(saved);
           conversationRef.current = { id: saved.conversationId, at: saved.conversationAt };
           counterRef.current = saved.entries.length;
@@ -420,7 +419,7 @@ function PalChatBody({ owner }: { owner: string }) {
       } finally {
         clearTimeout(restoreTimeout);
       }
-      if (owner === "anonymous" || (!identityResolved && !identityUnavailable)) return;
+      if (hasDraft || owner === "anonymous" || (!identityResolved && !identityUnavailable)) return;
       let answer = palOpeningMessage("", { memories: null, taste: null });
       let conversationId = "";
       try {
@@ -440,7 +439,7 @@ function PalChatBody({ owner }: { owner: string }) {
       setEntries([{ kind: "answer", id: nextId(), answer: { status: "empty", message: answer, cards: [] }, locality: null, proposals: [], recall: null }]);
     })();
     return () => { active = false; clearTimeout(restoreTimeout); };
-  }, [owner, identityResolved, identityUnavailable, entries.length, createSession, nextId]);
+  }, [owner, identityResolved, identityUnavailable, entries.length, createSession, nextId, hasDraft]);
 
   useEffect(() => {
     let alive = true;
@@ -475,7 +474,9 @@ function PalChatBody({ owner }: { owner: string }) {
     [knownVenueIds, router],
   );
 
-  const opening = isPalOpening(entries, pending);
+  const atStart = isPalOpening(entries, pending);
+  const reviewing = atStart && hasDraft === true;
+  const opening = atStart && hasDraft === false && threadReady;
 
   // Keep the newest turn in view as the transcript grows. The transcript ends
   // where its content ends (palChat.css), so the PAGE is the scroller and the
@@ -487,7 +488,7 @@ function PalChatBody({ owner }: { owner: string }) {
       revisedRef.current = false;
       return;
     }
-    if (opening || document.activeElement?.matches(".palChatMap")) return;
+    if (atStart || document.activeElement?.matches(".palChatMap")) return;
     const last = entries.at(-1);
     if (!pending && last?.kind === "answer" && (last.answer.cards.length > 0 || last.proposals.some(isPalDraft)) && newestAnswerRef.current?.scrollIntoView) {
       newestAnswerRef.current.scrollIntoView({ block: "start" });
@@ -496,7 +497,7 @@ function PalChatBody({ owner }: { owner: string }) {
     const page = document.documentElement;
     if (page.scrollHeight <= window.innerHeight) return;
     window.scrollTo({ top: page.scrollHeight });
-  }, [opening, entries, pending, streamText, keyboardInset]);
+  }, [atStart, entries, pending, streamText, keyboardInset]);
 
   // "Show me the map", or "next stop" while a planned night is on, is the
   // person asking to GO to the map, so it goes there (the same decision the
@@ -607,6 +608,7 @@ function PalChatBody({ owner }: { owner: string }) {
       // recalls the question it is answering.
       const recall = palRecall(priorAsksRef.current, text);
       priorAsksRef.current = [...priorAsksRef.current, text].slice(-12);
+      if (!options.preserveDraft) setHasDraft(false);
       setEntries((prev) => [...prev, { kind: "user", id: nextId(), text }]);
       setPending(true);
       trackEvent("concierge_ask");
@@ -881,22 +883,18 @@ function PalChatBody({ owner }: { owner: string }) {
   return (
     <>
       <SiteNav />
-      {/* The launch head (docs/design/LAUNCH_SCREENS.md): kicker and heading.
-          This is a form screen, so its ONE painted control is the composer's
-          own submit beside the field (captain's ruling, 7 Sep 2026); a head
-          Send above the transcript was a second door for one action. */}
       <Screen
         as="main"
         id="main"
         className="palChat"
         title="Ask Pub Pal"
         titleId="pal-chat-title"
-        secondary={<Link prefetch={false} href="/pal">Pub Pal settings</Link>}
+        secondary={reviewing ? undefined : <Link prefetch={false} href="/pal">Pub Pal settings</Link>}
       >
 
-      <PalChatCompanion owner={owner} state={pending ? streamText ? "speaking" : "thinking" : "idle"} />
+      {hasDraft !== null && !reviewing && <PalChatCompanion owner={owner} state={pending ? streamText ? "speaking" : "thinking" : "idle"} />}
 
-      {!opening ? <button type="button" className="palChatReset" disabled={pending} onClick={() => {
+      {!atStart ? <button type="button" className="palChatReset" disabled={pending} onClick={() => {
         openingReadRef.current += 1;
         if (owner) clearPalChatThread(owner);
         mapAskRef.current += 1;
@@ -911,11 +909,11 @@ function PalChatBody({ owner }: { owner: string }) {
         counterRef.current = 0;
         setEntries([]);
         setThreadReady(true);
-        setQuery("");
+        if (!hasDraft) setQuery("");
         document.getElementById(inputId)?.focus();
       }}>New chat</button> : null}
 
-      <div className="palChatScroll" ref={scrollRef}>
+      <div className="palChatScroll" ref={scrollRef} hidden={reviewing}>
         <div className="palChatTranscript" aria-live="polite">
           {opening && !entries.length ? (
             <div className="palChatRow palChatRow--pal">
@@ -940,7 +938,7 @@ function PalChatBody({ owner }: { owner: string }) {
                     <Button
                       type="button"
                       variant="ghost"
-                      disabled={!inputReady || pending}
+                      disabled={!threadReady || pending}
                       aria-label={`Ask again: ${entry.retryQuery}`}
                       onClick={() => { if (entry.retryQuery) void ask(entry.retryQuery, { preserveDraft: true }); }}
                     >
@@ -1081,7 +1079,7 @@ function PalChatBody({ owner }: { owner: string }) {
             {VIBE_CHIPS.map((chip) => (
               <VibeChipButton
                 key={chip.id}
-                disabled={!inputReady || pending}
+                disabled={!threadReady || pending}
                 onClick={() => {
                   trackEvent("tonight_vibe_select", { vibe: chip.id });
                   void ask(chip.ask);
@@ -1157,20 +1155,29 @@ function PalChatBody({ owner }: { owner: string }) {
       <form
         className="palChatComposer"
         onSubmit={onSubmit}
+        data-review={reviewing ? "" : undefined}
         data-keyboard-open={keyboardOpen ? "" : undefined}
         style={{ "--keyboard-inset": `${keyboardInset}px` } as React.CSSProperties}
       >
         <label className="palChatSr" htmlFor={inputId}>
-          {PLAN_FIELD_LABEL}
+          {hasDraft ? "Your question" : PLAN_FIELD_LABEL}
         </label>
         <PalChatInput
           id={inputId}
           value={query}
-          disabled={!inputReady}
+          multiline={!!hasDraft}
+          disabled={!threadReady}
           canSend={canSend}
           onChange={setQuery}
         />
-        <button
+        {reviewing ? <>
+          <Button type="submit" shape="pill" disabled={!canSend} data-primary-action="">Ask</Button>
+          <Button type="button" variant="ghost" onClick={() => {
+            document.getElementById(inputId)?.focus();
+            setHasDraft(false);
+            setQuery("");
+          }}>Clear</Button>
+        </> : <button
           type="submit"
           className="palChatSend pressable"
           data-primary-action=""
@@ -1178,7 +1185,7 @@ function PalChatBody({ owner }: { owner: string }) {
           aria-label="Ask"
         >
           <ArrowUp size={20} aria-hidden="true" />
-        </button>
+        </button>}
       </form>
       </Screen>
     </>

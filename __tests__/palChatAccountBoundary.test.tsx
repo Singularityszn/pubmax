@@ -335,13 +335,17 @@ it("keeps a shared question unsent and does not replay it when the account chang
   window.history.replaceState({}, "", `/pal/chat?ask=another#draft=${encodeURIComponent(question)}`);
   try {
     await act(async () => { root.unmount(); root = createRoot(container); });
+    vi.mocked(fetch).mockClear();
     await renderAccount("account-a");
     const field = container.querySelector<HTMLTextAreaElement>(".palChatInput")!;
     expect(field.value).toBe(question);
     expect(field.disabled).toBe(false);
+    expect(container.querySelector(".palChatBubble, .palChatExamples, .palGlance")).toBeNull();
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url) === "/api/pub-pal/chat")).toBe(false);
     expect(window.location.href).not.toMatch(/draft=|ask=/);
     await renderAccount("account-b");
     expect(container.querySelector<HTMLInputElement>(".palChatInput")!.value).toBe("");
+    expect(container.querySelector(".palChatExamples")).not.toBeNull();
     expect(posts).toEqual([]);
   } finally {
     window.history.replaceState({}, "", "/pal/chat");
@@ -381,13 +385,17 @@ it.each([
   expect(destination.pathname).toBe("/pal/chat");
   expect(destination.searchParams.get("draft")).toBe(draft);
   expect(destination.searchParams.get("ask")).toBeNull();
-  const starter = container.querySelector<HTMLButtonElement>(".palNightChoice")!;
-  await act(async () => { starter.click(); });
-  const chosen = new URL(new URL(link.href).searchParams.get("from")!, login.origin);
-  expect(chosen.searchParams.get("draft")).toBe([draft && `${draft}.`, "Plan three pubs with short walks."].filter(Boolean).join(" "));
-  expect(chosen.searchParams.has("ask")).toBe(false);
-  await act(async () => { starter.click(); });
-  expect(starter.getAttribute("aria-pressed")).toBe("false");
+  const starter = container.querySelector<HTMLButtonElement>(".palNightChoice");
+  if (path.includes("#draft=")) {
+    expect(starter).toBeNull();
+  } else {
+    await act(async () => { starter!.click(); });
+    const chosen = new URL(new URL(link.href).searchParams.get("from")!, login.origin);
+    expect(chosen.searchParams.get("draft")).toBe([draft && `${draft}.`, "Plan three pubs with short walks."].filter(Boolean).join(" "));
+    expect(chosen.searchParams.has("ask")).toBe(false);
+    await act(async () => { starter!.click(); });
+    expect(starter!.getAttribute("aria-pressed")).toBe("false");
+  }
   expect(posts).toEqual([]);
   window.history.replaceState({}, "", "/pal/chat");
 });

@@ -16,15 +16,6 @@ import PalPortrait from "./PalPortrait";
 import { PubPalMascot } from "./PubPalMascot";
 import "./palSignInGate.css";
 
-/**
- * A linked ask also comes back as an unsent draft after sign-in.
- */
-function startedQuestion(): string {
-  const url = new URL(window.location.href);
-  const started = linkedPalDraft(url) ?? url.searchParams.get("ask")?.trim() ?? "";
-  return started.length <= PAL_ASK_LIMIT ? started : "";
-}
-
 const noSubscription = () => () => {};
 
 /**
@@ -34,18 +25,22 @@ const noSubscription = () => () => {};
  */
 export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void }) {
   const router = useRouter();
-  const started = useSyncExternalStore(noSubscription, startedQuestion, () => "");
+  const address = useSyncExternalStore(noSubscription, () => window.location.href, () => null);
+  const url = address ? new URL(address) : null;
+  const linked = url && linkedPalDraft(url);
+  const started = linked?.text ?? url?.searchParams.get("ask")?.trim() ?? "";
   const chosen = useSyncExternalStore(noSubscription, () => readFirstRunCompanion(), () => null);
   const phone = usePhoneLayout();
   const [typed, setTyped] = useState<string | null>(null);
-  const ask = typed ?? started;
+  const ask = typed ?? (started.length <= PAL_ASK_LIMIT ? started : "");
   const draft = ask.trim();
   const returnTo = draft ? `/pal/chat?${new URLSearchParams({ draft })}` : "/pal/chat";
   const signInHref = `/login?mode=signin&from=${encodeURIComponent(returnTo)}` as Route;
   // Back from sign-in finds the words still in the box.
   const keepDraft = () => {
     if (!draft) return;
-    window.history.replaceState(null, "", `${window.location.pathname}?${new URLSearchParams({ draft })}`);
+    const separator = linked?.shared ? "#" : "?";
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${separator}${new URLSearchParams({ draft })}`);
   };
   const species = chosen ?? DEFAULT_PAL_DRAFT.appearance.species;
   return (
@@ -56,21 +51,21 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
       className="palSignInGate"
       title="Pub Pal"
       titleId="pal-sign-in-title"
-      lede="Sign in to plan with Pub Pal."
+      lede={linked?.shared ? undefined : "Sign in to plan with Pub Pal."}
       answer={
         <div className="palSignInAsk">
           <PalNightField
             ask={ask}
             onAsk={setTyped}
-            label="Your night"
+            label={linked?.shared ? "Your question" : "Your night"}
             onSend={() => {
               if (!draft) return;
               keepDraft();
               router.push<string>(signInHref);
             }}
           />
-          <PalNightChoices ask={ask} onAsk={setTyped} />
-          {draft ? <p role="status">We&apos;ll keep this until you sign in.</p> : null}
+          {(!linked?.shared || !draft) && <PalNightChoices ask={ask} onAsk={setTyped} />}
+          {draft && !linked?.shared ? <p role="status">We&apos;ll keep this until you sign in.</p> : null}
         </div>
       }
       primary={<Link<string> prefetch={false} href={signInHref} onClick={keepDraft}>Sign in</Link>}

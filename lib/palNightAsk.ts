@@ -5,23 +5,23 @@ import type { PubPalMemory, PubPalMemoryKind } from "@/lib/pubPal";
 export const PAL_ASK_LIMIT = 500;
 
 /** A draft takes precedence over a link that would send an ask immediately. */
-export function linkedPalDraft(url: URL): string | null {
+export function linkedPalDraft(url: URL) {
   const fragment = new URLSearchParams(url.hash.slice(1));
   const text = (fragment.get("draft") ?? url.searchParams.get("draft"))?.trim();
   if (text === undefined) return null;
-  return text.length <= PAL_ASK_LIMIT ? text : "";
+  return { text: text.length <= PAL_ASK_LIMIT ? text : "", shared: fragment.has("draft") };
 }
 
 /** Consume it once, so another account cannot reopen the same question. */
 export function takePalDraft(): string {
   const url = new URL(window.location.href);
-  const text = linkedPalDraft(url);
-  if (text === null) return "";
+  const draft = linkedPalDraft(url);
+  if (!draft) return "";
   url.searchParams.delete("draft");
   url.searchParams.delete("ask");
-  if (new URLSearchParams(url.hash.slice(1)).has("draft")) url.hash = "";
+  if (draft.shared) url.hash = "";
   window.history.replaceState(window.history.state, "", url);
-  return text;
+  return draft.text;
 }
 
 /** Parts of a night to build the ask from. Each is a whole sentence, so any mix reads as one message. */
