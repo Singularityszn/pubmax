@@ -1,5 +1,8 @@
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
+import { selectedPlanBeer } from "@/lib/planDrinkServing";
+import { cleanPlanPintPrice, type RawPlanPintPriceFields } from "@/lib/planPintPrice";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
+import { savedPlanDrink, type PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import { isPlanStopCount } from "@/lib/planStopCount";
 import { haversineKm } from "@/lib/haversine";
 
@@ -10,7 +13,11 @@ export type SlidingDoorsOption = {
   groundingProof?: string;
   operationKey?: string;
   straightLineKm: number | null;
+  /** The listed pint at each pub on the route. Shown, never sent with a proposal. */
+  listedPints: ListedPints;
 };
+
+type ListedPints = ReadonlyMap<string, Pick<PlanStopListedPint, "pence" | "beerId">>;
 
 export type SlidingDoorsPoints = ReadonlyMap<string, readonly [number, number]>;
 
@@ -43,6 +50,17 @@ function stopsFrom(value: unknown): PlanStopDTO[] {
   });
 }
 
+function generatedListedPints(value: unknown, beerId: string | undefined): ListedPints {
+  const listed = new Map<string, { pence: number; beerId?: string }>();
+  for (const item of Array.isArray(value) ? value : []) {
+    const row = item as (RawPlanPintPriceFields & { venueId?: unknown }) | null;
+    if (typeof row?.venueId !== "string") continue;
+    const price = cleanPlanPintPrice(row.venueId, row, "generated");
+    if (price.priceKind === "listed" && price.estimatedPintPricePence) listed.set(row.venueId, { pence: price.estimatedPintPricePence, beerId });
+  }
+  return listed;
+}
+
 export function slidingDoorsOptions(
   state: PlanState,
   generated: readonly { kind: Exclude<SlidingDoorsKind, "original">; body: unknown }[],
@@ -50,7 +68,9 @@ export function slidingDoorsOptions(
 ): SlidingDoorsOption[] {
   const original = [...state.stops].sort((a, b) => a.position - b.position).map((stop) => ({ ...stop }));
   const originalKm = distance(original, points);
-  const options: SlidingDoorsOption[] = [{ kind: "original", stops: original, straightLineKm: originalKm }];
+  const options: SlidingDoorsOption[] = [{ kind: "original", stops: original, straightLineKm: originalKm,
+    listedPints: new Map(original.flatMap((stop) => stop.listedPint ? [[stop.venueId, stop.listedPint] as const] : [])) }];
+  const beerId = selectedPlanBeer(savedPlanDrink(state))?.id;
   const routeKey = (stops: readonly PlanStopDTO[]) => JSON.stringify(stops.map((stop) => stop.venueId));
   const seen = new Set([routeKey(original)]);
   for (const candidate of generated) {
@@ -67,6 +87,7 @@ export function slidingDoorsOptions(
     options.push({ kind: candidate.kind, stops, straightLineKm: km,
       groundingProof: body.groundingProof,
       operationKey: body.operationKey,
+      listedPints: generatedListedPints(body.stops, beerId),
     });
   }
   return options;

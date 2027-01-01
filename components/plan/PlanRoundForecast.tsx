@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { offlineOrMessage } from "@/lib/apiErrorMessage";
 import type { CrewMemberDTO } from "@/lib/crew";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
 import { readPlanReportLine } from "@/lib/planReportLine";
@@ -146,7 +147,7 @@ export default function PlanRoundForecast({
       });
       if (!response.ok) {
         discardBody(response);
-        setError("Couldn't save your usual. Try again.");
+        setError(offlineOrMessage("Couldn't save your usual. Try again."));
         return;
       }
       const body = (await response.json().catch(() => null)) as PlanState | null;
@@ -154,7 +155,7 @@ export default function PlanRoundForecast({
       rememberPick(planId, drink);
       if (body && Array.isArray(body.stops) && Array.isArray(body.crew)) onPlan(body);
     } catch {
-      setError("Couldn't save your usual. Try again.");
+      setError(offlineOrMessage("Couldn't save your usual. Try again."));
     } finally {
       setPending(false);
     }
