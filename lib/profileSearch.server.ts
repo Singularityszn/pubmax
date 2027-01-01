@@ -6,6 +6,7 @@ import { discoveryBlocked, shownToStrangers } from "@/lib/peopleYouMayKnow.serve
 import { followStore, type FollowEdges } from "@/lib/followStore";
 import { resolveFollowRelation, type FollowRelation } from "@/lib/followRelation";
 import { normalizeHandle } from "@/lib/profiles";
+import { isProfileNameQuery, searchProfilesByName } from "@/lib/profileNameSearch.server";
 import {
   filterProfilesWithdrawnFromPublic,
   withdrawnHandles,
@@ -78,19 +79,26 @@ async function withRelations(
 }
 
 /**
- * Exact opted-in social-username owners rank first, then claimed handle prefixes.
+ * Exact opted-in social-username owners rank first, then claimed handle prefixes,
+ * then display names.
  * The limit applies after that order, so an exact match never falls off the list.
  */
 export async function readProfileSearch(request: Request, q: string): Promise<PublicMatch[]> {
   const store = profileStore();
   const rows: ProfileRecord[] = [];
-  for (const owner of await socialConnectionStore().findDiscoverableOwners(q)) {
+  const owners = /\s/.test(q) ? [] : await socialConnectionStore().findDiscoverableOwners(q);
+  for (const owner of owners) {
     const handle = await store.getHandleByUserId(owner);
     const profile = handle ? await store.getByHandle(handle) : null;
     if (profile && !rows.some((row) => row.id === profile.id)) rows.push(profile);
   }
-  const prefixes = /^[a-z0-9_]+$/.test(q) ? await store.searchClaimedByHandlePrefix(q, SEARCH_LIMIT) : [];
-  rows.push(...prefixes.filter((row) => !rows.some((exact) => exact.id === row.id)));
+  const [prefixes, named] = await Promise.all([
+    /^[a-z0-9_]+$/.test(q) ? store.searchClaimedByHandlePrefix(q, SEARCH_LIMIT) : [],
+    isProfileNameQuery(q) ? searchProfilesByName(q, SEARCH_LIMIT) : [],
+  ]);
+  for (const row of [...prefixes, ...named]) {
+    if (!rows.some((held) => held.id === row.id)) rows.push(row);
+  }
   const userId = await callerUserId(request);
   const viewerHandle = userId ? await store.getHandleByUserId(userId) : null;
   const viewerProfile = viewerHandle ? await store.getByHandle(viewerHandle) : null;

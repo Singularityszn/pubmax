@@ -60,6 +60,7 @@ vi.mock("@/lib/profileStore", async (importOriginal) => {
     ...actual,
     profileStore: () => ({
       searchClaimedByHandlePrefix: async (q: string, limit: number) => searchState.rows.filter((row) => row.handle.startsWith(q)).slice(0, limit),
+      listClaimedProfiles: async () => searchState.rows.filter((row) => row.userId && !row.tombstonedAt),
       getHandleByUserId: async (id: string) => searchState.rows.find((row) => row.userId === id)?.handle ?? null,
       getById: async (id: string) => searchState.rows.find((row) => row.id === id) ?? null,
       getByHandle: async (handle: string) => searchState.rows.find((row) => row.handle === handle) ?? null,
@@ -137,6 +138,23 @@ describe("GET /api/profiles/search", () => {
     ]) {
       expect(raw).not.toContain(leak);
     }
+  });
+
+  it("finds a person by any word of their name, and keeps private and blocked people out", async () => {
+    searchState.rows = [
+      { id: "viewer-profile", handle: "viewer", userId: "viewer-user" },
+      { id: "shown", handle: "pintfan", userId: "u1", displayName: "Sam One" },
+      { id: "private", handle: "quiet", userId: "u2", displayName: "Sam One", visibility: "private" },
+      { id: "blocked", handle: "rude", userId: "u3", displayName: "Sam One" },
+    ];
+    auth.userId = "viewer-user";
+    setSocialMemoryBlock("blocked", "viewer-profile", true);
+    const found = async (q: string) =>
+      (await (await search(q)).json()).matches.map((match: { handle: string }) => match.handle);
+    expect(await found("Sam  One")).toEqual(["pintfan"]);
+    expect(await found("one")).toEqual(["pintfan"]);
+    expect(await found("am one")).toEqual([]);
+    expect((await search("sam*")).status).toBe(400);
   });
 
   it("rate-limits with the public envelope", async () => {
