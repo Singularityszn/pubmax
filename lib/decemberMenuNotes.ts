@@ -6,6 +6,9 @@ const askAboutCocktails = "The July 2026 menu shows full prices. Ask when two fo
 const wineSizes = "Wine glasses come in 125ml, 175ml or 250ml. A bottle is 750ml and a magnum is 1.5 litres. Ask for a 125ml pour and check the vintage.";
 
 export const decemberMenuNotes: readonly [string, string][] = [
+  ["venue-ie-n13137975585", "Kee’s Hotel published this menu on 7 April 2026. Choose strawberry, mango or passion fruit for the Daiquiri. The menu gives no pour sizes."],
+  ["venue-ie-n6859936150", "J.M. Reidy’s offers this menu daily for guests aged 18 and over. Classic cocktails are available on request. The menu gives no pour sizes."],
+  ["venue-ie-n8986676856", "The Beach House lists Porta Leone Frizzante by the snipe and by the bottle. The menu gives no volumes. Ask the staff for the allergen book."],
   ["venue-ie-n6551427836", "Zozimus says prices can change. The Dublin list gives no currency symbol. We show euros. The two wine prices keep the order on the menu. It gives no sizes for them."],
   ["venue-ie-n12178833840", "The menu calls The Devil’s Punch non-alcoholic but lists blackberry liqueur. Check with the bar before ordering. Paired wine prices follow the menu order without sizes. The first draught price assumes a pint. The menu marks each half pint. It lists “+0.50c” for oat, almond, soya and coconut milk. Confirm the surcharge with the bar."],
   ["venue-ie-n14078952701", "Adega gives its address as 1 Cathedral Square, Waterford, X91 A447. The drinks list linked on 31 December 2026 dates from June 2024. The glass symbols give no volumes. Check prices with the bar."],
