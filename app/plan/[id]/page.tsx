@@ -1,4 +1,5 @@
 import { isPlanTerminal } from "@/lib/planTerminal";
+import { nightTakesNoReplies } from "@/lib/planNightOver.server";
 import { readPlanShortlistBeside } from "@/lib/planShortlistStore";
 import "@/components/plan/planShortlist.css";
 import type { Metadata } from "next";
@@ -224,6 +225,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
   const completed = state.plan.status === "completed" || Boolean(state.ending);
   // An abandoned night takes no more joins either.
   const closed = isPlanTerminal(state.plan.status);
+  const joinsClosed = closed || (await nightTakesNoReplies(state)) !== false;
 
   return (
     <main id="main" className="planPage">
@@ -236,7 +238,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
       {/* Without signal, a member's own copy takes the place of all of this. */}
       <PlanLiveOrSaved planId={id}>
       {completed ? <CompletedPlanHead title={safeTitle} stopCount={preview.stopCount} /> : (
-        <UpcomingPlanHead planId={id} title={safeTitle} stopCount={preview.stopCount} closed={closed} />
+        <UpcomingPlanHead planId={id} title={safeTitle} stopCount={preview.stopCount} closed={joinsClosed} />
       )}
       {/* The plan as one card (PlanAstra 7.4): a member's cover, name, time,
           crew and three actions, before the route. Client-only, because only
@@ -252,7 +254,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
       <PlanMemberNight planId={id} title={safeTitle} completed={completed} />
       {completed ? <CompletedPlanUsualLot /> : null}
       <div className="planPage__grid">
-        <PlanSummary planId={id} initialPreview={preview} closed={closed || completed} />
+        <PlanSummary planId={id} initialPreview={preview} closed={joinsClosed} />
         <aside className="planPage__side">
           <InvitePhoto className="planLeadPhoto" key={leadPhoto?.key}>
             {leadPhoto ? (
@@ -274,7 +276,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
               <LastCrewInvite planId={id} planTitle={safeTitle} />
             </section>
           ) : null}
-          <PlanCrew planId={id} hostName={preview.hostDisplayName} closed={closed} />
+          <PlanCrew planId={id} hostName={preview.hostDisplayName} closed={joinsClosed} cancelled={state.plan.status === "abandoned"} />
           <PlanVibe planId={id} initialTally={vibeTally} />
         </aside>
       </div>
