@@ -38,6 +38,15 @@ import InvitePage, { generateMetadata as inviteMetadata } from "@/app/invite/[to
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import * as liveClock from "@/lib/useLiveClock";
 import * as bundle from "@/lib/ukPriceBundle.server";
+import * as ireland from "@/lib/iePriceBundle.server";
+import * as pubPrices from "@/lib/pubSentPrices.server";
+import * as search from "@/lib/searchPubPages.server";
+import * as ukBase from "@/lib/ukBaseIndex";
+import * as venueAliases from "@/lib/venueAliases";
+import { basePintDayReader, basePintDisplayDay, canDisplayListedPintDay } from "@/lib/ukBasePintDay.server";
+import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
+import { parseUkBaseShard } from "@/lib/ukBasePubs";
+import { stableVenueIdFromKey, venueCoordsGroupingKey } from "@/lib/venues";
 import * as venueDetails from "@/lib/venueDetailIndex";
 import { venueListedPint } from "@/lib/venueListedPint";
 import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
@@ -78,7 +87,11 @@ describe("the pint price on a pub page is the price on the map", () => {
     const buttons = Array.from(root.querySelectorAll("button"));
     const heldLines = heading?.querySelectorAll<HTMLElement>("[data-room] [data-line]") ?? [];
     return {
+      text: root.textContent,
       heading: heading?.textContent ?? null,
+      menu: Array.from(root.querySelectorAll(".pubPage__drinks li"), (item) => ({
+        name: item.querySelector("div > span")?.textContent, price: item.lastElementChild?.textContent,
+      })),
       prices: headings.map((each) => each.querySelector(".priceBadge")?.textContent),
       searches: buttons.some((button) => button.textContent === "Find cheaper nearby"),
       saving: Array.from(root.querySelectorAll('[data-pub-action="cheaper"], .pubPage__nearby strong')).at(-1)?.textContent ?? null,
@@ -87,6 +100,322 @@ describe("the pint price on a pub page is the price on the map", () => {
       ...await pubMetadata(props).then(({ title, description }) => ({ title, description })),
     };
   }
+
+  it("keeps a curated pint in the heading and search result without a directory read day", async () => {
+    const view = await pubPage("venue-10j13wn", "Googlebot/2.1");
+    expect(view.heading).toMatch(/^£7\.70Pint(?: price)?Guinness$/);
+    expect(view.title).toContain("£7.70");
+    expect(view.description).toContain("Listed pint £7.70.");
+    expect(view.text).not.toContain("1 December 2026");
+    expect(view.menu).toContainEqual({ name: "Guinness", price: "£7.70" });
+    const dated = await pubPage(PRICED, "Googlebot/2.1");
+    expect(dated.heading).toContain("11 Nov");
+    expect(dated.description).toContain("Listed pint £4.19 on 11 November 2026.");
+  });
+
+  it.each(["", "Googlebot/2.1"])("separates a recorded price date from a directory read for %s", async (userAgent) => {
+    const forbes = await pubPage("venue-uk-w684542220", userAgent);
+    expect(forbes.heading).toBe("£5.66Pint price");
+    expect(forbes.heldLines).not.toMatch(/Dec|guinndex/i);
+    expect(forbes.menu).toContainEqual({ name: "Guinness", price: "£5.66" });
+    for (const [id, amount, day] of [
+      ["venue-uk-w326328749", "£7.90", "30 Dec"],
+      ["venue-uk-n3389807022", "£7.80", "5 Apr"],
+    ] as const) {
+      const view = await pubPage(id, userAgent);
+      expect(view.heading).toContain(amount + "Pint price" + day);
+      expect(view.menu).toContainEqual({ name: "Guinness", price: amount });
+    }
+    const other = await pubPage("venue-uk-w365149560", userAgent);
+    expect(other.heading).toMatch(/^£1\.99Pint price27 Dec/);
+  });
+
+  it("shows the recorded price day in the indexable Ferry Inn description", async () => {
+    const id = "venue-uk-n3389807022";
+    const pages = vi.spyOn(search, "searchPubPages").mockResolvedValue(new Map([[id, {
+      id, name: "Ferry Inn", address: "Salcombe", town: "Salcombe", nearby: [],
+      pint: { priceGbp: 7.8, pintName: "Guinness", observedOn: "2026-04-05" },
+    }]]));
+    try {
+      const view = await pubPage(id, "Googlebot/2.1");
+      expect(view.heading).toMatch(/^£7\.80Pint price5 Apr/);
+      expect(view.description).toContain("Listed pint £7.80 on 5 April 2026.");
+      expect(view.text).toContain("Guinness (Pint) was listed at £7.80 on 5 April 2026.");
+    } finally {
+      pages.mockRestore();
+    }
+  });
+
+  it("keeps the reported menu day at The Plume after its map ID changed", async () => {
+    const view = await pubPage("venue-uk-n13165266307");
+    expect(view.text).toContain("Guinness (Pint) was listed at £6.60 on 11 April 2026.");
+  });
+
+  it("keeps the report date when a verified join moves the listing to the curated pub", async () => {
+    const pin = "venue-uk-n3389807022", id = "venue-ferry";
+    const read = await lookupVenueDetail("venue-10j13wn");
+    if (read.status !== "found") throw new Error("Missing curated record");
+    const { rows } = await bundle.ukPriceBundleRowsFor(pin);
+    const moved = rows.map(row => ({ ...row, venueId: id }));
+    const aliases = await venueAliases.loadVenueAliasResolver({ joined: false });
+    const detail = vi.spyOn(venueDetails, "lookupVenueDetail").mockResolvedValue({
+      status: "found", venue: { ...read.venue, id, name: "Ferry Inn", prices: [], cheapestPint: "", cheapestPrice: 0 },
+    });
+    const fixture = vi.spyOn(venueAliases, "loadVenueAliasResolver").mockImplementation(async options =>
+      options?.joined === false ? aliases : { ...aliases, canonical: key => key === pin ? id : key });
+    const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: moved });
+    try {
+      const view = await pubPage(id, "Googlebot/2.1");
+      expect(view.heading).toMatch(/^£7\.80Pint(?: price)?Guinness5 Apr$/);
+      expect(view.description).toContain("£7.80 on 5 April 2026.");
+      expect(view.text).toContain("Guinness (Pint) was listed at £7.80 on 5 April 2026.");
+      fixture.mockResolvedValue(aliases);
+      const unrelated = await pubPage(id, "Googlebot/2.1");
+      expect(unrelated.text).not.toContain("5 Apr");
+    } finally {
+      prices.mockRestore();
+      detail.mockRestore();
+      fixture.mockRestore();
+    }
+  });
+
+  it("resolves a recorded listing that the builder moved to a verified national alias", async () => {
+    const source = "venue-uk-n3389807022";
+    const id = "venue-uk-n8700123004";
+    const original = await ukBase.lookupUkBasePub(source);
+    if (original.status !== "ready") throw new Error("Missing Ferry Inn");
+    const pub = { ...original.pub, id };
+    const { rows } = await bundle.ukPriceBundleRowsFor(source);
+    const moved = rows.map(row => ({ ...row, venueId: id }));
+    const joined = { ...original.pub, curatedVenueId: "venue-ferry" };
+    const owners = new Map([["venue-ferry", rows.map(row => ({ ...row, venueId: "venue-ferry" }))]]);
+    expect(basePintDayReader(joined, owners)(7.8, "2026-04-05")).toBe("2026-04-05");
+    expect(basePintDayReader({ ...joined, id }, owners)(7.8, "2026-04-05")).toBeNull();
+    const aliases = await venueAliases.loadVenueAliasResolver({ joined: false });
+    const fixture = vi.spyOn(venueAliases, "loadVenueAliasResolver").mockResolvedValue({
+      ...aliases, canonical: key => key === source ? id : key,
+    });
+    const lookup = vi.spyOn(ukBase, "lookupUkBasePub").mockResolvedValue({ status: "ready", pub });
+    const curated = vi.spyOn(venueDetails, "lookupVenueDetail").mockResolvedValue({ status: "missing" });
+    const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: moved });
+    const map = vi.spyOn(bundle, "ukPriceBundleRowsByVenue").mockResolvedValue({ status: "ready", byVenue: new Map([[id, moved]]) });
+    const pages = vi.spyOn(search, "searchPubPages").mockResolvedValue(new Map([[id, {
+      id, name: "Ferry Inn", address: "Salcombe", town: "Salcombe", nearby: [],
+      pint: { priceGbp: 7.8, pintName: "Guinness", observedOn: "2026-04-05" },
+    }]]));
+    try {
+      const view = await pubPage(id, "Googlebot/2.1");
+      expect(view.heading).toContain("£7.80Pint price5 Apr");
+      expect(view.description).toContain("Listed pint £7.80 on 5 April 2026.");
+      expect(fixture).toHaveBeenCalledWith({ joined: false });
+      lookup.mockResolvedValue({ status: "ready", pub: { ...joined, id } });
+      const pinned = await pubPage(id, "Googlebot/2.1");
+      expect(pinned.heading).toContain("£7.80Pint price5 Apr");
+      expect(pinned.description).toContain("Listed pint £7.80 on 5 April 2026.");
+      map.mockResolvedValue({ status: "ready", byVenue: owners });
+      const owned = await pubPage(id, "Googlebot/2.1");
+      expect(owned.heading).toContain("£7.80Pint price5 Apr");
+      expect(owned.description).toContain("Listed pint £7.80 on 5 April 2026.");
+      fixture.mockResolvedValue(aliases);
+      const unrelated = await pubPage(id, "Googlebot/2.1");
+      expect(unrelated.heading).toBe("£7.80Pint price");
+      expect(unrelated.description).toContain("Listed pint £7.80.");
+    } finally {
+      pages.mockRestore();
+      map.mockRestore();
+      prices.mockRestore();
+      lookup.mockRestore();
+      curated.mockRestore();
+      fixture.mockRestore();
+    }
+  });
+
+  it("keeps the original price date when a joined pin still owns its own row", async () => {
+    const source = "venue-uk-n3389807022";
+    const original = await ukBase.lookupUkBasePub(source);
+    if (original.status !== "ready") throw new Error("Missing Ferry Inn");
+    const { rows } = await bundle.ukPriceBundleRowsFor(source);
+    const pin = { ...original.pub, curatedVenueId: "venue-ferry" };
+    const direct = new Map([[source, rows]]);
+    expect(basePintDayReader(pin, direct)(7.8, "2026-04-05")).toBe("2026-04-05");
+    const ownerRows = rows.map(row => ({ ...row, venueId: pin.curatedVenueId }));
+    const both = new Map([[source, rows], [pin.curatedVenueId, ownerRows]]);
+    expect(basePintDayReader(pin, both)(7.8, "2026-04-05")).toBe("2026-04-05");
+    const unsupported = ownerRows.map(row => ({ ...row, observedAt: "2026-04-05T18:15:00Z" }));
+    both.set(pin.curatedVenueId, unsupported);
+    expect(basePintDayReader(pin, both)(7.8, "2026-04-05")).toBeNull();
+  });
+
+  it("accepts a dated Guinndex pint only when the exact recorded price supports every tied date", async () => {
+    const { rows } = await bundle.ukPriceBundleRowsFor("venue-uk-n3389807022");
+    const pint = rows.find(row => row.publisher === "Guinndex");
+    if (!pint) throw new Error("Missing Ferry Inn Guinness");
+    const date = "2026-04-05";
+    const at = (items: typeof rows, price = 7.8) => basePintDisplayDay(items, price, date);
+    const other = { ...pint, publisher: "PubWatch UK", drinkLabel: "Lager", sourceUrl: "https://pubwatchuk.co.uk/venue/ferry" };
+    const unsupported = { ...pint, observedAt: "2026-04-05T18:10:06.000Z" };
+    expect(at([pint])).toBe(date);
+    expect(at([pint, other])).toBe(date);
+    expect(at([other, pint])).toBe(date);
+    const selected = currentBaseListedPint([other]);
+    if (!selected) throw new Error("Missing control price");
+    expect(canDisplayListedPintDay(pint.venueId, selected, [other, pint])).toBe(true);
+    expect(canDisplayListedPintDay(pint.venueId, selected, [other, unsupported])).toBe(false);
+    expect(canDisplayListedPintDay(pint.venueId, selected, [other, { ...unsupported, menuOnly: true }])).toBe(true);
+    expect(at([pint, unsupported])).toBeNull();
+    expect(at([unsupported, pint])).toBeNull();
+    expect(at([{ ...pint, venueId: "venue-uk-w684542220" }])).toBeNull();
+    expect(at([{ ...pint, sourceUrl: "https://guinndex.co.uk/pub/forbes-bar-dungannon" }])).toBeNull();
+    expect(at([{ ...pint, priceGbp: 7.81 }], 7.81)).toBeNull();
+    expect(at([{ ...pint, drinkLabel: "Lager" }])).toBeNull();
+    expect(at([{ ...pint, servingSize: "Half pint" }])).toBeNull();
+    expect(at([{ ...pint, menuOnly: true }])).toBeNull();
+    expect(at([pint, { ...unsupported, priceGbp: 8.1 }])).toBe(date);
+    expect(at([pint, { ...unsupported, observedAt: "2026-04-06" }])).toBe(date);
+    expect(at([pint, { ...unsupported, menuOnly: true }])).toBe(date);
+  });
+
+  it("keeps the Irish shard date when the euro menu is unavailable", async () => {
+    const prices = vi.spyOn(ireland, "iePriceBundleRowsFor").mockResolvedValue({ status: "unavailable", rows: [] });
+    try {
+      const view = await pubPage("venue-ie-n920226331", "Googlebot/2.1");
+      expect(prices).toHaveBeenCalledWith("venue-ie-n920226331");
+      expect(view.heading).toMatch(/^€7\.20Pint price29 Dec/);
+    } finally {
+      prices.mockRestore();
+    }
+  });
+
+  it.each(["ready", "empty", "unavailable", "estimate only", "unrelated", "newer lager"] as const)("keeps the price sentence when menu evidence is %s", async (status) => {
+    const id = "venue-uk-w684542220";
+    const { rows } = await bundle.ukPriceBundleRowsFor(id);
+    const stout = rows.find((row) => row.publisher === "Guinndex");
+    if (!stout) throw new Error("Missing Forbes Bar Guinness");
+    const estimates = (await bundle.ukPriceBundleRowsFor(ESTIMATED)).rows.filter((row) => row.lane === "estimate");
+    expect(estimates.length).toBeGreaterThan(0);
+    const lager = { ...stout, publisher: "PubWatch UK", sourceUrl: "https://pubwatchuk.co.uk/venue/forbes",
+      drinkLabel: "Lager", priceGbp: 6.5, observedAt: "2026-12-31T18:11:00.000Z" };
+    const pages = vi.spyOn(search, "searchPubPages").mockResolvedValue(new Map([[id, {
+      id, name: "Forbes Bar", address: "Dungannon", town: "Dungannon", nearby: [],
+      pint: { priceGbp: 5.66, pintName: "Guinness", observedOn: "2026-12-31" },
+    }]]));
+    const state = status === "unavailable" || status === "empty" ? status : "ready";
+    const items = status === "estimate only" ? estimates.map((row) => ({ ...row, venueId: id })) :
+      status === "unrelated" ? [lager] : status === "newer lager" ? [stout, lager] : status === "ready" ? rows : [];
+    const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: state, rows: items });
+    const map = vi.spyOn(bundle, "ukPriceBundleRowsByVenue").mockResolvedValue({
+      status: state, byVenue: new Map(items.length ? [[id, items]] : []),
+    });
+    try {
+      const view = await pubPage(id, "Googlebot/2.1");
+      expect(view.heading).toBe("£5.66Pint price");
+      expect(view.description).toContain("Listed pint £5.66.");
+      expect(view.description).not.toMatch(/guinndex|31 Dec/i);
+      if (status === "estimate only") expect(view.menu).toHaveLength(0);
+      if (status === "ready" || status === "newer lager") expect(view.menu).toContainEqual({ name: "Guinness", price: "£5.66" });
+      if (status === "newer lager") expect(view.menu).toContainEqual({ name: "Lager", price: "£6.50" });
+    } finally {
+      prices.mockRestore();
+      map.mockRestore();
+      pages.mockRestore();
+    }
+  });
+
+  it.each([
+    ["Guinness, pint", 5.66, ""],
+    ["Guinness, pint", 5.66, "Googlebot/2.1"],
+    ["Guinness, pint", 6.2, ""],
+    ["Guinness, pint", 6.2, "Googlebot/2.1"],
+    ["Lager, pint", 6.5, ""],
+    ["Lager, pint", 6.5, "Googlebot/2.1"],
+  ] as const)("keeps the map source separate from a later %s correction at %s for %s", async (field, priceGbp, userAgent) => {
+    const sent = vi.spyOn(pubPrices, "heldPubPrices").mockResolvedValue([
+      { field, priceGbp, approvedAt: "2026-12-31T18:12:00.000Z" },
+    ]);
+    try {
+      const view = await pubPage("venue-uk-w684542220", userAgent);
+      expect(sent).toHaveBeenCalledWith("venue-uk-w684542220");
+      expect(view.heading).toBe("£5.66Pint price");
+      const corrected = { name: field.split(",")[0], price: `£${priceGbp.toFixed(2)}` };
+      const expected = field === "Guinness, pint" ? [corrected] : [corrected, { name: "Guinness", price: "£5.66" }];
+      expect(view.menu).toHaveLength(expected.length);
+      expect(view.menu).toEqual(expect.arrayContaining(expected));
+    } finally {
+      sent.mockRestore();
+    }
+  });
+
+  it("checks the map's review key even when the menu has no alias for it", async () => {
+    const id = "venue-uk-w166109853";
+    const key = stableVenueIdFromKey(venueCoordsGroupingKey("Tailors", "4, Cambray Place", 51.89906, -2.07321));
+    const stout = (await bundle.ukPriceBundleRowsFor(id)).rows.find((row) => row.publisher === "Guinndex");
+    if (!stout) throw new Error("Missing Tailors Guinness");
+    const reviewed = { ...stout, venueId: key, lane: "drink-price-update" as const };
+    const lager = { ...stout, publisher: "PubWatch UK", sourceUrl: "https://pubwatchuk.co.uk/venue/tailors",
+      drinkLabel: "Lager", observedAt: "2026-12-30T01:00:00.000Z" };
+    const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [lager] });
+    const map = vi.spyOn(bundle, "ukPriceBundleRowsByVenue").mockResolvedValue({
+      status: "ready", byVenue: new Map<string, (typeof lager | typeof reviewed)[]>([[id, [lager]], [key, [reviewed]]]),
+    });
+    try {
+      const view = await pubPage(id, "Googlebot/2.1");
+      expect(view.menu).toContainEqual({ name: "Lager", price: "£7.05" });
+      expect(view.heading).toBe("£7.05Pint price");
+      map.mockResolvedValue({ status: "ready", byVenue: new Map([[id, [lager]]]) });
+      expect((await pubPage(id)).heading).toMatch(/^£7\.05Pint price30 Dec/);
+    } finally {
+      map.mockRestore();
+      prices.mockRestore();
+    }
+  });
+
+  it("uses the original Watergates address for price lookup and the corrected door number for visitors", async () => {
+    const address = "17, Watergate Street, Chester, CH1 2LB";
+    const [pub] = parseUkBaseShard({ pubs: [["n5581329427", "Watergates Bar", address, 53.19013, -2.89235, "", "bar"]] });
+    if (!pub) throw new Error("Missing Watergates");
+    expect(pub.address).toBe("11-15 Watergate Street, Chester, CH1 2LB");
+    const key = stableVenueIdFromKey(venueCoordsGroupingKey(pub.name, address, pub.lat, pub.lng));
+    const { rows } = await bundle.ukPriceBundleRowsFor("venue-uk-w684542220");
+    const pint = rows.find((row) => row.publisher === "Guinndex");
+    if (!pint) throw new Error("Missing Guinness fixture");
+    const earlier = { ...pint, name: pub.name, venueId: key, lane: "drink-price-update" as const };
+    const lager = { ...pint, name: pub.name, venueId: pub.id, publisher: "PubWatch UK", drinkLabel: "Lager",
+      sourceUrl: "https://pubwatchuk.co.uk/venue/watergates" };
+    const tie = new Map<string, typeof rows>([[pub.id, [lager]], [key, [earlier]]]);
+    const day = "2026-12-31";
+    expect(basePintDayReader(pub, tie)(5.66, day)).toBeNull();
+    const onlyReview = new Map([[key, [{ ...lager, lane: earlier.lane, venueId: key }]]]);
+    expect(basePintDayReader(pub, onlyReview)(5.66, day)).toBe(day);
+  });
+
+  it("does not hide a different amount, date or source at the same pub", async () => {
+    const { rows } = await bundle.ukPriceBundleRowsFor("venue-uk-w684542220");
+    const pint = rows.find((r) => r.publisher === "Guinndex");
+    if (!pint) throw new Error("The Dungannon listing is missing");
+    const day = "2026-12-31";
+    expect(basePintDisplayDay([pint], 5.66, day)).toBeNull();
+    expect(basePintDisplayDay([pint], 5.8, day)).toBeNull();
+    expect(basePintDisplayDay([pint], 5.66, "2026-12-30")).toBeNull();
+    const other = { ...pint, publisher: "PubWatch UK", drinkLabel: "Lager", sourceUrl: "https://pubwatchuk.co.uk/venue/forbes" };
+    const guest = { ...other, guestAleVenueId: other.venueId };
+    expect(currentBaseListedPint([guest])?.priceGbp).toBe(5.66);
+    expect(basePintDisplayDay([guest], 5.66, day)).toBe(day);
+    expect(basePintDisplayDay([{ ...pint, publisher: "Guinndex UK" }], 5.66, day)).toBeNull();
+    expect(basePintDisplayDay([{ ...pint, publisher: null }], 5.66, day)).toBeNull();
+    expect(basePintDisplayDay([{ ...other, publisher: " Guinndex " }], 5.66, day)).toBeNull();
+    expect(basePintDisplayDay([{ ...other, priceGbp: 5.661 }], 5.66, day)).toBe(day);
+    expect(basePintDisplayDay([other, { ...pint, priceGbp: 5.661 }], 5.66, day)).toBeNull();
+    expect(basePintDisplayDay([pint, { ...other, priceGbp: 5.8 }], 5.8, day)).toBe(day);
+    const previous = { ...other, observedAt: "2026-12-30T17:00:00.000Z" };
+    expect(basePintDisplayDay([pint, previous], 5.66, "2026-12-30")).toBe("2026-12-30");
+    expect(basePintDisplayDay([{ ...other, servingSize: "Half pint" }], 5.66, day)).toBeNull();
+    expect(basePintDisplayDay([{ ...other, menuOnly: true }], 5.66, day)).toBeNull();
+    expect(basePintDisplayDay([other, pint], 5.66, day)).toBeNull();
+    expect(basePintDisplayDay([pint, other], 5.66, day)).toBeNull();
+    expect(basePintDisplayDay([other, { ...pint, servingSize: "Half pint" }], 5.66, day)).toBe(day);
+    expect(basePintDisplayDay([other, { ...pint, menuOnly: true }], 5.66, day)).toBe(day);
+    expect(basePintDisplayDay([pint, other], 5.66, null)).toBeNull();
+  });
 
   it("shows the reviewed club pages without a pub claim or a pint card", async () => {
     for (const [id, city] of [
