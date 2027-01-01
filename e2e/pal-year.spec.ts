@@ -32,8 +32,9 @@ test("the Pal reads the year back from this device", async ({ page }) => {
     { id: "diary-1", venueId: "venue-xjf3n0", venueName: "The Fixture Arms", visitedOn: `${year}-01-02`, rating: null, review: "", usualDrink: "Stout", withNames: "", visibility: "private", createdAt: now },
   ] } }));
   // One priced log. It names a pub nobody recorded a visit to, so it adds a drink and never a pub.
+  // The story skips a day still to come, so the log sits on the year's first day.
   await page.route("**/api/pint-drops?author=**", (route) => route.fulfill({ json: { drops: [
-    { id: "drop-1", handle: ACCOUNTS.A.handle, venueId: "venue-1yd70c7", venueName: "The Unvisited", createdAt: `${year}-01-02T20:00:00.000Z`, drink: "Guinness", priceGbp: 5.6, pintPhotoUrl: null, venuePhotoUrl: null },
+    { id: "drop-1", handle: ACCOUNTS.A.handle, venueId: "venue-1yd70c7", venueName: "The Unvisited", createdAt: `${year}-01-01T00:00:00.000Z`, drink: "Guinness", priceGbp: 5.6, pintPhotoUrl: null, venuePhotoUrl: null },
   ] } }));
   await page.addInitScript(({ year: thisYear, ownerId, appearance, personality, voice }) => {
     const now = `${thisYear}-01-01T12:00:00.000Z`;
