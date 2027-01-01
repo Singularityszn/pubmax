@@ -104,7 +104,7 @@ export async function prepareSocialPhoto(file: File): Promise<PreparedSocialPhot
     const outputWidth = safeDimension(output.width);
     const outputHeight = safeDimension(output.height);
     if (outputWidth === null || outputHeight === null) {
-      throw new SocialPhotoError("PROCESSING_FAILED", "Photo could not be processed.");
+      throw new SocialPhotoError("PROCESSING_FAILED", "We couldn't use that photo. Choose another.");
     }
     return {
       bytes,
@@ -118,7 +118,7 @@ export async function prepareSocialPhoto(file: File): Promise<PreparedSocialPhot
     if (error instanceof SocialPhotoError) throw error;
     throw new SocialPhotoError(
       "PROCESSING_FAILED",
-      "Photo could not be processed. Choose another image.",
+      "We couldn't use that photo. Choose another.",
     );
   }
 }
@@ -126,12 +126,12 @@ export async function prepareSocialPhoto(file: File): Promise<PreparedSocialPhot
 const supabaseSocialPhotoStorage: SocialPhotoStorage = {
   async upload(path, bytes, contentType) {
     if (!isSupabaseConfigured()) {
-      throw new SocialPhotoError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+      throw new SocialPhotoError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
     }
     // Through the shared writer: a feed photo is the same bytes taking the same
     // storage-js branch, so it had the same corrupted write.
     const error = await uploadUploadedImageObject(path, bytes, contentType);
-    if (error) throw new SocialPhotoError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+    if (error) throw new SocialPhotoError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
   },
   async remove(paths) {
     if (paths.length === 0 || !isSupabaseConfigured()) return;
@@ -153,7 +153,7 @@ export async function uploadPreparedSocialPhoto(
   void ownerProfileId;
   const objectKey = requestedObjectKey ?? `social/${mediaId}/${generation}/image.jpg`;
   if (objectKey !== `social/${mediaId}/${generation}/image.jpg`) {
-    throw new SocialPhotoError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+    throw new SocialPhotoError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
   }
   await storage.upload(objectKey, prepared.bytes, prepared.contentType);
   return { ...prepared, mediaId, generation, objectKey };
@@ -179,7 +179,7 @@ export async function reserveSocialPhotoUpload(
   const row = Array.isArray(data) ? data[0] : null;
   if (error || !row || typeof row.media_id !== "string" || typeof row.generation !== "string" ||
     typeof row.object_key !== "string") {
-    throw new SocialPhotoError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+    throw new SocialPhotoError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
   }
   return { ...prepared, mediaId: row.media_id, generation: row.generation, objectKey: row.object_key };
 }

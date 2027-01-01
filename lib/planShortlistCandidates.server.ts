@@ -67,7 +67,7 @@ export async function comparisonShortlistCandidates(ids: string[]): Promise<Shor
   ]);
   const places = new Map<string, ShortlistPlace>(curated.flat().map((venue) => [venue.id, venue]));
   for (const entry of national) {
-    if (entry.status === "unavailable") throw new Error("The pub list is unavailable.");
+    if (entry.status === "unavailable") throw new Error("We couldn't load the pub list. Try again.");
     if (entry.status !== "found" || !isNationalBaseVenueId(entry.canonicalId) || entry.venue.retired || !isPublicRankablePub(entry.venue)) continue;
     places.set(entry.canonicalId, { ...entry.venue, cheapestPrice: null });
   }

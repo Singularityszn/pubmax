@@ -9,7 +9,7 @@ import { VibeChipButton, VibeChips } from "@/components/vibe/VibeChips";
 import { trackEvent } from "@/lib/analytics";
 import { PLAN_FIELD_LABEL } from "@/lib/planCopy";
 import { useClientReady } from "@/lib/useClientReady";
-import { VIBE_CHIPS } from "@/lib/vibeChips";
+import { VIBE_CHIPS, VIBE_PICTURES } from "@/lib/vibeChips";
 
 import "./palMeetingAsk.css";
 
@@ -47,7 +47,7 @@ export default function PalMeetingAsk({ question }: { question: string }) {
               send(chip.ask);
             }}
           >
-            {chip.label}
+            <span aria-hidden="true">{VIBE_PICTURES[chip.id]}</span> {chip.label}
           </VibeChipButton>
         ))}
       </VibeChips>

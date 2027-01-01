@@ -20,19 +20,19 @@ export async function GET(request: Request): Promise<Response> {
   // Per instance on purpose: this answer is bundled data, so a database limiter
   // would cost more than the read it guards.
   if (isRateLimited(`spoons-value:${hashIp(clientIp(request))}`, Date.now(), 120, 60_000)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
 
   const venueId = new URL(request.url).searchParams.get("venueId")?.trim() ?? "";
   if (!venueId) {
-    return publicApiError("Add a venue id.", "INVALID_REQUEST", 400);
+    return publicApiError("Choose a place.", "INVALID_REQUEST", 400);
   }
 
   const held = await spoonsValueRowFor(venueId);
   if (held.status === "unavailable") {
-    return publicApiError("The ranking could not be read.", "UNAVAILABLE", 503, {
+    return publicApiError("We couldn't load the ranking. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
     });
   }

@@ -10,7 +10,7 @@ import FairPintPrelude from "@/components/map/fairpint/FairPintPrelude";
 import { getCity } from "@/lib/cities";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
 import Script from "next/script";
-import { londonMapMetadata } from "@/lib/londonMapMetadata";
+import { londonMapMetadata } from "@/lib/cityShare";
 import { MAPLIBRE_ENGINE_URL, MAPLIBRE_SHARED_URL } from "@/lib/maplibreWorkerAssets";
 import { warmPathsForMapHref } from "@/lib/mapWarmup";
 import { londonMapOpening } from "@/lib/londonMapOpening.server";
@@ -43,7 +43,7 @@ export const dynamic = "force-static";
 // it bounds how long a stale copy can outlive a change nobody redeployed for.
 export const revalidate = 3600;
 
-export const metadata = londonMapMetadata();
+export const metadata = londonMapMetadata;
 const mapWarmVersion = process.env.NEXT_PUBLIC_SW_VERSION?.trim() || "local";
 const openingVenueAssets = warmPathsForMapHref("/map", { includeOverlays: false });
 

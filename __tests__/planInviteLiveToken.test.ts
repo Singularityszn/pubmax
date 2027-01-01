@@ -188,7 +188,7 @@ describe("the live invite token", () => {
     expect(snapshot()).toEqual({ state: "missing", token: null });
 
     clearPlanInviteToken(PLAN);
-    answerWith({ error: "Plan data is temporarily unavailable." }, false);
+    answerWith({ error: "Plans aren't working right now. Try again." }, false);
     await expect(refreshPlanInviteToken(PLAN)).resolves.toBeNull();
     expect(snapshot()).toEqual({ state: "unavailable", token: null });
 
@@ -201,7 +201,7 @@ describe("the live invite token", () => {
   it("re-asks after a read it could not run, rather than latching one blip for the page", async () => {
     // F-31: `unavailable` is not an answer about this Plan, so holding it
     // downgraded every share surface to a bare /plan/{id} link until a reload.
-    answerWith({ error: "Plan data is temporarily unavailable." }, false);
+    answerWith({ error: "Plans aren't working right now. Try again." }, false);
     await expect(refreshPlanInviteToken(PLAN)).resolves.toBeNull();
     expect(snapshot()).toEqual({ state: "unavailable", token: null });
 

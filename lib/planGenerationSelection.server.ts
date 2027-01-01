@@ -197,7 +197,7 @@ function withTubeReport(
       ...report.hardConstraints,
       allNear
         ? { code: "tube_stations", status: "satisfied", message: `Tube: every stop is within ${PLAN_NEAR_STATION_METRES} m of a station.` }
-        : { code: "tube_stations", status: "flagged", message: "Tube: we could not check station distance for these stops." },
+        : { code: "tube_stations", status: "flagged", message: "We couldn't check how far these stops are from the Tube." },
     ],
   };
 }
@@ -221,12 +221,12 @@ function mustHaveWords(
 /** The refusal names the needs that could not be verified together. */
 function planRouteRefusalMessage(stopCount: number, areaName: string, mustHaves: readonly string[]): string {
   if (mustHaves.length === 0) {
-    return `We could not verify a ${stopCount}-stop route in ${areaName} with the information available. Browse pubs on the map or change your request.`;
+    return `We couldn't find a ${stopCount}-stop route in ${areaName}. Change your request, or pick pubs on the map.`;
   }
   const named = mustHaves.length > 1
     ? `${mustHaves.slice(0, -1).join(", ")} and ${mustHaves.at(-1)}`
     : mustHaves[0];
-  return `We could not verify a ${stopCount}-stop route in ${areaName} that fits ${named} with the information we have. Browse pubs on the map or change your request.`;
+  return `We couldn't find a ${stopCount}-stop route in ${areaName} that fits ${named}. Change your request, or pick pubs on the map.`;
 }
 
 /**
@@ -360,7 +360,7 @@ export async function selectAnchoredPlanGenerationCandidates<T extends ScoredPla
   if (!selection.ok) {
     let message: string;
     if (selection.reason === "ANCHOR_MISSING") {
-      message = "We could not build a route from that pub right now. Try a different pub.";
+      message = "We couldn't find a route from that pub. Try another.";
     } else {
       const budget = formatGbp(context.budgetLimitPence! / 100);
       switch (selection.failure.requirement) {

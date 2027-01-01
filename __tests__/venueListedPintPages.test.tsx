@@ -12,19 +12,19 @@ vi.mock("@/components/pubs/PubMapClickScript", () => ({ default: () => null }));
 const reader = vi.hoisted(() => ({ userAgent: "" }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": reader.userAgent }) }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
-const plan = vi.hoisted(() => ({ stops: [] as Array<{ venueId: string; venueName: string; position: number }> }));
+const plan = vi.hoisted(() => ({ coverId: null as string | null, stops: [] as Array<{ venueId: string; venueName: string; position: number }> }));
 vi.mock("@/lib/planStore", () => ({
   readMemoryPlanShortlist: () => null,
   resolvePlanIdByInviteToken: async () => ({ ok: true, planId: "plan-pint-receipt" }),
   planStateResult: async () => ({
     ok: true,
     plan: {
-      plan: { title: "A night out", startTime: "2026-10-21T19:00:00.000Z" },
+      plan: { id: "plan-pint-receipt", title: "A night out", startTime: "2026-10-21T19:00:00.000Z" },
       crew: [{ name: "host" }], context: null, stops: plan.stops,
     },
   }),
 }));
-vi.mock("@/lib/planCoverStore", () => ({ readPlanCover: async () => ({ ok: true, available: true, coverId: null, canEdit: false }) }));
+vi.mock("@/lib/planCoverStore", () => ({ readPlanCover: async () => ({ ok: true, available: true, coverId: plan.coverId, canEdit: false }) }));
 vi.mock("@/lib/planInviteRsvpStore", () => ({
   rsvpStore: () => ({ summarize: async () => ({ counts: { going: 0, maybe: 0 }, guests: [] }) }),
 }));
@@ -286,9 +286,12 @@ describe("pint receipts on venue pages", () => {
 
     const root = document.createElement("div");
     const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [] });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
     try {
       root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
     } finally {
+      vi.useRealTimers();
       prices.mockRestore();
     }
     expect(root.querySelector("#pub-pints-title")).not.toBeNull();
@@ -434,6 +437,22 @@ describe("pint receipts on venue pages", () => {
 describe("where to meet on the invite", () => {
   const props = { params: Promise.resolve({ token: "pint-receipt" }) };
 
+  it("keeps the host cover ahead of the meeting pub’s own photo", async () => {
+    plan.stops = [{ venueId: "venue-eltcmh", venueName: "The Blackfriar", position: 0 }];
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await InvitePage(props));
+    expect(root.querySelector('.invite__picture [data-photo-key="landing:the-black-friar"]')).not.toBeNull();
+    expect(root.querySelector(".invite__picture .placePhotoCredit")?.textContent).toContain("CC BY");
+    plan.coverId = "host-cover";
+    try {
+      root.innerHTML = renderToStaticMarkup(await InvitePage(props));
+      expect(root.querySelector(".invite__picture img")?.getAttribute("src")).toBe("/api/plans/plan-pint-receipt/cover?invite=pint-receipt");
+      expect(root.querySelector(".invite__picture .placePhotoCredit")).toBeNull();
+    } finally {
+      plan.coverId = null;
+    }
+  });
+
   it("names the first stop, its address and a way there before the guest answers", async () => {
     const read = await lookupVenueDetail("venue-16pnwmm");
     if (read.status !== "found") throw new Error("The Prospect record is unavailable");
@@ -446,7 +465,8 @@ describe("where to meet on the invite", () => {
     const meet = root.querySelector(".invite__meet");
     expect(meet?.textContent).toContain("Prospect of Whitby");
     expect(read.venue.address).not.toBe("");
-    expect(meet?.textContent).toContain(read.venue.address);
+    expect(root.querySelector(".invite__start")?.textContent).toContain("E1W");
+    expect(root.querySelector(".invite__stops")?.textContent).toContain(read.venue.address);
     const directions = meet?.querySelector<HTMLAnchorElement>("a.invite__meetDirections");
     const href = new URL(directions!.href);
     expect(href.origin + href.pathname).toBe("https://www.google.com/maps/dir/");

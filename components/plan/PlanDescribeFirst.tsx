@@ -53,9 +53,9 @@ export type PlanEntryStarter = {
  * to type. Two pub nights and one Culture Crawl, in one row, all from the closed
  * sets (the full lists still serve `?occasion=` links and Tonight).
  */
-const DESCRIBE_FIRST_SHOWN_EXAMPLES: readonly { key: string; label: string; query: string; culture: boolean }[] = [
-  ...DESCRIBE_FIRST_CHIPS.slice(0, 2).map((query) => ({ key: query, label: query, query, culture: false })),
-  ...CULTURE_CRAWL_CHIPS.slice(0, 1).map((chip) => ({ key: chip.id, label: chip.label, query: chip.query, culture: true })),
+const DESCRIBE_FIRST_SHOWN_EXAMPLES: readonly { key: string; label: string; query: string; picture: string; culture: boolean }[] = [
+  ...DESCRIBE_FIRST_CHIPS.slice(0, 2).map((query, index) => ({ key: query, label: query.charAt(0).toUpperCase() + query.slice(1), query, picture: index === 0 ? "🌿" : "🍺", culture: false })),
+  ...CULTURE_CRAWL_CHIPS.slice(0, 1).map((chip) => ({ key: chip.id, label: chip.label, query: chip.query, picture: "🎨", culture: true })),
 ];
 
 // The remembered area is read from this device's storage, which the server
@@ -383,7 +383,7 @@ export default function PlanDescribeFirst({
               }
             }}
           />
-          <div className="planDescribeFirst__budget">
+          <div className="planDescribeFirst__toggles">
             <Chip
               aria-pressed={budgetCrawl}
               aria-describedby="plan-describe-first-budget-note"
@@ -392,9 +392,7 @@ export default function PlanDescribeFirst({
             >
               {PLAN_BUDGET_CRAWL_LABEL}
             </Chip>
-            <p id="plan-describe-first-budget-note" className="planDescribeFirst__budgetNote">{PLAN_BUDGET_CRAWL_NOTE}</p>
-          </div>
-          <div className="planDescribeFirst__dry">
+            <p id="plan-describe-first-budget-note" className="sr-only">{PLAN_BUDGET_CRAWL_NOTE}</p>
             <Chip
               aria-pressed={dryRound}
               aria-describedby="plan-describe-first-dry-note"
@@ -405,9 +403,9 @@ export default function PlanDescribeFirst({
                 setDryRound((on) => !on);
               }}
             >
-              {DRY_ROUND_LABEL}
+              <span aria-hidden="true">🥤</span>{DRY_ROUND_LABEL}
             </Chip>
-            <p id="plan-describe-first-dry-note" className="planDescribeFirst__budgetNote">{DRY_ROUND_NOTE}</p>
+            <p id="plan-describe-first-dry-note" className="sr-only">{DRY_ROUND_NOTE}</p>
           </div>
           {/* Gone once the reader types: their words are the plan, and a tap that
               replaced them would be the chip rule broken (see submitChip). */}
@@ -436,7 +434,7 @@ export default function PlanDescribeFirst({
                 aria-disabled={ready ? undefined : true}
                 onClick={() => submitChip(example.query)}
               >
-                {example.label}
+                <span aria-hidden="true">{example.picture}</span> {example.label}
               </button>
             ))}
           </div>

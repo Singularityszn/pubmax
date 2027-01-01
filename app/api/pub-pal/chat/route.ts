@@ -157,14 +157,14 @@ async function palCaller(request: Request, refusal: string): Promise<string | Re
 export async function GET(request: Request): Promise<Response> {
   const limiterKey = `pub-pal-chat:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, RATE_LIMIT, RATE_WINDOW_MS, { failClosed: true })) {
-    return publicApiError("Too many asks, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   const ownerId = await palCaller(request, "Sign in to read your Pal opening.");
   if (ownerId instanceof Response) return ownerId;
   try {
     return jsonNoStore(await openPalConversation(ownerId));
   } catch {
-    return publicApiError("Your saved memories could not be read just now.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load your saved memories. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }
 
@@ -219,7 +219,7 @@ async function openingReply(
           return openingResponse({ answer, conversationId: threadId });
         }
       } catch {
-        return publicApiError("Your saved conversation could not be read just now.", "UNAVAILABLE", 503, { retryable: true });
+        return publicApiError("We couldn't load your saved conversation. Try again.", "UNAVAILABLE", 503, { retryable: true });
       }
     }
   }
@@ -346,7 +346,7 @@ async function handlePost(request: Request): Promise<Response> {
       failClosed: true,
     })
   ) {
-    return publicApiError("Too many asks, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   let body: unknown;

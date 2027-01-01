@@ -15,7 +15,7 @@ import { setMomentAltText } from "@/lib/nightMemoryStore";
 export async function PATCH(request: Request, context: RouteContext<"/api/night-moments/[id]/alt-text">): Promise<Response> {
   const limiterKey = `night-moment-alt-text:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const actorId = await callerUserId(request);

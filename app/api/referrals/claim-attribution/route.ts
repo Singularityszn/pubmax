@@ -29,7 +29,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   const limiterKey = `referral-claim:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const identity = await callerAuthIdentity(request);
@@ -40,7 +40,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   if (!request.headers.get("content-type")?.startsWith("application/json")) {
     return publicApiError(
-      "This referral handoff is invalid.",
+      "This invite doesn't work.",
       "INVALID_REQUEST",
       400,
       { retryable: false },
@@ -57,7 +57,7 @@ export async function POST(request: Request): Promise<Response> {
   const authAttemptId = body?.authAttemptId;
   if (!isReferralCode(code) || !isAuthAttemptId(authAttemptId)) {
     return publicApiError(
-      "This referral handoff is invalid.",
+      "This invite doesn't work.",
       "INVALID_REQUEST",
       400,
       { retryable: false },
@@ -91,7 +91,7 @@ export async function POST(request: Request): Promise<Response> {
     });
   } catch {
     return publicApiError(
-      "This invite could not be recorded right now.",
+      "We couldn't save this invite. Try again.",
       "REFERRAL_STORE_UNAVAILABLE",
       503,
       { retryable: true },

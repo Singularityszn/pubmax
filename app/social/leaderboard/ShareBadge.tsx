@@ -26,7 +26,7 @@ async function badgePhoto(id: string) {
   context.fillRect(0, 0, 720, 720);
   context.drawImage(picture, 40, 40, 640, 640);
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.94));
-  if (!blob) throw new Error("Could not make badge");
+  if (!blob) throw new Error("Couldn't make badge");
   return new File([blob], "badge.jpg", { type: "image/jpeg" });
 }
 
