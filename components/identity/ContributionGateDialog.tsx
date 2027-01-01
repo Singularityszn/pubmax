@@ -301,6 +301,8 @@ export function useContributionGate(purpose: ContributionGatePurpose = "contribu
     invalidateContributionAuth,
   } = useAuth();
   const userId = user?.id ?? null;
+  // A reload can land on the entry of a prompt that is gone. This takes the entry away on any page with a prompt.
+  useDialogEntry(false, () => {});
   const [gate, dispatch] = useReducer(contributionGateReducer, {
     userId,
     mode: null,

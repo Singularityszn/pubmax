@@ -69,7 +69,9 @@ export default function PintRouletteSheet({
   const dialogRef = useRef<HTMLDivElement>(null);
   const landed = session.phase === "landed";
   const turn = session.phase === "landed" || session.phase === "spinning" ? session.turn : 0;
-  const leave = useDialogEntry(true, onClose);
+  const shown = useRef<string | null>(null);
+  // The pub opens after the sheet's entry is gone, so Back and then Forward still reach the pub.
+  const leave = useDialogEntry(true, () => { if (shown.current) onShow(shown.current); else onClose(); });
   useDismissOnEscape(presentation === "dialog", leave, dialogRef, false, true);
   useFocusTrap(presentation === "dialog", dialogRef, "strict-modal");
   useEffect(() => {
@@ -104,7 +106,7 @@ export default function PintRouletteSheet({
               </div>
             </div>
             <div className="pintRouletteActions">
-              <Button ref={showMe} type="button" size="large" shape="pill" disabled={!landed} onClick={() => onShow(session.pick.id)}>
+              <Button ref={showMe} type="button" size="large" shape="pill" disabled={!landed} onClick={() => { shown.current = session.pick.id; leave(); }}>
                 Show me
               </Button>
               <Button type="button" variant="secondary" size="large" shape="pill" disabled={!landed || session.spinsLeft <= 0} onClick={onSpin}>
