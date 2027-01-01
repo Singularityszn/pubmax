@@ -25,7 +25,7 @@ export async function GET(request: Request): Promise<Response> {
     return jsonNoStore({ nights: await readBusinessNights(pub.venueId) });
   } catch (error) {
     log("error", "business.nights_failed", { error: error instanceof Error ? error.message : String(error) });
-    return publicApiError("We could not load what you sent just now.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load what you sent. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }
 

@@ -54,12 +54,12 @@ export async function GET(request: Request): Promise<Response> {
 
   const ipKey = hashIp(clientIp(request));
   if (await isLimited(`admin-prices:${ipKey}`, `admin-prices:${ipKey}`)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const result = await listCommunityPricesForReviewWithStatus();
   if (result.degraded) {
-    return publicApiError("Could not load community prices.", "UNAVAILABLE", 503, {
+    return publicApiError("We couldn't load community prices. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -75,7 +75,7 @@ export async function POST(request: Request): Promise<Response> {
   const ipKey = hashIp(clientIp(request));
   const writeKey = `admin-prices-write:${ipKey}`;
   if (await isLimited(writeKey, writeKey, MODERATION_WRITE_LIMIT)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   let body: Record<string, unknown>;
@@ -101,7 +101,7 @@ export async function POST(request: Request): Promise<Response> {
       }
       if (reconciliation.status === "unavailable") {
         return publicApiError(
-          "Price trust could not be updated. Try again.",
+          "We couldn't save that. Try again.",
           "UNAVAILABLE",
           503,
           { retryable: true },
@@ -116,7 +116,7 @@ export async function POST(request: Request): Promise<Response> {
       readString(body.note),
     );
     if (result.status === "unavailable") {
-      return publicApiError("Moderation is unavailable right now.", "UNAVAILABLE", 503, {
+      return publicApiError("This isn't working right now. Try again.", "UNAVAILABLE", 503, {
         retryable: true,
       });
     }
@@ -140,6 +140,6 @@ export async function POST(request: Request): Promise<Response> {
     }
     return jsonNoStore({ ok: true }, { status: 200 });
   } catch {
-    return publicApiError("Moderation is unavailable right now.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("This isn't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }

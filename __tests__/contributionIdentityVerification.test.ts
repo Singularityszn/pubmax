@@ -81,7 +81,7 @@ describe("resolveContributionIdentity auth verification", () => {
       ok: false,
       body: {
         code: "AUTH_VERIFICATION_UNAVAILABLE",
-        error: "Sign-in verification is unavailable right now. Try again.",
+        error: "We couldn't check your sign-in. Try again.",
         retryable: true,
       },
       httpStatus: 503,

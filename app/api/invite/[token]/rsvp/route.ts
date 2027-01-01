@@ -35,14 +35,14 @@ const RSVP_WINDOW_MS = 60_000;
 
 export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }): Promise<Response> {
   const key = `invite-rsvp-read:${hashIp(clientIp(request))}`;
-  if (await isLimited(key, key, 60, undefined, { read: true })) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(key, key, 60, undefined, { read: true })) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   const { token } = await params;
   const resolved = await resolveClassicInvitePlan(token);
   if ("response" in resolved) return resolved.response;
   try {
     return jsonNoStore({ summary: await rsvpStore().summarize(resolved.planId) });
   } catch {
-    return publicApiError("RSVPs are unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Replies aren't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }
 
@@ -54,22 +54,22 @@ function rsvpFailure(err: unknown): Response {
     return publicApiError("The group is voting on a time. Check the invitation.", "PLAN_TIME_VOTE_OPEN", 409);
   }
   if (err instanceof UnknownPlanError) {
-    return publicApiError("This invite link isn't valid.", "NOT_FOUND", 404);
+    return publicApiError("This invite link doesn't work.", "NOT_FOUND", 404);
   }
   if (err instanceof RsvpCapExceededError) {
     return publicApiError("This guest list is full.", "CONFLICT", 409);
   }
   if (err instanceof PlanCrewFullError) {
-    return publicApiError("This Plan's crew is full.", "PLAN_CREW_FULL", 409);
+    return publicApiError("This plan is full.", "PLAN_CREW_FULL", 409);
   }
   if (err instanceof PlanInviteMembershipMismatchError) {
     return publicApiError("That RSVP belongs to another Plan member.", "PLAN_INVITE_RSVP_FORBIDDEN", 403);
   }
   if (err instanceof PlanHostCannotRsvpError) {
-    return publicApiError("Host is already in this Plan.", "PLAN_HOST_CANNOT_RSVP", 409);
+    return publicApiError("You're already in this plan.", "PLAN_HOST_CANNOT_RSVP", 409);
   }
   console.error("[invite-rsvp] POST failed:", err instanceof Error ? err.stack || err.message : err);
-  return publicApiError("RSVPs are unavailable.", "UNAVAILABLE", 503, { retryable: true });
+  return publicApiError("Replies aren't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
 }
 
 type Replier = { account: InviteRsvpAccount } | { guestName: string } | { response: Response };
@@ -90,7 +90,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
 
   const limiterKey = `plan-invite-rsvp:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   let body: Record<string, unknown>;
@@ -122,7 +122,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     (await isLimited(`invite-rsvp:${submitterHash}`, `invite-rsvp:${submitterHash}`, RSVP_LIMIT, RSVP_WINDOW_MS)) ||
     (await isLimited(`invite-rsvp-token:${tokenHash}`, `invite-rsvp-token:${tokenHash}`, RSVP_LIMIT * 4, RSVP_WINDOW_MS))
   ) {
-    return publicApiError("Too many RSVPs, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   try {

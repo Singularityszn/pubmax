@@ -1,65 +1,19 @@
-import {
-  isSocialCrewId,
-  socialCrewActor,
-  socialCrewBody,
-  socialCrewEmptyBody,
-  socialCrewExactKeys,
-  socialCrewIdempotencyKey,
-  socialCrewInvalidResponse,
-  socialCrewMutation,
-  socialCrewNotFoundResponse,
-} from "@/lib/socialCrewHttp";
-import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
+import { crewMembershipWrite } from "@/lib/crewMembershipWrite.server";
+import { socialCrewExactKeys, socialCrewInvalidResponse, socialCrewMutation } from "@/lib/socialCrewHttp";
 import { createSocialCrewStore } from "@/lib/socialCrewStore";
-
-type Context = { params: Promise<{ crewId: string; invitationId: string }> };
 
 const store = createSocialCrewStore();
 
-export async function PATCH(request: Request, context: Context): Promise<Response> {
-  const access = await requireVerifiedSocialActor(request);
-  const authority = await socialCrewActor(access, true);
-  if (!authority.ok) return authority.response;
-
-  const idempotencyKey = socialCrewIdempotencyKey(request);
-  if (!idempotencyKey) return socialCrewInvalidResponse();
-  const { crewId, invitationId } = await context.params;
-  if (!isSocialCrewId(crewId) || !isSocialCrewId(invitationId)) {
-    return socialCrewNotFoundResponse();
-  }
-  const input = await socialCrewBody(request);
-  if (!input.ok) return input.response;
-  if (!socialCrewExactKeys(input.body, ["action"]) ||
-    (input.body.action !== "accept" && input.body.action !== "decline")) {
+export const PATCH = crewMembershipWrite(["crewId", "invitationId"], "json", ({
+  actor, body, params: { crewId, invitationId }, idempotencyKey,
+}) => {
+  const { action } = body;
+  if (!socialCrewExactKeys(body, ["action"]) || (action !== "accept" && action !== "decline")) {
     return socialCrewInvalidResponse();
   }
+  return socialCrewMutation(() => store.acceptInvitation(actor, { crewId, invitationId, action, idempotencyKey }));
+});
 
-  return socialCrewMutation(() => store.acceptInvitation(authority.actor, {
-    crewId,
-    invitationId,
-    action: input.body.action as "accept" | "decline",
-    idempotencyKey,
-  }));
-}
-
-export async function DELETE(request: Request, context: Context): Promise<Response> {
-  const access = await requireVerifiedSocialActor(request);
-  const authority = await socialCrewActor(access, true);
-  if (!authority.ok) return authority.response;
-
-  const idempotencyKey = socialCrewIdempotencyKey(request);
-  if (!idempotencyKey) return socialCrewInvalidResponse();
-  const { crewId, invitationId } = await context.params;
-  if (!isSocialCrewId(crewId) || !isSocialCrewId(invitationId)) {
-    return socialCrewNotFoundResponse();
-  }
-  const input = await socialCrewBody(request, true);
-  if (!input.ok) return input.response;
-  if (!socialCrewEmptyBody(input.body)) return socialCrewInvalidResponse();
-
-  return socialCrewMutation(() => store.revokeInvitation(authority.actor, {
-    crewId,
-    invitationId,
-    idempotencyKey,
-  }));
-}
+export const DELETE = crewMembershipWrite(["crewId", "invitationId"], "empty", ({
+  actor, params: { crewId, invitationId }, idempotencyKey,
+}) => socialCrewMutation(() => store.revokeInvitation(actor, { crewId, invitationId, idempotencyKey })));

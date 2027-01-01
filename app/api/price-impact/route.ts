@@ -19,7 +19,7 @@ export async function GET(request: Request): Promise<Response> {
     return jsonNoStore(await readPriceTrustImpact(userId));
   } catch {
     return publicApiError(
-      "Price impact is unavailable right now.",
+      "We couldn't load this. Try again.",
       "UNAVAILABLE",
       503,
       { retryable: true },

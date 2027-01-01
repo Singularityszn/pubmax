@@ -20,7 +20,7 @@ export async function GET(): Promise<Response> {
   const deploymentId = currentDeploymentId();
   const database = await checkDatabaseHealth();
   if (database === "down") {
-    return publicApiError("The database is not answering.", "DATABASE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "DATABASE_UNAVAILABLE", 503, {
       retryable: true,
       compatibilityFields: { ok: false, deploymentId, database },
     });

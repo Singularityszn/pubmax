@@ -129,7 +129,7 @@ describe("/api/identity/onboarding", () => {
     );
     expect(response.status).toBe(429);
     expect(await response.json()).toEqual({
-      error: "Too many handle attempts. Try again shortly.",
+      error: "Wait a moment, then try again.",
       code: "RATE_LIMITED",
       retryable: true,
     });

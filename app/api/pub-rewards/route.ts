@@ -25,10 +25,10 @@ const VENUE_ID_MAX = 120;
 
 function unavailable(error: unknown): Response {
   log("error", "pub_rewards.failed", { error: error instanceof Error ? error.message : String(error) });
-  return publicApiError("Rewards are unavailable just now. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
 }
 
-const limited = () => publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+const limited = () => publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
 
 function readVenue(raw: unknown): string | null {
   const venueId = typeof raw === "string" ? raw.trim() : "";

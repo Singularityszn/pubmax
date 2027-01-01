@@ -29,11 +29,11 @@ export async function GET(request: Request): Promise<Response> {
   }
   const key = `social-review-ranking:${hashActor(access.actor.profileId)}`;
   if (await isLimited(key, key, READ_LIMIT, READ_WINDOW_MS, { read: true })) {
-    return publicApiError("Too many requests. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
   }
   const scope = new URL(request.url).searchParams.get("scope") ?? "mine";
   if (scope !== "mine" && scope !== "lot") {
-    return publicApiError("Choose your ranking or your lot's.", "INVALID_SCOPE", 400, { headers: { "Cache-Control": "private, no-store" } });
+    return publicApiError("Choose your ranking or your friends'.", "INVALID_SCOPE", 400, { headers: { "Cache-Control": "private, no-store" } });
   }
   try {
     if (scope === "lot") {
@@ -51,6 +51,6 @@ export async function GET(request: Request): Promise<Response> {
     }));
     return Response.json({ entries }, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
-    return publicApiError("Your rankings are unavailable right now.", "SOCIAL_REVIEWS_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
+    return publicApiError("We couldn't load your rankings. Try again.", "SOCIAL_REVIEWS_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
   }
 }

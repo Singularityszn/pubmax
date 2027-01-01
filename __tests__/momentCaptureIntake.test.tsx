@@ -364,14 +364,14 @@ describe("a refused photo does not mint a second Memory", () => {
         return json({ memory: { id: `mem-${memoriesMinted}` } }, 201);
       }
       return url.includes("mem-1")
-        ? json({ error: "That Memory cannot accept this Moment.", code: "NIGHT_MEMORY_REFUSED", retryable: false }, 400)
+        ? json({ error: "We couldn't add that to this memory.", code: "NIGHT_MEMORY_REFUSED", retryable: false }, 400)
         : json({ moment: { id: "moment-1" } }, 201);
     };
     await mount();
     await choose(jpegFile("night.jpg"));
     await save();
     expect(memoriesMinted).toBe(1);
-    expect(status()).toBe("That Memory cannot accept this Moment.");
+    expect(status()).toBe("We couldn't add that to this memory.");
     await save();
     expect(memoriesMinted).toBe(2);
     expect(status()).toBe("Saved. Only you can see it.");

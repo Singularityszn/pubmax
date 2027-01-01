@@ -84,7 +84,7 @@ function MyPubs() {
   if (!data || ((data.canReviewClaims || data.shifts?.length) && failed)) {
     return failed ? (
       <div className="businessWait" role="status">
-        <p>We could not load your pubs just now.</p>
+        <p>We couldn&apos;t load your pubs.</p>
         <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
       </div>
     ) : <p className="businessWait" role="status">Opening your pub…</p>;

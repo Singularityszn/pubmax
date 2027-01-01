@@ -50,7 +50,7 @@ const versionOk = (id = "dpl_launch1"): Answer => ({
 });
 const databaseDown: Answer = {
   status: 503,
-  body: JSON.stringify({ error: "The database is not answering.", code: "DATABASE_UNAVAILABLE", ok: false }),
+  body: JSON.stringify({ error: "Something went wrong. Try again.", code: "DATABASE_UNAVAILABLE", ok: false }),
 };
 
 async function run(script: Script) {

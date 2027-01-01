@@ -52,7 +52,7 @@ export async function PATCH(
 ): Promise<Response> {
   const { slug } = await params;
   const addressKey = `crawl-edit-ip:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many edits, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown>;
   try {
     body = requireJsonObject(await boundedJson(request));
@@ -78,7 +78,7 @@ export async function PATCH(
   // Rate-limit edits per handle + hashed IP so the edit path can't be hammered.
   const key = `crawl-edit:${ownership.handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key)) {
-    return publicApiError("Too many edits, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   // Author gate — use the normalized handle from gateHandleAction; for linked
@@ -92,7 +92,7 @@ export async function PATCH(
 
   const story = await updateCrawlStory(slug, ownership.handle, patch as never, ownership.callerUserId);
   if (!story) {
-    return publicApiError("Could not update this crawl.", "INVALID_REQUEST", 400);
+    return publicApiError("We couldn't update this crawl.", "INVALID_REQUEST", 400);
   }
   return jsonNoStore({ story }, { status: 200 });
 }
@@ -103,7 +103,7 @@ export async function DELETE(
 ): Promise<Response> {
   const { slug } = await params;
   const addressKey = `crawl-delete-ip:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many deletes, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown> = {};
   try {
     const text = await boundedText(request, 64 * 1024);
@@ -128,13 +128,13 @@ export async function DELETE(
 
   const key = `crawl-del:${ownership.handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key)) {
-    return publicApiError("Too many deletes, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   if (!(await isAuthor(slug, ownership.handle, ownership.callerUserId))) return forbidden();
 
   const ok = await deleteCrawlStory(slug, ownership.handle, ownership.callerUserId);
-  if (!ok) return publicApiError("Could not delete this crawl.", "INVALID_REQUEST", 400);
+  if (!ok) return publicApiError("We couldn't delete this crawl.", "INVALID_REQUEST", 400);
   return jsonNoStore({ ok: true }, { status: 200 });
 }
 
@@ -146,7 +146,7 @@ export async function GET(
 ): Promise<Response> {
   const { slug } = await params;
   const result = await readCrawlStoryBySlug(slug);
-  if (result.status === "unavailable") return publicApiError("Could not load this crawl. Try again.", "UNAVAILABLE", 503, { retryable: true });
+  if (result.status === "unavailable") return publicApiError("We couldn't load this crawl. Try again.", "UNAVAILABLE", 503, { retryable: true });
   if (result.status === "absent") return publicApiError("Crawl not found.", "NOT_FOUND", 404);
   return jsonNoStore({ author: result.story.authorHandle }, { status: 200 });
 }
