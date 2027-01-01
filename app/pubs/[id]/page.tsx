@@ -49,7 +49,7 @@ import VenueReadUnavailable from "@/components/venue/VenueReadUnavailable";
 
 import LastOrdersBellSlot from "@/components/wild/LastOrdersBellSlot";
 import { BRAND_NAME } from "@/lib/brandNaming";
-import { branchMenuWithPints, DrinkPricesSection, DrinkPricesUnlessLogged, pintsOutsideMenu } from "./DrinkPricesSection";
+import { branchMenuWithPints, DrinkPricesSection, DrinkPricesUnlessLogged, pintNameAt, pintsOutsideMenu } from "./DrinkPricesSection";
 import { searchPubPages, type SearchPubPage } from "@/lib/searchPubPages.server";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import { planPubReturnPath } from "@/lib/planAccountGate";
@@ -319,7 +319,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
           dogPolicy={<Suspense fallback={null}><BaseDogPolicy id={pub.id} /></Suspense>}
           price={
             <PubPint venueId={pub.id} place={pub} shown={shown} finished={finished} currency={currency} stored={storedPint(
-              pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null, pub.estimate?.priceGbp,
+              pint && priceGbp !== null ? { priceGbp, pintName: pintNameAt(prices.rows, priceGbp), observedOn: pint[1] } : null, pub.estimate?.priceGbp,
             )} />
           }
         >

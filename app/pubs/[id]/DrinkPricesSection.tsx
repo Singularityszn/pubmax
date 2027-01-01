@@ -73,6 +73,11 @@ function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency =
   });
 }
 
+/** The drink that a listed pint price belongs to. */
+export function pintNameAt(prices: readonly UkPriceBundleRow[], priceGbp: number | null): string | null {
+  return priceGbp === null ? null : menuRows(prices).find((row) => row.pintPrice === priceGbp)?.name ?? null;
+}
+
 // Match the whole name on individual menus. A brand search can match a
 // different beer from the same brewery, such as Camden Pale and Camden Hells.
 function pourName(name: string): string {
@@ -209,7 +214,9 @@ export function DrinkPricesSection({ prices, venueName, branchMenu, mapLink, has
   const menuNote = venueMenuNote(prices.rows[0]?.venueId);
   if (prices.status !== "unavailable" && rows.length === 0 && !guests && hasPriceRecord) return null;
   const name = venueName ?? mapLink?.venueName;
-  const example = rows.find((row) => row.observedAt && row.pintPrice !== null) ?? rows.find((row) => row.observedAt);
+  // The cheapest pint, so this line and the price at the top of the page agree.
+  const example = rows.filter((row) => row.observedAt && row.pintPrice !== null).sort((a, b) => a.pintPrice! - b.pintPrice!)[0]
+    ?? rows.find((row) => row.observedAt);
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
       <h2 id="pub-drinks-title">{name && rows.length ? `Drinks menu at ${name}` : "Drink prices"}</h2>
