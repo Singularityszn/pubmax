@@ -11,13 +11,18 @@ export function listCaption(value: string) {
   return name ? prefix + name : "";
 }
 
+/** The list a caption names, or null for any other text. */
+export function captionListName(body: string) {
+  const name = body.startsWith(prefix) ? body.slice(prefix.length) : "";
+  return name && listCaption(name) === body ? name : null;
+}
+
 export function sharedLists(conversationId: string, rows: readonly MessageDTO[]) {
   const result = new Map<string, { name: string; messages: MessageDTO[] }>();
   for (const row of rows) {
-    if (row.attachment?.kind !== "venue" || !row.attachment.card || !row.body.startsWith(prefix) ||
-      !visibleShare(conversationId, row)) continue;
-    const name = row.body.slice(prefix.length);
-    if (listCaption(name) !== row.body) continue;
+    if (row.attachment?.kind !== "venue" || !row.attachment.card || !visibleShare(conversationId, row)) continue;
+    const name = captionListName(row.body);
+    if (!name) continue;
     const key = name.normalize("NFC").toLowerCase();
     const list = result.get(key) ?? { name, messages: [] };
     list.messages.push(row);

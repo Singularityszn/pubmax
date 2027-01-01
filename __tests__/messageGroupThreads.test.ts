@@ -13,6 +13,7 @@
 import { listCaption, sharedLists } from "@/lib/chatCollections";
 import { groupPicks } from "@/lib/groupPicks";
 import { activityPoll, pollActivity, sharedRoute, wherePoll, groupMemories, groupPalPrompt } from "@/lib/groupChatIdeas";
+import { routeAskDeterministically } from "@/lib/ask/router";
 import type { MessageDTO } from "@/lib/messages";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -328,6 +329,7 @@ it("only prepares a walk and poll from current, distinct places and never pulls 
   expect(publicNames).toContain("The Angel · Soho");
   expect(publicNames!.indexOf("Soho")).toBeLessThan(publicNames!.indexOf("Islington"));
   expect(publicNames).not.toContain("venue-");
+  expect(routeAskDeterministically(publicNames!).map(call => call.name)).toEqual(["whats_on"]);
   expect(groupPalPrompt(cards, ["venue-143"])).toBeNull();
   expect(groupPalPrompt([card, { ...sameName, area: "Islington" }], ["venue-114","venue-116"])).toBeNull();
   expect(groupPalPrompt([{ ...card, name: "long".repeat(125) }], ["venue-114"])).toBeNull();
@@ -348,7 +350,12 @@ it("only prepares a walk and poll from current, distinct places and never pulls 
   const lead = activity([0, 2, 1]);
   const choice = pollActivity([lead]);
   expect(choice).toBe("Live music");
-  expect(groupPalPrompt(cards, ["venue-114"], choice)).toContain("Live music");
+  const tools = ["whats_on", "whats_on", "find_desk", "search_venues", "search_venues"];
+  for (const [index, label] of activityPoll.options.entries()) {
+    const ask = groupPalPrompt(cards, ["venue-114"], label)!;
+    expect(routeAskDeterministically(ask).map(call => call.name), ask).toEqual([tools[index]]);
+  }
+  expect(groupPalPrompt(cards, ["venue-mcr-12"], "Walk and a coffee")).toBeNull();
   expect(pollActivity([activity([1, 2, 2]), lead])).toBeNull();
   expect(pollActivity([activity([0, 1])])).toBeNull();
   expect(pollActivity([activity([3, 1], ["Private detail", "Walk"])])).toBeNull();

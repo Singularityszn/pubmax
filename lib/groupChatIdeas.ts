@@ -26,6 +26,15 @@ export const activityPoll = {
 } as const;
 type Activity = typeof activityPoll.options[number];
 
+/** Words Pal already answers from its own records. */
+const activityQuestion: Record<Activity, string> = {
+  "Pub quiz": "Pub quiz",
+  "Live music": "Live music",
+  "Walk and a coffee": "Where can we walk for coffee",
+  "Dinner": "Where can we get dinner",
+  "Alcohol-free evening": "Which pubs serve alcohol-free drinks",
+};
+
 /** Only the latest unedited activity ballot counts. Do not carry a chat label into Pal. */
 export function pollActivity(polls: readonly MessageDTO[]): Activity | null {
   for (const { attachment } of polls) {
@@ -83,9 +92,14 @@ export function groupPalPrompt(cards: readonly MessageVenueCard[], selected: rea
   const route = sharedRoute(cards, selected);
   if (!route) return null;
   const byId = new Map(cards.map(card => [card.venueId, card]));
-  const places = route.stops.map(stop => pubChoice(byId.get(stop.id)!));
+  const stops = route.stops.map(stop => byId.get(stop.id)!);
+  const places = stops.map(pubChoice);
   if (new Set(places.map(label => label.toLowerCase())).size !== places.length) return null;
-  const idea = activity && activityPoll.options.includes(activity) ? `Our pick is ${activity}. ` : "";
-  const ask = `Plan a night in ${CITIES[route.cityId].displayName}. ${places.join(" then ")}. ${idea}What’s on nearby and what do drinks cost?`;
+  // Pal knows cafes in London only.
+  if (activity === "Walk and a coffee" && route.cityId !== "london") return null;
+  const city = CITIES[route.cityId].displayName;
+  const area = route.cityId === "london" && stops.find(card => card.area.trim() && card.area !== city)?.area;
+  // Pal reads the place from the end of the question.
+  const ask = `${places.join(" then ")}. ${activity ? activityQuestion[activity] : "What's on"} ${area ? `near ${area}` : `in ${city}`}?`;
   return ask.length <= PAL_ASK_LIMIT ? ask : null;
 }

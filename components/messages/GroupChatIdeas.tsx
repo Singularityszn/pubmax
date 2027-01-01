@@ -32,10 +32,12 @@ function ChoosePubs({ cards, close, activity }: {
   cards: MessageVenueCard[]; close: () => void; activity: ReturnType<typeof pollActivity>;
 }) {
   const router = useRouter();
-  const [chosen, choose] = useState<string[]>([]);
+  const [picked, choose] = useState<string[]>([]);
+  const chosen = picked.filter(id => cards.some(card => card.venueId === id));
   const [notice, setNotice] = useState("");
   const route = sharedRoute(cards, chosen);
-  const [include, check] = useState(false);
+  const [asked, ask] = useState<typeof activity>(null);
+  const include = asked === activity;
   const extra = activity && groupPalPrompt(cards, chosen, activity);
   const prompt = include && extra ? extra : groupPalPrompt(cards, chosen);
   function start() {
@@ -66,7 +68,7 @@ function ChoosePubs({ cards, close, activity }: {
         <p className="messageConfirmLine">Pick pubs in one city for each plan.</p>}
       <Button disabled={!route} onClick={start}>Review plan</Button>
       {extra && <label>
-        <input type="checkbox" checked={include} onChange={event => check(event.target.checked)} />
+        <input type="checkbox" checked={include} onChange={event => ask(event.target.checked ? activity : null)} />
         <span>Ask Pal about the top vote · {activity}</span>
       </label>}
       {prompt && <Button asChild variant="ghost">
@@ -110,11 +112,10 @@ export default function GroupChatIdeas({ conversationId, messages, cards, contro
   const { photos, polls } = groupMemories(conversationId, messages);
   const eligible = cards.filter(card => groupStopCity(card));
   const activity = pollActivity(polls);
-  const key = JSON.stringify(eligible.map(card => card.venueId));
   const attach = controls.attachPoll;
   return <div className="groupChatIdeas">
-    {eligible.length > 1 && <ChoosePubs key={JSON.stringify([key, activity])} cards={eligible} activity={activity} close={close} />}
-    {attach && <GroupPoll key={"poll" + key} cards={eligible} attach={poll => { close(); attach(poll); }} />}
+    {eligible.length > 1 && <ChoosePubs cards={eligible} activity={activity} close={close} />}
+    {attach && <GroupPoll cards={eligible} attach={poll => { close(); attach(poll); }} />}
     <SharedMedia title="Recent polls" rows={polls} render={controls.render} />
     <SharedMedia title="Recent photos" rows={photos} render={controls.render} />
   </div>;

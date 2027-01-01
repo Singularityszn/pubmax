@@ -37,6 +37,16 @@ describe("Pub Pal London work spot search", () => {
     }
   });
 
+  it("uses an exact station for a coffee walk and never rounds an unknown place to it", async () => {
+    const coffee = (area: string) => toolFindDesk({ area, kindFilter: "cafe" }, {
+      ...context, query: `Where can we walk for coffee near ${area}?`,
+    });
+    const answer = await coffee("Blackfriars");
+    expect(answer.cards.length).toBeGreaterThan(0);
+    expect(answer.cards.every(card => card.workSpot?.kind === "cafe" && card.price === null)).toBe(true);
+    expect((await coffee("Blackfriars Somewhere Else")).cards).toEqual([]);
+  });
+
   it("warns when it does not know which places have Wi-Fi", async () => {
     const result = await toolFindDesk({ area: "Clapham" }, { ...context, query: "Work spots with wifi in Clapham" });
     expect(result.cards.some((card) => card.workSpot?.amenityLines.includes("Wi-Fi not known"))).toBe(true);

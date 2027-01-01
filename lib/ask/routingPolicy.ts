@@ -414,6 +414,8 @@ function reportOccupancyClaim(text: string): ConciergeClaim | null {
 }
 
 function findDeskClaim(text: string): ConciergeClaim | null {
+  const coffeeArea = /\bwalk (?:for|to get) (?:a )?coffee\b/i.test(text) ? extractArea(text) : null;
+  if (coffeeArea) return { name: "find_desk", args: { area: coffeeArea, kindFilter: "cafe" } };
   if (!FIND_DESK_RE.test(text)) return null;
   // A pub or pint ask that happens to mention wifi is still a pub ask.
   if (PRICE_RE.test(text) || CHEAPEST_NEAR_RE.test(text) || /\bpubs?\b/i.test(text)) {
