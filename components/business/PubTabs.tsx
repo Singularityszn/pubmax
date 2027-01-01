@@ -60,7 +60,7 @@ function useKeptFocus(within: React.RefObject<HTMLElement | null>, fallback: Rea
 }
 
 /** What each table and the bar has ordered. Operators and staff see only open tabs here. */
-export default function PubTabs({ venueId, shown, onPrices, onCosts, onStock, handle, onChanged }: {
+export default function PubTabs({ venueId, shown, onPrices, onCosts, onStock, handle, onChanged, onAnswered }: {
   venueId: string;
   /** False while another section of the page is open. Nothing is read then. */
   shown: boolean;
@@ -73,8 +73,12 @@ export default function PubTabs({ venueId, shown, onPrices, onCosts, onStock, ha
   handle: React.Ref<TabsHandle>;
   /** A change to a tab was saved. */
   onChanged: () => void;
+  /** The first read of the tabs ended, with the tabs or without. */
+  onAnswered?: () => void;
 }) {
   const board = usePubTabs(venueId, shown, onChanged);
+  const answered = !board.waiting || board.failed;
+  useLayoutEffect(() => { if (answered) onAnswered?.(); }, [answered, onAnswered]);
   if (board.failed && (!onPrices || board.waiting)) return <p role="alert">We couldn&apos;t check your tabs. <button type="button" className="businessLink" onClick={board.refresh}>Try again</button></p>;
   return board.tabs ? <TabsBoard board={board} tabs={board.tabs} shown={shown} onPrices={onPrices} onCosts={onCosts} onStock={onStock} handle={handle} /> : board.waiting ? (
     // The rest of Tonight sits under the tabs, so the wait keeps their place.

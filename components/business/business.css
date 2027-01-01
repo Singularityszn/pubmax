@@ -93,6 +93,12 @@ body:has(.businessApp) {
   padding-block: var(--space-8);
 }
 
+/* The pub takes this place, so the lines under it start below the fold. */
+p.businessWait {
+  display: block;
+  min-height: 100svh;
+}
+
 /* Which pub, then proof */
 
 .businessClaim {
@@ -220,7 +226,7 @@ body:has(.businessApp) {
 
 /* The room a section holds while its code arrives. */
 .businessSectionWait {
-  min-height: 12rem;
+  min-height: 100svh;
 }
 
 .businessHead {
