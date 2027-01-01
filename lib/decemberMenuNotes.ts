@@ -4,6 +4,7 @@ const sameCocktail = "The July 2026 menu shows full prices. Two for one all day,
 const askAboutCocktails = "The July 2026 menu shows full prices. Ask when two for one applies. Order two of the same eligible cocktail or mocktail. Sharing serves are excluded.";
 
 export const decemberMenuNotes: readonly [string, string][] = [
+  ["venue-ie-n13137975585", "Kee’s Hotel published this menu on 7 April 2026. Choose strawberry, mango or passion fruit for the Daiquiri. The menu gives no pour sizes."],
   ["venue-ie-n6859936150", "J.M. Reidy’s offers this menu daily for guests aged 18 and over. Classic cocktails are available on request. The menu gives no pour sizes."],
   ["venue-ie-n8986676856", "The Beach House lists Porta Leone Frizzante by the snipe and by the bottle. The menu gives no volumes. Ask the staff for the allergen book."],
   ["venue-ie-n6551427836", "Zozimus says prices can change. The Dublin list gives no currency symbol. We show euros. The two wine prices keep the order on the menu. It gives no sizes for them."],

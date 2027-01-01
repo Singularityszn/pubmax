@@ -17,6 +17,21 @@ function batch(group: "batches" | "superseded") {
 }
 const additions = batch("batches");
 
+it("counts the single Daiquiri line and both margaritas at Kee’s Hotel Bar", async () => {
+  const id = "venue-ie-n13137975585";
+  const { rows } = await iePriceBundleRowsFor(id);
+  const menu = basePubMenu(id, rows);
+  expect(menu).toHaveLength(11);
+  expect(new Set(menuBasketItems(id, [], menu).map(item => item.id)).size).toBe(11);
+  expect(menu.every(item => item.priceGbp === 12 && item.servingSize === "Not stated")).toBe(true);
+  expect(menu.filter(item => item.name.endsWith("Daiquiri")).map(item => item.name))
+    .toEqual(["Strawberry/Mango/Passion Fruit Daiquiri"]);
+  expect(menu.filter(item => item.name.endsWith("Margarita")).map(item => item.name).sort())
+    .toEqual(["Classic Margarita", "Strawberry Margarita"]);
+  expect(venueMenuNote(id)).toContain("7 April 2026");
+  expect(currentBaseListedPint(rows)).toBeNull();
+});
+
 it("lists each Greystones serving once and keeps the smaller Frizzante separate", async () => {
   const id = "venue-ie-n8986676856";
   const { rows } = await iePriceBundleRowsFor(id);
