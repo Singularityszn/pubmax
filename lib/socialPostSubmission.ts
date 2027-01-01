@@ -95,7 +95,7 @@ export function parseSocialCreateSubmission(
   }
   const photoAltText = cleanText(raw.photoAltText, 300) || null;
   if (hasPhoto && !photoAltText) {
-    return { ok: false, code: "PHOTO_ALT_REQUIRED", error: "Add photo alt text." };
+    return { ok: false, code: "PHOTO_ALT_REQUIRED", error: "Describe the photo." };
   }
   if (!hasPhoto && raw.photoAltText !== undefined) {
     return { ok: false, code: "INVALID_POST", error: "Post details are not valid." };
@@ -164,10 +164,10 @@ export function parseSocialEditSubmission(
   }
   const photoAltText = cleanText(raw.photoAltText, 300) || null;
   if (hasPhoto && !photoAltText) {
-    return { ok: false, code: "PHOTO_ALT_REQUIRED", error: "Add photo alt text." };
+    return { ok: false, code: "PHOTO_ALT_REQUIRED", error: "Describe the photo." };
   }
   if (!hasPhoto && raw.photoAltText !== undefined && (!photoAltText || removePhoto)) {
-    return { ok: false, code: photoAltText ? "INVALID_POST" : "PHOTO_ALT_REQUIRED", error: photoAltText ? "Post changes are not valid." : "Add photo alt text." };
+    return { ok: false, code: photoAltText ? "INVALID_POST" : "PHOTO_ALT_REQUIRED", error: photoAltText ? "Post changes are not valid." : "Describe the photo." };
   }
   const baseInput = base(raw, EDIT_KEYS);
   const validation = validateSocialPostEdit(baseInput);

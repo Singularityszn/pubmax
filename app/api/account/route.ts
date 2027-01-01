@@ -82,7 +82,7 @@ export async function DELETE(request: Request): Promise<Response> {
   const key = `account-delete:${caller}:${hashIp(clientIp(request))}`;
   if (await isLimited(caller, key)) {
     return publicApiError(
-      "Too many account requests, slow down.",
+      "Wait a moment, then try again.",
       "RATE_LIMITED",
       429,
       { retryable: true },
@@ -104,7 +104,7 @@ export async function DELETE(request: Request): Promise<Response> {
   // of throwing out of `requireSupabaseAdmin`.
   if (!isSupabaseConfigured()) {
     return publicApiError(
-      "Account deletion is not configured.",
+      "We can't delete accounts right now.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -117,7 +117,7 @@ export async function DELETE(request: Request): Promise<Response> {
   const outcome = await deleteOwnAccount(caller, undefined, { appleToken });
   if (!accountIsDeleted(outcome)) {
     return publicApiError(
-      "Your account could not be deleted.",
+      "We couldn't delete your account. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },

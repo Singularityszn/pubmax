@@ -127,7 +127,7 @@ test("M01: a capability that lands after the first read still reveals the route"
           status: 503,
           contentType: "application/json",
           body: JSON.stringify({
-            error: "Plan data is temporarily unavailable.",
+            error: "Plans aren't working right now. Try again.",
           }),
         });
         return;

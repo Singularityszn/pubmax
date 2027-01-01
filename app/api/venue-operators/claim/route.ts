@@ -59,7 +59,7 @@ const ACTION_STATE: Record<string, OperatorDecision> = {
 
 export async function POST(request: Request): Promise<Response> {
   const addressKey = `venue-operators-claim-admission:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown> | null;
   try { body = await boundedJson(request) as Record<string, unknown> | null; }
   catch (error) {
@@ -79,7 +79,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!reviewer) return publicApiError("Not authorised.", "FORBIDDEN", 403);
     const moderatorKey = `venue-operator-claim-moderate:${hashIp(clientIp(request))}`;
     if (await isLimited(moderatorKey, moderatorKey, MODERATION_WRITE_LIMIT)) {
-      return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
     }
     const id = readString(body.id);
     if (!id) return publicApiError("Claim not found.", "NOT_FOUND", 404);
@@ -103,7 +103,7 @@ export async function POST(request: Request): Promise<Response> {
         route: "POST /api/venue-operators/claim",
         error: err instanceof Error ? err.message : String(err),
       });
-      return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
     }
   }
 
@@ -122,7 +122,7 @@ export async function POST(request: Request): Promise<Response> {
   const ipHash = hashIp(clientIp(request));
   const key = `venue-operator-claim:${identity.id}:${ipHash}`;
   if (await isLimited(key, key, CLAIM_LIMIT)) {
-    return publicApiError("Too many claims, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   try {
@@ -130,9 +130,9 @@ export async function POST(request: Request): Promise<Response> {
     if (isNationalBaseVenueId(venueId)) {
       const [pub] = await comparisonPubs([venueId]);
       if (!pub || pub.status === "unavailable") {
-        return publicApiError("We could not check this pub. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+        return publicApiError("We couldn't check this pub. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
       }
-      if (!isBusinessVenue(pub)) return publicApiError("Choose a listed pub or bar.", "INVALID_CLAIM", 400);
+      if (!isBusinessVenue(pub)) return publicApiError("Choose a pub or bar.", "INVALID_CLAIM", 400);
       venueId = pub.canonicalId;
     }
     const claim = await venueOperatorsStore().claim({ ...result.fields, venueId });
@@ -142,7 +142,7 @@ export async function POST(request: Request): Promise<Response> {
       route: "POST /api/venue-operators/claim",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -170,14 +170,14 @@ export async function GET(request: Request): Promise<Response> {
         route: "GET /api/venue-operators/claim",
         error: err instanceof Error ? err.message : String(err),
       });
-      return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
     }
   }
 
   // Signed-in caller's OWN claim for a venue (drives the pending-state UI).
   const venueId = readString(params.get("venueId"));
   if (!venueId) {
-    return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
+    return publicApiError("Choose a place.", "INVALID_REQUEST", 400);
   }
   const identity = await callerAuthIdentity(request);
   if (!identity) {

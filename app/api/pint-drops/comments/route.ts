@@ -67,7 +67,7 @@ export async function POST(request: Request): Promise<Response> {
   const frozen = socialFreezeResponse();
   if (frozen) return frozen;
   const addressKey = `comment-admission:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many comments, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
 
   let body: Record<string, unknown>;
   try {
@@ -87,7 +87,7 @@ export async function POST(request: Request): Promise<Response> {
   // writes during a Supabase blip / misconfig).
   const readable = await filterPubliclyReadableDropIds([dropId]);
   if (readable === null) {
-    return publicApiError("Comments are unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Comments aren't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   if (readable.length === 0) {
     return publicApiError("Pint drop not found.", "NOT_FOUND", 404);
@@ -132,7 +132,7 @@ export async function POST(request: Request): Promise<Response> {
       COMMENT_RATE_WINDOW_MS,
     ))
   ) {
-    return publicApiError("Too many comments, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   try {
@@ -168,6 +168,6 @@ export async function POST(request: Request): Promise<Response> {
     }
     // A write failure is non-critical to the feed — the client treats it as
     // "comment didn't post" and keeps rendering the drop.
-    return publicApiError("Comments are unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Comments aren't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }

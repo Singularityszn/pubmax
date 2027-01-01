@@ -23,7 +23,7 @@ export async function POST(request: Request): Promise<Response> {
   const rateKey = `message-online:${body.action}:${hashIp(clientIp(request))}`;
   if (await isLimited(rateKey, rateKey, body.action === "beat" ? 600 : 20, 60_000) ||
       (body.action === "beat" && isRateLimited(`message-online-read:${hashActor(actor.userId)}`, Date.now(), 60, 60_000))) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   const ownership = await gateHandleAction(request, actor.handle, actor.userId, { requireAccountOwner: true });
   if (!ownership.allowed) return publicApiErrorFromStatus(ownership.error, ownership.status);
@@ -36,7 +36,7 @@ export async function POST(request: Request): Promise<Response> {
     const own = (await store.read([actor.userId])).get(actor.userId);
     return jsonNoStore({ available: true, showOnline: own?.showOnline ?? true, online: await readOnlineHandles(actor.userId, actor.handle) });
   } catch {
-    if (body.action === "setting") return publicApiError("Could not save online status. Try again.", "UNAVAILABLE", 503, { retryable: true });
+    if (body.action === "setting") return publicApiError("We couldn't save online status. Try again.", "UNAVAILABLE", 503, { retryable: true });
     return jsonNoStore({ available: false, online: [] });
   }
 }

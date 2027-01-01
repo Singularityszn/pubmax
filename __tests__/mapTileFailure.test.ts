@@ -183,14 +183,14 @@ describe("isCriticalBasemapFailure", () => {
   it("keeps sprite and glyph failures critical", () => {
     expect(
       isCriticalBasemapFailure({
-        message: "Could not load sprite image",
+        message: "Couldn't load sprite image",
         initialBasemapPending: false,
         tilePresent: false,
       }),
     ).toBe(true);
     expect(
       isCriticalBasemapFailure({
-        message: "Could not load glyph range",
+        message: "Couldn't load glyph range",
         initialBasemapPending: false,
         tilePresent: false,
       }),
@@ -510,7 +510,7 @@ describe("the silent basemap-source retry lane", () => {
 
   it("never stands in front of a sprite or glyph, which no source can re-fetch", () => {
     expect(isStyleResourceFailure("Unable to load sprite")).toBe(true);
-    expect(isStyleResourceFailure("Could not load glyph range")).toBe(true);
+    expect(isStyleResourceFailure("Couldn't load glyph range")).toBe(true);
     expect(isStyleResourceFailure("Failed to fetch tile")).toBe(false);
     expect(
       classifyTileFailure(

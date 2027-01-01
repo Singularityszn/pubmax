@@ -270,7 +270,7 @@ export async function GET(
       { status: 200 },
     );
   } catch {
-    return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }
 
@@ -306,7 +306,7 @@ export async function PATCH(
   // Rate-limit per handle + hashed IP so a profile can't be edit-spammed.
   const key = `profile-edit:${handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key)) {
-    return publicApiError("Too many edits, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try {
@@ -327,7 +327,7 @@ export async function PATCH(
   // In production we require the durable store — silently editing an in-memory
   // row that vanishes on the next cold start would be a lie about persistence.
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
-    return publicApiError("Profile storage is not configured.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 
   // OWNERSHIP GATE: linked handle → JWT owner only; unlinked → demo path.
@@ -354,7 +354,7 @@ export async function PATCH(
     if (err instanceof ProfileVisibilityUnavailableError) {
       return publicApiError(err.message, "STORE_UNAVAILABLE", 503, { retryable: true });
     }
-    return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }
 
@@ -374,11 +374,11 @@ export async function DELETE(
 
   const key = `profile-delete:${handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key)) {
-    return publicApiError("Too many edits, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
-    return publicApiError("Profile storage is not configured.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 
   const gate = await gateHandleAction(request, handle);
@@ -454,7 +454,7 @@ export async function DELETE(
 
     return jsonNoStore({ profile: publicProfileFromRecord(profile) }, { status: 200 });
   } catch {
-    return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }
 

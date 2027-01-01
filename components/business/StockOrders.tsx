@@ -117,7 +117,7 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
       <h2 id={ORDERS_HEADING_ID} tabIndex={-1}>To order</h2>
       {loop.ordersFailed ? (
         <div className="businessRetry" role="status">
-          <p>We could not load your orders just now.</p>
+          <p>We couldn&apos;t load your orders.</p>
           <Button shape="pill" type="button" variant="secondary" onClick={loop.readAgain}>Try again</Button>
         </div>
       ) : null}
@@ -178,7 +178,7 @@ export default function StockOrders({ venueId, lines, stockBegan, pubName, loop,
                   </div>
                 ) : <button type="button" className="businessLink" id={`${articleId(order.id)}-cancel`} disabled={held} onClick={() => setAsking(order.id)}>Cancel order</button>} />
             ) : null}
-            {showActions && copy?.id === item && !copy.ok ? <p role="alert">We could not copy the order. Try again or use Email.</p> : null}
+            {showActions && copy?.id === item && !copy.ok ? <p role="alert">We couldn&apos;t copy the order. Try again or use Email.</p> : null}
             <SaveTrouble saving={saving} onAgain={() => void saves.again(item)} onLeave={() => saves.leave(item)} />
           </article>
         );

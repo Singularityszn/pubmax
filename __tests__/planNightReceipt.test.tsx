@@ -276,7 +276,7 @@ describe("the private Night Receipt on the Plan page", () => {
 
   it.each([
     ["a refusal", async () => refused()],
-    ["an unavailable check", async () => json({ error: "Plan data is temporarily unavailable.", code: "PLAN_RECEIPT_UNAVAILABLE", retryable: true }, 503)],
+    ["an unavailable check", async () => json({ error: "Plans aren't working right now. Try again.", code: "PLAN_RECEIPT_UNAVAILABLE", retryable: true }, 503)],
     ["an unreadable answer", async () => new Response("<html>", { status: 200 })],
     ["a failed request", async () => { throw new TypeError("Failed to fetch"); }],
   ] as Array<[string, Answer]>)("clears a shown receipt when the check on return to the app meets %s", async (_label, answer) => {

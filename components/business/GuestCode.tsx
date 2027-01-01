@@ -7,7 +7,7 @@ import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { PUB_REWARD_LABELS, visitCount, type PubCodeResult } from "@/lib/pubRewards";
 
-const FAILED = "We could not check that code. Try again.";
+const FAILED = "We couldn't check that code. Try again.";
 
 function said(result: PubCodeResult): string {
   switch (result.outcome) {

@@ -110,7 +110,7 @@ export default function TonightAreas({ venueId, read, holds, now }: {
       {!data && !failed ? <p role="status">Loading your areas…</p> : null}
       {failed ? (
         <div className="businessRetry" role="status">
-          <p>We could not load your areas just now.</p>
+          <p>We couldn&apos;t load your areas.</p>
           <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
         </div>
       ) : null}

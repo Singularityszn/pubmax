@@ -42,7 +42,7 @@ export async function GET(request: Request): Promise<Response> {
 
     const limiterKey = `map-search:${hashIp(clientIp(request))}`;
     if (await isLimited(limiterKey, limiterKey, RATE_LIMIT, RATE_WINDOW_MS, { read: true })) {
-      return publicApiError("Too many searches, slow down.", "RATE_LIMITED", 429, {
+      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
         retryable: true,
       });
     }
@@ -107,7 +107,7 @@ export async function GET(request: Request): Promise<Response> {
     });
   } catch (error) {
     console.error("[map-search]", error);
-    return publicApiError("Search is unavailable right now.", "SEARCH_UNAVAILABLE", 503, {
+    return publicApiError("Search isn't working right now. Try again.", "SEARCH_UNAVAILABLE", 503, {
       retryable: true,
     });
   }

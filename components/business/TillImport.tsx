@@ -73,7 +73,7 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
     setError(null);
     const confirm = flow.step === "check" && !recheck;
     const choices = Object.fromEntries(questions.map(({ key }) => [key, Number(answers[key])]));
-    const failure = confirm ? "We could not check the save. Try again. A day only saves once." : "We could not check the report. Try again.";
+    const failure = confirm ? "We couldn't check the save. Try again. A day only saves once." : "We couldn't check the report. Try again.";
     try {
       const response = await authedActionFetch("/api/business/import", {
         method: "POST", headers: { "content-type": "application/json" },
@@ -115,7 +115,7 @@ function TillForm({ venueId, onSaved, exit }: { venueId: string; onSaved: () => 
   return (
     <div className="businessSheet">
       <h3>{ready ? "Check your sales" : "Match your drinks"} · <StockDate day={flow.sheet.day} /></h3>
-      {matching && (failed || history.failed ? <p role="alert">We could not load your drinks. <button type="button" className="businessLink" onClick={() => { refresh(); history.refresh(); }}>Try again</button></p>
+      {matching && (failed || history.failed ? <p role="alert">We couldn&apos;t load your drinks. <button type="button" className="businessLink" onClick={() => { refresh(); history.refresh(); }}>Try again</button></p>
         : !data || (!drinks.length && !history.data) ? <p role="status">Reading your drinks…</p>
           : !drinks.length ? <p>Link your drinks to products or ingredients in Prices first.</p> : null)}
       <ul>

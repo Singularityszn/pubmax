@@ -762,7 +762,7 @@ export class ProfileVisibilityUnavailableError extends Error {
   readonly code = "PROFILE_VISIBILITY_UNAVAILABLE" as const;
 
   constructor() {
-    super("Who can see your profile cannot be changed yet. Try again shortly.");
+    super("We couldn't change who can see your profile. Try again.");
     this.name = "ProfileVisibilityUnavailableError";
   }
 }

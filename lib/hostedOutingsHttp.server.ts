@@ -26,7 +26,7 @@ const requestSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("event"), id: z.string().max(80), invitation: z.string().max(80), action: z.record(z.string(), z.unknown()) }),
 ]);
 export type HostedInput = z.infer<typeof requestSchema>;
-const unavailable = () => publicApiError("This invitation is unavailable. Ask the host for a new link.", "NOT_FOUND", 404);
+const unavailable = () => publicApiError("This invite doesn't work. Ask the host for a new link.", "NOT_FOUND", 404);
 const invalid = () => publicApiError("Check the details and try again.", "INVALID_REQUEST", 400);
 
 export async function publicHostFeed(club: string, subscription: string | null) {
@@ -86,7 +86,7 @@ export async function hostedRequest(request: Request) {
     if (!answer) {
       if (input.kind === "create") return publicApiError("Choose a future London time. Table requests need at least six places.", "INVALID_REQUEST", 400);
       if (input.kind === "event" && input.action.type !== "read") {
-        return publicApiError("That action is unavailable. Refresh to check the latest details.", "CONFLICT", 409);
+        return publicApiError("This has changed. Refresh and try again.", "CONFLICT", 409);
       }
       return unavailable();
     }
@@ -97,7 +97,7 @@ export async function hostedRequest(request: Request) {
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Choose a smaller file.", "PAYLOAD_TOO_LARGE", 413);
     if (error instanceof SyntaxError) return invalid();
-    return publicApiError("Could not load this night. Try again.", "SERVICE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load this night. Try again.", "SERVICE_UNAVAILABLE", 503, { retryable: true });
   }
 }
 
