@@ -402,7 +402,7 @@ export function DiscoverBody({
       data-embed-load={status}
       ref={setRevealRoot}
     >
-      <NightAreaCoverage />
+      <NightAreaCoverage preferredCity={preferredCity} />
 
       <section className="discoverSection" aria-labelledby="explore-title">
         <h2 id="explore-title" className="discoverSectionTitle">
