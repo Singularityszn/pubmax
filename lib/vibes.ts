@@ -1,7 +1,6 @@
-import { isPlanActiveNow } from "@/lib/activePlan";
 import { londonNightServiceDate } from "@/lib/nightServiceDay";
 import { londonDayKey } from "@/lib/londonHour";
-import { NIGHT_MODE_COVERS_PRE_MS } from "@/lib/nightWindows";
+import { ACTIVE_PLAN_POST_MS, NIGHT_MODE_COVERS_PRE_MS } from "@/lib/nightWindows";
 
 export type VibesNight = {
   id: string;
@@ -55,9 +54,9 @@ export function vibesStartsIn(at: string, now: number): string | null {
 
 /** Live from 1 hour before the start. Earlier, people still read, change and invite, so the card keeps those actions. */
 export function liveVibesNight(night: VibesNight, now: number) {
+  const start = Date.parse(night.startsAt);
   return night.destination === "night" && !night.crewId &&
-    now >= Date.parse(night.startsAt) - NIGHT_MODE_COVERS_PRE_MS &&
-    isPlanActiveNow({ id: night.id, startTime: night.startsAt, stopIndex: 0 }, now);
+    now >= start - NIGHT_MODE_COVERS_PRE_MS && now <= start + ACTIVE_PLAN_POST_MS;
 }
 
 /** Keep the full list in time order. Feature the live night that starts nearest to now, so one nobody ended gives way. */

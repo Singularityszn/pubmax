@@ -13,7 +13,7 @@ import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
 import { clearingBell } from "@/lib/notificationBellRead";
 import { closedPubLine } from "@/lib/verifiedClosedPubs";
 import { crewInvitePath, crewPath } from "@/lib/socialCrewsUi";
-import { NIGHT_MODE_HASH } from "@/lib/nightCrawl";
+import { NIGHT_MODE_HASH } from "@/lib/nightModeLink";
 import { liveVibesNight, vibesDay, vibesStartsIn, vibesWhen, type VibesNight } from "@/lib/vibes";
 import VibesCover, { useVibesVenue } from "./VibesCover";
 
