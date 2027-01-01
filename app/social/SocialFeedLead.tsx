@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -9,7 +10,6 @@ import { useEffect, useState, type FormEvent, type ReactElement, type ReactNode 
 
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import PubRankCompareModal from "@/components/social/PubRankCompareModal";
-import SocialSearchResults from "@/components/social/SocialSearchResults";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
 import { londonDayKey } from "@/lib/londonHour";
@@ -19,6 +19,8 @@ import { discardBody } from "@/lib/responseBody";
 import { crewPath } from "@/lib/socialCrewsUi";
 
 import "./socialFeedLead.css";
+
+const SocialSearchResults = dynamic(() => import("@/components/social/SocialSearchResults"), { ssr: false });
 
 type TonightPlan = OpenCrawlListing & { mine: boolean };
 
