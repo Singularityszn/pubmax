@@ -53,6 +53,23 @@ it("keeps an earlier menu scoped to its branch, day and printed servings", async
   expect((await read("venue-1dyrfr0", "?menu=2026-12-27")).status).toBe(404);
 });
 
+it.each([
+  ["n11309104133", "2026-06-09", 326],
+  ["n12572476255", "2026-01-07", 53],
+] as const)("serves the same earlier menu through the verified London and national links for %s", async (ref, day, count) => {
+  const query = "?menu=" + day + "&page=2";
+  const national = await read("venue-uk-" + ref, query);
+  const london = await read("venue-osm-" + ref, query);
+  expect(national.status).toBe(200);
+  expect(london.status).toBe(200);
+  expect(london.headers.get("cache-control")).toBe("no-store");
+  const page = await london.json();
+  expect(page).toEqual(await national.json());
+  expect(page.items).toHaveLength(20);
+  expect(page.total).toBe(count);
+  expect((await read("venue-osm-n11203543194", "?menu=2026-03-18")).status).toBe(404);
+});
+
 it("returns the whole old deal separately and dates the later reading when a drink changed", async () => {
   const offers = await read("venue-1dyrfr0", "?menu=2026-12-26&view=offers&q=katy");
   expect(offers.status).toBe(200);

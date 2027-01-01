@@ -17,7 +17,7 @@ import { publishedOffers } from "@/lib/publishedOffers";
 import NearbyPubs, { nearbyPubs, pricedNearbyPubs, pubGuides } from "./NearbyPubs";
 import { withinWait } from "@/lib/withinWait";
 
-import earlierDates from "@/data/earlier_menu_dates.json";
+import { earlierEditions } from "@/lib/earlierOperatorMenus.server";
 import EarlierMenus from "./EarlierMenus";
 import { IrishMenuExtras } from "./IrishMenuExtras";
 import { brunchBarAfterMiss } from "@/lib/irishMenuExtras.server";
@@ -133,10 +133,9 @@ const AMENITIES: ReadonlyArray<{ key: keyof Venue["amenities"]; label: string }>
   { key: "happyHour", label: "Happy hour" },
 ];
 const SHOWN_PINTS = 6;
-const datedMenus = new Map(Object.entries(earlierDates));
 
 function PubMenuHistory({ id }: { id: string }) {
-  const dates = datedMenus.get(id);
+  const dates = earlierEditions(id);
   return dates ? <EarlierMenus key={id} venueId={id} dates={dates} /> : null;
 }
 
