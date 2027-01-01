@@ -38,6 +38,20 @@ function selection(rows: UkPriceBundleRow[], review = group) {
 }
 
 describe("complete readings of a published price group", () => {
+  it("keeps the two Boosh cocktail pages distinct without pricing unlisted flavour options", async () => {
+    const id = "venue-uk-n2139089231";
+    const { rows } = await ukPriceBundleRowsFor(id);
+    const menu = basePubMenu(id, rows);
+    expect(menu).toHaveLength(23);
+    expect(new Set(menuBasketItems(id, [], menu).map(item => item.id)).size).toBe(23);
+    expect(menu.every(item => item.category === "cocktail" && item.servingSize === "Not stated")).toBe(true);
+    expect(menu.filter(item => item.priceGbp === 9.75).map(item => item.name).sort())
+      .toEqual(["Long Island Iced Tea", "Pornstar Martini"]);
+    expect(menu.filter(item => item.priceGbp === 9.5)).toHaveLength(21);
+    expect(menu.filter(item => /argarita$/.test(item.name)).map(item => item.name).sort())
+      .toEqual(["Largarita", "Margarita"]);
+  });
+
   it("counts each Long Bar serving once across the drinks and wine lists", async () => {
     const id = "venue-uk-n2708759315";
     const { rows } = await ukPriceBundleRowsFor(id);
