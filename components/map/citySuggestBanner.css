@@ -1,4 +1,4 @@
-/* Geolocation city nudge — sits under the map toolbar; brass/ink tokens. */
+/* The location question for each visit. It sits under the map toolbar. */
 
 .citySuggestBanner {
   position: absolute;
@@ -33,42 +33,14 @@
   min-width: 0;
   overflow-wrap: break-word;
   white-space: normal;
+  text-wrap: balance;
   font-size: var(--text-xs);
   font-weight: 700;
   color: var(--ink);
 }
 
 .citySuggestBannerSwitch {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 11px;
-  /* An offer, not "you are here": ink on the secondary surface, so the
-     state-active whisper keeps its one meaning. */
-  border: 1px solid var(--control-secondary-border);
-  border-radius: var(--radius-pill);
-  background: var(--control-secondary-surface);
-  color: var(--ink);
-  font-size: var(--text-xs);
-  font-weight: 800;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .citySuggestBannerSwitch:hover:not(:disabled) {
-    border-color: var(--hairline-strong);
-    background: color-mix(in srgb, var(--ink) 6%, var(--control-secondary-surface));
-    color: var(--ink);
-  }
-}
-
-.citySuggestBannerSwitch:disabled {
-  opacity: 0.65;
-  cursor: wait;
+  flex: none;
 }
 
 .citySuggestBannerDismiss {
@@ -94,23 +66,26 @@
 
 @media (max-width: 640px) {
   .citySuggestBanner {
-    /* Anchor to --map-top-clearance like the desktop rule above (D7) so this
-       always clears the toolbar's own compact single-row height. */
-    top: calc(var(--map-top-clearance, 0px) + 112px);
+    /* Fixed like the phone chrome above it, which publishes its own foot. */
+    position: fixed;
+    top: calc(var(--mobile-map-chrome-full-h) + 8px);
     right: 12px;
     left: 12px;
-    width: auto;
     max-width: none;
-    align-items: flex-start;
-    padding: 8px;
-    border-color: var(--line);
     border-radius: var(--radius-lg);
-    background: var(--panel-raised);
     transform: none;
   }
 
   .citySuggestBannerCopy {
-    display: block;
     flex: 1 1 auto;
+  }
+
+  /* The whole walk and Back to Night mode buttons own the first row. */
+  body:has(.mapCameraControls .mapRecenterBtn) .citySuggestBanner {
+    top: calc(var(--mobile-map-chrome-full-h) + 60px);
+  }
+
+  body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) .citySuggestBanner {
+    visibility: hidden;
   }
 }

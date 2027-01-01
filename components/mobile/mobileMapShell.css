@@ -96,15 +96,11 @@ html:has(.appShell) {
 
   /* The coordinator is the only mobile map chrome owner. Desktop keeps the
      mature controls while mobile removes their independently-positioned rows.
-     CitySuggestBanner and CityStatusBanner are two of those rows, and the
-     phone map drops both on purpose (they have no phone form yet, and the
-     phone map keeps space for the one coordinator bar instead). The real
-     gate is `ambientBannerLane` in components/PubMap.tsx: it is false on a
-     mobile viewport, so neither banner ever mounts. This display: none rule
-     is only a backstop for that JS gate. */
+     CityStatusBanner is one of those rows: PubMap never mounts it on a phone,
+     and this rule is the backstop. The location question is the one banner
+     with a phone form (components/map/citySuggestBanner.css). */
   .appShell > .siteNavBarFloating,
   .appShell .mapStage > .mapToolbar,
-  .appShell .mapStage > .citySuggestBanner,
   .appShell .mapStage > .cityStatusStack,
   .appShell .mapStage > .cityStatusBanner,
   .appShell .mapStage > .cityStatusSignalSheet,

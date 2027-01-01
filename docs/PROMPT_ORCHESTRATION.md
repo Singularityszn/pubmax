@@ -33,7 +33,7 @@ The review proved two independent defects:
 
 1. **At most one interruptive surface per browser-tab session.** Enforced by
    `lib/promptBudget.ts` (sessionStorage-scoped). Every surface MUST:
-   - Stand down while the desktop Map location control is available, and while
+   - Stand down while the Map location question is open, and while
      the map first-visit arrival card is on screen. Each of those owns the first
      prompt moment, before session-budget priority, and both budget
      checks and claims enforce this shared boundary

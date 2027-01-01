@@ -4155,6 +4155,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   /* Everything that floats over the desktop map: the right rail, the ambient banners,
      the concierge ask, the Tonight lane, the Drop picker fallback and the chips. */
   function renderDesktopMapOverlays() {
+    // The phone map has no lane for the other banners. The location question waits
+    // there for the prices and for a clear map, and stays until it is answered.
+    const locationAskOpen = mobileViewport
+      ? [pinsRevealed, !showMapArrivalCard, !detailOpen, !planningOpen, !explorePin, mapOverlay === "none", !mapCanvasUnavailable].every(Boolean)
+      : ambientBannerLaneOpen;
     return (
       <>
       {/* D3.1/D3.2 desktop right-rail: always-on Conditions + Area news at the
@@ -4169,17 +4174,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       {/* City-wide ambient banners dock under the control bar and step off the
           map when the reader moves the camera. Local news follows the settled
           view. */}
-      {ambientBannerLaneOpen ? (
-        <CitySuggestBanner
-          cityId={cityId} leaveMap={leaveMap} readerInView={readerInView}
-          onLocationFound={(location) => {
-            setNearbyError(null);
-            invalidatePrivateCamera();
-            setUserLocation(location);
-            latchMapReaderLocationWatch();
-          }}
-        />
-      ) : null}
+      {locationAskOpen ? <CitySuggestBanner onUseLocation={() => runNearMe("arrival")} onChooseArea={() => openChooseArea()} /> : null}
       {!mobileViewport && !showMapArrivalCard && isLondon && mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? (
         <CityStatusBanner
           cityId={cityId}

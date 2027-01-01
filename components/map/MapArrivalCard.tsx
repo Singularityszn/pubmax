@@ -12,6 +12,7 @@ import {
 import { arrivalCardTitle } from "@/lib/mapDisplayName";
 import { requestFirstRunTour } from "@/lib/firstRunTourRequest";
 import { suppressMapFirstVisitPrompts } from "@/lib/mapFirstVisitArrivalGate";
+import { settleMapLocationAsk } from "@/lib/mapLocationPrompt";
 import { buttonVariants } from "@/components/ui/button";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useMapArrivalBerth } from "./useMapArrivalBerth";
@@ -50,6 +51,8 @@ export default function MapArrivalCard({
 
   useEffect(() => {
     suppressMapFirstVisitPrompts();
+    // This card is the visit's location question.
+    settleMapLocationAsk();
     setMapFirstVisitArrivalCardVisible(true, "welcome");
     return () => setMapFirstVisitArrivalCardVisible(false);
   }, []);
