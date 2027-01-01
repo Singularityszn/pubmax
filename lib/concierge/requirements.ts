@@ -172,6 +172,14 @@ function requirementScope(padded: string, start: number, end: number): NegationS
   return null;
 }
 
+/** Read activity choices with the same exclusions as pub features, including "no X or Y". */
+export function activityMentions<T extends string>(text: string, terms: readonly (readonly [T, RegExp])[]) {
+  const words = wordsOnly(text.replace(/[,;.!?]+/g, " but "));
+  return terms.flatMap(([kind, term]) => Array.from(words.matchAll(new RegExp(term.source, "g")), hit => ({
+    kind, exclusion: requirementScope(words, hit.index, hit.index + hit[0].length),
+  })));
+}
+
 function excludedIf<T extends VenueRequirement>(requirement: T, scope: NegationScope): T {
   if (scope === "unclear") return { ...requirement, excluded: true, unclear: true };
   return scope === "stated" ? { ...requirement, excluded: true } : requirement;

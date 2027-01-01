@@ -50,8 +50,22 @@ it("carries a reviewed quiz from the bundled file to search and a signed-out Lon
   await act(async () => root.unmount());
   expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
     title: quiz.title, startTime: "2027-06-06T19:45", stops: [{ venueId: quiz.venueId }],
+    explicitNightContext: { nightArea: "kings-cross" },
   });
   expect(push).toHaveBeenCalledWith("/plan");
+});
+
+it("offers the dated plan only for an exact first-party occurrence without making it searchable", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-06-06T12:00:00Z"));
+  const detail = { ...props, searchParams: Promise.resolve({ at: quiz.startsAt }) };
+  for (const confidence of ["listed", "derived"] as const) {
+    await memoryWhatsOnListingStore.replaceKind("quiz", [{ ...quiz, publication: undefined, confidence }], quiz.observedAt);
+    expect(await listingPage.generateMetadata(detail)).toMatchObject({ robots: { index: false } });
+    const html = renderToStaticMarkup(await listingPage.default(detail));
+    expect(html.includes("Plan this")).toBe(confidence === "listed");
+    expect(html).not.toContain("https://schema.org/EventScheduled");
+  }
 });
 
 it("removes a cancelled date and never revives the old bundle after withdrawal", async () => {

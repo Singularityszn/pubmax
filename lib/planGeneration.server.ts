@@ -258,8 +258,9 @@ type PlanGenerationCandidate = ScoredPlanCandidate & {
 	pintPriceEvidence: PlanPriceEvidence | null;
 };
 
-type PlanGenerationPreparation = {
+export type PlanGenerationPreparation = {
 	requestNow: number;
+	planStartIso?: string;
 	operationKey: string;
 	query: string;
 	intake: ParsedPlanGenerationIntake | null;
@@ -561,6 +562,7 @@ export async function preparePlanGeneration(
 	if ("response" in dryRoundRoute) return dryRoundRoute;
 	return { prepared: {
 		requestNow,
+		planStartIso: parsedRequest.value.planStartIso,
 		operationKey,
 		query,
 		intake,

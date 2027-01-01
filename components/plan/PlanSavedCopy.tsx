@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { Component, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 
-import PlanNightPresentation, { MysteryStopTitle } from "@/components/plan/PlanNightPresentation";
+import PlanNightPresentation, { MysteryStopTitle, PlanMysteryControls } from "@/components/plan/PlanNightPresentation";
 import { usePlanCopy } from "@/components/plan/usePlanCopy";
 import Screen from "@/components/ui/screen";
 import { markActivePlan } from "@/lib/activePlan";
@@ -109,7 +109,8 @@ function PlanSavedCopy({ copy }: { copy: PlanCopy }) {
             <p className="planPage__eyebrow">Start time · {formatPlanStartLabel(copy.plan.startTime)}</p>
             <div className="planSummary__headingRow"><h2 id="plan-stops-title">The route</h2></div>
           </div>
-          <PlanNightPresentation planId={copy.plan.id} memberToken="" ownerKey={`${copy.owner ?? "guest"}:copy`} revision={copy.plan.routeRevision} saved={planCopyMystery(copy)}>
+          <PlanNightPresentation planId={copy.plan.id} memberToken="" ownerKey={`${copy.owner ?? "guest"}:copy`} revision={copy.plan.routeRevision} saved={finished ? null : planCopyMystery(copy)} stops={stops} visited={visited}>
+            <PlanMysteryControls readOnly />
             <div className="planRoute__stopsTrack">
               <ol className="planSummary__stops">
                 {stops.map((stop, index) => {

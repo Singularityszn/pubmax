@@ -5,8 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
 import type { AuthContextValue } from "@/components/auth/authContext";
 
+const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
   usePathname: () => "/pal/chat",
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -330,6 +331,21 @@ it("ignores an old account's late response and retains only the new account's hi
   } });
 });
 
+it("hands only a submitted night idea to Plan without private chat history", async () => {
+  const query = "Six of us. Saturday. £35 each. Somewhere fun in East London.";
+  push.mockClear();
+  await typeQuery(query);
+  expect(push).not.toHaveBeenCalled();
+  expect(container.querySelector(".palChatSend")?.getAttribute("aria-label")).toBe("Preview in Plan");
+  await act(async () => { container.querySelector<HTMLButtonElement>(".palChatSend")!.click(); });
+  expect(push).toHaveBeenCalledExactlyOnceWith(`/plan#${new URLSearchParams({ query })}`);
+  const { describeAskFromLocation } = await import("@/components/plan/planLinkRequest");
+  window.history.replaceState({}, "", push.mock.calls[0]![0]);
+  expect(describeAskFromLocation()).toMatchObject({ ask: query, handoffAsk: query });
+  window.history.replaceState({}, "", "/pal/chat");
+  expect(posts).toEqual([]);
+});
+
 it("prefills a search hand-off without sending it", async () => {
   window.history.replaceState({}, "", "/pal/chat?draft=quiet+pub+with+a+fire+near+soho");
   await act(async () => { root.unmount(); root = createRoot(container); });
@@ -369,6 +385,12 @@ it.each([
   expect(chosen.searchParams.has("ask")).toBe(false);
   await act(async () => { starter.click(); });
   expect(starter.getAttribute("aria-pressed")).toBe("false");
+  const idea = [...container.querySelectorAll("button")].find(button => button.textContent?.endsWith("Night ideas"));
+  await act(async () => { idea!.click(); });
+  const preview = [...container.querySelectorAll("a")].find(link => link.textContent === "Preview in Plan");
+  const href = new URL(preview!.href);
+  expect(href.search).toBe("");
+  expect(new URLSearchParams(href.hash.slice(1)).get("query")).toBe(container.querySelector("textarea")!.value);
   expect(posts).toEqual([]);
   window.history.replaceState({}, "", "/pal/chat");
 });

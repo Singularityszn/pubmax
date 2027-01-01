@@ -20,6 +20,7 @@ vi.mock("@/lib/planCrewIdentity", async (importOriginal) => {
 import { POST as CREATE } from "@/app/api/plans/route";
 import { GET as READ, PATCH } from "@/app/api/plans/[id]/route";
 import { PUT as CLAIM } from "@/app/api/plans/[id]/session/route";
+import { GET as PRESENTATION, PUT as CHANGE_PRESENTATION } from "@/app/api/plans/[id]/presentation/route";
 import { GUEST_PLAN_ADDRESS_DAY_LIMIT, GUEST_PLAN_ADDRESS_LIMIT, GUEST_PLAN_ADDRESS_WINDOW_MS, GUEST_PLAN_DEVICE_LIMIT, GUEST_PLAN_SITE_LIMIT, GUEST_PLAN_SITE_WINDOW_MS } from "@/lib/guestPlan";
 import { GUEST_PLAN_LIFE_DAYS } from "@/lib/guestPlanNight";
 import { PLAN_COVER_FIELD } from "@/lib/planCover";
@@ -31,12 +32,13 @@ import { __resetPintDrops, reserveRateLimit } from "@/lib/pintDrops";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 import { accountWithHandle, AUTH_UNAVAILABLE_HEADERS, signedInAs } from "./helpers/inviteRsvpAccount";
 
-function save(headers: Record<string, string>, creatorName = "@bank_host", key = `plan-save-${crypto.randomUUID()}`, startTime = "2026-07-11T17:30:00.000Z") {
+function save(headers: Record<string, string>, creatorName = "@bank_host", key = `plan-save-${crypto.randomUUID()}`, startTime = "2026-07-11T17:30:00.000Z", mysteryEnabled?: boolean) {
   return CREATE(new Request("http://localhost/api/plans", {
     method: "POST",
     headers: { "idempotency-key": key, ...headers },
     body: JSON.stringify({
       title: "Friday near Bank",
+      mysteryEnabled,
       startTime,
       creatorName,
       stops: [{ venueId: "venue-xjf3n0" }, { venueId: "venue-16pnwmm" }],
@@ -74,6 +76,23 @@ beforeEach(() => {
   __resetPintDrops();
   __resetMemoryPlans();
   __resetMemoryProfiles();
+});
+
+it("starts hidden on explicit guest save, binds retries and leaves later changes account-only", async () => {
+  const key = `mystery-${crypto.randomUUID()}`;
+  const start = new Date(Date.now() + 3_600_000).toISOString();
+  const created = await save({}, "", key, start, true);
+  expect(created.status).toBe(201);
+  const body = await created.json();
+  expect(body.mysteryEnabled).toBe(true);
+  const headers = { cookie: kept(created), "content-type": "application/json" };
+  const id = body.plan.plan.id;
+  const url = `http://localhost/api/plans/${id}/presentation`;
+  expect(await (await PRESENTATION(new Request(url, { headers }), at(id))).json()).toMatchObject({ mysteryEnabled: true });
+  expect((await CHANGE_PRESENTATION(new Request(url, { headers, method: "PUT",
+    body: JSON.stringify({ expectedRouteRevision: 1, mysteryEnabled: false }) }), at(id))).ok).toBe(false);
+  expect(await (await save(headers, "", key, start, true)).json()).toMatchObject({ created: false, mysteryEnabled: true });
+  expect((await save(headers, "", key, start)).status).toBe(409);
 });
 
 it.each([

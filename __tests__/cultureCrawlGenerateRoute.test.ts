@@ -83,6 +83,80 @@ describe("Culture Crawl chips through POST /api/plans/generate", () => {
     vi.unstubAllEnvs();
   });
 
+  it("offers distinct grounded ideas in the chosen area and refuses an unverified access request", async () => {
+    priceFixture.on = true;
+    try {
+      const query = "Surprise me. Up to 15 minutes walking. £20 each in Soho.";
+      const { status, body } = await generate(query);
+      expect(status).toBe(200);
+      const ideas = [body, ...body.otherIdeas];
+      expect(ideas.length).toBeGreaterThanOrEqual(2);
+      expect(ideas.length).toBeLessThanOrEqual(3);
+      expect(new Set(ideas.map(idea => idea.idea.kind)).size).toBe(ideas.length);
+      const ids = new Set<string>();
+      for (const idea of ideas) {
+        expect(idea.inferredContext.nightArea).toBe("piccadilly-soho");
+        expect(idea.stops).toHaveLength(3);
+        expect(idea.grounded).toBe(true);
+        expect(idea.routeTotals.estimatedWalkingMinutes).toBeLessThanOrEqual(15);
+        for (const stop of idea.stops) {
+          expect(stop.estimatedPintPricePence).toBe(550);
+          expect(ids.has(stop.venueId)).toBe(false);
+          ids.add(stop.venueId);
+        }
+      }
+      const access = await generate(query + " Accessible toilet.");
+      expect(access.status).toBe(422);
+      expect(access.body.error).toContain("accessible toilet");
+      const budget = await generate("Surprise me in Soho. Up to 15 minutes walking. £10 each.");
+      expect(budget.status).toBe(422);
+      expect(budget.body.details.shorterRoute).toBeNull();
+      expect(budget.body.error).not.toContain("Try one stop");
+      const adventure = await generate("Give us a £20 adventure in Soho.");
+      expect(adventure.status).toBe(200);
+      for (const choice of [adventure.body, ...adventure.body.otherIdeas]) {
+        expect(choice.inferredContext.budgetLimitPence).toBe(2000);
+        expect(choice.idea.pricePence).toBeLessThanOrEqual(2000);
+      }
+      const food = await generate("Night ideas in Shoreditch. We want food.");
+      expect(food.status).toBe(200);
+      for (const choice of [food.body, ...food.body.otherIdeas]) {
+        expect(choice.stops[choice.idea.foodPosition]).toBeDefined();
+      }
+      const allergy = await generate("Night ideas in Shoreditch. I have a peanut allergy.");
+      expect(allergy.status).toBe(200);
+      for (const choice of [allergy.body, ...allergy.body.otherIdeas]) {
+        expect(choice.idea.menuWarning).toMatch(/can't check.*(?:allergens|allergies)/);
+      }
+    } finally {
+      priceFixture.on = false;
+    }
+  });
+
+  it("never substitutes unrelated pubs for a dated event or an activity it cannot verify", async () => {
+    for (const ask of ["a pub quiz", "live music", "karaoke"]) {
+      const { status, body } = await generate(`Surprise me in Shoreditch with ${ask}`);
+      expect(status, ask).toBe(422);
+      expect(body.error).toContain("Vibes");
+      expect(body.stops).toBeUndefined();
+    }
+    expect((await generate("Surprise me in Shoreditch, with a gallery and step-free access")).status).toBe(422);
+    expect((await generate("Surprise me in Soho under 1 minute walking")).status).toBe(422);
+    const river = await generate("Surprise me in Shoreditch with a riverside walk.");
+    if (river.status === 200) expect(river.body.cultureOpener.waypoint.kind).toBe("riverside");
+    else expect(river.status).toBe(422);
+  });
+
+  it("keeps exclusions and never fulfils only half of an activity request", async () => {
+    const ask = "Night ideas in Shoreditch. ";
+    const result = await generate(ask + "No galleries or sports pubs.");
+    expect(result.status).toBe(200);
+    for (const choice of [result.body, ...result.body.otherIdeas]) {
+      expect(["gallery", "sports"]).not.toContain(choice.idea.kind);
+    }
+    expect((await generate(ask + "A gallery and pool.")).status).toBe(422);
+  });
+
   it.each(CULTURE_CRAWL_CHIPS)(
     "weaves a POI waypoint and three pub stops for $id",
     async (chip) => {

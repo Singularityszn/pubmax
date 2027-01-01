@@ -12,12 +12,14 @@ import { buttonVariants } from "@/components/ui/buttonVariants";
 import { IconButton } from "@/components/ui/icon-button";
 import { PLAN_CREATE_NEEDS_PUB_LABEL, PLAN_CREATE_SAVING_LABEL, PLAN_CREATE_SAVE_LABEL, PLAN_HEADING } from "@/lib/planCopy";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
+import type { EventSchedule } from "@/lib/planEventSchedule";
+import { formatPlanStartLabel } from "@/lib/planPresentation";
 
 /**
  * Pick your own pubs: what the plan is called and when, then the pubs, then
  * the one action.
  */
-export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSaving, notice, details, children, foot, perHead, meetName }: {
+export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSaving, notice, details, children, foot, perHead, meetName, event, exitMystery }: {
   /** Only while nothing can be pressed: before hydration, or while a request runs. */
   saveDisabled: boolean;
   needsPub: boolean;
@@ -32,6 +34,8 @@ export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSa
   foot: ReactNode;
   perHead: { amount: string; isPint: boolean } | null;
   meetName: string | null;
+  exitMystery?: () => void;
+  event?: { schedule?: EventSchedule; area: string | null; venue?: string };
 }) {
   const router = useRouter();
   const phone = usePhoneLayout();
@@ -84,7 +88,14 @@ export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSa
       <div className="planCreateSheet__columns">
         <div ref={essentials} className="planCreateSheet__right">
           <section className="planOwnCrawl__details" aria-label="Crawl details">{details}</section>
+          {exitMystery && <div className="planCreateSheet__event">
+            Friends see the first stop and can reveal the rest.
+            <Button type="button" variant="ghost" disabled={saveDisabled} onClick={exitMystery}>Exit mystery</Button>
+          </div>}
           {meetName ? <p className="planCreateSheet__meet"><strong>Meet ·</strong> {meetName}</p> : null}
+          {event && <p className="planCreateSheet__event" role="status">{event.schedule
+            ? <><strong>Event ·</strong> {[formatPlanStartLabel(new Date(event.schedule.start).toISOString()), event.venue, event.area].filter(Boolean).join(" · ")}</>
+            : "The time or stops changed. The event times no longer apply."}</p>}
           {children}
           {!phone && cost}
           {foot}
@@ -93,7 +104,7 @@ export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSa
           {phone && cost}
           {saveNote}
           <Button type={needsPub ? "button" : "submit"} variant={needsPub ? "secondary" : "primary"} shape="pill" disabled={saveDisabled} onClick={needsPub ? findPub : undefined}>
-            {isSaving ? PLAN_CREATE_SAVING_LABEL : needsPub ? PLAN_CREATE_NEEDS_PUB_LABEL : PLAN_CREATE_SAVE_LABEL}
+            {isSaving ? PLAN_CREATE_SAVING_LABEL : needsPub ? PLAN_CREATE_NEEDS_PUB_LABEL : exitMystery ? "Save mystery night" : PLAN_CREATE_SAVE_LABEL}
           </Button>
         </div>
       </div>

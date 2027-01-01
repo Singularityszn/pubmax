@@ -7,6 +7,10 @@ export type NearbyPub = PlanDraftStop & { walkMinutes: number; openingHours?: We
 const MINUTE = 60_000;
 const VISIT = 30 * MINUTE;
 
+export function meetingDeadlines(start: string, pubs: readonly NearbyPub[]) {
+  return pubs.map(pub => ({ startsAt: new Date(Date.parse(start) - pub.walkMinutes * MINUTE - VISIT).toISOString() }));
+}
+
 export function visitHours(at: number, openingHours?: WeeklyOpeningHours) {
   const hours = [at, at + VISIT - 1].map(ms => evaluateOpenState({ now: new Date(ms), openingHours }));
   return hours.includes(false) ? false : hours.includes("unknown") ? "unknown" : true;

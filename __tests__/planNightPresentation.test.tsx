@@ -19,7 +19,8 @@ function button(name: string) { const found = buttons(name)[0]; if (!found) thro
 const click = (name: string) => act(async () => button(name).click());
 
 function Night({ ownerKey = "account-a:1", rev = 1 }: { ownerKey?: string; rev?: number }) {
-  return <PlanNightPresentation planId={id} memberToken="test-capability" ownerKey={ownerKey} revision={rev}>
+  return <PlanNightPresentation planId={id} memberToken="test-capability" ownerKey={ownerKey} revision={rev}
+    stops={["first", "second", "third"].map((venueId, position) => ({ venueId, position }))}>
     <PlanMysteryControls />
     <MysteryStopTitle venueId="first" name="First pub" position={0} />
     <MysteryStopTitle venueId="second" name="Second pub" position={1} />
@@ -43,10 +44,41 @@ it("reveals stops and the full route without changing the Plan or recording arri
   await render(<Night />);
   expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ cache: "no-store" });
   expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get("authorization")).toBe("Bearer test-capability");
+  expect(buttons("Open stop 3")).toHaveLength(0);
+  expect(container.textContent).not.toContain("Third pub");
   await click("Open stop 2");
   expect(container.textContent).toContain("Second pub");
+  expect(buttons("Open stop 3")).toHaveLength(1);
+  expect(container.textContent).not.toContain("Third pub");
   await click("Show full route");
   expect(container.textContent).toContain("Third pub");
   expect(fetchMock.mock.calls.every(([, options]) => !options?.method)).toBe(true);
   expect(Object.keys(sessionStorage).some((key) => key.startsWith("pubmax.surface."))).toBe(false);
+});
+
+it("withholds future names until the current member's setting has loaded", async () => {
+  const next = Promise.withResolvers<Response>();
+  fetchMock.mockReturnValueOnce(next.promise);
+  await render(<Night />);
+  expect(container.textContent).toContain("First pub");
+  expect(container.textContent).not.toContain("Second pub");
+  expect(buttons("Open stop 2")).toHaveLength(0);
+  enabled = false;
+  await act(async () => next.resolve(response()));
+  expect(container.textContent).toContain("Second pub");
+});
+
+it("requires a deliberate reveal if settings fail, and keeps that choice local to the seat", async () => {
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  await render(<Night />);
+  expect(container.textContent).not.toContain("Second pub");
+  await click("Show full route");
+  expect(container.textContent).toContain("Third pub");
+  await render(<Night ownerKey="guest-b:2" />);
+  expect(container.textContent).not.toContain("Second pub");
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  await click("Show stops");
+  expect(container.textContent).not.toContain("Second pub");
+  await click("Open stop 2");
+  expect(container.textContent).not.toContain("Third pub");
 });

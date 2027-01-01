@@ -76,10 +76,25 @@ async function renderSummary() {
   await act(async () => root.render(<PlanMapNavigationProvider><PlanSummary planId="saved" initialPreview={preview} /><MapLink /></PlanMapNavigationProvider>));
 }
 
+it("keeps unopened stops off the map until a guest reveals the route", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => String(input) === SESSION_URL ? activeHost()
+    : String(input).endsWith("/presentation")
+      ? Response.json({ memberId: "guest-seat", canEdit: false, mysteryEnabled: true, routeRevision: 1 })
+      : Response.json(memberState(["first", "next", "last"]))));
+  await renderSummary();
+  expect(href()).toBe("/map?city=london");
+  const reveal = Array.from(host.querySelectorAll("button")).find(button => button.textContent === "Show full route");
+  expect(reveal).toBeDefined();
+  await act(async () => reveal!.click());
+  expect(href()).toBe("/map?mode=build&pubs=first%2Cnext%2Clast");
+});
+
 it("does not reuse a delayed previous account read for the next account", async () => {
   const reads: Array<(response: Response) => void> = [];
   vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => String(input) === SESSION_URL
     ? Promise.resolve(activeHost())
+    : String(input).endsWith("/presentation")
+      ? Promise.resolve(Response.json({ memberId: "current", canEdit: true, mysteryEnabled: false, routeRevision: 1 }))
     : new Promise<Response>((resolve) => { reads.push(resolve); })));
   await renderSummary();
   const [resolveOld] = reads;
@@ -102,6 +117,7 @@ describe("the member view across the session answer", () => {
 
   it.each([["directly", []], ["through a sign-out", [null]]] as const)("mounts a fresh route when one account hands the device to another %s", async (_via, between) => {
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => String(input) === SESSION_URL ? activeHost()
+      : String(input).endsWith("/presentation") ? Response.json({ memberId: viewer.auth.user?.id, canEdit: true, mysteryEnabled: false, routeRevision: 1 })
       : String(input) === "/api/plans/saved"
         ? Response.json(memberState(viewer.auth.user?.id === "account-a" ? ["old-a", "old-b", "old-c"] : ["new-a", "new-b", "new-c"]))
         : Response.json({ error: "not_found" }, { status: 404 })));

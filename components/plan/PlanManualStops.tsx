@@ -21,13 +21,14 @@ import { offeredPlanPubs, type PlanVenueOption } from "@/lib/planVenueOptions";
 type Prices = Pick<PlanStopListProps, "publicPriceAbsent" | "zoneIndex" | "allowPintPrices">;
 
 export default function PlanManualStops({
-  stops, displayStops = stops, venues, measured, train, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, swapVenueId, areaCityId, areaPricedCounts, initialArea, perHead,
+  stops, displayStops = stops, venues, measured, train, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, swapVenueId, areaCityId, areaPricedCounts, initialArea, perHead, eventScheduled,
 }: {
   /** The create sheet passes its city, which supplies the area choices. */
   areaCityId?: CityId;
   areaPricedCounts?: PlanAreaPricedCounts;
   initialArea?: string | null;
   perHead?: string;
+  eventScheduled?: boolean;
   stops: DraftStop[];
   lockedFirstVenueId?: string | null;
   /** Opens with the search ready to replace this stop. */
@@ -58,7 +59,7 @@ export default function PlanManualStops({
   const last = venues.find((pub) => pub.id === (replacement ?? stops.at(-1))?.venueId);
 
   const allowPintPrices = prices.allowPintPrices !== false;
-  const onlyPub = stops.length === 1 ? last : undefined;
+  const onlyPub = stops.length === 1 && !eventScheduled ? last : undefined;
   const nightPubs = useMemo(() => onlyPub ? planNightAround(onlyPub, offered, allowPintPrices) : [], [onlyPub, offered, allowPintPrices]);
 
   function choose(pub: PlanVenueOption) {

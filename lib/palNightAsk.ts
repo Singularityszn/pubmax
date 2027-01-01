@@ -1,4 +1,6 @@
 import { budgetCeiling, readBudgetChoice } from "@/lib/budgetChoice";
+import { wantsPlanIdeas } from "@/lib/planIdeas";
+import { PLAN_QUERY_PARAM } from "@/lib/mapArrivalParams";
 import type { PubPalMemory, PubPalMemoryKind } from "@/lib/pubPal";
 
 /** The longest question the Pal chat takes (app/api/pub-pal/chat). */
@@ -10,7 +12,14 @@ export const PAL_NIGHT_STARTERS = [
   { label: "For four", picture: "👥", line: "There are four of us." },
   { label: "Quiet", picture: "🌿", line: "Somewhere quiet enough to talk." },
   { label: "Food too", picture: "🍔", line: "We want food." },
+  { label: "Night ideas", picture: "🎯", line: "Give us night ideas." },
 ] as const;
+
+export function palIdeaHref(ask: string) {
+  if (ask.trim().length > PAL_ASK_LIMIT || !wantsPlanIdeas(ask)) return null;
+  // Keep the description, including access requests, out of the page request and referrer.
+  return `/plan#${new URLSearchParams({ [PLAN_QUERY_PARAM]: ask.trim() })}` as const;
+}
 
 const USUAL_KINDS: ReadonlySet<PubPalMemoryKind> = new Set([
   "venue_preference",

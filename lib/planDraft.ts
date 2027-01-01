@@ -33,6 +33,7 @@ export type TrainCrawl = { line: string; pubs: string[]; stops: number[][] };
 export type StoredPlanDraft = {
   cityId?: CityId;
   eventSchedule?: EventSchedule;
+  mysteryEnabled?: true;
   /** The train line this crawl follows. A saved plan does not keep it. */
   trainCrawl?: TrainCrawl;
   title: string;
@@ -154,7 +155,7 @@ function parseAcceptedArea(area: unknown): PlanningIntentArea | undefined {
 }
 
 const OPTIONAL_DRAFT_KEYS = [
-  "requestedStopCount", "requestedStopCountSource", "routeReference", "explicitNightContext", "requestIntake", "eventSchedule", "trainCrawl",
+  "requestedStopCount", "requestedStopCountSource", "routeReference", "explicitNightContext", "requestIntake", "eventSchedule", "trainCrawl", "mysteryEnabled",
   "entryMode", "provisionalStop", "provisionalSavedAt", "handPickedVenueId", "handPickedSource", "cityId", "acceptedAnchor",
 ];
 
@@ -261,6 +262,7 @@ function parseStoredPlanDraft(value: unknown, exactKeys: boolean, now: number): 
     ...provisional,
     ...handPicked,
     ...(eventSchedule && { eventSchedule }),
+    ...(value.mysteryEnabled === true && stops.length >= 2 && { mysteryEnabled: true as const }),
     ...(isTrainCrawl(value.trainCrawl) && { trainCrawl: value.trainCrawl }),
   };
   if (value.acceptedAnchor !== undefined) {

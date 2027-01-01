@@ -43,6 +43,9 @@ beforeEach(() => {
   root = createRoot(host);
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (url.endsWith("/presentation")) return Response.json({
+      routeRevision: server.plan.routeRevision, memberId: "viewer", canEdit: false, mysteryEnabled: false,
+    });
     if (url.endsWith("/generate")) {
       return Response.json({ inferredContext: server.context, stops: server.stops.map((stop) => ({ ...stop, alternatives: stop.position === 1
         ? [{ venueId: "third", venueName: "Third Arms" }, { venueId: "fourth", venueName: "Fourth Arms", estimatedPintPricePence: 615,

@@ -148,10 +148,10 @@ function requiredAccessibilityNeeds(
   context: NightContext,
   intake: ParsedPlanGenerationIntake | null,
 ): PlanAccessibilityNeed[] {
-  if (intake && !intake.handoff.skipped.includes("accessibility")) {
+  if (!intake?.idea && intake && !intake.handoff.skipped.includes("accessibility")) {
     return [...intake.handoff.accessibilityNeeds];
   }
-  const contextNeeds = new Set(context.accessibility);
+  const contextNeeds = new Set([...context.accessibility, ...(intake?.handoff.accessibilityNeeds ?? [])]);
   return PLAN_ACCESSIBILITY_NEEDS.flatMap(({ id }) => contextNeeds.has(id) ? [id] : []);
 }
 
@@ -170,6 +170,8 @@ function groundedConstraints(
     groupSize: context.groupSize,
     stopCount: normalizePlanStopCount(context.stopCount),
     transportConstraints: context.transportConstraints,
+    maxWalkMinutes: intake?.idea?.maxWalkMinutes,
+    requiredVisits: intake?.idea?.requiredVisits,
     routeWindow: intake?.routeWindow ?? null,
     now,
     streetWalkKm: pubStreetWalkKm,
@@ -213,6 +215,9 @@ function mustHaveWords(
     ...PLAN_ACCESSIBILITY_NEEDS.flatMap(({ id, label }) => accessibilityNeeds.includes(id) ? [label.toLowerCase()] : []),
     ...(context.budgetLimitPence !== null ? [`a ${formatGbp(context.budgetLimitPence / 100)} budget`] : []),
     ...(intake?.routeWindow ? ["the time you picked"] : []),
+    ...(intake?.idea?.maxWalkMinutes !== undefined ? [`up to ${intake.idea.maxWalkMinutes} minutes of walking`] : []),
+    ...(intake?.idea?.activityLabel ? [intake.idea.activityLabel] : []),
+    ...(intake?.idea?.withFood ? ["a pub serving food"] : []),
     ...(intake?.exactNightArea ? ["the exact patch"] : []),
     ...(stopCount !== DEFAULT_PLAN_STOP_COUNT ? [`${stopCount} stops`] : []),
   ];
@@ -311,7 +316,8 @@ export async function selectPlanGenerationCandidates<T extends ScoredPlanCandida
   }
   if (transportOnly) return legacy();
   let shorterRoute: PlanCheapestRoute | null = null;
-  if (constraints.budgetLimitPence !== null) {
+  // A shorter fallback skips the idea's visit checks and can reduce a mystery to one pub.
+  if (constraints.budgetLimitPence !== null && !intake?.idea) {
     // Even allowing duplicates and ignoring other constraints, these are
     // the cheapest possible pints. Only the route search can confirm a fit.
     const prices = grounded

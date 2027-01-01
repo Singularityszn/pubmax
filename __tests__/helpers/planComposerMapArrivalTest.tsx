@@ -66,7 +66,8 @@ export function registerPlanComposerMapArrivalTests(input: {
       });
       window.history.replaceState({}, "", "/plan?build=1");
       await input.mountComposer();
-      await vi.waitFor(() => expect(readPlanDraftEnvelope(sessionStorage)?.draft.stops[0]?.venueName).toBe(pub.name));
+      await act(async () => { await vi.dynamicImportSettled(); });
+      expect(readPlanDraftEnvelope(sessionStorage)?.draft.stops[0]?.venueName).toBe(pub.name);
       expect(document.body.textContent).toContain(pub.name);
       expect(document.querySelector(".planStop__surface")?.textContent).toContain("€6.20");
       expect(document.body.textContent).not.toContain("€8.63");

@@ -252,7 +252,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
       <PlanMemberNight planId={id} title={safeTitle} completed={completed} />
       {completed ? <CompletedPlanUsualLot /> : null}
       <div className="planPage__grid">
-        <PlanSummary planId={id} initialPreview={preview} closed={closed || completed} />
+        <PlanSummary planId={id} initialPreview={preview} closed={closed || completed} mysteryUnavailable={query.mystery === "unavailable"} />
         <aside className="planPage__side">
           <InvitePhoto className="planLeadPhoto" key={leadPhoto?.key}>
             {leadPhoto ? (

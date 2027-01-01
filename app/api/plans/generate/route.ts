@@ -20,7 +20,10 @@ import {
 import {
 	preparePlanGeneration,
 	runAnchoredGeneration,
+	type PlanGenerationPreparation,
 } from "@/lib/planGeneration.server";
+import { wantsPlanIdeas } from "@/lib/planIdeas";
+import { generatePlanIdeas } from "@/lib/planIdeas.server";
 import {
 	planDietaryMenuWarning,
 	planEvidenceWarnings,
@@ -115,10 +118,20 @@ export async function POST(request: Request): Promise<Response> {
   try {
 	const preparation = await preparePlanGeneration(request);
 	if ("response" in preparation) return preparation.response;
+	const { prepared } = preparation;
+	if (wantsPlanIdeas(prepared.query)) return await generatePlanIdeas(prepared, generateRoute);
+	const result = await generateRoute(prepared, prepared.query);
+	return result instanceof Response ? result : jsonNoStore(result);
+  } catch (error) {
+    console.error("plan_generate.unexpected_error", error);
+    return publicApiError("We couldn't find a route. Try again.", "PLAN_GENERATION_FAILED", 503, { retryable: true });
+  }
+}
+
+async function generateRoute(prepared: PlanGenerationPreparation, cultureQuery: string) {
 	const {
 		requestNow,
 		operationKey,
-		query,
 		intake,
 		context,
 		reconciled,
@@ -136,7 +149,7 @@ export async function POST(request: Request): Promise<Response> {
 		candidates,
 		excludedCandidates,
 		anchor: anchorRequest,
-	} = preparation.prepared;
+	} = prepared;
 	type Candidate = (typeof candidates)[number];
 	let groundedStops: readonly SelectedGroundedPlanStop<Candidate>[] | null = null;
 	let groundedAlternatives: readonly (readonly SelectedGroundedPlanStop<Candidate>[])[] | null = null;
@@ -228,9 +241,9 @@ export async function POST(request: Request): Promise<Response> {
 	// street walk the optimiser chose it on (lib/pubWalkPairs) where the table
 	// holds the pair, so the totals and the visit windows agree.
 	const chosenWalkingStops = chosen.map(({ venue }) => ({ lat: venue.lat, lng: venue.lng, venueId: venue.id }));
-	const walkingEstimate = await estimatePlanWalking(chosenWalkingStops, pubStreetWalkKm).catch(() =>
-		estimateStraightLinePlanWalking(chosenWalkingStops, pubStreetWalkKm),
-	);
+	// Comparing several ideas must not multiply requests to the routing provider.
+	const localEstimate = () => estimateStraightLinePlanWalking(chosenWalkingStops, pubStreetWalkKm);
+	const walkingEstimate = intake?.idea ? localEstimate() : await estimatePlanWalking(chosenWalkingStops, pubStreetWalkKm).catch(localEstimate);
 	const routeTotals: PlanRouteTotals = {
 		stopCount: chosen.length,
 		straightLineWalkingKm: Number(walkingEstimate.straightLineWalkingKm.toFixed(2)),
@@ -253,7 +266,7 @@ export async function POST(request: Request): Promise<Response> {
 	// and never enters the grounding proof below, because the proof commits to
 	// venue records and a POI is not one.
 	const cultureOpenerFields = planCultureOpenerFields({
-		query,
+		query: cultureQuery,
 		cityId,
 		stops: chosenWalkingStops,
 	});
@@ -309,7 +322,7 @@ export async function POST(request: Request): Promise<Response> {
 		if (unmintable) return unmintable;
 		throw error;
 	}
-  return jsonNoStore({
+  return {
     // This response is assembled exclusively from the reviewed venue dataset
     // above and only exists when the requested canonical venue records were selected.
     // The explicit flag lets clients distinguish server-grounded generation
@@ -341,29 +354,29 @@ export async function POST(request: Request): Promise<Response> {
 		district: nightArea,
 		explanations: reconciled.reasons,
 		stops,
-	    contextEffects: [
-	      "budget",
-	      "daypart",
-	      ...(context.groupSize ? ["groupSize"] : []),
-	      ...(context.partyType !== "friends" ? ["partyType"] : []),
-	      ...(context.atmosphere.length ? ["atmosphere"] : []),
-	      ...(context.foodNeeds.length ? ["foodNeeds"] : []),
-			...(context.budgetLimitPence ? ["budgetLimitPence"] : []),
-			...(context.zeroProof ? ["zeroProof"] : []),
-			...dryRound.effects,
-			...(planScoringDrinkCategory(context) && (context.budget === "value" || context.zeroProof) ? ["drinkCategory"] : []),
-			...(context.wetherspoonsPreferred ? ["wetherspoonsPreferred"] : []),
-			...(planningWeather ? ["weather"] : []),
-	    ],
+    contextEffects: appliedPreferences(prepared, dryRound.effects),
 	    missingContextEvidence: contextEvidenceGaps,
 	    relevantSignals: area.recentSignals,
 		nightSignalClaims: reviewedSignalClaims.filter((claim) =>
 			(claim.entity.type === "night_area" && claim.entity.id === area.slug) ||
 			chosen.some(({ venue }) => claim.entity.type === "venue" && claim.entity.id === venue.id),
 		),
-	  });
-  } catch (error) {
-    console.error("plan_generate.unexpected_error", error);
-    return publicApiError("We couldn't find a route. Try again.", "PLAN_GENERATION_FAILED", 503, { retryable: true });
-  }
+	  };
+}
+
+function appliedPreferences({ context, planningWeather }: PlanGenerationPreparation, dryRound: readonly string[]) {
+  return [
+    "budget",
+    "daypart",
+    ...(context.groupSize ? ["groupSize"] : []),
+    ...(context.partyType !== "friends" ? ["partyType"] : []),
+    ...(context.atmosphere.length ? ["atmosphere"] : []),
+    ...(context.foodNeeds.length ? ["foodNeeds"] : []),
+    ...(context.budgetLimitPence ? ["budgetLimitPence"] : []),
+    ...(context.zeroProof ? ["zeroProof"] : []),
+    ...dryRound,
+    ...(planScoringDrinkCategory(context) && (context.budget === "value" || context.zeroProof) ? ["drinkCategory"] : []),
+    ...(context.wetherspoonsPreferred ? ["wetherspoonsPreferred"] : []),
+    ...(planningWeather ? ["weather"] : []),
+  ];
 }

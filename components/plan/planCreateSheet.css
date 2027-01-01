@@ -5,8 +5,8 @@
 .planCreateSheet__cost p { margin: 0; }
 .planCreateSheet__cost p:first-child { color: var(--ink); font-size: var(--text-lg); font-weight: 700; }
 .planCreateSheet__cost p:last-child { color: var(--muted); font-size: var(--text-sm); }
-.planCreateSheet__meet { margin: 0; padding: var(--space-3); border-radius: var(--radius); background: var(--panel-raised); }
-.planCreateSheet__meet strong { color: var(--muted); font-weight: 600; }
+:is(.planCreateSheet__meet, .planCreateSheet__event) { margin: 0; padding: var(--space-3); border-radius: var(--radius); background: var(--panel-raised); }
+:is(.planCreateSheet__meet, .planCreateSheet__event) strong { color: var(--muted); font-weight: 600; }
 @media (min-width: 1024px) {
   .planPage--composer .planComposer.planOwnCrawl { width: 100%; max-width: var(--content-max); }
 }
