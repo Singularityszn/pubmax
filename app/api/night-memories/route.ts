@@ -19,7 +19,7 @@ export async function GET(request: Request): Promise<Response> {
 export async function POST(request: Request): Promise<Response> {
   const limiterKey = `night-memory-create:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const verification = await verifyCallerAuth(request);

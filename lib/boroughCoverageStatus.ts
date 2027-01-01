@@ -35,7 +35,7 @@ export type BoroughCoverageInput = {
 export function boroughCoverageStatusCopy(input: BoroughCoverageInput): string {
   const target = input.target ?? SEED_BOROUGH_MONTHLY_TARGET;
   if (input.status === "degraded" || input.status === "unknown") {
-    return `${input.name}: we could not count pints just now.`;
+    return `${input.name}: we couldn't count pints.`;
   }
   const count = Math.max(0, Math.floor(input.corroboratedPintCount));
   const remaining = Math.max(0, target - count);
@@ -84,7 +84,7 @@ export function boroughCoverageSummary(
 
   const target = first.target ?? SEED_BOROUGH_MONTHLY_TARGET;
   if (first.status === "degraded" || first.status === "unknown") {
-    return { kind: "shared", line: "We could not count pints just now." };
+    return { kind: "shared", line: "We couldn't count pints. Try again." };
   }
   const partialNote =
     first.status === "partial" ? " At least, that is: the counts may run higher." : "";

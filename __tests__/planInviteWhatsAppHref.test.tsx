@@ -342,7 +342,7 @@ describe("the open Plan sign-in dialog follows the viewer session", () => {
 
 // window.open as the HTML spec has it: a "noopener" feature opens the tab and
 // returns null. The mock above answers a window whatever it is given, which is
-// how every WhatsApp invite told its host "Could not open WhatsApp" and sent no
+// how every WhatsApp invite told its host "Couldn't open WhatsApp" and sent no
 // plan_invite_sent without a test noticing.
 function specWindowOpen() {
   return vi.fn((_url?: string, _target?: string, features?: string) => (

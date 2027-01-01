@@ -29,7 +29,7 @@ function isWalkRouteLimited(request: Request): Promise<boolean> {
   return isLimited(key, key, WALK_ROUTE_RATE_LIMIT, WALK_ROUTE_RATE_WINDOW_MS);
 }
 
-const tooManyWalks = () => publicApiError("Too many requests.", "RATE_LIMITED", 429, { retryable: true });
+const tooManyWalks = () => publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
 
 // GET /api/walk-route?stops=lng,lat;lng,lat;...
 //

@@ -21,7 +21,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   const limiterKey = `referral-invite-link:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const userId = await callerUserId(request);
@@ -35,7 +35,7 @@ export async function POST(request: Request): Promise<Response> {
     if (error instanceof ReferralIdentityDeletedError) {
       return publicApiError(error.message, "CONFLICT", 409);
     }
-    return publicApiError("Your invite link could not be made right now.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't make your invite link. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   const url = new URL(
     `/r/${encodeURIComponent(code)}`,

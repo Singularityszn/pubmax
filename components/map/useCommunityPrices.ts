@@ -1095,7 +1095,7 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
           return rejectedCommunitySubmission(
             res.status,
             data?.error,
-            "Couldn't log that price. Try again.",
+            "We couldn't log that price. Try again.",
             data?.status,
           );
         }

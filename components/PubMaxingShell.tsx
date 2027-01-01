@@ -15,6 +15,7 @@ import { mapPanelWarmup, opensOnPhoneMap, shouldWarmMapIntent, warmCityMapFirstP
 import { readOfferVenueIds } from "@/lib/offerVenueIds";
 import { hasNationalMapTarget } from "@/lib/ukNationalBrowse";
 import { resolveMapDisplayName } from "@/lib/mapDisplayName";
+import { useShownPlace } from "@/lib/shownPlaceName";
 import type { CityId } from "@/lib/cities";
 import { DEFAULT_CITY_ID, getCity } from "@/lib/cities";
 import { ONBOARDING_DISMISSED_KEY } from "@/lib/onboardingDismissal";
@@ -174,10 +175,12 @@ export default function PubMaxingShell({
     cityDisplayName: getCity(cityId).displayName,
   });
 
+  const shownPlace = useShownPlace();
+
   return (
     <MapSkeletonCityContext.Provider value={mapDisplayName}>
       <MapPricesReadContext.Provider value={nationalTarget ? null : pricesReadLine}>
-        <h1 className="sr-only">{mapDisplayName} pub map</h1>
+        <h1 className="sr-only">{shownPlace?.name ?? mapDisplayName} pub map</h1>
         {fairPintPrelude}
         <BoroughBoundsContext.Provider value={boroughBounds}>
           <UkPriceTotalsContext.Provider value={priceTotals}>

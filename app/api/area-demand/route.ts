@@ -47,7 +47,7 @@ export async function POST(request: Request): Promise<Response> {
     (await isLimited(globalKey, globalKey, GLOBAL_LIMIT, WINDOW_MS))
   ) {
     return publicApiError(
-      "Too many requests right now, try again shortly.",
+      "Wait a moment, then try again.",
       "RATE_LIMITED",
       429,
       { retryable: true },
@@ -67,7 +67,7 @@ export async function POST(request: Request): Promise<Response> {
   const outcome = await areaDemandStore().record(parsed.value);
   if (outcome.failed) {
     return publicApiError(
-      "Could not save that area. Try again.",
+      "We couldn't save that area. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },

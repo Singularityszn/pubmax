@@ -93,7 +93,7 @@ export default function TableService({ venueId, inbox, areas, holds }: {
           {ticket && !busy ? "Retry this group" : "Add to waiting list"}
         </Button>
         {ticket && !busy ? <>
-          <p role="alert">Check the list. We could not confirm this group.</p>
+          <p role="alert">Check the list. We couldn&apos;t confirm this group.</p>
           <button type="button" className="businessLink" onClick={() => setTicket(null)}>Start a new group</button>
         </> : null}
       </form>

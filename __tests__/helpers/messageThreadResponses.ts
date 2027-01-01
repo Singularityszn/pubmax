@@ -29,7 +29,7 @@ export async function threadBallot() {
 
 export function outage(): Response {
   return Response.json(
-    { error: "Messages are unavailable right now.", code: "UNAVAILABLE", retryable: true },
+    { error: "Messages aren't working right now. Try again.", code: "UNAVAILABLE", retryable: true },
     { status: 503 },
   );
 }

@@ -25,7 +25,7 @@ describe("boroughCoverageSummary", () => {
     const degraded = allZero.map((borough) => ({ ...borough, status: "degraded" as const }));
     expect(boroughCoverageSummary(degraded)).toEqual({
       kind: "shared",
-      line: "We could not count pints just now.",
+      line: "We couldn't count pints. Try again.",
     });
   });
 });

@@ -191,7 +191,7 @@ describe("durable Social video boundaries", () => {
     if (!validation.ok) throw new Error(validation.error);
     const actor = { profileId: "alice", handle: "alice" };
     if (failure === "partial upload") {
-      await expect(store.prepareClip({ profileId: "alice" }, UPLOAD, poster)).rejects.toThrow("Video storage is unavailable");
+      await expect(store.prepareClip({ profileId: "alice" }, UPLOAD, poster)).rejects.toMatchObject({ code: "VIDEO_UNAVAILABLE" });
     } else {
       const first = await store.prepareClip(actor, UPLOAD, poster);
       await expect(createDurableShortVideoPost(actor, validation.value, { uploadId: UPLOAD, ...first }, {})).rejects.toThrow();

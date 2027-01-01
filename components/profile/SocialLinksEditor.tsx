@@ -149,7 +149,7 @@ function SocialLinksEditorBody(): React.JSX.Element | null {
       window.location.assign(body.authorizeUrl);
       return;
     }
-    setNotice(errorMessageFrom(body, "That site isn't available."));
+    setNotice(errorMessageFrom(body, "We couldn't connect that account. Try again."));
     setBusy(false);
   }
 

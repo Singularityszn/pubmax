@@ -37,7 +37,7 @@ const REFUSALS: Record<string, [SocialCrewStoreError["code"], SocialCrewStoreErr
 };
 
 const unavailable = (): never => {
-  throw new SocialCrewStoreError("UNAVAILABLE", 503, "Attendance is unavailable right now.");
+  throw new SocialCrewStoreError("UNAVAILABLE", 503, "Something went wrong. Try again.");
 };
 const invalid = (): never => {
   throw new SocialCrewStoreError("INVALID", 400, "Attendance is not valid.");

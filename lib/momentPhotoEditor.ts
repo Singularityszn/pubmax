@@ -76,10 +76,10 @@ export function encodeMomentPhoto(
     try {
       canvas.toBlob((blob) => {
         if (blob) resolve(blob);
-        else reject(new Error("Photo could not be saved."));
+        else reject(new Error("We couldn't save that photo. Try again."));
       }, type, quality);
     } catch {
-      reject(new Error("Photo could not be saved."));
+      reject(new Error("We couldn't save that photo. Try again."));
     }
   });
 }

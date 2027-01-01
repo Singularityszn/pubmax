@@ -21,6 +21,6 @@ export async function openToNewPeoplePreference(request: Request, write: boolean
     }
     return socialCrewPrivateJson({ openToNewPeople: await store.get(authority.actor.accountId) });
   } catch {
-    return publicApiError("Your preference could not be saved or checked.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError(write ? "We couldn't save that. Try again." : "We couldn't load that. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

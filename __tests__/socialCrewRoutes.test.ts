@@ -274,9 +274,9 @@ describe("Social Crew route authority and HTTP policy", () => {
       { code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", error: "Adult verification is needed for Social.", retryable: false },
     ],
     [
-      { ok: false, status: 503, code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Social access checks are unavailable right now.", retryable: true },
+      { ok: false, status: 503, code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Something went wrong. Try again.", retryable: true },
       503,
-      { code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Social access checks are unavailable right now.", retryable: true },
+      { code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Something went wrong. Try again.", retryable: true },
     ],
   ] as const)("resolves verified Social authority before parsing request bodies %#", async (access, status, output) => {
     state.access = access;
@@ -322,7 +322,7 @@ describe("Social Crew route authority and HTTP policy", () => {
       }],
       [new SocialCrewStoreError("UNAVAILABLE", 503, "This crawl isn't loading. Try again."), 503, {
         code: "SOCIAL_CREW_UNAVAILABLE",
-        error: "Couldn’t load this group. Try again.",
+        error: "We couldn't load this group. Try again.",
         retryable: true,
       }],
     ] as const;
@@ -350,7 +350,7 @@ describe("Social Crew route authority and HTTP policy", () => {
     expectPrivate(response);
     await expect(response.json()).resolves.toEqual({
       code: "SOCIAL_CREW_UNAVAILABLE",
-      error: "Couldn’t load this group. Try again.",
+      error: "We couldn't load this group. Try again.",
       retryable: true,
     });
   });
@@ -402,27 +402,26 @@ describe("Social Crew route authority and HTTP policy", () => {
     expect(store.create).not.toHaveBeenCalled();
   });
 
-  it("rate-limits mutations by verified profile without reading request data", async () => {
+  it.each([
+    ["creation", createCrew],
+    ["invitation", (req: Request) => inviteMember(req, context({ crewId: CREW_ID }))],
+  ] as const)("rate-limits %s by verified profile before reading request data", async (_, invoke) => {
     state.limited = true;
-    const response = await createCrew(new Request("http://localhost/api/social/crews", {
-      method: "POST",
-      body: "{not-json",
-    }));
+    const request = new Request("http://localhost/api/social/crews", { method: "POST", body: "{not-json" });
+    const response = await invoke(request);
+    expect(request.bodyUsed).toBe(false);
 
     expect(response.status).toBe(429);
     expectPrivate(response);
     await expect(response.json()).resolves.toEqual({
       code: "SOCIAL_CREW_RATE_LIMITED",
-      error: "Too many changes. Wait a moment.",
+      error: "Wait a moment, then try again.",
       retryable: true,
     });
-    expect(vi.mocked(isLimited)).toHaveBeenCalledWith(
-      `social-crew:hashed-${ALICE_PROFILE_ID}`,
-      `social-crew:hashed-${ALICE_PROFILE_ID}`,
-      30,
-      60_000,
-    );
+    const key = `social-crew:hashed-${ALICE_PROFILE_ID}`;
+    expect(isLimited).toHaveBeenCalledWith(key, key, 30, 60_000);
     expect(store.create).not.toHaveBeenCalled();
+    expect(store.invite).not.toHaveBeenCalled();
   });
 });
 

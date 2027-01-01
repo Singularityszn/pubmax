@@ -70,7 +70,7 @@ export default function ProfileMessageButton({
       if (!res.ok) {
         const body: unknown = await res.json().catch(() => null);
         setError(
-          offlineOrMessage(errorMessageFrom(body, "Could not open messages. Try again."))
+          offlineOrMessage(errorMessageFrom(body, "Couldn't open messages. Try again."))
         );
         return;
       }
@@ -78,11 +78,11 @@ export default function ProfileMessageButton({
       if (body.conversationId) {
         router.push(`/messages/${encodeURIComponent(body.conversationId)}`);
       } else {
-        setError("Could not open messages. Try again.");
+        setError("Couldn't open messages. Try again.");
       }
     } catch {
       setError(
-        offlineOrMessage("Could not open messages. Try again.")
+        offlineOrMessage("Couldn't open messages. Try again.")
       );
     } finally {
       setBusy(false);

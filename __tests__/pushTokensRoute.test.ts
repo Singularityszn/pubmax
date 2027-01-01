@@ -99,7 +99,7 @@ describe("POST /api/push-tokens", () => {
     const limited = await post({ token: "tok-b", platform: "ios" });
     expect(limited.status).toBe(429);
     expect(await limited.json()).toEqual({
-      error: "Too many registrations, slow down.",
+      error: "Too many tries. Try again later.",
       code: "RATE_LIMITED",
       retryable: true,
     });
@@ -126,7 +126,7 @@ describe("POST /api/push-tokens", () => {
       const res = await post({ token: `tok-${i}`, platform: "ios" }, headersFor(i));
       if (res.status === 429) {
         expect(await res.json()).toEqual({
-          error: "Too many registrations, slow down.",
+          error: "Too many tries. Try again later.",
           code: "RATE_LIMITED",
           retryable: true,
         });

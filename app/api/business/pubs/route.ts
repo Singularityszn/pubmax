@@ -32,7 +32,7 @@ export async function GET(request: Request): Promise<Response> {
     return jsonNoStore({ pubs, canReviewClaims: isBusinessAdmin(caller.accountId), ...(shifts.length ? { shifts } : {}) });
   } catch (error) {
     log("error", "business.pubs_failed", { error: error instanceof Error ? error.message : String(error) });
-    return publicApiError("We could not load your pubs just now.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load your pubs. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }
 
@@ -57,6 +57,6 @@ export async function POST(request: Request) {
       : publicApiError(change.action === "invite" ? "Check the handle and your staff list." : "That invitation or role is no longer available.", "STAFF_CHANGED", 409);
   } catch (error) {
     if (staffNotReady(error)) return publicApiError("Staff access is not ready yet.", "STAFF_NOT_READY", 503);
-    return publicApiError("We could not save that change. Check your staff list.", "STORE_UNAVAILABLE", 503);
+    return publicApiError("We couldn't save that change. Check your staff list.", "STORE_UNAVAILABLE", 503);
   }
 }
