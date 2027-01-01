@@ -13,9 +13,9 @@ const MEMORY_ASK_RE = /\b(?:what do you (?:remember|know) about me|what have i t
 const PAST_NIGHT_ASK_RE = /\b(?:what|where|when|how much)\b[^?]*\b(?:i|my)\b[^?]*\b(?:last time|last night|last visit|last went|previous night|spent)\b/i;
 
 const TEEN = "(?:1[0-7]|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)";
-const YEARS_OLD = String.raw`(?:[\s-]*(?:years?|yrs?)[\s-]*old|\s*y\/?o)\b`;
+const YEARS_OLD = String.raw`(?:[\s-]*(?:years?|yrs?)[\s-]*(?:old|of age)|\s*y\/?o)\b`;
 /** What a number counts when it is not an age: "12 years sober", "10 minutes away", "12 pints in", "17 stone". */
-const NOT_AN_AGE = String.raw`(?![\d.:%]|\s*(?:[ap]m|m|km)\b|[\s-]*(?:years?|yrs?|months?|weeks?|days?|hours?|hrs?|min(?:ute)?s?|secs?|seconds?|miles?|met(?:er|re)s?|stops?|stone|lbs?|kilos?|percent|pints?|beers?|drinks?|rounds?|shots?|deep|away|down|up|into|streets?|doors?|quid|pounds?|people|friends)\b)`;
+const NOT_AN_AGE = String.raw`(?![\d.:%]|\s*(?:[ap]m|m|km)\b|[\s-]*(?:years?|yrs?|months?|weeks?|days?|hours?|hrs?|min(?:ute)?s?|secs?|seconds?|miles?|met(?:er|re)s?|stops?|stone|lbs?|kilos?|percent|pints?|beers?|drinks?|rounds?|shots?|deep|away|down|up|into|streets?|doors?|quid|pounds?|people|friends|out|in the)\b)`;
 /** "We're 12" is a group, so a group needs "years old", "both" or "all". */
 const UNDER_18_RE = new RegExp([
   String.raw`\b(?:i[’']?m|i am)\s+(?:(?:only|just)\s+)?${TEEN}(?:${YEARS_OLD}|\b${NOT_AN_AGE})`,
