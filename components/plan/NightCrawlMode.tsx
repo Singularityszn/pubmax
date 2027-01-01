@@ -205,7 +205,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
       }
       const { hash } = window.location;
       const covers = !collapsed && hash !== "#share";
-      setOpen((shown) => activeNow && (hash === NIGHT_MODE_HASH || (isMobile && nearlyTime && (shown || covers))));
+      setOpen((shown) => activeNow && (shown || hash === NIGHT_MODE_HASH || (isMobile && nearlyTime && covers)));
     };
     sync();
   }, [activeNow, isMobile, nearlyTime, collapseKey]);
