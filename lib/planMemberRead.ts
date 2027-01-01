@@ -124,11 +124,6 @@ export function rereadPlanMember(planId: string): Promise<PlanMemberResult> {
   return request(planId, true);
 }
 
-/** PATCH returns the saved route without the invite token. The next surface needs a complete GET. */
-export function invalidatePlanMember(planId: string): void {
-  reads.delete(planId);
-}
-
 /** Keep one Plan's answer while a surface shows it. Call the result when the surface leaves. */
 export function watchPlanMember(planId: string, onRefresh: Listener = () => {}): () => void {
   let watched = watchers.get(planId);
