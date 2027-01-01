@@ -387,7 +387,7 @@ export async function preparePlanGeneration(
 	}
 	// The map planner and AI apps send the words alone, so the night they name is read here.
 	const wordsStart = parsedRequest.value.planStartIso || intake?.routeWindow ? null : planStartFromWords(query, new Date(requestNow));
-	const planStartIso = parsedRequest.value.planStartIso ?? (wordsStart ? londonDateTimeInputToIso(wordsStart.start) ?? undefined : undefined);
+	const planStartIso = parsedRequest.value.planStartIso ?? (wordsStart ? londonDateTimeInputToIso(wordsStart) ?? undefined : undefined);
 	const reconciled = reconcilePlanContext(query, contextPatch, intake, new Date(requestNow), planStartIso);
 	const context = reconciled.context;
 	// A dry round's night is alcohol-free, and below, only a pub that lists an

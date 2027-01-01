@@ -100,6 +100,7 @@ describe("the night that a description names", () => {
     else process.env.TZ = originalTz;
   });
   const friday = "2027-01-01T16:40:00Z";
+  const saturday = "2027-01-02T10:00:00Z";
 
   it.each([
     [friday, "Tomorrow night in Clapham for 4", "2027-01-02T19:00"],
@@ -122,11 +123,31 @@ describe("the night that a description names", () => {
     ["2027-01-02T00:20:00Z", "Saturday in Soho", "2027-01-02T19:00"],
     // Half past midnight in London on 1 July, while UTC is still on 30 June.
     ["2026-06-30T23:30:00Z", "tomorrow", "2026-07-02T19:00"],
+    // Saturday at ten in the morning: the afternoon is still to come.
+    [saturday, "Saturday afternoon", "2027-01-02T14:00"],
+    [saturday, "Saturday lunch in Soho", "2027-01-02T14:00"],
+    [saturday, "this afternoon in Soho", "2027-01-02T14:00"],
+    [saturday, "tomorrow at noon", "2027-01-03T12:00"],
+    [saturday, "Sat 8pm in Soho", "2027-01-02T20:00"],
+    [saturday, "Not tonight, Friday in Soho", "2027-01-08T19:00"],
+    [saturday, "tomorrow for 4 people", "2027-01-03T19:00"],
+    // Late on Saturday the weekend still has Sunday.
+    ["2027-01-02T23:40:00Z", "this weekend", "2027-01-03T19:00"],
   ])("at %s, %s", (now, words, start) => {
     for (const zone of ["Europe/London", "America/Los_Angeles", "Pacific/Auckland"]) {
       process.env.TZ = zone;
-      expect(planStartFromWords(words, new Date(now))?.start, zone).toBe(start);
+      expect(planStartFromWords(words, new Date(now)), zone).toBe(start);
     }
+  });
+
+  it("leaves the start alone when the day or the time is not certain", () => {
+    for (const words of [
+      "Sunday at 1", "tomorrow at 8", "tomorrow 3pm to 6pm", "tomorrow morning", "tomorrow, home by 11",
+      "Friday 15 January", "8pm Friday 15 January", "Friday January 15", "Friday the 15th", "Friday 15/1",
+      "Friday next week", "a week on Friday", "Friday or Saturday", "not Friday or Saturday",
+    ]) expect(planStartFromWords(words, new Date(saturday)), words).toBeNull();
+    expect(planStartFromWords("Saturday lunch", new Date("2027-01-02T15:00:00Z"))).toBeNull();
+    expect(planStartFromWords("Saturday in Soho", new Date("2027-01-02T23:40:00Z"))).toBeNull();
   });
 
   it("leaves the start alone when no coming day is named", () => {

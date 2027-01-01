@@ -2262,8 +2262,8 @@ function PlanComposerForm({
     }
   }, [canPersist, allowUrlPrefill, hasDurableIntakeDraft, recoveredIntake.completed, adoptFreshAsk, viewerId, routeRecovered]);
   const palHandoffAutoGenerateStartedRef = useRef(false);
-  // The day words that the start already answers, so the same words never undo a start picked by hand.
-  const datedWords = useRef(stops.length ? planStartFromWords(conciergeQuery)?.words ?? null : null);
+  // A start the person picked always beats the words. A saved one counts when neither the words nor the late default explain it.
+  const startPicked = useRef(Boolean(recoveredDraft?.eventSchedule) || (londonNightsAhead(startTime)?.nights ?? 0) > 0 && ![nextEvening(), planStartFromWords(conciergeQuery)].includes(startTime));
   const timedPal = useRef<ReturnType<typeof timedPlanLink>>(null);
   // D3: a generated route must be SEEN. The reveal is requested by the
   // generation success path and runs in an effect, because on a describe-first
@@ -2730,6 +2730,7 @@ function PlanComposerForm({
     const exactStartInput = next.answers.exactStartIso
       ? londonDateTimeInputFromIso(next.answers.exactStartIso)
       : null;
+    if (next.answers.exactStartIso !== planIntake.answers.exactStartIso) startPicked.current = true;
     if (exactStartInput) setStartTime(exactStartInput);
     // A step change through the wizard itself (including "Tune details"
     // reopening a settled step) always means the wizard is the active
@@ -3118,7 +3119,7 @@ function PlanComposerForm({
     if (routeSorted || routeStale) setNightContext(reconciled.context);
     setPlanIntake(reconciled.draft);
     const exactStartInput = reconciled.draft.answers.exactStartIso && londonDateTimeInputFromIso(reconciled.draft.answers.exactStartIso);
-    if (patch.daypart !== undefined && exactStartInput) setStartTime(exactStartInput);
+    if (patch.daypart !== undefined && exactStartInput) { startPicked.current = true; setStartTime(exactStartInput); }
     setExplicitNightContext((current) => ({ ...current, ...patch }));
     if (!user || patch.drinkCategory !== undefined || patch.zeroProof !== undefined) {
       writeDeviceNightContext(reconciled.context ?? next, acceptedCityId, undefined, editableContext);
@@ -3227,7 +3228,8 @@ function PlanComposerForm({
     if (!request) return trackEvent("plan_step", { step: "generation_blocked" });
     const { query, submittedContext } = request;
     routeNightLink.current.edits = NO_NIGHT_EDITS;
-    if (query.trim() !== routeNightLink.current.words.trim()) routeNightLink.current.routeFits = false;
+    const newWords = query.trim() !== routeNightLink.current.words.trim();
+    if (newWords) routeNightLink.current.routeFits = false;
     // A crawl the Pal (or Ask the map) drafted for THIS ask is kept. This
     // generation spends it, and only a failure below gives it back.
     // A pub the drinker added from What's on pins the stops, and the Pal draft stays held.
@@ -3241,9 +3243,7 @@ function PlanComposerForm({
     const { draft: palDraft, giveBack: givePalDraftBack } = pinned ? { draft: null, giveBack: () => {} } : takePalDraft(palDraftRef, query, viewerId);
     // A start that passed while the page stayed open is not sent. The field
     // takes the current default, and that is the start the request carries.
-    const asked = planStartFromWords(query);
-    const newDay = !firstPint && asked && asked.words !== datedWords.current ? asked.start : undefined;
-    datedWords.current = asked?.words ?? null;
+    const newDay = firstPint || startPicked.current || (stops.length && !newWords) ? null : planStartFromWords(query);
     let submittedStart = firstPint ?? newDay ?? startTime;
     const intake = reconcilePlanStart(request.intake, submittedStart);
     if (newDay) { setStartTime(newDay); setPlanIntake(intake); }
@@ -3805,7 +3805,7 @@ function PlanComposerForm({
   const fieldNight = canPersist ? londonNightsAhead(startTime) : null;
   const fieldWantsTonight = !fieldNight || fieldNight.nights !== 0 || fieldNight.past;
   const tonightLabel = canPersist && fieldWantsTonight ? tonightChoiceLabel() : null;
-  const pickStart = (value: string) => { datedWords.current = planStartFromWords(conciergeQuery)?.words ?? null; startOwnCrawl(); setError(""); updatePlanStartTime(value); };
+  const pickStart = (value: string) => { startPicked.current = true; startOwnCrawl(); setError(""); updatePlanStartTime(value); };
   // The create sheet shows the refused time in place of the hint, so the field names the line on screen.
   const timeNoteId = lockHint !== PLAN_START_TIME_HINT ? undefined : building && error === PLAN_START_TIME_ERROR ? "plan-composer-error" : "plan-lock-hint";
   const timeZoneCity = stops.find((stop) => stop.venueId)?.venueId.startsWith(IE_BASE_ID_PREFIX) ? "Dublin" : "London";

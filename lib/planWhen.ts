@@ -100,11 +100,13 @@ function startsPlan(prefix: string): boolean {
   return NIGHT_AREAS.some((area) => [area.name, ...area.aliases].some((name) => name.toLowerCase() === place));
 }
 
-const DAY_WORDS = /\b(?:day after tomorrow|tomorrow|today|tonight|this (?:evening|afternoon)|(?:(?:this|next)\s+)?(?:weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|(?:fri|weds?|thurs?|tues?)|(?:mon|sat|sun)(?=\s+(?:night|evening|afternoon|lunch|at \d)))\b/gi;
+const DAY_WORDS = /\b(?:day after tomorrow|tomorrow|today|tonight|this (?:evening|afternoon)|(?:(?:this|next)\s+)?(?:weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|(?:fri|weds?|thurs?|tues?)|(?:mon|sat|sun)(?=\s+(?:night|evening|afternoon|lunch|at \d|\d{1,2}(?:[:.]\d\d)?\s*[ap]m)))\b/gi;
+
+const MONTH_NAME = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
 
 /** Without a lookbehind, which older iPhones cannot read. */
 const dayMatches = (query: string) => [...query.matchAll(DAY_WORDS)]
-  .filter((match) => !/\b(?:last|every|since)\s+$/i.test(query.slice(0, match.index)));
+  .filter((match) => !/\b(?:last|every|since|except|not(?:\s+\w+\s+(?:or|and|nor))?)\s+$/i.test(query.slice(0, match.index)));
 
 /** Days from `today`. A bare day is the nearest one, and "next" is the one in the next Monday to Sunday week. */
 function daysAhead(words: string, today: LondonTime): number {
@@ -122,34 +124,43 @@ function daysAhead(words: string, today: LondonTime): number {
 const dateInput = (today: LondonTime, offset: number, time: string) => `${calendarDay(today, offset).toISOString().slice(0, 10)}T${time}`;
 const ahead = (value: string, now: Date) => londonNightsAhead(value, now)?.past === false;
 
-/** The hour for a later day when the words name no exact time. */
+/** The hour when the words name no exact time. */
 function usualStart(query: string): string {
   if (/\blate[ -]?night|after midnight/i.test(query)) return "22:00";
   if (/\bafter[ -]?work\b/i.test(query)) return "17:30";
   return /\b(?:afternoon|lunch(?:time)?|brunch|daytime)\b/i.test(query) && !/\b(?:night|evening)\b/i.test(query) ? "14:00" : "19:00";
 }
 
+/** A date or a week count beside the day, such as "Friday 15 January" or "Friday next week". */
+const OTHER_DATE = new RegExp(`\\b(?:\\d{1,2}(?:st|nd|rd|th)(?! birthday)|\\d{1,2}/\\d{1,2}|\\d{1,2} ${MONTH_NAME}|${MONTH_NAME} \\d{1,2}|weeks?|fortnight|months?)\\b`, "i");
+/** A clock time that `palPlanStartInput` could not read, such as "at 1" or "3pm to 6pm". */
+const OTHER_TIME = /\d\s*[ap]\.?m\b|\d:\d\d|\b(?:midnight|morning|breakfast|o'?clock)\b|\b(?:at|from|after|before|by|until|till|around) \d{1,2}\b(?!\s*(?:people|friends|of us|pubs|stops|pints|min|km|miles?))/i;
+
 /**
- * The start that a description asks for, in London time, with the words that name its day. An exact time counts when it is
- * clear. Null when no day is named, so the start on screen stands.
+ * The London start that a description asks for. Null when no day is named, or when the day or the time is not certain,
+ * so the start on screen stands.
  */
-export function planStartFromWords(query: string, now = new Date()): { words: string; start: string } | null {
-  const days = dayMatches(query);
-  // "Sunday roast tonight" is about tonight.
-  const day = (days.find((match) => !/^\s+roast/i.test(query.slice(match.index + match[0].length))) ?? days[0])?.[0];
+export function planStartFromWords(words: string, now = new Date()): string | null {
+  const query = words.replace(/\b(?:noon|midday)\b/gi, "12pm");
   const today = londonToday(now);
-  if (!day || !today) return null;
-  const exact = palPlanStartInput(query, now);
-  if (exact) return { words: `${day} ${exact.slice(11)}`.toLowerCase(), start: exact };
-  const words = day.toLowerCase();
+  // "Sunday roast tonight" is about tonight.
+  const named = dayMatches(query);
+  const days = named.filter((match) => !/^\s+roast/i.test(query.slice(match.index + match[0].length)));
+  const day = (days[0] ?? named[0])?.[0].toLowerCase();
+  if (!day || !today || OTHER_DATE.test(query)) return null;
   const offset = daysAhead(day, today);
-  if (offset > 0) return { words, start: dateInput(today, offset, usualStart(query)) };
-  const usual = defaultLondonStartInput(now);
-  const onwards = tonightLondonStartInput(now);
-  const isToday = (value: string | null) => value?.slice(0, 10) === dateInput(today, 0, "").slice(0, 10);
-  if (/^(?:today|tonight|this (?:evening|afternoon))$/.test(words)) return { words, start: onwards ?? usual };
-  if (isToday(usual)) return { words, start: usual };
-  return { words, start: onwards && isToday(onwards) ? onwards : dateInput(today, 7, usualStart(query)) };
+  if (days.some((match) => daysAhead(match[0], today) !== offset)) return null;
+  const exact = palPlanStartInput(query, now);
+  if (exact || OTHER_TIME.test(query)) return exact;
+  const time = usualStart(query);
+  const usual = dateInput(today, offset, time);
+  if (offset > 0) return usual;
+  if (time !== "19:00") return ahead(usual, now) ? usual : null;
+  const evening = [defaultLondonStartInput(now), tonightLondonStartInput(now)].find((value) => value?.startsWith(dateInput(today, 0, "")));
+  if (evening) return evening;
+  if (/^(?:today|tonight|this evening)$/.test(day)) return tonightLondonStartInput(now) ?? defaultLondonStartInput(now);
+  // Late on Saturday, the weekend still has Sunday.
+  return day.endsWith("weekend") && calendarDay(today, 0).getUTCDay() === 6 ? dateInput(today, 1, time) : null;
 }
 
 /** Only use a single start tied directly to the day. A range or an end is not a start. */
@@ -162,7 +173,7 @@ export function palPlanStartInput(query: string, now = new Date()): string | nul
   const time = times[0]!;
   const [first, last] = day.index < time.index ? [day, time] : [time, day];
   const between = query.slice(first.index + first[0].length, last.index).trim();
-  if (!/^(?:(?:night|evening)\b)?,?\s*(?:start(?:ing)?\s*)?(?:at|from)?$/i.test(between)) return null;
+  if (!/^(?:(?:night|evening|afternoon)\b)?,?\s*(?:start(?:ing)?\s*)?(?:at|from)?$/i.test(between)) return null;
   const before = query.slice(0, first.index);
   const after = query.slice(last.index + last[0].length);
   if (!startsPlan(before)) return null;

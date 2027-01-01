@@ -239,7 +239,7 @@ export function MobilePlanActivation({
         endings: generated.endings,
         // Keep the original grounding proof and alternatives for the Plan transfer.
         mapRoute: body,
-        start: planStartFromWords(query)?.start ?? null,
+        start: planStartFromWords(query),
       });
       if (!user) writeDeviceNightContext(generated.context, cityId, undefined, generated.context);
       // First meaningful plan action (starting a round): arms the daily-brief

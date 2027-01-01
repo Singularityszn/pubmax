@@ -93,7 +93,7 @@ export function takePlanLinkStart(): string | null {
 export function timedPlanLink(ask: string, recoveredStart?: string | null) {
   const held = readAnswer(ask);
   const resume = recoveredStart && held?.answer === "sent";
-  const requested = planStartFromWords(ask)?.start;
+  const requested = planStartFromWords(ask);
   if (!requested && !(resume && held?.suggestedTitle)) return null;
   return timedLink(ask, resume ? undefined : requested ?? undefined, resume && held?.suggestedTitle || DEFAULT_PLAN_COMPOSER_TITLE);
 }
