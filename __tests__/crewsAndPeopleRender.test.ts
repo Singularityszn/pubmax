@@ -274,14 +274,27 @@ describe("profile statistics are ways in", () => {
     }),
   );
 
-  it("links every one of the six tiles", () => {
+  it("puts both connections beside the name and links all four activities", () => {
     const tiles = html.match(/class="profileStat"/g) ?? [];
     const links = html.match(/<a[^>]*class="profileStatLink"/g) ?? [];
-    expect(tiles).toHaveLength(6);
-    expect(links).toHaveLength(6);
+    expect(tiles).toHaveLength(4);
+    expect(links).toHaveLength(4);
+    expect(html).toContain("14</strong> followers");
+    expect(html).toContain("9</strong> following");
   });
 
-  it("points each tile at the surface that holds what it counts", () => {
+  it("shows a single first action only when the activity is known to be empty", () => {
+    const empty = (crawls: number | null) => renderToStaticMarkup(createElement(ProfileHeader, {
+      profile, stats: { pintsLogged: 0, cheapestPintGbp: null, crawlsPosted: 0, memoriesPosted: 0 },
+      followers: 0, following: 0, points: 0, posts: 0, crawls, firstAction: "Log a price",
+    }));
+    expect(empty(0)).not.toContain("profileStat");
+    expect(empty(0)).not.toContain("profileConnections");
+    expect(empty(0)).toContain("Log a price");
+    expect(empty(null)).not.toContain("Log a price");
+  });
+
+  it("points each link at the surface that holds what it counts", () => {
     expect(html).toContain('href="/u/sam/people/followers"');
     expect(html).toContain('href="/u/sam/people/following"');
     expect(html).toContain('href="/u/sam#timeline"');

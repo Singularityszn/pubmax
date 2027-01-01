@@ -1,37 +1,25 @@
-import { publicApiError, type PublicApiError } from "@/lib/apiError";
+import { publicApiError } from "@/lib/apiError";
 import type { PlanCollaborationError } from "@/lib/planCollaborationStore";
 
 export function collaborationIdempotencyKey(request: Request, body: Record<string, unknown>): string {
   return request.headers.get("idempotency-key")?.trim() || (typeof body.idempotencyKey === "string" ? body.idempotencyKey.trim() : "");
 }
 
-function collaborationError(error: PlanCollaborationError): { body: PublicApiError; status: number } {
-  const status = error === "not_found" ? 404
-    : error === "forbidden" ? 403
-      : error === "expired" ? 410
-        : ["replayed", "revoked", "conflict", "account_conflict", "constraints_unresolved", "start_changed"].includes(error) ? 409
-          : error === "error" ? 503
-            : 400;
-  const message = error === "start_changed" ? "The plan changed. Check the new start before you accept."
-    : error === "constraints_unresolved" ? "Some of the group's must-haves still need checking."
-    : error === "replayed" ? "That has already been used."
-      : error === "expired" ? "That has expired. Open the plan again."
-        : error === "revoked" ? "That access was removed."
-          : error === "forbidden" ? "You can't do that on this plan."
-            : error === "not_found" ? "That's no longer here."
-              : error === "account_conflict" ? "You're already in this plan."
-                : error === "conflict" ? "The plan changed. Check it and try again."
-                : error === "error" ? "Couldn't save that. Try again."
-                  : "That didn't work. Try again.";
-  return { body: { error: message, code: `PLAN_COLLAB_${error.toUpperCase()}`, retryable: error === "error" || error === "conflict" }, status };
-}
+const failures = {
+  invalid: [400, "That didn't work. Try again."],
+  forbidden: [403, "You can't do that on this plan."],
+  not_found: [404, "That's no longer here."],
+  expired: [410, "That has expired. Open the plan again."],
+  revoked: [409, "That access was removed."],
+  replayed: [409, "That has already been used."],
+  conflict: [409, "The plan changed. Check it and try again.", true],
+  account_conflict: [409, "You're already in this plan."],
+  constraints_unresolved: [409, "Some of the group's must-haves still need checking."],
+  start_changed: [409, "The plan changed. Check the new start before you accept."],
+  error: [503, "Couldn't save that. Try again.", true],
+} satisfies Record<PlanCollaborationError, [status: number, message: string, retryable?: boolean]>;
 
 export function collaborationErrorResponse(error: PlanCollaborationError): Response {
-  const failure = collaborationError(error);
-  return publicApiError(
-    failure.body.error,
-    failure.body.code,
-    failure.status,
-    { retryable: failure.body.retryable, details: failure.body.details },
-  );
+  const [status, message, retryable] = failures[error];
+  return publicApiError(message, `PLAN_COLLAB_${error.toUpperCase()}`, status, { retryable });
 }

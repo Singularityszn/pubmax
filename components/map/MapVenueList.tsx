@@ -2,12 +2,11 @@
 
 import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ForkKnife, MapPin } from "lucide-react";
 
 import { MapRecoveryRows } from "./MapRecovery";
 import { useEuroLimit } from "./usePintBudgetChoices";
 import MapPhoneVenueSheet from "@/components/map/MapPhoneVenueSheet";
-import MapVenueThumbnail from "@/components/mobile/MapVenueThumbnail";
+import MapListPhoto from "@/components/mobile/MapListPhoto";
 import { Chip } from "@/components/ui/chip";
 import MapPriceAreas, { useMapPriceAreas } from "@/components/map/MapPriceAreas";
 import CompactVenuePrice, { isStandaloneAmount } from "@/components/map/CompactVenuePrice";
@@ -27,6 +26,7 @@ import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import SurfaceNav from "@/components/ui/surface-nav";
 import { Button } from "@/components/ui/button";
 import { homeActionLabel } from "@/lib/surfaceStack";
+import { pubListHeading } from "@/lib/mapDisplayName";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import type { MapSplitListMap } from "./MapSplitList";
 import { useMapSplitListInspectionHold } from "./useMapSplitListInspectionHold";
@@ -40,15 +40,15 @@ function venueLabel(row: MapVenueListModel["rows"][number], phone: boolean) {
     band={row.priceBand ?? null} className="mapVenueListCompactPrice" />;
 }
 
-function RowName({ phone, name, venueId, restaurant }: { phone: boolean; name: string; venueId?: string; restaurant?: boolean }) {
-  const Icon = restaurant ? ForkKnife : MapPin;
+function RowName({ phone, name, venue }: {
+  phone: boolean;
+  name: string;
+  venue?: MapVenueListModel["rows"][number];
+}) {
   return (
     <>
-      {phone ? <MapVenueThumbnail venueId={venueId} name={name} /> : null}
-      <span className="mapVenueListItemName">
-        {phone ? null : <Icon size={14} aria-hidden="true" />}
-        {name}
-      </span>
+      {phone && venue ? <MapListPhoto key={venue.id} name={name} venueId={venue.id} imageUrl={venue.imageUrl} /> : null}
+      <span className="mapVenueListItemName">{name}</span>
     </>
   );
 }
@@ -535,8 +535,8 @@ export default function MapVenueList({
                             onClick={() => entry.kind === "base" ? onSelectUkBasePub(entry.row.pub) : onSelectVenue(row.id)}
                             onPointerEnter={() => { if (entry.kind === "venue") onPrefetchVenue(row.id); }}
                             onFocus={() => { if (entry.kind === "venue") onPrefetchVenue(row.id); }}>
-                            <RowName phone={phone} name={row.name} restaurant={entry.kind === "restaurant"}
-                              venueId={entry.kind === "venue" ? entry.row.id : undefined} />
+                            <RowName phone={phone} name={row.name}
+                              venue={entry.kind === "venue" ? entry.row : undefined} />
                             <RowMeta phone={phone} label={entry.kind === "venue"
                               ? venueLabel(entry.row, phone)
                               : estimateLabel ?? row.priceLabel}>
@@ -575,7 +575,7 @@ export default function MapVenueList({
                           onPointerEnter={() => onPrefetchVenue(row.id)}
                           onFocus={() => onPrefetchVenue(row.id)}
                         >
-                          <RowName phone={phone} name={row.name} venueId={row.id} />
+                          <RowName phone={phone} name={row.name} venue={row} />
                           <RowMeta phone={phone} label={venueLabel(row, phone)}>
                             <span>{row.typeLabel}</span>
                             {typeof row.distanceKm === "number" ? (
@@ -633,7 +633,7 @@ export default function MapVenueList({
                             onSelectVenue(row.id);
                           }}
                         >
-                          <RowName phone={phone} name={row.name} restaurant />
+                          <RowName phone={phone} name={row.name} />
                           <RowMeta phone={phone} label={row.priceLabel}>
                             {typeof row.distanceKm === "number" ? (
                               <span className="mapVenueListItemDist">{formatLogNearbyDistance(row.distanceKm)}</span>
@@ -658,7 +658,7 @@ export default function MapVenueList({
           </>}
   </>;
   if (phone) return (
-    <MapPhoneVenueSheet open={open} status={status} fromReader={fromReader} distances={!mapUnavailable && !zoomRequired} onClose={closeList} backLabel={backLabel} onBack={onBack} onHome={onHome} homeTitle={homeTitle}>
+    <MapPhoneVenueSheet placeName={mapUnavailable ? null : cityName} open={open} status={status} fromReader={fromReader} distances={!mapUnavailable && !zoomRequired} onClose={closeList} backLabel={backLabel} onBack={onBack} onHome={onHome} homeTitle={homeTitle}>
       {content}
     </MapPhoneVenueSheet>
   );
@@ -667,7 +667,7 @@ export default function MapVenueList({
         <div className="mapVenueListPanel" id={panelId} role="group" aria-label={`${cityName} places on the map`}>
           <header className="mapVenueListHead">
             <div className="mapVenueListHeadMeta">
-              <h2 className="mapVenueListTitle">{mapUnavailable ? "Couldn't load the map" : "Places on the map"}</h2>
+              <h2 className="mapVenueListTitle">{mapUnavailable ? "Couldn't load the map" : pubListHeading(cityName)}</h2>
               <span className="mapVenueListCount" role="status" aria-live="polite">
                 {status}
               </span>

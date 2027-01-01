@@ -1,5 +1,5 @@
 import { UK_PRICE_BUNDLE_DRINK_LABEL_MAX } from "@/lib/bundleDrinkFields";
-import { needsIrishPriceReview } from "@/lib/irishPriceReview.mjs";
+import { isIrishPintListing, needsIrishPriceReview } from "@/lib/irishPriceReview.mjs";
 import { isPrintedPintSize } from "@/lib/priceRowEligibility.mjs";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { isBeerPintBundleRow, isCiderLabel, listedBeerPintRow } from "@/lib/beerPintServing";
@@ -38,15 +38,18 @@ export function iePriceRow(value: unknown): UkPriceBundleRow | null {
   // Unlabelled price columns do not establish a pint.
   const column = row.priceColumn;
   if (column !== undefined && (typeof column !== "number" || !Number.isSafeInteger(column) || column < 1)) return null;
+  // The directory ticket says "pint" or "568 ml pint". The batch keeps the
+  // original wording. Both validated measures denote one printed pint.
+  const directoryPint = isIrishPintListing(row);
   const { servingSize, ...evidence } = column !== undefined
     ? { servingSize: "unknown", priceColumn: column }
-    : irishServing(row, pintProduct(row));
+    : directoryPint ? { servingSize: "Pint" } : irishServing(row, pintProduct(row));
   return {
     venueId: row.venueId,
     name: typeof row.name === "string" ? row.name : null,
     category: row.category === "cider" ? "other" : row.category,
     priceGbp: price,
-    lane: row.sourceType === "getpint" ? "listing-site" : "site-harvest",
+    lane: row.sourceType === "getpint" || directoryPint ? "listing-site" : "site-harvest",
     standing: "listed",
     ...(row.menuOnly === true || column != null ? { menuOnly: true } : {}),
     sourceUrl: row.sourceUrl,

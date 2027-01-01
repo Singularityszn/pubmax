@@ -119,10 +119,10 @@ describe("mute and block on a profile", () => {
   it("keeps a refused change visible and the state it had", async () => {
     fetchMock.mockResolvedValueOnce(json({ relationship: { blocked: false, muted: true } }));
     await render();
-    fetchMock.mockResolvedValueOnce(json({ error: "Too many Social changes. Slow down." }, 429));
+    fetchMock.mockResolvedValueOnce(json({ error: "Wait a moment, then try again." }, 429));
     await click("Unmute @bob");
     expect(fetchMock).toHaveBeenLastCalledWith("/api/social/interactions", expect.objectContaining({ method: "DELETE" }));
-    expect(container.querySelector('[role="status"]')?.textContent).toBe("Too many Social changes. Slow down.");
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("Wait a moment, then try again.");
     expect(button("Unmute @bob")).toBeTruthy();
   });
 });

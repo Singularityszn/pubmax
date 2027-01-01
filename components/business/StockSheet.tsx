@@ -10,7 +10,7 @@ import { IMPORT_TEXT_MAX, IMPORT_TOO_BIG, stockPreview, type StockImportField, t
 import { foldLines, FOR_EVERY_ROW, IMPORT_OPEN, isImportAnswer, listMayHaveChanged, recolumned, transitionImport, whatToChoose, type ImportAnswersSent, type ImportRequest } from "@/lib/pubImportFlow";
 import { formatTenths, STOCK_LINES_MAX } from "@/lib/pubStock";
 
-const NOT_READ = "We could not read that. Try again.";
+const NOT_READ = "We couldn't read that. Try again.";
 const NOT_SAVED = "That did not save. Try again.";
 /** No answer came back, so the save may have landed. Bringing a sheet in again never adds a line twice. */
 const SAVE_NOT_HEARD = "No reply. Try again. Nothing is added twice.";
@@ -137,7 +137,7 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
   const checked = checkedSummary(read);
   const summary = saved ? [
     `${saved.added} added.`, saved.alreadyThere > 0 ? `${saved.alreadyThere} already on your list.` : "",
-    saved.refused > 0 ? `${count(saved.refused, "row")} left out.` : "", saved.unfinished ? "We could not finish, so a count may be missing. Look at your list." : "",
+    saved.refused > 0 ? `${count(saved.refused, "row")} left out.` : "", saved.unfinished ? "We couldn't finish, so a count may be missing. Look at your list." : "",
   ] : checked.words;
   const remap = (field: string, column: string) =>
     void ask(from.text, recolumned(read, from.answers, field, column === "" ? null : Number(column)));

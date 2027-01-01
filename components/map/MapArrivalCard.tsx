@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { useParams } from "next/navigation";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { LocateFixed, X } from "lucide-react";
 
@@ -8,6 +9,7 @@ import {
   dismissMapFirstVisitArrival,
   setMapFirstVisitArrivalCardVisible,
 } from "@/lib/mapFirstVisitArrival";
+import { arrivalCardTitle } from "@/lib/mapDisplayName";
 import { requestFirstRunTour } from "@/lib/firstRunTourRequest";
 import { suppressMapFirstVisitPrompts } from "@/lib/mapFirstVisitArrivalGate";
 import { buttonVariants } from "@/components/ui/button";
@@ -26,14 +28,25 @@ const DOCKED_BERTH = {
 
 /** A first visit leaves the map live. A gesture or pin tap also dismisses the card. */
 export default function MapArrivalCard({
+  placeName,
+  placeChosen,
+  readerHere,
   onUseLocation,
   onChooseArea,
 }: {
+  /** What the map calls the place it shows. */
+  placeName: string;
+  /** The reader chose that place, and the map has settled on it. */
+  placeChosen: boolean;
+  /** The reader already shares a location, and stands in that place. */
+  readerHere: boolean;
   onUseLocation: () => void;
   onChooseArea: () => void;
 }) {
   const cardRef = useRef<HTMLElement | null>(null);
   const leadId = useId();
+  // Only `/map/[city]` names a place. `/map` and its twin `/map/arrival` do not.
+  const addressNamesPlace = Boolean(useParams<{ city?: string }>()?.city);
 
   useEffect(() => {
     suppressMapFirstVisitPrompts();
@@ -69,7 +82,7 @@ export default function MapArrivalCard({
       tabIndex={-1}
     >
       <div className="mapArrivalCardSay">
-        <h2 className="mapArrivalCardTitle">Where to?</h2>
+        <h2 className="mapArrivalCardTitle">{arrivalCardTitle(placeName, { readerHere, placeNamed: placeChosen || addressNamesPlace })}</h2>
         {/* The visible half of a pair with the iOS purpose string. See
             docs/proof/mobile-app-design/STORE_READINESS.md. */}
         <p id={leadId} className="mapArrivalCardLead">
@@ -86,7 +99,7 @@ export default function MapArrivalCard({
             onUseLocation();
           }}
         >
-          <LocateFixed size={16} aria-hidden="true" /> Use my location
+          <LocateFixed size={16} aria-hidden="true" /> {readerHere ? "Pubs near me" : "Use my location"}
         </button>
         <button
           type="button"

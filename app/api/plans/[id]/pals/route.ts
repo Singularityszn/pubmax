@@ -21,7 +21,7 @@ import { clientIp, hashIp } from "@/lib/supabase";
 assertServerEnv();
 
 function unavailable(): Response {
-  return publicApiError("Crew Pals are temporarily unavailable.", "PLAN_PALS_UNAVAILABLE", 503, { retryable: true });
+  return publicApiError("Your friends' Pals aren't working right now. Try again.", "PLAN_PALS_UNAVAILABLE", 503, { retryable: true });
 }
 
 export async function GET(request: Request, context: RouteContext<"/api/plans/[id]/pals">): Promise<Response> {
@@ -29,7 +29,7 @@ export async function GET(request: Request, context: RouteContext<"/api/plans/[i
   if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const limiterKey = `plan-pals:${id}:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, undefined, undefined, { read: true })) {
-    return publicApiError("Too many requests, slow down.", "PLAN_PALS_RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "PLAN_PALS_RATE_LIMITED", 429, { retryable: true });
   }
   const member = await planSeatToken(request, id, undefined, { read: true });
   if ("response" in member) return unavailable();

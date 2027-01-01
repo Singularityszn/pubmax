@@ -71,7 +71,7 @@ import { registerPlanComposerMapArrivalTests } from "./helpers/planComposerMapAr
 import { registerPlanComposerSwapTest } from "./helpers/planComposerSwapTest";
 import { registerPlanComposerPriceEstimateTests } from "./helpers/planComposerPriceEstimateTest";
 import { registerPlanComposerAreaMismatchTest } from "./helpers/planComposerAreaMismatchTest";
-import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
+import { choosePlanStops, openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { pressStartNewRequest, startNewRequest } from "./helpers/planRequestQuestion";
 import { createPlanIntakeDraft, PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraft, readPlanIntakeDraftWithMetadata, resolveFutureLondonStartIso, skipRemainingPlanIntake, writePlanIntakeDraft } from "@/lib/planIntake";
 import { readPlanningIntent, writePlanningIntent } from "@/lib/planningIntent";
@@ -367,7 +367,7 @@ describe("route failure recovery", () => {
   it.each([["web", "_blank"], ["ios", null], ["android", null]] as const)("offers the map without losing the request on %s", async (platform, target) => {
     vi.stubGlobal("Capacitor", { isNativePlatform: () => platform !== "web", getPlatform: () => platform });
     fetchMock.mockImplementation(async (input) => String(input).includes("/api/plans/generate")
-      ? Response.json({ error: { message: "We could not verify a 3-stop route in Soho with the information available." } }, { status: 422 })
+      ? Response.json({ error: { message: "We couldn't find a 3-stop route in Soho." } }, { status: 422 })
       : Response.json([]));
     await mountComposer();
     const field = document.querySelector<HTMLInputElement>("#plan-describe-first-query")!;
@@ -379,7 +379,7 @@ describe("route failure recovery", () => {
     await settle();
     const map = document.querySelector<HTMLAnchorElement>('a[data-plan-recovery="map"]');
     expect([map?.getAttribute("href"), map?.getAttribute("target")]).toEqual(["/map", target]);
-    expect(document.body.textContent).toContain("could not verify");
+    expect(document.body.textContent).toContain("couldn't find a 3-stop route");
     expect(JSON.stringify(sessionStorage)).toContain("step-free");
   });
 });
@@ -1629,11 +1629,9 @@ describe("the Plan result", () => {
     window.history.replaceState({}, "", `/plan${search ?? ""}`);
     await mountComposer();
     for (const label of chips) {
-      await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === label)!.click());
+      await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.lastChild?.textContent?.trim() === label)!.click());
     }
-    if (selected) {
-      await act(async () => [...document.querySelectorAll<HTMLButtonElement>('[aria-label="Number of stops"] button')].find((button) => button.textContent?.trim() === "5")!.click());
-    }
+    if (selected) await choosePlanStops(5);
     await sortIt(query);
     const call = fetchMock.mock.calls.find(([input]) => String(input).includes("/api/plans/generate"))!;
     const sent = JSON.parse(String(call[1]?.body));
@@ -1913,7 +1911,7 @@ describe("the Plan result", () => {
     await mountComposer();
     expect(sessionStorage.getItem(ASK_PLAN_DRAFT_STORAGE_KEY)).toBeNull();
     expect(document.querySelector<HTMLInputElement>("#plan-describe-first-query")?.value).toBe("Clapham tonight");
-    expect(document.querySelector('[aria-label="Number of stops"] button[aria-pressed="true"]')?.textContent?.trim()).toBe("3");
+    expect(document.querySelector('[aria-label="Number of stops"] output')?.textContent?.trim()).toBe("3");
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))).toMatchObject({ conciergeQuery: "Clapham tonight" });
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBeUndefined();
     if (reload) {
@@ -2137,7 +2135,7 @@ describe("the Plan result", () => {
         await sortAgainFromTune();
       } else {
         expect(document.querySelector<HTMLInputElement>("#plan-describe-first-query")?.value).toBe(query);
-        expect(document.querySelector('[aria-label="Number of stops"] button[aria-pressed="true"]')?.textContent?.trim()).toBe(String(requested ?? 3));
+        expect(document.querySelector('[aria-label="Number of stops"] output')?.textContent?.trim()).toBe(String(requested ?? 3));
         await sortIt(query);
       }
       const generations = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
@@ -2190,7 +2188,7 @@ describe("the Plan result", () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "One pub in Clapham tonight");
       field.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    expect(document.querySelector('[aria-label="Number of stops"] button[aria-pressed="true"]')?.textContent?.trim()).toBe("1");
+    expect(document.querySelector('[aria-label="Number of stops"] output')?.textContent?.trim()).toBe("1");
     await sortIt("One pub in Clapham tonight");
     const generations = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
     expect(generations).toHaveLength(1);
@@ -2309,9 +2307,7 @@ describe("the Plan result", () => {
       { status: 200, headers: { "content-type": "application/json" } });
     });
     await mountComposer();
-    const countButton = () => [...document.querySelectorAll<HTMLButtonElement>('[aria-label="Number of stops"] button')]
-      .find((button) => button.textContent?.trim() === String(requested))!;
-    await act(async () => { countButton().click(); });
+    await choosePlanStops(requested);
     await sortIt(query);
     const generation = fetchMock.mock.calls.find(([input]) => String(input).includes("/api/plans/generate"));
     expect(generation).toBeDefined();
@@ -2335,7 +2331,7 @@ describe("the Plan result", () => {
     sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({ title: "Night", creatorName: "", startTime: "", conciergeQuery: "", stops: [{ key: 1, venueId: "venue-a", venueName: "Pub A" }], requestedStopCount: count }));
     await mountComposer();
     expect(document.body.textContent).toContain("Pub A");
-    const selected = document.querySelector('[aria-label="Number of stops"] button[aria-pressed="true"]');
+    const selected = document.querySelector('[aria-label="Number of stops"] output');
     expect(selected?.textContent?.trim()).toBe("3");
   });
 
@@ -2611,7 +2607,7 @@ describe("the Plan result", () => {
 
   it.each([
     ["an expired check", 422, { error: "This route is out of date. Plan it again, then save.", code: "PLAN_ANCHOR_PROOF_EXPIRED" }, "Opening hours may have changed since this route was built"],
-    ["a key spent on other details", 409, { error: "That request key was already used for a different Plan.", code: "PLAN_IDEMPOTENCY_CONFLICT" }, "Your plan changed"],
+    ["a key spent on other details", 409, { error: "Something went wrong. Start again.", code: "PLAN_IDEMPOTENCY_CONFLICT" }, "Your plan changed"],
     ["stops that no longer match the check", 422, { error: "These stops no longer match the planned route. Draft the route again.", code: "PLAN_ANCHOR_PROOF_ROUTE_MISMATCH" }, "Your plan changed"],
   ])("gives a refused Lock the server's reason for %s", async (_reason, status, body, line) => {
     const generate = fetchMock.getMockImplementation()!;
@@ -2737,7 +2733,7 @@ describe("automatic First pint generation", () => {
     await mountComposer();
     await act(async () => {
       [...document.querySelectorAll<HTMLButtonElement>("button")]
-        .find((button) => button.textContent === "Quiet in Clapham for 4, not pricey")!.click();
+        .find((button) => button.lastChild?.textContent?.trim() === "Quiet in Clapham for 4, not pricey")!.click();
     });
     await settle();
     await act(async () => {
@@ -3461,7 +3457,7 @@ describe("an accepted place the venue index has no name for", () => {
         ? Response.json({
           grounded: false, outcome: "anchor-conflict", anchored: true, routeReady: false, stops: [],
           reason: "ANCHOR_ROUTE_CONFLICT",
-          message: "We could not build a route from that pub right now. Try a different pub.",
+          message: "We couldn't find a route from that pub. Try another.",
         })
         : Response.json({ error: { code: "NIGHT_AREA_REQUIRED", message: "Choose an area." } }, { status: 422 });
     }));

@@ -26,7 +26,7 @@ function ProfitForDay({ venueId, today }: { venueId: string; today: string }) {
         <input type="date" value={day} min="2000-01-01" max={today} onChange={(event) => choose(event.target.value)} />
       </label>
       {!day || day > today ? <p>Choose today or an earlier day.</p> : failed ? (
-        <p role="status">We could not check your figures. <button type="button" className="businessLink" onClick={refresh}>Try again</button></p>
+        <p role="status">We couldn&apos;t check your figures. <button type="button" className="businessLink" onClick={refresh}>Try again</button></p>
       ) : !profit ? <p role="status">Checking your figures…</p> : (
         <>
           <p>{profit.source === "till" ? "From your till, including closed tabs." : day === today ? "From closed tabs only. Costs are unknown until pours are confirmed." : "From closed tabs only. Add a final till report to see waste and profit after waste."}</p>

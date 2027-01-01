@@ -264,7 +264,7 @@ function compareItem(requested: PubComparisonOrderLine, venue: PubComparisonVenu
   const evidence = exact[0] ?? null;
   if (evidence?.eligible) return { requested, status: "matched", evidence, reason: null, lineTotalPence: evidence.pricePence * requested.quantity };
   let reason = "This drink is not recorded for this pub.";
-  if (venue.readUnavailable) reason = "Some price records could not be read.";
+  if (venue.readUnavailable) reason = "Some prices didn't load.";
   else if (sameDrink.length && !exact.length) reason = sameDrink.every((row) => !row.serving)
     ? "Serving size is not recorded." : "Serving size does not match.";
   else if (evidence) {

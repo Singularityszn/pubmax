@@ -23,6 +23,6 @@ export async function GET(request: Request): Promise<Response> {
     }
     return jsonNoStore(resolved);
   } catch {
-    return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

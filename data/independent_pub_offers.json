@@ -5110,11 +5110,46 @@
       "name": "Teds Place", "address": "305a, North End Road, London, W14 9NS",
       "source": "https://tedsplaceuk.co.uk/", "checkedAt": "2026-12-31T12:34:59.448Z",
       "offers": [
-        {"title":"Teds Place · standard entry £6 extra","terms":"Admission varies by event. Men only on Tuesday and Friday. Tuesday’s Unwrapped is 18+ and free for ages 18 to 29 with ID. Monday’s Teds Local advertises free entry for women. Check dates and eligibility with the venue. Saturday entry is for DARE only on the first Saturday of the month. Closed 30 December 2026 to 1 January 2027."},
+        {"title":"Teds Place · standard entry £6 extra","terms":"Admission varies by event. Men only on Tuesday and Friday. Tuesday’s Unwrapped is a naked and underwear night for ages 18 and over. Entry is free for ages 18 to 29 with ID. DARE is a men’s night on the first Saturday of each month, 6pm to midnight. Clothing is optional. Closed on other Saturdays. Monday’s Teds Local advertises free entry for women. Check dates and eligibility with the venue. Closed 30 December 2026 to 1 January 2027."},
         {"title":"Beer and cider at Teds Place","terms":"Entry is separate. Check the event rules above. Lagers in cans or bottles £5.50. John Smiths £5, London Pride £6, Guinness or cider £5.50, alcohol-free beer £5."},
         {"title":"Spirits and shots at Teds Place","terms":"Entry is separate. Check the event rules above. Vodka, gin, whiskey or Bacardi £4.50. Other spirits £5, premium spirits £5.50, shots or liqueurs £5. Smirnoff Ice £5.50. Mixers £1."},
         {"title":"Wine and fizz at Teds Place","terms":"Entry is separate. Check the event rules above. Red, white or rosé wine £6.50 a glass or £20 a bottle. Prosecco £25 a bottle. Champagne £45 a bottle."},
         {"title":"Soft drinks at Teds Place","terms":"Entry is separate. Check the event rules above. Still or sparkling water £2.50, soft drinks £3, J20, ginger beer or Red Alert £3.50."}
+      ]
+    },
+    "venue-fsp3yu": {
+      "name": "The Oyster Shed", "address": "1 Angel Lane, London EC4R 3AB",
+      "source": "https://www.oystershed.co.uk/wp-content/uploads/sites/87/2025/02/Pre-Order-Drinks-2026-2.pdf",
+      "checkedAt": "2026-12-31T16:54:07.809Z",
+      "offers": [
+        {"title": "Sample pre-order · beer buckets", "terms": "Each bucket contains 25 bottles or cans. Corona £150.00, Peroni £151.25, Asahi £151.25 or Jubel £170.00. Confirm prices when booking."},
+        {"title": "Sample pre-order · craft ale and cider buckets", "terms": "25 bottles or cans per bucket. Beavertown mixed ales £168.75 (Neck Oil, Gamma Ray and Lupuloid), Aspalls Cyder £180.00 or mixed Rekorderlig cider £182.50."},
+        {"title": "Sample pre-order · individual bottles", "terms": "Daura Damm GF £6.00 or Peroni 0.0 alcohol-free £5.30 per bottle."},
+        {"title": "Sample pre-order · arrival drinks per person", "terms": "Prosecco £7.70, Monkey 47 gin and tonic £10.70, Hugo Spritz £13.00 or Aperol Spritz £14.00 per guest."},
+        {"title": "Sample pre-order · six cocktails per tree", "terms": "Hugo Spritz £78.00, Aperol Spritz £84.00 or Espresso Martini £87.00 for the whole tree."},
+        {"title": "Sample pre-order · vodka and gin bottles", "terms": "Mixers included. Grey Goose vodka £219.80, Monkey 47 gin £236.60 or Malfy Blood Orange or Grapefruit gin £211.40 per bottle."},
+        {"title": "Sample pre-order · other spirit bottles", "terms": "Mixers included. Havana Club 7 Year Old rum £207.20, Jack Daniel’s £201.60, Jägermeister £213.40 or Patrón Silver tequila £228.20 per bottle."},
+        {"title": "Sample pre-order · soft drinks", "terms": "Red Bull Sugar Free £4.40, Coca Cola Classic 330ml £3.95, Diet Coke 330ml £3.85 or Kingsdown still or sparkling water 750ml £5.65."},
+        {"title": "Sample pre-order · five servings of juice", "terms": "£17.00 per jug. Choose orange, cranberry, apple or pineapple."}
+      ]
+    },
+    "venue-m5nemu": {
+      "name": "The Builders Arms", "address": "47 Heath Road, Potters Bar EN6 1LR",
+      "source": "https://www.buildersarmspottersbar.com/drink/",
+      "checkedAt": "2026-12-31T16:46:22.164Z",
+      "offers": [
+        {"title": "Two cocktails for £12", "terms": "All cocktails qualify, all day, every day. The list includes Pornstar Martini, Espresso Martini, Paloma, Mojito, Dark & Stormy, Tommy’s Margarita and five spritzes. Ask if you can mix choices."},
+        {"title": "Two alcohol-free cocktails for £10", "terms": "All non-alcoholic cocktails qualify, all day, every day. The listed options are Hugo Spritz Zero and Aperol Spritz Zero. Ask if you can mix choices."},
+        {"title": "Two coolers for £10", "terms": "Mountain Blossom, Bitter Summer, Cherry Cooler, Cherry Soda or Raspberry Soda. Check the times and whether you can mix choices."},
+        {"title": "Double your gin for £2.25 extra", "terms": "The upgrade applies to all gins. You pay the original drink price plus the supplement."}
+      ]
+    },
+    "venue-fo6wxd": {
+      "name": "Catford Bridge Tavern", "address": "Station Approach, Catford Road, London SE6 4RE",
+      "source": "https://catfordtavern.com/",
+      "checkedAt": "2026-12-31T16:27:01.533Z",
+      "offers": [
+        {"title": "Two cocktails for £15", "terms": "All day, every day. Choose the same cocktail twice or mix and match."}
       ]
     }
   }

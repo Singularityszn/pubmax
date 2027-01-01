@@ -33,9 +33,9 @@ const APP_ROUTE_FILES = routeFiles(join(ROOT, "app"));
 
 // Tokens that prove a route (or its named gate) consults a rate limiter.
 // `preparePlanGeneration` is a delegation: lib/planGeneration.server.ts
-// rate-limits generation before loading planning data. `socialCrewActor` is a delegation: lib/socialCrewHttp.ts rate-limits every
-// write actor before the route body runs. `handleProfileImage*` are the same
-// shape: lib/profileImageRoute.server.ts owns the per-actor budget for the
+// rate-limits generation before loading planning data. `crewMembershipWrite` calls
+// `socialCrewActor` to limit each verified profile before reading the body.
+// `handleProfileImage*` delegate the per-actor budget to lib/profileImageRoute.server.ts for the
 // avatar and cover slots, which take one identical journey.
 // `handleProfileCoverPhoto*` is that same delegation for the cover ROTATION:
 // lib/profileCoverPhotoRoute.server.ts spends a per-actor budget on every add,
@@ -111,7 +111,7 @@ function consultsLimiter(source: string): boolean {
 }
 
 const LIMITER_TOKENS =
-  /(?:\bisLimited|[a-zA-Z]+RateLimited|\bis[A-Z][a-zA-Z]*Limited|\bpreparePlanGeneration|\bsocialCrewActor|\bleagueDoor|\bbusinessCaller|\bhandleProfileImage(?:Upload|Delete|Report)|\bhandleProfileCoverPhoto(?:Upload|Delete|Move|Report))\s*\(/;
+  /(?:\bisLimited|[a-zA-Z]+RateLimited|\bis[A-Z][a-zA-Z]*Limited|\bpreparePlanGeneration|\bsocialCrewActor|\bcrewMembershipWrite|\bleagueDoor|\bbusinessCaller|\bhandleProfileImage(?:Upload|Delete|Report)|\bhandleProfileCoverPhoto(?:Upload|Delete|Move|Report))\s*\(/;
 
 const LIMITER_HTTP_TESTED_ROUTES = new Set([
   "app/api/invite/[token]/vote/route.ts",

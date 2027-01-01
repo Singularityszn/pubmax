@@ -38,14 +38,14 @@ export default function BillCheckModeration({ request }: { request: AdminRequest
         return;
       }
       if (!res.ok) {
-        setNotice(adminAlert("Could not load bill checks."));
+        setNotice(adminAlert("We couldn't load bill checks. Try again."));
         return;
       }
       const body = (await res.json().catch(() => ({}))) as { checks?: ModeratorBillCheck[] };
       setRows(Array.isArray(body.checks) ? body.checks : []);
       setLoaded(true);
     } catch {
-      setNotice(adminAlert("Could not reach the server."));
+      setNotice(adminAlert("Couldn't reach the server."));
     } finally {
       setLoading(false);
     }
@@ -76,7 +76,7 @@ export default function BillCheckModeration({ request }: { request: AdminRequest
         ),
       );
     } catch {
-      setNotice(adminAlert("Could not reach the server."));
+      setNotice(adminAlert("Couldn't reach the server."));
     } finally {
       setPendingIds(withoutRow(row.id));
     }

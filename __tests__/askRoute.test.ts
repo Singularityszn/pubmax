@@ -246,7 +246,7 @@ describe("POST /api/ask", () => {
 
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toMatchObject({
-      error: "Couldn't answer that right now.",
+      error: "We couldn't answer that. Try again.",
       code: "ASK_UNAVAILABLE",
       retryable: true,
     });

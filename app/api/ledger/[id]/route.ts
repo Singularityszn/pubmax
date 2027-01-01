@@ -25,10 +25,10 @@ export async function GET(
   const { id } = await params;
   const read = await lookupVenueDetail(id);
   if (read.status === "unavailable") {
-    return publicApiError("Ledger unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   if (read.status !== "found") {
-    return publicApiError("Venue not found.", "NOT_FOUND", 404);
+    return publicApiError("We can't find that place.", "NOT_FOUND", 404);
   }
   const viewer = await resolveViewerContextFromRequest(
     request,
@@ -40,6 +40,6 @@ export async function GET(
   } catch {
     // A Pint Drop store we could not read is an answer we do not have, never
     // an empty logbook: the same retryable envelope as a venue read that failed.
-    return publicApiError("Ledger unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }

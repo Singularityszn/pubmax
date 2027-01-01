@@ -95,12 +95,12 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 function savedListsUnavailable(): Response {
-  return publicApiError("Saved lists are unavailable right now.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  return publicApiError("We couldn't load saved lists. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
 }
 
 export async function POST(request: Request): Promise<Response> {
   const addressKey = `saved-pubs-ip:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many saves, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown>;
   try {
     body = requireJsonObject(await boundedJson(request));
@@ -112,11 +112,11 @@ export async function POST(request: Request): Promise<Response> {
   const visit = body.action === "wantToVisit";
   const requestedHandle = readString(body.handle);
   const handle = await resolveMessageHandle(request, requestedHandle, undefined, { requireLinked: visit });
-  if (!handle) return publicApiError("Add a contributor handle.", "INVALID_REQUEST", 400);
+  if (!handle) return publicApiError("Add your handle.", "INVALID_REQUEST", 400);
 
   const wanted = body.wanted;
   if (wanted !== undefined && (typeof wanted !== "boolean" || body.action !== undefined)) {
-    return publicApiError("Choose whether to save the venue.", "INVALID_REQUEST", 400);
+    return publicApiError("Choose whether to save the place.", "INVALID_REQUEST", 400);
   }
   const adding = body.action === "ensureSaved";
   const checkHandle = adding || wanted !== undefined ||
@@ -139,7 +139,7 @@ export async function POST(request: Request): Promise<Response> {
     try {
       existing = await profileStore().getByHandle(ownership.handle);
     } catch {
-      return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+      return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
         retryable: true,
       });
     }
@@ -168,7 +168,7 @@ export async function POST(request: Request): Promise<Response> {
       if (!result.ok) return publicApiErrorFromStatus(result.error, result.status);
       return jsonNoStore({ checkedIn: true }, { status: 200 });
     } catch {
-      return publicApiError("Couldn't save that check-in. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("We couldn't save that check-in. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
     }
   }
 
@@ -182,7 +182,7 @@ async function saveSelection(
   wanted: boolean | undefined,
 ): Promise<Response> {
   const venueId = (readString(body.venueId) ?? "").slice(0, MAX_VENUE_ID);
-  if (!venueId) return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
+  if (!venueId) return publicApiError("Choose a place.", "INVALID_REQUEST", 400);
 
   const listType = cleanListType(body.listType);
   if (!listType) {
@@ -190,7 +190,7 @@ async function saveSelection(
   }
   const venue = await resolveVenue(venueId);
   if (!isListTypeEligibleForVenue(listType, venue?.kind)) {
-    return publicApiError("Choose a list that matches this venue.", "INVALID_REQUEST", 400);
+    return publicApiError("Choose a list that matches this place.", "INVALID_REQUEST", 400);
   }
 
   // Note is untrusted free text: strip HTML/control chars and cap length.
@@ -199,7 +199,7 @@ async function saveSelection(
   if (await savesLimited(request, ownership.handle)) return tooManySaves();
 
   if (body.action === "ensureSaved") {
-    if (!venue || venueId !== body.venueId) return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
+    if (!venue || venueId !== body.venueId) return publicApiError("Choose a place.", "INVALID_REQUEST", 400);
     if (!isBuiltInListType(listType) && await listsLimited(request, ownership.handle)) return tooManyLists();
     const saved = await ensureOwnedPubSave(ownership, venue.id, listType);
     return saved ? jsonNoStore({ saved }) : savedListsUnavailable();
@@ -223,11 +223,11 @@ async function listsLimited(request: Request, handle: string) {
 }
 
 function tooManyLists(): Response {
-  return publicApiError("Too many lists, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
 }
 
 function tooManySaves(): Response {
-  return publicApiError("Too many saves, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
 }
 
 // Rate-limit per handle AND per actor (two independent budgets). The handle
@@ -265,7 +265,7 @@ async function addToBuiltInList(
   try {
     profileId = (await profileStore().getByHandle(ownership.handle))?.id ?? "";
   } catch {
-    return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }

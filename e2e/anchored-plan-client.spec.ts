@@ -150,7 +150,7 @@ test("failed Plan creation retains accepted Venue intent", async ({ page, reques
     await route.fulfill({
       status: 503,
       contentType: "application/json",
-      body: JSON.stringify({ error: { message: "Could not create the Plan." } }),
+      body: JSON.stringify({ error: { message: "We couldn't create the plan. Try again." } }),
     });
   });
 
@@ -158,6 +158,6 @@ test("failed Plan creation retains accepted Venue intent", async ({ page, reques
   await expect(page.locator(".planStop__name").first()).toHaveText(venue.name);
   await page.getByRole("button", { name: "Save plan" }).click();
 
-  await expect(page.locator(".planComposer__error")).toContainText("Could not create the Plan.");
+  await expect(page.locator(".planComposer__error")).toContainText("We couldn't create the plan. Try again.");
   expect(await page.evaluate((key) => sessionStorage.getItem(key), INTENT_KEY)).not.toBeNull();
 });
