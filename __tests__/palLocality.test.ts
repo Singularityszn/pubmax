@@ -44,6 +44,13 @@ describe("a named place the taxonomy cannot place, with a remembered area", () =
     expect(palLocalityLine(locality)).toContain("Fictionham");
   });
 
+  it("names the town when the price search found prices there", () => {
+    for (const town of ["Leeds", "Norwich"]) {
+      const locality = resolvePalLocality(`cheapest pint in ${town}`, REMEMBERED_SOHO, ["cheapest_pint_near"], 4, true);
+      expect(palLocalityLine(locality)).toBe(`Near ${town}.`);
+    }
+  });
+
   it("keeps the remembered area when the phrase names a time, not a place", () => {
     for (const query of [
       "Christmas pub crawl in December",

@@ -44,7 +44,8 @@ const JOURNEY_RE =
   /\b(how (do|can) i get|journey|get (me )?to|(?:directions|route)(?=\s+(?:to|from)\b))\b/i;
 const HERITAGE_RE =
   /\b(heritage|history|histor(?:y|ic)|listed building|when was|who built|story of|tell me about)\b/i;
-const VENUE_DISCOVERY_RE = /\b(?:somewhere|anywhere|a place|a (?:date[- ]night )?pub)\b/i;
+// "A quiet pint" asks for a pub, not for the price at a pub called Quiet.
+const VENUE_DISCOVERY_RE = /\b(?:somewhere|anywhere|a place|a (?:date[- ]night )?pub|(?:quiet|cosy|cozy|lively|outdoor|riverside) (?:pints?|beers?|drinks?))\b/i;
 const PRICE_RE =
   /\b(prices?|pint|how much|£|gbp|costs?)\b/i;
 const PLAN_RE =
