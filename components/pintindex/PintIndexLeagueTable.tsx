@@ -44,7 +44,7 @@ export default function PintIndexLeagueTable({
   return (
     <div className="pintIndexTableWrap">
       <table className="pintIndexTable">
-        <caption className="srOnly">{caption}</caption>
+        <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
             <th scope="col" className="pintIndexNum">#</th>
