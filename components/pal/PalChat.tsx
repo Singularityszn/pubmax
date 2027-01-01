@@ -76,7 +76,7 @@ import { palRecall } from "@/lib/palRecall";
 import { PalDrinkRating, PalOpenings } from "./PalMenuActions";
 import { menuSearch } from "@/lib/ask/menuDiscovery";
 import { cardsFromPriceSearch, palLocalityLine, resolvePalLocality, type PalLocality } from "@/lib/palLocality";
-import { PAL_ASK_LIMIT, takePalDraft } from "@/lib/palNightAsk";
+import { PAL_ASK_LIMIT, subscribePalDraft, takePalDraft } from "@/lib/palNightAsk";
 import { PLAN_FIELD_LABEL } from "@/lib/planCopy";
 import { isPalDraft, isPalDraftStopCard, palDraftMessage } from "@/lib/palDraft";
 import { writePlanningIntent } from "@/lib/planningIntent";
@@ -327,15 +327,17 @@ function PalChatBody({ owner }: { owner: string }) {
   const [query, setQuery] = useState("");
   const [hasDraft, setHasDraft] = useState<boolean | null>(null);
   useEffect(() => {
-    // Next sets the fragment when it commits the navigation.
     let active = true;
-    queueMicrotask(() => {
+    const receive = () => {
       if (!active) return;
       const draft = takePalDraft();
-      setQuery(draft);
-      setHasDraft(Boolean(draft));
-    });
-    return () => { active = false; };
+      if (draft) setQuery(draft);
+      setHasDraft((current) => Boolean(draft || current));
+    };
+    // Next sets the first fragment when it commits the navigation.
+    queueMicrotask(receive);
+    const unsubscribe = subscribePalDraft(receive);
+    return () => { active = false; unsubscribe(); };
   }, []);
   const [threadReady, setThreadReady] = useState(false);
   const [pending, setPending] = useState(false);

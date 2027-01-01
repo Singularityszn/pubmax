@@ -4,6 +4,11 @@ import type { PubPalMemory, PubPalMemoryKind } from "@/lib/pubPal";
 /** The longest question the Pal chat takes (app/api/pub-pal/chat). */
 export const PAL_ASK_LIMIT = 500;
 
+export function subscribePalDraft(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
 /** A draft takes precedence over a link that would send an ask immediately. */
 export function linkedPalDraft(url: URL) {
   const fragment = new URLSearchParams(url.hash.slice(1));

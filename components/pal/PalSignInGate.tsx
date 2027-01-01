@@ -8,7 +8,7 @@ import { useState, useSyncExternalStore } from "react";
 import MapDoorLink from "@/components/nav/MapDoorLink";
 import Screen from "@/components/ui/screen";
 import { readFirstRunCompanion } from "@/lib/firstRunTour";
-import { linkedPalDraft, PAL_ASK_LIMIT } from "@/lib/palNightAsk";
+import { linkedPalDraft, PAL_ASK_LIMIT, subscribePalDraft } from "@/lib/palNightAsk";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
 import { PalNightChoices, PalNightField } from "./PalNightAsk";
@@ -25,14 +25,16 @@ const noSubscription = () => () => {};
  */
 export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void }) {
   const router = useRouter();
-  const address = useSyncExternalStore(noSubscription, () => window.location.href, () => null);
+  const address = useSyncExternalStore(subscribePalDraft, () => window.location.href, () => null);
   const url = address ? new URL(address) : null;
   const linked = url && linkedPalDraft(url);
   const started = linked?.text ?? url?.searchParams.get("ask")?.trim() ?? "";
   const chosen = useSyncExternalStore(noSubscription, () => readFirstRunCompanion(), () => null);
   const phone = usePhoneLayout();
-  const [typed, setTyped] = useState<string | null>(null);
-  const ask = typed ?? (started.length <= PAL_ASK_LIMIT ? started : "");
+  const [edit, setEdit] = useState<{ started: string; text: string } | null>(null);
+  const setTyped = (text: string) => setEdit({ started, text });
+  const initial = started.length <= PAL_ASK_LIMIT ? started : "";
+  const ask = edit?.started === started ? edit.text : initial;
   const draft = ask.trim();
   const returnTo = draft ? `/pal/chat?${new URLSearchParams({ draft })}` : "/pal/chat";
   const signInHref = `/login?mode=signin&from=${encodeURIComponent(returnTo)}` as Route;
