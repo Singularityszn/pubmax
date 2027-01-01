@@ -24,6 +24,7 @@ import { safePriceContributionReturnTo } from "@/lib/priceContributionIntent";
 import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";
 import { safePalChatReturnTo, safePintDropDoorReturnTo, safePlanComposerReturnTo, safeSocialReturnTo } from "@/lib/accountClaimReturnTo";
 import { consumeDoorTaken, markDoorTaken, peekDoorTaken, type DoorMarkerStorage } from "@/lib/doorMarker";
+import { isBusinessPath } from "@/lib/businessRoute";
 import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
 import { safeNearReturnTo } from "@/lib/nearReturn";
@@ -92,6 +93,8 @@ export function addLinkAwareDestination(
 ): string {
   const planReturnTo = safePlanActionReturnTo(from);
   if (planReturnTo) return planReturnTo;
+  // A pub owner needs no handle. The pub form is the next step, not a drinker's profile.
+  if (isBusinessPath(from?.trim().split(/[?#]/, 1)[0])) return arrivalDestination("signin", from, accountPath);
   const claimReturnTo = safeInviteReturnTo(from)
     ?? safePubVisitReturnTo(from)
     ?? safePintDropDoorReturnTo(from)

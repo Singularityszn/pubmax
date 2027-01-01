@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { trackEvent } from "@/lib/analytics";
 import type { WeeklyOpeningHours } from "@/lib/busyness";
-import { planHandleClaimHref } from "@/lib/planAccountGate";
+import { planHandleClaimHref, planPubReturn } from "@/lib/planAccountGate";
 
 /** `asked`: tapped before the account answered. `working`: the sheet is loading. `leaving`: on the way to sign-in. */
 type Phase = "idle" | "asked" | "working" | "shown" | "minimised" | "leaving";
@@ -59,8 +59,8 @@ export default function MeetHereTonight({ pub, openingHours, planHref }: {
     }
     if (!viewer.signedOut && !handle) {
       setPhase("leaving");
-      // The name claim hands people back to a planner address only: this pub, loaded in the planner.
-      return router.push<string>(planHandleClaimHref(planHref));
+      // Back to this pub in the planner. A pub with no planner city comes back to its own page.
+      return router.push<string>(planHandleClaimHref(planPubReturn(planHref) ? planHref : `/pubs/${pub.venueId}#invite`));
     }
     setPhase("working");
     void import("@/components/pubs/MeetHereSheet").then((loaded) => {
