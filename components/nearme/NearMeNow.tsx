@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { samePathWithQuery } from "@/lib/appLink";
-import { replaceAnswerUrl } from "@/lib/pendingNavigation";
+import { replaceAnswerUrl, stayOnPage } from "@/lib/pendingNavigation";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ChevronRight, Footprints, LocateFixed, MapPin } from "lucide-react";
 
@@ -488,7 +488,7 @@ export default function NearMeNow({
               );
               params.set("patch", next.id);
               const query = params.toString();
-              replaceAnswerUrl(router, samePathWithQuery(pathname, query));
+              replaceAnswerUrl(samePathWithQuery(pathname, query));
             } catch {
               // URL sync is best-effort — never block the answer.
             }
@@ -506,7 +506,7 @@ export default function NearMeNow({
           setState("ready");
         });
     },
-    [beginAnswer, loadRanked, ownsAnswer, pathname, router, setNearDrinks, syncPatchToUrl],
+    [beginAnswer, loadRanked, ownsAnswer, pathname, setNearDrinks, syncPatchToUrl],
   );
 
   const pickBorough = useCallback(
@@ -734,10 +734,14 @@ export default function NearMeNow({
   const headline = landedHeadline(cards.length, { scope, borough, patchLabel: patch?.label }, areaLabel, filter, pintsUnread, emptyLine);
   const { sectionRef, press, announcement } = useAnswerHandoff(answerContext?.generation ?? 0, headline);
   const onRetryPints: PressHandler | null = pintsUnread ? (event) => press(event, refreshAnswer) : null;
-  const onUpdate: PressHandler = (event) => press(event, locate);
+  const stay = () => { if (syncPatchToUrl) stayOnPage(); };
+  const choosePatch = (next: NightPatch) => { stay(); pickPatch(next); };
+  const chooseBorough = (name: string) => { stay(); pickBorough(name); };
+  const tapLocate = () => { stay(); locate(); };
+  const onUpdate: PressHandler = (event) => press(event, tapLocate);
   // An update that found no position keeps the answer and still offers another area.
   const areaPicker = update && update !== "waiting"
-    ? <AreaPicker activeLabel="" loadSlim={loadSlim} onPickPatch={pickPatch} onPickBorough={pickBorough} /> : null;
+    ? <AreaPicker activeLabel="" loadSlim={loadSlim} onPickPatch={choosePatch} onPickBorough={chooseBorough} /> : null;
   const onClearFilters: PressHandler = (event) => press(event, () => filter?.onClear());
 
   return (
@@ -745,8 +749,8 @@ export default function NearMeNow({
       <p className="sr-only" role="status">{nearMeUpdateLine(update) || announcement}</p>
       {state === "idle" ? (
         <NearMeIdleIntro
-          onLocate={locate}
-          onPickPatch={pickPatch}
+          onLocate={tapLocate}
+          onPickPatch={choosePatch}
           titledByHost={titledByHost}
         />
       ) : null}
@@ -771,7 +775,7 @@ export default function NearMeNow({
         <NearMeOutsideCoverage
           {...outsideCoverage}
           mapHref={resolvedMapHref}
-          onPickPatch={pickPatch}
+          onPickPatch={choosePatch}
           drinks={drinks}
           update={update}
           onUpdate={onUpdate}
@@ -825,9 +829,9 @@ export default function NearMeNow({
           guinness={guinness}
           drinks={drinks}
           loadSlim={loadSlim}
-          onPickPatch={pickPatch}
-          onPickBorough={pickBorough}
-          onLocate={locate}
+          onPickPatch={choosePatch}
+          onPickBorough={chooseBorough}
+          onLocate={tapLocate}
         />
       ) : null}
     </section>
