@@ -47,6 +47,7 @@ export default function SocialPostActions({
   commentsLocked = false,
   shareable = false,
   reportInMenu = false,
+  ownPost = false,
   thread,
 }: {
   postId: string;
@@ -56,6 +57,8 @@ export default function SocialPostActions({
   commentsLocked?: boolean;
   shareable?: boolean;
   reportInMenu?: boolean;
+  /** Your own post has no report. */
+  ownPost?: boolean;
   /** What the comment sheet shows above the comments. */
   thread?: ReactNode;
 }) {
@@ -240,7 +243,7 @@ export default function SocialPostActions({
         >
           <Bookmark size={ICON_SIZE.large} aria-hidden="true" />
         </button>
-        {reportInMenu ? null : (
+        {reportInMenu || ownPost ? null : (
           <button
             type="button"
             className="socialPostAction"
