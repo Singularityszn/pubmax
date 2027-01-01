@@ -152,11 +152,11 @@ async function reportObservation(request: Request, body: Record<string, unknown>
       REPORT_PER_ACTOR_LIMIT,
     ))
   ) {
-    return publicApiError("Too many reports, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   const flagged = await reportCommunityPrice(id, readString(body.reason), actor);
   if (!flagged) {
-    return publicApiError("We cannot find that report.", "NOT_FOUND", 404);
+    return publicApiError("We can't find that report.", "NOT_FOUND", 404);
   }
   return jsonNoStore({ ok: true }, { status: 200 });
 }
@@ -188,7 +188,7 @@ export async function POST(request: Request): Promise<Response> {
       return publicApiErrorFromStatus(resolved.error, resolved.status);
     }
     if (await communityWriteIsLimited(contributor.actor, resolved.venueId)) {
-      return publicApiError("Too many logs, slow down.", "RATE_LIMITED", 429, { retryable: true });
+      return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
     }
     const { signal, failed } = await submitCommunityVenueSignal({
       ...parsed.value,
@@ -196,7 +196,7 @@ export async function POST(request: Request): Promise<Response> {
       actor: contributor.actor,
     });
     if (failed || !signal) {
-      return publicApiError("Could not log that pub note right now.", "UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("We couldn't log that pub note. Try again.", "UNAVAILABLE", 503, { retryable: true });
     }
     const rows = await readCommunityVenueSignals(resolved.venueId);
     const record = rows.find(
@@ -252,7 +252,7 @@ export async function POST(request: Request): Promise<Response> {
   // budget. The immutable profile id is stable across handle changes and
   // devices, and cannot be reset by clearing browser storage.
   if (await communityWriteIsLimited(contributor.actor, submission.venueId)) {
-    return publicApiError("Too many price logs, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   // WHAT SERVING THIS FIGURE IS ABOUT (review finding F-2, battle test D04).
@@ -466,7 +466,7 @@ async function priceSubmissionResult(
   if (failed || !price) {
     return {
       ok: false,
-      response: publicApiError("Couldn't log that price. Try again.", "UNAVAILABLE", 503, { retryable: true }),
+      response: publicApiError("We couldn't log that price. Try again.", "UNAVAILABLE", 503, { retryable: true }),
     };
   }
   return { ok: true, price };
@@ -605,7 +605,7 @@ export async function GET(request: Request): Promise<Response> {
       const actor = deriveCommunityPriceActor(request);
       const key = `public-price-presence:${actor ?? "anon"}`;
       if (await mapReadLimited(key, venueIds, MAX_PUBLIC_PRICE_VENUES, 60, PRESENCE_WINDOW_MS)) {
-        return publicApiError("Too many map reads, slow down.", "RATE_LIMITED", 429, {
+        return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
           retryable: true, headers: { "Retry-After": String(PRESENCE_WINDOW_MS / 1_000) },
         });
       }
@@ -620,7 +620,7 @@ export async function GET(request: Request): Promise<Response> {
       const actor = deriveCommunityPriceActor(request);
       const key = `public-price-presence:${actor ?? "anon"}`;
       if (await isLimited(key, key, 60, PRESENCE_WINDOW_MS, { read: true })) {
-        return publicApiError("Too many map reads, slow down.", "RATE_LIMITED", 429, {
+        return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
           retryable: true, headers: { "Retry-After": String(PRESENCE_WINDOW_MS / 1_000) },
         });
       }

@@ -8,7 +8,7 @@ export async function GET(request: Request): Promise<Response> {
   const attemptId = new URL(request.url).searchParams.get("attempt");
   if (!isAuthAttemptId(attemptId)) {
     return publicApiError(
-      "Sign-up could not be prepared.",
+      "We couldn't start your sign-up. Try again.",
       "INVALID_AUTH_ATTEMPT",
       400,
       { retryable: false },
@@ -21,7 +21,7 @@ export async function GET(request: Request): Promise<Response> {
     );
   } catch {
     return publicApiError(
-      "Sign-up could not be prepared right now.",
+      "We couldn't start your sign-up. Try again.",
       "SIGNUP_PROOF_UNAVAILABLE",
       503,
       { retryable: true },

@@ -19,7 +19,7 @@ const writeSchema = z.object({ occurrence: listingOccurrenceSchema, status: list
 async function handle(request: Request, write: boolean): Promise<Response> {
   try {
     const key = `listing-rsvp:${hashIp(clientIp(request))}`;
-    if (await isLimited(key, key, 120, 60_000, { read: !write })) return publicApiError("Too many requests.", "RATE_LIMITED", 429);
+    if (await isLimited(key, key, 120, 60_000, { read: !write })) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429);
     const verification = await verifyCallerAuth(request);
     if (verification.status === "unavailable") return authUnavailableError();
     if (verification.status !== "verified") return publicApiError("Sign in to answer this listing.", "UNAUTHENTICATED", 401);
@@ -48,7 +48,7 @@ async function handle(request: Request, write: boolean): Promise<Response> {
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     if (error instanceof SyntaxError) return publicApiError("Malformed request.", "MALFORMED_REQUEST", 400);
-    return publicApiError("Listing answers are unavailable. Try again.", "SERVICE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Replies aren't working right now. Try again.", "SERVICE_UNAVAILABLE", 503, { retryable: true });
   }
 }
 export async function GET(request: Request): Promise<Response> { return handle(request, false); }

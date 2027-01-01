@@ -30,7 +30,7 @@ export async function GET(request: Request): Promise<Response> {
   if (fresh) {
     const key = `auth-providers-fresh:${hashIp(clientIp(request))}`;
     if (await isLimited(key, key, FRESH_RECHECK_LIMIT, FRESH_RECHECK_WINDOW_MS)) {
-      return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
         retryable: true,
       });
     }
@@ -38,7 +38,7 @@ export async function GET(request: Request): Promise<Response> {
   const settings = await readSupabaseAuthSettings();
   if (!settings) {
     return publicApiError(
-      "Sign-in providers could not be read.",
+      "Sign-in isn't working right now. Try again.",
       "PROVIDER_SETTINGS_UNAVAILABLE",
       503,
       { retryable: true },

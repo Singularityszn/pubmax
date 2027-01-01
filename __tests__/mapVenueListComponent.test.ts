@@ -31,6 +31,7 @@ describe("MapVenueList", () => {
       sortMode: "cheapest", ukBaseStatus, cityName: "Dublin", open: true, loaded: true,
       onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
     }))).window.document;
+    expect(render(true).querySelector(".mapVenueListTitle")?.textContent).toBe("Pubs near Dublin");
     expect(render(true).querySelector(".mapVenueListItem")?.textContent).toContain("€6.00");
     expect(render(false).body.textContent).toContain("No pint prices in this view.");
     expect(render(false, "loading").body.textContent).not.toContain("No pint prices");
@@ -85,6 +86,9 @@ describe("MapVenueList", () => {
     })));
     try {
       expect(document.body.textContent).toContain("£5.00");
+      expect(document.querySelectorAll(".mapVenueListItem .mapVenueThumbnail")).toHaveLength(1);
+      expect(document.querySelector('[data-venue-id="venue-example"] .mapVenueThumbnail:empty[aria-hidden="true"]')).not.toBeNull();
+      expect(document.querySelector(".mapVenueListItem .mapVenueThumbnail:not(:empty)")).toBeNull();
       const ids = Array.from(document.querySelectorAll<HTMLElement>(".mapVenueListItem"), (row) => row.dataset.venueId);
       expect(ids.sort()).toEqual(["base-1", "venue-example", id]);
       expect(document.querySelector(`[data-venue-id="${id}"]`)?.textContent).toContain("€7.30");

@@ -20,10 +20,10 @@ async function night() {
     startTime: new Date(Date.now() + 3_600_000).toISOString(),
     stops: [{ venueId: "one", venueName: "First pub", position: 0 }],
   });
-  if (!result.ok) throw new Error("Could not create test Plan");
+  if (!result.ok) throw new Error("Couldn't create test Plan");
   const id = result.plan.plan.id;
   const guest = await memoryPlanStore.join(id, "Guest", { collaborationAuthorized: true, userId: "presentation-guest-account" });
-  if (!guest.ok) throw new Error("Could not join test Plan");
+  if (!guest.ok) throw new Error("Couldn't join test Plan");
   const context = { params: Promise.resolve({ id }) };
   const read = (token: string) => GET(new Request(`http://localhost/api/plans/${id}/presentation`, {
     headers: { authorization: `Bearer ${token}` },
@@ -62,7 +62,7 @@ it("keeps the preserved completed prefix revealed after the host changes later s
   const changed = await memoryPlanStore.update(n.id, n.host, { expectedRouteRevision: 1, stops: [
     { venueId: "one", venueName: "First pub", position: 0 }, { venueId: "two", venueName: "Second pub", position: 1 },
   ] });
-  if (!changed.ok) throw new Error("Could not change later stops");
+  if (!changed.ok) throw new Error("Couldn't change later stops");
   expect(changed.plan.plan.routeRevision).toBe(2);
   expect(planVisitedRevealPositions(changed.plan)).toEqual([0]);
   expect(planVisitedRevealPositions({ ...changed.plan, actions: [{ ...changed.plan.actions![0]!, routeRevision: undefined }] })).toEqual([]);

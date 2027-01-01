@@ -31,7 +31,7 @@ async function readSettings(conversationId: string | undefined, signal: AbortSig
     const response = await authedActionFetch(`/api/message-notifications${conversationId ? `?conversationId=${encodeURIComponent(conversationId)}&settingsOnly=1` : ""}`, {
       signal: scope.signal, headers: fingerprint ? { "x-message-push-fingerprint": fingerprint } : {},
     }, { requiresIdentity: true });
-    if (!response.ok) { discardBody(response); throw new Error("Could not read message alerts."); }
+    if (!response.ok) { discardBody(response); throw new Error("Couldn't read message alerts."); }
     return response.json() as Promise<Settings>;
   };
   try { return await waitForWebPushWork(read(), scope.signal); }
@@ -41,7 +41,7 @@ async function readSettings(conversationId: string | undefined, signal: AbortSig
 async function registerMessageAlerts(native: boolean, signal: AbortSignal): Promise<void> {
   if (native) {
     const token = await registerNativeMessagePush(true, signal);
-    if (!token) throw new Error("Could not register this phone.");
+    if (!token) throw new Error("Couldn't register this phone.");
     await saveMessageNotificationSetting({ action: "subscribe", token }, signal);
     return;
   }
@@ -49,7 +49,7 @@ async function registerMessageAlerts(native: boolean, signal: AbortSignal): Prom
     await saveMessageNotificationSetting({ action: "subscribe", token }, signal);
     return true;
   });
-  if (!token) throw new Error("Could not register this browser.");
+  if (!token) throw new Error("Couldn't register this browser.");
 }
 
 function settingsError(native: boolean, enabling: boolean): string {

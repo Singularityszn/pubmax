@@ -179,7 +179,7 @@ function readStockRow(cell: (field: Field) => string, supplierForAll: string, pa
   }
   if (tied === undefined) return "Write yes or no under tied.";
   const clean = cleanStockLine({ name: cell("name"), supplier, pack, parTenths, tied });
-  if (!clean) return "We could not read this row.";
+  if (!clean) return "We couldn't read this row.";
   if (clean.name !== cleanText(cell("name"), CELL_MAX) || clean.pack !== cleanText(pack, CELL_MAX) || clean.supplier !== cleanText(supplier, CELL_MAX)) {
     return "Check the length and spelling of the item, pack and supplier.";
   }

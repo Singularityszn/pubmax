@@ -38,7 +38,7 @@ export const GET = withRouteTiming("hygiene", getHandler);
 async function getHandler(request: Request): Promise<Response> {
   if (await isHygieneLimited(request)) {
     return publicApiError(
-      "Too many requests, slow down.",
+      "Wait a moment, then try again.",
       "HYGIENE_RATE_LIMITED",
       429,
       { retryable: true, details: { rating: null } },

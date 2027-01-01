@@ -237,7 +237,7 @@ describe("POST /api/profiles/[handle]/follow", () => {
     const res = await follow("sam", { follower: "ken" });
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({
-      error: "Follow storage is unavailable.",
+      error: "Something went wrong. Try again.",
       code: "STORE_UNAVAILABLE",
       retryable: true,
     });

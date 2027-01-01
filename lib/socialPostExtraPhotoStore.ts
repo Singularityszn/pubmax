@@ -98,7 +98,7 @@ const supabaseSocialPostExtraPhotoStore: SocialPostExtraPhotoStore = {
     // Bytes first, row second: a refused row leaves an object we remove
     // here, never a row that points at nothing.
     const uploadError = await uploadUploadedImageObject(objectKey, photo.bytes, photo.contentType);
-    if (uploadError) throw new SocialExtraPhotoError("PHOTO_UNAVAILABLE", "Photo storage is unavailable.");
+    if (uploadError) throw new SocialExtraPhotoError("PHOTO_UNAVAILABLE", "Something went wrong. Try again.");
     const { data, error } = await admin.rpc("attach_social_post_extra_photo", {
       p_post_id: postId,
       p_owner_profile_id: actor.profileId,
@@ -117,7 +117,7 @@ const supabaseSocialPostExtraPhotoStore: SocialPostExtraPhotoStore = {
       throw error;
     }
     const row = (data ?? [])[0];
-    if (!row) throw new SocialExtraPhotoError("PHOTO_UNAVAILABLE", "Photo storage is unavailable.");
+    if (!row) throw new SocialExtraPhotoError("PHOTO_UNAVAILABLE", "Something went wrong. Try again.");
     return dto(row.media_id, slot, altText, row.moderation_state);
   },
   async forPosts(postIds, viewer) {

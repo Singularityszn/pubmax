@@ -617,7 +617,7 @@ describe("POST /api/price-submit", () => {
       expect(res.status, `submission ${i + 1}`).toBe(i < 8 ? 201 : 429);
       if (i === 8) {
         const data = (await res.json()) as PriceBody;
-        expect(data.error).toContain("slow down");
+        expect(data.error).toContain("Too many tries");
       }
     }
   });
@@ -1410,7 +1410,7 @@ describe("GET /api/price-submit", () => {
     expect(retryAfter).toBeGreaterThan(0);
     expect(retryAfter).toBeLessThanOrEqual(300);
     expect(((await limited.json()) as { error: string }).error).toContain(
-      "slow down",
+      "Wait a moment",
     );
   });
 

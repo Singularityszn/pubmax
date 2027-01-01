@@ -39,7 +39,7 @@ vi.mock("@/components/plan/PlanCultureOpener", () => ({ default: () => null }));
 vi.mock("@/components/wanted/WantedPlanChips", () => ({ default: () => null }));
 vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningfulCoreAction: () => undefined, laneSourceFromSearch: () => null }));
-import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
+import { choosePlanStops, planStopCount, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata, reopenPlanIntakeStep, writePlanIntakeDraft } from "@/lib/planIntake";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, readPlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
@@ -176,7 +176,7 @@ it("keeps a typed description and two selected stops with the original expiry af
   await editInput("#plan-describe-first-query", SOHO_REQUEST);
   expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({ conciergeQuery: SOHO_REQUEST, stops: [] });
   advance(1000);
-  await act(async () => action("2").click());
+  await choosePlanStops(2);
   await settle();
   const before = readPlanDraftEnvelope(sessionStorage)!;
   const raw = sessionStorage.getItem(PLAN_DRAFT_V2_KEY);
@@ -187,7 +187,7 @@ it("keeps a typed description and two selected stops with the original expiry af
   advance(5000);
   await remountComposer();
   expectRequestField("#plan-describe-first-query", SOHO_REQUEST, "Plan it");
-  expect(action("2").getAttribute("aria-pressed")).toBe("true");
+  expect(planStopCount()).toBe(2);
   expect(readPlanDraftEnvelope(sessionStorage)).toEqual(before);
   expect(sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBe(raw);
   expect(localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe(intake);

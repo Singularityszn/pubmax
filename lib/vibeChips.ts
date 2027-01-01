@@ -37,6 +37,10 @@ type VibeTonightAction =
   | { type: "filter"; kind: WhatsOnKind }
   | { type: "ask" };
 
+export const VIBE_PICTURES: Record<VibeChipId, string> = {
+  bender: "🍻", lit: "🎶", quiet: "🌿", cheeky: "🍺", match: "⚽", quiz: "📝", date: "💛",
+};
+
 export type VibeChip = {
   id: VibeChipId;
   /** User-voice label. Register lives here and in `ask` only. */

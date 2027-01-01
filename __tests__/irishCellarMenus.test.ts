@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { iePriceRow, irishPricesByVenue } from "@/lib/iePriceRow";
 import { iePriceBundleRowsFor } from "@/lib/iePriceBundle.server";
-import { menuBasketItems } from "@/lib/menuBasket";
+import { menuBasketItems, menuBasketSubtotalPence } from "@/lib/menuBasket";
 import { basePubMenu } from "@/lib/harvestOverlayPrices.server";
 import { venueMenuNote } from "@/lib/menuTerms";
 import { isAuthoritativeBundleRow, isListedMenuRow } from "@/lib/ukPriceBundle";
@@ -34,6 +34,25 @@ it("uses the reviewed wine and shot names without admitting a changed price, ven
 
 const decemberMenus = readFileSync("data/ie_prices/batches/2026-12-31-dublin-tipperary-menus.jsonl", "utf8")
   .trimEnd().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
+
+it("keeps both €8 Green Bar coffees distinct on the map and in the basket", async () => {
+  const id = "venue-ie-w826248291";
+  const { rows } = await iePriceBundleRowsFor(id);
+  const menu = basePubMenu(id, rows);
+  const basket = menuBasketItems(id, [], menu);
+  const quantities: Record<string, number> = {};
+  for (const name of ["Baileys Latte", "Irish Coffee"]) {
+    expect(menu.filter((drink) => drink.name === name)).toMatchObject([
+      { priceGbp: 8, provenance: { menuOnly: true } },
+    ]);
+    const items = basket.filter((item) => item.name === name);
+    expect(items).toMatchObject([{ venueId: id, unitPence: 800 }]);
+    expect(menuBasketSubtotalPence(basket, { [items[0]!.id]: 1 })).toBe(800);
+    quantities[items[0]!.id] = 1;
+  }
+  expect(Object.keys(quantities)).toHaveLength(2);
+  expect(menuBasketSubtotalPence(basket, quantities)).toBe(1600);
+});
 
 it("keeps the six seasonal drinks on the reviewed Green Bar menu only", () => {
   const rows = irishPricesByVenue([...greenMenu, ...decemberMenus]).get("venue-ie-w826248291")!;

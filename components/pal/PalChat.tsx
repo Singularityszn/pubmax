@@ -95,7 +95,7 @@ import {
 import { formatGbp } from "@/lib/formatGbp";
 import { retainSlimVenuesForCity } from "@/lib/venuesSlim";
 import { VibeChipButton, VibeChips } from "@/components/vibe/VibeChips";
-import { VIBE_CHIPS } from "@/lib/vibeChips";
+import { VIBE_CHIPS, VIBE_PICTURES } from "@/lib/vibeChips";
 import { useWhatsOnTonight } from "@/components/map/useWhatsOnTonight";
 import DeskDataCredit from "@/components/nearme/DeskDataCredit";
 
@@ -1091,7 +1091,7 @@ function PalChatBody({ owner }: { owner: string }) {
                   void ask(chip.ask);
                 }}
               >
-                {chip.label}
+                <span aria-hidden="true">{VIBE_PICTURES[chip.id]}</span> {chip.label}
               </VibeChipButton>
             ))}
           </VibeChips>
