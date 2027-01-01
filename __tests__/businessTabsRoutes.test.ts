@@ -343,18 +343,25 @@ describe("a pub's tabs", () => {
     expect((await moves()).slice(5)).toEqual(["sale:-0.340908"]);
   });
 
-  it("names a drink that came off no stock to an operator who keeps a stock list, until its cost is linked", async () => {
+  it("names a drink that came off no stock to an operator who keeps a stock list, until its cost is linked and that product has a stock line", async () => {
     state.caller = "alice";
     const keg = "guinness|11 gal keg";
-    const sell = async (tab: Tab) => (await (await change(tab, { type: "add", lines: [GUINNESS] })).json()) as { tab: Tab; notInStock?: string[] };
+    const sell = async (tab: Tab) => (await (await change(tab, { type: "add", lines: [GUINNESS] })).json()) as { tab: Tab; notInStock?: unknown[] };
+    const still = async () => ((await (await GET(new Request(`http://x/api/business/tabs?venueId=${PUB}&tabs=open&stock=${encodeURIComponent(GUINNESS.field)}`))).json()) as { notInStock?: unknown[] }).notInStock;
     // No stock list, so there is nothing to say.
     const first = await sell(await open("Table 1"));
     expect(first).not.toHaveProperty("notInStock");
-    await pubStockStore().add(PUB, "alice", [{ name: "Guinness", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, tied: false }]);
+    await pubStockStore().add(PUB, "alice", [{ name: "Lager", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, tied: false }]);
     const second = await sell(first.tab);
-    expect(second.notInStock).toEqual([GUINNESS.field]);
+    expect(second.notInStock).toEqual([{ field: GUINNESS.field, why: "no_cost" }]);
+    expect(await still()).toEqual(second.notInStock);
+    // Its cost is linked to a keg that the stock list does not hold, so a round still books nothing.
     await pubCostsStore().linkDrink(PUB, "alice", GUINNESS.field, keg);
-    expect(await sell(second.tab)).not.toHaveProperty("notInStock");
+    const third = await sell(second.tab);
+    expect(third.notInStock).toEqual([{ field: GUINNESS.field, why: "no_line" }]);
+    await pubStockStore().add(PUB, "alice", [{ name: "Guinness", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, tied: false }]);
+    expect(await still()).toEqual([]);
+    expect(await sell(third.tab)).not.toHaveProperty("notInStock");
   });
 
   it("gives back what a drink's own round booked, and nothing after a count, a rename or a delete of the stock line", async () => {

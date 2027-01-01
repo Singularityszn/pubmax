@@ -60,13 +60,15 @@ function useKeptFocus(within: React.RefObject<HTMLElement | null>, fallback: Rea
 }
 
 /** What each table and the bar has ordered. Operators and staff see only open tabs here. */
-export default function PubTabs({ venueId, shown, onPrices, onCosts, handle, onChanged }: {
+export default function PubTabs({ venueId, shown, onPrices, onCosts, onStock, handle, onChanged }: {
   venueId: string;
   /** False while another section of the page is open. Nothing is read then. */
   shown: boolean;
   onPrices?: () => void;
   /** Opens the costs, where a drink is linked to its stock. */
   onCosts?: () => void;
+  /** Opens the stock list. */
+  onStock?: () => void;
   /** The day book sends the person to a tab, or to the list. */
   handle: React.Ref<TabsHandle>;
   /** A change to a tab was saved. */
@@ -75,10 +77,10 @@ export default function PubTabs({ venueId, shown, onPrices, onCosts, handle, onC
   const board = usePubTabs(venueId, shown, onChanged);
   // A pub with no tabs table yet has no tabs to show, and neither has a first read that is still out.
   if (!onPrices && board.failed) return <p role="alert">We couldn&apos;t check your tabs. <button type="button" className="businessLink" onClick={board.refresh}>Try again</button></p>;
-  return board.tabs ? <TabsBoard board={board} tabs={board.tabs} shown={shown} onPrices={onPrices} onCosts={onCosts} handle={handle} /> : !onPrices ? <p role="status">{board.waiting ? "Opening tabs…" : "Tabs are not ready yet."}</p> : null;
+  return board.tabs ? <TabsBoard board={board} tabs={board.tabs} shown={shown} onPrices={onPrices} onCosts={onCosts} onStock={onStock} handle={handle} /> : !onPrices ? <p role="status">{board.waiting ? "Opening tabs…" : "Tabs are not ready yet."}</p> : null;
 }
 
-function TabsBoard({ board, tabs, shown, onPrices, onCosts, handle }: { board: Board; tabs: NonNullable<Board["tabs"]>; shown: boolean; onPrices?: () => void; onCosts?: () => void; handle: React.Ref<TabsHandle> }) {
+function TabsBoard({ board, tabs, shown, onPrices, onCosts, onStock, handle }: { board: Board; tabs: NonNullable<Board["tabs"]>; shown: boolean; onPrices?: () => void; onCosts?: () => void; onStock?: () => void; handle: React.Ref<TabsHandle> }) {
   const prices = usePubPrices(shown);
   const [opened, setOpened] = useState<{ id: string; label: string } | null>(null);
   /** What the list says about a tab the person closed or voided. */
@@ -136,7 +138,9 @@ function TabsBoard({ board, tabs, shown, onPrices, onCosts, handle }: { board: B
   const gone = opened && !tab && !board.troubles.some((trouble) => trouble.tab.id === opened.id) ? `${opened.label} is no longer open.` : null;
   const note = said ?? gone;
   // What did not save comes first. Both lines sit at the foot of the screen, so only one shows.
-  const unlinked = onCosts && tab && troubles.length === 0 ? board.notInStock.filter((field) => tab.lines.some((line) => line.field === field)) : [];
+  const dry = onCosts && onStock && tab && troubles.length === 0 ? board.notInStock.filter(({ field }) => tab.lines.some((line) => line.field === field)) : [];
+  const why = dry[0]?.why;
+  const dryNames = dry.filter((drink) => drink.why === why).map(({ field }) => field);
 
   return (
     <section className="businessTabs" aria-labelledby="business-tabs" ref={section}>
@@ -184,11 +188,11 @@ function TabsBoard({ board, tabs, shown, onPrices, onCosts, handle }: { board: B
           ) : null}
         </>
       )}
-      {unlinked.length > 0 ? (
+      {dryNames.length > 0 ? (
         <div className="businessTabTroubles">
           <div className="businessRetry" role="status">
-            <p>{unlinked.join(" and ")} {unlinked.length === 1 ? "doesn’t" : "don’t"} come off your stock yet. Link the cost first.</p>
-            <Button shape="pill" type="button" variant="secondary" onClick={onCosts}>Link the cost</Button>
+            <p>{dryNames.join(" and ")} {dryNames.length === 1 ? "doesn’t" : "don’t"} come off your stock yet. {why === "no_cost" ? "Link the cost first." : `Add ${dryNames.length === 1 ? "it" : "them"} to your stock list first.`}</p>
+            <Button shape="pill" type="button" variant="secondary" onClick={why === "no_cost" ? onCosts : onStock}>{why === "no_cost" ? "Link the cost" : "Open stock"}</Button>
           </div>
         </div>
       ) : null}

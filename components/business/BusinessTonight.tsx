@@ -86,7 +86,7 @@ export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes
         {ready && areas.data?.hosted && <HostedTables venueId={pub.venueId} rows={hosted} refresh={areas.refresh} />}
         <TableRequests pub={pub} inbox={inbox} answers={answers} areas={named} heading={requestsHeading} />
         {/* The tabs come last: they show only once their own read answers, and nothing sits under them to move. */}
-        <PubTabs venueId={pub.venueId} shown={shown} onPrices={onPrices} onCosts={onCosts} handle={tabs} onChanged={day.soon} />
+        <PubTabs venueId={pub.venueId} shown={shown} onPrices={onPrices} onCosts={onCosts} onStock={() => onStock(null)} handle={tabs} onChanged={day.soon} />
       </div>
     </div>
   );
