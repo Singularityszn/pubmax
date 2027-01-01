@@ -377,15 +377,15 @@ function AccountPintDropComposer({
       className="dropComposer spillComposer"
       aria-label="Log a price"
       onSubmit={(event) => {
-        if (holdsSubmit(event)) return;
-        if (signedOutGate) {
-          event.preventDefault();
-          return savePriceOnDevice();
-        }
         const typed = dropForm.price.trim() ? checkedPrice() : null;
         if (typed && !typed.ok) {
           event.preventDefault();
           return setDropMsg({ ok: false, text: typed.error });
+        }
+        if (holdsSubmit(event)) return;
+        if (signedOutGate) {
+          event.preventDefault();
+          return savePriceOnDevice();
         }
         const refusal = formSavedId && !resendOf(venueId) ? heldPostRefusal(formSavedId, accountId) : null;
         if (refusal) {
