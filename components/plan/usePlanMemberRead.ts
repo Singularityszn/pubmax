@@ -53,7 +53,7 @@ export async function readPlanMemberProjection(planId: string, mode?: "refresh")
   return result.state === "received" ? result.body : null;
 }
 
-/** The route changed on this page, so every surface that shows this Plan reads it again. */
+/** The Plan changed on this page, so every surface that shows it reads it again. A PATCH answer is not enough: it has no invite token. */
 export function announcePlanRouteChanged(planId: string): void {
   void rereadPlanMember(planId);
   window.dispatchEvent(new CustomEvent(PLAN_READ_CHANGED, { detail: { planId } }));
