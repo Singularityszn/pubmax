@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -17,10 +16,11 @@ import { MATE_NAMES_PATH, parseMateNames } from "@/lib/matesBoard";
 import { parseOpenCrawlListing, type OpenCrawlListing } from "@/lib/openCrawl";
 import { discardBody } from "@/lib/responseBody";
 import { crewPath } from "@/lib/socialCrewsUi";
+import { socialLazy } from "./SocialLazy";
 
 import "./socialFeedLead.css";
 
-const SocialSearchResults = dynamic(() => import("@/components/social/SocialSearchResults"), { ssr: false });
+const SocialSearchResults = socialLazy(() => import("@/components/social/SocialSearchResults"), "Search results", <p role="status">Searching…</p>);
 
 type TonightPlan = OpenCrawlListing & { mine: boolean };
 
