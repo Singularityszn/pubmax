@@ -97,6 +97,6 @@ export function nonBeerPourLane(category: string | null): NonBeerLane | null {
 }
 
 export function listedPourDrinkLabel(row: Pick<ListedPourObservation, "drink" | "servingSize">): string {
-  return row.servingSize && !row.drink.toLowerCase().includes(row.servingSize.toLowerCase())
+  return row.servingSize && row.servingSize !== "Not stated" && !row.drink.toLowerCase().includes(row.servingSize.toLowerCase())
     ? `${row.drink}, ${row.servingSize}` : row.drink;
 }
