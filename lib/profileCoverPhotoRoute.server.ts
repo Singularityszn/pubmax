@@ -87,11 +87,11 @@ function photoError(error: unknown): Response {
   if (error instanceof RequestBodyTooLargeError) {
     return publicApiError(`${SPEC.noun} must be ${UPLOAD_PHOTO_MAX_LABEL} or smaller.`, "TOO_LARGE", 413);
   }
-  return publicApiError(`${SPEC.noun} could not be processed.`, "PROCESSING_FAILED", 400);
+  return publicApiError("We couldn't use that photo. Choose another.", "PROCESSING_FAILED", 400);
 }
 
 function unavailable(): Response {
-  return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+  return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
     retryable: true,
   });
 }
@@ -173,7 +173,7 @@ async function settledReply(
 function guards(handle: string): Response | null {
   if (!handle) return publicApiError("Missing handle.", "INVALID_REQUEST", 400);
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
-    return publicApiError("Profile storage is not configured.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -243,7 +243,7 @@ export async function handleProfileCoverPhotoUpload(
   // spend, so the budget fails CLOSED.
   if (await budgetSpent("upload", owned.callerUserId)) {
     return publicApiError(
-      `Too many ${SPEC.nounLower} uploads, slow down.`,
+      "You can't add a photo right now. Try again later.",
       "RATE_LIMITED",
       429,
       { retryable: true },
@@ -370,7 +370,7 @@ export async function handleProfileCoverPhotoDelete(
   if (!owned.ok) return owned.response;
 
   if (await budgetSpent("edit", owned.callerUserId)) {
-    return publicApiError("Too many edits, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("You can't change your photo right now. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -449,7 +449,7 @@ export async function handleProfileCoverPhotoMove(
   if (!owned.ok) return owned.response;
 
   if (await budgetSpent("edit", owned.callerUserId)) {
-    return publicApiError("Too many edits, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("You can't change your photo right now. Try again later.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -515,7 +515,7 @@ export async function handleProfileCoverPhotoReport(
     (await isLimited(actorKey, actorKey, REPORT_PER_ACTOR_LIMIT)) ||
     (await isLimited(flagKey, flagKey))
   ) {
-    return publicApiError("Too many reports, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -535,7 +535,7 @@ export async function handleProfileCoverPhotoReport(
       route: "POST /api/profiles/[handle]/covers/[coverId]/report",
       error: error instanceof Error ? error.message : String(error),
     });
-    return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }

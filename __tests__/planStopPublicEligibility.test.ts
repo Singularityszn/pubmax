@@ -43,7 +43,7 @@ describe("launch P0: strangers only visit public venues", () => {
     const response = await createHostedPlan([...PUBLIC_STOPS, DISGUISED_MEMBERS_VENUE]);
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
-      error: "Choose listed venues.",
+      error: "Choose pubs from the map.",
       code: "PLAN_VENUES_INVALID",
       retryable: false,
     });

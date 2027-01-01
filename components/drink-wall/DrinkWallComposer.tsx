@@ -84,17 +84,17 @@ export default function DrinkWallComposer({ onCancel, onPosted }: DrinkWallCompo
       const body: unknown = await response.json().catch(() => null);
       if (!ownsDraft()) return;
       if (!response.ok) {
-        setError(offlineOrMessage(errorMessageFrom(body, "Could not add that photo. Try again.")));
+        setError(offlineOrMessage(errorMessageFrom(body, "Couldn't add that photo. Try again.")));
         return;
       }
       const payload = body as { photo?: VenuePhotoDTO };
       if (!payload.photo) {
-        setError("Could not add that photo. Try again.");
+        setError("Couldn't add that photo. Try again.");
         return;
       }
       onPosted(payload.photo);
     } catch {
-      if (ownsDraft()) setError(offlineOrMessage("Could not add that photo. Try again."));
+      if (ownsDraft()) setError(offlineOrMessage("Couldn't add that photo. Try again."));
     } finally {
       if (ownsDraft()) setBusy(false);
     }

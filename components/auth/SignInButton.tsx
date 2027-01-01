@@ -321,7 +321,7 @@ export default function SignInButton({
       try {
         await signOut(scope);
       } catch {
-        if (mountedRef.current) { setError("Could not sign out. Check your connection and try again."); setMenuOpen(true); }
+        if (mountedRef.current) { setError("Couldn't sign out. Check your connection and try again."); setMenuOpen(true); }
       } finally {
         if (mountedRef.current && operationRef.current === operation) {
           operationRef.current = null;

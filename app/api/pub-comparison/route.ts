@@ -23,10 +23,10 @@ function failure(error: unknown): Response {
       retryable: error.status === 503, headers: PRIVATE_HEADERS,
     });
   }
-  return publicApiError("Could not read pub prices just now.", "UNAVAILABLE", 503, { retryable: true, headers: PRIVATE_HEADERS });
+  return publicApiError("We couldn't load pub prices. Try again.", "UNAVAILABLE", 503, { retryable: true, headers: PRIVATE_HEADERS });
 }
 function rateLimitResponse(): Response {
-  return publicApiError("Too many comparisons. Try again shortly.", "RATE_LIMITED", 429, { retryable: true, headers: PRIVATE_HEADERS });
+  return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true, headers: PRIVATE_HEADERS });
 }
 
 /** Public catalogue records only. Shortlist-specific responses are never cached. */
@@ -54,7 +54,7 @@ export async function POST(request: Request): Promise<Response> {
     let body: unknown;
     try { body = await boundedJson(request, MAX_BODY_BYTES); }
     catch (error) {
-      return publicApiError(error instanceof RequestBodyTooLargeError ? "The comparison is too large." : "The comparison could not be read.",
+      return publicApiError(error instanceof RequestBodyTooLargeError ? "The comparison is too large." : "We couldn't load the comparison. Try again.",
         error instanceof RequestBodyTooLargeError ? "PAYLOAD_TOO_LARGE" : "INVALID_REQUEST",
         error instanceof RequestBodyTooLargeError ? 413 : 400, { headers: PRIVATE_HEADERS });
     }
@@ -65,7 +65,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     if (body && typeof body === "object" && !Array.isArray(body) && Object.keys(body).length === 1 && "seed" in body) {
       const seed = parsePubComparisonSeed(body.seed);
-      if (!seed) return publicApiError("Select a pub and a listed drink.", "INVALID_REQUEST", 400, { headers: PRIVATE_HEADERS });
+      if (!seed) return publicApiError("Choose a pub and a drink.", "INVALID_REQUEST", 400, { headers: PRIVATE_HEADERS });
       return jsonNoStore(await loadPubComparisonSeed(seed), { headers: PRIVATE_HEADERS });
     }
     if (body && typeof body === "object" && !Array.isArray(body) && Object.keys(body).length === 1 && "nearby" in body) {

@@ -35,7 +35,7 @@ async function owner(request: Request): Promise<string | Response> {
   }
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
     return publicApiError(
-      "Private recap storage is not configured.",
+      "Something went wrong. Try again.",
       "PENDING_RECAP_STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -69,7 +69,7 @@ export async function GET(request: Request): Promise<Response> {
   if (resolved instanceof Response) return resolved;
   if (await rateLimited(request, resolved, "read")) {
     return publicApiError(
-      "Too many private recap reads. Try again shortly.",
+      "Wait a moment, then try again.",
       "PENDING_RECAP_RATE_LIMITED",
       429,
       { retryable: true },
@@ -88,7 +88,7 @@ export async function GET(request: Request): Promise<Response> {
     });
   } catch {
     return publicApiError(
-      "Your private recaps are temporarily unavailable.",
+      "We couldn't load your private recaps. Try again.",
       "PENDING_RECAP_STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -101,7 +101,7 @@ export async function PUT(request: Request): Promise<Response> {
   if (resolved instanceof Response) return resolved;
   if (await rateLimited(request, resolved, "write")) {
     return publicApiError(
-      "Too many private recap updates. Try again shortly.",
+      "Wait a moment, then try again.",
       "PENDING_RECAP_RATE_LIMITED",
       429,
       { retryable: true },
@@ -137,7 +137,7 @@ export async function PUT(request: Request): Promise<Response> {
     }
     if (!saved) {
       return publicApiError(
-        "That private recap draft could not be saved.",
+        "We couldn't save that draft. Try again.",
         "PENDING_RECAP_SAVE_FAILED",
         503,
         { retryable: true },
@@ -146,7 +146,7 @@ export async function PUT(request: Request): Promise<Response> {
     return jsonNoStore({ draft: saved, private: true });
   } catch {
     return publicApiError(
-      "That private recap draft could not be saved.",
+      "We couldn't save that draft. Try again.",
       "PENDING_RECAP_STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -159,7 +159,7 @@ export async function POST(request: Request): Promise<Response> {
   if (resolved instanceof Response) return resolved;
   if (await rateLimited(request, resolved, "write")) {
     return publicApiError(
-      "Too many private recap updates. Try again shortly.",
+      "Wait a moment, then try again.",
       "PENDING_RECAP_RATE_LIMITED",
       429,
       { retryable: true },
@@ -185,7 +185,7 @@ export async function POST(request: Request): Promise<Response> {
       return jsonNoStore({ discarded, private: true });
     } catch {
       return publicApiError(
-        "That private recap draft could not be discarded.",
+        "We couldn't delete that draft. Try again.",
         "PENDING_RECAP_STORE_UNAVAILABLE",
         503,
         { retryable: true },
@@ -265,14 +265,14 @@ export async function POST(request: Request): Promise<Response> {
       }
       if (result.error === "member_unavailable" || result.error === "completion_unavailable") {
         return publicApiError(
-          "The Plan check is temporarily unavailable.",
+          "Plans aren't working right now. Try again.",
           "MEMBER_LOOKUP_UNAVAILABLE",
           503,
           { retryable: true },
         );
       }
       return publicApiError(
-        "That private recap could not be brought onto your account. Your local draft is safe.",
+        "We couldn't save that recap to your account. It's still on this device.",
         "RECAP_SAVE_FAILED",
         503,
         { retryable: true },

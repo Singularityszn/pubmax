@@ -136,7 +136,7 @@ export type InboxRead = Readonly<{
 
 export class MessageReadUnavailableError extends Error {
   constructor() {
-    super("Messages are unavailable right now.");
+    super("Messages aren't working right now. Try again.");
     this.name = "MessageReadUnavailableError";
   }
 }

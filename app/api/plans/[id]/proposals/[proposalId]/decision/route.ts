@@ -16,7 +16,7 @@ import { deferPlanEditNotice } from "@/lib/planCrewAlerts.server";
 export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/proposals/[proposalId]/decision">): Promise<Response> {
   const limiterKey = `plan-proposal-decision:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const { id, proposalId } = await context.params;

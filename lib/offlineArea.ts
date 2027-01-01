@@ -1,4 +1,4 @@
-import { cheapestDrinksInArea } from "@/lib/areaButton";
+import { cheapestDrinksInArea } from "@/lib/areaDrinks";
 import { getCity } from "@/lib/cities";
 import { MAP_DATA_REVISION, reportMapDataRevisionSkew } from "@/lib/mapDataRevision";
 import { tryGetNightArea } from "@/lib/nightAreas";

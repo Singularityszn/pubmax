@@ -30,7 +30,7 @@ describe("configured Plan availability errors", () => {
     seams.state.mockResolvedValue({ ok: false, error: "error" });
     const response = await GET_PLAN(new Request(`http://localhost/api/plans/${ID}`), context);
     expect(response.status).toBe(503);
-    expect(await response.json()).toEqual({ error: "Plan data is temporarily unavailable.", code: "PLAN_STORE_UNAVAILABLE", retryable: true });
+    expect(await response.json()).toEqual({ error: "Plans aren't working right now. Try again.", code: "PLAN_STORE_UNAVAILABLE", retryable: true });
   });
 
   it("returns a stable retryable error for completion preflight outages", async () => {

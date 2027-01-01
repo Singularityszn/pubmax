@@ -122,7 +122,7 @@ export async function GET(request: Request): Promise<Response> {
     return json(unavailable(now));
   }
   if (await isLastRideLimited(request, "bus-departures")) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const startedAt = Date.now();

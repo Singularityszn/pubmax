@@ -75,7 +75,7 @@ describe("provisionalBaseBackoffMs", () => {
 describe("community price client state", () => {
   it("preserves write-time authentication expiry for the contribution gate", () => {
     expect(
-      rejectedCommunitySubmission(401, "Sign in.", "Could not log."),
+      rejectedCommunitySubmission(401, "Sign in.", "Couldn't log."),
     ).toEqual({
       ok: false,
       error: "Sign in.",
@@ -83,10 +83,10 @@ describe("community price client state", () => {
       status: "sign_in_required",
     });
     expect(
-      rejectedCommunitySubmission(503, undefined, "Could not log."),
+      rejectedCommunitySubmission(503, undefined, "Couldn't log."),
     ).toEqual({
       ok: false,
-      error: "Could not log.",
+      error: "Couldn't log.",
       reason: "rejected",
       unconfirmed: true,
     });
@@ -94,7 +94,7 @@ describe("community price client state", () => {
       rejectedCommunitySubmission(
         409,
         "Finish setup.",
-        "Could not log.",
+        "Couldn't log.",
         "onboarding_required",
       ),
     ).toEqual({
@@ -107,7 +107,7 @@ describe("community price client state", () => {
       rejectedCommunitySubmission(
         403,
         "Rejected.",
-        "Could not log.",
+        "Couldn't log.",
         "age_restricted",
       ),
     ).toEqual({

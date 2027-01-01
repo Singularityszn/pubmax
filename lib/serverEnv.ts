@@ -119,7 +119,7 @@ function serverEnvFailureMessage(): string | null {
 export function serverEnvRefusalResponse(): Response | null {
   const message = serverEnvFailureMessage();
   if (!message) return null;
-  return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+  return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
     retryable: true,
   });
 }

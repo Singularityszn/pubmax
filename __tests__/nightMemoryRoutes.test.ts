@@ -205,7 +205,7 @@ describe("Night Memory HTTP contract", () => {
 
   it.each([
     "Bucket not found",
-    "Photo storage is unavailable. Your draft is still on this device.",
+    "We couldn't save that photo. Your draft is still on this device.",
     "StorageApiError: signature verification failed for bucket venue-photos",
   ])("answers a Storage failure (%s) with a fixed retryable 503 and no raw text", async (failure) => {
     const memoryResponse = await CREATE_MEMORY(auth("/api/night-memories", { title: "Friday orbit" }));
@@ -226,7 +226,7 @@ describe("Night Memory HTTP contract", () => {
     expect(response.status).toBe(503);
     const body = await response.json();
     expect(body).toMatchObject({ code: "UNAVAILABLE", retryable: true });
-    expect(body.error).toBe("That photo could not be saved. Your draft is safe. Try again.");
+    expect(body.error).toBe("We couldn't save that photo. Your draft is safe. Try again.");
     expect(JSON.stringify(body)).not.toContain(failure);
     expect(keepServerMemoryAfterRefusal(response.status, body.code)).toBe(true);
   });

@@ -271,7 +271,7 @@ function readCostRow(cells: readonly string[], answers: CostSheetAnswers, today:
   if (costPence < 1) return "A cost is more than 0.";
   const line = cleanCostLine({ supplier: cell(columns.supplier) || answers.supplier, product: cell(columns.product), pack: pack.words, quantity, costPence, invoiceDate: day }, today);
   // The costs list cuts a long pack short. A cut pack is another pack, so the row is left out.
-  return line && line.pack === pack.words ? line : "We could not read this row.";
+  return line && line.pack === pack.words ? line : "We couldn't read this row.";
 }
 
 /** One line of a sheet: the line of the costs list, from one supplier. The same product from two suppliers is two costs. */

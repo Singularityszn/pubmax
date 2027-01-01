@@ -136,6 +136,28 @@ const centmapBars = [
 
 export const pubPintSources: readonly HarvestSource[] = [
   {
+    id: "guinndex-ie", label: "The Guinndex", url: "https://guinndex.ai/",
+    kind: "price-listing", firstParty: false, crawlDelaySeconds: 8,
+    publicListingPath: /^\/pub\/[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    nonFirstPartyException: "The owner confirmed collection and reuse of individual public price facts. Keep the pub link and the price update date.",
+    access: {
+      allowed: true, checkedOn: "2026-12-31",
+      evidence: "The public pub pages passed the robots check. The publisher permits price quotes in voice.txt.",
+    },
+    notes: "Use the dated Guinness pint at the matched Irish pub. Exclude nearby pubs, averages, earlier prices and activity feeds.",
+  },
+  {
+    id: "pubhub-ie", label: "PubHub", url: "https://pubhub.ie/",
+    kind: "price-listing", firstParty: false,
+    publicListingPath: /^\/county\/[a-z]+(?:-[a-z]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*\/\?tab=prices$/,
+    nonFirstPartyException: "The owner confirmed automated collection and commercial reuse of public directory price facts.",
+    access: {
+      allowed: true, checkedOn: "2026-12-31",
+      evidence: "The public price tabs passed the robots check. No signed-in pages, reviews or profiles.",
+    },
+    notes: "Use the date on the matched pub's Guinness price ticket. Exclude the index and unpriced tickets.",
+  },
+  {
     ...publicReport, id: "centmap", label: "Centmap",
     url: "https://centmap.app/london/bars",
     publicListingPath: new RegExp(`^/london/bars/(?:${centmapBars})$`),

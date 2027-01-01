@@ -86,7 +86,7 @@ function storeError(error: unknown): Response {
           : 400;
     return publicApiError(error.message, error.code, status, { headers: { "Cache-Control": "private, no-store" } });
   }
-  return publicApiError("Social posts are unavailable right now.", "SOCIAL_POSTS_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
+  return publicApiError("Posts aren't working right now. Try again.", "SOCIAL_POSTS_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
 }
 
 /**
@@ -109,7 +109,7 @@ async function authorRead(
   }
   const feedKey = `social-post-feed:${hashActor(actor.profileId)}:author`;
   if (await isLimited(feedKey, feedKey, FEED_RATE_LIMIT, FEED_RATE_WINDOW_MS, { read: true })) {
-    return publicApiError("Too many Social feed requests. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
   }
   try {
     const author = await profileStore().getByHandle(handle);
@@ -136,7 +136,7 @@ async function venueMediaRead(actor: SocialPostActor, venue: string, params: URL
   }
   const key = `social-post-feed:${hashActor(actor.profileId)}:venue`;
   if (await isLimited(key, key, FEED_RATE_LIMIT, FEED_RATE_WINDOW_MS, { read: true })) {
-    return publicApiError("Too many Social feed requests. Slow down.", "RATE_LIMITED", 429, { headers: { "Cache-Control": "private, no-store" } });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { headers: { "Cache-Control": "private, no-store" } });
   }
   try {
     const posts = await socialVenueMedia(actor, venue, 12);
@@ -172,7 +172,7 @@ export async function GET(request: Request): Promise<Response> {
   }
   const area = params.get("area");
   if (lane === "nearby" && !isSocialPostArea(area)) {
-    return publicApiError("Choose a listed area.", "INVALID_AREA", 400, { headers: { "Cache-Control": "private, no-store" } });
+    return publicApiError("Choose an area.", "INVALID_AREA", 400, { headers: { "Cache-Control": "private, no-store" } });
   }
   // A tag narrows the Across-town lane only, read the way the composer stores it.
   const rawTag = params.get("tag");
@@ -183,7 +183,7 @@ export async function GET(request: Request): Promise<Response> {
   const areaScope = lane === "nearby" ? area : "all";
   const feedKey = `social-post-feed:${hashActor(access.actor.profileId)}:${lane}:${areaScope}`;
   if (await isLimited(feedKey, feedKey, FEED_RATE_LIMIT, FEED_RATE_WINDOW_MS, { read: true })) {
-    return publicApiError("Too many Social feed requests. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
   }
   try {
     const page = await socialPostStore().feed(access.actor, {
@@ -219,7 +219,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   const limitKey = `social-post-create:${hashActor(access.actor.profileId)}`;
   if (await isLimited(limitKey, limitKey)) {
-    return publicApiError("Too many Social posts. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
   }
   let fields: SocialPostFields = { ...validation.post, photo: null };
   let resolvedVenue: Extract<SocialVenueResolution, { ok: true }> | null = null;
@@ -227,8 +227,8 @@ export async function POST(request: Request): Promise<Response> {
     const venue = await resolveSocialVenueId(fields.venueId);
     if (!venue.ok) {
       return venue.unavailable
-        ? publicApiError("Venue search is unavailable right now.", "VENUE_LOOKUP_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } })
-        : publicApiError("Choose a pub from Venue search.", "INVALID_VENUE", 400, { headers: { "Cache-Control": "private, no-store" } });
+        ? publicApiError("Pub search isn't working right now. Try again.", "VENUE_LOOKUP_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } })
+        : publicApiError("Choose a pub from the search.", "INVALID_VENUE", 400, { headers: { "Cache-Control": "private, no-store" } });
     }
     fields = { ...fields, venueId: venue.venueId };
     resolvedVenue = venue;
@@ -300,7 +300,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     if (error instanceof SocialPostVideoError) return videoError(error);
     if (error instanceof SocialPostReviewError) {
-      return publicApiError("That score could not be saved. Your post is up without it.", "REVIEW_NOT_SAVED", 409, { headers: { "Cache-Control": "private, no-store" } });
+      return publicApiError("Your post is up, but we couldn't save the score.", "REVIEW_NOT_SAVED", 409, { headers: { "Cache-Control": "private, no-store" } });
     }
     if (error instanceof SocialPhotoError) {
       const unavailable = error.code === "STORAGE_UNAVAILABLE";

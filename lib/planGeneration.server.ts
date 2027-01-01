@@ -366,11 +366,11 @@ export async function preparePlanGeneration(
 	const operationKey = parsedRequest.value.operationKey ?? `create-${randomUUID()}`;
 	const limiterKey = planGenerationLimitKey(request);
 	if (await isLimited(limiterKey, limiterKey, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS)) {
-		return { response: publicApiError("Too many requests.", "RATE_LIMITED", 429, { retryable: true }) };
+		return { response: publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true }) };
 	}
 	if (intake?.unsupportedPatch) {
 		return { response: publicApiError(
-			"We cannot plan an exact route for this unmapped patch yet.",
+			"We can't plan a route there yet.",
 			"NIGHT_PATCH_UNSUPPORTED",
 			422,
 			{ details: { patchId: intake.unsupportedPatch } },
@@ -390,7 +390,7 @@ export async function preparePlanGeneration(
 	applyDryRoundNight(query, reconciled);
 	if (requiresMenuEvidence(query, context.foodNeeds)) {
 		return { response: publicApiError(
-			"This route planner cannot verify meal prices, dietary requirements or calories. Use the food map for sourced menu items.",
+			"We can't check meal prices, diets or calories here. Use the food map to see menus.",
 			"MEAL_CONSTRAINTS_UNSUPPORTED",
 			422,
 		) };
@@ -398,7 +398,7 @@ export async function preparePlanGeneration(
 	const dietaryNeeds = withDietaryNeeds(query, context);
 	const cityId = parsedRequest.value.cityId !== null ? parseCityId(parsedRequest.value.cityId) : DEFAULT_CITY_ID;
 	if (!cityId) {
-		return { response: publicApiError("Choose a listed city.", "CITY_INVALID", 400) };
+		return { response: publicApiError("Choose a city.", "CITY_INVALID", 400) };
 	}
 	const missingAreaError = discardForeignInferredArea(reconciled, cityId);
 	if (!context.nightArea) {

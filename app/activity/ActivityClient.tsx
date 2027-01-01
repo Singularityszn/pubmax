@@ -199,10 +199,10 @@ function FollowBackAction({ actor, refresh }: { actor: string; refresh: () => Pr
         discardBody(response);
         await refresh();
       } else {
-        setError(errorMessageFrom(await response.json().catch(() => null), "Could not follow back. Try again."));
+        setError(errorMessageFrom(await response.json().catch(() => null), "Couldn't follow back. Try again."));
       }
     } catch {
-      setError(offlineOrMessage("Could not follow back. Try again."));
+      setError(offlineOrMessage("Couldn't follow back. Try again."));
     } finally {
       setBusy(false);
     }

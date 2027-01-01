@@ -61,7 +61,7 @@ export async function handleMessagePhotoServe(
   const ipHash = hashIp(clientIp(request));
   const key = `message-photo-serve:${ipHash}`;
   if (await isLimited(key, key, SERVE_LIMIT, SERVE_WINDOW_MS)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
       headers: { "Cache-Control": MESSAGE_PHOTO_SERVE_CACHE_CONTROL },
     });

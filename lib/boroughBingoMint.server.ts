@@ -61,7 +61,7 @@ export async function mintOwnBoroughBingoShare(
   try {
     [caller, profile] = await Promise.all([deps.verifyCaller(request).catch(() => null), deps.profile(handle)]);
   } catch {
-    return { ok: false, status: 503, code: "STORE_UNAVAILABLE", error: "This is unavailable right now." };
+    return { ok: false, status: 503, code: "STORE_UNAVAILABLE", error: "This isn't working right now. Try again." };
   }
   if (!profile || profile.tombstoned) return { ok: false, status: 404, code: "NOT_FOUND", error: "No profile with that handle." };
   if (!caller || !profile.userId || caller !== profile.userId) {
@@ -74,13 +74,13 @@ export async function mintOwnBoroughBingoShare(
       name ? [name] : [],
     );
   } catch {
-    return { ok: false, status: 503, code: "STORE_UNAVAILABLE", error: "This is unavailable right now." };
+    return { ok: false, status: 503, code: "STORE_UNAVAILABLE", error: "This isn't working right now. Try again." };
   }
   const mark = boroughBingoMark(buildBoroughBingo(boroughs).filled);
   if (!mark) return { ok: false, status: 409, code: "NO_MARK_YET", error: "Fill 11 squares first." };
   try {
     return { ok: true, path: boroughBingoSharePath(handle, mintBoroughBingoShare(handle, mark, deps.now())), mark };
   } catch {
-    return { ok: false, status: 503, code: "SHARE_UNAVAILABLE", error: "Sharing is unavailable right now." };
+    return { ok: false, status: 503, code: "SHARE_UNAVAILABLE", error: "Sharing isn't working right now. Try again." };
   }
 }

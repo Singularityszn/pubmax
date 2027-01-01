@@ -1,4 +1,5 @@
 import { appendDecemberVenueOffers, decemberVenueOffers } from "@/lib/decemberVenueOffers";
+import { burnsNightOffers } from "@/lib/burnsNightOffers";
 import { localPubHours } from "@/lib/localPubHours";
 import { localPubDays } from "@/lib/localPubDays";
 import { pubMenuHours } from "@/lib/pubMenuHours";
@@ -472,6 +473,7 @@ const publishedSchedules: PubOffer[] = [
   ...winterBranchOffers,
   ...winterDrinkDeals,
   ...winterPubOffers,
+  ...burnsNightOffers,
   ...winterBarOffers,
   ...winterDrinksOffers,
   ...pubWatchWeeklyOffers,

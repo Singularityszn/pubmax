@@ -34,7 +34,7 @@ export async function PUT(request: Request, context: RouteContext<"/api/social/v
     bytes = await boundedBody(request, SOCIAL_VIDEO_MAX_BYTES);
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError(SOCIAL_VIDEO_SIZE_ERROR, "VIDEO_TOO_LARGE", 413, { headers: NO_STORE });
-    return publicApiError("The upload could not be read.", "INVALID_VIDEO", 400, { headers: NO_STORE });
+    return publicApiError("We couldn't read that video. Choose another.", "INVALID_VIDEO", 400, { headers: NO_STORE });
   }
   const stored = await receiver.receiveUpload(access.actor, uploadId, bytes);
   return stored

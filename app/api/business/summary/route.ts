@@ -18,6 +18,6 @@ export async function GET(request: Request): Promise<Response> {
     return jsonNoStore({ summary: await readBusinessSummary(pub.venueId) });
   } catch (error) {
     log("error", "business.summary_failed", { error: error instanceof Error ? error.message : String(error) });
-    return publicApiError("We could not load your figures just now.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load your figures. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

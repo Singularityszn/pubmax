@@ -88,12 +88,12 @@ describe("the day book on Tonight", () => {
   it("shows no figure and no zero for a part that did not answer, and never says nothing needs the pub then", async () => {
     await show({ ...QUIET, tabs: { ready: false, failed: true }, stock: { ready: false, failed: true }, tables: { ...BUSY.tables } });
     expect(figures()).toEqual({ "Tables waiting": "2" });
-    expect(host.textContent).toContain("We could not load your takings and your stock just now.");
+    expect(host.textContent).toContain("We couldn't load your takings and your stock.");
     expect(host.textContent).not.toMatch(/£|Nothing needs you/);
 
     // A failed read of what is on is said too, and not shown as a day with nothing on.
     await show({ ...BUSY, nights: { ready: false, failed: true } });
-    expect(host.textContent).toContain("We could not load what is on just now.");
+    expect(host.textContent).toContain("We couldn't load what is on.");
 
     // Before the tabs and stock tables exist no part has anything to show: there is no section, not a heading over nothing.
     await show({ ...QUIET, tabs: { ready: false, failed: false }, stock: { ready: false, failed: false }, tables: { ...QUIET.tables } });
@@ -106,7 +106,7 @@ describe("the day book on Tonight", () => {
     await show(null);
     expect(host.innerHTML).toBe("");
     await show(null, true);
-    expect(host.textContent).toBe("TodayWe could not load today just now.Try again");
+    expect(host.textContent).toBe("TodayWe couldn't load today.Try again");
     // A later read that fails keeps the figures.
     await show(BUSY, true);
     expect(figures().Takings).toBe("£1284.50");

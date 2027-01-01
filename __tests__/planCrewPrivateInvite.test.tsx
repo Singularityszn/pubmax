@@ -276,7 +276,7 @@ describe("the crew panel and a guest's invite link", () => {
     seams.account.userId = "user-priya";
     seams.account.handle = "priya";
     seams.joinAnswer = () => Response.json(
-      { error: "That invite link isn't valid for this Plan.", code: "PLAN_INVITE_INVALID" },
+      { error: "This invite link doesn't work.", code: "PLAN_INVITE_INVALID" },
       { status: 403 },
     );
     await remount("");
@@ -372,10 +372,10 @@ describe("the crew panel and a guest's invite link", () => {
 
     seams.account.userId = "user-priya";
     seams.account.handle = "priya";
-    seams.joinAnswer = () => Response.json({ error: "This Plan's crew is full.", code: "PLAN_CREW_FULL" }, { status: 409 });
+    seams.joinAnswer = () => Response.json({ error: "This plan is full.", code: "PLAN_CREW_FULL" }, { status: 409 });
     await remount("");
     await join();
-    expect(host.querySelector('[role="alert"]')?.textContent).toBe("This Plan's crew is full.");
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe("This plan is full.");
 
     await remount("");
     expect(joinButton()?.textContent).toBe("🍻 Join");
