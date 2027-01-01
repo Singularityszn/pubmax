@@ -15,11 +15,11 @@ export async function POST(request: Request): Promise<Response> {
   const ownerId = await callerUserId(request);
   if (!ownerId) return publicApiError("Sign in to rename your PUBMAXX handle.", "UNAUTHENTICATED", 401);
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
-    return publicApiError("Profile storage is not configured.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
   const rateKey = `handle-rename:${ownerId}:${hashIp(clientIp(request))}`;
   if (await isLimited(rateKey, rateKey, 12)) {
-    return publicApiError("Too many rename attempts. Try again shortly.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try { body = requireJsonObject(await request.json()); }

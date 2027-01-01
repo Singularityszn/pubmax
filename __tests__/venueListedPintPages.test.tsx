@@ -286,9 +286,12 @@ describe("pint receipts on venue pages", () => {
 
     const root = document.createElement("div");
     const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [] });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
     try {
       root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
     } finally {
+      vi.useRealTimers();
       prices.mockRestore();
     }
     expect(root.querySelector("#pub-pints-title")).not.toBeNull();

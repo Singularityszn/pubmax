@@ -692,7 +692,7 @@ function notificationFromRow(value: unknown): SocialNotificationDTO {
   const valueRow = row(value);
   const kind = String(valueRow.kind);
   if (!["cheer", "comment", "repost", "quote", "feature_update", "tag_proposal"].includes(kind)) {
-    throw new SocialInteractionStoreError("INVALID_INTERACTION", "Social notification data is unavailable.");
+    throw new SocialInteractionStoreError("INVALID_INTERACTION", "Something went wrong. Try again.");
   }
   return {
     id: String(valueRow.id),

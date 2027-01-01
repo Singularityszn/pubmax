@@ -107,7 +107,7 @@ describe("POST /api/pint-drops/comments", () => {
     }
     expect(last!.status).toBe(429);
     expect(await last!.json()).toEqual({
-      error: "Too many comments, slow down.",
+      error: "Wait a moment, then try again.",
       code: "RATE_LIMITED",
       retryable: true,
     });

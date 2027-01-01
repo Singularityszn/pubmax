@@ -69,7 +69,7 @@ type QualifyReferralResult =
 
 export class ReferralIdentityDeletedError extends Error {
   constructor() {
-    super("Referral actions are unavailable for this account.");
+    super("You can't do that with this account.");
     this.name = "ReferralIdentityDeletedError";
   }
 }

@@ -124,7 +124,7 @@ export async function POST(request: Request): Promise<Response> {
 	return result instanceof Response ? result : jsonNoStore(result);
   } catch (error) {
     console.error("plan_generate.unexpected_error", error);
-    return publicApiError("Could not generate a route right now.", "PLAN_GENERATION_FAILED", 503, { retryable: true });
+    return publicApiError("We couldn't find a route. Try again.", "PLAN_GENERATION_FAILED", 503, { retryable: true });
   }
 }
 

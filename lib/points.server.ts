@@ -246,7 +246,7 @@ const UNAVAILABLE: PointsFailure = {
   ok: false,
   status: 503,
   code: "STORE_UNAVAILABLE",
-  error: "This is unavailable right now.",
+  error: "This isn't working right now. Try again.",
 };
 
 /** GET /api/profiles/[handle]/points: the owner's own breakdown, and nobody else's. */

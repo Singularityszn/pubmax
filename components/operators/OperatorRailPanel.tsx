@@ -145,7 +145,7 @@ function VenuePanel({ venueId, venueName, venueNoun }: OperatorRailPanelProps) {
       setEvidenceNote("");
       setClaimFeedback({ kind: "ok", text: "Claim sent. We'll check it and email you." });
     } catch {
-      setClaimFeedback({ kind: "error", text: "Could not reach the server." });
+      setClaimFeedback({ kind: "error", text: "Couldn't reach the server." });
     } finally {
       setSavingClaim(false);
     }
@@ -190,7 +190,7 @@ function VenuePanel({ venueId, venueName, venueNoun }: OperatorRailPanelProps) {
       if (published) publishedDeal.dispatchEvent(new CustomEvent("publish", { detail: venueId }));
       setProposalFeedback({ kind: "ok", text: published ? "Deal published." : "Sent for review." });
     } catch {
-      setProposalFeedback({ kind: "error", text: "Could not reach the server." });
+      setProposalFeedback({ kind: "error", text: "Couldn't reach the server." });
     } finally {
       setSavingProposal(false);
     }

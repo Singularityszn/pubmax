@@ -61,7 +61,7 @@ function InboxView({ requests, brief, status, floor }: Inbox) {
     <>
       {brief ? <VisitFeedback feedback={brief.feedback} /> : null}
       {status !== "ready" ? (
-        <p className="operatorRailBody" role="status">We could not load your table requests just now.</p>
+        <p className="operatorRailBody" role="status">We couldn&apos;t load your table requests.</p>
       ) : requests.length === 0 ? (
         <p className="operatorRailBody">
           {floor?.open
@@ -138,7 +138,7 @@ export default function OperatorTableRequests({ venueId }: { venueId: string }) 
       <h3 className="operatorRailRequestsHeading">Your pub this week</h3>
       {read === undefined ? <p className="operatorRailBody" role="status">Checking your requests…</p>
         : read ? <InboxView {...read} />
-          : <p className="operatorRailBody" role="status">We could not load your table requests just now.</p>}
+          : <p className="operatorRailBody" role="status">We couldn&apos;t load your table requests.</p>}
       {read !== undefined && (!read || read.status !== "ready" || read.brief?.feedback === null) ? (
         <Button type="button" variant="secondary" onClick={() => {
           setRead(undefined);

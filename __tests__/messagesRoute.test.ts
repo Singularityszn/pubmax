@@ -123,7 +123,7 @@ describe("GET /api/messages — inbox", () => {
         expect(res.status).toBe(503);
         expectNoStore(res);
         expect(await res.json()).toEqual({
-          error: "Profile storage is unavailable.",
+          error: "Something went wrong. Try again.",
           code: "UNAVAILABLE",
           retryable: true,
         });
@@ -272,7 +272,7 @@ describe("POST /api/messages — open + send validation", () => {
       const res = await postInbox({ action: "open", handle: "ken", other: "sam" });
       expect(res.status).toBe(503);
       expect(await res.json()).toEqual({
-        error: "Profile storage is unavailable.",
+        error: "Something went wrong. Try again.",
         code: "UNAVAILABLE",
         retryable: true,
       });
@@ -330,7 +330,7 @@ describe("POST /api/messages — open + send validation", () => {
         body: "should fail soft",
       });
       expect(res.status).toBe(503);
-      expect(await res.json()).toEqual({ error: "Couldn't send that message.", code: "UNAVAILABLE", retryable: true });
+      expect(await res.json()).toEqual({ error: "We couldn't send that message. Try again.", code: "UNAVAILABLE", retryable: true });
     } finally {
       openSpy.mockRestore();
       sendSpy.mockRestore();
@@ -413,7 +413,7 @@ describe("GET /api/messages/[id] — participant gating (the leak test)", () => 
     const res = await getThread(id, "handle=ken");
     spy.mockRestore();
     expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ error: "Profile storage is unavailable.", code: "UNAVAILABLE", retryable: true });
+    expect(await res.json()).toEqual({ error: "Something went wrong. Try again.", code: "UNAVAILABLE", retryable: true });
   });
 });
 

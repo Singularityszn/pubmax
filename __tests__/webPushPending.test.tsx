@@ -135,7 +135,7 @@ describe.each([
     tokenFetch.mockResolvedValue(new Response(null, { status: 503 }));
     const button = await start();
     await act(async () => { finishSubscription(subscription); });
-    expect(container.textContent).toMatch(/Could not turn on web push|Couldn't turn on (alerts|notifications)/);
+    expect(container.textContent).toMatch(/Couldn't turn on web push|Couldn't turn on (alerts|notifications)/);
     expect(button.disabled).toBe(false);
     expect(harness.actionFetch.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
     expect(harness.webEnabled).not.toHaveBeenCalled();

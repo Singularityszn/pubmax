@@ -47,7 +47,7 @@ function distinctPubs(lookups: readonly ComparisonLookup[]) {
   const canonicalIds = new Set<string>();
   const currency = lookups.length ? currencyForVenueId(lookups[0]!.canonicalId) : null;
   return lookups.map((lookup) => {
-    if (lookup.status === "unavailable") throw new PubComparisonReadError(503, "Pub records could not be read.");
+    if (lookup.status === "unavailable") throw new PubComparisonReadError(503, "We couldn't load the pubs. Try again.");
     if (!isComparisonPub(lookup)) {
       throw new PubComparisonReadError(404, "A selected pub is not available for comparison.");
     }
@@ -67,7 +67,7 @@ export async function loadThirdPub(ids: readonly string[]) {
     id: venue.id, point: [venue.lng, venue.lat],
   }, new Set([...ids, a.canonicalId, b.canonicalId]))));
   const [first, second] = nearby;
-  if (!first || !second) throw new PubComparisonReadError(503, "Nearby pubs could not be read.");
+  if (!first || !second) throw new PubComparisonReadError(503, "We couldn't load nearby pubs. Try again.");
   const fromSecond = new Map(second.map(({ lookup, distance }) => [lookup.canonicalId, distance]));
   const [closest] = first.flatMap(({ lookup, distance }) => {
     const other = fromSecond.get(lookup.canonicalId);
@@ -140,14 +140,14 @@ export async function loadNearbyPubComparisons(input: NearbyPubComparisonRequest
   const origin = selected[0]!;
   const excludedLookups = await comparisonPubs(input.excludedVenueIds);
   if (selected.some((venue) => venue.readUnavailable) || excludedLookups.some((lookup) => lookup.status === "unavailable")) {
-    throw new PubComparisonReadError(503, "Nearby pub prices could not be read.");
+    throw new PubComparisonReadError(503, "We couldn't load nearby prices. Try again.");
   }
   const excluded = new Set([...input.request.venueIds, ...selected.map((venue) => venue.id),
     ...input.excludedVenueIds, ...excludedLookups.map((lookup) => lookup.canonicalId)]);
   const nearby = await nearbyComparisonPubs(origin, excluded);
-  if (!nearby) throw new PubComparisonReadError(503, "Nearby pubs could not be read.");
+  if (!nearby) throw new PubComparisonReadError(503, "We couldn't load nearby pubs. Try again.");
   const venues = await readComparisonVenues(nearby.map(({ lookup }) => lookup.canonicalId), nearby.map(({ lookup }) => lookup));
-  if (venues.some((venue) => venue.readUnavailable)) throw new PubComparisonReadError(503, "Nearby pub prices could not be read.");
+  if (venues.some((venue) => venue.readUnavailable)) throw new PubComparisonReadError(503, "We couldn't load nearby prices. Try again.");
   const original = comparePubOrders({ venueIds: [origin.id], order: input.request.order }, [origin]).venues[0]!;
   const candidates = venues.flatMap((venue, index) => {
     const result = comparePubOrders({ venueIds: [venue.id], order: input.request.order }, [venue]).venues[0]!;
@@ -168,9 +168,9 @@ export async function loadNearbyPubComparisons(input: NearbyPubComparisonRequest
 export async function loadNearbyDrinkPrices(venueId: string, fields: readonly string[]): Promise<{ withinKm: number; nearby: NearbyDrinkPrice[] }> {
   const [origin] = distinctPubs(await comparisonPubs([venueId]));
   const around = origin && await nearbyComparisonPubs({ id: origin.canonicalId, point: [origin.venue.lng, origin.venue.lat] }, new Set([venueId, origin.canonicalId]));
-  if (!around) throw new PubComparisonReadError(503, "Nearby pubs could not be read.");
+  if (!around) throw new PubComparisonReadError(503, "We couldn't load nearby pubs. Try again.");
   const venues = await readComparisonVenues(around.map(({ lookup }) => lookup.canonicalId), around.map(({ lookup }) => lookup));
-  if (venues.some((venue) => venue.readUnavailable)) throw new PubComparisonReadError(503, "Nearby pub prices could not be read.");
+  if (venues.some((venue) => venue.readUnavailable)) throw new PubComparisonReadError(503, "We couldn't load nearby prices. Try again.");
   return { withinKm: COMPARISON_NEARBY_KM, nearby: nearbyDrinkPrices(fields, venues) };
 }
 
@@ -200,7 +200,7 @@ export async function loadPubComparisonSeed(seed: PubComparisonSeed): Promise<Pu
   const selected = [origin];
   if (chosen && Number.isFinite(origin.point[0]) && Number.isFinite(origin.point[1])) {
     const nearby = await nearbyComparisonPubs(origin, new Set([origin.id]));
-    if (!nearby) throw new PubComparisonReadError(503, "Nearby pubs could not be read.");
+    if (!nearby) throw new PubComparisonReadError(503, "We couldn't load nearby pubs. Try again.");
     nearby.sort((a, b) => a.distance - b.distance || a.lookup.canonicalId.localeCompare(b.lookup.canonicalId));
     const venues = await readComparisonVenues(nearby.map(({ lookup }) => lookup.canonicalId), nearby.map(({ lookup }) => lookup));
     for (const venue of venues) {

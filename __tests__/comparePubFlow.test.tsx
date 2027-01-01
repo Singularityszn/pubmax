@@ -149,7 +149,7 @@ describe("a lost save answer", () => {
 
   it("treats a server failure and a different placement as unknown", async () => {
     await open(list(["crown", "loved"]));
-    net.post.mockResolvedValueOnce(answer({ code: "RANKING_UNAVAILABLE", error: "Your ranking is unavailable right now." }, 503));
+    net.post.mockResolvedValueOnce(answer({ code: "RANKING_UNAVAILABLE", error: "Something went wrong. Try again." }, 503));
     // The pub is there, but not where this save put it: that is not this save.
     net.get.mockResolvedValueOnce(reply({ entries: list(["crown", "loved"], ["swan", "fine"], ["lamb", "fine"]) }));
     await click("It was fine");

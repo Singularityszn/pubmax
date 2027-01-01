@@ -82,7 +82,7 @@ export async function POST(request: Request): Promise<Response> {
     if (stockNotReady(error)) return publicApiError("Stock is not ready yet.", "STOCK_NOT_READY", 503);
     if (costsNotReady(error)) return publicApiError("Costs are not ready yet.", "COSTS_NOT_READY", 503);
     log("error", "business.import_failed", { error: error instanceof Error ? error.message : String(error) });
-    const line = confirm === true || kind === "costs" ? "That did not save. Try again." : "We could not check that against your list. Try again.";
+    const line = confirm === true || kind === "costs" ? "That did not save. Try again." : "We couldn't check that against your list. Try again.";
     return publicApiError(line, "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

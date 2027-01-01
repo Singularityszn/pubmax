@@ -33,14 +33,14 @@ assertServerEnv();
 export async function GET(request: Request): Promise<Response> {
   const limiterKey = `founding-members:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, undefined, undefined, { read: true })) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
 
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
     return publicApiError(
-      "The founders list is unavailable right now.",
+      "We couldn't load the founders list. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -52,7 +52,7 @@ export async function GET(request: Request): Promise<Response> {
     return jsonNoStore({ members, cap: FOUNDING_MEMBER_CAP }, { status: 200 });
   } catch {
     return publicApiError(
-      "The founders list is unavailable right now.",
+      "We couldn't load the founders list. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },

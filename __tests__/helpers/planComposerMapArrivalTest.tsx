@@ -97,10 +97,10 @@ export function registerPlanComposerMapArrivalTests(input: {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "We want wine");
         field.dispatchEvent(new Event("input", { bubbles: true }));
       });
-      input.fetchMock().mockResolvedValueOnce(Response.json({ error: "Could not build a route" }, { status: 503 }));
+      input.fetchMock().mockResolvedValueOnce(Response.json({ error: "Couldn't build a route" }, { status: 503 }));
       const find = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Build a crawl");
       await act(async () => find!.click());
-      expect(document.body.textContent).toContain("Could not build a route");
+      expect(document.body.textContent).toContain("Couldn't build a route");
       expect(readPlanDraftEnvelope(sessionStorage)?.draft.explicitNightContext?.drinkCategory).toBe("wine");
     });
 

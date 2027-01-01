@@ -125,7 +125,7 @@ describe("GET/POST /api/wanted", () => {
   it("answers the handle gate on a list read as data at 200, and a write as 409", async () => {
     // A new account has not claimed a handle. Opening the profile reads the
     // list on every load, and a 409 there logged a console error and made the
-    // panel say "Could not load". The read carries the gate as data; the write
+    // panel say "Couldn't load". The read carries the gate as data; the write
     // is still refused.
     contributionIdentityState.resolution = {
       ok: false,
