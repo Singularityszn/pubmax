@@ -38,6 +38,25 @@ function selection(rows: UkPriceBundleRow[], review = group) {
 }
 
 describe("complete readings of a published price group", () => {
+  it("counts each Long Bar serving once across the drinks and wine lists", async () => {
+    const id = "venue-uk-n2708759315";
+    const { rows } = await ukPriceBundleRowsFor(id);
+    const menu = basePubMenu(id, rows);
+    expect(menu).toHaveLength(256);
+    expect(new Set(menuBasketItems(id, [], menu).map(item => item.id)).size).toBe(256);
+    expect(menu.filter(item => item.name === "Fever-Tree Mexican Lime"))
+      .toMatchObject([{ priceGbp: 3.75, servingSize: "200ml" }]);
+    expect(menu.filter(item => item.name === "Peroni Nastro Azzurro")
+      .map(item => [item.servingSize, item.priceGbp]).sort()).toEqual([["Half pint", 3.9], ["Pint", 7.5]]);
+    expect(menu.filter(item => item.name.startsWith("Dom Pérignon")).map(item => item.name).sort())
+      .toEqual(["Dom Pérignon Brut 2013", "Dom Pérignon, Brut 2015"]);
+    const beeTree = menu.filter(item => item.name.startsWith("Blanc de Noirs, Bee Tree"));
+    expect(beeTree).toMatchObject([{ priceGbp: 14.9, servingSize: "125ml" }]);
+    const coffee = rows.find(row => row.drinkLabel === "Irish Coffee")!;
+    expect(venueDisplayMenuUpdates([coffee])).toMatchObject([{ priceGbp: 13, menuOnly: true }]);
+    expect(venueDisplayMenuUpdates([{ ...coffee, priceGbp: 14 }])).toHaveLength(0);
+  });
+
   it("requires every printed column and retains other wines and the original records", () => {
     const neighbour = { ...old, drinkLabel: "12% glass" };
     const original = [old, a, neighbour, b];

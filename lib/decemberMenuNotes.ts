@@ -14,6 +14,7 @@ export const decemberMenuNotes: readonly [string, string][] = [
   ["venue-uk-n3016494341", "Groups of six or more can decline the 10% service charge. Prices exclude it."],
   ["venue-uk-n3093157304", "Switch to decaf for £0.20 extra. Groups of six or more can decline the 10% service charge. Prices exclude it."],
   ["venue-uk-n14326353382", "These are standard prices. Members get 10% off."],
+  ["venue-uk-n2708759315", "The drinks and wine lists differ on five prices. Ask the bar about Bee Tree, Whispering Angel and The Francophile. Syrup costs £1 extra."],
   ["venue-uk-w176136344", "These are standard prices. The pub also advertises a Friday prosecco offer after 5pm and a Tuesday real ale offer from 6pm."],
   ["venue-uk-n4655439069", "The October menu was checked on 29 December 2026. It gives no effective date. Hot drinks until 9pm. Warmers until 8pm. The cocktail offer excludes Burnley Wallet, Bug In A Rug, Banana Republic, Adventures In Wonderland, The Resurrection, Manhattan and Metropolitan. Mixers come as a dash or “1/2”. The menu gives no unit for “1/2”. House Pours cost £3.50 extra for a double. Coffee is available iced or decaf. A syrup shot for coffee costs £0.80 extra. Ask about 125ml wines and current availability."],
   ["venue-uk-n1455197867", selectedCocktails],
