@@ -319,7 +319,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
           dogPolicy={<Suspense fallback={null}><BaseDogPolicy id={pub.id} /></Suspense>}
           price={
             <PubPint venueId={pub.id} place={pub} shown={shown} finished={finished} currency={currency} stored={storedPint(
-              pint && priceGbp !== null ? { priceGbp, pintName: pintNameAt(prices.rows, priceGbp), observedOn: pint[1] } : null, pub.estimate?.priceGbp,
+              pint && priceGbp !== null ? { priceGbp, pintName: pintNameAt(prices.rows, pint), observedOn: pint[1] } : null, pub.estimate?.priceGbp,
             )} />
           }
         >
