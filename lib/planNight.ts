@@ -27,6 +27,12 @@ export function planNightIntake({ groupSize, budgetLimitPence }: PlanNightAnswer
   };
 }
 
+/** A new tab gets only the saved answers. Other forms settle a step or save a stop count, so without those the answers are this form's. */
+export function isPlanNightIntake({ answers, settledSteps }: PlanIntakeDraft, area: NightAreaSlug | null | undefined): boolean {
+  return settledSteps.length === 0 && answers.stopCount === undefined
+    && Boolean(area || answers.groupSize || answers.budgetLimitPence);
+}
+
 /** Pence from the budget field. Null when empty, undefined when it is not an amount a plan can use. */
 export function planNightBudgetPence(value: string): number | null | undefined {
   if (!value.trim()) return null;
