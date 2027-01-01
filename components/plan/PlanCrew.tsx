@@ -27,6 +27,7 @@ import AskForInvite from "@/components/plan/AskForInvite";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { discardBody } from "@/lib/responseBody";
 import { readPlanMemberResult, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import PlanMaybeReplies from "@/components/plan/PlanMaybeReplies";
 import { useAccountlessSeat } from "@/components/plan/useGuestPlans";
 import { dropPlanInvite, planInviteIsMalformed, usePlanInviteToken } from "@/components/plan/usePlanInviteToken";
 
@@ -589,6 +590,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
               <small data-status={member.status}>{STATUS_LABELS[member.status]}</small>
             </li>
           ))}
+          <PlanMaybeReplies planId={planId} isHost={role === "host"} />
         </ul>
       ) : (
         <ul className="planCrew__list">
