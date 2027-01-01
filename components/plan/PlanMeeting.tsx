@@ -35,17 +35,17 @@ export default function PlanMeeting() {
   };
   return (
     <section className="planMeeting" aria-labelledby="meeting-title">
-      <h1 id="meeting-title">Where are we meeting?</h1>
-      {!visible || viewer.unresolved ? <p role="status">Checking your Plan…</p> : viewer.signedOut ? (
+      <h1 id="meeting-title">Meeting place</h1>
+      {!visible || viewer.unresolved ? <p role="status">Loading…</p> : viewer.signedOut ? (
         <>
-          <p>Sign in to check your meeting place on this device.</p>
+          <p>Sign in to see your meeting place.</p>
           <Button asChild>
             <Link<string> prefetch={false} href={planSignInHref("/plan?meeting=1")}>Sign in</Link>
           </Button>
         </>
       ) : !user || !active?.ownerId || user.id !== active.ownerId ? (
         <>
-          <p>No active night on this device. Open the invite from your host first.</p>
+          <p>No plan on this device. Open your host&apos;s invite first.</p>
           <Button asChild variant="secondary"><Link prefetch={false} href="/tonight">Your nights</Link></Button>
         </>
       ) : (
@@ -85,26 +85,26 @@ function MemberMeeting({ active, retry }: { active: ActivePlanRef; retry: () => 
   }, [answer]);
 
   const closure = answer && typeof answer !== "string" && !answer.arrived ? pubClosureLabel(answer.pub.venueId) : null;
-  if (answer === "loading") return <p role="status">Checking your Plan…</p>;
+  if (answer === "loading") return <p role="status">Loading…</p>;
   return (
     <>
       {answer === "unavailable" ? (
-        <p role="status">We couldn’t check the meeting place. Try again when you have a signal.</p>
+        <p role="status">Couldn’t load the meeting place. Check your signal and try again.</p>
       ) : !answer ? (
-        <p role="status">No confirmed meeting place. Check the latest invite with your host.</p>
+        <p role="status">No meeting place yet. Ask your host.</p>
       ) : (
         <>
-          <p role="status">{answer.arrived ? "Last recorded arrival" : "First pub"}</p>
+          <p role="status">{answer.arrived ? "Last check-in" : "First pub"}</p>
           <h2>{answer.pub.venueName}</h2>
-          {closure ? <p><strong>{closure}.</strong> Ask your crew where to meet instead.</p> : null}
+          {closure ? <p><strong>{closure}.</strong> Ask your host where to meet.</p> : null}
           <Button asChild>
             {closure
               ? <Link<string> prefetch={false} href={`/plan/${encodeURIComponent(active.id)}` as Route}>Open the plan</Link>
-              : <Link<string> prefetch={false} href={venueMapUrl(answer.pub.venueId)}>Open pub on map</Link>}
+              : <Link<string> prefetch={false} href={venueMapUrl(answer.pub.venueId)}>See map</Link>}
           </Button>
         </>
       )}
-      <Button type="button" variant="secondary" onClick={retry}>Check again</Button>
+      <Button type="button" variant="secondary" onClick={retry}>Refresh</Button>
     </>
   );
 }

@@ -32,7 +32,7 @@ function SpotList({ owner, cityId, candidate, onReturn, onSaved, isCurrent }: Ma
 
   function update(next: MapSpot[], success: string) {
     if (!isCurrent() || !saveMapSpots(owner, cityId, next)) {
-      setMessage("Could not change your spots. Check your browser storage.");
+      setMessage("Couldn't save. Your browser storage may be full or blocked.");
       return false;
     }
     setSpots(next);
@@ -52,7 +52,7 @@ function SpotList({ owner, cityId, candidate, onReturn, onSaved, isCurrent }: Ma
             setMessage("That name is taken. Choose another.");
             return;
           }
-          if (update([{ name: label, view: candidate }, ...current], "Spot saved. Find it in Choose an area.")) {
+          if (update([{ name: label, view: candidate }, ...current], "Saved. Find it in Choose an area.")) {
             setName("");
             onSaved();
           }
@@ -61,8 +61,8 @@ function SpotList({ owner, cityId, candidate, onReturn, onSaved, isCurrent }: Ma
           <input id="map-spot-name" value={name} maxLength={60} placeholder="Friday meet-up"
             autoComplete="off" onChange={(event) => setName(event.target.value)} />
           <p className="chooseAreaNote">{owner
-            ? "Save the exact map centre for your account on this device."
-            : "Save the exact map centre in this tab until you close it."}</p>
+            ? "Saves the map centre to your account, on this device only."
+            : "Saves the map centre until you close this tab."}</p>
           <Button type="submit" disabled={!name.trim()}>Save spot</Button>
         </form>
       ) : null}

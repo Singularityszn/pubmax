@@ -123,7 +123,7 @@ export default function MeasureChips({
       </div>
       {measure === "other" ? (
         <label className="measureLabelField" htmlFor={labelInputId}>
-          <span className="srOnly">What measure was it?</span>
+          <span className="srOnly">What size?</span>
           <input
             id={labelInputId}
             value={measureLabel}

@@ -208,7 +208,7 @@ export function validateWantedCreate(input: {
     try {
       const parsed = new URL(candidate);
       if (parsed.username || parsed.password) {
-        return { ok: false, error: "That link looks unsafe." };
+        return { ok: false, error: "That link doesn't look safe." };
       }
       if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
         return { ok: false, error: "Use an http or https link." };
@@ -228,7 +228,7 @@ export function validateWantedCreate(input: {
   } else if (venueId) {
     venueKind = "curated";
   } else {
-    return { ok: false, error: "Choose a pub, or paste a name we can keep pending." };
+    return { ok: false, error: "Choose a pub or type its name." };
   }
 
   if (venueKind === "pending") {
@@ -272,7 +272,7 @@ export function validateWantedCreate(input: {
 /** Quiet fulfilment line for the UI — one honest sentence, no theatre. */
 export function wantedFulfilledLine(venueName: string): string {
   const name = cleanText(venueName, MAX_WANTED_VENUE_NAME) || "that pub";
-  return `Ticked off: you made it to ${name}.`;
+  return `Visited: ${name}.`;
 }
 
 /** Honest label for a pending (unresolved) Wanted. */

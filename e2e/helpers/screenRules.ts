@@ -81,12 +81,14 @@ export async function coveredControls(
         }
         position = style.position;
       }
+      // A hit test rounds to whole pixels, so under two pixels at a scroll edge answer for the neighbour.
       return Array.from(element.getClientRects(), (box) => ({
         left: Math.max(left, box.left),
         top: Math.max(top, box.top),
         right: Math.min(right, box.right),
         bottom: Math.min(bottom, box.bottom),
-      })).filter((box) => box.right > box.left && box.bottom > box.top);
+        least: Math.min(2, box.height),
+      })).filter((box) => box.right > box.left && box.bottom > box.top && box.bottom - box.top >= box.least);
     };
 
     /** null: nothing painted here. []: clear. Otherwise what covers it. */

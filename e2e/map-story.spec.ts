@@ -51,7 +51,7 @@ test.describe("map / venue sheet tabs", () => {
     }));
     await expect(overview).not.toContainText("Pint Prices");
 
-    const tablist = page.getByRole("tablist", { name: "Venue detail sections" });
+    const tablist = page.getByRole("tablist", { name: "Pub details" });
     await tablist.getByRole("tab", { name: "Menu", exact: true }).click();
     const menu = page.locator("#venuePanel-menu");
     await menu.getByRole("button", { name: /^Drinks/ }).click();

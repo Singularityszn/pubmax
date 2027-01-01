@@ -43,7 +43,7 @@ export default function MenuCategoryGrid({
         </span>
         <span className="menuHub__meta">
           <span className="menuHub__label">Food</span>
-          <span className="menuHub__hint">{foodCount} {foodCount === 1 ? "dish" : "dishes"} on record</span>
+          <span className="menuHub__hint">{foodCount} {foodCount === 1 ? "dish" : "dishes"}</span>
         </span>
       </button>
     </li>
@@ -54,12 +54,12 @@ export default function MenuCategoryGrid({
         <p className="menuHubEmptyTitle" role="status">
           {drinksRead === "loading"
             ? <>Loading this {venueNoun}&rsquo;s drinks…</>
-            : <>We don&rsquo;t have this {venueNoun}&rsquo;s drinks yet.</>}
+            : <>No drinks listed for this {venueNoun} yet.</>}
         </p>
       ))}
       {onAddDrink ? (
         <button type="button" className="menuHubEmptyAction" onClick={onAddDrink}>
-          Add what you’re drinking
+          Log a price
         </button>
       ) : null}
     </div>
@@ -75,11 +75,9 @@ export default function MenuCategoryGrid({
       <section className="menuHub" aria-label="Menus">
         <header className="menuHub__head">
           <h3 className="menuHub__title">Menus</h3>
-          <p className="menuHub__lede">
-            {hasFood ? hasDrinkTiles ? "Choose food or drinks to see the prices we have." : "Open Food to see the dish prices we have." :
-              hasDrinkTiles ? "Choose a drink to see the prices we have." :
-                <>Open this {venueNoun}&rsquo;s menu or website for what&rsquo;s on offer.</>}
-          </p>
+          {!hasFood && !hasDrinkTiles ? (
+            <p className="menuHub__lede">See this {venueNoun}&rsquo;s menu or website.</p>
+          ) : null}
         </header>
         <ul className={`menuHub__grid${hasFood ? " menuHub__grid--with-food" : ""}${hasFood && !hasDrinkTiles ? " menuHub__grid--food-only" : ""}`}>
           {!tiles.some((tile) => tile.kind === "drinks") ? foodTile : null}

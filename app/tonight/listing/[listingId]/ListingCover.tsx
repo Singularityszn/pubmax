@@ -14,6 +14,6 @@ export default function ListingCover({ name, imageUrl }: { name: string; imageUr
       <Image src={image.url} alt={name} fill sizes="(max-width: 768px) 100vw, 640px"
         loader={venueImageLoader(1080)} onError={() => setFailedUrl(image.url)} priority />
       <span className="listingPhotoCredit">Photo from the pub</span>
-    </> : <span className="listingInitial" role="img" aria-label={`No photo available for ${name}`}>{listingPubInitial(name)}</span>}
+    </> : <span className="listingInitial" role="img" aria-label={`No photo of ${name}`}>{listingPubInitial(name)}</span>}
   </div>;
 }

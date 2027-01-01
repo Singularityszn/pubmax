@@ -206,7 +206,7 @@ export default function ProfileEditor({
         markImage(
           slot,
           "error",
-          errorMessageFrom(body, "Could not upload that image. Try again."),
+          errorMessageFrom(body, "Couldn't upload that image. Try again."),
         );
         return;
       }
@@ -225,7 +225,7 @@ export default function ProfileEditor({
         "error",
         error instanceof AuthActionSessionError
           ? error.message
-          : "Network error. Try again.",
+          : "No connection. Try again.",
       );
     }
   }
@@ -241,7 +241,7 @@ export default function ProfileEditor({
         markImage(
           slot,
           "error",
-          errorMessageFrom(body, "Could not remove that image. Try again."),
+          errorMessageFrom(body, "Couldn't remove that image. Try again."),
         );
         return;
       }
@@ -258,7 +258,7 @@ export default function ProfileEditor({
         "error",
         error instanceof AuthActionSessionError
           ? error.message
-          : "Network error. Try again.",
+          : "No connection. Try again.",
       );
     }
   }
@@ -303,7 +303,7 @@ export default function ProfileEditor({
       setError(
         error instanceof AuthActionSessionError
           ? error.message
-          : "Network error. Try again.",
+          : "No connection. Try again.",
       );
     }
   }
@@ -315,7 +315,7 @@ export default function ProfileEditor({
   return (
     <form className="profileEditor" onSubmit={handleSubmit} aria-label="Edit your profile">
       <fieldset className="profileEditorGroup profileEditorGroupLook" disabled={formBusy}>
-        <legend>Your look</legend>
+        <legend>Photos</legend>
 
         <ProfileCoverPhotosEditor
           handle={handle}
@@ -442,7 +442,7 @@ export default function ProfileEditor({
       </fieldset>
 
       <fieldset className="profileEditorGroup" disabled={formBusy}>
-        <legend>Your night</legend>
+        <legend>Interests</legend>
 
         <div className="profileEditorField">
           <label htmlFor="pe-favouriteDrink">Favourite drink</label>
@@ -466,7 +466,7 @@ export default function ProfileEditor({
         </div>
 
         <div className="profileEditorField">
-          <label htmlFor="pe-interests">What you&apos;re into</label>
+          <label htmlFor="pe-interests">Things you like</label>
           <textarea
             id="pe-interests"
             rows={2}

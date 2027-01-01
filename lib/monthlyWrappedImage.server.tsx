@@ -23,7 +23,7 @@ export function monthlyWrappedImage(wrap: MonthlyWrapped, crewDay: string) {
         ))}
       </div>
       <div style={{ display: "flex", color: OG.inkSoft, fontSize: 21 }}>
-        {source ?? "From my visits and Pint Drops on PUBMAXX."}
+        {source ?? "From my visits and prices on PUBMAXX."}
       </div>
     </CardShell>,
     { ...OG_SIZE, fonts: loadOgFonts(), headers: { "Cache-Control": "private, no-store", "Vary": "Authorization" } },

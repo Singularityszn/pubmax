@@ -123,7 +123,7 @@ export default function PlanManualStops({
   const canAdd = stops.length < MAX_PLAN_STOP_COUNT || Boolean(replacement);
   const areaPicker = (
     <Fragment key="area">
-      {areas?.length === 0 && areaCityId ? <p className="planOwnCrawl__dragHint">Find pubs in {CITIES[areaCityId].displayName} by name. Areas are not available here yet.</p> : null}
+      {areas?.length === 0 && areaCityId ? <p className="planOwnCrawl__dragHint">Search {CITIES[areaCityId].displayName} pubs by name.</p> : null}
       {areas ? (
         <PlanAreaStep areas={areas} pubs={offered} indexStatus={indexStatus} pricedCounts={areaPricedCounts} chosen={stops.map((stop) => stop.venueId)}
           selected={areaSlug ?? initialArea ?? null} initialArea={areaSlug === null ? initialArea : null} canAdd={canAdd} allowPintPrices={allowPintPrices}
@@ -147,11 +147,11 @@ export default function PlanManualStops({
         replacing={replacement?.venueName}
         onCancel={replacement ? () => setReplacementKey(null) : undefined} />
     </div>
-  ) : <p className="planOwnCrawl__dragHint" role="status">A plan holds {MAX_PLAN_STOP_COUNT} stops at most. Remove one to add another.</p>;
+  ) : <p className="planOwnCrawl__dragHint" role="status">{MAX_PLAN_STOP_COUNT} stops is the most. Remove one to add another.</p>;
   const route = stops.length > 0 ? (
     <fieldset key="route" ref={routeRef} tabIndex={-1} className="planComposer__stops">
       <legend>Stops</legend>
-      {stops.length > 1 ? <p className="planOwnCrawl__dragHint">Hold and drag to reorder.</p> : null}
+      {stops.length > 1 ? <p className="planOwnCrawl__dragHint">Drag to reorder.</p> : null}
       <PlanStopList stops={displayStops} ownCrawl heldVenueId={lockedFirstVenueId} removeDisabled={(_, index) => Boolean(lockedFirstVenueId && index === 0)} measured={measured} train={train} venues={venues} refreshKey={0} removable {...prices}
         onManualSwap={(key) => {
           setReplacementKey(key);

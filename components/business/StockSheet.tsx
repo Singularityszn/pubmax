@@ -10,10 +10,10 @@ import { IMPORT_TEXT_MAX, IMPORT_TOO_BIG, stockPreview, type StockImportField, t
 import { foldLines, FOR_EVERY_ROW, IMPORT_OPEN, isImportAnswer, listMayHaveChanged, recolumned, transitionImport, whatToChoose, type ImportAnswersSent, type ImportRequest } from "@/lib/pubImportFlow";
 import { formatTenths, STOCK_LINES_MAX } from "@/lib/pubStock";
 
-const NOT_READ = "We could not read that. Try again.";
+const NOT_READ = "We couldn't read that. Try again.";
 const NOT_SAVED = "That did not save. Try again.";
 /** No answer came back, so the save may have landed. Bringing a sheet in again never adds a line twice. */
-const SAVE_NOT_HEARD = "We did not hear back. Try again: a line that did save is not added twice.";
+const SAVE_NOT_HEARD = "No reply. Try again. Nothing is added twice.";
 const FIELDS = [["name", "Name"], ["supplier", "Supplier"], ["pack", "Pack"], ["par", "Par"], ["count", "In stock"], ["tied", "From your landlord"]] as const satisfies readonly [StockImportField, string][];
 /** Enough lines to see that each column landed in the right place. The rest open on request, but never a line a save changes or leaves out. */
 const SHOWN = 3;
@@ -34,7 +34,7 @@ function lineNote(line: StockLineRead): string {
 function checkedSummary(read: BusinessImport): { words: string[]; bringIn: string | null } {
   const leftOut = read.problems.length > 0 ? `${count(read.problems.length, "row")} left out.` : "";
   if (read.missing.length > 0) return { words: [whatToChoose(read.missing)], bringIn: null };
-  if (read.lines.length === 0) return { words: ["No row on that sheet reads yet.", leftOut], bringIn: null };
+  if (read.lines.length === 0) return { words: ["We can’t read any rows yet.", leftOut], bringIn: null };
   const { fresh, held, counts, fits } = read.list;
   return {
     words: [
@@ -137,7 +137,7 @@ export default function StockSheet({ venueId, onClose }: { venueId: string; onCl
   const checked = checkedSummary(read);
   const summary = saved ? [
     `${saved.added} added.`, saved.alreadyThere > 0 ? `${saved.alreadyThere} already on your list.` : "",
-    saved.refused > 0 ? `${count(saved.refused, "row")} left out.` : "", saved.unfinished ? "We could not finish, so a count may be missing. Look at your list." : "",
+    saved.refused > 0 ? `${count(saved.refused, "row")} left out.` : "", saved.unfinished ? "We couldn't finish, so a count may be missing. Look at your list." : "",
   ] : checked.words;
   const remap = (field: string, column: string) =>
     void ask(from.text, recolumned(read, from.answers, field, column === "" ? null : Number(column)));

@@ -409,7 +409,7 @@ export async function buildOutResponse(
   let reason: string | undefined;
   if (served.readStatus === "degraded" || reports.some((report) => report.status === "degraded")) {
     status = "degraded";
-    reason = "Some listings could not be checked.";
+    reason = "Couldn't check some events.";
   }
 
   // With no live row the stored answer is already the whole answer.
@@ -420,7 +420,7 @@ export async function buildOutResponse(
   }
   if (answer.locationUnverified) {
     status = "degraded";
-    const locationReason = `Some listings are hidden because we could not verify their location in ${cityDisplayName(city)}. Try again.`;
+    const locationReason = `Some events are hidden. We couldn't check they are in ${cityDisplayName(city)}. Try again.`;
     reason = reason ? `${reason} ${locationReason}` : locationReason;
   }
   const unmatchedMetadata = unmatchedNoticeMetadata(matchedRows);

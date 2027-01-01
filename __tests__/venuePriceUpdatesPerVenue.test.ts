@@ -311,7 +311,7 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
     }]);
   });
 
-  it("keeps the pub's own matching serving ahead of the listed pint", async () => {
+  it("keeps the pub's own matching serving ahead of the pint", async () => {
     const id = "venue-mcr-u2w601";
     const { byVenue } = await bundles.ukPriceBundleRowsByVenue();
     const listed = byVenue.get(id)!.find((row) => row.lane === "listing-site")!;

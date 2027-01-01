@@ -75,13 +75,13 @@ it("finishes a lost send after a reload without sending anybody the pub twice", 
   await show();
   await pick("maya", "tom", "constructor");
   expect(ticked()).toBe(3);
-  await press("Send to 3 mates", 2);
+  await press("Send to 3 friends", 2);
   expect(lines()).toEqual(["Sent", "May have it already", "Not sent yet"]);
 
   await reload();
   expect(sends).toHaveLength(2);
   expect(lines()).toEqual(["Sent", "May have it already", "Not sent yet"]);
-  await press("Finish sending to 2 mates", 2);
+  await press("Finish sending to 2 friends", 2);
 
   expect(sends.map((sent) => sent.mate)).toEqual(["maya", "tom", "tom", "constructor"]);
   expect(idsFor("tom").size).toBe(1);
@@ -94,15 +94,15 @@ it("keeps one pub's and one account's batch away from another", async () => {
   answers.tom = ["lost"];
   await show();
   await pick("tom");
-  await press("Send to 1 mate");
+  await press("Send to 1 friend");
   await show("p2");
-  expect([ticked(), ...lines()]).toEqual([0, "Your mate", "Your mate", "Your mate"]);
+  expect([ticked(), ...lines()]).toEqual([0, "Your friend", "Your friend", "Your friend"]);
   account.id = "b";
   await reload("p1");
   expect(ticked()).toBe(0);
   account.id = "a";
   await reload("p1");
-  await press("Finish sending to 1 mate");
+  await press("Finish sending to 1 friend");
   expect([idsFor("tom").size, push.mock.calls]).toEqual([1, [["/messages/tom"]]]);
 });
 
@@ -110,10 +110,10 @@ it("tells a refusal from an unknown answer, and a later refusal does not settle 
   answers = { maya: ["refused"], tom: ["fault", "refused"] };
   await show();
   await pick("maya", "tom");
-  await press("Send to 2 mates");
+  await press("Send to 2 friends");
   expect(lines().slice(0, 2)).toEqual(["Didn’t send", "May have it already"]);
   await pick("maya");
-  await press("Finish sending to 1 mate");
+  await press("Finish sending to 1 friend");
   expect(lines()[1]).toBe("May have it already");
   await press("Start over");
   expect([ticked(), sessionStorage.length]).toEqual([0, 0]);
@@ -124,9 +124,9 @@ it("still retries safely, and says so, when the browser stores nothing", async (
   answers.tom = ["lost"];
   await show();
   await pick("tom");
-  await press("Send to 1 mate");
+  await press("Send to 1 friend");
   await reload();
-  expect(host.textContent).toContain("Don’t reload before you finish.");
-  await press("Finish sending to 1 mate", 2);
+  expect(host.textContent).toContain("Don’t reload until you finish.");
+  await press("Finish sending to 1 friend", 2);
   expect([sends.length, idsFor("tom").size, push.mock.calls.length]).toEqual([2, 1, 1]);
 });

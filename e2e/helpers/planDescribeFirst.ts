@@ -24,7 +24,7 @@ export function describeFirstSubmit(page: Page): Locator {
 
 /** Leaves the "Plan a night" form for the sheet where the reader picks each pub. */
 export async function pickOwnPubs(page: Page): Promise<Locator> {
-  await page.getByRole("button", { name: "Pick your own pubs", exact: true }).click();
+  await page.getByRole("button", { name: "Pick pubs", exact: true }).click();
   const search = page.getByRole("searchbox", { name: "Find a pub" });
   await expect(search).toBeVisible();
   return search;
@@ -67,13 +67,14 @@ export async function chooseDescribeFirstStopCount(
   stopCount: number,
   timeout = 20_000,
 ): Promise<void> {
-  const choice = page
-    .getByRole("group", { name: "Number of pub stops" })
-    .getByRole("button", { name: String(stopCount), exact: true });
+  const group = page.getByRole("group", { name: "Number of stops" });
+  const count = group.locator("output");
   await expect(async () => {
     await openDescribeFirstOptions(page);
-    await choice.click();
-    await expect(choice).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
+    const difference = stopCount - Number(await count.innerText());
+    const change = group.getByRole("button", { name: difference > 0 ? "Add a stop" : "Remove a stop" });
+    for (let step = 0; step < Math.abs(difference); step++) await change.click();
+    await expect(count).toHaveText(String(stopCount));
   }).toPass({ timeout });
 }
 

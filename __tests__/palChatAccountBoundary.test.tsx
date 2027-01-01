@@ -353,7 +353,7 @@ it.each([
     publishAuthActionState({ status: "signed-out", identityResolved: true });
     root.render(createElement(AuthContext.Provider, { value: { ...defaults, user: null, session: null, providerAuthState: "signed-out", identityResolved: true } }, createElement(PalChat)));
   });
-  await vi.waitFor(() => expect(container.querySelector("h1, h2")?.textContent).toContain("What's the plan?"));
+  await vi.waitFor(() => expect(container.querySelector("h1, h2")?.textContent).toContain("Pub Pal"));
   expect(container.querySelector(".palChatInput")).toBeNull();
   expect(container.querySelector("textarea")!.value).toBe(draft ?? "");
   const link = [...container.querySelectorAll("a")].find((item) => item.textContent === "Sign in")!;

@@ -29,7 +29,7 @@ export default function FriendHubInvite({ handle, renderLink }: {
     const response = await authedFetch(`/api/profiles/${encodeURIComponent(handle)}/follow`, { signal }, { requiresIdentity: true });
     if (!response.ok) {
       discardBody(response);
-      throw new Error("Could not check your mutual links.");
+      throw new Error("Couldn't check your auto-add links.");
     }
     const body = await response.json() as { active?: unknown };
     return body.active === true;
@@ -39,7 +39,7 @@ export default function FriendHubInvite({ handle, renderLink }: {
     void readActiveLinks(controller.signal).then((active) => {
       if (!controller.signal.aborted) setHasActiveLinks(active);
     }).catch(() => {
-      if (!controller.signal.aborted) setLinkError("Could not check your mutual links.");
+      if (!controller.signal.aborted) setLinkError("Couldn't check your auto-add links.");
     }).finally(() => {
       if (!controller.signal.aborted) setCheckingLinks(false);
     });
@@ -69,13 +69,13 @@ export default function FriendHubInvite({ handle, renderLink }: {
         body: JSON.stringify({ action }),
       }, { requiresIdentity: true });
       const body = await response.json() as { token?: unknown; error?: unknown };
-      if (!response.ok) throw new Error(errorMessageFrom(body, "Could not change your link."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't change your link. Try again."));
       const created = action === "create_invite" ? parseAddLinkToken(body.token) : null;
-      if (action === "create_invite" && !created) throw new Error("Could not create your mutual link. Your ordinary link still works.");
+      if (action === "create_invite" && !created) throw new Error("Couldn't make an auto-add link. Your normal link still works.");
       setHasActiveLinks(action === "create_invite");
       dispatch({ type: "succeeded", accountRevision, requestId, token: created });
     } catch (error) {
-      dispatch({ type: "failed", accountRevision, requestId, message: renewal ? "" : error instanceof Error ? error.message : "Could not change your link." });
+      dispatch({ type: "failed", accountRevision, requestId, message: renewal ? "" : error instanceof Error ? error.message : "Couldn't change your link. Try again." });
     }
   }
 
@@ -86,17 +86,17 @@ export default function FriendHubInvite({ handle, renderLink }: {
     <>
       {renderLink?.({ url, mutual: Boolean(token), onShared })}
       <p className="findLot__muted">
-        {token ? "You agreed to add back people who accept this link. It lasts up to 7 days, for up to 25 people. You get a new link each time you share." : "With a mutual link, anyone who accepts becomes your mate straight away. You agree to add them back."}
+        {token ? "Anyone who accepts this link becomes your friend. It lasts 7 days, for up to 25 people. Each share makes a new link." : "With an auto-add link, you add back anyone who accepts it."}
       </p>
       <div className="findLot__inviteManagement">
         {token ? null : (
           <Button type="button" variant="secondary" disabled={busy || checkingLinks} onClick={() => void manageInvite()}>
-            {busy ? "Changing link…" : "Agree and create mutual link"}
+            {busy ? "Changing link…" : "Agree and make auto-add link"}
           </Button>
         )}
         {hasActiveLinks ? (
           <Button type="button" variant="ghost" disabled={busy} onClick={() => void manageInvite(true)}>
-            Revoke all mutual links
+            Turn off all auto-add links
           </Button>
         ) : null}
       </div>

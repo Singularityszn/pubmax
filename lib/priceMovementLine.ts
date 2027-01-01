@@ -26,4 +26,4 @@ export function priceMovementLine(deltaGbp: number, years: number): string {
  * Both figures still print; only the claim that one thing went up or down is
  * withheld.
  */
-export const PRICE_NOT_COMPARED_LINE = "We can't tell it was the same pint, so we don't call it a change.";
+export const PRICE_NOT_COMPARED_LINE = "This may not be the same pint.";

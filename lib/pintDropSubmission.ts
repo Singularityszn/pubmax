@@ -38,7 +38,7 @@ export function transitionPintDropSubmission(
 }
 
 /** No answer came back, so the post may be saved. The same key finds it. */
-export const PINT_DROP_UNCONFIRMED = "We could not confirm that this Pint Drop was posted. Retry is safe: it will not post twice.";
+export const PINT_DROP_UNCONFIRMED = "Couldn't confirm it posted. Try again. It won't post twice.";
 
 /** What to say when an answer carries no message of its own. A gateway can fail after the post is saved. */
 export function pintDropFailureFallback(status: number, refused: string): string {

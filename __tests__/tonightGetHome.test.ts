@@ -52,6 +52,11 @@ describe("summariseGetHome", () => {
     );
   });
 
+  it("says when the time to leave has passed", () => {
+    expect(summariseGetHome(BASE, new Date("2026-07-17T23:42:00.000Z"))?.trainLine)
+      .toBe("Last train from Oxford Circus 00:05. The time to leave has passed.");
+  });
+
   it("names the next last train a person can still catch", () => {
     const decision = { ...BASE.decision!, leaveBys: [
       { lineName: "Central", clock: "00:41", leaveByIso: "2026-07-17T23:36:00.000Z" },

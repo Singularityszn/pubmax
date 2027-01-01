@@ -63,7 +63,7 @@ test("390px map pub opens the manual crawl builder with that pub first", async (
   await page.getByLabel("Name the plan").fill("Crawl from Arnos Arms");
   await page.reload();
   await expect(stopNames).toHaveText([VENUE_NAME, "Ten Bells"]);
-  await page.getByRole("button", { name: "Create & get invite link", exact: true }).click();
+  await page.getByRole("button", { name: "Create plan", exact: true }).click();
   // With no account the link comes first. The account question waits until it is out (lib/guestPlan.ts).
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}#share$/);
   await expect(page.getByRole("link", { name: "Send on WhatsApp", exact: true })).toHaveAttribute("href", /invite/);
@@ -90,7 +90,7 @@ test("1440px accepted arrival keeps receipt, focus, and Near provenance", async 
   }, [INTENT_KEY, VENUE_ID] as const);
 
   await page.goto(`/map?sel=${VENUE_ID}&accept=1&src=near`);
-  await expect(page.getByText("Kept for tonight. Add it to your crawl when you are ready.")).toBeVisible({
+  await expect(page.getByText("Saved for tonight. Tap Add to plan when you are ready.")).toBeVisible({
     timeout: 30_000,
   });
   const accept = page.getByRole("button", { name: `Add to plan: ${VENUE_NAME}` });

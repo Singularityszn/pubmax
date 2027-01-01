@@ -86,12 +86,12 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
     await prepare(page, theme);
     await page.goto("/routes/victorian-soho?wild=0");
     const line = page.locator(".pintLine");
-    const receipt = page.getByRole("region", { name: "The crawl receipt", exact: true });
+    const receipt = page.getByRole("region", { name: "Crawl cost", exact: true });
     await expect(line.getByRole("img")).toBeVisible();
     await expect(receipt).toBeVisible();
     await expect(receipt.locator(".crawlReceipt__paper")).toHaveAttribute("data-print", "done");
     await expect(receipt).toContainText("Selected pints subtotal.");
-    await expect(receipt).toContainText("Pay what the bar charges.");
+    await expect(receipt).toContainText("The bar may charge a different price.");
     const stops = await routeStops(page);
     const items = receipt.locator(".crawlReceipt__item");
     await expect(items).toHaveCount(stops.length);
@@ -155,7 +155,7 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
       await expect(sheet).toContainText(stops[0]!.price);
       await expect(sheet).not.toContainText("Listed by");
       await sheet.getByRole("tab", { name: "Menu", exact: true }).click();
-      await sheet.getByRole("button", { name: /^Drinks \d+ on record$/ }).click();
+      await sheet.getByRole("button", { name: /^Drinks \d+ listed$/ }).click();
       const drink = sheet.locator(".drinkRow").filter({ hasText: stops[0]!.drink }).first();
       await expect(drink).toContainText(stops[0]!.price);
       await expect(drink.locator("time")).toHaveCount(0);

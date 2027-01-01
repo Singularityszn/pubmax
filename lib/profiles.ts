@@ -420,7 +420,7 @@ function binaryBadges(list: readonly ProfileDrop[], stats: ProfileStats): Binary
     {
       id: "first-pint",
       label: "First Pint",
-      description: "Logged your first Pint Drop.",
+      description: "Logged your first price.",
       earned: pints >= 1,
     },
     {
@@ -432,7 +432,7 @@ function binaryBadges(list: readonly ProfileDrop[], stats: ProfileStats): Binary
     {
       id: "heritage-walker",
       label: "Heritage Walker",
-      description: "Logged a pint with an era or a story about the pub.",
+      description: "Logged a price with some pub history.",
       earned: heritageWalker,
     },
   ];
@@ -472,7 +472,7 @@ export function nextBadgeProgress(
     "first-pint": {
       current: Math.min(pints, 1),
       target: 1,
-      label: "Log your first pint for First Pint",
+      label: "Log a price for First Pint",
     },
     "cheap-legend": {
       current: 0, // unearned means the sub-£4 pint hasn't happened yet
@@ -482,7 +482,7 @@ export function nextBadgeProgress(
     "heritage-walker": {
       current: 0, // unearned means no era / passed-down memory yet
       target: 1,
-      label: "Log a pint with an era or a story for Heritage Walker",
+      label: "Log a price with some pub history for Heritage Walker",
     },
   };
 

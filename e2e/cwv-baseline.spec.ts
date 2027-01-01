@@ -142,7 +142,7 @@ async function saveInvalidSamples(outputDir: string, cell: FailedCell, error: un
     // Include the evidence in the message so the report carries it without the file.
     throw new AggregateError(
       [error, persistenceError],
-      `Could not save ${diagnostic}.\n${String(persistenceError)}\n${evidence}`,
+      `Couldn't save ${diagnostic}.\n${String(persistenceError)}\n${evidence}`,
     );
   }
 }
@@ -206,14 +206,14 @@ async function timeAcknowledgedSave(page: Page): Promise<number> {
   await search.fill("Masque Haunt");
   await page.getByRole("button", { name: "Add The Masque Haunt", exact: true }).click();
   await page.getByRole("textbox", { name: "Name the plan" }).fill("Performance baseline");
-  const lockIn = page.getByRole("button", { name: "Create & get invite link", exact: true });
+  const lockIn = page.getByRole("button", { name: "Create plan", exact: true });
   await expect(lockIn).toBeEnabled({ timeout: PRODUCT_TIMING_CEILING_MS });
   const startedAt = Date.now();
   await expect(async () => {
     await lockIn.click();
     await page.waitForURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/, { timeout: 20_000 });
   }).toPass({ timeout: PRODUCT_TIMING_CEILING_MS });
-  await expect(page.getByRole("heading", { name: /Who.s in/ })).toBeVisible({
+  await expect(page.getByRole("heading", { name: /Who.s coming/ })).toBeVisible({
     timeout: PRODUCT_TIMING_CEILING_MS,
   });
   return Date.now() - startedAt;
@@ -331,8 +331,8 @@ test.describe("Core Web Vitals baseline", () => {
       );
       await collect(
         "plan-acknowledged-save",
-        "an acknowledged save (Lock it in to the saved plan)",
-        "the Lock it in tap",
+        "an acknowledged save (Save plan to the saved plan)",
+        "the Save plan tap",
         () => timeAcknowledgedSave(page),
       );
     }

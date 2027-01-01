@@ -13,12 +13,12 @@ export default function RoundGroupTab({ state, viewer, signedIn }: { state: Roun
   return (
     <section className="roundGroupTab" aria-labelledby="group-tab-heading">
       <header className="roundGroupTabHead">
-        <h2 id="group-tab-heading">Group tab</h2>
+        <h2 id="group-tab-heading">What everyone paid</h2>
         {tab && <strong>{formatPence(tab.totalPence)}</strong>}
       </header>
       {tab ? (
         <>
-          <p>Each round is split equally between the people who had joined when it was logged.</p>
+          <p>Each round is split equally between the people in it at the time.</p>
           <ul>
             {tab.people.map(({ handle, paidPence, sharePence, roundsBought }) => {
               const balance = paidPence - sharePence;
@@ -41,7 +41,7 @@ export default function RoundGroupTab({ state, viewer, signedIn }: { state: Roun
               viewer={viewer} signedIn={signedIn} code={state.round.code} />
           )}
         </>
-      ) : <p>The full round history is unavailable. Check the split again later.</p>}
+      ) : <p>Couldn’t load every round, so there’s no split yet. Try again later.</p>}
     </section>
   );
 }

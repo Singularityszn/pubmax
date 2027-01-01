@@ -26,9 +26,9 @@ it("keeps destination picks within the same city and formats distances", () => {
   const national = { key: "national", at: noVenue.at, mate: false, listing: { ...listing, venueId: "venue-uk-n123" } };
   expect(rankTonightPicks([unlocated, national], [-0.14, 51.52], [], "london").map((pick) => pick.key)).toEqual(["national", "unlocated"]);
   expect(rankTonightPicks([noVenue], [-2.24, 53.48], [], "manchester")).toEqual([]);
-  expect(tonightDistanceLine(9.99)).toBe("10 km from destination, straight-line");
-  expect(tonightDistanceLine(9.8)).toBe("9.8 km from destination, straight-line");
-  expect(tonightDistanceLine(261)).toBe("261 km from destination, straight-line");
+  expect(tonightDistanceLine(9.99)).toBe("10 km away in a straight line");
+  expect(tonightDistanceLine(9.8)).toBe("9.8 km away in a straight line");
+  expect(tonightDistanceLine(261)).toBe("261 km away in a straight line");
 });
 
 beforeEach(() => vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true));

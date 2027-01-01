@@ -19,7 +19,7 @@ type Context = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const result = await planCollaborationStore().vibeTally(id);
   if (!result.ok) return collaborationErrorResponse(result.error);
   return jsonNoStore(result, { status: 200 });
@@ -27,12 +27,12 @@ export async function GET(_request: Request, context: Context): Promise<Response
 
 export async function POST(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   // Rate limit per plan + hashed IP (raw IP never keyed); this is also the
   // route's abuse boundary in the write-surface certification (rate_limit).
   const limiterKey = `plan-vibe-vote:${id}:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey)) {
-    return publicApiError("Too many votes, slow down.", "PLAN_VIBE_VOTE_RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "PLAN_VIBE_VOTE_RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }

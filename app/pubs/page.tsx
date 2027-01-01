@@ -89,7 +89,7 @@ export default async function PubsPage({
         primary={<Link href="/map" prefetch={false}>Open the map</Link>}
         secondary={<>
           <Link href="/near" prefetch={false}>Find my pint</Link>
-          <Link href="/plan?shortlist" prefetch={false}>Shortlist pubs</Link>
+          <Link href="/plan?shortlist" prefetch={false}>Pub vote</Link>
         </>}
       >
         <PubsGallery

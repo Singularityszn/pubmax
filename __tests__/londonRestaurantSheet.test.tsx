@@ -152,7 +152,7 @@ it.each([503, 429])("retries a menu after HTTP %i and keeps the map link usable"
     .mockResolvedValueOnce(Response.json({ total: 1, matches: 1, items: [menuItem] })));
   await act(async () => root.render(createElement(LondonRestaurantSheet, { restaurant: mountain })));
   expect(container.textContent).toContain("Try again");
-  if (status === 429) expect(container.textContent).toContain("Please wait a minute");
+  if (status === 429) expect(container.textContent).toContain("Wait a minute");
   else expect(container.textContent).toContain("Couldn’t load the drinks menu.");
   expect(container.textContent).toContain("View on OpenStreetMap");
   const retry = Array.from(container.querySelectorAll("button")).find((b) => b.textContent === "Try again");

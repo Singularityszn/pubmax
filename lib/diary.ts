@@ -209,11 +209,11 @@ function validateDiaryUsualDrink(
   value: unknown,
 ): { ok: true; value: string } | { ok: false; error: string } {
   if (value !== undefined && value !== null && typeof value !== "string") {
-    return { ok: false, error: "Type your usual as a drink name." };
+    return { ok: false, error: "Type a drink name." };
   }
   const usual = cleanDiaryUsualDrink(value);
   if ([...usual].length > MAX_DIARY_USUAL_DRINK) {
-    return { ok: false, error: `Keep your usual to ${MAX_DIARY_USUAL_DRINK} characters.` };
+    return { ok: false, error: `Keep the drink name to ${MAX_DIARY_USUAL_DRINK} characters.` };
   }
   return { ok: true, value: usual };
 }
@@ -277,7 +277,7 @@ export function validateDiaryEntryCreate(
 
   const visitedOn = resolveDiaryVisitedOn(input.visitedOn, now);
   if (!visitedOn) {
-    return { ok: false, error: "Pick the day you were there. It cannot be in the future." };
+    return { ok: false, error: "Pick the day you were there, not a future date." };
   }
 
   let rating: RatingValue | null = null;
@@ -354,7 +354,7 @@ export function validateDiaryEntryEdit(
         ? null
         : resolveDiaryVisitedOn(input.visitedOn, now);
     if (!visitedOn) {
-      return { ok: false, error: "Pick the day you were there. It cannot be in the future." };
+      return { ok: false, error: "Pick the day you were there, not a future date." };
     }
     patch.visitedOn = visitedOn;
   }
@@ -386,7 +386,7 @@ export function validateDiaryEntryEdit(
   }
 
   if (Object.keys(patch).length === 0) {
-    return { ok: false, error: "Change the day, the rating, the review or your usual." };
+    return { ok: false, error: "Change the day, rating, review or usual drink." };
   }
   return { ok: true, value: patch };
 }

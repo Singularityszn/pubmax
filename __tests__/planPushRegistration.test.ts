@@ -114,7 +114,7 @@ it("blocks an account change when a known binding cannot be removed from storage
   const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
   const claims = btoa(JSON.stringify({ sub: "fake-b", session_id: "22222222-2222-4222-8222-222222222222" }));
   const install = vi.fn();
-  await expect(withPlanPushAccount(`fake.${claims}.fake`, install)).rejects.toThrow("device storage");
+  await expect(withPlanPushAccount(`fake.${claims}.fake`, install)).rejects.toThrow("Allow this site to store data on your device.");
   expect(install).not.toHaveBeenCalled();
 });
 
@@ -427,7 +427,7 @@ it("refuses a registration that finishes after the auth session changed", async 
   await vi.waitFor(() => expect(state.pending).toBeTypeOf("function"));
   startPlanPushSession("fake-a", "fake-session-a2");
   state.pending!(Response.json({ ok: true, generation: 4 }));
-  await expect(enabled).rejects.toThrow("not ready");
+  await expect(enabled).rejects.toThrow("Still signing you in.");
   expect(planPushEnabled("fake-a")).toBe(false);
   expect(JSON.parse(localStorage.getItem("pubmax:plan-push-binding")!)).toMatchObject({ sessionId: "fake-session-a", enabled: false });
 });

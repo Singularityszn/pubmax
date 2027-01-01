@@ -33,7 +33,7 @@ export default function SheetPaste({ label, placeholder, text, busy, error, onTy
   async function choose(file: File) {
     if (busy) return;
     const id = ++attempt.current;
-    const result = await readSheetFile(file).catch(() => ({ refusal: "We could not read that file. Try again." }));
+    const result = await readSheetFile(file).catch(() => ({ refusal: "We couldn't read that file. Try again." }));
     if (id !== attempt.current) return;
     if ("refusal" in result) return onRefused(result.refusal);
     onType(result.text);
@@ -46,7 +46,7 @@ export default function SheetPaste({ label, placeholder, text, busy, error, onTy
         {label}
         <textarea value={text} readOnly={busy} onChange={(event) => { attempt.current += 1; onType(event.target.value); }} required rows={6} autoFocus placeholder={placeholder} />
       </label>
-      <p>Copy the rows from your spreadsheet, headings and all.</p>
+      <p>Copy the rows from your spreadsheet, with the headings.</p>
       <input ref={picker} type="file" accept=".csv,.tsv,.txt,text/csv" hidden aria-label="CSV file"
         onChange={(event) => { const file = event.target.files?.[0]; if (file) void choose(file); event.target.value = ""; }} />
       <div className="businessActions">

@@ -286,7 +286,7 @@ describe("POST /api/starter-packs/[slug]/follow", () => {
     const res = await followPack("camden", { follower: "burst" });
     expect(res.status).toBe(429);
     expect(await res.json()).toEqual({
-      error: "Too many follow changes, slow down.",
+      error: "Wait a moment, then try again.",
       code: "RATE_LIMITED",
       retryable: true,
     });

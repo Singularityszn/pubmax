@@ -154,14 +154,14 @@ export type DisplayNameAssessment =
 
 export function assessPubmaxxDisplayName(raw: unknown): DisplayNameAssessment {
   if (typeof raw !== "string") {
-    return { ok: false, reason: "reserved", error: "That name is not available." };
+    return { ok: false, reason: "reserved", error: "That handle isn't available." };
   }
   const displayName = raw.trim().replace(/\s+/g, " ");
   if (!displayName) {
-    return { ok: false, reason: "reserved", error: "That name is not available." };
+    return { ok: false, reason: "reserved", error: "That handle isn't available." };
   }
   if (violatesIdentityPolicy(displayName)) {
-    return { ok: false, reason: "reserved", error: "That name is not available." };
+    return { ok: false, reason: "reserved", error: "That handle isn't available." };
   }
   return { ok: true, displayName };
 }
@@ -189,7 +189,7 @@ export function assessPubmaxxHandle(raw: unknown): HandleAssessment {
     return {
       ok: false,
       reason: "reserved",
-      error: "That handle is not available.",
+      error: "That handle isn't available.",
     };
   }
   if (

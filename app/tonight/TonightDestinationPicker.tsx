@@ -31,10 +31,10 @@ export default function TonightDestinationPicker({ destination }: { destination:
   }
   return <div className="vibesDestination">
     <Chip variant="category" aria-expanded={open} aria-controls="vibes-destination-choices" onClick={() => setOpen(!open)}>
-      {destinationName ? `Near ${destinationName}` : "Choose a destination"}
+      {destinationName ? `Near ${destinationName}` : "Where to?"}
     </Chip>
-    {open ? <div id="vibes-destination-choices" className="vibesDestinationChoices" aria-label="Destination areas">
-      <Chip onClick={() => choose(null)}>Clear destination</Chip>
+    {open ? <div id="vibes-destination-choices" className="vibesDestinationChoices" aria-label="Places">
+      <Chip onClick={() => choose(null)}>Clear place</Chip>
       {nightAreasByCity().map(({ cityId, areas }) => <section className="vibesDestinationCity" key={cityId} aria-labelledby={`vibes-city-${cityId}`}><h3 id={`vibes-city-${cityId}`}>{CITIES[cityId].displayName}</h3><div className="vibesDestinationAreaChoices">{areas.map((area) => <Chip key={area.slug} aria-pressed={areaDestination?.kind === "area" && areaDestination.slug === area.slug}
         onClick={() => choose({ kind: "area", slug: area.slug, name: area.name, center: [area.centre.lng, area.centre.lat] })}>{area.name}</Chip>)}</div></section>)}
     </div> : null}

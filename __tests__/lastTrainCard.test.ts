@@ -53,14 +53,14 @@ describe("LastTrainCard", () => {
     const liveOnly = { ...lastTrainResult("Oxford Circus"), trains: [] };
     const first = { ...liveOnly, decision: undefined, departures: [] };
     expect(lastRideTimingCopy("london", first)).toEqual({
-      note: "No last train time here tonight. Check TfL before you head out.",
+      note: "No last train time here tonight. Check TfL before you go.",
     });
     expect(lastRideTimingCopy("london", liveOnly)).toEqual({
-      provenance: "Live departures from TfL.",
+      provenance: "Live TfL times.",
     });
     // No station in reach is not an outage and not a missing timetable.
     expect(lastRideTimingCopy("london", { ...first, stationOutOfReach: true })).toEqual({
-      note: "No Tube, Overground, DLR or Elizabeth line station is a short walk from here. Check TfL before you head out.",
+      note: "No station within a short walk. Check TfL before you go.",
     });
   });
 

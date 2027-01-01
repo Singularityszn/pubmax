@@ -87,7 +87,7 @@ export default function YourContributionsCard({ handle, claimNudge = false }: Pr
     return (
       <section className="contribCard" aria-labelledby="contrib-title" aria-busy="true">
         <p className="contribKicker" id="contrib-title">Your contributions</p>
-        <p className="contribMuted">Counting your pints…</p>
+        <p className="contribMuted">Loading…</p>
       </section>
     );
   }
@@ -96,7 +96,7 @@ export default function YourContributionsCard({ handle, claimNudge = false }: Pr
     return (
       <section className="contribCard" aria-labelledby="contrib-title">
         <p className="contribKicker" id="contrib-title">Your contributions</p>
-        <p className="contribMuted">Couldn&apos;t load your stats right now.</p>
+        <p className="contribMuted">Couldn&apos;t load your prices.</p>
       </section>
     );
   }
@@ -114,8 +114,7 @@ export default function YourContributionsCard({ handle, claimNudge = false }: Pr
 
       {!hasContributed ? (
         <p className="contribEmpty">
-          Log a price at a pub and your first drop lands here, on the London
-          map.
+          No prices logged yet.
         </p>
       ) : (
         <>
@@ -123,7 +122,7 @@ export default function YourContributionsCard({ handle, claimNudge = false }: Pr
             <div className="contribStat">
               <span className="contribStatValue">{pintsMapped}</span>
               <span className="contribStatLabel">
-                {pintsMapped === 1 ? "pint mapped" : "pints mapped"}
+                {pintsMapped === 1 ? "price logged" : "prices logged"}
               </span>
             </div>
             <div className="contribStat">
@@ -148,7 +147,7 @@ export default function YourContributionsCard({ handle, claimNudge = false }: Pr
 
       {claimNudge ? (
         <a className="contribNudge" href="#account-settings">
-          Keep your drops. Claim your @handle
+          Choose a handle to keep your prices
         </a>
       ) : null}
     </section>

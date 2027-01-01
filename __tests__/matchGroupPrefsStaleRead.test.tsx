@@ -110,14 +110,14 @@ describe("MatchGroupPrefs read ordering", () => {
     await act(async () => button("Cosy corners").click());
     await flush();
     expect(posts).toHaveLength(1);
-    expect(host.textContent).toContain("Shared with this plan");
+    expect(host.textContent).toContain("Shared");
 
     await act(async () => {
       staleRead.resolve(Response.json({ prefs: [] }));
     });
     await flush();
 
-    expect(host.textContent).toContain("Shared with this plan");
+    expect(host.textContent).toContain("Shared");
     expect(button("Under £6").getAttribute("aria-pressed")).toBe("true");
     expect(button("Cosy corners").getAttribute("aria-pressed")).toBe("true");
 

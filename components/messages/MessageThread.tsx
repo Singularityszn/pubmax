@@ -642,7 +642,7 @@ export default function MessageThread({
         const snapshot = deletionRead!;
         let history = snapshot.messages;
         let hasOlderMessages = snapshot.hasOlderMessages;
-        if (hasOlderMessages) failedLine = "Couldn't load the full chat. Refresh it and try again.";
+        if (hasOlderMessages) failedLine = "Couldn't load the full chat. Refresh and try again.";
         while (hasOlderMessages) {
           const before = history.reduce<MessageDTO | null>((oldest, message) =>
             !oldest || BigInt(message.visibilitySequence!) < BigInt(oldest.visibilitySequence!) ? message : oldest, null,
@@ -753,7 +753,7 @@ export default function MessageThread({
         if (!res.ok) {
           const body: unknown = await res.json().catch(() => null);
           setReportError(
-            offlineOrMessage(errorMessageFrom(body, "Could not report that message. Try again."))
+            offlineOrMessage(errorMessageFrom(body, "Couldn't report that message. Try again."))
           );
           return;
         }
@@ -761,7 +761,7 @@ export default function MessageThread({
         await refresh();
       } catch {
         setReportError(
-          offlineOrMessage("Could not report that message. Try again.")
+          offlineOrMessage("Couldn't report that message. Try again.")
         );
       }
     },
@@ -810,14 +810,14 @@ export default function MessageThread({
   if (state === "notfound") {
     return (
       <p className="conversationPreview">
-        Conversation not found. <Link href="/messages">Back to inbox</Link>
+        Chat not found. <Link href="/messages">Back to inbox</Link>
       </p>
     );
   }
   if (state === "unreachable") {
     return (
       <div className="threadFailure" role="status">
-        <p>This conversation won&rsquo;t open right now. Your messages are safe.</p>
+        <p>Couldn&rsquo;t load this chat. Your messages are safe.</p>
         <button
           type="button"
           className="threadRetryBtn"

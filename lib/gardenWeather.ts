@@ -39,8 +39,7 @@ export function isGardenWeather(
 }
 
 /**
- * Headline for the nudge card, e.g. "Feels like 24°C, 10% chance of rain.
- * Beer-garden weather.".
+ * Headline for the nudge card, e.g. "Feels like 24°C, 10% chance of rain."
  * Returns null when it isn't garden weather (callers render nothing).
  */
 export function gardenWeatherHeadline(
@@ -53,5 +52,5 @@ export function gardenWeatherHeadline(
   ) {
     return null;
   }
-  return `Feels like ${Math.round(weather.feelsLikeC)}°C, ${Math.round(weather.precipProbabilityPct)}% chance of rain. Beer-garden weather.`;
+  return `Feels like ${Math.round(weather.feelsLikeC)}°C, ${Math.round(weather.precipProbabilityPct)}% chance of rain.`;
 }

@@ -104,7 +104,7 @@ afterEach(() => {
 
 for (const [name, store] of [["memory", memoryPintDropStore], ["Supabase", supabasePintDropStore]] as const) {
   describe(`${name} complete attributed author geography`, () => {
-    for (const handle of [author, "apubmaxxer"]) {
+    for (const handle of [author, "avisitor"]) {
       it(`excludes withheld attribution from author-filtered timelines for ${handle}`, async () => {
         seed(0, { handle });
         seed(1, { handle, visibility: "anonymous", venueId: "venue-anonymous" });

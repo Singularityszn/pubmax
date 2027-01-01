@@ -107,7 +107,7 @@ export function nightsKeptLabel(record: NightsKeptRecord, now: Date = new Date()
   const total = record.days.length;
   const streak = nightsKeptStreak(record, now);
   if (total === 0) {
-    return "Complete a night and open the morning card to start keeping them.";
+    return "Your finished nights show here.";
   }
   if (streak <= 1) {
     return total === 1

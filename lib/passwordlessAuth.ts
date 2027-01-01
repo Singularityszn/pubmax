@@ -1,9 +1,9 @@
 export const MAGIC_LINK_SENT_MESSAGE =
-  "If that email can receive a link, it is on its way. Check your inbox and spam folder.";
+  "Check your inbox and spam folder for the link.";
 export const MAGIC_LINK_RATE_LIMIT_MESSAGE =
   "Too many sign-in attempts. Wait a few minutes, then try again.";
 export const MAGIC_LINK_ERROR_MESSAGE =
-  "We could not send a sign-in link right now. Try again shortly.";
+  "Couldn't send a sign-in link. Try again.";
 
 export type MagicLinkResult = {
   /** "cancelled": a cancel or a newer action took the start over. Show nothing. */

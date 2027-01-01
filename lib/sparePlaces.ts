@@ -17,15 +17,16 @@ export function hostTeamLabel(hostHandle: string, quiz: boolean): string {
 
 export function placesForGuests(left: number, quiz: boolean): string {
   if (left < 1) return "No places left";
-  if (left === 1) return quiz ? "One quiz spot left" : "One place left";
+  if (left === 1) return quiz ? "One place for the quiz" : "One place left";
   return quiz ? `${left} places for the quiz` : `${left} places left`;
 }
 
 const WORDS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-/** "We’re two short". A plan can be up to nineteen short, and past ten a figure reads better. */
+/** "Two places free". A plan can have up to nineteen, and past ten a figure reads better. */
 export function shortTitle(places: number): string {
-  return `We’re ${WORDS[places] ?? places} short`;
+  const word = WORDS[places] ?? String(places);
+  return `${word.charAt(0).toUpperCase()}${word.slice(1)} ${places === 1 ? "place" : "places"} free`;
 }
 
 export function placesCount(places: number): string {
@@ -33,7 +34,7 @@ export function placesCount(places: number): string {
 }
 
 export function friendsLine(places: number, quiz: boolean): string {
-  return quiz ? `We’ve got ${placesCount(places)} for the quiz. Fancy it?` : `We’ve got ${places === 1 ? "a spare place" : `${places} spare places`}. Fancy it?`;
+  return quiz ? `We have ${placesCount(places)} for the quiz. Want to come?` : `We have ${places === 1 ? "a spare place" : `${places} spare places`}. Want to come?`;
 }
 
 /** How many places a host can offer: enough to make the smallest open night, and never past the most a crew holds. */
@@ -57,7 +58,7 @@ export function sparePlacesPath(planId: string): string {
 }
 
 export function requestsTitle(waiting: number): string {
-  if (waiting === 0) return "You’re up to date";
+  if (waiting === 0) return "No new requests";
   const word = WORDS[waiting] ?? String(waiting);
   return `${word.charAt(0).toUpperCase()}${word.slice(1)} ${waiting === 1 ? "request" : "requests"}`;
 }

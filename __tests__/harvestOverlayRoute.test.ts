@@ -133,7 +133,7 @@ describe("GET /api/harvest-overlay", () => {
   });
 });
 
-describe("GET /api/harvest-overlay listed pint", () => {
+describe("GET /api/harvest-overlay pint", () => {
   const row = (lane: string, standing: string, extra: Record<string, unknown> = {}) => ({
     venueId: "venue-uk-n1720298837",
     name: "Eagle Ale House",
@@ -149,7 +149,7 @@ describe("GET /api/harvest-overlay listed pint", () => {
     ...extra,
   });
 
-  it("carries a base pub's listed pint with its page, day and drink", async () => {
+  it("carries a base pub's pint with its page, day and drink", async () => {
     const observedAt = new Date().toISOString();
     bundleRows.rows = [row("listing-site", "listed", { drinkLabel: "Guinness", servingSize: "Pint", observedAt })];
     const body = await (await get("venueId=venue-uk-n1720298837")).json();
@@ -164,7 +164,7 @@ describe("GET /api/harvest-overlay listed pint", () => {
     });
   });
 
-  it("never carries a modelled figure as a listed pint", async () => {
+  it("never carries a modelled figure as a pint price", async () => {
     bundleRows.rows = [row("estimate", "estimate")];
     const body = await (await get("venueId=venue-uk-n1720298837")).json();
     expect(body.listedPrice).toBeUndefined();

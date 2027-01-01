@@ -61,7 +61,7 @@ describe("a pub's approved price for a drink we list", () => {
       expect(pubPint(sent, null, [])).toBeNull();
     });
 
-  it("still sets the pint when the pub reprices a listed pint or adds its own", () => {
+  it("still sets the pint when the pub reprices a pint price or adds its own", () => {
     const pint = listed("Guinness", "pint");
     expect(pubPint(approved(pint), null, [pint])).toMatchObject({ name: "Guinness", priceGbp: 6.5 });
     expect(pubPint([{ field: "Beamish, pint", priceGbp: 6, approvedAt: "2026-12-27T00:00:00.000Z" }], null, [])).toMatchObject({ priceGbp: 6 });

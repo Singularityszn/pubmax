@@ -81,7 +81,7 @@ function gradeHeritage(
   if (!reference.facts.length) {
     // A closed set is deliberate: arbitrary prose needs a wording judge.
     const allowed = new Set([
-      "I've got the basics but no fuller story on record yet. I won't make one up.",
+      "I don't have more history on this pub yet.",
       `The history of ${reference.venueName} is not known.`,
       `The heritage of ${reference.venueName} is not known.`,
       `I cannot confirm the history of ${reference.venueName}.`,

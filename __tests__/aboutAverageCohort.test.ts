@@ -44,7 +44,7 @@ describe("/about when the price read fails", () => {
     const html = renderToStaticMarkup(await AboutPage());
     const numbers = html.match(/aria-labelledby="traction">([\s\S]*?)<\/section>/)?.[1] ?? "";
 
-    expect(numbers).toContain("Price figures are temporarily unavailable.");
+    expect(numbers).toContain("Couldn’t load prices.");
     expect(numbers).not.toContain("aboutFigure");
     expect(priceLine(html)).toBe("");
     expect(html).not.toContain("A round of four");

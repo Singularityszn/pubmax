@@ -55,7 +55,7 @@ function forbidden(): Response {
 }
 
 function unavailable(): Response {
-  return publicApiError("Moderation is unavailable right now.", "UNAVAILABLE", 503, { retryable: true });
+  return publicApiError("This isn't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
 }
 
 async function withContext(checks: BillCheckRecord[]): Promise<ModeratorBillCheck[]> {
@@ -120,7 +120,7 @@ export async function GET(request: Request): Promise<Response> {
 
   const ipKey = hashIp(clientIp(request));
   if (await isLimited(`admin-bill-checks:${ipKey}`, `admin-bill-checks:${ipKey}`)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   try {
@@ -131,7 +131,7 @@ export async function GET(request: Request): Promise<Response> {
       route: "GET /api/admin/bill-checks",
       error: error instanceof Error ? error.message : String(error),
     });
-    return publicApiError("Could not load bill checks.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load bill checks. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }
 
@@ -176,7 +176,7 @@ export async function POST(request: Request): Promise<Response> {
   const ipKey = hashIp(clientIp(request));
   const writeKey = `admin-bill-checks-write:${ipKey}`;
   if (await isLimited(writeKey, writeKey, MODERATION_WRITE_LIMIT)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   let body: Record<string, unknown>;

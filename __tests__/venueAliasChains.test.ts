@@ -67,7 +67,7 @@ describe("a base pin joined to a curated venue", () => {
   const curated = new Map([["venue-bell", { lat: 51.5, lng: -0.1 }], ["venue-swan", { lat: 51.6, lng: -0.1 }]]);
   const row = (ref: string, owner: string, lat = 51.5) => [ref, "The Bell", "", lat, -0.1, owner];
 
-  it("sends what people wrote to the pub, and leaves listed prices and deep links at the pin", async () => {
+  it("sends what people wrote to the pub, and leaves prices and deep links at the pin", async () => {
     const dir = aliasDir();
     setVenueAliasesPathForTests(
       writeDoc(path.join(dir, "uk.json"), { aliases: { "venue-uk-w9": "venue-uk-n1" } }),

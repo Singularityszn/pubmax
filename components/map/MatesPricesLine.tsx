@@ -107,7 +107,7 @@ export default function MatesPricesLine({ venueId }: Props) {
   return (
     <section className="matesPrices" aria-labelledby={titleId}>
       <h4 className="matesPricesTitle" id={titleId}>
-        Your mates paid
+        Your friends paid
       </h4>
       <ul className="matesPricesList">
         {facts.map(({ price }) => (

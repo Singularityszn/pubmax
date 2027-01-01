@@ -34,7 +34,7 @@ export const HANDLE_PASSWORD_GENERIC_ERROR = "Handle or password is wrong.";
  * wrong current password sends the reader round the same loop.
  */
 export const PASSWORD_CHANGE_GENERIC_ERROR =
-  "Could not change your password. Try again.";
+  "Couldn't change your password. Try again.";
 
 /**
  * The reader is signed in and typing their own password, so naming the wrong
@@ -43,7 +43,7 @@ export const PASSWORD_CHANGE_GENERIC_ERROR =
  * CURRENT_PASSWORD_WRONG_CODE, when GoTrue itself refused the password. Every
  * other refusal keeps the generic line.
  */
-export const PASSWORD_CURRENT_WRONG_ERROR = "That is not your current password.";
+export const PASSWORD_CURRENT_WRONG_ERROR = "That isn't your current password.";
 
 export function passwordSavedBeforeFailure(body: unknown): boolean {
   if (!body || typeof body !== "object" || !("details" in body)) return false;
@@ -55,7 +55,7 @@ export function passwordSavedBeforeFailure(body: unknown): boolean {
 export const CURRENT_PASSWORD_WRONG_CODE = "CURRENT_PASSWORD_WRONG";
 
 const PASSWORD_UNCHANGED_ERROR =
-  "That is your current password. Pick a different one.";
+  "That's your current password. Choose a different one.";
 
 export const PASSWORD_CURRENT_MISSING_ERROR = "Enter your current password.";
 

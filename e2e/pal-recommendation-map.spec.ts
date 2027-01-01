@@ -82,10 +82,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
       expect((await responsePromise).ok()).toBe(true);
       await expect(page.locator(".palChatCards")).toHaveCount(index + 2);
       const reply = page.locator(".palChatRow--pal").last();
-      await expect(reply.locator(".palChatLocality")).toHaveText("In Soho, the area you named.");
+      await expect(reply.locator(".palChatLocality")).toHaveText("In Soho.");
       await expect(reply.locator(".palChatRecall")).toHaveCount(0);
       await expect(reply).toContainText("Shakespeares Head");
-      await expect(reply).not.toContainText("Name a listed pub to check a price");
+      await expect(reply).not.toContainText("Name a pub to check a price");
       const prices = await reply.locator(".palChatCardPrice").allTextContents();
       expect(prices.length).toBeGreaterThan(0);
       for (const price of prices) expect(Number(price.replace(/[^0-9.]/g, ""))).toBeLessThanOrEqual(budget);

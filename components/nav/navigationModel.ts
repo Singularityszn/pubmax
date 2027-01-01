@@ -71,7 +71,7 @@ export function primaryNavLabel(item: { key: string; label: string }, socialLabe
 const MOMENT_NAV_ACTION = {
   key: "moment",
   href: "/moment",
-  label: "Moment",
+  label: "Save a photo",
 } as const;
 
 export type MomentReturnTarget = Route;

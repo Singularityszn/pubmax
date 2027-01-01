@@ -192,7 +192,7 @@ export default async function Image({
                     marginTop: 12,
                   }}
                 >
-                  the cheapest tracked pint
+                  the cheapest pint
                 </div>
                 <div style={{ display: "flex", fontSize: 20, lineHeight: 1.25, color: OG.inkSoft, marginTop: 12 }}>
                   {extremeDescription(stats.minEvidence)}

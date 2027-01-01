@@ -178,7 +178,7 @@ vi.mock("@/lib/authedFetch", async (importOriginal) => ({
       state.queue = state.queue.filter((request) => request.requestId !== requestId);
       if (state.decisionFails) {
         return Response.json(
-          { error: "Social Crew changed before this request." },
+          { error: "This crawl changed. Check it and try again." },
           { status: 409 },
         );
       }
@@ -263,7 +263,7 @@ beforeEach(() => {
         return Response.json({
           visibility: "member", live: true, sharing: state.sharing && String(input).includes("60000000-0000-4000-8000-000000000001"),
           endsAt: new Date(Date.now() + 60_000).toISOString(),
-          people: init?.method === "DELETE" ? [] : [{ memberId: "mate", name: "Private mate", latitude: 51.5, longitude: -0.13, accuracyM: 10, updatedAt: new Date().toISOString() }],
+          people: init?.method === "DELETE" ? [] : [{ memberId: "mate", name: "Private friend", latitude: 51.5, longitude: -0.13, accuracyM: 10, updatedAt: new Date().toISOString() }],
         });
       }
       if (String(input).endsWith("/attendance")) {
@@ -309,11 +309,11 @@ it("keeps the active Crew Stop when another Crew member panel loads", async () =
   Object.defineProperty(navigator, "geolocation", { configurable: true, value: geolocation });
   const buttons = (text: string) => Array.from(container.querySelectorAll("button")).filter((node) => node.textContent === text);
   await act(async () => root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null })));
-  await act(async () => buttons("Share my location tonight")[0]!.click());
+  await act(async () => buttons("Share my location")[0]!.click());
   await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
   expect(buttons("Stop sharing")).toHaveLength(1);
   await act(async () => root.render(createElement(CrewDetailClient, { crewId: OTHER_CREW_ID, invitationId: null })));
-  expect(buttons("Share my location tonight")).toHaveLength(1);
+  expect(buttons("Share my location")).toHaveLength(1);
   expect(buttons("Stop sharing")).toHaveLength(1);
   await act(async () => buttons("Stop sharing")[0]!.click());
   expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "DELETE").map(([url]) => String(url)))
@@ -332,14 +332,14 @@ it.each([403, 404, "preview"] as const)("keeps account Stop after the Crew refre
   Object.defineProperty(navigator, "geolocation", { configurable: true, value: geolocation });
   await act(async () => root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null })));
   const button = (text: string) => Array.from(container.querySelectorAll("button")).find((node) => node.textContent === text);
-  await act(async () => button("Share my location tonight")!.click());
+  await act(async () => button("Share my location")!.click());
   await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
   expect(state.sharing).toBe(true);
   expect(geolocation.watchPosition).toHaveBeenCalledTimes(1);
-  expect(container.textContent).toContain("Private mate");
+  expect(container.textContent).toContain("Private friend");
   state.crewReadResult = result;
   await act(async () => window.dispatchEvent(new Event("focus")));
-  expect(container.textContent).not.toContain("Private mate");
+  expect(container.textContent).not.toContain("Private friend");
   expect(container.textContent).not.toContain("@alice");
   expect(button("Stop sharing")).toBeDefined();
   await act(async () => button("Stop sharing")!.click());
@@ -357,20 +357,20 @@ it.each([403, 404, "preview"] as const)("restores account Stop after navigation 
   Object.defineProperty(navigator, "geolocation", { configurable: true, value: geolocation });
   const button = (text: string) => Array.from(container.querySelectorAll("button")).find((node) => node.textContent === text);
   await act(async () => root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null })));
-  await act(async () => button("Share my location tonight")!.click());
+  await act(async () => button("Share my location")!.click());
   await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
   expect(state.sharing).toBe(true);
   await act(async () => root.render(null));
   state.crewReadResult = result;
   await act(async () => root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null })));
-  expect(container.textContent).not.toContain("Private mate");
+  expect(container.textContent).not.toContain("Private friend");
   expect(button("Stop sharing")).toBeDefined();
   await act(async () => root.render(null));
   vi.mocked(fetch).mockResolvedValueOnce(Response.json({}, { status: 503 }));
   await stopLiveLocationShare({ planId: "60000000-0000-4000-8000-000000000001", via: "crew" });
   expect(liveShareSnapshot("60000000-0000-4000-8000-000000000001").status).toBe("failed");
   await act(async () => root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null })));
-  expect(container.textContent).not.toContain("Private mate");
+  expect(container.textContent).not.toContain("Private friend");
   expect(button("Stop sharing")).toBeDefined();
   await act(async () => button("Stop sharing")!.click());
   expect(state.sharing).toBe(false);
@@ -500,8 +500,8 @@ describe("host join-request queue", () => {
 
     expect(state.decisions).toEqual([JSON.stringify({ decision: "accept" })]);
     expect(container.querySelector('a[href="/u/bob"]')).toBeNull();
-    expect(container.textContent).toContain("@bob joined the crew.");
-    expect(container.textContent).toContain("No one has asked to join.");
+    expect(container.textContent).toContain("@bob joined.");
+    expect(container.textContent).toContain("No requests yet.");
     expect(document.activeElement?.id).toBe("crew-join-requests-title");
   });
 
@@ -567,7 +567,7 @@ describe("host join-request queue", () => {
     expect(accept).not.toBeNull();
     await act(async () => accept!.click());
     await settle();
-    expect(container.textContent).toContain("@bob joined the crew.");
+    expect(container.textContent).toContain("@bob joined.");
 
     state.provider = "signed-out";
     state.accountRevision = 2;
@@ -593,8 +593,8 @@ describe("host join-request queue", () => {
     await act(async () => accept!.click());
     await settle();
 
-    expect(container.textContent).toContain("Could not load this crew.");
-    expect(container.textContent).not.toContain("@bob joined the crew.");
+    expect(container.textContent).toContain("Couldn't load this group.");
+    expect(container.textContent).not.toContain("@bob joined.");
   });
 
   it("does not restore the previous host queue before a new identity refresh", async () => {
@@ -696,7 +696,7 @@ describe("host join-request queue", () => {
     await settle();
 
     expect(container.querySelector('a[href="/u/bob"]')).toBeNull();
-    expect(container.textContent).toContain("Social Crew changed before this request.");
+    expect(container.textContent).toContain("This crawl changed. Check it and try again.");
     expect(document.activeElement?.id).toBe("crew-join-requests-title");
   });
 
@@ -707,7 +707,7 @@ describe("host join-request queue", () => {
     });
     await settle();
 
-    expect(container.textContent).not.toContain("Could not load join requests.");
+    expect(container.textContent).not.toContain("Couldn't load requests.");
     expect(container.textContent).not.toContain("Requests to join");
     expect(container.querySelector('a[href="/u/bob"]')).toBeNull();
     expect(state.crewReadCount).toBe(2);

@@ -190,13 +190,6 @@ html[data-theme="dark"] .ledgerMapLink {
   color: var(--ink-soft);
 }
 
-/* ── Lane wayfinding — one quiet line explaining Public vs Legacy ─────────── */
-.ledgerLaneNote {
-  margin: 0 0 28px;
-  font-size: var(--text-base);
-  font-style: italic;
-  color: var(--ink-soft);
-}
 
 /* ── The Family Table (issue #27) ────────────────────────────────────────── */
 /* Deliberately warmer than the logbook above it: a cream/brass-tinted panel,

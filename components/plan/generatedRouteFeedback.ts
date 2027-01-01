@@ -56,7 +56,7 @@ export function generatedRouteFeedback(input: {
       )
     : null;
   const routeStatus = anchorOnly
-    ? `We kept ${suggested[0]!.venueName}. We could not build the ${normalizePlanStopCount(reconciled?.stopCount)}-stop route you asked for. Change the details or add pubs.`
+    ? `Couldn't build ${normalizePlanStopCount(reconciled?.stopCount)} stops from ${suggested[0]!.venueName}. Change the details or add pubs.`
     : superseded ? ROUTE_NEEDS_REFRESH_STATUS
     : refreshed ? "Route refreshed." : "Route ready.";
   const conciergeNote = anchorOnly

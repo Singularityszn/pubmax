@@ -74,7 +74,7 @@ export async function GET(request: Request): Promise<Response> {
 
   const ipKey = hashIp(clientIp(request));
   if (await isLimited(`admin-avatars:${ipKey}`, `admin-avatars:${ipKey}`)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const query = new URL(request.url).searchParams;
@@ -94,7 +94,7 @@ export async function GET(request: Request): Promise<Response> {
       { status: 200 },
     );
   } catch {
-    return publicApiError("Image moderation is unavailable right now.", "UNAVAILABLE", 503, {
+    return publicApiError("Photos aren't working right now. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -104,7 +104,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!isModerator(request)) return forbidden();
   const ipKey = hashIp(clientIp(request));
   if (await isLimited(`admin-avatars:${ipKey}`, `admin-avatars:${ipKey}`)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try {
@@ -131,7 +131,7 @@ export async function POST(request: Request): Promise<Response> {
     const coverId = readString(body.coverId);
     const staffRoleId = moderatorStaffRoleId(request);
     if (action === "hide" && slot === "cover" && isSupabaseConfigured() && !staffRoleId) {
-      return publicApiError("Image moderation is unavailable right now.", "UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("Photos aren't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
     }
     if (action === "hide") {
       const profile = await profileStore().getByHandle(handle);
@@ -157,7 +157,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!ok) return publicApiError("Profile image not found.", "NOT_FOUND", 404);
     return jsonNoStore({ ok: true }, { status: 200 });
   } catch {
-    return publicApiError("Image moderation is unavailable right now.", "UNAVAILABLE", 503, {
+    return publicApiError("Photos aren't working right now. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
     });
   }

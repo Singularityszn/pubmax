@@ -291,7 +291,7 @@ function getHomeEndingSelection(
       ...(!leaveByIso
         ? {
             warnings: [
-              "Live leave-by evidence was unavailable when this ending was confirmed.",
+              "Live train times weren't available when you confirmed this.",
             ],
           }
         : {}),
@@ -367,15 +367,15 @@ function endingOptionsForSignals({
         lateFoodCount === null
           ? "Late food near your last stop."
           : lateFoodCount > 0
-          ? `${lateFoodCount} reviewed nearby option${lateFoodCount === 1 ? "" : "s"}. Check tonight's hours.`
-          : "No late food worth flagging here yet.",
-      actionLabel: "See the food",
+          ? `${lateFoodCount} place${lateFoodCount === 1 ? "" : "s"} nearby. Check opening hours.`
+          : "No late food near here.",
+      actionLabel: "See food",
     },
     {
       id: "get_home",
       title: "Get home",
       description: getHomeEndingDescription(stationName, leaveByIso),
-      actionLabel: "Check the way home",
+      actionLabel: "Get home",
       recommended: true,
     },
     {
@@ -383,9 +383,9 @@ function endingOptionsForSignals({
       title: "Keep going",
       description:
         extensionCount > 0
-          ? `${extensionCount} nearby spot${extensionCount === 1 ? "" : "s"} for one more. Hours not checked.`
-          : "Nowhere close enough for one more yet.",
-      actionLabel: "See what's near",
+          ? `${extensionCount} pub${extensionCount === 1 ? "" : "s"} nearby. Hours not checked.`
+          : "No pubs close enough.",
+      actionLabel: "See pubs",
     },
   ];
 }
@@ -802,12 +802,12 @@ function NightModeSheet({
         }
         const expectedRouteRevision = routeRevisionFromPlan(plan);
         if (!memberToken) {
-          setEndingError("Join this plan before saving its ending.");
+          setEndingError("Join this plan first.");
           return;
         }
         if (expectedRouteRevision === null) {
           setEndingError(
-            "We could not read the current version of this route, so nothing was saved. Refresh the plan and try again.",
+            "Couldn't load this route, so nothing was saved. Refresh and try again.",
           );
           return;
         }
@@ -829,8 +829,8 @@ function NightModeSheet({
         if (!response.ok) {
           throw new Error(
             response.status === 409 || response.status === 412
-              ? "This route changed before we saved the ending. Refresh the plan and try again."
-              : errorMessageFrom(body, "Could not save that ending."),
+              ? "The route changed. Refresh and try again."
+              : errorMessageFrom(body, "Couldn't save. Try again."),
           );
         }
         let canonical = canonicalPlanFromCompleteBody(body);
@@ -847,7 +847,7 @@ function NightModeSheet({
           (!canonical.ending && canonical.plan.status !== "completed")
         ) {
           throw new Error(
-            "We could not confirm the saved ending.",
+            "Couldn't confirm it saved. Refresh to check.",
           );
         }
         setPlan(canonical);
@@ -897,8 +897,8 @@ function NightModeSheet({
       } catch (caught) {
         setEndingError(
           caught instanceof Error
-            ? `${caught.message} Nothing was completed in this view.`
-            : "Could not save that ending. Nothing was completed in this view.",
+            ? `${caught.message} Nothing changed.`
+            : "Couldn't save. Nothing changed.",
         );
       } finally {
         endingSavingRef.current = false;
@@ -922,7 +922,7 @@ function NightModeSheet({
       }
       if (!memberToken) {
         setRecapMessage(
-          "Open the Plan in this browser before saving. Your recap remains private on this device.",
+          "Open the plan in this browser first. Your recap stays private on this device.",
         );
         return;
       }
@@ -942,20 +942,20 @@ function NightModeSheet({
       if (!response.ok || !body.memory) {
         throw new Error(
           response.status === 401
-            ? "Sign in to move this local recap into your private Memories."
-            : errorMessageFrom(body, "Could not save this private Memory."),
+            ? "Sign in to save your recap."
+            : errorMessageFrom(body, "Couldn't save your recap. Try again."),
         );
       }
       resolvePendingPlanRecap(recap, "saved", write);
       setRecap(readPendingPlanRecap(id));
       setRecapOpen(false);
-      setRecapMessage("Private Memory saved. Nothing was published.");
+      setRecapMessage("Saved. Only you can see it.");
       trackEvent("night_memory_created", { source: "completed_plan" });
     } catch (caught) {
       setRecapMessage(
         caught instanceof Error
           ? caught.message
-          : "Could not save this private Memory. Your local recap is safe.",
+          : "Couldn't save. Your recap is still on this device.",
       );
     } finally {
       recapSavingRef.current = false;
@@ -1061,8 +1061,7 @@ function NightModeSheet({
           <div className="nightCard__recapInvite">
             <PalCheer moment="night-finished" stops={stops.length} />
             <p className="nightCard__recapLede">
-              That&rsquo;s the night. Keep it as a private Memory. The
-              route and any words you add, nothing posted.
+              Save the route and your notes. Only you can see them.
             </p>
             <div className="nightCard__recapActions">
               <button
@@ -1082,7 +1081,7 @@ function NightModeSheet({
                 aria-expanded={recapOpen}
               >
                 <BookOpen size={16} aria-hidden="true" />{" "}
-                {recapOpen ? "Hide recap" : "Review private recap"}
+                {recapOpen ? "Hide recap" : "Review recap"}
               </button>
               <button
                 type="button"
@@ -1109,7 +1108,7 @@ function NightModeSheet({
           </div>
         ) : recapSeeding ? (
           <p className="nightCard__endingStatus" role="status">
-            Pulling your private recap together…
+            Loading your recap…
           </p>
         ) : (
           <Link className="nightCard__endingLink" href={`/plan/${id}/recap`}>
@@ -1143,14 +1142,13 @@ function NightModeSheet({
         <RouteEndingCard
           className="nightCard__endingChoices"
           title="Last stop. What next?"
-          description="Choose an ending to review. PUBMAXX changes nothing until you confirm."
           options={endingOptions}
           recommendedId={recommendedEnding}
           onChoose={chooseEnding}
         />
         {endingSaving ? (
           <p className="nightCard__endingStatus" role="status">
-            Saving the ending…
+            Saving…
           </p>
         ) : null}
         {endingError ? (
@@ -1274,20 +1272,20 @@ function NightModeSheet({
             className="nightCard__logBtn"
           >
             <PlusCircle size={16} aria-hidden="true" />
-            Log this pint
+            Log a price
           </Link>}
         </div>
       ) : routeFetchSettled ? (
         <div className="nightCard__routeEmpty" role="status">
           <EmptyState
-            title="Tonight's route isn't open here yet."
+            title="Couldn't load tonight's route."
             action={
               <Link prefetch={false} href={`/plan/${encodeURIComponent(id)}`}>
                 View full plan
               </Link>
             }
           >
-            Open the full plan to pick up where you left off.
+            Open the full plan to carry on.
           </EmptyState>
         </div>
       ) : (
@@ -1381,7 +1379,7 @@ function LateFoodStatus({ lateFood, press }: { lateFood: LateFoodRead; press: Re
     <div className="nightCard__foodStatus" role="status">
       {terminals?.length
         ? <><strong>Late food nearby</strong><span className="sr-only">: {terminals.length === 1 ? "1 place" : `${terminals.length} places`}</span></>
-        : terminals ? <p className="nightCard__endingHint">No late food worth pointing you to round here yet.</p>
+        : terminals ? <p className="nightCard__endingHint">No late food near here.</p>
         : failed ? <ReadUnavailable subject="late food" onRetry={(event) => press(event, retry)} />
         : <p className="nightCard__endingHint">Checking late food…</p>}
     </div>
@@ -1412,7 +1410,7 @@ function FoodEndingPicker({
   useLoopMoment("late_food_viewed", resultBand ? `${lastStopVenueId}:${resultBand}` : null, resultBand && { resultBand });
   const now = useLiveClock(CLOSING_CHECK_MS);
   return (
-    <div ref={targetRef} tabIndex={-1} className="nightCard__foodPicker" role="group" aria-label="Choose a food ending">
+    <div ref={targetRef} tabIndex={-1} className="nightCard__foodPicker" role="group" aria-label="Choose a place to eat">
       <LateFoodStatus lateFood={lateFood} press={press} />
       {terminals?.length ? (
         <ul className="nightCard__foodList">
@@ -1427,13 +1425,13 @@ function FoodEndingPicker({
                   onClick={() => { if (!closed) onChoose(terminal); }}
                   disabled={saving}
                   aria-disabled={closed || undefined}
-                  aria-label={`Confirm food ending with ${terminal.name}${closed ? ". Closed now" : ""}`}
+                  aria-label={`Eat at ${terminal.name}${closed ? ". Closed now" : ""}`}
                 >
-                  <span>Confirm food ending with {terminal.name}</span>
+                  <span>Eat at {terminal.name}</span>
                   <small>
                     {terminal.walkingDetour.minutes === null
-                      ? "distance pending"
-                      : `${terminal.walkingDetour.minutes} min direct-distance estimate`}{" "}
+                      ? "distance not known"
+                      : `${terminal.walkingDetour.minutes} min walk (straight-line estimate)`}{" "}
                     · {terminal.anchor.label} {formatGbp(terminal.anchor.price)}
                   </small>
                 </button>
@@ -1447,15 +1445,14 @@ function FoodEndingPicker({
       {/* Always here with the list. If it came when a place closes, it would push the link below it down. */}
       {terminals?.length ? (
         <button type="button" className="nightCard__quietButton" onClick={(event) => press(event, retry)} disabled={saving}>
-          Check late food again
+          Check again
         </button>
       ) : null}
       <Link<string> className="nightCard__endingLink" href={mapHref}>
-        See late food near the last stop
+        See late food on the map
       </Link>
       <p className="nightCard__endingFineprint">
-        Opens the map on food places near your last pub.{" "}
-        {terminals?.length ? "Check tonight's hours before you leave." : "Hours are not checked on that view."}
+        Check opening hours before you go.
       </p>
     </div>
   );
@@ -1494,7 +1491,7 @@ function GetHomeEndingConfirmation({
       : null;
 
   return (
-    <div className="nightCard__foodPicker" aria-label="Confirm Get home ending">
+    <div className="nightCard__foodPicker" aria-label="Getting home">
       <strong>Getting home</strong>
       <p>{getHomeEndingDescription(stationName, leaveByIso)}</p>
       {handoffVenue ? (
@@ -1506,7 +1503,7 @@ function GetHomeEndingConfirmation({
         disabled={saving}
         onClick={onConfirm}
       >
-        Confirm Get home ending
+        Head home
       </button>
       <a
         className="nightCard__endingLink"
@@ -1514,7 +1511,7 @@ function GetHomeEndingConfirmation({
         target="_blank"
         rel="noreferrer"
       >
-        Open TfL journey planner
+        Plan on TfL
       </a>
     </div>
   );
@@ -1534,7 +1531,7 @@ function KeepGoingPicker({
   if (extensions.length === 0) {
     return (
       <p className="nightCard__endingHint">
-        Nothing close enough to add without dragging the night out.
+        No pubs close enough.
       </p>
     );
   }
@@ -1542,9 +1539,9 @@ function KeepGoingPicker({
   return (
     <div
       className="nightCard__foodPicker"
-      aria-label="Choose a Keep going extension"
+      aria-label="Choose the next pub"
     >
-      <strong>One more nearby</strong>
+      <strong>Pubs nearby</strong>
       <ul>
         {extensions.map((extension) => (
           <li key={extension.id}>
@@ -1553,13 +1550,13 @@ function KeepGoingPicker({
               className="nightCard__endingLink"
               disabled={saving}
               onClick={() => onChoose(extension)}
-              aria-label={`Confirm Keep going to ${extension.name}`}
+              aria-label={`Go to ${extension.name}`}
             >
-              <span>Confirm Keep going to {extension.name}</span>
+              <span>Go to {extension.name}</span>
               <small>
                 {keepGoingDistanceDescription(extension.distanceKm)} ·{" "}
                 {!usesPintPrices
-                  ? "selected drink price unavailable"
+                  ? "no price for your drink"
                   : extension.cheapestPrice === null
                   ? "no price yet"
                   : `about ${formatGbp(extension.cheapestPrice)} a pint`}{" "}
@@ -1601,14 +1598,13 @@ function PlanRecapEditor({
       }}
     >
       <div>
-        <strong>Private recap preview</strong>
+        <strong>Your recap</strong>
         <p>
-          Only the route and words you approve are saved. Nothing is posted as a
-          Story.
+          Only you can see this. Nothing is posted.
         </p>
       </div>
       <label>
-        <span>Name this Memory</span>
+        <span>Name</span>
         <input
           value={recap.title}
           maxLength={120}
@@ -1628,8 +1624,8 @@ function PlanRecapEditor({
               maxLength={500}
               rows={2}
               readOnly={saving}
-              placeholder="Add an optional private caption"
-              aria-label={`Private caption for ${stop.venueName}`}
+              placeholder="Add a note (optional)"
+              aria-label={`Note for ${stop.venueName}`}
               onChange={(event) =>
                 updateStopCaption(stop.position, event.target.value)
               }
@@ -1642,7 +1638,7 @@ function PlanRecapEditor({
         className="nightCard__endingLink"
         disabled={saving || !recap.title.trim()}
       >
-        {saving ? "Saving privately…" : "Save private Memory"}
+        {saving ? "Saving…" : "Save"}
       </button>
     </form>
   );
@@ -1674,11 +1670,10 @@ function NightEndingResult({
         <strong>{chosenFood ? chosenFood.label : "Food nearby"}</strong>
         {chosenFood?.warnings?.map((hours) => <p key={hours}>{hours}</p>)}
         <Link<string> className="nightCard__endingLink" href={mapHref}>
-          See late food near the last stop
+          See late food on the map
         </Link>
         <p className="nightCard__endingFineprint">
-          Opens the map on food places near your last pub. Kitchens can shut
-          early. Check tonight&apos;s hours before you leave the last pub.
+          Kitchens can close early. Check opening hours before you go.
         </p>
       </div>
     );
@@ -1687,12 +1682,11 @@ function NightEndingResult({
   if (ending === "keep_going") {
     return (
       <div className="nightCard__endingResult" data-ending="keep_going">
-        <strong>Keep it sensible</strong>
+        <strong>Next pub</strong>
         <p>
           {keepGoingExtension
-            ? `${keepGoingExtension.name} is your next stop from ${currentStop.venueName}.`
-            : `Open the map around ${currentStop.venueName} and pick somewhere close.`}{" "}
-          We won&apos;t push you to drink more. This is just what&apos;s nearby.
+            ? `${keepGoingExtension.name} is your next stop.`
+            : `Pick a pub near ${currentStop.venueName}.`}
         </p>
         <Link<string>
           className="nightCard__endingLink"
@@ -1708,11 +1702,11 @@ function NightEndingResult({
 
   return (
     <div className="nightCard__endingResult" data-ending="get_home">
-      <strong>Get home safe</strong>
+      <strong>Get home</strong>
       <p>
         {leaveByIso
-          ? "Use the leave-by time above and start moving now."
-          : "Check TfL or your preferred route home before leaving the group."}
+          ? "Leave by the time above."
+          : "Check TfL before you go."}
         {stationName ? ` Nearest station: ${stationName}.` : ""}
       </p>
       <NightCalmLine area={nightArea} />
@@ -1736,7 +1730,7 @@ function NightStopSignal({ signal }: { signal: PlanGetInStopDTO | null }) {
 }
 
 function TrainFallback() {
-  return <div className="nightCard__train">Check TfL before you head out.</div>;
+  return <div className="nightCard__train">Check TfL before you go.</div>;
 }
 
 function LastTrainLine({
@@ -1776,7 +1770,7 @@ function LastTrainLine({
             Leave by <strong>{clock}</strong>{named ? ` for ${leaveByTarget(named)}` : ""} · {minsLeft}m left
           </>
         ) : (
-          <>{current.finalLeaveByIso ? "Last train window" : "Leave-by time"} has passed. Check TfL</>
+          <>{current.finalLeaveByIso ? "The last train time" : "Leave-by time"} has passed. Check TfL</>
         )}
         {stationName ? (
           <span className="nightCard__station"> · {stationName}</span>

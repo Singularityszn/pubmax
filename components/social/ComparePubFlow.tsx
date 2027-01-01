@@ -74,17 +74,17 @@ function saveAnswerFrom(saved: { response: Response; body: unknown } | { thrown:
     const cause = saved.thrown;
     // A session still waking never sent the save.
     if ((cause as { code?: unknown } | null)?.code === "AUTH_SESSION_WAKING") {
-      return { kind: "rejected", message: cause instanceof Error ? cause.message : "That ranking did not save. Try again." };
+      return { kind: "rejected", message: cause instanceof Error ? cause.message : "Couldn't save that ranking. Try again." };
     }
     // An unreadable answer still has its status.
     const unread = cause instanceof AuthActionJsonParseError ? socialPubRankingSaveAnswer(cause.status, null) : "unknown";
-    return unread === "rejected" ? { kind: "rejected", message: "That ranking did not save. Try again." } : { kind: unread };
+    return unread === "rejected" ? { kind: "rejected", message: "Couldn't save that ranking. Try again." } : { kind: unread };
   }
   const { response, body } = saved;
   const entries = response.ok ? socialPubRankingPayload(body) : null;
   if (entries) return { kind: "saved", entries };
   const outcome = socialPubRankingSaveAnswer(response.status, body);
-  return outcome === "rejected" ? { kind: "rejected", message: errorMessageFrom(body, "That ranking did not save. Try again.") } : { kind: outcome };
+  return outcome === "rejected" ? { kind: "rejected", message: errorMessageFrom(body, "Couldn't save that ranking. Try again.") } : { kind: outcome };
 }
 
 function formatScore(score: number): string {
@@ -317,7 +317,7 @@ export default function ComparePubFlow({
 
         {view.step === "compare" && opponent ? (
           <>
-            <h2 id="compare-pub-title" ref={headingRef} tabIndex={-1}>Which did you prefer?</h2>
+            <h2 id="compare-pub-title" ref={headingRef} tabIndex={-1}>Which do you prefer?</h2>
             <p className="comparePub__progress" aria-live="polite">
               Question {view.asked + 1}, about {remaining} to go
             </p>
@@ -332,25 +332,25 @@ export default function ComparePubFlow({
                 <strong>{opponent.venueName ?? "A pub you ranked"}</strong>
               </button>
             </div>
-            <button type="button" className="comparePub__tie" onClick={() => answer("tie")}>Too close to call</button>
+            <button type="button" className="comparePub__tie" onClick={() => answer("tie")}>About the same</button>
           </>
         ) : null}
 
         {view.step === "saving" || view.step === "checking" ? (
           <p id="compare-pub-title" className="comparePub__progress" role="status">
-            {view.step === "saving" ? "Saving your ranking…" : "Checking your list…"}
+            {view.step === "saving" ? "Saving…" : "Loading…"}
           </p>
         ) : null}
 
         {view.step === "unconfirmed" ? (
           <>
             <h2 id="compare-pub-title" ref={headingRef} tabIndex={-1}>
-              {view.unsettled.kind === "lost" ? "We lost the answer" : "Your list changed"}
+              {view.unsettled.kind === "lost" ? "Couldn't check that" : "Your list changed"}
             </h2>
             <p className="comparePub__notice">
               {view.unsettled.kind === "lost"
-                ? `${view.venue.name} may have saved. Check your list before you rank anything else.`
-                : "It changed in another tab, and the new list did not load. Check again before the next question."}
+                ? `${view.venue.name} may have saved. Check your list first.`
+                : "It changed in another tab, and we couldn't load the new one."}
             </p>
             <div className="comparePub__actions">
               <button type="button" onClick={close}>Close</button>

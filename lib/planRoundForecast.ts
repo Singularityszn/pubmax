@@ -165,5 +165,5 @@ export function stopRoundTotalLine(round: StopRound): string | null {
   if (round.drinkCount === 0 || round.listedCount === 0) return null;
   const total = `£${(round.listedTotalPence / 100).toFixed(2)}`;
   const noun = round.drinkCount === 1 ? "drink" : "drinks";
-  return `${total} for ${round.listedCount} of ${round.drinkCount} ${noun} listed`;
+  return `${total} for ${round.listedCount} of ${round.drinkCount} ${noun}`;
 }

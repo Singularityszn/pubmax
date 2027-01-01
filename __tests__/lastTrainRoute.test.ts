@@ -335,7 +335,7 @@ describe("GET /api/last-train when trains are not running", () => {
     const res = await ask();
     const body = await res.json();
     expect(body).toMatchObject({ station: { id: "940GZZLUOXC" }, trains: [], departures: [], staticFallback: true });
-    expect(body.error).toMatch(/Couldn't reach TfL/);
+    expect(body.error).toMatch(/Couldn't get train times/);
     expect(body.decision?.leaveByIso ?? null).toBeNull();
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
@@ -515,7 +515,7 @@ describe("GET /api/last-train", () => {
 
     expect(responses.slice(0, 20).every((res) => res.status === 200)).toBe(true);
     expect(defined(responses[20]).status).toBe(429);
-    expect(await defined(responses[20]).json()).toEqual({ error: "Too many requests, slow down.", code: "RATE_LIMITED", retryable: true });
+    expect(await defined(responses[20]).json()).toEqual({ error: "Too many tries. Wait a minute.", code: "RATE_LIMITED", retryable: true });
   });
 
   it("does not spend the live-request budget on stable prefetches", async () => {
@@ -791,7 +791,7 @@ describe("GET /api/last-train", () => {
       expect(body.decision).toBeUndefined();
       expect(body.walkMinutes).toBeGreaterThan(0);
     } else {
-      expect(body.error).toMatch(/Couldn't reach TfL/);
+      expect(body.error).toMatch(/Couldn't get train times/);
       expect(body.staticFallback).toBe(true);
       expect(body.decision.decision).toBe("live_data_unavailable");
       expect(res.headers.get("cache-control")).toBe("no-store");

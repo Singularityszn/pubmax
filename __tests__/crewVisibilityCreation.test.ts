@@ -76,7 +76,7 @@ async function fillAndSubmitCrewForm() {
       root.render(createElement(CrewsPanel, { viewerHandle: "alice" }));
     });
     const startButton = Array.from(container.querySelectorAll("button")).find(
-      (button) => button.textContent === "Start a crew",
+      (button) => button.textContent === "Start a group",
     );
     await act(async () => startButton?.click());
 
@@ -102,7 +102,7 @@ async function fillAndSubmitCrewForm() {
     expect(openRadio).toBeTruthy();
     await act(async () => openRadio?.click());
     const submitButton = Array.from(container.querySelectorAll("button")).find(
-      (button) => button.textContent === "Start the crew",
+      (button) => button.textContent === "Start group",
     );
     await act(async () => submitButton?.click());
 }
@@ -131,7 +131,7 @@ describe("crew visibility creation", () => {
     });
 
     const startButton = Array.from(container.querySelectorAll("button")).find(
-      (button) => button.textContent === "Start a crew",
+      (button) => button.textContent === "Start a group",
     );
     expect(startButton).toBeTruthy();
 
@@ -188,15 +188,15 @@ describe("crew visibility creation", () => {
       "refused",
       () =>
         new Response(
-          JSON.stringify({ error: "Social Crew request is not valid.", code: "SOCIAL_CREW_INVALID" }),
+          JSON.stringify({ error: "Check the details and try again.", code: "SOCIAL_CREW_INVALID" }),
           { status: 422 },
         ),
-      "Social Crew request is not valid.",
+      "Check the details and try again.",
     ],
     [
       "accepted without naming a crew",
       () => new Response(JSON.stringify({ code: "created" }), { status: 201 }),
-      "Could not start the crew.",
+      "Couldn't start the group. Try again.",
     ],
   ])("retires the plan it made when the crew is %s", async (_, crewResponse, message) => {
     const fetchMock = stubPlanCleanup();

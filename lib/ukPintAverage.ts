@@ -36,10 +36,10 @@ export function ukPintAnswer(landings: readonly CityPintLanding[]): string[] {
   const pubs = uk.reduce((sum, place) => sum + place.pubs, 0);
   const average = uk.reduce((sum, place) => sum + place.average * place.pubs, 0) / pubs;
   return [
-    `Outside London, the cheapest listed pint in a pub averages ${formatPrice(average)}. That covers ${pubs.toLocaleString("en-GB")} pubs in ${uk.length} UK cities and towns.`,
+    `Outside London, the cheapest pint in a pub averages ${formatPrice(average)}. That covers ${pubs.toLocaleString("en-GB")} pubs in ${uk.length} UK cities and towns.`,
     `Of the places where at least ${RANKED_PLACE_PUBS} pubs list a price, ${cheapest.name} is the cheapest, averaging ${formatPrice(cheapest.average)}. ${dearest.name} is the dearest, averaging ${formatPrice(dearest.average)}.`,
     ...places.filter(({ currency }) => currency === "EUR").map(({ name, average: euros, pubs: count }) =>
-      `In ${name}, the cheapest listed pint in a pub averages ${formatPrice(euros, "EUR")}, across ${count} pubs.`),
+      `In ${name}, the cheapest pint in a pub averages ${formatPrice(euros, "EUR")}, across ${count} pubs.`),
   ];
 }
 

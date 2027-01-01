@@ -146,7 +146,7 @@ export default function PlanRoundForecast({
       });
       if (!response.ok) {
         discardBody(response);
-        setError("Could not save your usual. Try again.");
+        setError("Couldn't save your usual. Try again.");
         return;
       }
       const body = (await response.json().catch(() => null)) as PlanState | null;
@@ -154,7 +154,7 @@ export default function PlanRoundForecast({
       rememberPick(planId, drink);
       if (body && Array.isArray(body.stops) && Array.isArray(body.crew)) onPlan(body);
     } catch {
-      setError("Could not save your usual. Try again.");
+      setError("Couldn't save your usual. Try again.");
     } finally {
       setPending(false);
     }

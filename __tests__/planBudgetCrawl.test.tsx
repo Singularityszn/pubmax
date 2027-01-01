@@ -57,7 +57,7 @@ function constraints(budgetLimitPence: number | null): GroundedPlanRouteConstrai
   };
 }
 
-describe("the generator chooses stops whose listed pints fit", () => {
+describe("the generator chooses stops whose pints fit", () => {
   const pool = [
     candidate("dear-1", 100, 700),
     candidate("dear-2", 99, 720),
@@ -68,7 +68,7 @@ describe("the generator chooses stops whose listed pints fit", () => {
     candidate("unpriced", 200, null),
   ];
 
-  it("fits: every stop carries a listed pint and the total is inside £20", () => {
+  it("fits: every stop carries a pint price and the total is inside £20", () => {
     const result = selectGroundedPlanRoute(pool, constraints(2000));
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -98,7 +98,7 @@ describe("the ledger total", () => {
       { ...stops[1]!, pintPriceEvidence: pintQuote("crown", 510, "2026-10-02") },
     ], 2000);
     expect(ledger).toMatchObject({ totalPence: 990, fits: true, allPintServingsKnown: false });
-    expect(ledger.summary).toBe("£9.90 in listed prices, inside your £20.00.");
+    expect(ledger.summary).toBe("£9.90 in prices, inside your £20.00.");
   });
 
   it("never sums an estimate or a missing figure into a total", () => {
@@ -107,7 +107,7 @@ describe("the ledger total", () => {
       2000,
     );
     expect(ledger).toMatchObject({ totalPence: null, fits: null });
-    expect(ledger.summary).toBe("No total yet: a stop has no listed pint price, so we cannot say it fits £20.00.");
+    expect(ledger.summary).toBe("No total yet. Some stops have no pint price.");
   });
 });
 

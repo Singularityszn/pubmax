@@ -3,14 +3,14 @@ export const PAL_MICROPHONE_PERMISSION_ERROR =
   "Microphone access is off. Type instead.";
 export const PAL_VOICE_START_TIMEOUT_MS = 20_000;
 export const PAL_VOICE_START_TIMEOUT_ERROR =
-  "Voice took too long to start. Ask in writing or try again.";
+  "Couldn't start voice. Type instead or try again.";
 /**
  * By default the SDK waits 3 s on Android before it opens the socket, so the
  * phone can switch its audio mode. This override removes that SDK delay.
  */
 export const PAL_VOICE_CONNECTION_DELAY = { default: 0, android: 0 } as const;
 export const PAL_VOICE_LINE_DROPPED_ERROR =
-  "The voice line dropped, so the Pal stopped hearing you. Start voice chat again or ask in writing.";
+  "Voice stopped. Start it again or type instead.";
 
 /**
  * Did the provider's line drop under a live call, rather than end on purpose?

@@ -66,7 +66,7 @@ it("shares a public round only on request and never forwards the visitor's URL o
     expect(share).toHaveBeenCalledOnce();
     const [payload] = share.mock.calls[0]!;
     expect(payload.url).toBe("https://pubmaxxing.com/borough/islington/drink/guinness#street-round");
-    expect(payload.text).toContain("I’d pick The White Swan.");
+    expect(payload.text).toContain("I'd pick The White Swan.");
     expect(payload.text).toContain("£16.84");
     expect(payload.text).toContain("£24.40");
     expect(payload.text).toContain("9 November 2026");
@@ -80,9 +80,9 @@ describe("comparison sign-in door", () => {
   it("asks about a fresh time without carrying the previous replies or exposing the order", async () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-01T18:00:00Z"));
     await render();
-    await click("Add a station deadline");
+    await click("Add a train to catch");
     await click("Ask if either pub works");
-    expect(container.textContent).not.toContain("Remove station deadline");
+    expect(container.textContent).not.toContain("Remove train time");
     expect(container.textContent).toContain("Neither pub");
     await click("1 only");
     await click("Copy meetup");
@@ -114,7 +114,7 @@ describe("comparison sign-in door", () => {
         time.dispatchEvent(new Event("input", { bubbles: true }));
       });
       expect(container.querySelector("textarea")).toBeNull();
-      expect(container.textContent).not.toContain("Load my conversations");
+      expect(container.textContent).not.toContain("Choose a chat");
     }
   });
 
@@ -122,7 +122,7 @@ describe("comparison sign-in door", () => {
     state.actor = { user: null, handle: null, accountRevision: 1, providerAuthState: "unresolved" };
     await render();
     expect(container.textContent).not.toContain("Sign in");
-    expect(container.textContent).not.toContain("Load my conversations");
+    expect(container.textContent).not.toContain("Choose a chat");
 
     state.actor = { user: null, handle: null, accountRevision: 1, providerAuthState: "signed-out" };
     await render();
@@ -132,7 +132,7 @@ describe("comparison sign-in door", () => {
   it("never invites a signed-in reader to sign in", async () => {
     await render();
     expect(container.textContent).not.toContain("Sign in");
-    expect(container.textContent).toContain("Load my conversations");
+    expect(container.textContent).toContain("Choose a chat");
   });
 });
 
@@ -140,19 +140,19 @@ describe("comparison private polls", () => {
   it("does not read conversations before the person asks", async () => {
     await render();
     expect(state.request).not.toHaveBeenCalled();
-    expect(container.textContent).toContain("Load my conversations");
+    expect(container.textContent).toContain("Choose a chat");
   });
 
   it("discards an old account's delayed conversation list", async () => {
     let finish: ((value: unknown) => void) | undefined;
     state.request.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
-    await render(); await click("Load my conversations");
+    await render(); await click("Choose a chat");
     const signal = state.request.mock.calls[0]?.[1].signal as AbortSignal;
     state.actor = { user: { id: "account-b" }, handle: "bob", accountRevision: 2 };
     await render();
     expect(signal.aborted).toBe(true);
     await act(async () => { finish?.({ response: { ok: true }, body: { status: "ready", conversations: [{ id: "old-private", kind: "group", title: "Alice private group" }] } }); });
     expect(container.textContent).not.toContain("Alice private group");
-    expect(container.textContent).toContain("Load my conversations");
+    expect(container.textContent).toContain("Choose a chat");
   });
 });

@@ -51,7 +51,7 @@ export async function notifyMessageRecipients(message: MessageDTO): Promise<void
     const data = { kind: "message", url: `/messages/${encodeURIComponent(message.conversationId)}` };
     await Promise.all([
       sendPushToTokens(web, {
-        title: "New message", body: "Open PubMaxxing to read it.", threadId,
+        title: "New message", body: "Open PUBMAXX to read it.", threadId,
         data: { ...data, recipientId, messageId: message.id, preview: prefs.preview ? "1" : "0" },
       }, ({ token }) => store.removeToken(recipientId, token)),
       sendPushToTokens(native, {

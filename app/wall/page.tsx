@@ -6,7 +6,7 @@ import "@/components/listing/listing.css";
 
 export const metadata: Metadata = {
   title: "Photos from drinkers",
-  description: "Pints, pub fronts and London views from drinkers on PUBMAXX.",
+  description: "Photos of drinks, pubs and London, posted on PUBMAXX.",
   alternates: { canonical: "/wall" },
 };
 

@@ -92,8 +92,8 @@ export function MessagesThreadEmptyCopy(): React.JSX.Element | null {
 function filteredInboxCopy(hasSearch: boolean, filter: InboxFilter, partial: boolean, failed: boolean) {
   if (hasSearch) return { title: "No matching chats.", line: "Try another name.", action: "Clear search" };
   if (filter === "groups") return { title: "No group chats.", line: null, action: "Start a group" };
-  const line = partial ? "Some unread counts couldn't be checked. Your conversations are in All."
-    : failed ? "Couldn't check for new messages. Your conversations are in All."
+  const line = partial ? "Some unread counts couldn't be checked. Your chats are in All."
+    : failed ? "Couldn't check for new messages. Your chats are in All."
       : null;
   return { title: "No unread chats.", line, action: "Show all chats" };
 }
@@ -200,13 +200,13 @@ export default function MessagesInboxClient({
             <Search size={16} aria-hidden="true" />
             <input
               type="search"
-              aria-label="Search conversations"
+              aria-label="Search chats"
               placeholder="Name or handle"
               value={searchQuery}
               onChange={(event) => setInboxSearch({ revision: accountRevision, query: event.target.value, filter })}
             />
           </label>
-          <div className="messagesInboxFilters" role="group" aria-label="Filter conversations">
+          <div className="messagesInboxFilters" role="group" aria-label="Filter chats">
             {INBOX_FILTERS.map((item) => (
               <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>
                 {item.label}
@@ -238,7 +238,7 @@ export default function MessagesInboxClient({
       ) : null}
 
       {viewerSession.signedOut && (needsSignIn || !user) ? (
-        <EmptyState title="Chat with friends." />
+        <EmptyState title="Chat with your friends" />
       ) : !accountDataReady ? (
         <InboxLoading />
       ) : viewerSession.unresolved ? (
@@ -246,13 +246,13 @@ export default function MessagesInboxClient({
       ) : handleNotOwned ? (
         <EmptyState
           title={`@${handle} isn\u2019t linked to your account.`}
-          action={<Link href="/u/you#your-details">Claim a handle</Link>}
+          action={<Link href="/u/you#your-details">Choose a handle</Link>}
         >
-          Messages open once your account claims this handle.
+          Choose a handle to use messages.
         </EmptyState>
       ) : failed && conversations.length === 0 ? (
         <div role="alert">
-          <EmptyState title="Couldn&rsquo;t load your conversations." action={retryButton} />
+          <EmptyState title="Couldn&rsquo;t load your chats." action={retryButton} />
         </div>
       ) : conversations.length === 0 ? mateRows.length > 0 ? null : (
         <div className="messagesInboxEmpty" role="status">

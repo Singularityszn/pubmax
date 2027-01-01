@@ -37,14 +37,14 @@ export default function VenueCorrectionModeration({ request }: { request: AdminR
         return;
       }
       if (!res.ok) {
-        setNotice(adminAlert("Could not load corrections."));
+        setNotice(adminAlert("Couldn't load corrections."));
         return;
       }
       const body = (await res.json().catch(() => ({}))) as { corrections?: ModeratorVenueCorrection[] };
       setRows(Array.isArray(body.corrections) ? body.corrections : []);
       setLoaded(true);
     } catch {
-      setNotice(adminAlert("Could not reach the server."));
+      setNotice(adminAlert("Couldn't reach the server."));
     } finally {
       setLoading(false);
     }
@@ -71,7 +71,7 @@ export default function VenueCorrectionModeration({ request }: { request: AdminR
       setRows((current) => current.filter((candidate) => candidate.id !== row.id));
       setNotice(adminStatus(`${row.venueName ?? row.venueId}: ${status}.`));
     } catch {
-      setNotice(adminAlert("Could not reach the server."));
+      setNotice(adminAlert("Couldn't reach the server."));
     } finally {
       setPendingIds(withoutRow(row.id));
     }

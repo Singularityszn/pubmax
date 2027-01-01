@@ -6,7 +6,7 @@ import type { PlanState } from "@/lib/plan";
 
 import InvitePassOn from "@/components/plan/InvitePassOn";
 import InviteReplyForm from "@/components/plan/InviteReplyForm";
-import InviteReplySummary, { InviteFace } from "@/components/plan/InviteReplySummary";
+import InviteReplySummary from "@/components/plan/InviteReplySummary";
 import KeepNightSheet from "@/components/plan/KeepNightSheet";
 import PlanEditModal from "@/components/plan/PlanEditModal";
 import { useInviteAccount, useInviteReplay, usePlanCapability } from "@/components/plan/usePlanInviteRsvpState";
@@ -262,10 +262,10 @@ function replyErrorLine(status: number, code: unknown, hostReply: boolean, isGue
   if (isGuest && status === 400) return "Add your first name.";
   if (status === 401) return "Sign in to reply.";
   if (code === "HANDLE_REQUIRED") return "Choose a handle to reply.";
-  if (status === 429) return "Too many replies. Try again in a minute.";
-  if (status === 404) return "This invite link isn't valid.";
+  if (status === 429) return "Too many tries. Wait a minute.";
+  if (status === 404) return "This invite link doesn't work.";
   if (status === 409) return hostReply ? "You're hosting this plan." : "This guest list is full.";
-  return "Couldn't send your reply.";
+  return "Couldn't send your reply. Try again.";
 }
 
 function hapticForReply(chosen: RsvpStatus): void {
@@ -444,7 +444,7 @@ export default function PlanInviteRsvp({
         });
         if (!res.ok) {
           discardBody(res);
-          setRemoveError("Couldn't remove that reply.");
+          setRemoveError("Couldn't remove that reply. Try again.");
           return;
         }
         setRsvp((current) => {
@@ -457,7 +457,7 @@ export default function PlanInviteRsvp({
           };
         });
       } catch {
-        setRemoveError("Couldn't remove that reply.");
+        setRemoveError("Couldn't remove that reply. Try again.");
       } finally {
         setRemovingId(null);
       }
@@ -498,12 +498,12 @@ export default function PlanInviteRsvp({
           setRsvpPlanRecovery(recoverOnPlan);
           discardBody(res);
           if (failure?.code === "PLAN_TIME_VOTE_OPEN" || failure?.code === "PLAN_TIME_CHANGED") {
-            setRsvpError("Your reply wasn’t saved. Check the meeting time above.");
+            setRsvpError("The time changed. Check it and reply again.");
             onTimeConflict?.();
             return;
           }
           const hostReply = submitted.capability?.role === "host" || failure?.code === "PLAN_HOST_CANNOT_RSVP";
-          setRsvpError(recoverOnPlan ? "Change your crew status on the plan." : replyErrorLine(res.status, failure?.code, hostReply, isGuest));
+          setRsvpError(recoverOnPlan ? "Change your reply on the plan." : replyErrorLine(res.status, failure?.code, hostReply, isGuest));
           return;
         }
         const data = (await res.json()) as {
@@ -517,7 +517,7 @@ export default function PlanInviteRsvp({
         if (!action.same()) return;
         if (isPlanInviteRsvpSummary(data.summary)) {
           if (!isGuest && !applyInviteRsvpCapability(planId, chosen, submitted.capability?.role ?? null, data)) {
-            setRsvpError("Couldn't send your reply.");
+            setRsvpError("Couldn't send your reply. Try again.");
             return;
           }
           hapticForReply(chosen);
@@ -547,11 +547,11 @@ export default function PlanInviteRsvp({
             );
           }
         } else {
-          setRsvpError("Couldn't send your reply.");
+          setRsvpError("Couldn't send your reply. Try again.");
         }
       } catch (error) {
         if (!action.same()) return;
-        setRsvpError(error instanceof AuthActionSessionError ? error.message : "Couldn't send your reply.");
+        setRsvpError(error instanceof AuthActionSessionError ? error.message : "Couldn't send your reply. Try again.");
       } finally {
         setSubmittingRsvp(false);
       }
@@ -589,7 +589,7 @@ export default function PlanInviteRsvp({
       const saved = markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, status, Date.now(), startTime);
       if (!saved && !sentReply && unsavedReply !== status) {
         setUnsavedReply(status);
-        setRsvpError("Your reply cannot be saved yet. After signing in, pick your reply again. Continue to sign in or choose a handle.");
+        setRsvpError("This browser can't save your reply while you sign in. You'll need to pick it again after.");
         return;
       }
     }
@@ -646,11 +646,19 @@ export default function PlanInviteRsvp({
             setGuestName((typed) => typed || answered.name || "");
             setChanging(true);
           }}>Change reply</button>
-        ) : hostHandle === GUEST_HOST_NAME ? null : (
-          <p className="invite__fact invite__host"><InviteFace order="host" /><span>{hostHandle} is hosting</span></p>
-        )}
+        ) : null}
         {children?.(Boolean(coming && actions))}
       </header>
+
+      <div className="inviteRsvp__rows">
+        {pubs}
+        <InviteReplySummary
+          host={answered || hostHandle === GUEST_HOST_NAME ? null : hostHandle}
+          rsvp={rsvp} isHost={isHost} removingId={removingId} removeGuest={removeGuest} retry={retryReplies} retrying={retryingReplies}
+        />
+      </div>
+
+      {removeError ? <p className="inviteRsvp__error" role="status">{removeError}</p> : null}
 
       {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} onSaved={onSaved} /> : null}
 
@@ -676,17 +684,10 @@ export default function PlanInviteRsvp({
 
       {rsvpError || missingReplayNotice ? (
         <p className="inviteRsvp__error" role="status">
-          {rsvpError ?? "Pick your reply again and send it."}
+          {rsvpError ?? "Pick your reply again."}
           {rsvpPlanRecovery ? <> <Link prefetch={false} href={`/plan/${planId}`}>Open the plan</Link></> : null}
         </p>
       ) : null}
-
-      <div className="inviteRsvp__rows">
-        {pubs}
-        <InviteReplySummary rsvp={rsvp} isHost={isHost} removingId={removingId} removeGuest={removeGuest} retry={retryReplies} retrying={retryingReplies} />
-      </div>
-
-      {removeError ? <p className="inviteRsvp__error" role="status">{removeError}</p> : null}
 
       {memberToken && role === "guest" && !rsvpPlanRecovery ? (
         <Link className="inviteRsvp__textButton" prefetch={false} href={`/plan/${planId}`}>Open the plan</Link>
@@ -694,11 +695,11 @@ export default function PlanInviteRsvp({
       {(coming && isGuest) || nextNight ? (
         <div className="invite__actions">
           {coming && isGuest ? (
-            <button type="button" className="inviteRsvp__textButton" onClick={openAccountDoor}>Create an account to vote on the plan</button>
+            <button type="button" className="inviteRsvp__textButton" onClick={openAccountDoor}>Create an account to vote</button>
           ) : null}
           {nextNight && nextPub ? (
             <Link<string> className="inviteRsvp__textButton" prefetch={false} href={nextNight}>
-              Plan another night at {nextPub.venueName}
+              Plan a night at {nextPub.venueName}
             </Link>
           ) : null}
         </div>

@@ -119,7 +119,7 @@ test("a voice session can end, restart, recover from transport loss, and start a
   sockets[1]!.close({ code: 1011, reason: "Disposable transport interruption" });
   await expect(start).toBeEnabled();
   await expect(end).toHaveCount(0);
-  await expect(page.locator(".palVoiceError")).toContainText("The voice line dropped");
+  await expect(page.locator(".palVoiceError")).toContainText("Voice stopped");
   await expect.poll(() => released).toEqual(["conv_recovery1", "conv_recovery2"]);
 
   await begin();

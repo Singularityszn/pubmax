@@ -167,7 +167,7 @@ function CityList({
       title={PLACES_TITLE}
       lede={
         preferredCity === "london"
-          ? `${PLACES_LEDE} The map and Near already open on London.`
+          ? `${PLACES_LEDE} The map opens on London.`
           : PLACES_LEDE
       }
       primary={
@@ -397,8 +397,8 @@ function CityPanel({
           <Kicker>Prices</Kicker>
           <h2 id="places-prices-title" className="placesSectionTitle">
             {row.pricesListed
-              ? "Listed pint prices"
-              : "Pint price coverage"}
+              ? "Pint prices"
+              : "Where we have prices"}
           </h2>
           <p className="placesSectionLine">{placesPricesLine(cityId)}</p>
         </section>

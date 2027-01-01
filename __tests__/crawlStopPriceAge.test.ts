@@ -120,7 +120,7 @@ describe("POST /api/crawls stop prices ask the price door's question", () => {
     expect(refused.status).toBe(401);
     expect(await refused.json()).toEqual({
       status: "sign_in_required",
-      error: "Sign in to contribute.",
+      error: "Sign in first.",
     });
     expect(storedCount()).toBe(0);
   });
@@ -147,7 +147,7 @@ describe("POST /api/crawls stop prices ask the price door's question", () => {
       const refused = await post(PRICED);
       expect(refused.status).toBe(503);
       expect(await refused.json()).toEqual({
-        error: "Contribution identity is unavailable right now.",
+        error: "Something went wrong. Try again.",
       });
       expect(storedCount()).toBe(0);
     } finally {

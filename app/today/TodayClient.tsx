@@ -103,7 +103,7 @@ type Props = {
 function WeatherCard({ weather }: { weather: WeatherBrief | null }) {
   if (!weather) return null;
   const title =
-    weather.verdictLine || (weather.stale ? "Last weather reading on file." : "The weather today.");
+    weather.verdictLine || (weather.stale ? "Earlier weather" : "Weather today");
   return (
     <section className="todayCard" aria-labelledby="today-weather-title" data-testid="today-weather">
       <h2 className="todayCardTitle" id="today-weather-title">
@@ -157,7 +157,7 @@ function FactCard({ fact }: { fact: PubOfTheDayCard | null }) {
       <p className="todayCardBody">{fact.reason}</p>
       <Link<string> className="todayButton" href={fact.mapHref} prefetch={false}>
         <MapPin size={16} aria-hidden="true" />
-        Open it on the map
+        Show on map
       </Link>
       <div className="todayCardFootRow">
         <span className="todayProvChip" data-provenance={fact.provenance}>
@@ -181,7 +181,7 @@ function FactCard({ fact }: { fact: PubOfTheDayCard | null }) {
 }
 
 /** The /today heading, from docs/design/LAUNCH_SCREENS.md. */
-const TODAY_HEADING = "What’s on across London today.";
+const TODAY_HEADING = "Today in London";
 
 /** What the morning brief turned out to be for this reader. */
 type BriefShape = { personalized: boolean; muted: boolean };
@@ -315,7 +315,7 @@ export default function TodayClient({
       <Screen
         as="div"
         className="todayScreen"
-        kicker="Today in London"
+        kicker="Today"
         title={TODAY_HEADING}
         titleId="today-title"
         lede={
@@ -339,14 +339,14 @@ export default function TodayClient({
       >
       {oldSnapshot ? (
         <p className="todayStale" role="status" data-testid="today-freshness-notice">
-          This page was prepared over an hour ago. Some details may be out of date.
+          This page is over an hour old. Some details may have changed.
         </p>
       ) : null}
       <div className="todayStack">
         <div className="todayBriefColumn">
           <WeatherCard weather={shownWeather} />
           {brief.weather && !shownWeather ? (
-            <p className="todayStale" role="status">No current weather reading. The prepared weather is too old to use.</p>
+            <p className="todayStale" role="status">No weather right now.</p>
           ) : null}
           <TodayTubeCard slot={shownGreeting.slot} initialDisruption={initialDisruption} />
           <TodayWorkSpots module={workSpotsModule} hoursFresh={workSpotHoursFresh} />
@@ -369,7 +369,7 @@ export default function TodayClient({
       {/* Two ways onward once the day is read: tonight's page, and a plan. */}
       <p className="todayFoot">
         <Link prefetch={false} href="/tonight" className="todayInkLink">
-          Tonight on Vibes
+          Vibes
           <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" />
         </Link>
         <Link prefetch={false} href="/plan" className="todayInkLink">

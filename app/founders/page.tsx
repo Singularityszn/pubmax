@@ -34,8 +34,8 @@ export const revalidate = 0;
 
 export const metadata = infoPageMetadata(
   "/founders",
-  "The first hundred",
-  "The first hundred people to claim a PUBMAXX handle, by number. No perks, nothing gated.",
+  "Founding members",
+  "The first hundred people to choose a PUBMAXX handle, by number.",
 );
 
 type Wall =
@@ -72,7 +72,7 @@ export default async function FoundersPage(): Promise<React.JSX.Element> {
         // The roll is the answer, so it comes straight after the lede and the
         // two ways onward follow it (honours board, captain 18 Oct 2026).
         actionsAfterContent
-        secondary={<Link prefetch={false} href="/social">Find your lot</Link>}
+        secondary={<Link prefetch={false} href="/social">Find friends</Link>}
       >
         {wall.status === "ready" && wall.members.length ? (
           <p className="foundersCount">

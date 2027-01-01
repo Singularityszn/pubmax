@@ -79,21 +79,21 @@ export default function PubCompare({ handle, zoneIndex }: { handle: string; zone
 
   if (own) {
     return (
-      <EmptyState pageHeading title="This one's you" action={<Link<string> prefetch={false} href={myListPath("been")}>Open my list</Link>}>
-        Open a mate&rsquo;s profile to put your pubs side by side.
+      <EmptyState pageHeading title="This is your profile" action={<Link<string> prefetch={false} href={myListPath("been")}>Open my list</Link>}>
+        Open a friend&rsquo;s profile to compare pubs.
       </EmptyState>
     );
   }
   if (overlap.status === "refused") {
     return (
       <EmptyState pageHeading title="Follow each other first" action={<Link<string> prefetch={false} href={profilePath(handle)}>Open the profile</Link>}>
-        You can compare pubs once you both follow each other.
+        You can compare pubs once you&rsquo;re friends.
       </EmptyState>
     );
   }
   if (overlap.status === "unavailable") return <ReadUnavailable subject="your shared pubs" onRetry={overlap.retry} />;
   const body = overlap.body;
-  if (!body) return <p role="status">Putting your lists side by side…</p>;
+  if (!body) return <p role="status">Loading…</p>;
   if (!body.been) {
     return (
       <EmptyState pageHeading title="These lists are too long to compare" action={<Link<string> prefetch={false} href={profilePath(handle)}>Open the profile</Link>} />
@@ -121,7 +121,7 @@ export default function PubCompare({ handle, zoneIndex }: { handle: string; zone
       {both.length ? (
         <section aria-labelledby="pub-compare-both">
           <h2 id="pub-compare-both">You&rsquo;ve both been</h2>
-          {numbered ? <p className="pubCompareNote">Numbers are your own list.</p> : null}
+          {numbered ? <p className="pubCompareNote">Numbers show your ranking.</p> : null}
           <RowList label="Pubs you've both been to">
             {both.map((venue) => (
               <PubRow key={venue.venueId} venueId={venue.venueId} name={nameOf(venue)} place={numbered ? places.get(venue.venueId) ?? null : undefined} zoneIndex={zoneIndex} />
@@ -149,11 +149,11 @@ export default function PubCompare({ handle, zoneIndex }: { handle: string; zone
       ) : null}
 
       {!both.length && !body.been.onlyThem.length ? (
-        <p className="pubCompareNote">Pubs land here once {name} shares a pint they had.</p>
+        <p className="pubCompareNote">{name} hasn&rsquo;t shared any pubs yet.</p>
       ) : null}
 
       <p className="pubCompareNote">
-        You see the pubs {name} shares. {name}&rsquo;s own ranking stays with them.{" "}
+        You only see pubs {name} shares. Their ranking is private.{" "}
         <Link<string> prefetch={false} href={myListPath("been")}>Open my list</Link>
       </p>
 

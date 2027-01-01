@@ -43,7 +43,7 @@ export default function RouteMetrics({
           {!currency ? "no combined total" : summaryTotal === null
             ? "round total"
             : pricedStopCount < routeLength
-              ? `known subtotal · ${pricedStopCount} of ${routeLength} stops priced`
+              ? `so far · ${pricedStopCount} of ${routeLength} stops priced`
               : "round total"}
         </small>
       </div>
@@ -58,7 +58,7 @@ export default function RouteMetrics({
         </div>
       ) : null}
       {typeof journeyTotalMinutes === "number" ? (
-        <div title="Live TfL travel time between stops if you leave now.">
+        <div title="TfL travel time if you leave now.">
           <span>{Math.round(journeyTotalMinutes)} min</span>
           <small>TfL between stops</small>
         </div>

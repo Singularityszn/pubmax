@@ -108,7 +108,7 @@ export default function SocialStoriesRow({ viewerHandle, onPostToFeed }: { viewe
       const { response } = await authedActionJson(SOCIAL_STORIES_PATH, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: story.id, action: "seen" }),
       }, { requiresIdentity: true });
-      if (!response.ok) throw new Error("Could not record view");
+      if (!response.ok) throw new Error("Couldn't record view");
       setStories((current) => current.map((item) => item.id === story.id ? { ...item, seen: true } : item));
     } catch {
       seen.current.delete(story.id);
@@ -120,7 +120,7 @@ export default function SocialStoriesRow({ viewerHandle, onPostToFeed }: { viewe
   return (
     <section aria-label="Stories" className="socialStories">
       {failed ? (
-        <p className="socialStories__failed" role="status">Stories could not load. <button type="button" onClick={() => void refresh()}>Try again</button></p>
+        <p className="socialStories__failed" role="status">Couldn&rsquo;t load stories. <button type="button" onClick={() => void refresh()}>Try again</button></p>
       ) : (
         <ul className="socialStories__rings">
           <li><button ref={fallback} type="button" className="socialStories__ring" aria-label={ownStory ? "Add story" : "Your story, add one"} onClick={() => setComposing(true)}>

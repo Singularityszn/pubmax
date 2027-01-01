@@ -4,10 +4,10 @@ import { pubSignSpec } from "@/lib/wildPubSign";
 
 import "@/components/wild/pubSign.css";
 
-export default function MapVenueArtwork({ name, imageUrl, sizes = "56px" }: { name: string; imageUrl?: string; sizes?: string }) {
+export default function MapVenueArtwork({ name, imageUrl, sizes = "56px", photoOnly }: { name: string; imageUrl?: string; sizes?: string; photoOnly?: boolean }) {
   const sign = pubSignSpec(name);
   const letters = authAvatarInitials(sign.lines.join(" "));
-  const fallback = (
+  const fallback = photoOnly ? null : (
     <span className="pubSign mapVenueSign" data-paint={sign.paint} data-ink={sign.ink} data-letters={letters} />
   );
   return imageUrl ? (

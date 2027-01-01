@@ -20,7 +20,7 @@ export default function StoryMomentControls({ moment, draft, published, saving, 
       {draft || published ? (
         <Button variant="secondary" type="button" disabled={saving}
           onClick={() => onConsent(moment.id, withdraw ? "withdrawn" : "approved")}>
-          {published ? "Remove from recap" : withdraw ? "Withdraw approval" : "Approve for Story"}
+          {published ? "Remove from recap" : withdraw ? "Withdraw approval" : "Approve for recap"}
         </Button>
       ) : null}
       {moment.hasPhoto ? (

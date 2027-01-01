@@ -12,7 +12,7 @@ export async function shortlistWriteGate(request: Request, operation: "vote" | "
   if (frozen) return frozen;
   const key = `plan-shortlist-${operation}:${hashIp(clientIp(request))}`;
   return await isLimited(key, key, 30, undefined, { failClosed: true })
-    ? publicApiError("Too many requests. Try again shortly.", "RATE_LIMITED", 429, { retryable: true })
+    ? publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true })
     : null;
 }
 
@@ -24,18 +24,18 @@ export function shortlistMutationResponse(result: Awaited<ReturnType<typeof muta
     case "invalid":
       return publicApiError("Choose a shortlisted pub and a future time.", "INVALID_REQUEST", 400);
     case "screening-changed":
-      return publicApiError("This pub no longer has a confirmation for that kick-off.", "CONFLICT", 409);
+      return publicApiError("This pub isn't confirmed for that kick-off any more.", "CONFLICT", 409);
     case "closed":
       return publicApiError("The organiser has already confirmed the pub and time.", "CONFLICT", 409);
     case "expired":
       return publicApiError("This invite link has expired.", "GONE", 410);
     case "missing":
-      return publicApiError("This shortlist is unavailable.", "NOT_FOUND", 404);
+      return publicApiError("We can't find this shortlist.", "NOT_FOUND", 404);
     case "forbidden":
       return publicApiError("Only the organiser can confirm the pub and time.", "FORBIDDEN", 403);
     case "full":
-      return publicApiError("This shortlist has reached its vote limit.", "CONFLICT", 409);
+      return publicApiError("This shortlist can't take any more votes.", "CONFLICT", 409);
     case "unavailable":
-      return publicApiError("Could not save the shortlist. Try again.", "UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("We couldn't save the shortlist. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }

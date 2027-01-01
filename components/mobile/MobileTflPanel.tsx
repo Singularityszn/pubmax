@@ -9,7 +9,7 @@ import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import type { MobileTflStatus, Signal } from "./useMobileTflStatus";
 
 const GROUPS = ["Alerts", "Transport", "Events", "Other"] as const;
-const OFFLINE_ERROR = "You look offline. We will retry when you are back.";
+const OFFLINE_ERROR = "You're offline. We'll try again when you're back.";
 
 function groupFor(signal: Signal): (typeof GROUPS)[number] {
   const kind = signal.kind?.toLowerCase() ?? "";
@@ -37,14 +37,14 @@ function TflAnswer({ status, onRetry }: { status: MobileTflStatus; onRetry: (eve
   if (failed && !linesUnread) {
     const offline = typeof window !== "undefined" && window.navigator?.onLine === false;
     if (!offline) return <div className="mobileSheetEmpty" role="status"><ReadUnavailable subject="TfL updates" onRetry={onRetry} /></div>;
-    return <div className="mobileSheetEmpty" role="status"><Info /><strong>{OFFLINE_ERROR}</strong><p>The map and venue details still work.</p></div>;
+    return <div className="mobileSheetEmpty" role="status"><Info /><strong>{OFFLINE_ERROR}</strong></div>;
   }
-  if (!payload) return <div className="mobileSheetSkeleton" role="status">Checking TfL live status</div>;
-  if (!disrupted.length && !grouped.length) return <div className="mobileSheetEmpty" role="status"><TrainFront /><strong>Nothing disrupting tonight.</strong><p>Checked live for this session.</p></div>;
+  if (!payload) return <div className="mobileSheetSkeleton" role="status">Checking TfL</div>;
+  if (!disrupted.length && !grouped.length) return <div className="mobileSheetEmpty" role="status"><TrainFront /><strong>No problems tonight.</strong><p>Live from TfL.</p></div>;
 
   return (
     <div className="mobileTflGroups">
-      {linesUnread ? <div role="status">{checking ? "Checking TfL live status" : <ReadUnavailable subject="every TfL line" onRetry={onRetry} />}</div> : null}
+      {linesUnread ? <div role="status">{checking ? "Checking TfL" : <ReadUnavailable subject="every TfL line" onRetry={onRetry} />}</div> : null}
       {disrupted.length ? <section><h3><TrainFront size={16} />Transport</h3><ul>{disrupted.map((line) => <li key={`${line.line}-${line.status}`}><strong>{line.line}</strong><span>{line.status}</span>{line.disruption ? <p>{line.disruption}</p> : null}</li>)}</ul></section> : null}
       {grouped.map((group) => <section key={group.label}><h3>{group.label === "Events" ? <CalendarClock size={16} /> : <AlertTriangle size={16} />}{group.label}</h3><ul>{group.rows.map((signal, index) => <li key={`${signal.headline}-${index}`}><strong>{signal.headline}</strong>{signal.detail ? <p>{signal.detail}</p> : null}<span>{[signal.timeWindow, signal.areas?.join(", ")].filter(Boolean).join(" · ")}</span><PublisherCredit className="mobileTflSource" sourceUrl={signal.sourceUrl} /></li>)}</ul></section>)}
     </div>

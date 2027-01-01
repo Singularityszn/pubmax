@@ -129,17 +129,17 @@ describe("the words", () => {
   it("says what TfL answered for, and adds the fare and step bases only when they apply", () => {
     const options = legOptionsFromTfl(transit, walking);
     expect(legOptionsSourceNote({ basis: "now" }, options)).toBe(
-      "Times, distances and fares from TfL, if you leave now. A fare is TfL's listed pay as you go fare. Your final charge can differ. Steps are estimated from distance at 75 cm a step, not counted.",
+      "Times, distances and fares from TfL, if you leave now. Pay as you go fares. Your final charge can differ. Steps are an estimate.",
     );
     // A confirmed later departure reads in London time, in GMT and in BST.
     expect(legOptionsSourceNote({ basis: "at", at: "2026-11-15T21:30:00.000Z" }, options)).toMatch(/^Times, distances and fares from TfL, leaving at 21:30\./);
     expect(legOptionsSourceNote({ basis: "at", at: "2026-07-10T20:30:00.000Z" }, options)).toMatch(/leaving at 21:30\./);
     // Without a timetabled answer only the walk is TfL's; an estimate alone is ours.
     const walkOnly = legOptionsFromTfl(null, walking);
-    expect(legOptionsSourceNote(null, walkOnly)).toBe("Walking times and distances from TfL. Steps are estimated from distance at 75 cm a step, not counted.");
+    expect(legOptionsSourceNote(null, walkOnly)).toBe("Walking times and distances from TfL. Steps are an estimate.");
     const ends = { from: { lat: soho[0], lng: soho[1] }, to: { lat: marylebone[0], lng: marylebone[1] } };
     expect(legOptionsSourceNote(null, legOptionsFromTfl(null, null, ends))).toBe(
-      "A straight-line time is our own estimate. Steps are estimated from distance at 75 cm a step, not counted.",
+      "Straight-line times are estimates. Steps are an estimate.",
     );
     // An unpriced ride adds no fare basis, because there is no fare to qualify.
     expect(legOptionsSourceNote({ basis: "now" }, legOptionsFromTfl({ journeys: [transit.journeys[2]!] }, null))).toBe(

@@ -112,7 +112,7 @@ export default function PlanNightPresentation({ planId, memberToken, ownerKey, r
       if (!isPlanPresentation(body) || body.routeRevision !== revision) throw new Error("changed");
       if (mounted && !controller.signal.aborted && version === requestVersion.current) setRead({ scope, value: body, message: null });
     }).catch(() => {
-      if (mounted && active.current && currentScope.current === scope && version === requestVersion.current) setRead({ scope, value: null, message: "Mystery settings could not be read. The full route is available." });
+      if (mounted && active.current && currentScope.current === scope && version === requestVersion.current) setRead({ scope, value: null, message: "Couldn't load hidden stops. You can still see the full route." });
     });
     return () => { mounted = false; controller.abort(); };
   }, [planId, memberToken, scope, revision, saved, tick]);
@@ -155,10 +155,10 @@ export default function PlanNightPresentation({ planId, memberToken, ownerKey, r
       }, controller);
       if (!isPlanPresentation(body)) throw new Error("invalid");
       if (!active.current || currentScope.current !== scope) return;
-      if (version === requestVersion.current) setRead({ scope, value: body, message: enabled ? "Mystery envelopes are on. Everyone can still open the full route." : "The full route is shown." });
+      if (version === requestVersion.current) setRead({ scope, value: body, message: enabled ? "Stops are hidden. Anyone can still open the full route." : "Stops are showing." });
       window.dispatchEvent(new Event(event));
     } catch {
-      if (active.current && currentScope.current === scope && version === requestVersion.current) setRead({ scope, value: null, message: "The setting was not confirmed. Refresh before trying again." });
+      if (active.current && currentScope.current === scope && version === requestVersion.current) setRead({ scope, value: null, message: "Couldn't save that. Refresh and try again." });
     } finally {
       writing.current = false;
       if (active.current && currentScope.current === scope) setPendingScope(null);
@@ -175,14 +175,14 @@ export function PlanMysteryControls({ host = false }: { host?: boolean }) {
   const context = usePlanNightPresentation();
   if (!context) return null;
   const { value, loading, pending, message } = context;
-  return <section className="planMystery" aria-label="Mystery envelopes" aria-busy={loading}>
-    <div className="planMystery__heading"><h3>Mystery envelopes</h3>
+  return <section className="planMystery" aria-label="Hidden stops" aria-busy={loading}>
+    <div className="planMystery__heading"><h3>Hidden stops</h3>
       {value?.canEdit || (host && loading) ? <Button type="button" variant="secondary" aria-pressed={value ? value.mysteryEnabled : undefined} disabled={pending || !value}
-        onClick={() => { if (value) void context.change(!value.mysteryEnabled); }}>{pending ? "Saving…" : value?.mysteryEnabled ? "Turn off mystery envelopes" : "Turn on mystery envelopes"}</Button> : null}
+        onClick={() => { if (value) void context.change(!value.mysteryEnabled); }}>{pending ? "Saving…" : value?.mysteryEnabled ? "Show stops" : "Hide stops"}</Button> : null}
     </div>
-    <p>{value?.mysteryEnabled ? "Open each stop when you are ready. Prices, access information and the full map stay available." : "The host can turn each next stop into a small surprise. The full route is always available."}</p>
+    <p>{value?.mysteryEnabled ? "Tap a stop to see it." : "The host can hide the next stops as a surprise."}</p>
     {value?.mysteryEnabled ? <Button type="button" variant="secondary" onClick={context.showAll}>Show full route</Button> : null}
-    {message ? <p role="status">{message} {!value ? <Button type="button" variant="secondary" onClick={context.retry}>Retry settings</Button> : null}</p> : null}
+    {message ? <p role="status">{message} {!value ? <Button type="button" variant="secondary" onClick={context.retry}>Try again</Button> : null}</p> : null}
   </section>;
 }
 
@@ -205,7 +205,7 @@ export function MysteryStopTitle({ venueId, name, position, alreadyVisited = fal
 
 export function MysteryGlanceLine({ venueId, position, alreadyVisited = false, children }: { venueId?: string; position: number; alreadyVisited?: boolean; children: ReactNode }) {
   const isSealed = useSealedStops();
-  if (venueId && !alreadyVisited && isSealed({ venueId, position })) return <>Stop {position + 1} is sealed below.</>;
+  if (venueId && !alreadyVisited && isSealed({ venueId, position })) return <>Stop {position + 1} is hidden.</>;
   return <>{children}</>;
 }
 

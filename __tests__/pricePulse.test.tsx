@@ -401,6 +401,6 @@ describe("Price Pulse: the doors in", () => {
       index: { [TODAY_PINTS_DEFAULT_PATCH_ID]: { patchId: TODAY_PINTS_DEFAULT_PATCH_ID, areaName: "Soho", rows: [] } },
     }));
     // Warmed on intent, never on sight: /today's own budget pays for nothing.
-    expect(html).toMatch(/<a [^>]*href="\/price-pulse" data-prefetch="false"[^>]*>Price Pulse/);
+    expect(html).toMatch(/<a [^>]*href="\/price-pulse" data-prefetch="false"[^>]*>What’s in a pint price/);
   });
 });

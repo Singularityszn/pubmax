@@ -10,7 +10,7 @@ import { streetRoundFor } from "@/lib/streetRound.server";
 import { streetRoundCopy } from "@/lib/streetRoundCopy";
 
 export const runtime = "nodejs";
-export const alt = "Listed drink prices at London pubs on PUBMAXX";
+export const alt = "Drink prices at London pubs on PUBMAXX";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
@@ -27,7 +27,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const place = round?.street ?? landing.areaName;
   const subject = round
     ? `${round.quantity} pints of ${round.drinkLabel}`
-    : `Cheapest listed ${category ? category.page.serving : `${beer!.brandLabel} pint`}`;
+    : `Cheapest ${category ? category.page.serving : `${beer!.brandLabel} pint`}`;
   const prices = round
     ? round.venues.map((pub) => ({ name: pub.name, total: formatPence(pub.totalPence) }))
     : [{ name: first.venueName, total: priceStamp(first.priceGbp) }];
@@ -57,7 +57,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         ))}
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 26, color: OG.inkSoft }}>
-        <div style={{ display: "flex" }}>{copy?.difference ?? `${landing.totalPricedVenues} pubs with listed prices`}</div>
+        <div style={{ display: "flex" }}>{copy?.difference ?? `${landing.totalPricedVenues} pubs with prices`}</div>
         <div style={{ display: "flex" }}>{copy ? `Listed ${copy.period}` : "pubmaxxing.com"}</div>
       </div>
     </CardShell>,

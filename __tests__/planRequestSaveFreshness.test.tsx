@@ -65,7 +65,7 @@ describe("request save age with an unchanged stale route", () => {
     await editInput("#plan-title", "Our night");
     expect(JSON.parse(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)!)).toEqual(competing);
     expect(sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBe(originalSession);
-    expect(document.body.textContent).toContain("Your plan details could not be saved on this device");
+    expect(document.body.textContent).toContain("Couldn't save your plan on this device");
   });
 
   it("keeps generated proof and route age while saving a later request edit", async () => {

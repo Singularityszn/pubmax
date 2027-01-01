@@ -27,7 +27,7 @@ export default function MapLensChips({
   const lensOn = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false);
   if (!lensDrink && !priceBand) return null;
   return (
-    <MapChipRow label="Price lenses">
+    <MapChipRow label="Price filters">
       {lensDrink ? (
         <MapChip tone="lens" pressed={lensOn} onClick={() => setTwentyBuysOn(!lensOn)}>
           {budget} buys{lensOn ? ` · ${twentyBuysUnits(lensDrink)[1]}` : ""}

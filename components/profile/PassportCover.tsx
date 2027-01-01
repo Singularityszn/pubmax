@@ -19,18 +19,17 @@ export default function PassportCover({ handle }: { handle: string }): React.JSX
   const been = read.body;
   if (!been) return null;
   const patch = been.cover?.patch ?? null;
+  if (!been.count && !been.wantToTryCount && !patch) return null;
 
   return (
     <dl className="passportCover" aria-label={PASSPORT_COPY.cover}>
-      <div className="passportCoverItem">
-        <dt>{PASSPORT_COPY.been}</dt>
-        <dd>
-          <a href="#passport-been" className="passportCoverFigure">
-            {been.count}
-          </a>
-        </dd>
-      </div>
-      {typeof been.wantToTryCount === "number" ? (
+      {been.count > 0 ? (
+        <div className="passportCoverItem">
+          <dt>{PASSPORT_COPY.been}</dt>
+          <dd><a href="#passport-been" className="passportCoverFigure">{been.count}</a></dd>
+        </div>
+      ) : null}
+      {(been.wantToTryCount ?? 0) > 0 ? (
         <div className="passportCoverItem">
           <dt>{PASSPORT_COPY.wantToTry}</dt>
           <dd className="passportCoverFigure">{been.wantToTryCount}</dd>

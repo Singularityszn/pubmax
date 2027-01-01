@@ -12,7 +12,7 @@ export default function CrawlOfflineNote({ gap }: { gap: CrawlOfflineGap | null 
   return (
     <div className="nightCrawl__offline" role="status">
       <p>
-        {dataSaver ? "Data saver is on. " : ""}{stops} not saved on this device, so {it ? "it" : "they"} will not open without signal.
+        {dataSaver ? "Data saver is on. " : ""}{stops} not saved on this device, so {it ? "it" : "they"} won&apos;t open without signal.
       </p>
       {retry ? <Button type="button" variant="secondary" size="sm" onClick={retry}>Try again</Button> : null}
     </div>

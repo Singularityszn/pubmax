@@ -72,7 +72,7 @@ export async function reportVisitReport(id: string): Promise<void> {
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(errorMessageFrom(body, "Couldn't report this visit note just now."));
+    throw new Error(errorMessageFrom(body, "Couldn't report that. Try again."));
   }
 }
 
@@ -95,7 +95,7 @@ export async function postVisitReport(
     const status = readContributionGateStatus(body.status);
     return {
       ok: false,
-      error: errorMessageFrom(body, "Couldn't save your visit report just now."),
+      error: errorMessageFrom(body, "Couldn't save your note. Try again."),
       ...(status ? { status } : {}),
     };
   }

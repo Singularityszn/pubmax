@@ -93,7 +93,7 @@ describe("blocked and muted list", () => {
     });
     await settle();
     expect(JSON.parse(String(fetchMock.mock.calls[2]?.[1]?.body))).toEqual({ action: "mute", targetHandle: "carol" });
-    expect(container.textContent).toContain("Nobody muted or blocked.");
+    expect(container.textContent).toContain("No one muted or blocked.");
   });
 
   it("renders nothing for a viewer Social does not admit, or nobody signed in", async () => {

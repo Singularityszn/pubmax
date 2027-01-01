@@ -493,7 +493,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
         }
         if (!res.ok) {
           discardBody(res);
-          setCommunityPriceMessage(adminAlert("Could not load community prices."));
+          setCommunityPriceMessage(adminAlert("We couldn't load community prices. Try again."));
           return null;
         }
 
@@ -502,7 +502,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
           degraded?: boolean;
         };
         if (body.degraded) {
-          setCommunityPriceMessage(adminAlert("Could not load community prices."));
+          setCommunityPriceMessage(adminAlert("We couldn't load community prices. Try again."));
           return null;
         }
         const prices = Array.isArray(body.prices) ? body.prices : [];
@@ -511,7 +511,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
         state = "ready";
         return prices;
       } catch {
-        setCommunityPriceMessage(adminAlert("Could not reach the server."));
+        setCommunityPriceMessage(adminAlert("Couldn't reach the server."));
         return null;
       } finally {
         setQueueStates((current) => ({ ...current, communityPrices: state }));
@@ -606,7 +606,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
     } catch {
       setReportedDrops([]);
       setDrops([]);
-      setMessage(adminAlert("Could not reach the server."));
+      setMessage(adminAlert("Couldn't reach the server."));
     } finally {
       fullLoadInFlight.current = false;
       setLoading(false);
@@ -641,7 +641,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
       setComments((current) => current.filter((c) => c.id !== id));
       setMessage(adminStatus(action === "restore" ? "Comment restored." : "Comment kept hidden."));
     } catch {
-      setMessage(adminAlert("Could not reach the server."));
+      setMessage(adminAlert("Couldn't reach the server."));
     } finally {
       setPendingIds(withoutRow(id));
     }
@@ -686,7 +686,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
           ),
         );
       } catch {
-        setMessage(adminAlert("Could not reach the server."));
+        setMessage(adminAlert("Couldn't reach the server."));
       } finally {
         setPendingIds(withoutRow(report.id));
       }
@@ -733,7 +733,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
           ),
         );
       } catch {
-        setMessage(adminAlert("Could not reach the server."));
+        setMessage(adminAlert("Couldn't reach the server."));
       } finally {
         setPendingIds(withoutRow(photo.id));
       }
@@ -785,7 +785,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
           ),
         );
       } catch {
-        setMessage(adminAlert("Could not reach the server."));
+        setMessage(adminAlert("Couldn't reach the server."));
       } finally {
         setPendingIds(withoutRow(avatar.profileId));
       }
@@ -841,7 +841,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
           ),
         );
       } catch {
-        setMessage(adminAlert("Could not reach the server."));
+        setMessage(adminAlert("Couldn't reach the server."));
       } finally {
         setPendingIds(withoutRow(cover.id));
       }
@@ -875,7 +875,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
       setDrops((current) => current.filter((d) => d.id !== id));
       setMessage(adminStatus(action === "restore" ? "Pint Drop restored." : "Pint Drop kept hidden."));
     } catch {
-      setMessage(adminAlert("Could not reach the server."));
+      setMessage(adminAlert("Couldn't reach the server."));
     } finally {
       setPendingIds(withoutRow(id));
     }
@@ -951,7 +951,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
               ),
         );
       } catch {
-        setCommunityPriceMessage(adminAlert("Could not reach the server."));
+        setCommunityPriceMessage(adminAlert("Couldn't reach the server."));
       } finally {
         setCommunityPricePendingId(null);
       }
@@ -1002,7 +1002,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
     } catch {
       setOperatorClaims([]);
       setOperatorProposals([]);
-      setOperatorMsg(adminAlert("Could not reach the server."));
+      setOperatorMsg(adminAlert("Couldn't reach the server."));
     } finally {
       setQueueStates((current) => ({ ...current, ...states }));
       setOperatorLoading(false);
@@ -1047,7 +1047,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
         setOperatorClaims((current) => current.filter((c) => c.id !== id));
         setOperatorMsg(adminStatus(`Claim ${action === "verify" ? "approved" : action === "reject" ? "rejected" : "revoked"}.`));
       } catch {
-        setOperatorMsg(adminAlert("Could not reach the server."));
+        setOperatorMsg(adminAlert("Couldn't reach the server."));
       } finally {
         setOperatorActionIds(withoutRow(id));
       }
@@ -1090,7 +1090,7 @@ export default function AdminClient({ activityMetrics, closedVenueNames }: {
         setOperatorProposals((current) => current.filter((p) => p.id !== id));
         setOperatorMsg(adminStatus(action === "accept" ? "Proposal accepted." : "Proposal declined."));
       } catch {
-        setOperatorMsg(adminAlert("Could not reach the server."));
+        setOperatorMsg(adminAlert("Couldn't reach the server."));
       } finally {
         setOperatorActionIds(withoutRow(id));
       }

@@ -100,7 +100,7 @@ beforeAll(async () => {
       values('${CREW_PLAN}','Open crawl',now(),'${OWNER_USER}','active','${OWNER_ACCOUNT}');
     insert into public.plan_crew_members(id,plan_id,name,token_hash,status,user_id,joined_at,updated_at,can_collaborate,social_account_id) values
       ('${OWNER_SEAT}','${CREW_PLAN}','Crew host','${"e".repeat(64)}','in','${OWNER_USER}',now()-interval '1 minute',now(),true,'${OWNER_ACCOUNT}'),
-      ('${MATE_SEAT}','${CREW_PLAN}','Crew mate','${"f".repeat(64)}','in','${MATE_USER}',now(),now(),true,'${MATE_ACCOUNT}');
+      ('${MATE_SEAT}','${CREW_PLAN}','Crew friend','${"f".repeat(64)}','in','${MATE_USER}',now(),now(),true,'${MATE_ACCOUNT}');
     insert into public.social_crews(id,plan_id,owner_account_id,visibility) values ('${CREW}','${CREW_PLAN}','${OWNER_ACCOUNT}','open');
     insert into public.social_crew_members(crew_id,social_account_id,plan_member_id,role,state) values
       ('${CREW}','${OWNER_ACCOUNT}','${OWNER_SEAT}','owner','active');
@@ -253,7 +253,7 @@ describe.skipIf(skipReason !== null)("0226 live location database boundary", () 
   it("admits active Open Crew members by account and forgets a member who leaves", () => {
     expect(call("share", null, { plan: CREW_PLAN, account: MATE_ACCOUNT })).toMatchObject({ ok: true, view: { sharing: true } });
     expect((call("read", null, { plan: CREW_PLAN, account: OWNER_ACCOUNT }) as View).view.people)
-      .toEqual([expect.objectContaining({ memberId: MATE_SEAT, name: "Crew mate" })]);
+      .toEqual([expect.objectContaining({ memberId: MATE_SEAT, name: "Crew friend" })]);
     expect(call("read", "e".repeat(64), { plan: CREW_PLAN })).toEqual({ ok: false, error: "not_found" });
     expect(call("read", null, { plan: PLAN, account: MATE_ACCOUNT })).toEqual({ ok: false, error: "not_found" });
     db().sql(`update public.social_crew_members set state='left', ended_at=now() where id='${MATE_MEMBER}'`);

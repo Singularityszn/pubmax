@@ -40,13 +40,10 @@ export function resolveVenueTab(request: string, kind: VenueKind | undefined): T
 }
 
 /**
- * The getting-home section's name. London's card is branded "Last Pint", but a
- * section named only "Pint" collides with Pint Drops, so it names the transport
- * mode; the card keeps the branded copy inside.
+ * The getting-home section's name: the city's last train, tram or subway.
  */
 export function gettingHomeLabel(cityId: CityId): string {
-  const city = getCity(cityId);
-  return city.lastRideLabel === "Last Pint" ? "Last train" : city.lastRideLabel;
+  return getCity(cityId).lastRideLabel;
 }
 
 export function tabsForVenue(kind: VenueKind | undefined): { key: TabKey; label: string }[] {

@@ -6,7 +6,7 @@ import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
  * The night area a landmark sits INSIDE, or null.
  *
  * The map's top bar prints the area the reader CHOSE (a remembered choice,
- * `mapChipLabelFor` in components/PubMap.tsx), so a story opened from a pin
+ * `mapChipLabelFor` in lib/mapPlaceName.ts), so a story opened from a pin
  * on the other side of town has to say for itself where it is, rather than
  * the bar being rewritten under a choice the reader made. This answers only
  * when the point is within an area's own radius: a landmark between areas

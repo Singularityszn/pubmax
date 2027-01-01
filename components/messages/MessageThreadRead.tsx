@@ -21,7 +21,7 @@ export function MessageBody({ body }: { body: string }): React.JSX.Element {
           </Link>
         ) : (
           <Link<string> key={i} href={seg.href} className="messageMention" prefetch={seg.type === "social-post" ? false : undefined}>
-            {seg.type === "social-post" ? "Open Social post" : seg.text}
+            {seg.type === "social-post" ? "Open post" : seg.text}
           </Link>
         ),
       )}
@@ -32,7 +32,7 @@ export function MessageBody({ body }: { body: string }): React.JSX.Element {
 export function ThreadReadRecovery({ visible, pending, onRetry }: { visible: boolean; pending: boolean; onRetry: () => void }) {
   if (!visible) return null;
   return <p className="inboxStaleNotice threadReadRecovery" role="status">
-    Couldn&rsquo;t refresh these messages. They show what loaded last.
+    Couldn&rsquo;t refresh. Messages may be out of date.
     <button type="button" className="threadRetryBtn" aria-disabled={pending} aria-busy={pending} onClick={onRetry}>
       {pending ? "Trying again…" : "Try again"}
     </button>

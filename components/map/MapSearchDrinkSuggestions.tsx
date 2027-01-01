@@ -2,9 +2,11 @@
 
 import { Beer as Pint } from "lucide-react";
 import type { Beer } from "@/lib/beers";
+import { NATIONAL_SEARCH_PLACEHOLDER } from "@/lib/mapDisplayName";
 
 export function mapSearchFieldPlaceholder(placeholder: string, pints: boolean): string {
   if (!pints) return placeholder;
+  if (placeholder === NATIONAL_SEARCH_PLACEHOLDER) return "Search pubs, towns or drinks";
   return placeholder === "Search" ? "Pub, area or drink" : "Search London pubs, areas or drinks";
 }
 
@@ -18,8 +20,8 @@ export default function MapSearchDrinkSuggestions({ drinks, heading, optionId, a
 }) {
   if (!drinks.length) return null;
   return (
-    <div className="mapSearchSuggestGroup" role="group" aria-label={heading ?? "Pints"}>
-      <p className="mapSearchSuggestGroupHead"><span>{heading ?? "Pints"}</span></p>
+    <div className="mapSearchSuggestGroup" role="group" aria-label={heading ?? "Drinks"}>
+      <p className="mapSearchSuggestGroupHead"><span>{heading ?? "Drinks"}</span></p>
       {drinks.map((beer, index) => (
         <div
           key={beer.id}

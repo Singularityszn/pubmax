@@ -29,10 +29,10 @@ export function useEventRsvp(occurrence: ListingOccurrence) {
           headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
         });
         const body = await response.json();
-        if (!response.ok || !body.summaries?.[0]) throw new Error(body.error ?? "Could not check this listing.");
+        if (!response.ok || !body.summaries?.[0]) throw new Error(body.error ?? "Couldn't check this event.");
         if (!controller.signal.aborted && current.current === scope) dispatch({ scope, event: { type: "received", summary: body.summaries[0] } });
       } catch {
-        if (!controller.signal.aborted && current.current === scope) dispatch({ scope, event: { type: "failed", message: "Could not check who's going. Try again." } });
+        if (!controller.signal.aborted && current.current === scope) dispatch({ scope, event: { type: "failed", message: "Couldn't check who's going. Try again." } });
       }
     })();
     return () => controller.abort();
@@ -48,10 +48,10 @@ export function useEventRsvp(occurrence: ListingOccurrence) {
         body: JSON.stringify({ occurrence, status }),
       });
       const body = await response.json() as { summary?: ListingRsvpSummary; error?: string };
-      if (!response.ok || !body.summary) throw new Error(body.error ?? "Could not save your answer.");
+      if (!response.ok || !body.summary) throw new Error(body.error ?? "Couldn't save your answer.");
       if (current.current === scope) dispatch({ scope, event: { type: "received", summary: body.summary } });
     } catch {
-      if (current.current === scope) dispatch({ scope, event: { type: "failed", message: "Could not confirm your answer. Try again." } });
+      if (current.current === scope) dispatch({ scope, event: { type: "failed", message: "Couldn't confirm your answer. Try again." } });
     } finally { busy.current = false; }
   }
   return { state, setStatus, signedIn: Boolean(token) };

@@ -10,7 +10,7 @@ import type { VenueRevealForm } from "@/lib/venueReveal";
 const SKELETON_TABS = tabsForVenue("pub");
 
 export default function VenueSheetSkeleton({
-  loadingLabel = "Loading full venue details…",
+  loadingLabel = "Loading…",
   revealForm = null,
   revealElapsedMs = null,
   revealStartedAt = null,

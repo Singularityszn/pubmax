@@ -350,7 +350,7 @@ export function getVenueCuration(prices: VenuePrice[]): VenueCuration {
       (hasWikipediaList
         ? wikipediaListNote(wikipediaRow?.description)
         : inferredHeritage
-          ? "The venue's own description hints at period features. We haven't checked it. A sourced note or a visitor Pint Drop can settle it."
+          ? "The pub says it has period features. We haven't checked."
           : undefined),
     sourceLabel: explicit.sourceLabel ?? (hasWikipediaList ? "Wikipedia" : undefined),
     sourceUrl: explicit.sourceUrl ?? (hasWikipediaList ? wikipediaUrl : undefined),

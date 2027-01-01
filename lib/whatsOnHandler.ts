@@ -118,7 +118,7 @@ export async function handleWhatsOnRequest(
     // Keep the limiter inside this boundary: a keyless or unavailable limiter
     // is a failed dependency, not a reason for this read to escape as 500.
     if (await isWhatsOnLimited(request)) {
-      return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true, compatibilityFields: { rows: [] } });
+      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true, compatibilityFields: { rows: [] } });
     }
 
     const params = new URL(request.url).searchParams;

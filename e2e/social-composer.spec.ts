@@ -141,7 +141,7 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
   await expect(page.getByText("Unpublished")).toBeVisible();
   const photoTags = page.getByRole("region", { name: "Photo tags", exact: true });
   await expect(photoTags.getByRole("img", { name: "Friends outside" })).toBeVisible();
-  await expect(photoTags.getByText("Friends audience", { exact: true })).toBeVisible();
+  await expect(photoTags.getByText("Only their friends can see this", { exact: true })).toBeVisible();
   await expect(page.getByText("POST BODY MUST STAY PRIVATE", { exact: true })).toHaveCount(0);
   await expect(photoTags.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
   await photoTags.getByRole("button", { name: "Remove tag", exact: true }).click();
@@ -150,23 +150,23 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
 
   await page.getByRole("button", { name: "Write a post", exact: true, disabled: false }).click();
   let dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("textbox", { name: "Write post", exact: true })).toBeFocused();
-  await dialog.getByRole("textbox", { name: "Write post", exact: true }).fill("Photo draft survives reload");
-  const venueCombobox = dialog.getByRole("combobox", { name: "Pub, only mates see it" });
+  await expect(dialog.getByRole("textbox", { name: "Post", exact: true })).toBeFocused();
+  await dialog.getByRole("textbox", { name: "Post", exact: true }).fill("Photo draft survives reload");
+  const venueCombobox = dialog.getByRole("combobox", { name: "Pub, only friends see it" });
   await venueCombobox.fill("Proof");
   await expect(venueCombobox).toHaveAttribute("aria-expanded", "true");
-  await expect(dialog.getByRole("listbox", { name: "Venue results" })).toBeVisible();
-  await expect(dialog.getByRole("status")).toContainText("1 venue found");
+  await expect(dialog.getByRole("listbox", { name: "Pubs found" })).toBeVisible();
+  await expect(dialog.getByRole("status")).toContainText("1 pub found");
   await venueCombobox.press("ArrowDown");
   await venueCombobox.press("Enter");
-  await expect(dialog.getByLabel("Selected venue")).toContainText("The Proof Arms");
+  await expect(dialog.getByLabel("Selected pub")).toContainText("The Proof Arms");
   await dialog.getByLabel("Post type").selectOption("feature_request");
   await dialog.getByLabel("Add photo", { exact: true }).setInputFiles({ name: "proof.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
   await expect(dialog.getByRole("img", { name: "Selected photo preview" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Remove selected photo" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Post", exact: true })).toBeDisabled();
   await dialog.getByLabel("Photo description").fill("Friends outside The Proof Arms");
-  await dialog.getByLabel("Person tags", { exact: true }).fill("bob");
+  await dialog.getByLabel("Tag people", { exact: true }).fill("bob");
   await dialog.getByRole("button", { name: "Post", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("Moderation unavailable");
   await expect(dialog.getByRole("alert")).toBeFocused();
@@ -178,14 +178,14 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
   await page.reload();
   await page.getByRole("button", { name: "Write a post", exact: true, disabled: false }).click();
   dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("Photo draft survives reload");
+  await expect(dialog.getByRole("textbox", { name: "Post", exact: true })).toHaveValue("Photo draft survives reload");
   await expect(dialog.getByLabel("Photo description")).toBeVisible();
   await expect(dialog.getByLabel("Photo description")).toHaveValue("Friends outside The Proof Arms");
-  await dialog.getByRole("textbox", { name: "Write post", exact: true }).fill("Photo draft changed after failure");
+  await dialog.getByRole("textbox", { name: "Post", exact: true }).fill("Photo draft changed after failure");
   await dialog.getByRole("button", { name: "Post", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("Your draft is still here");
   await expect(dialog.getByRole("button", { name: "Load latest" })).toHaveCount(0);
-  await expect(dialog.getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("Photo draft changed after failure");
+  await expect(dialog.getByRole("textbox", { name: "Post", exact: true })).toHaveValue("Photo draft changed after failure");
   await expect(dialog.getByLabel("Photo description")).toHaveValue("Friends outside The Proof Arms");
   await dialog.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -195,7 +195,7 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
 
   await page.getByRole("button", { name: "Write a post", exact: true, disabled: false }).click();
   dialog = page.getByRole("dialog");
-  await dialog.getByRole("textbox", { name: "Write post", exact: true }).fill("Text-only post");
+  await dialog.getByRole("textbox", { name: "Post", exact: true }).fill("Text-only post");
   await dialog.getByRole("button", { name: "Post", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect(createAttempts).toBe(4);
@@ -203,8 +203,8 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
 
   await page.getByRole("button", { name: "Edit post" }).click();
   dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Selected venue")).toContainText("The Proof Arms");
-  await expect(dialog.getByRole("button", { name: "Remove venue" })).toBeVisible();
+  await expect(dialog.getByLabel("Selected pub")).toContainText("The Proof Arms");
+  await expect(dialog.getByRole("button", { name: "Remove pub" })).toBeVisible();
   await expect(dialog.getByLabel("Photo description")).toHaveValue("Friends outside");
   await dialog.getByLabel("Add photo", { exact: true }).setInputFiles({ name: "replacement.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
   await expect(dialog.getByRole("img", { name: "Selected photo preview" })).toBeVisible();
@@ -212,22 +212,22 @@ test("verified composer preserves failed photo draft, removes immediate tags, an
   await expect(dialog.getByRole("img", { name: "Friends outside" })).toBeVisible();
   await expect(dialog.getByLabel("Photo description")).toHaveValue("Friends outside");
   await dialog.getByLabel("Photo description").fill("Corrected friends outside");
-  await dialog.getByRole("textbox", { name: "Write post", exact: true }).fill("Edited draft survives");
+  await dialog.getByRole("textbox", { name: "Post", exact: true }).fill("Edited draft survives");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("Post changed. Your draft is still here.");
+  await expect(dialog.getByRole("alert")).toContainText("This post changed. Your draft is still here.");
   await expect(dialog.getByRole("alert")).toBeFocused();
   expect((await dialog.getByRole("button", { name: "Load latest" }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await dialog.getByRole("button", { name: "Load latest" }).click();
-  await expect(dialog.getByText("Latest post loaded. Review it before saving.")).toBeVisible();
-  await expect(dialog.getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("Changed in another tab");
-  await expect(dialog.getByLabel("Visibility")).toHaveValue("private");
+  await expect(dialog.getByText("Latest post loaded. Check it, then save.")).toBeVisible();
+  await expect(dialog.getByRole("textbox", { name: "Post", exact: true })).toHaveValue("Changed in another tab");
+  await expect(dialog.getByLabel("Who can see it")).toHaveValue("private");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Changed in another tab")).toBeVisible();
   expect(editPayloads[1]).toMatchObject({ expectedMutationVersion: 2, body: "Changed in another tab", visibility: "private", commentPolicy: "locked" });
   await page.getByRole("button", { name: "Edit post" }).click();
   dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("Changed in another tab");
-  await expect(dialog.getByLabel("Selected venue")).toBeVisible();
+  await expect(dialog.getByRole("textbox", { name: "Post", exact: true })).toHaveValue("Changed in another tab");
+  await expect(dialog.getByLabel("Selected pub")).toBeVisible();
   await expect(dialog.getByLabel("Photo description")).toHaveValue("Friends outside");
   await dialog.getByRole("button", { name: "Remove photo" }).click();
   await dialog.getByRole("button", { name: "Save" }).click();
@@ -247,7 +247,7 @@ test("account-bound drafts isolate text and photo while two tabs warn", async ({
   await context.route("**/api/social/posts?**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ posts: [], nextCursor: null }) }));
   await page.goto("/social"); await page.getByRole("button", { name: "Write a post", exact: true, disabled: false }).click();
   let dialog = page.getByRole("dialog");
-  await dialog.getByRole("textbox", { name: "Write post", exact: true }).fill("Alice private draft");
+  await dialog.getByRole("textbox", { name: "Post", exact: true }).fill("Alice private draft");
   await dialog.getByLabel("Add photo", { exact: true }).setInputFiles({ name: "alice.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
   await dialog.getByLabel("Photo description").fill("Alice photo");
   // The second tab restores what the first one stored: the text on a 300ms
@@ -274,20 +274,20 @@ test("account-bound drafts isolate text and photo while two tabs warn", async ({
     return text.includes("Alice private draft") && text.includes("Alice photo") && photo;
   }, `pubmaxx:social-composer:v1:${scope}:new`)).toBe(true);
   const second = await context.newPage(); await second.goto("/social"); await second.getByRole("button", { name: "Write a post", exact: true, disabled: false }).click();
-  await expect(second.getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("Alice private draft");
+  await expect(second.getByRole("textbox", { name: "Post", exact: true })).toHaveValue("Alice private draft");
   await expect(second.getByLabel("Photo description")).toHaveValue("Alice photo");
   await expect(page.getByText("This draft is open in another tab.")).toBeVisible();
   await expect(second.getByText("This draft is open in another tab.")).toBeVisible();
   await second.getByRole("button", { name: "Remove selected photo" }).click();
   await expect(second.getByLabel("Photo description")).toHaveCount(0);
   await second.getByRole("button", { name: "Clear draft" }).click();
-  await expect(second.getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("");
+  await expect(second.getByRole("textbox", { name: "Post", exact: true })).toHaveValue("");
   await second.reload(); await second.getByRole("button", { name: "Write a post", exact: true, disabled: false }).click();
-  await expect(second.getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("");
+  await expect(second.getByRole("textbox", { name: "Post", exact: true })).toHaveValue("");
   await expect(second.getByLabel("Photo description")).toHaveCount(0);
   scope = "b".repeat(43); await second.reload(); await second.getByRole("button", { name: "Write a post", exact: true, disabled: false }).click();
   dialog = second.getByRole("dialog");
-  await expect(dialog.getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("");
+  await expect(dialog.getByRole("textbox", { name: "Post", exact: true })).toHaveValue("");
   await expect(dialog.getByLabel("Photo description")).toHaveCount(0);
 });
 
@@ -304,7 +304,7 @@ test("an identity write in another tab leaves an open composer open", async ({ c
   await context.route("**/api/social/posts?**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ posts: [], nextCursor: null }) }));
   await page.goto("/social"); await page.getByRole("button", { name: "Write a post", exact: true, disabled: false }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("textbox", { name: "Write post", exact: true }).fill("Half a post");
+  await dialog.getByRole("textbox", { name: "Post", exact: true }).fill("Half a post");
   const second = await context.newPage(); await second.goto("/social");
   await expect(second.getByRole("button", { name: "Write a post", exact: true, disabled: false })).toBeVisible();
   // The first tab asks again; read the dialog only after that answer is in.
@@ -313,7 +313,7 @@ test("an identity write in another tab leaves an open composer open", async ({ c
   await recheck;
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("Half a post");
+  await expect(dialog.getByRole("textbox", { name: "Post", exact: true })).toHaveValue("Half a post");
 });
 
 test("private visibility and comment policy survive create, owner outbox, and edit", async ({ page }) => {
@@ -351,8 +351,8 @@ test("private visibility and comment policy survive create, owner outbox, and ed
   await page.goto("/social");
   await page.getByRole("button", { name: "Write a post", exact: true, disabled: false }).click();
   let dialog = page.getByRole("dialog");
-  await dialog.getByRole("textbox", { name: "Write post", exact: true }).fill("Private plan");
-  await dialog.getByLabel("Visibility").selectOption("private");
+  await dialog.getByRole("textbox", { name: "Post", exact: true }).fill("Private plan");
+  await dialog.getByLabel("Who can see it").selectOption("private");
   await dialog.getByRole("button", { name: "Post", exact: true }).click();
 
   const outbox = page.getByRole("region", { name: "Your posts" });
@@ -361,16 +361,16 @@ test("private visibility and comment policy survive create, owner outbox, and ed
   await expect(outbox.getByText("Private plan", { exact: true })).toBeVisible();
   expect(createPayloads[0]).toMatchObject({ visibility: "private", commentPolicy: "open" });
 
-  await page.getByRole("button", { name: "Edit private post" }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
   dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Visibility")).toHaveValue("private");
-  await dialog.getByRole("textbox", { name: "Write post", exact: true }).fill("Private plan updated");
+  await expect(dialog.getByLabel("Who can see it")).toHaveValue("private");
+  await dialog.getByRole("textbox", { name: "Post", exact: true }).fill("Private plan updated");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => editPayloads[0]).toMatchObject({ visibility: "private", commentPolicy: "locked" });
 
   await page.getByRole("button", { name: "Write a post", exact: true, disabled: false }).click();
   dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Visibility").locator("option")).toHaveText(["Private", "Mates", "Public"]);
+  await expect(dialog.getByLabel("Who can see it").locator("option")).toHaveText(["Private", "Friends", "Public"]);
   // Posts take no comments yet, so the composer offers no Comments setting.
   await expect(dialog.getByLabel("Comments")).toHaveCount(0);
 });

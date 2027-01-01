@@ -192,20 +192,13 @@ function AnswerHeadline({
   );
 }
 
-// The /near heading. It names only what the listed prices guarantee (listed,
-// near you, cheapest first), which __tests__/localityTruthCopy.test.ts pins,
-// so the launch table's shorter line is not swapped in.
-function nearIntroLede(): string {
-  return "Compare listed pint prices near you, cheapest first.";
-}
-
 /** What a screen reader hears when an answer replaces a pressed button. An empty filtered answer speaks for itself. */
 function landedHeadline(
   count: number, at: Pick<Parameters<typeof nearMeAnswerHeadline>[0], "scope" | "borough" | "patchLabel">,
   areaLabel: string | null, filter: NearMeFilterView | null, unread: boolean, emptyLine: string,
 ): string {
   if (count > 0) return nearMeAnswerHeadline({ ...at, loadedOnly: filter?.loadedOnly, unchecked: Boolean(filter?.read) });
-  return filter || unread ? "" : areaLabel ? `No recent pint prices to show around ${areaLabel}` : emptyLine;
+  return filter || unread ? "" : areaLabel ? `No recent pint prices around ${areaLabel}` : emptyLine;
 }
 
 /** The active browse area as an acceptance area, or null for a located answer. */
@@ -231,7 +224,6 @@ function AnswerCards({
   onOpen,
   onAccept,
   accept,
-  receipt,
   priceTrust,
   guinness = null,
   drinks = null,
@@ -240,7 +232,6 @@ function AnswerCards({
   onOpen: (id: string) => void;
   onAccept: (id: string) => void;
   accept: boolean;
-  receipt: string | null;
   priceTrust?: NearPriceTrustView;
   guinness?: NearGuinnessAnswer | null;
   drinks?: NearDrinksView | null;
@@ -248,9 +239,6 @@ function AnswerCards({
   const guinnessLine = cards.length > 0 ? <NearGuinnessLine answer={guinness} /> : null;
   return (
     <>
-      {accept && receipt && cards.length > 0 ? (
-        <p className="nmnAcceptReceipt">{receipt}</p>
-      ) : null}
       {accept && cards.length > 0 ? (
         <NearPriceEvidencePanel cards={cards} enabled />
       ) : null}
@@ -290,19 +278,14 @@ function resolveAreaLabel(borough: string | null, patch: NightPatch | null): str
   return borough ?? patch?.label ?? null;
 }
 
-/** Pre-action instruction. It never claims a Venue has already been accepted. */
-function acceptanceReceiptText(allowVenueAcceptance: boolean): string | null {
-  return allowVenueAcceptance ? "Choose a pub to keep for tonight." : null;
-}
-
 /** Why we're answering from a patch instead of the viewer's own spot, in words. */
 function patchStatusMessage(areaLabel: string | null, patchReason: PatchReason): string | null {
   return areaLabel && patchReason
     ? patchReason === "denied"
-      ? `Location's off. Showing prices around ${areaLabel}.`
+      ? `Location is off. Showing ${areaLabel}.`
       : patchReason === "none"
-        ? `Nothing priced within reach, so here's ${areaLabel}.`
-        : `No location on this device, so here's ${areaLabel}.`
+        ? `No prices near you. Showing ${areaLabel}.`
+        : `No location on this device. Showing ${areaLabel}.`
     : null;
 }
 
@@ -357,7 +340,7 @@ export default function NearMeNow({
   filter = null,
   priceForNearest,
   onListed,
-  emptyLine = "No recent pint prices to show near you",
+  emptyLine = "No recent pint prices near you",
   onOtherCity,
   initialLocation = null,
   hostLocate,
@@ -374,7 +357,7 @@ export default function NearMeNow({
   const pathname = usePathname();
   const bootPatch = resolveNightPatch(initialPatchId);
   // Map mode (initialLocation) resolves an answer on mount — start on the
-  // spinner, not the idle CTA, so there is no "Find my pint" flash.
+  // spinner, not the idle CTA, so there is no "Find pubs near me" flash.
   // Shareable patch links start idle and let pickPatch() flip to requesting
   // so a missed effect can never leave a permanent locate spinner.
   const [state, setState] = useState<LocateState>(initialLocation ? "requesting" : "idle");
@@ -736,7 +719,7 @@ export default function NearMeNow({
     [answerContext, cards, onSelectVenue, router, showPriceTrust],
   );
 
-  // Explicit acceptance (§4.8): only "Keep for tonight" reaches here. Opening a card
+  // Explicit acceptance (§4.8): only "Save for tonight" reaches here. Opening a card
   // above stays browse-only. Records one PlanningIntent (source "near") carrying
   // the active area, tonight, and the price provenance, then hands the Venue off
   // via the accept deep link. A storage failure stays on Near, reports the error,
@@ -767,9 +750,6 @@ export default function NearMeNow({
   );
 
   const areaLabel = resolveAreaLabel(borough, patch);
-  // Pre-action instruction. Shown only when acceptance is available, so the
-  // embedded browse-only surface stays uncluttered.
-  const acceptReceipt = acceptanceReceiptText(allowVenueAcceptance);
   const patchMessage = patchStatusMessage(areaLabel, patchReason);
 
   // Honest, derived coverage tier for the active patch. The note reads from real
@@ -838,7 +818,6 @@ export default function NearMeNow({
           onOpen={openVenue}
           onAccept={acceptVenue}
           allowVenueAcceptance={allowVenueAcceptance}
-          acceptReceipt={acceptReceipt}
           acceptanceError={acceptanceError}
           priceTrust={priceTrust}
           guinness={guinness}
@@ -868,7 +847,6 @@ export default function NearMeNow({
           onOpen={openVenue}
           onAccept={acceptVenue}
           allowVenueAcceptance={allowVenueAcceptance}
-          acceptReceipt={acceptReceipt}
           acceptanceError={acceptanceError}
           priceTrust={priceTrust}
           guinness={guinness}
@@ -890,11 +868,11 @@ function NearMeIdleIntro({
 }: {
   onLocate: () => void;
   onPickPatch: (patch: NightPatch) => void;
-  /** The map's near-me sheet names itself in its chrome, so no kicker there. */
+  /** The map's near-me sheet names itself in its chrome, so the head is dropped there. */
   titledByHost: boolean;
 }) {
   const hint = (
-    <p className="nmnHint">We only use your location to rank pubs nearby. Nothing is stored.</p>
+    <p className="nmnHint">We use your location only to find nearby pubs. We do not store it.</p>
   );
   const patches = (
     <div className="nmnQuickPatches">
@@ -920,14 +898,13 @@ function NearMeIdleIntro({
   if (titledByHost) {
     return (
       <div className="nmnIntro">
-        <h1 className="nmnLede">{nearIntroLede()}</h1>
         <ReadyButton
           type="button"
           className="nmnLocate"
           data-primary-action=""
           onClick={onLocate}
         >
-          <LocateFixed size={16} aria-hidden="true" /> Find my pint
+          <LocateFixed size={16} aria-hidden="true" /> Find pubs near me
         </ReadyButton>
         {hint}
         {patches}
@@ -936,18 +913,17 @@ function NearMeIdleIntro({
   }
 
   // The /near route: the head is the Screen primitive
-  // (docs/design/LAUNCH_SCREENS.md), and Find my pint is its one primary. The
+  // (docs/design/LAUNCH_SCREENS.md), and Find pubs near me is its one primary. The
   // patch chips underneath are the way onward without granting location.
   return (
     <Screen
       as="div"
       className="nmnScreen"
-      kicker="Near you"
-      title={nearIntroLede()}
+      title="Near me"
       titleId="near-title"
       primary={
         <ReadyButton type="button" onClick={onLocate}>
-          <LocateFixed size={16} aria-hidden="true" /> Find my pint
+          <LocateFixed size={16} aria-hidden="true" /> Find pubs near me
         </ReadyButton>
       }
     >
@@ -962,8 +938,8 @@ function NearMeRequestingStatus({ patch }: { patch: NightPatch | null }) {
     <div className="nmnStatus" role="status">
       <span className="nmnSpinner" aria-hidden="true" />
       {patch
-        ? `Loading pint prices around ${patch.label}…`
-        : "Loading pint prices near you…"}
+        ? `Loading prices around ${patch.label}…`
+        : "Loading prices near you…"}
     </div>
   );
 }
@@ -972,7 +948,7 @@ function NearMeFallbackStatus() {
   return (
     <div className="nmnStatus" role="status">
       <span className="nmnSpinner" aria-hidden="true" />
-      Loading pint prices in town…
+      Loading prices…
     </div>
   );
 }
@@ -1103,7 +1079,6 @@ function NearMeLocatedAnswer({
   onOpen,
   onAccept,
   allowVenueAcceptance,
-  acceptReceipt,
   acceptanceError,
   priceTrust,
   guinness,
@@ -1125,7 +1100,6 @@ function NearMeLocatedAnswer({
   onOpen: (id: string) => void;
   onAccept: (id: string) => void;
   allowVenueAcceptance: boolean;
-  acceptReceipt: string | null;
   acceptanceError: string;
   priceTrust?: NearPriceTrustView;
   guinness: NearGuinnessAnswer | null;
@@ -1148,12 +1122,12 @@ function NearMeLocatedAnswer({
           />
           {scope === "widened" ? (
             <p className="nmnWiden">
-              {unchecked ? "These pubs are further out."
-                : loadedOnly ? "Not many matches loaded near you, so these go further out."
-                : `${filter ? "Not many matches" : "Not many priced pubs"} on your doorstep. These are the nearest, a bit further out.`}
+              {unchecked ? "These pubs are further away."
+                : loadedOnly ? "Few matches near you. These are further away."
+                : `${filter ? "Few matches" : "Few priced pubs"} near you. These are further away.`}
             </p>
           ) : scope === "walkable" ? (
-            <p className="nmnSub">Within about a 12-minute walk.</p>
+            <p className="nmnSub">Within a 12-minute walk.</p>
           ) : null}
           <NearMeFilterNote filter={filter} />
           {savingLine ? (
@@ -1171,7 +1145,6 @@ function NearMeLocatedAnswer({
         onOpen={onOpen}
         onAccept={onAccept}
         accept={allowVenueAcceptance}
-        receipt={acceptReceipt}
         priceTrust={priceTrust}
         guinness={guinness}
         drinks={drinks}
@@ -1206,7 +1179,6 @@ function NearMeAreaAnswer({
   onOpen,
   onAccept,
   allowVenueAcceptance,
-  acceptReceipt,
   acceptanceError,
   priceTrust,
   guinness,
@@ -1232,7 +1204,6 @@ function NearMeAreaAnswer({
   onOpen: (id: string) => void;
   onAccept: (id: string) => void;
   allowVenueAcceptance: boolean;
-  acceptReceipt: string | null;
   acceptanceError: string;
   priceTrust?: NearPriceTrustView;
   guinness: NearGuinnessAnswer | null;
@@ -1259,12 +1230,12 @@ function NearMeAreaAnswer({
         />
         {patchMessage ? <p className="nmnSub">{patchMessage}</p> : null}
         {patch && scope === "walkable" ? (
-          <p className="nmnSub">Within 1 km of this area&rsquo;s centre.</p>
+          <p className="nmnSub">Within 1 km of the centre.</p>
         ) : patch && scope === "widened" ? (
           <p className="nmnWiden">
-            {unchecked ? "These pubs are further out."
-              : loadedOnly ? `Not many matches loaded around ${patch.label}, so these go further out.`
-              : `The nearest prices are further out from ${patch.label}.`}
+            {unchecked ? "These pubs are further away."
+              : loadedOnly ? `Few matches around ${patch.label}. These are further away.`
+              : `These are further from ${patch.label}.`}
           </p>
         ) : null}
         {cards.length > 0 ? <NearMeFilterNote filter={filter} /> : null}
@@ -1275,7 +1246,6 @@ function NearMeAreaAnswer({
         onOpen={onOpen}
         onAccept={onAccept}
         accept={allowVenueAcceptance}
-        receipt={acceptReceipt}
         priceTrust={priceTrust}
         guinness={guinness}
         drinks={drinks}
@@ -1407,10 +1377,10 @@ export function NearMeCardList({
             <ReadyButton
               type="button"
               className="nmnAccept"
-              aria-label={`Keep ${card.name} for tonight`}
+              aria-label={`Save ${card.name} for tonight`}
               onClick={() => onAccept(card.id)}
             >
-              Keep for tonight
+              Save for tonight
             </ReadyButton>
             {share ? <SharePintButton share={share} className="nmnSharePint" /> : null}
           </li>
@@ -1521,7 +1491,7 @@ function AreaPicker({
                   }}
                 >
                   {entry.label}
-                  {lightly ? <span className="nmnChipTier">Lightly covered</span> : null}
+                  {lightly ? <span className="nmnChipTier">Few prices</span> : null}
                 </ReadyButton>
               </li>
             );

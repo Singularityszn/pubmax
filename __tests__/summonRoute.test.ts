@@ -237,7 +237,7 @@ describe("POST /api/summon", () => {
       await Promise.all(notifications.work);
       if (enabled) {
         expect(notifications.send).toHaveBeenCalledOnce();
-        expect(notifications.send).toHaveBeenCalledWith([token], expect.objectContaining({ title: "New message", body: "Open PubMaxxing to read it.", data: expect.objectContaining({ recipientId: "user-summon_ann_12" }) }));
+        expect(notifications.send).toHaveBeenCalledWith([token], expect.objectContaining({ title: "New message", body: "Open PUBMAXX to read it.", data: expect.objectContaining({ recipientId: "user-summon_ann_12" }) }));
       } else expect(notifications.send).not.toHaveBeenCalled();
     } finally {
       await memoryMessageNotificationStore.release(token, Number.MAX_SAFE_INTEGER);
@@ -258,7 +258,7 @@ describe("POST /api/summon", () => {
     expect(notifications.send).not.toHaveBeenCalled();
   });
 
-  it("sends each picked mate one message with the pub attached and the pub's own name", async () => {
+  it("sends each picked friend one message with the pub attached and the pub's own name", async () => {
     await mate("summon_ann_12");
     await mate("summon_bo_12");
 
@@ -341,7 +341,7 @@ describe("POST /api/summon", () => {
     expect((await inbox("summon_ann_12"))[0]?.body).toBe("Come to The Lamb at 7pm?");
   });
 
-  it("refuses a bad time, an unknown pub, no mates, and a sender over the limit", async () => {
+  it("refuses a bad time, an unknown pub, no friends, and a sender over the limit", async () => {
     await mate("summon_ann_12");
     expect((await summon({ venueId: PUB, time: "25:00", mates: ["summon_ann_12"] })).status).toBe(400);
     expect((await summon({ venueId: PUB, time: "20:00", mates: [] })).status).toBe(400);

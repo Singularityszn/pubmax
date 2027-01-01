@@ -2,7 +2,7 @@ import { expect, test } from "./helpers/routeTeardown";
 import { mobileMapShellControl } from "./helpers/mobileMapShell";
 
 // A lost chunk for the lazy Search panel stays inside the panel. It used to
-// reach app/error.tsx and replace the whole map with "Spilled." (QA finding F03).
+// reach app/error.tsx and replace the whole map with "We couldn’t load this page." (QA finding F03).
 // The chunk is found by its content, so the spec follows the panel wherever the
 // bundler puts it.
 
@@ -53,10 +53,10 @@ for (const viewport of VIEWPORTS) {
 
     const failed = page.locator(".lazyPanelFailed");
     await expect(failed).toBeVisible({ timeout: 20_000 });
-    await expect(failed).toContainText("Search did not open.");
+    await expect(failed).toContainText("Search didn't open.");
     expect(refused).toBeGreaterThan(0);
     // The map is still the page: no app error screen.
-    await expect(page.getByRole("heading", { name: "Spilled." })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "We couldn’t load this page." })).toHaveCount(0);
     await expect(page.locator("canvas.maplibregl-canvas").first()).toBeVisible();
 
     refuse = false;

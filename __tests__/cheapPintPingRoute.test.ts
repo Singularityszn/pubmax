@@ -69,7 +69,7 @@ describe("GET/POST /api/cheap-pint-ping", () => {
       accountId: "user-gated",
       body: {
         status: "onboarding_required",
-        error: "Choose a public handle before contributing.",
+        error: "Choose a public handle first.",
       },
       httpStatus: 409,
     });
@@ -77,7 +77,7 @@ describe("GET/POST /api/cheap-pint-ping", () => {
     expect(read.status).toBe(200);
     await expect(read.json()).resolves.toEqual({
       status: "onboarding_required",
-      error: "Choose a public handle before contributing.",
+      error: "Choose a public handle first.",
     });
 
     const write = await POST(

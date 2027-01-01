@@ -49,12 +49,12 @@ export default function VenueFeatureFilters({ filters, onChange, resultCount, la
       <p>Live sport: OpenStreetMap. Dogs: pub websites and OpenStreetMap. Darts and pool: listed pub records.</p>
       {filters.requireLiveSports ? <SportFixturesHint /> : null}
       <p>Dogs welcome excludes pubs that only allow dogs outside. Some pubs ask for a lead.</p>
-      <p>Only recorded gardens and outdoor seating match. Missing details stay unknown. Outdoor seating may be a pavement or terrace.</p>
+      <p>Outdoor seating may be a pavement or terrace. Some pubs may be missing.</p>
       {filters.openNow ? <p>{OPEN_NOW_FILTER_CAPTION} Hours come from Wetherspoon&apos;s directory.</p> : null}
       {filters.lastOrders ? <p>{LAST_ORDERS_FILTER_CAPTION}</p> : null}
       {filters.lastOrders && lastOrdersFailed ? <p role="alert">{LAST_ORDERS_FILTER_FAILED}</p> : null}
       <SunChaserControls />
-      {active && !lastOrdersFailed && !venueDataFailed ? <p role="status">{resultCount === null ? "Loading matching places…" : `${resultCount.toLocaleString("en-GB")} matching ${resultCount === 1 ? "place" : "places"} loaded on the map.`}</p> : null}
+      {active && !lastOrdersFailed && !venueDataFailed ? <p role="status">{resultCount === null ? "Loading…" : `${resultCount.toLocaleString("en-GB")} matching ${resultCount === 1 ? "place" : "places"} loaded on the map.`}</p> : null}
     </section>
   );
 }

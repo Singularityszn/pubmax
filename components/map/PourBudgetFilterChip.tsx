@@ -20,7 +20,7 @@ export default function PourBudgetFilterChip({ lane, maxPence, currency, readSta
   if (maxPence === null) return null;
   const label = currency === "EUR" ? budgetLabel(maxPence, currency) : formatPourBudgetChip(lane, maxPence);
   const statusLabel = readStatus === "ready" ? ""
-    : readStatus === "degraded" ? "Prices unavailable" : "Loading prices…";
+    : readStatus === "degraded" ? "Couldn't load prices" : "Loading prices…";
   return (
     <div className="pourBudgetFilterChipWrap">
       <Chip aria-pressed="true" onClick={onClear} aria-label={`Clear ${label} filter`}>
@@ -29,7 +29,7 @@ export default function PourBudgetFilterChip({ lane, maxPence, currency, readSta
       </Chip>
       <span role="status" className="sr-only">{statusLabel}</span>
       {lane !== "beer" && onRetry && readStatus === "degraded" ? (
-        <Button type="button" variant="secondary" onClick={onRetry} aria-label="Retry listed drink prices">Retry</Button>
+        <Button type="button" variant="secondary" onClick={onRetry} aria-label="Retry loading drink prices">Retry</Button>
       ) : null}
     </div>
   );

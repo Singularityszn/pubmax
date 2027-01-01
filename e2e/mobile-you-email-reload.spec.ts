@@ -111,7 +111,7 @@ test("warm email return retains the canonical You anchor after reload", async ({
   await expectHydrated(page.locator('input[type="email"]'));
   await expect(page.locator('input[type="email"]')).toBeEnabled();
   await page.locator('input[type="email"]').fill(owner.email);
-  await page.getByRole("button", { name: "Email me a sign-in link", exact: true }).click();
+  await page.getByRole("button", { name: "Email me a link", exact: true }).click();
   await expect(page.getByRole("button", { name: "Link sent", exact: true })).toBeVisible();
   await expect.poll(() => callback).not.toBe("");
   const relayUrl = new URL(callback);

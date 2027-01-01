@@ -85,7 +85,7 @@ function pinFor(venue: Venue, signals?: VenueSignal, lens = false, favoritePint:
 }
 
 describe("a pin's printed price looks the same however old it is", () => {
-  it("draws a listed price read over a year ago exactly like a fresh one", () => {
+  it("draws a price read over a year ago exactly like a fresh one", () => {
     const fresh = pinFor(makeVenue({ cheapestPrice: 4.85, priceObservedAt: isoDay(14) }));
     const old = pinFor(makeVenue({ cheapestPrice: 4.85, priceObservedAt: isoDay(400) }));
     const undated = pinFor(makeVenue({ cheapestPrice: 4.85 }));

@@ -29,6 +29,12 @@ the same product. Scores remain separate and only the current item has a price.
   - The figure is plausible for that pub and place.
 - GetPint pubs with no mapped pub, and its Northern Ireland pubs, stay out.
   Other Exa reads stay out: they file one pub's price under another.
+- `2026-12-31-irish-pint-listings.jsonl` holds reports from The Guinndex
+  and PubHub. Each page gives a price in euros for one pint of Guinness.
+  The pub name and Eircode or street address must match the place on the map.
+  The app treats each row as a directory report. The `observedAt` field
+  records the price date. The `readAt` field records when we read the page.
+  A check of the venue details alone cannot establish the price date.
 - Batch cleaning drops boilerplate, food, add-on and ambiguous labels. It
   repairs a category when the printed drink name clearly names another
   category, such as Bushmills or Jameson filed as beer.

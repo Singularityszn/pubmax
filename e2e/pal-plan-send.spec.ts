@@ -37,8 +37,8 @@ async function palToLockedPlan(page: Page) {
   await setFirstPintIn(page, 3 * 60);
   await page.getByRole("button", { name: "Regenerate route" }).click();
   await expect(page.getByText("Route refreshed.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
-  await page.getByRole("button", { name: "Lock it in" }).click();
+  await expect(page.getByRole("button", { name: "Save plan" })).toBeEnabled();
+  await page.getByRole("button", { name: "Save plan" }).click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}/);
 }
 
@@ -62,5 +62,5 @@ test("phone 390px: Pal crawl ask auto-plans and shares one invite link", { tag: 
   await expect(copyButton).toBeVisible();
   await expectHydrated(copyButton);
   await copyButton.click();
-  await expect(page.locator(".planHostInviteLink__status")).toHaveText("Invite link copied.");
+  await expect(page.locator(".planHostInviteLink__status")).toHaveText("Link copied.");
 });

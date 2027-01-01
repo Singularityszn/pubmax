@@ -5,7 +5,7 @@ import { formatPence } from "@/lib/formatGbp";
 const AMOUNT = String.raw`(?:£\s*(\d{1,3}(?:\.\d{1,2})?)(?!\d|[.,]\d)|(\d{1,3}(?:\.\d{1,2})?)\s*(?:quid|pounds?)\b)`;
 const LIMIT = String.raw`(?:under|below|up to|max(?:imum)?|for)`;
 const ORDER = String.raw`(?: of [a-z0-9'-]+(?: [a-z0-9'-]+){0,2}?)?`;
-const PARTY = String.raw`(?: for (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve)(?: of us| people| mates)?)?`;
+const PARTY = String.raw`(?: for (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve)(?: of us| people| friends| mates)?)?`;
 const ROUND_FIRST = new RegExp(String.raw`\bround\b${ORDER}${PARTY}\s+(?:for\s+)?(?:${LIMIT}\s*)?${AMOUNT}`, "i");
 const PRICE_FIRST = new RegExp(String.raw`(?:\b${LIMIT}\s*)?(?<![\d.])${AMOUNT}\s+(?:max\s+)?(?:for\s+)?(?:a\s+|the\s+)?round\b(?=\s+(?:for|of|in|near|at|and|where|around|with|tonight|by)\b|[.,!?]|\s*$)`, "i");
 
@@ -21,7 +21,7 @@ export function roundAmount(text: string): number | undefined {
 
 export function withRoundHeadcount(reply: string, prior?: string): string {
   if (!prior || roundAmount(prior) === undefined) return reply;
-  const count = reply.trim().match(/^(?:for |there are |we are |we're )?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|twelve)(?: of us| people| mates| pax)?[.!]?$/i);
+  const count = reply.trim().match(/^(?:for |there are |we are |we're )?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|twelve)(?: of us| people| friends| mates| pax)?[.!]?$/i);
   return count ? `${count[1]} of us, ${prior}` : reply;
 }
 
@@ -33,7 +33,7 @@ export function roundClarification(round: RoundBudget | undefined, query: string
   if (!round) return null;
   if (beer) return round.people ? null : "How many people are in the round?";
   if (namedDrink || NON_PINT_DRINK_RE.test(query) || /\b(?:round of (?!pints?\b|beers?\b)|ciders?|halves|bottles?|cans|mocktails?|mixed round|softs?)\b/i.test(query)) {
-    return "For specific drinks, compare your order in Plan. Choose each drink and serving to check the total.";
+    return "For specific drinks, choose them in Plan to see the total.";
   }
   if (!round.people) return "How many people are in the round? Try “Four of us in Soho, £20 for a round”.";
   return null;

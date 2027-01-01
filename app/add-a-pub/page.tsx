@@ -17,7 +17,7 @@ import { VENUE_SUBMISSION_NAME_MAX } from "@/lib/venueSubmissions";
 
 export const metadata: Metadata = {
   title: "Add a pub",
-  description: "Tell PUBMAXX about a pub that isn't on the map, with its menu and prices if you have them.",
+  description: "Add a pub that isn't on the map, with its menu and prices if you have them.",
   robots: { index: false, follow: false },
 };
 

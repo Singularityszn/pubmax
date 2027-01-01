@@ -39,7 +39,7 @@ function resendFor(posts: readonly UnconfirmedPost[], venueId: string, now: Comp
     && candidate.accountRevision === readProviderAccountRevision() && isInComposer(candidate, now));
   if (post) {
     const parts = post.inForm ? "" : partsLine(post.draft.leftOut);
-    return { requestId: post.requestId, send: post.resend, notice: parts ? `Log it sends this post again with its ${parts}.` : null };
+    return { requestId: post.requestId, send: post.resend, notice: parts ? `Tap Log it to send this again with its ${parts}.` : null };
   }
   // The page that sent it is gone. The draft still names the key.
   const draft = readPintDropDraft(safeSessionStorage(), venueId);
@@ -51,7 +51,7 @@ function resendFor(posts: readonly UnconfirmedPost[], venueId: string, now: Comp
   const missing = draft.leftOut?.filter((part) => part === "note" || !hasPhoto);
   return {
     requestId: draft.failedRequestId, send: null,
-    notice: missing?.length ? `The ${partsLine(missing)} from this post did not stay. Add it again, or the post goes without it.` : null,
+    notice: missing?.length ? `The ${partsLine(missing)} didn't save. Add it again, or post without it.` : null,
   };
 }
 

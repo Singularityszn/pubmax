@@ -23,7 +23,7 @@ import { normalizeHandle } from "@/lib/profiles";
 import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage } from "@/lib/safeStorage";
 
-const SEND_FAILED_LINE = "Could not send the plan. Try again.";
+const SEND_FAILED_LINE = "Couldn't send the plan. Try again.";
 
 /** The group chat this account sent the plan to, kept across reloads. */
 export function usePlanChatSent(planId: string): string | null {
@@ -106,7 +106,7 @@ export default function PlanChatSend({ planId, inviteUrl }: { planId: string; in
       setSelection({ scope, chats: read.conversations.filter(chat => chat.id !== sentChatId && !shared.has(chat.id) && canInviteGroup(chat, handle)) });
     } catch {
       if (!controller.signal.aborted && scopeRef.current === scope) {
-        setErrorState({ scope, message: offlineOrMessage("Could not load your group chats. Try again.") });
+        setErrorState({ scope, message: offlineOrMessage("Couldn't load your group chats. Try again.") });
       }
     } finally {
       if (scopeRef.current === scope) setBusyScope((current) => current === scope ? null : current);
@@ -162,17 +162,17 @@ export default function PlanChatSend({ planId, inviteUrl }: { planId: string; in
     <div className="planChatSend">
       {selectedChats === null ? (
         <Button type="button" variant="secondary" size="large" disabled={busy} aria-busy={busy} onClick={() => void pickChat()}>
-          {alreadySent ? "Send to another group" : "Send to the group chat"}
+          {alreadySent ? "Send to another chat" : "Send to a group chat"}
         </Button>
       ) : selectedChats.length ? (
         <fieldset className="planChatSend__chats" disabled={busy}>
-          <legend>Everyone in this chat gets the link</legend>
+          <legend>Everyone in the chat gets the link</legend>
           {previousGroup ? (
             <Button
               type="button"
               variant="secondary"
               size="large"
-              aria-label={`Send to ${conversationRowName(previousGroup, handle)} again. Last used for another Plan.`}
+              aria-label={`Send to ${conversationRowName(previousGroup, handle)} again.`}
               onClick={() => void send(previousGroup)}
             >
               Send to {conversationRowName(previousGroup, handle)} again
@@ -185,7 +185,7 @@ export default function PlanChatSend({ planId, inviteUrl }: { planId: string; in
           ))}
         </fieldset>
       ) : (
-        <p role="status">{alreadySent ? "No other group chats available." : "No group chats available. Start one in Messages, then send the plan."}</p>
+        <p role="status">{alreadySent ? "No other group chats." : "No group chats yet. Start one in Messages."}</p>
       )}
       {selectedChats && <Button variant="secondary" disabled={busy} onClick={() => setSelection(null)}>Cancel</Button>}
       {error ? <p className="planInviteNext__error" role="status">{error}</p> : null}

@@ -163,19 +163,18 @@ function WeatherRecommendationList({
     >
       {weatherStatus === "unavailable" ? (
         <p className="weatherRecAvailability" role="note">
-          We couldn&rsquo;t check the weather here just now.
+          Couldn&rsquo;t check the weather.
           {empty ? null : (
             <>
               {" "}
-              These are PUBMAXXERS&rsquo; recommendations, shown without a
-              weather match.
+              These are people&rsquo;s picks for any weather.
             </>
           )}
         </p>
       ) : null}
       {degraded ? (
         <p className="weatherRecAvailability" role="note">
-          We couldn&rsquo;t read every recommendation here just now.
+          Some recommendations are missing.
         </p>
       ) : null}
       {recommendations.length > 0 ? (
@@ -183,7 +182,7 @@ function WeatherRecommendationList({
           <h4 className="weatherRecListTitle">
             {weatherStatus === "available"
               ? "Fits tonight"
-              : "PUBMAXXERS recommend"}
+              : "Recommended here"}
           </h4>
           <div className="weatherRecList">
             {recommendations.map((recommendation) => (
@@ -214,7 +213,7 @@ function WeatherRecommendationList({
       ) : null}
       {truncated ? (
         <p className="weatherRecAvailability" role="note">
-          More recommendations stay on record.
+          Not all recommendations are shown.
         </p>
       ) : null}
     </section>
@@ -368,13 +367,13 @@ export default function VenueWeatherRecommendations({
           if (gateStatus) {
             return {
               status: gateStatus,
-              error: errorMessageFrom(body, "Could not save that recommendation right now."),
+              error: errorMessageFrom(body, "Couldn't save that. Try again."),
             };
           }
           setDraft((current) => ({
             ...current,
             error: recommendationError(
-              offlineOrMessage(errorMessageFrom(body, "Could not save that recommendation right now."))
+              offlineOrMessage(errorMessageFrom(body, "Couldn't save that. Try again."))
             ),
           }));
           return;
@@ -384,7 +383,7 @@ export default function VenueWeatherRecommendations({
           setDraft((current) => ({
             ...current,
             error: recommendationError(
-              "Could not read that saved recommendation.",
+              "Couldn't load your recommendation.",
             ),
           }));
           return;
@@ -400,7 +399,7 @@ export default function VenueWeatherRecommendations({
         setDraft((current) => ({
           ...current,
           error: recommendationError(
-            offlineOrMessage("Could not save that recommendation right now."),
+            offlineOrMessage("Couldn't save that. Try again."),
           ),
         }));
       } finally {
@@ -431,15 +430,15 @@ export default function VenueWeatherRecommendations({
         />
       ) : loadFailed || compactEmpty ? null : (
         <p className="weatherRecLoading" aria-live="polite">
-          Checking PUBMAXXERS&rsquo; recommendations for tonight.
+          Loading recommendations…
         </p>
       )}
 
       {loadFailed ? (
         <p className="weatherRecAvailability" role="note">
           {load
-            ? "We couldn’t refresh recommendations here just now, so these may be out of date."
-            : "We couldn’t read recommendations here just now."}
+            ? "Couldn’t refresh these. They may be out of date."
+            : "Couldn’t load recommendations."}
         </p>
       ) : null}
 
@@ -450,7 +449,7 @@ export default function VenueWeatherRecommendations({
       ) : composerAuth ? (
         <form className="weatherRecForm" onSubmit={submit}>
           <p className="weatherRecPrompt">
-            Pick the weather, then say why you&rsquo;d choose this place.
+            Pick the weather and say why.
           </p>
           <div
             className="weatherRecConditions"
@@ -510,7 +509,7 @@ export default function VenueWeatherRecommendations({
               }
               maxLength={WEATHER_RECOMMENDATION_REASON_MAX}
               rows={3}
-              placeholder="The garden keeps the evening light."
+              placeholder="Sunny garden in the evening"
             />
           </label>
 
@@ -544,8 +543,7 @@ export default function VenueWeatherRecommendations({
           ) : null}
 
           <p className="weatherRecHonesty">
-            This is your opinion, shown under your handle. Weather only decides
-            when it appears as a match.
+            Shown under your handle.
           </p>
         </form>
       ) : (
@@ -561,7 +559,7 @@ export default function VenueWeatherRecommendations({
               );
             }}
           >
-            {compactEmpty ? "Sign in to recommend for the weather" : "Sign in to contribute"}
+            {compactEmpty ? "Sign in to recommend for the weather" : "Sign in to recommend"}
           </button>
         </div>
       )}

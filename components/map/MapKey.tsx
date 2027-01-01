@@ -102,7 +102,7 @@ export default function MapKey({
         </ul>
         {legend.otherLimits ? <p>{legend.otherLimits}</p> : null}
         <details className="mapKeyDetails mapKeyDetails--trust">
-          <summary>Why this colour?</summary>
+          <summary>What the colours mean</summary>
           <ul className="mapKeyTrustList">
             {mapPriceTrustBeats().map((beat) => (
               <li key={beat.id}>
@@ -116,7 +116,7 @@ export default function MapKey({
             away. It is a door, never a layer: a Price Pulse figure has no
             price authority and never paints a pin (lib/pricePulse.ts). */}
         <Link prefetch={false} href="/price-pulse" className="mapKeyPulseLink">
-          What people are saying about prices
+          What&apos;s in a pint price
         </Link>
       </section>
 

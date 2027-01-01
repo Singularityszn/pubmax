@@ -194,7 +194,7 @@ export default function CommandPalette({
         className="cmdkPanel"
         role="dialog"
         aria-modal="true"
-        aria-label="Command palette"
+        aria-label="Quick search"
         onKeyDown={onKeyDown}
       >
         <div className="cmdkInputRow">
@@ -208,7 +208,7 @@ export default function CommandPalette({
             aria-controls={listId}
             aria-activedescendant={activeOptionId}
             aria-label="Search commands"
-            placeholder="Search commands or jump to a page…"
+            placeholder="Search pages and actions"
             value={query}
             autoComplete="off"
             autoCorrect="off"

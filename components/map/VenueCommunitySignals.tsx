@@ -77,7 +77,7 @@ function accessSummary(
   signals: readonly CommunityVenueSignal[],
   now: number,
 ): string {
-  if (readStatus === "degraded") return "Could not load access";
+  if (readStatus === "degraded") return "Couldn't load access";
   if (readStatus !== "ready") return "Checking access";
   const entrance = communityVenueSignalText(
     "step-free-venue",
@@ -112,15 +112,15 @@ function readerSignalText(
 ) {
   if (readStatus === "degraded") {
     return {
-      primary: "Could not load just now.",
-      detail: "We could not read what drinkers have logged.",
+      primary: "Couldn't load this.",
+      detail: "Try again later.",
       trust: "unknown" as const,
     };
   }
   if (readStatus !== "ready") {
     return {
       primary: "Checking…",
-      detail: "Looking up what drinkers have logged.",
+      detail: "Loading reports…",
       trust: "unknown" as const,
     };
   }
@@ -219,7 +219,7 @@ export default function VenueCommunitySignals({
       <summary className="vpsigSummary">
         <span className="vpsigSummaryTitle">
           <MessagesSquare size={16} aria-hidden="true" />
-          What drinkers noticed
+          What people say
         </span>
         <span className="vpsigAccessSummary">
           {accessSummary(readStatus, signals, observationNow)}
@@ -233,7 +233,7 @@ export default function VenueCommunitySignals({
 
       <div className="vpsigBody">
         <p className="vpsigIntro">
-          These are what drinkers said they saw, not venue facts.
+          Reported by visitors, not checked by us.
         </p>
         <dl className="vpsigReadout">
           {readerRows.map(({ key, text }) => (
@@ -249,7 +249,7 @@ export default function VenueCommunitySignals({
 
         {readOnly ? null : canSubmit ? (
           <form className="vpsigForm" onSubmit={(event) => void submit(event)}>
-            <p className="vpsigFormTitle">Add what you noticed</p>
+            <p className="vpsigFormTitle">What did you notice?</p>
             <fieldset
               className="vpsigQuestions"
               aria-label="What did you notice?"
@@ -313,14 +313,8 @@ export default function VenueCommunitySignals({
               ))}
             </fieldset>
 
-            {question === "character" ? (
-              <p className="vpsigCharacterNote">
-                Neither answer is a score. It is your call.
-              </p>
-            ) : null}
-
             <button className="vpsigSubmit" type="submit" disabled={submitting}>
-              {submitting ? "Logging…" : "Log what you saw"}
+              {submitting ? "Sending…" : "Send"}
             </button>
             {error ? (
               <p className="vpsigError" role="alert">
@@ -329,7 +323,7 @@ export default function VenueCommunitySignals({
             ) : null}
             {saved ? (
               <p className="vpsigSaved" role="status">
-                Logged as your report. A second drinker can confirm it.
+                Sent.
               </p>
             ) : null}
           </form>

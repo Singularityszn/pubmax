@@ -47,7 +47,7 @@ export function passwordRecoveryFinisher(
     });
     const cancelled = () => retry(
       passwordSaved
-        ? "Your password is saved. Try again to finish signing in."
+        ? "Password saved. Try again to finish signing in."
         : "Your sign-in changed. Try again to continue.",
     );
     if (!current()) return cancelled();
@@ -84,7 +84,7 @@ export function passwordRecoveryFinisher(
         }
         const message = typeof record?.error === "string"
           ? record.error
-          : "Could not reset your password. Check your connection and try again.";
+          : "Couldn't reset your password. Check your connection and try again.";
         return retry(
           message,
           record?.code === "INVALID_PASSWORD"
@@ -99,7 +99,7 @@ export function passwordRecoveryFinisher(
       return current() ? { status: "saved", session } : cancelled();
     } catch {
       return retry(
-        "Could not reset your password. Check your connection and try again.",
+        "Couldn't reset your password. Check your connection and try again.",
       );
     }
   };

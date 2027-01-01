@@ -53,7 +53,7 @@ describe("native photo permission and picker contract", () => {
     shell.platform = platform;
     camera.getPhoto.mockRejectedValue(new Error("User denied access to camera"));
     expect(await pickNativePhoto("pint", "camera")).toEqual({
-      outcome: "blocked", message: expect.stringContaining("The camera is switched off"),
+      outcome: "blocked", message: expect.stringContaining("The camera is off"),
     });
     expect(camera.getPhoto).toHaveBeenCalledWith(expect.objectContaining({ source: "camera" }));
   });
@@ -62,7 +62,7 @@ describe("native photo permission and picker contract", () => {
     camera.getPhoto.mockRejectedValue(new Error("User denied access to photos"));
     camera.checkPermissions.mockResolvedValue({ camera: "granted", photos: "denied" });
     expect(await pickNativePhoto("pint", "library")).toEqual({
-      outcome: "blocked", message: expect.stringContaining("Photos are switched off"),
+      outcome: "blocked", message: expect.stringContaining("Photos are off"),
     });
     expect(camera.getPhoto).toHaveBeenCalledWith(expect.objectContaining({ source: "photos" }));
   });

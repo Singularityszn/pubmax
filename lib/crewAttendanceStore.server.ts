@@ -31,13 +31,13 @@ const REFUSALS: Record<string, [SocialCrewStoreError["code"], SocialCrewStoreErr
   stale: ["CONFLICT", 409, "Attendance changed before this request."],
   closed: ["CONFLICT", 409, "Attendance is closed."],
   not_open: ["CONFLICT", 409, "Attendance is not open yet."],
-  not_found: ["NOT_FOUND", 404, "Social Crew not found."],
+  not_found: ["NOT_FOUND", 404, "Crawl not found."],
   invalid: ["INVALID", 400, "Attendance is not valid."],
   idempotency_conflict: ["INVALID", 400, "Attendance is not valid."],
 };
 
 const unavailable = (): never => {
-  throw new SocialCrewStoreError("UNAVAILABLE", 503, "Attendance is unavailable right now.");
+  throw new SocialCrewStoreError("UNAVAILABLE", 503, "Something went wrong. Try again.");
 };
 const invalid = (): never => {
   throw new SocialCrewStoreError("INVALID", 400, "Attendance is not valid.");
@@ -75,7 +75,7 @@ export function createCrewAttendanceStore(dependencies: CrewAttendanceDependenci
       const data = await call(dependencies, "read_social_crew_attendance", {
         p_viewer_account_id: actor.accountId, p_viewer_profile_id: actor.profileId, p_crew_id: crewId,
       });
-      if (data === null) throw new SocialCrewStoreError("NOT_FOUND", 404, "Social Crew not found.");
+      if (data === null) throw new SocialCrewStoreError("NOT_FOUND", 404, "Crawl not found.");
       return parseCrewAttendance(data) ?? unavailable();
     },
 

@@ -1,5 +1,4 @@
-/* My list (app/social/list). Launch tokens only. The Social tabs name the
-   page, so its heading is for screen readers. The sub-tabs are
+/* My list (app/social/list). Launch tokens only. The sub-tabs are
    pills, ink on the one you are on, never coral. Rows come from PubRow. */
 
 .myListShell {
@@ -17,13 +16,11 @@
 }
 
 .myListTitle {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
+  margin: var(--space-4) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1.1;
 }
 
 .myListIdentity,

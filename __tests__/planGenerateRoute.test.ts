@@ -86,7 +86,7 @@ describe("POST /api/plans/generate", () => {
       generatedVenue("outside-patch", { lat: 51.514, lng: -0.102 }),
     ];
     const input = {
-      query: "Three pubs in the City of London with listed pint prices.",
+      query: "Three pubs in the City of London with pint prices.",
       intake: generationIntake({ area: { kind: "night-patch", id: "london-bridge" }, groupSize: 3 }),
     };
     loadConciergeVenuesMock.mockResolvedValueOnce([...city, ...outside]);
@@ -689,7 +689,7 @@ describe("POST /api/plans/generate", () => {
     expect(response.status).toBe(422);
     const body = await response.json();
     expect(body).toMatchObject({ code: "MEAL_CONSTRAINTS_UNSUPPORTED" });
-    expect(body.error).toMatch(/meal.*dietary.*calorie/i);
+    expect(body.error).toMatch(/meal prices, diets or calories/i);
     expect(body).not.toHaveProperty("stops");
   });
 
@@ -738,7 +738,7 @@ describe("POST /api/plans/generate", () => {
     expect(response.status).toBe(422);
     const body = await response.json();
     expect(body).toMatchObject({ code: "MEAL_CONSTRAINTS_UNSUPPORTED" });
-    expect(body.error).toMatch(/meal.*dietary.*calorie/i);
+    expect(body.error).toMatch(/meal prices, diets or calories/i);
     expect(body).not.toHaveProperty("stops");
   });
 
@@ -872,7 +872,7 @@ describe("POST /api/plans/generate", () => {
     expect(result.prepared.context.daypart).toBe("daytime");
     expect(categoryIndexMock).toHaveBeenCalledWith(expect.arrayContaining(["wine"]), PLAN_GENERATION_TEST_NOW);
     expect(result.prepared.candidates.map((candidate) => candidate.venue.id)).toEqual(["v2", "v1", "v3"]);
-    expect(result.prepared.candidates[0]?.reasons).toContain("corroborated community wine price £7.00");
+    expect(result.prepared.candidates[0]?.reasons).toContain("wine from £7.00");
     expect(result.prepared.candidates[0]?.reasons.join(" ")).not.toMatch(/pints from/i);
     expect(result.prepared.candidates[2]?.reasons.join(" ")).not.toMatch(/pints|£/i);
   });
@@ -887,7 +887,7 @@ describe("POST /api/plans/generate", () => {
     if (!("prepared" in result)) return;
     expect(result.prepared.context.daypart).toBe("get_home");
     expect(result.prepared.candidates.map((candidate) => candidate.venue.id)).toEqual(["v1", "v2", "v3"]);
-    expect(result.prepared.candidates[0]?.reasons).toContain("corroborated community wine price £9.00");
+    expect(result.prepared.candidates[0]?.reasons).toContain("wine from £9.00");
     expect(result.prepared.candidates[0]?.reasons.join(" ")).not.toMatch(/pints from/i);
     expect(result.prepared.candidates[2]?.reasons.join(" ")).not.toMatch(/pints|£/i);
   });
@@ -901,7 +901,7 @@ describe("POST /api/plans/generate", () => {
     if (!("prepared" in result)) return;
     expect(result.prepared.context.daypart).toBe("late_night");
     expect(result.prepared.candidates.map((candidate) => candidate.venue.id)).toEqual(["v1", "v2", "v3"]);
-    expect(result.prepared.candidates[0]?.reasons).toContain("corroborated community wine price £9.00");
+    expect(result.prepared.candidates[0]?.reasons).toContain("wine from £9.00");
   });
 
   it("prepares a zero-proof Soft drinks request with matching corroborated prices instead of Alcohol-free evidence", async () => {
@@ -961,7 +961,7 @@ describe("POST /api/plans/generate", () => {
     expect(body.inferredContext).toMatchObject({ drinkCategory: "soft-drink", zeroProof: true });
     expect(body.stops.map((stop: { venueId: string }) => stop.venueId).sort()).toEqual(["v2", "v3"]);
     for (const stop of body.stops) {
-      expect(stop.reason).toMatch(/corroborated.*soft drinks price/i);
+      expect(stop.reason).toMatch(/soft drinks from £/i);
       expect(stop.estimatedPintPricePence).toBeNull();
       expect(stop.priceEvidence).toBeNull();
       expect(stop.selectedDrinkPriceEvidence ?? null).toBeNull();
@@ -1140,8 +1140,8 @@ describe("POST /api/plans/generate", () => {
   });
 
   it.each([
-    ["degraded", false, true, "We could not read the wine prices just now, so none are shown yet."],
-    ["partial", true, false, "Read from part of the wine prices, so some are still missing."],
+    ["degraded", false, true, "Couldn't load wine prices."],
+    ["partial", true, false, "Some wine prices are missing."],
   ])("discloses %s wine price index coverage in plan confidence", async (_status, truncated, degraded, warning) => {
     categoryIndexMock.mockResolvedValueOnce({ prices: [], truncated, degraded });
     const response = await POST(new Request("http://localhost/api/plans/generate", {
@@ -1214,7 +1214,7 @@ describe("POST /api/plans/generate", () => {
     expect(response.status).toBe(503);
     expect(response.headers.get("retry-after")).toBe("60");
     expect(await response.json()).toEqual({
-      error: "Plan saving is temporarily unavailable. Try again.",
+      error: "Plans aren't working right now. Try again.",
       code: "PLAN_SIGNING_UNAVAILABLE",
       retryable: true,
     });
@@ -1332,7 +1332,7 @@ describe("POST /api/plans/generate", () => {
 
     expect(limited.status).toBe(429);
     expect(await limited.json()).toEqual({
-      error: "Too many requests.",
+      error: "Wait a moment, then try again.",
       code: "RATE_LIMITED",
       retryable: true,
     });
@@ -1548,7 +1548,7 @@ describe("POST /api/plans/generate", () => {
       expect(cheapest.stops).toHaveLength(3);
       expect(cheapest.totalPence).toBeGreaterThan(800);
       expect(cheapest.totalPence).toBe(cheapest.stops.reduce((sum: number, stop: { pricePence: number }) => sum + stop.pricePence, 0));
-      expect(body.error).toContain("No 3-stop route in Clapham fits £8.00 for one listed pint at each stop.");
+      expect(body.error).toContain("No 3-stop route in Clapham fits £8.00 for one pint at each stop.");
       expect(body.error).toContain(`The cheapest we found is £${(cheapest.totalPence / 100).toFixed(2)}`);
       const shorter = body.details.shorterRoute;
       expect(shorter.totalPence).toBeLessThanOrEqual(800);
@@ -1599,7 +1599,7 @@ describe("POST /api/plans/generate", () => {
     expect(body.inferredContext.drinkCategory).toBe("wine");
     expect(body.constraintReport.softRelaxations).toContainEqual({
       code: "value_price_evidence_incomplete",
-      message: "The value preference was applied, but comparable verified prices for the selected drink are unavailable for the selected stops.",
+      message: "We looked for cheap stops, but don't have prices for your drink at all of them.",
     });
     expect(body.stops.every((stop: { estimatedPintPricePence: number | null }) => stop.estimatedPintPricePence === null)).toBe(true);
   });
@@ -1648,7 +1648,7 @@ describe("POST /api/plans/generate", () => {
     expect(fetchWalkLegRouteMock).toHaveBeenCalledTimes(2);
   });
 
-  it("does not claim a food ending when official evidence is insufficient", async () => {
+  it("does not claim late food when official evidence is insufficient", async () => {
     const response = await POST(new Request("http://localhost/api/plans/generate", {
       method: "POST",
       body: JSON.stringify({ query: "Late night in Clapham with kebab afterwards" }),
@@ -1674,7 +1674,7 @@ describe("POST /api/plans/generate", () => {
       expect(response.status).toBe(200);
       expect(food.options).toEqual([expect.objectContaining({
         label: "Balans No.60",
-        detail: expect.stringContaining("direct-distance estimate"),
+        detail: expect.stringContaining("min walk, estimated"),
         provenance: [expect.objectContaining({ label: expect.stringContaining("Balans Restaurants") })],
       })]);
     } finally {

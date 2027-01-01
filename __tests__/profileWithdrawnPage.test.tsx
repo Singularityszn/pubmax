@@ -269,7 +269,7 @@ describe("a withdrawn account's public profile page", () => {
     expect(host.textContent).toContain("Show more crawls");
 
     await visit(to);
-    const message = "We couldn't check public crawls.";
+    const message = "Couldn't load public crawls.";
     await vi.waitFor(async () => {
       await act(async () => {});
       expect(host.textContent).toContain(message);
@@ -312,12 +312,12 @@ describe("a withdrawn account's public profile page", () => {
       return previousFetch(input, init);
     }));
     await visit("alice_pints");
-    const message = `We couldn't check ${lane}.`;
+    const message = `Couldn't load ${lane}.`;
     await vi.waitFor(async () => {
       await act(async () => {});
       expect(host.textContent).toContain(message);
     });
-    if (lane === "saved venues") expect(host.textContent).not.toContain("No saved venues yet.");
+    if (lane === "saved venues") expect(host.textContent).not.toContain("No saved pubs yet.");
     const failure = Array.from(host.querySelectorAll(".emptyState"))
       .find((element) => element.textContent?.includes(message));
     failed = false;
@@ -342,19 +342,20 @@ describe("a withdrawn account's public profile page", () => {
     }));
 
     await visit("alice_pints");
-    await vi.waitFor(() => expect(host.textContent).toContain("We couldn't check your pints."));
-    const stats = defined(host.querySelector('[aria-label="Profile statistics"]') ?? undefined);
-    expect(stats.textContent).not.toContain("None yet");
-    expect(stats.textContent).toContain("Couldn't check");
+    await vi.waitFor(() => expect(host.textContent).toContain("Couldn't load your pints."));
+    const header = () => defined(host.querySelector(".profileHeader") ?? undefined);
+    expect(header().textContent).not.toContain("Prices logged");
+    expect(header().textContent).not.toContain("Cheapest pint");
+    expect(header().querySelector(".firstActionsRow")).toBeNull();
 
     failed = false;
     const retry = Array.from(host.querySelectorAll("button")).find((button) => button.textContent === "Retry");
     await act(async () => defined(retry).click());
     await vi.waitFor(async () => {
       await act(async () => {});
-      expect(host.textContent).not.toContain("We couldn't check your pints.");
+      expect(host.textContent).not.toContain("Couldn't load your pints.");
     });
-    expect(host.textContent).toContain("None yet");
+    expect(header().textContent).not.toContain("None yet");
   });
 
   it.each([
@@ -376,8 +377,8 @@ describe("a withdrawn account's public profile page", () => {
     const text = await visit("alice_pints");
 
     expect(host.querySelector("h1")?.textContent).toBe("Alice");
-    expect(text).not.toContain("This profile could not load");
-    expect(text).not.toContain("Nobody has claimed");
+    expect(text).not.toContain("Couldn’t load this profile");
+    expect(text).not.toContain("isn’t taken");
     expect(host.querySelector('a[href="/u/you"]')).toBeNull();
 
     if (finish) await act(async () => { defined(finish)(profileAnswer("alice_pints", new Headers())); });
@@ -401,7 +402,7 @@ describe("a withdrawn account's public profile page", () => {
     });
     expect(text).toContain("Bob");
     expect(host.textContent).toContain("Edit profile");
-    expect(host.textContent).not.toContain("Nobody has claimed");
+    expect(host.textContent).not.toContain("isn’t taken");
   });
 
   it.each(["account", "handle", "viewer"])(
@@ -410,10 +411,10 @@ describe("a withdrawn account's public profile page", () => {
       session.user = { id: "viewer-bob" };
       session.handle = "bob_bitter";
       profileResponse = Promise.resolve(json({
-        profile: { ...LIVE_PROFILE, visibility: "private", bio: "For mates only" },
+        profile: { ...LIVE_PROFILE, visibility: "private", bio: "For friends only" },
         projection: "full",
       }));
-      expect(await visit("alice_pints")).toContain("For mates only");
+      expect(await visit("alice_pints")).toContain("For friends only");
 
       let finish!: (response: Response) => void;
       profileResponse = new Promise((resolve) => { finish = resolve; });
@@ -427,9 +428,9 @@ describe("a withdrawn account's public profile page", () => {
 
       const pending = await visit(handle);
       expect(pending).toContain("Loading profile");
-      expect(pending).not.toContain("For mates only");
+      expect(pending).not.toContain("For friends only");
       expect(pending).not.toContain("Alice");
-      expect(pending).not.toContain("Nobody has claimed");
+      expect(pending).not.toContain("isn’t taken");
       expect(host.querySelector('[data-primary-action]')).toBeNull();
 
       await act(async () => {
@@ -439,8 +440,8 @@ describe("a withdrawn account's public profile page", () => {
         }));
       });
       expect(host.querySelector("h1")?.textContent).toBe("Alice");
-      expect(host.textContent).not.toContain("For mates only");
-      expect(host.textContent).not.toContain("Nobody has claimed");
+      expect(host.textContent).not.toContain("For friends only");
+      expect(host.textContent).not.toContain("isn’t taken");
       expect(host.querySelector("#saved-pubs")).toBeNull();
     },
   );
@@ -448,11 +449,11 @@ describe("a withdrawn account's public profile page", () => {
   it("offers a claim only after the alias read confirms absence", async () => {
     let finish!: (response: Response) => void;
     aliasResponse = new Promise((resolve) => { finish = resolve; });
-    expect(await visit("nobody-here-xyz")).not.toContain("Nobody has claimed");
+    expect(await visit("nobody-here-xyz")).not.toContain("isn’t taken");
 
     await act(async () => { finish(json({ code: "NOT_FOUND" }, 404)); });
 
-    expect(host.textContent).toContain("Nobody has claimed @nobodyherexyz");
+    expect(host.textContent).toContain("@nobodyherexyz isn’t taken");
   });
 
   it.each(["unavailable", "network", "malformed"])(
@@ -466,21 +467,21 @@ describe("a withdrawn account's public profile page", () => {
       aliasNetworkFails = failure === "network";
       const text = await visit("old_alice");
 
-      expect(text).toContain("This profile could not load");
-      expect(text).not.toContain("Nobody has claimed");
+      expect(text).toContain("Couldn’t load this profile");
+      expect(text).not.toContain("isn’t taken");
       expect(host.querySelector('a[href="/u/you"]')).toBeNull();
     },
   );
 
   it("does not offer a claimed canonical handle when its profile row is missing", async () => {
     aliasResponse = Promise.resolve(json({ status: "live", currentHandle: "claimedbob", redirect: false }));
-    expect(await visit("claimedbob")).toContain("This profile could not load");
+    expect(await visit("claimedbob")).toContain("Couldn’t load this profile");
     expect(host.querySelector('a[href="/u/you"]')).toBeNull();
   });
 
   it("keeps a departed alias reserved", async () => {
     aliasResponse = Promise.resolve(json({ status: "gone" }));
-    expect(await visit("departedbob")).toContain("This account has left");
+    expect(await visit("departedbob")).toContain("Account deleted");
     expect(host.querySelector('a[href="/u/you"]')).toBeNull();
   });
 

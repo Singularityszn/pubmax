@@ -30,7 +30,7 @@ export default function OwnAddLink({ target, accountId }: { target: string; acco
     const response = await authedFetch(`/api/profiles/${target}/follow`, { method: "GET", signal }, { requiresIdentity: true });
     if (!response.ok) {
       discardBody(response);
-      throw new Error("Could not check your mutual links.");
+      throw new Error("Couldn't check your auto-add links.");
     }
     const data = await response.json();
     return data.active === true;
@@ -40,7 +40,7 @@ export default function OwnAddLink({ target, accountId }: { target: string; acco
     void readActiveLinks(controller.signal).then((active) => {
       if (!controller.signal.aborted) setHasActiveLinks(active);
     }).catch(() => {
-      if (!controller.signal.aborted) setNotice("Could not check your mutual links.");
+      if (!controller.signal.aborted) setNotice("Couldn't check your auto-add links.");
     }).finally(() => {
       if (!controller.signal.aborted) setLoadingLinks(false);
     });
@@ -61,13 +61,13 @@ export default function OwnAddLink({ target, accountId }: { target: string; acco
         body: JSON.stringify({ action }),
       }, { requiresIdentity: true });
       const data = await response.json();
-      if (!response.ok) throw new Error(errorMessageFrom(data, "Could not change your link."));
+      if (!response.ok) throw new Error(errorMessageFrom(data, "Couldn't change your link. Try again."));
       setToken(action === "create_invite" ? data.token : null);
       setHasActiveLinks(action === "create_invite");
-      if (action === "revoke_all_invites") setNotice("All your mutual links are revoked. Existing mates stay in your lot.");
+      if (action === "revoke_all_invites") setNotice("All auto-add links are off. You keep your friends.");
     } catch (error) {
       // If a renewal fails, the link on screen still works.
-      if (!renewal) setNotice(error instanceof Error ? error.message : "Could not change your link.");
+      if (!renewal) setNotice(error instanceof Error ? error.message : "Couldn't change your link. Try again.");
     } finally { setInviteBusy(false); }
   }
 
@@ -95,7 +95,7 @@ export default function OwnAddLink({ target, accountId }: { target: string; acco
     } catch {
       setCopied(false);
       setNotice(
-        offlineOrMessage("Could not share your link. Try again.")
+        offlineOrMessage("Couldn't share your link. Try again.")
       );
     }
   }
@@ -104,18 +104,18 @@ export default function OwnAddLink({ target, accountId }: { target: string; acco
       <section className="confirmFollow" aria-label="Share your add link">
         <p className="confirmFollowEyebrow">{ADD_LINK_COPY.eyebrow}</p>
         <h1 className="confirmFollowTitle">Share your link</h1>
-        <p className="confirmFollowBody">{"This is your own link. You can't add yourself, but you can share it and manage it here."}</p>
+        <p className="confirmFollowBody">This is your own link.</p>
         <p className="confirmFollowBody">
-          {ownToken ? "Mutual links last up to 7 days and accept up to 25 people. You get a new link each time you share." : "Create a mutual link to agree to add back anyone who accepts it. Your ordinary link needs you to add them back."}
+          {ownToken ? "Anyone who accepts this link becomes your friend. It lasts 7 days, for up to 25 people. Each share makes a new link." : "With an auto-add link, you add back anyone who accepts it. With your normal link, you add them back yourself."}
         </p>
         {ownToken ? null : (
           <Button type="button" variant="secondary" disabled={inviteBusy || loadingLinks} onClick={() => void manageInvite("create_invite")}>
-            Agree and create mutual link
+            Agree and make auto-add link
           </Button>
         )}
         {hasActiveLinks ? (
           <Button type="button" variant="secondary" disabled={inviteBusy} onClick={() => void manageInvite("revoke_all_invites")}>
-            Revoke all mutual links
+            Turn off all auto-add links
           </Button>
         ) : null}
         <code className="confirmFollowUrl">{shareUrl}</code>
@@ -124,7 +124,7 @@ export default function OwnAddLink({ target, accountId }: { target: string; acco
         </div>
         <figure className="confirmFollowQrFrame">
           <QrCode url={shareUrl} label="QR code for your add link" className="confirmFollowQr" />
-          <figcaption className="confirmFollowQrNote">Or let them scan it. It opens the same link.</figcaption>
+          <figcaption className="confirmFollowQrNote">Or let them scan it.</figcaption>
         </figure>
         <button type="button" className="confirmFollowPrimary" onClick={share}>
           {copied ? <><Check size={ICON_SIZE.inline} aria-hidden="true" /> Link copied</> : "Share your link"}

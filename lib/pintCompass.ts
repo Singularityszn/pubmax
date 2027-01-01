@@ -187,9 +187,9 @@ export function bearingText(target: Pick<CompassTarget, "bearing" | "walkMinutes
 
 /** The whole turn instruction for a phone that does know which way it faces. */
 export function turnText(relative: number, aligned: boolean): string {
-  if (aligned) return "You are facing it.";
+  if (aligned) return "Straight ahead.";
   const off = Math.round(Math.abs(relative));
-  if (off >= 150) return "It is behind you. Turn round.";
+  if (off >= 150) return "Behind you. Turn round.";
   return relative < 0 ? `Turn left ${off}°.` : `Turn right ${off}°.`;
 }
 

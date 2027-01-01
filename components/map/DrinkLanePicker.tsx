@@ -150,7 +150,7 @@ export default function DrinkLanePicker({
           ? "drinkLanePicker drinkLanePicker--sheet"
           : "drinkLanePicker"
       }
-      aria-label="Drink lane"
+      aria-label="Drink"
     >
       {/* The phone sheet's chrome already prints the one heading this surface
           gets (MAP_SHEET_TITLES), so the panel copy carries it only where there
@@ -209,8 +209,8 @@ export default function DrinkLanePicker({
       {twentyBuys && lane !== "tea" ? <TwentyBuysChip drink={mapDrinkPickLane(lane)} /> : null}
       <p className="drinkLanePickerNote">
         {active?.isDefault && !pintLabel
-          ? "Pin colours follow the cheapest pint on record."
-          : `Pin colours follow ${pintLabel ?? active?.noun ?? "drink"} prices. Pubs without a price stay grey.`}
+          ? "Colours show the cheapest pint."
+          : `Colours show ${pintLabel ?? active?.noun ?? "drink"} prices. Grey means no price.`}
       </p>
       {coverage ? <DrinkCoverage category={lane} coverage={coverage} /> : null}
       {!coverage && note ? (

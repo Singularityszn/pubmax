@@ -54,7 +54,7 @@ async function readDropForRequest(id: string, searchParams?: PageProps["searchPa
   return readDrop(id, auth, queryViewer);
 }
 
-// "a PUBMAXXER's pint at The Hatton, £4.70": the drinker as the receipt shows them.
+// "a visitor's pint at The Hatton, £4.70": the drinker as the receipt shows them.
 function receiptTitle(receipt: PintReceipt): string {
   const item = receipt.measure === "Pint" ? "pint" : formatReceiptItem(receipt);
   return `${receipt.drinker}'s ${item} at ${receipt.venueName}${receipt.price ? `, ${receipt.price}` : ""}`;
@@ -66,8 +66,8 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
 
   if (!drop) {
     return {
-      title: "This pint isn't on the wall",
-      description: "This Pint Drop couldn't be found on PUBMAXX.",
+      title: "Post not found",
+      description: "This post isn't on PUBMAXX.",
     };
   }
 
@@ -103,13 +103,12 @@ function NotOnTheWall() {
     <SiteNav />
     <main id="main" className="permalink permalink--empty">
       <div className="permalink__emptyCard">
-        <p className="permalink__eyebrow">Pint Drop</p>
-        <h1 className="permalink__emptyTitle">This pint isn&rsquo;t on the wall</h1>
+        <h1 className="permalink__emptyTitle">Post not found</h1>
         <p className="permalink__emptyBody">
-          It may have been taken down, or the link is wrong.
+          It may have been deleted, or the link is wrong.
         </p>
         <Link className="permalink__primary" href="/social?tab=discover">
-          Browse pubs &amp; pints
+          Open Social
         </Link>
       </div>
     </main>
@@ -171,7 +170,7 @@ function ReceiptCard({ drop, id }: { drop: PublicDrop; id: string }) {
                   {drop.note ? <p className="permalink__note">&ldquo;{drop.note}&rdquo;</p> : null}
                   {drop.era ? <p className="permalink__era">{drop.era}</p> : null}
                   {drop.vibeTags.length ? (
-                    <ul className="permalink__tags" aria-label="Vibe tags">
+                    <ul className="permalink__tags" aria-label="Tags">
                       {drop.vibeTags.map((tag) => (
                         <li className="permalink__tag" key={tag}>
                           {tag}
@@ -188,10 +187,10 @@ function ReceiptCard({ drop, id }: { drop: PublicDrop; id: string }) {
         <div className="permalink__actions">
           <CrawlStoryCopyButton className="permalink__primary" />
           <Link<string> className="permalink__ghost" href={drop.venueMapUrl}>
-            Open the pub on the map
+            Open on map
           </Link>
           <Link className="permalink__ghost" href={`/pubs/${encodeURIComponent(drop.venueId)}#ledger`}>
-            Open the Ledger
+            Open pub page
           </Link>
         </div>
 

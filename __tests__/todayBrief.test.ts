@@ -112,7 +112,7 @@ describe("buildWeatherBrief", () => {
     ) as WeatherBrief;
     expect(brief.ruleId).toBe("warm-night");
     expect(brief.venueLens).toBe("any");
-    expect(brief.verdictLine).toBe("Warm and dry after dark. Terrace or open-window weather.");
+    expect(brief.verdictLine).toBe("Warm and dry tonight. Good for sitting outside.");
     expect(brief.factsLine).toMatch(/^Feels like 20°C, clear, 5% chance of rain, 5 mph wind, sunset was \d{2}:\d{2}, night\.$/);
   });
 

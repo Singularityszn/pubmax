@@ -40,10 +40,10 @@ export async function GET(request: Request): Promise<Response> {
 
   const offset = Number(new URL(request.url).searchParams.get("offset"));
   if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1_000_000) {
-    return publicApiError("That page is unavailable.", "INVALID_REQUEST", 400);
+    return publicApiError("We can't find that page.", "INVALID_REQUEST", 400);
   }
   const page = await listOwnSavedPlans(userId, offset);
-  if (!page) return publicApiError("Saved plans are unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  if (!page) return publicApiError("We couldn't load saved plans. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   return jsonNoStore(page, { headers: { "cache-control": "private, no-store" } });
 }
 
@@ -100,9 +100,9 @@ async function hostSession(
     : "error";
   if (claim === "claimed" || claim === "already_claimed") return attachPlanMemberSession(created, request, planId, memberToken);
   if (claim === "conflict") {
-    return publicApiError("That request key was already used for a different Plan.", "PLAN_IDEMPOTENCY_CONFLICT", 409);
+    return publicApiError("Something went wrong. Start again.", "PLAN_IDEMPOTENCY_CONFLICT", 409);
   }
-  return publicApiError("Could not create the Plan.", "PLAN_CREATE_UNAVAILABLE", 503, { retryable: true });
+  return publicApiError("We couldn't create the plan. Try again.", "PLAN_CREATE_UNAVAILABLE", 503, { retryable: true });
 }
 
 function parseShortlistInput(input: unknown, startTime: unknown) {
@@ -131,7 +131,7 @@ async function createShortlist(
   if (refusal) return refusal;
   const parsed = parseShortlistInput(input, startTime);
   if (!parsed) {
-    return publicApiError("Choose up to three listed pubs.", "INVALID_REQUEST", 400);
+    return publicApiError("Choose up to three pubs.", "INVALID_REQUEST", 400);
   }
   const { body, comparison, ids, budget, filters, startTime: validStartTime } = parsed;
   if (budget != null && (typeof budget !== "number" || !Number.isInteger(budget) || budget < 500 || budget > 50_000)) {
@@ -152,7 +152,7 @@ async function createShortlist(
     try {
       suggested = comparison ? await comparisonShortlistCandidates(comparison) : await shortlistCandidates(filters!);
     } catch {
-      return publicApiError("Could not check the listings. Try again.", "UNAVAILABLE", 503);
+      return publicApiError("We couldn't check the listings. Try again.", "UNAVAILABLE", 503);
     }
     const options = suggested.filter((option) => ids.includes(option.venueId));
     if (options.length !== ids.length) {
@@ -166,9 +166,9 @@ async function createShortlist(
     );
   }
   if (!created.ok) {
-    if (created.error === "invalid") return publicApiError("Could not read the shortlist.", "INVALID_REQUEST", 400);
-    if (created.error === "conflict") return publicApiError("This request key was used for a different shortlist.", "CONFLICT", 409);
-    return publicApiError("Could not create the shortlist. Try again.", "UNAVAILABLE", 503, { retryable: true });
+    if (created.error === "invalid") return publicApiError("We couldn't read the shortlist.", "INVALID_REQUEST", 400);
+    if (created.error === "conflict") return publicApiError("Something went wrong. Start again.", "CONFLICT", 409);
+    return publicApiError("We couldn't create the shortlist. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   const planId = created.plan.plan.id;
   return hostSession(request, host, planId, created.memberToken, jsonNoStore({ planId, created: created.created }, { status: 201 }));
@@ -177,7 +177,7 @@ async function createShortlist(
 export async function POST(request: Request): Promise<Response> {
   const limiterKey = `plan-create:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, undefined, undefined, { failClosed: true })) {
-    return publicApiError("Too many Plans, slow down.", "PLAN_CREATE_RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "PLAN_CREATE_RATE_LIMITED", 429, { retryable: true });
   }
   const saver = await planSaveHost(request);
   if ("response" in saver) return saver.response;
@@ -210,9 +210,9 @@ async function createPlan(request: Request, host: PlanSaveHost): Promise<Respons
 }
 
 function classicPlanError(error: PlanWriteError) {
-  if (error === "invalid") return publicApiError("Add a start time, your name, and at least one venue.", "PLAN_CREATE_INVALID", 400);
-  if (error === "conflict") return publicApiError("That request key was already used for a different Plan.", "PLAN_IDEMPOTENCY_CONFLICT", 409);
-  return publicApiError("Could not create the Plan.", "PLAN_CREATE_UNAVAILABLE", 503, { retryable: error === "error" });
+  if (error === "invalid") return publicApiError("Add a start time, your name and at least one place.", "PLAN_CREATE_INVALID", 400);
+  if (error === "conflict") return publicApiError("Something went wrong. Start again.", "PLAN_IDEMPOTENCY_CONFLICT", 409);
+  return publicApiError("We couldn't create the plan. Try again.", "PLAN_CREATE_UNAVAILABLE", 503, { retryable: error === "error" });
 }
 
 async function createClassicPlan(
@@ -224,13 +224,13 @@ async function createClassicPlan(
 ): Promise<Response> {
   const rawCity = typeof body.cityId === "string" ? body.cityId : undefined;
   const cityId = rawCity ? parseCityId(rawCity) : DEFAULT_CITY_ID;
-  if (!cityId) return publicApiError("Choose a listed city.", "CITY_INVALID", 400);
+  if (!cityId) return publicApiError("Choose a city.", "CITY_INVALID", 400);
   const submittedStops = Array.isArray(body.stops) ? body.stops : [];
   const resolveStop = await planStopResolver(cityId, submittedStops).catch(() => null);
-  if (!resolveStop) return publicApiError("Could not check the pubs. Try again.", "UNAVAILABLE", 503, { retryable: true });
+  if (!resolveStop) return publicApiError("We couldn't check the pubs. Try again.", "UNAVAILABLE", 503, { retryable: true });
   const resolvedStops = submittedStops.map((raw) => resolveStop(raw));
   if (resolvedStops.some((stop) => stop === null)) {
-    return publicApiError(closedStopLine(submittedStops) ?? "Choose listed venues.", "PLAN_VENUES_INVALID", 400);
+    return publicApiError(closedStopLine(submittedStops) ?? "Choose pubs from the map.", "PLAN_VENUES_INVALID", 400);
   }
   const idempotencyStops = (resolvedStops as NonNullable<(typeof resolvedStops)[number]>[]).map((stop, position) => {
     const raw = submittedStops[position];

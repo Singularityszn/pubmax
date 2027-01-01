@@ -31,6 +31,7 @@ import { callerUserId, verifyCallerAuth } from "@/lib/authServer";
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { normalizeHandle } from "@/lib/profiles";
+import { HandleUnavailableError } from "@/lib/handleUnavailableError";
 import { isProfileTombstoned, profileStore } from "@/lib/profileStore";
 
 export type OwnershipDecision =
@@ -46,7 +47,7 @@ type HandleActionIntent = "read" | "write" | "delete";
 const NOT_OWNER_ERROR =
   "This handle belongs to a signed-in account. Sign in as its owner to continue.";
 
-const HANDLE_NOT_AVAILABLE_ERROR = "That handle is not available.";
+const HANDLE_NOT_AVAILABLE_ERROR = "That handle isn't available.";
 
 export type HandleActionOptions = {
   /**
@@ -242,7 +243,7 @@ export async function gateHandleAction(
             error: "This account already has a handle. Use that handle, or rename it first.",
           };
         }
-        if (/not available/i.test(message)) {
+        if (err instanceof HandleUnavailableError) {
           return {
             allowed: false,
             status: 409,
@@ -258,7 +259,7 @@ export async function gateHandleAction(
     return {
       allowed: false,
       status: 503,
-      error: "Profile storage is unavailable.",
+      error: "Something went wrong. Try again.",
     };
   }
 }

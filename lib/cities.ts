@@ -44,7 +44,7 @@ export type CityConfig = {
   slimVenuesPath: string;
   poisPath: string | null;
   transitLinesPath: string | null;
-  lastRideLabel: string; // "Last Pint" | "Last Tram" | "Last Subway" | "Last Train"
+  lastRideLabel: string; // "Last train" | "Last Tram" | "Last Subway" | "Last Train"
   /** Browseable when a slim venue pack ships under public/data. */
   enabled: boolean;
 };
@@ -86,19 +86,19 @@ export const CITIES: Record<CityId, CityConfig> = {
   london: city({
     id: "london",
     displayName: "London",
-    tagline: "Price-aware crawls across the capital",
+    tagline: "Pub prices across London",
     country: "england",
     // Start at useful street-level context. The London button still exposes the
     // full-city overview, while granted location refines this to the local pub cloud.
     mapView: { center: [-0.12, 51.52], zoom: 12, pitch: 38, bearing: -8 },
     poisPath: "/data/london_pois.json",
     transitLinesPath: "/data/tfl_lines.json",
-    lastRideLabel: "Last Pint",
+    lastRideLabel: "Last train",
   }),
   manchester: city({
     id: "manchester",
     displayName: "Manchester",
-    tagline: "Northern Quarter rounds and city-centre crawls",
+    tagline: "Pubs in the Northern Quarter and city centre",
     country: "england",
     mapView: { center: [-2.24, 53.48], zoom: 11.2 },
     poisPath: "/data/cities/manchester/pois.json",
@@ -118,7 +118,7 @@ export const CITIES: Record<CityId, CityConfig> = {
   leeds: city({
     id: "leeds",
     displayName: "Leeds",
-    tagline: "Arcade bars and Headingley terraces",
+    tagline: "Pubs in the city centre and Headingley",
     country: "england",
     mapView: { center: [-1.55, 53.8], zoom: 11.6 },
     poisPath: null,
@@ -128,7 +128,7 @@ export const CITIES: Record<CityId, CityConfig> = {
   liverpool: city({
     id: "liverpool",
     displayName: "Liverpool",
-    tagline: "Waterfront crawls and Merseyrail nights",
+    tagline: "Pubs on the waterfront and near Merseyrail",
     country: "england",
     mapView: { center: [-2.98, 53.41], zoom: 11.4 },
     poisPath: "/data/cities/liverpool/pois.json",
@@ -158,7 +158,7 @@ export const CITIES: Record<CityId, CityConfig> = {
   glasgow: city({
     id: "glasgow",
     displayName: "Glasgow",
-    tagline: "West End crawls and Subway nights",
+    tagline: "Pubs in the West End and near the Subway",
     country: "scotland",
     mapView: { center: [-4.25, 55.86], zoom: 11.5 },
     poisPath: "/data/cities/glasgow/pois.json",
@@ -188,7 +188,7 @@ export const CITIES: Record<CityId, CityConfig> = {
   bath: city({
     id: "bath",
     displayName: "Bath",
-    tagline: "Georgian streets and spa-city snugs",
+    tagline: "Pubs in the city centre",
     country: "england",
     mapView: { center: [-2.36, 51.38], zoom: 12.8 },
     poisPath: null,

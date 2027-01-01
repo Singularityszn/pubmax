@@ -122,7 +122,7 @@ describe("buildWhatsOnAnswer", () => {
       priceGbp: 2,
       source: { label: "Question One", url: "https://questionone.com/x" },
     });
-    expect(answer.message).toContain("sourced");
+    expect(answer.message).toContain("Found 1 quiz night");
     expect(answer.message).toContain("Soho");
   });
 
@@ -130,8 +130,7 @@ describe("buildWhatsOnAnswer", () => {
     const answer = buildWhatsOnAnswer({ kind: "quiz", area: "Shoreditch", window: "tonight" }, []);
     expect(answer.count).toBe(0);
     expect(answer.listings).toEqual([]);
-    expect(answer.message).toMatch(/no sourced/i);
+    expect(answer.message).toMatch(/couldn't find any quiz nights/i);
     expect(answer.message).toContain("Shoreditch");
-    expect(answer.message).toContain("listings I can check");
   });
 });

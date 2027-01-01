@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 
 import PriceBadge from "@/components/PriceBadge";
 import OpenTableCard from "@/components/social/OpenTableCard";
-import Kicker from "@/components/ui/kicker";
 
 import type { FeaturedOpenTableResult } from "@/lib/featuredOpenTable.server";
 import { formatGbp } from "@/lib/formatGbp";
@@ -51,22 +50,19 @@ export default function SocialLondonEmpty({
     <div className="socialLondonEmpty">
       {crawlRead === "preview" ? null : openTable?.status === "upcoming" ? <OpenTableCard table={openTable.table} /> : (
         <section className="socialOpenTable" aria-labelledby="social-open-table">
-          <Kicker>Open crawls</Kicker>
-          <h2 id="social-open-table">Find a crawl to join</h2>
-          <p>{crawlRead === "empty"
-            ? "No open crawls this week. Browse a route or start your own."
-            : "Meet other pub-goers on a night out."}</p>
+          <h2 id="social-open-table">Crawls you can join</h2>
+          {crawlRead === "empty" ? <p>No open crawls this week.</p> : null}
           {crawlRead === "unavailable" ? (
-            <p className="socialAlternativeMeta">We couldn&apos;t check open crawls just now.</p>
+            <p className="socialAlternativeMeta">Couldn&apos;t load open crawls.</p>
           ) : null}
           {openTable?.status === "unavailable" ? (
-            <p className="socialAlternativeMeta">We couldn&apos;t check this week&apos;s featured night or its places just now.</p>
+            <p className="socialAlternativeMeta">Couldn&apos;t load this week&apos;s featured night.</p>
           ) : null}
-          <Link className="socialOpenTableAction" prefetch={false} href="/crawls">Explore open crawls</Link>
+          <Link className="socialOpenTableAction" prefetch={false} href="/crawls">See all crawls</Link>
         </section>
       )}
       <section aria-labelledby="social-empty-prices">
-        <h2 id="social-empty-prices">Pint prices</h2>
+        <h2 id="social-empty-prices">Latest pint prices</h2>
         {alternatives.prices.length ? <ul className="socialAlternativeList">
           {alternatives.prices.map((price) => <li key={price.venueId}>
             <Link<string> prefetch={false} href={price.href}>{price.name}</Link>
@@ -78,8 +74,8 @@ export default function SocialLondonEmpty({
           </li>)}
         </ul> : <p className="socialAlternativeMeta">
           {alternatives.priceRead === "unavailable"
-            ? "We couldn’t load the prices."
-            : "No prices to show here yet."}
+            ? "Couldn't load prices."
+            : "No prices yet."}
         </p>}
         <Link className="socialAlternativeBrowse" prefetch={false} href="/pubs">Browse pubs and prices</Link>
       </section>

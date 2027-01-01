@@ -93,12 +93,11 @@ export default function VenuePeekPintPrice({
       : lane?.lane === "baseline"
         ? headlineDrink(lane.drinkLabel)
         : null;
-    const measure = lane?.lane === "listed" && lane.assumedPint ? "Pint (assumed)" : "Pint";
-    return <PeekPriceFigure venueId={venueId} price={price} compact={compact} noun={isPub ? measure : null} drink={drink} />;
+    return <PeekPriceFigure venueId={venueId} price={price} compact={compact} noun={isPub ? "Pint" : null} drink={drink} />;
   }
   if (!isPub) return null;
   if (deals.status !== "ready") {
-    return <span role="status"><small>{deals.status === "loading" ? "Loading…" : "Deal information is unavailable right now."}</small></span>;
+    return <span role="status"><small>{deals.status === "loading" ? "Loading…" : "Couldn't load deals."}</small></span>;
   }
   const headline = hasDeals ? "No regular price yet." : "No price yet.";
   if (compact) return <span><strong>{headline}</strong></span>;
@@ -106,14 +105,14 @@ export default function VenuePeekPintPrice({
     return (
       <span>
         <strong>{headline}</strong>
-        <small>{hasDeals ? "Log a regular price" : "Be the first to log one"}</small>
+        <small>Log a price</small>
       </span>
     );
   }
   return (
     <button type="button" className="mobileVenuePeekDrop" onClick={onLog}>
       <strong>{headline}</strong>
-      <small>{hasDeals ? "Log a regular price →" : "Be the first →"}</small>
+      <small>Log a price →</small>
     </button>
   );
 }

@@ -64,7 +64,7 @@ async function waitForText(text: string) {
   await act(async () => { await vi.waitFor(() => expect(container.textContent).toContain(text)); });
 }
 async function chooseConversation() {
-  await click("Load my conversations");
+  await click("Choose a chat");
   await act(async () => { await vi.waitFor(() => expect(container.querySelector("select")).toBeTruthy()); });
   await selectConversation(conversationId);
 }
@@ -157,11 +157,11 @@ it("delivers the private poll once after A-B-A retries and lets its recipient an
   await chooseConversation();
   dropSendReply = true;
   await click("Send this poll");
-  await waitForText("Check the conversation before retrying");
+  await waitForText("Check the chat before you try again");
   await selectConversation(otherConversationId);
   dropSendReply = true;
   await click("Send this poll");
-  await waitForText("Check the conversation before retrying");
+  await waitForText("Check the chat before you try again");
   await selectConversation(conversationId);
   await click("Send this poll");
   await waitForText("Poll sent");

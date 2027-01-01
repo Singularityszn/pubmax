@@ -1,4 +1,4 @@
-// Hidden-name Social posts. A reader sees "a PUBMAXXER" and nothing that leads
+// Hidden-name Social posts. A reader sees "a visitor" and nothing that leads
 // to the author; the author, a moderator and the store still know who it is.
 import { createHash } from "node:crypto";
 

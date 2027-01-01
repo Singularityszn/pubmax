@@ -251,8 +251,8 @@ function listed(names: readonly string[]): string {
 export function palDraftCheckingLine(draft: PalPlanDraft | null, otherwise: string): string {
   if (!draft) return otherwise;
   return draft.origin === "map"
-    ? "Checking the draft for your night."
-    : "Checking your Pub Pal's draft for your night.";
+    ? "Checking your plan."
+    : "Checking your Pub Pal's plan.";
 }
 
 /**
@@ -276,12 +276,12 @@ export function palDraftRouteLines(
 
 /** The status line that says what Plan did with the draft. */
 export function palDraftOutcomeLine(draft: PalPlanDraft, kept: PalDraftKeep, routeNames: readonly string[]): string {
-  if (kept === "held") return "Your chosen first pub stays first. The draft does not replace your choice.";
+  if (kept === "held") return "Your first pub stays first.";
   const whose = draft.origin === "map" ? "the drafted pubs" : "your Pub Pal's pubs";
   const Whose = whose.charAt(0).toUpperCase() + whose.slice(1);
   if (kept === "all") return `Kept ${whose}: ${listed(routeNames)}.`;
   if (kept === "first") {
-    return `${Whose} could not all make one route Plan can vouch for, so Plan kept ${draft.stopNames[0]} and chose the rest.`;
+    return `${Whose} don't all fit one route. We kept ${draft.stopNames[0]} and picked the rest.`;
   }
-  return `${Whose} could not make a route Plan can vouch for tonight, so Plan built one from your ask.`;
+  return `${Whose} don't fit one route tonight. We planned a new one.`;
 }

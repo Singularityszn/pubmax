@@ -8,7 +8,7 @@
 import { LONDON_DAY_MS, londonHour, londonMsSinceMidnight } from "@/lib/londonHour";
 import { londonEveningKey } from "@/lib/visitReports";
 
-export const PAL_NIGHT_QUESTION = "Right. Quiet pint, or a big one tonight?";
+export const PAL_NIGHT_QUESTION = "What kind of night?";
 
 // The three answers use the approved CAP set (docs/CAP_COPY_AUDIT_2026-07-21.md).
 // No answer plans more than four pubs: a one-tap six-pub night read as a
@@ -29,23 +29,23 @@ export type PalNightChoice = {
 export const PAL_NIGHT_CHOICES: readonly PalNightChoice[] = [
   {
     id: "quiet",
-    label: "Quiet pint",
+    label: "Quiet",
     hint: "Two quiet pubs, on a budget",
-    reply: "A quiet pint it is. Two quiet pubs, on a budget.",
+    reply: "Two quiet pubs, on a budget.",
     plan: "2 pubs tonight, quiet and not pricey",
   },
   {
     id: "big",
-    label: "Big one tonight",
+    label: "Lively",
     hint: "Four lively pubs, on a budget",
-    reply: "A big one it is. Four lively pubs, on a budget, and mind the last train.",
+    reply: "Four lively pubs, on a budget. Check your last train.",
     plan: "4 pubs tonight, lively and cheap",
   },
   {
     id: "loud",
-    label: "Live and loud",
+    label: "Live music",
     hint: "Four pubs with music or a lively crowd, on a budget",
-    reply: "Live and loud it is. Four pubs with music or a lively crowd, on a budget, and mind the last train.",
+    reply: "Four pubs with music or a lively crowd, on a budget. Check your last train.",
     plan: "4 pubs tonight, lively with live music, and cheap",
   },
 ];
@@ -85,7 +85,7 @@ export function msUntilPalNightBoundary(now: Date): number {
  */
 export function palNightInviteText(palName: string): string {
   const name = palName.trim() || "My Pal";
-  return `${name}'s got a plan for tonight. Can you make it?`;
+  return `${name} has a plan for tonight. Can you make it?`;
 }
 
 function palNightChoice(id: unknown): PalNightChoice | null {

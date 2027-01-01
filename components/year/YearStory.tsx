@@ -23,7 +23,7 @@ import "./yearStory.css";
 const NEXT_LABEL: Record<YearChapter, string> = {
   opening: "Start again", pubs: "Pubs visited", drinks: "Drinks logged", months: "Month by month", timeline: "Day by day",
 };
-const UNNAMED = "A pub from a crawl";
+const UNNAMED = "Unnamed pub";
 
 function plural(count: number, one: string): string {
   return `${count.toLocaleString("en-GB")} ${one}${count === 1 ? "" : "s"}`;
@@ -120,7 +120,7 @@ function chapterBody(chapter: YearChapter, { journey, names }: YearRead): { eyeb
         title: <CountUp value={journey.drinks} />,
         spoken: `Drinks logged: ${journey.drinks}`,
         big: true,
-        lede: journey.leadDrink ? <>Most often: <b>{journey.leadDrink}</b>, {most} times</> : "Every one has its price on the map",
+        lede: journey.leadDrink ? <>Most often: <b>{journey.leadDrink}</b>, {most} times</> : undefined,
         body: (
           <>
             <ul className="yearBars">
@@ -132,7 +132,7 @@ function chapterBody(chapter: YearChapter, { journey, names }: YearRead): { eyeb
                 </li>
               ))}
             </ul>
-            <p className="yearNote"><Info size={ICON_SIZE.inline} aria-hidden="true" /><span><b>Only drinks you logged count</b>A price you looked at or a stop you planned never does.</span></p>
+            <p className="yearNote"><Info size={ICON_SIZE.inline} aria-hidden="true" /><span><b>Only drinks you logged count.</b></span></p>
           </>
         ),
       };

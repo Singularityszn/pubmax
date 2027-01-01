@@ -45,7 +45,7 @@ const deferred = () => {
   const held = new Promise<void>((resolve) => { release = resolve; });
   return { held, release };
 };
-const conflict = (reason: string) => ({ status: 409, json: { error: "Social Crew changed before this request.",
+const conflict = (reason: string) => ({ status: 409, json: { error: "This crawl changed. Check it and try again.",
   code: "SOCIAL_CREW_CONFLICT", retryable: false, details: { reason } } });
 const focusWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event("focus")));
 const beaHere = { ...hostRead, items: [hostRead.items[0],
@@ -80,7 +80,7 @@ test("a host marks a guest with the revision they saw, and the page says what sa
     await save.held;
     return route.fulfill({ json: { memberId: BEA, state: "attended", revision: 1 } });
   });
-  await expect(section.getByText("It’s your word as host, not a check")).toBeVisible();
+  await expect(section.getByText("We don’t check this")).toBeVisible();
   const bea = section.getByRole("group", { name: "Attendance for @bea" });
   await expect(section.getByText("Not marked")).toBeVisible();
   await expect(section.getByRole("group", { name: /Attendance for @ana/ }).getByRole("button", { name: "Here", exact: true }))
@@ -118,7 +118,7 @@ test("a list read again while a mark is saving waits for it, even after the crew
   failCrew = true;
   await focusWindow(page);
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(section.getByText("Checking attendance…")).toBeVisible();
+  await expect(section.getByText("Loading…")).toBeVisible();
   save.release();
   await expect(bea.getByRole("button", { name: "Here", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(section.getByText("Not marked")).toHaveCount(0);
@@ -137,15 +137,15 @@ test("a host whose revision is stale keeps the list and their place while it rea
   const here = section.getByRole("group", { name: "Attendance for @bea" }).getByRole("button", { name: "Here", exact: true });
   await here.focus();
   await page.keyboard.press("Enter");
-  await expect(section.getByRole("status")).toHaveText("That changed while you were looking. Check the list and mark again.");
+  await expect(section.getByRole("status")).toHaveText("The list changed. Check it and mark again.");
   await expect.poll(() => reads).toBe(2);
   await expect(section.getByText("Not marked")).toBeVisible();
-  await expect(section.getByText("Checking attendance…")).toHaveCount(0);
+  await expect(section.getByText("Loading…")).toHaveCount(0);
   await expect(here).toBeFocused();
   second.release();
   await expect(section.getByText("Marked not here")).toBeVisible();
   await expect(here).toBeFocused();
-  await expect(section.getByRole("status")).toHaveText("That changed while you were looking. Check the list and mark again.");
+  await expect(section.getByRole("status")).toHaveText("The list changed. Check it and mark again.");
 });
 
 test("a guest reports their own mark from the panel, and the report names its revision", async ({ page }) => {
@@ -161,12 +161,12 @@ test("a guest reports their own mark from the panel, and the report names its re
   await expect(section.getByText("A moderator marked you here.")).toBeVisible();
   await expect(section.getByText("@bea")).toHaveCount(0);
   await expect(section.getByRole("button")).toHaveCount(1);
-  const report = section.getByRole("button", { name: "Report this mark" });
+  const report = section.getByRole("button", { name: "Report", exact: true });
   await report.focus();
   await page.keyboard.press("Enter");
   await expect(section.getByRole("button", { name: "Sending…" })).toBeFocused();
   sent.release();
-  await expect(section.getByRole("status")).toHaveText("Reported. A moderator who wasn’t in this crew checks it.");
+  await expect(section.getByRole("status")).toHaveText("Reported. A moderator who wasn’t there will check it.");
   await expect(section.getByRole("button", { name: "Reported" })).toBeFocused();
   await expect(section.getByRole("button", { name: "Reported" })).toHaveAttribute("aria-disabled", "true");
   await section.getByRole("button", { name: "Reported" }).press("Enter");
