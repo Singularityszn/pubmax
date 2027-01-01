@@ -441,7 +441,7 @@ const MapOnboardingOverlay = dynamic(
     })),
   { ssr: false },
 );
-const ChooseAreaDesktopDialog = dynamic(() => import("@/components/map/ChooseAreaDesktopDialog"), { ssr: false });
+const ChooseAreaDesktopDialog = lazyPanel(() => import("@/components/map/ChooseAreaDesktopDialog"), "The areas didn't load.", null, MAP_CONTROLS_CHUNK_RELOAD_KEY);
 const ZonePicker = dynamic(() => import("@/components/map/ZonePicker"), { ssr: false });
 const AreaSheet = dynamic(() => import("@/components/map/AreaSheet"), {
   ssr: false, loading: () => <AreaSheetWait>Loading nearby pubs…</AreaSheetWait>,
