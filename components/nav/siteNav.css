@@ -749,16 +749,32 @@ button.siteNavMoreItem {
     display: none;
   }
 
+  /* Signed out, the words lead and the icon goes: a phone has room for one of them. */
   .siteNavBar .authUserNav .authCompactLabel {
+    display: grid;
+  }
+
+  .siteNavBar .authUserNav .authCompactIcon:has(+ .authCompactLabel) {
     display: none;
   }
 
   .siteNavBar .authUserNav .authCompactTrigger {
-    width: 44px;
     min-width: 44px;
     padding: 0;
     justify-content: center;
     gap: 0;
+  }
+
+  .siteNavBar .authUserNav .authCompactTrigger:has(.authCompactLabel) {
+    padding-inline: var(--space-4);
+    border-color: transparent;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .siteNavBar .authCompactPending .authCompactTrigger:has(.authCompactLabel) {
+    background: transparent;
   }
 }
 
