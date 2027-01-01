@@ -259,7 +259,7 @@ export async function gateHandleAction(
     return {
       allowed: false,
       status: 503,
-      error: "Profile storage is unavailable.",
+      error: "Something went wrong. Try again.",
     };
   }
 }

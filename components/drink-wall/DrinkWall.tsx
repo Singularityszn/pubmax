@@ -191,13 +191,13 @@ export default function DrinkWall() {
       );
       if (!response.ok) {
         const body: unknown = await response.json().catch(() => null);
-        setRemoveError(offlineOrMessage(errorMessageFrom(body, "Could not remove that photo. Try again.")));
+        setRemoveError(offlineOrMessage(errorMessageFrom(body, "Couldn't remove that photo. Try again.")));
         return;
       }
       discardBody(response);
       setWall((current) => ({ ...current, photos: current.photos.filter((item) => item.id !== id) }));
     } catch {
-      setRemoveError(offlineOrMessage("Could not remove that photo. Try again."));
+      setRemoveError(offlineOrMessage("Couldn't remove that photo. Try again."));
     } finally {
       setRemovingId(null);
     }
@@ -217,7 +217,7 @@ export default function DrinkWall() {
       setReportedIds((current) => [...current, photo.id]);
       setReportMessage("Photo reported.");
     } catch {
-      setReportMessage(offlineOrMessage("Could not report that photo. Try again."));
+      setReportMessage(offlineOrMessage("Couldn't report that photo. Try again."));
     } finally {
       setReportingId(null);
     }

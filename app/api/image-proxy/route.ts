@@ -149,7 +149,7 @@ function validate(raw: string): URL | null {
 export async function GET(request: Request): Promise<Response> {
   const limiterKey = `image-proxy:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, RATE_LIMIT, RATE_WINDOW_MS, { read: true })) {
-    return new Response("Too many image requests, slow down.", { status: 429 });
+    return new Response("Wait a moment, then try again.", { status: 429 });
   }
 
   const params = new URL(request.url).searchParams;

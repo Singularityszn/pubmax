@@ -209,7 +209,7 @@ export function planGroundingRejectionError(reason: PlanGroundingRejectionV2): {
     case "operation-mismatch":
       return { message: "This route was drafted for a different save. Draft it again and save.", code: "PLAN_ANCHOR_PROOF_OPERATION_MISMATCH" };
     default:
-      return { message: "That saved route could not be checked.", code: "PLAN_ANCHOR_PROOF_INVALID" };
+      return { message: "We couldn't check that route.", code: "PLAN_ANCHOR_PROOF_INVALID" };
   }
 }
 

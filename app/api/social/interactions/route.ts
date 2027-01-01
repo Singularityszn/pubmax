@@ -149,7 +149,7 @@ async function writeActor(
   const key = `social-interaction:${hashActor(access.actor.profileId)}`;
   if (!options.bypassRateLimit && await isLimited(key, key, WRITE_LIMIT, WRITE_WINDOW_MS)) {
     return {
-      response: publicApiError("Too many Social changes. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } }),
+      response: publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } }),
     };
   }
   return access;
@@ -166,7 +166,7 @@ function storeError(error: unknown): Response {
           : 404;
     return publicApiError(error.message, error.code, status, { headers: { "Cache-Control": "private, no-store" } });
   }
-  return publicApiError("Social interactions are unavailable right now.", "SOCIAL_INTERACTION_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
+  return publicApiError("Something went wrong. Try again.", "SOCIAL_INTERACTION_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
 }
 
 async function latestComment(actor: Parameters<ReturnType<typeof socialInteractionStore>["listComments"]>[0], postId: string) {

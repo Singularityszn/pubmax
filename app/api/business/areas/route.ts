@@ -37,7 +37,7 @@ export async function GET(request: Request): Promise<Response> {
     const hosted = read.status === "ready" ? await operatorOutings(caller.accountId, pub.venueId) : undefined;
     return await operatorResponse(caller.accountId, pub.venueId, jsonNoStore({ ...read, hosted }));
   } catch (error) {
-    return unavailable(error, "We could not load your areas just now.");
+    return unavailable(error, "We couldn't load your areas. Try again.");
   }
 }
 

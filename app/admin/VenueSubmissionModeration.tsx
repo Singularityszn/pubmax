@@ -83,14 +83,14 @@ export default function VenueSubmissionModeration({ request }: { request: AdminR
         return;
       }
       if (!res.ok) {
-        setNotice(adminAlert("Could not load added pubs."));
+        setNotice(adminAlert("Couldn't load added pubs."));
         return;
       }
       const body = (await res.json().catch(() => ({}))) as { submissions?: ModeratorVenueSubmission[] };
       setRows(Array.isArray(body.submissions) ? body.submissions : []);
       setLoaded(true);
     } catch {
-      setNotice(adminAlert("Could not reach the server."));
+      setNotice(adminAlert("Couldn't reach the server."));
     } finally {
       setLoading(false);
     }
@@ -122,7 +122,7 @@ export default function VenueSubmissionModeration({ request }: { request: AdminR
       setRows((current) => current.filter((candidate) => candidate.id !== row.id));
       setNotice(adminStatus(`${row.name}: ${verdict === "accept" ? "accepted" : verdict === "decline" ? "declined" : "marked as a duplicate"}.`));
     } catch {
-      setNotice(adminAlert("Could not reach the server."));
+      setNotice(adminAlert("Couldn't reach the server."));
     } finally {
       setPendingIds(withoutRow(row.id));
     }

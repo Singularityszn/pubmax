@@ -98,13 +98,13 @@ async function handlePromotion(
     );
   }
   if (!isListTypeEligibleForVenue(listType, venue.kind)) {
-    return publicApiError("Choose a list that matches this venue.", "INVALID_REQUEST", 400);
+    return publicApiError("Choose a list that matches this place.", "INVALID_REQUEST", 400);
   }
 
   const profileId = profileIdFromActor(owner.actor);
   if (!profileId) {
     return publicApiError(
-      "Your public profile is unavailable right now.",
+      "Something went wrong. Try again.",
       "IDENTITY_UNAVAILABLE",
       503,
       { retryable: true },
@@ -140,7 +140,7 @@ async function handlePromotion(
     && result.status !== "already_saved"
   ) {
     return publicApiError(
-      "Could not add this pub to your list. Try again.",
+      "We couldn't add this pub to your list. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -176,7 +176,7 @@ export async function GET(request: Request): Promise<Response> {
       route: "GET /api/wanted",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -184,7 +184,7 @@ export async function GET(request: Request): Promise<Response> {
 
 export async function POST(request: Request): Promise<Response> {
   const addressKey = `wanted-admission:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown> | null;
   try { body = await boundedJson(request) as Record<string, unknown> | null; }
   catch (error) {
@@ -201,7 +201,7 @@ export async function POST(request: Request): Promise<Response> {
   const ipHash = hashIp(clientIp(request));
   const key = `wanted:${owner.contributor.actor}:${ipHash}`;
   if (await isLimited(key, key, undefined, CREATE_WINDOW_MS)) {
-    return publicApiError("Too many submissions, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -215,7 +215,7 @@ export async function POST(request: Request): Promise<Response> {
   if (action === "fulfil") {
     const venueId = readString(body.venueId);
     if (!venueId) {
-      return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
+      return publicApiError("Choose a place.", "INVALID_REQUEST", 400);
     }
     const fulfilled = await fulfilWantedsAtVenue(owner.contributor.actor, venueId);
     return jsonNoStore({ fulfilled }, { status: 200 });
@@ -236,7 +236,7 @@ export async function POST(request: Request): Promise<Response> {
         route: "POST /api/wanted",
         error: err instanceof Error ? err.message : String(err),
       });
-      return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+      return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
         retryable: true,
       });
     }
@@ -257,7 +257,7 @@ export async function POST(request: Request): Promise<Response> {
         route: "POST /api/wanted",
         error: err instanceof Error ? err.message : String(err),
       });
-      return publicApiError("Storage is unavailable.", "STORE_UNAVAILABLE", 503, {
+      return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
         retryable: true,
       });
     }
@@ -296,7 +296,7 @@ export async function POST(request: Request): Promise<Response> {
       route: "POST /api/wanted",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }

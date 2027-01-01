@@ -831,7 +831,7 @@ describe("POST /api/pint-drops (create)", () => {
     });
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({
-      error: "Venue list is unavailable right now, try again shortly.",
+      error: "Something went wrong. Try again.",
       code: "UNAVAILABLE",
       retryable: true,
     });
@@ -1205,7 +1205,7 @@ describe("GET + moderation", () => {
     const created = await post({ venueId: VENUE, handle: "ale", priceGbp: 4.2 });
     expect(created.status).toBe(503);
     expect(await created.json()).toEqual({
-      error: "Pint Drop production storage is not configured.",
+      error: "Something went wrong. Try again.",
       code: "UNAVAILABLE",
       retryable: true,
     });

@@ -22,7 +22,7 @@ export async function messageSuspendedRefusal(
   try {
     withdrawn = await isWithdrawn(handle);
   } catch {
-    return publicApiError("Messages are unavailable right now. Try again.", "UNAVAILABLE", 503, {
+    return publicApiError("Messages aren't working right now. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -74,7 +74,7 @@ export async function messageBlockRefusal(handles: readonly string[]): Promise<R
   const ids = await profileIdsFor(handles);
   const blocked = ids === null ? "unavailable" : await anyBlockAmong(ids);
   if (blocked === "unavailable") {
-    return publicApiError("Messages are unavailable right now. Try again.", "UNAVAILABLE", 503, {
+    return publicApiError("Messages aren't working right now. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -98,7 +98,7 @@ export async function messageMatesRefusal(
   try {
     edges = await followStore().edgesWith(opener, people);
   } catch {
-    return publicApiError("Messages are unavailable right now. Try again.", "UNAVAILABLE", 503, {
+    return publicApiError("Messages aren't working right now. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
     });
   }
@@ -128,7 +128,7 @@ export async function messageNewPairMatesRefusal(
   try {
     existing = await messagesStore().findConversation(opener, other);
   } catch {
-    return publicApiError("Messages are unavailable right now. Try again.", "UNAVAILABLE", 503, {
+    return publicApiError("Messages aren't working right now. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
     });
   }

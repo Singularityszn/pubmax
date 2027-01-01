@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 import { requestNearMePosition, type NearMeFix } from "@/lib/nearMeLocation";
+import { noteReaderPlace } from "@/lib/readerPlace";
 
 type NearMeRefusal = "denied" | "unavailable";
 type LocationError = Pick<GeolocationPositionError, "code">;
@@ -78,6 +79,7 @@ export function useNearMeLocate({
     requestNearMePosition(held ? answered.current : null, (fix) => {
       if (!ownsAsk()) return;
       answered.current = fix;
+      noteReaderPlace(fix);
       setUpdate(null);
       answerLocation(fix.lat, fix.lng);
     }, refused);

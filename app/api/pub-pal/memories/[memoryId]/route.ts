@@ -19,7 +19,7 @@ function changedSinceCard(): Response {
 export async function PATCH(request: Request, context: Context): Promise<Response> {
   const limiterKey = `pub-pal-memories:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const ownerId = await callerUserId(request);
@@ -32,14 +32,14 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (result.ok) return jsonNoStore({ memory: result.value });
   if (result.error === "conflict") return changedSinceCard();
   return result.error === "error"
-    ? publicApiError("We couldn't update that memory.", "PAL_MEMORY_STORE_UNAVAILABLE", 503, { retryable: true })
+    ? publicApiError("We couldn't update that memory. Try again.", "PAL_MEMORY_STORE_UNAVAILABLE", 503, { retryable: true })
     : publicApiError("We couldn't find that memory, or the correction is empty.", "PAL_MEMORY_NOT_FOUND", 404);
 }
 
 export async function DELETE(request: Request, context: Context): Promise<Response> {
   const limiterKey = `pub-pal-memories:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const ownerId = await callerUserId(request);
@@ -51,6 +51,6 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
   if (result.ok) return jsonNoStore({ deleted: true });
   if (result.error === "conflict") return changedSinceCard();
   return result.error === "error"
-    ? publicApiError("We couldn't delete that memory.", "PAL_MEMORY_STORE_UNAVAILABLE", 503, { retryable: true })
+    ? publicApiError("We couldn't delete that memory. Try again.", "PAL_MEMORY_STORE_UNAVAILABLE", 503, { retryable: true })
     : publicApiError("Pal memory not found.", "PAL_MEMORY_NOT_FOUND", 404);
 }

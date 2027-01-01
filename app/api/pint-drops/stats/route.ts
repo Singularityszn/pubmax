@@ -53,7 +53,7 @@ export async function GET(request: Request): Promise<Response> {
     (await isLimited(`stats:${ipHash}`, `stats:${ipHash}`, PER_IP_LIMIT, WINDOW_MS, { read: true })) ||
     (await isLimited("stats:global", "stats:global", GLOBAL_LIMIT, WINDOW_MS, { read: true }))
   ) {
-    return publicApiError("Too many requests, slow down.", "rate_limited", 429, {
+    return publicApiError("Wait a moment, then try again.", "rate_limited", 429, {
       retryable: true,
     });
   }
@@ -83,7 +83,7 @@ export async function GET(request: Request): Promise<Response> {
       route: "GET /api/pint-drops/stats",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Contribution stats are unavailable.", "stats_unavailable", 503, {
+    return publicApiError("We couldn't load your stats. Try again.", "stats_unavailable", 503, {
       retryable: true,
     });
   }

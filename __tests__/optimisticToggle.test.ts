@@ -19,7 +19,7 @@ describe("cheersTapFeedback", () => {
     // POST answers 503 → outcome failed → feedback says revert + prompt.
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => Response.json({ error: "Reactions are unavailable." }, { status: 503 })),
+      vi.fn(async () => Response.json({ error: "Reactions aren't working right now. Try again." }, { status: 503 })),
     );
     const base: ToggleBase = { mine: false, count: 5 };
     const predicted = applyOptimisticFlip(base);

@@ -99,7 +99,7 @@ export async function GET(request: Request): Promise<Response> {
     try {
       return jsonNoStore({ chats: await visiblePlanChats(handle, planId) });
     } catch {
-      return publicApiError("Couldn’t check your chats.", "UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("We couldn't check your chats. Try again.", "UNAVAILABLE", 503, { retryable: true });
     }
   }
   const inbox = await messagesStore().listConversations(handle);
@@ -118,7 +118,7 @@ export async function POST(request: Request): Promise<Response> {
   const frozen = socialFreezeResponse();
   if (frozen) return frozen;
   const addressKey = `messages-ip:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many messages, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
 
   let body: Record<string, unknown>;
   try {
@@ -142,7 +142,7 @@ export async function POST(request: Request): Promise<Response> {
   const openingGroup = action === "open-group";
   const other = openingGroup ? "" : normalizeHandle(readString(body.other) ?? "");
   if (!openingGroup) {
-    if (!other) return publicApiError("Add a recipient handle.", "INVALID_REQUEST", 400);
+    if (!other) return publicApiError("Add their handle.", "INVALID_REQUEST", 400);
     if (handle === other) {
       return publicApiError("You can't message yourself.", "INVALID_REQUEST", 400);
     }
@@ -156,7 +156,7 @@ export async function POST(request: Request): Promise<Response> {
   // by construction.
   const key = `msg-write:${handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, SEND_LIMIT, SEND_WINDOW_MS)) {
-    return publicApiError("Too many messages, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const ownership = await gateHandleAction(request, handle, actor.userId);
@@ -175,7 +175,7 @@ export async function POST(request: Request): Promise<Response> {
     try {
       recipient = await profileStore().getByHandle(other);
     } catch {
-      return publicApiError("Profile storage is unavailable.", "UNAVAILABLE", 503, {
+      return publicApiError("Something went wrong. Try again.", "UNAVAILABLE", 503, {
         retryable: true,
       });
     }
@@ -197,7 +197,7 @@ export async function POST(request: Request): Promise<Response> {
   if (action === "open") {
     const conversationId = await store.openConversation(handle, other);
     if (!conversationId) {
-      return publicApiError("Couldn't open that conversation.", "UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("We couldn't open that conversation. Try again.", "UNAVAILABLE", 503, { retryable: true });
     }
     return jsonNoStore({ conversationId }, { status: 200 });
   }
@@ -218,7 +218,7 @@ async function storyReplyRefusal(request: Request, storyId: unknown, handle: str
     const story = await readSocialStory(access.actor, storyId);
     return story && !story.owned && story.authorHandle === recipient && story.state === "approved" ? null : missing();
   } catch {
-    return publicApiError("Story reply is unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't send that reply. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }
 
@@ -245,11 +245,11 @@ async function sendDirectMessage(request: Request, body: Record<string, unknown>
     }
   }
   const conversationId = await store.openConversation(handle, other);
-  if (!conversationId) return publicApiError("Couldn't open that conversation.", "UNAVAILABLE", 503, { retryable: true });
+  if (!conversationId) return publicApiError("We couldn't open that conversation. Try again.", "UNAVAILABLE", 503, { retryable: true });
   const sent = await store.send(conversationId, handle, messageBody, undefined, {
     clientMessageId: readString(body.clientMessageId) ?? undefined,
   });
-  if (!sent) return publicApiError("Couldn't send that message.", "UNAVAILABLE", 503, { retryable: true });
+  if (!sent) return publicApiError("We couldn't send that message. Try again.", "UNAVAILABLE", 503, { retryable: true });
   deferMessagesSignal(async () => {
     await Promise.allSettled([broadcastMessageSent(conversationId, [handle, other]), notifyMessageRecipients(sent.message)]);
   });
@@ -284,7 +284,7 @@ async function openGroup(
     try {
       profile = await profileStore().getByHandle(member);
     } catch {
-      return publicApiError("Profile storage is unavailable.", "UNAVAILABLE", 503, {
+      return publicApiError("Something went wrong. Try again.", "UNAVAILABLE", 503, {
         retryable: true,
       });
     }
@@ -307,7 +307,7 @@ async function openGroup(
     return publicApiError(GROUP_TOO_SMALL_LINE, "INVALID_REQUEST", 400);
   }
   if (opened.status === "unavailable") {
-    return publicApiError("Couldn't start that group.", "UNAVAILABLE", 503, {
+    return publicApiError("We couldn't start that group. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
     });
   }

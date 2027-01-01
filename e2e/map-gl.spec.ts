@@ -98,7 +98,7 @@ function contrastRatio(
 function rgbChannels(cssColour: string): [number, number, number] {
   const channels = cssColour.match(/\d+(?:\.\d+)?/g)?.map(Number);
   if (!channels || channels.length < 3) {
-    throw new Error(`Could not parse computed colour: ${cssColour}`);
+    throw new Error(`Couldn't parse computed colour: ${cssColour}`);
   }
   return [channels[0], channels[1], channels[2]];
 }

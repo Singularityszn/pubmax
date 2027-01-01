@@ -145,7 +145,7 @@ async function resolveViewer(request: Request): Promise<Awaited<ReturnType<typeo
 }
 
 const STORAGE_UNCONFIGURED_ERROR =
-  "Pint Drop production storage is not configured.";
+  "Something went wrong. Try again.";
 
 function productionStorageUnavailable(): Response | null {
   return requiresSupabaseStore() && !isSupabaseConfigured()
@@ -154,7 +154,7 @@ function productionStorageUnavailable(): Response | null {
 }
 
 function storageUnavailable(): Response {
-  return publicApiError("Pint Drop storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
 }
 
 function notFound(): Response {
@@ -238,7 +238,7 @@ async function validateCanonicalPintDrop(fields: Record<string, unknown>) {
   if (venueLookup.status === "unavailable") {
     return {
       ok: false,
-      response: publicApiError("Venue list is unavailable right now, try again shortly.", "UNAVAILABLE", 503, { retryable: true }),
+      response: publicApiError("Something went wrong. Try again.", "UNAVAILABLE", 503, { retryable: true }),
     } as const;
   }
   if (venueLookup.status !== "found" || !isPubVenueKind(venueLookup.venue.kind)) {
@@ -273,7 +273,7 @@ async function handleReportAction(
       reportPerActorLimit,
     ))
   ) {
-    return publicApiError("Too many reports, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -598,7 +598,7 @@ export async function POST(request: Request): Promise<Response> {
   // keyed on handle alone, exactly as before.
   const submitKey = `drop:${ownership.handle.toLowerCase()}:${hashIp(clientIp(request))}`;
   if (await isLimited(ownership.handle, submitKey)) {
-    return publicApiError("Too many submissions, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const replay = await keyedReplay(request, dropPayload, photos, canonicalDrop.id);
