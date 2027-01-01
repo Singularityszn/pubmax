@@ -13,6 +13,7 @@
 import { listCaption, sharedLists } from "@/lib/chatCollections";
 import { groupPicks } from "@/lib/groupPicks";
 import { sharedRoute, wherePoll, groupMemories, groupPalPrompt } from "@/lib/groupChatIdeas";
+import { routeAskDeterministically } from "@/lib/ask/router";
 import type { MessageDTO } from "@/lib/messages";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -328,6 +329,7 @@ it("only prepares a walk and poll from current, distinct places and never pulls 
   expect(publicNames).toContain("The Angel · Soho");
   expect(publicNames!.indexOf("Soho")).toBeLessThan(publicNames!.indexOf("Islington"));
   expect(publicNames).not.toContain("venue-");
+  expect(routeAskDeterministically(publicNames!).map(call => call.name)).toEqual(["whats_on"]);
   expect(groupPalPrompt(cards, ["venue-143"])).toBeNull();
   expect(groupPalPrompt([card, { ...sameName, area: "Islington" }], ["venue-114","venue-116"])).toBeNull();
   expect(groupPalPrompt([{ ...card, name: "long".repeat(125) }], ["venue-114"])).toBeNull();
