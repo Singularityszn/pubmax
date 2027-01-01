@@ -169,3 +169,28 @@ it("shows a guest the pub the host changed while their phone was away", async ()
   await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
   await settle(() => expect(host.querySelector(".nightCrawl__heroName")?.textContent).toBe("Fourth Arms"));
 });
+
+it("keeps the next pub's name when the signal drops", async () => {
+  await open("guest");
+  await settle(() => expect(host.querySelector(".planMystery")?.getAttribute("aria-busy")).toBe("false"));
+  vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
+  await act(async () => { window.dispatchEvent(new Event("focus")); });
+  await act(async () => { await new Promise((done) => setTimeout(done)); });
+  expect(fetch).toHaveBeenCalled();
+  expect(host.querySelector(".nightCrawl__heroName")?.textContent).toBe("Second Arms");
+});
+
+it("drops the second tap of a double tap when it lands on a pub link", async () => {
+  await open("host");
+  const tap = (on: Element) => {
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, clientX: 40, clientY: 300 });
+    on.dispatchEvent(event);
+    return event;
+  };
+  await act(async () => { tap(button("We are here")!); });
+  const link = host.querySelector(".nightCrawl__stack a[href^='/pubs/']")!;
+  const reached = vi.fn();
+  link.addEventListener("click", reached);
+  await act(async () => { tap(link); });
+  expect(reached).not.toHaveBeenCalled();
+});

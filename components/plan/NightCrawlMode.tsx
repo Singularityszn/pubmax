@@ -19,6 +19,7 @@ import { heldSessionAccount, planCopyOwner } from "@/lib/planCopyOwner";
 import { planCopyMystery, savePlanCopyActions, type PlanCopy } from "@/lib/planDeviceCopy";
 import { formatPlanStartLabel, planNightRefreshKey, planVisitedActions, planVisitedRevealPositions } from "@/lib/planPresentation";
 import { NIGHT_MODE_COVERS_PRE_MS } from "@/lib/nightWindows";
+import { useFallThroughTap } from "@/lib/useFallThroughTap";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { isPlanTerminal } from "@/lib/planTerminal";
 import { safeLocalStorage } from "@/lib/safeStorage";
@@ -279,6 +280,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
     setOpen(true);
   }, [collapseKey]);
 
+  const dropFallThroughTap = useFallThroughTap();
   const collapse = useCallback(() => {
     try {
       const { hash, pathname, search } = window.location;
@@ -654,7 +656,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
 
   return (
     <PlanNightPresentation planId={planId} memberToken={memberToken ?? ""} ownerKey={ownerKey} revision={Number(plan.plan.routeRevision ?? 1)} saved={copyMystery}>
-    <section ref={surfaceRef} tabIndex={-1} className="nightCrawl" aria-label="Night mode" role="dialog" aria-modal="true">
+    <section ref={surfaceRef} tabIndex={-1} onClickCapture={dropFallThroughTap} className="nightCrawl" aria-label="Night mode" role="dialog" aria-modal="true">
       <div className="nightCrawl__stack">
         <div className="nightCrawl__head">
           <div className="nightCrawl__headText">
