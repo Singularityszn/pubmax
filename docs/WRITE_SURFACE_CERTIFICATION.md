@@ -1824,7 +1824,8 @@ The public GET requires one known area, destination or city and a UK date in the
   writes. The public write route does not accept a plan id from the client.
 - **Closed nights:** both RSVP `POST`s, `POST` on `/api/plans/[id]/join`, and the pub vote
   `POST` on `/api/invite/[token]/vote` return 409 `PLAN_CLOSED` when the night has ended or its scheduled end has passed
-  (`isNightOver`, `lib/planStopsAhead.ts`).
+  (`isNightOver`, `lib/planStopsAhead.ts`). An unconfirmed pub vote or an open time vote keeps the night open
+  (`nightTakesNoReplies`, `lib/planNightOver.server.ts`).
 - **Text hygiene (boundary):** an RSVP shows the account's normalized handle.
   No typed name reaches the row.
 - **Rate limit (boundary):** `isLimited` (`lib/pintDrops.ts`) allows 8 RSVP

@@ -12,7 +12,7 @@ import {
   planStore,
   resolvePlanIdByInviteToken,
 } from "@/lib/planStore";
-import { isNightOver } from "@/lib/planStopsAhead";
+import { nightTakesNoReplies } from "@/lib/planNightOver.server";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
 import { collaborationErrorResponse } from "@/lib/planCollaborationHttp";
 import { attachPlanMemberSession } from "@/lib/planMemberCapability";
@@ -27,9 +27,11 @@ assertServerEnv();
 const crewCommittedToken = planCrewCommittedToken;
 
 /** A cancelled plan answers as its replies do: the link is dead, because no night happened. */
-function joinsClosed(state: PlanState): Response | null {
+async function joinsClosed(state: PlanState): Promise<Response | null> {
   if (state.plan.status === "abandoned") return publicApiError("This invite link doesn't work.", "NOT_FOUND", 404);
-  return isNightOver(state) ? publicApiError("This night is over, so replies are closed.", "PLAN_CLOSED", 409, { retryable: false }) : null;
+  const over = await nightTakesNoReplies(state);
+  if (over === null) return publicApiError("Plans aren't working right now. Try again.", "PLAN_JOIN_UNAVAILABLE", 503, { retryable: true });
+  return over ? publicApiError("This night is over, so replies are closed.", "PLAN_CLOSED", 409, { retryable: false }) : null;
 }
 
 export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/join">): Promise<Response> {
@@ -75,7 +77,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   const { userId } = caller.account;
   const name = cleanCrewName(caller.account.displayName);
 
-  const closed = joinsClosed(lookup.plan);
+  const closed = await joinsClosed(lookup.plan);
   if (isClassicPlanInviteToken(inviteToken)) {
     const resolved = await resolvePlanIdByInviteToken(inviteToken);
     if (!resolved.ok) {

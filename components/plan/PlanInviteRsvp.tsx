@@ -361,7 +361,9 @@ export default function PlanInviteRsvp({
   /** When and where. `directionsBelow` is true while `actions` is on the page. */
   children?: (directionsBelow: boolean) => ReactNode;
 }) {
-  const over = usePlanScheduledEnd(startTime) || ended;
+  const pastEnd = usePlanScheduledEnd(startTime);
+  // While a time vote is open the night has no fixed time, so it cannot be over.
+  const over = voting !== true && (ended || (pastEnd && !voting));
   const [rsvp, setRsvp] = useState(initialRsvp);
   const [retryingReplies, setRetryingReplies] = useState(false);
   const retryController = useRef<AbortController | null>(null);

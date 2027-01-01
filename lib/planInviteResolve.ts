@@ -2,7 +2,7 @@
 // return 404. A public-page redirect must not authorise crew RSVPs or reactions.
 
 import { publicApiError } from "@/lib/apiError";
-import { isNightOver } from "@/lib/planStopsAhead";
+import { nightTakesNoReplies } from "@/lib/planNightOver.server";
 import { planStateResult, resolvePlanIdByInviteToken } from "@/lib/planStore";
 
 export type ResolvedInvitePlan =
@@ -33,6 +33,9 @@ export async function resolveClassicInvitePlan(token: string, expectedStart?: un
     return { response: publicApiError("Check the new meeting time before you reply.", "PLAN_TIME_CHANGED", 409) };
   }
   // The reply store answers for a cancelled plan, which is not a night that happened.
-  const over = state.plan.plan.status !== "abandoned" && isNightOver(state.plan);
+  const over = state.plan.plan.status === "abandoned" ? false : await nightTakesNoReplies(state.plan);
+  if (over === null) {
+    return { response: publicApiError("We couldn't open this invite.", "UNAVAILABLE", 503, { retryable: true }) };
+  }
   return { planId: lookup.planId, startTime: state.plan.plan.startTime, over };
 }

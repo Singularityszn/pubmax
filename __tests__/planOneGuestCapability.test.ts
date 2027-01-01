@@ -43,6 +43,7 @@ import { POST as MEMBER_RSVP, DELETE as REMOVE_RSVP } from "@/app/api/plans/[id]
 import { POST as PUBLIC_RSVP } from "@/app/api/invite/[token]/rsvp/route";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryRsvps } from "@/lib/planInviteRsvpStore";
+import { memoryTimePolls } from "@/lib/planMemory.server";
 import { __resetMemoryPlans, memoryPlanStore, planMemberIdentity } from "@/lib/planStore";
 import { __resetMemoryProfiles } from "@/lib/profileStore";
 import { accountWithHandle } from "./helpers/inviteRsvpAccount";
@@ -138,6 +139,25 @@ describe("one guest capability through the host's classic link", () => {
         expect(await response.json()).toMatchObject({ code: "PLAN_CLOSED" });
       }
       expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps joins open past the first start while a time vote is open", async () => {
+    const { planId, inviteToken } = await hostWithClassicLink();
+    const state = await memoryPlanStore.get(planId);
+    const startTime = Date.parse(state!.plan.startTime);
+    const now = startTime + 13 * 60 * 60 * 1000;
+    memoryTimePolls.set(planId, {
+      kind: "open", starts: [1, 2].map((day) => new Date(now + day * 24 * 60 * 60 * 1000).toISOString()), votes: new Map(),
+      startTime, revision: Number(state!.plan.routeRevision ?? 1), invite: inviteToken, expires: now + 2 * 24 * 60 * 60 * 1000,
+    });
+    vi.useFakeTimers({ toFake: ["Date"], now });
+    try {
+      expect((await classicJoin(planId, inviteToken, "Sam")).status).toBe(200);
+      memoryTimePolls.delete(planId);
+      expect((await classicJoin(planId, inviteToken, "Alex")).status).toBe(409);
     } finally {
       vi.useRealTimers();
     }

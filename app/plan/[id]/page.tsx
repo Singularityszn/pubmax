@@ -1,5 +1,5 @@
 import { isPlanTerminal } from "@/lib/planTerminal";
-import { isNightOver } from "@/lib/planStopsAhead";
+import { nightTakesNoReplies } from "@/lib/planNightOver.server";
 import { readPlanShortlistBeside } from "@/lib/planShortlistStore";
 import "@/components/plan/planShortlist.css";
 import type { Metadata } from "next";
@@ -225,7 +225,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
   const completed = state.plan.status === "completed" || Boolean(state.ending);
   // An abandoned night takes no more joins either.
   const closed = isPlanTerminal(state.plan.status);
-  const joinsClosed = closed || isNightOver(state);
+  const joinsClosed = closed || (await nightTakesNoReplies(state)) !== false;
 
   return (
     <main id="main" className="planPage">
