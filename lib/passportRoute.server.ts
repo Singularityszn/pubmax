@@ -28,7 +28,7 @@ export function passportRoute(scope: keyof typeof limits, read: (request: Reques
     const key = `${scope}:${hashIp(clientIp(request))}`;
     const [limit, windowMs] = limits[scope];
     if (await isLimited(key, key, limit, windowMs, { read: true })) {
-      return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+      return publicApiError(windowMs > 60_000 ? "Too many tries. Try again later." : "Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
     }
     const result = await read(request, (await params).handle);
     if (!result.ok) return publicApiError(result.error, result.code, result.status, { retryable: result.status === 503 });

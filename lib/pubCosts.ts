@@ -23,7 +23,7 @@ const PRODUCT_MAX = 120;
 const PACK_MAX = 40;
 const QUANTITY_MAX = 999;
 const COST_PENCE_MAX = 5_000_000;
-export const INVOICE_UNREADABLE_LINE = "We could not read that invoice. Try a sharper photo, or type the cost in.";
+export const INVOICE_UNREADABLE_LINE = "We couldn't read that invoice. Try a sharper photo, or type the cost in.";
 export const PACK_HINT = "Write the pack like 11 gal keg, 70 cl bottle or 24 x 330 ml.";
 
 /** One confirmed invoice line. `costPence` is the net cost of the whole line. */

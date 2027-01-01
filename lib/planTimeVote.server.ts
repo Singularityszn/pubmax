@@ -23,7 +23,7 @@ import { isPlanTerminal } from "@/lib/planTerminal";
 
 export const hasMemoryTimePoll = (id: string) => !!currentMemoryTimeVote(id);
 const closed = () => publicApiError("This vote has closed. Check the plan time.", "CONFLICT", 409);
-const unavailable = () => publicApiError("Couldn’t check the vote.", "UNAVAILABLE", 503, { retryable: true });
+const unavailable = () => publicApiError("We couldn't check the vote. Try again.", "UNAVAILABLE", 503, { retryable: true });
 const forbidden = () => publicApiError("Only the host can choose the time.", "FORBIDDEN", 403);
 
 function startOptions(raw: unknown, now: number) {
@@ -39,7 +39,7 @@ function startOptions(raw: unknown, now: number) {
 async function timeAccess(request: Request, id: string) {
   const writing = request.method === "POST";
   const invite = request.headers.get("x-plan-invite");
-  const missing = () => publicApiError("This invite is unavailable.", "NOT_FOUND", 404);
+  const missing = () => publicApiError("This invite doesn't work.", "NOT_FOUND", 404);
   if (!isPlanId(id)) return missing();
   let hostToken: string | undefined;
   let voter = "";
@@ -119,14 +119,14 @@ async function timeAction(request: Request, access: Access): Promise<Action | Re
 async function memoryVote(id: string, { writing, hostToken, voter, invite }: Access, action: Action) {
   const lookup = await planStateResult(id);
   if (!lookup.ok) return unavailable();
-  if (!lookup.plan) return publicApiError("This invite is unavailable.", "NOT_FOUND", 404);
+  if (!lookup.plan) return publicApiError("This invite doesn't work.", "NOT_FOUND", 404);
   const { plan, stops } = lookup.plan;
   const startTime = Date.parse(plan.startTime);
   const revision = Number(plan.routeRevision ?? 1);
   const now = Date.now();
   const link = await planInviteToken(id);
   if (!link.ok || !link.inviteToken) return unavailable();
-  if (invite && invite !== link.inviteToken) return publicApiError("This invite is unavailable.", "NOT_FOUND", 404);
+  if (invite && invite !== link.inviteToken) return publicApiError("This invite doesn't work.", "NOT_FOUND", 404);
   const current = currentMemoryTimeVote(id);
   if (current?.kind === "saving") return writing ? closed() : unavailable();
   const active = !isPlanTerminal(plan.status) && !lookup.plan.ending && stops.length > 0;
@@ -177,7 +177,7 @@ async function durableVote(id: string, access: Access, action: Action) {
     p_choice: "choice" in action ? action.choice : null,
   });
   if (error || !data || typeof data !== "object" || Array.isArray(data)) return unavailable();
-  if (data.status === "missing") return publicApiError("This invite is unavailable.", "NOT_FOUND", 404);
+  if (data.status === "missing") return publicApiError("This invite doesn't work.", "NOT_FOUND", 404);
   if (data.status === "forbidden") return forbidden();
   if (data.status === "closed") return closed();
   const { startTime, changed, confirmed, starts, counts, mine } = storedResult.parse(data);

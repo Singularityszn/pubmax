@@ -183,6 +183,7 @@ describe("the get-there card, as a reader uses it", () => {
 
   it("lets the reader clear the area if the train summary cannot load", async () => {
     vi.doMock("@/lib/tonightGetHome", () => { throw new Error("Chunk unavailable"); });
+    request.mockImplementationOnce(async () => Response.json({ ...LAST_TRAIN, generatedAt: new Date().toISOString() }));
     try {
       await tap(LOCATION_MANUAL_OPEN_LABEL);
       await tap("Soho");

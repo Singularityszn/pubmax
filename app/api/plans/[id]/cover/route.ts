@@ -29,7 +29,7 @@ const MESSAGE: Record<PlanCoverFailure, string> = {
   forbidden: "This Plan session cannot use that cover.",
   not_found: "This Plan has no cover photo.",
   unavailable: "Cover photos are not switched on yet.",
-  error: "Cover photos are temporarily unavailable.",
+  error: "Cover photos aren't working right now. Try again.",
 };
 
 function refuse(error: PlanCoverFailure, message?: string): Response {
@@ -64,7 +64,7 @@ export const GET = withPlanRequestReads(async (request: Request, context: Contex
 
 export async function POST(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
-  if (await limited(request, id)) return publicApiError("Too many changes. Try again shortly.", "PLAN_COVER_RATE_LIMITED", 429, { retryable: true });
+  if (await limited(request, id)) return publicApiError("Wait a moment, then try again.", "PLAN_COVER_RATE_LIMITED", 429, { retryable: true });
   let form: FormData;
   try {
     form = await boundedFormData(request, UPLOAD_PHOTO_MAX_BYTES + UPLOAD_FIELDS_ALLOWANCE_BYTES);
@@ -80,7 +80,7 @@ export async function POST(request: Request, context: Context): Promise<Response
 
 export async function DELETE(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
-  if (await limited(request, id)) return publicApiError("Too many changes. Try again shortly.", "PLAN_COVER_RATE_LIMITED", 429, { retryable: true });
+  if (await limited(request, id)) return publicApiError("Wait a moment, then try again.", "PLAN_COVER_RATE_LIMITED", 429, { retryable: true });
   const seat = await planSeatToken(request, id, undefined);
   if ("response" in seat) return seat.response;
   return answer(await removePlanCover(id, seat.token));

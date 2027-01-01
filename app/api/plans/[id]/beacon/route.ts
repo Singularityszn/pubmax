@@ -16,8 +16,8 @@ function refusal(error: PlanBeaconFailure): Response {
   const message = error === "not_found" ? "That table sign is not available."
     : error === "forbidden" ? "Only the host can change the table sign."
       : error === "invalid" ? "Choose a symbol and a note of up to 160 characters."
-        : error === "conflict" ? "The crew has moved. Refresh before changing the table sign."
-          : "The table sign could not be read. Try again.";
+        : error === "conflict" ? "Your group has moved. Refresh, then change the table sign."
+          : "We couldn't load the table sign. Try again.";
   return publicApiError(message, `PLAN_BEACON_${error.toUpperCase()}`, status, { retryable: status >= 500 || status === 409, headers: PRIVATE });
 }
 
@@ -26,7 +26,7 @@ async function handle(request: Request, context: Context, operation: "read" | "s
   if (!isPlanId(id)) return refusal("not_found");
   const key = `plan-beacon:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, operation === "read" ? 120 : 20, undefined, { read: operation === "read" })) {
-    return publicApiError("Too many requests. Wait a moment.", "PLAN_BEACON_RATE_LIMITED", 429, { retryable: true, headers: PRIVATE });
+    return publicApiError("Wait a moment, then try again.", "PLAN_BEACON_RATE_LIMITED", 429, { retryable: true, headers: PRIVATE });
   }
   let body: Record<string, unknown> = {};
   if (operation !== "read") {

@@ -128,7 +128,7 @@ export default function MessagePhoto({
     closedByPointer.current = byPointer;
     setOpen(false);
   }, []);
-  const viewerError = useCallback(() => { setOpen(false); setDialogError("Could not open photo. Try again."); }, []);
+  const viewerError = useCallback(() => { setOpen(false); setDialogError("Couldn't open photo. Try again."); }, []);
 
   // The stylesheet can enlarge the tap target without cropping the photo.
   const tile = {

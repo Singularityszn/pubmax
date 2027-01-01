@@ -19,7 +19,7 @@ export async function GET(request: Request): Promise<Response> {
   if (!ownerId) return publicApiError("Sign in to check a PUBMAXX handle.", "UNAUTHENTICATED", 401);
   const rateKey = `handle-availability:${ownerId}:${hashIp(clientIp(request))}`;
   if (await isLimited(rateKey, rateKey, 40, undefined, { read: true })) {
-    return publicApiError("Too many handle checks. Try again shortly.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   const assessed = validateHandleForStore(new URL(request.url).searchParams.get("handle"));
   if (!assessed.ok) {
@@ -36,6 +36,6 @@ export async function GET(request: Request): Promise<Response> {
     }
     return jsonNoStore(await identityHandleStore().availability(assessed.handle));
   } catch {
-    return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

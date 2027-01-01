@@ -19,6 +19,6 @@ export async function GET(request: Request) {
     kind: "list",
     title: `@${owner}'s ${list}`,
     venueLabel: formatSavedVenueCount(venues),
-    followerLabel: followers === "unavailable" ? "Followers unavailable" : `${count} follower${count === 1 ? "" : "s"}`,
+    followerLabel: followers === "unavailable" ? "Followers didn't load" : `${count} follower${count === 1 ? "" : "s"}`,
   });
 }

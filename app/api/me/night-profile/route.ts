@@ -28,7 +28,7 @@ async function owner(request: Request): Promise<string | Response> {
   }
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
     return publicApiError(
-      "Night preferences are not set up here.",
+      "This isn't working right now.",
       "NIGHT_PROFILE_STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -47,7 +47,7 @@ export async function GET(request: Request): Promise<Response> {
   if (resolved instanceof Response) return resolved;
   if (await rateLimited(request, resolved, "read")) {
     return publicApiError(
-      "Too many requests. Try again shortly.",
+      "Wait a moment, then try again.",
       "NIGHT_PROFILE_RATE_LIMITED",
       429,
       { retryable: true },
@@ -57,7 +57,7 @@ export async function GET(request: Request): Promise<Response> {
     return jsonNoStore({ profile: await nightProfileStore().get(resolved) });
   } catch {
     return publicApiError(
-      "Your night preferences are temporarily unavailable.",
+      "We couldn't load your night preferences. Try again.",
       "NIGHT_PROFILE_STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -70,7 +70,7 @@ export async function PUT(request: Request): Promise<Response> {
   if (resolved instanceof Response) return resolved;
   if (await rateLimited(request, resolved, "write")) {
     return publicApiError(
-      "Too many updates. Try again shortly.",
+      "Wait a moment, then try again.",
       "NIGHT_PROFILE_RATE_LIMITED",
       429,
       { retryable: true },
@@ -96,7 +96,7 @@ export async function PUT(request: Request): Promise<Response> {
     )
   ) {
     return publicApiError(
-      "Those night preferences could not be read. Reload and try again.",
+      "Something went wrong. Refresh and try again.",
       "INVALID_NIGHT_PROFILE",
       400,
     );
@@ -106,7 +106,7 @@ export async function PUT(request: Request): Promise<Response> {
     const pal = await getPubPalResult(resolved);
     if (!pal.ok) {
       return publicApiError(
-        "Pub Pal ownership could not be checked.",
+        "We couldn't check your Pub Pal. Try again.",
         "NIGHT_PROFILE_STORE_UNAVAILABLE",
         503,
         { retryable: true },
@@ -134,7 +134,7 @@ export async function PUT(request: Request): Promise<Response> {
     return jsonNoStore({ profile: result.profile });
   } catch {
     return publicApiError(
-      "Your night preferences could not be saved.",
+      "We couldn't save your night preferences. Try again.",
       "NIGHT_PROFILE_STORE_UNAVAILABLE",
       503,
       { retryable: true },

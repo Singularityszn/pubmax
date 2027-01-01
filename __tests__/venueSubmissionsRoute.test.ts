@@ -34,7 +34,7 @@ vi.mock("@/lib/venueSubmissionMedia.server", async (importOriginal) => {
     supabaseMenuFileStorage: {
       async upload(key: string, bytes: Buffer, contentType: string) {
         if (storage.failUpload) {
-          throw new actual.VenueSubmissionFileError("STORAGE_UNAVAILABLE", "Menu storage is unavailable.");
+          throw new actual.VenueSubmissionFileError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
         }
         storage.objects.set(key, { bytes, contentType });
       },

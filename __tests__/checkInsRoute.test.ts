@@ -312,7 +312,7 @@ describe("GET /api/check-ins", () => {
 
   it.each([
     ["the reader could not be checked", "/api/check-ins", () => {
-      routeState.access = { ok: false, status: 503, code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Social access checks are unavailable right now.", retryable: true };
+      routeState.access = { ok: false, status: 503, code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Something went wrong. Try again.", retryable: true };
     }],
     ["a friend cannot be checked", "/api/check-ins", async () => {
       await mutual("reader", "amy");
@@ -327,7 +327,7 @@ describe("GET /api/check-ins", () => {
     await fail();
     const res = await GET(new Request(`http://localhost${path}`));
     expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ error: "Could not check who is out. Try again.", code: "STORE_UNAVAILABLE", retryable: true });
+    expect(await res.json()).toEqual({ error: "We couldn't check who is out. Try again.", code: "STORE_UNAVAILABLE", retryable: true });
   });
 
   it("scope=area returns only area-public check-ins", async () => {
