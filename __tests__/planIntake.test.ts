@@ -20,7 +20,7 @@ import {
   type PlanIntakeStep,
 } from "@/lib/planIntake";
 import type { NightContext } from "@/lib/nightPlanning";
-import { palPlanStartInput, planDayChoices, planStartLabel } from "@/lib/planWhen";
+import { palPlanStartInput, planDayChoices, planStartFromWords, planStartLabel } from "@/lib/planWhen";
 
 const NOW = Date.parse("2026-07-20T12:00:00.000Z");
 
@@ -85,11 +85,54 @@ describe("a start time sent from Pub Pal", () => {
   it("leaves unclear, unrelated, invalid and past times alone", () => {
     for (const words of [
       "tomorrow at 8", "at 8pm", "tonight at 4pm", "tomorrow at 13pm", "tomorrow at 24:00",
-      "tomorrow at 7:30", "tomorrow at 8:00 in the evening", "day after tomorrow at 8pm",
+      "tomorrow at 7:30", "tomorrow at 8:00 in the evening",
       "3 pubs in Shoreditch, wrapping up tomorrow at 10pm", "wrap up the crawl tomorrow at 10pm", "tonight, 11pm finish",
       "7-9pm tomorrow", "tomorrow at 7pm to 9", "tomorrow at 7:00pm or 9pm", "tomorrow at 19:80",
     ]) expect(palPlanStartInput(words, now), words).toBeNull();
     expect(palPlanStartInput("tomorrow at 01:30", new Date("2026-03-28T14:00:00Z"))).toBeNull();
+  });
+});
+
+describe("the night that a description names", () => {
+  const originalTz = process.env.TZ;
+  afterEach(() => {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+  const friday = "2027-01-01T16:40:00Z";
+
+  it.each([
+    [friday, "Tomorrow night in Clapham for 4", "2027-01-02T19:00"],
+    [friday, "Saturday in Soho", "2027-01-02T19:00"],
+    [friday, "this weekend, 3 pubs", "2027-01-02T19:00"],
+    [friday, "next Friday in Soho", "2027-01-08T19:00"],
+    [friday, "next weekend", "2027-01-09T19:00"],
+    [friday, "day after tomorrow", "2027-01-03T19:00"],
+    [friday, "Saturday afternoon in Camden", "2027-01-02T14:00"],
+    [friday, "Thursday after work", "2027-01-07T17:30"],
+    [friday, "Saturday at 8pm in Soho", "2027-01-02T20:00"],
+    [friday, "Friday in Soho", "2027-01-01T17:00"],
+    [friday, "Friday at 3pm", "2027-01-08T15:00"],
+    [friday, "Sunday roast pub tonight", "2027-01-01T17:00"],
+    // Ten to midnight: tonight is still tonight, and tomorrow is the next date.
+    ["2027-01-01T23:40:00Z", "tonight in Soho", "2027-01-02T00:00"],
+    ["2027-01-01T23:40:00Z", "tomorrow in Soho", "2027-01-02T19:00"],
+    // Past midnight, days follow the London calendar, as the day buttons do.
+    ["2027-01-02T00:20:00Z", "tomorrow in Soho", "2027-01-03T19:00"],
+    ["2027-01-02T00:20:00Z", "Saturday in Soho", "2027-01-02T19:00"],
+    // Half past midnight in London on 1 July, while UTC is still on 30 June.
+    ["2026-06-30T23:30:00Z", "tomorrow", "2026-07-02T19:00"],
+  ])("at %s, %s", (now, words, start) => {
+    for (const zone of ["Europe/London", "America/Los_Angeles", "Pacific/Auckland"]) {
+      process.env.TZ = zone;
+      expect(planStartFromWords(words, new Date(now))?.start, zone).toBe(start);
+    }
+  });
+
+  it("leaves the start alone when no coming day is named", () => {
+    for (const words of ["Clapham for 4", "like last Friday", "a beer garden in the sun", "sat outside in Soho"]) {
+      expect(planStartFromWords(words, new Date(friday)), words).toBeNull();
+    }
   });
 });
 

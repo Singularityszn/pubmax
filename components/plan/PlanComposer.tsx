@@ -57,7 +57,7 @@ import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet
 import PlanManualArrivalNotice from "@/components/plan/PlanManualArrivalNotice";
 import { planNewYearHoursNote } from "@/lib/planPresentation";
 import PlanWhen from "@/components/plan/PlanWhen";
-import { matchingEvent, matchingEventEnd } from "@/lib/planWhen";
+import { matchingEvent, matchingEventEnd, planStartFromWords } from "@/lib/planWhen";
 import { goesByTrain } from "@/components/plan/planWalkLeg";
 import { trackPlanStopAddition } from "@/lib/planAnalytics";
 import { planLockFailureText, serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
@@ -105,7 +105,7 @@ import {
   waitingDraftWords,
 } from "@/lib/palPlanHandoff";
 import { shouldAutoGeneratePalHandoffPlan } from "@/lib/planOccasion";
-import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, resumeTimedPlanLink, savedPlanOpensRequest, startPlanLink, timedPlanLink } from "@/components/plan/planLinkRequest";
+import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, resumeTimedPlanLink, savedPlanOpensRequest, startPlanLink, takePlanLinkStart, timedPlanLink } from "@/components/plan/planLinkRequest";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
 import { getNightArea, getNightAreasForCity, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
@@ -2262,6 +2262,8 @@ function PlanComposerForm({
     }
   }, [canPersist, allowUrlPrefill, hasDurableIntakeDraft, recoveredIntake.completed, adoptFreshAsk, viewerId, routeRecovered]);
   const palHandoffAutoGenerateStartedRef = useRef(false);
+  // The day words that the start already answers, so the same words never undo a start picked by hand.
+  const datedWords = useRef(stops.length ? planStartFromWords(conciergeQuery)?.words ?? null : null);
   const timedPal = useRef<ReturnType<typeof timedPlanLink>>(null);
   // D3: a generated route must be SEEN. The reveal is requested by the
   // generation success path and runs in an effect, because on a describe-first
@@ -2815,6 +2817,11 @@ function PlanComposerForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canPersist, allowUrlPrefill, urlPrefill.handoffAsk]);
 
+  useEffect(() => {
+    const start = canPersist && allowUrlPrefill ? takePlanLinkStart() : null;
+    if (start) void Promise.resolve().then(() => { pendingDraftSave.current = true; setStartTime(start); });
+  }, [canPersist, allowUrlPrefill]);
+
   function updatePlanStartTime(value: string) {
     if (value !== startTime) {
       pendingDraftSave.current = true;
@@ -3218,7 +3225,7 @@ function PlanComposerForm({
     if (attempt) trackEvent("plan_step", { step: attempt });
     const request = prepareConciergeRequest(queryOverride, intakeOverride, context);
     if (!request) return trackEvent("plan_step", { step: "generation_blocked" });
-    const { query, intake, submittedContext } = request;
+    const { query, submittedContext } = request;
     routeNightLink.current.edits = NO_NIGHT_EDITS;
     if (query.trim() !== routeNightLink.current.words.trim()) routeNightLink.current.routeFits = false;
     // A crawl the Pal (or Ask the map) drafted for THIS ask is kept. This
@@ -3227,14 +3234,19 @@ function PlanComposerForm({
     const pinned = handPickedAttempt({
       stopIds: completeStops.map((stop) => stop.venueId), addedVenueId: handPickedVenueId, source: handPickedSource,
       firstAnchor: stopOneAnchor(handoff?.acceptedAnchor, planAnchor, completeStops[0]?.venueId),
-      countFollowsCards: intake.answers.stopCountSource === "route-edit",
-    }, intake.answers.stopCount ?? null);
+      countFollowsCards: request.intake.answers.stopCountSource === "route-edit",
+    }, request.intake.answers.stopCount ?? null);
     const startAnchor = handoff?.acceptedAnchor ?? (nightForm && stops[0]?.venueId
       ? { venueId: stops[0].venueId, source: "map-search" as const, acceptedArea: null, startsAt: null } : null);
     const { draft: palDraft, giveBack: givePalDraftBack } = pinned ? { draft: null, giveBack: () => {} } : takePalDraft(palDraftRef, query, viewerId);
     // A start that passed while the page stayed open is not sent. The field
     // takes the current default, and that is the start the request carries.
-    let submittedStart = firstPint ?? startTime;
+    const asked = planStartFromWords(query);
+    const newDay = !firstPint && asked && asked.words !== datedWords.current ? asked.start : undefined;
+    datedWords.current = asked?.words ?? null;
+    let submittedStart = firstPint ?? newDay ?? startTime;
+    const intake = reconcilePlanStart(request.intake, submittedStart);
+    if (newDay) { setStartTime(newDay); setPlanIntake(intake); }
     if (startHasPassed(submittedStart)) {
       submittedStart = nextEvening();
       setStartTime(submittedStart);
@@ -3793,7 +3805,7 @@ function PlanComposerForm({
   const fieldNight = canPersist ? londonNightsAhead(startTime) : null;
   const fieldWantsTonight = !fieldNight || fieldNight.nights !== 0 || fieldNight.past;
   const tonightLabel = canPersist && fieldWantsTonight ? tonightChoiceLabel() : null;
-  const pickStart = (value: string) => { startOwnCrawl(); setError(""); updatePlanStartTime(value); };
+  const pickStart = (value: string) => { datedWords.current = planStartFromWords(conciergeQuery)?.words ?? null; startOwnCrawl(); setError(""); updatePlanStartTime(value); };
   // The create sheet shows the refused time in place of the hint, so the field names the line on screen.
   const timeNoteId = lockHint !== PLAN_START_TIME_HINT ? undefined : building && error === PLAN_START_TIME_ERROR ? "plan-composer-error" : "plan-lock-hint";
   const timeZoneCity = stops.find((stop) => stop.venueId)?.venueId.startsWith(IE_BASE_ID_PREFIX) ? "Dublin" : "London";

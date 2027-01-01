@@ -39,6 +39,8 @@ import {
 } from "@/lib/nightSignalClaims";
 import { hasMealPriceConstraint, planPriceAmounts, planPriceLimits } from "@/lib/planPriceLimits";
 import { isLimited } from "@/lib/pintDrops";
+import { londonDateTimeInputToIso } from "@/lib/planIntake";
+import { planStartFromWords } from "@/lib/planWhen";
 import { discardForeignInferredArea, nightAreaCityMismatchMessage, reconcilePlanContext } from "@/lib/planGenerationContext";
 import { selectedDrinkPriceEvidenceForPrice } from "@/lib/planSelectedDrinkPriceEvidence";
 import { venueRequirementsInText } from "@/lib/concierge/requirements";
@@ -383,7 +385,10 @@ export async function preparePlanGeneration(
 			400,
 		) };
 	}
-	const reconciled = reconcilePlanContext(query, contextPatch, intake, new Date(requestNow), parsedRequest.value.planStartIso);
+	// The map planner and AI apps send the words alone, so the night they name is read here.
+	const wordsStart = parsedRequest.value.planStartIso || intake?.routeWindow ? null : planStartFromWords(query, new Date(requestNow));
+	const planStartIso = parsedRequest.value.planStartIso ?? (wordsStart ? londonDateTimeInputToIso(wordsStart.start) ?? undefined : undefined);
+	const reconciled = reconcilePlanContext(query, contextPatch, intake, new Date(requestNow), planStartIso);
 	const context = reconciled.context;
 	// A dry round's night is alcohol-free, and below, only a pub that lists an
 	// alcohol-free price may be one of its stops.
@@ -431,7 +436,7 @@ export async function preparePlanGeneration(
 	const coverage = publicNightAreaCoverage(area);
 	const [whatsOnRows, weather] = await Promise.all([
 		loadPlanGenerationBaselineWhatsOn(requestNow),
-		loadPlanWeather(area, requestNow, intake?.routeWindow, parsedRequest.value.planStartIso),
+		loadPlanWeather(area, requestNow, intake?.routeWindow, planStartIso),
 	]);
 	const temporalEvidence = planTemporalEvidence({
 		...weather,

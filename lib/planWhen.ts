@@ -4,11 +4,13 @@ import { NIGHT_AREAS } from "@/lib/nightAreas";
 import { NIGHT_SERVICE_END_HOUR, NIGHT_SERVICE_START_HOUR } from "@/lib/nightServiceHours";
 import type { StoredPlanDraft } from "@/lib/planDraft";
 import {
-  LATE_DEFAULT_START_CUTOFF_MINUTES, LONDON_NIGHT_ENDS_HOUR, londonDateTimeInputFromIso,
+  defaultLondonStartInput, LATE_DEFAULT_START_CUTOFF_MINUTES, LONDON_NIGHT_ENDS_HOUR, londonDateTimeInputFromIso,
   londonDateTimeInputToIso, londonNightsAhead, parseLondonInput, tonightLondonStartInput,
 } from "@/lib/planIntake";
 import { MINUTES_AT_EACH_PUB, scheduleForStops, lastStopFinish } from "@/lib/planEventSchedule";
 
+/** The London start that the map hands to /plan. */
+export const PLAN_START_PARAM = "start";
 const DAY_CHOICES = 4;
 const TIME_CHOICES = ["18:00", "19:00", "20:00", "21:00"] as const;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
@@ -98,9 +100,61 @@ function startsPlan(prefix: string): boolean {
   return NIGHT_AREAS.some((area) => [area.name, ...area.aliases].some((name) => name.toLowerCase() === place));
 }
 
+const DAY_WORDS = /\b(?:day after tomorrow|tomorrow|today|tonight|this (?:evening|afternoon)|(?:(?:this|next)\s+)?(?:weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|(?:fri|weds?|thurs?|tues?)|(?:mon|sat|sun)(?=\s+(?:night|evening|afternoon|lunch|at \d)))\b/gi;
+
+/** Without a lookbehind, which older iPhones cannot read. */
+const dayMatches = (query: string) => [...query.matchAll(DAY_WORDS)]
+  .filter((match) => !/\b(?:last|every|since)\s+$/i.test(query.slice(0, match.index)));
+
+/** Days from `today`. A bare day is the nearest one, and "next" is the one in the next Monday to Sunday week. */
+function daysAhead(words: string, today: LondonTime): number {
+  const day = words.toLowerCase();
+  if (day.startsWith("day after")) return 2;
+  if (day === "tomorrow") return 1;
+  const now = calendarDay(today, 0).getUTCDay();
+  const weekend = day.endsWith("weekend");
+  const wanted = WEEKDAYS.findIndex((name) => day.replace(/^(?:this|next)\s+/, "").startsWith(name.toLowerCase()));
+  if (!weekend && wanted < 0) return 0;
+  if (day.startsWith("next")) return ((8 - now) % 7 || 7) + (weekend ? 5 : (wanted + 6) % 7);
+  return weekend ? now === 0 ? 0 : 6 - now : (wanted - now + 7) % 7;
+}
+
+const dateInput = (today: LondonTime, offset: number, time: string) => `${calendarDay(today, offset).toISOString().slice(0, 10)}T${time}`;
+const ahead = (value: string, now: Date) => londonNightsAhead(value, now)?.past === false;
+
+/** The hour for a later day when the words name no exact time. */
+function usualStart(query: string): string {
+  if (/\blate[ -]?night|after midnight/i.test(query)) return "22:00";
+  if (/\bafter[ -]?work\b/i.test(query)) return "17:30";
+  return /\b(?:afternoon|lunch(?:time)?|brunch|daytime)\b/i.test(query) && !/\b(?:night|evening)\b/i.test(query) ? "14:00" : "19:00";
+}
+
+/**
+ * The start that a description asks for, in London time, with the words that name its day. An exact time counts when it is
+ * clear. Null when no day is named, so the start on screen stands.
+ */
+export function planStartFromWords(query: string, now = new Date()): { words: string; start: string } | null {
+  const days = dayMatches(query);
+  // "Sunday roast tonight" is about tonight.
+  const day = (days.find((match) => !/^\s+roast/i.test(query.slice(match.index + match[0].length))) ?? days[0])?.[0];
+  const today = londonToday(now);
+  if (!day || !today) return null;
+  const exact = palPlanStartInput(query, now);
+  if (exact) return { words: `${day} ${exact.slice(11)}`.toLowerCase(), start: exact };
+  const words = day.toLowerCase();
+  const offset = daysAhead(day, today);
+  if (offset > 0) return { words, start: dateInput(today, offset, usualStart(query)) };
+  const usual = defaultLondonStartInput(now);
+  const onwards = tonightLondonStartInput(now);
+  const isToday = (value: string | null) => value?.slice(0, 10) === dateInput(today, 0, "").slice(0, 10);
+  if (/^(?:today|tonight|this (?:evening|afternoon))$/.test(words)) return { words, start: onwards ?? usual };
+  if (isToday(usual)) return { words, start: usual };
+  return { words, start: onwards && isToday(onwards) ? onwards : dateInput(today, 7, usualStart(query)) };
+}
+
 /** Only use a single start tied directly to the day. A range or an end is not a start. */
 export function palPlanStartInput(query: string, now = new Date()): string | null {
-  const days = [...query.matchAll(/\b(today|tonight|tomorrow)\b/gi)];
+  const days = dayMatches(query);
   const times = [...query.matchAll(/\b(\d{1,2})(?:([:.])(\d{2}))?(?:\s*([ap])\.?m)?\b\.?/gi)]
     .filter((match) => match[2] === ":" || match[4]);
   if (days.length !== 1 || times.length !== 1) return null;
@@ -128,9 +182,13 @@ export function palPlanStartInput(query: string, now = new Date()): string | nul
   if (hour > 23 || minute > 59 || (hour < 12 && /^(?:night|evening)\b/i.test(between))) return null;
   const today = londonToday(now);
   if (!today) return null;
-  const date = calendarDay(today, day[0].toLowerCase() === "tomorrow" ? 1 : 0);
-  const value = date.toISOString().slice(0, 10) + "T" + String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
-  return londonNightsAhead(value, now)?.past === false ? value : null;
+  const at = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  const offset = daysAhead(day[0], today);
+  const value = dateInput(today, offset, at);
+  if (ahead(value, now)) return value;
+  // A weekday whose time has gone today means the same day next week.
+  const nextWeek = dateInput(today, 7, at);
+  return offset === 0 && /day$/i.test(day[0]) && !/^today$/i.test(day[0]) && ahead(nextWeek, now) ? nextWeek : null;
 }
 
 /** Refresh an open picker when the London day, label or suggested start changes. */

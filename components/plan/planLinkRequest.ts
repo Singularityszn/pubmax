@@ -1,6 +1,7 @@
 import { getCity } from "@/lib/cities";
 import { DEFAULT_PLAN_COMPOSER_TITLE } from "@/lib/planTitles";
-import { palPlanStartInput } from "@/lib/planWhen";
+import { PLAN_START_PARAM, planStartFromWords } from "@/lib/planWhen";
+import { londonNightsAhead } from "@/lib/planIntake";
 import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 import { explicitPlanArea, explicitPlanCity, replacePlanCityInLocation } from "@/lib/planDestinationCity";
 import { waitingDraftWords } from "@/lib/palPlanHandoff";
@@ -79,10 +80,20 @@ export function planLinkKept(ask: string | null): boolean {
   return readAnswer(ask)?.answer === "kept";
 }
 
+/** The start that the map's planner read from the words. Taken once, so a reload keeps the reader's own later choice. */
+export function takePlanLinkStart(): string | null {
+  const url = new URL(window.location.href);
+  const start = url.searchParams.get(PLAN_START_PARAM);
+  if (!start) return null;
+  url.searchParams.delete(PLAN_START_PARAM);
+  window.history.replaceState(window.history.state, "", url);
+  return londonNightsAhead(start)?.past === false ? start : null;
+}
+
 export function timedPlanLink(ask: string, recoveredStart?: string | null) {
   const held = readAnswer(ask);
   const resume = recoveredStart && held?.answer === "sent";
-  const requested = palPlanStartInput(ask);
+  const requested = planStartFromWords(ask)?.start;
   if (!requested && !(resume && held?.suggestedTitle)) return null;
   return timedLink(ask, resume ? undefined : requested ?? undefined, resume && held?.suggestedTitle || DEFAULT_PLAN_COMPOSER_TITLE);
 }
