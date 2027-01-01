@@ -88,6 +88,7 @@ export default function SampleShift({ signUp }: { signUp: Route }) {
             {stock.map((line) => <div key={line.id}><dt>{line.name}</dt><dd>{line.onHandTenths} of {BOTTLES} bottles</dd></div>)}
           </dl>
           <p>This order uses whole cases to keep at least {BOTTLES} bottles of each drink in stock.</p>
+          <p>In your own pub, link each drink to its cost first. Until then, a tab doesn’t change its stock.</p>
         </div>
       </div>
       <div className="businessActions">

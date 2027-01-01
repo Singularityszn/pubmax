@@ -1,6 +1,8 @@
 // A pub's tabs: what each table and the bar has ordered, for its verified operator only.
 //   GET   ?venueId=[&tabs=open]                   -> 200 BusinessTabs   the open tabs and tonight's closed ones
 //     `tabs=open` leaves the closed tabs out, for a screen that shows only the open ones.
+//     `stock=<drink>`, once for each drink, also answers which of them still take nothing off the stock, for the operator.
+//     No `notInStock` in an answer means that it could not be worked out, never that all is well.
 //   POST  { venueId, key, label }                 -> 201 { tab }        opens a tab for a place in the pub
 //   PATCH { venueId, key, id, revision, change }  -> 200 { tab }
 //     change: { type: "add", lines: [{ field, name, quantity, unitPence }] }   a round
@@ -25,7 +27,7 @@ import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson } from "@/lib/boundedRequest.server";
 import { businessCaller, shiftPub, shiftResponse } from "@/lib/businessAccess.server";
-import { changeBusinessTab, readBusinessTabs, withTotal } from "@/lib/businessTabs.server";
+import { changeBusinessTab, drinksNotInStock, readBusinessTabs, withTotal } from "@/lib/businessTabs.server";
 import { log } from "@/lib/log";
 import { cleanTabChange, cleanTabKey, cleanTabLabel, TAB_LABEL_MAX, TABS_OPEN_MAX } from "@/lib/pubTabs";
 import type { PubWriter } from "@/lib/pubStaffStore";
@@ -39,6 +41,8 @@ const BODY_MAX_BYTES = 16 * 1024;
 /** Per account, including a busy night behind the bar. */
 const CHANGES_A_MINUTE = 120;
 const REVISION_MAX = 2_147_483_647;
+/** More than one tab can show at once. */
+const STOCK_ASKS_MAX = 100;
 
 type Body = Record<string, unknown>;
 
@@ -57,8 +61,13 @@ export async function GET(request: Request): Promise<Response> {
   const pub = await shiftPub(request, caller.accountId, asked.get("venueId"), "tabs");
   if (!pub.ok) return pub.response;
   try {
-    const data = await readBusinessTabs(pub.venueId, typeof pub.writer === "string" && asked.get("tabs") !== "open");
-    return await shiftResponse(pub, "tabs", jsonNoStore(data));
+    const operator = typeof pub.writer === "string";
+    const drinks = operator ? asked.getAll("stock").slice(0, STOCK_ASKS_MAX) : [];
+    const [data, notInStock] = await Promise.all([
+      readBusinessTabs(pub.venueId, operator && asked.get("tabs") !== "open"),
+      drinks.length > 0 ? drinksNotInStock(pub.venueId, drinks) : null,
+    ]);
+    return await shiftResponse(pub, "tabs", jsonNoStore(notInStock ? { ...data, notInStock } : data));
   } catch (error) {
     return failed(error, "We couldn't load your tabs. Try again.");
   }
@@ -109,7 +118,7 @@ export async function PATCH(request: Request): Promise<Response> {
     switch (answer.outcome) {
       case "saved":
       case "repeated":
-        return jsonNoStore({ tab: answer.tab });
+        return jsonNoStore({ tab: answer.tab, ...(answer.notInStock ? { notInStock: answer.notInStock } : {}) });
       case "conflict":
         return publicApiError(
           answer.tab.status === "open" ? "This tab changed on another phone. Here it is now." : "This tab is no longer open. Here it is now.",
