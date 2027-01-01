@@ -25,7 +25,7 @@ import { buildPlanPrivacyPreview, type PlanPrivacyPreviewDTO } from "@/lib/planP
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
 import { withPlanPageReads } from "@/lib/planRequestReads.server";
 import { planStore } from "@/lib/planStore";
-import { buildPlanInviteShareText } from "@/lib/shareArtifacts";
+import { buildPlanInviteShareText, type PlanInviteShareInput } from "@/lib/shareArtifacts";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { shareVibeSlug, VIBE_SLUGS } from "@/lib/vibeChips";
 import type { VibeTally } from "@/lib/vibeTally";
@@ -51,12 +51,12 @@ function safePlanTitle(preview: PlanPrivacyPreviewDTO): string {
 }
 
 /** Preview-safe invite text: area + stop count + time, never the title or venues. */
-function previewShareText(preview: PlanPrivacyPreviewDTO): string {
-  return buildPlanInviteShareText({
+function previewInvite(preview: PlanPrivacyPreviewDTO): PlanInviteShareInput {
+  return {
     title: preview.areaName ? `a night out in ${preview.areaName}` : "a night out",
     stopCount: preview.stopCount,
     startClock: preview.startLabel === "Time to be confirmed" ? null : preview.startLabel,
-  });
+  };
 }
 
 type Props = {
@@ -126,7 +126,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // the venue route.
   const preview = buildPlanPrivacyPreview(state, tally);
   const safeTitle = safePlanTitle(preview);
-  const description = previewShareText(preview);
+  const description = buildPlanInviteShareText(previewInvite(preview));
   const vibe = shareVibeSlug(query.vibe, tally?.top ?? null);
   const card = `/api/plan-card?id=${encodeURIComponent(id)}${vibe ? `&vibe=${encodeURIComponent(vibe)}` : ""}`;
   return {
@@ -218,7 +218,6 @@ export default async function PlanPage({ params, searchParams }: Props) {
   // client-side via the capability-gated /api/plans/[id] inside each component.
   const preview = buildPlanPrivacyPreview(state, vibeTally);
   const safeTitle = safePlanTitle(preview);
-  const shareText = previewShareText(preview);
   // A finished night must not still read like it's about to happen. Reflect the
   // server's own completion state so re-opening the plan the morning after
   // acknowledges the night and points onward to the recap, instead of stopping.
@@ -267,8 +266,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
               <PlanInviteNextStep
                 planId={id}
                 title={safeTitle}
-                text={shareText}
-                startClock={preview.startLabel === "Time to be confirmed" ? null : preview.startLabel}
+                invite={previewInvite(preview)}
                 initialVibeSlug={topVibeSlug}
                 closed={closed}
                 guestSaved={preview.hostDisplayName === GUEST_HOST_NAME}
