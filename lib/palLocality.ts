@@ -73,6 +73,9 @@ function nightAreaAliasFromQuery(query: string): PlanningIntentArea {
     const phraseIndex = text.indexOf(phrase);
     const afterName = text.slice(phraseIndex + phrase.length);
     if (phraseIndex >= 0 && /^\s+(?:(?:underground|tube|rail)\s+)?station\b/.test(afterName)) continue;
+    // A patch keeps its own name inside a wider night area: Soho in "Piccadilly & Soho".
+    const patch = NIGHT_PATCHES.find(({ label }) => normalizeSearchText(label) === phrase);
+    if (patch) return { kind: "night-patch", id: patch.id };
     const area = nightAreaForMapQuery(DEFAULT_CITY_ID, name);
     if (area && NIGHT_PATCHES.some((patch) => patch.id === area.slug)) {
       return { kind: "night-patch", id: area.slug as NightPatchId };
@@ -192,7 +195,10 @@ export function resolvePalLocality(
   const areaAlias = nightAreaAliasFromQuery(query);
   const fromQuery = areaAlias ?? areaFromQuery(query);
   if (place && !areaAlias) {
-    return !isVenueHoursQuestion(query) && toolsUsed.length > 0 && toolsUsed.every((tool) => tool === "search_venues" || tool === "propose_plan")
+    // The cheapest pint answer also ranks around a night area, "King's Cross" for one.
+    const ranked = (tool: string) => tool === "search_venues" || tool === "propose_plan"
+      || (tool === "cheapest_pint_near" && nightAreaForMapQuery(DEFAULT_CITY_ID, place.name) !== null);
+    return !isVenueHoursQuestion(query) && toolsUsed.length > 0 && toolsUsed.every(ranked)
       ? { scope: "query", area: null, label: place.name, grounded: true }
       : { scope: "london-wide", area: null, label: "London", grounded: false, unplaced: place.name };
   }
