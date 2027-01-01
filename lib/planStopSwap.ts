@@ -137,7 +137,7 @@ export function heldSwapLine(
   if (!next) return null;
   const pair = comparablePence(stop, next);
   if (pair === null && swapPricePence(next) === null && areaPriced(next.venueId)) {
-    return { venueId: next.venueId, line: `No cheaper pub fits nearby. Swap again to take ${next.venueName}.` };
+    return { venueId: next.venueId, line: `We can't tell if ${next.venueName} is cheaper. Swap again to take it.` };
   }
   const cost = pair === null
     ? `${next.venueName} has no ${swapPricePence(next) === null ? "price" : "price to compare"} yet.`
