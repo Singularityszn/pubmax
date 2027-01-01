@@ -85,8 +85,9 @@ function normalizedIdentityText(raw: string): string {
   return raw.trim().replace(/^@/, "").toLowerCase();
 }
 
-function containsBlockedTerm(compact: string): boolean {
-  const rest = compact.replace(ALLOWED_NAMES, " ");
+function containsBlockedTerm(normalized: string): boolean {
+  // Names first, separators second: "the_rapist" reads as "therapist" once they are gone.
+  const rest = normalized.replace(ALLOWED_NAMES, " ").replace(/[^a-z0-9]+/g, "");
   for (const term of BLOCKED_TERMS) {
     if (rest.includes(term)) return true;
   }
@@ -146,7 +147,7 @@ export function isPubmaxxHandleImpersonationBlock(raw: unknown): boolean {
 function violatesIdentityPolicy(raw: string): boolean {
   const normalized = normalizedIdentityText(raw);
   return (
-    containsBlockedTerm(normalized.replace(/[^a-z0-9]+/g, "")) ||
+    containsBlockedTerm(normalized) ||
     violatesOwnerKaranPolicy(normalized)
   );
 }

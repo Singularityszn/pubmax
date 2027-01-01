@@ -13,6 +13,7 @@ describe("owner impersonation handle policy", () => {
     "karanfucker",
     "xx_cunt_99",
     "therapist_rapist",
+    "the_rapist",
     "xkarandad",
     "karan_sdad",
     "karansdadd",
