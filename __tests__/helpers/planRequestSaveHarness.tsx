@@ -4,7 +4,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, onTestFinished, vi } from "vitest";
 import PlanComposer from "@/components/plan/PlanComposer";
-import { openPlanSuggestions, settlePlanComposer as settle } from "./planComposerHarness";
+import { choosePlanStops, openPlanSuggestions, planStopCount, settlePlanComposer as settle } from "./planComposerHarness";
 import { createPlanIntakeDraft, nextLondonOccurrenceIso, PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata, reopenPlanIntakeStep, skipRemainingPlanIntake, writePlanIntakeDraft } from "@/lib/planIntake";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, readPlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
@@ -282,11 +282,9 @@ export function lockButton(): HTMLButtonElement {
 }
 
 export async function chooseFiveStops(): Promise<void> {
-  const picker = [...document.querySelectorAll<HTMLButtonElement>("button")]
-    .find((button) => button.textContent?.trim() === "5")!;
-  await act(async () => { picker.click(); });
+  await choosePlanStops(5);
   await settle();
-  expect(picker.getAttribute("aria-pressed")).toBe("true");
+  expect(planStopCount()).toBe(5);
 }
 
 export type SaveMatrixField = "count" | "description" | "time-preset" | "time-no-preset" | "title";

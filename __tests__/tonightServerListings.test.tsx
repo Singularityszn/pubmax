@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import TonightClient from "@/app/tonight/TonightClient";
 import VibesWalks from "@/app/tonight/VibesWalks";
+import { pubPlacePhotos } from "@/components/listing/placePhotoRules";
 import { AuthContext, useAuth, type AuthContextValue } from "@/components/auth/authContext";
 import { fetchThingsToDo } from "@/lib/citymcp/client";
 import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
@@ -143,6 +144,24 @@ describe("Tonight's server listing composition", () => {
     expect(html).not.toContain("Theatre quiz");
   });
 
+  it("shows a credited pub photo only for the right venue, even with two identical names", () => {
+    const listing = (venueId: string) => {
+      const host = document.createElement("div");
+      const rows = [{ ...independent, venueId, placeName: "The Blackfriar" }];
+      host.innerHTML = renderToStaticMarkup(createElement(TonightClient, {
+        pubPhotos: pubPlacePhotos(), initialListings: { whatsOn: { ...whatsOn, rows }, out, renderedAt: NOW },
+      }));
+      return host.querySelector(".vibesPickRow")!;
+    };
+    const pub = listing("venue-eltcmh");
+    expect(pub.querySelector('.vibesCover [data-photo-key="landing:the-black-friar"] img')).not.toBeNull();
+    expect(pub.querySelector(".placePhotoCredit")?.textContent).toContain("CC BY 2.0");
+    expect(pub.querySelector(".placePhotoCredit")?.closest("a")).toBeNull();
+    const other = listing("venue-quiz");
+    expect(other.querySelector(".vibesCover img")).toBeNull();
+    expect(other.querySelector(".vibesCover svg")?.textContent).toBe("");
+  });
+
   it("matches live pub rows through the same index and excludes live non-pub rows", async () => {
     listingStore.readAll.mockResolvedValue({ rows: [], generatedAt: OBSERVED });
     vi.mocked(fetchThingsToDo).mockResolvedValue({
@@ -175,46 +194,62 @@ describe("Tonight's server listing composition", () => {
 });
 
 describe("Tonight's completed server document", () => {
-  it("opens on the walk and its picture before the session answers, and says nothing about the viewer", () => {
+  it("keeps the walk after the public listings while a saved place waits for personal nights", () => {
     const walk = {
       id: "strand", tab: "A walk", name: "The Strand stroll", area: "Covent Garden", walkMinutes: 6,
       stops: [{ id: "venue-walk-one", name: "The Walk Arms", drink: null, priceGbp: 5.2, imageUrl: "https://example.com/walk-arms.jpg" }],
     };
     let defaults!: AuthContextValue;
     renderToStaticMarkup(createElement(function ReadDefaults() { defaults = useAuth(); return null; }));
-    const nights = (providerAuthState: AuthContextValue["providerAuthState"], props: ComponentProps<typeof TonightClient> = {}) => {
+    const layoutFor = (providerAuthState: AuthContextValue["providerAuthState"], props: ComponentProps<typeof TonightClient> = {}) => {
       const host = document.createElement("div");
       host.innerHTML = renderToStaticMarkup(createElement(AuthContext.Provider, { value: { ...defaults, providerAuthState } },
         createElement(TonightClient, { initialListings: { whatsOn, out, renderedAt: NOW }, walks: [walk], ...props })));
-      return host.querySelector(".vibesNights")!;
+      return host.querySelector(".vibesLayout")!;
     };
 
-    const first = nights("unresolved");
-    expect(first.querySelector(".vibesWalkWords h3")?.textContent).toBe("The Strand stroll");
-    const picture = first.querySelector(".vibesWalkPoster img");
+    const layout = layoutFor("unresolved");
+    expect(layout.querySelector("section")).toBe(layout.querySelector(".vibesPicks"));
+    expect(layout.querySelectorAll("[data-primary-action]")).toHaveLength(1);
+    expect(layout.querySelector("[data-primary-action]")?.textContent).toContain("Plan a night");
+    expect(layout.querySelector("#vibes-more[hidden] a")?.getAttribute("href")).toBe("/tonight?import=1");
+    expect(layout.querySelector(".vibesWalkWords h3")?.textContent).toBe("The Strand stroll");
+    const picture = layout.querySelector(".vibesWalkPoster img");
     expect(picture?.getAttribute("src")).toContain(encodeURIComponent("https://example.com/walk-arms.jpg"));
     // A saved city can hide the London walk before hydration. Do not preload its hidden photo.
     expect(picture?.getAttribute("loading")).toBe("lazy");
-    expect(nights("authenticated").querySelector(".vibesWalkPoster")).toBeNull();
-    expect(first.textContent).not.toMatch(/sign in/i);
-    expect(first.querySelector('[role="tablist"]')).toBeNull();
-    expect(nights("signed-out").textContent).toContain("Sign in to see your nights.");
+    for (const state of ["unresolved", "authenticated", "signed-out"] as const) {
+      const pending = layoutFor(state, { opening: createElement("script", { "data-vibes-hold": "nights" }) });
+      expect(pending.querySelector(".vibesNights .vibesWalks")).toBeNull();
+      expect(pending.querySelector(".vibesPicks ~ section.vibesWalks .vibesWalkPoster")).not.toBeNull();
+      if (state === "signed-out") expect(pending.querySelector(".vibesNights")).toBeNull();
+      else if (state === "authenticated") expect(pending.querySelector(".vibesNights:not([data-opening]) .vibesNightsHold")).not.toBeNull();
+      else expect(pending.querySelector(".vibesNights[data-opening] + .vibesPicks")).not.toBeNull();
+    }
+    expect(layout.textContent).not.toMatch(/sign in/i);
+    expect(layout.querySelector('[role="tablist"]')).toBeNull();
+    expect(layoutFor("signed-out").textContent).toContain("Sign in to see your nights.");
+    for (const past of [true, false]) {
+      const full = layoutFor("signed-out", { full: true, past });
+      expect(full.querySelector(".vibesNights .vibesSignIn")?.textContent).toBe("Sign in to see your nights.");
+      expect(full.querySelectorAll(".vibesSignIn")).toHaveLength(1);
+    }
     // A place with its own start has no walk, in the server document as in the settled page.
-    expect(nights("unresolved", { city: "manchester" }).querySelector(".vibesWalkPoster")).toBeNull();
+    expect(layoutFor("unresolved", { city: "manchester" }).querySelector(".vibesWalkPoster")).toBeNull();
   });
 
-  it.each([true, false])("keeps the plan link a person holds when the session answers (primary %s)", async (primary) => {
+  it("keeps focus on the walk link when the listings refresh", async () => {
     const walks = [{
       id: "strand", tab: "A walk", name: "The Strand stroll", area: "Covent Garden", walkMinutes: 6,
       stops: [{ id: "venue-walk-one", name: "The Walk Arms", drink: null, priceGbp: 5.2, imageUrl: null }],
     }];
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
-    await act(async () => root.render(createElement(VibesWalks, { walks, primary: true, early: true })));
-    const held = host.querySelector<HTMLAnchorElement>(primary ? "a.vibesWalkLead" : "a.vibesWalkHeld")!;
+    await act(async () => root.render(createElement(VibesWalks, { walks })));
+    const held = host.querySelector<HTMLAnchorElement>(".vibesWalkActions a")!;
     held.focus();
 
-    await act(async () => root.render(createElement(VibesWalks, { walks, primary, early: false })));
+    await act(async () => root.render(createElement(VibesWalks, { walks: [...walks] })));
 
     expect(host.querySelectorAll("a[href*='mode=build'], a[href='/plan']")).toHaveLength(1);
     expect(document.activeElement).toBe(held);

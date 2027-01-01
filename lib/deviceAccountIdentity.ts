@@ -266,6 +266,7 @@ export function clearDeviceAccountArtifacts(
   // The map can draw what this account saved or logged. Not an identity key: each
   // new picture would wake every identity reader in the other tabs.
   removeKey(local, LAST_MAP_PICTURE_KEY);
+  removeKey(local, "pubmax:vibes-nights-wait");
   removePrefixed(local, [INVITE_RSVP_DEVICE_PREFIX, COMMENT_DRAFT_PREFIX, PLAN_OWNER_HOLD_PREFIX]);
   forgetOutingSteps();
   clearDeviceAccountSessionArtifacts(session);

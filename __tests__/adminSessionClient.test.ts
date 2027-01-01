@@ -126,12 +126,12 @@ describe("submitAdminToken", () => {
   // wrong token, and telling a moderator to check the token would be a lie.
   it("keeps the route's own line for a refusal that is not the token", async () => {
     const { fetch } = scriptedFetch([
-      async () => jsonResponse({ error: "Too many attempts, slow down." }, 429),
+      async () => jsonResponse({ error: "Wait a moment, then try again." }, 429),
     ]);
 
     await expect(submitAdminToken("secret", fetch)).resolves.toEqual({
       status: "refused",
-      message: "Too many attempts, slow down.",
+      message: "Wait a moment, then try again.",
     });
   });
 

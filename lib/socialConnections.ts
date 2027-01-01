@@ -295,7 +295,7 @@ function validateWebsite(raw: string): SocialLinkResult {
  */
 export function validateSocialLink(input: SocialLinkInput): SocialLinkResult {
   if (!isSocialProvider(input.provider)) {
-    return { ok: false, error: "That social service is not available." };
+    return { ok: false, error: "You can't connect that account." };
   }
   if (typeof input.value !== "string") {
     return { ok: false, error: `Add your ${socialProviderLabel(input.provider)} link.` };

@@ -47,7 +47,7 @@ export function socialBoundaryCopy(
     case "suspended":
       return `${surface} access is suspended.`;
     case "unavailable":
-      return `${surface} is unavailable right now.`;
+      return `${surface} isn't working right now. Try again.`;
   }
 }
 

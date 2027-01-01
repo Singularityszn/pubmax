@@ -86,7 +86,7 @@ export async function POST(request: Request): Promise<Response> {
     if (error instanceof InvoicePhotoError) {
       return publicApiError(error.message, error.code, error.code === "TOO_LARGE" ? 413 : 400);
     }
-    return publicApiError("That photo could not be read. Choose another.", "PROCESSING_FAILED", 400);
+    return publicApiError("We couldn't read that photo. Choose another.", "PROCESSING_FAILED", 400);
   }
 
   // The deployment-wide ceiling, last of all, so only a read that will reach the model spends from it.

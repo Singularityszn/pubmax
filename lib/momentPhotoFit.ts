@@ -50,7 +50,7 @@ function drawToBlob(source: CanvasImageSource, box: MomentPhotoBox, quality: num
   canvas.width = box.width;
   canvas.height = box.height;
   const context = canvas.getContext("2d");
-  if (!context) return Promise.reject(new Error("Photo could not be saved."));
+  if (!context) return Promise.reject(new Error("We couldn't save that photo. Try again."));
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = "high";
   context.drawImage(source, 0, 0, box.width, box.height);

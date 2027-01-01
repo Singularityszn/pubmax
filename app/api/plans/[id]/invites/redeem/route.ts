@@ -13,7 +13,7 @@ import { grantPlanMemberCollaboration, resolvePlanIdByInviteToken } from "@/lib/
 export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/invites/redeem">): Promise<Response> {
   const limiterKey = `plan-invite-redeem:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const { id } = await context.params;
@@ -31,10 +31,10 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
     if (seat.identity?.role !== "guest") return collaborationErrorResponse("forbidden");
     if (!seat.identity.collaborationAuthorized) {
       const resolved = await resolvePlanIdByInviteToken(body.inviteToken);
-      if (!resolved.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_JOIN_UNAVAILABLE", 503, { retryable: true });
-      if (resolved.planId !== id) return publicApiError("That invite link isn't valid for this Plan.", "PLAN_INVITE_INVALID", 403);
+      if (!resolved.ok) return publicApiError("Plans aren't working right now. Try again.", "PLAN_JOIN_UNAVAILABLE", 503, { retryable: true });
+      if (resolved.planId !== id) return publicApiError("This invite link doesn't work.", "PLAN_INVITE_INVALID", 403);
       if (!await grantPlanMemberCollaboration(id, memberToken)) {
-        return publicApiError("Plan data is temporarily unavailable.", "PLAN_JOIN_UNAVAILABLE", 503, { retryable: true });
+        return publicApiError("Plans aren't working right now. Try again.", "PLAN_JOIN_UNAVAILABLE", 503, { retryable: true });
       }
     }
     // inviteId stays null: a classic link is not a one-use invite row, so no

@@ -10,7 +10,7 @@ import { cleanText } from "@/lib/textClean";
 export async function POST(request: Request, context: RouteContext<"/api/night-stories/[id]/consents">): Promise<Response> {
   const limiterKey = `night-story-consents:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const actorId = await callerUserId(request);
@@ -23,7 +23,7 @@ export async function POST(request: Request, context: RouteContext<"/api/night-s
   const status = body.status === "approved" || body.status === "withdrawn"
     ? body.status as MomentConsentStatus
     : null;
-  if (!momentId || !status) return publicApiError("Choose a Moment and consent decision.", "INVALID_REQUEST", 400);
+  if (!momentId || !status) return publicApiError("Choose yes or no.", "INVALID_REQUEST", 400);
   const { id } = await context.params;
   const result = await setMomentPublicationConsent(actorId, id, momentId, status);
   if (result.ok) return jsonNoStore({ consent: result.value });

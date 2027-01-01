@@ -4,6 +4,13 @@ const sameCocktail = "The July 2026 menu shows full prices. Two for one all day,
 const askAboutCocktails = "The July 2026 menu shows full prices. Ask when two for one applies. Order two of the same eligible cocktail or mocktail. Sharing serves are excluded.";
 
 export const decemberMenuNotes: readonly [string, string][] = [
+  ["venue-ie-n6551427836", "Zozimus says prices can change. The Dublin list gives no currency symbol. We show euros. The two wine prices keep the order on the menu. It gives no sizes for them."],
+  ["venue-ie-n12178833840", "The menu calls The Devil’s Punch non-alcoholic but lists blackberry liqueur. Check with the bar before ordering. Paired wine prices follow the menu order without sizes. The first draught price assumes a pint. The menu marks each half pint. It lists “+0.50c” for oat, almond, soya and coconut milk. Confirm the surcharge with the bar."],
+  ["venue-ie-n14078952701", "Adega gives its address as 1 Cathedral Square, Waterford, X91 A447. The drinks list linked on 31 December 2026 dates from June 2024. The glass symbols give no volumes. Check prices with the bar."],
+  ["venue-uk-n823564051", "These are sample dessert prices. The menu changes daily. Check today’s choices and prices. Decaf is available."],
+  ["venue-uk-n13845442142", "Drinks start at 9am. Syrups cost 80p extra. Oat or soya milk also costs 80p extra."],
+  ["venue-uk-w237794203", "These prices come from the dessert menu. Switching the Espresso Martini to Baileys costs £1 extra."],
+  ["venue-uk-w276996792", "These prices come from the Sunday lunch dessert menu. The Pistachio Espresso Martini contains nuts. Check other days and allergens with the pub."],
   ["venue-uk-n3016494341", "Groups of six or more can decline the 10% service charge. Prices exclude it."],
   ["venue-uk-n3093157304", "Switch to decaf for £0.20 extra. Groups of six or more can decline the 10% service charge. Prices exclude it."],
   ["venue-uk-n14326353382", "These are standard prices. Members get 10% off."],

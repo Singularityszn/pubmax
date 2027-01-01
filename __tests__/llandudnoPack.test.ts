@@ -5,9 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { CITIES, listEnabledCities } from "@/lib/cities";
 import { buildCityChooserSearchResults } from "@/lib/cityChooserSearch";
-import { curatedCrawlsForCity } from "@/lib/cityCuratedCrawls";
-import { landmarksForCityAsync } from "@/lib/cityStoryCatalog.async";
-import { storyBandsForCity } from "@/lib/cityStoryBands";
+import { curatedCrawlsForCityAsync, landmarksForCityAsync, storyBandsForCityAsync } from "@/lib/cityStoryCatalog.async";
 import {
   CITY_VENUE_ID_PREFIX,
 } from "@/lib/cityVenueIds";
@@ -181,8 +179,8 @@ describe("Llandudno curated pack", () => {
 
   it("claims no editorial it does not ship, and no London fallthrough", async () => {
     expect(await landmarksForCityAsync("llandudno")).toEqual([]);
-    expect(storyBandsForCity("llandudno")).toEqual([]);
-    expect(curatedCrawlsForCity("llandudno")).toEqual([]);
+    expect(await storyBandsForCityAsync("llandudno")).toEqual([]);
+    expect(await curatedCrawlsForCityAsync("llandudno")).toEqual([]);
     expect(CITIES.llandudno.poisPath).toBeNull();
     expect(CITIES.llandudno.transitLinesPath).toBeNull();
   });
