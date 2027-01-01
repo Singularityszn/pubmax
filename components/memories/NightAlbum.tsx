@@ -13,7 +13,7 @@ import { albumPeople, albumPlaces, type AlbumPhoto, type AlbumPlace, failureLine
 import { preparePhotoUpload } from "@/lib/preparePhotoUpload";
 
 import { type AlbumUpload, OwnPhotos, PeoplePhotos, PhotoViewer } from "./AlbumViews";
-import { readNightAlbum } from "./readNightAlbum";
+import { AlbumRefused, readNightAlbum } from "./readNightAlbum";
 import GatherPhotos from "./GatherPhotos";
 import ShareNight, { newShareDraft, type ShareDraft } from "./ShareNight";
 import "./nightAlbum.css";
@@ -64,7 +64,7 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
       setView({ name: "share" });
     }, cause => {
       if (signal.aborted || request !== readVersion.current) return;
-      setWorkspace(null);
+      if (cause instanceof AlbumRefused) setWorkspace(null);
       setMessage(failureLine(cause, LOAD_FAILED));
     });
   }, [storyId, title]);

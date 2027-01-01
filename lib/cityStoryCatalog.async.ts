@@ -1,99 +1,72 @@
-// Async city story catalogs — one city pack per dynamic import so a London cold
-// open does not parse every other city's crawls, landmarks and story bands.
-
-import type { CityId } from "@/lib/cities";
-import { parseCityId, DEFAULT_CITY_ID } from "@/lib/cities";
+import { getCity, type CityId } from "@/lib/cities";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import type { Landmark } from "@/lib/landmarks";
 import type { StoryBand } from "@/lib/storyBands";
 
-function resolveCityId(cityId: CityId | string | null | undefined): CityId {
-  return parseCityId(cityId) ?? DEFAULT_CITY_ID;
+type Catalog = {
+  crawls: () => Promise<CuratedCrawl[]>;
+  landmarks: () => Promise<Landmark[]>;
+  bands: () => Promise<StoryBand[]>;
+};
+
+const noStories: Catalog = { crawls: async () => [], landmarks: async () => [], bands: async () => [] };
+
+// Keep imports separate so a failed pack does not hide the other two.
+const catalogs: Record<CityId, Catalog> = {
+  manchester: {
+    crawls: async () => (await import("@/lib/cities/manchester/curatedCrawls")).manchesterCuratedCrawls,
+    landmarks: async () => (await import("@/lib/cities/manchester/landmarks")).manchesterLandmarks,
+    bands: async () => (await import("@/lib/cities/manchester/storyBands")).manchesterStoryBands,
+  },
+  glasgow: {
+    crawls: async () => (await import("@/lib/cities/glasgow/curatedCrawls")).glasgowCuratedCrawls,
+    landmarks: async () => (await import("@/lib/cities/glasgow/landmarks")).glasgowLandmarks,
+    bands: async () => (await import("@/lib/cities/glasgow/storyBands")).glasgowStoryBands,
+  },
+  oxford: {
+    crawls: async () => (await import("@/lib/cities/oxford/curatedCrawls")).oxfordCuratedCrawls,
+    landmarks: async () => (await import("@/lib/cities/oxford/landmarks")).oxfordLandmarks,
+    bands: async () => (await import("@/lib/cities/oxford/storyBands")).oxfordStoryBands,
+  },
+  liverpool: {
+    crawls: async () => (await import("@/lib/cities/liverpool/curatedCrawls")).liverpoolCuratedCrawls,
+    landmarks: async () => (await import("@/lib/cities/liverpool/landmarks")).liverpoolLandmarks,
+    bands: async () => (await import("@/lib/cities/liverpool/storyBands")).liverpoolStoryBands,
+  },
+  cambridge: {
+    crawls: async () => (await import("@/lib/cities/cambridge/curatedCrawls")).cambridgeCuratedCrawls,
+    landmarks: async () => (await import("@/lib/cities/cambridge/landmarks")).cambridgeLandmarks,
+    bands: async () => (await import("@/lib/cities/cambridge/storyBands")).cambridgeStoryBands,
+  },
+  durham: {
+    crawls: async () => (await import("@/lib/cities/durham/curatedCrawls")).durhamCuratedCrawls,
+    landmarks: async () => (await import("@/lib/cities/durham/landmarks")).durhamLandmarks,
+    bands: async () => (await import("@/lib/cities/durham/storyBands")).durhamStoryBands,
+  },
+  bristol: {
+    crawls: async () => (await import("@/lib/cities/bristol/curatedCrawls")).bristolCuratedCrawls,
+    landmarks: async () => (await import("@/lib/cities/bristol/landmarks")).bristolLandmarks,
+    bands: async () => (await import("@/lib/cities/bristol/storyBands")).bristolStoryBands,
+  },
+  london: {
+    crawls: async () => (await import("@/lib/curatedCrawls")).curatedCrawls,
+    landmarks: async () => (await import("@/lib/landmarks")).landmarks,
+    bands: async () => (await import("@/lib/storyBands")).STORY_BANDS,
+  },
+  bath: noStories,
+  birmingham: noStories,
+  leeds: noStories,
+  llandudno: noStories,
+};
+
+export async function curatedCrawlsForCityAsync(city?: string | null): Promise<CuratedCrawl[]> {
+  return catalogs[getCity(city).id].crawls();
 }
 
-export async function curatedCrawlsForCityAsync(
-  cityId: CityId | string | null | undefined = DEFAULT_CITY_ID,
-): Promise<CuratedCrawl[]> {
-  const id = resolveCityId(cityId);
-  switch (id) {
-    case "manchester":
-      return (await import("@/lib/cities/manchester/curatedCrawls")).manchesterCuratedCrawls;
-    case "glasgow":
-      return (await import("@/lib/cities/glasgow/curatedCrawls")).glasgowCuratedCrawls;
-    case "oxford":
-      return (await import("@/lib/cities/oxford/curatedCrawls")).oxfordCuratedCrawls;
-    case "liverpool":
-      return (await import("@/lib/cities/liverpool/curatedCrawls")).liverpoolCuratedCrawls;
-    case "cambridge":
-      return (await import("@/lib/cities/cambridge/curatedCrawls")).cambridgeCuratedCrawls;
-    case "durham":
-      return (await import("@/lib/cities/durham/curatedCrawls")).durhamCuratedCrawls;
-    case "bristol":
-      return (await import("@/lib/cities/bristol/curatedCrawls")).bristolCuratedCrawls;
-    case "bath":
-    case "llandudno":
-      return [];
-    case "london":
-      return (await import("@/lib/curatedCrawls")).curatedCrawls;
-    default:
-      return [];
-  }
+export async function landmarksForCityAsync(city?: string | null): Promise<Landmark[]> {
+  return catalogs[getCity(city).id].landmarks();
 }
 
-export async function landmarksForCityAsync(
-  cityId: CityId | string | null | undefined = DEFAULT_CITY_ID,
-): Promise<Landmark[]> {
-  const id = resolveCityId(cityId);
-  switch (id) {
-    case "manchester":
-      return (await import("@/lib/cities/manchester/landmarks")).manchesterLandmarks;
-    case "glasgow":
-      return (await import("@/lib/cities/glasgow/landmarks")).glasgowLandmarks;
-    case "oxford":
-      return (await import("@/lib/cities/oxford/landmarks")).oxfordLandmarks;
-    case "liverpool":
-      return (await import("@/lib/cities/liverpool/landmarks")).liverpoolLandmarks;
-    case "cambridge":
-      return (await import("@/lib/cities/cambridge/landmarks")).cambridgeLandmarks;
-    case "durham":
-      return (await import("@/lib/cities/durham/landmarks")).durhamLandmarks;
-    case "bristol":
-      return (await import("@/lib/cities/bristol/landmarks")).bristolLandmarks;
-    case "bath":
-    case "llandudno":
-      return [];
-    case "london":
-      return (await import("@/lib/landmarks")).landmarks;
-    default:
-      return [];
-  }
-}
-
-export async function storyBandsForCityAsync(
-  cityId: CityId | string | null | undefined = DEFAULT_CITY_ID,
-): Promise<StoryBand[]> {
-  const id = resolveCityId(cityId);
-  switch (id) {
-    case "manchester":
-      return (await import("@/lib/cities/manchester/storyBands")).manchesterStoryBands;
-    case "glasgow":
-      return (await import("@/lib/cities/glasgow/storyBands")).glasgowStoryBands;
-    case "oxford":
-      return (await import("@/lib/cities/oxford/storyBands")).oxfordStoryBands;
-    case "liverpool":
-      return (await import("@/lib/cities/liverpool/storyBands")).liverpoolStoryBands;
-    case "cambridge":
-      return (await import("@/lib/cities/cambridge/storyBands")).cambridgeStoryBands;
-    case "durham":
-      return (await import("@/lib/cities/durham/storyBands")).durhamStoryBands;
-    case "bristol":
-      return (await import("@/lib/cities/bristol/storyBands")).bristolStoryBands;
-    case "bath":
-    case "llandudno":
-      return [];
-    case "london":
-      return (await import("@/lib/storyBands")).STORY_BANDS;
-    default:
-      return [];
-  }
+export async function storyBandsForCityAsync(city?: string | null): Promise<StoryBand[]> {
+  return catalogs[getCity(city).id].bands();
 }

@@ -44,7 +44,7 @@ export function socialCrewPublicNotFoundResponse(): Response {
 }
 
 export function socialCrewPublicUnavailableResponse(): Response {
-  return publicApiError("Couldn’t load this group. Try again.", "SOCIAL_CREW_UNAVAILABLE", 503, {
+  return publicApiError("We couldn't load this group. Try again.", "SOCIAL_CREW_UNAVAILABLE", 503, {
     retryable: true,
     headers: { "Cache-Control": "no-store" },
   });
@@ -69,7 +69,7 @@ export function socialCrewNotFoundResponse(): Response {
 }
 
 export function socialCrewUnavailableResponse(): Response {
-  return publicApiError("Couldn’t load this group. Try again.", "SOCIAL_CREW_UNAVAILABLE", 503, {
+  return publicApiError("We couldn't load this group. Try again.", "SOCIAL_CREW_UNAVAILABLE", 503, {
     retryable: true,
     headers: { "Cache-Control": "private, no-store" },
   });
@@ -101,7 +101,7 @@ export async function socialCrewActor(
     )) {
       return {
         ok: false,
-        response: publicApiError("Too many changes. Wait a moment.", "SOCIAL_CREW_RATE_LIMITED", 429, {
+        response: publicApiError("Wait a moment, then try again.", "SOCIAL_CREW_RATE_LIMITED", 429, {
           retryable: true,
           headers: { "Cache-Control": "private, no-store" },
         }),

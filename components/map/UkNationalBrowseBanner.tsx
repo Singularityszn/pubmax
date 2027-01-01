@@ -4,14 +4,14 @@ import { MapPin, X } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  hiddenOverviewCopy,
-  UK_NATIONAL_BROWSE_COPY,
-} from "@/lib/ukNationalBrowse";
+import { WHOLE_MAP_NAME } from "@/lib/mapDisplayName";
+import { hiddenOverviewCopy, nationalBrowseCopy } from "@/lib/nationalBrowseCopy";
 
 import "./ukPlaceArrivalBanner.css";
 
 type UkNationalBrowseBannerProps = {
+  /** What the settled view is called. */
+  placeName?: string;
   /** The kinds the reader switched off, while they empty the zoomed-out map. */
   hidden?: { kinds: readonly string[]; onShow: () => void };
 };
@@ -19,13 +19,14 @@ type UkNationalBrowseBannerProps = {
 /** Note for the zoomed-out map off a city: no priced promises. */
 export default function UkNationalBrowseBanner({
   hidden,
+  placeName = WHOLE_MAP_NAME,
 }: UkNationalBrowseBannerProps) {
   const [dismissed, setDismissed] = useState(false);
   if (dismissed) return null;
 
   const hiddenCopy = hidden ? hiddenOverviewCopy(hidden.kinds) : null;
-  const copy = hiddenCopy ?? UK_NATIONAL_BROWSE_COPY;
-  const label = hiddenCopy ? "Hidden types of place" : "UK and Ireland pub map";
+  const copy = hiddenCopy ?? nationalBrowseCopy(placeName);
+  const label = hiddenCopy ? "Hidden types of place" : `${placeName} pub map`;
 
   const words = (
     <span className="ukPlaceArrivalCopy">

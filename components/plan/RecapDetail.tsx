@@ -62,7 +62,8 @@ function ViewerRecap({ planId }: { planId: string }) {
     const { signal } = controller;
     void readPlanRecap(planId, signal).then(result => {
       if (signal.aborted) return;
-      setState(result);
+      // A lost signal on return keeps the night and any half-written note. Lost access does not.
+      setState(held => result.kind === "unavailable" && held.kind === "member" ? held : result);
       if (result.kind === "member" && result.recap.completed && result.recap.kept
         && readPendingCompletedNight()?.planId === planId) markMorningCardShown(planId);
     });

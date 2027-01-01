@@ -35,7 +35,7 @@ export async function GET(request: Request): Promise<Response> {
 
   const limitKey = `price-missions:${contributor.actor}:${hashIp(clientIp(request))}`;
   if (await isLimited(limitKey, limitKey, READ_LIMIT, READ_WINDOW_MS, { read: true })) {
-    return publicApiError("Too many reads, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const parsed = parsePriceEvidenceMissionVenueIds(

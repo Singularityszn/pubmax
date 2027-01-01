@@ -22,6 +22,6 @@ export function venueSheetLabels(
     detailLabel,
     closeLabel: `Close ${noun} detail`,
     loadingLabel: `Loading…`,
-    unavailableLabel: "Full details unavailable.",
+    unavailableLabel: "We couldn't load the details.",
   };
 }

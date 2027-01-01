@@ -165,7 +165,7 @@ export async function writeOneTapPintDrop(
     // of its own, and asking about the words sent it down the storage branch
     // as a retryable 503 (lib/pintDropsStore.ts, PhotoRefusalError).
     if (err instanceof OneTapPriceSupersededError) {
-      return { ok: false, kind: "superseded", message: "Couldn't log that price. Try again." };
+      return { ok: false, kind: "superseded", message: "We couldn't log that price. Try again." };
     }
     if (err instanceof PhotoRefusalError) {
       return { ok: false, kind: "invalid_photo", message: err.message };

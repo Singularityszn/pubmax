@@ -117,3 +117,19 @@ it.each(["switch", "sign out", "new revision", "unresolved identity", "late resp
     }
   },
 );
+
+it("keeps the recap when the signal drops on return, and clears it when access ends", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  viewer.id = "first";
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(member()).mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockResolvedValueOnce(new Response(null, { status: 403 })));
+  const comeBack = () => act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  await act(async () => root.render(<RecapDetail planId={planId} />));
+  await comeBack();
+  expect(host.textContent).toContain("Our Saturday");
+  await comeBack();
+  expect(host.textContent).not.toContain("Our Saturday");
+  await act(async () => root.unmount());
+});

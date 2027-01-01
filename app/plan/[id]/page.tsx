@@ -261,7 +261,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
           </InvitePhoto>
           {!completed ? (
             <section className="planShare" aria-labelledby="plan-share-title">
-              <h2 id="plan-share-title">Share plan</h2>
+              <h2 id="plan-share-title" tabIndex={-1}>Share plan</h2>
               <PlanInviteNextStep
                 planId={id}
                 title={safeTitle}

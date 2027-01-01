@@ -8,7 +8,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { finishPlanActionShare } from "@/lib/planSignIn";
 import { safeSessionStorage } from "@/lib/safeStorage";
 
-import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import ShareBar from "@/components/share/ShareBar";
 import { discardBody } from "@/lib/responseBody";
 import { trackEvent } from "@/lib/analytics";
@@ -133,7 +133,7 @@ export default function PlanVibe({ planId, initialTally }: { planId: string; ini
         }
       }
     } catch {
-      setNote("Couldn't save your vote. Try again.");
+      setNote(offlineOrMessage("Couldn't save your vote. Try again."));
     } finally {
       setPending("");
     }

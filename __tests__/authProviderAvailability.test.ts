@@ -136,7 +136,7 @@ describe("same-origin social auth provider availability", () => {
     // Chromium keeps a response whose body is never read in flight, so a
     // signed-out page that met a 503 here never reached network idle.
     const refused = new Response(
-      JSON.stringify({ error: "Sign-in providers could not be read." }),
+      JSON.stringify({ error: "Sign-in isn't working right now. Try again." }),
       { status: 503 },
     );
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(refused);

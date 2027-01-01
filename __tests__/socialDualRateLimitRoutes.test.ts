@@ -68,7 +68,7 @@ describe("POST /api/pint-drops/comments dual rate limits", () => {
     expect(res.status).toBe(429);
     expect(isLimitedMock).toHaveBeenCalledTimes(2);
     expect(await res.json()).toEqual({
-      error: "Too many comments, slow down.",
+      error: "Wait a moment, then try again.",
       code: "RATE_LIMITED",
       retryable: true,
     });
@@ -83,7 +83,7 @@ describe("POST /api/pint-drops/comments dual rate limits", () => {
     expect(res.status).toBe(429);
     expect(isLimitedMock).toHaveBeenCalledTimes(3);
     expect(await res.json()).toEqual({
-      error: "Too many comments, slow down.",
+      error: "Wait a moment, then try again.",
       code: "RATE_LIMITED",
       retryable: true,
     });
@@ -109,7 +109,7 @@ describe("POST /api/saved-pubs dual rate limits", () => {
     expect(res.status).toBe(429);
     expect(isLimitedMock).toHaveBeenCalledTimes(2);
     expect(await res.json()).toEqual({
-      error: "Too many saves, slow down.",
+      error: "Wait a moment, then try again.",
       code: "RATE_LIMITED",
       retryable: true,
     });
@@ -124,7 +124,7 @@ describe("POST /api/saved-pubs dual rate limits", () => {
     expect(res.status).toBe(429);
     expect(isLimitedMock).toHaveBeenCalledTimes(3);
     expect(await res.json()).toEqual({
-      error: "Too many saves, slow down.",
+      error: "Wait a moment, then try again.",
       code: "RATE_LIMITED",
       retryable: true,
     });

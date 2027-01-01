@@ -4,9 +4,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const server = vi.hoisted(() => ({ workspace: {} as unknown, refuse: "", choices: [] as { momentId: string; status: string }[] }));
+const server = vi.hoisted(() => ({ workspace: {} as unknown, refuse: "", offline: false, choices: [] as { momentId: string; status: string }[] }));
 vi.mock("@/lib/authedFetch", () => ({
   authedActionJson: async (url: string, init: { body?: string }) => {
+    if (server.offline) throw new TypeError("Failed to fetch");
     if (!url.endsWith("/consents")) return { response: new Response(null, { status: 200 }), body: server.workspace };
     server.choices.push(JSON.parse(init.body ?? "{}"));
     return server.refuse
@@ -94,6 +95,16 @@ it("drops a friend's photos when the album is no longer available on return", as
   await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
   expect(container.textContent).not.toContain("alex");
   expect(container.textContent).toContain("Try again");
+});
+
+it("keeps the album on screen when the signal drops on return", async () => {
+  await open([moment("shared", { ownerHandle: "alex", ownedByCaller: false, consent: "approved" })], {}, [
+    { handle: "alex", role: "contributor", status: "accepted", joinedAt: null, isCaller: false },
+  ]);
+  server.offline = true;
+  await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  server.offline = false;
+  expect(container.textContent).toContain("alex");
 });
 
 it("lets the owner take a published photo out of the recap and keeps the private photo", async () => {

@@ -161,3 +161,11 @@ it("keeps a check-in when a read that began before it answers last", async () =>
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
   expect(checkedIn()).toEqual(["Checked in", "Checked in"]);
 });
+
+it("shows a guest the pub the host changed while their phone was away", async () => {
+  await open("guest");
+  server = { ...server, plan: { ...server.plan, routeRevision: 4 },
+    stops: server.stops.map((stop) => stop.position === 1 ? pub("fourth", "Fourth Arms", 1) : stop) };
+  await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  await settle(() => expect(host.querySelector(".nightCrawl__heroName")?.textContent).toBe("Fourth Arms"));
+});

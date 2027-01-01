@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 import { useNightStops } from "@/components/plan/useNightStops";
-import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom } from "@/lib/apiErrorMessage";
 import { PLAN_BEACON_NOTE_MAX, PLAN_BEACON_SYMBOLS, type PlanBeacon, type PlanBeaconSymbol, type PlanBeaconView } from "@/lib/planBeacon";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
@@ -182,7 +182,7 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
     } catch (error) {
       if (!request.signal.aborted && alive.current && serial === generation.current) {
         setView(null);
-        setProblem(error instanceof Error ? error.message : "Couldn't load the table sign. Try again.");
+        setProblem(caughtErrorMessage(error, "Couldn't load the table sign. Try again."));
       }
     } finally {
       window.clearTimeout(deadline);
@@ -254,7 +254,7 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
     } catch (error) {
       if (!request.signal.aborted && alive.current && serial === generation.current) {
         setView(null);
-        setProblem(error instanceof Error ? error.message : "Couldn't save the table sign. Try again.");
+        setProblem(caughtErrorMessage(error, "Couldn't save the table sign. Try again."));
       }
     } finally {
       window.clearTimeout(deadline);

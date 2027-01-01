@@ -20,7 +20,7 @@ const ADMIN_SESSION_REFUSED_FALLBACK = "Not authorised.";
 // The route's own 403 body is the bare "Not authorised.", which tells a
 // moderator nothing to do. A refused token has exactly one remedy, so this door
 // says it; every other status still carries the route's own honest line (the
-// 429 has to stay "Too many attempts, slow down.").
+// 429 has to stay "Wait a moment, then try again.").
 export const ADMIN_SESSION_NOT_AUTHORISED_MESSAGE =
   "Not authorised. Check the admin token.";
 export const ADMIN_SESSION_NOT_KEPT_MESSAGE =

@@ -1,4 +1,4 @@
-import { cheapestDrinksNearPoint, type AreaPubRow } from "@/lib/areaButton";
+import { cheapestDrinksNearPoint, type AreaPubRow } from "@/lib/areaDrinks";
 import { rankConciergeVenues, type ConciergeMood } from "@/lib/concierge/rank";
 import type { DestinationIntent } from "@/lib/destinationIntent";
 import type { MapLensPrice, CategoryPriceIndexStatus } from "@/lib/mapExperienceLens";

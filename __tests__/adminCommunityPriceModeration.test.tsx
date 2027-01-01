@@ -338,7 +338,7 @@ describe("admin moderation queues", () => {
     let down = true;
     fetchMock.mockImplementation((input: string, init?: RequestInit) =>
       down && /pint-drops\?status=reported|comments/.test(input)
-        ? jsonResponse({ error: "Storage is unavailable." }, 503)
+        ? jsonResponse({ error: "Something went wrong. Try again." }, 503)
         : responseFor(input, init));
     await renderAdmin();
     expect(host.textContent).not.toContain("Queue clear");
@@ -419,7 +419,7 @@ describe("admin moderation queues", () => {
     await click(findButton("Load reported drops"));
 
     expect(communityCard("price-1").textContent).toContain("£5.50");
-    expect(host.textContent).toContain("Could not load community prices.");
+    expect(host.textContent).toContain("We couldn't load community prices. Try again.");
   });
 
   it("moves a successfully hidden row before a refresh failure reports stale data", async () => {

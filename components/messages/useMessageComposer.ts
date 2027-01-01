@@ -160,7 +160,7 @@ export function useMessageComposer(options: Options) {
         setPending({ kind: "photo", ...first, remaining: photos.slice(1) });
       }
     } catch (cause) {
-      if (revision === scope.current && selection === pick.current && !signal.aborted) setError(cause instanceof Error ? cause.message : "Could not prepare that photo. Try another one.", "prepare");
+      if (revision === scope.current && selection === pick.current && !signal.aborted) setError(cause instanceof Error ? cause.message : "Couldn't prepare that photo. Try another one.", "prepare");
     } finally {
       const committed = photos.length === files.length && revision === scope.current && selection === pick.current && !signal.aborted;
       if (!committed) for (const photo of photos) URL.revokeObjectURL(photo.previewUrl);
@@ -229,7 +229,7 @@ export function useMessageComposer(options: Options) {
         if (!current()) return;
         if (!response.ok) {
           takeBack();
-          setError(offlineOrMessage(errorMessageFrom(result, attachment ? MESSAGE_PHOTO_FAILED_LINE : "Could not send that message. Try again.")));
+          setError(offlineOrMessage(errorMessageFrom(result, attachment ? MESSAGE_PHOTO_FAILED_LINE : "Couldn't send that message. Try again.")));
           return;
         }
         const stored = (result as { message?: MessageDTO } | null)?.message;
@@ -245,7 +245,7 @@ export function useMessageComposer(options: Options) {
       }
     } catch {
       takeBack();
-      if (current()) setError(offlineOrMessage(attached ? MESSAGE_PHOTO_FAILED_LINE : "Could not send that message. Try again."));
+      if (current()) setError(offlineOrMessage(attached ? MESSAGE_PHOTO_FAILED_LINE : "Couldn't send that message. Try again."));
     } finally {
       if (revision === scope.current) { inFlight.current = false; dispatch({ type: "finish", scope: owner }); }
     }

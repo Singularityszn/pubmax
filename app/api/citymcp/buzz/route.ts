@@ -42,7 +42,7 @@ export const GET = withRouteTiming("citymcp/buzz", getHandler);
 
 async function getHandler(request: Request): Promise<Response> {
   if (await isCityMcpLimited(request)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true, compatibilityFields: { buzz: null } });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true, compatibilityFields: { buzz: null } });
   }
 
   const params = new URL(request.url).searchParams;

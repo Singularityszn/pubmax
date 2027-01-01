@@ -41,7 +41,7 @@ export async function inviteRsvpAccount(
     handle = await profileStore().getHandleByUserId(userId);
   } catch {
     return {
-      response: publicApiError("Couldn't check your handle. Try again.", "UNAVAILABLE", 503, { retryable: true }),
+      response: publicApiError("We couldn't check your handle. Try again.", "UNAVAILABLE", 503, { retryable: true }),
     };
   }
   if (!handle) {

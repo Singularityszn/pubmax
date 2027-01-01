@@ -10,7 +10,7 @@ import { socialFreezeResponse } from "@/lib/opsFreeze";
 export async function POST(request: Request, context: RouteContext<"/api/night-stories/[id]/moments">): Promise<Response> {
   const limiterKey = `night-story-moments:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   // Solo-operator emergency freeze (U15): contributing a Story Moment is a social write.
@@ -18,13 +18,13 @@ export async function POST(request: Request, context: RouteContext<"/api/night-s
   if (frozen) return frozen;
 
   const actorId = await callerUserId(request);
-  if (!actorId) return publicApiError("Sign in to contribute a Night Moment.", "UNAUTHENTICATED", 401);
+  if (!actorId) return publicApiError("Sign in to add to this night.", "UNAUTHENTICATED", 401);
   const { id } = await context.params;
   let memoryId: string | null;
   try {
     memoryId = await acceptedStoryMemoryId(actorId, id);
   } catch {
-    return publicApiError("That Moment could not be saved. Try again.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't save that moment. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   const moment = memoryId
     ? await saveMomentFromRequest(request, actorId, memoryId, (body, photo) => addStoryMoment(actorId, id, body, photo))
@@ -32,5 +32,5 @@ export async function POST(request: Request, context: RouteContext<"/api/night-s
   if (moment instanceof Response) return moment;
   return moment
     ? jsonNoStore({ moment }, { status: 201 })
-    : publicApiError("Accept the Story invitation before contributing.", "FORBIDDEN", 403);
+    : publicApiError("Accept the invite first.", "FORBIDDEN", 403);
 }

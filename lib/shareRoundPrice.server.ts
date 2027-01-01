@@ -35,7 +35,7 @@ export async function shareRoundPrice(
   const owner = await store.claimSpendPromotionOwner(state.round.code, spend.clientRef, contributor.actor);
   if (!owner.ok) {
     return owner.error === "error"
-      ? publicApiError("Couldn't check who logged that drink. Try again.", "UNAVAILABLE", 503, { retryable: true })
+      ? publicApiError("We couldn't check who logged that drink. Try again.", "UNAVAILABLE", 503, { retryable: true })
       : publicApiError("Only the person who logged this drink can share it.", "FORBIDDEN", 403);
   }
   if (item.promotionStatus === "promoted") return state;
@@ -43,7 +43,7 @@ export async function shareRoundPrice(
 
   const budgetKey = roundPriceActorKey(contributor.actor);
   if (await isLimited(budgetKey, budgetKey, ROUND_PRICE_ACTOR_LIMIT, ROUND_PRICE_WINDOW_MS)) {
-    return publicApiError("Too many tries. Wait a minute.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   }
   const serving = drinkMeasureName(measure, label);
   // Only beer can enter the pint-price index. Other drinks still display their actual serving.
@@ -52,7 +52,7 @@ export async function shareRoundPrice(
     return publicApiError(`Try again with the size you picked first, ${item.sharedServing}.`, "CONFLICT", 409);
   }
   const requested = await store.markSharedLine(state.round.code, spend, index, contributor.actor, serving, "share_requested");
-  if (!requested.ok) return publicApiError("Could not save your sharing choice. Try again.", "UNAVAILABLE", 503, { retryable: true });
+  if (!requested.ok) return publicApiError("We couldn't save your sharing choice. Try again.", "UNAVAILABLE", 503, { retryable: true });
   const authorityKey = pintDropAuthorityKey(spend.venueId, contributor.accountId);
   try {
     const drop = await pintDropsStore().create({
@@ -76,5 +76,5 @@ export async function shareRoundPrice(
     }
     if (error instanceof PintDropReplayConflictError) return publicApiError("You already shared this drink with another size.", "CONFLICT", 409);
   }
-  return publicApiError("Could not finish sharing this price. Try again.", "UNAVAILABLE", 503, { retryable: true });
+  return publicApiError("We couldn't share this price. Try again.", "UNAVAILABLE", 503, { retryable: true });
 }

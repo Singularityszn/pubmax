@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { trackEvent } from "@/lib/analytics";
-import { errorMessageFrom, offlineOrMessage, readApiJson } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
 import { authedFetch } from "@/lib/authedFetch";
 import { PLAN_TITLE_MAX } from "@/lib/plan";
 import { cleanShortlistTitle, DEFAULT_PLAN_SHORTLIST_TITLE, PLAN_SHORTLIST_MAX, PLAN_SHORTLIST_MOODS, type ShortlistOption } from "@/lib/planShortlist";
@@ -62,7 +62,7 @@ export default function ShortlistForm({ areas, anchor, initialArea, matchDay }: 
       if (anchor && result.options[0]?.reasons[0] === "Starting pub") setChosen([result.options[0].venueId]);
       if (!result.options.length) setMessage(matchDay ? "No pubs here have confirmed this match. Try another area." : "No pubs found. Try another area.");
     } catch (error) {
-      setMessage(offlineOrMessage(error instanceof Error ? error.message : "Couldn't load pubs. Try again."));
+      setMessage(caughtErrorMessage(error, "Couldn't load pubs. Try again."));
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -96,7 +96,7 @@ export default function ShortlistForm({ areas, anchor, initialArea, matchDay }: 
       if (result.created) trackEvent("plan_shortlist_created");
       router.push(`/plan/${result.planId}`);
     } catch (error) {
-      setMessage(offlineOrMessage(error instanceof Error ? error.message : "Couldn't start the vote. Try again."));
+      setMessage(caughtErrorMessage(error, "Couldn't start the vote. Try again."));
       submitting.current = false;
       setBusy(false);
     }

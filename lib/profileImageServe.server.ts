@@ -186,7 +186,7 @@ export async function handleProfileImageServe(
   if (
     await isLimited(`${slot}-serve:${ipHash}`, `${slot}-serve:${ipHash}`, 240, 60_000)
   ) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
       headers: { "Cache-Control": "private, no-store" },
     });

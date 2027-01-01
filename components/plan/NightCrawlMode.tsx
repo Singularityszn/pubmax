@@ -14,10 +14,11 @@ import PlanLiveLocation from "@/components/plan/PlanLiveLocation";
 import OutingSteps from "@/components/plan/OutingSteps";
 import PlanTableBeacon from "@/components/plan/PlanTableBeacon";
 import { readPlanMemberResult, useAccountScopedState, usePlanRefreshOnReturn } from "@/components/plan/usePlanMemberRead";
+import { watchPlanMember, type PlanMemberResult } from "@/lib/planMemberRead";
 import { heldSessionAccount, planCopyOwner } from "@/lib/planCopyOwner";
 import { planCopyMystery, savePlanCopyActions, type PlanCopy } from "@/lib/planDeviceCopy";
 import { formatPlanStartLabel, planNightRefreshKey, planVisitedActions, planVisitedRevealPositions } from "@/lib/planPresentation";
-import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
+import { NIGHT_MODE_COVERS_PRE_MS } from "@/lib/nightWindows";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { isPlanTerminal } from "@/lib/planTerminal";
 import { safeLocalStorage } from "@/lib/safeStorage";
@@ -75,6 +76,7 @@ import {
 } from "@/lib/planSessionCapability";
 import { stopChangeTarget } from "@/lib/nightStopChange";
 import { planStopsAhead } from "@/lib/planStopsAhead";
+import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import "./nightCrawl.css";
 
@@ -146,6 +148,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
   const [isMobile, setIsMobile] = useState(false);
   const [activeNow, setActiveNow] = useState(false);
   const [open, setOpen] = useState(false);
+  const [nearlyTime, setNearlyTime] = useState(false);
   const opener = useRef<HTMLElement | "entry" | null>(null);
 
   const localCursor = useSyncExternalStore(
@@ -187,7 +190,10 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
   useEffect(() => {
     const recompute = () => {
       const ref = readOwnedActivePlan(accountId);
-      setActiveNow(Boolean(ref && ref.id === planId && isPlanActiveNow(ref, Date.now())));
+      const now = Date.now();
+      const active = Boolean(ref && ref.id === planId && isPlanActiveNow(ref, now));
+      setActiveNow(active);
+      setNearlyTime(Boolean(active && ref && now >= Date.parse(ref.startTime) - NIGHT_MODE_COVERS_PRE_MS));
     };
     recompute();
     const unsub = subscribeActivePlan(recompute);
@@ -198,8 +204,9 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
     };
   }, [accountId, planId]);
 
-  // Default surface on mobile while the night is on, unless collapsed this
-  // session. Desktop / off-window falls to the inline entry banner. Lock lands
+  // Default surface on mobile from an hour before the first pint, unless collapsed
+  // this session. Earlier, people still read and change the plan. Desktop /
+  // off-window falls to the inline entry banner. Lock lands
   // the host on #share before anyone is invited, so the invite leads there and
   // the night waits behind its entry until the host opens it.
   useEffect(() => {
@@ -211,12 +218,17 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
         collapsed = false;
       }
       const { hash } = window.location;
-      setOpen(activeNow && (hash === NIGHT_MODE_HASH || (isMobile && !collapsed && hash !== "#share")));
+      const covers = !collapsed && hash !== "#share";
+      setOpen((shown) => activeNow && (shown || hash === NIGHT_MODE_HASH || (isMobile && nearlyTime && covers)));
     };
     sync();
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
-  }, [activeNow, isMobile, collapseKey]);
+    const onHashChange = (event: HashChangeEvent) => {
+      if (window.location.hash === NIGHT_MODE_HASH) setOpen(activeNow);
+      else if (event.oldURL.endsWith(NIGHT_MODE_HASH)) setOpen(false);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [activeNow, isMobile, nearlyTime, collapseKey]);
 
   // First "here" from PlanCrew (or other engage cues) opens Night Crawl.
   useEffect(() => {
@@ -456,25 +468,23 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
   // Refresh on capability changes even while the Crawl overlay is closed. A final
   // action may have confirmed through the site-wide outbox on another route;
   // its canonical action log must still reopen the existing ending owner.
+  const receivePlan = useCallback((result: PlanMemberResult) => {
+    const body = result.state === "received" ? result.body as PlanState | PlanPrivacyPreviewDTO | null : null;
+    if (result.state === "refused" || isPlanPreviewProjection(body)) return setPlan(emptyState);
+    if (!body || !("stops" in body) || !Array.isArray(body.stops)) return;
+    takePlan(body);
+    requestNightModeEndingFromPlan(body);
+  }, [emptyState, setPlan, takePlan]);
+  // A refresh answers every watcher, so a stop the host changed shows here too.
+  useEffect(() => activeNow && !copy ? watchPlanMember(planId, receivePlan) : undefined, [activeNow, copy, planId, receivePlan]);
   useEffect(() => {
     if (!activeNow || copy) return;
     let active = true;
-    void readPlanMemberResult(planId)
-      .then((result) => result.state === "received" ? result.body as PlanState | PlanPrivacyPreviewDTO : null)
-      .then((body: PlanState | PlanPrivacyPreviewDTO | null) => {
-        if (!active) return;
-        if (isPlanPreviewProjection(body)) {
-          setPlan(emptyState);
-        } else if (body && "stops" in body && Array.isArray(body.stops)) {
-          takePlan(body);
-          requestNightModeEndingFromPlan(body);
-        }
-      })
-      .catch(() => undefined);
+    void readPlanMemberResult(planId).then((result) => { if (active) receivePlan(result); });
     return () => {
       active = false;
     };
-  }, [activeNow, copy, planId, capabilitySnapshot, emptyState, setPlan, takePlan]);
+  }, [activeNow, copy, planId, capabilitySnapshot, receivePlan]);
 
   // The plan page keeps the copy. A check-in confirmed here is newer than its read.
   useEffect(() => {

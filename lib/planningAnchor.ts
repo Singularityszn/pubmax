@@ -85,7 +85,7 @@ export type PlanningAnchorResult = PlanningAnchorResolved | PlanningAnchorConfli
 // derived path, and a person reads them as a different product than the one
 // whose button they just pressed.
 const ANCHOR_CONFLICT_MESSAGES: Record<AnchorConflictCode, string> = {
-  ANCHOR_VENUE_INVALID: "We could not find that pub. Choose a pub to build your plan around.",
+  ANCHOR_VENUE_INVALID: "We couldn't find that pub. Choose another.",
   ANCHOR_CITY_MISMATCH: "That pub is not in this city. Pick a pub in the same city as your night.",
   ANCHOR_AREA_CONFLICT: "That pub sits outside your accepted area. Keep the area or accept a pub inside it.",
   ANCHOR_PROMOTED: "You can't build a plan around that pub. Pick one from the results.",
@@ -93,7 +93,7 @@ const ANCHOR_CONFLICT_MESSAGES: Record<AnchorConflictCode, string> = {
   ANCHOR_OPENING_CONFLICT: "That pub is not open for your chosen time. Adjust the time or accept another pub.",
   ANCHOR_BUDGET_CONFLICT: "That pub does not fit your budget. Raise the budget or accept another pub.",
   ANCHOR_ACCESS_CONFLICT: "That pub does not meet your access needs. Accept a pub that does.",
-  ANCHOR_ROUTE_CONFLICT: "We could not build a route from that pub right now. Try a different pub.",
+  ANCHOR_ROUTE_CONFLICT: "We couldn't find a route from that pub. Try another.",
 };
 
 /** Build a canonical conflict with a privacy-safe message (never names the Venue). */

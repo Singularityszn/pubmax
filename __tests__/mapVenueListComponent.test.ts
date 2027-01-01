@@ -31,6 +31,7 @@ describe("MapVenueList", () => {
       sortMode: "cheapest", ukBaseStatus, cityName: "Dublin", open: true, loaded: true,
       onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
     }))).window.document;
+    expect(render(true).querySelector(".mapVenueListTitle")?.textContent).toBe("Pubs near Dublin");
     expect(render(true).querySelector(".mapVenueListItem")?.textContent).toContain("€6.00");
     expect(render(false).body.textContent).toContain("No pint prices in this view.");
     expect(render(false, "loading").body.textContent).not.toContain("No pint prices");

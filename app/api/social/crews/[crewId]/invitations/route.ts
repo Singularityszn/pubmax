@@ -1,37 +1,16 @@
-import {
-  isSocialCrewId,
-  socialCrewActor,
-  socialCrewBody,
-  socialCrewExactKeys,
-  socialCrewIdempotencyKey,
-  socialCrewInvalidResponse,
-  socialCrewMutation,
-  socialCrewNotFoundResponse,
-} from "@/lib/socialCrewHttp";
 import { deferCrewInvitationPush } from "@/lib/crewJoinNotice.server";
-import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
+import { crewMembershipWrite } from "@/lib/crewMembershipWrite.server";
+import { isSocialCrewId, socialCrewExactKeys, socialCrewInvalidResponse, socialCrewMutation } from "@/lib/socialCrewHttp";
 import { createSocialCrewStore } from "@/lib/socialCrewStore";
 
 const store = createSocialCrewStore();
 
-export async function POST(request: Request, context: RouteContext<"/api/social/crews/[crewId]/invitations">): Promise<Response> {
-  const access = await requireVerifiedSocialActor(request);
-  const authority = await socialCrewActor(access, true);
-  if (!authority.ok) return authority.response;
+export const POST = crewMembershipWrite(["crewId"], "json", ({
+  actor, body, params: { crewId }, idempotencyKey,
+}) => {
+  const { targetProfileId } = body;
+  if (!socialCrewExactKeys(body, ["targetProfileId"]) || !isSocialCrewId(targetProfileId)) return socialCrewInvalidResponse();
 
-  const idempotencyKey = socialCrewIdempotencyKey(request);
-  if (!idempotencyKey) return socialCrewInvalidResponse();
-  const { crewId } = await context.params;
-  if (!isSocialCrewId(crewId)) return socialCrewNotFoundResponse();
-  const input = await socialCrewBody(request);
-  if (!input.ok) return input.response;
-  if (!socialCrewExactKeys(input.body, ["targetProfileId"]) ||
-    !isSocialCrewId(input.body.targetProfileId)) {
-    return socialCrewInvalidResponse();
-  }
-
-  const targetProfileId = input.body.targetProfileId;
-  const actor = authority.actor;
   return socialCrewMutation(async () => {
     const result = await store.invite(actor, { crewId, targetProfileId, idempotencyKey });
     if (result.code === "invited" && result.invitationId) {
@@ -39,4 +18,4 @@ export async function POST(request: Request, context: RouteContext<"/api/social/
     }
     return result;
   }, 201);
-}
+});

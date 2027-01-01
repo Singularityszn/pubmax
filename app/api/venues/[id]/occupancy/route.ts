@@ -38,10 +38,10 @@ export async function GET(
   const { id: rawId } = await context.params;
   const venueId = venueIdFrom(rawId);
   if (!venueId) {
-    return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
+    return publicApiError("Choose a place.", "INVALID_REQUEST", 400);
   }
   if (new URL(request.url).searchParams.get("view") === "public-activity") {
-    if (await isActivityLimited(request)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429);
+    if (await isActivityLimited(request)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429);
     const { readTonightPubActivity } = await import("@/lib/tonightPubActivity.server");
     return jsonNoStore(await readTonightPubActivity(venueId));
   }
@@ -76,11 +76,11 @@ export async function POST(
   const { id: rawId } = await context.params;
   const venueId = venueIdFrom(rawId);
   if (!venueId) {
-    return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
+    return publicApiError("Choose a place.", "INVALID_REQUEST", 400);
   }
 
   const addressKey = `occupancy-admission:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown>;
   try {
     body = requireJsonObject(await boundedJson(request));
@@ -104,7 +104,7 @@ export async function POST(
       )) ||
       (await isLimited(`occupancy-report:${id}`, `occupancy-report:${id}`))
     ) {
-      return publicApiError("Too many reports, slow down.", "RATE_LIMITED", 429, {
+      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
         retryable: true,
       });
     }
@@ -115,7 +115,7 @@ export async function POST(
         : publicApiError("Crowd reading not found.", "NOT_FOUND", 404);
     } catch {
       return publicApiError(
-        "We could not save that just now. Try again.",
+        "We couldn't save that. Try again.",
         "UNAVAILABLE",
         503,
         { retryable: true },
@@ -129,7 +129,7 @@ export async function POST(
     }
     const moderatorKey = `occupancy-moderate:${hashIp(clientIp(request))}`;
     if (await isLimited(moderatorKey, moderatorKey, MODERATION_WRITE_LIMIT)) {
-      return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
     }
     const id = readString(body.id);
     if (!id) return publicApiError("Crowd reading not found.", "NOT_FOUND", 404);
@@ -140,7 +140,7 @@ export async function POST(
         : publicApiError("Crowd reading not found.", "NOT_FOUND", 404);
     } catch {
       return publicApiError(
-        "We could not save that just now. Try again.",
+        "We couldn't save that. Try again.",
         "UNAVAILABLE",
         503,
         { retryable: true },
@@ -155,7 +155,7 @@ export async function POST(
 
   const key = `venue-occupancy:${userId}`;
   if (await isLimited(key, key)) {
-    return publicApiError("Too many reports, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
@@ -194,7 +194,7 @@ export async function POST(
     });
   } catch {
     return publicApiError(
-      "We could not save that just now. Try again.",
+      "We couldn't save that. Try again.",
       "UNAVAILABLE",
       503,
       { retryable: true },
