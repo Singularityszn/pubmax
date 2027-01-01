@@ -87,7 +87,7 @@ function Requests({ state, page, saving, move, decide }: {
   decide: (claim: Claim, action: Action) => Promise<void>;
 }) {
   const { data, failed } = useBusinessRead<{ claims: Claim[]; hasMore: boolean }>(`${path}?state=${state}&page=${page}`, null);
-  if (failed) return <p role="alert">We could not load the requests. Check your account and refresh.</p>;
+  if (failed) return <p role="alert">We couldn&apos;t load the requests. Check your account and refresh.</p>;
   if (!data) return <p role="status">Loading requests…</p>;
   return (
     <>

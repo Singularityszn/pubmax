@@ -20,6 +20,6 @@ export async function GET(request: Request): Promise<Response> {
   try {
     return jsonNoStore(await referralStore().privateStatus(userId));
   } catch {
-    return publicApiError("Referral progress is unavailable right now.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load your invites. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }

@@ -72,7 +72,7 @@ export default function PubTabs({ venueId, shown, onPrices, handle, onChanged }:
 }) {
   const board = usePubTabs(venueId, shown, onChanged);
   // A pub with no tabs table yet has no tabs to show, and neither has a first read that is still out.
-  if (!onPrices && board.failed) return <p role="alert">We could not check your tabs. <button type="button" className="businessLink" onClick={board.refresh}>Try again</button></p>;
+  if (!onPrices && board.failed) return <p role="alert">We couldn&apos;t check your tabs. <button type="button" className="businessLink" onClick={board.refresh}>Try again</button></p>;
   return board.tabs ? <TabsBoard board={board} tabs={board.tabs} shown={shown} onPrices={onPrices} handle={handle} /> : !onPrices ? <p role="status">{board.waiting ? "Opening tabs…" : "Tabs are not ready yet."}</p> : null;
 }
 
@@ -358,7 +358,7 @@ function TabDrinks({ prices, checking, currency, lines, onAdd }: {
   if (!prices.data) {
     return prices.failed ? (
       <div className="businessRetry" role="status">
-        <p>We could not load your drinks just now.</p>
+        <p>We couldn&apos;t load your drinks.</p>
         <Button shape="pill" type="button" variant="secondary" onClick={prices.refresh}>Try again</Button>
       </div>
     ) : <p role="status">Loading your drinks…</p>;

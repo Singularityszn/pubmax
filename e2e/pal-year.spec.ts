@@ -28,12 +28,13 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await page.route("**/api/pint-drops/stats?**", (route) => route.fulfill({
     json: { stats: { handle: ACCOUNTS.A.handle, pintsMapped: 6, total: 6, streak: { current: 0, best: 0 }, byBorough: [{ borough: "Camden", count: 4 }, { borough: "Islington", count: 2 }] } },
   }));
+  // The story skips a day still to come, so the visit and the log sit on the year's first day.
   await page.route("**/api/diary?tags=0", (route) => route.fulfill({ json: { status: "ready", entries: [
-    { id: "diary-1", venueId: "venue-xjf3n0", venueName: "The Fixture Arms", visitedOn: `${year}-01-02`, rating: null, review: "", usualDrink: "Stout", withNames: "", visibility: "private", createdAt: now },
+    { id: "diary-1", venueId: "venue-xjf3n0", venueName: "The Fixture Arms", visitedOn: `${year}-01-01`, rating: null, review: "", usualDrink: "Stout", withNames: "", visibility: "private", createdAt: now },
   ] } }));
   // One priced log. It names a pub nobody recorded a visit to, so it adds a drink and never a pub.
   await page.route("**/api/pint-drops?author=**", (route) => route.fulfill({ json: { drops: [
-    { id: "drop-1", handle: ACCOUNTS.A.handle, venueId: "venue-1yd70c7", venueName: "The Unvisited", createdAt: `${year}-01-02T20:00:00.000Z`, drink: "Guinness", priceGbp: 5.6, pintPhotoUrl: null, venuePhotoUrl: null },
+    { id: "drop-1", handle: ACCOUNTS.A.handle, venueId: "venue-1yd70c7", venueName: "The Unvisited", createdAt: `${year}-01-01T00:00:00.000Z`, drink: "Guinness", priceGbp: 5.6, pintPhotoUrl: null, venuePhotoUrl: null },
   ] } }));
   await page.addInitScript(({ year: thisYear, ownerId, appearance, personality, voice }) => {
     const now = `${thisYear}-01-01T12:00:00.000Z`;

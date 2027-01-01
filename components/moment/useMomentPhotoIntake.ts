@@ -133,7 +133,7 @@ export function useMomentPhotoIntake({
         }));
       }
       ready = await admitFile(photo.file).catch(() => {
-        if (isCurrent()) refusePhoto(MOMENT_PHOTO_FIT_FAILED_LINE);
+        if (isCurrent()) refusePhoto("We couldn't use that photo. Choose another.");
         return null;
       });
     }

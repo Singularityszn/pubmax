@@ -57,7 +57,7 @@ async function loadCatalog() {
   const curated = await readCityVenueIndex(getCity("london"));
   const national = getUkNationalPubRows();
   if (!curated?.size || !national) {
-    throw new Error("The pub catalogue is unavailable. Try again.");
+    throw new Error("We couldn't load the pub list. Try again.");
   }
   return {
     curated,

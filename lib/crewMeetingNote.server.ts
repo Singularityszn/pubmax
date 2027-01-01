@@ -37,5 +37,5 @@ export async function saveCrewMeetingNote(
       if (data.code === "conflict") throw new SocialCrewStoreError("CONFLICT", 409, "Meeting note changed before this request.");
     }
   }
-  throw new SocialCrewStoreError("UNAVAILABLE", 503, "Meeting note is unavailable right now.");
+  throw new SocialCrewStoreError("UNAVAILABLE", 503, "The meeting note isn't working right now. Try again.");
 }

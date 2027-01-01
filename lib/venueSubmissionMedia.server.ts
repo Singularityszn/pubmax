@@ -93,11 +93,11 @@ export type MenuFileStorage = {
 export const supabaseMenuFileStorage: MenuFileStorage = {
   async upload(objectKey, bytes, contentType) {
     if (!isSupabaseConfigured()) {
-      throw new VenueSubmissionFileError("STORAGE_UNAVAILABLE", "Menu storage is unavailable.");
+      throw new VenueSubmissionFileError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
     }
     // The shared writer, for its Blob wrap: a raw Buffer body is string-decoded on the way out.
     const error = await uploadUploadedImageObject(objectKey, bytes, contentType);
-    if (error) throw new VenueSubmissionFileError("STORAGE_UNAVAILABLE", "Menu storage is unavailable.");
+    if (error) throw new VenueSubmissionFileError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
   },
   async remove(objectKeys) {
     if (objectKeys.length === 0 || !isSupabaseConfigured()) return;

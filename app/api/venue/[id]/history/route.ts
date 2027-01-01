@@ -11,7 +11,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (limited) return limited;
   const { id } = await params;
   if (!isVenueDetailId(id) && !isNationalPubLinkId(id)) {
-    return publicApiError("Choose one venue for its price history.", "INVALID_REQUEST", 400);
+    return publicApiError("Choose a place to see its past prices.", "INVALID_REQUEST", 400);
   }
   const query = new URL(request.url).searchParams;
   if (!query.size) return jsonNoStore({ observations: priceHistoryForVenue(id) });

@@ -116,12 +116,12 @@ export async function recallPalMemoriesForConversation(
   try {
     ownerId = (await readPubPalToolTurnBinding(conversationId))?.ownerId ?? null;
   } catch {
-    return refuse("Saved memories are unavailable right now.");
+    return refuse("We couldn't load what your Pal remembers. Try again.");
   }
   if (!ownerId) return refuse("No saved memories are available in this conversation.");
   const ask = await askRead;
   const [memories, taste] = await Promise.all([readConfirmedPalMemories(ownerId, ask), readPalTaste(ownerId)]);
-  if (!memories) return refuse("Saved memories are unavailable right now.");
+  if (!memories) return refuse("We couldn't load what your Pal remembers. Try again.");
   return {
     result: {
       ok: true,

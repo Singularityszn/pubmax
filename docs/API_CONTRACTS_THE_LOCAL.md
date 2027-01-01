@@ -51,7 +51,7 @@ The affected paths apply these checks.
   Listed venue aliases use the current venue for lookups but retain the submitted stop ID.
   This preserves historical actions and signed anchor bindings.
   A public-looking caller label cannot bypass this check.
-  Creation returns `400 PLAN_VENUES_INVALID` with "Choose listed venues." for a refused stop.
+  Creation returns `400 PLAN_VENUES_INVALID` with "Choose pubs from the map." for a refused stop.
   Route replacement returns `400 PLAN_ROUTE_INVALID` for a refused stop.
   Both reject the request rather than save a shortened route.
   Listed `place:<poi id>` meeting points retain their separate resolver path.

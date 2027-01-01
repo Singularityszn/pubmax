@@ -1,6 +1,6 @@
 /* The head of the Board (app/social/leaderboard/BoardPoints.tsx). The points
-   card is solid ink in the day theme and the top overlay step at night, where
-   ink would sink into the page. The level reads in lager gold. The earn cells
+   card is a raised paper card in the day theme (app/theme.css) and the top
+   overlay step at night. At night the level reads in lager gold. The earn cells
    are figures, not buttons: no fill, and the points read in the positive ink. */
 
 .boardPointsHead {
