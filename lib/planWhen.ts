@@ -1,6 +1,5 @@
 // The London day and time used by the start field, Pal handoff and route labels.
 
-import { NIGHT_AREAS } from "@/lib/nightAreas";
 import { NIGHT_SERVICE_END_HOUR, NIGHT_SERVICE_START_HOUR } from "@/lib/nightServiceHours";
 import type { StoredPlanDraft } from "@/lib/planDraft";
 import {
@@ -90,44 +89,49 @@ function calendarDay(today: LondonTime, offset: number): Date {
   return new Date(Date.UTC(today.year, today.month - 1, today.day + offset));
 }
 
+/** False when the words before a time are about an end, such as "wrap up tomorrow at 10pm". */
 function startsPlan(prefix: string): boolean {
-  const lead = prefix.toLowerCase().trim().replace(/(?:,|\b(?:at|from|for))$/, "").trim();
-  if (!lead || /\b(?:start(?:s|ing)?|begin(?:s|ning)?|meet(?:ing)?|first pint)$/.test(lead)) return true;
-  const clause = lead.split(/[,;.!?]/).at(-1)!;
-  if (/\b(?:end(?:s|ing)?|finish(?:es|ing)?|wrap(?:s|ping)? up|leav(?:e|es|ing)|last|clos(?:e|es|ing)|home|depart(?:s|ure|ing)?)\b/.test(clause)) return false;
-  if (/\b(?:pubs?|bars?|drinks?|pints?|crawl|night out|near me)$/.test(lead)) return true;
-  const place = lead.split(/\s+(?:in|around|near)\s+/).at(-1);
-  return NIGHT_AREAS.some((area) => [area.name, ...area.aliases].some((name) => name.toLowerCase() === place));
+  const lead = prefix.toLowerCase().trim().replace(/(?:,|\b(?:at|from|for|on))$/, "").trim();
+  if (/\b(?:start(?:s|ing)?|begin(?:s|ning)?|meet(?:ing)?|first pint)$/.test(lead)) return true;
+  return !/\b(?:end(?:s|ing)?|finish(?:es|ing)?|wrap(?:s|ping)? up|leav(?:e|es|ing)|last|clos(?:e|es|ing)|home|depart(?:s|ure|ing)?|trains?|bus|flight)\b/.test(lead.split(/[,;.!?]/).at(-1)!);
 }
 
 /** The only shapes that name a day. Bare "sat", "sun" and "mon" are other words unless a night or a time follows. */
 const DAY_WORDS = /\b(?:day after tomorrow|tomorrow|today|tonight|this (?:evening|afternoon)|(?:this|next)\s+(?:mon|tues?|weds?|thurs?|fri|sat|sun)|(?:(?:this|next)\s+)?(?:weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|(?:fri|weds?|thurs?|tues?)|(?:mon|sat|sun)(?=\s+(?:night|evening|afternoon|lunch|at \d|\d{1,2}(?:[:.]\d\d)?\s*[ap]m)))\b/gi;
 
 const NUMBER = "(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)";
-/** Numbers that are plainly people, pubs, money, distance or a postcode. */
-const PLAIN_NUMBERS = new RegExp(`£\\d+(?:\\.\\d+)?|\\b(?:under|below|budget|max) \\d+\\b|\\b${NUMBER}(?:\\s*(?:-|–|to|or)\\s*${NUMBER})?\\s*(?:people|friends|of us|pubs?|bars?|stops?|pints?|drinks?|quid|pounds|min(?:ute)?s?|km|miles?)\\b|\\b(?:table )?for ${NUMBER}\\b(?!\\s*(?:[ap]\\.?m\\b|o'?clock|[-–:./]|to \\d))|\\b(?:n|e|w|s|se|sw|nw|ec|wc)\\d{1,2}[a-z]?\\b|\\b\\d+(?:st|nd|rd|th) birthday`, "gi");
-/** Anywhere in the words, a number, a date, a feast day or a part of the day that we do not read. */
-const UNREAD_ANYWHERE = new RegExp(`\\d|\\b(?:jan(?:uary)?|feb(?:ruary)?|april?|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|weeks?|fortnight|months?|years?|midnight|morning|breakfast|o'?clock|easter|christmas|xmas|boxing|hogmanay|halloween|bank holiday|eve|this one)\\b|\\b(?:at|from|by|until|till|around) (?:half|quarter|${NUMBER})\\b`, "i");
-/** In the same clause as the day, a word that turns it down or moves it. */
-const UNREAD_IN_CLAUSE = new RegExp(`\\b(?:not?|never|cannot|(?:ca|do|wo|did|does|is|are|could|should|would)n['’]?t|none|but|except|unless|instead|if|last|march|may|spring|summer|autumn|winter|after|before|half|quarter|${NUMBER}|an hour)\\b`, "i");
+/** "at 7 on Saturday" is an evening out. An hour such as "at 1" could be either. */
+const EVENING_HOUR = new RegExp(`\\bat ([5-9])\\s+(?:on\\s+)?(?=${DAY_WORDS.source})`, "gi");
 
-const OUTINGS = `pubs?|bars?|pints?|beers?|wines?|cocktails?|drinks?|crawl|food|dinner|roast|quiz|football|rugby|birthday|party|night out|${NIGHT_AREAS.flatMap((area) => [area.name, ...area.aliases]).join("|")}`;
-/** The only words that may touch a day. "#" stands for the day, and the start or end of a clause is also fine. */
-const CLEAR_BEFORE = new RegExp(`(?:^|\\b(?:${OUTINGS}|plan|start(?:ing)?|meet(?:ing)?|somewhere|something|near me|(?:in|around|near) (?:the )?[\\w'’]+(?: [\\w'’]+)?),?)\\s*(?:\\b(?:on|for|the)\\s*)?$`, "i");
-const CLEAR_AFTER = new RegExp(`^\\s*(?:$|(?:(?:night|evening|afternoon|lunch(?:time)?|daytime|late)\\b\\s*)?(?:$|(?:in|around|near|with|for|out|please|${OUTINGS})\\b))`, "i");
+/** Numbers that are plainly people, pubs, money, distance or a postcode. */
+const PLAIN_NUMBERS = new RegExp(`£\\d+(?:\\.\\d+)?|\\b(?:under|below|budget|max) \\d+\\b|\\b${NUMBER}(?:\\s*(?:-|–|to|or)\\s*${NUMBER})?\\s*(?:people|friends|mates|of us|pubs?|bars?|stops?|pints?|drinks?|quid|pounds|min(?:ute)?s?|km|miles?)\\b|\\b(?:table )?for ${NUMBER}\\b(?!\\s*(?:[ap]\\.?m\\b|o'?clock|[-–:./]|to \\d))|\\b(?:n|e|w|s|se|sw|nw|ec|wc)\\d{1,2}[a-z]?\\b|\\b\\d+(?:st|nd|rd|th) birthday`, "gi");
+/**
+ * Every reason to leave the start alone. `anywhere` holds dates, feast days and times that we do not read.
+ * `beside` is for the clause that holds the day, where "#" stands for the day.
+ */
+const DOUBT = {
+  anywhere: new RegExp(`\\d|\\b(?:jan(?:uary)?|feb(?:ruary)?|april?|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|weeks?|fortnight|months?|years?|midnight|morning|breakfast|o'?clock|easter|christmas|xmas|boxing|hogmanay|halloween|bank holiday|eve|yesterday|this one)\\b|\\b(?:at|from|by|until|till|around) (?:half|quarter|${NUMBER})\\b`, "i"),
+  beside: new RegExp([
+    // Turned down, moved, already gone, or only perhaps.
+    "\\b(?:not?|never|cannot|(?:ca|do|wo|did|does|is|are|could|should|would)n['’]?t|none|nothing|nobody|unable|cancel\\w*|mov(?:e|ed|ing)|avoid\\w*|skip\\w*|busy|but|except|unless|instead|rather|if|when|was|were|went)\\b",
+    // Another day, counted from this one.
+    `\\b(?:after|before|since|past|half|quarter|${NUMBER}|an hour|days?|(?:in|of) (?:may|march|spring|summer|autumn|winter))\\b`,
+    "\\b(?:last|any|every|each|most|other|another|following|first|second|third|fourth|from|by|until|till) (?:the )?#",
+    "#(?:['’]| (?:the|is|onwards?|someday|sometime|soon|following)\\b)",
+    // A feast day.
+    "\\b(?:good|pancake|shrove|ash|black|cyber|maundy|palm|whit|bowl|mother\\w*|father\\w*) #",
+    // A range.
+    "(?:#|\\b(?:mon|sat|sun))\\s*(?:[-–/&+]|or|and|to)\\s*(?:#|(?:mon|sat|sun)\\b)",
+  ].join("|"), "i"),
+};
 
 const dayMatches = (query: string) => [...query.matchAll(DAY_WORDS)];
 
-/** True when every day is said plainly. The list above is of what we read, so new wording leaves the start alone. */
-function daysAreClear(query: string, exact: boolean): boolean {
+/** A day is read unless there is doubt. People, pubs, money and places beside it are not doubt. */
+function inDoubt(query: string, exact: boolean): boolean {
   const rest = (exact ? query.replace(/(?:\b(?:at|from)\s+)?\b\d{1,2}(?:[:.]\d\d(?:\s*[ap]\.?m\b\.?)?|\s*[ap]\.?m\b\.?)/i, "") : query)
-    .replace(PLAIN_NUMBERS, " pubs ").replace(/\bafter[ -]?work\b|\bhappy hour\b/gi, "");
-  return !UNREAD_ANYWHERE.test(rest) && rest.split(/[,;.!?\n]/).every((clause) => {
-    const parts = clause.replace(DAY_WORDS, "#").split("#");
-    return parts.length === 1 || (!UNREAD_IN_CLAUSE.test(parts.join(" "))
-      && parts.slice(0, -1).every((before) => CLEAR_BEFORE.test(before))
-      && parts.slice(1).every((after) => CLEAR_AFTER.test(after)));
-  });
+    .replace(PLAIN_NUMBERS, " pubs ").replace(/\bafter[ -]?work\b|\bhappy hour\b/gi, "").replace(DAY_WORDS, "#");
+  return DOUBT.anywhere.test(rest) || rest.split(/[,;.!?\n]/).some((clause) => clause.includes("#") && DOUBT.beside.test(clause));
 }
 
 /** Days from `today`. A bare day is the nearest one, and "next" is the one in the next Monday to Sunday week. */
@@ -158,7 +162,7 @@ function usualStart(query: string): string {
  * so the start on screen stands.
  */
 export function planStartFromWords(words: string, now = new Date()): string | null {
-  const query = words.replace(/\b(?:noon|midday)\b/gi, "12pm");
+  const query = words.replace(/\b(?:noon|midday)\b/gi, "12pm").replace(EVENING_HOUR, "at $1pm ");
   const today = londonToday(now);
   // "Sunday roast tonight" is about tonight.
   const named = dayMatches(query);
@@ -166,7 +170,7 @@ export function planStartFromWords(words: string, now = new Date()): string | nu
   const day = (days[0] ?? named[0])?.[0].toLowerCase();
   if (!day || !today) return null;
   const exact = palPlanStartInput(query, now);
-  if (!daysAreClear(query, Boolean(exact))) return null;
+  if (inDoubt(query, Boolean(exact))) return null;
   const offset = daysAhead(day, today);
   if (days.some((match) => daysAhead(match[0], today) !== offset)) return null;
   if (exact) return exact;
@@ -193,7 +197,7 @@ export function palPlanStartInput(query: string, now = new Date()): string | nul
   const time = times[0]!;
   const [first, last] = day.index < time.index ? [day, time] : [time, day];
   const between = query.slice(first.index + first[0].length, last.index).trim();
-  if (!/^(?:(?:night|evening|afternoon)\b)?,?\s*(?:start(?:ing)?\s*)?(?:at|from)?$/i.test(between)) return null;
+  if (!/^(?:(?:night|evening|afternoon)\b)?,?\s*(?:start(?:ing)?\s*)?(?:at|from|on)?$/i.test(between)) return null;
   const before = query.slice(0, first.index);
   const after = query.slice(last.index + last[0].length);
   if (!startsPlan(before)) return null;
