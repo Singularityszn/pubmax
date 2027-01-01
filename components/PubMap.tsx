@@ -219,7 +219,7 @@ import { useLondonRestaurants, useStableRestaurantList } from "@/components/map/
 import { useFilteredLondonRestaurants } from "@/components/map/useFilteredLondonRestaurants";
 import { useLondonFoodSelection } from "@/components/map/useLondonFoodPlaces";
 import { coffeePilotLensStatus } from "@/lib/coffeePilot";
-import { AreaSheetWait, ChooseAreaDesktopDialog } from "@/components/map/AreaSheetFrame";
+import { AreaSheetWait } from "@/components/map/AreaSheetFrame";
 import { useChooseDestination } from "@/components/map/useChooseDestination";
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
 import type { PlaceSuggestion } from "@/lib/mapSearchSuggest";
@@ -441,6 +441,7 @@ const MapOnboardingOverlay = dynamic(
     })),
   { ssr: false },
 );
+const ChooseAreaDesktopDialog = dynamic(() => import("@/components/map/ChooseAreaDesktopDialog"), { ssr: false });
 const ZonePicker = dynamic(() => import("@/components/map/ZonePicker"), { ssr: false });
 const AreaSheet = dynamic(() => import("@/components/map/AreaSheet"), {
   ssr: false, loading: () => <AreaSheetWait>Loading nearby pubs…</AreaSheetWait>,
@@ -3762,14 +3763,13 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       {showMapWelcome && !detailOpen && !planningOpen && !explorePin && mapOverlay === "none" ? (
         <MapArrivalCard placeName={mapPlaceName} placeChosen={placeChosen} readerHere={readerInView} onUseLocation={() => runNearMe("arrival")} onChooseArea={() => openChooseArea(null, true)} />
       ) : null}
-      <ChooseAreaDesktopDialog
-        open={!mobileViewport && (mapOverlay === "choose-area" || mapOverlay === "area")}
+      {!mobileViewport && (mapOverlay === "choose-area" || mapOverlay === "area") ? <ChooseAreaDesktopDialog
         area={mapOverlay === "area"}
         opening={chooseAreaOpening}
         onClose={() => changeMapOverlay("none")}
       >
         {mapOverlay === "area" ? renderAreaSheet() : chooseAreaSheet}
-      </ChooseAreaDesktopDialog>
+      </ChooseAreaDesktopDialog> : null}
 
       {/* §4.5 onboarding overlay: a dismissible "Start with a story" card that
           offers curated crawls on a clean first paint. It's the mobile
