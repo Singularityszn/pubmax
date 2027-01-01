@@ -2082,11 +2082,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   useEffect(() => {
     filteredVenuesRef.current = searchView.matches;
   }, [searchView.matches]);
-  const selectTopSearchMatch = useCallback(() => {
-    const top = filteredVenuesRef.current[0];
-    if (top) selectVenue(top.id);
-  }, [selectVenue]);
-
   const trimmedMapQuery = useMemo(() => filters.query.trim(), [filters.query]);
   const focusMapSearch = useCallback(() => {
     const search = (document.getElementById("mobileMapSearchInput") ?? document.getElementById("mapSearchInput")) as HTMLInputElement | null;
@@ -2646,11 +2641,14 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       pintBudget={(namedBeer || searchView.view.anyPint || localPints) && activeBudgetPence !== null ? { maxPence: activeBudgetPence, clear: clearBudget } : undefined}
       onRetry={namedBeer?.status === "degraded" ? namedBeer.retry : undefined} banded={activeLensPrices === null}
       onSelectVenue={selectVenueFromSearch} onCompare={searchedBrand ? compareSearchedBeer : undefined} /> : null,
+    priceAnswer: {
+      loading: searchView.pricesLoading, ready: !localPriceSearch && Boolean(searchView.priceRows?.length),
+      compare: searchedBrand ? compareSearchedBeer : undefined,
+    },
     onSelectUkBasePub: selectUkBasePubFromSearch,
     onSelectPlace: selectPlaceFromSearch,
     onSelectCity: selectCityFromSearch, leaveMap,
     onFlyToArea: selectSearchArea,
-    onSubmitQuery: limitedCoverageSearch ? undefined : selectTopSearchMatch,
   } satisfies Omit<MapSearchSuggestProps, "id" | "mode" | "placeholder" | "onClose">;
 
   const applyGeneratedMobilePlan = useCallback((generated: GeneratedMobilePlan) => {

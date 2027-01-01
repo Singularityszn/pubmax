@@ -45,15 +45,18 @@ function itemKey({ type, item }: FlatItem) {
   return `${type === "indexedVenue" ? "pub" : type}:${item.id}`;
 }
 
-function enterTarget(query: string, results: ReturnType<typeof useMapSearchOptions>, venues: Venue[]) {
+function enterTarget(query: string, results: ReturnType<typeof useMapSearchOptions>, venues: Venue[], pricedCity: CityId | null) {
   if (!query) return undefined;
   const { items, drinks, suggestions, menusFailed, menuPlaces, readFailed } = results;
   const first = items[defaultSearchIndex(items.length, drinks.length)];
-  if (!menusFailed && !menuPlaces.length) return first;
+  if (!pricedCity && !menusFailed && !menuPlaces.length) return first;
   // Local results can put a partial name above an exact match in another city.
   // Honour an exact match in either case. Only use a prefix after a full read.
   const exactArea = suggestions.exactArea ? suggestions.areas[0] : undefined;
-  const exact = items.find((row) => exactSearchOption(row, query, venues, exactArea));
+  const isExact = (row: FlatItem) => exactSearchOption(row, query, venues, exactArea);
+  // "guinness" asks for the drink. Only a pub or area here with that whole name comes first.
+  if (pricedCity) return items.find((row) => isExact(row) && !(row.type === "indexedVenue" && row.item.cityId !== pricedCity));
+  const exact = items.find(isExact);
   const partialRead = menusFailed || (readFailed && first?.type === "menu");
   return exact ?? (partialRead ? undefined : first);
 }
@@ -114,12 +117,12 @@ export type MapSearchSuggestProps = {
   leaveMap?: LeaveMap;
   /** Fly the map to an area/borough centre (reduced-motion safe in the canvas). */
   onFlyToArea: (option: MapSearchAreaOption) => void;
-  /** Enter with nothing highlighted and no suggestions: keep the old behaviour. */
-  onSubmitQuery?: () => void;
   /** Escape on the field: close the search overlay. */
   onClose?: () => void;
   /** The answer to a drink or price question, shown above the name results. */
   priceResults?: ReactNode;
+  /** Where Enter goes when `priceResults` answers: the compared beer, or the map the search already priced. */
+  priceAnswer?: { loading: boolean; ready: boolean; compare?: () => void };
 };
 
 export default function MapSearchSuggest(props: MapSearchSuggestProps) {
@@ -127,7 +130,7 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
     id, bindField, pendingEnter, mode = "overlay", cityId, query: mapQuery, inputQuery: query = mapQuery,
     onQueryChange, venues, drinkCategory, drinkPrices, includeLocalResults = true, placeholder,
     onSelectVenue, onSelectUkBasePub, onSelectPlace, onSelectCity, leaveMap, onFlyToArea,
-    onClose, priceResults = null,
+    onClose, priceResults = null, priceAnswer,
   } = props;
   const summary = useContext(MapPricesReadContext);
   const priceTotals = useUkPriceTotals();
@@ -158,6 +161,11 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
     (entry: FlatItem | undefined) => {
       if (!querySettled) return;
       if (!entry) {
+        if (priceResults && priceAnswer?.ready) {
+          closeToolbarPanel();
+          (priceAnswer.compare ?? onClose)?.();
+          return;
+        }
         nearbyLink.current?.click();
         return;
       }
@@ -210,12 +218,13 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
         closeToolbarPanel();
       }
     },
-    [closeToolbarPanel, leaveMap, onFlyToArea, onQueryChange, onSelectCity, onSelectPlace, onSelectUkBasePub, onSelectVenue, querySettled, trimmed],
+    [closeToolbarPanel, leaveMap, onClose, priceAnswer, priceResults, onFlyToArea, onQueryChange, onSelectCity, onSelectPlace, onSelectUkBasePub, onSelectVenue, querySettled, trimmed],
   );
 
   const { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter } = useMapSearchKeyboard({
-    query, querySettled, searchIndexLoading, items, itemKey, activate, mode, setToolbarFocused, onClose, pendingEnter,
-    defaultItem: enterTarget(trimmed, options, venues),
+    query, querySettled, items, itemKey, activate, mode, setToolbarFocused, onClose, pendingEnter,
+    searchIndexLoading: searchIndexLoading || Boolean(priceAnswer?.loading),
+    defaultItem: enterTarget(trimmed, options, venues, priceResults ? cityId : null),
   });
 
   // Typing invalidates the highlight — reset it in the change handler (an event,
