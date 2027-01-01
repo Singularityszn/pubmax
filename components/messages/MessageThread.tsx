@@ -53,6 +53,7 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
+import { useFallThroughTap } from "@/lib/useFallThroughTap";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
 import { discardBody } from "@/lib/responseBody";
 import {
@@ -246,6 +247,7 @@ export default function MessageThread({
   const [reportFailure, setReportFailure] = useState<{ owner: string; message: string } | null>(null);
   const [failedRead, setFailedRead] = useState<ThreadReadKey | null>(null);
   const [picking, setPicking] = useState<OpenPicker>(null);
+  const dropFallThroughTap = useFallThroughTap();
   const [identity, setIdentity] = useState<ThreadIdentity | null>(null);
   // The other person's own face and name. A group is not a person, so it asks
   // for nobody; a direct thread falls back to the handle until the card lands.
@@ -1187,7 +1189,7 @@ export default function MessageThread({
   }
 
   return (
-    <div className="messageThread">
+    <div className="messageThread" onClickCapture={dropFallThroughTap}>
       {/* The shell owns the visible viewport on phones and tablets. */}
       <div
         ref={attachViewport}
