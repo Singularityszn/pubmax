@@ -44,7 +44,7 @@ describe("social provider capability HTTP contract", () => {
     );
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({
-      error: "That social connection is not configured.",
+      error: "You can't connect that account yet.",
       code: "SOCIAL_PROVIDER_UNAVAILABLE",
       retryable: false,
     });

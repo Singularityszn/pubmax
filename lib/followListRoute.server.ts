@@ -13,9 +13,9 @@ import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV, SOCIAL_ROLLBAC
 assertServerEnv();
 
 const failures = {
-  followers: "Could not read who follows this handle. Try again.",
-  following: "Could not read who this handle follows. Try again.",
-  lot: "Could not read this lot. Try again.",
+  followers: "We couldn't load who follows this handle. Try again.",
+  following: "We couldn't load who this handle follows. Try again.",
+  lot: "We couldn't load this group. Try again.",
 };
 
 export function followListRoute(relation: keyof typeof failures) {

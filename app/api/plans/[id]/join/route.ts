@@ -30,7 +30,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const limiterKey = `plan-join:${id}:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey)) {
-    return publicApiError("Too many joins, slow down.", "PLAN_JOIN_RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "PLAN_JOIN_RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try {
@@ -43,7 +43,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   const idempotencyKey = planMutationIdempotencyKey(request, body);
   if (!idempotencyKey) return publicApiError(PLAN_IDEMPOTENCY_ERROR.error, PLAN_IDEMPOTENCY_ERROR.code, 400);
   const lookup = await planStateResult(id);
-  if (!lookup.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_JOIN_UNAVAILABLE", 503, { retryable: true });
+  if (!lookup.ok) return publicApiError("Plans aren't working right now. Try again.", "PLAN_JOIN_UNAVAILABLE", 503, { retryable: true });
   if (!lookup.plan) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   // Invite-only: a bare plan id must never join the crew or return PlanState.
   // Open join was an IDOR (know the UUID → read stops/names and stuff the crew).
@@ -71,10 +71,10 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   if (isClassicPlanInviteToken(inviteToken)) {
     const resolved = await resolvePlanIdByInviteToken(inviteToken);
     if (!resolved.ok) {
-      return publicApiError("Plan data is temporarily unavailable.", "PLAN_JOIN_UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("Plans aren't working right now. Try again.", "PLAN_JOIN_UNAVAILABLE", 503, { retryable: true });
     }
     if (resolved.planId !== id) {
-      return publicApiError("That invite link isn't valid for this Plan.", "PLAN_INVITE_INVALID", 403);
+      return publicApiError("This invite link doesn't work.", "PLAN_INVITE_INVALID", 403);
     }
     const result = await planStore().join(id, name, {
       collaborationAuthorized: true,
@@ -86,7 +86,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
         : result.error === "not_found" ? 404
           : result.error === "full" || result.error === "conflict" || result.error === "account_conflict" ? 409
             : 503;
-      const error = result.error === "full" ? "This Plan's crew is full."
+      const error = result.error === "full" ? "This plan is full."
         : result.error === "invalid" ? "Could not join the Plan."
           : result.error === "not_found" ? "That plan doesn't exist."
             : result.error === "account_conflict" ? "This account is already in the Plan."
@@ -137,7 +137,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
       );
     }
     if (joined.error === "full") {
-      return publicApiError("This Plan's crew is full.", "PLAN_CREW_FULL", 409);
+      return publicApiError("This plan is full.", "PLAN_CREW_FULL", 409);
     }
     return collaborationErrorResponse(joined.error);
   }

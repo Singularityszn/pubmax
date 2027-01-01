@@ -269,7 +269,7 @@ async function handleRelease(
 ): Promise<Response> {
   const limiterKey = `pub-pal-voice-release:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const meter = meterFor(userId, currentMonth());
@@ -294,7 +294,7 @@ async function handleRelease(
 async function handleIssueToken(request: Request, userId: string): Promise<Response> {
   const palResult = await getPubPalResult(userId);
   if (!palResult.ok) {
-    return publicApiError("Pub Pal is temporarily unavailable.", "PUB_PAL_STORE_UNAVAILABLE", 503, {
+    return publicApiError("Pub Pal isn't working right now. Try again.", "PUB_PAL_STORE_UNAVAILABLE", 503, {
       retryable: true,
       compatibilityFields: { fallback: "text" },
     });
@@ -344,7 +344,7 @@ async function handleIssueToken(request: Request, userId: string): Promise<Respo
     }
     if (prepaid === "unknown") {
       await refundVoiceGrant(admin, userId, usageMonth, meter, grantId);
-      return publicApiError("We couldn't check your voice allowance.", "UNAVAILABLE", 503, {
+      return publicApiError("We couldn't check your voice allowance. Try again.", "UNAVAILABLE", 503, {
         retryable: true,
         compatibilityFields: { fallback: "text" },
       });
@@ -393,7 +393,7 @@ async function handleIssueToken(request: Request, userId: string): Promise<Respo
       }
       return publicApiError(
         session.reason === "http"
-          ? "Voice service is temporarily unavailable."
+          ? "Voice isn't working right now. Try again."
           : "Voice service returned no session.",
         "PROVIDER_UNAVAILABLE",
         502,
@@ -405,7 +405,7 @@ async function handleIssueToken(request: Request, userId: string): Promise<Respo
     try {
       await bindPubPalToolTurn(conversationId, userId, DEFAULT_CITY_ID);
     } catch {
-      return publicApiError("Voice service is temporarily unavailable.", "UNAVAILABLE", 503, {
+      return publicApiError("Voice isn't working right now. Try again.", "UNAVAILABLE", 503, {
         retryable: true,
         compatibilityFields: { fallback: "text" },
       });
@@ -425,7 +425,7 @@ async function handleIssueToken(request: Request, userId: string): Promise<Respo
       // An ambiguous link (committed, reply lost) lands here too: no URL is handed
       // out, and the refund in `finally` covers a grant already marked issued.
       if (!linked) {
-        return publicApiError("Voice service is temporarily unavailable.", "UNAVAILABLE", 503, {
+        return publicApiError("Voice isn't working right now. Try again.", "UNAVAILABLE", 503, {
           retryable: true,
           compatibilityFields: { fallback: "text" },
         });
@@ -489,7 +489,7 @@ export async function GET(request: Request): Promise<Response> {
 export async function POST(request: Request): Promise<Response> {
   const limiterKey = `pub-pal-voice-token:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const userId = await callerUserId(request);

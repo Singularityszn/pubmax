@@ -24,6 +24,6 @@ export async function GET(request: Request): Promise<Response> {
     if (error instanceof SocialPostConsentStoreError && /page is not valid/i.test(error.message)) {
       return publicApiError("Owner post page is not valid.", "MALFORMED_REQUEST", 400, { headers });
     }
-    return publicApiError("Social outbox is unavailable right now.", "SOCIAL_OUTBOX_UNAVAILABLE", 503, { retryable: true, headers });
+    return publicApiError("Something went wrong. Try again.", "SOCIAL_OUTBOX_UNAVAILABLE", 503, { retryable: true, headers });
   }
 }

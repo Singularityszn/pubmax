@@ -43,7 +43,7 @@ function defaultDeps(): BeenCardMintDeps {
   };
 }
 
-const UNAVAILABLE = { ok: false, status: 503, code: "STORE_UNAVAILABLE", error: "This is unavailable right now." } as const;
+const UNAVAILABLE = { ok: false, status: 503, code: "STORE_UNAVAILABLE", error: "This isn't working right now. Try again." } as const;
 const NOT_FOUND = { ok: false, status: 404, code: "NOT_FOUND", error: "No profile with that handle." } as const;
 
 /**
@@ -86,6 +86,6 @@ export async function mintOwnBeenCardShare(
     const token = mintBeenCardShare(handle, pubs, cheapest?.id ?? null, deps.now());
     return { ok: true, path: beenCardSharePath(handle, token), pubs };
   } catch {
-    return { ok: false, status: 503, code: "SHARE_UNAVAILABLE", error: "Sharing is unavailable right now." };
+    return { ok: false, status: 503, code: "SHARE_UNAVAILABLE", error: "Sharing isn't working right now. Try again." };
   }
 }

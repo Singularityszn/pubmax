@@ -65,7 +65,7 @@ export function publicApiErrorFromStatus(
 
 // A failed sign-in check must never tell a signed-in person they are signed out.
 export function authUnavailableError(): Response {
-  return publicApiError("We could not check your sign-in. Try again.", "AUTH_UNAVAILABLE", 503, { retryable: true });
+  return publicApiError("We couldn't check your sign-in. Try again.", "AUTH_UNAVAILABLE", 503, { retryable: true });
 }
 
 export function apiError(code: string, message: string, status: number, init: ResponseInit = {}): Response {

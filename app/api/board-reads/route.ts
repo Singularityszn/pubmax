@@ -104,7 +104,7 @@ export async function POST(request: Request): Promise<Response> {
     if (error instanceof BoardPhotoError) {
       return publicApiError(error.message, error.code, error.code === "TOO_LARGE" ? 413 : 400);
     }
-    return publicApiError("That photo could not be read. Choose another.", "PROCESSING_FAILED", 400);
+    return publicApiError("We couldn't read that photo. Choose another.", "PROCESSING_FAILED", 400);
   }
 
   // The deployment-wide ceiling, last of all, so only a read that will really
@@ -117,7 +117,7 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError(BOARD_READ_KEYLESS_LINE, BOARD_READ_KEYLESS_CODE, 503);
   }
   if (read.status === "failed") {
-    return publicApiError("The Pal could not read that board. Try again.", "BOARD_READ_FAILED", 503, {
+    return publicApiError("We couldn't read that board. Try again.", "BOARD_READ_FAILED", 503, {
       retryable: true,
     });
   }

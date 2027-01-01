@@ -80,12 +80,12 @@ export async function prepareMessagePhoto(file: File): Promise<PreparedMessagePh
 export const supabaseMessagePhotoStorage: MessagePhotoStorage = {
   async upload(path, bytes, contentType) {
     if (!isSupabaseConfigured()) {
-      throw new MessagePhotoError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+      throw new MessagePhotoError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
     }
     // Through the shared writer, which is where the Blob wrap lives.
     const error = await uploadUploadedImageObject(path, bytes, contentType);
     if (error) {
-      throw new MessagePhotoError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+      throw new MessagePhotoError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
     }
   },
   readBack: readUploadedImageObject,
@@ -120,7 +120,7 @@ export async function stagePreparedMessagePhoto(
     !stagingKey.startsWith(`${MESSAGE_PHOTO_STORAGE_PREFIX}/${conversationId}/`) ||
     !isMessagePhotoServingKey(conversationId, messageId, objectKey)
   ) {
-    throw new MessagePhotoError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+    throw new MessagePhotoError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
   }
   await storage.upload(stagingKey, prepared.bytes, prepared.contentType);
   return { ...prepared, conversationId, messageId, stagingKey, objectKey };
@@ -131,7 +131,7 @@ export async function promoteStagedMessagePhoto(
   storage: MessagePhotoStorage = supabaseMessagePhotoStorage,
 ): Promise<StagedMessagePhoto> {
   if (!isMessagePhotoServingKey(staged.conversationId, staged.messageId, staged.objectKey)) {
-    throw new MessagePhotoError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
+    throw new MessagePhotoError("STORAGE_UNAVAILABLE", "Something went wrong. Try again.");
   }
   await storage.upload(staged.objectKey, staged.bytes, staged.contentType);
 

@@ -315,7 +315,7 @@ describe("sending a photo", () => {
 describe("group chat details", () => {
   async function openGroup() {
     const opened = await memoryMessagesStore.openGroupConversation("ken", ["ken", "sam", "mallory"], "Friday");
-    if (opened.status !== "opened") throw new Error("Could not open the group");
+    if (opened.status !== "opened") throw new Error("Couldn't open the group");
     return opened.conversationId;
   }
 

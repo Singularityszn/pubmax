@@ -137,7 +137,7 @@ const NOT_FOUND: PassportFailure = { ok: false, status: 404, code: "NOT_FOUND", 
 const PRIVATE: PassportFailure = { ok: false, status: 403, code: "PRIVATE_ACCOUNT", error: "This account is private." };
 const MATES_ONLY: PassportFailure = { ok: false, status: 403, code: "MATES_ONLY", error: "Only friends see this." };
 const OWNER_ONLY: PassportFailure = { ok: false, status: 403, code: "OWNER_ONLY", error: "Only the owner sees this." };
-const UNAVAILABLE: PassportFailure = { ok: false, status: 503, code: "STORE_UNAVAILABLE", error: "This is unavailable right now." };
+const UNAVAILABLE: PassportFailure = { ok: false, status: 503, code: "STORE_UNAVAILABLE", error: "This isn't working right now. Try again." };
 
 type Viewer = { relation: PassportRelation; viewerProfile: ProfileRecord | null };
 

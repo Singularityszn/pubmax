@@ -139,6 +139,6 @@ describe("GET /api/venue/[id]", () => {
     const res = await GET(new Request(`http://localhost/api/venue/${defined(seed).id}`), ctx(defined(seed).id));
 
     expect(res.status).toBe(503);
-    await expect(res.json()).resolves.toEqual({ error: "Venue details unavailable.", code: "UNAVAILABLE", retryable: true });
+    await expect(res.json()).resolves.toEqual({ error: "We couldn't load this place. Try again.", code: "UNAVAILABLE", retryable: true });
   });
 });

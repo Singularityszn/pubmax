@@ -31,7 +31,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
 export async function POST(request: Request, context: Context): Promise<Response> {
   const limiterKey = `night-moment-create:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   // Solo-operator emergency freeze (U15): posting a Night Moment is a social write.
@@ -56,5 +56,5 @@ export async function POST(request: Request, context: Context): Promise<Response
       }, { status: 201 })
     // Its own code, because the composer keeps its Memory id across a refusal
     // about the PHOTO and drops it only for a refusal about the MEMORY.
-    : publicApiError("That Memory cannot accept this Moment.", NIGHT_MEMORY_REFUSED_CODE, 400);
+    : publicApiError("We couldn't add that to this memory.", NIGHT_MEMORY_REFUSED_CODE, 400);
 }

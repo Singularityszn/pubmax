@@ -28,11 +28,11 @@ function invalid() {
 }
 
 function rateLimited() {
-  return publicApiError("Stories are busy. Try again shortly.", "RATE_LIMITED", 429, { headers, retryable: true });
+  return publicApiError("Stories are busy. Try again soon.", "RATE_LIMITED", 429, { headers, retryable: true });
 }
 
 function unavailable() {
-  return publicApiError("Stories are unavailable right now.", "UNAVAILABLE", 503, { headers, retryable: true });
+  return publicApiError("Something went wrong. Try again.", "UNAVAILABLE", 503, { headers, retryable: true });
 }
 
 export async function GET(request: Request): Promise<Response> {

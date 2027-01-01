@@ -238,7 +238,7 @@ export default function PasswordRecoveryPage({ reset = false }: { reset?: boolea
     } catch {
       if (ownsOperation()) dispatch({ type: "failed", passwordSaved: passwordSaved.current, message: passwordSaved.current
         ? "Your password is saved. Try again to finish signing in."
-        : "Could not finish. Check your connection and try again." });
+        : "Couldn't finish. Check your connection and try again." });
     } finally {
       if (operation.current === owner) operation.current = null;
     }

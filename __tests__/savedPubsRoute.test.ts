@@ -171,7 +171,7 @@ describe("POST /api/saved-pubs (toggle)", () => {
     }
     expect(last!.status).toBe(429);
     expect(await last!.json()).toEqual({
-      error: "Too many saves, slow down.",
+      error: "Wait a moment, then try again.",
       code: "RATE_LIMITED",
       retryable: true,
     });
