@@ -28,7 +28,7 @@ import { LandmarkStoryBody, LandmarkStoryHead, LogIntentFallback, MapPlannerPane
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import MapLiveOverlays from "@/components/map/liveOverlays/MapLiveOverlays";
 import { DesktopMapSplitShell, buildDesktopLayersPriceFilter } from "@/components/desktop/DesktopMapSplitShell";
-import { lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
+import { floatingFailure, lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import MapPintDropsUnavailable from "@/components/map/MapPintDropsUnavailable";
 import "@/components/map/venueSheet.css";
 import "@/components/map/mapBannerStaging.css";
@@ -441,7 +441,7 @@ const MapOnboardingOverlay = dynamic(
     })),
   { ssr: false },
 );
-const ChooseAreaDesktopDialog = lazyPanel(() => import("@/components/map/ChooseAreaDesktopDialog"), "The areas didn't load.", null, MAP_CONTROLS_CHUNK_RELOAD_KEY);
+const ChooseAreaDesktopDialog = lazyPanel(() => import("@/components/map/ChooseAreaDesktopDialog"), floatingFailure("The areas didn't load."), null, MAP_CONTROLS_CHUNK_RELOAD_KEY);
 const ZonePicker = dynamic(() => import("@/components/map/ZonePicker"), { ssr: false });
 const AreaSheet = dynamic(() => import("@/components/map/AreaSheet"), {
   ssr: false, loading: () => <AreaSheetWait>Loading nearby pubs…</AreaSheetWait>,
