@@ -37,6 +37,11 @@ describe("a shared Vibes listing returns through sign-in and account setup", () 
   );
 });
 
+it("a new pub owner goes on to the pub form, not to a drinker's profile", () => {
+  expect(loginDestination("signup", "/business?scan=abc")).toBe("/business?scan=abc");
+  expect(loginDestination("signup", "/businesses")).toBe(HANDLE_CLAIM_NEXT);
+});
+
 describe("the add link survives account creation", () => {
   it.each([
     "/plan?src=lane&resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc",
