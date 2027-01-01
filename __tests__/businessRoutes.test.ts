@@ -99,6 +99,14 @@ describe("PubMaxx for Business reads", () => {
     ]));
   });
 
+  it("lists a town's own pubs when a picker search names the town", async () => {
+    for (const [town, code] of [["Penzance", "TR18"], ["Brighton", "BN1"]] as const) {
+      const result = await searchPubs(new Request(`https://pubmaxxing.com/api/venue-search?scope=pub-comparison&q=${town}`));
+      const [first, second] = (await result.json()).venues;
+      expect([first.area, second.area]).toEqual([expect.stringContaining(code), expect.stringContaining(code)]);
+    }
+  });
+
   it("finds the same Belfast and Dublin branches in claim search and after a pending claim", async () => {
     state.caller = "alice";
     const submit = (venueId: string) => fileClaim(new Request("https://pubmaxxing.com/api/venue-operators/claim", {

@@ -9,7 +9,7 @@
 // serves. The country-wide file never leaves the server.
 
 import { parseCityId } from "@/lib/cities";
-import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
+import { searchComparisonPubs, searchPubsToPick } from "@/lib/comparisonPubs.server";
 import { publicApiError } from "@/lib/apiError";
 import {
   CURATED_VENUE_SEARCH_MIN_QUERY,
@@ -54,8 +54,8 @@ export async function GET(request: Request): Promise<Response> {
 
   try {
     const scope = params.get("scope");
-    const venues = scope === "pub-comparison" || scope === "business"
-      ? await searchComparisonPubs(query, MAX_HITS, scope)
+    const venues = scope === "pub-comparison" ? await searchPubsToPick(query, MAX_HITS)
+      : scope === "business" ? await searchComparisonPubs(query, MAX_HITS, scope)
       : await searchCuratedVenues(query, MAX_HITS, "all", city);
     return Response.json(
       { status: "ready", venues },
