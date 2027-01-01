@@ -57,7 +57,7 @@ async function poster({ displayName, matches, total }: Sample, today: string) {
   const image = new ImageResponse(
     <div style={{
       display: "flex", flexDirection: "column", width: "100%", height: "100%",
-      padding: "72px", backgroundColor: ink, color: cream, fontFamily: "Space", fontWeight: 700,
+      padding: "72px", backgroundColor: ink, color: cream, fontFamily: "Bricolage", fontWeight: 700,
     }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 35 }}>
         <span style={{ fontFamily: "Bungee", color: coral, fontSize: 52 }}>{BRAND_NAME}</span>
@@ -88,7 +88,7 @@ async function poster({ displayName, matches, total }: Sample, today: string) {
     {
       width: 1080, height: 1350,
       fonts: [
-        { name: "Space", data: await readFile("public/fonts/SpaceGrotesk-Bold.ttf"), weight: 700 },
+        { name: "Bricolage", data: await readFile("public/fonts/BricolageGrotesque-Bold.ttf"), weight: 700 },
         { name: "Bungee", data: await readFile("public/fonts/Bungee-Regular.ttf"), weight: 400 },
       ],
     },

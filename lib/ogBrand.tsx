@@ -76,16 +76,15 @@ export const OG_DEPLOY_STABLE_CACHE_HEADERS = {
 const OG_BG = `linear-gradient(150deg, ${OG.inkDeep} 0%, ${OG.panel} 52%, ${OG.paper} 100%)`;
 
 // ── Fonts ────────────────────────────────────────────────────────────────────
-// Space Grotesk is the PUBMAXX display face (see app/layout.tsx). satori needs
-// the raw font bytes, so two static instances (500 Medium, 700 Bold) are
-// vendored under public/fonts and read from disk at render. public/ is always
-// present in the deployed output (the borough page already reads public/data
-// via the same process.cwd() pattern in production), so the files are
-// guaranteed traced — no fetch, no external dependency at render time.
+// A card speaks in the site's two faces, and the weight picks between them: 500
+// is the body face (labels, supporting lines) and 700 the display face
+// (wordmark, headlines, the big figure). Both are registered under one family,
+// so a card names OG_FONT_FAMILY once and sets weights. satori resolves any
+// other weight to the nearest, so 400 draws as body and 600 as display.
 //
-// Registered weights: 500 (body / labels / wordmark) and 700 (headlines + the
-// big price figure). satori resolves any requested weight to the nearest of
-// these, so a fontWeight:400 node renders as Medium and 600+ as Bold.
+// satori needs raw font bytes, so a static instance of each is vendored under
+// public/fonts with its licence and read from disk at render. public/ is always
+// present in the deployed output, so the files are guaranteed traced.
 
 type OgFont = {
   name: string;
@@ -94,25 +93,27 @@ type OgFont = {
   style: "normal";
 };
 
+export const OG_FONT_FAMILY = "Pubmaxx Card";
+
 let fontCache: OgFont[] | null = null;
 
 export function loadOgFonts(): OgFont[] {
   if (fontCache) return fontCache;
   const dir = join(process.cwd(), "public", "fonts");
-  const medium = readFileSync(join(dir, "SpaceGrotesk-Medium.ttf"));
-  const bold = readFileSync(join(dir, "SpaceGrotesk-Bold.ttf"));
+  const body = readFileSync(join(dir, "PlusJakartaSans-Medium.ttf"));
+  const display = readFileSync(join(dir, "BricolageGrotesque-Bold.ttf"));
   fontCache = [
-    { name: "Space Grotesk", data: medium, weight: 500, style: "normal" },
-    { name: "Space Grotesk", data: bold, weight: 700, style: "normal" },
+    { name: OG_FONT_FAMILY, data: body, weight: 500, style: "normal" },
+    { name: OG_FONT_FAMILY, data: display, weight: 700, style: "normal" },
   ];
   return fontCache;
 }
 
 // Party accent for share-card vibe stamps (docs/VIBE_LAYER_SPEC_2026-07-19.md):
-// Bungee Regular, vendored like the Space Grotesk instances above. Loaded ONLY
+// Bungee Regular, vendored like the two faces above. Loaded ONLY
 // by card routes that render a vibe stamp, and only alongside loadOgFonts() —
 // satori resolves unknown font-family strings to the first registered font, so
-// a card passing fonts must always register the Space Grotesk pair first and
+// a card passing fonts must always register the brand pair first and
 // Bungee last, keeping Bungee from swallowing the card's base typography.
 let partyFontCache: OgFont | null = null;
 
@@ -124,8 +125,6 @@ export function loadPartyFont(): OgFont {
   partyFontCache = { name: "Bungee", data, weight: 400, style: "normal" };
   return partyFontCache;
 }
-
-const OG_FONT_FAMILY = "Space Grotesk";
 
 // GBP price stamp, or null when there is no honest, positive number to show.
 export function priceStamp(value: number | null | undefined): string | null {

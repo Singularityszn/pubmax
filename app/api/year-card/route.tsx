@@ -23,7 +23,7 @@ import { YearDotGlass } from "@/lib/yearInPintsDotGlassOg";
 // score. When the nights line was ticked, a pint glass of the year's days
 // stands beside them, lit one dot per night (lib/yearInPintsDotGlass.ts).
 //
-// runtime = "nodejs": the venue index and the Space Grotesk fonts are read
+// runtime = "nodejs": the venue index and the brand fonts are read
 // from the filesystem.
 
 export const runtime = "nodejs";

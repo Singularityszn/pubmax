@@ -5,6 +5,7 @@ import { loadHomeCardFigures, type HomeCardFigures } from "@/lib/homeCardFigures
 import {
   OG,
   OG_CACHE_HEADERS,
+  OG_FONT_FAMILY,
   OG_SIZE,
   Wordmark,
   loadOgFonts,
@@ -26,7 +27,7 @@ import {
 // `Wordmark`), never a boxed mark.
 //
 // The route declares runtime = "nodejs": the counts are read from the
-// filesystem and the Space Grotesk fonts are read from public/fonts, both
+// filesystem and the brand fonts are read from public/fonts, both
 // edge-incompatible.
 
 /** The coverage line under the hero. A failed read leaves it empty. */
@@ -67,7 +68,7 @@ function HomeOgCard({ figures }: { figures: HomeCardFigures | null }) {
         background: HOME_PALETTE.paper,
         color: HOME_PALETTE.ink,
         padding: 64,
-        fontFamily: "Space Grotesk",
+        fontFamily: OG_FONT_FAMILY,
       }}
     >
       {/* Header: wordmark */}

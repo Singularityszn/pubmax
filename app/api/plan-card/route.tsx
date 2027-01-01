@@ -17,7 +17,7 @@ export const runtime = "nodejs";
 // THREE RULES.
 //
 // (1) IT IS THE SHARED BRAND KIT. The card opens on lib/ogBrand's shell, the
-//     PUBMAXX wordmark and Space Grotesk, like every other share card. It used
+//     PUBMAXX wordmark and brand faces, like every other share card. It used
 //     to keep its own "printed guidebook" palette, a boxed mark that read as
 //     another app's icon in a preview (lib/ogBrand.tsx, Wordmark), and a
 //     system font on the unstamped card only, so the same plan changed face
@@ -198,7 +198,7 @@ export async function GET(request: Request): Promise<Response> {
         "cache-control": "public, s-maxage=60, stale-while-revalidate=300",
       },
       // satori resolves unknown family strings to the FIRST registered font,
-      // so the Space Grotesk pair goes first (base typography lands on the
+      // so the brand pair goes first (base typography lands on the
       // brand face) and Bungee last, only when a stamp renders, so only the
       // stamp asks for it.
       fonts: vibeLabel ? [...loadOgFonts(), loadPartyFont()] : loadOgFonts(),

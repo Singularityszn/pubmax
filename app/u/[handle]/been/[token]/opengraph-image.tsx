@@ -2,7 +2,7 @@ import { sharePicture } from "@/lib/sharePicture.server";
 
 import { BEEN_CARD_COPY, beenCardCountLine, beenCardDay } from "@/lib/beenCard";
 import { readBeenCard } from "@/lib/beenCardShare.server";
-import { OG, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
+import { OG, OG_FONT_FAMILY, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 import { OgPintReceipt } from "@/lib/ogPintReceipt";
 import { decodeShareParam } from "@/lib/shareCardPresence.server";
@@ -34,7 +34,7 @@ export default async function Image({ params }: ImageProps) {
           position: "relative",
           background: `linear-gradient(160deg, ${OG.panel} 0%, ${OG.inkDeep} 100%)`,
           color: OG.ink,
-          fontFamily: '"Space Grotesk"',
+          fontFamily: OG_FONT_FAMILY,
         }}
       >
         <div

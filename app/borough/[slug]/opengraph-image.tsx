@@ -23,7 +23,7 @@ import { clampOgText } from "@/lib/ogCardText";
 // than inventing a price.
 //
 // runtime = "nodejs": loadVenues reads the dataset from the filesystem via
-// node:fs (edge-incompatible), and the Space Grotesk fonts are read from
+// node:fs (edge-incompatible), and the brand fonts are read from
 // public/fonts the same way. Matches the sibling OG routes.
 
 export const runtime = "nodejs";

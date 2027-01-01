@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Suspense, type CSSProperties } from "react";
+import { Suspense } from "react";
 import { headers } from "next/headers";
-import { Inter, Space_Grotesk } from "next/font/google";
 import localFont from "next/font/local";
 import ConsentAwareVercelAnalytics from "@/components/ConsentAwareVercelAnalytics";
 import ConsentAwareVercelSpeedInsights from "@/components/ConsentAwareVercelSpeedInsights";
@@ -69,41 +68,14 @@ const SPECULATION_RULES = {
   ],
 };
 
-// Type trio for the PUBMAXX identity (see docs/DESIGN_SYSTEM.md):
-//  - display: Space Grotesk — a Gen-Z-native geometric grotesque with a very
-//    large x-height, so capitals and lowercase sit close in size (little
-//    caps-contrast) and headlines read confident, current, and calm rather
-//    than shouty. This supersedes the earlier Fraunces "field-guide serif"
-//    thesis: the brand is now a modern display sans, not hand-set serif.
-//  - body: Inter — already the app's body face; formalised as a variable so
-//    every surface (not just `body`) can opt in without hardcoding a family.
+// The display and body faces live in app/brand-faces.css, and every stack is a
+// token in app/globals.css. Only the data face is wired here:
 //  - data: JetBrains Mono — tabular, ticket/till-stamp character for prices,
 //    the price stamp, and other numeric readouts. Deliberately NOT the body
 //    face, so a price reads as "stamped", not just bolded text.
-// All three are wired as CSS custom properties on <html> so globals.css/
-// theme.css and every component that already reads var(--serif) etc. pick
-// them up with zero per-component edits.
-// All three faces use optional display without preloads to avoid late swaps.
-// A face ready for first text paint can render on this visit. Otherwise the
-// matched fallback stays visible. Browsers may skip or cancel the download.
+// It is optional and not preloaded, so it never swaps in late.
 // https://www.w3.org/TR/css-fonts-4/#valdef-font-face-font-display-optional
-const displayFace = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "optional",
-  preload: false,
-  weight: "variable",
-  adjustFontFallback: true,
-});
-
-const bodySans = Inter({
-  subsets: ["latin"],
-  variable: "--font-body",
-  display: "optional",
-  preload: false,
-  weight: "variable",
-});
-
+//
 // Vendored, not fetched. next/font/google rewrites each face's file URL into a
 // query that Turbopack must parse as exactly one entry, and on 4 Oct 2026 this
 // face failed that parse on hosted CI builds ("next/font/google queries have
@@ -149,39 +121,6 @@ const dataMono = localFont({
   // on 700 already. Only an exact 500, or a target in (400, 500], could have
   // used it, and no shipped rule asks for either.
 });
-
-// These two fixed Google calls expose the primary family first, followed by
-// Next's generated metric-matched fallback. A face without that fallback is
-// refused rather than shipped.
-//
-// No face is held on its fallback until hydration any more (product decision
-// 17 Oct 2026). The document used to pin both to their fallbacks and
-// ThemeAttribute released the pin once React ran, and that release restyled
-// the whole document at hydration: Chrome scored /today's greeting, on screen
-// from about 300 ms, at about 2.3 s on a 4x-throttled phone. Without the pin
-// it is scored at first paint, and an interleaved A/B moved neither hydration
-// nor the requests a page starts before load.
-function matchedFallback(face: typeof displayFace): string {
-  const fallback = face.style.fontFamily.split(",").slice(1).join(",").trim();
-  if (!fallback) {
-    throw new Error("The display and body fonts require their generated matched fallbacks.");
-  }
-  return fallback;
-}
-
-// The complete generated chains, primary face then its matched fallback, set
-// on <html> from the first byte. The global :root tokens in globals.css name
-// the families without the generated fallbacks and would otherwise win the
-// cascade, so a swap would land from ui-sans-serif rather than from the
-// metric-matched face. Set once in the document, they never change after it,
-// so nothing restyles the page at hydration.
-const rootFontFamilies = {
-  "--font-display": displayFace.style.fontFamily,
-  "--font-body": bodySans.style.fontFamily,
-  // What a cold map visit paints instead (app/face-hold.css).
-  "--font-display-held": matchedFallback(displayFace),
-  "--font-body-held": matchedFallback(bodySans),
-};
 
 // No party accent (Bungee) webfont is loaded on any route: the vibe chips were
 // its last consumer and left the face on 2026-08-18, so the party-accent token
@@ -292,8 +231,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${displayFace.variable} ${bodySans.variable} ${dataMono.variable}`}
-      style={rootFontFamilies as CSSProperties}
+      className={dataMono.variable}
     >
       <head>
         {/* Perf (mobile map budget): the WebGL basemap streams its vector tiles,

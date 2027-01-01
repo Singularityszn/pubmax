@@ -65,7 +65,7 @@ The screenshot script is a scratch tool. Step 0.4 makes it a repo command.
   a "Show whole walk" control.
 - **Dark mode.** Deep ink, amber route, coral button. It looks like a night out.
   The Pub Pal art also fits dark mode best.
-- **The base system.** Space Grotesk headings, one coral button, one button
+- **The base system.** Bricolage Grotesque headings, one coral button, one button
   shape, price badges coloured by band, the five-tab dock.
 
 ### Fix these, in the order people see them

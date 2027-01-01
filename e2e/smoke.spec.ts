@@ -37,7 +37,7 @@ test("landing / serves, shows the hero and a direct map link without uncaught er
     return { weight: parseInt(cs.fontWeight, 10), family: cs.fontFamily };
   });
   expect(weight).toBeGreaterThanOrEqual(600);
-  expect(family).toMatch(/Space Grotesk/i);
+  expect(family).toMatch(/Bricolage Grotesque/i);
 
   // Map entry is direct. City choice remains a separate, labelled route.
   const cta = page.getByRole("navigation", { name: "Footer", exact: true })
@@ -180,7 +180,7 @@ test("mobile venue sheet (GH #17): opens at the peek snap with the grab handle v
     const style = window.getComputedStyle(node);
     return { fontFamily: style.fontFamily, letterSpacing: style.letterSpacing };
   });
-  expect(goldenThreadPriceStyle.fontFamily).toContain("Inter");
+  expect(goldenThreadPriceStyle.fontFamily).toContain("Plus Jakarta Sans");
   expect(goldenThreadPriceStyle.letterSpacing).not.toBe("normal");
 
   await closeButton.click();

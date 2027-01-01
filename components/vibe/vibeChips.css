@@ -3,7 +3,7 @@
    from lib/vibeChips.ts. Sentence case, 44px floor, a neutral outline: a
    suggestion is not the primary action, so it wears no coral.
 
-   The label face is var(--font-display) (Space Grotesk) and NOT the party
+   The label face is var(--font-display) and NOT the party
    accent: Bungee draws cap-height glyphs only, so a sentence-case label still
    reached the reader as ALL CAPS however the casing declaration read. The
    party face itself is untouched everywhere else.

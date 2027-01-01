@@ -18,7 +18,7 @@ import { closedPubLine } from "@/lib/verifiedClosedPubs";
 // The Social Crews notice at /privacy#crews owns the public disclosure contract.
 // A crew that is not open, or a read that cannot run, gets a plain PUBMAXX poster.
 //
-// runtime = "nodejs": loadOgFonts reads the Space Grotesk TTFs from
+// runtime = "nodejs": loadOgFonts reads the brand TTFs from
 // public/fonts via node:fs, same as every sibling OG route.
 
 export const runtime = "nodejs";

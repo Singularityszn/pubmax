@@ -1,7 +1,7 @@
 import { sharePicture } from "@/lib/sharePicture.server";
 
 import { getPintDropById } from "@/lib/pintDropLookup";
-import { CrossingMark, OG, OG_CACHE_HEADERS, loadOgFonts } from "@/lib/ogBrand";
+import { CrossingMark, OG, OG_CACHE_HEADERS, OG_FONT_FAMILY, loadOgFonts } from "@/lib/ogBrand";
 import { OgPintReceipt, OgVerifiedContributorMark } from "@/lib/ogPintReceipt";
 import { buildPintReceipt } from "@/lib/pintReceipt";
 
@@ -9,8 +9,6 @@ export const runtime = "nodejs";
 export const alt = "A price on PUBMAXX";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-
-const font = '"Space Grotesk"';
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -27,7 +25,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           position: "relative",
           background: `linear-gradient(160deg, ${OG.panel} 0%, ${OG.inkDeep} 100%)`,
           color: OG.ink,
-          fontFamily: font,
+          fontFamily: OG_FONT_FAMILY,
         }}
       >
         {/* The till's slot the receipt feeds out of. */}

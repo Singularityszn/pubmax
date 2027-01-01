@@ -20,7 +20,7 @@ import { clampOgText } from "@/lib/ogCardText";
 // `/api/city-map-card` and attached in generateMetadata only when `?band=` /
 // `?crawl=` is present (opengraph-image.tsx cannot read searchParams).
 //
-// runtime = "nodejs": the slim pack + Space Grotesk fonts are read from the
+// runtime = "nodejs": the slim pack + brand fonts are read from the
 // filesystem (edge-incompatible).
 
 export const runtime = "nodejs";

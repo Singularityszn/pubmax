@@ -101,7 +101,7 @@ await render(master("splash.svg"), 2732, "splash/splash-2732.png", { alpha: fals
 //
 // It cannot be an SVG master like its neighbours, because librsvg resolves
 // `font-family` through the machine's own font stack: on this Mac a master
-// asking for Space Grotesk, for Bungee and for a family that does not exist all
+// asking for the display face, for Bungee and for a family that does not exist all
 // rendered the IDENTICAL fallback face, and nothing said so. So the banner goes
 // through the same renderer the OG cards use (lib/ogBrand.tsx), which is handed
 // the repo's own font FILE and cannot fall back to anything.
@@ -140,7 +140,7 @@ async function renderFeatureGraphic() {
           gap: 64,
           padding: "0 96px",
           background: BRAND_COLORS.inkDeep,
-          fontFamily: "Space Grotesk",
+          fontFamily: "Brand",
         },
       },
       featureGraphicMark(210),
@@ -163,14 +163,14 @@ async function renderFeatureGraphic() {
       ...FEATURE_GRAPHIC,
       fonts: [
         {
-          name: "Space Grotesk",
-          data: readFileSync(join(fonts, "SpaceGrotesk-Medium.ttf")),
+          name: "Brand",
+          data: readFileSync(join(fonts, "PlusJakartaSans-Medium.ttf")),
           weight: 500,
           style: "normal",
         },
         {
-          name: "Space Grotesk",
-          data: readFileSync(join(fonts, "SpaceGrotesk-Bold.ttf")),
+          name: "Brand",
+          data: readFileSync(join(fonts, "BricolageGrotesque-Bold.ttf")),
           weight: 700,
           style: "normal",
         },

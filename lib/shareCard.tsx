@@ -3,7 +3,7 @@ import "server-only";
 import { sharePicture } from "@/lib/sharePicture.server";
 import type { ReactNode } from "react";
 
-import { loadOgFonts, OG_SIZE } from "@/lib/ogBrand";
+import { loadOgFonts, OG_FONT_FAMILY, OG_SIZE } from "@/lib/ogBrand";
 
 /** The bottle-green night palette of the pub share cards. */
 export const NIGHT = {
@@ -50,7 +50,7 @@ function cardLetters(text: string) {
 
 /**
  * Text that wraps by word. The renderer measures the joined "tt" and the kerned "To"
- * of Space Grotesk too wide, which leaves a gap, so each letter is its own box.
+ * of the display face too wide, which leaves a gap, so each letter is its own box.
  */
 export function CardWords({ children, size, stop }: { children: string; size: number; stop?: boolean }) {
   const words = cardLetters(children).split(" ");
@@ -93,7 +93,7 @@ export function PricePin({ children }: { children: string }) {
 
 export function shareCard(children: ReactNode, headers: Record<string, string>) {
   return sharePicture(
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", position: "relative", padding: "56px 64px", background: NIGHT.ground, fontFamily: "Space Grotesk" }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", position: "relative", padding: "56px 64px", background: NIGHT.ground, fontFamily: OG_FONT_FAMILY }}>
       <Streets />
       <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, display: "flex", background: "linear-gradient(90deg, #0d322b 38%, rgba(13,50,43,0) 88%)" }} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>

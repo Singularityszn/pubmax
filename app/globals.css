@@ -252,15 +252,16 @@
   --color-on-accent-strong: #16122a; /* dark text on coral or bright accent */
   --color-on-photo: #ffffff; /* white text on a photo-scrim overlay */
 
-  /* — Type: display + body + data trio (wired via next/font in app/layout.tsx).
-       Each var falls back to a system stack so the tokens degrade gracefully
-       if a font fails to load. Display is Space Grotesk — a modern geometric
-       grotesque with a big x-height (see docs/DESIGN_SYSTEM.md). --serif is
-       kept as a legacy alias so every component that already reads var(--serif)
-       picks up the new display face for free (the name is historical — it is a
-       sans now, not a serif — but renaming ~40 call-sites buys nothing). */
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* — Type: display + body + data trio. Bricolage Grotesque and Plus Jakarta
+       Sans are declared in app/brand-faces.css, JetBrains Mono in
+       app/layout.tsx. The -held chains are the same stacks without the web
+       face, for a cold map visit (app/face-hold.css). --serif is a legacy
+       alias for the display face. */
+  --font-system: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display-held: "Bricolage Grotesque Fallback", var(--font-system);
+  --font-body-held: "Plus Jakarta Sans Fallback", var(--font-system);
+  --font-display: "Bricolage Grotesque", var(--font-display-held);
+  --font-body: "Plus Jakarta Sans", var(--font-body-held);
   --font-data: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --serif: var(--font-display);
 
@@ -593,7 +594,8 @@ html:not([data-theme="dark"]) body {
 /* ── Typographic hierarchy (3 levels) ──────────────────────────────────────
    Outside prices the audit found nearly everything one weight of the same
    grey. These three role classes give a clear section → card → meta ladder
-   using the loaded stack (Space Grotesk display, Inter body): a display
+   using the loaded stack (Bricolage Grotesque display, Plus Jakarta Sans
+   body): a display
    section title, a tighter card title, and quiet tracked meta. Additive
    utilities so components can adopt the ladder one node at a time. */
 .type-section-title {
@@ -824,11 +826,8 @@ p {
   margin-top: 0;
 }
 
-/* Display face (Space Grotesk, variable) — explicit weight so headings carry a
-   confident 600, not the light 400 default a variable font falls to when no
-   weight is set. Space Grotesk's big x-height keeps caps and lowercase close in
-   size, so headings read modern and calm rather than shouty. The negative
-   tracking tightens its geometric forms at display sizes. Weight lives in the
+/* Display face (Bricolage Grotesque, variable): an explicit weight, because a
+   heading with none falls to the light 400 default. Weight lives in the
    `font-weight` property (never font-variation-settings, which would clobber
    the property and defeat per-element weight). */
 h1 {

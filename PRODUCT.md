@@ -71,7 +71,7 @@ What this must not look like:
 - **Purple glow / mesh SaaS dark** — crypto dashboards, indigo nebula backgrounds, violet bloom behind cards
 - **Cream DTC default** — warm `#F4F1EA`-ish paper + terracotta accent + high-contrast serif as the “safe craft” look
 - **Card dashboards** — equal feature-card grids, stat strips, and chrome that reads as an admin console in the first viewport
-- **Inter-as-display** — Inter (or Roboto / Arial / system) used as the hero/display face; Inter stays body only
+- **Body face as display** — Plus Jakarta Sans (or Inter / Roboto / Arial / system) used as the hero/display face; Plus Jakarta Sans stays body only
 - Floating promo badges, pill clusters, or sticker overlays on the map hero
 
 ## Design Principles
