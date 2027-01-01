@@ -49,6 +49,9 @@ export default function SavePubToGroup({ viewer, account, venueId, name, onClose
     const controller = sending.current = new AbortController();
     const signal = AbortSignal.any([controller.signal, readProviderAccountSignal(), AbortSignal.timeout(15_000)]);
     dispatch({ type: "send" });
+    // Written before the pub leaves, so a reload in the middle repeats the same message id.
+    const before = unsure(state.chat.id);
+    keep(state.chat.id, state.key);
     const result = await sendPubToChat({ viewer, conversationId: state.chat.id, venueId, clientMessageId: state.key, signal, caption });
     if (controller.signal.aborted || (signal.aborted && signal.reason?.name !== "TimeoutError")) return;
     // A refusal now says nothing about an earlier try that may have arrived.
