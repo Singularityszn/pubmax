@@ -139,7 +139,7 @@ beforeAll(async () => {
       'in',now(),now(),true
     )
   `);
-  if (!seeded.ok) throw new Error(`Could not seed legacy route proof: ${seeded.err}`);
+  if (!seeded.ok) throw new Error(`Couldn't seed legacy route proof: ${seeded.err}`);
   // A cluster boot plus the migration chain shares the host with other
   // Postgres suites under `npm run test:rls`; 120s timed out there. Same 180s
   // ceiling as vitest.config.mts and every other Postgres-backed beforeAll.
@@ -168,7 +168,7 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
     const invite = "e0000000-0000-4000-8000-000000000105";
     const encode = (await import("@/lib/webPushSubscription")).encodeWebPushSubscription;
     const tokens = ["host", "guest"].map(label => encode({ endpoint: `https://fcm.googleapis.com/fcm/send/crew-${label}`, keys: { p256dh: "test-public-key", auth: "test-auth-key" } }));
-    if (tokens.some(token => !token)) throw new Error("Could not encode synthetic subscriptions");
+    if (tokens.some(token => !token)) throw new Error("Couldn't encode synthetic subscriptions");
     const seeded = session.sql(`insert into auth.users(id) values ('${users[0]}'),('${users[1]}');
       insert into auth.sessions(id,user_id) values ('${sessions[0]}','${users[0]}'),('${sessions[1]}','${users[1]}');
       insert into public.profiles(id,user_id,handle) values ('${profiles[0]}','${users[0]}','crew_host_test'),('${profiles[1]}','${users[1]}','crew_guest_test');
@@ -208,7 +208,7 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
     const encode = (await import("@/lib/webPushSubscription")).encodeWebPushSubscription;
     const token = (label: string) => {
       const value = encode({ endpoint: `https://fcm.googleapis.com/fcm/send/${label}`, keys: { p256dh: "test-public-key", auth: "test-auth-key" } });
-      if (!value) throw new Error("Could not encode synthetic subscription");
+      if (!value) throw new Error("Couldn't encode synthetic subscription");
       return value;
     };
     const seeded = session.sql(`insert into auth.users(id) values ${users.map(user => `('${user}')`).join(",")};
@@ -251,7 +251,7 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
     const invite = "a".repeat(32);
     const endpoint = "https://fcm.googleapis.com/fcm/send/host-synthetic";
     const webToken = (await import("@/lib/webPushSubscription")).encodeWebPushSubscription({ endpoint, keys: { p256dh: "test-public-key", auth: "test-auth-key" } });
-    if (!webToken) throw new Error("Could not encode synthetic subscription");
+    if (!webToken) throw new Error("Couldn't encode synthetic subscription");
     const hash = (await import("@/lib/planStore")).hashPlanMemberToken("host-rsvp-token");
     const seeded = session.sql(`insert into auth.users(id) values ('${user}'),('${guestUser}');
       insert into public.profiles(user_id,handle) values ('${guestUser}','rsvp_guest');
@@ -283,7 +283,7 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
     const sessionId = "d0000000-0000-4000-8000-000000000077";
     const endpoint = "https://fcm.googleapis.com/fcm/send/pubmax-synthetic";
     const webToken = (await import("@/lib/webPushSubscription")).encodeWebPushSubscription({ endpoint, keys: { p256dh: "test-public-key", auth: "test-auth-key" } });
-    if (!webToken) throw new Error("Could not encode synthetic subscription");
+    if (!webToken) throw new Error("Couldn't encode synthetic subscription");
     const ids = ["c0000000-0000-4000-8000-000000000071", "c0000000-0000-4000-8000-000000000072"];
     const members = ["c0000000-0000-4000-8000-000000000073", "c0000000-0000-4000-8000-000000000074"];
     const seeded = db.sql(`insert into auth.users(id) values ('${user}');
@@ -485,7 +485,7 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
       insert into auth.users (id) values ('${host}'), ('${stranger}') on conflict (id) do nothing;
       update public.plan_crew_members set user_id = '${host}' where id = '${HOST_MEMBER_ID}';
     `);
-    if (!linked.ok) throw new Error(`Could not link the host account: ${linked.err}`);
+    if (!linked.ok) throw new Error(`Couldn't link the host account: ${linked.err}`);
     const { listOwnSavedPlans } = await import("@/lib/savedPlans.server");
 
     await expect(listOwnSavedPlans(host, 0)).resolves.toMatchObject({
@@ -496,7 +496,7 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
       insert into public.plan_presentation_settings (plan_id, mystery_enabled) values ('${PLAN_ID}', true)
       on conflict (plan_id) do update set mystery_enabled = true;
     `);
-    if (!sealed.ok) throw new Error(`Could not make the plan a mystery: ${sealed.err}`);
+    if (!sealed.ok) throw new Error(`Couldn't make the plan a mystery: ${sealed.err}`);
     const mystery = await listOwnSavedPlans(host, 0);
     expect(mystery?.plans[0]).toMatchObject({ stopCount: ROUTE.length });
     expect(mystery?.plans[0]?.stops).toHaveLength(1);
@@ -506,7 +506,7 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
     await expect(readVibesNights(host, false, Date.now())).resolves.toMatchObject([{ id: PLAN_ID, status: "hosting" }]);
     await expect(readVibesNights(stranger, false, Date.now())).resolves.toEqual([]);
     const removed = session!.sql(`update public.plan_crew_members set membership_revoked_at = now() where id = '${HOST_MEMBER_ID}';`);
-    if (!removed.ok) throw new Error(`Could not remove the member: ${removed.err}`);
+    if (!removed.ok) throw new Error(`Couldn't remove the member: ${removed.err}`);
     await expect(listOwnSavedPlans(host, 0)).resolves.toEqual({ plans: [], total: 0 });
     await expect(readVibesNights(host, false, Date.now())).resolves.toEqual([]);
   });

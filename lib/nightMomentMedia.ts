@@ -13,7 +13,7 @@ export async function uploadNightMomentPhoto(
   file: File,
 ): Promise<string> {
   if (!isSupabaseConfigured()) {
-    throw new Error("Photo storage is unavailable. Your draft is still on this device.");
+    throw new Error("We couldn't save that photo. Your draft is still on this device.");
   }
   // The prefix is owned by `lib/accountOwnedObjects.ts`, because it is also
   // what account deletion walks: a photo written under any other prefix would

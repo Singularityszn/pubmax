@@ -130,7 +130,7 @@ export async function runLastRideRoute<TResult extends Record<string, unknown>>(
       return publicApiError("Add valid lat and lng coordinates.", "INVALID_REQUEST", 400);
     }
     if (await isLastRideLimited(request, rateLimitKey)) {
-      return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
         retryable: true,
       });
     }

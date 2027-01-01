@@ -75,7 +75,11 @@ afterEach(async () => {
 
 function namedButton(name: string): HTMLButtonElement {
   const button = [...container!.querySelectorAll<HTMLButtonElement>("button")]
-    .find((candidate) => candidate.textContent?.trim() === name);
+    .find((candidate) => {
+      const label = candidate.cloneNode(true) as HTMLButtonElement;
+      label.querySelectorAll('[aria-hidden="true"]').forEach((icon) => icon.remove());
+      return label.textContent?.trim() === name;
+    });
   if (!button) throw new Error(`Missing button: ${name}`);
   return button;
 }

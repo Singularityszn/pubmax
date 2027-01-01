@@ -64,7 +64,7 @@ export async function GET(request: Request): Promise<Response> {
     const registered = Boolean(fingerprint && /^[a-f0-9]{64}$/.test(fingerprint) && await store.registered(userId, fingerprint));
     return jsonNoStore({ ...preferences, muted, registered, ...(!settingsOnly ? { quiet } : {}) });
   } catch {
-    return publicApiError("Message alerts are unavailable. Try again.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Message alerts aren't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }
 
@@ -125,7 +125,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!userId) return publicApiError("Sign in to manage message alerts.", "UNAUTHENTICATED", 401);
   const key = `message-notifications:${userId}`;
   if (await isLimited(`${key}:requests`, `${key}:requests`, 7200, 60 * 60 * 1000)) {
-    return publicApiError("Too many changes. Try again later.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try {
@@ -137,37 +137,37 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError("Invalid request.", "INVALID_REQUEST", 400);
   }
   if (body.action !== "presence" && body.action !== "presence-start" && body.action !== "restore" && await isLimited(key, key, 60, 60 * 60 * 1000)) {
-    return publicApiError("Too many changes. Try again later.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   }
   try {
     const store = messageNotificationStore();
     if (!notificationAction(body.action)) return publicApiError("Invalid request.", "INVALID_REQUEST", 400);
     return await notificationHandlers[body.action]({ request, userId, body, store });
   } catch {
-    return publicApiError("Could not save message alerts. Try again.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't save message alerts. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }
 
 export async function DELETE(request: Request): Promise<Response> {
   const ipKey = `message-notification-release-ip:${hashIp(clientIp(request))}`;
-  if (await isLimited(ipKey, ipKey, 7200, 60 * 60 * 1000)) return publicApiError("Too many requests.", "RATE_LIMITED", 429);
+  if (await isLimited(ipKey, ipKey, 7200, 60 * 60 * 1000)) return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429);
   try {
     const body = await boundedJson(request) as { token?: unknown; sessionId?: unknown; sequence?: unknown };
-    if (!validDeviceToken(body?.token) || typeof body.sessionId !== "string" || !/^[a-f0-9-]{36}$/i.test(body.sessionId) || !validSequence(body.sequence)) return publicApiError("Invalid subscription.", "INVALID_REQUEST", 400);
+    if (!validDeviceToken(body?.token) || typeof body.sessionId !== "string" || !/^[a-f0-9-]{36}$/i.test(body.sessionId) || !validSequence(body.sequence)) return publicApiError("Turn notifications off and on again.", "INVALID_REQUEST", 400);
     const key = `message-notification-release:${createHash("sha256").update(body.token).digest("hex")}`;
-    if (await isLimited(key, key, 120, 60 * 60 * 1000)) return publicApiError("Too many changes. Try again later.", "RATE_LIMITED", 429);
+    if (await isLimited(key, key, 120, 60 * 60 * 1000)) return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429);
     await messageNotificationStore().release(body.token, body.sequence, body.sessionId);
     return jsonNoStore({ ok: true });
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     if (error instanceof SyntaxError) return publicApiError("Invalid request.", "INVALID_REQUEST", 400);
-    return publicApiError("Could not release message alerts.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't turn off message alerts. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }
 
 export async function PUT(request: Request): Promise<Response> {
   const ipKey = `message-notification-preview-ip:${hashIp(clientIp(request))}`;
-  if (await isLimited(ipKey, ipKey, 120, 60_000)) return publicApiError("Too many requests.", "RATE_LIMITED", 429);
+  if (await isLimited(ipKey, ipKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429);
   try {
     const body = await boundedJson(request) as Record<string, unknown>;
     const { token, recipientId, conversationId, messageId } = body;
@@ -175,7 +175,7 @@ export async function PUT(request: Request): Promise<Response> {
     const userId = await callerUserId(request);
     if (!userId || userId !== recipientId) return jsonNoStore({ preview: null });
     const key = `message-notification-preview:${userId}`;
-    if (await isLimited(key, key, 1200, 60 * 60 * 1000)) return publicApiError("Too many requests.", "RATE_LIMITED", 429);
+    if (await isLimited(key, key, 1200, 60 * 60 * 1000)) return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429);
     const sessionId = userId ? messageNotificationSessionId(request, userId) : null;
     const preview = userId && userId === recipientId && sessionId ? await resolveMessageNotificationPreview(token, userId, conversationId as string, messageId as string, sessionId) : null;
     return jsonNoStore({ preview });

@@ -188,14 +188,14 @@ it("uses the verified author total once and hides it across viewer, revision and
   const render = async (handle = author) => {
     await act(async () => root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { handle }))));
   };
-  const count = () => host.querySelector('[aria-label="Social statistics"]')?.textContent;
+  const count = () => host.querySelector('.profileHeader a[href$="#posts"]')?.textContent;
   await render();
   await expect.poll(() => pending.length).toBe(1);
   expect(count()).toBeUndefined();
   await act(async () => pending[0]!(Response.json({ posts: [], nextCursor: null, totalCount: 27 })));
   expect(count()).toContain("27");
-  expect(count()).toContain("12");
-  expect(count()).toContain("8");
+  expect(host.querySelector('a[href$="/people/followers"]')?.textContent).toContain("12");
+  expect(host.querySelector('a[href$="/people/following"]')?.textContent).toContain("8");
   expect(pending).toHaveLength(1);
 
   session.user = { id: "count-reader" };

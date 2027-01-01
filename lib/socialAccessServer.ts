@@ -244,7 +244,7 @@ function unavailableAccess(): SocialAccessResolution {
     available: false,
     state: "preview",
     code: "SOCIAL_ACCESS_UNAVAILABLE",
-    error: "Social access checks are unavailable right now.",
+    error: "Something went wrong. Try again.",
     retryable: true,
   };
 }
@@ -352,7 +352,7 @@ export async function requireVerifiedSocialActor(
       ok: false,
       status: 503,
       code: "SOCIAL_ACCESS_UNAVAILABLE",
-      error: "Social access checks are unavailable right now.",
+      error: "Something went wrong. Try again.",
       retryable: true,
     };
   }

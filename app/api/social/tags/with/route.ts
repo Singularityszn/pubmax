@@ -37,7 +37,7 @@ function withTagActor(access: { actor: SocialPostActor; authUserId: string }): W
 export async function POST(request: Request): Promise<Response> {
   const limiterKey = `pint-drop-with-tag:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 20)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   const access = await requireVerifiedSocialActor(request);
   if (!access.ok) {
@@ -71,7 +71,7 @@ export async function POST(request: Request): Promise<Response> {
     if (error instanceof WithTagError && error.kind === "not_owner") {
       return publicApiError(error.message, "TAG_ACTION_DENIED", 403, { headers: PRIVATE });
     }
-    return publicApiError("Tags are unavailable right now.", "SOCIAL_TAGS_UNAVAILABLE", 503, {
+    return publicApiError("Tags aren't working right now. Try again.", "SOCIAL_TAGS_UNAVAILABLE", 503, {
       retryable: true,
       headers: PRIVATE,
     });
@@ -91,7 +91,7 @@ export async function GET(request: Request): Promise<Response> {
   }
   const limiterKey = `pint-drop-with-read:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 120, undefined, { read: true })) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   // A reader with a verified Social account is named, so their own drops and
   // their blocks count. Anybody else reads the public answer.
@@ -106,7 +106,7 @@ export async function GET(request: Request): Promise<Response> {
     const summaries = await pintDropWithTagsStore().summaries(dropIds, viewer);
     return json({ drops: Object.fromEntries(summaries) });
   } catch {
-    return publicApiError("Tags are unavailable right now.", "SOCIAL_TAGS_UNAVAILABLE", 503, {
+    return publicApiError("Tags aren't working right now. Try again.", "SOCIAL_TAGS_UNAVAILABLE", 503, {
       retryable: true,
       headers: PRIVATE,
     });

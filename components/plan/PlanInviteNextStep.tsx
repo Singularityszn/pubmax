@@ -25,13 +25,12 @@ import { usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
 
 import GuestPlanInvitation, { GuestPlanKeyLost } from "@/components/plan/GuestPlanInvitation";
 import { useGuestPlans } from "@/components/plan/useGuestPlans";
+import { useShareLanding } from "@/components/plan/useShareLanding";
 import PlanTimeVote, { useTimeVote } from "@/components/plan/PlanTimeVote";
 import "./planInviteNext.css";
 import PlanChatSend from "@/components/plan/PlanChatSend";
 import PlanInviteMates from "@/components/plan/PlanInviteMates";
-import PlanHostInviteLink, {
-  NOT_IN_CREW_LINE,
-} from "@/components/plan/PlanHostInviteLink";
+import PlanHostInviteLink from "@/components/plan/PlanHostInviteLink";
 import { PlanInviteShareBar } from "@/components/plan/PlanVibe";
 import { trackEvent } from "@/lib/analytics";
 import { isAccountHost, isGuestHost } from "@/lib/guestPlan";
@@ -86,11 +85,6 @@ function toAbsoluteUrl(url: string): string {
   }
 }
 
-/** A Plan saved with no account has one browser that can change it, and its maker may have opened it in another. */
-function noSeatLine(closed: boolean | undefined, guestSaved: boolean | undefined): string {
-  return guestSaved && !closed ? `${NOT_IN_CREW_LINE} Made it yourself? Open it in the browser you used.` : NOT_IN_CREW_LINE;
-}
-
 export default function PlanInviteNextStep({
   planId,
   title,
@@ -138,6 +132,7 @@ export default function PlanInviteNextStep({
   const memberPlan = useMemberPlanForShare(planId, memberToken, `${user?.id ?? "guest"}:${accountRevision ?? 0}`);
   const canInvite = !closed && accountHost && inviteToken && memberPlan;
   const ballot = useTimeVote(planId, undefined, Boolean(canInvite));
+  useShareLanding(Boolean(inviteToken));
   const fullStart = memberPlan ? formatPlanStartLabel(memberPlan.plan.startTime).replace(", ", " at ") : null;
   const shareText = ballot.options ? `${title}. Vote for a time on the invite.` : fullStart && fullStart !== "Time to be confirmed" && startClock
     ? text.replace(` · ${startClock} ·`, ` · ${fullStart} ·`) : text;
@@ -206,19 +201,15 @@ export default function PlanInviteNextStep({
     }
   }, [inviteToken, relativeUrl, shareText, requireAccount, userId, planId]);
 
-  // A reader with no crew session is not the host: the WhatsApp slot, the
-  // link tools and the "more" controls are theirs alone. One notice, printed
-  // once; the host link component below used to print the same sentence a
-  // second time (battle test L01).
   if (!memberToken && sessionCheckedPlanId === planId) {
     return (
-      <div className="planInviteNext" id="share">
-        <GuestPlanKeyLost planId={planId}>
+      <GuestPlanKeyLost planId={planId}>
+        {guestSaved && !closed ? (
           <p className="planInviteNext__whatsapp planInviteNext__whatsapp--pending" role="status">
-            {noSeatLine(closed, guestSaved)}
+            Made it yourself? Open it in the browser you used.
           </p>
-        </GuestPlanKeyLost>
-      </div>
+        ) : null}
+      </GuestPlanKeyLost>
     );
   }
 
@@ -259,7 +250,7 @@ export default function PlanInviteNextStep({
         </a>
       ) : !memberToken || inviteState === "unknown" ? (
         <p className="planInviteNext__whatsapp planInviteNext__whatsapp--pending" role="status">
-          {!memberToken ? "Loading your invite…" : "Loading your invite…"}
+          Loading your invite…
         </p>
       ) : null}
       {accountHost ? (

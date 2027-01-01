@@ -208,7 +208,7 @@ describe("POST /api/saved-pubs/list-follows", () => {
       );
     }
     expect(last!.status).toBe(429);
-    expect(await last!.json()).toEqual({ error: "Too many list follows, slow down.", code: "RATE_LIMITED", retryable: true });
+    expect(await last!.json()).toEqual({ error: "Wait a moment, then try again.", code: "RATE_LIMITED", retryable: true });
   });
 
   it("refuses a stranger's follow on a private account, but lets a follower unfollow", async () => {

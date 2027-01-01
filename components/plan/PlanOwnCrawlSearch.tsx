@@ -32,10 +32,13 @@ export default function PlanOwnCrawlSearch({
   const inputId = useId();
   const [query, setQuery] = useState("");
   const local = searchPlanVenueOptions(pubs, query, selected, lastStop);
-  const fallback = usePlanPubSearch(!local.length && indexStatus === "read" && isSearchablePlanQuery(query) ? query : "");
   const cityStop = [...selected].find((id) => !isNationalBaseVenueId(id));
-  const matches = local.length ? local : fallback.pubs.filter(({ id }) =>
-    !selected.has(id) && (!cityStop || isNationalBaseVenueId(id) || cityIdFromVenueId(cityStop) === cityIdFromVenueId(id)));
+  // "York" also matches London's Duke of York. Until a stop settles the city, the town's own pubs follow.
+  const wide = usePlanPubSearch((!local.length || !cityStop) && indexStatus === "read" && isSearchablePlanQuery(query) ? query : "");
+  const elsewhere = wide.pubs.filter(({ id, town }) =>
+    !selected.has(id) && (!cityStop || isNationalBaseVenueId(id) || cityIdFromVenueId(cityStop) === cityIdFromVenueId(id))
+    && (!local.length || (town && !local.some((pub) => pub.id === id))));
+  const matches = [...local, ...elsewhere];
   const listingFailed = indexStatus === "failed";
 
   return (
@@ -55,14 +58,14 @@ export default function PlanOwnCrawlSearch({
         />
       </div>
       {onCancel ? <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button> : null}
-      {listingFailed || fallback.failed ? (
+      {listingFailed || (wide.failed && !local.length) ? (
         <div role="alert">
           <p>Couldn&rsquo;t load pubs.</p>
-          <Button type="button" variant="secondary" onClick={listingFailed ? onRetry : fallback.retry}>Try again</Button>
+          <Button type="button" variant="secondary" onClick={listingFailed ? onRetry : wide.retry}>Try again</Button>
         </div>
       ) : isSearchablePlanQuery(query) ? (
         <p className="planOwnCrawl__searchStatus" role="status">
-          {indexStatus === "reading" || fallback.loading ? "Loading pubs…" : matches.length === 0 ? "No pubs found." : null}
+          {indexStatus === "reading" || (wide.loading && !local.length) ? "Loading pubs…" : matches.length === 0 ? "No pubs found." : null}
         </p>
       ) : null}
       {matches.length > 0 ? (

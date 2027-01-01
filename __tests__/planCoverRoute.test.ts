@@ -52,10 +52,10 @@ async function night() {
     startTime: new Date(Date.now() + 3_600_000).toISOString(),
     stops: [{ venueId: "one", venueName: "First pub", position: 0 }],
   });
-  if (!created.ok) throw new Error("Could not create test Plan");
+  if (!created.ok) throw new Error("Couldn't create test Plan");
   const id = created.plan.plan.id;
   const guest = await memoryPlanStore.join(id, "Guest", { collaborationAuthorized: true, userId: "cover-guest-account" });
-  if (!guest.ok) throw new Error("Could not join test Plan");
+  if (!guest.ok) throw new Error("Couldn't join test Plan");
   const invite = await planInviteToken(id);
   const url = (planId: string, query = "") => `http://localhost/api/plans/${planId}/cover${query}`;
   const guestAccount = await readCredentialCookie("cover-guest-account");

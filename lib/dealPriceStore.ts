@@ -221,7 +221,7 @@ const durableDealPriceStore: Store = {
     for (let offset = 0; offset <= MAX_DEAL_ROWS; offset += PAGE_SIZE) {
       const { data, error } = await admin().rpc("list_deals_for_review").select(fields)
         .order("submitted_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + PAGE_SIZE - 1);
-      if (error || !Array.isArray(data) || (offset === MAX_DEAL_ROWS && data.length)) throw new Error("Could not load reported deals.");
+      if (error || !Array.isArray(data) || (offset === MAX_DEAL_ROWS && data.length)) throw new Error("We couldn't load reported deals. Try again.");
       rows.push(...data.map((row: Record<string, unknown>) => {
         if (typeof row.revision !== "string") throw new Error("Invalid deal revision.");
         return { ...fromRow(row), hidden: row.hidden === true, revision: row.revision };

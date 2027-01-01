@@ -226,7 +226,7 @@ describe("parseMatesBoard", () => {
     const names = { rows: [{ handle: "me", self: true }] };
     expect(parseMateNames(names)).toEqual(names);
     expect(parseMatesBoard({ status: "ready", capped: false, ...names })).toBeNull();
-    expect(parseMateNames({ error: "The board is unavailable right now." })).toBeNull();
+    expect(parseMateNames({ error: "We couldn't load the leaderboard. Try again." })).toBeNull();
     expect(parseMateNames({ rows: [{ handle: "me" }] })).toBeNull();
   });
 });

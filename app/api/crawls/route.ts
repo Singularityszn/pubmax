@@ -98,7 +98,7 @@ function crawlSaveAuthError(
 
 export async function POST(request: Request): Promise<Response> {
   const addressKey = `crawl-create-ip:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many crawls, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown>;
   try {
     body = (await boundedJson(request)) as Record<string, unknown>;
@@ -134,7 +134,7 @@ export async function POST(request: Request): Promise<Response> {
     stops.map(async (stop) => ({ stop, lookup: await lookupCanonicalVenue(stop.venueId) })),
   );
   if (venueLookups.some(({ lookup }) => lookup.status === "unavailable")) {
-    return publicApiError("Venue list is unavailable right now, try again shortly.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   if (
     venueLookups.some(
@@ -152,7 +152,7 @@ export async function POST(request: Request): Promise<Response> {
   // is configured, in-memory fallback otherwise — fail-open, mirroring pint-drops.
   const ipKey = hashIp(clientIp(request));
   if (await isLimited(`crawl:${ipKey}`, `crawl:${ipKey}`)) {
-    return publicApiError("Too many crawls saved, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   // The verified account supplies its current handle even when the body omits it.
@@ -167,7 +167,7 @@ export async function POST(request: Request): Promise<Response> {
     try {
       authorHandle = (await profileStore().getByUserId(caller))?.handle ?? "";
     } catch {
-      return publicApiError("Could not check your handle. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("We couldn't check your handle. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
     }
   }
   if (!authorHandle && assertedAuthor) {
@@ -201,7 +201,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const result = await createCrawlStory(input);
   if (!result) {
-    return publicApiError("Could not save this crawl right now.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't save this crawl. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 
   // crawl_save emit seam (story 34, best-effort): when a viewer saves a crawl that
@@ -257,7 +257,7 @@ export async function GET(request: Request): Promise<Response> {
       ? await listAuthoredCrawlPage(handle, limit)
       : { crawls: [], total: 0 };
     if (page.status === "unavailable") {
-      return publicApiError("Crawls are unavailable right now.", "STORE_UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("We couldn't load crawls. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
     }
     const total = page.total;
     const hasMore = total === null ? false : total > page.crawls.length;
@@ -283,7 +283,7 @@ export async function GET(request: Request): Promise<Response> {
           clampAuthorCrawlListLimit(params.get("unlistedLimit")),
         );
         if (unlisted.status === "unavailable") {
-          return publicApiError("Crawls are unavailable right now.", "STORE_UNAVAILABLE", 503, { retryable: true });
+          return publicApiError("We couldn't load crawls. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
         }
         body.unlisted = unlisted.crawls;
         body.unlistedTotal = unlisted.total;
@@ -308,7 +308,7 @@ export async function GET(request: Request): Promise<Response> {
   }
   const result = await readCrawlStoryBySlug(slug);
   if (result.status === "unavailable") {
-    return publicApiError("Crawls are unavailable right now.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load crawls. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
   if (result.status === "absent") {
     return publicApiError("Crawl story not found.", "NOT_FOUND", 404);
