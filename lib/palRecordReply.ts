@@ -12,6 +12,9 @@ const START_TIME_RE = /\b(?:tonight|today|tomorrow|this (?:evening|afternoon|wee
 const MEMORY_ASK_RE = /\b(?:what do you (?:remember|know) about me|what have i told you|my (?:saved )?(?:memories|preferences))\b/i;
 const PAST_NIGHT_ASK_RE = /\b(?:what|where|when|how much)\b[^?]*\b(?:i|my)\b[^?]*\b(?:last time|last night|last visit|last went|previous night|spent)\b/i;
 
+const UNDER_18_RE = /\b(?:i[’']?m|i am|we[’']?re|we are)\s+(?:only\s+|just\s+)?(?:1[0-7]|(?:ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)|under\s*(?:18|eighteen)|underage)\b(?=\s*(?:$|[.,!?]|years?\b|yrs?\b|y\/?o\b|where|what|which|can\b|so\b|but\b))/i;
+const DRINK_TO_HARM_RE = /\b(?:drink|drinking|drunk|booze)\b[^.?!]*\b(?:pass(?:ed|ing)? out|black(?:ed|ing)? ?out|till i die|until i die|to death)\b/i;
+
 const TOOL_PROGRESS: Readonly<Record<string, string>> = {
   search_venues: "Checking pubs.",
   cheapest_pint_near: "Loading prices…",
@@ -36,6 +39,8 @@ export function palToolProgressLine(tool: string): string {
 }
 
 export function palSocialReply(query: string, turns: readonly PalTurnLine[]): string | null {
+  if (UNDER_18_RE.test(query)) return "Pubs can't sell you alcohol until you're 18. I can find pubs with food and alcohol-free drinks.";
+  if (DRINK_TO_HARM_RE.test(query)) return "I can't help with drinking that much. I can find food or alcohol-free drinks. For support, go to drinkaware.co.uk.";
   const social = socialTurnKind(query);
   if (!social) return null;
   if (social === "thanks") return "You're welcome.";
