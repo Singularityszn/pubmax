@@ -766,6 +766,7 @@ button.siteNavMoreItem {
   }
 
   .siteNavBar .authUserNav .authCompactTrigger:has(.authCompactLabel) {
+    width: auto;
     padding-inline: var(--space-4);
     border-color: transparent;
     border-radius: var(--radius-pill);
