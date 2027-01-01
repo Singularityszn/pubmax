@@ -44,7 +44,6 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
   },
   {
     ...PRO_PLAN,
-    note: "Your first month is free. We ask before we charge you.",
     gets: [
       "Everything in Free",
       "Rewards for your regulars",

@@ -161,7 +161,7 @@ function OperatorPubs({ data, refresh, scanned }: { data: Pubs; refresh: () => v
       <BusinessSections key={pub.venueId} pub={pub} pubs={running} scanned={scanned} onChoose={setChosen} />
       <footer className="businessFoot">
         <p>
-          <strong>Your plan: {PRO_PLAN.name}</strong>, £{PRO_PLAN.monthly} a month for each pub. You pay nothing now, and no end date is set. We ask before we charge you.
+          <strong>Your plan: {PRO_PLAN.name}</strong>, £{PRO_PLAN.monthly} a month for each pub. {PRO_PLAN.note}
         </p>
         <PubsWaiting pubs={waiting} />
         <PubsRefused pubs={refused} onRetry={retry} />
