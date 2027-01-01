@@ -187,3 +187,9 @@ html[data-theme="dark"] .vibesPubSky { fill: #4a3622; }
 .vibesFilterPopover::backdrop { background: color-mix(in srgb, var(--ink-deep) 32%, transparent); }
 .vibesFilterHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
 .vibesFilterHead h3 { margin: 0; font-size: var(--text-base); }
+
+/* Keep the manual Plan door in More only while a mutual date is the main action. */
+.vibesLayout > .friendFree { grid-column: 1 / -1; }
+.vibesLayout:has(> .friendFree) .vibesPlanCard,
+.vibesLayout:not(:has(> .friendFree)) .vibesMore .vibesSoloPlan { display: none; }
+.vibesLayout > .friendFree .friendFree__lead { text-wrap: balance; }
