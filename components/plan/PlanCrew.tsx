@@ -24,7 +24,7 @@ import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION, parsePlanCapabilitySnapsho
 import { clearPersistentPlanMutationKey, persistentPlanMutationKey } from "@/lib/planMutationKey";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import AskForInvite from "@/components/plan/AskForInvite";
-import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { discardBody } from "@/lib/responseBody";
 import { readPlanMemberResult, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import PlanMaybeReplies from "@/components/plan/PlanMaybeReplies";
@@ -433,9 +433,9 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
       }
     } catch (caught) {
       if (!guard.same()) return;
-      setError(caught instanceof AuthActionSessionError ? caught.message
+      setError(offlineOrMessage(caught instanceof AuthActionSessionError ? caught.message
         : caught instanceof TypeError ? "The connection dropped. Tap Join again."
-          : "Couldn’t join. Tap Join again.");
+          : "Couldn’t join. Tap Join again."));
     } finally {
       setPending(false);
     }
@@ -515,7 +515,7 @@ export default function PlanCrew({ planId, hostName, closed = false }: { planId:
         window.dispatchEvent(new CustomEvent(NIGHT_CRAWL_ENGAGE_EVENT, { detail: { planId } }));
       }
     } catch {
-      fail("Couldn’t confirm your status. Tap it again.");
+      fail(offlineOrMessage("Couldn’t confirm your status. Tap it again."));
     } finally {
       if (scope.requestId === requestId) {
         scope.pending = false;
