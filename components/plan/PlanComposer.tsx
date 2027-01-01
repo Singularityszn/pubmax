@@ -28,7 +28,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { readPlanOwnerHold, readServerPlanOwnerHold, subscribePlanOwnerHold } from "@/lib/planOwnerHold";
-import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, venueNightArea, planIntakePatchCity } from "@/lib/planDestinationCity";
+import { explicitPlanArea, explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, venueNightArea, planIntakePatchCity } from "@/lib/planDestinationCity";
 import PlanRequestQuestion, { PlanInterruptedSwitch, PlanSwitchOffer } from "@/components/plan/PlanRequestQuestion";
 import { changedAnswers, editsTheArea, generatedRouteFeedback, NO_NIGHT_EDITS, noteNightEdit, type RouteNightLink } from "@/components/plan/generatedRouteFeedback";
 import { planRouteHasDetails } from "@/components/plan/planRouteHasDetails";
@@ -63,7 +63,7 @@ import { trackPlanStopAddition } from "@/lib/planAnalytics";
 import { planLockFailureText, serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
 import PlanNightForm, { PlanNightDescription } from "@/components/plan/PlanNightForm";
 import { planNightPlace } from "@/components/plan/planNightPlace";
-import { EMPTY_PLAN_NIGHT, isPlanNightIntake, planNightIntake, planNightTitle, type PlanNightAnswers } from "@/lib/planNight";
+import { EMPTY_PLAN_NIGHT, isPlanNightIntake, planNightIntake, planNightTitle, savedPlanNight, type PlanNightAnswers } from "@/lib/planNight";
 import PourLine from "@/components/plan/PourLine";
 import { composerEntryMode, composerRouteStaleForSave, isUneditedRoute, recoveredComposerRequest } from "@/components/plan/composerDraftSaveFields";
 import { stopZoneEstimate, usePlanDrinkPrices, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
@@ -2117,6 +2117,8 @@ function PlanComposerForm({
   const [entryMode, setEntryMode] = useState<"describe" | "wizard">(initialEntryMode);
   const nightFromAnotherTab = hasDurableIntakeDraft && !recoveredDraft && !recoveredRouteDraft && !heldVenueId && !urlAsk
     && isPlanNightIntake(planIntake, recoveredIntent.explicitNightContext?.nightArea);
+  // A link that names an area is newer than the area another tab saved.
+  const [linkArea] = useState(() => nightFromAnotherTab && canPersist ? explicitPlanArea(window.location.search) : null);
   const [ownCrawl, setOwnCrawl] = useState(nightFromAnotherTab || (manualMapArrival && recoveredDraft?.entryMode !== "wizard") || (recoveredDraft?.entryMode === "manual" && !urlAsk && !uneditedRoute));
   const [suggestionsOpened, setSuggestionsOpened] = useState(
     Boolean(handoff || recoveredDraft || recoveredRouteDraft || hasDurableIntakeDraft || urlAsk),
@@ -2128,12 +2130,7 @@ function PlanComposerForm({
   // One door, one sheet: a blank start is the builder itself (issue #3913).
   // It becomes the reader's own crawl, and reads the pub list, on first use.
   const building = ownCrawl || showPlanEntry;
-  const [night, setNight] = useState<PlanNightAnswers>(() => ownCrawl && !urlAsk ? {
-    area: recoveredIntent.explicitNightContext?.nightArea ?? null,
-    groupSize: planIntake.answers.groupSize,
-    budgetLimitPence: planIntake.answers.budgetLimitPence,
-    description: conciergeQuery,
-  } : EMPTY_PLAN_NIGHT);
+  const [night, setNight] = useState(() => ownCrawl && !urlAsk ? savedPlanNight(planIntake, linkArea ?? recoveredIntent.explicitNightContext?.nightArea, conciergeQuery) : EMPTY_PLAN_NIGHT);
   const [pickingOwn, setPickingOwn] = useState(ownCrawl && (stops.length > 1 || isOwnCrawlTitle(title)));
   function startOwnCrawl() {
     if (!showPlanEntry || !canPersist) return;
@@ -2166,6 +2163,7 @@ function PlanComposerForm({
   const recoveredExplicitNightContext = recoveredIntent.explicitNightContext;
   const [explicitNightContext, setExplicitNightContext] = useState<Partial<NightContext> | undefined>(() => {
     if (urlAsk) return {};
+    if (linkArea) return { ...recoveredExplicitNightContext, nightArea: linkArea, areaFocus: undefined };
     const drink = manualArrival.intent?.drinkCategory;
     if (!drink || recoveredDraft || recoveredRouteDraft || hasDurableIntakeDraft) return recoveredExplicitNightContext;
     const zeroProof = drink === "alcohol-free";

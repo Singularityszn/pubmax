@@ -27,6 +27,11 @@ export function planNightIntake({ groupSize, budgetLimitPence }: PlanNightAnswer
   };
 }
 
+/** The form's answers, read back from a saved draft. */
+export function savedPlanNight({ answers }: PlanIntakeDraft, area: NightAreaSlug | null | undefined, description: string): PlanNightAnswers {
+  return { area: area ?? null, groupSize: answers.groupSize, budgetLimitPence: answers.budgetLimitPence, description };
+}
+
 /** A new tab gets only the saved answers. Other forms settle a step or save a stop count, so without those the answers are this form's. */
 export function isPlanNightIntake({ answers, settledSteps }: PlanIntakeDraft, area: NightAreaSlug | null | undefined): boolean {
   return settledSteps.length === 0 && answers.stopCount === undefined

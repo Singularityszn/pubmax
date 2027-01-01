@@ -1,6 +1,6 @@
 import { CITIES, DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
 import { getNightAreasForCity, tryGetNightArea } from "@/lib/nightAreas";
-import { nightAreaCityIdForSlug } from "@/lib/nightAreaSlugs";
+import { isNightAreaSlug, nightAreaCityIdForSlug, type NightAreaSlug } from "@/lib/nightAreaSlugs";
 import { venueAreaClaim } from "@/lib/venueTruth";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import type { NightContext } from "@/lib/nightPlanning";
@@ -62,9 +62,9 @@ export function planComposerVenueIndexPath(cityId?: CityId | null): string {
 }
 
 /** The night area an address asks for, which also decides its city. */
-export function explicitPlanArea(search: string): string | null {
+export function explicitPlanArea(search: string): NightAreaSlug | null {
   const area = new URLSearchParams(search).get("to");
-  return nightAreaCityIdForSlug(area) ? area : null;
+  return area && isNightAreaSlug(area) ? area : null;
 }
 
 export function replacePlanCityInLocation(city: CityId | null, area: string | null = null): void {
