@@ -30,7 +30,7 @@ import { fullPostcodeOutward } from "@/lib/venuePermalinkSlug";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { closedPubLine } from "@/lib/verifiedClosedPubs";
 import { planNewYearHoursNote, planStartWords } from "@/lib/planPresentation";
-import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
+import { titleNamesMeetingPub, type PlanInviteRsvpSummary } from "@/lib/planInvite";
 import { inviteDetails } from "@/lib/planInviteDetails";
 
 type InviteDetails = ReturnType<typeof inviteDetails>;
@@ -38,13 +38,30 @@ type InviteDetails = ReturnType<typeof inviteDetails>;
 function meetingDistrict(meet: InviteDetails["stops"][number] | null) {
   if (!meet?.address || meet.shut) return null;
   const district = fullPostcodeOutward(meet.address);
-  return district ? ` · ${district.toUpperCase()}` : null;
+  return district ? `, ${district.toUpperCase()}` : null;
 }
 
 function pubsLine(count: number, costPence: number | null, currency: PriceCurrency | null, beer?: string): string {
   const pubs = `${count} ${count === 1 ? "pub" : "pubs"}`;
   if (costPence === null || !currency) return pubs;
   return `${pubs}, ${formatMoneyPence(costPence, currency)} for a pint${beer ? ` of ${beer}` : ""}${count === 1 ? "" : " in each"}`;
+}
+
+function inviteStops(plan: InviteDetails) {
+  const numbered = numberPlanStops(plan.stops);
+  const meet = numbered.find((stop) => stop.position === plan.meetingPosition) ?? null;
+  const open = numbered.filter((stop) => !stop.closure);
+  const nextPub = meet && !meet.shut && !meet.closure
+    ? { venueId: meet.venueId, venueName: meet.venueName, onlyStop: numbered.length === 1 }
+    : undefined;
+  const single = nextPub?.onlyStop ? meet : null;
+  const named = single && titleNamesMeetingPub(plan.title, single.venueName);
+  const summary = pubsLine(open.length || numbered.length, plan.costPence, planCurrency(open), selectedPlanBeer(plan.drink)?.label);
+  const calendarStops = numbered.filter((stop) => !stop.shut && (!meet || meet.shut || stop.position >= meet.position));
+  const directions = meet?.coordinates && !meet.shut
+    ? venueDirectionsUrl({ lat: meet.coordinates[1], lng: meet.coordinates[0] }, null)
+    : null;
+  return { numbered, meet, nextPub, single, named, summary, calendarStops, directions };
 }
 
 export default function PlanInviteCard({ initial, hostHandle, token, hasCover, roomForFriend, meetingPhoto, rsvp }: {
@@ -65,11 +82,10 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
     void run();
   };
   const plan = edited ?? initial;
-  const { stops, drink, costPence, alcoholOptionalLine } = plan;
+  const { drink, costPence, alcoholOptionalLine } = plan;
   const hoursNote = planNewYearHoursNote(plan.startTime);
   const start = planStartWords(plan.startTime);
-  // The numbers are the plan card's: the first stop is 1 (lib/planStopNumbers).
-  const numbered = numberPlanStops(stops);
+  const { numbered, meet, nextPub, single, named, summary, calendarStops, directions } = inviteStops(plan);
   const usesPintPrices = planUsesPintPrices(drink);
   const deals = usePlanStopDeals(numbered.map((stop) => stop.venueId).join(","), plan.startTime);
   // A move can change the pub and directions too. The ballot only carries the time.
@@ -81,12 +97,6 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
       </button>
     </div>;
   }
-  const meet = numbered.find((stop) => stop.position === plan.meetingPosition) ?? null;
-  const open = numbered.filter((stop) => !stop.closure);
-  const calendarStops = numbered.filter((stop) => !stop.shut && (!meet || meet.shut || stop.position >= meet.position));
-  const directions = meet?.coordinates && !meet.shut
-    ? venueDirectionsUrl({ lat: meet.coordinates[1], lng: meet.coordinates[0] }, null)
-    : null;
   const picture = meet && !meet.shut && meet.venueId === meetingPhoto?.venueId ? meetingPhoto : null;
   const sizes = "(min-width: 600px) 560px, calc(100vw - 2rem)";
   const canAddToCalendar = plan.canAddToCalendar && calendarStops.length > 0;
@@ -120,7 +130,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
         hostHandle={hostHandle}
         initialRsvp={rsvp}
         anchorVenueId={plan.anchorVenueId}
-        nextPub={meet && !meet.shut && !meet.closure ? meet : undefined}
+        nextPub={nextPub}
         onSaved={saved => setEdited(inviteDetails(saved, initial.stops))}
         canPassOn={plan.canAddToCalendar && roomForFriend}
         actions={directions || canAddToCalendar ? (
@@ -141,10 +151,15 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
             ) : null}
           </div>
         ) : null}
-        pubs={
+        pubs={single ? <>
+          {costPence !== null && <p>{summary}</p>}
+          {single.drinkReport && <p>{single.drinkReport}</p>}
+          <PlanStopDeal small deal={deals.get(single.venueId)} />
+          {!single.coordinates && <InviteMapLink venueIds={[single.venueId]} drink={drink} />}
+        </> :
           <details className="invite__more">
             <summary>
-              <span>{pubsLine(open.length || numbered.length, costPence, planCurrency(open), selectedPlanBeer(drink)?.label)}</span>
+              <span>{summary}</span>
               <ChevronDown size={ICON_SIZE.inline} aria-hidden="true" />
             </summary>
             <ol className="invite__stops" aria-label="The pubs, in order">
@@ -168,11 +183,11 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
           </details>
         }
       >
-        {(directionsBelow) => (
+        {(directionsBelow, answered) => (
           <>
             <p className="invite__start">
               {options ? "Vote on a time" : start?.line ?? "Time not set yet"}
-              {meetingDistrict(meet)}
+              {!single && meetingDistrict(meet)}
             </p>
             {options}
             {!options && problem && <button className="inviteRsvp__textButton" type="button" onClick={() => void run()}>Check the time again</button>}
@@ -183,8 +198,12 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
                 <div className="invite__fact">
                   <div className="invite__place">
                     <p className="invite__meetName">{meet.shut ? closedPubLine(meet.venueName, meet.shut) : meet.coordinates ? (
-                      <Link<string> className="invite__meetMap" href={venueMapUrl(meet.venueId)} prefetch={false} aria-label={`${meet.venueName}, see it on the map`} onClick={() => trackEvent("invite_map_opened")}>{meet.venueName}</Link>
-                    ) : meet.venueName}</p>
+                      <Link<string> className="invite__meetMap" href={venueMapUrl(meet.venueId)} prefetch={false}
+                        aria-label={`${meet.venueName}, open on the map`} onClick={() => trackEvent("invite_map_opened")}>
+                        {named && !answered ? "Open on the map" : meet.venueName}
+                      </Link>
+                    ) : named && !answered ? null : meet.venueName}</p>
+                    {single?.address && <p className="invite__meetAddress">{single.address}</p>}
                     {meet.shut ? <p className="invite__meetAddress">Ask your host where to meet.</p> : null}
                   </div>
                   {directions && !directionsBelow ? (

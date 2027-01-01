@@ -26,7 +26,7 @@ import { displayHandle } from "@/lib/handleDisplay";
 import { INVITE_TEXT_MAX, invitedNight, inviteMessageId, mateNames, onAskToInviteMates } from "@/lib/inviteMates";
 import { openExternalTab } from "@/lib/openExternalTab";
 import type { PlanState } from "@/lib/plan";
-import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
+import { titleNamesMeetingPub, type PlanInviteRsvpSummary } from "@/lib/planInvite";
 import { planChatHref } from "@/lib/planChatSent";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { finishPlanActionShare } from "@/lib/planSignIn";
@@ -137,6 +137,19 @@ async function sendInvite({ hostId, handle, mate, inviteToken, body, signal, sou
     // The caller counts it as missed.
   }
   return false;
+}
+
+function InviteDetails({ night, text, timeOpen }: { night: ReturnType<typeof invitedNight>; text: string; timeOpen: boolean }) {
+  const { title, when, where, mapVenueId } = night;
+  const showPlace = !mapVenueId || (!text.includes(where) && !titleNamesMeetingPub(title, where));
+  return (
+    <div className="nightSheet__card">
+      {!text.includes(title) && <strong>{title}</strong>}
+      {!timeOpen && !text.includes(when) && <p>{when}</p>}
+      {showPlace && <p className="nightScreen__soft">{where}</p>}
+      {mapVenueId && <Link<string> className="nightAction inviteMates__map" href={venueMapUrl(mapVenueId)} prefetch={false}>Open on the map</Link>}
+    </div>
+  );
 }
 
 export function InviteSheet({ state: held, inviteToken, link, invited, onInvited, onClose, previous, onShared, voting }: InviteProps & {
@@ -281,17 +294,12 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
         <button type="button" className="nightAction inviteMates__back" onClick={() => show("mates")}><ArrowLeft size={ICON_SIZE.inline} aria-hidden="true" />Back to friends</button>
         <div className="inviteMates__qr"><InviteQr url={link} label="QR code for your invite link" /></div>
       </> : null}
-      <div className="nightSheet__card">
-        <strong>{night.title}</strong>
-        <p>{timeOpen ? "Time: vote open" : night.when}</p>
-        <p className="nightScreen__soft">{night.where}</p>
-        {night.mapVenueId ? <Link<string> className="nightAction inviteMates__map" href={venueMapUrl(night.mapVenueId)} prefetch={false}>See the pub on the map</Link> : null}
-      </div>
       <Replies replies={replies} />
       <label className="nightSheet__field">
         Your message
         <textarea rows={3} maxLength={INVITE_TEXT_MAX} value={text} disabled={busy} onChange={(event) => setTyped(event.target.value)} />
       </label>
+      <InviteDetails night={night} text={text} timeOpen={timeOpen} />
       {view === "mates" ? <>
         <NightFact icon={QrCode} title="QR code or invite link" onClick={() => show("link")} />
         {previous && <Link<string> prefetch={false} className="nightAction" href={`/plan/${state.plan.id}#share` as Route}>
