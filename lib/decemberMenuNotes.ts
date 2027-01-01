@@ -10,6 +10,7 @@ export const decemberMenuNotes: readonly [string, string][] = [
   ["venue-ie-n12178833840", "The menu calls The Devil’s Punch non-alcoholic but lists blackberry liqueur. Check with the bar before ordering. Paired wine prices follow the menu order without sizes. The first draught price assumes a pint. The menu marks each half pint. It lists “+0.50c” for oat, almond, soya and coconut milk. Confirm the surcharge with the bar."],
   ["venue-ie-n14078952701", "Adega gives its address as 1 Cathedral Square, Waterford, X91 A447. The drinks list linked on 31 December 2026 dates from June 2024. The glass symbols give no volumes. Check prices with the bar."],
   ["venue-uk-n823564051", "These are sample dessert prices. The menu changes daily. Check today’s choices and prices. Decaf is available."],
+  ["venue-lla-1d4rqlf", "The Bridge links to a shared Johnny Dough’s drinks list. The page shows an August 2023 update but gives no date for the prices. Check with the bar in Conwy before ordering."],
   ["venue-uk-n13845442142", "Drinks start at 9am. Syrups cost 80p extra. Oat or soya milk also costs 80p extra."],
   ["venue-uk-w237794203", "These prices come from the dessert menu. Switching the Espresso Martini to Baileys costs £1 extra."],
   ["venue-uk-w276996792", "These prices come from the Sunday lunch dessert menu. The Pistachio Espresso Martini contains nuts. Check other days and allergens with the pub."],
