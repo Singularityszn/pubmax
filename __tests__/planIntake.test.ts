@@ -140,6 +140,8 @@ describe("the night that a description names", () => {
     [saturday, "4 of us Friday", "2027-01-08T19:00"],
     [saturday, "a few pints with two mates Friday", "2027-01-08T19:00"],
     [saturday, "cheap pints near Bank Thursday after work", "2027-01-07T17:30"],
+    ...["Friday near Seven Dials", "Friday near Seven Sisters", "Friday in zone 1", "Friday but cheap", "a cheap one on Friday", "not too pricey on Friday",
+      "Friday night not too late", "Friday for my 30th", "maybe Friday"].map((words): [string, string, string] => [saturday, words, "2027-01-08T19:00"]),
     // "tonight" before and after midnight is the same night. "tomorrow" is the next date.
     ["2027-01-01T23:40:00Z", "tonight in Soho", "2027-01-02T00:00"],
     ["2027-01-02T00:30:00Z", "tonight", "2027-01-02T00:45"],
@@ -179,6 +181,9 @@ describe("the night that a description names", () => {
       "can't do Friday at 8pm", "Friday or Saturday", "Fri-Sun", "Fri or Sat", "first Friday in Soho", "Friday if I can",
       "cancel Friday", "none of us can do Friday", "yesterday was Friday", "Friday is out", "any Friday", "from Friday", "Friday when I'm back",
       "Pancake Tuesday", "Mother's Day Sunday", "Friday the fifteenth", "nothing on Friday", "Friday's pub again", "Friday, not this one but the next",
+      "forget Friday", "without Friday", "excluding Friday", "ruling out Friday", "anything other than Friday", "Friday? no", "previous Friday",
+      "Friday just gone", "next next Friday", "Saturday next", "Valentine's weekend", "St Patrick's weekend", "Remembrance Sunday",
+      "Notting Hill Carnival Sunday", "Sheffield Wednesday fans pub",
     ].map((words): [string, string, null] => [saturday, words, null]),
   ])("at %s, %s", (now, words, start) => {
     for (const zone of ["Europe/London", "America/Los_Angeles", "Pacific/Auckland"]) {

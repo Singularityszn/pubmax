@@ -104,22 +104,25 @@ const NUMBER = "(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|
 const EVENING_HOUR = new RegExp(`\\bat ([5-9])\\s+(?:on\\s+)?(?=${DAY_WORDS.source})`, "gi");
 
 /** Numbers that are plainly people, pubs, money, distance or a postcode. */
-const PLAIN_NUMBERS = new RegExp(`£\\d+(?:\\.\\d+)?|\\b(?:under|below|budget|max) \\d+\\b|\\b${NUMBER}(?:\\s*(?:-|–|to|or)\\s*${NUMBER})?\\s*(?:people|friends|mates|of us|pubs?|bars?|stops?|pints?|drinks?|quid|pounds|min(?:ute)?s?|km|miles?)\\b|\\b(?:table )?for ${NUMBER}\\b(?!\\s*(?:[ap]\\.?m\\b|o'?clock|[-–:./]|to \\d))|\\b(?:n|e|w|s|se|sw|nw|ec|wc)\\d{1,2}[a-z]?\\b|\\b\\d+(?:st|nd|rd|th) birthday`, "gi");
+const PLAIN_NUMBERS = new RegExp(`£\\d+(?:\\.\\d+)?|\\b(?:under|below|budget|max) \\d+\\b|\\b${NUMBER}(?:\\s*(?:-|–|to|or)\\s*${NUMBER})?\\s*(?:people|friends|mates|of us|pubs?|bars?|stops?|pints?|drinks?|quid|pounds|min(?:ute)?s?|km|miles?)\\b|\\b(?:table )?for ${NUMBER}\\b(?!\\s*(?:[ap]\\.?m\\b|o'?clock|[-–:./]|to \\d))|\\b(?:n|e|w|s|se|sw|nw|ec|wc)\\d{1,2}[a-z]?\\b|\\b(?:my \\d+(?:st|nd|rd|th)|\\d+(?:st|nd|rd|th) birthday|zone \\d|seven (?:dials|sisters))\\b`, "gi");
+/** Wishes that sound like doubt: "Friday but cheap", "not too late". */
+const WISHES = /\b(?:but )?not too \w+|\bbut cheap\b|\bcheap one\b/gi;
 /**
  * Every reason to leave the start alone. `anywhere` holds dates, feast days and times that we do not read.
  * `beside` is for the clause that holds the day, where "#" stands for the day.
  */
 const DOUBT = {
-  anywhere: new RegExp(`\\d|\\b(?:jan(?:uary)?|feb(?:ruary)?|april?|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|weeks?|fortnight|months?|years?|midnight|morning|breakfast|o'?clock|easter|christmas|xmas|boxing|hogmanay|halloween|bank holiday|eve|yesterday|this one)\\b|\\b(?:at|from|by|until|till|around) (?:half|quarter|${NUMBER})\\b`, "i"),
+  anywhere: new RegExp(`\\d|\\b(?:jan(?:uary)?|feb(?:ruary)?|april?|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|weeks?|fortnight|months?|years?|midnight|morning|breakfast|o'?clock|easter|christmas|xmas|boxing|hogmanay|halloween|bank holiday|eve|yesterday|this one|valentine\\w*|(?:st|saint) patrick\\w*|carnival|remembrance)\\b|#\\W*\\b(?:no|nope|nah)\\b|\\b(?:at|from|by|until|till|around) (?:half|quarter|${NUMBER})\\b`, "i"),
   beside: new RegExp([
     // Turned down, moved, already gone, or only perhaps.
-    "\\b(?:not?|never|cannot|(?:ca|do|wo|did|does|is|are|could|should|would)n['’]?t|none|nothing|nobody|unable|cancel\\w*|mov(?:e|ed|ing)|avoid\\w*|skip\\w*|busy|but|except|unless|instead|rather|if|when|was|were|went)\\b",
+    "\\b(?:not?|never|cannot|(?:ca|do|wo|did|does|is|are|could|should|would)n['’]?t|none|nothing|nobody|unable|cancel\\w*|mov(?:e|ed|ing)|avoid\\w*|skip\\w*|busy|but|except|unless|instead|rather|if|when|was|were|went|forget|without|exclud\\w*|rul\\w* out|other than|previous|gone)\\b",
     // Another day, counted from this one.
     `\\b(?:after|before|since|past|half|quarter|${NUMBER}|an hour|days?|(?:in|of) (?:may|march|spring|summer|autumn|winter))\\b`,
-    "\\b(?:last|any|every|each|most|other|another|following|first|second|third|fourth|from|by|until|till) (?:the )?#",
-    "#(?:['’]| (?:the|is|onwards?|someday|sometime|soon|following)\\b)",
+    "\\b(?:last|next|any|every|each|most|other|another|following|first|second|third|fourth|from|by|until|till) (?:the )?#",
+    "#(?:['’]| (?:the|is|onwards?|someday|sometime|soon|following|next)\\b)",
     // A feast day.
     "\\b(?:good|pancake|shrove|ash|black|cyber|maundy|palm|whit|bowl|mother\\w*|father\\w*) #",
+    "\\bsheffield #",
     // A range.
     "(?:#|\\b(?:mon|sat|sun))\\s*(?:[-–/&+]|or|and|to)\\s*(?:#|(?:mon|sat|sun)\\b)",
   ].join("|"), "i"),
@@ -130,7 +133,7 @@ const dayMatches = (query: string) => [...query.matchAll(DAY_WORDS)];
 /** A day is read unless there is doubt. People, pubs, money and places beside it are not doubt. */
 function inDoubt(query: string, exact: boolean): boolean {
   const rest = (exact ? query.replace(/(?:\b(?:at|from)\s+)?\b\d{1,2}(?:[:.]\d\d(?:\s*[ap]\.?m\b\.?)?|\s*[ap]\.?m\b\.?)/i, "") : query)
-    .replace(PLAIN_NUMBERS, " pubs ").replace(/\bafter[ -]?work\b|\bhappy hour\b/gi, "").replace(DAY_WORDS, "#");
+    .replace(WISHES, "").replace(PLAIN_NUMBERS, " pubs ").replace(/\bafter[ -]?work\b|\bhappy hour\b/gi, "").replace(DAY_WORDS, "#");
   return DOUBT.anywhere.test(rest) || rest.split(/[,;.!?\n]/).some((clause) => clause.includes("#") && DOUBT.beside.test(clause));
 }
 
