@@ -609,34 +609,40 @@ describe("pint receipts on venue pages", () => {
     }
   });
 
-  it("retains one dated, independently pint section when no branch menu is available", async () => {
+  it("keeps one dated pint section across New Year when no branch menu is available", async () => {
     const id = "venue-o98nz5";
     const read = await lookupVenueDetail(id);
     if (read.status !== "found") throw new Error("J.J. Moon's record is unavailable");
     const listedPint = venueListedPint(read.venue);
     if (!listedPint?.observedOn) throw new Error("J.J. Moon's pint date is unavailable");
 
+    const observed = new Date(`${listedPint.observedOn}T12:00:00Z`);
+    const year = observed.getUTCFullYear();
+    const day = observed.toLocaleDateString("en-GB", {
+      timeZone: "Europe/London", day: "numeric", month: "short",
+    });
     const root = document.createElement("div");
     const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [] });
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
     try {
-      root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
+      for (const [now, label] of [
+        [new Date(year, 11, 31, 12), day],
+        [new Date(year + 1, 0, 1, 12), `${day} ${year}`],
+      ] as const) {
+        vi.setSystemTime(now);
+        root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
+        expect(root.querySelector("#pub-pints-title")).not.toBeNull();
+        expect(root.querySelectorAll("#pub-drinks-title, #pub-pints-title")).toHaveLength(1);
+        expect(root.querySelector(".pubPage__answer")?.textContent).toContain("£2.43");
+        expect(root.textContent).not.toContain("No regular drink prices yet.");
+        const stamp = root.querySelector("[data-price-day]");
+        expect(stamp?.getAttribute("datetime")).toBe(listedPint.observedOn);
+        expect(stamp?.textContent).toBe(label);
+      }
     } finally {
       vi.useRealTimers();
       prices.mockRestore();
     }
-    expect(root.querySelector("#pub-pints-title")).not.toBeNull();
-    expect(root.querySelector(".pubPage__answer")?.textContent).toContain("£2.43");
-    const date = new Date(`${listedPint.observedOn}T12:00:00Z`).toLocaleDateString("en-GB", {
-      timeZone: "Europe/London", day: "numeric", month: "short",
-    });
-    const priceSections = ["pub-drinks-title", "pub-pints-title"]
-      .filter((headingId) => root.querySelector(`#${headingId}`));
-
-    expect(priceSections).toHaveLength(1);
-    expect(root.textContent).not.toContain("No regular drink prices yet.");
-    expect(root.querySelector("[data-price-day]")?.textContent).toBe(date);
   });
 
   it("renders the Blackfriar's dated historical price in the initial pub page", async () => {
