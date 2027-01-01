@@ -39,7 +39,7 @@ import { planHandleClaimBeforeSave } from "@/lib/planAccountGate";
 import { deviceAccountOwner, noteTypedPlan, readTabOwnedAskPlanDraft } from "@/lib/deviceAccountIdentity";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
-import { planStopPrice } from "@/components/plan/planStopPrice";
+import { planStopPrice, swapStopWithShownPrices } from "@/components/plan/planStopPrice";
 import { planCostPerHead } from "@/lib/planPerHead";
 import { planWindowContainsStart } from "@/lib/planWindowContainsStart";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
@@ -3131,14 +3131,16 @@ function PlanComposerForm({
     const usedByOtherStops = new Set(stops.filter((stop) => stop.key !== key).map((stop) => stop.venueId));
     const held = heldSwap.current?.stops === stops && heldSwap.current.key === key ? heldSwap.current.venueId : null;
     const ask = { priceLed: isPriceLedAsk(nightContext), confirmedVenueId: held };
-    const next = swapDraftStop(current, usedByOtherStops, ask);
-    if (next === current) {
-      const waiting = heldSwapLine(current, usedByOtherStops, ask);
+    const priced = swapStopWithShownPrices(current, venueById, allowPintPrices);
+    const areaPriced = (venueId: string) => stopZoneEstimate({}, venueById.get(venueId), displayZoneIndex) !== null;
+    const next = swapDraftStop(priced, usedByOtherStops, ask);
+    if (next === priced) {
+      const waiting = heldSwapLine(priced, usedByOtherStops, ask, areaPriced);
       heldSwap.current = waiting ? { stops, key, venueId: waiting.venueId } : null;
       setRouteStatus(waiting?.line ?? "No other pub near that stop yet.");
       return;
     }
-    const swapped = `Stop ${index + 1} swapped to ${next.venueName}${swapPriceNote(current, next)}.`;
+    const swapped = `Stop ${index + 1} swapped to ${next.venueName}${swapPriceNote(priced, next, areaPriced)}.`;
     applyStopIdentityMutation(
       stops.map((stop) => stop.key === key ? next : stop),
       `${swapped} Refresh the route.`,
