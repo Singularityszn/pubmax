@@ -76,14 +76,14 @@ export async function GET(request: Request): Promise<Response> {
   if (!access.ok) return publicApiError(access.error, access.code, access.status, { retryable: access.retryable === true });
   const limiterKey = `profile-directory:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, undefined, undefined, { read: true })) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
 
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
     return publicApiError(
-      "The directory is unavailable right now.",
+      "Something went wrong. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },
@@ -148,7 +148,7 @@ export async function GET(request: Request): Promise<Response> {
     );
   } catch {
     return publicApiError(
-      "The directory is unavailable right now.",
+      "Something went wrong. Try again.",
       "STORE_UNAVAILABLE",
       503,
       { retryable: true },

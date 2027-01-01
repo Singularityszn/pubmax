@@ -37,7 +37,7 @@ async function call<T>(op: string, user: string | null, input: unknown) {
   return data as T | null;
 }
 
-const missing = () => publicApiError("This list is unavailable.", "NOT_FOUND", 404);
+const missing = () => publicApiError("We can't find this list.", "NOT_FOUND", 404);
 const stale = () => publicApiError("Preview the latest details before you confirm.", "CONFLICT", 409);
 type Contact = { name: string; address: string };
 type Result = { count: number; token?: string; rows?: z.infer<typeof rows>; stale?: boolean; full?: boolean };
@@ -113,6 +113,6 @@ export async function unsubscribeRequest(request: Request) {
     await call("unsubscribe", null, input.data);
     return jsonNoStore({ ok: true });
   } catch {
-    return publicApiError("Could not unsubscribe. Try again.", "SERVICE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't unsubscribe. Try again.", "SERVICE_UNAVAILABLE", 503, { retryable: true });
   }
 }

@@ -325,7 +325,7 @@ export async function prepareUploadedImage(
   } catch {
     throw fail(
       "PROCESSING_FAILED",
-      `${spec.noun} must be a valid, uncorrupted image.`,
+      `${spec.noun} is damaged. Choose another photo.`,
     );
   }
   const upright = readUprightTransform(input, kind);
@@ -344,7 +344,7 @@ export async function prepareUploadedImage(
       height > UPLOADED_IMAGE_MAX_DIMENSION ||
       width * height > UPLOADED_IMAGE_MAX_PIXELS
     ) {
-      throw fail("INVALID_DIMENSIONS", `${spec.noun} dimensions are too large.`);
+      throw fail("INVALID_DIMENSIONS", `${spec.noun} is too big. Choose a smaller one.`);
     }
 
     const bytes = await sharp(Buffer.from(stripped), {
@@ -363,14 +363,14 @@ export async function prepareUploadedImage(
       .toBuffer();
 
     if (!magicBytesOk(bytes, "image/jpeg")) {
-      throw fail("PROCESSING_FAILED", `${spec.noun} could not be processed.`);
+      throw fail("PROCESSING_FAILED", "We couldn't use that photo. Choose another.");
     }
 
     const output = await sharp(bytes).metadata();
     const outputWidth = safeDimension(output.width);
     const outputHeight = safeDimension(output.height);
     if (outputWidth === null || outputHeight === null) {
-      throw fail("PROCESSING_FAILED", `${spec.noun} could not be processed.`);
+      throw fail("PROCESSING_FAILED", "We couldn't use that photo. Choose another.");
     }
 
     return {
@@ -387,7 +387,7 @@ export async function prepareUploadedImage(
     if (worded.has(error)) throw error;
     throw fail(
       "PROCESSING_FAILED",
-      `${spec.noun} could not be processed. Choose another image.`,
+      "We couldn't use that photo. Choose another.",
     );
   }
 }

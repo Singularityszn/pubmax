@@ -51,7 +51,7 @@ export const GET = withRouteTiming("citymcp/place", getHandler);
 
 async function getHandler(request: Request): Promise<Response> {
   if (await isCityMcpLimited(request)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true, compatibilityFields: { place: null } });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true, compatibilityFields: { place: null } });
   }
 
   const params = new URL(request.url).searchParams;

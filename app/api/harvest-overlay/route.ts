@@ -22,12 +22,12 @@ export async function GET(request: Request): Promise<Response> {
   // budget: a shared 1,200 a minute beside a per-address 120 let about ten
   // addresses lock every other reader out of a venue sheet.
   if (isRateLimited(`harvest-overlay:${hashIp(clientIp(request))}`, Date.now(), applyE2ERateLimitAllowance(120), 60_000)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const venueId = new URL(request.url).searchParams.get("venueId")?.trim() ?? "";
   if (!venueId) {
-    return publicApiError("Add a venue id.", "INVALID_REQUEST", 400);
+    return publicApiError("Choose a place.", "INVALID_REQUEST", 400);
   }
 
   try {

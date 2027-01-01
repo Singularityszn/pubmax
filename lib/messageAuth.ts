@@ -86,7 +86,7 @@ export async function requireLinkedActor(
     return {
       ok: false,
       status: 503,
-      error: "Couldn't check your handle. Try again.",
+      error: "We couldn't check your handle. Try again.",
     };
   }
 

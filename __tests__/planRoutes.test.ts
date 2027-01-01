@@ -423,7 +423,7 @@ describe("Plan public HTTP contract", () => {
     }));
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
-      error: "Choose listed venues.",
+      error: "Choose pubs from the map.",
       code: "PLAN_VENUES_INVALID",
       retryable: false,
     });
@@ -669,7 +669,7 @@ describe("Plan public HTTP contract", () => {
       }), ctx(body.plan.plan.id));
       expect(refused.status).toBe(429);
       expect(await refused.json()).toEqual({
-        error: "Too many updates, slow down.", code: "PLAN_PRESENCE_RATE_LIMITED", retryable: true,
+        error: "Wait a moment, then try again.", code: "PLAN_PRESENCE_RATE_LIMITED", retryable: true,
       });
       const read = await GET(new Request(`${URL}/${body.plan.plan.id}`, {
         headers: { authorization: `Bearer ${body.memberToken}` },

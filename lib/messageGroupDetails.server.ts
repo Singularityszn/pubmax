@@ -66,7 +66,7 @@ function photoFailure(error: unknown): Response {
     const status = error.code === "TOO_LARGE" ? 413 : error.code === "STORAGE_UNAVAILABLE" ? 503 : 400;
     return publicApiError(error.message, error.code, status, { retryable: status === 503 });
   }
-  return publicApiError("Couldn't save the group photo. Try again.", "UNAVAILABLE", 503, {
+  return publicApiError("We couldn't save the group photo. Try again.", "UNAVAILABLE", 503, {
     retryable: true,
   });
 }
@@ -98,7 +98,7 @@ export async function changeGroupDetails(
   let upload: UploadedProfileImage | undefined;
   if (body.action === "rename-group" && !photo) {
     const title = cleanGroupTitle(body.title);
-    if (!title) return publicApiError("Enter a group name without profanity.", "INVALID_GROUP_NAME", 400);
+    if (!title) return publicApiError("Choose a group name without swearing.", "INVALID_GROUP_NAME", 400);
     change = { title };
   } else if (body.action === "remove-group-photo" && !photo) {
     change = { photoGeneration: null };
@@ -119,14 +119,14 @@ export async function changeGroupDetails(
   const result = await store.updateGroupDetails(conversationId, handle, change);
   if (result.status === "unavailable") {
     // A lost response may follow a successful commit. Keep its private bytes.
-    return publicApiError("Couldn't save the group details. Try again.", "UNAVAILABLE", 503, {
+    return publicApiError("We couldn't save the group details. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
     });
   }
   if (result.status !== "updated") {
     if (upload) await removeKeys(storage, [upload.objectKey]);
     if (result.status === "not-found") return notFound();
-    if (result.status === "invalid") return publicApiError("Enter a group name without profanity.", "INVALID_GROUP_NAME", 400);
+    if (result.status === "invalid") return publicApiError("Choose a group name without swearing.", "INVALID_GROUP_NAME", 400);
     return jsonNoStore({ updated: false });
   }
   const previous = result.previousPhotoGeneration;

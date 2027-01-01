@@ -1,169 +1,98 @@
-// City map share / OG helpers — pure URL + copy for `/map` and `/map/[city]`
-// deep links (including cult Place-story bands like Subcrawl / Freshers and
-// curated crawl shares via `?crawl=` / `?pubs=`).
+import type { Metadata } from "next";
+import { getCity, type CityId } from "@/lib/cities";
+import { cityAwareMapPath, cityMapShareUrl } from "@/lib/cityMapHref";
+import { curatedCrawlsForCityAsync, storyBandsForCityAsync } from "@/lib/cityStoryCatalog.async";
+import { MAP_TITLE } from "@/lib/mapDisplayName";
+import { pintShareCardVenue, pintShareMetadata } from "@/lib/pintShare";
 
-import {
-  getCity,
-  parseCityId,
-  type CityId,
-  DEFAULT_CITY_ID,
-} from "@/lib/cities";
-import { curatedCrawlByIdForCity } from "@/lib/cityCuratedCrawls";
-import { bandByIdForCity } from "@/lib/cityStoryBands";
-import type { CuratedCrawl } from "@/lib/curatedCrawls";
-import type { CityMapHrefOptions } from "@/lib/cityMapHref";
+type MapStory =
+  | { kind: "crawl"; title: string; venueCount: number; stopCount: number }
+  | { kind: "band"; title: string; copy: string }
+  | { kind: "city"; title: null };
 
-export type CityMapShareOptions = CityMapHrefOptions & {
-  /**
-   * Stop count from `?pubs=` (comma-separated venue ids). When omitted and a
-   * curated crawl resolves, OG copy falls back to that crawl's venueIds length.
-   */
-  stopCount?: number | null;
+export async function mapStory(city: CityId, crawlId?: string, bandId?: string): Promise<MapStory> {
+  if (crawlId) {
+    const crawl = (await curatedCrawlsForCityAsync(city)).find(({ id }) => id === crawlId);
+    if (crawl) {
+      const venueCount = crawl.venueIds.length;
+      return { kind: "crawl", title: crawl.name, venueCount, stopCount: crawl.walk?.stops.length ?? venueCount };
+    }
+  }
+  if (bandId) {
+    const band = (await storyBandsForCityAsync(city)).find(({ id }) => id === bandId);
+    if (band) return { kind: "band", title: band.title, copy: band.copy };
+  }
+  return { kind: "city", title: null };
+}
+
+export function mapSearchParams(search: Record<string, string | string[] | undefined> = {}) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(search)) {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first !== undefined) params.set(key, first);
+  }
+  return params;
+}
+
+function bandBlurb(copy: string) {
+  const blurb = copy.trim().replace(/\s+/g, " ");
+  if (blurb.length <= 200) return blurb;
+  const cut = blurb.slice(0, 199);
+  const lastSpace = cut.lastIndexOf(" ");
+  const base = lastSpace > 80 ? cut.slice(0, lastSpace) : cut;
+  return `${base.replace(/[.,;:\s]+$/u, "")}…`;
+}
+
+const home = {
+  title: MAP_TITLE,
+  description: "Find the cheapest drink in the UK and Ireland on the PUBMAXX pub map. Compare prices for pints, wine, cocktails, coffee and soft drinks, and plan a crawl.",
+  alt: "PUBMAXX pub map of the UK and Ireland with drink prices",
 };
 
-function resolveCityId(cityId: CityId | string | null | undefined): CityId {
-  return parseCityId(cityId) ?? DEFAULT_CITY_ID;
-}
-
-function normalizeBandId(raw: string | null | undefined): string | undefined {
-  if (!raw) return undefined;
-  const id = raw.trim().toLowerCase();
-  return id || undefined;
-}
-
-function normalizeCrawlId(raw: string | null | undefined): string | undefined {
-  if (!raw) return undefined;
-  const id = raw.trim().toLowerCase();
-  return id || undefined;
-}
-
-/** Count stops from a `pubs=` query value (comma-separated venue ids). */
-export function stopCountFromPubsParam(
-  pubs: string | null | undefined,
-): number | undefined {
-  if (!pubs) return undefined;
-  const n = pubs
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean).length;
-  return n > 0 ? n : undefined;
-}
-
-function resolveCrawl(
-  cityId: CityId,
-  options: CityMapShareOptions,
-): CuratedCrawl | undefined {
-  const crawlId = normalizeCrawlId(options.crawl ?? undefined);
-  if (!crawlId) return undefined;
-  return curatedCrawlByIdForCity(cityId, crawlId);
-}
-
-function resolveStopCount(
-  options: CityMapShareOptions,
-  crawl: CuratedCrawl | undefined,
-): number | undefined {
-  const raw = options.stopCount;
-  if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
-    return Math.floor(raw);
-  }
-  if (crawl?.walk) return crawl.walk.stops.length;
-  if (crawl?.venueIds.length) return crawl.venueIds.length;
-  return undefined;
-}
-
-/** First string value from Next `searchParams` (string | string[] | undefined). */
-export function firstSearchParam(
-  value: string | string[] | undefined,
-): string | undefined {
-  if (Array.isArray(value)) return value[0];
-  return value;
-}
-
-/**
- * OG / document title for a city map. Curated crawl wins when it resolves;
- * otherwise cult band title; else city display name + short map label.
- * Layout template appends `| PUBMAXX`.
- */
-export function cityMapOgTitle(
-  cityId: CityId | string | null | undefined,
-  options: CityMapShareOptions = {},
-): string {
-  const id = resolveCityId(cityId);
-  const city = getCity(id);
-  const crawl = resolveCrawl(id, options);
-  if (crawl) return `${crawl.name} · ${city.displayName}`;
-  const bandId = normalizeBandId(options.band ?? undefined);
-  const band = bandId ? bandByIdForCity(id, bandId) : undefined;
-  if (band) return `${band.title} · ${city.displayName}`;
-  return `${city.displayName} pub map`;
-}
-
-export function cityMapOgDescription(
-  cityId: CityId | string | null | undefined,
-  options: CityMapShareOptions = {},
-): string {
-  const id = resolveCityId(cityId);
-  const city = getCity(id);
-  const crawl = resolveCrawl(id, options);
-  if (crawl) {
-    const stops = resolveStopCount(options, crawl);
-    if (stops) {
-      return `${stops}-stop crawl: ${crawl.name} in ${city.displayName}. Open it on PUBMAXX.`;
+function mapCopy(city: CityId, story: MapStory, pubs: string | null) {
+  const { displayName, tagline } = getCity(city);
+  const title = story.kind === "city" ? `${displayName} pub map` : `${story.title} · ${displayName}`;
+  const alt = `${title} · PUBMAXX`;
+  switch (story.kind) {
+    case "crawl": {
+      const stops = pubs?.split(",").filter((id) => id.trim()).length || story.stopCount;
+      const label = stops ? `${stops}-stop crawl: ${story.title}` : `${story.title} crawl`;
+      return { title, alt, description: `${label} in ${displayName}. Open it on PUBMAXX.` };
     }
-    return `${crawl.name} crawl in ${city.displayName}. Open it on PUBMAXX.`;
+    case "band":
+      return { title, alt, description: bandBlurb(story.copy) };
+    case "city":
+      return { title, alt, description: `${tagline}. See pubs in ${displayName}, plan a crawl and share it with your friends.` };
   }
-  const bandId = normalizeBandId(options.band ?? undefined);
-  const band = bandId ? bandByIdForCity(id, bandId) : undefined;
-  if (band) {
-    const blurb = band.copy.trim().replace(/\s+/g, " ");
-    // Keep social previews snappy; full copy lives on the map chip.
-    if (blurb.length <= 200) return blurb;
-    const cut = blurb.slice(0, 199);
-    const lastSpace = cut.lastIndexOf(" ");
-    const base = lastSpace > 80 ? cut.slice(0, lastSpace) : cut;
-    return `${base.replace(/[.,;:\s]+$/u, "")}…`;
-  }
-  return `${city.tagline}. See pubs in ${city.displayName}, plan a crawl and share it with your friends.`;
 }
 
-/**
- * True when `options` carry share copy of their own - a curated crawl or a
- * story band - rather than falling back to the city tagline above. The `/map`
- * metadata builder asks this so the plain document and a share link can differ
- * without comparing rendered strings, which would flip the moment a band blurb
- * happened to read like the tagline.
- */
-export function cityMapShareSelectsDescription(
-  cityId: CityId | string | null | undefined,
-  options: CityMapShareOptions = {},
-): boolean {
-  const id = resolveCityId(cityId);
-  if (resolveCrawl(id, options)) return true;
-  const bandId = normalizeBandId(options.band ?? undefined);
-  return Boolean(bandId && bandByIdForCity(id, bandId));
+function metadata(city: CityId, { title, description, alt }: typeof home, query: URLSearchParams, showImage: boolean): Metadata {
+  const url = cityAwareMapPath(city, query);
+  const image = `/api/city-map-card?${new URLSearchParams({ city, ...Object.fromEntries(query) })}`;
+  return {
+    title, description,
+    alternates: { canonical: cityMapShareUrl(city) },
+    openGraph: { title, description, type: "website", url, ...(showImage ? { images: [{ url: image, width: 1200, height: 630, alt }] } : {}) },
+    twitter: { card: "summary_large_image", title, description, ...(showImage ? { images: [image] } : {}) },
+  };
 }
 
-/**
- * Dynamic OG image URL. Query-aware so crawlers that hit `?band=` / `?crawl=`
- * get a cult / crawl card (opengraph-image.tsx cannot read searchParams).
- */
-export function cityMapOgImageUrl(
-  cityId: CityId | string | null | undefined,
-  options: CityMapShareOptions = {},
-): string {
-  const id = resolveCityId(cityId);
-  const params = new URLSearchParams();
-  params.set("city", id);
-  const band = normalizeBandId(options.band ?? undefined);
-  if (band) params.set("band", band);
-  const crawl = normalizeCrawlId(options.crawl ?? undefined);
-  if (crawl) params.set("crawl", crawl);
-  return `/api/city-map-card?${params.toString()}`;
-}
+export const londonMapMetadata = metadata("london", home, new URLSearchParams(), true);
 
-export function cityMapOgAlt(
-  cityId: CityId | string | null | undefined,
-  options: CityMapShareOptions = {},
-): string {
-  return `${cityMapOgTitle(cityId, options)} · PUBMAXX`;
+// /map has its own title and always shows an image, even for an unknown story.
+export async function cityMapMetadata(page: "map" | CityId, params: URLSearchParams): Promise<Metadata> {
+  const city = page === "map" ? "london" : page;
+  const pintVenue = pintShareCardVenue(params.get("card"), params.get("sel"));
+  if (pintVenue) return { ...pintShareMetadata(pintVenue), alternates: { canonical: cityMapShareUrl(city) } };
+
+  const rawBand = params.get("band");
+  const rawCrawl = params.get("crawl");
+  const band = rawBand?.trim().toLowerCase();
+  const crawl = rawCrawl?.trim().toLowerCase();
+  const query = new URLSearchParams();
+  if (band) query.set("band", band);
+  if (crawl) query.set("crawl", crawl);
+  const story = await mapStory(city, crawl, band);
+  const copy = page === "map" && story.kind === "city" ? home : mapCopy(city, story, params.get("pubs"));
+  return metadata(city, copy, query, page === "map" || Boolean(rawBand || rawCrawl));
 }
