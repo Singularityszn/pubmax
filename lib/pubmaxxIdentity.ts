@@ -42,7 +42,9 @@ const RESERVED_EXACT = new Set([
   "you",
 ]);
 const RESERVED_BRAND_PATTERN = /^(?:pubmaxx|pubmaxxing|pubmaxxer)[_-]?(?:admin|help|official|safety|staff|support)$/;
-const BLOCKED_TERMS = new Set(["fuck", "fucker", "nigger", "nigga"]);
+const BLOCKED_TERMS = new Set(["fuck", "fucker", "nigger", "nigga", "cunt", "faggot", "rapist", "hitler", "paedo", "pedophile"]);
+/** Real names that hold a blocked term. */
+const ALLOWED_NAMES = /scunthorpe|therapist/g;
 const KARAN_STEMS = ["karan", "karans"] as const;
 const KARAN_FAMILY_TERMS = [
   "dad",
@@ -84,8 +86,9 @@ function normalizedIdentityText(raw: string): string {
 }
 
 function containsBlockedTerm(compact: string): boolean {
+  const rest = compact.replace(ALLOWED_NAMES, " ");
   for (const term of BLOCKED_TERMS) {
-    if (compact.includes(term)) return true;
+    if (rest.includes(term)) return true;
   }
   return false;
 }
