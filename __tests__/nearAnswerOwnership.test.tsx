@@ -7,6 +7,7 @@ import NearPageClient from "@/components/nearme/NearPageClient";
 import { PREFERRED_CITY_KEY } from "@/lib/cityPreference";
 import NearMeNow from "@/components/nearme/NearMeNow";
 import NearDeskNow from "@/components/nearme/NearDeskNow";
+import NearDrinkFinder from "@/components/nearme/NearDrinkFinder";
 import { londonDayKey } from "@/lib/londonHour";
 import { readRememberedArea, writeRememberedArea } from "@/lib/nightPatches";
 import type { PricedPoint } from "@/lib/nearMeAnswer";
@@ -140,6 +141,33 @@ it("answers for the city that the person stands in, until they pick an area", as
 });
 
 const inSoho = { initialLocation: { lat: 51.5136, lng: -0.1365 } };
+
+it("shows the nearest pub first when a new drink is outside the walk", async () => {
+  const centre = { lat: 52.7077, lng: -2.7541 };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    const coke = String(url).includes("/coke/");
+    const price = (pence: number) => [[pence, coke ? "Coke" : "Lager", coke ? "330 ml" : "Pint", "2026-12-01"]];
+    return Response.json({ cells: [], pubs: [
+      ["nearer", "Nearer pub", coke ? 52.667 : 52.707, centre.lng, price(450)],
+      ["further", "Further pub", coke ? 52.572 : 52.703, centre.lng, price(350)],
+    ] });
+  });
+  const first = () => host.querySelector(".nmnDrinkPubName")?.textContent;
+  const pick = async (name: string) => {
+    const button = Array.from(host.querySelectorAll("button")).find((item) => item.textContent === name);
+    expect(button).toBeDefined();
+    await act(async () => button!.click());
+  };
+  await act(async () => root?.render(<NearDrinkFinder centre={centre} />));
+  expect(first()).toBe("Nearer pub");
+  await pick("Show cheapest first");
+  expect(first()).toBe("Further pub");
+  await pick("Coke");
+  expect(host.textContent).toContain("The nearest is 4.5 km away");
+  expect(first()).toBe("Nearer pub");
+  await pick("Pint");
+  expect(first()).toBe("Further pub");
+});
 
 it.each([
   ["the location", inSoho, "near you"],

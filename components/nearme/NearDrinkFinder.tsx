@@ -84,7 +84,7 @@ function withinLimit(pubs: readonly NearDrinkPub[], ceiling: number | null): rea
   });
 }
 
-function Results({ drink, found, minutes, ceiling, cheapest, onOrder, onOpenPub }: {
+function Results({ drink, found, minutes, ceiling, cheapest: preferCheapest, onOrder, onOpenPub }: {
   drink: NearDrink;
   found: readonly NearDrinkPub[];
   minutes: number;
@@ -94,15 +94,17 @@ function Results({ drink, found, minutes, ceiling, cheapest, onOrder, onOpenPub 
 } & Pick<NearDrinkFinderProps, "onOpenPub">) {
   const [more, setMore] = useState(0);
   const pubs = useMemo(() => withinLimit(found, ceiling), [found, ceiling]);
-  const groups = useMemo(() => (cheapest ? cheapestNearDrinks(pubs) : []), [cheapest, pubs]);
   const nearest = pubs[0];
+  const inWalk = nearest !== undefined && nearest.minutes <= minutes;
+  const canSort = inWalk && pubs.length > 1;
+  const cheapest = canSort && preferCheapest;
+  const groups = useMemo(() => (cheapest ? cheapestNearDrinks(pubs) : []), [cheapest, pubs]);
   if (!nearest) return (
     <p className="nmnAnythingEmpty">
       {ceiling === null || found.length === 0 ? `No ${drink.noun} prices yet.`
         : `No ${drink.noun} at ${formatGbp(ceiling)} or less within about ${minutes} minutes’ walk.`}
     </p>
   );
-  const inWalk = nearest.minutes <= minutes;
   const groupRows = FIRST_GROUP_ROWS + more * MORE_ROWS;
   const shownGroups = more ? groups : groups.slice(0, FIRST_GROUPS);
   const rows = pubs.slice(0, FIRST_ROWS + more * MORE_ROWS).map((pub) => ({ pub, price: usualPrice(drink.id, pub.prices) }));
@@ -116,7 +118,7 @@ function Results({ drink, found, minutes, ceiling, cheapest, onOrder, onOpenPub 
           {inWalk ? `${cheapest ? "Cheapest" : "Closest"} first, within about ${minutes} minutes’ walk`
             : `No ${drink.noun} within about ${minutes} minutes’ walk. The nearest is ${distanceText(nearest.km)} away.`}
         </p>
-        {inWalk && pubs.length > 1 ? (
+        {canSort ? (
           <Button type="button" variant="secondary" onClick={() => { onOrder(!cheapest); setMore(0); }}>
             {cheapest ? "Show closest first" : "Show cheapest first"}
           </Button>
