@@ -30,7 +30,8 @@ function IdeaTitle({ icon: Icon, children }: { icon: LucideIcon; children: React
 
 function ChoosePubs({ cards, close }: { cards: MessageVenueCard[]; close: () => void }) {
   const router = useRouter();
-  const [chosen, choose] = useState<string[]>([]);
+  const [picked, choose] = useState<string[]>([]);
+  const chosen = picked.filter(id => cards.some(card => card.venueId === id));
   const [notice, setNotice] = useState("");
   const route = sharedRoute(cards, chosen);
   const prompt = groupPalPrompt(cards, chosen);
@@ -106,11 +107,10 @@ export default function GroupChatIdeas({ conversationId, messages, cards, contro
 }) {
   const { photos, polls } = groupMemories(conversationId, messages);
   const eligible = cards.filter(card => groupStopCity(card));
-  const key = JSON.stringify(eligible.map(card => card.venueId));
   const attach = controls.attachPoll;
   return <div className="groupChatIdeas">
-    {eligible.length > 1 && <ChoosePubs key={key} cards={eligible} close={close} />}
-    {attach && <GroupPoll key={"poll" + key} cards={eligible} attach={poll => { close(); attach(poll); }} />}
+    {eligible.length > 1 && <ChoosePubs cards={eligible} close={close} />}
+    {attach && <GroupPoll cards={eligible} attach={poll => { close(); attach(poll); }} />}
     <SharedMedia title="Recent polls" rows={polls} render={controls.render} />
     <SharedMedia title="Recent photos" rows={photos} render={controls.render} />
   </div>;
