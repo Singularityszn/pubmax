@@ -630,6 +630,15 @@ export function deviceAccountOwner(local: WritableStorage | null): string | null
   return owner ? owner : null;
 }
 
+/**
+ * The nights and crawls here belong to an account that is not the one in front of us. A session that ended
+ * by itself leaves its owner's stamp and records on the device. With no stamp they are the guest's own.
+ */
+export function deviceNightsAreSomebodyElses(local: WritableStorage | null, userId: string | null): boolean {
+  const owner = deviceAccountOwner(local);
+  return owner !== null && owner !== userId;
+}
+
 /** Nobody is signed in here: the ordinary Plan keys now belong to a visitor. */
 export function setAsideDeviceOwnerPlan(local: WritableStorage | null, session: WritableStorage | null, ended = false): void {
   setAsideOwnerPlan(local, session, deviceAccountOwner(local), readKey(session, TAB_ACCOUNT_OWNER_KEY) !== null, readKey(local, ACCOUNT_CHANGE_KEY), ended);

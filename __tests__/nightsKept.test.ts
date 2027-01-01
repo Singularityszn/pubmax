@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { markStopVisited, readProgress, startCrawl } from "@/lib/crawlCompletion";
 import {
   DEVICE_ACCOUNT_OWNER_KEY,
-  bindDeviceAccountOwner,
+  bindDeviceAccountOwner, deviceNightsAreSomebodyElses,
   releaseDeviceAccountOwner,
 } from "@/lib/deviceAccountIdentity";
 import { readNightsKept, recordNightKept, type NightsKeptStorage } from "@/lib/nightsKept";
@@ -68,5 +68,13 @@ describe("the nights and crawls on a shared device", () => {
 
     expect(readNightsKept(device).days).toEqual(stays ? ["2027-01-01"] : []);
     expect(Object.keys(readProgress(device).crawls)).toEqual(stays ? ["soho"] : []);
+  });
+
+  it("are somebody else's when the owner's session ended by itself", () => {
+    const device = deviceStorage();
+    expect(deviceNightsAreSomebodyElses(device, null)).toBe(false);
+    bindDeviceAccountOwner("user-a", device);
+    expect(deviceNightsAreSomebodyElses(device, null)).toBe(true);
+    expect(deviceNightsAreSomebodyElses(device, "user-a")).toBe(false);
   });
 });
