@@ -10,6 +10,7 @@ import { isVenueHoursQuestion, routeAskDeterministically } from "@/lib/ask/routi
 import { needsReaderPlace } from "@/lib/ask/readerPlace";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
 import { otherCityInAsk } from "@/lib/ask/otherCityAsk";
+import { PRICE_SEARCH_CARD_KEY } from "@/lib/ask/types";
 import { palPlaceInQuery } from "@/lib/palPlaces";
 import { nightAreaForMapQuery } from "@/lib/nightAreas";
 import { LONDON_BOROUGHS } from "@/lib/boroughs";
@@ -174,6 +175,12 @@ function labelFor(area: PlanningIntentArea): string {
   return resolveNightPatch(area.id)?.label ?? area.id;
 }
 
+/** True when the cards came from the price search, which covers every town and answers only for the place it found. */
+export function cardsFromPriceSearch(answer: { toolsUsed?: readonly string[]; cards: readonly { key: string }[] }): boolean {
+  return answer.cards.length > 0 && answer.cards.every((card) => card.key.startsWith(PRICE_SEARCH_CARD_KEY))
+    && (answer.toolsUsed ?? []).every((tool) => tool === "cheapest_pint_near" || tool === "search_venues");
+}
+
 /**
  * Resolve where a Pal answer is grounded. Explicit query area wins; else the
  * remembered area; else an honest London-wide scope that must never be shown as
@@ -184,6 +191,7 @@ export function resolvePalLocality(
   remembered: RememberedArea | null,
   toolsUsed: readonly string[] = routeAskDeterministically(query).map((call) => call.name),
   cardCount = 0,
+  placeSearched = false,
 ): PalLocality {
   const guarded = toolsUsed.length > 0 && toolsUsed.every((tool) => tool === "search_venues" || tool === "propose_plan");
   if (guarded && cardCount === 0 && otherCityInAsk(query, undefined, DEFAULT_CITY_ID)) {
@@ -198,7 +206,7 @@ export function resolvePalLocality(
     // The cheapest pint answer also ranks around a night area, "King's Cross" for one.
     const ranked = (tool: string) => tool === "search_venues" || tool === "propose_plan"
       || (tool === "cheapest_pint_near" && nightAreaForMapQuery(DEFAULT_CITY_ID, place.name) !== null);
-    return !isVenueHoursQuestion(query) && toolsUsed.length > 0 && toolsUsed.every(ranked)
+    return placeSearched || (!isVenueHoursQuestion(query) && toolsUsed.length > 0 && toolsUsed.every(ranked))
       ? { scope: "query", area: null, label: place.name, grounded: true }
       : { scope: "london-wide", area: null, label: "London", grounded: false, unplaced: place.name };
   }
@@ -211,6 +219,7 @@ export function resolvePalLocality(
   // is the London-wide answer the reader asked for, not a place we missed.
   const isLondon = (name: string) => LONDON_SCOPE.test(normalizeSearchText(name));
   const unplaced = named.find((name) => !isLondon(name));
+  if (unplaced && placeSearched) return { scope: "query", area: null, label: unplaced, grounded: true };
   const fromRemembered = named.length > 0 ? null : areaFromRemembered(remembered);
   if (fromRemembered) {
     return { scope: "remembered", area: fromRemembered, label: labelFor(fromRemembered), grounded: true };
