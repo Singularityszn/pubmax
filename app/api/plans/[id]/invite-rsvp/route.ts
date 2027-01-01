@@ -77,6 +77,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   if (resolved.planId !== planId) {
     return publicApiError("This invite link doesn't work.", "NOT_FOUND", 404);
   }
+  if (resolved.over) return publicApiError("This night is over, so replies are closed.", "PLAN_CLOSED", 409, { retryable: false });
 
   const memberToken = planMemberCapabilityBesideAccount(request, body.memberToken);
   const identityResult = await planMemberIdentityResult(planId, memberToken);
