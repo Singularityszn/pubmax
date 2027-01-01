@@ -18,6 +18,7 @@ import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
 import { columnPriceLabel, menuServingLabel } from "@/lib/menuServingLabel";
 import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory, menuCategoryLabel, menuDrinkName, type DrinkCategory } from "@/lib/drinks";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import type { ListedPint } from "@/lib/ukBaseListedPrice.mjs";
 import type { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { formatPrice } from "@/lib/venues";
 import type { PriceCurrency } from "@/lib/formatGbp";
@@ -71,6 +72,13 @@ function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency =
       isValidObservedOn(row.observedAt.slice(0, 10), Infinity) ? row.observedAt : undefined;
     return [{ name, serving, price, category, observedAt, venueId: row.venueId, terms: row.restaurantTerms, abv: row.abv, pintPrice: pint ? row.priceGbp : null }];
   });
+}
+
+/** The drink a listed pint price was read for on that day. A stated pint comes before an assumed one. */
+export function pintNameAt(prices: readonly UkPriceBundleRow[], [pence, observedOn]: ListedPint): string | null {
+  const read = prices.filter((row) => row.standing === "listed" && !row.menuOnly && row.drinkLabel && isBeerPintBundleRow(row)
+    && Math.round(row.priceGbp * 100) === pence && londonDayKey(Date.parse(row.observedAt)) === observedOn);
+  return (read.find((row) => /^(?:pint|568 ?ml)$/i.test(row.servingSize ?? "")) ?? read[0])?.drinkLabel ?? null;
 }
 
 // Match the whole name on individual menus. A brand search can match a
@@ -209,7 +217,10 @@ export function DrinkPricesSection({ prices, venueName, branchMenu, mapLink, has
   const menuNote = venueMenuNote(prices.rows[0]?.venueId);
   if (prices.status !== "unavailable" && rows.length === 0 && !guests && hasPriceRecord) return null;
   const name = venueName ?? mapLink?.venueName;
-  const example = rows.find((row) => row.observedAt && row.pintPrice !== null) ?? rows.find((row) => row.observedAt);
+  // The cheapest pint of the newest reading, which is how the price at the top of the page is chosen.
+  const day = (row: MenuLine) => londonDayKey(Date.parse(row.observedAt!));
+  const example = rows.filter((row) => row.observedAt && row.pintPrice !== null)
+    .sort((x, y) => day(y).localeCompare(day(x)) || x.pintPrice! - y.pintPrice!)[0] ?? rows.find((row) => row.observedAt);
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
       <h2 id="pub-drinks-title">{name && rows.length ? `Drinks menu at ${name}` : "Drink prices"}</h2>
