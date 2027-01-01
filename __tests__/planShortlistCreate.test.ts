@@ -362,12 +362,14 @@ it("requires a claimed account for shortlist votes and personal reads, and refus
   const other = await accountWithHandle("anotherguest");
   expect(await (await guestShortlist(request(other), context)).json()).toMatchObject({ shortlist: { myVote: null } });
 
-  // The link lasts seven days. After that the server refuses the read and the vote.
+  // Voting stops with the night. The link still reads until its seven days end.
   vi.setSystemTime(new Date("2026-07-06T12:00:01Z"));
   const expiredRead = await guestShortlist(request(account), context);
   expect(expiredRead.status).toBe(410);
   expect(await expiredRead.json()).toMatchObject({ code: "GONE" });
-  expect((await voteShortlist(request(account, "POST"), context)).status).toBe(410);
+  const lateVote = await voteShortlist(request(account, "POST"), context);
+  expect(lateVote.status).toBe(409);
+  expect(await lateVote.json()).toMatchObject({ code: "PLAN_CLOSED" });
 });
 
 it("lets guests change a time vote without joining, then the host fixes one time on the same two-stop invite", async () => {

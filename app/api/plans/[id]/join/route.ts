@@ -4,7 +4,7 @@ import { publicApiError } from "@/lib/apiError";
 import { cleanCrewName } from "@/lib/crew";
 import { inviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
 import { isLimited } from "@/lib/pintDrops";
-import { isPlanId } from "@/lib/plan";
+import { isPlanId, type PlanState } from "@/lib/plan";
 import { planCrewCommittedToken } from "@/lib/planCrewCommitted.server";
 import { isClassicPlanInviteToken } from "@/lib/planCrewInviteUrl";
 import {
@@ -25,7 +25,12 @@ assertServerEnv();
 // §4.10: the crew_committed receipt rides ONE seat per plan per night; the
 // rule and its history live in lib/planCrewCommitted.server.ts.
 const crewCommittedToken = planCrewCommittedToken;
-const nightOver = () => publicApiError("This night is over, so replies are closed.", "PLAN_CLOSED", 409, { retryable: false });
+
+/** A cancelled plan answers as its replies do: the link is dead, because no night happened. */
+function joinsClosed(state: PlanState): Response | null {
+  if (state.plan.status === "abandoned") return publicApiError("This invite link doesn't work.", "NOT_FOUND", 404);
+  return isNightOver(state) ? publicApiError("This night is over, so replies are closed.", "PLAN_CLOSED", 409, { retryable: false }) : null;
+}
 
 export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/join">): Promise<Response> {
   const { id } = await context.params;
@@ -70,6 +75,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   const { userId } = caller.account;
   const name = cleanCrewName(caller.account.displayName);
 
+  const closed = joinsClosed(lookup.plan);
   if (isClassicPlanInviteToken(inviteToken)) {
     const resolved = await resolvePlanIdByInviteToken(inviteToken);
     if (!resolved.ok) {
@@ -78,7 +84,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
     if (resolved.planId !== id) {
       return publicApiError("This invite link doesn't work.", "PLAN_INVITE_INVALID", 403);
     }
-    if (isNightOver(lookup.plan)) return nightOver();
+    if (closed) return closed;
     const result = await planStore().join(id, name, {
       collaborationAuthorized: true,
       idempotencyKey,
@@ -124,7 +130,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
     );
   }
 
-  if (isNightOver(lookup.plan)) return nightOver();
+  if (closed) return closed;
   const joined = await planCollaborationStore().redeemInviteAndJoin(
     id,
     inviteToken,
