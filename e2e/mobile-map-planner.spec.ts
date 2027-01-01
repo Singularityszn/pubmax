@@ -45,7 +45,7 @@ test("mobile planner maps and hides its route from the bottom sheet", async ({ p
 
   const layers = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]');
   await expect(layers).toBeVisible();
-  await layers.getByRole("button", { name: /Edit active \d+-stop plan/ }).click();
+  await layers.getByRole("button", { name: /Edit \d+-stop plan/ }).click();
   await expect(planner).toHaveClass(/open/);
 
   const reopenedHideLine = planner.getByRole("button", { name: "Hide line" });

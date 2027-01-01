@@ -101,7 +101,7 @@ const STORE_LISTING_KEYWORDS =
  * spends none of its 170 characters chasing a term.
  */
 const STORE_LISTING_PROMOTIONAL_TEXT =
-  "Paid for a pint? Log what you paid, and the next drinker sees it. Nearest pubs, " +
+  "Paid for a pint? Log the price, and the next drinker sees it. Nearest pubs, " +
   "what a pint costs, what is on tonight, and a crawl route home. London prices, UK pubs.";
 
 /**
@@ -145,7 +145,7 @@ const STORE_LISTING_DESCRIPTION = [
   "- Beer, wine, spirits, cocktails and no alcohol, each priced on its own.",
   "- Opening hours, so you do not arrive at a locked door.",
   "",
-  "Log what you paid",
+  "Log a price",
   "",
   "- Paid for a pint? Log the price. It is how the cheap ones get found.",
   "- The Pint Index publishes what London is charging, month by month.",
@@ -167,11 +167,11 @@ const STORE_LISTING_DESCRIPTION = [
   "",
   "Privacy",
   "",
-  "Your exact location is shared only with your crew while you choose to share, for one night. " +
+  "Your exact location is shared only with the people in your plan while you choose to share, for one night. " +
     "Ask for something nearby and the app sends a rounded point for that one request. " +
     "Analytics stay off until you turn them on. There " +
     "are no adverts, and nothing is sold on. A photo is public only where you post it: a " +
-    "pub wall and the feed are public by design, and a Moment stays on your phone until " +
+    "pub wall and the feed are public by design, and a photo stays on your phone until " +
     "you publish it.",
   "",
   "Where it works",

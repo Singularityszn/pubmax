@@ -87,7 +87,7 @@ describe("parsePlanDraft", () => {
       intent: null,
       rejectedIntent: expect.objectContaining({ acceptedVenueId: "ldn-1" }),
       rejectedVenueId: "ldn-1",
-      notice: "That pub is in London, a different city, so it wasn’t added. Your plan stays in Manchester.",
+      notice: "That pub is in London. Your plan is in Manchester, so we didn’t add it.",
     });
     expect(arrival.draft).toBe(draft);
   });
@@ -108,7 +108,7 @@ describe("parsePlanDraft", () => {
     expect(arrive("manual", true).active).toBe(false);
     expect(arrive("manual", false).active).toBe(true);
     const repeated = arrive("manual", true, "venue-b");
-    expect(repeated).toMatchObject({ active: false, intent: null, rejectedVenueId: "venue-b", notice: "That pub is already on your plan. Nothing changed." });
+    expect(repeated).toMatchObject({ active: false, intent: null, rejectedVenueId: "venue-b", notice: "That pub is already on your plan." });
     expect(repeated.draft?.stops).toEqual(draft.stops);
     expect(arrive("manual", false, "venue-b")).toMatchObject({ active: true, notice: repeated.notice });
     expect(arrive("manual", true, "venue-c")).toMatchObject({ active: true, notice: null });
@@ -188,7 +188,7 @@ it.each([
 
 describe("request drafts without stops", () => {
   const now = Date.parse("2026-11-03T12:00:00.000Z");
-  const draft = { title: "Tonight, sorted", creatorName: "", startTime: "", conciergeQuery: "Quiet in Soho for 4 today at 19:00", stops: [] };
+  const draft = { title: "Our night out", creatorName: "", startTime: "", conciergeQuery: "Quiet in Soho for 4 today at 19:00", stops: [] };
   const storage = () => {
     const values = new Map<string, string>();
     return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
@@ -225,7 +225,7 @@ describe("provisional Stop 1 requests", () => {
   const v1 = "pubmaxx:plan-draft:v1";
   const v2 = "pubmax:plan-draft:v2";
   const request = {
-    title: "Tonight, sorted", creatorName: "Captain", startTime: "", conciergeQuery: "",
+    title: "Our night out", creatorName: "Captain", startTime: "", conciergeQuery: "",
     stops: [{ key: 1, venueId: "pub-a", venueName: "Pub A" }],
     provisionalStop: true as const, routeReference: null,
   };

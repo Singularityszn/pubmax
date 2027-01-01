@@ -28,7 +28,7 @@ export function slimLondonRows(): readonly SlimVenue[] {
 export function slimListedPrice(venueId: string): SlimListedPrice {
   const row = slimLondonRows().find((candidate) => candidate.id === venueId);
   if (!row || row.cheapestPrice == null || !row.priceSource || !row.priceObservedAt) {
-    throw new Error(`${venueId} has no dated listed price in public/data/venues_slim.json`);
+    throw new Error(`${venueId} has no dated price in public/data/venues_slim.json`);
   }
   return {
     name: row.name,

@@ -127,7 +127,7 @@ function LineRecord({ venueId, line, orders }: { venueId: string; line: StockLin
   if (!data || failed) {
     return failed ? (
       <div className="businessRetry" role="status">
-        <p>We could not load the record.</p>
+        <p>We couldn&apos;t load the record.</p>
         <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
       </div>
     ) : <p role="status">Loading the record…</p>;

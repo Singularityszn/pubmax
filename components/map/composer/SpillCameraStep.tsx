@@ -25,8 +25,7 @@ export function SpillCameraStep({
   return (
     <div className="spillCameraStep" data-testid="spill-camera-step">
       <div className="spillCameraHeader">
-        <span className="spillStepEyebrow">Start with the shot</span>
-        <span className="spillCameraHint">9:16 Spill preview</span>
+        <span className="spillStepEyebrow">Add a photo</span>
       </div>
       {pintPhoto ? (
         <div className="spillCaptureRail hasShot">
@@ -37,7 +36,7 @@ export function SpillCameraStep({
               alt="Preview of your pint photo"
               decoding="async"
             />
-            <span className="spillShotStamp">Shot ready</span>
+            <span className="spillShotStamp">Photo ready</span>
           </div>
           <button
             type="button"
@@ -54,21 +53,20 @@ export function SpillCameraStep({
             <span className="spillCameraLens">
               <Camera size={30} />
             </span>
-            <span className="spillShotStamp">Rear camera first</span>
           </div>
           <div className="spillCameraActions">
           {/* Rear camera first — the pour is the hero. `capture="environment"`
               opens the rear camera on mobile; on desktop it's a file pick. */}
             <label className="spillCameraBtn primary">
               <Camera size={ICON_SIZE.inline} />
-              <span>Snap the pour</span>
+              <span>Take photo</span>
               <input
                 ref={pintInputRef}
                 type="file"
                 accept="image/*"
                 // eslint-disable-next-line no-restricted-syntax -- this is a camera button
                 capture="environment"
-                aria-label="Snap the pour: take a pint photo"
+                aria-label="Take photo of your pint"
                 onChange={(event) =>
                   pickPhoto("pint", event.target.files?.[0], event.target)
                 }
@@ -78,14 +76,14 @@ export function SpillCameraStep({
               slot so provenance/photo semantics are unchanged. */}
             <label className="spillCameraBtn">
               <SmilePlus size={16} />
-              <span>Flip: you at the bar</span>
+              <span>Take a selfie</span>
               <input
                 ref={venueInputRef}
                 type="file"
                 accept="image/*"
                 // eslint-disable-next-line no-restricted-syntax -- this is a front camera button
                 capture="user"
-                aria-label="Flip. You at the bar: take a selfie"
+                aria-label="Take a selfie"
                 onChange={(event) =>
                   pickPhoto("venue", event.target.files?.[0], event.target)
                 }

@@ -70,7 +70,7 @@ describe("pinsToSlimVenues", () => {
   });
 });
 
-describe("an old listed price in a slim payload", () => {
+describe("an old price in a slim payload", () => {
   const estimate = { priceGbp: 5.5, basis: "postcode_area:LL", sampleSize: 26, computedAt: "2026-11-23T07:45:21.844Z" };
   const listedRow = (id: string, cheapestPrice: number, priceObservedAt: string) => ({
     id, name: "The Queen Victoria", lat: 53.3273, lng: -3.8322, cheapestPrice, cheapestPint: "Guinness", measure: "pint",

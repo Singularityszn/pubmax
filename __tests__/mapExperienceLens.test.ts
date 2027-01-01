@@ -213,19 +213,19 @@ describe("experience lens venue membership and presentation", () => {
 
   it("states honest empty and degraded results", () => {
     expect(experienceLensSummary("no-alcohol", 0, 1, "ready")).toBe(
-      "No alcohol-free or soft drink prices logged here yet. Food venues still show menu prices we have.",
+      "No alcohol-free or soft drink prices here yet.",
     );
     expect(experienceLensSummary("no-alcohol", 0, 1, "degraded")).toBe(
-      "Could not load alcohol-free or soft drink prices right now. Food venues still show menu prices we have.",
+      "Couldn't load alcohol-free or soft drink prices.",
     );
     expect(experienceLensSummary("food", 0, 0, "ready")).toBe(
-      "Food venues shown. Open Menu for dish prices we have.",
+      "Open Menu to see food prices.",
     );
     expect(experienceLensSummary("food", 0, 1, "ready")).toBe(
-      "1 menu price we have shown.",
+      "1 menu price.",
     );
     expect(experienceLensSummary("food", 0, 37, "ready")).toBe(
-      "37 menu prices we have shown.",
+      "37 menu prices.",
     );
   });
 });
@@ -256,7 +256,7 @@ describe("one lens, one name", () => {
           status,
         );
         if (count === 0 && (status === "idle" || status === "loading")) {
-          expect(summary).toBe("Loading… Food venues are already shown.");
+          expect(summary).toBe("Loading…");
         } else {
           expect(summary).toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
         }

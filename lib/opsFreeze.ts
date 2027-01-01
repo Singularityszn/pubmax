@@ -48,7 +48,7 @@ function readSocialFreeze(
 
 // House voice (TASTE DOCTRINE): value first, never apologise first, no em dash.
 // State what still works before what is paused.
-const FROZEN_LINE = "Reading stays open. Posting is paused for a bit while we sort something out.";
+const FROZEN_LINE = "Posting is paused for now. You can still read everything.";
 
 /** Public error code carried by a frozen social mutation. */
 export const SOCIAL_FROZEN_CODE = "SOCIAL_FROZEN";

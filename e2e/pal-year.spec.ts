@@ -28,12 +28,13 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await page.route("**/api/pint-drops/stats?**", (route) => route.fulfill({
     json: { stats: { handle: ACCOUNTS.A.handle, pintsMapped: 6, total: 6, streak: { current: 0, best: 0 }, byBorough: [{ borough: "Camden", count: 4 }, { borough: "Islington", count: 2 }] } },
   }));
+  // The story skips a day still to come, so the visit and the log sit on the year's first day.
   await page.route("**/api/diary?tags=0", (route) => route.fulfill({ json: { status: "ready", entries: [
-    { id: "diary-1", venueId: "venue-xjf3n0", venueName: "The Fixture Arms", visitedOn: `${year}-01-02`, rating: null, review: "", usualDrink: "Stout", withNames: "", visibility: "private", createdAt: now },
+    { id: "diary-1", venueId: "venue-xjf3n0", venueName: "The Fixture Arms", visitedOn: `${year}-01-01`, rating: null, review: "", usualDrink: "Stout", withNames: "", visibility: "private", createdAt: now },
   ] } }));
   // One priced log. It names a pub nobody recorded a visit to, so it adds a drink and never a pub.
   await page.route("**/api/pint-drops?author=**", (route) => route.fulfill({ json: { drops: [
-    { id: "drop-1", handle: ACCOUNTS.A.handle, venueId: "venue-1yd70c7", venueName: "The Unvisited", createdAt: `${year}-01-02T20:00:00.000Z`, drink: "Guinness", priceGbp: 5.6, pintPhotoUrl: null, venuePhotoUrl: null },
+    { id: "drop-1", handle: ACCOUNTS.A.handle, venueId: "venue-1yd70c7", venueName: "The Unvisited", createdAt: `${year}-01-01T00:00:00.000Z`, drink: "Guinness", priceGbp: 5.6, pintPhotoUrl: null, venuePhotoUrl: null },
   ] } }));
   await page.addInitScript(({ year: thisYear, ownerId, appearance, personality, voice }) => {
     const now = `${thisYear}-01-01T12:00:00.000Z`;
@@ -81,11 +82,11 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await expect(card).toContainText("We walked 5 stops.");
   await expect(card).toContainText(/You kept coming back to .+\. 2 crawls in all\./);
   await expect(card).toContainText(/Our first night was 1 January, starting at .+\./);
-  await expect(card).toContainText("You have mapped 6 prices across 2 boroughs so far. Every one helps the next person.");
+  await expect(card).toContainText("You have logged 6 prices across 2 boroughs so far.");
   await expect(card).not.toContainText(/streak|rank|points/i);
 
   // The story, by keyboard: what was recorded, chapter by chapter, and focus returns to its door.
-  const relive = card.getByRole("button", { name: "Relive my year" });
+  const relive = card.getByRole("button", { name: "Play my year" });
   await expect(relive).toBeEnabled();
   await relive.click();
   const story = page.getByRole("dialog");
@@ -110,18 +111,18 @@ test("the Pal reads the year back from this device", async ({ page }) => {
     await open.click();
     await expect(open).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
-  const pick = card.getByRole("group", { name: "What goes on the card" });
+  const pick = card.getByRole("group", { name: "Choose what to share" });
   await expect(pick.getByRole("checkbox", { name: "3 nights out." })).toBeChecked();
-  await expect(pick.getByRole("checkbox", { name: /^Kept coming back to .+\. 2 crawls in all\.$/ })).not.toBeChecked();
+  await expect(pick.getByRole("checkbox", { name: /^Most visited: .+, on 2 crawls\.$/ })).not.toBeChecked();
   const first = pick.getByRole("checkbox", { name: /^First night out: 1 January, at .+\.$/ });
   await expect(first).not.toBeChecked();
   await first.check();
-  await pick.getByRole("checkbox", { name: /^6 prices mapped across 2 boroughs\./ }).uncheck();
+  await pick.getByRole("checkbox", { name: /^6 prices logged across 2 boroughs\./ }).uncheck();
 
-  await card.getByRole("button", { name: "Share the card" }).click();
-  await expect(card.getByRole("status")).toHaveText("Sent. Only the lines you ticked went with it.");
+  await card.getByRole("button", { name: "Share", exact: true }).click();
+  await expect(card.getByRole("status")).toHaveText("Sent.");
   const shared = await page.evaluate(() => (window as unknown as { __yearShared?: { title: string; text: string; url: string } }).__yearShared);
-  expect(shared?.text).toBe(`My ${year} ${december ? "in pints" : "so far"}: 4 pubs visited, 3 nights out, 5 stops walked. Read yours on PUBMAXX.`);
+  expect(shared?.text).toBe(`My ${year} ${december ? "in pints" : "so far"}: 4 pubs visited, 3 nights out, 5 stops walked. See yours on PUBMAXX.`);
   const link = new URL(shared!.url);
   expect(link.pathname).toBe(`/year-in-pints/${year}`);
   expect([...link.searchParams.keys()]).toEqual(["to", "v", "n", "m", "s", "fd", "fs"]);
@@ -139,7 +140,7 @@ test("the Pal reads the year back from this device", async ({ page }) => {
     "5 stops walked.",
     /^First night out: 1 January, at .+\.$/,
   ]);
-  await expect(page.getByRole("link", { name: "Read your own year" })).toHaveAttribute("href", "/pal#year-in-pints");
+  await expect(page.getByRole("link", { name: "See your year" })).toHaveAttribute("href", "/pal#year-in-pints");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   const cardUrl = await page.locator('meta[property="og:image"]').getAttribute("content");
   expect(cardUrl).toContain(`/api/year-card?y=${year}&${link.search.slice(1)}`);

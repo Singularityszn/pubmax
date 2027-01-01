@@ -129,11 +129,11 @@ function CrewGroup({ marker, now }: { marker: Marker; now: number }) {
   return (
     <>
       <button className="crewLive__group" data-stale={stale || undefined} type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
-        aria-label={`Show ${members.length} crew members: ${names}`}
+        aria-label={`Show ${members.length} people: ${names}`}
         style={{ transform: `translate(${Math.round(x)}px, ${Math.round(y)}px)` }}>
         <UsersRound size={ICON_SIZE.inline} aria-hidden="true" /> {members.length}
       </button>
-      {open && <CrewDialog label="Crew locations" onDismiss={() => setOpen(false)}>
+      {open && <CrewDialog label="Your group" onDismiss={() => setOpen(false)}>
         <ul>{members.map((member) => {
           const age = ageLabel(member, now);
           return <li key={member.memberId}><b>{member.name}</b><span>{age ? `Last seen ${age}` : "Sharing live"}</span></li>;

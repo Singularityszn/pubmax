@@ -17,7 +17,7 @@ import { planStateResult, rotateInviteToken } from "@/lib/planStore";
 export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/invite-rotate">): Promise<Response> {
   const limiterKey = `plan-invite-rotate:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const frozen = socialFreezeResponse();
@@ -25,15 +25,15 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
 
   const { id: planId } = await context.params;
   if (!isPlanId(planId)) {
-    return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   }
 
   const state = await planStateResult(planId);
   if (!state.ok) {
-    return publicApiError("Couldn't make a new link.", "PLAN_INVITE_ROTATE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't make a new link. Try again.", "PLAN_INVITE_ROTATE_UNAVAILABLE", 503, { retryable: true });
   }
   if (!state.plan) {
-    return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   }
 
   let body: Record<string, unknown>;
@@ -53,11 +53,11 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
   try {
     const result = await rotateInviteToken(planId);
     if (!result.ok || !result.inviteToken) {
-      return publicApiError("Couldn't make a new link.", "PLAN_INVITE_ROTATE_UNAVAILABLE", 503, { retryable: true });
+      return publicApiError("We couldn't make a new link. Try again.", "PLAN_INVITE_ROTATE_UNAVAILABLE", 503, { retryable: true });
     }
     return jsonNoStore({ ok: true, inviteToken: result.inviteToken }, { status: 200 });
   } catch (err) {
     console.error("[plan-invite-rotate] POST failed:", err instanceof Error ? err.stack || err.message : err);
-    return publicApiError("Couldn't make a new link.", "PLAN_INVITE_ROTATE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't make a new link. Try again.", "PLAN_INVITE_ROTATE_UNAVAILABLE", 503, { retryable: true });
   }
 }

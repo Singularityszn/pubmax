@@ -57,7 +57,7 @@ export type TimeMachineData = {
 };
 
 /** The line the map always carries, so a grey pin is never read as a closed pub. */
-export const ONLY_DATED_LINE = "Only pubs with a dated record light up";
+export const ONLY_DATED_LINE = "Pubs with a price from that year";
 
 /** The calendar year of a `YYYY-MM-DD` day, or null for anything else. */
 function yearOf(observedOn: string): number | null {
@@ -148,9 +148,9 @@ export function pubCountLabel(count: number): string {
   return `${count.toLocaleString("en-GB")} ${count === 1 ? "pub" : "pubs"}`;
 }
 
-/** The share text, word for word: "Pints in 2014: 9 pubs with a dated record". */
+/** The share text, word for word: "Pints in 2014: 9 pubs with a price". */
 export function timeMachineShareText(year: number, count: number): string {
-  return `Pints in ${year}: ${pubCountLabel(count)} with a dated record`;
+  return `Pints in ${year}: ${pubCountLabel(count)} with a price`;
 }
 
 /** The page path for one year, the link a share carries. */

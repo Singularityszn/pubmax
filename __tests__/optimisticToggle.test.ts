@@ -19,7 +19,7 @@ describe("cheersTapFeedback", () => {
     // POST answers 503 → outcome failed → feedback says revert + prompt.
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => Response.json({ error: "Reactions are unavailable." }, { status: 503 })),
+      vi.fn(async () => Response.json({ error: "Reactions aren't working right now. Try again." }, { status: 503 })),
     );
     const base: ToggleBase = { mine: false, count: 5 };
     const predicted = applyOptimisticFlip(base);
@@ -30,7 +30,7 @@ describe("cheersTapFeedback", () => {
 
     // The prompt is shown, in the app's claim-a-handle voice…
     expect(feedback.prompt).toBe(CHEERS_GATE_PROMPT);
-    expect(CHEERS_GATE_PROMPT).toMatch(/sign in or claim a handle/i);
+    expect(CHEERS_GATE_PROMPT).toMatch(/sign in or choose a handle/i);
     // …and the button must drop its optimistic override: with pending cleared
     // the view snaps back to the authoritative pre-flip base — the revert.
     expect(feedback.revertOptimistic).toBe(true);

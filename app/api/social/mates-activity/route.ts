@@ -31,7 +31,7 @@ export async function GET(request: Request): Promise<Response> {
   }
   const key = `mates-activity:${hashActor(access.actor.profileId)}`;
   if (await isLimited(key, key, READ_LIMIT, READ_WINDOW_MS, { read: true })) {
-    return publicApiError("Too many requests. Slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
       headers: NO_STORE,
     });
@@ -44,7 +44,7 @@ export async function GET(request: Request): Promise<Response> {
       route: "GET /api/social/mates-activity",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Your mates' pints are unavailable right now.", "MATES_ACTIVITY_UNAVAILABLE", 503, {
+    return publicApiError("We couldn't load your friends' pints. Try again.", "MATES_ACTIVITY_UNAVAILABLE", 503, {
       retryable: true,
       headers: NO_STORE,
     });

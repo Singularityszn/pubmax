@@ -153,7 +153,7 @@ describe("SaveToListControl nearby check-in mutations", () => {
     });
     expect(container.querySelector<HTMLButtonElement>("button.saveToListCreate")!.disabled).toBe(false);
 
-    await act(async () => { chip("Check in nearby").click(); });
+    await act(async () => { chip("Check in").click(); });
     expect(chip("Been here").disabled).toBe(true);
     expect(chip("Date Night").disabled).toBe(true);
     expect(container.querySelector<HTMLButtonElement>("button.saveToListCreate")!.disabled).toBe(true);
@@ -197,7 +197,7 @@ describe("SaveToListControl nearby check-in mutations", () => {
     await close();
     await show();
     expect(reads).toBe(2);
-    await act(async () => { chip("Check in nearby").click(); });
+    await act(async () => { chip("Check in").click(); });
     await act(async () => { deliver(fix); });
     expect(authedActionFetch).toHaveBeenCalledTimes(1);
 
@@ -205,7 +205,7 @@ describe("SaveToListControl nearby check-in mutations", () => {
     await show();
     expect(chip("Been here").disabled).toBe(true);
     expect(chip("Date Night").disabled).toBe(true);
-    expect(chip("Check in nearby").disabled).toBe(true);
+    expect(chip("Check in").disabled).toBe(true);
     await act(async () => {
       chip("Been here").click();
       chip("Date Night").click();
@@ -219,7 +219,7 @@ describe("SaveToListControl nearby check-in mutations", () => {
     expect(chip("Been here").getAttribute("aria-pressed")).toBe(String(status === 200));
     expect(chip("Been here").disabled).toBe(false);
     expect(chip("Date Night").disabled).toBe(false);
-    expect(chip("Check in nearby").disabled).toBe(false);
+    expect(chip("Check in").disabled).toBe(false);
     await act(async () => { chip("Been here").click(); });
     expect(saved).toBe(status !== 200);
     expect(chip("Been here").getAttribute("aria-pressed")).toBe(String(saved));
@@ -233,7 +233,7 @@ describe("SaveToListControl nearby check-in mutations", () => {
       input.includes("lists=1") ? { lists: [] } : { saved: saved && input.includes("handle=mia") ? [row("Been here")] : [] },
     ));
     await show();
-    await act(async () => { chip("Check in nearby").click(); });
+    await act(async () => { chip("Check in").click(); });
     await act(async () => { deliver(fix); });
     if (change === "account") Object.assign(session, { user: { id: "user-2" }, handle: "zed" });
     await show(change === "venue" ? "venue-2" : "venue-1");
@@ -261,7 +261,7 @@ describe("SaveToListControl nearby check-in mutations", () => {
       return submitted ? membership.promise : json({ saved: [] });
     });
     await show();
-    await act(async () => { chip("Check in nearby").click(); });
+    await act(async () => { chip("Check in").click(); });
     await act(async () => { deliver(fix); });
     if (change === "account") Object.assign(session, { user: { id: "user-2" }, handle: "zed" });
     await show(change === "venue" ? "venue-2" : "venue-1");
@@ -301,7 +301,7 @@ describe("SaveToListControl nearby check-in mutations", () => {
       return new Response(JSON.stringify({ error: "Save unavailable" }), { status: 503 });
     });
     await show();
-    await act(async () => { chip("Check in nearby").click(); });
+    await act(async () => { chip("Check in").click(); });
     await act(async () => { deliver(fix); });
     expect(chip("Been here").disabled).toBe(true);
     expect(chip("Date Night").disabled).toBe(true);
@@ -315,19 +315,19 @@ describe("SaveToListControl nearby check-in mutations", () => {
   it("releases pending membership after a location error or a closed picker", async () => {
     authedActionFetch.mockImplementation(async () => json({ checkedIn: true }));
     await show();
-    await act(async () => { chip("Check in nearby").click(); });
+    await act(async () => { chip("Check in").click(); });
     await act(async () => { refuse({ message: "Location refused" } as GeolocationPositionError); });
     expect(chip("Been here").disabled).toBe(false);
     expect(chip("Been here").getAttribute("aria-pressed")).toBe("false");
 
-    await act(async () => { chip("Check in nearby").click(); });
+    await act(async () => { chip("Check in").click(); });
     const oldFix = deliver;
     await close();
     await show();
     expect(chip("Been here").disabled).toBe(false);
     await act(async () => { oldFix(fix); });
     expect(authedActionFetch).not.toHaveBeenCalled();
-    await act(async () => { chip("Check in nearby").click(); });
+    await act(async () => { chip("Check in").click(); });
     await act(async () => { deliver(fix); });
     expect(chip("Been here").getAttribute("aria-pressed")).toBe("true");
   });
@@ -348,14 +348,14 @@ describe("SaveToListControl across an account change", () => {
     try {
       await act(async () => { render(); });
       expect(locate).not.toHaveBeenCalled();
-      await act(async () => { chip("Check in nearby").click(); });
+      await act(async () => { chip("Check in").click(); });
       expect(locate).toHaveBeenCalledTimes(1);
       const oldFix = deliver;
       Object.assign(session, { user: { id: "user-2" }, handle: "zed" });
       await act(async () => { render(); });
       await act(async () => { oldFix(fix); });
       expect(authedActionFetch).not.toHaveBeenCalled();
-      await act(async () => { chip("Check in nearby").click(); });
+      await act(async () => { chip("Check in").click(); });
       await act(async () => { deliver(fix); });
       const [, options] = authedActionFetch.mock.calls[0]!;
       expect(JSON.parse(options.body)).toMatchObject({ handle: "zed", venueId: "venue-1", action: "nearbyCheckIn" });
@@ -423,7 +423,7 @@ describe("SaveToListControl while the account's handle is unknown", () => {
         container.querySelector<HTMLButtonElement>("button.saveToListToggle")!.click();
       });
       expect(chip("Date Night").disabled).toBe(true);
-      expect(container.querySelector(".saveToListToast")?.textContent).toBe("Checking your account.");
+      expect(container.querySelector(".saveToListToast")?.textContent).toBe("Checking your account…");
 
       await act(async () => {
         chip("Date Night").click();

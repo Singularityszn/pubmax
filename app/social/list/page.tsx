@@ -9,7 +9,7 @@ import MyListClient from "./MyListClient";
 // The reader's own lists, so there is nothing here for a crawler.
 export const metadata: Metadata = {
   title: "My list",
-  description: "The pubs you ranked, the ones you want to try and your plans on PUBMAXX.",
+  description: "Pubs you ranked, pubs you want to try, and your crawls.",
   robots: { index: false, follow: false },
 };
 

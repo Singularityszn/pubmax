@@ -139,7 +139,7 @@ describe("login page", () => {
   it("offers recovery instead of sign-in actions when configured auth is unavailable", () => {
     authState.current.supabaseAuthState = "unavailable";
     const html = renderToStaticMarkup(createElement(LoginPage));
-    expect(html).toContain("Sign-in is temporarily unavailable");
+    expect(html).toContain("Sign-in isn&#x27;t working right now");
     expect(html).toContain('role="alert"');
     expect(html).toMatch(/<button[^>]*type="button"[^>]*>Try again<\/button>/);
     expect(html).toContain("Browse without signing in");
@@ -153,7 +153,7 @@ describe("login page", () => {
     authState.current.loading = true;
     const html = renderToStaticMarkup(createElement(LoginPageWithProps, { sessionHint: true }));
     expect(html).toContain("loginPageSkeleton");
-    expect(html).not.toContain("Sign-in is temporarily unavailable");
+    expect(html).not.toContain("Sign-in isn&#x27;t working right now");
     expect(html).not.toContain("email form");
   });
 
@@ -257,7 +257,7 @@ describe("login page", () => {
     authState.current.loading = false;
     const settled = renderToStaticMarkup(createElement(LoginPage));
     expect(settled).not.toContain("loginPageSkeleton");
-    expect(settled).toContain("Sign-in is not configured on this build");
+    expect(settled).toContain("Sign-in is not available here");
     expect(settled).not.toContain("email form");
   });
 
@@ -266,10 +266,10 @@ describe("login page", () => {
     const html = renderToStaticMarkup(createElement(LoginPageWithProps, {
       initialIntent, from: "/pubs/venue-11wwbzz?wantToVisit=01234567-89ab-4def-8abc-012345678901",
     }));
-    expect(html).not.toContain("Make an account");
-    expect(html).toContain("Welcome back");
+    expect(html).not.toContain("Create an account");
+    expect(html).toContain("Use a different account");
     expect(html).toContain("Continue as k***@example.test");
-    expect(html).not.toContain("Sign in or create your account");
+    expect(html).not.toContain("Sign in or create an account");
   });
 
   it("hands the add-link destination to every visible sign-in action", async () => {

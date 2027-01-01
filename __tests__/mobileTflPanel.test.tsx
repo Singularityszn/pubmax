@@ -51,8 +51,8 @@ it.each([
 ])("does not call the lines clear when %s, and checks again on Retry", async (_case, body) => {
   answer.mockImplementation(async () => Response.json(body));
   await open();
-  await shows("We couldn't check TfL updates.");
-  expect(container.textContent).not.toContain("Nothing disrupting");
+  await shows("Couldn't load TfL updates.");
+  expect(container.textContent).not.toContain("No problems tonight");
 
   answer.mockImplementation(async () => Response.json({ ...NOTHING, tubeLines: [{ line: "Victoria", status: "Severe Delays" }] }));
   await pressRetry();
@@ -63,7 +63,7 @@ it.each([
 it("keeps its words when TfL answered and nothing is disrupted", async () => {
   answer.mockImplementation(async () => Response.json(NOTHING));
   await open();
-  await shows("Nothing disrupting tonight.");
+  await shows("No problems tonight.");
 });
 
 it("keeps a disruption that arrived without the lines, says so, and reads the lines on Retry", async () => {
@@ -71,18 +71,18 @@ it("keeps a disruption that arrived without the lines, says so, and reads the li
   // The city banner reads the same address, so its copy is what the panel opens on.
   writeSurfaceSnapshot("/api/citymcp/status", { ...NOTHING, tubeLines: undefined, signals });
   await open();
-  await shows("We couldn't check every TfL line.");
+  await shows("Couldn't load every TfL line.");
   expect(container.textContent).toContain("Victoria line part closure");
 
   answer.mockImplementation(async () => Response.json({ ...NOTHING, tubeLines: undefined, signals }));
   await pressRetry();
-  await shows("We couldn't check every TfL line.");
+  await shows("Couldn't load every TfL line.");
   expect(answer).toHaveBeenCalled();
 
   clearSurfaceCache();
   answer.mockImplementation(async () => new Response(null, { status: 503 }));
   await pressRetry();
-  await shows("We couldn't check every TfL line.");
+  await shows("Couldn't load every TfL line.");
   expect(container.textContent).toContain("Victoria line part closure");
 
   answer.mockImplementation(async () => Response.json({ ...NOTHING, signals }));

@@ -131,7 +131,7 @@ export default function ShareBar({ url, title, text, compact = false, onShare }:
       flashCopied();
     } catch {
       setShareError(
-        offlineOrMessage("Could not copy link. Try again.")
+        offlineOrMessage("Couldn't copy the link. Try again.")
       );
     }
   }, [url, flashCopied, trackPlanInvite]);
@@ -145,7 +145,7 @@ export default function ShareBar({ url, title, text, compact = false, onShare }:
     } catch (caught) {
       if (caught instanceof DOMException && caught.name === "AbortError") return;
       setShareError(
-        offlineOrMessage("Could not share link. Try again.")
+        offlineOrMessage("Couldn't share the link. Try again.")
       );
     }
   }, [url, title, shareText, trackPlanInvite]);
@@ -167,7 +167,7 @@ export default function ShareBar({ url, title, text, compact = false, onShare }:
         // The browser can block an external handoff before it creates a window.
       }
       setShareError(
-        offlineOrMessage("Could not open sharing app. Try again.")
+        offlineOrMessage("Couldn't open that app. Try again.")
       );
       return false;
     },

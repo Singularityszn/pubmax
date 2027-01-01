@@ -172,7 +172,7 @@ export default function PasswordRecoveryPage({ reset = false }: { reset?: boolea
     if (reset && !passwordSaved.current) {
       const check = checkPassword(password);
       if (!check.ok || password !== confirm) {
-        dispatch({ type: "failed", message: check.ok ? "Passwords do not match." : check.message, field: check.ok ? "confirm" : "password" });
+        dispatch({ type: "failed", message: check.ok ? "Passwords don't match." : check.message, field: check.ok ? "confirm" : "password" });
         return;
       }
     }
@@ -187,7 +187,7 @@ export default function PasswordRecoveryPage({ reset = false }: { reset?: boolea
       if (passwordSaved.current) {
         clearRecovery();
         dispatch({ type: "sign-in" });
-      } else dispatch({ type: "failed", message: "Allow browser storage to reset your password, then try again." });
+      } else dispatch({ type: "failed", message: "Allow storage in your browser settings, then try again." });
       return;
     }
     const accountSignal = readProviderAccountSignal();
@@ -238,7 +238,7 @@ export default function PasswordRecoveryPage({ reset = false }: { reset?: boolea
     } catch {
       if (ownsOperation()) dispatch({ type: "failed", passwordSaved: passwordSaved.current, message: passwordSaved.current
         ? "Your password is saved. Try again to finish signing in."
-        : "Could not finish. Check your connection and try again." });
+        : "Couldn't finish. Check your connection and try again." });
     } finally {
       if (operation.current === owner) operation.current = null;
     }
@@ -293,13 +293,13 @@ export default function PasswordRecoveryPage({ reset = false }: { reset?: boolea
             <Button type="submit" disabled={busy || !configured}>
               {busy ? "Working…" : securing ? "Finish signing in" : reset ? "Save new password" : "Send reset link"}
             </Button>
-            {!configured ? <p role="status">Password recovery is unavailable on this build.</p> : null}
+            {!configured ? <p role="status">Password reset is not available here.</p> : null}
           </form>
         ) : <RecoveryNotice state={state} reset={reset} />}
         </div>
         <div className="passwordRecoveryFooter">
           {showBackLink ? <Link href="/login">{reset ? "Back to sign in" : "Sign in with an email link"}</Link> : null}
-          {!reset ? <p>An account without an email cannot receive a reset.</p> : null}
+          {!reset ? <p>You need an email on your account to reset your password.</p> : null}
         </div>
       </div>
     </main>

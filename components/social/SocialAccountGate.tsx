@@ -169,16 +169,16 @@ export default function SocialAccountGate({
   let primary;
   if (screen === "signed_out") {
     title = `Sign in to use ${name}`;
-    lede = "Choose a handle after you sign in to join in.";
+    lede = "You&rsquo;ll need a handle too.";
     primary = <Link prefetch={false} href={`/login?mode=signin&from=${destination}`}>Sign in</Link>;
   } else if (screen === "needs_handle") {
-    title = "Create your handle";
-    lede = `Choose the name people will see on ${name}.`;
-    primary = <Link<string> href={socialHandleClaimHref(returnTo)}>Create handle</Link>;
+    title = "Choose a handle";
+    lede = `This is the name people see on ${name}.`;
+    primary = <Link<string> href={socialHandleClaimHref(returnTo)}>Choose handle</Link>;
   } else if (screen === "suspended") {
     title = "This account is suspended.";
   } else if (screen === "unavailable") {
-    title = "We couldn't check your account.";
+    title = "Couldn't check your account.";
     const retry = identityUnavailable ? retryIdentity : () => window.location.reload();
     primary = <button type="button" onClick={retry}>Retry</button>;
   }

@@ -68,7 +68,7 @@ function ShareToChat({ postId, handle }: { postId: string; handle: string }) {
       setNotice("Post link sent.");
       setSelected("");
     } catch {
-      if (!controller.signal.aborted) setNotice("That link didn't send. Try again.");
+      if (!controller.signal.aborted) setNotice("Couldn't send that link. Try again.");
     } finally {
       currentSend.current = null;
       if (!controller.signal.aborted) setSending(false);
@@ -77,7 +77,7 @@ function ShareToChat({ postId, handle }: { postId: string; handle: string }) {
 
   if (loadError) return (
     <div role="alert">
-      Chats could not load.{" "}
+      Couldn&rsquo;t load chats.{" "}
       <button type="button" onClick={() => { setLoadError(false); setAttempt((value) => value + 1); }}>Retry</button>
     </div>
   );
@@ -126,7 +126,7 @@ export default function SocialPostShare({ id, postId, hidden }: { id: string; po
         if (isUserCancelledShare(error)) return;
       }
     }
-    setNotice("Sharing is unavailable. You can copy the link.");
+    setNotice("Couldn't open sharing. Copy the link instead.");
   }
 
   return (

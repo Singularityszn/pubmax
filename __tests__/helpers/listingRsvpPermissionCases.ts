@@ -11,12 +11,12 @@ type Dependencies = {
 
 export function listingRsvpPermissionCases({ actors: ACTORS, truth, visibleRows, request }: Dependencies): void {
   const { ALICE, BOB, CAROL, DAVE } = ACTORS;
-describe("listing RSVPs: the account, the mate and the count", () => {
+describe("listing RSVPs: the account, the friend and the count", () => {
   const occurrence = { listingId: "matrix-quiz", venueId: "node/123456", startsAt: new Date(Date.now() + 86_400_000).toISOString() };
   const occurrenceKey = JSON.stringify([occurrence.listingId, occurrence.venueId, occurrence.startsAt]);
   const url = `/api/listing-rsvps?occurrences=${encodeURIComponent(JSON.stringify([occurrence]))}`;
 
-  it("returns only own status, unblocked mates and the total through the real route", async () => {
+  it("returns only own status, unblocked friends and the total through the real route", async () => {
     const { GET } = await import("@/app/api/listing-rsvps/route");
     truth(`insert into public.listing_rsvps(user_id,occurrence_key,status) values
       ('${ALICE}','${occurrenceKey}','going'),('${BOB}','${occurrenceKey}','going'),('${CAROL}','${occurrenceKey}','maybe')`);

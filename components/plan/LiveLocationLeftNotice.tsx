@@ -21,10 +21,10 @@ export default function LiveLocationLeftNotice() {
       <div className="nativePushPrompt__card" role="alertdialog" aria-modal="false" aria-labelledby="live-location-left-title" aria-describedby="live-location-left-body">
         <p id="live-location-left-title" className="nativePushPrompt__title">Your location may still be on</p>
         <p id="live-location-left-body" className="nativePushPrompt__body">
-          We couldn&apos;t switch off your live location before you left that account. Your crew may still see your last spot {until}. Sign back in to that account and tap Stop sharing to clear it now.
+          You left that account before your location was off. Your group may still see your last spot {until}. Sign back in to that account and tap Stop sharing.
         </p>
         <div className="nativePushPrompt__actions">
-          <Button variant="secondary" onClick={() => dismissLeftLive(share.planId)}>Got it</Button>
+          <Button variant="secondary" onClick={() => dismissLeftLive(share.planId)}>OK</Button>
         </div>
       </div>
     </div>

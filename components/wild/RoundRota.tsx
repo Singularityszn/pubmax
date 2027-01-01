@@ -36,7 +36,7 @@ function RoundRotaSession({ ownerId, roundId, currentOwnerId }: RoundRotaProps) 
     value.current = next;
     setRota(next);
     setNotice(saveRoundRota(ownerId, roundId, next, safeSessionStorage())
-      ? "" : "Your browser cannot keep this order after a reload.");
+      ? "" : "This order won't be kept if you reload.");
   }
 
   function add(event: FormEvent<HTMLFormElement>) {
@@ -64,13 +64,13 @@ function RoundRotaSession({ ownerId, roundId, currentOwnerId }: RoundRotaProps) 
     setRota(value.current);
     setName("");
     setError(null);
-    setNotice(cleared ? "" : "The names are cleared here. Your browser could not clear the saved copy.");
+    setNotice(cleared ? "" : "Cleared here, but the saved copy is still in your browser.");
   }
 
   return (
     <section className="roundRota" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>Your turn order</h2>
-      <p className="roundRotaPrivacy">Private to this account on this device. The crew cannot see it.</p>
+      <h2 id={`${id}-title`}>Whose round</h2>
+      <p className="roundRotaPrivacy">Only you can see this, on this device.</p>
       {rota.names.length ? <>
         <p className="roundRotaCurrent" role="status" aria-live="polite" aria-atomic="true">
           Next turn: <strong>{rota.names[rota.current]}</strong>

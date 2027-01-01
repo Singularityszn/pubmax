@@ -18,7 +18,7 @@ const MapCanvas = dynamic(() => import("@/components/map/BeenCompareMapCanvas"),
   ssr: false,
   loading: () => (
     <div className="beenCompareMapCanvas">
-      <p className="beenCompareMapLoading">Loading the streets…</p>
+      <p className="beenCompareMapLoading">Loading the map…</p>
     </div>
   ),
 });

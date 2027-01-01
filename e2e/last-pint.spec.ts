@@ -141,9 +141,9 @@ function fixtureFor(decision: LastPintDecisionKind): Partial<LastTrainResult> {
 // Pub-voice copy per decision (mirrors LastTrainCard's DECISION_COPY) — asserted
 // against, not re-derived, so a copy regression in the card fails this test.
 const DECISION_COPY: Record<LastPintDecisionKind, string> = {
-  order_one_more: "Order one more",
-  half_pint_only: "Half pint only",
-  settle_up_now: "Settle up now",
+  order_one_more: "Leave by",
+  half_pint_only: "Leave by",
+  settle_up_now: "Leave by",
   train_risk: "Train risk tonight",
   live_data_unavailable: "Can't check TfL right now",
 };
@@ -185,7 +185,7 @@ test.describe("Last Pint card — decision states (mocked /api/last-train)", () 
 
       await openGettingHomeTab(page);
 
-      const card = page.getByLabel("Last Pint");
+      const card = page.getByLabel("Last train");
       await expect(card).toBeVisible();
 
       // The pub-voice decision line, verbatim.
@@ -204,11 +204,11 @@ test.describe("Last Pint card — decision states (mocked /api/last-train)", () 
 
       // "Send to crew" share renders in every decision state (the Guardian's
       // WhatsApp-ready hand-off).
-      await expect(card.getByRole("button", { name: "Send to crew" })).toBeVisible();
+      await expect(card.getByRole("button", { name: "Share" })).toBeVisible();
 
       // The 3 nearest pubs "by the platform" always render for a resolved
       // station, mocked or not.
-      await expect(card).toContainText("One more by the platform");
+      await expect(card).toContainText("Pubs near the station");
       const pubItems = card.locator("ul").last().locator("li");
       await expect(pubItems).toHaveCount(3);
 
@@ -225,7 +225,7 @@ test.describe("Last Pint card — decision states (mocked /api/last-train)", () 
       });
     });
     await openGettingHomeTab(page);
-    const card = page.getByLabel("Last Pint");
+    const card = page.getByLabel("Last train");
     await expect(card).toContainText(/minor delays/i);
   });
 });
@@ -244,7 +244,7 @@ test.describe("Last Pint card — unmocked graceful path", () => {
     await page.route("**/api/last-train**", (route) => route.abort("failed"));
     await openGettingHomeTab(page);
 
-    const card = page.getByLabel("Last Pint");
+    const card = page.getByLabel("Last train");
     await expect(card).toBeVisible();
     // toState()/the catch handler both resolve to the "empty" friendly note —
     // never a blank card.

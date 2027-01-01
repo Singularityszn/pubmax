@@ -54,15 +54,15 @@ export default function NoiseNote({ venueId, venueName }: { venueId: string; ven
     setFeedback("");
     const url = PRODUCTION_SITE_ORIGIN + noiseNotePath(venueId, noise, reported);
     const outcome = await shareNightObject({
-      title: venueName, text: `Can we hear each other at ${venueName}? My note shows for ${NOISE_NOTE_MINUTES} minutes.`, url, surface: "noise",
+      title: venueName, text: `Can we hear each other at ${venueName}?`, url, surface: "noise",
     });
     if (outcome !== "failed") return;
     try {
       await navigator.clipboard.writeText(url);
       recordShare("noise", "copy");
-      setFeedback("Copied the link.");
+      setFeedback("Link copied.");
     } catch {
-      setFeedback("Couldn’t share the note. Try again.");
+      setFeedback("Couldn’t share. Try again.");
     }
   }
 
@@ -71,13 +71,13 @@ export default function NoiseNote({ venueId, venueName }: { venueId: string; ven
       <strong>{venueName} · Can we hear each other?</strong>
       {note === "expired" ? <p>This note has expired or the link is invalid.</p> : <>
         <p>{NOISE_LABELS[note.noise]} at {clock.format(note.reported)} UK time.</p>
-        <p>One person’s unverified note. It disappears here at {clock.format(note.expires)}.</p>
+        <p>From one person. Hidden at {clock.format(note.expires)}.</p>
       </>}
     </div>}
     <details className="ledgerSecondaryActions">
       <summary>Can we hear each other?</summary>
-      <p>At the pub now? Pick an answer to share with friends. Anyone with the link can see your answer, the pub and the time.</p>
-      <p>The page hides the note after {NOISE_NOTE_MINUTES} minutes. The link still contains your answer.</p>
+      <p>At the pub? Share your answer. Anyone with the link can see it, with the pub and the time.</p>
+      <p>The page hides it after {NOISE_NOTE_MINUTES} minutes, but the link still contains your answer.</p>
       <div className="pubPage__noiseOptions">
         {NOISE_VALUES.map((noise) => <Button key={noise} type="button" variant="secondary"
           onClick={() => void share(noise, Date.now())}>{NOISE_LABELS[noise]}</Button>)}

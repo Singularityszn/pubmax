@@ -42,7 +42,7 @@ export type GroupPrefsOverlap = {
   mateCount: number;
   hardConstraints: GroupPrefsHardConstraints;
   softScore: number;
-  scoreLabel: "No picks yet" | "First pick saved" | "Strong overlap" | "Some overlap" | "Light overlap";
+  scoreLabel: "No picks yet" | "1 pick saved" | "Strong overlap" | "Some overlap" | "Light overlap";
   summaryLabels: string[];
   /** Must-have lines the planner may never silently relax. */
   mustHaveLabels: string[];
@@ -139,7 +139,7 @@ function labelForAtmosphere(chip: GroupPrefAtmosphereChip): string {
 
 function scoreLabel(mateCount: number, score: number): GroupPrefsOverlap["scoreLabel"] {
   if (mateCount === 0) return "No picks yet";
-  if (mateCount === 1) return "First pick saved";
+  if (mateCount === 1) return "1 pick saved";
   if (score >= 75) return "Strong overlap";
   if (score >= 50) return "Some overlap";
   return "Light overlap";
@@ -148,9 +148,9 @@ function scoreLabel(mateCount: number, score: number): GroupPrefsOverlap["scoreL
 function mustHaveLabelsFor(hard: GroupPrefsHardConstraints): string[] {
   return [
     hard.budgetLabel ? `Budget: ${hard.budgetLabel}` : null,
-    hard.zeroProofRequired ? "Alcohol-free options needed" : null,
-    hard.accessibilityRequired ? "Step-free access needed" : null,
-    hard.weatherShelterRequired ? "Covered shelter needed" : null,
+    hard.zeroProofRequired ? "Alcohol-free drinks" : null,
+    hard.accessibilityRequired ? "Step-free access" : null,
+    hard.weatherShelterRequired ? "Under cover" : null,
   ].filter((label): label is string => Boolean(label));
 }
 
@@ -169,7 +169,7 @@ export function overlapGroupPrefs(prefs: readonly MatePreference[], currency: Pr
       },
       softScore: 0,
       scoreLabel: "No picks yet",
-      summaryLabels: ["waiting on mate picks"],
+      summaryLabels: ["waiting for picks"],
       mustHaveLabels: [],
     };
   }
@@ -215,8 +215,8 @@ export function overlapGroupPrefs(prefs: readonly MatePreference[], currency: Pr
   const summaryLabels = [
     ...mustHaveLabels,
     sharedAtmosphereChips.length > 0
-      ? `Shared vibe: ${sharedAtmosphereChips.map(labelForAtmosphere).join(", ")}`
-      : rankedAtmosphere[0] ? `Top vibe: ${labelForAtmosphere(rankedAtmosphere[0][0])} (${rankedAtmosphere[0][1]}/${latest.length})` : null,
+      ? `Everyone picked: ${sharedAtmosphereChips.map(labelForAtmosphere).join(", ")}`
+      : rankedAtmosphere[0] ? `Most picked: ${labelForAtmosphere(rankedAtmosphere[0][0])} (${rankedAtmosphere[0][1]}/${latest.length})` : null,
   ].filter((label): label is string => Boolean(label));
 
   return {

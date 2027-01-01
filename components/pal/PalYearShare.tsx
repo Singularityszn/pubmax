@@ -102,7 +102,7 @@ export default function PalYearShare({
       {open ? (
         <div id={panelId} className="palYearSharePanel">
           <fieldset className="palYearSharePick">
-            <legend>What goes on the card</legend>
+            <legend>Choose what to share</legend>
             {offered.map((part) => {
               const line = yearShareLine(everything, part, names);
               if (!line) return null;
@@ -118,21 +118,21 @@ export default function PalYearShare({
               );
             })}
           </fieldset>
-          <p className="palYearNote">Only the lines you tick go in the link. Nothing else leaves this device.</p>
+          <p className="palYearNote">Only the lines you tick are shared.</p>
           <div className="palYearShareActions">
             <Button type="button" variant="secondary" disabled={!chosen} onClick={() => void share()}>
-              Share the card
+              Share
             </Button>
             {chosen ? (
               <Link<string> prefetch={false} href={yearSharePath(chosen) as Route} target="_blank" rel="noopener">
-                See the card
+                Preview
               </Link>
             ) : null}
           </div>
-          {!chosen ? <p className="palYearNote" role="status">Tick a line to share the card.</p> : null}
-          {sent === "sent" ? <p className="palYearNote" role="status">Sent. Only the lines you ticked went with it.</p> : null}
+          {!chosen ? <p className="palYearNote" role="status">Tick a line to share.</p> : null}
+          {sent === "sent" ? <p className="palYearNote" role="status">Sent.</p> : null}
           {sent === "whatsapp" ? <p className="palYearNote" role="status">Ready in WhatsApp. Send it from there.</p> : null}
-          {sent === "failed" ? <p className="palYearNote" role="status">That didn&apos;t send. Try again.</p> : null}
+          {sent === "failed" ? <p className="palYearNote" role="status">Couldn&apos;t send that. Try again.</p> : null}
         </div>
       ) : null}
     </div>

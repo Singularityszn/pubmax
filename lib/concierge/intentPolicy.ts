@@ -64,9 +64,9 @@ export function conciergeConstraintsInText(
 ): Omit<ConciergeIntent, "groupSize"> & { groupSize?: number } {
   const mood = CONCIERGE_MOODS.filter((candidate) => candidate === "sports"
     ? hasSportsIntent(text) : MOOD_TERMS[candidate].test(text));
-  const numericGroup = text.match(/\b(\d{1,2})\s+(?:of us|people|mates|pax)\b/i)?.[1]
+  const numericGroup = text.match(/\b(\d{1,2})\s+(?:of us|people|friends|mates|pax)\b/i)?.[1]
     ?? text.match(/\b(?:for|group of|we(?:'re| are))\s+(\d{1,2})\b(?![.,]\d|\s*(?:pounds?|quid|pints?|pubs?|stops?|drinks?)\b)/i)?.[1];
-  const wordGroup = text.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve)\s+(?:of us|people|mates|pax)\b/i)?.[1]
+  const wordGroup = text.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve)\s+(?:of us|people|friends|mates|pax)\b/i)?.[1]
     ?? text.match(/\b(?:for|group of|we(?:'re| are))\s+(one|two|three|four|five|six|seven|eight|nine|ten|twelve)\b/i)?.[1];
   const parsedGroup = numericGroup ? Number(numericGroup) : wordGroup ? (NUMBER_WORDS[wordGroup.toLowerCase()] ?? DEFAULT_GROUP_SIZE) : undefined;
   const groupSize = parsedGroup === undefined ? undefined : Math.min(20, Math.max(1, parsedGroup));
@@ -110,7 +110,7 @@ function extractAreaPhrase(text: string): string | undefined {
 const BUDGET_CAP = String.raw`\b(?:under|below|max(?:imum)?|up to)`;
 const BUDGET_FIGURE = String.raw`(\d+(?:\.\d{1,2})?)`;
 /** A unit after the figure that makes it a count, a time or a distance. */
-const NOT_MONEY_UNIT = String.raw`(?!\.?\d|\s*(?:min|mins|minutes?|hours?|hrs?|km|kms|miles?|stops?|pubs?|bars?|people|mates|pax|of us)\b)`;
+const NOT_MONEY_UNIT = String.raw`(?!\.?\d|\s*(?:min|mins|minutes?|hours?|hrs?|km|kms|miles?|stops?|pubs?|bars?|people|friends|mates|pax|of us)\b)`;
 /** A currency word after the figure: "7 quid", "6 pounds", "6 a pint". */
 const MONEY_AFTER = String.raw`\s*(?:quid|pounds?|gbp|(?:a|per)\s+pint)\b`;
 

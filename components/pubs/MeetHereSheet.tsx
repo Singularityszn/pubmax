@@ -60,7 +60,7 @@ function meetingStart(draft: RepeatNightDraft, input: string, now: number) {
 
 function MeetingTimeNote({ shut, valid, warning }: { shut: boolean; valid: boolean; warning: string | null }) {
   if (shut) return <p role="alert">The listed hours say it’s shut then. Pick another time.</p>;
-  if (!valid) return <p role="alert">Pick a future time within the dates shown.</p>;
+  if (!valid) return <p role="alert">Pick a later time.</p>;
   return warning ? <p>{warning} You may need a ticket.</p> : null;
 }
 
@@ -225,7 +225,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
     try {
       if (!draft.planId && iso !== draft.startTime) await change({ startTime: iso });
       const body = repeatNightPlanBody({ pub: draft.pub, startIso: iso, hostName: guest ? GUEST_HOST_NAME : hostName ?? "" });
-      if (!body) return setProblem("Couldn’t make this invite. Try planning a night instead.");
+      if (!body) return setProblem("Couldn’t make this invite. Plan a night instead.");
       setPreviousPlan(null);
       const result = await invite(body);
       if (result.ok) setLink(result.url);
@@ -337,7 +337,7 @@ export default function MeetHereSheet({ userId, hostName, pub, openingHours, pla
         <textarea rows={2} maxLength={200} value={line} disabled={busy} onChange={event => { setNote(event.target.value); setCopied(""); }} />
       </label>
       {draft.planId && !busy && <Link<string> className="nightAction" href={planHref} prefetch={false}>Plan another night</Link>}
-      {guest && !draft.planId && <p className="nightScreen__soft">No sign-up needed. Manage your plan in this browser.</p>}
+      {guest && !draft.planId && <p className="nightScreen__soft">No account needed. Your plan stays in this browser.</p>}
       {problem && <>
         <p role="alert">{problem}</p>
         {!draft.planId && <>

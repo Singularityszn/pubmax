@@ -56,7 +56,7 @@ export default function PubSentNights({ venueId, read }: { venueId: string; read
   if (read.failed && !read.data) {
     return (
       <div className="businessRetry" role="status">
-        <p>We could not load what you sent just now.</p>
+        <p>We couldn&apos;t load what you sent.</p>
         <Button shape="pill" type="button" variant="secondary" onClick={read.refresh}>Try again</Button>
       </div>
     );

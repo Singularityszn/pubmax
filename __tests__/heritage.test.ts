@@ -130,7 +130,7 @@ describe("POST /api/heritage", () => {
     });
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.answer).toContain("no fuller story on record");
+    expect(body.answer).toContain("don't have more history on this pub yet");
     expect(body.answer).not.toContain("Roman");
     expect(body.citations).toHaveLength(0);
   });

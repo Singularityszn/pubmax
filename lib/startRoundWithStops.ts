@@ -56,14 +56,14 @@ export async function startRoundWithStops(input: {
       fetchImpl,
     );
   } catch {
-    return { ok: false, error: "Could not start the Round. Try again." };
+    return { ok: false, error: "Couldn't start the round. Try again." };
   }
 
   let createData: RoundState | { error: string };
   try {
     createData = (await createRes.json()) as RoundState | { error: string };
   } catch {
-    return { ok: false, error: "Could not start the Round. Try again." };
+    return { ok: false, error: "Couldn't start the round. Try again." };
   }
 
   if (!createRes.ok) {
@@ -74,7 +74,7 @@ export async function startRoundWithStops(input: {
   }
 
   if (!isRoundState(createData)) {
-    return { ok: false, error: "Could not start the Round. Try again." };
+    return { ok: false, error: "Couldn't start the round. Try again." };
   }
   const code = createData.round.code;
   const seeds = input.seedStops?.filter((s) => s.id && s.name) ?? [];

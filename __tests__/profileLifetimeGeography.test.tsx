@@ -188,14 +188,14 @@ it("uses the verified author total once and hides it across viewer, revision and
   const render = async (handle = author) => {
     await act(async () => root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { handle }))));
   };
-  const count = () => host.querySelector('[aria-label="Social statistics"]')?.textContent;
+  const count = () => host.querySelector('.profileHeader a[href$="#posts"]')?.textContent;
   await render();
   await expect.poll(() => pending.length).toBe(1);
   expect(count()).toBeUndefined();
   await act(async () => pending[0]!(Response.json({ posts: [], nextCursor: null, totalCount: 27 })));
   expect(count()).toContain("27");
-  expect(count()).toContain("12");
-  expect(count()).toContain("8");
+  expect(host.querySelector('a[href$="/people/followers"]')?.textContent).toContain("12");
+  expect(host.querySelector('a[href$="/people/following"]')?.textContent).toContain("8");
   expect(pending).toHaveLength(1);
 
   session.user = { id: "count-reader" };
@@ -265,11 +265,11 @@ it.each(["owner", "mutual"])("renders both permitted lifetime areas for the sign
   });
   await render();
   const areaStat = [...host.querySelectorAll(".passportStat")].find(
-    (node) => node.querySelector(".passportStatLabel")?.textContent === "Boroughs + City",
+    (node) => node.querySelector(".passportStatLabel")?.textContent === "Boroughs and City",
   );
   expect(areaStat?.querySelector(".passportStatValue")?.textContent).toBe("2");
   expect(host.querySelector(".passportBoroughs")?.textContent)
-    .toBe("Boroughs + City crossed: City of London · Hackney");
+    .toBe("Boroughs and City: City of London · Hackney");
 
   // Restoring and changing the viewer must refresh the same mounted profile.
   const signedInUser = session.user;
@@ -277,7 +277,7 @@ it.each(["owner", "mutual"])("renders both permitted lifetime areas for the sign
   Object.assign(session, { user: null, handle: "", revision: 1 });
   await render();
   expect(host.querySelector(".passportBoroughs")?.textContent)
-    .toBe("Boroughs + City crossed: City of London");
+    .toBe("Boroughs and City: City of London");
   expect(readSurfaceSnapshot<{ passportAreas: string[] }>(`/api/pint-drops?author=${author}`)?.passportAreas)
     .toEqual(["City of London"]);
 
@@ -287,7 +287,7 @@ it.each(["owner", "mutual"])("renders both permitted lifetime areas for the sign
   session.resolved = true;
   await render();
   expect(host.querySelector(".passportBoroughs")?.textContent)
-    .toBe("Boroughs + City crossed: City of London · Hackney");
+    .toBe("Boroughs and City: City of London · Hackney");
   expect(readSurfaceSnapshot<{ passportAreas: string[] }>(`/api/pint-drops?author=${author}`)?.passportAreas)
     .toEqual(["City of London"]);
 
@@ -297,5 +297,5 @@ it.each(["owner", "mutual"])("renders both permitted lifetime areas for the sign
   });
   await render();
   expect(host.querySelector(".passportBoroughs")?.textContent)
-    .toBe("Boroughs + City crossed: City of London");
+    .toBe("Boroughs and City: City of London");
 });

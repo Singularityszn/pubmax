@@ -276,7 +276,7 @@ describe("propose, then the person confirms: no case leaves two memories about o
     expect(await confirmCard(first)).toEqual({ ok: true });
     const stale = await confirmCard(second);
 
-    expect(stale).toEqual({ ok: false, error: expect.stringContaining("changed since this card was made") });
+    expect(stale).toEqual({ ok: false, error: expect.stringContaining("That memory has changed") });
     expect((await confirmed()).map((memory) => memory.value)).toEqual(["Has gone off lager"]);
   });
 
@@ -297,7 +297,7 @@ describe("propose, then the person confirms: no case leaves two memories about o
     );
     expect(edited.status).toBe(200);
 
-    expect(await confirmCard(card)).toEqual({ ok: false, error: expect.stringContaining("changed since this card was made") });
+    expect(await confirmCard(card)).toEqual({ ok: false, error: expect.stringContaining("That memory has changed") });
     expect((await confirmed()).map((memory) => memory.value)).toEqual(["Needs step-free access and a lift"]);
   });
 

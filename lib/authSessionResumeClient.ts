@@ -312,7 +312,7 @@ export async function requestResumeLink(
     const message =
       typeof body.error === "string"
         ? body.error
-        : "We could not send a sign-in link right now. Try again shortly.";
+        : "Couldn't send a sign-in link. Try again.";
     return {
       status: response.status === 429 ? "rate_limited" : "error",
       message,
@@ -320,7 +320,7 @@ export async function requestResumeLink(
   } catch {
     return {
       status: "error",
-      message: "We could not send a sign-in link right now. Try again shortly.",
+      message: "Couldn't send a sign-in link. Try again.",
     };
   }
 }

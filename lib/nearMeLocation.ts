@@ -104,19 +104,19 @@ export function nearMeLocationFailure(
 export function nearMeLocationMessage(failure: NearMeLocationFailure): string {
   switch (failure) {
     case "denied":
-      return "Location access was denied. Pick an area or allow location in your browser settings.";
+      return "Location is blocked. Pick an area, or allow it in your browser settings.";
     case "timeout":
-      return "We could not get your location in time. Try again or pick an area.";
+      return "Couldn't get your location. Try again or pick an area.";
     case "unsupported":
-      return "This browser cannot share your location. Pick an area instead.";
+      return "This browser can't share your location. Pick an area.";
     default:
-      return "We could not find your location. Check your signal or pick an area.";
+      return "Couldn't find your location. Check your signal or pick an area.";
   }
 }
 
 /** The same failures on a page that keeps the answer it already has. */
 export function nearMeUpdateMessage(failure: NearMeLocationFailure): string {
   return failure === "denied"
-    ? "Location's off. Still showing your last position."
-    : "We couldn't get your new position. Still showing your last one.";
+    ? "Location is off. Showing your last position."
+    : "Couldn't update your location. Showing the last one.";
 }

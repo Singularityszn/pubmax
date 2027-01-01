@@ -56,7 +56,7 @@ describe("getBoroughSummaries", () => {
     expect(boroughs[1]).toMatchObject({ name: "Camden", pubCount: 2, cheapestGbp: 4.9 });
   });
 
-  it("follows the loader when a read without the listed pints recovers", async () => {
+  it("follows the loader when a read without the pints recovers", async () => {
     const older = [venue({ id: "a", name: "A", primaryBorough: "Camden", cheapestPrice: 5 })];
     const listed = [venue({ id: "a", name: "A", primaryBorough: "Camden", cheapestPrice: 4 })];
     loadPintPriceLandingVenues.mockResolvedValueOnce(older).mockResolvedValue(listed);

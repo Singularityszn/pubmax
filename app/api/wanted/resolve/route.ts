@@ -18,7 +18,7 @@ const RATE_WINDOW_MS = 60_000;
 export async function POST(request: Request): Promise<Response> {
   const limiterKey = `wanted-resolve:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, RATE_LIMIT, RATE_WINDOW_MS)) {
-    return publicApiError("Too many searches, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try {
@@ -41,7 +41,7 @@ export async function POST(request: Request): Promise<Response> {
       route: "POST /api/wanted/resolve",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Search is unavailable right now.", "SEARCH_UNAVAILABLE", 503, {
+    return publicApiError("Search isn't working right now. Try again.", "SEARCH_UNAVAILABLE", 503, {
       retryable: true,
     });
   }

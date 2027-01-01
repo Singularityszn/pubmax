@@ -79,7 +79,7 @@ export default function PointsCard({ read }: { read: OwnerPointsRead }) {
           </p>
         </>
       ) : (
-        <p className="pointsNext">The top level. Nothing left to climb.</p>
+        <p className="pointsNext">Top level.</p>
       )}
       <Link prefetch={false} href="/social/leaderboard" className="pointsBoardLink">
         {MATES_BOARD_COPY.door}

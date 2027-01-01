@@ -32,11 +32,7 @@ export default function VenueReadUnavailable({
   return (
     <>
       <p className={classNames.eyebrow}>{eyebrow}</p>
-      <h1 className={classNames.title}>We could not load this pub</h1>
-      <p className={classNames.body}>
-        Our end did not answer just now, so nothing on this page describes this
-        pub. We could not check whether it is still here.
-      </p>
+      <h1 className={classNames.title}>Couldn&apos;t load this pub</h1>
       <a className={classNames.action} href={href}>
         Try again
       </a>

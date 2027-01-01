@@ -76,7 +76,7 @@ describe("the account gate's first paint", () => {
   });
 
   it("paints the server's handle gate before the browser answers", () => {
-    expect(firstPaint("needs_handle")).toContain("Create your handle");
+    expect(firstPaint("needs_handle")).toContain("Choose a handle");
   });
 
   it("waits for the browser when the server gave no answer", () => {
@@ -102,7 +102,7 @@ describe("the account gate's first paint", () => {
   it("asks an account without a handle to create one, even on a page the server sent", () => {
     viewer.signedIn = true;
     viewer.identityResolved = true;
-    expect(firstPaint("ready")).toContain("Create your handle");
+    expect(firstPaint("ready")).toContain("Choose a handle");
   });
 
   it("keeps a suspended account out, though the browser holds its handle", () => {
@@ -120,7 +120,7 @@ describe("the account gate's first paint", () => {
       Object.assign(viewer, { signedIn: true, identityUnavailable: true });
       const html = firstPaint(server);
 
-      expect(html).toContain("We couldn&#x27;t check your account.");
+      expect(html).toContain("Couldn&#x27;t check your account.");
       expect(html).not.toContain("Tonight listings");
       expect(html).toContain("Retry");
     },
@@ -137,7 +137,7 @@ it("shows an error without reloading when session persistence fails", async () =
   await act(async () => {
     root.render(createElement(SocialAccountGate, { returnTo: "/social", server: "signed_out" }));
   });
-  expect(host.textContent).toContain("We couldn't check your account.");
+  expect(host.textContent).toContain("Couldn't check your account.");
   expect(sessionStorage.getItem("pubmax:account-gate-reloaded-at")).toBeNull();
   await act(async () => root.unmount());
   host.remove();
@@ -217,7 +217,7 @@ it("bounds recovery when session storage cannot be used", async () => {
     await act(async () => {
       second.render(createElement(SocialAccountGate, { returnTo: "/today", server: "signed_out" }));
     });
-    expect(host.textContent).toContain("We couldn't check your account.");
+    expect(host.textContent).toContain("Couldn't check your account.");
     await act(async () => second.unmount());
   } finally {
     getItem.mockRestore();
@@ -241,7 +241,7 @@ it("loads the page again once when the server could not read a confirmed account
   await act(async () => first.unmount());
   const second = createRoot(host);
   await act(async () => second.render(gate()));
-  expect(host.textContent).toContain("We couldn't check your account.");
+  expect(host.textContent).toContain("Couldn't check your account.");
   await act(async () => second.unmount());
   host.remove();
 });

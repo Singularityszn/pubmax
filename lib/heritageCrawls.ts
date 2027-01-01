@@ -52,7 +52,7 @@ function bySlug(a: RoutablePub, b: RoutablePub): number {
   return a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0;
 }
 
-const PROVENANCE = "cited from Wikipedia.";
+const PROVENANCE = "from Wikipedia.";
 
 function makeCrawl(
   id: string,
@@ -92,7 +92,7 @@ export function buildHeritageCrawls(pubs: HistoricPub[]): CuratedCrawl[] {
   const oldestCrawl = makeCrawl(
     "heritage-oldest-pubs",
     "London's oldest pubs",
-    `The city's oldest surviving pubs, earliest first. Every date is ${PROVENANCE}`,
+    `London's oldest surviving pubs, oldest first. Dates are ${PROVENANCE}`,
     oldest,
   );
   if (oldestCrawl) crawls.push(oldestCrawl);
@@ -105,7 +105,7 @@ export function buildHeritageCrawls(pubs: HistoricPub[]): CuratedCrawl[] {
   const riversideCrawl = makeCrawl(
     "heritage-riverside-taverns",
     "Historic riverside taverns",
-    `Thames-side taverns walked west to east along the river, wharf to wharf. Every stop is ${PROVENANCE}`,
+    `Thames-side pubs, walked west to east. Details are ${PROVENANCE}`,
     riverside,
   );
   if (riversideCrawl) crawls.push(riversideCrawl);

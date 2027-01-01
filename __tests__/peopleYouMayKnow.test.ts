@@ -46,7 +46,7 @@ function deps(overrides: Partial<MayKnowDeps> & { privateHandles?: string[] } = 
 }
 
 describe("rankMayKnow", () => {
-  it("ranks mates of mates by shared mates and skips the viewer, mates and follows", () => {
+  it("ranks friends of friends by shared friends and skips the viewer, friends and follows", () => {
     expect(
       rankMayKnow({
         viewer: "me",
@@ -83,7 +83,7 @@ describe("readPeopleYouMayKnow", () => {
     expect(result).toEqual({ ok: true, people: [] });
   });
 
-  it("does not suggest through a withdrawn mate", async () => {
+  it("does not suggest through a withdrawn friend", async () => {
     const result = await readPeopleYouMayKnow(
       request(),
       deps({ withdrawn: async (handles) => new Set(handles.filter((handle) => handle === "ben")) }),

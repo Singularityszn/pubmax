@@ -159,19 +159,19 @@ describe("Pal hops on the map", () => {
     await render(createElement(PalHop, { cityId: "london" }));
     await tapLauncher();
     const text = bubble()?.textContent ?? "";
-    expect(text).toContain("No listed pint price on screen here.");
+    expect(text).toContain("No pint prices on screen.");
     const offer = [...bubble()!.querySelectorAll("button")].find((button) => button.textContent?.startsWith("Show me "));
     // R6 leaves every catalogue area's price-coverage check unpassed.
     expect(offer).toBeUndefined();
     expect(bubble()!.querySelector(".price-plaque")).toBeNull();
-    expect(bubble()!.querySelector('[aria-label="Send the Pal home"]')).not.toBeNull();
+    expect(bubble()!.querySelector('[aria-label="Hide Pub Pal"]')).not.toBeNull();
     expect(window.location.href).toBe(href);
   });
 
   it("hunts pints only, and says so while the map shows another drink", async () => {
     await render(createElement(PalHop, { cityId: "london", drinkLaneSelected: true }));
     await tapLauncher();
-    expect(bubble()?.textContent).toContain("I only hunt pints.");
+    expect(bubble()?.textContent).toContain("I only find pints.");
     expect(bubble()?.querySelector(".price-plaque")).toBeNull();
   });
 });

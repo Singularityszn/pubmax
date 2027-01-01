@@ -39,7 +39,7 @@ export function validateDrinkWallSubmission(input: unknown): DrinkWallValidation
   const raw = input as Record<string, unknown>;
   const wallCategory = raw.wallCategory;
   if (!isDrinkWallCategory(wallCategory)) {
-    return { ok: false, error: "Choose a wall category." };
+    return { ok: false, error: "Choose a category." };
   }
 
   const venueRaw = raw.venueId;
@@ -59,7 +59,7 @@ export function validateDrinkWallSubmission(input: unknown): DrinkWallValidation
   const drinkCategory =
     wallCategory === "pint" ? parseVenuePhotoDrinkCategory(raw.drinkCategory) : null;
   if (wallCategory === "pint" && drinkCategory === undefined) {
-    return { ok: false, error: "Choose a listed drink." };
+    return { ok: false, error: "Choose a drink." };
   }
 
   return {
@@ -79,8 +79,8 @@ const DRINK_WALL_DOG_NEEDS_PUB_LINE = "Link the pub you met this dog at.";
 
 export function drinkWallEmptyLine(degraded: boolean): string {
   return degraded
-    ? "We could not read the wall just now. Try again in a moment."
-    : "No photos on the wall yet. Share a pint, a pub or a London view.";
+    ? "Couldn’t load photos. Try again."
+    : "No photos yet.";
 }
 
 export function drinkWallAltText(photo: {
@@ -111,8 +111,8 @@ export function drinkWallPlaceLine(photo: { venueName: string | null; placeLabel
 /** The author's delete removes the one row every wall reads, so the confirm names each wall it leaves. */
 export function drinkWallRemoveConfirmLine(photo: { venueId: string | null }): string {
   return photo.venueId
-    ? "Delete this photo for good? It comes off the photo wall and the pub's page."
-    : "Delete this photo for good? It comes off the photo wall.";
+    ? "Delete this photo for good? It comes off Photos and the pub's page."
+    : "Delete this photo for good? It comes off Photos.";
 }
 
 export const DRINK_WALL_SIGN_IN_LINE =
@@ -124,18 +124,18 @@ export function drinkWallSignInHref(from?: string | null): Route {
 }
 
 export function drinkWallCapLine(): string {
-  return `You have all ${DRINK_WALL_CITY_CAP_PER_ACCOUNT} of your city wall photos. Remove one to add another.`;
+  return `You can have ${DRINK_WALL_CITY_CAP_PER_ACCOUNT} city photos. Remove one to add another.`;
 }
 
 export function drinkWallCaptionHint(category: DrinkWallCategory): string {
   if (category === "london") {
-    return "Describe what we're looking at (skyline, street, landmark) for anyone who can't see the photo.";
+    return "Describe the view for anyone who can't see the photo.";
   }
   if (category === "pub") {
-    return "Say whether this is inside or outside, or what caught your eye.";
+    return "Say what the photo shows, inside or outside.";
   }
   if (category === "dog") {
     return "Optional: the dog's name, if the owner is happy to share it.";
   }
-  return "Optional: name the drink or the moment.";
+  return "Optional: name the drink.";
 }

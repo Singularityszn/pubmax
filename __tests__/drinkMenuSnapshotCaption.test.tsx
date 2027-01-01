@@ -121,7 +121,7 @@ it("shows the restricted branch serving but only offers comparisons for the ordi
 });
 
 it.each([
-  [undefined, "Pint (assumed)"],
+  [undefined, "Pint"],
   ["Pint", "Pint"],
   ["330ml", "330ml"],
 ] as const)("distinguishes a Pint Prices table from its stated serving of %s in both menus", (servingSize, text) => {

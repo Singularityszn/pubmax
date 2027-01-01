@@ -193,7 +193,7 @@ const MessageAttachmentPicker = forwardRef<
         multiple
         accept={PROFILE_IMAGE_PICKER_ACCEPT}
         className="composerFileInput"
-        aria-label="Choose a photo from your library"
+        aria-label="Choose a photo"
         onChange={onFileChange}
       />
       <input

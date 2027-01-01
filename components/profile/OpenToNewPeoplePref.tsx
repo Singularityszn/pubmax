@@ -22,7 +22,7 @@ export default function OpenToNewPeoplePref() {
         if (!response.ok || typeof body.openToNewPeople !== "boolean") throw new Error();
         setEnabled(body.openToNewPeople);
       }).catch(() => {
-        if (!controller.signal.aborted && !accountSignal.aborted) setNotice("Your preference could not be checked. Try again.");
+        if (!controller.signal.aborted && !accountSignal.aborted) setNotice("Couldn't load this setting. Try again.");
       });
     return () => controller.abort();
   }, [accountSignal, readAttempt]);
@@ -42,13 +42,13 @@ export default function OpenToNewPeoplePref() {
       window.dispatchEvent(new Event(OPEN_TO_NEW_PEOPLE_CHANGED));
       setNotice(value ? "Open to new people is on." : "Open to new people is off.");
     } catch {
-      if (!accountSignal.aborted) setNotice("Your preference could not be saved. Try again.");
+      if (!accountSignal.aborted) setNotice("Couldn't save that. Try again.");
     } finally { if (!accountSignal.aborted) setBusy(false); }
   }
   return <div id="open-to-new-people" className="openToNewPeoplePref">
     <h3>Open to new people</h3>
-    <p>See which crawl hosts welcome new faces. You ask to join and the host decides. Off by default, and your choice stays private.</p>
-    <p>Turning this off also hides the New faces welcome label on your own crawls.</p>
+    <p>See crawls that welcome new people. You ask to join and the host decides. Off by default. Nobody sees your choice.</p>
+    <p>Turning this off also hides the New people welcome label on your crawls.</p>
     <button type="button" className="openToNewPeoplePref__switch" role="switch" aria-label="Open to new people" aria-checked={enabled === true} disabled={busy || enabled === null} onClick={() => void save(enabled !== true)}>
       <span>{busy ? "Saving…" : "Open to new people"}</span>
       <span className="openToNewPeoplePref__state" data-on={enabled === true ? "" : undefined}>{enabled === null ? "Loading" : enabled ? "On" : "Off"}</span>

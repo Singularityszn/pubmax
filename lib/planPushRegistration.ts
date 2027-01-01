@@ -47,14 +47,14 @@ export function beginPlanPushDeparture(): () => void {
 
 function storage(): Storage {
   const result = safeLocalStorage();
-  if (!result) throw new Error("Plan alerts need device storage.");
+  if (!result) throw new Error("Couldn't turn on plan alerts. Allow this site to store data on your device.");
   return result;
 }
 function readGenerations(): Map<string, number> {
   const raw = storage().getItem(GENERATIONS_KEY);
   if (!raw) return new Map();
   const value: unknown = JSON.parse(raw);
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Plan alerts need device storage.");
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Couldn't turn on plan alerts. Allow this site to store data on your device.");
   const entries = Object.entries(value).filter(([, generation]) => Number.isSafeInteger(generation) && (generation as number) >= 0) as Array<[string, number]>;
   return new Map(entries);
 }
@@ -79,7 +79,7 @@ function dispatchSession(event: PlanPushSessionEvent): boolean {
 function rememberSessionGeneration(userId: string, sessionId: string, token: string, generation: number): boolean {
   if (!dispatchSession({ type: "generation-confirmed", userId, sessionId, token, generation }) || session.phase !== "ready") return false;
   const tabStorage = safeSessionStorage();
-  if (!tabStorage) throw new Error("Plan alerts need device storage.");
+  if (!tabStorage) throw new Error("Couldn't turn on plan alerts. Allow this site to store data on your device.");
   tabStorage.setItem(`${SESSION_KEY_PREFIX}${planPushSessionKey(userId, sessionId)}`, JSON.stringify([...session.generations]));
   return true;
 }
@@ -118,7 +118,7 @@ function readBinding(): Binding | null {
     return null;
   }
   const binding = parsePlanPushBinding(JSON.parse(raw));
-  if (!binding) throw new Error("Plan alerts need device storage.");
+  if (!binding) throw new Error("Couldn't turn on plan alerts. Allow this site to store data on your device.");
   currentBinding = binding;
   return currentBinding;
 }
@@ -147,9 +147,9 @@ export function forgetDeletedAccountPlanPush(userId: string): void {
 }
 function nextSequence(): number {
   const saved = Number(storage().getItem(SEQUENCE_KEY) ?? 0);
-  if (!Number.isSafeInteger(saved) || saved < 0) throw new Error("Plan alerts need device storage.");
+  if (!Number.isSafeInteger(saved) || saved < 0) throw new Error("Couldn't turn on plan alerts. Allow this site to store data on your device.");
   lastSequence = Math.max(Date.now(), lastSequence + 1, saved + 1);
-  if (!Number.isSafeInteger(lastSequence)) throw new Error("Plan alerts need device storage.");
+  if (!Number.isSafeInteger(lastSequence)) throw new Error("Couldn't turn on plan alerts. Allow this site to store data on your device.");
   storage().setItem(SEQUENCE_KEY, String(lastSequence));
   return lastSequence;
 }
@@ -164,11 +164,11 @@ async function detachForReplacement(binding: Binding, userId: string, signal?: A
 }
 export async function enablePlanPush(token: string, platform: PushPlatform, userId: string, signal?: AbortSignal): Promise<boolean> {
   if (signal?.aborted) return false;
-  if (departures > 0 || !providerOwnsSession("supabase", userId) || deviceAccountOwner(storage()) !== userId) throw new Error("Account is changing. Try again.");
-  if (session.phase !== "ready" || session.userId !== userId) throw new Error("Account session is not ready. Try again.");
+  if (departures > 0 || !providerOwnsSession("supabase", userId) || deviceAccountOwner(storage()) !== userId) throw new Error("Couldn't update plan alerts. Try again.");
+  if (session.phase !== "ready" || session.userId !== userId) throw new Error("Still signing you in. Try again.");
   const { sessionId } = session;
   const current = readBinding();
-  if (current && !planPushCanReplace(current, userId, sessionId, token)) throw new Error("Remove the previous Plan alerts first.");
+  if (current && !planPushCanReplace(current, userId, sessionId, token)) throw new Error("Another account still gets plan alerts here. Turn those off first.");
   if (current && current.token !== token && !await detachForReplacement(current, userId, signal)) return false;
   const generation = session.phase === "ready" ? session.generations.get(token) ?? 0 : 0;
   const sequence = nextSequence();
@@ -181,16 +181,16 @@ export async function enablePlanPush(token: string, platform: PushPlatform, user
     const status = response.status;
     if (!response.ok) {
       discardBody(response);
-      if (status === 409) throw new Error("Sign out and sign in again before turning on Plan alerts.");
+      if (status === 409) throw new Error("Sign out and sign in again before turning on plan alerts.");
       return false;
     }
     const result = await response.json() as { generation?: unknown };
-    if (!Number.isSafeInteger(result.generation) || (result.generation as number) < 0) throw new Error("Could not confirm Plan alerts. Try again.");
+    if (!Number.isSafeInteger(result.generation) || (result.generation as number) < 0) throw new Error("Couldn't confirm plan alerts. Try again.");
     const latest = readBinding();
     const attempt = { token, userId, sequence };
     if (signal?.aborted || !isPlanPushAttempt(latest, attempt)) return false;
     rememberGeneration(token, result.generation as number);
-    if (!rememberSessionGeneration(userId, sessionId, token, result.generation as number)) throw new Error("Account session is not ready. Try again.");
+    if (!rememberSessionGeneration(userId, sessionId, token, result.generation as number)) throw new Error("Still signing you in. Try again.");
     return dispatchBinding(latest, { type: "registration-confirmed", ...attempt });
   } finally {
     if (signal?.aborted) {
@@ -224,10 +224,10 @@ export async function releasePlanPush(expectedUserId?: string, incomingBearer?: 
     if (!response.ok) {
       discardBody(response);
       if (status === 409) throw new PlanPushOwnershipConflict("Plan alert ownership changed.");
-      throw new Error("Could not turn off Plan alerts. Try again.");
+      throw new Error("Couldn't turn off plan alerts. Try again.");
     }
     const result = await response.json() as { generation?: unknown };
-    if (!Number.isSafeInteger(result.generation) || (result.generation as number) < 1) throw new Error("Could not confirm Plan alert removal. Try again.");
+    if (!Number.isSafeInteger(result.generation) || (result.generation as number) < 1) throw new Error("Couldn't confirm plan alerts are off. Try again.");
     const latest = readBinding();
     const attempt = { token: binding.token, userId: binding.userId, sequence };
     if (isPlanPushAttempt(latest, attempt)) {
@@ -251,12 +251,12 @@ export async function preparePlanPushAccount(accessToken: string): Promise<void>
     const payload = accessToken.split(".")[1];
     if (payload) userId = (JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { sub?: unknown }).sub;
   } catch { /* The auth client will reject this token. */ }
-  if (typeof userId !== "string" || !userId) throw new Error("Account could not be confirmed.");
+  if (typeof userId !== "string" || !userId) throw new Error("Couldn't check your account. Try again.");
   const incomingSession = messageNotificationSessionFromToken(accessToken, userId);
-  if (!incomingSession) throw new Error("Account could not be confirmed.");
+  if (!incomingSession) throw new Error("Couldn't check your account. Try again.");
   if (binding.userId !== userId || binding.sessionId !== incomingSession) {
     const tabStorage = safeSessionStorage();
-    if (!tabStorage) throw new Error("Account could not be confirmed.");
+    if (!tabStorage) throw new Error("Couldn't check your account. Try again.");
     try { await releasePlanPush(binding.userId, accessToken); }
     catch (error) {
       const sessionUser = sessionScope().userId;

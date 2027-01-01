@@ -151,7 +151,7 @@ describe("DELETE /api/presence", () => {
     });
   }
 
-  it("removes a mark immediately from storage and a mate's reads, and is idempotent", async () => {
+  it("removes a mark immediately from storage and a friend's reads, and is idempotent", async () => {
     const mate = __seedMemoryOwnedProfile("mate_ann_p0", "user-ann");
     await mutual("mate_ann_p0");
     expect((await POST(request("POST"))).status).toBe(200);
@@ -221,7 +221,7 @@ describe("GET /api/presence", () => {
     expect(await readHandles()).toEqual([]);
   });
 
-  it("shows a verified reader their mates and themselves, and nobody else", async () => {
+  it("shows a verified reader their friends and themselves, and nobody else", async () => {
     for (const handle of ["mate_ann_p0", "follower_p0", "followee_p0", "stranger_p0"]) {
       __seedMemoryOwnedProfile(handle, `user-${handle}`);
     }
@@ -236,7 +236,7 @@ describe("GET /api/presence", () => {
     expect(await readHandles(`/api/presence?venueId=${VENUE}`)).toEqual(["mate_ann_p0", ME].sort());
   });
 
-  it("drops a mate across a block, whichever side made it", async () => {
+  it("drops a friend across a block, whichever side made it", async () => {
     const ann = __seedMemoryOwnedProfile("mate_ann_p0", "user-ann");
     const bo = __seedMemoryOwnedProfile("mate_bo_p0", "user-bo");
     await mutual("mate_ann_p0");
@@ -258,7 +258,7 @@ describe("GET /api/presence", () => {
   });
 
   it.each(["/api/presence", `/api/presence?venueId=${VENUE}`])(
-    "keeps older self and mate rows behind 45 newer strangers at %s",
+    "keeps older self and friend rows behind 45 newer strangers at %s",
     async (path) => {
       const now = Date.now();
       __seedMemoryOwnedProfile("mate_ann_p0", "user-ann");
@@ -300,7 +300,7 @@ describe("presenceHandlesForViewer", () => {
     expect(handles).toEqual([ME, "mate_ann_p0"]);
   });
 
-  it("asks each mate's live check once, and fails closed when it throws", async () => {
+  it("asks each friend's live check once, and fails closed when it throws", async () => {
     const isLiveMutual = vi.fn(async (_viewer: unknown, handle: string) => {
       if (handle === "mate_bo_p0") throw new Error("relationship store down");
       return true;

@@ -139,7 +139,7 @@ export default function StepOutNudgePref(): React.JSX.Element | null {
     try {
       if (needsInstall) {
         setNotice(
-          "On iPhone, add PUBMAXX to your Home Screen first. Web push only works from the installed app.",
+          "On iPhone, add PUBMAXX to your Home Screen first.",
         );
         return;
       }
@@ -147,12 +147,12 @@ export default function StepOutNudgePref(): React.JSX.Element | null {
       // browser the person already blocked are not both "could not turn on".
       const support = webPushSupport();
       if (support === "unsupported") {
-        setNotice("This browser cannot receive web push. Try Chrome, Edge or Firefox.");
+        setNotice("This browser can't show notifications. Try Chrome, Edge or Firefox.");
         return;
       }
       if (support === "blocked") {
         setNotice(
-          "Notifications are blocked for this site. Allow them in your browser's site settings, then try again.",
+          "Notifications are blocked. Allow them in your browser settings, then try again.",
         );
         return;
       }
@@ -165,7 +165,7 @@ export default function StepOutNudgePref(): React.JSX.Element | null {
       }
       if (controller.signal.aborted || !stillThem()) return;
       if (!token) {
-        setNotice("Could not turn on web push. Check notification permission and try again.");
+        setNotice("Couldn't turn on notifications. Check your browser settings and try again.");
         return;
       }
       const response = await authedActionFetch("/api/step-out-nudge", {
@@ -182,7 +182,7 @@ export default function StepOutNudgePref(): React.JSX.Element | null {
           return;
         }
         setNotice(
-          offlineOrMessage(errorMessageFrom(body, "Could not save the preference. Try again."))
+          offlineOrMessage(errorMessageFrom(body, "Couldn't save that. Try again."))
         );
         return;
       }
@@ -192,10 +192,10 @@ export default function StepOutNudgePref(): React.JSX.Element | null {
         canSend: body.canSend === true,
         maxPerWeek: 1,
       });
-      setNotice("Weekly nudge is on. At most one push a week.");
+      setNotice("Weekly nudge is on. One a week at most.");
     } catch {
       setNotice(
-        offlineOrMessage("Could not turn the weekly nudge on. Try again.")
+        offlineOrMessage("Couldn't turn on the weekly nudge. Try again.")
       );
     } finally {
       setBusy(false);
@@ -212,7 +212,7 @@ export default function StepOutNudgePref(): React.JSX.Element | null {
       const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
       if (!response.ok) {
         setNotice(
-          offlineOrMessage(errorMessageFrom(body, "Could not turn the weekly nudge off. Try again."))
+          offlineOrMessage(errorMessageFrom(body, "Couldn't turn off the weekly nudge. Try again."))
         );
         return;
       }
@@ -225,7 +225,7 @@ export default function StepOutNudgePref(): React.JSX.Element | null {
       setNotice("Weekly nudge is off.");
     } catch {
       setNotice(
-        offlineOrMessage("Could not turn the weekly nudge off. Try again.")
+        offlineOrMessage("Couldn't turn off the weekly nudge. Try again.")
       );
     } finally {
       setBusy(false);
@@ -240,8 +240,8 @@ export default function StepOutNudgePref(): React.JSX.Element | null {
       <div id="notifications-settings" data-testid="step-out-nudge-pref">
         <h3>Weekly nudge</h3>
         <p>
-          One push a week at most, about a pub on your list near you, a plan
-          for tonight, or a deal ending soon. Off until you sign in and turn it on.
+          One notification a week at most, about a saved pub near you, a plan
+          for tonight or a deal ending soon. Off until you sign in and turn it on.
         </p>
       </div>
     );
@@ -253,20 +253,19 @@ export default function StepOutNudgePref(): React.JSX.Element | null {
     <div id="notifications-settings" data-testid="step-out-nudge-pref">
       <h3>Weekly nudge</h3>
       <p>
-        At most one push a week, about a pub on your list near you, a plan for
-        tonight that is still open, or a deal ending soon. Off by default.
+        One notification a week at most, about a saved pub near you, an open
+        plan for tonight or a deal ending soon. Off by default.
       </p>
       {needsInstall ? (
         <p className="accountHubNightProfile" data-testid="step-out-ios-install-note">
-          On iPhone, web push needs the Home Screen install. Use Share, then Add
-          to Home Screen, then open PUBMAXX from the icon before turning this on.
+          On iPhone, tap Share, then Add to Home Screen. Open PUBMAXX from the
+          icon, then turn this on.
         </p>
       ) : null}
       {inNativeApp && !enabled ? (
         <p className="accountHubNightProfile" data-testid="step-out-native-note">
-          Weekly nudges are not available in the app yet; they work on the web
-          in Chrome, Edge or Firefox on a computer or an Android phone, or from
-          the Home Screen on an iPhone.
+          Not in the app yet. Use the website on a computer or Android phone, or
+          from the Home Screen on iPhone.
         </p>
       ) : gate ? (
         <ContributionGateDoor
@@ -277,19 +276,19 @@ export default function StepOutNudgePref(): React.JSX.Element | null {
         <div className="accountHubActions">
           {enabled ? (
             <Button variant="secondary" type="button" onClick={() => void withdraw()} disabled={busy}>
-              {busy ? "Updating…" : "Turn weekly nudge off"}
+              {busy ? "Updating…" : "Turn off"}
             </Button>
           ) : (
             <Button variant="secondary" type="button" onClick={() => void enable()} disabled={busy}>
-              {busy ? (slowSubscription ? "Still setting up notifications..." : "Updating…") : "Turn weekly nudge on"}
+              {busy ? (slowSubscription ? "Still turning on…" : "Updating…") : "Turn on"}
             </Button>
           )}
         </div>
       )}
       <p className="accountHubConsentStatus" role="status">
         {enabled
-          ? "Weekly nudge on · one push a week maximum."
-          : "Weekly nudge off."}
+          ? "On. One a week at most."
+          : "Off."}
       </p>
       {notice ? (
         <small className="accountHubReferralNotice" role="status">

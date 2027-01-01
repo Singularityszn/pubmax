@@ -51,7 +51,7 @@ test("the map arrives with Last orders on and narrows to pubs still open (390x84
   await expect(sheet).toBeVisible();
   const choice = sheet.getByRole("button", { name: "Last orders", exact: true });
   await expect(choice).toHaveAttribute("aria-pressed", "true");
-  await expect(sheet).toContainText("recent OpenStreetMap hours");
+  await expect(sheet).toContainText("Pubs open for at least 30 more minutes.");
 
   const status = sheet.getByRole("status").filter({ hasText: /matching/ });
   await expect(status).toHaveText("1 matching place loaded on the map.");
@@ -105,9 +105,9 @@ test.describe("with the hours held back", () => {
     await page.goto("/map?lastOrders=1");
     const sheet = await openFilters(page);
     await expect(sheet.getByRole("button", { name: "Last orders", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(sheet.getByRole("status").filter({ hasText: /matching|Loading/ })).toHaveText("Loading matching places…");
+    await expect(sheet.getByRole("status").filter({ hasText: /matching|Loading/ })).toHaveText("Loading…");
     await requested;
-    await expect(sheet.getByRole("status").filter({ hasText: /matching|Loading/ })).toHaveText("Loading matching places…");
+    await expect(sheet.getByRole("status").filter({ hasText: /matching|Loading/ })).toHaveText("Loading…");
     release();
     const status = sheet.getByRole("status").filter({ hasText: /matching places? loaded/ });
     await expect(status).toHaveText("1 matching place loaded on the map.");

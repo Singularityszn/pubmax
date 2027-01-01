@@ -76,7 +76,7 @@ export default async function SpoonsValuePage({ searchParams }: { searchParams?:
           <Screen title={SPOONS_BEER_TITLE}>{beerPrices ?? noBeerPrices}</Screen>
           <EmptyState title={SPOONS_VALUE_PAGE_TITLE}>
             {read.status === "unavailable"
-              ? "The ranking would not load. Reload the page."
+              ? "Couldn't load the ranking. Reload the page."
               : "Nothing is ranked here yet."}
           </EmptyState>
         </main>
@@ -141,7 +141,7 @@ export default async function SpoonsValuePage({ searchParams }: { searchParams?:
           ) : null}
 
           <p className="spoonsSourceNote">
-            <Link<string> prefetch={false} href={SPOONS_VALUE_MAP_HREF}>Open the Spoons map</Link>
+            <Link<string> prefetch={false} href={SPOONS_VALUE_MAP_HREF}>See it on the map</Link>
           </p>
           <SpoonsValueTable rows={rows} cuts={cuts} cut={cut} query={query} page={Number.isFinite(page) ? page : 1} />
 

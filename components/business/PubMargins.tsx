@@ -86,7 +86,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
       {sheetOpen ? <CostSheet venueId={venueId} currency={currency} onClose={(changed) => { restoreFocus.current = true; setSheetOpen(false); if (changed) refresh(); }} /> : null}
       {failed ? (
         <div className="businessRetry" role="status">
-          <p>We could not load your costs just now.</p>
+          <p>We couldn&apos;t load your costs.</p>
           <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
         </div>
       ) : !data || data === stale ? <p role="status">Loading your costs…</p>
@@ -102,7 +102,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
               </>
             ) : null}
             {data.drinks.length === 0 ? <p>Add your drinks under Prices first.</p>
-              : !showDrinks ? <p>Add what you pay for a drink and we show the profit on it.</p> : (
+              : !showDrinks ? <p>Add what you pay for a drink to see its profit.</p> : (
               <ul>
                 {(all ? data.drinks : data.drinks.slice(0, SHORT_LIST)).map((drink) => (
                   <MarginRow key={drink.field} drink={drink} currency={currency} products={data.products} nearby={nearby.get(drink.field)} failed={failedAt === drink.field}
@@ -114,7 +114,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
             {showDrinks && data.drinks.length > SHORT_LIST && !all ? (
               <button type="button" className="businessLink" onClick={() => setAll(true)}>Show all {data.drinks.length}</button>
             ) : null}
-            {nearby.size > 0 ? <p className="businessCostHint">Nearby means within {around.data?.withinKm} km. We count listed prices only, never estimates.</p> : null}
+            {nearby.size > 0 ? <p className="businessCostHint">Nearby means within {around.data?.withinKm} km. We use real prices, never estimates.</p> : null}
             {data.products.length > 0 ? (
               <details>
                 <summary>Costs from your invoices</summary>

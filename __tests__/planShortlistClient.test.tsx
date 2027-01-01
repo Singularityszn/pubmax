@@ -180,7 +180,7 @@ describe("organiser account continuity", () => {
     await act(async () => { root.render(<PlanShortlistForm areas={[{ city: "London", options: [{ slug: "bank", name: "Bank" }] }]} initialArea="bank" anchor={null} matchDay={false} />); });
     await act(async () => container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
     await act(async () => container.querySelector<HTMLInputElement>("input[type=checkbox]")!.click());
-    await click("Create shortlist");
+    await click("Start vote");
     expect(state.push).toHaveBeenCalledWith(`/plan/${id}`);
     expect(fetcher.mock.calls.filter(([input]) => input === "/api/plans")).toHaveLength(1);
   });
@@ -276,7 +276,7 @@ describe("rejected organiser capabilities", () => {
       await mountHost();
       cookie = false;
       const perform = () => action === "confirm" ? confirmPub()
-        : click(action === "rotate" ? "Make new invite link" : "Refresh votes");
+        : click(action === "rotate" ? "New link" : "Refresh votes");
       await perform();
       expect(container.querySelector("input[type=url]")).toBeNull();
       expect(container.querySelector("form")).toBeNull();
@@ -330,12 +330,12 @@ describe("superseded organiser reads", () => {
     });
     await mountHost();
     await click("Refresh votes");
-    if (action === "rotate") await click("Make new invite link");
+    if (action === "rotate") await click("New link");
     else await confirmPub();
     await act(async () => stale.resolve(json(status === 200 ? host() : { error: "Read failed" }, status)));
     if (action === "rotate") {
       expect(container.querySelector<HTMLInputElement>("input[type=url]")?.value).toContain(newToken);
-      expect(container.textContent).toContain("New invite link ready");
+      expect(container.textContent).toContain("New link ready");
     } else {
       expect(container.querySelector("time")?.dateTime).toBe("2099-01-01T19:00:00Z");
       expect(container.querySelector("form")).toBeNull();

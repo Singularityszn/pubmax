@@ -41,7 +41,7 @@ assertServerEnv();
 
 function inboxUnavailable(error: unknown): Response {
   console.error("[notifications] inbox unavailable:", error instanceof Error ? error.message : error);
-  return publicApiError("Couldn't load your activity. Try again.", "NOTIFICATIONS_UNAVAILABLE", 503, { retryable: true });
+  return publicApiError("We couldn't load your activity. Try again.", "NOTIFICATIONS_UNAVAILABLE", 503, { retryable: true });
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -82,7 +82,7 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError(SOCIAL_ROLLBACK_ERROR, SOCIAL_ROLLBACK_CODE, 503);
   }
   const addressKey = `notifications-admission:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown>;
   try {
     body = requireJsonObject(await boundedJson(request));
@@ -103,7 +103,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const key = `notif-read:${handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key)) {
-    return publicApiError("Too many updates, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const id = readString(body.id);

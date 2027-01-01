@@ -319,7 +319,7 @@ describe("a still-mounted email form after its native start loses ownership", ()
     await mountPage();
     h.clientFailure = failure;
     await submit();
-    await vi.waitFor(() => expect(container.querySelector(ALERTS)?.textContent).toBe("Sign-in is not configured."), { timeout: 1000 });
+    await vi.waitFor(() => expect(container.querySelector(ALERTS)?.textContent).toBe("Sign-in isn't working right now."), { timeout: 1000 });
     await expectNoEmailStarted();
   });
 
@@ -330,7 +330,7 @@ describe("a still-mounted email form after its native start loses ownership", ()
       return { data: { session: null }, error: new AuthError("lookup failed") };
     });
     await submit();
-    await vi.waitFor(() => expect(container.querySelector(ALERTS)?.textContent).toBe("Your sign-in state could not be confirmed. Try again."), { timeout: 1000 });
+    await vi.waitFor(() => expect(container.querySelector(ALERTS)?.textContent).toBe("Couldn't check your sign-in. Try again."), { timeout: 1000 });
     expect(lookup).toHaveBeenCalled();
     await expectNoEmailStarted();
   });
@@ -759,9 +759,9 @@ describe("a native provider start held at its fresh provider settings read", () 
     try {
       operation = await holdSettings("Google");
     } finally { await act(async () => { releaseSettings(response()); await operation?.promise; }); }
-    expect(operation!.result).toEqual({ error: "Google sign-in isn't available right now. Use email instead." });
+    expect(operation!.result).toEqual({ error: "Google sign-in isn't available. Use email." });
     await vi.waitFor(() => expect(container.querySelector(".loginPageError")?.textContent)
-      .toBe("Google sign-in isn't available right now. Use email instead."), { timeout: 1000 });
+      .toBe("Google sign-in isn't available. Use email."), { timeout: 1000 });
     expect(h.authenticate).not.toHaveBeenCalled();
     expect(h.nativeOAuth).not.toHaveBeenCalled();
     expect((await h.realAuth!.auth.getSession()).data.session).toBeNull();

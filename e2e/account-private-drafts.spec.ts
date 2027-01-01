@@ -125,13 +125,13 @@ async function openComposer(page: Page, account: 'A' | 'B' | null = 'A', writeSt
   await expect(inspector).toBeVisible();
   await inspector.getByRole('tab', { name: 'Prices', exact: true }).click();
   // The phone hero repeats the Prices tab's door without the pub's name.
-  await inspector.getByRole('button', { name: /^Log what you paid at / }).click();
+  await inspector.getByRole('button', { name: /^Log a price at / }).click();
   const form = inspector.locator('form.dropComposer');
   await expect(form).toBeVisible();
   // A signed-out person can type a price only.
-  if (account) await form.getByRole('button', { name: 'Add a photo or story' }).click();
+  if (account) await form.getByRole('button', { name: 'Add a photo or note' }).click();
   if (writeStory) {
-    await form.getByRole('textbox', { name: 'Story', exact: true }).fill('A private typed story');
+    await form.getByRole('textbox', { name: 'Note', exact: true }).fill('A private typed story');
     await expect.poll(() => page.evaluate(key => JSON.parse(sessionStorage.getItem(key)!).form.note, DRAFT)).toBe('A private typed story');
   }
   return form;
@@ -155,7 +155,7 @@ for (const [departure, width] of [['provider sign-out', 390], ['provider sign-ou
     await page.evaluate(key => sessionStorage.setItem(key, '["old-mission"]'), MISSION);
     await form.getByRole('button', { name: 'Add note by voice' }).click();
     await page.evaluate(() => (window as HarnessWindow).g13Speech.deliver('A dictated secret'));
-    await expect(form.getByRole('textbox', { name: 'Story', exact: true })).toHaveValue('A private typed story A dictated secret');
+    await expect(form.getByRole('textbox', { name: 'Note', exact: true })).toHaveValue('A private typed story A dictated secret');
     if (departure === 'switch') await switchRememberedAccount(page, 'A', 'B');
     else if (departure === 'provider sign-out') await provider(page, null);
     else {
@@ -175,16 +175,16 @@ for (const [departure, width] of [['provider sign-out', 390], ['provider sign-ou
     if (await menu.isVisible()) await page.keyboard.press('Escape');
     const newForm = page.locator('form.dropComposer').filter({ visible: true });
     await expect(newForm).toBeVisible();
-    const extras = newForm.getByRole('button', { name: 'Add a photo or story' });
+    const extras = newForm.getByRole('button', { name: 'Add a photo or note' });
     if (await extras.isVisible()) await extras.click();
-    const story = newForm.getByRole('textbox', { name: 'Story', exact: true });
+    const story = newForm.getByRole('textbox', { name: 'Note', exact: true });
     await expect(story).toHaveValue('');
     await story.fill('B own story');
     await expect.poll(() => page.evaluate(key => JSON.parse(sessionStorage.getItem(key)!).form.note, DRAFT)).toBe('B own story');
   });
 }
 
-const PLAN_CLEARED = 'We cleared the plan started here before you signed in.';
+const PLAN_CLEARED = 'We removed the plan started here before you signed in.';
 const PLAN_REQUEST = 'A private Plan request';
 const PLAN_FIELD = 'Where, how many, what budget';
 const PLAN_DOORS = ['/plan', '/plan?describe=1'];
@@ -403,14 +403,14 @@ for (const closed of [false, true]) {
     await settledPlan(page, '/plan', 'A');
     await signOutForReal(page, auth);
     const visitors = await openComposer(page, null, false);
-    await visitors.getByLabel('What did it cost?').fill('9.99');
+    await visitors.getByLabel('What did you pay?').fill('9.99');
     await expect.poll(() => page.evaluate(key => sessionStorage.getItem(key), DRAFT)).toContain('9.99');
     if (closed) await page.goto('/today');
 
     await signInFromAnotherTab(page, auth, 390);
     if (closed) await openComposer(page, 'A', false);
     const form = page.locator('form.dropComposer').filter({ visible: true });
-    await expect(form.getByText('We cleared an unfinished price from this tab to keep it private.', { exact: true })).toBeVisible();
-    await expect(form.getByLabel('What did it cost?')).toHaveValue('');
+    await expect(form.getByText('We cleared an unfinished price to keep it private.', { exact: true })).toBeVisible();
+    await expect(form.getByLabel('What did you pay?')).toHaveValue('');
   });
 }

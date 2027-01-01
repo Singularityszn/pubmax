@@ -1095,7 +1095,7 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
           return rejectedCommunitySubmission(
             res.status,
             data?.error,
-            "Could not log that price right now.",
+            "We couldn't log that price. Try again.",
             data?.status,
           );
         }
@@ -1131,7 +1131,7 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
       } catch (error) {
         rollback();
         const photoLine = photoFitMessage(error, ""); // Set only when the photo stopped the log before it was sent.
-        return { ok: false, error: photoLine || "No signal for that one. Try again in a moment.", reason: "offline", unconfirmed: !photoLine };
+        return { ok: false, error: photoLine || "No signal. Try again in a moment.", reason: "offline", unconfirmed: !photoLine };
       } finally {
         setSubmitting(false);
       }
@@ -1146,7 +1146,7 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
       if (submitting) {
         return {
           ok: false,
-          error: "Finish this log first.",
+          error: "Finish this price first.",
           reason: "rejected",
         };
       }
@@ -1211,7 +1211,7 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
           return rejectedCommunitySubmission(
             response.status,
             data?.error,
-            "Could not log that pub note right now.",
+            "Couldn't save that note. Try again.",
             data?.status,
           );
         }
@@ -1239,7 +1239,7 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
         rollback();
         return {
           ok: false,
-          error: "No signal for that one. Try again in a moment.",
+          error: "No signal. Try again in a moment.",
           reason: "offline",
         };
       } finally {
@@ -1269,7 +1269,7 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
             const next = new Map(current);
             next.set(
               id,
-              offlineOrMessage(errorMessageFrom(body, "Could not report that price. Try again."))
+              offlineOrMessage(errorMessageFrom(body, "Couldn't report that price. Try again."))
             );
             return next;
           });
@@ -1287,7 +1287,7 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
           const next = new Map(current);
           next.set(
             id,
-            offlineOrMessage("Could not report that price. Try again.")
+            offlineOrMessage("Couldn't report that price. Try again.")
           );
           return next;
         });

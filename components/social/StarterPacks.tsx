@@ -74,7 +74,7 @@ function starterPackOutcomeChip(outcome: StarterPackFollowOutcome): {
   problem: boolean;
 } {
   if (outcome === "self") return { label: "You", problem: false };
-  if (outcome === "failed") return { label: "Didn't go through", problem: true };
+  if (outcome === "failed") return { label: "Couldn't add", problem: true };
   if (outcome === "unavailable") return { label: "No longer here", problem: true };
   return { label: "Following", problem: false };
 }
@@ -167,7 +167,7 @@ export default function StarterPacks({
           }
         | null;
       if (!response.ok || !Array.isArray(body?.results)) {
-        throw new Error(errorMessageFrom(body, "That didn't go through. Try again."));
+        throw new Error(errorMessageFrom(body, "Couldn't add them. Try again."));
       }
       if (accountRevisionRef.current !== requestRevision) return;
       setPackState((current) => ({
@@ -187,7 +187,7 @@ export default function StarterPacks({
           problem:
             error instanceof Error
               ? error.message
-              : "That didn't go through. Try again.",
+              : "Couldn't add them. Try again.",
         },
       }));
     }

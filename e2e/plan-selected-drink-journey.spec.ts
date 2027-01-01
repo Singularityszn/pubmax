@@ -29,7 +29,7 @@ test("wine intent generates, previews, saves, and reloads without inventing a co
   expect(generated.stops?.length).toBeGreaterThan(0);
   expect(generated.stops?.every((stop) => !stop.selectedDrinkPriceEvidence)).toBe(true);
   // The settings sit behind Tune details now, and close again before the lock.
-  await page.getByRole("button", { name: "Tune details" }).click();
+  await page.getByRole("button", { name: "Edit details" }).click();
   await expect(page.getByLabel("Drinks")).toHaveValue(journey.category);
   await page.keyboard.press("Escape");
   await expect(page.locator(".planComposer__stop")).toHaveCount(generated.stops!.length);
@@ -37,7 +37,7 @@ test("wine intent generates, previews, saves, and reloads without inventing a co
 
   const creation = page.waitForResponse((response) => response.request().method() === "POST"
     && new URL(response.url()).pathname === "/api/plans");
-  await page.getByRole("button", { name: "Lock it in" }).click();
+  await page.getByRole("button", { name: "Save plan" }).click();
   const createdResponse = await creation;
   expect(createdResponse.status()).toBe(201);
   const created = await createdResponse.json() as {

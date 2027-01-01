@@ -12,19 +12,19 @@ vi.mock("@/components/pubs/PubMapClickScript", () => ({ default: () => null }));
 const reader = vi.hoisted(() => ({ userAgent: "" }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": reader.userAgent }) }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
-const plan = vi.hoisted(() => ({ stops: [] as Array<{ venueId: string; venueName: string; position: number }> }));
+const plan = vi.hoisted(() => ({ coverId: null as string | null, stops: [] as Array<{ venueId: string; venueName: string; position: number }> }));
 vi.mock("@/lib/planStore", () => ({
   readMemoryPlanShortlist: () => null,
   resolvePlanIdByInviteToken: async () => ({ ok: true, planId: "plan-pint-receipt" }),
   planStateResult: async () => ({
     ok: true,
     plan: {
-      plan: { title: "A night out", startTime: "2026-10-21T19:00:00.000Z" },
+      plan: { id: "plan-pint-receipt", title: "A night out", startTime: "2026-10-21T19:00:00.000Z" },
       crew: [{ name: "host" }], context: null, stops: plan.stops,
     },
   }),
 }));
-vi.mock("@/lib/planCoverStore", () => ({ readPlanCover: async () => ({ ok: true, available: true, coverId: null, canEdit: false }) }));
+vi.mock("@/lib/planCoverStore", () => ({ readPlanCover: async () => ({ ok: true, available: true, coverId: plan.coverId, canEdit: false }) }));
 vi.mock("@/lib/planInviteRsvpStore", () => ({
   rsvpStore: () => ({ summarize: async () => ({ counts: { going: 0, maybe: 0 }, guests: [] }) }),
 }));
@@ -105,12 +105,12 @@ describe("the pint price on a pub page is the price on the map", () => {
     const view = await pubPage("venue-10j13wn", "Googlebot/2.1");
     expect(view.heading).toMatch(/^£7\.70Pint(?: price)?Guinness$/);
     expect(view.title).toContain("£7.70");
-    expect(view.description).toContain("Listed pint £7.70.");
+    expect(view.description).toContain("Pint £7.70.");
     expect(view.text).not.toContain("1 December 2026");
     expect(view.menu).toContainEqual({ name: "Guinness", price: "£7.70" });
     const dated = await pubPage(PRICED, "Googlebot/2.1");
     expect(dated.heading).toContain("11 Nov");
-    expect(dated.description).toContain("Listed pint £4.19 on 11 November 2026.");
+    expect(dated.description).toContain("Pint £4.19 on 11 November 2026.");
   });
 
   it.each(["", "Googlebot/2.1"])("separates a recorded price date from a directory read for %s", async (userAgent) => {
@@ -139,7 +139,7 @@ describe("the pint price on a pub page is the price on the map", () => {
     try {
       const view = await pubPage(id, "Googlebot/2.1");
       expect(view.heading).toMatch(/^£7\.80Pint price5 Apr/);
-      expect(view.description).toContain("Listed pint £7.80 on 5 April 2026.");
+      expect(view.description).toContain("Pint £7.80 on 5 April 2026.");
       expect(view.text).toContain("Guinness (Pint) was listed at £7.80 on 5 April 2026.");
     } finally {
       pages.mockRestore();
@@ -164,6 +164,8 @@ describe("the pint price on a pub page is the price on the map", () => {
     const fixture = vi.spyOn(venueAliases, "loadVenueAliasResolver").mockImplementation(async options =>
       options?.joined === false ? aliases : { ...aliases, canonical: key => key === pin ? id : key });
     const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: moved });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-31T12:00:00Z"));
     try {
       const view = await pubPage(id, "Googlebot/2.1");
       expect(view.heading).toMatch(/^£7\.80Pint(?: price)?Guinness5 Apr$/);
@@ -173,6 +175,7 @@ describe("the pint price on a pub page is the price on the map", () => {
       const unrelated = await pubPage(id, "Googlebot/2.1");
       expect(unrelated.text).not.toContain("5 Apr");
     } finally {
+      vi.useRealTimers();
       prices.mockRestore();
       detail.mockRestore();
       fixture.mockRestore();
@@ -206,20 +209,20 @@ describe("the pint price on a pub page is the price on the map", () => {
     try {
       const view = await pubPage(id, "Googlebot/2.1");
       expect(view.heading).toContain("£7.80Pint price5 Apr");
-      expect(view.description).toContain("Listed pint £7.80 on 5 April 2026.");
+      expect(view.description).toContain("Pint £7.80 on 5 April 2026.");
       expect(fixture).toHaveBeenCalledWith({ joined: false });
       lookup.mockResolvedValue({ status: "ready", pub: { ...joined, id } });
       const pinned = await pubPage(id, "Googlebot/2.1");
       expect(pinned.heading).toContain("£7.80Pint price5 Apr");
-      expect(pinned.description).toContain("Listed pint £7.80 on 5 April 2026.");
+      expect(pinned.description).toContain("Pint £7.80 on 5 April 2026.");
       map.mockResolvedValue({ status: "ready", byVenue: owners });
       const owned = await pubPage(id, "Googlebot/2.1");
       expect(owned.heading).toContain("£7.80Pint price5 Apr");
-      expect(owned.description).toContain("Listed pint £7.80 on 5 April 2026.");
+      expect(owned.description).toContain("Pint £7.80 on 5 April 2026.");
       fixture.mockResolvedValue(aliases);
       const unrelated = await pubPage(id, "Googlebot/2.1");
       expect(unrelated.heading).toBe("£7.80Pint price");
-      expect(unrelated.description).toContain("Listed pint £7.80.");
+      expect(unrelated.description).toContain("Pint £7.80.");
     } finally {
       pages.mockRestore();
       map.mockRestore();
@@ -309,7 +312,7 @@ describe("the pint price on a pub page is the price on the map", () => {
     try {
       const view = await pubPage(id, "Googlebot/2.1");
       expect(view.heading).toBe("£5.66Pint price");
-      expect(view.description).toContain("Listed pint £5.66.");
+      expect(view.description).toContain("Pint £5.66.");
       expect(view.description).not.toMatch(/guinndex|31 Dec/i);
       if (status === "estimate only") expect(view.menu).toHaveLength(0);
       if (status === "ready" || status === "newer lager") expect(view.menu).toContainEqual({ name: "Guinness", price: "£5.66" });
@@ -447,7 +450,7 @@ describe("the pint price on a pub page is the price on the map", () => {
   it("shows a newer price that two drinkers logged, and a robot reads that price alone", async () => {
     const before = await pubPage(PRICED);
     expect(before.heading).toContain("£4.19");
-    expect(before.description).toContain("Listed pint £4.19");
+    expect(before.description).toContain("Pint £4.19");
     expect(before.title).toContain("| £4.19 pint");
     expect((await pubPage(PRICED, "Googlebot/2.1")).schema).toContain('"price":"4.19"');
     twoDrinkersLog(PRICED);
@@ -606,7 +609,7 @@ describe("pint receipts on venue pages", () => {
     }
   });
 
-  it("retains one dated, independently listed pint section when no branch menu is available", async () => {
+  it("retains one dated, independently pint section when no branch menu is available", async () => {
     const id = "venue-o98nz5";
     const read = await lookupVenueDetail(id);
     if (read.status !== "found") throw new Error("J.J. Moon's record is unavailable");
@@ -615,9 +618,12 @@ describe("pint receipts on venue pages", () => {
 
     const root = document.createElement("div");
     const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [] });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
     try {
       root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
     } finally {
+      vi.useRealTimers();
       prices.mockRestore();
     }
     expect(root.querySelector("#pub-pints-title")).not.toBeNull();
@@ -629,7 +635,7 @@ describe("pint receipts on venue pages", () => {
       .filter((headingId) => root.querySelector(`#${headingId}`));
 
     expect(priceSections).toHaveLength(1);
-    expect(root.textContent).not.toContain("No regular drink prices listed yet.");
+    expect(root.textContent).not.toContain("No regular drink prices yet.");
     expect(root.querySelector("[data-price-day]")?.textContent).toBe(date);
   });
 
@@ -640,7 +646,7 @@ describe("pint receipts on venue pages", () => {
     expect(root.querySelector("#ledger")?.textContent).toContain("£3.60 in July 2013");
     expect(root.querySelector(".pubPage__answer")?.textContent).not.toContain("£3.60");
   });
-  it("shows Small Beer's newest listed pint without attribution in both summaries", async () => {
+  it("shows Small Beer's newest pint without attribution in both summaries", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
     try {
@@ -702,7 +708,7 @@ describe("pint receipts on venue pages", () => {
     root.innerHTML = renderToStaticMarkup(await page({ params: Promise.resolve({ id }) }));
     expect(root.querySelector("h1")?.textContent).toBe("American Bar at The Savoy");
     expect(root.textContent).not.toContain("£25.00");
-    expect(root.textContent).not.toContain("Cheapest listed pint");
+    expect(root.textContent).not.toContain("Cheapest pint");
     expect(root.textContent).not.toContain("cheapest pint");
     expect(root.textContent).not.toContain("Publisher not recorded");
     expect(venueListedPint(read.venue)).toBeNull();
@@ -763,6 +769,22 @@ describe("pint receipts on venue pages", () => {
 describe("where to meet on the invite", () => {
   const props = { params: Promise.resolve({ token: "pint-receipt" }) };
 
+  it("keeps the host cover ahead of the meeting pub’s own photo", async () => {
+    plan.stops = [{ venueId: "venue-eltcmh", venueName: "The Blackfriar", position: 0 }];
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await InvitePage(props));
+    expect(root.querySelector('.invite__picture [data-photo-key="landing:the-black-friar"]')).not.toBeNull();
+    expect(root.querySelector(".invite__picture .placePhotoCredit")?.textContent).toContain("CC BY");
+    plan.coverId = "host-cover";
+    try {
+      root.innerHTML = renderToStaticMarkup(await InvitePage(props));
+      expect(root.querySelector(".invite__picture img")?.getAttribute("src")).toBe("/api/plans/plan-pint-receipt/cover?invite=pint-receipt");
+      expect(root.querySelector(".invite__picture .placePhotoCredit")).toBeNull();
+    } finally {
+      plan.coverId = null;
+    }
+  });
+
   it("names the first stop, its address and a way there before the guest answers", async () => {
     const read = await lookupVenueDetail("venue-16pnwmm");
     if (read.status !== "found") throw new Error("The Prospect record is unavailable");
@@ -775,7 +797,8 @@ describe("where to meet on the invite", () => {
     const meet = root.querySelector(".invite__meet");
     expect(meet?.textContent).toContain("Prospect of Whitby");
     expect(read.venue.address).not.toBe("");
-    expect(meet?.textContent).toContain(read.venue.address);
+    expect(root.querySelector(".invite__start")?.textContent).toContain("E1W");
+    expect(root.querySelector(".invite__stops")?.textContent).toContain(read.venue.address);
     const directions = meet?.querySelector<HTMLAnchorElement>("a.invite__meetDirections");
     const href = new URL(directions!.href);
     expect(href.origin + href.pathname).toBe("https://www.google.com/maps/dir/");

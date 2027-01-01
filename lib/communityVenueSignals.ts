@@ -140,7 +140,7 @@ export function validateCommunityVenueSignal(
   }
   const raw = input as Record<string, unknown>;
   const venueId = cleanVenueId(raw.venueId);
-  if (!venueId) return { ok: false, error: "Choose a venue." };
+  if (!venueId) return { ok: false, error: "Choose a pub." };
   if (!isCommunityVenueSignalKey(raw.signalKey)) {
     return { ok: false, error: "Pick what you noticed." };
   }
@@ -345,7 +345,7 @@ export function communityVenueSignalText(
     return {
       primary: "Unknown",
       detail: stale
-        ? `${olderText(signalKey, signal.signalValue)} Needs a fresh check.`
+        ? `${olderText(signalKey, signal.signalValue)} This may have changed.`
         : onePersonText(signalKey, signal.signalValue),
       trust: "unknown",
     };
@@ -354,7 +354,7 @@ export function communityVenueSignalText(
   if (stale) {
     return {
       primary: olderText(signalKey, signal.signalValue),
-      detail: "Needs a fresh check.",
+      detail: "This may have changed.",
       trust: "reported",
     };
   }

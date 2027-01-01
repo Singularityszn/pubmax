@@ -155,7 +155,7 @@ export default function DrinkShapeChips({
   return (
     <div className="drinkShapeChipsStack">
       {categories ? (
-        <div className="drinkShapeChips" role="group" aria-label="Filter by drink shape">
+        <div className="drinkShapeChips" role="group" aria-label="Filter by drink type">
           {CHIP_CATEGORIES.map((cat) => {
             const on = active === cat;
             return (

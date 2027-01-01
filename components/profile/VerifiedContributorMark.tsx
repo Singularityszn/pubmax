@@ -2,7 +2,7 @@ import { BadgeCheck } from "lucide-react";
 
 import "./verifiedContributor.css";
 
-const DESCRIPTION = "Helped verify pint prices at 3 or more pubs.";
+const DESCRIPTION = "Confirmed prices at 3 or more pubs.";
 
 export default function VerifiedContributorMark({
   explain = false,

@@ -293,10 +293,10 @@ export function drinkLensCoverageNote(
     return "Loading…";
   }
   if (status === "degraded") {
-    return `We could not read the ${drinkNoun} prices just now, so none are shown yet.`;
+    return `Couldn't load ${drinkNoun} prices.`;
   }
   if (status === "partial") {
-    return `Read from part of the ${drinkNoun} prices, so some are still missing.`;
+    return `Some ${drinkNoun} prices are missing.`;
   }
   return null;
 }
@@ -310,12 +310,12 @@ export function drinkLensUnknownRowLabel(
   drinkNoun: string,
   status: CategoryPriceIndexStatus,
 ): string {
-  if (status === "degraded") return `${drinkNoun} price could not be read`;
+  if (status === "degraded") return `${drinkNoun} price didn't load`;
   if (status === "idle" || status === "loading") {
-    return `${drinkNoun} price not read yet`;
+    return `${drinkNoun} price loading`;
   }
-  if (status === "partial") return `no ${drinkNoun} price in what we read`;
-  return `no matching ${drinkNoun} price`;
+  if (status === "partial") return `no ${drinkNoun} price loaded`;
+  return `no ${drinkNoun} price`;
 }
 
 /** The same finding where a sentence starts. One owner for the capital. */
@@ -371,7 +371,7 @@ export function drinkLensEmptyVenueNote(
     return `${drinkLensUnknownSentence(drinkNoun, status)} here yet.`;
   }
   if (status === "degraded") {
-    return `We could not read this pub's ${drinkNoun} prices just now.`;
+    return `Couldn't load ${drinkNoun} prices here.`;
   }
   return "Loading…";
 }
@@ -385,11 +385,11 @@ export function experienceLensSummary(
   if (lens === "all") return "";
   if (lens === "food") {
     if (sourcedFoodPriceCount === 0) {
-      return "Food venues shown. Open Menu for dish prices we have.";
+      return "Open Menu to see food prices.";
     }
     return `${sourcedFoodPriceCount} menu price${
       sourcedFoodPriceCount === 1 ? "" : "s"
-    } we have shown.`;
+    }.`;
   }
   // Every branch below names the lens with the one shared noun. The lens
   // control sits beside the map while the venue list and its rows are open, so
@@ -401,18 +401,18 @@ export function experienceLensSummary(
   // "none logged" while trusted rows are painted (Blackfriar soft-drink case).
   if (noAlcoholPriceCount > 0) {
     if (indexStatus === "partial") {
-      return `${noAlcoholPriceCount} ${noun} price${plural} shown, read from part of the list. Food venues also show menu prices we have.`;
+      return `${noAlcoholPriceCount} ${noun} price${plural}. Some are missing.`;
     }
-    return `${noAlcoholPriceCount} ${noun} price${plural} shown. Food venues also show menu prices we have.`;
+    return `${noAlcoholPriceCount} ${noun} price${plural}.`;
   }
   if (indexStatus === "loading" || indexStatus === "idle") {
-    return "Loading… Food venues are already shown.";
+    return "Loading…";
   }
   if (indexStatus === "degraded") {
-    return `Could not load ${noun} prices right now. Food venues still show menu prices we have.`;
+    return `Couldn't load ${noun} prices.`;
   }
   if (indexStatus === "partial") {
-    return `We read part of the ${noun} prices and none of them are here. Food venues still show menu prices we have.`;
+    return `No ${noun} prices here so far. Some didn't load.`;
   }
-  return `No ${noun} prices logged here yet. Food venues still show menu prices we have.`;
+  return `No ${noun} prices here yet.`;
 }

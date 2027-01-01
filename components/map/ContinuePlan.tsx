@@ -63,7 +63,7 @@ export default function ContinuePlan({ cityId }: { cityId: CityId }) {
   if (waiting || available?.cityId !== cityId || available.owner !== owner) return null;
   return (
     <Button asChild variant="secondary">
-      <Link href="/plan" prefetch={false}>Continue your Plan <ArrowRight size={16} aria-hidden="true" /></Link>
+      <Link href="/plan" prefetch={false}>Continue your plan <ArrowRight size={16} aria-hidden="true" /></Link>
     </Button>
   );
 }

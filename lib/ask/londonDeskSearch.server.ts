@@ -12,6 +12,7 @@ import {
   DESK_TIME_ZONE,
   type DeskCard,
   type DeskKindFilter,
+  DESK_WIFI_UNKNOWN,
 } from "@/lib/nearDesk";
 import { CENTRAL_PATCH, NIGHT_PATCHES } from "@/lib/nightPatches";
 import { loadLondonDeskPack } from "@/lib/ask/deskVenues.server";
@@ -96,7 +97,7 @@ export async function toolFindLondonDesk(
       provenance: [],
       cards: [],
       proposals: [],
-      answerHint: "I couldn't read the London Work Finder data just now, so I won't guess at a work spot.",
+      answerHint: "I couldn't load places to work. Try again.",
       degraded: true,
     };
   }
@@ -138,7 +139,7 @@ export async function toolFindLondonDesk(
   const hoursFresh = openingHoursAreFresh(read.observedAt, now.getTime());
   const cards: AskCard[] = ranked.cards.map((place: DeskCard) => {
     const amenityLines = place.verifiedWorkAccess.some((fact) => fact.topic === "wifi")
-      ? place.amenityLines.filter((line) => line !== "Wi-Fi not stated")
+      ? place.amenityLines.filter((line) => line !== DESK_WIFI_UNKNOWN)
       : place.amenityLines;
     return {
       key: `desk:${place.id}`,
@@ -159,8 +160,8 @@ export async function toolFindLondonDesk(
     };
   });
   const wifiCaveat = /\bwi-?fi\b/i.test(ctx.query)
-    && cards.some((card) => card.workSpot?.amenityLines.includes("Wi-Fi not stated"))
-    ? "Wi-Fi is not stated for some places. Check each card."
+    && cards.some((card) => card.workSpot?.amenityLines.includes(DESK_WIFI_UNKNOWN))
+    ? "We don't know if some of these have Wi-Fi. Check each one."
     : null;
   // The headline is a heading on /near. Here it opens a sentence, so it takes a full stop.
   const answerHint = [

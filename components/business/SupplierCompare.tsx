@@ -88,7 +88,7 @@ export default function SupplierCompare({ venueId, items, held, onSave, active }
       </>}
       {adding ? (
         <form onSubmit={(event) => { event.preventDefault(); add(new FormData(event.currentTarget)); }}>
-          <p>Use prices before VAT in {currency}. Quotes stay here until you leave. Only the supplier and packs go on the order.</p>
+          <p>Enter prices before VAT in {currency}. Quotes clear when you leave. Only the supplier and packs go on the order.</p>
           <label className="businessField">Supplier<input name="supplier" maxLength={80} required /></label>
           {items.map((item) => (
             <label key={item.id} className="businessField">{item.name} · price for one {item.pack}

@@ -29,49 +29,49 @@ export type CityCapabilityProfile = Readonly<{
 const MAP_AVAILABLE: CityCapabilityEvidence = {
   availability: "available",
   asOf: null,
-  explanation: "Listed pubs are available to browse and search in this city.",
+  explanation: "Browse and search pubs here.",
 };
 
 const PRICES_COVERAGE_VARIES: CityCapabilityEvidence = {
   availability: "unavailable",
   asOf: null,
-  explanation: "Price coverage varies by place.",
+  explanation: "Some places have no prices yet.",
 };
 
 const EVENTS_LONDON_ONLY: CityCapabilityEvidence = {
   availability: "unavailable",
   asOf: null,
-  explanation: "The reviewed Tonight event feed is not yet available for this city.",
+  explanation: "No events here yet.",
 };
 
 const ROUTES_AVAILABLE: CityCapabilityEvidence = {
   availability: "available",
   asOf: null,
-  explanation: "Reviewed editorial crawl routes and landmarks are bundled for this city.",
+  explanation: "Crawls and landmarks here.",
 };
 
 const HERITAGE_AVAILABLE: CityCapabilityEvidence = {
   availability: "available",
   asOf: null,
-  explanation: "Reviewed landmark and story-band context is bundled for this city.",
+  explanation: "Landmarks and local history here.",
 };
 
 const TRANSPORT_LIMITED: CityCapabilityEvidence = {
   availability: "limited",
   asOf: null,
-  explanation: "Stations are listed, but live disruption and travel help are not ready for this city.",
+  explanation: "Stations only. No live travel here yet.",
 };
 
 const TRANSPORT_NOT_YET_AVAILABLE: CityCapabilityEvidence = {
   availability: "unavailable",
   asOf: null,
-  explanation: "Transport help is not ready for this city.",
+  explanation: "No travel help here yet.",
 };
 
 const EDITORIAL_NOT_YET_AVAILABLE: CityCapabilityEvidence = {
   availability: "unavailable",
   asOf: null,
-  explanation: "Reviewed editorial routes and heritage are not yet available for this city.",
+  explanation: "No crawls or history here yet.",
 };
 
 function editorialCoreCity(
@@ -119,18 +119,18 @@ const CITY_CAPABILITY_PROFILES = {
     prices: {
       availability: "available",
       asOf: isoDate(PINT_DATASET_OBSERVED_AT),
-      explanation: "London pint prices are available.",
+      explanation: "London pint prices.",
     },
     events: {
       availability: "available",
       asOf: null,
-      explanation: "London deals, music, quiz and sport listings name their sources.",
+      explanation: "Deals, music, quizzes and sport in London.",
     },
     routes: ROUTES_AVAILABLE,
     transport: {
       availability: "available",
       asOf: null,
-      explanation: "TfL routes, live status, and get-home surfaces are available with provider fallbacks.",
+      explanation: "TfL routes, live status and the way home.",
     },
     heritage: HERITAGE_AVAILABLE,
   },

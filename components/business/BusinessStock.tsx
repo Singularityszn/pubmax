@@ -66,7 +66,7 @@ function StockSection({ venueId, pubName, ask, setup, active = true }: StockProp
   if (failed && !data) {
     return (
       <div className="businessRetry" role="status">
-        <p>We could not load your stock just now.</p>
+        <p>We couldn&apos;t load your stock.</p>
         <Button shape="pill" type="button" variant="secondary" onClick={reload}>Try again</Button>
       </div>
     );
@@ -83,7 +83,7 @@ function StockSection({ venueId, pubName, ask, setup, active = true }: StockProp
       {setup && <StockSetup lines={lines} ordersReady={loop.orders?.ready} pending={reloading || own.stale || loop.receipts.length > 0 || counts.some((count) => count.draft !== null)} {...setup} />}
       {reloading ? <p role="status" className="businessStockRead">Updating stock…</p> : own.stale ? (
         <div className="businessRetry businessStockRead" role="status">
-          <p>We could not load your stock just now.</p>
+          <p>We couldn&apos;t load your stock.</p>
           <button type="button" className="businessLink" onClick={reload}>Try again</button>
         </div>
       ) : null}
@@ -142,7 +142,7 @@ export function StockCount({ till, counts, onTap, onRetry, reloading, around, or
               <StockStepper label="Tenths" value={`.${count % 10}`} fewer={`A tenth less ${line.name}`} more={`A tenth more ${line.name}`}
                 atFloor={count === 0 && counted} onStep={(by) => onTap(line.id, by)} />
               </>}
-              {state.failed ? <p role="alert">We could not confirm this count. <button type="button" className="businessLink" onClick={() => onRetry(line.id)}>Retry</button></p>
+              {state.failed ? <p role="alert">We couldn&apos;t confirm this count. <button type="button" className="businessLink" onClick={() => onRetry(line.id)}>Retry</button></p>
                 : state.moved ? <p role="alert">That count did not save. Tap again.</p> : null}
             </>
           );
@@ -155,7 +155,7 @@ export function StockCount({ till, counts, onTap, onRetry, reloading, around, or
         })}
       </ul>
     </section>
-    {orders(reloading ? "" : conflicted ? `Remove duplicate lines or reduce the list to ${STOCK_LINES_MAX} lines before ordering.`
+    {orders(reloading ? "" : conflicted ? `Remove repeated lines, or cut the list to ${STOCK_LINES_MAX} lines, before ordering.`
       : outstanding ? "Save all counts before ordering." : null)}
     </>
   );

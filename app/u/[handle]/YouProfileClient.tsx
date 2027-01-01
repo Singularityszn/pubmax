@@ -30,9 +30,9 @@ export default function YouProfileClient() {
   }, [attempt, handle, identityResolved, user]);
 
   if (!identityResolved || !user || !handle) return <ProfilePageClient handle="you" />;
-  if (resolution?.handle !== handle) return <p role="status">Checking your profile.</p>;
+  if (resolution?.handle !== handle) return <p role="status">Loading your profile…</p>;
   if (resolution.status === "error") {
-    return <p role="status">Your profile could not be checked. <button type="button" onClick={() => {
+    return <p role="status">Couldn’t load your profile. <button type="button" onClick={() => {
       setResolution(null);
       setAttempt((value) => value + 1);
     }}>Retry</button></p>;

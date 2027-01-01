@@ -88,8 +88,8 @@ function OtherListedPrices({ answers }: { answers: readonly NearDrinkAnswer[] })
   );
   return (
     <details className="nmnUnrankedPrices">
-      <summary>Other listed prices ({answers.length})</summary>
-      <p className="nmnAnythingNote">These serving sizes are not comparable, so these prices are not ranked.</p>
+      <summary>Other prices ({answers.length})</summary>
+      <p className="nmnAnythingNote">Not ranked, because sizes differ.</p>
       <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
         <mask id={maskId} style={{ maskType: "alpha" }}>
           <Footprints size={14} />
@@ -142,7 +142,7 @@ function NearbyDrinkPrices({
 
   if (pintsOnly && chip !== "pint") return (
     <div className="nmnIntro">
-      <p className="nmnSub">Your saved drink is {entry.label}. We only have a pint search here.</p>
+      <p className="nmnSub">Your saved drink is {entry.label}. We only have pint prices here.</p>
       <Chip onClick={() => limits.edit({ ...limits.filters, chip: "pint" })}>Show pint prices</Chip>
     </div>
   );
@@ -168,16 +168,13 @@ function NearbyDrinkPrices({
       <div className="nmnAnythingAnswer" aria-live="polite">
         {(measured.length > 0 || (!pintsOnly && ceiling === null && (!rows || answers.length === 0))) ? <p className="nmnAnythingHeading">{pintsOnly ? `Within about ${minutes} minutes’ walk` : nearDrinkAnswerHeading(chip, minutes)}</p> : null}
         {!rows ? (
-          <p className="nmnAnythingEmpty">We could not read listed {entry.answerNoun} prices just now.</p>
+          <p className="nmnAnythingEmpty">Couldn&apos;t load {entry.answerNoun} prices.</p>
         ) : nearby.length === 0 ? (
           <p className="nmnAnythingEmpty">{nearDrinkEmptyLine(chip, minutes)}</p>
         ) : answers.length === 0 && ceiling !== null ? (
           <p className="nmnAnythingEmpty">No listed {entry.answerNoun} at {formatGbp(ceiling)} or less within about {minutes} minutes’ walk.</p>
         ) : (
           <>
-            {!pintsOnly && measured.length > 1 ? (
-              <p className="nmnAnythingNote">Each size is its own answer. A size is never compared with another.</p>
-            ) : null}
             {measured.length > 0 ? (
               <ul className="nmnAnythingList">
                 {measured.map((answer) => <AnswerRow key={`${answer.measure}-${answer.id}`} answer={answer} pintCard={pintsOnly} />)}
@@ -188,7 +185,7 @@ function NearbyDrinkPrices({
         )}
         {chip === "guinness" ? (
           <p className="nmnAnythingMore">
-            <Link<typeof NEAR_GUINNESS_HREF> prefetch={false} href={NEAR_GUINNESS_HREF}>Every listed Guinness</Link>
+            <Link<typeof NEAR_GUINNESS_HREF> prefetch={false} href={NEAR_GUINNESS_HREF}>Every Guinness</Link>
           </p>
         ) : null}
       </div>

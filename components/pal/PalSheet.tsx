@@ -70,7 +70,7 @@ function PalSheetDialog() {
         ) : !user ? (
           <div className="palSheetBody" aria-busy={!unavailable}>
             <p className="palSheetBubble" role="status">
-              {unavailable ? "We couldn't check your account." : "Checking your account…"}
+              {unavailable ? "Couldn't check your account." : "Checking your account…"}
             </p>
             {unavailable && <Button onClick={retryIdentity}>Try again</Button>}
           </div>
@@ -94,12 +94,12 @@ function PalSheetAsk() {
             <PalPortrait appearance={(pal ?? DEFAULT_PAL_DRAFT).appearance} name={pal?.name ?? "Pub Pal"} priority sizes="84px" />
           </div>
           <p className="palSheetBubble">
-            {pal ? `${pal.name} here. What's the plan?` : "What's the plan?"}
+            {pal ? `${pal.name} here. What are you planning?` : "What are you planning?"}
           </p>
         </div>
         <PalNightChoices ask={ask} onAsk={setAsk} usual={usual} onRetry={retry} />
         {/* A full document load, so the link reaches the Pal page, not this sheet. */}
-        <a className="palSheetMore" href="/pal">Your Pal&apos;s look and memory</a>
+        <a className="palSheetMore" href="/pal">Pal settings</a>
       </div>
       <div className="palSheetComposer">
         <PalNightField ask={ask} onAsk={setAsk} onSend={() => sendPalAsk(ask)} action={<PalSendButton ask={ask} />} />

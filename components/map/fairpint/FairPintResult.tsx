@@ -145,7 +145,7 @@ export default function FairPintResult({
             disabled={!save.url}
             onClick={save.canShare && saveState.share !== "failed" ? save.share : () => void save.copy()}
           >
-            {save.canShare && saveState.share !== "failed" ? "Share with the group chat" : "Copy link"}
+            {save.canShare && saveState.share !== "failed" ? "Share" : "Copy link"}
           </Button>
           {save.canShare && saveState.share !== "failed" ? (
             <Button variant="ghost" disabled={!save.url} onClick={() => void save.copy()}>
@@ -168,7 +168,7 @@ export default function FairPintResult({
             form="fair-pint-lock-form"
             disabled={busy || start !== last.start || !!error || save.state.phase === "saving"}
           >
-            {save.state.phase === "saving" ? "Locking in…" : "Lock it in"}
+            {save.state.phase === "saving" ? "Saving…" : "Save"}
           </Button>
           <Button variant="ghost" onClick={onBack}>
             Back
@@ -196,11 +196,11 @@ export default function FairPintResult({
         }}
       >
         <h2 className={mobile ? "sr-only" : undefined} id="fair-pint-result-title" tabIndex={-1} ref={heading}>
-          Your Pint Line
+          Your route
         </h2>
         {locked ? (
           <p ref={lockedLine} tabIndex={-1}>
-            Locked in.
+            Saved.
           </p>
         ) : null}
         <PintLine
@@ -261,7 +261,7 @@ export default function FairPintResult({
     </>
   );
   return mobile ? (
-    <Sheet kind="planner" surface="solid" title="Your Pint Line" initialSnap="half" requestedSnap={snap} returnFocus={returnFocus} onClose={close} backLabel="Back" onBack={close}>
+    <Sheet kind="planner" surface="solid" title="Your route" initialSnap="half" requestedSnap={snap} returnFocus={returnFocus} onClose={close} backLabel="Back" onBack={close}>
       {content}
     </Sheet>
   ) : (

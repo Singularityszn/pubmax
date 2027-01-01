@@ -17,10 +17,10 @@ import { sunChaserSelectedTime, updateSunChaser, useSunChaser, type SunChaserSta
 const MAX_STEPS = SUN_CHASER_HORIZON_MINUTES / SUN_CHASER_STEP_MINUTES;
 
 function statusLine(state: SunChaserState): string {
-  if (state.status === "zoom-in") return "Zoom in to street level to see which gardens are in the sun.";
-  if (state.status === "no-buildings") return "No sun estimate: no building heights loaded here.";
+  if (state.status === "zoom-in") return "Zoom in to see which gardens are in the sun.";
+  if (state.status === "no-buildings") return "No sun estimate here.";
   const at = sunChaserSelectedTime(state);
-  if (state.status !== "ready" || !at) return "Working out the sun for gardens in view.";
+  if (state.status !== "ready" || !at) return "Loading…";
   let gardens = 0;
   let inSun = 0;
   for (const estimate of state.estimates.values()) {
@@ -28,9 +28,9 @@ function statusLine(state: SunChaserState): string {
     gardens += 1;
     if (segmentAt(estimate.timeline, at)?.state === "sun") inSun += 1;
   }
-  if (gardens === 0) return "No sun estimates for the gardens in view yet.";
+  if (gardens === 0) return "No sun estimate here yet.";
   const when = state.offsetSteps === 0 ? "now" : `at ${formatSunClock(at, "exact")}`;
-  const line = `${inSun} of ${gardens} recorded ${gardens === 1 ? "garden" : "gardens"} in view likely in the sun ${when}.`;
+  const line = `${inSun} of ${gardens} ${gardens === 1 ? "garden" : "gardens"} in view likely in the sun ${when}.`;
   const sky = sunSkyNote(inSun > 0 ? "sun" : "shade", state.offsetSteps === 0, state.sky, state.skyFetchedAtMs);
   return sky ? `${line} ${sky.replace("Sunny spot", "Sunny spots")}` : line;
 }
@@ -75,7 +75,7 @@ export default function SunChaserPanel() {
         />
       </label>
       <p aria-live="polite" className="sunChaserStatus">{statusLine(state)}</p>
-      <p>Gardens likely in the sun get a sun dot beside their pin, once the map shows the pin. {SUN_ESTIMATE_CAVEAT} Trees, awnings and walls are not counted.</p>
+      <p>A sun dot marks gardens likely in the sun. {SUN_ESTIMATE_CAVEAT} Doesn&apos;t count trees, awnings or walls.</p>
     </>
   );
 }

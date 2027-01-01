@@ -32,7 +32,7 @@ export default function RepeatPubPicker({ current, busy, onPick }: {
         </ul>
       ) : (
         <p className="nightScreen__soft" role="status">
-          {loading || query.trim().length < 2 ? "" : failed ? "Couldn’t search pubs just now. Try again." : "No pub by that name here."}
+          {loading || query.trim().length < 2 ? "" : failed ? "Couldn’t load pubs. Try again." : "No pubs found."}
         </p>
       )}
     </>

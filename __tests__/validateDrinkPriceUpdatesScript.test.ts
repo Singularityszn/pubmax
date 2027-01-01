@@ -584,7 +584,7 @@ describe("validate-data.mjs drink-price-update extension", () => {
 });
 
 describe("validate-data.mjs slim venue index validation", () => {
-  it("checks current listed prices independently of the famous venue snapshot date", async () => {
+  it("checks current prices independently of the famous venue snapshot date", async () => {
     const scriptsDir = setupScratch({});
     const slimPath = join(scriptsDir, "..", "public", "data", "venues_slim.json");
     const payload = JSON.parse(readFileSync(slimPath, "utf8"));

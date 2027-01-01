@@ -16,6 +16,6 @@ export function PubHappyHour({ venueId, listed }: { venueId: string; listed?: bo
   // An answer for the last pub never shows under this one.
   const deals = read?.venueId === venueId ? read.deals : settledPubDeals(venueId);
   // A listed pub has a deal, so its panel reports a pack that cannot be read.
-  if (deals === null && listed) throw new Error("The pub's drink deals could not be read.");
+  if (deals === null && listed) throw new Error("Couldn't load deals.");
   return deals ? <PubOffers key={venueId} pub={deals.pub} branch={deals.branch} /> : null;
 }

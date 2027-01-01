@@ -20,10 +20,10 @@ export default function HelpPage() {
         <header className="legalHead">
           <Kicker>PUBMAXX support</Kicker>
           <h1 className="legalTitle">Help</h1>
-          <p className="legalLede">Need a hand? Email <a className="legalLink" href={CONTACT_MAILTO}>{CONTACT_EMAIL}</a>.</p>
+          <p className="legalLede">Email <a className="legalLink" href={CONTACT_MAILTO}>{CONTACT_EMAIL}</a>.</p>
         </header>
         <section className="legalSection">
-          <h2 className="legalH2">Planning a night out?</h2>
+          <h2 className="legalH2">Plan a night out</h2>
           <p className="legalBody">
             <Link href="/map" prefetch={false} className="legalLink">Compare pint prices on the map</Link>
           </p>
@@ -33,11 +33,11 @@ export default function HelpPage() {
         </section>
         <section className="legalSection">
           <h2 className="legalH2">Stay safe</h2>
-          <p className="legalBody">Meet in a public place, tell a mate where you are going and drink within your limits. In an emergency, call 999.</p>
+          <p className="legalBody">Meet in a public place, tell a friend where you are going and drink within your limits. In an emergency, call 999.</p>
         </section>
         <section className="legalSection">
           <h2 className="legalH2">Report a post or person</h2>
-          <p className="legalBody">To report a post, select its flag and choose a reason. To report a person, open their profile or crew page and choose Report followed by their handle, or Report someone. To report a profile photo or cover photo, open the same Report control on their profile and choose the photo.</p>
+          <p className="legalBody">To report a post, tap its flag and choose a reason. To report a person, or their profile or cover photo, open their profile or group page and tap Report.</p>
         </section>
         <section className="legalSection">
           <h2 className="legalH2">Your account</h2>

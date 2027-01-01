@@ -49,7 +49,7 @@ export type OutResponse = {
    *
    * A surface that shows listings and no open plans asks THIS one: with the
    * plans RPC unavailable, the top-level status is degraded while both event
-   * providers read fine, and "Some listings could not be checked." over a
+   * providers read fine, and "Couldn't check some events." over a
    * complete list is a claim about a read that ran.
    */
   listingsStatus: OutStatus;

@@ -128,7 +128,7 @@ export default function MessagePhoto({
     closedByPointer.current = byPointer;
     setOpen(false);
   }, []);
-  const viewerError = useCallback(() => { setOpen(false); setDialogError("Could not open photo. Try again."); }, []);
+  const viewerError = useCallback(() => { setOpen(false); setDialogError("Couldn't open photo. Try again."); }, []);
 
   // The stylesheet can enlarge the tap target without cropping the photo.
   const tile = {
@@ -136,7 +136,7 @@ export default function MessagePhoto({
   } as React.CSSProperties;
 
   const shownUrl = failed && !previewUrl ? null : loaded ? objectUrl : previewUrl;
-  const failureLine = previewUrl ? "Could not finish loading photo." : MESSAGE_PHOTO_UNREADABLE_LINE;
+  const failureLine = previewUrl ? "Couldn't load photo." : MESSAGE_PHOTO_UNREADABLE_LINE;
   const retry = <div className={shownUrl ? "messagePhotoRetry" : "messagePhotoPending messagePhotoFailed"}>
     <span className="sr-only" role="status">{failureLine}</span>
     <button type="button" aria-label="Retry photo" title={`${failureLine} Retry photo`} onClick={() => { setAttempt(value => value + 1); }}>

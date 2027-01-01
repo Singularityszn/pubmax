@@ -260,12 +260,12 @@ describe("message sign-in doors", () => {
     });
     expect(fetchState.calls).toBe(1);
     expect(fetchState.requests).toHaveLength(1);
-    expect(host.textContent).toContain("With you in a sec.");
+    expect(host.textContent).toContain("Loading…");
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     expect(fetchState.requests).toHaveLength(0);
-    expect(host.textContent).not.toContain("With you in a sec.");
+    expect(host.textContent).not.toContain("Loading…");
     if (outcome === "success") expect(host.textContent).toContain(createdGroup.title);
-    else expect(host.querySelector('[role="alert"]')?.textContent).toContain("Couldn’t load your conversations.");
+    else expect(host.querySelector('[role="alert"]')?.textContent).toContain("Couldn’t load your chats.");
 
     await act(async () => { await vi.advanceTimersByTimeAsync(1_400); });
     expect(fetchState.calls).toBe(2);
@@ -286,7 +286,7 @@ describe("message sign-in doors", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     expect(host.textContent).toContain("Updated pub crew");
     expect(host.querySelector('[role="alert"]')).toBeNull();
-    expect(host.textContent).not.toContain("With you in a sec.");
+    expect(host.textContent).not.toContain("Loading…");
     expect(host.textContent).not.toContain("Trying again");
   });
 
@@ -295,7 +295,7 @@ describe("message sign-in doors", () => {
     fetchState.pending = true;
     await render(createElement(MessagesInboxClient, { activeConversationId: createdGroup.id }));
     expect(fetchState.requests).toHaveLength(1);
-    expect(host.textContent).toContain("With you in a sec.");
+    expect(host.textContent).toContain("Loading…");
     await completeCreation();
     expect(fetchState.requests).toHaveLength(2);
     await releaseFetch(Response.json({ conversations: [createdGroup] }), undefined, true);
@@ -310,8 +310,8 @@ describe("message sign-in doors", () => {
     expect(link()?.textContent).toContain(createdGroup.title);
     expect(host.querySelector(".emptyState")).toBeNull();
     expect(host.textContent).not.toContain("Couldn’t");
-    expect(host.textContent).not.toContain("Chat with friends.");
-    expect(host.textContent).not.toContain("With you in a sec.");
+    expect(host.textContent).not.toContain("Chat with your friends");
+    expect(host.textContent).not.toContain("Loading…");
     if (cancel) expect(cancel).toHaveBeenCalledOnce();
   });
 
@@ -358,13 +358,13 @@ describe("message sign-in doors", () => {
 
   it("ignores an old anonymous inbox result once the session is signed in", async () => {
     await render(createElement(MessagesInboxClient));
-    expect(host.textContent).toContain("Chat with friends.");
+    expect(host.textContent).toContain("Chat with your friends");
 
     fetchState.pending = true;
     signedIn();
     await render(createElement(MessagesInboxClient));
 
-    expect(host.textContent).not.toContain("Chat with friends.");
+    expect(host.textContent).not.toContain("Chat with your friends");
     await releaseFetch();
   });
 
@@ -377,7 +377,7 @@ describe("message sign-in doors", () => {
     await render(createElement(MessageThread, { conversationId: "conversation-1" }));
 
     expect(host.textContent).not.toContain("Sign in to read and send messages");
-    expect(host.textContent).toContain("With you in a sec.");
+    expect(host.textContent).toContain("Loading…");
   });
 
   it("hides account A inbox content while account B is still loading", async () => {
@@ -404,7 +404,7 @@ describe("message sign-in doors", () => {
 
     expect(host.textContent).not.toContain("Account A private note");
     expect(host.textContent).not.toContain("@bridget");
-    expect(host.textContent).toContain("With you in a sec.");
+    expect(host.textContent).toContain("Loading…");
     await releaseFetch(Response.json({ conversations: [] }));
   });
 
@@ -473,9 +473,9 @@ describe("message sign-in doors", () => {
 
       expect(host.textContent).toContain("@demo_drinker isn’t linked to your account.");
       expect(host.querySelector('a[href="/u/you#your-details"]')?.textContent).toBe(
-        "Claim a handle",
+        "Choose a handle",
       );
-      expect(host.textContent).not.toContain("Couldn’t load your conversations.");
+      expect(host.textContent).not.toContain("Couldn’t load your chats.");
       expect(host.querySelector(".threadRetryBtn")).toBeNull();
       expect(host.querySelector('[role="alert"]')).toBeNull();
       expect(host.querySelector<HTMLButtonElement>('button[aria-label="New message"]')?.disabled).toBe(true);
@@ -510,7 +510,7 @@ describe("message sign-in doors", () => {
     await render(createElement(MessageThread, { conversationId: "conversation-1" }));
 
     expect(host.textContent).not.toContain("Account A private note");
-    expect(host.textContent).toContain("With you in a sec.");
+    expect(host.textContent).toContain("Loading…");
     await releaseFetch(Response.json({ messages: [] }));
   });
 

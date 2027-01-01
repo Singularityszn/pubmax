@@ -50,7 +50,7 @@ export default async function BoroughBingoSharePage({ params }: PageProps) {
             {boroughBingoShareTitle(card.handle, card.mark)}
           </h1>
           <p className="boroughBingo__line">
-            One square for each London borough and the City, filled by the first pint logged there.
+            One square for each London borough and the City. A price logged there fills it.
           </p>
           <p className="boroughBingo__line">
             <Link href={`/u/${card.handle}`}>See @{card.handle} on PUBMAXX</Link>

@@ -1,9 +1,8 @@
 import { sharePicture } from "@/lib/sharePicture.server";
 import { londonMapCard } from "@/lib/londonMapCard";
 
-import { getCity, parseCityId, DEFAULT_CITY_ID } from "@/lib/cities";
-import { curatedCrawlByIdForCity } from "@/lib/cityCuratedCrawls";
-import { bandByIdForCity } from "@/lib/cityStoryBands";
+import { getCity, DEFAULT_CITY_ID } from "@/lib/cities";
+import { mapStory } from "@/lib/cityShare";
 import { ogCardRateLimitedResponse } from "@/lib/ogCardRateLimit";
 import { CrossingMark, OG_CACHE_HEADERS } from "@/lib/ogBrand";
 import { readOgCityPriceBandCounts } from "@/lib/ogCityPriceBands.server";
@@ -43,18 +42,12 @@ export async function GET(request: Request) {
   const cityRaw = clampOgText(searchParams.get("city"), 32, DEFAULT_CITY_ID, {
     collapseWhitespace: true,
   });
-  const cityId = parseCityId(cityRaw) ?? DEFAULT_CITY_ID;
-  const city = getCity(cityId);
-  const crawlRaw = clampOgText(searchParams.get("crawl"), 64, "", {
-    collapseWhitespace: true,
-  });
-  const crawl = crawlRaw ? curatedCrawlByIdForCity(cityId, crawlRaw) : undefined;
-  const bandRaw = clampOgText(searchParams.get("band"), 64, "", {
-    collapseWhitespace: true,
-  });
-  const band = !crawl && bandRaw ? bandByIdForCity(cityId, bandRaw) : undefined;
+  const city = getCity(cityRaw);
+  const cityId = city.id;
+  const readId = (key: "crawl" | "band") => clampOgText(searchParams.get(key), 64, "", { collapseWhitespace: true });
+  const story = await mapStory(cityId, readId("crawl"), readId("band"));
 
-  if (cityId === "london" && !crawl && !band) {
+  if (cityId === "london" && story.kind === "city") {
     // Keep the city card available if the opening map cannot be read.
     const preview = await londonMapCard();
     if (preview) return preview;
@@ -63,25 +56,12 @@ export async function GET(request: Request) {
   const cityName = clampOgText(city.displayName, 40, "London", {
     collapseWhitespace: true,
   });
-  const tagline = crawl
-    ? clampOgText(
-        crawl.venueIds.length > 0
-          ? `${crawl.venueIds.length}-stop crawl · ${city.tagline}`
-          : city.tagline,
-        72,
-        "Price-aware pub crawls",
-        { collapseWhitespace: true },
-      )
-    : clampOgText(city.tagline, 72, "Price-aware pub crawls", {
-        collapseWhitespace: true,
-      });
-  // Crawl name wins over band chip when both are present (share URLs often carry both).
-  const highlightTitle = crawl
-    ? clampOgText(crawl.name, 48, "", { collapseWhitespace: true })
-    : band
-      ? clampOgText(band.title, 48, "", { collapseWhitespace: true })
-      : "";
-  const eyebrow = crawl ? "Crawl" : "City map";
+  const stops = story.kind === "crawl" ? story.venueCount : 0;
+  const tagline = clampOgText(stops ? `${stops}-stop crawl · ${city.tagline}` : city.tagline, 72, "Pub prices and crawls", {
+    collapseWhitespace: true,
+  });
+  const highlightTitle = clampOgText(story.title, 48, "", { collapseWhitespace: true });
+  const eyebrow = story.kind === "crawl" ? "Crawl" : "City map";
 
   const priceBandCounts = await readOgCityPriceBandCounts(cityId);
   const waveLayers = buildOgMapCardWaveLayers(priceBandCounts);

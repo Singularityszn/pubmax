@@ -20,7 +20,7 @@ export default function LondonMapGuides({ cityId, summary, query, includeLocalRe
     return <nav className="londonMapGuides" aria-label="Nearby pubs">
       <p>London pubs near you</p>
       <div>
-        <Link ref={nearbyLink} prefetch={false} href="/near">Find my pint</Link>
+        <Link ref={nearbyLink} prefetch={false} href="/near">Near me</Link>
         <Link prefetch={false} href="/stations">Browse by station</Link>
       </div>
     </nav>;

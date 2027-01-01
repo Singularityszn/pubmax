@@ -37,18 +37,18 @@ describe("Round spend history", () => {
     const diary = renderToStaticMarkup(
       createElement(RoundSpendHistory, { spends: [spend("diary_only")] }),
     );
-    expect(diary).toContain("diary only");
+    expect(diary).toContain("not shared");
     expect(diary).not.toContain("stays provisional");
 
     const promoted = renderToStaticMarkup(
       createElement(RoundSpendHistory, { spends: [spend("promoted")] }),
     );
     expect(promoted).not.toContain("stays provisional");
-    expect(promoted).not.toContain("diary only");
+    expect(promoted).not.toContain("not shared");
     expect(promoted).toContain("£6.20");
     expect(promoted).toContain("Pint");
     expect(promoted).not.toContain("Price reported");
-    expect(promoted).toContain("Logged in this Round by");
+    expect(promoted).toContain("Logged by");
   });
 
   it("keeps legacy promotion outcomes neutral", () => {
@@ -58,8 +58,8 @@ describe("Round spend history", () => {
       }),
     );
 
-    expect(legacy).toContain("sharing status unknown");
-    expect(legacy).not.toContain("diary only");
+    expect(legacy).toContain("may be shared");
+    expect(legacy).not.toContain("not shared");
     expect(legacy).not.toContain("stays provisional");
     expect(resolveRoundPromotionStatus("round", undefined)).toBe(
       "legacy_unknown",

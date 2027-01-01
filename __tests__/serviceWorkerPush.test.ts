@@ -44,14 +44,14 @@ describe("service worker web push", () => {
       let departing = Promise.resolve();
       const acknowledge = vi.fn();
       listeners.get("push")!({
-        data: { json: () => ({ title: "New message", body: "Open PubMaxxing to read it.", data: { kind: "message", preview: "1", recipientId: "A", url: "/messages/thread" } }) },
+        data: { json: () => ({ title: "New message", body: "Open PUBMAXX to read it.", data: { kind: "message", preview: "1", recipientId: "A", url: "/messages/thread" } }) },
         waitUntil(value: Promise<void>) { pending = value; },
       });
       await requestStarted;
       listeners.get("message")!({ data: { type: "pubmax:message-push-departure" }, ports: [{ postMessage: acknowledge }], waitUntil(value: Promise<void>) { departing = value; } });
       resolvePreview(Response.json({ preview: { title: "@sender", body: "A private message" } }));
       await Promise.all([pending, departing]);
-      expect(showNotification).toHaveBeenCalledWith("New message", expect.objectContaining({ body: "Open PubMaxxing to read it." }));
+      expect(showNotification).toHaveBeenCalledWith("New message", expect.objectContaining({ body: "Open PUBMAXX to read it." }));
       expect(acknowledge).toHaveBeenCalledOnce();
     } finally { vi.unstubAllGlobals(); }
   });
@@ -62,12 +62,12 @@ describe("service worker web push", () => {
       const { listeners, showNotification } = workerHarness({ subscription: new Promise(() => undefined) });
       let pending = Promise.resolve();
       listeners.get("push")!({
-        data: { json: () => ({ title: "New message", body: "Open PubMaxxing to read it.", data: { kind: "message", preview: "1", recipientId: "recipient", url: "/messages/thread" } }) },
+        data: { json: () => ({ title: "New message", body: "Open PUBMAXX to read it.", data: { kind: "message", preview: "1", recipientId: "recipient", url: "/messages/thread" } }) },
         waitUntil(value: Promise<void>) { pending = value; },
       });
       await vi.advanceTimersByTimeAsync(1_500);
       await pending;
-      expect(showNotification).toHaveBeenCalledWith("New message", expect.objectContaining({ body: "Open PubMaxxing to read it." }));
+      expect(showNotification).toHaveBeenCalledWith("New message", expect.objectContaining({ body: "Open PUBMAXX to read it." }));
     } finally { vi.useRealTimers(); }
   });
   it("opens a message thread in the existing app window", async () => {
@@ -90,7 +90,7 @@ describe("service worker web push", () => {
       const { listeners, showNotification } = workerHarness({ userId });
       let pending = Promise.resolve();
       listeners.get("push")!({
-        data: { json: () => ({ title: "New message", body: "Open PubMaxxing to read it.", data: { kind: "message", recipientId: "recipient", url: "/messages/thread-1" } }) },
+        data: { json: () => ({ title: "New message", body: "Open PUBMAXX to read it.", data: { kind: "message", recipientId: "recipient", url: "/messages/thread-1" } }) },
         waitUntil(value: Promise<void>) { pending = value; },
       });
       await pending;

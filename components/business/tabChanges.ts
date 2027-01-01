@@ -23,7 +23,7 @@ export type OwnTab = { tab: ShownTab; at: number };
 
 const NOT_SAVED = "That did not save.";
 /** The round may be saved. The same attempt again is safe, and a new tap on the drink is not. */
-const NO_ANSWER = "We did not hear back. Try again and it counts once.";
+const NO_ANSWER = "No reply. Try again. It only counts once.";
 /** A request with no answer after this long is a lost answer. */
 const WAIT_MS = 10_000;
 

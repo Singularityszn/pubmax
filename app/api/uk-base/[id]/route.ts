@@ -27,7 +27,7 @@ export async function GET(
     (await isLimited(`uk-base-detail:${ipHash}`, `uk-base-detail:${ipHash}`, 60, undefined, { read: true })) ||
     (await isLimited("uk-base-detail:global", "uk-base-detail:global", 600, undefined, { read: true }))
   ) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   // NOT decoded again. Next already URL-decodes an App Router dynamic param, so
   // a second decodeURIComponent threw `URIError: URI malformed` on a path
@@ -45,7 +45,7 @@ export async function GET(
     return publicApiError("Pub not found.", "NOT_FOUND", 404);
   }
   if (result.status === "unavailable") {
-    return publicApiError("UK base pubs unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load the pubs. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   const { sourceAddress: _sourceAddress, ...pub } = result.pub;
   return NextResponse.json(

@@ -8,7 +8,7 @@ export function WantedPanelIntro(): React.JSX.Element {
         Pubs to try
       </h2>
       <p className="wantedPanel__lede">
-        Paste a pub name or a link you saved. We keep the link, and we never fetch Instagram or TikTok.
+        Add a pub name or a link. We can&apos;t read Instagram or TikTok links.
       </p>
     </>
   );

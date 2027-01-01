@@ -63,7 +63,7 @@ export function listedPriceCohortPrices(
 
 const fmt = (value: number) => value.toLocaleString("en-GB");
 
-/** "960 of the 2,034 pubs in our London pub list have a pint price on record." */
+/** "960 of the 2,034 pubs in our London pub list have a pint price." */
 export function pricedPubsSentence(
   count: PricedPubCount,
   options: { percent?: boolean } = {},
@@ -72,5 +72,5 @@ export function pricedPubsSentence(
     options.percent && count.listPubs > 0
       ? ` (${Math.round((count.pricedPubs / count.listPubs) * 100)}%)`
       : "";
-  return `${fmt(count.pricedPubs)} of the ${fmt(count.listPubs)} pubs in ${PUB_LIST_BASE} have a pint price on record${percent}.`;
+  return `${fmt(count.pricedPubs)} of the ${fmt(count.listPubs)} pubs in ${PUB_LIST_BASE} have a pint price${percent}.`;
 }

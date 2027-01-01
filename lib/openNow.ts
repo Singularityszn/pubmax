@@ -21,7 +21,7 @@ export type OpenNowState = boolean | "unknown";
 
 /** Caption when the Open now filter is on. */
 export const OPEN_NOW_FILTER_CAPTION =
-  "Showing pubs we know are open. Pubs without hours stay visible.";
+  "Pubs open now, and pubs with no hours listed.";
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 

@@ -47,20 +47,20 @@ const DEFAULT_ROUTE_ENDINGS = [
   {
     id: "food",
     title: "Find food",
-    description: "Grab a late bite nearby.",
+    description: "Late food nearby.",
     actionLabel: "Find food",
   },
   {
     id: "get_home",
     title: "Get home",
-    description: "Check your way back before it gets late.",
+    description: "Check your way home.",
     actionLabel: "Plan the trip",
     recommended: true,
   },
   {
     id: "keep_going",
     title: "Keep going",
-    description: "Carry on to the next saved stop.",
+    description: "Go to the next stop.",
     actionLabel: "Continue crawl",
   },
 ] as const satisfies RouteEndingOptions;
@@ -119,8 +119,8 @@ export function RouteEndingCard({
   options = DEFAULT_ROUTE_ENDINGS,
   recommendedId,
   onChoose,
-  title = "How do you want to finish?",
-  description = "Pick what comes next. Your route won't change.",
+  title = "What next?",
+  description,
   className,
 }: RouteEndingCardProps): React.JSX.Element {
   const recommendedIdForCard = recommendedEndingId(options, recommendedId);
@@ -131,7 +131,7 @@ export function RouteEndingCard({
       <header className="routeEndingCard__header">
         <p className="routeEndingCard__eyebrow">Crawl ending</p>
         <h2 className="routeEndingCard__title">{title}</h2>
-        <p className="routeEndingCard__description">{description}</p>
+        {description ? <p className="routeEndingCard__description">{description}</p> : null}
       </header>
 
       <div className="routeEndingCard__choices" role="group" aria-label="Choose how to finish">

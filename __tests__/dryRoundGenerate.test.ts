@@ -211,7 +211,7 @@ describe("the dry round through POST /api/plans/generate", () => {
       details: { nightArea: "clapham", listedVenueCount: 1, requestedStopCount: 3 },
     });
     expect(body.error).toBe(
-      "Only The listed-1 in Clapham lists an alcohol-free price, too few for a 3-stop dry round. Try 1 stop, or another area.",
+      "Only The listed-1 in Clapham lists an alcohol-free price. Try 1 stop, or another area.",
     );
     expect(body).not.toHaveProperty("stops");
   });

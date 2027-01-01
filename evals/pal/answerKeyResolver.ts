@@ -33,7 +33,7 @@ const PAL_EVAL_ROUTING: Record<string, Partial<PalEvalAnswerExpectations>> = {
   "tube-delays": { expectedTools: ["city_status"] },
   "find-desk-angel": { expectedTools: ["find_desk"] },
   "tonight-soho": { expectedTools: ["tonight_now"] },
-  "cheapest-no-anchor": { expectedTools: ["venue_prices"], answerIncludes: ["listed pub"] },
+  "cheapest-no-anchor": { expectedTools: ["venue_prices"], answerIncludes: ["Name a pub"] },
   // Several listed pubs are called The Lamb, so an unqualified question asks the
   // reader to choose one on the map instead of telling the story of one of them.
   "heritage-lamb": { expectedTools: ["venue_heritage"], answerIncludes: [HERITAGE_AMBIGUOUS_PUB_HINT] },
@@ -42,7 +42,7 @@ const PAL_EVAL_ROUTING: Record<string, Partial<PalEvalAnswerExpectations>> = {
   "hampstead-quiet": { expectedTools: ["search_venues"], venueIds: ["venue-1mawqri", "venue-agudyf", "venue-1jfqq2o", "venue-1grqjsu"] },
   "food-midnight-covent": { expectedTools: ["search_venues"], answerIncludes: ["no current late-food record"] },
   "wine-ship-honest": { expectedTools: ["venue_drinks"], answerIncludes: ["Name the pub's area", "The Ship"] },
-  "dearest-soho-honest": { expectedTools: ["venue_prices"], answerIncludes: ["listed pub"] },
+  "dearest-soho-honest": { expectedTools: ["venue_prices"], answerIncludes: ["Name a pub"] },
   "report-crowd-lamb": { expectedTools: ["report_occupancy"] },
   "journey-lamb": { expectedTools: ["journey"] },
   "football-whats-on": { expectedTools: ["whats_on"] },

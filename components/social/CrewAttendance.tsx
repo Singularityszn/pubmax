@@ -21,16 +21,16 @@ import { useRefreshAt } from "@/lib/useRefreshAt";
 
 const MARK_LABEL: Record<CrewAttendanceState, string> = { attended: "Here", absent: "Not here" };
 const REFUSED: Record<string, string> = {
-  stale: "That changed while you were looking. Check the list and mark again.",
-  closed: "Marking closed before that saved. A moderator can still correct a mark.",
-  not_open: "Marking has not opened yet. It opens on the day.",
+  stale: "The list changed. Check it and mark again.",
+  closed: "Too late to change this. A moderator can still correct it.",
+  not_open: "You can mark who came on the day.",
 };
 const REPORT_LINE = {
   sending: "",
-  reported: "Reported. A moderator who wasn’t in this crew checks it.",
-  decided: "A moderator has already checked this mark.",
-  stale: "Your mark changed. Check it, then report it if it’s wrong.",
-  failed: "That report did not send. Try again.",
+  reported: "Reported. A moderator who wasn’t there will check it.",
+  decided: "A moderator has already checked this.",
+  stale: "This changed. Check it, then report it if it’s wrong.",
+  failed: "Couldn’t send that report. Try again.",
 } as const;
 type GuestReport = { revision: number; status: keyof typeof REPORT_LINE };
 const londonTime = (iso: string) => new Date(iso).toLocaleString("en-GB", {
@@ -131,7 +131,7 @@ function AttendancePanel({ crewId, members, hosts, scope }: Props & { scope: str
 
   const noticeText = (notice: CrewAttendanceNotice | null) => {
     if (!notice) return "";
-    if (notice.kind === "failed") return "That didn't save. Try again.";
+    if (notice.kind === "failed") return "Couldn't save that. Try again.";
     if (notice.kind === "refused") return REFUSED[notice.reason];
     return `${displayHandle(handles.get(notice.memberId) ?? "")} marked ${MARK_LABEL[notice.state].toLowerCase()}.`;
   };
@@ -142,7 +142,7 @@ function AttendancePanel({ crewId, members, hosts, scope }: Props & { scope: str
     return (
       <section className="crews__notice" aria-labelledby="crew-attendance-title" aria-busy="true">
         <h2 id="crew-attendance-title" className="crews__title">Who came</h2>
-        <p className="crews__muted">Checking attendance…</p>
+        <p className="crews__muted">Loading…</p>
       </section>
     );
   }
@@ -151,7 +151,7 @@ function AttendancePanel({ crewId, members, hosts, scope }: Props & { scope: str
     return (
       <section className="crews__notice" aria-labelledby="crew-attendance-title">
         <h2 id="crew-attendance-title" className="crews__title">Who came</h2>
-        <p className="crews__muted" role="alert">Attendance is unavailable right now.</p>
+        <p className="crews__muted" role="alert">Couldn’t load who came.</p>
         <button type="button" className="crews__button" onClick={reload}>Try again</button>
       </section>
     );
@@ -170,7 +170,7 @@ function AttendancePanel({ crewId, members, hosts, scope }: Props & { scope: str
       <section className="crews__notice" aria-labelledby="crew-attendance-title">
         <h2 id="crew-attendance-title" className="crews__title">Who came</h2>
         <p>{who} marked you {MARK_LABEL[own.state].toLowerCase()}.</p>
-        <p className="crews__muted">It&rsquo;s their word, not a check, and it never earns points. If it&rsquo;s wrong, report it.</p>
+        <p className="crews__muted">We don&rsquo;t check this, and it never earns points. If it&rsquo;s wrong, report it.</p>
         <div className="crews__formActions">
           <button
             type="button"
@@ -180,7 +180,7 @@ function AttendancePanel({ crewId, members, hosts, scope }: Props & { scope: str
               if (!sending && !filed && !refreshing) void reportMark(own.revision);
             }}
           >
-            {sending ? "Sending…" : filed ? "Reported" : "Report this mark"}
+            {sending ? "Sending…" : filed ? "Reported" : "Report"}
           </button>
         </div>
         <p className="crews__muted" role="status" aria-live="polite">{shown ? REPORT_LINE[shown.status] : ""}</p>
@@ -192,13 +192,13 @@ function AttendancePanel({ crewId, members, hosts, scope }: Props & { scope: str
   const windowLine = data.open
     ? `Open until ${londonTime(data.closesAt)}.`
     : beforeOpen
-      ? "Marking opens on the day."
-      : "Marking has closed. A moderator can still correct a mark.";
+      ? "You can mark who came on the day."
+      : "Too late to change this. A moderator can still correct it.";
   const blocked = !data.open || saving !== null || refreshing;
   return (
     <section className="crews__notice" aria-labelledby="crew-attendance-title">
       <h2 id="crew-attendance-title" className="crews__title">Who came</h2>
-      <p>Mark who turned up. It&rsquo;s your word as host, not a check, and it never earns points. Nobody has to buy a drink.</p>
+      <p>Mark who came. We don&rsquo;t check this, and it never earns points. Nobody has to buy a drink.</p>
       <p className="crews__muted">{windowLine}</p>
       {rows.length ? (
         <ul className="crews__members crews__attendance" aria-busy={refreshing || undefined}>
@@ -229,7 +229,7 @@ function AttendancePanel({ crewId, members, hosts, scope }: Props & { scope: str
           })}
         </ul>
       ) : (
-        <p className="crews__muted">Nobody else is in yet.</p>
+        <p className="crews__muted">No one else has joined yet.</p>
       )}
       <p className="crews__muted" role="status" aria-live="polite">{noticeText(notice)}</p>
     </section>

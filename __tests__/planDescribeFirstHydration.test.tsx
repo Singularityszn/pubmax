@@ -47,6 +47,7 @@ import { readPlanIntakeDraft } from "@/lib/planIntake";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { choosePlanStops, planStopCount } from "./helpers/planComposerHarness";
 
 // PlanComposer paints its form on the server and, when hydration finds a
 // draft or an ask to recover, MOUNTS IT AGAIN so the state initialisers read
@@ -352,11 +353,11 @@ describe("PlanComposer's hydration remount", () => {
     await hydrateAt("");
     await act(async () => button("Describe your night").click());
     await act(async () => typeInto(field(), "Quiet pints in Clapham"));
-    await act(async () => button("5").click());
+    await choosePlanStops(5);
     await reload();
 
     expect(field().value).toBe("Quiet pints in Clapham");
-    expect(button("5").getAttribute("aria-pressed")).toBe("true");
+    expect(planStopCount()).toBe(5);
   });
 
   it("remounts and retains a URL handoff request when generation fails", async () => {
@@ -428,7 +429,7 @@ describe("PlanComposer's hydration remount", () => {
     else setProviderAuthState("supabase", "signed-out");
     await act(async () => root!.render(createElement(PlanComposer)));
   }
-  const question = () => host!.querySelector('[aria-label="Choose a planning request"]');
+  const question = () => host!.querySelector('[aria-label="Choose a plan"]');
   const planTitle = () => host!.querySelector<HTMLInputElement>("#plan-title")!;
 
   it.each([["the owner", true], ["a guest", false]])("keeps an open Plan when a failed account check recovers for %s", async (_reader, account) => {
@@ -457,9 +458,9 @@ describe("PlanComposer's hydration remount", () => {
     expect(question()?.textContent).toContain("The Soho Arms");
     expect(host!.querySelectorAll("h1")).toHaveLength(1);
     expect(document.activeElement).toBe(planTitle());
-    expect([...host!.querySelectorAll('[role="status"]')].map((status) => status.textContent)).toContain("Which plan would you like to use?");
+    expect([...host!.querySelectorAll('[role="status"]')].map((status) => status.textContent)).toContain("Which plan do you want?");
     expect(generated()).toHaveLength(0);
-    await act(async () => button("Keep your existing plan").click());
+    await act(async () => button("Keep your plan").click());
     expect(document.activeElement).toBe(host!.querySelector("h1"));
     expect(planTitle().value).toBe("Birthday for Sam");
     expect(window.sessionStorage.getItem(PLAN_DRAFT_KEY)).toContain("The Soho Arms");

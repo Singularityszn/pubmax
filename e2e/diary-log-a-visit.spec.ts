@@ -132,7 +132,7 @@ test("log a visit from the pub sheet, see it on the profile, and a repeat is ref
   await expect(card.getByText("4.5 / 5")).toBeVisible();
 
   // An emoji is one character here, as it is on the server: 200 of them leave 80.
-  const line = card.getByLabel("One short line");
+  const line = card.getByRole("textbox", { name: /^Note/ });
   await line.fill("🍺".repeat(200));
   await expect(card.getByText("80 characters left")).toBeVisible();
   await line.fill("🍺".repeat(300));
@@ -141,7 +141,7 @@ test("log a visit from the pub sheet, see it on the profile, and a repeat is ref
   await line.fill("Calm back room, good pint.");
   await card.getByTestId("diary-log-submit").click();
 
-  await expect(sheet.getByText(new RegExp(`Logged ${VENUE_NAME} for .* It's in your diary\\.`))).toBeVisible();
+  await expect(sheet.getByText(new RegExp(`Logged ${VENUE_NAME} for .*\\.`))).toBeVisible();
   expect(served.posts).toHaveLength(1);
   expect(served.posts[0]).toMatchObject({
     venueId: VENUE_ID,

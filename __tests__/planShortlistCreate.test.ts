@@ -277,7 +277,7 @@ describe("shortlist creation recovers a lost response from submitted intent", ()
     source.available = false;
     const response = await create("shortlist-changed-submission", changed);
     expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ error: "This request key was used for a different shortlist." });
+    expect(await response.json()).toMatchObject({ error: "Something went wrong. Start again." });
   });
 });
 

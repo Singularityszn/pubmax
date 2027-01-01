@@ -54,7 +54,7 @@ async function fill(selector: string, value: string) {
 async function open() {
   await act(async () => root.render(<ImportSession phase="signed-in" viewer="user-a" onClose={() => {}} />));
   await fill("#pub-import-text", "A private group chat\nThe Crown");
-  await click("Match these pubs");
+  await click("Find pubs");
 }
 
 describe("pub list review", () => {
@@ -69,7 +69,7 @@ describe("pub list review", () => {
     const post = api.json.mock.calls.filter(([, init]) => init.method === "POST").at(-1)!;
     expect(JSON.parse(post[1].body)).toEqual({ action: "save", importId: id,
       venueIds: ["harp", "crown-camden", "national"], sourceUrl: "https://www.tiktok.com/@pubmate/video/123" });
-    expect(document.body.textContent).toContain("Saved as a night draft with 3 matched pubs");
+    expect(document.body.textContent).toContain("Saved 3 pubs.");
     expect(post[1].body).not.toContain("cosy");
     expect(post[1].body).not.toContain("Imaginary");
   });
@@ -80,8 +80,8 @@ describe("pub list review", () => {
     expect(button("Save").disabled).toBe(true);
     await fill("#pub-import-edit", "The Harp, Soho");
     api.json.mockResolvedValueOnce({ response: { ok: true }, body: { ...review(), items: [review().items[0]] } });
-    await click("Match edited line");
-    expect(document.body.textContent).not.toContain("We couldn't find this one");
+    await click("Find pub");
+    expect(document.body.textContent).not.toContain("Not found");
     expect(button("Save").disabled).toBe(true);
   });
 
@@ -99,7 +99,7 @@ describe("pub list review", () => {
     await act(async () => root.render(<ImportSession phase="signed-out" viewer={null} onClose={() => {}} />));
     expect(api.json).not.toHaveBeenCalled();
     await fill("#pub-import-text", "The Harp\nThe Crown");
-    await click("Match these pubs");
+    await click("Find pubs");
     expect(document.body.textContent).toContain("The Harp");
     expect(button("Save")).toBeDefined();
   });
@@ -121,13 +121,13 @@ it("routes only resolved London pubs and explains the remaining pubs", async () 
     const field = document.querySelector<HTMLSelectElement>("select")!;
     field.value = "crown-soho"; field.dispatchEvent(new Event("change", { bubbles: true }));
   });
-  await click("Plan a night at these");
+  await click("Make a plan");
   const clusterCall = api.json.mock.calls.find(([, init]) => init.body?.includes('"action":"cluster"'))!;
   expect(JSON.parse(clusterCall[1].body).venueIds).toEqual(["harp", "crown-soho", "ship"]);
   const generateCall = api.json.mock.calls.find(([url]) => url === "/api/plans/generate")!;
   expect(JSON.parse(generateCall[1].body).anchor.venueIds).toEqual(["harp", "crown-soho", "ship"]);
-  expect(document.body.textContent).toContain("3 of 5 matched pubs in this crawl");
-  expect(document.body.textContent).toContain("For another night");
+  expect(document.body.textContent).toContain("3 of 5 pubs in this crawl");
+  expect(document.body.textContent).toContain("Not in this crawl");
   expect(document.body.textContent).toContain("York");
   expect(api.track).toHaveBeenCalledWith("pub_list_import_routed", { stops: 3 });
 });

@@ -59,7 +59,7 @@ export function guinnessZeroServing(row: { drinkLabel?: string; servingSize?: st
     const words = `${stated.toLowerCase()} ${name}`.replace(/568\s*ml|\bpints?\b/g, " ").match(/[^\s()[\],;:'’"–-]+/g) ?? [];
     const amount = words.filter((word) => word === "zero" || !NAME_WORDS.has(word)).join(" ");
     if (HALF_PINT.has(amount)) return { label: "Half pint", kind: "half" };
-    return ONE_PINT.has(amount) ? { label: "Pint", kind: "pint" } : { label: "Not one pint", kind: "other" };
+    return ONE_PINT.has(amount) ? { label: "Pint", kind: "pint" } : { label: "Other size", kind: "other" };
   }
   if (can && bottle) return { label: "Can or bottle", kind: "other" };
   if (size === "568 ml" && !packaged) return { label: "Pint", kind: "pint" };

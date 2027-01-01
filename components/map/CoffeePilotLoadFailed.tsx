@@ -7,7 +7,7 @@
 export default function CoffeePilotLoadFailed({ onRetry }: { onRetry: () => void }) {
   return (
     <aside className="mapSearchEmpty" role="status" data-testid="coffee-pilot-load-failed">
-      <span className="mapSearchEmptyMessage">Shoreditch coffee prices could not load</span>
+      <span className="mapSearchEmptyMessage">Couldn&apos;t load coffee prices</span>
       <button type="button" className="mapSearchEmptyAction" onClick={onRetry}>
         Retry
       </button>

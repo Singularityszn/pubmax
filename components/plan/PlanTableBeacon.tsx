@@ -46,13 +46,13 @@ function FullscreenSign({ beacon, pubName, onClose, returnFocusRef }: {
   useEffect(() => { panel.current?.focus({ preventScroll: true }); }, []);
   return createPortal(
     <section className="tableBeacon__fullscreen" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={panel}>
-      <Button variant="secondary" onClick={onClose}>Close table sign</Button>
+      <Button variant="secondary" onClick={onClose}>Close</Button>
       <h2 id={titleId}>{symbol.label} at {pubName}</h2>
       <svg className="tableBeacon__largeSymbol" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
         <text x="50" y="76" textAnchor="middle" fontSize="80">{symbol.glyph}</text>
       </svg>
       {beacon.note ? <p>{beacon.note}</p> : null}
-      <p className="tableBeacon__privacy">Only your crew can read this sign.</p>
+      <p className="tableBeacon__privacy">Only people on this plan can see this.</p>
     </section>,
     document.body,
   );
@@ -161,16 +161,16 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
         setView(null);
         setFullscreen(false);
         setLoading(false);
-        setProblem("The table sign could not be read. Try again.");
+        setProblem("Couldn't load the table sign. Try again.");
       }
     }, 8_000);
     try {
       const response = await fetchPlanSeat(endpoint, { cache: "no-store", credentials: "same-origin", signal: request.signal }, { seat: memberToken });
       const body: unknown = await response.json();
       if (request.signal.aborted || !alive.current || serial !== generation.current) return;
-      if (!response.ok) throw new Error(errorMessageFrom(body, "The table sign could not be read. Try again."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't load the table sign. Try again."));
       const result = memberView(body);
-      if (!result) throw new Error("The table sign could not be read. Try again.");
+      if (!result) throw new Error("Couldn't load the table sign. Try again.");
       setView(result);
       setReceivedAt(Date.now());
       setClock(Date.now());
@@ -182,7 +182,7 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
     } catch (error) {
       if (!request.signal.aborted && alive.current && serial === generation.current) {
         setView(null);
-        setProblem(error instanceof Error ? error.message : "The table sign could not be read. Try again.");
+        setProblem(error instanceof Error ? error.message : "Couldn't load the table sign. Try again.");
       }
     } finally {
       window.clearTimeout(deadline);
@@ -232,7 +232,7 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
         setBusy(false);
         setView(null);
         setFullscreen(false);
-        setProblem("The table sign update could not be checked. Refresh before trying again.");
+        setProblem("The sign may not have saved. Refresh and check.");
       }
     }, 8_000);
     try {
@@ -243,9 +243,9 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
       }, { seat: memberToken });
       const body: unknown = await response.json();
       if (request.signal.aborted || !alive.current || serial !== generation.current) return;
-      if (!response.ok) throw new Error(errorMessageFrom(body, "The table sign was not saved. Try again."));
+      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't save the table sign. Try again."));
       const result = memberView(body);
-      if (!result) throw new Error("The table sign was not saved. Try again.");
+      if (!result) throw new Error("Couldn't save the table sign. Try again.");
       setView(result);
       setReceivedAt(Date.now());
       setClock(Date.now());
@@ -254,7 +254,7 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
     } catch (error) {
       if (!request.signal.aborted && alive.current && serial === generation.current) {
         setView(null);
-        setProblem(error instanceof Error ? error.message : "The table sign was not saved. Try again.");
+        setProblem(error instanceof Error ? error.message : "Couldn't save the table sign. Try again.");
       }
     } finally {
       window.clearTimeout(deadline);
@@ -270,10 +270,10 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
   return (
     <section className="tableBeacon" aria-label="Find our table" aria-busy={busy || loading}>
       <h3>Find our table</h3>
-      <p className="tableBeacon__privacy">A sign for your crew. It clears when you move on, and lasts at most two hours.</p>
-      {loading ? <p role="status">Reading your crew&rsquo;s table sign.</p> : null}
+      <p className="tableBeacon__privacy">Only people on this plan see it. It clears after two hours, or when you move on.</p>
+      {loading ? <p role="status">Loading…</p> : null}
       {problem ? <div role="alert"><p>{problem}</p><Button variant="secondary" onClick={() => void read()}>Try again</Button></div> : null}
-      {view && !view.current ? <p>Use “We are here” at your pub before setting a table sign.</p> : null}
+      {view && !view.current ? <p>Tap “We are here” at the pub first.</p> : null}
       {view?.current ? (
         <>
           <p>At {view.current.venueName}</p>
@@ -282,30 +282,30 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
               <span className="tableBeacon__symbol" aria-hidden="true">{chosen.glyph}</span>
               <strong>{chosen.label}</strong>
               {beacon.note ? <p>{beacon.note}</p> : null}
-              <Button id={`${inputId}-open`} variant="secondary" onClick={() => setFullscreen(true)} ref={opener}>Show table sign full screen</Button>
+              <Button id={`${inputId}-open`} variant="secondary" onClick={() => setFullscreen(true)} ref={opener}>Full screen</Button>
             </div>
-          ) : <p>No table sign is set here.</p>}
+          ) : <p>No sign yet.</p>}
           {view.canEdit ? (
             <form className="tableBeacon__form" onSubmit={submit}>
-              <label htmlFor={`${inputId}-symbol`}>Your table symbol</label>
+              <label htmlFor={`${inputId}-symbol`}>Symbol</label>
               <select id={`${inputId}-symbol`} value={symbol} onChange={(event) => { edited.current = true; setSymbol(event.target.value as PlanBeaconSymbol); }} disabled={busy}>
                 {PLAN_BEACON_SYMBOLS.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.label}</option>)}
               </select>
               <label htmlFor={`${inputId}-note`}>Where to find you</label>
               <textarea id={`${inputId}-note`} value={note} maxLength={PLAN_BEACON_NOTE_MAX} onChange={(event) => { edited.current = true; setNote(event.target.value); }} disabled={busy} placeholder="Upstairs, by the window" />
-              <p className="tableBeacon__privacy">Keep it to the table. Leave out phone numbers and private details.</p>
+              <p className="tableBeacon__privacy">Don&apos;t add phone numbers or private details.</p>
               <div className="tableBeacon__actions">
-                <Button id={`${inputId}-save`} variant="secondary" type="submit" disabled={busy}>{busy ? "Saving table sign" : "Set table sign"}</Button>
-                {beacon ? <Button id={`${inputId}-remove`} variant="ghost" type="button" onClick={() => void mutate("DELETE")} disabled={busy}>Remove table sign</Button> : null}
+                <Button id={`${inputId}-save`} variant="secondary" type="submit" disabled={busy}>{busy ? "Saving…" : "Save sign"}</Button>
+                {beacon ? <Button id={`${inputId}-remove`} variant="ghost" type="button" onClick={() => void mutate("DELETE")} disabled={busy}>Remove sign</Button> : null}
               </div>
             </form>
           ) : null}
           <div className="tableBeacon__links">
             {isVerifiedClosedVenue(view.current.venueId) ? null : <>
-              <Link<string> id={`${inputId}-current`} href={`/map?sel=${encodeURIComponent(view.current.venueId)}` as Route}>Meet us at {view.current.venueName}</Link>
-              <Link<string> id={`${inputId}-price`} href={venuePriceContributionUrl(view.current.venueId)}>Log a price here</Link>
+              <Link<string> id={`${inputId}-current`} href={`/map?sel=${encodeURIComponent(view.current.venueId)}` as Route}>{view.current.venueName} on the map</Link>
+              <Link<string> id={`${inputId}-price`} href={venuePriceContributionUrl(view.current.venueId)}>Log a price</Link>
             </>}
-            {view.next && !isVerifiedClosedVenue(view.next.venueId) ? <Link<string> id={`${inputId}-next`} href={`/map?sel=${encodeURIComponent(view.next.venueId)}` as Route}>Meet us next at {view.next.venueName}</Link> : null}
+            {view.next && !isVerifiedClosedVenue(view.next.venueId) ? <Link<string> id={`${inputId}-next`} href={`/map?sel=${encodeURIComponent(view.next.venueId)}` as Route}>Next: {view.next.venueName}</Link> : null}
           </div>
           {fullscreen && beacon ? <FullscreenSign beacon={beacon} pubName={view.current.venueName} onClose={closeSign} returnFocusRef={opener} /> : null}
         </>

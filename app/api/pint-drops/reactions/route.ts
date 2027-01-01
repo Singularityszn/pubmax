@@ -86,7 +86,7 @@ export async function POST(request: Request): Promise<Response> {
   const frozen = socialFreezeResponse();
   if (frozen) return frozen;
   const addressKey = `reaction-admission:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many reactions, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
 
   let body: Record<string, unknown>;
   try {
@@ -110,7 +110,7 @@ export async function POST(request: Request): Promise<Response> {
   // (which would look like every drop was moderated to the client).
   const readable = await filterPubliclyReadableDropIds([id]);
   if (readable === null) {
-    return publicApiError("Reactions are unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Reactions aren't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   if (readable.length === 0) {
     return publicApiError("Pint drop not found.", "NOT_FOUND", 404);
@@ -126,7 +126,7 @@ export async function POST(request: Request): Promise<Response> {
     (await isLimited(`reaction:${actorHash}`, `reaction:${actorHash}`, REACTION_LIMIT, REACTION_WINDOW_MS)) ||
     (await isLimited(`reaction-ip:${ipHash}`, `reaction-ip:${ipHash}`, REACTION_IP_LIMIT, REACTION_WINDOW_MS))
   ) {
-    return publicApiError("Too many reactions, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   try {
@@ -164,6 +164,6 @@ export async function POST(request: Request): Promise<Response> {
       return publicApiError("Pint drop not found.", "NOT_FOUND", 404);
     }
     console.error("[reactions] POST failed:", err instanceof Error ? err.stack || err.message : err);
-    return publicApiError("Reactions are unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Reactions aren't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }

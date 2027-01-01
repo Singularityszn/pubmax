@@ -110,20 +110,20 @@ test.describe("signed-in journeys", () => {
     await expect(
       page.getByText("3 stops planned."),
     ).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByText(`Shown on the invite as @${HANDLE}`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Invite from @${HANDLE}`, { exact: true })).toBeVisible();
     const [response] = await Promise.all([
       page.waitForResponse(
         (response) =>
           response.request().method() === "POST" && new URL(response.url()).pathname === "/api/plans",
         { timeout: 60_000 },
       ),
-      page.getByRole("button", { name: "Lock it in" }).click(),
+      page.getByRole("button", { name: "Save plan" }).click(),
     ]);
     expect(response.status()).toBe(201);
     const body = (await response.json()) as { plan: { plan: { id: string } }; memberToken: string };
     created.plan = { id: body.plan.plan.id, memberToken: body.memberToken, creation: response.request() };
     await expect(page).toHaveURL(new RegExp(`/plan/${created.plan.id}(?:#share)?$`));
-    await expect(page.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Who.s coming/ })).toBeVisible();
     await expect(page.getByText(`@${HANDLE}`, { exact: true }).first()).toBeVisible();
     await evidence(page, "plan-locked");
   });
@@ -258,7 +258,7 @@ test.describe("signed-in journeys", () => {
       await expect(heading).toBeInViewport();
     }).toPass();
     await openOverviewFold(sheet, "record");
-    const picker = sheet.getByRole("region", { name: "Save this venue to a list" });
+    const picker = sheet.getByRole("region", { name: "Save to a list" });
     if (await picker.isVisible()) {
       await picker.getByRole("button", { name: "Close", exact: true }).click();
     }
@@ -269,7 +269,7 @@ test.describe("signed-in journeys", () => {
   async function tapSaveChip(target: Page) {
     const sheet = await openSavePicker(target);
     const chip = sheet
-      .getByRole("region", { name: "Save this venue to a list" })
+      .getByRole("region", { name: "Save to a list" })
       .getByRole("button", { name: new RegExp(`^\\s*(?:✓\\s*)?${SAVE_LIST}\\s*$`) });
     await expect(chip).toBeEnabled();
     const wasSaved = await chip.getAttribute("aria-pressed");

@@ -43,7 +43,7 @@ import "./price-pulse.css";
 // yet".
 
 const PAGE_PATH = "/price-pulse";
-const PAGE_TITLE = "Price Pulse";
+const PAGE_TITLE = "What’s in a pint price";
 const PAGE_DESCRIPTION =
   "What drinkers and the trade are saying about pint prices, with a link and a date on every line, and where the money in a £6 pint goes.";
 
@@ -163,8 +163,7 @@ function WhereYourSixGoes() {
         Where your {EXAMPLE_PINT_LABEL} goes
       </h2>
       <p className="pulseBody">
-        A {EXAMPLE_PINT_LABEL} pint of {EXAMPLE_ABV_PERCENT}% draught lager, split by
-        the tax rates the government publishes.
+        A {EXAMPLE_PINT_LABEL} pint of {EXAMPLE_ABV_PERCENT}% draught lager, split by the government&rsquo;s tax rates.
       </p>
 
       <div className="pulseSplitChart" aria-hidden="true">
@@ -203,7 +202,7 @@ function WhereYourSixGoes() {
                     {r.rateNote}. <SourceLink source={r.source} dateMeans={r.dateMeans} />
                   </>
                 ) : (
-                  "The beer, the staff, the rent, the energy, the business rates and any profit. We do not split this for any pub."
+                  "Beer, staff, rent, energy, business rates and any profit. We do not split this for any pub."
                 )}
               </dd>
             </div>
@@ -228,8 +227,7 @@ function WhereYourSixGoes() {
       </div>
 
       <p className="pulseBody">
-        The UK Budget is on {formatPulseDay(BUDGET_DAY)}. If it changes duty or VAT, we change these
-        figures.
+        The UK Budget is on {formatPulseDay(BUDGET_DAY)}. We will update these figures if duty or VAT changes.
       </p>
     </section>
   );
@@ -247,10 +245,10 @@ export default async function PricePulsePage() {
         <Screen
           as="section"
           className="pricePulseScreen"
-          kicker="Price Pulse"
+          kicker={PAGE_TITLE}
           title="What people are saying about pint prices"
           titleId="pricePulseHeading"
-          lede="A figure on this page is what someone said or published. It is not a PUBMAXX price."
+          lede="These are figures people have said or published, not PUBMAXX prices."
         >
           {latest ? <Edition edition={latest} prices={prices} headingLevel="h2" /> : null}
 
@@ -271,9 +269,7 @@ export default async function PricePulsePage() {
           ) : null}
 
           <p className="pulseFoot">
-            {latest ? null : (
-              <>Weekly editions of what people are saying go up here once each is checked by hand. </>
-            )}
+            {latest ? null : <>New editions go up once each is checked by hand. </>}
             <Link href="/how-we-estimate" className="listingLink">How prices work</Link>
           </p>
         </Screen>

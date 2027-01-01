@@ -73,22 +73,22 @@ export function useVenueShare(
     if (outcome === "shared" || outcome === "whatsapp") countVenueSignal(venue.id, "shared");
     if (outcome === "shared" || outcome === "cancelled") return;
     if (outcome === "whatsapp") {
-      setShareStatus("ok", "Opened WhatsApp to share the link.");
+      setShareStatus("ok", "WhatsApp opened.");
       return;
     }
     // Neither the sheet nor WhatsApp worked — last resort is the clipboard.
     const nav = typeof navigator === "undefined" ? undefined : navigator;
     if (!nav?.clipboard?.writeText) {
-      setShareStatus("error", "Sharing and clipboard are unavailable. Copy the page URL.");
+      setShareStatus("error", "Couldn't share. Copy the page address.");
       return;
     }
     try {
       await nav.clipboard.writeText(url);
       recordShare("venue", "copy");
       countVenueSignal(venue.id, "shared");
-      setShareStatus("ok", "Share failed, but the link was copied.");
+      setShareStatus("ok", "Couldn't share, so we copied the link.");
     } catch {
-      setShareStatus("error", "Couldn't copy the link. Copy it from your browser bar.");
+      setShareStatus("error", "Couldn't copy the link. Copy the page address.");
     }
   }, [venue, loggedPint, selectionHint, lens]);
 

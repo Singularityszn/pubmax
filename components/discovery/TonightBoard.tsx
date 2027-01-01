@@ -34,8 +34,8 @@ export default function TonightBoard({
   if (entries.length === 0) {
     return (
       <p className="discoverEmpty" role="status">
-        No pints logged in the last 24h.{" "}
-        <Link<string> prefetch={false} href={cityAwareMapPath(DEFAULT_CITY_ID)}>Be the first tonight</Link>.
+        No prices logged in the last 24 hours.{" "}
+        <Link<string> prefetch={false} href={cityAwareMapPath(DEFAULT_CITY_ID)}>Log a price</Link>.
       </p>
     );
   }

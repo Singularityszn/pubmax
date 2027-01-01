@@ -209,8 +209,8 @@ type VenueSubmissionField =
   | "prices";
 
 const STATUS_LABEL: Record<VenueSubmissionStatus, string> = {
-  pending: "Waiting for a check",
-  accepted: "Going on the map at the next update",
+  pending: "Waiting to be checked",
+  accepted: "On the map soon",
   declined: "Not added",
   duplicate: "Already on the map",
 };
@@ -281,21 +281,21 @@ type PriceValidation =
 
 /** One price line. Bounds are the community price envelope, so the two never disagree. */
 export function validateVenueSubmissionPrice(input: unknown): PriceValidation {
-  if (!input || typeof input !== "object") return { ok: false, error: "Each price needs a drink and a figure." };
+  if (!input || typeof input !== "object") return { ok: false, error: "Add a drink and a price." };
   const raw = input as Record<string, unknown>;
   const category = typeof raw.drinkCategory === "string" ? raw.drinkCategory.trim().toLowerCase() : "";
-  if (!isDrinkCategory(category)) return { ok: false, error: "Pick what each price is for." };
+  if (!isDrinkCategory(category)) return { ok: false, error: "Choose a drink for each price." };
   const euro = "priceEur" in raw;
   if (euro === ("priceGbp" in raw)) return { ok: false, error: "Choose one currency for each price." };
   const currency = euro ? "EUR" : "GBP";
   const amount = euro ? raw.priceEur : raw.priceGbp;
   const parsed = typeof amount === "string" ? readTypedPrice(amount, currency) : readNumber(amount);
-  if (parsed === null) return { ok: false, error: "Type each price as a figure, like 5.20." };
+  if (parsed === null) return { ok: false, error: "Type a price, like 5.20." };
   if (parsed < COMMUNITY_PRICE_MIN_GBP || parsed > COMMUNITY_PRICE_MAX_GBP) {
     const symbol = currencySymbol(currency);
     return {
       ok: false,
-      error: `A drink price sits between ${symbol}${COMMUNITY_PRICE_MIN_GBP} and ${symbol}${COMMUNITY_PRICE_MAX_GBP}.`,
+      error: `Prices must be ${symbol}${COMMUNITY_PRICE_MIN_GBP} to ${symbol}${COMMUNITY_PRICE_MAX_GBP}.`,
     };
   }
   return {
@@ -335,16 +335,16 @@ export function validateVenueSubmission(
   const postcode = code?.code ?? "";
 
   const position = readPosition(raw.latitude, raw.longitude);
-  if (!position.ok) return { ok: false, error: "We can’t save that pin. Send the address without a pin.", field: "position" };
+  if (!position.ok) return { ok: false, error: "Can’t save that pin. Send the address instead.", field: "position" };
 
   const website = cleanSubmittedUrl(raw.website ?? "");
-  if (website === null) return { ok: false, error: "The website needs to be a full https link.", field: "website" };
+  if (website === null) return { ok: false, error: "Use a full https link for the website.", field: "website" };
 
   const menuUrl = cleanSubmittedUrl(raw.menuUrl ?? "");
-  if (menuUrl === null) return { ok: false, error: "The menu link needs to be a full https link.", field: "menuUrl" };
+  if (menuUrl === null) return { ok: false, error: "Use a full https link for the menu.", field: "menuUrl" };
 
   const rawPrices = raw.prices ?? [];
-  if (!Array.isArray(rawPrices)) return { ok: false, error: "Prices arrived in the wrong shape.", field: "prices" };
+  if (!Array.isArray(rawPrices)) return { ok: false, error: "Couldn't read the prices. Try again.", field: "prices" };
   if (rawPrices.length > VENUE_SUBMISSION_MAX_PRICES) {
     return { ok: false, error: `Add up to ${VENUE_SUBMISSION_MAX_PRICES} prices.`, field: "prices" };
   }

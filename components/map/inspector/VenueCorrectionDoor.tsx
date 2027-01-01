@@ -26,7 +26,7 @@ import {
 
 import "./venueCorrectionDoor.css";
 
-const SIGN_IN_LINE = "Sign in to contribute.";
+const SIGN_IN_LINE = "Sign in to send this.";
 const FAILED = "Couldn't send that. Try again.";
 
 type Phase = "closed" | "open" | "sending" | "sent";
@@ -103,10 +103,10 @@ export default function VenueCorrectionDoor({
         className="venueCorrectionDoor"
         data-venue-correction={where}
         aria-expanded="false"
-        aria-label={`That's wrong: tell us about ${venueName}`}
+        aria-label={`Report a mistake about ${venueName}`}
         onClick={() => setPhase("open")}
       >
-        That&rsquo;s wrong
+        Report a mistake
       </Button>
     );
   }
@@ -122,7 +122,7 @@ export default function VenueCorrectionDoor({
   if (!signedIn) {
     return (
       <div className="venueCorrectionForm" data-venue-correction={where}>
-        <p className="venueCorrectionLine">{unresolved ? "Checking your account." : SIGN_IN_LINE}</p>
+        <p className="venueCorrectionLine">{unresolved ? "Loading…" : SIGN_IN_LINE}</p>
         {unresolved ? null : <SignInButton />}
         <Button type="button" variant="ghost" className="venueCorrectionCancel" onClick={close}>
           Not now
@@ -155,7 +155,7 @@ export default function VenueCorrectionDoor({
       </fieldset>
       {kind && kind !== "price" ? (
         <label className="venueCorrectionNote">
-          A line for the person checking (optional)
+          Add a note (optional)
           <input
             type="text"
             value={note}
@@ -172,7 +172,7 @@ export default function VenueCorrectionDoor({
       ) : null}
       <div className="venueCorrectionActions">
         <button type="submit" className="venueCorrectionSend" disabled={!kind || phase === "sending"}>
-          {kind === "price" ? "Log the new price" : phase === "sending" ? "Sending…" : "Send"}
+          {kind === "price" ? "Log a price" : phase === "sending" ? "Sending…" : "Send"}
         </button>
         <Button type="button" variant="ghost" className="venueCorrectionCancel" onClick={close}>
           Not now

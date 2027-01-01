@@ -6,7 +6,7 @@ import { postgresSkipReason } from "./helpers/postgres";
 type PublicDrop = { id: string; handle: string; venueId: string };
 type PublicFeed = { drops: PublicDrop[]; passportAreas?: string[] };
 
-const AUTHORS = ["durable_privacy_author", "apubmaxxer"] as const;
+const AUTHORS = ["durable_privacy_author", "avisitor"] as const;
 const LIVE_VENUE = "venue-eltcmh"; // City of London
 const ANONYMOUS_VENUE = "venue-wrpmzq"; // Hackney
 const RETIRED_VENUE = "venue-1pfnt71"; // Camden
@@ -108,9 +108,9 @@ describe.skipIf(skipReason !== null)("durable public Pint Drop author privacy", 
       expect(feed.drops.find((drop) => drop.id === dropId(index, 1)))
         .toMatchObject({ handle: AUTHORS[index], venueId: LIVE_VENUE });
       expect(feed.drops.find((drop) => drop.id === dropId(index, 2)))
-        .toMatchObject({ handle: "a PUBMAXXER", venueId: ANONYMOUS_VENUE });
+        .toMatchObject({ handle: "a visitor", venueId: ANONYMOUS_VENUE });
       expect(feed.drops.find((drop) => drop.id === dropId(index, 3)))
-        .toMatchObject({ handle: "a PUBMAXXER", venueId: RETIRED_VENUE });
+        .toMatchObject({ handle: "a visitor", venueId: RETIRED_VENUE });
     }
     expect(feed.drops.find((drop) => drop.id === dropId(2, 1)))
       .toMatchObject({ handle: "unrelated_public_author" });

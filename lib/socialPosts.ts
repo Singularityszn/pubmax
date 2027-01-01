@@ -39,7 +39,7 @@ export type SocialPostFields = {
   commentPolicy: SocialPostCommentPolicy;
   photo: SocialPostPhoto | null;
   /**
-   * The author chose, when posting, that readers see "a PUBMAXXER" instead of
+   * The author chose, when posting, that readers see "a visitor" instead of
    * their handle. Set once at creation and never edited. PUBMAXX still knows
    * the author: moderation, reports, blocks and the author's own reads all
    * keep the real account. A hidden-name post is public and names no exact pub
@@ -172,24 +172,24 @@ export function validateSocialPostCreate(
 ): SocialPostValidationResult<SocialPostFields> {
   const raw = asRecord(input);
   if (!raw || Object.keys(raw).some((key) => !CREATE_KEYS.has(key))) {
-    return invalid("Post details are not valid.");
+    return invalid("Couldn't post that. Check it and try again.");
   }
   const kind = oneOf(raw.kind, SOCIAL_POST_KINDS);
   const visibility = oneOf(raw.visibility, SOCIAL_POST_VISIBILITIES);
   const commentPolicy = oneOf(raw.commentPolicy, SOCIAL_POST_COMMENT_POLICIES);
-  if (!kind || !visibility || !commentPolicy) return invalid("Post details are not valid.");
+  if (!kind || !visibility || !commentPolicy) return invalid("Couldn't post that. Check it and try again.");
   if (raw.nameHidden !== undefined && typeof raw.nameHidden !== "boolean") {
-    return invalid("Post details are not valid.");
+    return invalid("Couldn't post that. Check it and try again.");
   }
   const nameHidden = raw.nameHidden === true;
 
   const body = cleanText(raw.body, 2_000);
   const area = parseArea(raw.area);
-  if (area === undefined) return invalid("Choose a listed area.", "INVALID_AREA");
+  if (area === undefined) return invalid("Choose an area from the list.", "INVALID_AREA");
   const venueId = raw.venueId == null ? null : cleanText(raw.venueId, 100);
-  if (raw.venueId != null && !venueId) return invalid("Choose a valid venue.");
+  if (raw.venueId != null && !venueId) return invalid("Choose a pub from the list.");
   const hashtags = parseHashtags(raw.hashtags);
-  if (!hashtags) return invalid("Post details are not valid.");
+  if (!hashtags) return invalid("Couldn't post that. Check it and try again.");
   const photo = options.trustedPhoto ?? null;
   if (kind === "feature_request" && !body) {
     return invalid("Add words to a feature request.", "FEATURE_REQUEST_BODY_REQUIRED");
@@ -206,45 +206,45 @@ export function validateSocialPostCreate(
 export function validateSocialPostEdit(input: unknown): SocialPostEditValidationResult {
   const raw = asRecord(input);
   if (!raw || Object.keys(raw).length === 0 || Object.keys(raw).some((key) => !EDIT_KEYS.has(key))) {
-    return invalid("Post changes are not valid.");
+    return invalid("Couldn't save those changes. Check them and try again.");
   }
   const expectedMutationVersion = raw.expectedMutationVersion;
   if (!Number.isInteger(expectedMutationVersion) || Number(expectedMutationVersion) < 0) {
-    return invalid("Post changes are not valid.");
+    return invalid("Couldn't save those changes. Check them and try again.");
   }
   const value: Partial<SocialPostFields> = {};
   if ("kind" in raw) {
     const kind = oneOf(raw.kind, SOCIAL_POST_KINDS);
-    if (!kind) return invalid("Post changes are not valid.");
+    if (!kind) return invalid("Couldn't save those changes. Check them and try again.");
     value.kind = kind;
   }
   if ("visibility" in raw) {
     const visibility = oneOf(raw.visibility, SOCIAL_POST_VISIBILITIES);
-    if (!visibility) return invalid("Post changes are not valid.");
+    if (!visibility) return invalid("Couldn't save those changes. Check them and try again.");
     value.visibility = visibility;
   }
   if ("commentPolicy" in raw) {
     const policy = oneOf(raw.commentPolicy, SOCIAL_POST_COMMENT_POLICIES);
-    if (!policy) return invalid("Post changes are not valid.");
+    if (!policy) return invalid("Couldn't save those changes. Check them and try again.");
     value.commentPolicy = policy;
   }
   if ("body" in raw) value.body = cleanText(raw.body, 2_000);
   if ("area" in raw) {
     const area = parseArea(raw.area);
-    if (area === undefined) return invalid("Choose a listed area.", "INVALID_AREA");
+    if (area === undefined) return invalid("Choose an area from the list.", "INVALID_AREA");
     value.area = area;
   }
   if ("venueId" in raw) {
     const venueId = raw.venueId == null ? null : cleanText(raw.venueId, 100);
-    if (raw.venueId != null && !venueId) return invalid("Choose a valid venue.");
+    if (raw.venueId != null && !venueId) return invalid("Choose a pub from the list.");
     value.venueId = venueId;
   }
   if ("hashtags" in raw) {
     const hashtags = parseHashtags(raw.hashtags);
-    if (!hashtags) return invalid("Post changes are not valid.");
+    if (!hashtags) return invalid("Couldn't save those changes. Check them and try again.");
     value.hashtags = hashtags;
   }
-  if (Object.keys(value).length === 0) return invalid("Post changes are not valid.");
+  if (Object.keys(value).length === 0) return invalid("Couldn't save those changes. Check them and try again.");
   return {
     ok: true,
     value,

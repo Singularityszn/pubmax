@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-const DRAFT = "I helped verify pint prices at 3 or more pubs with PUBMAXXING 🍺";
+const DRAFT = "I've logged pint prices at 3 or more pubs on PUBMAXX";
 const INTENT_URL = `https://twitter.com/intent/tweet?text=${encodeURIComponent(DRAFT)}`;
 
 export default function VerifiedContributorShare() {

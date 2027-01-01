@@ -54,11 +54,11 @@ function clockLabel(iso: string): string {
 }
 
 const BUS_DEPARTURES_UNAVAILABLE_COPY =
-  "Couldn't check nearby buses just now.";
-const BUS_DEPARTURES_CHECKING_COPY = "Checking live departures.";
-const BUS_DEPARTURES_READY_COPY = "Nearby bus departures are ready.";
+  "Couldn't load buses.";
+const BUS_DEPARTURES_CHECKING_COPY = "Loading buses.";
+const BUS_DEPARTURES_READY_COPY = "Buses loaded.";
 const BUS_DEPARTURES_OUT_OF_DATE_COPY =
-  "These bus times are out of date. Check the stop display before you set off.";
+  "These times are out of date. Check the stop display.";
 
 type BusDeparturesUiState = {
   polling: boolean;
@@ -120,8 +120,7 @@ function NearbyBusDeparturesView({
   if (result.status === "unavailable") {
     return (
       <p className="nearbyBusDeparturesNote">
-        {BUS_DEPARTURES_UNAVAILABLE_COPY} Check TfL or the stop display before
-        you set off.
+        {BUS_DEPARTURES_UNAVAILABLE_COPY} Check TfL or the stop display.
       </p>
     );
   }
@@ -133,8 +132,7 @@ function NearbyBusDeparturesView({
     <>
       {outOfDate ? (
         <p className="nearbyBusDeparturesNote nearbyBusFreshness">
-          These times are out of date, so check the stop display before you set
-          off.
+          These times are out of date. Check the stop display.
         </p>
       ) : null}
       <ol className="nearbyBusStopList">
@@ -339,7 +337,7 @@ export default function NearbyBusDepartures({
       <summary className="nearbyBusDeparturesSummary">
         <span>
           <strong>Buses nearby</strong>
-          <small>Live TfL departures from stops near here</small>
+          <small>Live TfL times from stops near here</small>
         </span>
       </summary>
       <div className="nearbyBusDeparturesBody">
@@ -347,12 +345,11 @@ export default function NearbyBusDepartures({
           {announcement}
         </p>
         {showChecking ? (
-          <p className="nearbyBusDeparturesNote">Checking live departures…</p>
+          <p className="nearbyBusDeparturesNote">Loading buses…</p>
         ) : null}
         {!retryPending && waitingForFirst && waitedTooLong ? (
           <p className="nearbyBusDeparturesNote">
-            {BUS_DEPARTURES_UNAVAILABLE_COPY} The check is still running, so
-            this may fill in on its own.
+            {BUS_DEPARTURES_UNAVAILABLE_COPY} Still loading.
           </p>
         ) : null}
         {result && !retryPending ? (

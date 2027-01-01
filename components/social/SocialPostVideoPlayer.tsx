@@ -55,7 +55,7 @@ export default function SocialPostVideoPlayer({
       {held ? (
         <figcaption className="socialPostVideo__held">
           {video.reviewState === "rejected"
-            ? "This video was not approved. Only you can see it."
+            ? "We didn't approve this video. Only you can see it."
             : "Only you can see this unpublished video."}
         </figcaption>
       ) : null}

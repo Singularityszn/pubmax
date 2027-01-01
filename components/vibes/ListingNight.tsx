@@ -15,15 +15,15 @@ import { useRefreshAt } from "@/lib/useRefreshAt";
 import { vibesTime } from "@/lib/vibes";
 
 const crewLine = {
-  available: "No place requested",
-  pending: "Request pending · No place confirmed",
-  declined: "Request declined · No place confirmed",
-  full: "Crew full",
-  invited: "Invited · No place confirmed",
-  member: "Crew place confirmed",
+  available: "Not joined",
+  pending: "Request sent, not confirmed",
+  declined: "Request declined",
+  full: "Group full",
+  invited: "Invited, not confirmed",
+  member: "You’re in",
   hosting: "You’re hosting",
 };
-const arrivalLine = { here: "You’re marked here", open: "Not marked here", closed: "Check-in closed" };
+const arrivalLine = { here: "You’re here", open: "Not checked in", closed: "Check-in closed" };
 
 function CrewRow({ crew, refresh }: { crew: ListingCrew; refresh: (error?: string) => void }) {
   const [busy, setBusy] = useState(false);
@@ -38,7 +38,7 @@ function CrewRow({ crew, refresh }: { crew: ListingCrew; refresh: (error?: strin
     setBusy(true);
     const here = arrival === "open";
     const path = here ? "arrival" : "join-requests";
-    const failed = "We couldn’t confirm that change. Check your Crew.";
+    const failed = "Couldn’t confirm that change. Check your group.";
     try {
       const url = `/api/social/crews/${encodeURIComponent(crew.crewId)}/${path}`;
       const { response, body } = await authedActionJson<{ here?: boolean; crewArrived?: unknown }>(url, {
@@ -57,10 +57,10 @@ function CrewRow({ crew, refresh }: { crew: ListingCrew; refresh: (error?: strin
     <div>
       <strong><Link<string> href={href} prefetch={false}>{crew.title}</Link> · {vibesTime(crew.startsAt)}</strong>
       <p>{crewLine[crew.status]}</p>
-      {arrival && <p>Arrival · {arrivalLine[arrival]}</p>}
+      {arrival && <p>{arrivalLine[arrival]}</p>}
     </div>
     {action ? <Button type="button" variant="secondary" onClick={change} disabled={busy}>{busy ? "Saving…" : action}</Button>
-      : <Button asChild variant="secondary"><Link<string> href={href} prefetch={false}>{invited ? "View invitation" : "Open Crew"}</Link></Button>}
+      : <Button asChild variant="secondary"><Link<string> href={href} prefetch={false}>{invited ? "View invitation" : "Open group"}</Link></Button>}
   </div>;
 }
 
@@ -92,35 +92,35 @@ function NightRead({ query }: { query: string }) {
     return () => controller.abort();
   }, [attempt, query]);
 
-  if (read?.attempt !== attempt) return <p role="status">Checking your Plan replies and Crew places…</p>;
+  if (read?.attempt !== attempt) return <p role="status">Loading your plans and groups…</p>;
   const { plans, crews } = read.night;
   if (!error && plans?.length === 0 && crews?.length === 0) return null;
   const invites = crews?.filter(crew => crew.status === "invited");
   const meetings = crews?.filter(crew => crew.status !== "invited");
   return <div className="eventNight" aria-live="polite">
     {plans?.length ? <>
-      <h2>Your Plan replies that night</h2>
+      <h2>Your plans that night</h2>
       {plans.map(plan => <div className="eventNightRow" key={plan.id}>
         <div>
           <strong>{plan.title} · {vibesTime(plan.startsAt)}</strong>
-          <p>Plan reply · {plan.status === "maybe" ? "Maybe" : "Going"}</p>
+          <p>{plan.status === "maybe" ? "Maybe" : "Going"}</p>
         </div>
-        <Button asChild variant="secondary"><Link<string> href={`/plan/${plan.id}` as Route} prefetch={false}>Open Plan</Link></Button>
+        <Button asChild variant="secondary"><Link<string> href={`/plan/${plan.id}` as Route} prefetch={false}>Open plan</Link></Button>
       </div>)}
-      <p>Use your Plan invite to change your reply.</p>
+      <p>To change your reply, open your invite.</p>
     </> : null}
     {invites?.length ? <>
-      <h2>Your Crew invitations that night</h2>
+      <h2>Group invitations that night</h2>
       {invites.map(crew => <CrewRow key={crew.crewId} crew={crew} refresh={afterChange} />)}
     </> : null}
     {meetings?.length ? <>
-      <h2>Crews meeting here that night</h2>
+      <h2>Groups meeting here that night</h2>
       {meetings.map(crew => <CrewRow key={crew.crewId} crew={crew} refresh={afterChange} />)}
     </> : null}
-    {!plans && <p>We couldn’t check your Plan replies.</p>}
-    {!crews && <p>We couldn’t check your Crew places.</p>}
+    {!plans && <p>Couldn’t load your plans.</p>}
+    {!crews && <p>Couldn’t load your groups.</p>}
     {error && <p role="alert">{error}</p>}
-    <Button type="button" variant="ghost" onClick={() => afterChange()}>Check again</Button>
+    <Button type="button" variant="ghost" onClick={() => afterChange()}>Refresh</Button>
   </div>;
 }
 

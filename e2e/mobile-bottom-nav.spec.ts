@@ -39,10 +39,10 @@ test.describe("Nearby price evidence on a phone", () => {
           priceSource: "Venue website", priceObservedAt: "2026-11-29" },
       ] }));
       await page.goto("/nearby");
-      const map = page.getByRole("region", { name: "Map of listed pint prices" });
+      const map = page.getByRole("region", { name: "Map of pint prices" });
       await expect(map).toHaveCount(0);
       await page.getByRole("searchbox", { name: "Search pubs or areas" }).fill("Westminster");
-      const list = page.getByRole("list", { name: "Listed pint prices" });
+      const list = page.getByRole("list", { name: "Pint prices" });
       await expect(list.getByRole("link")).toHaveCount(2);
       for (const view of ["list", "map"] as const) {
         if (view === "map") {
@@ -90,7 +90,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await installDeterministicMapBasemap(page);
     await page.goto("/places?city=manchester");
     await page.getByTestId("places-set-city").click();
-    await expect(page.getByText("The map and Near now open on Manchester.")).toBeVisible();
+    await expect(page.getByText("The map now opens on Manchester.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
 
     await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();

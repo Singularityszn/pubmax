@@ -106,15 +106,15 @@ export default function TonightAreas({ venueId, read, holds, now }: {
   return (
     <section className="businessAreas" aria-labelledby="business-areas">
       <h2 id="business-areas">Areas</h2>
-      {data && !ready ? <p>Not ready yet. You’ll name the parts of your pub here soon.</p> : null}
+      {data && !ready ? <p>Not ready yet.</p> : null}
       {!data && !failed ? <p role="status">Loading your areas…</p> : null}
       {failed ? (
         <div className="businessRetry" role="status">
-          <p>We could not load your areas just now.</p>
+          <p>We couldn&apos;t load your areas.</p>
           <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
         </div>
       ) : null}
-      {ready && areas.length === 0 ? <p>Name the parts of your pub, like the snug or the garden. Then say in one tap if each is free, held or full.</p> : null}
+      {ready && areas.length === 0 ? <p>Name the parts of your pub, like the snug or the garden. Then mark each one free, held or full.</p> : null}
       {areas.length > 0 ? (
         <ul>
           {areas.map((area) => {

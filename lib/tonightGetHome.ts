@@ -9,6 +9,7 @@ import { clockMinutes } from "@/lib/clock";
 import {
   decisionAt,
   describeLeaveCountdown,
+  LEAVE_TIME_PASSED,
   minutesUntilLeaveBy,
   namedLastTrain,
   type LastTrain,
@@ -118,9 +119,9 @@ export function summariseGetHome(
   const countdown = describeLeaveCountdown(
     minutesUntilLeaveBy(decision?.leaveByIso ?? null, now),
   );
-  if (countdown === "leave-by time has passed") {
+  if (countdown === LEAVE_TIME_PASSED) {
     // Grammar guard: this phrasing is a sentence of its own, not "Leave <x>".
-    trainLine = `${trainLine} Leave-by time has passed.`;
+    trainLine = `${trainLine} The time to leave has passed.`;
   } else if (countdown) {
     trainLine = `${trainLine} Leave ${countdown}.`;
   }

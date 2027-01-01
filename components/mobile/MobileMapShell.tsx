@@ -360,7 +360,7 @@ export default function MobileMapShell({
             <div className="mobileMapNearMeAlert" role="alert">
               <LocateOff size={16} aria-hidden="true" />
               <p className="mobileMapNearMeAlertText">{nearMeError}</p>
-              <button type="button" className="mobileMapNearMeAlertDismiss" aria-label="Dismiss the Near me message"
+              <button type="button" className="mobileMapNearMeAlertDismiss" aria-label="Close"
                 onClick={onDismissNearMeError}>
                 <X size={ICON_SIZE.control} aria-hidden="true" />
               </button>

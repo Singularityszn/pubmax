@@ -42,10 +42,10 @@ export function messagePhotos(pending: PendingMessageAttachment | null): Message
 
 export function pendingMessageLabel(pending: PendingMessageAttachment): string {
   switch (pending.kind) {
-    case "photo": return messagePhotos(pending).length > 1 ? `${messagePhotos(pending).length} photos ready to send` : "Photo ready to send";
+    case "photo": return messagePhotos(pending).length > 1 ? `${messagePhotos(pending).length} photos added` : "Photo added";
     case "venue": return pending.venue.name;
     case "contact": return `@${pending.handle}`;
-    case "event": return "Plan ready to send";
+    case "event": return "Plan added";
     case "poll": return pending.poll.question;
     default: { const unreachable: never = pending; return unreachable; }
   }

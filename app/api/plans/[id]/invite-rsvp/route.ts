@@ -46,12 +46,12 @@ export async function POST(request: Request, context: Context): Promise<Response
 
   const limiterKey = `plan-invite-rsvp:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const { id: planId } = await context.params;
   if (!isPlanId(planId)) {
-    return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   }
 
   let body: Record<string, unknown>;
@@ -65,7 +65,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   const inviteToken = readString(body.inviteToken);
   const status = body.status;
   if (!inviteToken || !isRsvpStatus(status)) {
-    return publicApiError("Couldn't save that RSVP.", "INVALID_REQUEST", 400);
+    return publicApiError("We couldn't save that reply. Try again.", "INVALID_REQUEST", 400);
   }
 
   const caller = await inviteRsvpAccount(request);
@@ -75,24 +75,24 @@ export async function POST(request: Request, context: Context): Promise<Response
   const resolved = await resolveClassicInvitePlan(inviteToken, status === "declined" ? undefined : body.startTime);
   if ("response" in resolved) return resolved.response;
   if (resolved.planId !== planId) {
-    return publicApiError("This invite link isn't valid.", "NOT_FOUND", 404);
+    return publicApiError("This invite link doesn't work.", "NOT_FOUND", 404);
   }
 
   const memberToken = planMemberCapabilityBesideAccount(request, body.memberToken);
   const identityResult = await planMemberIdentityResult(planId, memberToken);
   if (!identityResult.ok) {
-    return publicApiError("RSVPs are unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Replies aren't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   const identity = identityResult.identity;
   const serves = identity ? await planSeatServesAccount(planId, identity.memberId, caller.account.userId) : false;
   if (serves === null) {
-    return publicApiError("RSVPs are unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Replies aren't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   if (!identity || !serves) {
-    return publicApiError("This Plan session isn't valid.", "PLAN_MEMBER_SESSION_REVOKED", 403);
+    return publicApiError("Join this plan again.", "PLAN_MEMBER_SESSION_REVOKED", 403);
   }
   if (identity.role === "host") {
-    return publicApiError("Host is already in this Plan.", "PLAN_HOST_CANNOT_RSVP", 409);
+    return publicApiError("You're already in this plan.", "PLAN_HOST_CANNOT_RSVP", 409);
   }
 
   const tokenHash = hashActor(inviteToken);
@@ -100,7 +100,7 @@ export async function POST(request: Request, context: Context): Promise<Response
     (await isLimited(`invite-rsvp:${submitterHash}`, `invite-rsvp:${submitterHash}`, RSVP_LIMIT, RSVP_WINDOW_MS))
     || (await isLimited(`invite-rsvp-token:${tokenHash}`, `invite-rsvp-token:${tokenHash}`, RSVP_LIMIT * 4, RSVP_WINDOW_MS))
   ) {
-    return publicApiError("Too many RSVPs, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   try {
@@ -131,26 +131,26 @@ export async function POST(request: Request, context: Context): Promise<Response
       return publicApiError("The group is voting on a time. Check the invitation.", "PLAN_TIME_VOTE_OPEN", 409);
     }
     if (error instanceof UnknownPlanError) {
-      return publicApiError("This invite link isn't valid.", "NOT_FOUND", 404);
+      return publicApiError("This invite link doesn't work.", "NOT_FOUND", 404);
     }
     if (error instanceof RsvpCapExceededError) {
       return publicApiError("This guest list is full.", "CONFLICT", 409);
     }
     if (error instanceof PlanCrewFullError) {
-      return publicApiError("This Plan's crew is full.", "PLAN_CREW_FULL", 409);
+      return publicApiError("This plan is full.", "PLAN_CREW_FULL", 409);
     }
     if (error instanceof PlanHostCannotRsvpError) {
-      return publicApiError("Host is already in this Plan.", "PLAN_HOST_CANNOT_RSVP", 409);
+      return publicApiError("You're already in this plan.", "PLAN_HOST_CANNOT_RSVP", 409);
     }
     console.error("[plan-invite-rsvp] POST failed:", error instanceof Error ? error.stack || error.message : error);
-    return publicApiError("RSVPs are unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Replies aren't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }
 
 export async function DELETE(request: Request, context: Context): Promise<Response> {
   const limiterKey = `plan-invite-rsvp:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const frozen = socialFreezeResponse();
@@ -158,15 +158,15 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
 
   const { id: planId } = await context.params;
   if (!isPlanId(planId)) {
-    return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   }
 
   const state = await planStateResult(planId);
   if (!state.ok) {
-    return publicApiError("Couldn't remove that RSVP.", "PLAN_INVITE_RSVP_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't remove that reply. Try again.", "PLAN_INVITE_RSVP_UNAVAILABLE", 503, { retryable: true });
   }
   if (!state.plan) {
-    return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   }
 
   let body: Record<string, unknown>;
@@ -186,12 +186,12 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
   const memberToken = planMemberCapabilityBesideAccount(request, body.memberToken);
   const member = await planMemberIdentityResult(planId, memberToken);
   if (!member.ok) {
-    return publicApiError("Couldn't remove that RSVP.", "PLAN_INVITE_RSVP_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't remove that reply. Try again.", "PLAN_INVITE_RSVP_UNAVAILABLE", 503, { retryable: true });
   }
   const identity = member.identity;
   const serves = identity?.role === "host" ? await planSeatServesAccount(planId, identity.memberId, auth.identity.id) : false;
   if (serves === null) {
-    return publicApiError("Couldn't remove that RSVP.", "PLAN_INVITE_RSVP_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't remove that reply. Try again.", "PLAN_INVITE_RSVP_UNAVAILABLE", 503, { retryable: true });
   }
   if (!serves) {
     return publicApiError("Only the host can remove an RSVP.", "PLAN_INVITE_RSVP_FORBIDDEN", 403);
@@ -202,6 +202,6 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
     return jsonNoStore({ ok: true }, { status: 200 });
   } catch (err) {
     console.error("[plan-invite-rsvp] DELETE failed:", err instanceof Error ? err.stack || err.message : err);
-    return publicApiError("Couldn't remove that RSVP.", "PLAN_INVITE_RSVP_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't remove that reply. Try again.", "PLAN_INVITE_RSVP_UNAVAILABLE", 503, { retryable: true });
   }
 }

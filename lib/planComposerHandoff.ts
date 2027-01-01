@@ -300,7 +300,7 @@ type SeedVenue = {
 export const UNRESOLVED_ACCEPTED_VENUE_NAME = "";
 
 /** The neutral label a read-only summary prints while the name is unresolved. */
-export const UNRESOLVED_ACCEPTED_VENUE_LABEL = "The pub you kept";
+export const UNRESOLVED_ACCEPTED_VENUE_LABEL = "Your first pub";
 
 /**
  * Seed the accepted Venue as one editable Stop 1 only when no saved Route or
@@ -339,11 +339,11 @@ export function seedProvisionalStop1(input: {
  */
 export function composerLockErrorFromResponse(status: number): string | null {
   return status === 422 || status === 409
-    ? "Your route needs a refresh before you can lock it in. Rebuild the route and try again."
+    ? "Refresh the route before you save."
     : null;
 }
 
-export const ROUTE_NEEDS_REFRESH_STATUS = "The route needs refreshing before it can be locked.";
+export const ROUTE_NEEDS_REFRESH_STATUS = "Refresh the route before you save.";
 
 /**
  * A refused route (422) or a key already spent on other details (409) can
@@ -425,7 +425,7 @@ export function composerCreatePayload(input: {
   };
 }
 
-export const COMPOSER_OWNERSHIP_CHANGED = "The saved planning request changed. Reload the plan before continuing.";
+export const COMPOSER_OWNERSHIP_CHANGED = "This plan changed. Reload the page.";
 
 export function assertComposerOwnership(owned: boolean): void {
   if (!owned) throw new Error(COMPOSER_OWNERSHIP_CHANGED);
@@ -510,8 +510,8 @@ export function composerAcceptanceStorage(
 }
 
 export function releasedAcceptanceStatus(input: { venueName: string | null }): string {
-  const pub = input.venueName?.trim() || "this pub";
-  return `Released ${pub}. Stop 1 is yours to change.`;
+  const pub = input.venueName?.trim() || "This pub";
+  return `${pub} is no longer fixed. You can change stop 1.`;
 }
 
 export function replaceConflictingComposerRecords(owner: ComposerRequestOwner | null, keepRoute: boolean): boolean {

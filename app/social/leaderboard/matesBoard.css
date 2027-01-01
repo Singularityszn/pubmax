@@ -8,14 +8,7 @@
   padding-bottom: calc(var(--space-12) * 2 + env(safe-area-inset-bottom, 0px));
 }
 
-/* The Social tabs sit in the same column as the Screen under them. */
-.matesBoardTabs {
-  width: min(var(--content-max-wide), 100%);
-  margin: 0 auto;
-  padding-inline: var(--page-gutter);
-}
-
-/* The Board's page heading is for screen readers: the tabs name the page. */
+/* The Board's page heading is for screen readers: the board prints its own title. */
 .matesBoardShell .screenTitle:has(> .sr-only) {
   position: absolute;
   width: 1px;

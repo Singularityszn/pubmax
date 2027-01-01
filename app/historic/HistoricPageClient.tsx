@@ -117,11 +117,11 @@ function HistoricPane({
       ) : null}
       <section className="historicPaneIndex" aria-labelledby="historicPaneHeading">
         <h2 id="historicPaneHeading" className="historicPaneHeading">
-          The whole index
+          All pubs
         </h2>
         <dl className="historicPaneFigures">
           <div>
-            <dt>Pubs on record</dt>
+            <dt>Pubs</dt>
             <dd>{summary.total}</dd>
           </div>
           <div>
@@ -135,7 +135,7 @@ function HistoricPane({
         </dl>
         {summary.oldest ? (
           <p className="historicPaneOldest">
-            The oldest stated date is{" "}
+            The oldest date is{" "}
             <Link href={`/historic/${summary.oldest.slug}`}>{summary.oldest.name}</Link>,{" "}
             {lowerFirst(summary.oldest.dateLabel)}.
           </p>
@@ -207,9 +207,8 @@ export default function HistoricPageClient({
         secondary={<Link href="/crawls">See crawl routes</Link>}
       >
         {totalPubs === 0 ? (
-          <EmptyState title="The historic index isn’t loading just now.">
-            The <Link prefetch={false} href="/map">map</Link> is still up, and it still knows where
-            the cheap pints are.
+          <EmptyState title="Couldn’t load the historic pubs.">
+            The <Link prefetch={false} href="/map">map</Link> still works.
           </EmptyState>
         ) : (
           <div className="historicLayout">
@@ -222,13 +221,11 @@ export default function HistoricPageClient({
 
               {pubs.length === 0 ? (
                 <EmptyState
-                  title="Nothing matches those filters."
+                  title="No pubs match these filters."
                   action={
                     filtersActive ? <Link href="/historic">Clear filters</Link> : undefined
                   }
-                >
-                  We only show pubs we can cite. Nothing is invented to fill the gap.
-                </EmptyState>
+                />
               ) : (
                 <ol className="historicList">
                   {pubs.map((pub) => {
@@ -307,8 +304,7 @@ export default function HistoricPageClient({
                 </nav>
               ) : null}
               <p className="historicTimeMachine">
-                <Link href="/time-machine">Pint price time machine</Link>: what a pint cost at London
-                pubs in past years, from dated reviews.
+                <Link href="/time-machine">Old pint prices</Link>: what a pint cost in past years.
               </p>
             </div>
             <HistoricPane summary={summary} borough={filters.borough} />

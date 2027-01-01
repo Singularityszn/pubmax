@@ -248,10 +248,10 @@ test("a failed pub price read ends checking and names the unavailable read", pri
   await page.goto(`/map?sel=${UNPRICED}`);
   expect((await read).status()).toBe(503);
   const sheet = await openVenueSheet(page);
-  await expect(sheet.locator(".venueInspector")).toContainText("could not read", { timeout: 20_000 });
+  await expect(sheet.locator(".venueInspector")).toContainText(/couldn.t load/i, { timeout: 20_000 });
   await expect(sheet.locator(".venueInspector")).not.toContainText(PRICE_PENDING_LINE);
   await expect(sheet.locator("[data-venue-hero-price]")).not.toContainText(PRICE_PENDING_LINE);
-  await expect(sheet.locator("[data-venue-hero-price]")).toContainText("could not read");
+  await expect(sheet.locator("[data-venue-hero-price]")).toContainText(/couldn.t load/i);
   await expect(sheet.locator(".mobileVenuePeekDrop")).toHaveCount(0);
   await expect(sheet.locator("[data-venue-hero-price]")).not.toContainText(/No price yet|Be the first/);
   await capturePrice(page, UNPRICED, DROP_ONLY_NAME, "price-read-unavailable.png");
@@ -311,7 +311,7 @@ test("city-wide confirmed pint stays visible while selected venue details load",
     await expect(peek).not.toContainText(/Loading prices|No price yet|est\./);
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
     const skeleton = sheet.locator(".venueSheetSkeleton");
-    await expect(skeleton).toBeAttached();
+    await expect(skeleton.first()).toBeAttached();
     expect(detailSettled).toBe(false);
     releaseRead();
     await expect.poll(() => detailSettled).toBe(true);

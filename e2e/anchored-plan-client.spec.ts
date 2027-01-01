@@ -4,7 +4,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
 
 const INTENT_KEY = "pubmax:planning-intent:v1";
-const CARRIED = "Carried over from what you accepted";
+const CARRIED = "This pub stays as stop 1.";
 
 async function firstVenue(request: APIRequestContext) {
   const venues = ((await (await request.get("/data/venues_slim.json")).json()) as { rows: Array<{
@@ -101,12 +101,12 @@ test("existing Plan work wins without consuming a newer accepted Venue", async (
   await signInForPlanner(page);
   await page.goto("/plan");
   await expect(page.locator(".planStop__name").first()).toHaveText(existing.name);
-  const kept = page.getByRole("region", { name: "Plan changes we kept safe" });
+  const kept = page.getByRole("region", { name: "Changes to your plan" });
   await expect(kept).toBeVisible();
   await expect(kept).toContainText(existing.name);
   await expect(page.locator(".planStop__name").first()).not.toHaveText(accepted.name);
-  await expect(page.getByText("The route needs refreshing before it can be locked.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Lock it in", exact: true })).toBeDisabled();
+  await expect(page.locator("#plan-lock-hint")).toHaveText("Refresh the route before you save.");
+  await expect(page.getByRole("button", { name: "Save plan", exact: true })).toBeDisabled();
   expect(await page.evaluate((key) => sessionStorage.getItem(key), INTENT_KEY)).not.toBeNull();
 });
 
@@ -132,8 +132,8 @@ test("successful Plan creation consumes accepted Venue intent", async ({ page, r
 
   await page.goto("/plan");
   await expect(page.locator(".planStop__name").first()).toHaveText(venue.name);
-  await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
-  await page.getByRole("button", { name: "Lock it in" }).click();
+  await expect(page.getByRole("button", { name: "Save plan" })).toBeEnabled();
+  await page.getByRole("button", { name: "Save plan" }).click();
 
   await expect(page).toHaveURL(new RegExp(`/plan/${planId}`));
   expect(await page.evaluate((key) => sessionStorage.getItem(key), INTENT_KEY)).toBeNull();
@@ -150,14 +150,14 @@ test("failed Plan creation retains accepted Venue intent", async ({ page, reques
     await route.fulfill({
       status: 503,
       contentType: "application/json",
-      body: JSON.stringify({ error: { message: "Could not create the Plan." } }),
+      body: JSON.stringify({ error: { message: "We couldn't create the plan. Try again." } }),
     });
   });
 
   await page.goto("/plan");
   await expect(page.locator(".planStop__name").first()).toHaveText(venue.name);
-  await page.getByRole("button", { name: "Lock it in" }).click();
+  await page.getByRole("button", { name: "Save plan" }).click();
 
-  await expect(page.locator(".planComposer__error")).toContainText("Could not create the Plan.");
+  await expect(page.locator(".planComposer__error")).toContainText("We couldn't create the plan. Try again.");
   expect(await page.evaluate((key) => sessionStorage.getItem(key), INTENT_KEY)).not.toBeNull();
 });

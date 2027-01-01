@@ -104,12 +104,8 @@ export function VenuePriceHistory({
         <p className="vptMovement">{priceMovementLine(deltaGbp, years)}</p>
       ) : null}
 
-      {nowGbp !== null ? (
-        <p className="vptNote">
-          {deltaGbp !== null
-            ? "Compare this pub’s pint price then and now."
-            : PRICE_NOT_COMPARED_LINE}
-        </p>
+      {nowGbp !== null && deltaGbp === null ? (
+        <p className="vptNote">{PRICE_NOT_COMPARED_LINE}</p>
       ) : null}
     </section>
   );

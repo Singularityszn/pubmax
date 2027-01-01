@@ -193,7 +193,7 @@ export default function LeaguesClient(): React.JSX.Element {
         title={LEAGUES_COPY.title}
         titleId="leagues-title"
         lede={LEAGUES_COPY.lede}
-        secondary={<Link prefetch={false} href="/social/leaderboard">You and your mates</Link>}
+        secondary={<Link prefetch={false} href="/social/leaderboard">You and your friends</Link>}
       >
         <div className="leagues" aria-busy={state.status === "loading"}>
           {state.status === "loading" ? (
@@ -206,7 +206,7 @@ export default function LeaguesClient(): React.JSX.Element {
           ) : state.status === "closed" ? (
             <EmptyState title={state.message} action={<Link prefetch={false} href="/social">Open Social</Link>} />
           ) : state.status === "not-open" ? (
-            <EmptyState title={LEAGUES_COPY.notOpen} action={<Link prefetch={false} href="/social/leaderboard">You and your mates</Link>}>
+            <EmptyState title={LEAGUES_COPY.notOpen} action={<Link prefetch={false} href="/social/leaderboard">You and your friends</Link>}>
               {LEAGUES_COPY.notOpenBody}
             </EmptyState>
           ) : state.status === "error" ? (

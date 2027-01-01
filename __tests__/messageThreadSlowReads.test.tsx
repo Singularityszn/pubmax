@@ -185,12 +185,12 @@ it.each(["leave", "late GET", "same ballot", "late success", "late failure", "ch
     await act(async () => transport.writes.shift()!.resolve(Response.json({ poll: ballot(0, 1) })));
     expect(host.querySelector(".messagePoll [aria-busy=true]")?.textContent).toContain("Ship");
     await act(async () => transport.writes.shift()!.resolve(outage()));
-    expect(host.querySelector(".messagePoll [role=alert]")?.textContent).toContain("confirm");
+    expect(host.querySelector(".messagePoll [role=alert]")?.textContent).toContain("Couldn’t save your answer");
     return;
   }
   await act(async () => transport.writes.shift()!.resolve(outage()));
   expect(host.querySelector(".messagePoll [aria-pressed=true]")?.textContent).toContain("Ship");
-  expect(host.querySelector(".messagePoll [role=alert]")?.textContent).toContain("confirm");
+  expect(host.querySelector(".messagePoll [role=alert]")?.textContent).toContain("Couldn’t save your answer");
   await poll(history(1, 1));
   expect(host.querySelector(".messagePoll [role=alert]")).toBeNull();
   await poll(history(1));
@@ -295,7 +295,7 @@ it("lands a cold read that outlasts the poll, and the reader recovers through it
 
   await answer(outage());
   expect(retryPanel()?.textContent).toContain("Try again");
-  expect(host.textContent).not.toContain("With you in a sec.");
+  expect(host.textContent).not.toContain("Loading…");
 
   // The outage clears: the next read to land draws the thread.
   await answer(thread("Meet at seven"));
@@ -350,7 +350,7 @@ it("never draws a delayed read from the previous account", async () => {
   await answer(outage(), "handle=alice");
   expect(host.textContent).not.toContain("Account A private note");
   expect(retryPanel()).toBeNull();
-  expect(host.textContent).toContain("With you in a sec.");
+  expect(host.textContent).toContain("Loading…");
 
   await answer(thread("Account B note"), "handle=bob");
   expect(host.textContent).toContain("Account B note");
@@ -367,7 +367,7 @@ it("never draws a delayed read from the previous conversation, even on the way b
   await answer(thread("Old A"), "conversation-a");
   await answer(outage(), "conversation-a");
   await answer(thread("B content", "conversation-b"), "conversation-b");
-  expect(host.textContent).toContain("With you in a sec.");
+  expect(host.textContent).toContain("Loading…");
   expect(retryPanel()).toBeNull();
 
   await answer(thread("Fresh A"), "conversation-a");
@@ -471,7 +471,7 @@ it.each(["success", "failed", "account-switch"] as const)("loads older history b
   if (outcome !== "success") {
     expect(transport.writes).toHaveLength(0);
     expect(host.textContent).not.toContain(older.body);
-    if (outcome === "failed") expect(document.querySelector('[role="alertdialog"] [role="alert"]')?.textContent).toBe("Couldn't load the full chat. Refresh it and try again.");
+    if (outcome === "failed") expect(document.querySelector('[role="alertdialog"] [role="alert"]')?.textContent).toBe("Couldn't load the full chat. Refresh and try again.");
     return;
   }
   expect(host.textContent).toContain(older.body);

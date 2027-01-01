@@ -54,7 +54,7 @@ async function openPlanDescribe(page: Page) {
 async function openPalPage(page: Page) {
   await page.locator('a[href="/pal"]').filter({ visible: true }).first().click();
   const sheet = page.getByRole('dialog', {name:'Pub Pal', exact:true});
-  await sheet.getByRole('link', {name:"Your Pal's look and memory", exact:true}).click();
+  await sheet.getByRole('link', {name:"Pal settings", exact:true}).click();
   await expect(page).toHaveURL(/\/pal$/);
 }
 

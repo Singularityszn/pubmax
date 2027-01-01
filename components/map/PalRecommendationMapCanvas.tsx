@@ -145,5 +145,5 @@ export default function PalRecommendationMapCanvas({ points, onUnavailable }: {
     };
   }, [points, onUnavailable]);
 
-  return <div className="palChatMapFrame"><div className="palChatMapCanvas maplibreMap" ref={host} role="group" aria-label="Map of the recommended pubs" /><p className="palChatMapLoading" role="status">Loading the streets…</p></div>;
+  return <div className="palChatMapFrame"><div className="palChatMapCanvas maplibreMap" ref={host} role="group" aria-label="Map of the recommended pubs" /><p className="palChatMapLoading" role="status">Loading map…</p></div>;
 }

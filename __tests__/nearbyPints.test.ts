@@ -30,7 +30,7 @@ describe("Nearby price results", () => {
     { ...base, id: "seven", cheapestPrice: 1, priceObservedAt: "2026-01-01" },
   ];
 
-  it("gives each landing budget the nearest pubs with a listed pint inside it", () => {
+  it("gives each landing budget the nearest pubs with a pint price inside it", () => {
     const pubs: SlimVenue[] = [
       { ...base, id: "far", cheapestPrice: 3, lat: 51.53 },
       { ...base, id: "near-dear", cheapestPrice: 6.5 },

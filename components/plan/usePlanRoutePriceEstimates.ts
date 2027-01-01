@@ -47,7 +47,7 @@ export function usePlanRoutePriceEstimates(
         const response = await fetch(slimVenuesPath, { signal: controller.signal });
         if (!response.ok) {
           discardBody(response);
-          throw new Error("Could not read pubs");
+          throw new Error("Couldn't read pubs");
         }
         const payload: unknown = await response.json();
         if (!controller.signal.aborted) {

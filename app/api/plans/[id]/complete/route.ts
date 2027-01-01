@@ -68,10 +68,10 @@ function verifiedCompletionResponse(
 // preview answer the Plan, getin and recap routes give: whether it ended.
 export async function GET(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const [planLookup, completionLookup] = await Promise.all([planStateResult(id), planCompletionResult(id)]);
-  if (!planLookup.ok || !completionLookup.ok) return publicApiError("Plan completion data is temporarily unavailable.", "PLAN_COMPLETION_UNAVAILABLE", 503, { retryable: true });
-  if (!planLookup.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!planLookup.ok || !completionLookup.ok) return publicApiError("We couldn't load this plan. Try again.", "PLAN_COMPLETION_UNAVAILABLE", 503, { retryable: true });
+  if (!planLookup.plan) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const projection = await resolvePlanProjection({ request, planId: id, state: planLookup.plan });
   if ("response" in projection) return projection.response;
   if (projection.visibility !== "member") {
@@ -81,9 +81,9 @@ export async function GET(request: Request, context: Context): Promise<Response>
 }
 
 function completionErrorResponse(error: string): Response {
-  if (error === "closed") return publicApiError("This Plan has ended.", "PLAN_CLOSED", 409, { retryable: false });
+  if (error === "closed") return publicApiError("This plan has ended.", "PLAN_CLOSED", 409, { retryable: false });
   return publicApiError(
-    error === "forbidden" ? "Only the Plan host can complete this Plan." : error === "conflict" ? "That route has changed. Refresh and try again." : error === "arrival_required" ? "Mark at least one route stop as arrived before completing this Plan." : error === "error" ? "Plan completion is temporarily unavailable." : "Could not complete this Plan.",
+    error === "forbidden" ? "Only the Plan host can complete this Plan." : error === "conflict" ? "That route has changed. Refresh and try again." : error === "arrival_required" ? "Mark at least one route stop as arrived before completing this Plan." : error === "error" ? "We couldn't finish the plan. Try again." : "Could not complete this Plan.",
     error === "error" ? "PLAN_COMPLETION_UNAVAILABLE" : error === "forbidden" ? "PLAN_COMPLETION_FORBIDDEN" : error === "not_found" ? "PLAN_NOT_FOUND" : error === "conflict" ? "PLAN_ROUTE_CONFLICT" : error === "arrival_required" ? "PLAN_ARRIVAL_REQUIRED" : "PLAN_COMPLETION_INVALID",
     error === "forbidden" ? 403 : error === "not_found" ? 404 : error === "conflict" ? 409 : error === "error" ? 503 : 400,
     { retryable: error === "error" || error === "conflict" },
@@ -93,11 +93,11 @@ function completionErrorResponse(error: string): Response {
 export async function POST(request: Request, context: Context): Promise<Response> {
   const limiterKey = `plan-complete:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   let body: unknown;
   try { body = await request.json(); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
   if (body === null || typeof body !== "object" || Array.isArray(body)) return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
@@ -120,8 +120,8 @@ export async function POST(request: Request, context: Context): Promise<Response
     planStateResult(id),
     planCompletionResult(id),
   ]);
-  if (!planLookup.ok || !completionLookup.ok) return publicApiError("Plan completion data is temporarily unavailable.", "PLAN_COMPLETION_UNAVAILABLE", 503, { retryable: true });
-  if (!planLookup.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!planLookup.ok || !completionLookup.ok) return publicApiError("We couldn't load this plan. Try again.", "PLAN_COMPLETION_UNAVAILABLE", 503, { retryable: true });
+  if (!planLookup.plan) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   if (completionLookup.completion) {
     if (seat.identity?.role !== "host") return publicApiError("Only the Plan host can complete this Plan.", "PLAN_COMPLETION_FORBIDDEN", 403);
     return verifiedCompletionResponse(planLookup.plan, completionLookup.completion, false);

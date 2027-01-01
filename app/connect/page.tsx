@@ -43,7 +43,7 @@ export default function ConnectPage() {
             <li>Choose no authentication and review the permissions.</li>
             <li>Choose <strong>Create as a plugin</strong> and install it.</li>
           </ol>
-          <p className="aboutBody">If that option is missing, your workspace may restrict custom connections.</p>
+          <p className="aboutBody">If that option is missing, your workspace may not allow it.</p>
         </section>
         <section className="aboutSection">
           <h2 className="aboutH2">Claude Code</h2>
@@ -51,9 +51,9 @@ export default function ConnectPage() {
           <code className="connectCode">claude mcp add --transport http pubmaxx {endpoint}</code>
         </section>
         <p className="aboutBody">
-          Select PUBMAXX in a new chat. Give a place or station for nearby prices. You don&rsquo;t need a PUBMAXX account.
+          Choose PUBMAXX in a new chat and name a place or station. You don&rsquo;t need a PUBMAXX account.
         </p>
-        <Link className="aboutLink" href="/map" prefetch={false}>Open the pub map</Link>
+        <Link className="aboutLink" href="/map" prefetch={false}>Open the map</Link>
       </Screen>
     </main>
   );

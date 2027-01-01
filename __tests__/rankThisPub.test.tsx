@@ -200,7 +200,7 @@ describe("RankThisPub", () => {
     await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Close refused flow")!.click());
     expect(compare()).toBeNull();
     expect(rankButton()?.textContent).toBe("Rank it");
-    expect(notice()).toBe("We could not confirm access to your ranking.");
+    expect(notice()).toBe("Couldn’t open your ranking.");
   });
 
   it("drops a read that lands after the account changed", async () => {

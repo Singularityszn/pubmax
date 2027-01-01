@@ -50,7 +50,7 @@ export function useTransientSpeechInput(value: string, onChange: (value: string)
       recognition.onerror = () => {
         stop();
         setError(
-          offlineOrMessage("Could not start dictation. Try typing instead.")
+          offlineOrMessage("Couldn't start the microphone. Type instead.")
         );
       };
       recognition.onend = stop;
@@ -60,7 +60,7 @@ export function useTransientSpeechInput(value: string, onChange: (value: string)
     } catch {
       stop();
       setError(
-        offlineOrMessage("Could not start dictation. Try typing instead.")
+        offlineOrMessage("Couldn't start the microphone. Type instead.")
       );
     }
   }

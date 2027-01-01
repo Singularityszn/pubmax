@@ -52,11 +52,7 @@ export default function PintIndexArrival({ areas, surface }: PintIndexArrivalPro
 
   return (
     <section className="pintArrival" aria-labelledby="pintArrivalHeading">
-      <h2 id="pintArrivalHeading" className="pintArrivalTitle">Right, what about your patch?</h2>
-      <p className="pintArrivalDek">
-        Pick an area to open a pub on the map. These prices match the map.
-        The borough league below uses the same prices and counts more pubs.
-      </p>
+      <h2 id="pintArrivalHeading" className="pintArrivalTitle">Prices in your area</h2>
       <ul role="list" className="rowList pintArrivalAreas" aria-label="Open an area on the map">
         {areas.map((area) => (
           <li key={area.slug} className="rowListItem rowListItem--link pintArrivalArea">

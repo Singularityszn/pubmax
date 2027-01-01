@@ -119,7 +119,7 @@ describe("security audit F-09 — social OAuth errors", () => {
     expect(response.status).toBe(503);
     const body = await response.json();
     expect(body).toEqual({
-      error: "OAuth is unavailable.",
+      error: "You can't connect that account right now. Try again.",
       code: "SOCIAL_PROVIDER_UNAVAILABLE",
       retryable: true,
     });

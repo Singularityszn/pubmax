@@ -266,7 +266,7 @@ test("an over-limit drink price is blocked before any network attempt", async ({
 
   await expect(priceField).toHaveAttribute("aria-invalid", "true");
   await expect(submit.getByRole("alert")).toContainText(
-    "£30 is our ceiling for one drink",
+    "£30 is the most for one drink",
   );
   await expect(logButton).toBeDisabled();
 
@@ -337,7 +337,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
   // (components/identity/AccountOnboarding.tsx).
   await page.goto("/today");
   const onboarding = page.getByRole("dialog", {
-    name: "Let's get you in",
+    name: "Choose your handle",
   });
   await expect(onboarding).toBeVisible();
   await expect(onboarding.getByLabel("Your handle")).toBeVisible();
@@ -347,7 +347,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
   await expect(handleField).toHaveValue("night_owl");
   await expect(onboarding.getByRole("status")).toHaveText("Handle available.");
   const claimHandle = onboarding.getByRole("button", {
-    name: "Claim handle",
+    name: "Save handle",
   });
   await expect(claimHandle).toBeEnabled();
   await claimHandle.click();
@@ -359,8 +359,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
   const venueSheet = await openVenueSheet(page);
 
   const submit = await openPriceComposer(venueSheet);
-  // The copy uses a typographic apostrophe, so match the shape, not the glyph.
-  await expect(submit.getByRole("heading", { name: /What.s it tonight\?/ })).toBeVisible();
+  await expect(submit.getByRole("heading", { name: "What did you pay?" })).toBeVisible();
 
   // Every control is thumb-sized at 390px - this is a card used one-handed at
   // a bar, so a cramped target is a real defect, not a nit.
@@ -409,7 +408,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
   await expect(stamp.locator("xpath=following-sibling::*[1]")).toContainText(
     "@night_owl",
   );
-  const impactLink = submit.getByRole("link", { name: "See your impact" });
+  const impactLink = submit.getByRole("link", { name: "See your prices" });
   await expect(impactLink).toHaveAttribute(
     "href",
     "/u/night_owl#contribution-impact",
@@ -426,13 +425,13 @@ test("a drinker logs tonight's price after completing private signup", async ({
   // price on it. "Marked on the map" closes the loop in-session (captain
   // decision 2026-07-26), and the receipt carries no corroboration hedge.
   await expect(stamp).toContainText("Marked on the map");
-  await expect(submit.getByText("Its pin now shows this dot.")).toBeVisible();
+  await expect(submit.getByText("This dot now shows on the pub's pin.")).toBeVisible();
   await expect(submit).not.toContainText(/second independent drinker/i);
 
   // Under the wine lens the sheet gives one beer figure, the pin's. The lone
   // report is not a second one beside it. The beer view below shows it.
   const heroPrice = venueSheet.locator("[data-venue-hero-price]");
-  await expect(heroPrice).toHaveText(/^No matching wine price\s*Beer £5\.00$/);
+  await expect(heroPrice).toHaveText(/^No wine price\s*Beer £5\.00$/);
   await expect(venueSheet.getByRole("region", { name: /^Drink prices at / })).toHaveCount(0);
 
   // And the number the map gate actually reads. Every submission in this test
@@ -451,7 +450,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
 
   // Provenance is not flattened: the price the pub had before the submission
   // is still on record, offered beside the new one, not overwritten by it.
-  await expect(submit.getByRole("button", { name: /^£5\.00\s*on record$/ })).toBeVisible();
+  await expect(submit.getByRole("button", { name: /^£5\.00\s*now$/ })).toBeVisible();
 
   expect(errors).toEqual([]);
 

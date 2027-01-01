@@ -48,14 +48,14 @@ function priceAndZeroProof(
       if (price?.category === category && price.priceGbp > 0) {
         score += Math.min(5, 10 / price.priceGbp);
         categoryPriceExplained = true;
-        reasons.push(`corroborated community ${CATEGORY_META[category].label.toLowerCase()} price ${formatGbp(price.priceGbp)}`);
+        reasons.push(`${CATEGORY_META[category].label.toLowerCase()} from ${formatGbp(price.priceGbp)}`);
       }
     } else if (pint !== null) {
       score += Math.max(0, 7 - pint);
     }
   } else if (context.budget === "treat" && (venue.amenities.cocktails || venue.hasStory)) {
     score += 1.5;
-    reasons.push("fits a treat-night brief");
+    reasons.push("good for a treat");
   }
   if (context.zeroProof) {
     // A corroborated alcohol-free price is the same trust seam as pint pricing
@@ -67,11 +67,11 @@ function priceAndZeroProof(
     const naPrice = context.drinkServing ? undefined : (explicitSoftDrink ? drinkLensPrices : naLensPrices)?.get(venue.id);
     if (naPrice !== undefined && (!explicitSoftDrink || naPrice.category === category)) {
       score += 4;
-      if (!explicitSoftDrink) reasons.push(`corroborated alcohol-free price from ${formatGbp(naPrice.priceGbp)}`);
-      else if (!categoryPriceExplained) reasons.push(`corroborated soft drinks price from ${formatGbp(naPrice.priceGbp)}`);
+      if (!explicitSoftDrink) reasons.push(`alcohol-free from ${formatGbp(naPrice.priceGbp)}`);
+      else if (!categoryPriceExplained) reasons.push(`soft drinks from ${formatGbp(naPrice.priceGbp)}`);
     } else if (!explicitSoftDrink && venue.amenities.nonAlcoholic === true) {
       score += 1.5;
-      reasons.push("confirmed alcohol-free option in the Venue Dataset");
+      reasons.push("alcohol-free drinks");
     }
   }
   return { score, reasons };
@@ -90,7 +90,7 @@ function wetherspoonsDirectoryPrefer(
   }
   return {
     score: WETHERSPOONS_DIRECTORY_PREFER_BOOST,
-    reasons: ["matched the first-party J D Wetherspoon directory"],
+    reasons: ["a Wetherspoon pub"],
   };
 }
 
@@ -99,15 +99,15 @@ function occasionFit(venue: ConciergeVenue, context: NightContext): ScoreAccumul
   let score = 0;
   if ((context.daypart === "late_night" || context.daypart === "get_home") && venue.amenities.food) {
     score += 1.5;
-    reasons.push("food-aware late stop");
+    reasons.push("serves food");
   }
   if (context.partyType === "work" && venue.amenities.food) {
     score += 1;
-    reasons.push("works for a group with food backup");
+    reasons.push("serves food, handy for a work group");
   }
   if (context.foodNeeds.length > 0 && venue.amenities.food) {
     score += 2;
-    reasons.push("matched the food need at venue level");
+    reasons.push("serves food");
   }
   return { score, reasons };
 }
@@ -146,7 +146,7 @@ function namedPreferenceFit(
   }
   if (menuLinkVenueIds?.has(venue.id)) {
     score += 2;
-    reasons.push("publishes a menu link");
+    reasons.push("menu online");
   }
   return { score, reasons };
 }
@@ -160,31 +160,27 @@ function atmosphereFit(
   let score = 0;
   if (context.atmosphere.includes("historic") && venue.hasStory) {
     score += 2;
-    reasons.push("historic character");
+    reasons.push("historic pub");
   }
   if (context.atmosphere.includes("garden") && venue.amenities.beerGarden) {
     if (weather?.kind === "warm-dry") {
       score += 2;
-      reasons.push("fetchedAt" in weather
-        ? "beer garden on record, warm and dry forecast"
-        : `beer garden on record; cached ${weather.source.publisher} weather supports it`);
+      reasons.push("beer garden, warm and dry");
     } else if (weather?.kind === "rainy" || weather?.kind === "cold") {
       score -= 1.5;
-      reasons.push("fetchedAt" in weather
-        ? `beer garden on record, ${weather.kind} forecast`
-        : `beer garden on record; cached weather is ${weather.kind}`);
+      reasons.push(`beer garden, but ${weather.kind} weather`);
     } else {
       score += 0.75;
-      reasons.push("beer garden on record; weather details are missing or unclear");
+      reasons.push("beer garden, no forecast yet");
     }
   }
   if (context.atmosphere.includes("sports") && venue.amenities.liveSports) {
     score += 1.5;
-    reasons.push("sports-friendly");
+    reasons.push("shows sport");
   }
   if ((context.atmosphere.includes("music") || context.atmosphere.includes("lively")) && venue.amenities.liveMusic) {
     score += 1.25;
-    reasons.push("livelier atmosphere signal");
+    reasons.push("live music");
   }
   if (context.atmosphere.includes("quiet") && (venue.amenities.liveMusic || venue.amenities.liveSports)) score -= 2;
   return { score, reasons };
@@ -205,7 +201,7 @@ function liveSignals(
   }
   for (const signal of signalClaims) {
     if (canAffectRoute(signal)) score += signal.routeEffect === "boost" ? 2 : -3;
-    reasons.push(`Reviewed signal: ${signal.claim}`);
+    reasons.push(signal.claim);
   }
   return { score, reasons };
 }
