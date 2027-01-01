@@ -103,6 +103,7 @@
 
 .catShowcase--explore .catShowcase__item {
   flex: 0 0 180px;
+  min-inline-size: min-content;
   padding: 0;
   border: 0;
   background: none;
