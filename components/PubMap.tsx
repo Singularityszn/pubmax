@@ -16,7 +16,7 @@ import { useMapSearchView } from "@/components/map/pubmap/useMapSearchView";
 
 import { resetMapRefinements } from "@/lib/mapFilterReset";
 import { mapDrinkCoverage } from "@/lib/drinkCoverage";
-import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
+import { WALKABLE_RADIUS_KM } from "@/lib/walkMinutes";
 
 import { CalendarClock, ChevronRight, Compass, List, MapPinned, Navigation2, ShieldCheck } from "lucide-react";
 import { favoriteBeerForMapPrice } from "@/lib/beers";

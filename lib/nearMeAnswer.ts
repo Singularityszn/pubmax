@@ -5,7 +5,7 @@ import type { Venue, VenueKind } from "@/lib/venues";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import type { PricedVenue } from "@/lib/priceUpdates";
-import { LONGEST_SHOWN_WALK_KM, walkMinutesFromKm } from "@/lib/walkMinutes";
+import { LONGEST_SHOWN_WALK_KM, WALKABLE_RADIUS_KM, walkMinutesFromKm } from "@/lib/walkMinutes";
 import { addressFromSlimSearchText } from "@/lib/slimPins";
 
 // Pure ranking core for the "Near me now" instant answer (Cycle 3, Lane 1).
@@ -21,11 +21,6 @@ import { addressFromSlimSearchText } from "@/lib/slimPins";
 // for price ranking only when its price is a comparable, sourced and dated pint.
 // The slim index has no per-venue "closed" flag, so a priced pub is the whole
 // of the quality bar here; when a closed flag lands, extend `qualifies`.
-
-// ~12 min walk ≈ 960 m. The "walkable right now" ring the persona actually
-// cares about. Kept as 1 km so the arithmetic reads cleanly and a card at the
-// edge still quotes ~12–13 min.
-export const WALKABLE_RADIUS_KM = 1;
 
 // When fewer than MIN_ANSWERS priced pubs sit inside the walkable ring we widen
 // honestly (labelled "a bit further") rather than showing a hollow one-card
