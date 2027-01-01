@@ -30,7 +30,11 @@ export async function myShifts(accountId: string): Promise<Shift[]> {
   });
 }
 
-/** Why an invitation was not made. `unknown` covers a private, blocked or missing account alike: the owner must not learn which. */
+/**
+ * Why an invitation was not made. `unknown` covers a missing, closed, withdrawn or blocked account alike: the owner must
+ * not learn which. A private account can be invited. It is `unknown` only when it already runs this pub, because
+ * `operator` would tell the owner what that person keeps private.
+ */
 export type InviteProblem = "self" | "listed" | "operator" | "unknown";
 
 /** True when it is saved, false when the pub or the invitation has changed, or what was wrong with the invitation. */
