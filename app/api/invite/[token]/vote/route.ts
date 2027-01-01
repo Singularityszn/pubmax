@@ -27,6 +27,7 @@ export async function POST(request: Request, { params }: Context): Promise<Respo
   if ("response" in invite) return invite.response;
   const caller = await inviteRsvpAccount(request);
   if ("response" in caller) return caller.response;
+  if (invite.over) return publicApiError("This night is over, so replies are closed.", "PLAN_CLOSED", 409, { retryable: false });
   const body = await request.json().catch(() => null);
   if (typeof body?.venueId !== "string" || body.venueId.length > 120) {
     return publicApiError("Choose one of the shortlisted pubs.", "INVALID_REQUEST", 400);
