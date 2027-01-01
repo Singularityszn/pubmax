@@ -1822,8 +1822,9 @@ The public GET requires one known area, destination or city and a UK date in the
   `resolveClassicInvitePlan` (`lib/planInviteResolve.ts`), which requires the
   classic-plan `planStateResult` gate. Crew-bound plans return 404 for these
   writes. The public write route does not accept a plan id from the client.
-- **Closed nights:** an RSVP `POST` returns 409 `PLAN_CLOSED` when the night has
-  ended or its scheduled end has passed (`isNightOver`, `lib/planStopsAhead.ts`).
+- **Closed nights:** both RSVP `POST`s, and `POST` on `/api/plans/[id]/join`, return
+  409 `PLAN_CLOSED` when the night has ended or its scheduled end has passed
+  (`isNightOver`, `lib/planStopsAhead.ts`).
 - **Text hygiene (boundary):** an RSVP shows the account's normalized handle.
   No typed name reaches the row.
 - **Rate limit (boundary):** `isLimited` (`lib/pintDrops.ts`) allows 8 RSVP

@@ -32,5 +32,7 @@ export async function resolveClassicInvitePlan(token: string, expectedStart?: un
     Date.parse(expectedStart) !== Date.parse(state.plan.plan.startTime))) {
     return { response: publicApiError("Check the new meeting time before you reply.", "PLAN_TIME_CHANGED", 409) };
   }
-  return { planId: lookup.planId, startTime: state.plan.plan.startTime, over: isNightOver(state.plan) };
+  // The reply store answers for a cancelled plan, which is not a night that happened.
+  const over = state.plan.plan.status !== "abandoned" && isNightOver(state.plan);
+  return { planId: lookup.planId, startTime: state.plan.plan.startTime, over };
 }

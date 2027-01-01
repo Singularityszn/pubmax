@@ -12,6 +12,7 @@ import {
   planStore,
   resolvePlanIdByInviteToken,
 } from "@/lib/planStore";
+import { isNightOver } from "@/lib/planStopsAhead";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
 import { collaborationErrorResponse } from "@/lib/planCollaborationHttp";
 import { attachPlanMemberSession } from "@/lib/planMemberCapability";
@@ -24,6 +25,7 @@ assertServerEnv();
 // §4.10: the crew_committed receipt rides ONE seat per plan per night; the
 // rule and its history live in lib/planCrewCommitted.server.ts.
 const crewCommittedToken = planCrewCommittedToken;
+const nightOver = () => publicApiError("This night is over, so replies are closed.", "PLAN_CLOSED", 409, { retryable: false });
 
 export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/join">): Promise<Response> {
   const { id } = await context.params;
@@ -76,6 +78,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
     if (resolved.planId !== id) {
       return publicApiError("This invite link doesn't work.", "PLAN_INVITE_INVALID", 403);
     }
+    if (isNightOver(lookup.plan)) return nightOver();
     const result = await planStore().join(id, name, {
       collaborationAuthorized: true,
       idempotencyKey,
@@ -121,6 +124,7 @@ export async function POST(request: Request, context: RouteContext<"/api/plans/[
     );
   }
 
+  if (isNightOver(lookup.plan)) return nightOver();
   const joined = await planCollaborationStore().redeemInviteAndJoin(
     id,
     inviteToken,

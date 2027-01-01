@@ -119,6 +119,30 @@ describe("one guest capability through the host's classic link", () => {
     expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(2);
   });
 
+  it("closes joins and seated replies once the night is over", async () => {
+    const { planId, inviteToken } = await hostWithClassicLink();
+    const headers = await accountWithHandle("late_reply_guest");
+    const joined = await JOIN(new Request(`${URL}/${planId}/join`, {
+      method: "POST", headers: { ...headers, "idempotency-key": `late-reply-${crypto.randomUUID()}` },
+      body: JSON.stringify({ inviteToken }),
+    }), ctx(planId));
+    const { memberToken } = await joined.json() as { memberToken: string };
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 30 * 60 * 60 * 1000 });
+    try {
+      const reply = await MEMBER_RSVP(new Request(`${URL}/${planId}/invite-rsvp`, {
+        method: "POST", headers, body: JSON.stringify({ inviteToken, memberToken, status: "maybe" }),
+      }), ctx(planId));
+      const late = await classicJoin(planId, inviteToken, "Sam");
+      for (const response of [reply, late]) {
+        expect(response.status).toBe(409);
+        expect(await response.json()).toMatchObject({ code: "PLAN_CLOSED" });
+      }
+      expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each(["going", "maybe", "declined"] as const)("accepts a first %s reply after joining", async (status) => {
     const { planId, inviteToken } = await hostWithClassicLink();
     const headers = await accountWithHandle("first_reply_guest");
