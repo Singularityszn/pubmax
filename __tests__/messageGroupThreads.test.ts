@@ -11,7 +11,7 @@
 // members table, and every refusal a 1:1 made it still makes.
 
 import { listCaption, sharedLists } from "@/lib/chatCollections";
-import { groupPicks } from "@/lib/groupPicks";
+import { groupPicks, refreshShares } from "@/lib/groupPicks";
 import { sharedRoute, wherePoll, groupMemories } from "@/lib/groupChatIdeas";
 import type { MessageDTO } from "@/lib/messages";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -293,6 +293,16 @@ describe("the group door", () => {
     const res = await post({ action: "open-group", handle: "ken", participants: ["sam", "jen"] });
     expect(res.status).toBe(401);
   });
+});
+
+it("keeps earlier shares through a refresh and starts again after a gap or a removed message", () => {
+  const row = (n: number) => ({ id: `m${n}`, visibilitySequence: String(n) }) as MessageDTO;
+  const ids = (pages: { rows: readonly MessageDTO[] }) => pages.rows.map(({ id }) => id);
+  const held = { rows: [row(7), row(8)], latest: [row(9), row(10), row(11)], more: true, run: 0 };
+  const moved = refreshShares(held, [row(10), row(11), row(12)], true);
+  expect([ids(moved), moved.run]).toEqual([["m7", "m8", "m9"], 0]);
+  expect(ids(refreshShares(held, [row(8), row(9), row(11)], true))).toEqual(["m7"]);
+  expect(refreshShares(held, [row(20), row(21), row(22)], true)).toMatchObject({ rows: [], more: true, run: 1 });
 });
 
 it("counts distinct senders for the same resolved pub without restoring hidden messages or other chats", () => {
