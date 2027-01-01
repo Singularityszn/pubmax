@@ -18,6 +18,7 @@ import YouAvatarLink from "@/components/nav/YouAvatarLink";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import type { BusinessPub } from "@/lib/businessPubs";
+import { PRO_PLAN } from "@/lib/businessPlan";
 import { BUSINESS_PATH } from "@/lib/businessRoute";
 import { loginPageHasSessionHint } from "@/lib/loginPageFraming";
 import type { Shift } from "@/lib/pubStaff";
@@ -159,6 +160,9 @@ function OperatorPubs({ data, refresh, scanned }: { data: Pubs; refresh: () => v
     <>
       <BusinessSections key={pub.venueId} pub={pub} pubs={running} scanned={scanned} onChoose={setChosen} />
       <footer className="businessFoot">
+        <p>
+          <strong>Your plan: {PRO_PLAN.name}</strong>, £{PRO_PLAN.monthly} a month for each pub. You pay nothing now, and no end date is set. We ask before we charge you.
+        </p>
         <PubsWaiting pubs={waiting} />
         <PubsRefused pubs={refused} onRetry={retry} />
         <button type="button" className="businessLink" onClick={() => setTeam(pub.venueId)}>Manage staff</button>

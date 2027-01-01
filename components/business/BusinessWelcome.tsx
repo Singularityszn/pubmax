@@ -7,6 +7,7 @@ import { AskForCall } from "@/components/business/BusinessTalk";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
+import { PRO_PLAN } from "@/lib/businessPlan";
 import { RETURNING_GUESTS_MIN } from "@/lib/businessSummary";
 import { CONTACT_EMAIL } from "@/lib/siteContact";
 
@@ -42,8 +43,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
     gets: ["Your pub on our map", "How often people look at it and ask for directions"],
   },
   {
-    name: "Pro",
-    monthly: 9,
+    ...PRO_PLAN,
     note: "Your first month is free. We ask before we charge you.",
     gets: [
       "Everything in Free",
