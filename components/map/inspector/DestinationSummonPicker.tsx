@@ -7,6 +7,7 @@ import { RowList, RowListItem } from "@/components/ui/row-list";
 import { Sheet } from "@/components/ui/sheet";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import { matchesMedia, subscribeMedia } from "@/lib/mediaQuery";
+import { useDialogEntry } from "@/lib/useDialogEntry";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import type { Venue } from "@/lib/venues";
@@ -47,6 +48,7 @@ export default function DestinationSummonPicker({
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const desktop = useSyncExternalStore(subscribeDesktop, desktopSnapshot, serverSnapshot);
+  const leave = useDialogEntry(!selectedId, onClose);
   const pubs = rankedPubs.filter((venue) => isPubVenueKind(venue.kind));
   const selected = pubs.find((venue) => venue.id === selectedId);
   if (selected) return <SummonMatesDialog venue={selected} onClose={onClose} />;
@@ -65,6 +67,6 @@ export default function DestinationSummonPicker({
         </RowList>
       ) : <p className="type-meta">No pubs here. Choose another area.</p>}
     </>;
-  return desktop ? <DesktopPicker title={title} onClose={onClose}>{content}</DesktopPicker>
-    : <Sheet kind="venue-list" title={title} onClose={onClose}>{content}</Sheet>;
+  return desktop ? <DesktopPicker title={title} onClose={leave}>{content}</DesktopPicker>
+    : <Sheet kind="venue-list" title={title} onClose={leave}>{content}</Sheet>;
 }

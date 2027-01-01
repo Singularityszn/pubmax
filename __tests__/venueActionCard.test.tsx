@@ -188,7 +188,12 @@ describe("table request arrival", () => {
     await show();
     expect(document.querySelector("select")?.value).toBe("8");
     expect(new URLSearchParams(window.location.search).has("table")).toBe(false);
-    await act(async () => defined(document.querySelector<HTMLButtonElement>(".tableRequestClose") ?? undefined).click());
+    await act(async () => {
+      defined(document.querySelector<HTMLButtonElement>(".tableRequestClose") ?? undefined).click();
+      // The dialog closes when its history entry has gone.
+      await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
+    });
+    expect(new URLSearchParams(window.location.search).has("table")).toBe(false);
     await act(async () => root.render(null));
     await show();
     expect(document.querySelector('[role="dialog"]')).toBeNull();

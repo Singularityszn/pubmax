@@ -12,6 +12,7 @@ import { ICON_SIZE } from "@/lib/iconScale";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { PINT_ROULETTE_START, PINT_ROULETTE_WALK_MINUTES, type PintRouletteSession } from "@/lib/pintRoulette";
 import { prefersReducedMotion } from "@/lib/reducedMotion";
+import { useDialogEntry } from "@/lib/useDialogEntry";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 
@@ -68,7 +69,8 @@ export default function PintRouletteSheet({
   const dialogRef = useRef<HTMLDivElement>(null);
   const landed = session.phase === "landed";
   const turn = session.phase === "landed" || session.phase === "spinning" ? session.turn : 0;
-  useDismissOnEscape(presentation === "dialog", onClose, dialogRef, false, true);
+  const leave = useDialogEntry(true, onClose);
+  useDismissOnEscape(presentation === "dialog", leave, dialogRef, false, true);
   useFocusTrap(presentation === "dialog", dialogRef, "strict-modal");
   useEffect(() => {
     if (presentation === "dialog") dialogRef.current?.focus({ preventScroll: true });
@@ -123,11 +125,11 @@ export default function PintRouletteSheet({
 
   if (presentation === "dialog") {
     const modal = (
-      <div className="pintRouletteDialogBackdrop" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="pintRouletteDialogBackdrop" onClick={(event) => { if (event.target === event.currentTarget) leave(); }}>
         <div ref={dialogRef} className="pintRouletteDialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
           <header className="pintRouletteDialogHead">
             <h2 id={titleId}>Random pub</h2>
-            <IconButton aria-label="Close" onClick={onClose}>
+            <IconButton aria-label="Close" onClick={leave}>
               <X size={ICON_SIZE.control} aria-hidden="true" />
             </IconButton>
           </header>
@@ -139,7 +141,7 @@ export default function PintRouletteSheet({
   }
 
   return (
-    <Sheet kind="roulette" title="Random pub" initialSnap="half" onClose={onClose}>
+    <Sheet kind="roulette" title="Random pub" initialSnap="half" onClose={leave}>
       {body}
     </Sheet>
   );

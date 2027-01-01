@@ -42,6 +42,7 @@ import { trackEvent } from "@/lib/analytics";
 import { subscribePromptBudget } from "@/lib/promptBudget";
 import "./firstRunTour.css";
 import { prefersReducedMotion } from "@/lib/reducedMotion";
+import { useDialogEntry } from "@/lib/useDialogEntry";
 import { isMobileViewport, usePhoneLayout } from "@/lib/usePhoneLayout";
 
 /** Fallback finalize delay so we unmount even if animationend never fires. */
@@ -152,10 +153,11 @@ export default function FirstRunTour(): React.JSX.Element | null {
   }, [interrupt, requested]);
 
   if (!active) return null;
-  return <TourDialog phone={phone} legendRows={legendRows} />;
+  return <TourDialog requested={requested} phone={phone} legendRows={legendRows} />;
 }
 
-function TourDialog({ phone, legendRows }: {
+function TourDialog({ requested, phone, legendRows }: {
+  requested: boolean;
   phone: boolean;
   legendRows: ReturnType<typeof orientationLegendRows>;
 }): React.JSX.Element {
@@ -184,6 +186,8 @@ function TourDialog({ phone, legendRows }: {
     };
     window.setTimeout(finalize, prefersReducedMotion() ? 0 : EXIT_MS);
   }, []);
+  // Tips the reader never asked for take no Back press.
+  useDialogEntry(requested && !closing, dismiss);
 
   const goNext = useCallback(() => {
     if (step >= LAST_STEP) {
