@@ -3243,6 +3243,7 @@ function PlanComposerForm({
     const { draft: palDraft, giveBack: givePalDraftBack } = pinned ? { draft: null, giveBack: () => {} } : takePalDraft(palDraftRef, query, viewerId);
     // A start that passed while the page stayed open is not sent. The field
     // takes the current default, and that is the start the request carries.
+    if (startHasPassed(startTime)) startPicked.current = false;
     const newDay = firstPint || startPicked.current || (stops.length && !newWords) ? null : planStartFromWords(query);
     let submittedStart = firstPint ?? newDay ?? startTime;
     const intake = reconcilePlanStart(request.intake, submittedStart);
