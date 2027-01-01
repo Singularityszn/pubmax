@@ -1004,7 +1004,7 @@ function keepsProvisionalComposerIntake(input: {
 }
 
 function composerSessionDraftForSave(
-  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "eventSchedule" | "trainCrawl" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource" | "cityId">,
+  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "startPicked" | "eventSchedule" | "trainCrawl" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource" | "cityId">,
   input: {
     provisionalStop: boolean;
     retainedPreview: ReturnType<typeof retainedComposerPreviewForSave>;
@@ -2262,8 +2262,8 @@ function PlanComposerForm({
     }
   }, [canPersist, allowUrlPrefill, hasDurableIntakeDraft, recoveredIntake.completed, adoptFreshAsk, viewerId, routeRecovered]);
   const palHandoffAutoGenerateStartedRef = useRef(false);
-  // A start the person picked always beats the words. A saved one counts when neither the words nor the late default explain it.
-  const startPicked = useRef(Boolean(recoveredDraft?.eventSchedule) || (londonNightsAhead(startTime)?.nights ?? 0) > 0 && ![nextEvening(), planStartFromWords(conciergeQuery)].includes(startTime));
+  // A start the person picked always beats the words. An older draft did not say, so there a later night counts when neither the words nor the late default explain it.
+  const startPicked = useRef((recoveredDraft?.startTime === startTime ? recoveredDraft.startPicked : undefined) ?? (Boolean(recoveredDraft?.eventSchedule) || (londonNightsAhead(startTime)?.nights ?? 0) > 0 && ![nextEvening(), planStartFromWords(conciergeQuery)].includes(startTime)));
   const timedPal = useRef<ReturnType<typeof timedPlanLink>>(null);
   // D3: a generated route must be SEEN. The reveal is requested by the
   // generation success path and runs in an effect, because on a describe-first
@@ -2575,7 +2575,7 @@ function PlanComposerForm({
       title,
       creatorName: previousSession?.draft.creatorName ?? "",
       ...(persistedCityId ? { cityId: persistedCityId } : {}),
-      startTime,
+      startTime, startPicked: startPicked.current,
       eventSchedule: matchingEvent(recoveredDraft, startTime, stops),
       trainCrawl: recoveredDraft?.trainCrawl,
       conciergeQuery,
