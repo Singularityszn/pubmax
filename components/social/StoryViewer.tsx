@@ -275,7 +275,8 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
           <StoryPub story={story} />
           {error ? <p role="alert">{error}</p> : null}
           {notice ? <p role="status">{notice}</p> : null}
-          {!story.owned ? <div className="storyViewer__respond"><form className="storyViewer__reply" onSubmit={(event) => void sendReply(event)}>
+          {!story.owned && story.canReply === false ? <p>Follow each other to reply.</p> : null}
+          {!story.owned && story.canReply !== false ? <div className="storyViewer__respond"><form className="storyViewer__reply" onSubmit={(event) => void sendReply(event)}>
             <input aria-label="Reply to story" placeholder={`Reply to ${name}…`} maxLength={400} value={reply}
               onFocus={() => setReplyFocused(true)} onBlur={() => setReplyFocused(false)}
               onChange={(event) => { setReply(event.currentTarget.value); replyKey.current = null; setNotice(""); }} />

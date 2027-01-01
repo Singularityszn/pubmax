@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedFetch } from "@/lib/authedFetch";
+import { isFollowRelation, type FollowRelation } from "@/lib/followRelation";
 import { normalizeHandle } from "@/lib/handleNormalize";
 import { discardBody } from "@/lib/responseBody";
 
@@ -11,6 +12,8 @@ export type MessageRecipient = {
   handle: string;
   displayName?: string;
   avatarUrl?: string;
+  /** Where the viewer stands with them, when the search said. */
+  relation?: FollowRelation;
 };
 
 type SearchState = {
@@ -38,6 +41,7 @@ export function recipientRows(value: unknown, viewer: string): MessageRecipient[
       handle,
       ...(typeof row.displayName === "string" ? { displayName: row.displayName } : {}),
       ...(typeof row.avatarUrl === "string" ? { avatarUrl: row.avatarUrl } : {}),
+      ...(isFollowRelation(row.relation) ? { relation: row.relation } : {}),
     });
   }
   return rows;
@@ -64,7 +68,7 @@ export function useMessageRecipientSearch(viewer: string) {
       void (async () => {
         try {
           const response = await authedFetch(
-            `/api/profiles/search?q=${encodeURIComponent(prefix)}`,
+            `/api/profiles/search?q=${encodeURIComponent(prefix)}&viewer=${encodeURIComponent(viewer)}`,
             { cache: "no-store", signal: controller.signal },
             { requiresIdentity: true },
           );

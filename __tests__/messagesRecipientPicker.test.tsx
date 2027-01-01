@@ -252,7 +252,7 @@ describe("message recipient picker", () => {
     await settle(RECIPIENT_SEARCH_DEBOUNCE_MS);
     expect(
       requests.searchCalls.find((call) => call.method === "GET")?.url,
-    ).toBe("/api/profiles/search?q=hari");
+    ).toBe("/api/profiles/search?q=hari&viewer=ken");
     expect(
       requests.searchCalls.find((call) => call.method === "GET")?.cache,
     ).toBe("no-store");

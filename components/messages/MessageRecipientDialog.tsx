@@ -1,11 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 
+import { profilePath } from "@/lib/appLink";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { useMessageOnline } from "@/lib/messageOnlineClient";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { HANDLE_MAX } from "@/lib/handleNormalize";
+import { isMutual } from "@/lib/followRelation";
+import { MESSAGE_FOLLOW_FIRST_LINE } from "@/lib/messageSafety";
 import { useKeyboardInset } from "@/lib/keyboardInset";
 import {
   GROUP_CREATE_HEADING,
@@ -35,8 +39,10 @@ type DialogProps = {
   suggestedRecipients: MessageRecipient[];
 };
 
-function RecipientResults({ rows, selected, busy, onToggle, onMessage }: {
+function RecipientResults({ rows, chats, selected, busy, onToggle, onMessage }: {
   rows: MessageRecipient[];
+  /** People the viewer already has a chat with. */
+  chats: MessageRecipient[];
   selected: MessageRecipient[];
   busy: boolean;
   onToggle: (recipient: MessageRecipient) => void;
@@ -47,6 +53,20 @@ function RecipientResults({ rows, selected, busy, onToggle, onMessage }: {
     <div className="messagesNewGroupResults" aria-label="People">
       {rows.map((person) => {
         const chosen = selected.some((recipient) => recipient.handle === person.handle);
+        // The server starts a new chat between friends only, and reopens one that exists.
+        const friend = !person.relation || isMutual(person.relation);
+        const chat = onMessage && (friend || chats.some((recipient) => recipient.handle === person.handle));
+        if (!friend && !chat) return (
+          <div key={person.handle} className="messagesRecipientRow messagesRecipientStranger">
+            <MessageAvatar handle={person.handle} avatarUrl={person.avatarUrl} />
+            <span className="messagesNewGroupResultText">
+              <span className="messagesNewGroupResultName">{person.displayName || `@${person.handle}`}</span>
+              {person.displayName ? <span className="messagesNewGroupResultHandle">@{person.handle}</span> : null}
+              <span className="messagesNewGroupResultHandle">{MESSAGE_FOLLOW_FIRST_LINE}</span>
+            </span>
+            <Link<string> className="messagesRecipientChat" prefetch={false} href={profilePath(person.handle)} aria-label={`View @${person.handle}`}>View</Link>
+          </div>
+        );
         return (
           <div key={person.handle} className="messagesRecipientRow">
             <button
@@ -72,7 +92,7 @@ function RecipientResults({ rows, selected, busy, onToggle, onMessage }: {
                 </span>
               )}
             </button>
-            {onMessage ? (
+            {onMessage && friend ? (
               <button type="button" className="messagesRecipientAdd" aria-label={`Add @${person.handle}`}
                 title={`Add @${person.handle} to a group`} disabled={busy} onClick={() => onToggle(person)}>+</button>
             ) : null}
@@ -275,7 +295,7 @@ export default function MessageRecipientDialog({
         </p>
         <SearchStatus status={busy ? "opening" : search.status} error={search.error} count={rows.length}
           hasSuggestions={rows.length > 0} onRetry={search.retry} />
-        <RecipientResults rows={rows} selected={selected} busy={busy} onToggle={toggle}
+        <RecipientResults rows={rows} chats={suggestedRecipients} selected={selected} busy={busy} onToggle={toggle}
           onMessage={allowDirect && selected.length === 0 ? (person) => void create(person) : undefined} />
         {group || !allowDirect ? (
           <>

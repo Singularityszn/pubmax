@@ -62,6 +62,7 @@ import { discardBody } from "@/lib/responseBody";
 import { revealSetting } from "@/lib/revealSetting";
 import { revealWhenMounted } from "@/lib/revealWhenMounted";
 import { forgetSurfaceSnapshot, loadSurfaceJson } from "@/lib/surfaceDataCache";
+import { resolveFollowRelation } from "@/lib/followRelation";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 import {
   deriveProfileFromDrops,
@@ -1097,6 +1098,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
       <ProfileMessageButton
         targetHandle={routeHandle}
         viewerHandle={viewerHandle}
+        relation={!socialFriendsLaunchEnabled ? undefined : followStateReady ? resolveFollowRelation({ viewerFollowing: following, followsViewer }) : null}
       />
       {/* Mute and block, folded shut. Renders only for a viewer Social admits. */}
       {socialFriendsLaunchEnabled ? (
