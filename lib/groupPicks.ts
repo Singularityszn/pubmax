@@ -33,6 +33,19 @@ export function groupPickStep(state: Picker, action: Action): Picker {
   }
 }
 
+const position = (row: MessageDTO) => BigInt(row.visibilitySequence ?? 0);
+
+/** What the open panel has read: `rows` sit before the chat's `latest` page. */
+export type SharePages = { rows: readonly MessageDTO[]; latest: readonly MessageDTO[]; more: boolean; run: number };
+
+/** A refresh moves the latest page on. Messages that left its start stay, and a gap starts again. */
+export function refreshShares(held: SharePages, latest: readonly MessageDTO[], older: boolean): SharePages {
+  const ids = new Set(latest.map(row => row.id));
+  if (!held.latest.some(row => ids.has(row.id))) return { rows: [], latest, more: older, run: held.run + 1 };
+  const first = latest.reduce((low, row) => position(row) < low ? position(row) : low, position(latest[0]!));
+  return { ...held, latest, rows: [...held.rows, ...held.latest].filter(row => position(row) < first) };
+}
+
 type Pick = { card: MessageVenueCard; people: Set<string> };
 
 export function visibleShare(conversationId: string, row: MessageDTO) {
