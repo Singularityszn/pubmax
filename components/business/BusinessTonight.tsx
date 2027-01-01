@@ -24,7 +24,7 @@ import "./businessTonight.css";
 
 const AREAS_REFRESH_MS = 20_000;
 
-/** What the bar needs during service: the day so far, a guest's code, who is coming, where there is room, and the open tabs. */
+/** What the bar needs during service: the open tabs, the day so far, a guest's code, who is coming and where there is room. */
 export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes, onPrices, onCosts, onStock }: {
   pub: BusinessPub;
   /** False while another section is open. */
@@ -73,9 +73,14 @@ export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes
   const answers = useTableAnswers(pub, inbox, holds);
   return (
     <div className="businessTonight">
+      {/* The tabs are used most, so they come first. Only a code a guest has just shown goes above them. */}
+      <div className="businessTonightFirst">
+        {takesCodes && scanned ? <GuestCode scanned={scanned} /> : null}
+        <PubTabs venueId={pub.venueId} shown={shown} onPrices={onPrices} onCosts={onCosts} onStock={() => onStock(null)} handle={tabs} onChanged={day.soon} />
+      </div>
       <DayBook read={day} onGo={go} />
       <div>
-        {takesCodes ? <GuestCode scanned={scanned} /> : null}
+        {takesCodes && !scanned ? <GuestCode scanned={scanned} /> : null}
         <DidTheyCome pub={pub} inbox={inbox} answers={answers} areas={named} />
         <ComingTonight venueId={pub.venueId} inbox={inbox} areas={named} />
       </div>
@@ -85,8 +90,6 @@ export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes
         <TableService venueId={pub.venueId} inbox={inbox} areas={named} holds={holds} />
         {ready && areas.data?.hosted && <HostedTables venueId={pub.venueId} rows={hosted} refresh={areas.refresh} />}
         <TableRequests pub={pub} inbox={inbox} answers={answers} areas={named} heading={requestsHeading} />
-        {/* The tabs come last: they show only once their own read answers, and nothing sits under them to move. */}
-        <PubTabs venueId={pub.venueId} shown={shown} onPrices={onPrices} onCosts={onCosts} onStock={() => onStock(null)} handle={tabs} onChanged={day.soon} />
       </div>
     </div>
   );
