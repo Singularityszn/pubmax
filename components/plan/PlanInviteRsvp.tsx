@@ -6,7 +6,7 @@ import type { PlanState } from "@/lib/plan";
 
 import InvitePassOn from "@/components/plan/InvitePassOn";
 import InviteReplyForm from "@/components/plan/InviteReplyForm";
-import InviteReplySummary, { InviteFace } from "@/components/plan/InviteReplySummary";
+import InviteReplySummary from "@/components/plan/InviteReplySummary";
 import KeepNightSheet from "@/components/plan/KeepNightSheet";
 import PlanEditModal from "@/components/plan/PlanEditModal";
 import { useInviteAccount, useInviteReplay, usePlanCapability } from "@/components/plan/usePlanInviteRsvpState";
@@ -646,11 +646,19 @@ export default function PlanInviteRsvp({
             setGuestName((typed) => typed || answered.name || "");
             setChanging(true);
           }}>Change reply</button>
-        ) : hostHandle === GUEST_HOST_NAME ? null : (
-          <p className="invite__fact invite__host"><InviteFace order="host" /><span>{hostHandle} is hosting</span></p>
-        )}
+        ) : null}
         {children?.(Boolean(coming && actions))}
       </header>
+
+      <div className="inviteRsvp__rows">
+        {pubs}
+        <InviteReplySummary
+          host={answered || hostHandle === GUEST_HOST_NAME ? null : hostHandle}
+          rsvp={rsvp} isHost={isHost} removingId={removingId} removeGuest={removeGuest} retry={retryReplies} retrying={retryingReplies}
+        />
+      </div>
+
+      {removeError ? <p className="inviteRsvp__error" role="status">{removeError}</p> : null}
 
       {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} onSaved={onSaved} /> : null}
 
@@ -680,13 +688,6 @@ export default function PlanInviteRsvp({
           {rsvpPlanRecovery ? <> <Link prefetch={false} href={`/plan/${planId}`}>Open the plan</Link></> : null}
         </p>
       ) : null}
-
-      <div className="inviteRsvp__rows">
-        {pubs}
-        <InviteReplySummary rsvp={rsvp} isHost={isHost} removingId={removingId} removeGuest={removeGuest} retry={retryReplies} retrying={retryingReplies} />
-      </div>
-
-      {removeError ? <p className="inviteRsvp__error" role="status">{removeError}</p> : null}
 
       {memberToken && role === "guest" && !rsvpPlanRecovery ? (
         <Link className="inviteRsvp__textButton" prefetch={false} href={`/plan/${planId}`}>Open the plan</Link>

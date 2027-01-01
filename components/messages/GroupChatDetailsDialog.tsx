@@ -72,7 +72,7 @@ export default function GroupChatDetailsDialog({
       if (!response.ok) {
         const payload: unknown = await response.json().catch(() => null);
         if (request.signal.aborted) return;
-        setError(errorMessageFrom(payload, "Couldn't save the group details. Try again."));
+        setError(errorMessageFrom(payload, "We couldn't save the group details. Try again."));
         return;
       }
       discardBody(response);
@@ -88,7 +88,7 @@ export default function GroupChatDetailsDialog({
         card.current?.focus({ preventScroll: true });
       }
     } catch {
-      if (!request.signal.aborted) setError(offlineOrMessage("Couldn't save the group details. Try again."));
+      if (!request.signal.aborted) setError(offlineOrMessage("We couldn't save the group details. Try again."));
     } finally {
       controller.current = null;
       if (!request.signal.aborted) setBusy(false);

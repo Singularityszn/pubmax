@@ -36,5 +36,5 @@ export async function saveCrewChat(
       if (data.code === "conflict") throw new SocialCrewStoreError("CONFLICT", 409, "Chat link changed before this request.");
     }
   }
-  throw new SocialCrewStoreError("UNAVAILABLE", 503, "Crew chat link is unavailable right now.");
+  throw new SocialCrewStoreError("UNAVAILABLE", 503, "The group chat link isn't working right now. Try again.");
 }

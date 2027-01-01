@@ -66,6 +66,6 @@ export async function cancelRepeat(request: Request, id: string, body: unknown) 
     if (result === "ok") return jsonNoStore({ cancelled: true });
     return publicApiError("This Plan has changed or has guests. Open the Plan to manage it.", "CONFLICT", 409);
   } catch {
-    return publicApiError("Couldn’t check this Plan. Try again.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't check this plan. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }

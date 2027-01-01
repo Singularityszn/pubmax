@@ -1,8 +1,7 @@
 "use client";
 
 import { useId, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { ICON_SIZE } from "@/lib/iconScale";
-import { ArrowUp, Coffee } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 
 import { useMessageInputSize } from "@/components/messages/useMessageInputSize";
 import { Button } from "@/components/ui/button";
@@ -35,7 +34,7 @@ export function PalNightChoices({ ask, onAsk, usual, onRetry }: {
 }) {
   const usualId = useId();
   const budget = useSyncExternalStore(noSubscription, savedBudgetLine, () => null);
-  const choice = (key: string, label: string, line: string) => (
+  const choice = (key: string, label: string, line: string, picture?: string) => (
     <Chip
       key={key}
       className="palNightChoice"
@@ -46,6 +45,7 @@ export function PalNightChoices({ ask, onAsk, usual, onRetry }: {
         if (next !== null) onAsk(next);
       }}
     >
+      {picture ? <span aria-hidden="true">{picture}</span> : null}
       <span>{label}</span>
     </Chip>
   );
@@ -54,12 +54,12 @@ export function PalNightChoices({ ask, onAsk, usual, onRetry }: {
     <div className="palNightChoices">
       <div className="palNightChoiceRow">
         <div role="group" aria-label="Add to your night" className="palNightStarters">
-          {PAL_NIGHT_STARTERS.map(({ label, line }) => choice(label, label, line))}
+          {PAL_NIGHT_STARTERS.map(({ label, line, picture }) => choice(label, label, line, picture))}
         </div>
         <Button asChild variant="secondary" shape="pill" className="palNightCoffee">
           {/* A full load: the map reads its drink and area only then. */}
           <a href={discoveryIntentHref("coffee")}>
-            <Coffee size={ICON_SIZE.inline} aria-hidden="true" />
+            <span aria-hidden="true">☕</span>
             Coffee in Shoreditch
           </a>
         </Button>

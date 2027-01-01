@@ -47,6 +47,7 @@ import { readPlanIntakeDraft } from "@/lib/planIntake";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { choosePlanStops, planStopCount } from "./helpers/planComposerHarness";
 
 // PlanComposer paints its form on the server and, when hydration finds a
 // draft or an ask to recover, MOUNTS IT AGAIN so the state initialisers read
@@ -352,11 +353,11 @@ describe("PlanComposer's hydration remount", () => {
     await hydrateAt("");
     await act(async () => button("Describe your night").click());
     await act(async () => typeInto(field(), "Quiet pints in Clapham"));
-    await act(async () => button("5").click());
+    await choosePlanStops(5);
     await reload();
 
     expect(field().value).toBe("Quiet pints in Clapham");
-    expect(button("5").getAttribute("aria-pressed")).toBe("true");
+    expect(planStopCount()).toBe(5);
   });
 
   it("remounts and retains a URL handoff request when generation fails", async () => {

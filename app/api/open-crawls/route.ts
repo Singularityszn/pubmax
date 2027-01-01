@@ -26,7 +26,7 @@ const isOpenCrawlsLimited = makeIpRateLimiter("open-crawls");
 
 export async function GET(request: Request): Promise<Response> {
   if (await isOpenCrawlsLimited(request)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   const headers = { "cache-control": "no-store" };
   if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {

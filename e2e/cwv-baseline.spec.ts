@@ -142,7 +142,7 @@ async function saveInvalidSamples(outputDir: string, cell: FailedCell, error: un
     // Include the evidence in the message so the report carries it without the file.
     throw new AggregateError(
       [error, persistenceError],
-      `Could not save ${diagnostic}.\n${String(persistenceError)}\n${evidence}`,
+      `Couldn't save ${diagnostic}.\n${String(persistenceError)}\n${evidence}`,
     );
   }
 }

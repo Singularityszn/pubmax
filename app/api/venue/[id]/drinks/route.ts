@@ -28,7 +28,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   const { status, rows } = await ukPriceBundleRowsFor(id);
   if (status !== "ready") {
-    return publicApiError("The drinks list is unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load the drinks list. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
   const terms = words(search.trim()).split(/\s+/).filter(Boolean);
   const choices = rows.filter((row) => row.venueId === id && row.menuOnly && row.restaurantSection && isListedMenuRow(row));

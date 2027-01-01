@@ -32,7 +32,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   // route's abuse boundary in the write-surface certification (rate_limit).
   const limiterKey = `plan-vibe-vote:${id}:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey)) {
-    return publicApiError("Too many votes, slow down.", "PLAN_VIBE_VOTE_RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "PLAN_VIBE_VOTE_RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }

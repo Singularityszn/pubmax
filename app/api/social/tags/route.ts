@@ -43,7 +43,7 @@ export async function GET(request: Request): Promise<Response> {
       if (error instanceof WithTagError && error.kind === "invalid") {
         return publicApiError("Tag page is not valid.", "MALFORMED_REQUEST", 400, { headers: PRIVATE });
       }
-      return publicApiError("Tags are unavailable right now.", "SOCIAL_TAGS_UNAVAILABLE", 503, { retryable: true, headers: PRIVATE });
+      return publicApiError("Tags aren't working right now. Try again.", "SOCIAL_TAGS_UNAVAILABLE", 503, { retryable: true, headers: PRIVATE });
     }
   }
   try { return json(await socialPostConsentStore.tagInbox(access.actor, lanePage)); }
@@ -51,7 +51,7 @@ export async function GET(request: Request): Promise<Response> {
     if (error instanceof SocialPostConsentStoreError && /page is not valid/i.test(error.message)) {
       return publicApiError("Tag page is not valid.", "MALFORMED_REQUEST", 400, { headers: PRIVATE });
     }
-    return publicApiError("Photo tags are unavailable right now.", "SOCIAL_TAGS_UNAVAILABLE", 503, { retryable: true, headers: PRIVATE });
+    return publicApiError("Photo tags aren't working right now. Try again.", "SOCIAL_TAGS_UNAVAILABLE", 503, { retryable: true, headers: PRIVATE });
   }
 }
 
@@ -69,7 +69,7 @@ async function actOnWithTag(
     return json({ ok: true });
   } catch (error) {
     if (error instanceof WithTagError && error.kind === "unavailable") {
-      return publicApiError("Tags are unavailable right now.", "SOCIAL_TAGS_UNAVAILABLE", 503, { retryable: true, headers: PRIVATE });
+      return publicApiError("Tags aren't working right now. Try again.", "SOCIAL_TAGS_UNAVAILABLE", 503, { retryable: true, headers: PRIVATE });
     }
     return publicApiError("Tag choice was not saved.", "TAG_ACTION_DENIED", 403, { headers: PRIVATE });
   }
@@ -78,7 +78,7 @@ async function actOnWithTag(
 export async function POST(request: Request): Promise<Response> {
   const limiterKey = `social-tag-action:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const access = await requireVerifiedSocialActor(request);

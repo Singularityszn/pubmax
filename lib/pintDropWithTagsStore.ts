@@ -487,7 +487,7 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
       const out = new Map<string, PintDropWithSummary>();
       if (ids.length === 0) return out;
       const readable = await deps.publicDropIds(ids);
-      if (readable === null) throw new WithTagError("Tags are unavailable right now.", "unavailable");
+      if (readable === null) throw new WithTagError("Tags aren't working right now. Try again.", "unavailable");
       const allowed = new Set(readable);
       // The author reads their own drop's tags whatever its lane.
       const viewerHandle = normalizeHandle(viewer?.handle ?? "");
@@ -641,7 +641,7 @@ function rowFrom(value: unknown): WithTagRow {
     typeof row.state !== "string" ||
     typeof row.created_at !== "string"
   ) {
-    throw new WithTagError("Tags are unavailable right now.", "unavailable");
+    throw new WithTagError("Tags aren't working right now. Try again.", "unavailable");
   }
   return {
     id: row.id,
@@ -658,7 +658,7 @@ function rowFrom(value: unknown): WithTagRow {
 }
 
 function unavailable(error: { message?: string } | null): never {
-  throw new WithTagError(error?.message || "Tags are unavailable right now.", "unavailable");
+  throw new WithTagError(error?.message || "Tags aren't working right now. Try again.", "unavailable");
 }
 
 const supabaseWithTagRows: WithTagRows = {

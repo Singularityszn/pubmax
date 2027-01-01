@@ -3,7 +3,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { prerequisite, requestUrl } from "./helpers/planComposerHarness";
+import { choosePlanStops, prerequisite, requestUrl } from "./helpers/planComposerHarness";
 
 const saveAccess = vi.hoisted(() => ({ allowed: false }));
 const navigate = vi.hoisted(() => vi.fn());
@@ -289,19 +289,8 @@ function stopCountGroups(): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>(STOP_GROUP)];
 }
 
-/** The pressed count in every visible pub-stop picker, one list per picker. */
 function pressedStopCounts(): number[][] {
-  return stopCountGroups().map((group) => buttons(group)
-    .filter((button) => button.getAttribute("aria-pressed") === "true")
-    .map((button) => Number(button.textContent?.trim())));
-}
-
-function onlyStopCountChoice(count: number): HTMLButtonElement {
-  const groups = stopCountGroups();
-  if (groups.length !== 1) {
-    throw new Error(`Prerequisite failure: expected one pub stop picker, found ${groups.length}.`);
-  }
-  return prerequisite(buttonByText(String(count), groups[0]!), `the pub stop choice ${count}`);
+  return stopCountGroups().map((group) => [Number(group.querySelector("output")?.textContent)]);
 }
 
 function currentQuestion(): string | null {
@@ -514,7 +503,7 @@ describe("the requested pub-stop count on its way to the generate request", () =
     expect(typed.value).toBe("quiet in Camden for 2");
     const pressedAfterTyping = pressedStopCounts();
 
-    await press(onlyStopCountChoice(5));
+    await choosePlanStops(5);
     const pressedAfterSelect = pressedStopCounts();
     expect(pressedAfterSelect).toEqual([[5]]);
 
@@ -551,7 +540,7 @@ describe("the requested pub-stop count on its way to the generate request", () =
     expect(field.value).toBe("");
     const pressedOnArrival = pressedStopCounts();
 
-    await press(onlyStopCountChoice(5));
+    await choosePlanStops(5);
     const pressedAfterSelect = pressedStopCounts();
     expect(pressedAfterSelect).toEqual([[5]]);
 
