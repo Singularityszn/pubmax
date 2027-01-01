@@ -973,13 +973,8 @@ function PalChatBody({ owner }: { owner: string }) {
                     {recall.line}
                   </p>
                 ) : null}
-                {/* The line scopes the cards or a place the reader named. A reply
-                    with neither, such as a greeting, has nothing to scope. */}
-                {locality &&
-                (answer.cards.length > 0 ||
-                  locality.scope === "query" ||
-                  locality.unplaced ||
-                  locality.askedLondon) ? (
+                {locality && cards.length > 0 &&
+                  !answer.toolsUsed?.some(tool => tool === "whats_on" || tool === "find_desk") ? (
                   <p className="palChatLocality" role="note">
                     {palLocalityLine(locality)}
                   </p>
