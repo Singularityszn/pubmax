@@ -81,10 +81,24 @@ export async function toolFindLondonDesk(
   ctx: AskToolContext,
 ): Promise<AskToolResult> {
   const area = str(args.area) || null;
-  const resolved = londonDeskArea(area);
-  const read = await loadLondonDeskPack();
   const kindFilter = londonDeskKindFilter(args, ctx.query);
-  const finderQuery = resolved?.patchId
+  const cafes = kindFilter === "cafe";
+  const resolved = cafes && !area ? null : londonDeskArea(area);
+  if (!resolved) {
+    return {
+      ok: false,
+      tool: "find_desk",
+      data: { area, status: "ready", places: [] },
+      provenance: [],
+      cards: [],
+      proposals: [],
+      answerHint: cafes
+        ? area ? `I can't check cafés in ${area}.` : "Where in London should I look for cafés?"
+        : `I don't know an area called ${area}, so I haven't searched it. Try a named London area such as Shoreditch or Islington.`,
+    };
+  }
+  const read = await loadLondonDeskPack();
+  const finderQuery = resolved.patchId
     ? deskPatchQuery("", resolved.patchId)
     : new URLSearchParams({ mode: "desk" }).toString();
   const finderHref = `/near?${finderQuery}`;
@@ -97,20 +111,8 @@ export async function toolFindLondonDesk(
       provenance: [],
       cards: [],
       proposals: [],
-      answerHint: "I couldn't load places to work. Try again.",
+      answerHint: cafes ? "I couldn't load cafés. Try again." : "I couldn't load places to work. Try again.",
       degraded: true,
-    };
-  }
-
-  if (!resolved) {
-    return {
-      ok: false,
-      tool: "find_desk",
-      data: { area, status: "ready", places: [] },
-      provenance: [],
-      cards: [],
-      proposals: [],
-      answerHint: `I don't know an area called ${area}, so I haven't searched it. Try a named London area such as Shoreditch or Islington.`,
     };
   }
 

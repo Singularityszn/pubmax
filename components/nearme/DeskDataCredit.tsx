@@ -11,7 +11,7 @@ import "./deskDataCredit.css";
  * rides the answer itself, the way `UnverifiedPubSheet` and `PlaceIndexCredit`
  * already credit the rows they show.
  */
-export default function DeskDataCredit({ observedAt }: { observedAt?: string | null } = {}) {
+export default function DeskDataCredit({ observedAt, cafes }: { observedAt?: string | null; cafes?: boolean } = {}) {
   const stamp = typeof observedAt === "string" ? Date.parse(observedAt) : Number.NaN;
   const sourceDate = Number.isFinite(stamp)
     ? new Intl.DateTimeFormat("en-GB", {
@@ -23,7 +23,7 @@ export default function DeskDataCredit({ observedAt }: { observedAt?: string | n
     : null;
   return (
     <p className="ndnSource">
-      Work spot data from{" "}
+      {cafes ? "Café" : "Work spot"} data from{" "}
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
         OpenStreetMap contributors
       </a>

@@ -40,6 +40,7 @@ import { captureAccountAuth } from "@/lib/accountBoundFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { trackEvent } from "@/lib/analytics";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { COFFEE_RE, FIND_DESK_RE } from "@/lib/ask/requestPolicy";
 import type { AskDraftProposal, AskProposal, AskTurn } from "@/lib/ask/types";
 import { occupancyReceiptLine } from "@/lib/occupancy";
 import { confirmPalMemoryProposal } from "@/lib/palMemoryConfirmClient";
@@ -232,6 +233,7 @@ export function AnswerCard({
   onOpen,
   knownVenueIds = null,
   locality,
+  cafeSearch = false,
   showVisits = false,
   tablePartySize = null,
   tableVenueIds = null,
@@ -240,6 +242,7 @@ export function AnswerCard({
   onOpen: (venueId: string) => void;
   knownVenueIds?: ReadonlySet<string> | null;
   locality: PalLocality | null;
+  cafeSearch?: boolean;
   showVisits?: boolean;
   tablePartySize?: number | null;
   tableVenueIds?: ReadonlySet<string> | null;
@@ -267,8 +270,8 @@ export function AnswerCard({
             </span>
           ) : null}
         </VenueLink>
-        {card.workSpot ? <PalWorkSpotDetails workSpot={card.workSpot} /> : null}
-        <div className="palChatCardMeta">
+        {card.workSpot ? <PalWorkSpotDetails workSpot={card.workSpot} cafeSearch={cafeSearch} /> : null}
+        {!cafeSearch && <div className="palChatCardMeta">
           <ProvChip card={card} />
           {card.menuEvidence?.category === "beer" && card.menuEvidence.serving === "pint" && <PalDrinkRating card={card} />}
           {[card.menuEvidence?.caloriesProvenance, card.menuEvidence?.dietaryProvenance].map((field, index) => field ? (
@@ -279,7 +282,7 @@ export function AnswerCard({
           {card.confidence ? (
             <span className="palChatConfidence">{card.confidence}</span>
           ) : null}
-        </div>
+        </div>}
       </div>
       {card.venueId && !card.mapOnly ? (
         <Link<string>
@@ -958,6 +961,8 @@ function PalChatBody({ owner }: { owner: string }) {
             const actions = proposals.filter((proposal) => !isPalDraft(proposal) && (proposal.kind !== "open_venue"
               || !answer.cards.some((card) => card.venueId === proposal.venueId)));
             const workSpot = answer.cards.find((card) => card.workSpot)?.workSpot;
+            const cafeSearch = !!workSpot && cards.every(card => card.workSpot?.kind === "cafe")
+              && COFFEE_RE.test(answer.routedQuery ?? request) && !FIND_DESK_RE.test(request);
             return (
               <div key={entry.id} className="palChatRow palChatRow--pal" ref={entry.id === entries.at(-1)?.id ? newestAnswerRef : undefined}>
                 <p
@@ -1032,6 +1037,7 @@ function PalChatBody({ owner }: { owner: string }) {
                         onOpen={openVenue}
                         knownVenueIds={knownVenueIds}
                         locality={locality}
+                        cafeSearch={cafeSearch}
                         showVisits={QUIET_TERMS.test(request) || SEAT_TERMS.test(request)}
                         tablePartySize={tablePartySize}
                         tableVenueIds={tableVenueIds}
@@ -1042,7 +1048,7 @@ function PalChatBody({ owner }: { owner: string }) {
                 {!drafts.length && answer.toolsUsed?.includes("search_venues") ? (
                   <PalPubChoices cards={cards} query={request} owner={owner} />
                 ) : null}
-                {workSpot ? <DeskDataCredit observedAt={workSpot.observedAt} /> : null}
+                {workSpot ? <DeskDataCredit observedAt={workSpot.observedAt} cafes={cafeSearch} /> : null}
               </div>
             );
           })}
