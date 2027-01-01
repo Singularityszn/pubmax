@@ -61,6 +61,7 @@ export const decemberMenuNotes: readonly [string, string][] = [
   ["venue-7fc3xi", "The wine list shows one price per wine. Check the size with the pub before ordering."],
   ["venue-mn77vs", askAboutCocktails],
   ["venue-uk-n369119286", askAboutCocktails],
+  ["venue-ie-n11775261500", "The wine list gives no currency symbol. We show euros. Only 21 wines have a glass price. The list also marks a half bottle and a 1.5L magnum. Other sizes are unknown. Prices and vintages can change. All wines contain sulphites."],
   ["venue-liv-1r7f0hm", "Menu checked on 29 December 2026. It gives no effective date. Any service charge is discretionary. A 25ml spirit measure excludes the mixer. Wine prices follow the printed order. The menu offers 125ml glasses without assigning them a price column."],
   ["venue-uk-n4428277809", "The January 2025 menu lists premium cocktails at £8.50 each and classics at £7.50 each. Bombs cost £3.25 each or £5.50 for two. Ask which drinks qualify and whether you can mix them."],
 ];
