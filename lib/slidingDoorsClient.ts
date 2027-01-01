@@ -1,10 +1,11 @@
+import { routeRequestContext } from "@/lib/nightPlanning";
 import type { PlanState } from "@/lib/plan";
 import { tryGetNightArea } from "@/lib/nightAreas";
 import { discardBody } from "@/lib/responseBody";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 export function slidingDoorsGenerationBody(state: PlanState, kind: "shorter-walk" | "plot-twist") {
-  const context = state.context!;
+  const context = routeRequestContext(state.context!);
   const cityId = context.nightArea ? tryGetNightArea(context.nightArea)?.cityId : null;
   return {
     context: {
