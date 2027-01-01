@@ -455,6 +455,8 @@ function ProfileView({ handle, retryFor, resetAccess }: {
   // The mirror edge. Without it the header cannot tell "Mates" from
   // "Following", which is the only fact that says a lot formed.
   const [followsViewer, setFollowsViewer] = useState(false);
+  // The server would open a chat with them, also when the two are not friends.
+  const [canMessage, setCanMessage] = useState(false);
   const [followStateKey, setFollowStateKey] = useState(followKey);
   const accountRevisionRef = useRef(accountRevision);
 
@@ -480,6 +482,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
       setFollowStateKey(followKey);
       setFollowing(false);
       setFollowsViewer(false);
+      setCanMessage(false);
       // A CARD DOES NOT CROSS A BOUNDARY. `followKey` includes the account,
       // viewer handle and route handle. Sign-in, sign-out and profile changes
       // all land here, and the card held in state belongs to neither the new
@@ -824,6 +827,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
         counts?: FollowCounts | null;
         viewerFollowing?: boolean;
         followsViewer?: boolean;
+        canMessage?: boolean;
       }>(
         profileCardUrl(routeHandle, viewerHandle),
         {
@@ -865,6 +869,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
           setCounts(socialData.counts);
           setFollowing(socialData.following);
           setFollowsViewer(socialData.followsViewer);
+          setCanMessage(body.canMessage === true);
           return Boolean(body.profile);
         },
       );
@@ -1099,6 +1104,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
         targetHandle={routeHandle}
         viewerHandle={viewerHandle}
         relation={!socialFriendsLaunchEnabled ? undefined : followStateReady ? resolveFollowRelation({ viewerFollowing: following, followsViewer }) : null}
+        canMessage={canMessage}
       />
       {/* Mute and block, folded shut. Renders only for a viewer Social admits. */}
       {socialFriendsLaunchEnabled ? (

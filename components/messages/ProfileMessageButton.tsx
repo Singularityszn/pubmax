@@ -29,11 +29,14 @@ export default function ProfileMessageButton({
   targetHandle,
   viewerHandle,
   relation,
+  canMessage = false,
 }: {
   targetHandle: string;
   viewerHandle: string;
   /** Where the two stand. Null while unread. Leave it out where the host lists friends only. */
   relation?: FollowRelation | null;
+  /** The server says that a chat can open, for example an old one. */
+  canMessage?: boolean;
 }): React.JSX.Element | null {
   const router = useRouter();
   const { user, handle: authHandle, configured } = useAuth();
@@ -58,7 +61,7 @@ export default function ProfileMessageButton({
   }
 
   if (!effectiveViewer || relation === null) return null;
-  if (relation && !isMutual(relation)) return <p className="profileMessageHint">{MESSAGE_FOLLOW_FIRST_LINE}</p>;
+  if (relation && !isMutual(relation) && !canMessage) return <p className="profileMessageHint">{MESSAGE_FOLLOW_FIRST_LINE}</p>;
 
   async function open() {
     setBusy(true);
