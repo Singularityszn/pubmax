@@ -112,6 +112,7 @@ export async function changeBusinessTab(venueId: string, accountId: PubWriter, i
   });
   if (answer.outcome === "refused" && prices.length > 0) return { outcome: "priced", prices };
   if (!("tab" in answer)) return answer;
-  const notInStock = round && recipes && stock && answer.outcome === "saved" ? takesNoStock(round.map((line) => line.field), recipes, stock) : null;
+  // A repeat names them too: the first answer may never have reached the phone.
+  const notInStock = round && recipes && stock && answer.outcome !== "conflict" ? takesNoStock(round.map((line) => line.field), recipes, stock) : null;
   return { outcome: answer.outcome, tab: withTotal(answer.tab), ...(notInStock ? { notInStock } : {}) };
 }

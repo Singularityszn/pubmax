@@ -354,6 +354,13 @@ describe("a pub's tabs", () => {
     await pubStockStore().add(PUB, "alice", [{ name: "Lager", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, tied: false }]);
     const second = await sell(first.tab);
     expect(second.notInStock).toEqual([{ field: GUINNESS.field, why: "no_cost" }]);
+    // The round saved and its answer was lost, so the phone sends the same attempt again. It still names the drink.
+    const lost = () => change(second.tab, { type: "add", lines: [GUINNESS] }, PUB, attempt);
+    const attempt = randomUUID();
+    await lost();
+    const again = (await (await lost()).json()) as typeof second;
+    expect(again.tab.lines).toMatchObject([{ quantity: 6 }]);
+    expect(again.notInStock).toEqual(second.notInStock);
     expect(await still()).toEqual(second.notInStock);
     // The stock or the recipes cannot be read. That is no answer, so a line on screen stays.
     for (const broken of [vi.spyOn(pubStockStore(), "read"), vi.spyOn(pubCostsStore(), "pours")]) {
@@ -363,7 +370,7 @@ describe("a pub's tabs", () => {
     }
     // Its cost is linked to a keg that the stock list does not hold, so a round still books nothing.
     await pubCostsStore().linkDrink(PUB, "alice", GUINNESS.field, keg);
-    const third = await sell(second.tab);
+    const third = await sell(again.tab);
     expect(third.notInStock).toEqual([{ field: GUINNESS.field, why: "no_line" }]);
     await pubStockStore().add(PUB, "alice", [{ name: "Guinness", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, tied: false }]);
     expect(await still()).toEqual([]);
