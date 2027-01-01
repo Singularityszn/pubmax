@@ -37,6 +37,7 @@ import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
 import { pubStaffStore } from "@/lib/pubStaffStore";
 import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
+import { setSocialMemoryBlock } from "@/lib/socialBlockMemory";
 import { TABS_OPEN_MAX, type BusinessTabs } from "@/lib/pubTabs";
 import { __resetPubTabs, pubTabsStore } from "@/lib/pubTabsStore";
 import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
@@ -496,6 +497,30 @@ describe("a pub gives another account only the work it accepts", () => {
     expect((await staff("remove", { id })).ok).toBe(true);
     state.caller = member;
     expect((await readMenu()).status).toBe(403);
+  });
+
+  it("says what was wrong with an invitation, and gives a blocked or suspended account the answer of a handle nobody has", async () => {
+    await join("bartender");
+    state.caller = "alice";
+    const [owner, blocker] = await Promise.all(["alice", "blocker", "colleague"].map((name) => profileStore().createOwned(name, name)));
+    await verify("colleague", PUB);
+    const invite = async (handle: string) => {
+      const response = await staff("invite", { role: "bartender", handle });
+      return { status: response.status, body: await response.json() };
+    };
+    const nobody = await invite("nobody_here");
+    setSocialMemoryBlock(blocker!.id, owner!.id, true);
+    expect(await invite("blocker")).toEqual(nobody);
+    expect(await invite("pubmaxx_smoke")).toEqual(nobody);
+    const answers = [nobody, await invite("alice"), await invite("barcrew"), await invite("colleague"), await invite("bar crew")].map((row) => row.body.error);
+    expect(answers).toEqual([
+      expect.stringContaining("can’t find anyone"), expect.stringContaining("That’s you"), expect.stringContaining("already on your staff list"),
+      expect.stringContaining("already run this pub"), expect.stringContaining("only letters, numbers"),
+    ]);
+    // A private account's work at the pub is not told either.
+    await profileStore().update("colleague", { visibility: "private" });
+    expect(await invite("colleague")).toEqual(nobody);
+    setSocialMemoryBlock(blocker!.id, owner!.id, false);
   });
 
   it("binds an invitation to one account and pub, and keeps the pub’s tabs after removal", async () => {
