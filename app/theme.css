@@ -9,8 +9,10 @@
   --field-padding: var(--space-2) var(--space-3);
 }
 
+/* "only" stops Safari's Adaptive Dark Mode and Chrome's Auto Dark from
+   repainting the light theme. They skip the map canvas, so the page goes half dark. */
 html:not([data-theme="dark"]) {
-  color-scheme: light;
+  color-scheme: light only;
 }
 
 /* The desktop cards sit on paper. Keep the inverse surfaces on phones,
