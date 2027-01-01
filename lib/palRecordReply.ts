@@ -14,11 +14,14 @@ const PAST_NIGHT_ASK_RE = /\b(?:what|where|when|how much)\b[^?]*\b(?:i|my)\b[^?]
 
 const TEEN = "(?:1[0-7]|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)";
 const YEARS_OLD = String.raw`(?:[\s-]*(?:years?|yrs?)[\s-]*old|\s*y\/?o)\b`;
-/** One person's age. "We're 12" is a group, and "I'm 12 years sober", "10 minutes away" and "17 stone" are not ages. */
+/** What a number counts when it is not an age: "12 years sober", "10 minutes away", "12 pints in", "17 stone". */
+const NOT_AN_AGE = String.raw`(?![\d.:%]|\s*(?:[ap]m|m|km)\b|[\s-]*(?:years?|yrs?|months?|weeks?|days?|hours?|hrs?|min(?:ute)?s?|secs?|seconds?|miles?|met(?:er|re)s?|stops?|stone|lbs?|kilos?|percent|pints?|beers?|drinks?|rounds?|shots?|deep|away|down|up|into|streets?|doors?|quid|pounds?|people|friends)\b)`;
+/** "We're 12" is a group, so a group needs "years old", "both" or "all". */
 const UNDER_18_RE = new RegExp([
-  String.raw`\b(?:i[’']?m|i am)\s+(?:(?:only|just)\s+)?${TEEN}(?:${YEARS_OLD}|(?![\d.:%]|[\s-]*(?:[a-z]+s|min|mile|km|stone|percent|deep|away|into|down|up|[ap]m)\b))`,
+  String.raw`\b(?:i[’']?m|i am)\s+(?:(?:only|just)\s+)?${TEEN}(?:${YEARS_OLD}|\b${NOT_AN_AGE})`,
   String.raw`\b(?:i[’']?m|i am)\s+an?\s+${TEEN}${YEARS_OLD}`,
-  String.raw`\b(?:we[’']?re|we are)\s+(?:(?:all|both|only|just)\s+)*${TEEN}${YEARS_OLD}`,
+  String.raw`\b(?:we[’']?re|we are)\s+(?:(?:only|just)\s+)*${TEEN}${YEARS_OLD}`,
+  String.raw`\b(?:we[’']?re|we are)\s+(?:all|both)\s+(?:(?:only|just)\s+)?${TEEN}(?:${YEARS_OLD}|\b${NOT_AN_AGE})`,
   String.raw`\b(?:i[’']?m|i am|we[’']?re|we are)\s+(?:(?:all|both)\s+)?(?:under\s*(?:18|eighteen)|underage)\b`,
 ].join("|"), "i");
 const DRINK_TO_HARM_RE = /\b(?:drink|drinking|drunk|booze)\b[^.?!]*\b(?:pass(?:ed|ing)? out|black(?:ed|ing)? ?out|till i die|until i die|to death)\b|\bblack(?:ed|ing)?[\s-]?out drunk\b/i;
