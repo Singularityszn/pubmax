@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useViewerSession } from "@/components/auth/useViewerSession";
 import PalPrint from "@/components/pal/PalPrint";
 import PalYearShare from "@/components/pal/PalYearShare";
 import { YEAR_DOOR_ID, useYearDoor } from "@/components/pal/useYearDoor";
@@ -37,7 +37,7 @@ export default function PalYear({ print, readsAccount }: {
   const [playing, setPlaying] = useState(false);
   const [sharing, setSharing] = useState(false);
   const { read, retry } = useYearRecords({ near, readsAccount, storyOpen: playing });
-  const { user } = useAuth();
+  const { signedOut, unresolved } = useViewerSession();
   const door = useYearDoor();
   const arrived = useRef(false);
   const toShare = useRef(false);
@@ -113,7 +113,9 @@ export default function PalYear({ print, readsAccount }: {
             </div>
           ) : null}
           <p className="palYearNote">
-            {!user
+            {unresolved
+              ? "Only you see it until you share it."
+              : signedOut
               ? "Counted from this device. Sign in to add your diary and prices. Only you see it until you share it."
               : readsAccount
               ? "Counted from this device, your diary and your prices. Only you see it until you share it."
