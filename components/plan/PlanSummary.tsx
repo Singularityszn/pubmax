@@ -237,7 +237,6 @@ export default function PlanSummary({
 
 function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId: string; state: PlanState; scope: string; onAdoptCanonical: (state: PlanState) => void }) {
   const { user, accountRevision } = useAuth();
-  const requireAccount = usePlanActionAccount();
   const ownerKey = `${user?.id ?? "guest"}:${accountRevision}`;
   const view = planViewModel(state);
   const finished = isFinished(state);
@@ -255,6 +254,8 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     () => "|0|",
   );
   const { token: memberToken, collaborationAuthorized, role } = parsePlanCapabilitySnapshot(capabilitySnapshot);
+  const isHost = Boolean(memberToken && role === "host");
+  const requireAccount = usePlanActionAccount(undefined, undefined, false, isHost);
   const pendingRaw = useSyncExternalStore(
     (onChange) => {
       window.addEventListener("storage", onChange);
@@ -379,7 +380,6 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   const pendingAuthority = pendingRouteAuthority(pending);
   const routeAuthority = pendingAuthority ?? localAuthority;
   const anchoredPlan = Boolean(state.plan.anchorVenueId && state.plan.anchorSource);
-  const isHost = Boolean(memberToken && role === "host");
   const canEditByHand = isHost;
   const canCollaborate = Boolean(memberToken && collaborationAuthorized);
   const canBeginEditing = !finished && canBeginPlanRouteEdit({
