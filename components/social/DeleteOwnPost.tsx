@@ -1,12 +1,12 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useState } from "react";
 
+import { socialLazy } from "@/app/social/SocialLazy";
 import type { SocialPostDTO } from "@/lib/socialPosts";
 
 /** Loaded on the first press of Delete post, so a feed does not carry it. */
-export const DeletePostDialog = dynamic(() => import("@/components/social/DeletePostDialog"), { ssr: false });
+export const DeletePostDialog = socialLazy(() => import("@/components/social/DeletePostDialog"), "Delete post", null);
 
 /** The delete door beside Edit in your own list. */
 export default function DeleteOwnPost({ post, onRemoved }: { post: SocialPostDTO; onRemoved: (postId: string) => void }) {

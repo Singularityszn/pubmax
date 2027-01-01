@@ -1,11 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { Bookmark, Flag, Heart, MessageCircle, Send } from "lucide-react";
 import { useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { flushSync } from "react-dom";
 
+import { socialLazy } from "@/app/social/SocialLazy";
 import { Button } from "@/components/ui/button";
 import SocialCommentsSheet from "@/components/social/SocialCommentsSheet";
 import SocialPostComments from "@/components/social/SocialPostComments";
@@ -13,7 +13,7 @@ import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
 import { SOCIAL_REPORT_REASONS, SOCIAL_REPORT_REASON_LABELS, type SocialReportReason } from "@/lib/socialInteractions";
 
-const SocialPostShare = dynamic(() => import("@/components/social/SocialPostShare"), { ssr: false });
+const SocialPostShare = socialLazy(() => import("@/components/social/SocialPostShare"), "Share post", null);
 
 type Preview = { handle: string; body: string };
 
