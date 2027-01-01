@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef } from "react";
 
 import { dialogEntryDepth, dialogEntryState, readEntriesAboveRoot } from "@/lib/mapSurfaceHistory";
 
-type Dialog = { close: () => void; /** The place under it, so a Back that goes further still reaches its owner. */ under: string };
+type Dialog = { close: () => void };
 
 /** The open dialogs, oldest first. Each one holds the history entry of its depth. */
 const dialogs: Dialog[] = [];
+/** The place under each entry, so a Back that goes further still reaches its owner. A dialog that replaces another keeps its entry. */
+const under: string[] = [];
 /** A Back this module asked for: to close a dialog, after one closed, or to step off an entry whose dialog is gone. */
 let leaving: "closing" | "closed" | "stale" | null = null;
 let syncing = false;
@@ -28,8 +30,8 @@ function sync(closed: boolean) {
     window.history.go(-extra);
     return;
   }
-  for (const dialog of dialogs.slice(dialogs.length + extra)) {
-    dialog.under = place(window.history.state);
+  for (let depth = dialogs.length + extra; depth < dialogs.length; depth += 1) {
+    under[depth] = place(window.history.state);
     window.history.pushState(dialogEntryState(window.history.state), "");
   }
 }
@@ -63,7 +65,7 @@ function onPop(event: PopStateEvent) {
     return;
   }
   const closing = dialogs.splice(depth);
-  if (closing[0]?.under === place(event.state)) event.stopImmediatePropagation();
+  if (closing.length > 0 && under[depth] === place(event.state)) event.stopImmediatePropagation();
   for (const dialog of closing.reverse()) dialog.close();
 }
 
@@ -84,7 +86,7 @@ export function useDialogEntry(open: boolean, close: () => void): () => void {
     if (!listening) window.addEventListener("popstate", onPop, true);
     listening = true;
     if (!open) { syncSoon(false); return; }
-    const dialog: Dialog = { close: () => closeRef.current(), under: "" };
+    const dialog: Dialog = { close: () => closeRef.current() };
     own.current = dialog;
     dialogs.push(dialog);
     syncSoon(false);
