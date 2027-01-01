@@ -144,11 +144,16 @@ it("shares a pub only with the chosen group, after confirmation, without duplica
   expect(host.textContent).not.toContain("Other chat");
   await press("Friday friends");
   expect(sends).toEqual([]);
-  answers.night = ["lost", "ok"];
+  answers.night = ["lost", "refused", "ok"];
   await press("Send to group", 2);
   expect(sends).toHaveLength(1);
   await press("Try again");
-  expect(sends.map(row => row.mate)).toEqual(["night", "night"]);
+  await reload();
+  await press("Save with friends");
+  await press("Friday friends");
+  await press("Send to group");
+  expect(sends.map(row => row.mate)).toEqual(["night", "night", "night"]);
+  expect(sessionStorage).toHaveLength(0);
   expect(sends[0]!.id).toBeTruthy();
   expect(idsFor("night").size).toBe(1);
   expect(push).toHaveBeenCalledWith("/messages/night");

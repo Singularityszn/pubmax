@@ -20,7 +20,10 @@ export default function GroupChatHome({ title, children, messages, conversationI
   const [open, setOpen] = useState(false);
   return <>
     <button type="button" className="threadWith groupChatHome" disabled={!messages}
-      aria-haspopup="dialog" aria-label={`${title}. Shared places and plans`} onClick={() => setOpen(true)}>
+      aria-haspopup="dialog" aria-label={`${title}. Shared places and plans`} onClick={event => {
+        event.currentTarget.focus({ preventScroll: true });
+        setOpen(true);
+      }}>
       {children}<ChevronRight size={16} aria-hidden="true" />
     </button>
     {open && messages && <GroupChatPicks title={title} messages={messages} conversationId={conversationId}

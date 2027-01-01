@@ -9,6 +9,7 @@ import { canInviteGroup } from "@/lib/groupNightView";
 import { groupPickStep } from "@/lib/groupPicks";
 import { newMessageClientId } from "@/lib/messageComposer";
 import { conversationRowName } from "@/lib/messages";
+import { keepPubSendBatch, pubSendRow, readPubSendBatch } from "@/lib/pubSendBatch";
 import { invalidateMessagesInbox, readMessagesInbox } from "@/lib/messagesInboxClient";
 import { sendPubToChat } from "@/lib/sendPubMessage";
 
@@ -31,13 +32,27 @@ export default function SavePubToGroup({ viewer, account, venueId, name, onClose
     return () => controller.abort();
   }, [account, viewer, state.step]);
 
+  // Kept beside the sends to friends, and never mixed with them.
+  const groups = `${account}:groups`;
+  const unsure = (id: string) => pubSendRow(readPubSendBatch(groups, venueId), id);
+  function keep(id: string, clientMessageId: string | null) {
+    const rest = Object.entries(readPubSendBatch(groups, venueId)).filter(([chat]) => chat !== id);
+    keepPubSendBatch(groups, venueId, Object.fromEntries(clientMessageId
+      ? [...rest, [id, { clientMessageId, outcome: "unsure", picked: true }]] : rest));
+  }
+
   async function send() {
     if (sending.current || (state.step !== "confirm" && state.step !== "retry")) return;
     const controller = sending.current = new AbortController();
     const signal = AbortSignal.any([controller.signal, readProviderAccountSignal(), AbortSignal.timeout(15_000)]);
     dispatch({ type: "send" });
+    // Written before the pub leaves, so a reload in the middle repeats the same message id.
+    const before = unsure(state.chat.id);
+    keep(state.chat.id, state.key);
     const result = await sendPubToChat({ viewer, conversationId: state.chat.id, venueId, clientMessageId: state.key, signal });
     if (controller.signal.aborted || (signal.aborted && signal.reason?.name !== "TimeoutError")) return;
+    // A refusal now says nothing about an earlier try that may have arrived.
+    if (result.outcome === "sent" || (result.outcome === "failed" && !before)) keep(state.chat.id, null);
     if (result.outcome === "sent") {
       invalidateMessagesInbox(viewer);
       router.push(`/messages/${encodeURIComponent(result.conversationId)}`);
@@ -57,7 +72,7 @@ export default function SavePubToGroup({ viewer, account, venueId, name, onClose
       {state.step === "choose" && <>
         {state.groups.length ? <strong>Choose a group</strong> : <p>No group chats yet. <Link href="/messages">Open messages</Link></p>}
         {state.groups.map(chat => (
-          <Button key={chat.id} variant="secondary" onClick={() => dispatch({ type: "pick", id: chat.id, key: newMessageClientId() })}>
+          <Button key={chat.id} variant="secondary" onClick={() => dispatch({ type: "pick", id: chat.id, key: unsure(chat.id)?.clientMessageId ?? newMessageClientId() })}>
             {conversationRowName(chat, viewer)}
           </Button>
         ))}
