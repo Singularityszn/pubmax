@@ -23,6 +23,8 @@ export default async function StationsPage() {
   return <main id="main" className="boroughPage listingShell">
     <SiteNav active="borough" />
     <BoroughScreen title="Find a pint near your station" titleId="stationsHeading" mapHref="/map" mapLabel="Open the map">
+      <h2>London stations</h2>
+      <StationList stations={stations.map(({ name, zone }) => ({ name, zone, slug: stationSlug(name) }))} />
       {pairs.length > 0 && <section className="listingRead stationFiver" aria-labelledby="fiver-line">
         <h2 id="fiver-line">The Fiver Line</h2>
         <p>Two pubs near each stop with a pint at £5 or less. Distances are straight lines. Check the price before you go.</p>
@@ -42,10 +44,8 @@ export default async function StationsPage() {
           </details>;
         })}
       </section>}
-      <h2>London stations</h2>
-      <p>Includes Tube, Overground, Elizabeth line and DLR stations in the London fare zones. Station data: Powered by TfL Open Data. Contains OS data © Crown copyright and database rights 2016 and Geomni UK Map data © and database rights [2019].</p>
-      <StationList stations={stations.map(({ name, zone }) => ({ name, zone, slug: stationSlug(name) }))} />
       <Link href="/borough" className="listingLink">Browse by borough</Link>
+      <p>Includes Tube, Overground, Elizabeth line and DLR stations in the London fare zones. Station data: Powered by TfL Open Data. Contains OS data © Crown copyright and database rights 2016 and Geomni UK Map data © and database rights [2019].</p>
     </BoroughScreen>
   </main>;
 }
