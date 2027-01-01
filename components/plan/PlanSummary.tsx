@@ -42,6 +42,7 @@ import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import PlanEditModal from "@/components/plan/PlanEditModal";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { tryGetNightArea } from "@/lib/nightAreas";
+import { routeRequestContext } from "@/lib/nightPlanning";
 import {
   canBeginPlanRouteEdit,
   livePendingRoute,
@@ -125,7 +126,7 @@ export function planSummaryGenerationBody(state: PlanState): Record<string, unkn
     : null;
   const cityId = planCityId(state);
   return {
-    context: state.context,
+    context: state.context ? routeRequestContext(state.context) : state.context,
     ...(cityId ? { cityId } : {}),
     ...(anchor ? { anchor } : {}),
   };
