@@ -10,20 +10,11 @@ import { MapPageParsed } from "@/components/map/MapPagePaintHold";
 import PubMaxingShell from "@/components/PubMaxingShell";
 import { getCity, parseCityId } from "@/lib/cities";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
-import { cityMapShareUrl } from "@/lib/cityMapHref";
-import {
-  cityMapOgAlt,
-  cityMapOgDescription,
-  cityMapOgImageUrl,
-  cityMapOgTitle,
-  firstSearchParam,
-  stopCountFromPubsParam,
-} from "@/lib/cityShare";
+import { cityMapMetadata, mapSearchParams } from "@/lib/cityShare";
 import { cityMapOpening, londonMapOpening } from "@/lib/londonMapOpening.server";
 import { MAPLIBRE_ENGINE_URL, MAPLIBRE_SHARED_URL } from "@/lib/maplibreWorkerAssets";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
 import { readUkPriceTotals } from "@/lib/ukPriceTotals.server";
-import { pintShareCardVenue, pintShareMetadata } from "@/lib/pintShare";
 
 type CityMapPageProps = {
   params: Promise<{ city: string }>;
@@ -35,31 +26,10 @@ const mapWarmVersion = process.env.NEXT_PUBLIC_SW_VERSION?.trim() || "local";
 export async function generateMetadata({ params, searchParams }: CityMapPageProps): Promise<Metadata> {
   const { city: raw } = await params;
   const cityId = parseCityId(raw);
-  if (!cityId) return { title: "City map", robots: { index: false, follow: false } };
-  const city = getCity(cityId);
-  if (!city.enabled) return { title: "City map", robots: { index: false, follow: false } };
-  const sp = searchParams ? await searchParams : undefined;
-  const canonical = cityId === "london" ? "/map" : `/map/${cityId}`;
-  // A "Share this pint" link previews that pub's listed pint (lib/pintShare.ts).
-  const pintVenue = pintShareCardVenue(firstSearchParam(sp?.card), firstSearchParam(sp?.sel));
-  if (pintVenue) return { ...pintShareMetadata(pintVenue), alternates: { canonical } };
-  const band = firstSearchParam(sp?.band);
-  const crawl = firstSearchParam(sp?.crawl);
-  const stopCount = stopCountFromPubsParam(firstSearchParam(sp?.pubs));
-  const opts = { band, crawl, stopCount };
-  const title = cityMapOgTitle(cityId, opts);
-  const description = cityMapOgDescription(cityId, opts);
-  const url = cityMapShareUrl(cityId, opts);
-  const alt = cityMapOgAlt(cityId, opts);
-  const image = band || crawl ? cityMapOgImageUrl(cityId, opts) : null;
-  return {
-    title,
-    description,
-    alternates: { canonical },
-    openGraph: { title, description, type: "website", url, ...(image ? { images: [{ url: image, width: 1200, height: 630, alt }] } : {}) },
-    twitter: { card: "summary_large_image", title, description, ...(image ? { images: [image] } : {}) },
-  };
+  if (!cityId || !getCity(cityId).enabled) return { title: "City map", robots: { index: false, follow: false } };
+  return cityMapMetadata(cityId, mapSearchParams(await searchParams));
 }
+
 export default async function CityMapPage({ params }: CityMapPageProps) {
   const { city: raw } = await params;
   const cityId = parseCityId(raw);

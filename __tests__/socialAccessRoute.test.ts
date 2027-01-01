@@ -43,7 +43,7 @@ describe("/api/social/access", () => {
       available: false,
       state: "preview",
       code: "SOCIAL_ACCESS_UNAVAILABLE",
-      error: "Social access checks are unavailable right now.",
+      error: "Something went wrong. Try again.",
       retryable: true,
     };
 

@@ -18,7 +18,7 @@ assertServerEnv();
 
 export async function GET(request: Request, context: RouteContext<"/api/admin/profile-avatars/cover/[profileId]/[generation]">): Promise<Response> {
   if (!isModerator(request)) {
-    return publicApiError("Moderator access required.", "FORBIDDEN", 403, {
+    return publicApiError("Only moderators can do that.", "FORBIDDEN", 403, {
       headers: { "Cache-Control": "private, no-store" },
     });
   }

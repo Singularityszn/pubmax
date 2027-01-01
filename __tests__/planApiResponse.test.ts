@@ -17,13 +17,13 @@ describe("readApiJson", () => {
 
   it("keeps structured JSON refusal details for product copy", async () => {
     const body = await readApiJson(
-      new Response(JSON.stringify({ error: "Plan saving is temporarily unavailable. Try again." }), {
+      new Response(JSON.stringify({ error: "We couldn't save this plan. Try again." }), {
         status: 503,
         headers: { "content-type": "application/json" },
       }),
     );
 
-    expect(body).toEqual({ error: "Plan saving is temporarily unavailable. Try again." });
+    expect(body).toEqual({ error: "We couldn't save this plan. Try again." });
   });
 
   it("ignores malformed JSON instead of exposing parser text", async () => {

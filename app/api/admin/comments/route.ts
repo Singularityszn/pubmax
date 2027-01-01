@@ -31,7 +31,7 @@ export async function GET(request: Request): Promise<Response> {
 
   const ipKey = hashIp(clientIp(request));
   if (await isLimited(`admin-comments:${ipKey}`, `admin-comments:${ipKey}`)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const status = new URL(request.url).searchParams.get("status");
@@ -49,7 +49,7 @@ export async function POST(request: Request): Promise<Response> {
   const ipKey = hashIp(clientIp(request));
   const writeKey = `admin-comments-write:${ipKey}`;
   if (await isLimited(writeKey, writeKey, MODERATION_WRITE_LIMIT)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   let body: Record<string, unknown>;
@@ -73,6 +73,6 @@ export async function POST(request: Request): Promise<Response> {
     if (!ok) return publicApiError("Comment not found.", "NOT_FOUND", 404);
     return jsonNoStore({ ok: true }, { status: 200 });
   } catch {
-    return publicApiError("Comment moderation is unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Comments aren't working right now. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }

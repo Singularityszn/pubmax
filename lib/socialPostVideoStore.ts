@@ -193,7 +193,7 @@ const memorySocialPostVideoStore = createMemorySocialPostVideoStore();
 
 function mapError(error: { message: string }): never {
   if (/too many open Social video uploads/i.test(error.message)) throw new SocialPostVideoError("TOO_MANY_UPLOADS", "Finish or drop an earlier video first.");
-  if (/invalid Social video/i.test(error.message)) throw new SocialPostVideoError("INVALID_VIDEO", "That video could not be used.");
+  if (/invalid Social video/i.test(error.message)) throw new SocialPostVideoError("INVALID_VIDEO", "We couldn't use that video. Choose another.");
   if (/Social video (upload|post) not found/i.test(error.message)) throw new SocialPostVideoError("VIDEO_NOT_FOUND", "That video upload has expired. Choose it again.");
   throw error;
 }
@@ -218,7 +218,7 @@ async function readVideoUploadBytes(upload: Awaited<ReturnType<typeof readVideoU
   if (!signed) throw missingUpload();
   const response = await fetch(signed.redirect, { cache: "no-store" });
   if (response.status === 404) throw missingUpload();
-  if (!response.ok) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
+  if (!response.ok) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload isn't working right now. Try again.");
   try {
     return await boundedBody(response, Math.min(SOCIAL_VIDEO_MAX_BYTES, Number(upload.declared_bytes)));
   } catch (error) {
@@ -296,9 +296,9 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
     });
     if (error) mapError(error);
     const row = (data ?? [])[0];
-    if (!row) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
+    if (!row) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload isn't working right now. Try again.");
     const signed = await admin.storage.from(STORAGE_BUCKET).createSignedUploadUrl(row.object_key);
-    if (signed.error || !signed.data?.signedUrl) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
+    if (signed.error || !signed.data?.signedUrl) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload isn't working right now. Try again.");
     return { uploadId: row.upload_id, uploadUrl: signed.data.signedUrl };
   },
   async prepareClip(actor, uploadId, poster) {
@@ -320,7 +320,7 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       uploadUploadedImageObject(keys.poster, Buffer.from(clip.poster), "image/jpeg", { upsert: false }),
     ]);
     if (videoWrite.error || photoWrite) {
-      throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video storage is unavailable right now.");
+      throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Something went wrong. Try again.");
     }
     return { sourceBytes: clip.sourceBytes, byteSize: clip.byteSize, durationSeconds: clip.durationSeconds, objectKey: keys.clip };
   },
@@ -430,6 +430,6 @@ export async function createDurableShortVideoPost(
   }
   if (error) mapError(error);
   const row = data?.[0];
-  if (!row) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
+  if (!row) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload isn't working right now. Try again.");
   return row;
 }

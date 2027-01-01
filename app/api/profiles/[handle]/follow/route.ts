@@ -39,10 +39,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ hand
   if (!caller) return publicApiError("Sign in to manage your link.", "UNAUTHENTICATED", 401);
   try {
     const active = await readActiveAddLinkInvite(caller, target);
-    if (active === null) return publicApiError("Link unavailable.", "PROFILE_NOT_FOUND", 404);
+    if (active === null) return publicApiError("We can't find that link.", "PROFILE_NOT_FOUND", 404);
     return jsonNoStore({ active });
   } catch {
-    return publicApiError("Follow storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }
 
@@ -60,7 +60,7 @@ export async function POST(
   const target = normalizeHandle((await params).handle);
   if (!target) return publicApiError("Missing handle.", "INVALID_REQUEST", 400);
   const addressKey = `follow-admission:${hashIp(clientIp(request))}`;
-  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many follow changes, slow down.", "RATE_LIMITED", 429, { retryable: true });
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
 
   let body: Record<string, unknown>;
   try {
@@ -101,13 +101,13 @@ export async function POST(
   // Rate-limit per follower + hashed IP so the follow graph can't be spammed.
   const key = `follow:${follower}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key)) {
-    return publicApiError("Too many follow changes, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true, headers: { "Retry-After": "60" },
     });
   }
 
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
-    return publicApiError("Follows storage is not configured.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 
   const unfollow = action === "unfollow";
@@ -116,14 +116,14 @@ export async function POST(
     const s = followStore();
     if (managesInvite) {
       const invite = await writeAddLinkInvite(caller, target, action === "create_invite" ? "create" : action === "revoke_all_invites" ? "revoke_all" : "revoke", body.token);
-      if (invite.status !== "ok") return publicApiError("Link unavailable.", "PROFILE_NOT_FOUND", 404);
+      if (invite.status !== "ok") return publicApiError("We can't find that link.", "PROFILE_NOT_FOUND", 404);
       return jsonNoStore(invite);
     }
     if (!unfollow && body.token !== undefined) {
       const followedBefore = await s.isFollowing(follower, target);
       const followedBackBefore = await s.isFollowing(target, follower);
       const invite = await writeAddLinkInvite(caller, target, "accept", body.token);
-      if (invite.status === "unavailable") return publicApiError("Link unavailable.", "PROFILE_NOT_FOUND", 404);
+      if (invite.status === "unavailable") return publicApiError("We can't find that link.", "PROFILE_NOT_FOUND", 404);
       if (invite.status === "accepted" || invite.status === "already") {
         const following = await s.isFollowing(follower, target);
         const followedBack = await s.isFollowing(target, follower);
@@ -159,6 +159,6 @@ export async function POST(
       : {};
     return jsonNoStore({ following, counts, ...inviteResult }, { status: 200 });
   } catch {
-    return publicApiError("Follow storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

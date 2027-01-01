@@ -38,7 +38,7 @@ const VENUE_ID_MAX = 120;
 async function limitDayRead(request: Request) {
   const key = "pub-day-deals:" + (deriveCommunityPriceActor(request) ?? "anon");
   if (await isLimited(key, key, 60, 60_000, { read: true })) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   return null;
 }

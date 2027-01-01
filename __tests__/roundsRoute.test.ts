@@ -385,7 +385,7 @@ describe("GET /api/rounds/[code]", () => {
 
     expect(responses.slice(0, 120).every((res) => res.status === 200)).toBe(true);
     expect(defined(responses[120]).status).toBe(429);
-    expect(await defined(responses[120]).json()).toEqual({ error: "Too many requests, slow down.", code: "RATE_LIMITED", retryable: true });
+    expect(await defined(responses[120]).json()).toEqual({ error: "Wait a moment, then try again.", code: "RATE_LIMITED", retryable: true });
   });
 });
 
@@ -739,7 +739,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     );
     expect(responseBody).toEqual({
       code: "AUTH_VERIFICATION_UNAVAILABLE",
-      error: "Sign-in verification is unavailable right now. Try again.",
+      error: "We couldn't check your sign-in. Try again.",
       retryable: true,
     });
   });

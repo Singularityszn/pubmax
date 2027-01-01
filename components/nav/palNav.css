@@ -1,6 +1,6 @@
 /* PalNavButton.tsx: the Pub Pal's round door, the prototype's robin button.
-   One 44px disc on every width and in every bar: a dark ground, the Pal's
-   face, and a hairline edge. */
+   One 44px disc on every width and in every bar: the Pal's face and a
+   hairline edge, on paper in the light theme and on a dark ground at night. */
 
 .palDoor {
   position: relative;
@@ -14,16 +14,14 @@
   background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--brass) 14%, #0d0d0f), #0d0d0f);
   text-decoration: none;
 }
-@media (min-width: 641px) {
-  html:not([data-theme="dark"]) .palDoor {
-    background: var(--color-surface-raised);
-    border-color: var(--hairline);
-    color: var(--color-text);
-  }
+html:not([data-theme="dark"]) .palDoor {
+  background: var(--color-surface-raised);
+  border-color: var(--hairline);
+  color: var(--color-text);
+}
 
-  html:not([data-theme="dark"]) .palNavWord {
-    color: inherit;
-  }
+html:not([data-theme="dark"]) .palNavWord {
+  color: inherit;
 }
 
 /* The phone map's door says "Pal" beside the face. */

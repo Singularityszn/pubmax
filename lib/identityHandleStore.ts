@@ -121,7 +121,7 @@ function rpcClaim(row: Record<string, unknown>): HandleClaimResult {
     };
   }
   const code = row.code === "already_has_handle" ? "already_has_handle" : row.code === "taken" ? "taken" : "storage";
-  return { ok: false, code, error: String(row.error ?? "Profile storage is unavailable.") };
+  return { ok: false, code, error: String(row.error ?? "Something went wrong. Try again.") };
 }
 
 export const memoryIdentityHandleStore: IdentityHandleStore = {
@@ -251,7 +251,7 @@ export const memoryIdentityHandleStore: IdentityHandleStore = {
       }
       return error instanceof HandleUnavailableError
         ? { ok: false, code: "taken", error: "That handle is already taken." }
-        : { ok: false, code: "storage", error: "Profile storage is unavailable." };
+        : { ok: false, code: "storage", error: "Something went wrong. Try again." };
     }
   },
 
@@ -305,7 +305,7 @@ export const memoryIdentityHandleStore: IdentityHandleStore = {
     } catch (error) {
       return error instanceof HandleUnavailableError
         ? { ok: false, code: "taken", error: "That handle is already taken." }
-        : { ok: false, code: "storage", error: "Profile storage is unavailable." };
+        : { ok: false, code: "storage", error: "Something went wrong. Try again." };
     }
     memoryAliases.set(previousHandle, retired);
     memoryAliases.set(handle, current);
@@ -509,7 +509,7 @@ export const supabaseIdentityHandleStore: IdentityHandleStore = {
       p_user_id: ownerId,
       p_handle: handle,
     });
-    if (error) return { ok: false, code: "storage", error: "Profile storage is unavailable." };
+    if (error) return { ok: false, code: "storage", error: "Something went wrong. Try again." };
     return rpcClaim(handleFromRpc(data));
   },
 
@@ -530,7 +530,7 @@ export const supabaseIdentityHandleStore: IdentityHandleStore = {
       p_user_id: ownerId,
       p_handle: handle,
     });
-    if (error) return { ok: false, code: "storage", error: "Profile storage is unavailable." };
+    if (error) return { ok: false, code: "storage", error: "Something went wrong. Try again." };
     const row = handleFromRpc(data);
     if (row.ok === true) {
       return {
@@ -544,7 +544,7 @@ export const supabaseIdentityHandleStore: IdentityHandleStore = {
     return {
       ok: false,
       code: code === "not_found" || code === "taken" || code === "cooldown" ? code : "storage",
-      error: String(row.error ?? "Profile storage is unavailable."),
+      error: String(row.error ?? "Something went wrong. Try again."),
       ...(typeof row.retry_at === "string" ? { retryAt: row.retry_at } : {}),
     };
   },

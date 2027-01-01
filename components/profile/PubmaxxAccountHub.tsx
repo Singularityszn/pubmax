@@ -260,7 +260,7 @@ function AccountHandleEditor({
       };
       if (!active.current) return;
       if (!response.ok || !body.handle) {
-        setMessage(errorMessageFrom(body, "That handle is taken."));
+        setMessage(errorMessageFrom(body, "We couldn't change your handle. Try again."));
         return;
       }
       syncDeviceHandle(localStorage, body.handle);

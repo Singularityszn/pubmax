@@ -41,7 +41,7 @@ beforeEach(() => {
 it("lets a live member rename a group and records the change once", async () => {
   const store = memoryMessagesStore;
   const opened = await store.openGroupConversation("ken", ["ken", "sam", "jen"], "Friday");
-  if (opened.status !== "opened") throw new Error("Could not open the group");
+  if (opened.status !== "opened") throw new Error("Couldn't open the group");
   const id = opened.conversationId;
 
   expect(await store.updateGroupDetails(id, "stranger", { title: "Other" })).toEqual({ status: "not-found" });

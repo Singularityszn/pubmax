@@ -34,7 +34,7 @@ export async function submitMenuCheck(
   const refusal = await receiptPhotoRefusal(photo);
   if (refusal) return publicApiError(refusal, "INVALID_REQUEST", 400);
   if (await communityWriteIsLimited(contributor.actor, venue.venueId)) {
-    return publicApiError("Too many price logs, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   }
   try {
     const photoHash = createHash("sha256").update(new Uint8Array(await photo.arrayBuffer())).digest("hex");
@@ -53,6 +53,6 @@ export async function submitMenuCheck(
     if (error instanceof PintDropReplayConflictError) {
       return publicApiError("This menu was already saved with different prices.", "CONFLICT", 409);
     }
-    return publicApiError("The menu could not be saved. Try again.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't save the menu. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }

@@ -18,7 +18,7 @@ const SHORT_LIST = 5;
 const SENT: Record<SentPrice["status"], (price: string) => string> = {
   pending: (price) => `We’re checking ${price}`,
   accepted: (price) => `We confirmed ${price}`,
-  declined: (price) => `We could not confirm ${price}`,
+  declined: (price) => `We couldn't confirm ${price}`,
 };
 
 type Send = (field: string, price: number) => Promise<string | null>;
@@ -57,7 +57,7 @@ export default function PubPrices({ venueId, shown }: { venueId: string; shown: 
       <h2 id="business-prices">Prices</h2>
       {failed && !data ? (
         <div className="businessRetry" role="status">
-          <p>We could not load your prices just now.</p>
+          <p>We couldn&apos;t load your prices.</p>
           <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
         </div>
       ) : !data ? <p role="status">Loading your prices…</p> : null}

@@ -12,10 +12,10 @@ export async function POST(request: Request): Promise<Response> {
   const ownerId = await callerUserId(request);
   if (!ownerId) return publicApiError("Sign in to claim a PUBMAXX handle.", "UNAUTHENTICATED", 401);
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
-    return publicApiError("Profile storage is not configured.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
   if (await isHandleClaimLimited(request, ownerId)) {
-    return publicApiError("Too many handle attempts. Try again shortly.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
   try { body = (await request.json()) as Record<string, unknown>; }

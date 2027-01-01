@@ -71,7 +71,7 @@ export default function SocialVideoModeration() {
       {state === "loading" ? <div className="admin-empty" role="status">Loading reports…</div> : null}
       {state === "unavailable" ? (
         <div className="admin-empty" role="alert">
-          <span>Could not load story reports.</span>
+          <span>Couldn&apos;t load story reports.</span>
           <button type="button" className="admin-retry" onClick={() => { setState("loading"); void load(); }}>Try again</button>
         </div>
       ) : null}
