@@ -106,6 +106,8 @@ it("brings an active member night ahead of future plans and keeps a reply-only g
   const featured = nextVibesNight(upcoming, NOW);
   expect(featured).toMatchObject({ id: live, destination: "night" });
   expect(liveVibesNight(featured!, NOW + 24 * 3_600_000)).toBe(false);
+  expect(liveVibesNight(featured!, NOW - 2 * 3_600_000)).toBe(false);
+  expect(liveVibesNight(featured!, NOW - 1_800_000)).toBe(true);
   expect(upcoming.find(night => night.id === first)).not.toHaveProperty("destination");
   expect((await readVibesNights(GUEST, false, NOW))[0]).not.toHaveProperty("destination");
   state.plan.status = "completed";

@@ -34,7 +34,7 @@ export function hasInvitation({ status, crewId, invitationId, inviteToken }: Vib
 
 function OpenNight({ href, featured }: { href: Route; featured: boolean }) {
   return <Button variant={featured ? "primary" : "secondary"} shape="pill" asChild>
-    <Link<string> href={href} prefetch={false}>Open Night Mode</Link>
+    <Link<string> href={href} prefetch={false}>Open Night mode</Link>
   </Button>;
 }
 

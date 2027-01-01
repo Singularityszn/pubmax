@@ -18,7 +18,7 @@ export default function LiveNightActions({ stop, href, featured }: { stop: Vibes
         target="_blank" rel="noopener noreferrer">Get directions</a>
     </Button>}
     <Button variant={destination ? "ghost" : featured ? "primary" : "secondary"} shape="pill" asChild>
-      <Link<string> href={href} prefetch={false}>Open Night Mode</Link>
+      <Link<string> href={href} prefetch={false}>Open Night mode</Link>
     </Button>
   </>;
 }
