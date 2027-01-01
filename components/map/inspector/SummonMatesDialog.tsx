@@ -48,6 +48,7 @@ import { summonPlanStart } from "@/lib/summonPlan";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { selectSummonPrice, summonPriceSentence } from "@/lib/summonPrice";
+import { useDialogEntry } from "@/lib/useDialogEntry";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -127,7 +128,8 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
   const gateReturnRef = useRef<HTMLElement | null>(null);
   const previewLabelId = useId();
 
-  useDismissOnEscape(!gate, onClose, dialogRef, false, true, true);
+  const leave = useDialogEntry(true, onClose);
+  useDismissOnEscape(!gate, leave, dialogRef, false, true, true);
   useFocusTrap(!gate, dialogRef, "strict-modal", originRef);
   useEffect(() => {
     if (gate) return;
@@ -470,7 +472,7 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
             ) : null}
           </form>
         )}
-        <Button type="button" variant="ghost" className="tableRequestClose" onClick={onClose}>
+        <Button type="button" variant="ghost" className="tableRequestClose" onClick={leave}>
           {stage.kind === "sent" ? "Done" : "Not now"}
         </Button>
       </section>
