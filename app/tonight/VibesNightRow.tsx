@@ -114,7 +114,7 @@ export default function VibesNightRow({ night, now, mates, onChange, completed, 
             {live && night.nextStop ? <p className="vibesMeta"><MapPin size={14} aria-hidden="true" />
               <span>Next stop · {night.nextStop.venueName}</span>
             </p> : <p className="vibesMeta"><Clock size={14} aria-hidden="true" /><time dateTime={night.startsAt}>{vibesWhen(night.startsAt, now)}</time></p>}
-            {!live && night.venueName ? <p className="vibesMeta"><MapPin size={14} aria-hidden="true" /><span>{closure ? closedPubLine(night.venueName, closure) : `Start: ${night.venueName}`}</span></p> : null}
+            {!(live && night.nextStop) && night.venueName ? <p className="vibesMeta"><MapPin size={14} aria-hidden="true" /><span>{closure ? closedPubLine(night.venueName, closure) : `Start: ${night.venueName}`}</span></p> : null}
             <VibesMates handles={goingMates} />
             <div className="vibesNightActions">
               {live && !sampled ? (

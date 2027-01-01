@@ -38,7 +38,8 @@ it("keeps the current person's nights during a retry and drops them on account c
   await show("one");
   await answer("First");
   expect(read.status).toBe("ready");
-  await act(async () => read.retry());
+  // Coming back to the open page reads again.
+  await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
   expect(read.refreshing).toBe(true);
   expect(read.nights[0]?.title).toBe("First");
   await answer("Updated");

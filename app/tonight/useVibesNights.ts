@@ -77,6 +77,12 @@ export function useVibesNights(userId: string | null, handle: string | null, pas
     });
     return () => controller.abort();
   }, [userId, handle, past, now, key, attempt]);
+  // A friend can check in, or the host can change a stop, while this phone is in a pocket.
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === "visible") setAttempt(++sequence.current); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
   const current = userId && read?.key === key ? read : null;
   const nights = useMemo(() => {
     const byId = new Map(current?.plans?.nights.map((night) => [night.id, night]));

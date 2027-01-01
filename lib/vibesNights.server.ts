@@ -5,7 +5,9 @@ import { memoryPlans } from "@/lib/planMemory.server";
 import { inviteRsvpSubmitterHash } from "@/lib/planInviteRsvpAccount.server";
 import { accountPlanInviteReplies } from "@/lib/planInviteRsvpStore";
 import { mysteryPlanIds } from "@/lib/planPresentationStore";
-import { nextUnvisitedStop, planMeetingStop } from "@/lib/planStopsAhead";
+import { planNextStop } from "@/lib/planPresentation";
+import { planMeetingStop, planStopsAhead } from "@/lib/planStopsAhead";
+import { isPlanTerminal } from "@/lib/planTerminal";
 import { planStateResult } from "@/lib/planStore";
 import { ownPlanInviteToken } from "@/lib/planOwnInviteToken.server";
 import { readPlanCover } from "@/lib/planCoverStore";
@@ -85,13 +87,18 @@ export async function readVibesNights(userId: string, past: boolean, now: number
     const token = seated ? await ownPlanInviteToken(id, userId) : null;
     const cover = token ? await readPlanCover(id, { inviteToken: token }) : null;
     const stop = seated ? planMeetingStop(state, state.stops) : null;
-    const next = seated ? nextUnvisitedStop(state, state.stops) : null;
-    if (next) ahead.set(id, { venueId: next.venueId, venueName: next.venueName });
+    // The time window in `liveVibesNight` decides when the night is on. A saved Plan stays "ready" until its first check-in.
+    const onward = seated && !isPlanTerminal(state.plan.status);
+    const next = onward && !state.ending ? planNextStop(state, planStopsAhead(state, state.stops)) : null;
+    const nextStop = next && !next.shut ? { venueId: next.venueId, venueName: next.venueName } : null;
+    // The row already names the meeting stop, so only a later stop can be a surprise.
+    const named = next?.position === stop?.position;
+    if (nextStop && !named) ahead.set(id, nextStop);
     return {
       id, title: state.plan.title, startsAt: state.plan.startTime,
       ...(seated && state.plan.status === "completed" ? { destination: "recap" as const }
-        : seated && (state.plan.status === "active" || state.plan.status === "ending")
-          ? { destination: "night" as const } : {}),
+        : onward ? { destination: "night" as const } : {}),
+      ...(nextStop && named ? { nextStop } : {}),
       status: host ? "hosting" : statuses.get(id) === "maybe" ? "maybe" : "going",
       host: state.crew[0]?.name ?? "",
       venueId: stop?.venueId ?? null, venueName: stop?.venueName ?? null,

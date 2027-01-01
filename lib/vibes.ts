@@ -60,9 +60,10 @@ export function liveVibesNight(night: VibesNight, now: number) {
     isPlanActiveNow({ id: night.id, startTime: night.startsAt, stopIndex: 0 }, now);
 }
 
-/** Keep the full list in time order. Feature the night already under way. */
+/** Keep the full list in time order. Feature the live night that starts nearest to now, so one nobody ended gives way. */
 export function nextVibesNight(nights: readonly VibesNight[], now: number) {
-  return nights.find(night => liveVibesNight(night, now))
+  const away = (night: VibesNight) => Math.abs(Date.parse(night.startsAt) - now);
+  return nights.filter(night => liveVibesNight(night, now)).sort((a, b) => away(a) - away(b))[0]
     ?? nights.find(night => (night.status === "hosting" || night.status === "going") &&
       (Date.parse(night.startsAt) >= now || vibesDay(night.startsAt, now).label === "Tonight"))
     ?? nights[0];

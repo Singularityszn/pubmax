@@ -96,48 +96,56 @@ describe("Vibes account nights", () => {
   });
 });
 
-it("brings an active member night ahead of future plans and keeps a reply-only guest out of its recap", async () => {
-  const first = await plan("2026-12-10T13:00:00Z");
-  const live = await plan("2026-12-10T14:00:00Z");
-  const state = memoryPlans.get(live)!;
-  state.plan.status = "active";
-  await rsvpStore().upsert(live, inviteRsvpSubmitterHash(GUEST), "guest", "maybe", undefined, GUEST);
-  const upcoming = await readVibesNights(HOST, false, NOW);
-  const featured = nextVibesNight(upcoming, NOW);
-  expect(featured).toMatchObject({ id: live, destination: "night" });
-  expect(liveVibesNight(featured!, NOW + 24 * 3_600_000)).toBe(false);
-  expect(liveVibesNight(featured!, NOW - 2 * 3_600_000)).toBe(false);
-  expect(liveVibesNight(featured!, NOW - 1_800_000)).toBe(true);
-  expect(upcoming.find(night => night.id === first)).not.toHaveProperty("destination");
-  expect((await readVibesNights(GUEST, false, NOW))[0]).not.toHaveProperty("destination");
-  state.plan.status = "completed";
-  expect(await readVibesNights(HOST, true, NOW)).toMatchObject([{ id: live, destination: "recap" }]);
-  expect((await readVibesNights(GUEST, true, NOW))[0]).not.toHaveProperty("destination");
+/** A Plan as Save plan leaves it, with check-ins and skips through the same store. */
+async function lockedPlan(startTime: string, names = ["Harp", "Rose", "Bell"]) {
+  const created = await planStore().create({ title: "Soho pub crawl", creatorName: "host", startTime,
+    stops: names.map(name => ({ venueId: `venue-${name.toLowerCase()}`, venueName: `The ${name}` })) });
+  if (!created.ok) throw new Error("Plan fixture failed");
+  const { plan: { id }, stops } = created.plan;
+  __setMemoryPlanOwnerUserId(id, HOST);
+  expect(await planStore().update(id, created.memberToken, { status: "ready" })).toMatchObject({ ok: true, plan: { plan: { status: "ready" } } });
+  const act = async (type: "arrived" | "skipped", index: number) => {
+    const stop = stops[index]!;
+    expect(await planStore().addAction(id, created.memberToken, { type, stopPosition: stop.position, venueId: stop.venueId,
+      expectedRouteRevision: 1, idempotencyKey: crypto.randomUUID() })).toMatchObject({ ok: true });
+  };
+  return { id, act };
+}
+
+it("shows a saved night as live from an hour before, with no check-in, and lets an unfinished one give way", async () => {
+  const afternoon = await lockedPlan("2026-12-10T13:00:00Z");
+  const { id } = await lockedPlan("2026-12-10T20:00:00Z");
+  await rsvpStore().upsert(id, inviteRsvpSubmitterHash(GUEST), "guest", "maybe", undefined, GUEST);
+  const at = (time: string) => Date.parse(`2026-12-10T${time}:00Z`);
+  const upcoming = await readVibesNights(HOST, false, at("19:30"));
+  const night = upcoming.find(row => row.id === id)!;
+  expect(night).toMatchObject({ destination: "night", nextStop: { venueId: "venue-harp", venueName: "The Harp" } });
+  expect(["18:30", "19:30"].map(time => liveVibesNight(night, at(time)))).toEqual([false, true]);
+  expect(liveVibesNight(night, at("19:30") + 24 * 3_600_000)).toBe(false);
+  expect(["18:30", "19:30"].map(time => nextVibesNight(upcoming, at(time))?.id)).toEqual([afternoon.id, id]);
+  expect((await readVibesNights(GUEST, false, at("19:30")))[0]).not.toHaveProperty("destination");
+  memoryPlans.get(id)!.plan.status = "completed";
+  expect(await readVibesNights(HOST, true, at("19:30"))).toMatchObject([{ id, destination: "recap" }]);
+  expect((await readVibesNights(GUEST, true, at("19:30")))[0]).not.toHaveProperty("destination");
 });
 
-it("offers only the next unvisited stop and never reveals a hidden route or a reply-only guest’s stop", async () => {
-  const id = await plan("2026-12-10T14:00:00Z");
-  const state = memoryPlans.get(id)!;
-  state.plan.status = "active";
-  const first = state.stops[0]!.position;
-  state.stops.push(
-    { venueId: "venue-rose", venueName: "The Rose", position: first + 1 },
-    { venueId: "venue-bell", venueName: "The Bell", position: first + 2 },
-  );
-  state.actions.push(
-    { id: crypto.randomUUID(), type: "arrived", stopPosition: first, ending: null, createdAt: state.plan.startTime },
-    { id: crypto.randomUUID(), type: "skipped", stopPosition: first + 1, ending: null, createdAt: state.plan.startTime },
-  );
+it("offers the plan page's next stop and never reveals a hidden route or a reply-only guest’s stop", async () => {
+  const { id, act } = await lockedPlan("2026-12-10T14:00:00Z");
   await rsvpStore().upsert(id, inviteRsvpSubmitterHash(GUEST), "guest", "maybe", undefined, GUEST);
   await rsvpStore().upsert(id, inviteRsvpSubmitterHash(MATE), "mate", "going", undefined, MATE);
   const current = async (user = HOST) => (await readVibesNights(user, false, NOW))[0];
+  const setting = vi.spyOn(presentation, "mysteryPlanIds").mockResolvedValue(new Set([id]));
+  expect(await current()).toMatchObject({ nextStop: { venueId: "venue-harp" } });
+  await act("arrived", 1);
+  expect(await current()).toMatchObject({ nextStop: { venueId: "venue-harp" } });
+  await act("skipped", 0);
+  expect(await current()).not.toHaveProperty("nextStop");
+  setting.mockResolvedValueOnce(null);
+  expect(await current()).not.toHaveProperty("nextStop");
+  setting.mockRestore();
   expect(await current()).toMatchObject({ nextStop: { venueId: "venue-bell", venueName: "The Bell" } });
   expect(await current(MATE)).toMatchObject({ nextStop: { venueId: "venue-bell" } });
   expect(await current(GUEST)).not.toHaveProperty("nextStop");
-  const setting = vi.spyOn(presentation, "mysteryPlanIds").mockResolvedValueOnce(new Set([id])).mockResolvedValueOnce(null);
-  expect(await current()).not.toHaveProperty("nextStop");
-  expect(await current()).not.toHaveProperty("nextStop");
-  setting.mockRestore();
-  state.actions.push({ id: crypto.randomUUID(), type: "arrived", stopPosition: first + 2, ending: null, createdAt: state.plan.startTime });
+  await act("arrived", 2);
   expect(await current()).not.toHaveProperty("nextStop");
 });

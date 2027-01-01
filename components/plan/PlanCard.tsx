@@ -24,7 +24,7 @@ import { NIGHT_CRAWL_ENGAGE_EVENT, NIGHT_CRAWL_STOP_CONFIRMED_EVENT } from "@/li
 import { askToInviteMates } from "@/lib/inviteMates";
 import type { PlanState } from "@/lib/plan";
 import { planChatHref } from "@/lib/planChatSent";
-import { planNewYearHoursNote, planVisitedRevealPositions } from "@/lib/planPresentation";
+import { planNewYearHoursNote, planNextStop, planVisitedRevealPositions } from "@/lib/planPresentation";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { planStopsAhead } from "@/lib/planStopsAhead";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
@@ -285,7 +285,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
   // Once every stop is done it stays on the last one and says nothing more.
   const orderedStops = state ? planStopsAhead(state, state.stops) : [];
   const visited = state ? planVisitedRevealPositions(state) : [];
-  const openStop = orderedStops.find((stop) => !visited.includes(stop.position)) ?? null;
+  const openStop = state ? planNextStop(state, orderedStops) : null;
   const firstStop = orderedStops[0] ?? null;
   const cover = usePlanCover(firstStop?.venueId ?? null);
   const directionId = openStop && !openStop.closure ? openStop.venueId : null;
