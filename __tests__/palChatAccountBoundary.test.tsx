@@ -330,6 +330,24 @@ it("ignores an old account's late response and retains only the new account's hi
   } });
 });
 
+it("keeps a shared question unsent and does not replay it when the account changes", async () => {
+  const question = "The Blackfriar. Live music near Blackfriars?";
+  window.history.replaceState({}, "", `/pal/chat?ask=another#draft=${encodeURIComponent(question)}`);
+  try {
+    await act(async () => { root.unmount(); root = createRoot(container); });
+    await renderAccount("account-a");
+    const field = container.querySelector<HTMLTextAreaElement>(".palChatInput")!;
+    expect(field.value).toBe(question);
+    expect(field.disabled).toBe(false);
+    expect(window.location.href).not.toMatch(/draft=|ask=/);
+    await renderAccount("account-b");
+    expect(container.querySelector<HTMLInputElement>(".palChatInput")!.value).toBe("");
+    expect(posts).toEqual([]);
+  } finally {
+    window.history.replaceState({}, "", "/pal/chat");
+  }
+});
+
 it("prefills a search hand-off without sending it", async () => {
   window.history.replaceState({}, "", "/pal/chat?draft=quiet+pub+with+a+fire+near+soho");
   await act(async () => { root.unmount(); root = createRoot(container); });
@@ -340,6 +358,7 @@ it("prefills a search hand-off without sending it", async () => {
 });
 
 it.each([
+  ["a shared question", "/pal/chat#draft=Live+music+near+Soho", "Live music near Soho"],
   ["a search hand-off", "/pal/chat?draft=quiet+pub+near+soho", "quiet pub near soho"],
   ["a linked ask", "/pal/chat?ask=cheap+pint+in+camden", "cheap pint in camden"],
   ["an empty visit", "/pal/chat", null],

@@ -8,6 +8,7 @@ import { useState, useSyncExternalStore } from "react";
 import MapDoorLink from "@/components/nav/MapDoorLink";
 import Screen from "@/components/ui/screen";
 import { readFirstRunCompanion } from "@/lib/firstRunTour";
+import { linkedPalDraft, PAL_ASK_LIMIT } from "@/lib/palNightAsk";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
 import { PalNightChoices, PalNightField } from "./PalNightAsk";
@@ -18,10 +19,10 @@ import "./palSignInGate.css";
 /**
  * A linked ask also comes back as an unsent draft after sign-in.
  */
-function startedQuestion(search: string): string {
-  const params = new URLSearchParams(search);
-  const started = (params.get("draft") ?? params.get("ask") ?? "").trim();
-  return started.length <= 500 ? started : "";
+function startedQuestion(): string {
+  const url = new URL(window.location.href);
+  const started = linkedPalDraft(url) ?? url.searchParams.get("ask")?.trim() ?? "";
+  return started.length <= PAL_ASK_LIMIT ? started : "";
 }
 
 const noSubscription = () => () => {};
@@ -33,11 +34,11 @@ const noSubscription = () => () => {};
  */
 export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void }) {
   const router = useRouter();
-  const search = useSyncExternalStore(noSubscription, () => window.location.search, () => "");
+  const started = useSyncExternalStore(noSubscription, startedQuestion, () => "");
   const chosen = useSyncExternalStore(noSubscription, () => readFirstRunCompanion(), () => null);
   const phone = usePhoneLayout();
   const [typed, setTyped] = useState<string | null>(null);
-  const ask = typed ?? startedQuestion(search);
+  const ask = typed ?? started;
   const draft = ask.trim();
   const returnTo = draft ? `/pal/chat?${new URLSearchParams({ draft })}` : "/pal/chat";
   const signInHref = `/login?mode=signin&from=${encodeURIComponent(returnTo)}` as Route;

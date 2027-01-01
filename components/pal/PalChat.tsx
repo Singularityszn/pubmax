@@ -75,6 +75,7 @@ import { palRecall } from "@/lib/palRecall";
 import { PalDrinkRating, PalOpenings } from "./PalMenuActions";
 import { menuSearch } from "@/lib/ask/menuDiscovery";
 import { cardsFromPriceSearch, palLocalityLine, resolvePalLocality, type PalLocality } from "@/lib/palLocality";
+import { PAL_ASK_LIMIT, takePalDraft } from "@/lib/palNightAsk";
 import { PLAN_FIELD_LABEL } from "@/lib/planCopy";
 import { isPalDraft, isPalDraftStopCard, palDraftMessage } from "@/lib/palDraft";
 import { writePlanningIntent } from "@/lib/planningIntent";
@@ -318,23 +319,23 @@ export default function PalChat() {
 function PalChatBody({ owner }: { owner: string }) {
   const router = useRouter();
   const { user, session, getCurrentUserId, identityResolved, identityUnavailable } = useAuth();
-  const viewerSession = useViewerSession();
   const auth = captureAccountAuth(user?.id ?? null, session);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [query, setQuery] = useState("");
-  const [searchDraft, setSearchDraft] = useState("");
+  const [hasDraft, setHasDraft] = useState<boolean | null>(null);
   useEffect(() => {
-    const draft = new URLSearchParams(window.location.search).get("draft")?.trim() ?? "";
-    if (!draft || draft.length > 500) return;
-    const timer = setTimeout(() => {
-      setSearchDraft(draft);
-      setQuery((current) => current || draft);
-    }, 0);
-    return () => clearTimeout(timer);
+    // Next sets the fragment when it commits the navigation.
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const draft = takePalDraft();
+      setQuery(draft);
+      setHasDraft(Boolean(draft));
+    });
+    return () => { active = false; };
   }, []);
   const [threadReady, setThreadReady] = useState(false);
-  const browserReady = useSyncExternalStore(() => () => {}, () => true, () => false);
-  const inputReady = threadReady && browserReady;
+  const inputReady = threadReady && hasDraft !== null;
   const [pending, setPending] = useState(false);
   // The answer text so far while the Pal is still writing it, "" until it starts.
   const [streamText, setStreamText] = useState("");
@@ -797,10 +798,10 @@ function PalChatBody({ owner }: { owner: string }) {
     // The one shot is spent inside the deferred callback, so a cleanup that
     // clears the timer (a development StrictMode replay) leaves it for the
     // next run instead of dropping the linked question.
-    if (!owner || !threadReady || autoAskedRef.current) return;
+    if (!owner || !threadReady || hasDraft !== false || autoAskedRef.current) return;
     const preset = new URLSearchParams(window.location.search).get("ask");
     const text = preset?.trim() ?? "";
-    if (!text || text.length > 500) return;
+    if (!text || text.length > PAL_ASK_LIMIT) return;
     // Defer out of the effect body (React 19 idiom, as TonightClient's
     // settle()): ask() sets state, which must not run synchronously here.
     const timer = setTimeout(() => {
@@ -810,7 +811,7 @@ function PalChatBody({ owner }: { owner: string }) {
     }, 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once after owner and history settlement
-  }, [owner, threadReady]);
+  }, [owner, threadReady, hasDraft]);
 
   const mappedAnswer = palChatMapAnswer(entries);
   const mappedAnswerId = mappedAnswer?.answer.cards.some((card) => card.venueId) ? mappedAnswer.id : undefined;
@@ -892,11 +893,6 @@ function PalChatBody({ owner }: { owner: string }) {
         titleId="pal-chat-title"
         secondary={<Link prefetch={false} href="/pal">Pub Pal settings</Link>}
       >
-
-      {searchDraft && viewerSession.signedOut ? <p className="palChatSignInNotice" role="status">
-        Sign in to send your question. {" "}
-        <Link href={`/login?mode=signin&from=${encodeURIComponent(`/pal/chat?draft=${encodeURIComponent(query)}`)}`}>Sign in</Link>
-      </p> : null}
 
       <PalChatCompanion owner={owner} state={pending ? streamText ? "speaking" : "thinking" : "idle"} />
 
