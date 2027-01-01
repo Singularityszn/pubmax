@@ -293,15 +293,19 @@ describe("pint receipts on venue pages", () => {
     }
     expect(root.querySelector("#pub-pints-title")).not.toBeNull();
     expect(root.querySelector(".pubPage__answer")?.textContent).toContain("£2.43");
-    const date = new Date(`${listedPint.observedOn}T12:00:00Z`).toLocaleDateString("en-GB", {
+    const observed = new Date(`${listedPint.observedOn}T12:00:00Z`);
+    const date = observed.toLocaleDateString("en-GB", {
       timeZone: "Europe/London", day: "numeric", month: "short",
+      year: observed.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : "numeric",
     });
     const priceSections = ["pub-drinks-title", "pub-pints-title"]
       .filter((headingId) => root.querySelector(`#${headingId}`));
 
     expect(priceSections).toHaveLength(1);
     expect(root.textContent).not.toContain("No regular drink prices yet.");
-    expect(root.querySelector("[data-price-day]")?.textContent).toBe(date);
+    const receipt = root.querySelector("time[data-price-day]");
+    expect(receipt?.getAttribute("datetime")).toBe(listedPint.observedOn);
+    expect(receipt?.textContent).toBe(date);
   });
 
   it("renders the Blackfriar's dated historical price in the initial pub page", async () => {
