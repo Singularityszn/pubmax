@@ -51,14 +51,14 @@ export default function UkMapRecoveryRows({ uk, center, label, loader, failedCan
   }, [read, lat, lng, loader]);
 
   const rows = read && result ? nearby(result.pubs, center, uk) : held;
-  const note = noSaved ? SAVED_ONLY_EMPTY_NOTE : !uk.local ? "Choose a town to see local pubs." : !uk.enabled ? "Search for a pub to check its menu."
-    : result?.status === "unavailable" ? "We couldn’t load nearby prices."
-      : !result ? "Looking for nearby pint prices…" : "No listed pints match this view.";
+  const note = noSaved ? SAVED_ONLY_EMPTY_NOTE : !uk.local ? "Choose a town." : !uk.enabled ? "Search for a pub."
+    : result?.status === "unavailable" ? "Couldn’t load prices."
+      : !result ? "Loading prices…" : "No pint prices here.";
   return (
     <section className="mapRecoveryRows" aria-label="Nearby prices">
       {rows.length ? (
         <>
-          <p>Listed pints within {MAP_RECOVERY_RADIUS_KM} km of {label}.</p>
+          <p>Pints within {MAP_RECOVERY_RADIUS_KM} km of {label}.</p>
           <ul className="mapFallbackVenues">
             {rows.map((row) => (
               <li key={row.id}>
@@ -69,7 +69,7 @@ export default function UkMapRecoveryRows({ uk, center, label, loader, failedCan
               </li>
             ))}
           </ul>
-          {read && result?.status === "unavailable" ? <p>Some prices could not load.</p> : null}
+          {read && result?.status === "unavailable" ? <p>Couldn&apos;t load some prices.</p> : null}
         </>
       ) : (
         <>

@@ -92,10 +92,10 @@ describe("Pub Pal first meeting and onboarding", () => {
     await settle();
 
     await act(async () => {
-      buttonContaining("Meet your Pub Pal").click();
+      buttonContaining("Set up Pub Pal").click();
     });
-    expect(buttonContaining("Meet your Pub Pal").disabled).toBe(true);
-    expect(container.querySelector('[role="status"]')?.textContent).toBe("Opening your Pub Pal…");
+    expect(buttonContaining("Set up Pub Pal").disabled).toBe(true);
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("Loading…");
     authState.current = { user: null, loading: false, configured: true };
     await act(async () => {
       root?.render(createElement(PalExperience));
@@ -142,7 +142,7 @@ describe("Pub Pal setup for a signed-in account", () => {
     root = createRoot(container);
     await act(async () => root?.render(createElement(PalExperience)));
     await settle();
-    await act(async () => buttonContaining("Meet your Pub Pal").click());
+    await act(async () => buttonContaining("Set up Pub Pal").click());
     await settle();
   }
 
@@ -200,11 +200,11 @@ describe("Pub Pal control saving", () => {
     await settle();
 
     await act(async () => {
-      buttonContaining("Tap to mute everywhere").click();
+      buttonContaining("Tap to mute Pal everywhere").click();
     });
     await settle();
 
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe("We couldn't save that Pal setting.");
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe("Couldn't save that setting. Try again.");
     expect(buttonContaining("Voice allowed").getAttribute("aria-pressed")).toBe("false");
   });
 });
@@ -246,12 +246,12 @@ describe("Pub Pal shown to the crew", () => {
     await settle();
 
     expect(buttonContaining("Private to you").getAttribute("aria-pressed")).toBe("false");
-    await act(async () => buttonContaining("Tap to let your crew see it walk on a plan's map").click());
+    await act(async () => buttonContaining("Tap to show your Pal to everyone on your plan").click());
     await settle();
     expect(patches).toEqual([{ crewVisible: true }]);
-    expect(buttonContaining("Shown to your crew").getAttribute("aria-pressed")).toBe("true");
+    expect(buttonContaining("Shown on plans").getAttribute("aria-pressed")).toBe("true");
 
-    await act(async () => buttonContaining("Shown to your crew").click());
+    await act(async () => buttonContaining("Shown on plans").click());
     await settle();
     expect(patches).toEqual([{ crewVisible: true }, { crewVisible: false }]);
     expect(buttonContaining("Private to you").getAttribute("aria-pressed")).toBe("false");
@@ -301,7 +301,7 @@ describe("Pub Pal when the browser refuses storage", () => {
 
     expect(container.querySelector("#pal-home-title")?.textContent).toBe("Moss");
 
-    await act(async () => buttonContaining("Tap to mute everywhere").click());
+    await act(async () => buttonContaining("Tap to mute Pal everywhere").click());
     await settle();
     expect(buttonContaining("Muted").getAttribute("aria-pressed")).toBe("true");
     expect(container.querySelector('[role="alert"]')).toBeNull();
@@ -312,12 +312,12 @@ describe("Pub Pal when the browser refuses storage", () => {
     expect(buttonContaining("Voice allowed").getAttribute("aria-pressed")).toBe("false");
 
     // A Pal saved before the taste key existed reads as on.
-    expect(buttonContaining("Taste read on").getAttribute("aria-pressed")).toBe("true");
-    await act(async () => buttonContaining("Taste read on").click());
+    expect(buttonContaining("Personal picks on").getAttribute("aria-pressed")).toBe("true");
+    await act(async () => buttonContaining("Personal picks on").click());
     await settle();
     expect(patches).toBe(3);
     expect(pal.proposalPreferences).toEqual({ memories: false, routes: true, taste: false });
-    expect(buttonContaining("Taste read off").getAttribute("aria-pressed")).toBe("false");
-    expect(buttonContaining("Pal won't read your favourite drink, diary, drops or saves")).toBeTruthy();
+    expect(buttonContaining("Personal picks off").getAttribute("aria-pressed")).toBe("false");
+    expect(buttonContaining("Pal won't use your favourite drink, diary, prices or saved pubs")).toBeTruthy();
   });
 });

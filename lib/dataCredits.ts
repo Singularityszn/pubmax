@@ -66,7 +66,7 @@ export const DATA_CREDITS: readonly DataCredit[] = [
     licence: ODBL,
     attribution: "© OpenStreetMap contributors",
     usedFor:
-      "Where pubs, bars, cafés and restaurants are across the UK, their names, addresses and place names, and the tags that link a pub to its hygiene rating and its Wikidata item.",
+      "Where pubs, bars, cafés and restaurants are across the UK, their names and addresses, the names of towns, villages and city areas, and the tags that link a pub to its hygiene rating and its Wikidata item.",
     packMarks: ["OpenStreetMap"],
   },
   {
@@ -105,7 +105,7 @@ export const DATA_CREDITS: readonly DataCredit[] = [
     sourceUrl: "https://en.wikipedia.org/",
     licence: CC_BY_SA_4,
     attribution: "Text from Wikipedia, linked to the article it came from.",
-    usedFor: "Short pub histories on the Lore tab, each linked to its Wikipedia article.",
+    usedFor: "Short pub histories on the History tab, each linked to its Wikipedia article.",
     packMarks: [],
   },
   {
@@ -188,7 +188,7 @@ export const DATA_CREDITS: readonly DataCredit[] = [
     sourceUrl: "https://spoonme.vercel.app/report",
     licence: null,
     attribution: "Oliver Clegg's SpoonMe report. It states no licence.",
-    usedFor: "The Spoons value ranking, which is SpoonMe's reading of Wetherspoon menus, never ours.",
+    usedFor: "The Wetherspoons value ranking, which is SpoonMe's reading of Wetherspoon menus, not ours.",
     packMarks: [],
   },
   {

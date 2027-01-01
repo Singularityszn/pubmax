@@ -225,7 +225,7 @@ test("nearest boundary: changed location, denial and recovery keep the answer ho
   });
   expect(await page.evaluate(async () => (await navigator.permissions.query({ name: "geolocation" })).state)).toBe("denied");
   await answer.getByRole("button", { name: "Update location", exact: true }).click();
-  await expect(answer.locator(".nmnUpdateNote")).toHaveText("Location's off. Still showing your last position.");
+  await expect(answer.locator(".nmnUpdateNote")).toHaveText("Location is off. Showing your last position.");
   await expect(nearest(answer)).toContainText("Fixture Middle Pub");
 
   await cdp.send("Browser.setPermission", {
@@ -247,7 +247,7 @@ test("nearest boundary: an all-unpriced list still names a pub without inventing
   await expect(nearest(answer)).toContainText(UNPRICED.name);
   await expect(nearest(answer)).not.toContainText("£");
   await expect(answer.locator(".nmnList > li")).toHaveCount(0);
-  await expect(answer).toContainText("No recent pint prices to show near you");
+  await expect(answer).toContainText("No recent pint prices near you");
   await expect(nearest(answer).getByRole("link", { name: "OpenStreetMap contributors" }))
     .toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
   expect(errors).toEqual([]);

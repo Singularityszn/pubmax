@@ -74,7 +74,7 @@ describe("POST /api/ask", () => {
     const query = "Cheapest pint";
     const body = await (await post({ query, cityId: "london" }, "203.0.113.82")).json();
     expect(body.toolsUsed).toEqual(["venue_prices"]);
-    expect(body.answer).toBe("Name a listed pub to check a price.");
+    expect(body.answer).toBe("Name a pub to check a price.");
     expect(body.cards).toEqual([]);
     const result = await runAskTool("search_venues", { query }, { query, cityId: "london", skipModel: true });
     expect(result.cards).toEqual([]);
@@ -108,7 +108,7 @@ describe("POST /api/ask", () => {
     const body = await (await post({ query, cityId: "london" }, "203.0.113.82")).json();
     expect(body.toolsUsed).toEqual([tool]);
     expect(body.answer).toContain("Fox and Anchor");
-    expect(body.answer).not.toMatch(/can't verify|can't compare|not prices for that item/i);
+    expect(body.answer).not.toMatch(/don't have a price for|can't compare|only compare pint prices/i);
     const result = await runAskTool("venue_prices", { venueName: "The Lamb", query: "pints" }, { query, cityId: "london", skipModel: true });
     expect(result).toMatchObject({ tool, data: { venueId: "venue-phg4ss" } });
     if (category) expect(result.priceEvidence?.filter((price) => price.category !== category)).toEqual([]);
@@ -126,7 +126,7 @@ describe("POST /api/ask", () => {
     const body = await response.json();
     expect(body.toolsUsed).toEqual(["venue_drinks"]);
     expect(body.answer).toContain(canonical);
-    expect(body.cards.every((card: { note: string }) => !/listed pint/i.test(card.note))).toBe(true);
+    expect(body.cards.every((card: { note: string }) => !/pint/i.test(card.note))).toBe(true);
     const result = await runAskTool("venue_prices", { query: "pints", venueName: "The Lamb" }, { cityId: "london", query, skipModel: true });
     expect(result.data).toMatchObject({ venueId });
     expect(result.priceEvidence?.every((price) => price.category === "wine")).toBe(true);
@@ -139,7 +139,7 @@ describe("POST /api/ask", () => {
     if (["lit", "match", "quiz"].includes(chip.id)) {
       const kind = { lit: "music", match: "sport", quiz: "quiz" }[chip.id as "lit" | "match" | "quiz"];
       expect(result.data).toMatchObject({ kind, window: "tonight" });
-      expect(result.answerHint).toMatch(/sourced.*tonight/i);
+      expect(result.answerHint).toMatch(/(?:Found \d+ |I couldn't find any ).*tonight/);
       expect(result.cards.every((card) => card.provenance?.kind === "whats-on")).toBe(true);
     } else {
       expect(result.data).toMatchObject({ intent: { mood: expect.arrayContaining([...chip.moods]) } });
@@ -152,7 +152,7 @@ describe("POST /api/ask", () => {
       if (chip.id === "bender") expect(result.data).toMatchObject({ intent: { groupSize: 4 } });
       if (chip.id === "date") {
         const venues = (result.data as { venues: Array<{ reasons: string[] }> }).venues;
-        expect(venues.every((venue) => venue.reasons.includes("Good date-night fit") && venue.reasons.includes("Venue heritage on record") && venue.reasons.includes("Quietness not checked"))).toBe(true);
+        expect(venues.every((venue) => venue.reasons.includes("Good date-night fit") && venue.reasons.includes("Known pub history") && venue.reasons.includes("Quietness not checked"))).toBe(true);
       }
 
     }
@@ -208,7 +208,7 @@ describe("POST /api/ask", () => {
     expect(result.toolsUsed).not.toContain("venue_prices");
     expect(result.toolsUsed).not.toContain("cheapest_pint_near");
     for (const card of result.cards) {
-      expect(card.note).not.toMatch(/recorded pint|listed pint/i);
+      expect(card.note).not.toMatch(/recorded pint|pint/i);
     }
     expect(modelLoopMock).not.toHaveBeenCalled();
   });
@@ -232,7 +232,7 @@ describe("POST /api/ask", () => {
   ])("requests a pub identity for ambiguous named Coke pricing: %s", async (query) => {
     process.env.ANTHROPIC_API_KEY = "test-key";
     const result = await runAsk({ query, cityId: "london" });
-    expect(result.answer).toMatch(/listed pub/i);
+    expect(result.answer).toMatch(/Name a pub/i);
     expect(result.cards).toEqual([]);
     expect(result.proposals).toEqual([]);
     expect(result.toolsUsed).toEqual(["venue_drinks"]);
@@ -246,7 +246,7 @@ describe("POST /api/ask", () => {
 
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toMatchObject({
-      error: "Couldn't answer that right now.",
+      error: "We couldn't answer that. Try again.",
       code: "ASK_UNAVAILABLE",
       retryable: true,
     });

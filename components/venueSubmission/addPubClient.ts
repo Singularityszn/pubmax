@@ -47,7 +47,7 @@ type ErrorBody = {
   submission?: VenueSubmissionOwnerDTO;
 };
 
-const SEND_FAILED = "Couldn't send this pub just now.";
+const SEND_FAILED = "Couldn't send this pub. Try again.";
 
 function readMatches(value: unknown): ExistingVenueMatch[] {
   if (!Array.isArray(value)) return [];

@@ -11,7 +11,7 @@ import { nearPintRows } from "@/lib/nearCheapestAnything";
 import { pinsToSlimVenues, slimVenueToPin } from "@/lib/slimPins";
 import { buildMapVenueListModel, mapVenueListCheapest } from "@/lib/mapVenueList";
 import { mapSplitListPrice } from "@/lib/mapSplitList";
-import { cheapestDrinksNearPoint } from "@/lib/areaButton";
+import { cheapestDrinksNearPoint } from "@/lib/areaDrinks";
 import { isSourcedPint } from "@/scripts/build_last_orders_pack.mjs";
 import { selectCheapPintPing } from "@/lib/cheapPintPingSelect.server";
 import { bundlePricesForCategory, parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";

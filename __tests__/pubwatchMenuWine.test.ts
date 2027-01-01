@@ -38,7 +38,7 @@ it("uses the cheapest glass when the same PubWatch reading lists another wine", 
   }
 });
 
-it("shows a named bottle on its UK pub menu without creating a listed pint", async () => {
+it("shows a named bottle on its UK pub menu without creating a pint price", async () => {
   const result = await readHarvestOverlayPrices("venue-uk-w38616056");
   expect(result.listedPrice).toBeUndefined();
   expect(result.drinkMenu).toContainEqual(expect.objectContaining({

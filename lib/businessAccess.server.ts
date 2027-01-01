@@ -25,12 +25,12 @@ export async function businessCaller(
   if (!identity) return { ok: false, response: publicApiError("Sign in to open your pub.", "UNAUTHENTICATED", 401) };
   const key = `${action}:${identity.id}`;
   if (await isLimited(key, key, limit, 60_000, options)) {
-    return { ok: false, response: publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true }) };
+    return { ok: false, response: publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true }) };
   }
   return { ok: true, accountId: identity.id };
 }
 
-const denied = (): Refused => ({ ok: false, response: publicApiError("Only an approved operator of this pub can do that.", "NOT_VERIFIED_OPERATOR", 403) });
+const denied = (): Refused => ({ ok: false, response: publicApiError("Only this pub's approved team can do that.", "NOT_VERIFIED_OPERATOR", 403) });
 
 type Access = { ok: true; venueId: string; writer: PubWriter } | Refused;
 
@@ -85,6 +85,6 @@ async function checkPub(accountId: string, asked: unknown, work?: "tabs" | "coun
     if (!grant?.accepted || grant.id !== invitation || (work === "count" && grant.role !== "manager") || !await currentGrant(grant)) return denied();
     return { ...target, writer: { grant: grant.id, actor: accountId, keeper: grant.keeper } };
   } catch {
-    return { ok: false, response: publicApiError("We could not check your access. Try again.", "STORE_UNAVAILABLE", 503) };
+    return { ok: false, response: publicApiError("We couldn't check your access. Try again.", "STORE_UNAVAILABLE", 503) };
   }
 }

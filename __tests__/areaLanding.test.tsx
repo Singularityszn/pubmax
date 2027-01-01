@@ -63,7 +63,7 @@ describe("area root pages", () => {
   it("render the answer, stations and map arrival without price attribution", async () => {
     const html = renderToStaticMarkup(await AreaPage({ params: Promise.resolve({ slug: "piccadilly-soho" }) }));
     expect(html).toContain("Cheapest pints in Piccadilly &amp; Soho");
-    expect(html).toMatch(/The cheapest listed pint (in|around) Piccadilly &amp; Soho is <strong>£\d+\.\d{2}<\/strong>/);
+    expect(html).toMatch(/The cheapest pint (in|around) Piccadilly &amp; Soho is <strong>£\d+\.\d{2}<\/strong>/);
     expect(html).not.toMatch(/Source read \d{1,2} \w+ \d{4}/);
     expect(html).toContain("Piccadilly Circus");
     expect(html).toContain('href="/map?area=piccadilly-soho"');

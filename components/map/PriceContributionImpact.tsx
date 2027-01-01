@@ -13,8 +13,7 @@ export default function PriceContributionImpact({ attribution }: Props) {
   return (
     <div className="vpsubImpactRow">
       <p className="vpsubStampHint">
-        Counted under <strong>@{attribution.handle}</strong> on the contributor
-        record.
+        Posted as <strong>@{attribution.handle}</strong>.
       </p>
       {/* A plain anchor, deliberately, and this is the one place in the tree
           where that is the right call.
@@ -37,7 +36,7 @@ export default function PriceContributionImpact({ attribution }: Props) {
         href={`/u/${encodeURIComponent(attribution.handle)}#contribution-impact`}
         onClick={() => trackEvent("price_impact_opened")}
       >
-        See your impact
+        See your prices
       </a>
     </div>
   );

@@ -35,8 +35,8 @@ function choiceIsEligible(current: ShortlistView, venueId: string): boolean {
 
 function confirmMessage(option: ShortlistView["options"][number] | null): string {
   return option
-    ? `Your choice, ${option.venueName}, is still on the shortlist. Review the current options and confirm your vote.`
-    : "The pub you chose is no longer available. Choose a pub from the current shortlist, then confirm your vote.";
+    ? `You picked ${option.venueName}. Confirm your vote.`
+    : "That pub is off the list. Pick another, then confirm.";
 }
 
 function hasVoteReturn(): boolean {
@@ -116,7 +116,7 @@ export default function PlanShortlistGuest({
         clearVoteReturn();
         if (accountId) dispatchVoteReturn({ type: "invite_closed", accountId });
         setView(null);
-        setMessage(errorMessageFrom(body, "This invite link is no longer valid."));
+        setMessage(errorMessageFrom(body, "This invite link no longer works."));
       } else if (response.ok && body?.shortlist) {
         const fresh = body.shortlist;
         setView(fresh);
@@ -124,7 +124,7 @@ export default function PlanShortlistGuest({
           if (fresh.confirmed) {
             clearVoteReturn();
             if (accountId) dispatchVoteReturn({ type: "invite_closed", accountId });
-            setMessage("This shortlist has already been confirmed.");
+            setMessage("The vote has closed.");
             return;
           }
           if (returnChoice && accountId) {
@@ -156,7 +156,7 @@ export default function PlanShortlistGuest({
       if (!returnChoice || !accountId) return;
       dispatchVoteReturn({ type: "restore_failed", accountId, requestId: current });
       if (!signal?.aborted && version.current === current && action.same()) {
-        setMessage("Could not check your choice. Tap a pub to try again.");
+        setMessage("Couldn't check your vote. Tap a pub to try again.");
       }
     }
   }, [account, clearVoteReturn, endpoint, planId, token, user?.id, voteReturn]);
@@ -247,7 +247,7 @@ export default function PlanShortlistGuest({
           if (update.shortlist.confirmed) {
             clearVoteReturn();
             dispatchVoteReturn({ type: "submission_options", accountId: user?.id ?? "", requestId: startedVersion, eligibleVenueIds: [], confirmed: true });
-            recoveryMessage = "This shortlist has already been confirmed.";
+            recoveryMessage = "The vote has closed.";
           } else if (activeConfirmation) {
             dispatchVoteReturn({
               type: "submission_options", accountId: activeConfirmation.accountId, requestId: startedVersion,
@@ -263,21 +263,21 @@ export default function PlanShortlistGuest({
           clearVoteReturn();
           dispatchVoteReturn({ type: "invite_closed", accountId: user?.id ?? "" });
           setView(null);
-          recoveryMessage = errorMessageFrom(update, "This invite link is no longer valid.");
+          recoveryMessage = errorMessageFrom(update, "This invite link no longer works.");
         }
       }
       if (response.status === 404 || response.status === 410) {
         clearVoteReturn();
         dispatchVoteReturn({ type: "invite_closed", accountId: user?.id ?? "" });
         setView(null);
-        recoveryMessage = errorMessageFrom(result, "This invite link is no longer valid.");
+        recoveryMessage = errorMessageFrom(result, "This invite link no longer works.");
       }
       if (!recoveryMessage) dispatchVoteReturn({ type: "submit_failed", accountId: user?.id ?? "", requestId: startedVersion });
-      setMessage(recoveryMessage ?? errorMessageFrom(result, "Could not save your vote. Try again."));
+      setMessage(recoveryMessage ?? errorMessageFrom(result, "Couldn't save your vote. Try again."));
     } catch {
       if (!action.same() || version.current !== startedVersion) return;
       dispatchVoteReturn({ type: "submit_failed", accountId: user?.id ?? "", requestId: startedVersion });
-      setMessage(offlineOrMessage("Could not save your vote. Try again."));
+      setMessage(offlineOrMessage("Couldn't save your vote. Try again."));
     } finally {
       const switched = !action.same();
       if (switched) refreshRequestRef.current();
@@ -302,7 +302,7 @@ export default function PlanShortlistGuest({
     }
     if (hasVoteReturn() && !activeConfirmation) {
       if (account === "planner") {
-        setMessage("Checking your choice against the current shortlist…");
+        setMessage("Checking your vote…");
         refreshRequestRef.current();
         return;
       }
@@ -314,21 +314,21 @@ export default function PlanShortlistGuest({
         safeLocalStorage(), token, planId, venueId, user?.id ?? null, Date.now(),
       );
       if (!back || !saved) {
-        setMessage("Your choice could not be saved on this device. Sign in, then choose a pub again.");
+        setMessage("Couldn't save your vote on this device. Sign in, then vote again.");
         return;
       }
       window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
       return;
     }
     if (account !== "planner" || (activeConfirmation && !confirmRestored)) {
-      setMessage("Could not check your account. Try again.");
+      setMessage("Couldn't check your account. Try again.");
       return;
     }
     if (activeConfirmation && (activeConfirmation.selectedVenueId !== venueId || activeConfirmation.accountId !== user?.id)) {
       return;
     }
     if (!choiceIsEligible(view ?? initial, venueId)) {
-      setMessage("That pub is no longer on the shortlist. Choose from the current options.");
+      setMessage("That pub is off the list. Pick another.");
       refreshRequestRef.current();
       return;
     }
@@ -339,8 +339,8 @@ export default function PlanShortlistGuest({
     ? view?.options.find((option) => option.venueId === activeConfirmation.selectedVenueId) ?? null
     : null;
   const heading = view
-    ? title === DEFAULT_PLAN_SHORTLIST_TITLE && view.confirmed ? "Group night confirmed" : title
-    : "Group night invite unavailable";
+    ? title === DEFAULT_PLAN_SHORTLIST_TITLE && view.confirmed ? "Pub confirmed" : title
+    : "Invite not available";
   return (
     <div className="planShortlist planShortlist__guest">
       <h1 className="invite__title">{heading}</h1>
@@ -352,7 +352,7 @@ export default function PlanShortlistGuest({
           {activeConfirmation && view.options.length > 0 && !message ? (
             <p role="status">{confirmMessage(selectedOption)}</p>
           ) : (
-            <p>{view.options.length ? "Pick a pub. You can switch until the host confirms." : "No shortlisted pubs still confirm this fixture."}</p>
+            <p>{view.options.length ? "Pick a pub. You can change it until the host confirms." : "None of these pubs still show this match."}</p>
           )}
           <ShortlistDrinkComparison options={view.options}>{(priceFor, labelFor) => (
             <div className="planShortlist__options">
@@ -380,13 +380,13 @@ export default function PlanShortlistGuest({
             <div className="planShortlist__actions" aria-label="Confirm your vote">
               <Button type="button" variant="secondary" disabled={pending || !selectedOption}
                 onClick={() => selectedOption && void vote(selectedOption.venueId, true)}>
-                {selectedOption ? `Confirm vote for ${selectedOption.venueName}` : "Choose a pub to continue"}
+                {selectedOption ? `Confirm vote for ${selectedOption.venueName}` : "Choose a pub"}
               </Button>
               <Button type="button" variant="secondary" disabled={pending}
                 onClick={() => {
                   clearVoteReturn();
                   moveVoteReturn({ type: "cancel", accountId: activeConfirmation.accountId });
-                  setMessage("Choice cancelled. Choose a pub if you want to vote.");
+                  setMessage("Vote cancelled.");
                 }}>
                 Cancel
               </Button>

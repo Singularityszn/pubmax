@@ -201,9 +201,6 @@ export default function GardenTonightCard() {
         <h2 id="gardenTonight-title" className="gardenTonightHeadline">
           {headline}
         </h2>
-        <p className="gardenTonightDek">
-          Places to check for an outdoor stop in London.
-        </p>
         <ul className="gardenTonightList">
           {pubs.map((pub) => {
             const href = mapHref(pub);
@@ -230,9 +227,8 @@ export default function GardenTonightCard() {
                     ) : null}
                     {pub.sunsetAt && pub.sunsetLabel ? (
                       <span className="gardenTonightPubSunset">
-                        Calculated sunset{" "}
+                        Sunset{" "}
                         <time dateTime={pub.sunsetAt}>{pub.sunsetLabel}</time>
-                        {" "}London time.
                       </span>
                     ) : null}
                   </span>
@@ -252,8 +248,7 @@ export default function GardenTonightCard() {
           })}
         </ul>
         <p className="gardenTonightDek gardenTonightNote">
-          {pubs.some((pub) => pub.sunsetAt) ? "Sunset is calculated for each place's map point on the date shown. " : ""}
-          The rain chance is a forecast. A garden, its direction, shade, opening hours and free seats are not verified.
+          We have not checked shade, opening hours or free seats.
         </p>
       </div>
     </section>

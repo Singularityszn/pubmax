@@ -45,7 +45,7 @@ describe("the lens control", () => {
     expect(html).toContain("More than 12.8");
     expect(html).toContain("priceBand-cheap");
     expect(html).toContain("priceBand-expensive");
-    expect(html).toContain("Most pubs pour 12.8");
+    expect(html).toContain("Most pubs: 12.8");
   });
 });
 

@@ -41,8 +41,8 @@ function accessError(access: Exclude<Access, { ok: true }>): Response {
   });
 }
 
-function slowDown(): Response {
-  return publicApiError("Too many summons. Slow down.", "RATE_LIMITED", 429, {
+function slowDown(message = "Wait a moment, then try again."): Response {
+  return publicApiError(message, "RATE_LIMITED", 429, {
     retryable: true,
     headers: NO_STORE,
   });
@@ -68,7 +68,7 @@ export async function GET(request: Request): Promise<Response> {
       route: "GET /api/summon",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Your mates are unavailable right now.", "UNAVAILABLE", 503, {
+    return publicApiError("We couldn't load your friends. Try again.", "UNAVAILABLE", 503, {
       retryable: true,
       headers: NO_STORE,
     });
@@ -102,13 +102,13 @@ export async function POST(request: Request): Promise<Response> {
     ? body.mates.filter((mate): mate is string => typeof mate === "string")
     : [];
   if (mates.length === 0) {
-    return publicApiError("Pick at least one mate.", "INVALID_REQUEST", 400, { headers: NO_STORE });
+    return publicApiError("Pick at least one friend.", "INVALID_REQUEST", 400, { headers: NO_STORE });
   }
 
   const access = await requireVerifiedSocialActor(request);
   if (!access.ok) return accessError(access);
   const key = `summon-send:${hashActor(access.actor.profileId)}`;
-  if (await isLimited(key, key, SEND_LIMIT, SEND_WINDOW_MS)) return slowDown();
+  if (await isLimited(key, key, SEND_LIMIT, SEND_WINDOW_MS)) return slowDown("Too many tries. Try again later.");
 
   let result: Awaited<ReturnType<typeof sendSummon>>;
   try {
@@ -126,7 +126,7 @@ export async function POST(request: Request): Promise<Response> {
     case "unavailable":
       return unavailable();
     case "no_mates":
-      return publicApiError("None of those mates can be summoned.", "INVALID_REQUEST", 400, {
+      return publicApiError("You can only invite friends.", "INVALID_REQUEST", 400, {
         headers: NO_STORE,
       });
     case "sent":

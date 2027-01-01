@@ -101,9 +101,9 @@ export type GetInConfidence = "evidenced" | "pattern-only" | "unknown";
 
 /** The line a surface prints under a get-in answer, one per confidence. */
 export const GET_IN_CONFIDENCE_LINE: Record<GetInConfidence, string> = {
-  evidenced: "Somebody reported the room in the last hour or so.",
-  "pattern-only": "That is the usual pattern for this hour. We are not watching the door.",
-  unknown: "We do not hold opening hours for this pub, so we cannot say.",
+  evidenced: "Someone reported this in the last hour or so.",
+  "pattern-only": "Usual for this time. Not live.",
+  unknown: "No opening hours for this pub.",
 };
 
 export type GetInEvidence = {

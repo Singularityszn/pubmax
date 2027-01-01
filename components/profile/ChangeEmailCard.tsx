@@ -20,7 +20,7 @@ import { ensureSupabaseBrowser } from "@/lib/authClient";
 import { isValidEmail, MAX_EMAIL_LENGTH, normalizeEmail } from "@/lib/emailAddress";
 
 const CHANGE_EMAIL_SENT_LINE =
-  "Check your inbox to confirm the change. The old address gets a note too.";
+  "Check your inbox to confirm. We email your old address too.";
 const CHANGE_EMAIL_FAILED_LINE = "Couldn't change your email. Try again.";
 
 export default function ChangeEmailCard(): React.JSX.Element | null {
@@ -51,7 +51,7 @@ export default function ChangeEmailCard(): React.JSX.Element | null {
     try {
       const supabase = await ensureSupabaseBrowser();
       if (!supabase) {
-        setError("Sign-in is not configured on this build.");
+        setError("Sign-in isn't available right now.");
         return;
       }
       const { error: updateError } = await supabase.auth.updateUser({ email: next });

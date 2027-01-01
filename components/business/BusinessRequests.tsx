@@ -35,7 +35,7 @@ export default function BusinessRequests({ onExit }: { onExit: () => void }) {
     if (saving || !window.confirm(`${decisions[action]} for ${name}?`)) return;
     setSaving(true);
     setNotice(null);
-    const unknown = "We could not confirm the decision. Check the latest requests.";
+    const unknown = "That may not have saved. Check the latest requests.";
     try {
       const response = await authedActionFetch(path, {
         method: "POST", headers: { "content-type": "application/json" },
@@ -87,7 +87,7 @@ function Requests({ state, page, saving, move, decide }: {
   decide: (claim: Claim, action: Action) => Promise<void>;
 }) {
   const { data, failed } = useBusinessRead<{ claims: Claim[]; hasMore: boolean }>(`${path}?state=${state}&page=${page}`, null);
-  if (failed) return <p role="alert">We could not load the requests. Check your account and refresh.</p>;
+  if (failed) return <p role="alert">We couldn&apos;t load the requests. Check your account and refresh.</p>;
   if (!data) return <p role="status">Loading requests…</p>;
   return (
     <>

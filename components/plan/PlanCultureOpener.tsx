@@ -33,7 +33,7 @@ function PlanCultureCosts({ costs }: { costs: CultureOutingCostsDTO }) {
         </ul>
       ) : null}
       {costs.knownSubtotalPence !== null ? (
-        <p>Partial subtotal: {pounds(costs.knownSubtotalPence)} each, before the costs below.</p>
+        <p>{pounds(costs.knownSubtotalPence)} each, plus the costs below.</p>
       ) : null}
       {costs.limitPence !== null ? <p>Your limit: {pounds(costs.limitPence)} each.</p> : null}
       <ul aria-label="Costs not known">
@@ -56,7 +56,7 @@ export default function PlanCultureOpener({ opener }: { opener: CultureOpenerDTO
   if (!opener) return null;
   return (
     <div className="planComposer__opener" data-testid="plan-culture-opener">
-      <span className="planComposer__openerEyebrow">Before the first pint</span>
+      <span className="planComposer__openerEyebrow">Before the pub</span>
       {opener.waypoint ? (
         <p className="planComposer__openerPlace">
           <strong>{opener.waypoint.name}</strong>

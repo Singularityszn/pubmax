@@ -57,7 +57,7 @@ export default function WantedRowManage({ wanted, onChanged, onRemoved }: Props)
     const body = res ? ((await res.json().catch(() => null)) as { wanted?: WantedDTO; error?: unknown } | null) : null;
     setBusy(null);
     if (!res || !res.ok || !body?.wanted) {
-      setError(offlineOrMessage(errorMessageFrom(body ?? {}, "Could not save that note. Try again.")));
+      setError(offlineOrMessage(errorMessageFrom(body ?? {}, "Couldn't save that note. Try again.")));
       return;
     }
     setEditing(false);
@@ -72,7 +72,7 @@ export default function WantedRowManage({ wanted, onChanged, onRemoved }: Props)
     setBusy(null);
     if (!res || !res.ok) {
       const body = res ? await res.json().catch(() => ({})) : {};
-      setError(offlineOrMessage(errorMessageFrom(body, "Could not remove that. Try again.")));
+      setError(offlineOrMessage(errorMessageFrom(body, "Couldn't remove that. Try again.")));
       return;
     }
     onRemoved(wanted.id);

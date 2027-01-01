@@ -21,7 +21,7 @@ type SpillPreviewCardProps = {
 export function SpillPreviewCard({ preview, pintPhoto, visibility }: SpillPreviewCardProps) {
   return (
     <div className="spillPreviewWrap" aria-hidden="true">
-      <span className="spillPreviewEyebrow">Live preview</span>
+      <span className="spillPreviewEyebrow">Preview</span>
       <div className={`spillPreviewCard${preview.hasPhoto ? " hasPhoto" : ""}`}>
         {preview.hasPhoto && pintPhoto ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -34,7 +34,7 @@ export function SpillPreviewCard({ preview, pintPhoto, visibility }: SpillPrevie
         ) : (
           <div className="spillPreviewPlaceholder">
             <Camera size={24} />
-            <span>Your shot lands here</span>
+            <span>Your photo</span>
           </div>
         )}
         <div className="spillPreviewStamps">

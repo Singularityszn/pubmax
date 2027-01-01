@@ -51,8 +51,8 @@ test("L05: the composer names the host by the public handle, never the email", a
   expect(emailLocalPart, "the fixture account's handle and email differ").not.toBe(
     ACCOUNTS.B.handle,
   );
-  const host = page.getByText(/^Shown on the invite as /);
-  await expect(host).toHaveText(`Shown on the invite as @${ACCOUNTS.B.handle}`, { timeout: HOST_ACTION_BUDGET_MS });
+  const host = page.getByText(/^Invite from /);
+  await expect(host).toHaveText(`Invite from @${ACCOUNTS.B.handle}`, { timeout: HOST_ACTION_BUDGET_MS });
   await expect(host).not.toContainText(emailLocalPart);
 });
 

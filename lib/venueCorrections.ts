@@ -47,8 +47,8 @@ export const VENUE_CORRECTION_KIND_LABEL: Record<StoredVenueCorrectionKind, stri
   other: "Something else",
 };
 
-export const VENUE_CORRECTION_RECEIPT = "Thanks. A person will check it.";
-export const VENUE_CORRECTION_PRICE_HINT = "A new price goes in the price log, with the bill.";
+export const VENUE_CORRECTION_RECEIPT = "Sent. A person will check it.";
+export const VENUE_CORRECTION_PRICE_HINT = "For a new price, use Log a price.";
 
 export type VenueCorrection = {
   id: string;
@@ -111,7 +111,7 @@ function characterCount(value: string): number {
 export function validateVenueCorrection(body: Record<string, unknown>): VenueCorrectionInput {
   const venueId = typeof body.venueId === "string" ? body.venueId.trim() : "";
   if (!venueId || venueId.length > VENUE_ID_MAX) {
-    return { ok: false, error: "Pick a venue from the map.", field: "venueId" };
+    return { ok: false, error: "Pick a pub from the map.", field: "venueId" };
   }
   if (!isVenueCorrectionKind(body.kind)) {
     return { ok: false, error: "Choose what's wrong.", field: "kind" };

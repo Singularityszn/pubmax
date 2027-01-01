@@ -105,7 +105,7 @@ function sheetCloseLabel({ backLabel, homeTitle, closeLabel, kind, title }: {
 }): string {
   if (backLabel) return homeActionLabel(homeTitle);
   if (closeLabel != null) return closeLabel;
-  if (kind === "venue") return "Close venue detail";
+  if (kind === "venue") return "Close";
   if (kind === "planner") return "Close planner";
   return `Close ${title}`;
 }

@@ -252,7 +252,7 @@ export default async function BoroughPage({ params }: PageProps) {
     const { first, total } = rounds;
     faq.push({
       question: `How much is a round for five in ${name}?`,
-      answer: `Five pints of ${first.drink} at ${first.pub.name} would cost ${total} at the listed price.`,
+      answer: `Five pints of ${first.drink} at ${first.pub.name} would cost ${total} at that price.`,
     });
   }
   // Every pub, cheapest first. Each entry uses its canonical venue URL (/pubs/{id}).
@@ -302,8 +302,7 @@ export default async function BoroughPage({ params }: PageProps) {
       >
         {pubs.length > 0 && pubs.length < BOROUGH_COVERAGE_FLOOR ? (
           <p className="boroughThinBanner" role="status">
-            Only {pubs.length} pubs mapped in {name} so far. Every pin&rsquo;s a real
-            pub. We just haven&rsquo;t covered every street yet.
+            Only {pubs.length} pubs mapped in {name} so far.
           </p>
         ) : null}
 
@@ -312,10 +311,7 @@ export default async function BoroughPage({ params }: PageProps) {
             className="boroughEmpty"
             title={`No pubs mapped in ${name} yet.`}
             action={<Link href="/borough">Browse other boroughs</Link>}
-          >
-            The rest of London is on the map already. This corner just hasn&rsquo;t
-            been walked yet.
-          </EmptyState>
+          />
         ) : (
           // One row per pub, cheapest first: rank, name and the pint it is
           // priced on, then the price at the row's end. The pub opens on the
@@ -326,7 +322,6 @@ export default async function BoroughPage({ params }: PageProps) {
             <h2 id="boroughPubsHeading" className="srOnly">
               Pubs in {name}, ordered by cheapest pint price
             </h2>
-            <p className="boroughPubsNote">Tap a price for its history.</p>
             <BoroughPubList packed={packBoroughPubRows(pubs.map(boroughPubRowData))} name={name} />
             <PubDirectory places={directory} area={name} />
           </section>
@@ -375,13 +370,13 @@ export default async function BoroughPage({ params }: PageProps) {
         {storyPubs.length > 0 ? (
           <section className="boroughSection" aria-labelledby="boroughStoryHeading">
             <h2 id="boroughStoryHeading" className="listingSectionTitle">
-              Story pubs in {name}
+              Historic pubs in {name}
             </h2>
             <p className="listingSectionDek">
               {storyPubs.length} {storyPubs.length === 1 ? "pub here has" : "pubs here have"} a history
               note or a drinker&rsquo;s story.
             </p>
-            <ul className="boroughChipList" aria-label={`Story pubs in ${name}`}>
+            <ul className="boroughChipList" aria-label={`Historic pubs in ${name}`}>
               {storyPubs.slice(0, STORY_CHIP_CAP).map((pub) => (
                 <li key={pub.id}>
                   <Link<string> prefetch={false} href={venueMapUrl(pub.id)} className="boroughChip">
@@ -427,7 +422,7 @@ export default async function BoroughPage({ params }: PageProps) {
               Historic pubs in {name}
             </h2>
             <p className="listingSectionDek">
-              {heritage.count} notable {heritage.count === 1 ? "pub" : "pubs"} on record
+              {heritage.count} notable {heritage.count === 1 ? "pub" : "pubs"}
               {heritage.oldest ? (
                 <>
                   {". The oldest is "}
@@ -453,7 +448,7 @@ export default async function BoroughPage({ params }: PageProps) {
                 );
               })}
             </RowList>
-            <p className="boroughHeritageProvenance">Cited from Wikipedia.</p>
+            <p className="boroughHeritageProvenance">From Wikipedia.</p>
             <p className="boroughHeritageFoot">
               <Link href="/historic" className="listingLink">See all historic pubs</Link>
             </p>

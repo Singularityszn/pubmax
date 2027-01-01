@@ -5,15 +5,15 @@ import type { ClaimKind, Provenance } from "@/lib/curation";
 import type { AmenityStatus } from "@/lib/venueTruth";
 
 const PROVENANCE_LABEL: Record<Provenance, string> = {
-  sourced: "Sourced",
+  sourced: "Published",
   contributor: "Contributor",
   anecdote: "Anecdote",
   demo: "Demo",
 };
 
 const CLAIM_KIND_LABEL: Record<ClaimKind, string> = {
-  baseline: "Baseline",
-  sourced: "Sourced",
+  baseline: "From our records",
+  sourced: "Published",
   contributor: "Contributor",
   anecdote: "Anecdote",
   "needs-source": "Needs a source",

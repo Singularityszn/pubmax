@@ -58,7 +58,7 @@ export function useVenueQuickLists(venueId: string, venueKind: VenueKind | undef
       // The reader may have moved to another pub while the press was in flight.
       if (held) setMembership((current) => (current?.key === key ? { key, savedIn: held } : current));
       else {
-        inform("We couldn’t confirm the change. Check your list and try again.");
+        inform("Couldn't save. Check your list and try again.");
         setRead((count) => count + 1);
       }
       if (handle && wanted) reportPubSave(Boolean(held));

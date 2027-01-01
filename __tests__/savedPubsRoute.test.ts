@@ -117,7 +117,7 @@ describe("a private account's lists", () => {
     }
   });
 
-  it("answers the owner and a mate, and refuses everybody else", async () => {
+  it("answers the owner and a friend, and refuses everybody else", async () => {
     await post({ handle: "quietkev", venueId: REAL_VENUE_ID, listType: "Want to Visit", note: "Back room" });
     await savedListFollowsStore().followList("reader", "quietkev", "Want to Visit");
     const row = { id: "p1", handle: "quietkev", userId: "owner", visibility: "private" } as ProfileRecord;
@@ -171,7 +171,7 @@ describe("POST /api/saved-pubs (toggle)", () => {
     }
     expect(last!.status).toBe(429);
     expect(await last!.json()).toEqual({
-      error: "Too many saves, slow down.",
+      error: "Wait a moment, then try again.",
       code: "RATE_LIMITED",
       retryable: true,
     });

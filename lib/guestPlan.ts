@@ -7,7 +7,7 @@
  */
 
 /** What an account adds to a plan. A plan saved with no account already shows who's in, so this never promises that. */
-export const PLAN_ACCOUNT_LEAD = "Your free account keeps the plan after the night, and you can change it from any phone.";
+export const PLAN_ACCOUNT_LEAD = "A free account keeps your plan, and you can change it from any phone.";
 
 /** The host seat stores no name. Invite and Plan pages already word this label. */
 export const GUEST_HOST_NAME = "Your host";

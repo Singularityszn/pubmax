@@ -61,7 +61,7 @@ describe("GET /api/venue/[id]", () => {
     expect(body.priceDatasetDigest).toBe(manifest.priceDatasetDigest);
   });
 
-  it("prices a shared stop from its own listed pint before the map cell arrives", async () => {
+  it("prices a shared stop from its own pint before the map cell arrives", async () => {
     const id = "venue-1vle947";
     const pin = defined(slim.find((row) => row.id === id));
     expect(pin.bundlePint).toBe(true);
@@ -139,6 +139,6 @@ describe("GET /api/venue/[id]", () => {
     const res = await GET(new Request(`http://localhost/api/venue/${defined(seed).id}`), ctx(defined(seed).id));
 
     expect(res.status).toBe(503);
-    await expect(res.json()).resolves.toEqual({ error: "Venue details unavailable.", code: "UNAVAILABLE", retryable: true });
+    await expect(res.json()).resolves.toEqual({ error: "We couldn't load this place. Try again.", code: "UNAVAILABLE", retryable: true });
   });
 });

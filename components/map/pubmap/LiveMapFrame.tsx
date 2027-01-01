@@ -24,6 +24,7 @@ import { openingCameraSettled } from "@/lib/mapCameraFocus";
 import { dismissMapFirstVisitArrivalOnMapUse } from "@/lib/mapFirstVisitArrival";
 import { withCityCameraAttitude } from "@/lib/mobileShell";
 import { londonWeatherCovers } from "@/lib/weatherAreaCoords";
+import { useShownPlace } from "@/lib/shownPlaceName";
 import type { LiveMapModel } from "./useLiveMap";
 import type { ComponentProps } from "react";
 
@@ -121,6 +122,7 @@ type MapAppView = {
 
 export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppView }) {
   const { cityId } = model;
+  const shownPlace = useShownPlace();
   const {
     city, ukNationalBrowse, handleCameraResetChange, arrivalSearch, mobileViewport,
     openingLocationCancelledBeforeResolution, mapDisplayName, seed, cameraOwnership,
@@ -315,7 +317,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
     <main id="main" className={app.className}>
       {app.navigation}
       {app.list}
-      <section className="mapStage" data-curated-walk-open={app.walkOpen} aria-label={`Interactive pub map of ${mapDisplayName}`}>
+      <section className="mapStage" data-curated-walk-open={app.walkOpen} aria-label={`Interactive pub map of ${shownPlace?.name ?? mapDisplayName}`}>
         {app.notice}
         <MapRecoveryProvider value={{
           uk, venues: kindVisibleMapVenues, input: mapVenueListInput,

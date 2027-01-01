@@ -137,7 +137,7 @@ describe("GET /api/pint-drops/stats", () => {
     expect(yearShareLines(parseYearShare("2027", new URLSearchParams(yearShareQuery(share)), "2027-12-31")!, {}))
       .toEqual(["One night out."]);
     expect(buildYearInPintsShareText({ heading: yearShareHeading(share), nights: share.nights, prices: share.prices?.count }))
-      .toBe("My 2027 in pints: 1 night out. Read yours on PUBMAXX.");
+      .toBe("My 2027 in pints: 1 night out. See yours on PUBMAXX.");
   });
 
   it("filters both prices and boroughs by London contribution year", async () => {

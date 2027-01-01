@@ -104,7 +104,7 @@ export default function PhoneSignIn({
       }
       setError(result.message);
     } catch {
-      setError(offlineOrMessage("We could not send a code right now. Try again shortly."));
+      setError(offlineOrMessage("Couldn't send a code. Try again."));
     } finally {
       setBusy(false);
     }
@@ -145,7 +145,7 @@ export default function PhoneSignIn({
         refresh_token: result.session.refresh_token,
       }));
       if (sessionError) {
-        setError("Sign-in did not finish. Try again.");
+        setError("Sign-in didn't finish. Try again.");
         return;
       }
       void persistSessionForResume({
@@ -154,7 +154,7 @@ export default function PhoneSignIn({
       });
       navigateAfterHandlePasswordSignIn(redirectTo, window.location, data?.session?.user.id);
     } catch {
-      setError(offlineOrMessage("We could not check that code right now. Try again shortly."));
+      setError(offlineOrMessage("Couldn't check that code. Try again."));
     } finally {
       isolatedAuth?.dispose();
       setBusy(false);

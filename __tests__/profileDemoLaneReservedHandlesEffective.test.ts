@@ -177,7 +177,7 @@ describe.skipIf(skipReason !== null)("the anonymous demo lane on a reserved hand
     expect(await profiles.update(DEPARTED, { displayName: "Squatter Name" })).toBeNull();
     expect(await profiles.softDeleteForCaller(DEPARTED, null)).toEqual({ status: "not-found" });
     expect(departedRow()).toBe("0|1");
-    await expect(profiles.ensure(RETIRED_ALIAS)).rejects.toThrow(/not available/);
+    await expect(profiles.ensure(RETIRED_ALIAS)).rejects.toThrow(/isn't available/);
     expect(sql(`select count(*) from public.profiles where handle = '${RETIRED_ALIAS}';`)).toBe("0");
   });
 });

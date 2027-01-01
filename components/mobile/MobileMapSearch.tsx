@@ -1,11 +1,11 @@
 "use client";
 
-import { memo, useContext, useEffect, useId, useState } from "react";
+import { memo, useEffect, useId, useState } from "react";
 
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
 import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
 import { lazyPanel, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
-import { UkPriceTotalsContext } from "@/components/map/mapPricesReadContext";
+import { useUkPriceTotals } from "@/components/map/mapPricesReadContext";
 import type { MapSearchSuggestProps, SearchFieldBinding } from "@/components/map/MapSearchSuggest";
 import MapSearchStatus from "@/components/map/MapSearchStatus";
 import MapSearchDrinkSuggestions, { mapSearchFieldPlaceholder } from "@/components/map/MapSearchDrinkSuggestions";
@@ -21,7 +21,7 @@ import "@/components/map/mapSearchSuggest.css";
 
 const Suggestions = memo(lazyPanel(
   () => import("@/components/map/MapSearchSuggest"),
-  "Search did not open. Check your signal.",
+  "Search didn't open. Check your signal.",
   null, SEARCH_CHUNK_RELOAD_KEY,
 ));
 
@@ -73,7 +73,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
   const [binding, bind] = useState<SearchFieldBinding | null>(null);
   const [choice, setChoice] = useState<string | null>(null);
   const pendingEnter = usePendingMapEnter();
-  const priceTotals = useContext(UkPriceTotalsContext);
+  const priceTotals = useUkPriceTotals();
   const listId = useId();
   const pints = canSuggestPints(props);
   const london = pints && !props.priceResults;
@@ -124,7 +124,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
         <div className="mapSearchSuggestPanel"><p className="mapSearchSuggestEmpty" role="status">{heading}</p></div>
       ) : rows.length > 0 ? (
         <div className="mapSearchSuggestPanel">
-          <div className="mapSearchSuggestScroll" role="listbox" id={listId} aria-label="London search results"
+          <div className="mapSearchSuggestScroll" role="listbox" id={listId} aria-label="Search results"
             onPointerDown={() => setChoice(query)}
             onPointerCancel={() => setChoice(null)}
             onPointerUp={() => requestAnimationFrame(() => setChoice(null))}>

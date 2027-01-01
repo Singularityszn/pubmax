@@ -7,8 +7,8 @@ import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { parseUkBaseShard, ukBasePubsForDrawableVenues, ukBasePubsToGeoJSON } from "@/lib/ukBasePubs";
 import { packUkBaseListedPints, ukBaseListedPintsMatchShard } from "@/lib/ukBaseListedPrice.mjs";
 
-describe("listed prices on UK base pubs", () => {
-  it("paints a listed pint on its own base pin, however old", () => {
+describe("prices on UK base pubs", () => {
+  it("paints a pint price on its own base pin, however old", () => {
     const observedAt = new Date(Date.now() - 86_400_000).toISOString();
     const pubs = parseUkBaseShard({
       pubs: [["n42", "The Anchor", "", 49.9, -6.3, ""], ["n43", "The Bell", "", 49.91, -6.3, ""]],
@@ -26,7 +26,7 @@ describe("listed prices on UK base pubs", () => {
     expect(ukBasePubsForDrawableVenues(pubs, new Set(), 5)).toHaveLength(1);
     expect(buildUkBasePubListModel(pubs, [-6.3, 49.9]).rows[0]).toMatchObject({ priceLabel: "£4.49" });
   });
-  it("puts an account's newer report over an estimate, and never over a listed pint", () => {
+  it("puts an account's newer report over an estimate, and never over a pint price", () => {
     const pubs = parseUkBaseShard({
       pubs: [["n42", "The Anchor", "", 49.9, -6.3, ""], ["n43", "The Bell", "", 49.91, -6.3, ""]],
       listedPints: { n42: [535, "2026-01-01"] },
@@ -39,7 +39,7 @@ describe("listed prices on UK base pubs", () => {
     const confirmed = [{ ...answer[0]!, price: 4.49, confirmed: true as const }];
     expect(basePubsWithLoggedPints(pubs, pintsByBasePub(confirmed, known))[1]?.loggedPint).toEqual([449, "2026-12-20"]);
   });
-  it("retains listed prices with empty or invalid dates through the shard", () => {
+  it("retains prices with empty or invalid dates through the shard", () => {
     for (const date of ["", "invalid", "2999-01-01"]) {
       const shard = { pubs: [["n42", "The Anchor", "", 49.9, -6.3, ""]], listedPints: { n42: [535, date] } };
       const pubs = parseUkBaseShard(shard);
@@ -49,7 +49,7 @@ describe("listed prices on UK base pubs", () => {
     }
     expect(ukBaseListedPintsMatchShard({ n42: [-1, ""] }, [["n42"]])).toBe(false);
   });
-  it("shows an Irish base pub listed price in euros without a UK band", () => {
+  it("shows an Irish base pub price in euros without a UK band", () => {
     const pubs = parseUkBaseShard({
       pubs: [["r9", "The Brazen Head", "Bridge Street, Dublin", 53.34, -6.27, "", "ie"]],
       listedPints: { r9: [550, "2026-12-25"] },
@@ -63,7 +63,7 @@ describe("listed prices on UK base pubs", () => {
     expect(ukBasePubsForDrawableVenues(pubs, new Set(), 6)).toEqual([]);
   });
 
-  it("validates the listed pint the parser paints on an unnamed base pub", () => {
+  it("validates the pint the parser paints on an unnamed base pub", () => {
     const observedAt = new Date(Date.now() - 86_400_000).toISOString();
     const shard = {
       pubs: [["w254807250", "", "", 53.4, -3.0, "venue-liv-1ogjkah"]],

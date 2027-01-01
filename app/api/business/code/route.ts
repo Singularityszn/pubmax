@@ -41,6 +41,6 @@ export async function POST(request: Request): Promise<Response> {
       : publicApiError("That code does not work. Ask for a new one.", "CODE_NOT_FOUND", 404);
   } catch (error) {
     log("error", "business.code_failed", { error: error instanceof Error ? error.message : String(error) });
-    return publicApiError("We could not check that code. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't check that code. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

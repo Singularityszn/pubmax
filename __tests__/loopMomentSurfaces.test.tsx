@@ -131,7 +131,7 @@ describe("a food read that has not answered, or that failed", () => {
 
   it.each([
     ["never answers", () => new Promise<Response>(() => undefined), "Checking late food"],
-    ["fails", () => Response.json({ error: "Down" }, { status: 503 }), "We couldn't check late food."],
+    ["fails", () => Response.json({ error: "Down" }, { status: 503 }), "Couldn't load late food."],
   ])("%s: claims no result, counts nothing, and still lets the night end", async (_case, read, words) => {
     food = read;
     await show(<NightModeCard />);
@@ -139,7 +139,7 @@ describe("a food read that has not answered, or that failed", () => {
     expect(container.textContent).not.toMatch(NO_FOOD);
 
     await tap("Get home");
-    await tap("Confirm Get home ending");
+    await tap("Head home");
     expect(moments("late_food_viewed", "late_food_added", "plan_completed")).toEqual([["plan_completed", { ending: "get_home" }]]);
   });
 
@@ -162,7 +162,7 @@ describe("a food read that has not answered, or that failed", () => {
 
     await act(async () => answers[1]!(Response.json({ error: "Down" }, { status: 503 })));
     if (!readBefore) await landor();
-    await shows("We couldn't check late food.");
+    await shows("Couldn't load late food.");
     expect(container.textContent).not.toContain("The Late Grill");
     expect(moments("late_food_viewed")).toEqual([]);
   });
@@ -170,7 +170,7 @@ describe("a food read that has not answered, or that failed", () => {
   describe("when a place closes while the card is open", () => {
     const tenPm = [{ open: "12:00", close: "22:00", closesNextDay: false }];
     const early = { ...grill, id: "burger-1", name: "The Early Burger", hours: { service: "Open until 22:00", weekly: { ...weekly, monday: tenPm, sunday: tenPm } } };
-    const rows = () => [...container.querySelectorAll<HTMLButtonElement>('[aria-label^="Confirm food ending"]')];
+    const rows = () => [...container.querySelectorAll<HTMLButtonElement>('[aria-label^="Eat at"]')];
     const at = (time: string) => act(async () => {
       vi.setSystemTime(new Date(`2026-07-13T${time}:00.000Z`));
       window.dispatchEvent(new Event("focus"));
@@ -194,7 +194,7 @@ describe("a food read that has not answered, or that failed", () => {
       await at("21:00");
       expect(rows()).toEqual(before);
       expect(before.map((row) => row.getAttribute("aria-label"))).toEqual([
-        "Confirm food ending with The Early Burger. Closed now", "Confirm food ending with The Late Grill",
+        "Eat at The Early Burger. Closed now", "Eat at The Late Grill",
       ]);
       expect(before[0]!.closest("li")!.textContent).toContain("Closed now");
       expect(document.activeElement).toBe(before[0]);

@@ -93,7 +93,7 @@ describe("Out location coverage status", () => {
     });
     expect(body.events).toEqual([]);
     expect(body.venueMatch).toBe("unavailable");
-    expect(body.listingsReason).toMatch(/location.*London/);
+    expect(body.listingsReason).toMatch(/Some events are hidden/);
     expect(body.listingsStatus).toBe("degraded");
     expect(body.status).toBe("degraded");
   });

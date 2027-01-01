@@ -15,7 +15,7 @@ import "./[code]/round.css";
 
 export const metadata: Metadata = {
   title: "Rounds",
-  description: "Start a round and share the code, or join one from a share link.",
+  description: "Start a round and share the code, or join one.",
   robots: { index: false, follow: false },
 };
 
@@ -27,7 +27,7 @@ export default function RoundsIndex(): React.JSX.Element {
       <Screen
         as="section"
         className="roundsIndexScreen"
-        title="Who bought the last round?"
+        title="Rounds"
         titleId="rounds-title"
       >
         {/* The start form IS the page: no card, no second title under the

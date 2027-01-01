@@ -101,7 +101,7 @@ describe("shared follow write target guard", () => {
 });
 
 describe("POST /api/profiles/[handle]/follow", () => {
-  it("makes mates when a signed-in recipient follows back", async () => {
+  it("makes friends when a signed-in recipient follows back", async () => {
     await memoryProfileStore.createOwned("ken", "user-ken");
     await followOnce("sam", "ken");
     asUser("user-ken");
@@ -237,7 +237,7 @@ describe("POST /api/profiles/[handle]/follow", () => {
     const res = await follow("sam", { follower: "ken" });
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({
-      error: "Follow storage is unavailable.",
+      error: "Something went wrong. Try again.",
       code: "STORE_UNAVAILABLE",
       retryable: true,
     });

@@ -262,8 +262,8 @@ describe("a guest's Plan in this tab", () => {
     type Store = ReturnType<typeof sweepableStorage>;
     const list = { importId: "list", source: null, items: [], truncated: false };
     const addressOf = (userId: string) => `address of ${userId}`;
-    function askForLink(local: Store, session: Store, from = "Lock it in", address = addressOf("user-a")) {
-      const next = from === "Lock it in" ? preparePlanActionReturn(local, session, new URL("https://pubmaxxing.com/plan"))! : "/plan";
+    function askForLink(local: Store, session: Store, from = "Save plan", address = addressOf("user-a")) {
+      const next = from === "Save plan" ? preparePlanActionReturn(local, session, new URL("https://pubmaxxing.com/plan"))! : "/plan";
       const attempt = beginAuthAttempt("https://pubmaxxing.com/login", next, { persistentStorage: local, tabStorage: session, cryptoProvider: crypto, address });
       if (!attempt.ok) throw new Error(attempt.message);
       return attempt.id;

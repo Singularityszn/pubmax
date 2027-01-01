@@ -8,7 +8,7 @@ import AccountDeviceControls from "@/components/auth/AccountDeviceControls";
 import type { SignOutScope } from "@/components/auth/AuthProvider";
 import MapDoorLink from "@/components/nav/MapDoorLink";
 import HandleAvatar from "@/components/profile/HandleAvatar";
-import { authAvatarInitials } from "@/lib/authAvatarInitials";
+import { avatarInitialFromHandle } from "@/lib/profileHandle";
 import type { DeviceAccountRecord } from "@/lib/deviceAccountSessions";
 import type { DeviceAccountSwitchOutcome } from "@/lib/deviceAccountSwitch";
 import { displayHandle, handleOnly } from "@/lib/handleDisplay";
@@ -17,7 +17,7 @@ import { displayHandle, handleOnly } from "@/lib/handleDisplay";
  * The signed-in account card in the nav.
  *
  * It names the person PUBMAXX knows: their face, their display name and their
- * @handle, then the three places they actually go. The email address is account
+ * @handle, then the places they actually go. The email address is account
  * plumbing, so it sits last and quiet rather than standing in for a name. A
  * person with no claimed handle yet gets the same card pointed at /u/you, which
  * is where they claim one.
@@ -80,7 +80,7 @@ export default function AccountMenu({
               Wrong pint price? Pick a pub on the map
             </MapDoorLink>
             <Link href="/feedback" prefetch={false} onClick={onNavigate}>
-              Send product feedback
+              Send feedback
             </Link>
             <Link href="/help" prefetch={false} onClick={onNavigate}>
               Help, safety &amp; account guide
@@ -95,7 +95,7 @@ export default function AccountMenu({
               avatarUrl={avatarUrl}
               displayName={name}
               // The nav chip's own letters, so the chip and this card agree.
-              initials={authAvatarInitials(name)}
+              initials={avatarInitialFromHandle(handle ?? "", name)}
               className="authAccountAvatar authAccountAvatarFallback"
               imageClassName="authAccountAvatar"
               size={44}
@@ -103,7 +103,7 @@ export default function AccountMenu({
             <span className="authAccountCardText">
               <span className="authAccountName">{name}</span>
               <span className="authAccountHandle">
-                {handle ? displayHandle(handle) : "Claim your @handle"}
+                {handle ? displayHandle(handle) : "Choose a handle"}
               </span>
             </span>
           </div>
@@ -111,6 +111,12 @@ export default function AccountMenu({
           <nav className="authAccountLinks" aria-label="Your pages">
             <Link<string> href={profilePath} onClick={onNavigate}>
               Your profile
+            </Link>
+            <Link href="/social/list" prefetch={false} onClick={onNavigate}>
+              My list
+            </Link>
+            <Link href="/social/leaderboard" prefetch={false} onClick={onNavigate}>
+              Leaderboard
             </Link>
             <Link<string> href={wantedPath} onClick={onNavigate}>
               Your pubs to try

@@ -25,11 +25,11 @@ export default function MatchFixturePicker({ value, onChange, disabled }: {
     return () => controller.abort();
   }, [attempt]);
 
-  if (failed) return <p role="status">Could not check fixtures. <button type="button" onClick={() => {
+  if (failed) return <p role="status">Couldn&apos;t load fixtures. <button type="button" onClick={() => {
     setFailed(false);
     setAttempt((count) => count + 1);
   }}>Try again</button></p>;
-  if (!fixtures?.length) return <p role="status">{fixtures ? "No upcoming football fixtures are listed." : "Checking fixtures…"}</p>;
+  if (!fixtures?.length) return <p role="status">{fixtures ? "No football fixtures coming up." : "Checking fixtures…"}</p>;
   const selected = fixtures.find((row) => row.key === value);
   return <>
     <label>Football fixture

@@ -9,7 +9,7 @@ import { useViewerSession } from "@/components/auth/useViewerSession";
 import MapDoorLink from "@/components/nav/MapDoorLink";
 import { Button } from "@/components/ui/button";
 
-const PAL_SIGN_IN_AGAIN_LINE = "Your sign-in has ended. Sign in again so Pal can answer. Your question's still in the box.";
+const PAL_SIGN_IN_AGAIN_LINE = "You're signed out. Sign in to send your question. It's still in the box.";
 
 function palSignInHref(retryQuery?: string): Route {
   const from = retryQuery ? `/pal/chat?draft=${encodeURIComponent(retryQuery)}` : "/pal/chat";

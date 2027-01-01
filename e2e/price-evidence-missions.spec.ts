@@ -94,7 +94,7 @@ async function installContributorBoundary(
         status: 500,
         contentType: "application/json",
         body: JSON.stringify({
-          error: "Could not log that price right now.",
+          error: "We couldn't log that price. Try again.",
           code: "INTERNAL",
         }),
       });

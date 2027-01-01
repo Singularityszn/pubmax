@@ -119,7 +119,7 @@ describe("a tube way home never removes a pub from the route", () => {
     }
     const walked = selectGroundedPlanRoute(candidates, constraints(["walking"]));
     expect(walked.ok && walked.constraintReport.hardConstraints.find((line) => line.code === "short_walks"))
-      .toEqual({ code: "short_walks", status: "satisfied", message: "Short walks: every leg is under 1.6 km." });
+      .toEqual({ code: "short_walks", status: "satisfied", message: "Every walk is under 1.6 km." });
     expect(selectAnchoredGroundedPlanRoute(candidates, constraints(["tube", "walking"]), "a"))
       .toMatchObject({ ok: true, outcome: "route" });
   });

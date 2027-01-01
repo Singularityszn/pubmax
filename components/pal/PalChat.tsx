@@ -27,7 +27,6 @@ import PalChatInput from "./PalChatInput";
 import PalThinkingSteps from "./PalThinkingSteps";
 import PalWorkSpotDetails from "./PalWorkSpotDetails";
 import PalSignInNeeded from "./PalSignInNeeded";
-import { PubPalMascot } from "@/components/pal/PubPalMascot";
 import PalRecommendationMap from "@/components/pal/PalRecommendationMap";
 import Screen from "@/components/ui/screen";
 import { Button } from "@/components/ui/button";
@@ -96,7 +95,7 @@ import {
 import { formatGbp } from "@/lib/formatGbp";
 import { retainSlimVenuesForCity } from "@/lib/venuesSlim";
 import { VibeChipButton, VibeChips } from "@/components/vibe/VibeChips";
-import { VIBE_CHIPS } from "@/lib/vibeChips";
+import { VIBE_CHIPS, VIBE_PICTURES } from "@/lib/vibeChips";
 import { useWhatsOnTonight } from "@/components/map/useWhatsOnTonight";
 import DeskDataCredit from "@/components/nearme/DeskDataCredit";
 
@@ -412,7 +411,7 @@ function PalChatBody({ owner }: { owner: string }) {
         }
       } catch {
         if (active && request === openingReadRef.current) {
-          const failure: Entry[] = [{ kind: "error", id: nextId(), message: "Your earlier conversation could not be restored. Start a new conversation to continue." }];
+          const failure: Entry[] = [{ kind: "error", id: nextId(), message: "Couldn't load your last chat. Start a new one." }];
           savedEntriesRef.current = failure;
           setEntries(failure);
         }
@@ -573,7 +572,7 @@ function PalChatBody({ owner }: { owner: string }) {
         const next = palNextStop(palNightStopsFrom(body), plan.stopIndex);
         if (next) {
           href = next.href;
-          line = `Opening ${next.venueName}, your next stop`;
+          line = `Opening ${next.venueName}`;
         }
       }
       setEntries((prev) => [
@@ -665,7 +664,7 @@ function PalChatBody({ owner }: { owner: string }) {
       ...entry,
       answer: {
         ...entry.answer,
-        message: palDraftMessage(entry.answer.message),
+        message: palDraftMessage(entry.answer.message, entry.proposals),
         cards: entry.answer.cards.filter((card) => !isPalDraftStopCard(card)),
       },
       proposals: entry.proposals.flatMap((proposal) => proposal.id === next.id ? [next] : proposal.kind === "open_venue" ? [] : [proposal]),
@@ -889,19 +888,13 @@ function PalChatBody({ owner }: { owner: string }) {
         as="main"
         id="main"
         className="palChat"
-        kicker={
-          <>
-            <PubPalMascot size={18} circular />
-            Your Pub Pal
-          </>
-        }
-        title={"What's the night?"}
+        title="Ask Pub Pal"
         titleId="pal-chat-title"
-        secondary={<Link prefetch={false} href="/pal">Back to your Pub Pal</Link>}
+        secondary={<Link prefetch={false} href="/pal">Pub Pal settings</Link>}
       >
 
       {searchDraft && viewerSession.signedOut ? <p className="palChatSignInNotice" role="status">
-        Sign in to ask Pub Pal. Your question is ready to send. {" "}
+        Sign in to send your question. {" "}
         <Link href={`/login?mode=signin&from=${encodeURIComponent(`/pal/chat?draft=${encodeURIComponent(query)}`)}`}>Sign in</Link>
       </p> : null}
 
@@ -924,13 +917,13 @@ function PalChatBody({ owner }: { owner: string }) {
         setThreadReady(true);
         setQuery("");
         document.getElementById(inputId)?.focus();
-      }}>New conversation</button> : null}
+      }}>New chat</button> : null}
 
       <div className="palChatScroll" ref={scrollRef}>
         <div className="palChatTranscript" aria-live="polite">
           {opening && !entries.length ? (
             <div className="palChatRow palChatRow--pal">
-              <p className="palChatBubble">Hi. What kind of night are you planning?</p>
+              <p className="palChatBubble">Hi. What are you planning?</p>
             </div>
           ) : null}
           {entries.map((entry, entryIndex) => {
@@ -978,7 +971,7 @@ function PalChatBody({ owner }: { owner: string }) {
                     answer.status === "empty" ? " palChatBubble--empty" : ""
                   }`}
                 >
-                  {drafts.length ? palDraftMessage(answer.message) : answer.message}
+                  {drafts.length ? palDraftMessage(answer.message, drafts) : answer.message}
                 </p>
                 {question && <PalOpenings query={question.text} answer={answer} />}
                 {recall ? (
@@ -1038,7 +1031,7 @@ function PalChatBody({ owner }: { owner: string }) {
                 ) : null}
                 {proposals.some((proposal) => proposal.kind === "remember_memory") ? (
                   <p className="palChatProposalNote">
-                    A saved memory goes with each Pub Pal chat to Anthropic or ElevenLabs, whichever answers it. You can delete it on your Pal page.
+                    Saved memories are sent with each chat to Anthropic or ElevenLabs, whichever answers. You can delete them on your Pal page.
                   </p>
                 ) : null}
                 {cards.length > 0 ? (
@@ -1078,7 +1071,7 @@ function PalChatBody({ owner }: { owner: string }) {
             <div className="palChatRow palChatRow--pal">
               <div className="palChatBubble palChatBubble--pending" role="status" aria-live="polite">
                 <PalThinkingSteps />
-                <span className="palChatSr" aria-hidden="true">Checking what&apos;s on record</span>
+                <span className="palChatSr" aria-hidden="true">Looking that up</span>
               </div>
             </div>
           ) : null}
@@ -1098,7 +1091,7 @@ function PalChatBody({ owner }: { owner: string }) {
                   void ask(chip.ask);
                 }}
               >
-                {chip.label}
+                <span aria-hidden="true">{VIBE_PICTURES[chip.id]}</span> {chip.label}
               </VibeChipButton>
             ))}
           </VibeChips>
@@ -1117,7 +1110,7 @@ function PalChatBody({ owner }: { owner: string }) {
             <p className="palGlanceReceipt">
               {tonightGlanceReceipt(glance.rows)}{" "}
               <Link prefetch={false} className="palGlanceExit" href="/tonight">
-                See listings and sources.
+                See what&apos;s on.
               </Link>
             </p>
           </div>
@@ -1134,9 +1127,8 @@ function PalChatBody({ owner }: { owner: string }) {
               </Link>
             </p>
             <p className="palGlanceReceipt">
-              No listing sources returned.{" "}
               <Link prefetch={false} className="palGlanceExit" href="/tonight">
-                See listings and sources.
+                See what&apos;s on.
               </Link>
             </p>
           </div>
@@ -1152,13 +1144,13 @@ function PalChatBody({ owner }: { owner: string }) {
             <p className="palGlanceLine">
               {cheapestLine}{" "}
               <Link prefetch={false} className="palGlanceExit" href="/near">
-                See the list.
+                See more.
               </Link>
             </p>
             {cheapest?.card.id ? (
               <p className="palGlanceReceipt">
                 <Link<string> prefetch={false} className="palGlanceExit" href={venueMapUrl(cheapest.card.id)}>
-                  Venue details.
+                  See this pub.
                 </Link>
               </p>
             ) : null}

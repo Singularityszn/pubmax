@@ -60,7 +60,7 @@ describe("borough share image evidence", () => {
     fixture.stats!.minEvidence = null;
     const output = await imageText();
     expect(output).toContain("£4.00");
-    expect(output).toContain("Pint name unavailable.");
+    expect(output).toContain("Pint name not known.");
     expect(output).not.toContain("Dear pub menu");
     expect(output).not.toMatch(/Publisher not recorded|Read date|collected on|3 July 2026/);
   });
@@ -68,7 +68,7 @@ describe("borough share image evidence", () => {
   it("omits the selected day when the drink, serving and publisher are missing", async () => {
     Object.assign(fixture.stats!.minEvidence!, { drinkLabel: null, servingSize: null, publisher: null });
     const output = await imageText();
-    expect(output).toContain("Pint name unavailable.");
+    expect(output).toContain("Pint name not known.");
     expect(output).not.toContain("Dear pub menu");
     expect(output).not.toMatch(/Publisher not recorded|Read date|collected on|3 July 2026/);
   });
@@ -77,7 +77,7 @@ describe("borough share image evidence", () => {
     Object.assign(fixture.stats!, { minGbp: null, minEvidence: null, minPubName: null,
       publisherCount: 0, undatedCount: 3 });
     const output = await imageText();
-    expect(output).not.toContain("the cheapest tracked pint");
+    expect(output).not.toContain("the cheapest pint");
     expect(output).toContain("£6.00");
     expect(output).toContain("average across 3 listed pubs");
     expect(output).not.toMatch(/publisher|read day/);

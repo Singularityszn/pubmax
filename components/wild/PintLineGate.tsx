@@ -9,11 +9,11 @@ import CrawlPresentationBoundary from "./CrawlPresentationBoundary";
 
 const PintLine = dynamic(() => import("./PintLine"), {
   ssr: false,
-  loading: () => <p>Loading the route diagram. The stops are listed below.</p>,
+  loading: () => <p>Loading the route…</p>,
 });
 
 export default function PintLineGate({ crawl }: { crawl: WildCrawl }) {
   return <CrawlPresentationBoundary key={crawl.name} fallback={
-    <p role="status">The route diagram could not load. The stops and map link are still available.</p>
+    <p role="status">Couldn&apos;t load the route picture. The stops are listed below.</p>
   }><PintLine crawl={crawl} /></CrawlPresentationBoundary>;
 }

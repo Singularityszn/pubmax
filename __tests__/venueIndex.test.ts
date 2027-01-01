@@ -174,7 +174,7 @@ describe("getVenueIndex", () => {
 });
 
 describe("lookupCanonicalVenue", () => {
-  it("keeps the listed pint tuple, so a saved pint plan can price its stops", async () => {
+  it("keeps the pint tuple, so a saved pint plan can price its stops", async () => {
     vi.spyOn(fs, "readFile").mockResolvedValue(JSON.stringify([
       {
         id: "venue-pint",

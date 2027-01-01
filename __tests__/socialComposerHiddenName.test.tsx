@@ -134,15 +134,15 @@ describe("Social composer hidden-name switch", () => {
     await act(async () => {
       button(host, "New post").click();
     });
-    expect(labels().some((text) => text.startsWith("Pub, only mates see it"))).toBe(true);
+    expect(labels().some((text) => text.startsWith("Pub, only friends see it"))).toBe(true);
     await act(async () => {
       hiddenNameSwitch().click();
     });
     expect(hiddenNameSwitch().checked).toBe(true);
-    expect(labels().some((text) => text.startsWith("Pub, only mates see it"))).toBe(true);
-    expect(labels().some((text) => text.startsWith("Person tags"))).toBe(true);
+    expect(labels().some((text) => text.startsWith("Pub, only friends see it"))).toBe(true);
+    expect(labels().some((text) => text.startsWith("Tag people"))).toBe(true);
     const visibility = [...host.ownerDocument.body.querySelectorAll("select")].find((select) =>
-      select.closest("label")?.textContent?.startsWith("Visibility"));
+      select.closest("label")?.textContent?.startsWith("Who can see it"));
     expect(visibility?.value).toBe("public");
     expect(visibility?.disabled).toBe(true);
 
@@ -166,7 +166,7 @@ describe("Social composer hidden-name switch", () => {
     await mount({ post });
     await act(async () => button(host, "Edit post").click());
     const visibility = [...document.querySelectorAll("select")].find((select) =>
-      select.closest("label")?.textContent?.startsWith("Visibility"));
+      select.closest("label")?.textContent?.startsWith("Who can see it"));
     if (!visibility) throw new Error("Visibility field missing");
     await act(async () => {
       visibility.value = "private";
@@ -189,8 +189,8 @@ describe("Social composer hidden-name switch", () => {
     expect(sent()).not.toHaveProperty("tagHandles");
 
     await act(async () => button(host, "Edit post").click());
-    const tags = [...document.querySelectorAll("label")].find((label) => label.textContent?.startsWith("Person tags"))?.querySelector("input");
-    if (!tags) throw new Error("Person tags field missing");
+    const tags = [...document.querySelectorAll("label")].find((label) => label.textContent?.startsWith("Tag people"))?.querySelector("input");
+    if (!tags) throw new Error("Tag people field missing");
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(tags, "");
       tags.dispatchEvent(new Event("input", { bubbles: true }));
@@ -223,6 +223,6 @@ describe("Social composer hidden-name switch", () => {
     });
     expect(host.ownerDocument.body.textContent).toContain(HIDDEN_NAME_OWN_LINE);
     expect(labels().some((text) => text.includes(HIDDEN_NAME_TOGGLE_LABEL))).toBe(false);
-    expect(labels().some((text) => text.startsWith("Pub, only mates see it"))).toBe(true);
+    expect(labels().some((text) => text.startsWith("Pub, only friends see it"))).toBe(true);
   });
 });

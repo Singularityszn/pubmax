@@ -63,7 +63,7 @@ export function savedNight(plan: SavedPlanSummary, now: number): SavedNight {
   const named = titled ? plan.title : route;
   return {
     name: named ?? date?.long ?? plan.title,
-    when: [named ? date?.line : null, date?.time ?? "Time to be confirmed", stops].filter(Boolean).join(DOT),
+    when: [named ? date?.line : null, date?.time ?? "Time not set", stops].filter(Boolean).join(DOT),
     route: titled ? route : null,
     date,
     shape: points.length > 1 && points.length === plan.stopCount ? points : null,

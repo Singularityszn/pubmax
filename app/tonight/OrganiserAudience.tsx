@@ -19,7 +19,7 @@ function readRows(input: string) {
     const matches = [...(line + ",").matchAll(/(?:"((?:[^"]|"")*)"|([^",]*)),/gy)];
     if (!tab && matches.map(m => m[0]).join("") !== line + ",") throw new Error("Check the quotes in your CSV.");
     const cells = (tab ? line.split("\t") : matches.map(m => m[1]?.replaceAll('""', '"') ?? m[2]!)).map(cell => cell.trim());
-    if (cells.length !== 4) throw new Error("Use four columns on each line.");
+    if (cells.length !== 4) throw new Error("Each line needs four columns.");
     if (!index && cells.join(",").toLowerCase() === "email,name,permission,source") return [];
     const [address, name, permission, source] = cells;
     return [{ address, name, permission, source }];
@@ -50,7 +50,7 @@ async function requestList<T>(id: string, signal: AbortSignal, action: Record<st
     method: "POST", headers: { "content-type": "application/json" }, signal,
     body: payload,
   }, { requiresIdentity: true });
-  if (!response.ok) throw new Error(body.error || "Could not update the list.");
+  if (!response.ok) throw new Error(body.error || "Couldn’t update the list. Try again.");
   return body;
 }
 
@@ -107,7 +107,7 @@ function SubscriberList({ id }: { id: string }) {
     } catch (err) {
       if (!controller.signal.aborted) setError(type === "send"
         ? "Sending stopped. Some emails may already have gone out."
-        : err instanceof Error ? err.message : "Could not reach your list.");
+        : err instanceof Error ? err.message : "Couldn’t load your list. Try again.");
     } finally {
       if (request.current === controller) { request.current = null; setBusy(false); }
     }
@@ -118,7 +118,7 @@ function SubscriberList({ id }: { id: string }) {
     request.current = controller;
     void requestList<{ count: number }>(id, controller.signal, { type: "status" }).then(
       data => { if (!controller.signal.aborted) setCount(data.count); },
-      () => { if (!controller.signal.aborted) setError("Could not load your list. Close and reopen Subscribers to try again."); },
+      () => { if (!controller.signal.aborted) setError("Couldn’t load your list. Close and reopen Subscribers."); },
     ).finally(() => {
       if (request.current === controller) { request.current = null; setBusy(false); }
     });
@@ -126,7 +126,7 @@ function SubscriberList({ id }: { id: string }) {
   }, [id]);
 
   return <fieldset className="outingStack" disabled={busy} aria-busy={busy}>
-    <p>Only add people who asked for newsletters. Guests and calendar followers stay off the list unless they sign up.</p>
+    <p>Only add people who asked for newsletters. Guests and followers are not added unless they sign up.</p>
     {count !== undefined && <div className="outingButtons">
       <p>{subscribers(count)} across your events</p>
       {count > 0 && <Button variant="secondary" onClick={() => run("export")}>Export CSV</Button>}
@@ -146,11 +146,11 @@ function SubscriberList({ id }: { id: string }) {
         if (file.size > 16384) { setError("Choose a CSV file under 16 KB."); return; }
         setBusy(true);
         try { setInput(await file.text()); }
-        catch { setError("Could not read the CSV file."); }
+        catch { setError("Couldn’t read the CSV file."); }
         finally { setBusy(false); }
       }} />
     </label>
-    <p>Use email, name, permission (subscribed or withdrawn) and sign-up source. Opt-outs stay off your list.</p>
+    <p>Columns: email, name, permission (subscribed or withdrawn), sign-up source. People who opted out are not added.</p>
     <Button variant="secondary" disabled={!input.trim()} onClick={() => run("preview")}>Preview list</Button>
     {review && "csv" in review && <>
       <p>{subscribers(review.count)} after import · {review.withdrawn} opt-outs · {review.ignored} rows ignored</p>
@@ -164,13 +164,13 @@ function SubscriberList({ id }: { id: string }) {
       {review && "subject" in review && <>
         <h3>{review.subject}</h3>
         <pre className="outingNewsletter">{review.text}</pre>
-        <p>Each email includes a private unsubscribe link.</p>
+        <p>Every email has an unsubscribe link.</p>
         {review.enabled && review.count > 0
           ? <Button onClick={() => run("send")}>Confirm send to {subscribers(review.count)}</Button>
-          : <p>{review.limited ? "You can send one newsletter every 24 hours." : "Sending is unavailable."}</p>}
+          : <p>{review.limited ? "You can send one newsletter every 24 hours." : "Sending is off right now."}</p>}
       </>}
     </>}
-    {busy && <p role="status">Keep this list open until the request finishes.</p>}
+    {busy && <p role="status">Keep this open until it finishes.</p>}
     {notice && <p role="status">{notice}</p>}
     {error && <p role="alert">{error}</p>}
   </fieldset>;

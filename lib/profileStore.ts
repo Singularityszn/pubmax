@@ -1,3 +1,4 @@
+import { HandleUnavailableError } from "@/lib/handleUnavailableError";
 import "server-only";
 // Durable profile identity. ONE interface (ProfileStore), TWO implementations —
 // process-memory (dev/demo/test) and Supabase (public.profiles) — chosen at a
@@ -761,7 +762,7 @@ export class ProfileVisibilityUnavailableError extends Error {
   readonly code = "PROFILE_VISIBILITY_UNAVAILABLE" as const;
 
   constructor() {
-    super("Who can see your profile cannot be changed yet. Try again shortly.");
+    super("We couldn't change who can see your profile. Try again.");
     this.name = "ProfileVisibilityUnavailableError";
   }
 }
@@ -973,7 +974,7 @@ export const supabaseProfileStore: ProfileStore = {
     const { supabaseIdentityHandleStore } = await import("@/lib/identityHandleStore");
     const aliasProfileId = await supabaseIdentityHandleStore.aliasProfileId(key);
     if (aliasProfileId && aliasProfileId !== existing?.id) {
-      throw new Error("That handle is not available.");
+      throw new HandleUnavailableError();
     }
     if (existing) return existing;
 
@@ -998,7 +999,7 @@ export const supabaseProfileStore: ProfileStore = {
     if (!key) throw new Error("A profile needs a non-empty handle.");
     if (!userId) throw new Error("User id is missing.");
     if (isReservedContributorHandle(key)) {
-      throw new Error("That handle is not available.");
+      throw new HandleUnavailableError();
     }
     const { data, error } = await admin().rpc("claim_pubmaxx_handle", {
       p_user_id: userId,
@@ -1017,7 +1018,7 @@ export const supabaseProfileStore: ProfileStore = {
       throw new Error("That account already has a handle.");
     }
     if (result?.code === "taken") {
-      throw new Error("That handle is not available.");
+      throw new HandleUnavailableError();
     }
     throw new Error("Profile storage is unavailable.");
   },
@@ -1102,11 +1103,11 @@ export const supabaseProfileStore: ProfileStore = {
     if (!key) throw new Error("A profile needs a non-empty handle.");
     if (!userId) throw new Error("User id is missing.");
     if (isReservedContributorHandle(key)) {
-      throw new Error("That handle is not available.");
+      throw new HandleUnavailableError();
     }
     const existing = await this.getByHandle(key);
     if (existing?.userId === userId) return existing;
-    throw new Error("That handle is not available.");
+    throw new HandleUnavailableError();
   },
 
   async setOwnedImage(handle, slot, image) {
@@ -1333,7 +1334,7 @@ export function renameMemoryOwnedProfile(profileId: string, userId: string, hand
     throw new Error("Profile storage is unavailable.");
   }
   if (memoryProfiles.has(key)) {
-    throw new Error("That handle is not available.");
+    throw new HandleUnavailableError();
   }
   const renamed: ProfileRecord = {
     ...existing,
@@ -1429,7 +1430,7 @@ export const memoryProfileStore: ProfileStore = {
     const aliasProfileId = await memoryIdentityHandleStore.aliasProfileId(key);
     const existing = memoryProfiles.get(key);
     if (aliasProfileId && aliasProfileId !== existing?.id) {
-      throw new Error("That handle is not available.");
+      throw new HandleUnavailableError();
     }
     if (existing) return existing;
     const now = new Date().toISOString();
@@ -1449,16 +1450,16 @@ export const memoryProfileStore: ProfileStore = {
     if (!key) throw new Error("A profile needs a non-empty handle.");
     if (!userId) throw new Error("User id is missing.");
     if (isReservedContributorHandle(key)) {
-      throw new Error("That handle is not available.");
+      throw new HandleUnavailableError();
     }
     const { memoryIdentityHandleStore } = await import("@/lib/identityHandleStore");
     const aliasProfileId = await memoryIdentityHandleStore.aliasProfileId(key);
     const existing = memoryProfiles.get(key);
     if (aliasProfileId && aliasProfileId !== existing?.id) {
-      throw new Error("That handle is not available.");
+      throw new HandleUnavailableError();
     }
     if (existing?.userId === userId) return existing;
-    if (existing) throw new Error("That handle is not available.");
+    if (existing) throw new HandleUnavailableError();
     for (const profile of memoryProfiles.values()) {
       if (profile.userId === userId) {
         throw new Error("That account already has a handle.");
@@ -1542,11 +1543,11 @@ export const memoryProfileStore: ProfileStore = {
     if (!key) throw new Error("A profile needs a non-empty handle.");
     if (!userId) throw new Error("User id is missing.");
     if (isReservedContributorHandle(key)) {
-      throw new Error("That handle is not available.");
+      throw new HandleUnavailableError();
     }
     const existing = memoryProfiles.get(key);
     if (existing?.userId === userId) return existing;
-    throw new Error("That handle is not available.");
+    throw new HandleUnavailableError();
   },
 
   async setOwnedImage(handle, slot, image) {

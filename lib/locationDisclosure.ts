@@ -54,7 +54,7 @@ type LocationDisclosure = {
 
 const SENT_LINE = `We round your location to ${LOCATION_ROUNDING_LABEL} and send it to our server.`;
 const TFL_LINE =
-  "The server finds your nearest station and asks Transport for London for its last train.";
+  "The server asks Transport for London for the last train from your nearest station.";
 const STORAGE_LINE = "We do not store your location.";
 
 /**
@@ -136,8 +136,8 @@ export function locationOverclaimFindings(
 /** Named on the button that makes the ask. The ask is always a tap. */
 export const LOCATION_SHARE_LABEL: Readonly<Record<LocationAskSurface, string>> =
   Object.freeze({
-    "today-last-train": "Share location for your last train",
-    "tonight-walk-and-last-train": "Share location for walk times and last train",
+    "today-last-train": "Share location",
+    "tonight-walk-and-last-train": "Share location",
   });
 
 export const LOCATION_FINDING_LABEL = "Finding your location…";
@@ -148,7 +148,7 @@ export const LOCATION_REMOVE_LABEL = "Remove location";
 export const LOCATION_FINDING_STATUS = "Finding your location.";
 /** The screen-reader line once the browser has refused or failed. */
 export const LOCATION_UNAVAILABLE_STATUS =
-  "Location unavailable. You can try again.";
+  "Couldn’t find your location. Try again.";
 
 // ── The way out ──────────────────────────────────────────────────────────
 
@@ -159,10 +159,10 @@ export const LOCATION_UNAVAILABLE_STATUS =
  * with no location at all.
  */
 export const LOCATION_MANUAL_PROMPT =
-  "No location? Pick an area and we will use its nearest station.";
+  "Or use the nearest station to an area.";
 
 /** Named on the control that opens the area choice. */
-export const LOCATION_MANUAL_OPEN_LABEL = "Pick an area instead";
+export const LOCATION_MANUAL_OPEN_LABEL = "Pick an area";
 
 /** Named on the control that reopens the area choice. */
 export const LOCATION_MANUAL_CHANGE_LABEL = "Change area";

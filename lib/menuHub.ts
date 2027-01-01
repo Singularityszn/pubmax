@@ -41,7 +41,7 @@ export function menuHubTiles(venue: Venue, drinks: Drink[]): MenuHubTile[] {
       id: "drinks",
       kind: "drinks",
       label: "Drinks",
-      hint: totalDrinks === 1 ? "1 on record" : `${totalDrinks} on record`,
+      hint: totalDrinks === 1 ? "1 listed" : `${totalDrinks} listed`,
       count: totalDrinks,
     });
   }

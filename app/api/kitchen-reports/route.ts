@@ -53,8 +53,8 @@ const READ_WINDOW_MS = 60_000;
 const JSON_BODY_MAX_BYTES = 1024;
 const VENUE_ID_MAX = 128;
 
-function rateLimited(): Response {
-  return publicApiError("Too many reports, slow down.", "RATE_LIMITED", 429, { retryable: true });
+function rateLimited(message = "Wait a moment, then try again."): Response {
+  return publicApiError(message, "RATE_LIMITED", 429, { retryable: true });
 }
 
 /**
@@ -93,7 +93,7 @@ async function publicKitchenReport(row: KitchenReport | null): Promise<PublicKit
 export async function GET(request: Request): Promise<Response> {
   const ipKey = `kitchen-reports-read:${hashIp(clientIp(request))}`;
   if (await isLimited(ipKey, ipKey, READ_LIMIT, READ_WINDOW_MS, { read: true })) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   const rawVenue = new URL(request.url).searchParams.get("venueId")?.trim() ?? "";
   if (!rawVenue || rawVenue.length > VENUE_ID_MAX) {
@@ -145,7 +145,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const actorKey = `kitchen-report-actor:${reporter.actor}`;
-  if (await isLimited(actorKey, actorKey, ACTOR_HOURLY_LIMIT, HOUR_MS)) return rateLimited();
+  if (await isLimited(actorKey, actorKey, ACTOR_HOURLY_LIMIT, HOUR_MS)) return rateLimited("Too many tries. Try again later.");
 
   const target = await resolveWritableVenueId(venueInput);
   if (!target.ok) return publicApiErrorFromStatus(target.error, target.status);
@@ -171,7 +171,7 @@ export async function POST(request: Request): Promise<Response> {
       route: "POST /api/kitchen-reports",
       error: err instanceof Error ? err.message : String(err),
     });
-    return publicApiError("Storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, {
+    return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, {
       retryable: true,
     });
   }

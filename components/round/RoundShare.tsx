@@ -6,7 +6,7 @@ export default function RoundShare({ code, label = "Tell your friends", variant 
   code: string; label?: string; variant?: ButtonProps["variant"];
 }): React.JSX.Element {
   return (
-    <ShareLinkButton key={code} path={`/rounds/${code}`} title="Join our Round" text="Join our Round on PUBMAXX."
+    <ShareLinkButton key={code} path={`/rounds/${code}`} title="Join our round" text="Join our round on PUBMAXX."
       surface="round" variant={variant} failed="Couldn’t copy the link. Read out the code instead.">
       {label}
     </ShareLinkButton>

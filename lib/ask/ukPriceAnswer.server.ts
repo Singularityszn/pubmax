@@ -363,12 +363,12 @@ export async function ukNamedPubPriceAnswer(tool: AskToolName, ctx: AskToolConte
       const options = await pricedNamesakes([...new Set(others.map((other) => other.id))], named.view);
       if (options.length > 1) return await namesakesAnswer(tool, ctx, named.name, options);
       if (options[0] && (branch || !others.some((other) => apart(other, options[0]!)))) return await onePubAnswer(tool, ctx, options[0], named.view);
-      if (!options[0]) return say(`${SHARED_NAME} ${named.name}, and I have no price on record for them.`);
+      if (!options[0]) return say(`${SHARED_NAME} ${named.name}, and I have no price for them.`);
       const only = await onePubAnswer(tool, ctx, options[0], named.view);
       const where = options[0].area ? ` in ${options[0].area}` : "";
       return { ...only, answerHint: `I only have prices for one pub called ${named.name}${where}. ${only.answerHint}` };
     }
-    if (!prices.length) return say(`I have no price on record for that at ${pub.name}.`);
+    if (!prices.length) return say(`I have no price for that at ${pub.name}.`);
     return await onePubAnswer(tool, ctx, { ...pub, prices }, named.view);
   } catch (error) {
     if (!(error instanceof NightArchitectError)) console.warn("ask.uk-prices.failed", { message: String(error) });

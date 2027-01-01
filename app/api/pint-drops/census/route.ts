@@ -21,7 +21,7 @@ export async function GET(request: Request): Promise<Response> {
     (await isLimited(`census:${ipHash}`, `census:${ipHash}`, PER_IP_LIMIT, WINDOW_MS, { read: true })) ||
     (await isLimited("census:global", "census:global", GLOBAL_LIMIT, WINDOW_MS, { read: true }))
   ) {
-    return publicApiError("Too many requests, slow down.", "rate_limited", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "rate_limited", 429, { retryable: true });
   }
   return jsonCached({ count: await loadDutyCensusCount() }, { sMaxAge: 60, staleWhileRevalidate: 300 });
 }

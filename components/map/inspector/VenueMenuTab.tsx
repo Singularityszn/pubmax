@@ -27,7 +27,7 @@ import { pintDropDrinksForMenu } from "@/lib/pintDropDrinks";
 // render before the basket loads.
 const MenuBasket = lazyPanel(
   () => import("@/components/food/MenuBasket"),
-  "The basket did not open. Check your signal.",
+  "The basket didn't open. Check your signal.",
 );
 
 // Keep "Find booking" out of an empty Menu tab. Menu and website links

@@ -87,7 +87,7 @@ function availabilityCopy(availability: Availability): string | null {
   if (availability === "checking") return "Checking availability…";
   if (availability === "available") return "Handle available.";
   if (availability === "taken") return "That handle is already taken.";
-  if (availability === "reserved") return "That handle is not available.";
+  if (availability === "reserved") return "That handle isn't available.";
   if (availability === "invalid") {
     return "Use 3–30 letters, numbers, or underscores.";
   }
@@ -119,11 +119,9 @@ export function AccountOnboardingForm({
         aria-describedby="account-onboarding-lead account-onboarding-privacy"
       >
         <header className="accountOnboardingHead">
-          <p className="accountOnboardingEyebrow">Welcome to PUBMAXX</p>
-          <h2 id="account-onboarding-title">Let&apos;s get you in</h2>
+          <h2 id="account-onboarding-title">Choose your handle</h2>
           <p id="account-onboarding-lead">
-            Pick the name people see.{" "}
-            {"Your public handle appears on every contribution you make."}
+            It&rsquo;s public and shows on everything you post.
           </p>
         </header>
 
@@ -156,12 +154,12 @@ export function AccountOnboardingForm({
               className={`accountOnboardingStatus is-${availability}`}
               role={availability === "taken" || availability === "reserved" ? "alert" : "status"}
             >
-              {status ?? "Letters, numbers and underscores."}
+              {status ?? "3 to 30 letters, numbers or underscores."}
             </p>
           </div>
 
           <p id="account-onboarding-privacy" className="accountOnboardingPrivacy">
-            Your handle is public. You can add private details in your profile later.
+            You can add private details in your profile later.
           </p>
           {error ? (
             <p className="accountOnboardingError" role="alert">
@@ -174,9 +172,9 @@ export function AccountOnboardingForm({
               className="accountOnboardingPrimary"
               disabled={!canSubmit}
             >
-              {busy ? "One moment…" : availability === "checking" ? "Checking…" : "Claim handle"}
+              {busy ? "Saving…" : availability === "checking" ? "Checking…" : "Save handle"}
             </button>
-            <MapDoorLink className="accountOnboardingExplore">Explore</MapDoorLink>
+            <MapDoorLink className="accountOnboardingExplore">Open the map</MapDoorLink>
             {accountActions}
           </div>
         </form>
@@ -200,10 +198,9 @@ export function AccountOnboardingLoadError({
       aria-labelledby="account-onboarding-error-title"
     >
       <header className="accountOnboardingHead">
-        <p className="accountOnboardingEyebrow">Your PUBMAXX identity</p>
-        <h2 id="account-onboarding-error-title">Account setup paused</h2>
+        <h2 id="account-onboarding-error-title">Can&rsquo;t finish setting up</h2>
         <p className="accountOnboardingError" role="alert">
-          {offline ? "You look offline. We will retry when you are back." : error}
+          {offline ? "You're offline. We'll try again when you're back." : error}
         </p>
       </header>
       <button
@@ -251,7 +248,7 @@ function AccountOnboardingForUser({
   >("loading");
   const [claimedHandle, setClaimedHandle] = useState("");
   const [statusError, setStatusError] = useState(
-    "Account setup is unavailable right now.",
+    "Couldn't set up your account. Try again.",
   );
   const [statusAttempt, setStatusAttempt] = useState(0);
   const [handle, setHandle] = useState(suggestedHandle);
@@ -271,7 +268,7 @@ function AccountOnboardingForUser({
     try {
       await signOut(scope);
     } catch {
-      if (active.current) setError(offlineOrMessage("Could not sign out. Try again."));
+      if (active.current) setError(offlineOrMessage("Couldn't sign out. Try again."));
     } finally {
       if (active.current) setBusy(false);
     }
@@ -482,7 +479,7 @@ function AccountOnboardingForUser({
           if (body.code === "reserved") setAvailability("reserved");
           setCheckedHandle(null);
           setError(
-            offlineOrMessage(errorMessageFrom(body, "Could not claim that handle."))
+            offlineOrMessage(errorMessageFrom(body, "Couldn't save that handle."))
           );
           return;
         }
@@ -515,7 +512,7 @@ function AccountOnboardingForUser({
       } catch {
         if (active.current) {
           setError(
-            offlineOrMessage("Could not claim that handle. Try again.")
+            offlineOrMessage("Couldn't save that handle. Try again.")
           );
         }
       } finally {

@@ -75,7 +75,7 @@ async function openLiveVoice(page: Page, memoryProposals = false, firstMessage?:
   const { opened } = await preparePalAccount(page, memoryProposals, firstMessage, hidden, false, context);
   const start = page.getByRole("button", { name: "Start voice chat", exact: true });
   await expect(start).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator(".palVoiceEmpty")).toContainText("the conversation shows up here");
+  await expect(page.locator(".palVoiceEmpty")).toContainText("Cheap pints near Soho");
   // Only a dropped tap is tapped again. A taken tap swaps Start for End, and
   // a session that is slow to say it is listening must not be re-tapped
   // through a button that is gone (e2e/price-intent-lifecycle.spec.ts).
@@ -207,16 +207,26 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
     const head = page.locator(".palHomePortrait .palPortrait");
     await head.scrollIntoViewIfNeeded();
     await expect(head).toHaveAttribute("data-head-3d", LIVE_HEAD);
+    // The reply lasts 1.5 seconds, which a slow runner can spend on one read.
+    // The page records the lift and the mode, so neither can pass unseen.
+    const panel = page.locator(".palVoice");
+    const spoken = await panel.evaluateHandle((element, portrait) => {
+      const seen = { lift: 0, modes: [] as string[] };
+      const observer = new MutationObserver(() => {
+        seen.lift = Math.max(seen.lift, Number.parseFloat(getComputedStyle(portrait!).getPropertyValue("--pal-lift")) || 0);
+        seen.modes.push(element.getAttribute("data-mode") ?? "");
+      });
+      observer.observe(element, { attributes: true, attributeFilter: ["data-mode"] });
+      observer.observe(portrait!, { attributes: true, attributeFilter: ["style"] });
+      return seen;
+    }, await head.elementHandle());
     say(socket, "Evening. I'm Ripley. Tell me the night you want and I'll find it.");
-    await expect.poll(
-      () => head.evaluate((element) => Number.parseFloat(getComputedStyle(element).getPropertyValue("--pal-lift")) || 0),
-      { timeout: 5_000, intervals: [50] },
-    ).toBeGreaterThan(0.5);
+    await expect.poll(() => spoken.evaluate((seen) => seen.lift), { timeout: 5_000 }).toBeGreaterThan(0.5);
     const log = page.getByRole("log", { name: "Voice chat transcript" });
     await expect(log.locator(".palVoiceLine--pal")).toContainText("Tell me the night you want");
-    await expect(page.locator(".palVoice")).toHaveAttribute("data-mode", "speaking");
+    await expect.poll(() => spoken.evaluate((seen) => seen.modes)).toContain("speaking");
 
-    await expect(page.locator(".palVoice")).toHaveAttribute("data-mode", "listening", { timeout: 10_000 });
+    await expect(panel).toHaveAttribute("data-mode", "listening", { timeout: 10_000 });
     hear(socket, "cheap pints near", true);
     await expect(log.locator(".palVoiceLine--live")).toContainText("cheap pints near");
 
@@ -224,7 +234,7 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
     // The fake microphone plays a steady tone, so the live "hearing you" row
     // can sit under the final line; the final line is what is asserted.
     await expect(log.locator(".palVoiceLine--you:not(.palVoiceLine--live)").last()).toHaveText("YouCheap pints near Soho for four of us");
-    say(socket, "The Toucan on Carlisle Street has a listed pint at £5.20. Want me to plan a route from there?");
+    say(socket, "The Toucan on Carlisle Street has a pint price at £5.20. Want me to plan a route from there?");
     await expect(log.locator(".palVoiceLine--pal").last()).toContainText("The Toucan");
 
     hear(socket, "Show me the map");
@@ -477,12 +487,12 @@ for (const action of ["mute", "delete", "leave", "sign out"] as const) {
     const socket = await openLiveVoice(page);
     let closed = false;
     socket.onClose(() => { closed = true; });
-    if (action === "mute") await page.getByRole("button", { name: "Voice allowed Tap to mute everywhere", exact: true }).click();
+    if (action === "mute") await page.getByRole("button", { name: "Voice allowed Tap to mute Pal everywhere", exact: true }).click();
     if (action === "delete") {
       page.once("dialog", dialog => dialog.accept());
-      await page.getByRole("button", { name: "Delete Ripley Deletes the Pal and every confirmed memory", exact: true }).click();
+      await page.getByRole("button", { name: "Delete Ripley Deletes your Pal and all its memories", exact: true }).click();
     }
-    if (action === "leave") await page.getByRole("link", { name: "Pick the pubs yourself", exact: true }).click();
+    if (action === "leave") await page.getByRole("link", { name: "Choose pubs yourself", exact: true }).click();
     if (action === "sign out") {
       hear(socket, "Show me the map");
       await expect(page).toHaveURL(/\/map(?:\?|$)/);

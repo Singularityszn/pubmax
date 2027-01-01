@@ -42,10 +42,10 @@ export const KITCHEN_TAP_LABELS: Record<KitchenState, string> = {
 export const KITCHEN_TAP_PROMPT = "Here now? Say if the kitchen is serving.";
 
 /** The receipt after a first report. */
-export const KITCHEN_REPORTED_LINE = "Thanks. It shows with your handle for 90 minutes.";
+export const KITCHEN_REPORTED_LINE = "Sent. It shows with your handle for 90 minutes.";
 
 /** The receipt after a confirmation. */
-export const KITCHEN_CONFIRMED_LINE = "Thanks. That confirms it.";
+export const KITCHEN_CONFIRMED_LINE = "Confirmed.";
 
 const KITCHEN_READ_LEAD: Record<KitchenState, string> = {
   open: "Kitchen open",

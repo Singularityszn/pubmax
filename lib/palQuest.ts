@@ -104,18 +104,18 @@ export function palQuestStampToday(stamps: readonly PalQuestStamp[], now: Date =
  * holds: a mission names a price to log or to check, never who logged one or
  * how many did (missionHeading in lib/priceEvidenceMissions.ts says the same).
  */
-export function palQuestLine(palName: string, reason: PriceEvidenceMissionReason, venueName: string): string {
+export function palQuestLine(reason: PriceEvidenceMissionReason, venueName: string): string {
   const pub = venueName.trim() || "this pub";
-  if (reason === "missing" || reason === "stale") return `${palName}'s quest for today: log a price at ${pub}?`;
-  return `${palName}'s quest for today: check the price at ${pub}?`;
+  if (reason === "missing" || reason === "stale") return `Today: log a price at ${pub}`;
+  return `Today: check the price at ${pub}`;
 }
 
 /** The small print under every quest: it asks for a price, never a drink. */
-export const PAL_QUEST_NO_DRINK = "No need to buy anything. Read the board or ask at the bar.";
+export const PAL_QUEST_NO_DRINK = "You don't need to buy anything. Read the menu or ask at the bar.";
 
 /** What the Pal says when the quest is answered. */
-export function palQuestDoneLine(palName: string, venueName: string): string {
-  return `Quest done. ${palName} stamped ${venueName.trim() || "this pub"} in your book.`;
+export function palQuestDoneLine(venueName: string): string {
+  return `Done. ${venueName.trim() || "This pub"} is stamped.`;
 }
 
 /** A stamp's date as the stamp prints it: "30 Oct". */

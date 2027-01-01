@@ -42,7 +42,7 @@ test("390px: a refused follow explains the wait and recovers without duplicate w
   } finally {
     release();
   }
-  await expect(page.locator(".followError")).toHaveText("Please wait a moment before trying again.");
+  await expect(page.locator(".followError")).toHaveText("Wait a moment, then try again.");
   await expect(follow).toHaveAttribute("aria-pressed", "false");
   await expect(follow).toBeDisabled();
   expect(writes).toBe(1);
@@ -51,7 +51,7 @@ test("390px: a refused follow explains the wait and recovers without duplicate w
   await expect(follow).toHaveText("Following");
   await expect(follow).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".followError")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /^Followers: 1\./ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "1 follower", exact: true })).toBeVisible();
   expect(writes).toBe(2);
 });
 

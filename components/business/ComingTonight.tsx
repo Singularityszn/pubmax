@@ -69,11 +69,11 @@ export default function ComingTonight({ venueId, inbox, areas }: { venueId: stri
             </li>
           ))}
         </ul>
-      ) : checked ? <p>{TABLE_REQUESTS_LIVE ? "Nobody yet. Tables you say yes to and plans with a stop at your pub show here." : "Nobody yet. Plans with a stop at your pub show here."}</p>
+      ) : checked ? <p>{TABLE_REQUESTS_LIVE ? "Nobody yet. Tables you confirm and plans that include your pub show here." : "Nobody yet. Plans that include your pub show here."}</p>
         : !failed ? <p role="status">Checking tonight…</p> : null}
       {failed ? (
         <div className="businessRetry" role="status">
-          <p>We could not check tonight’s plans just now.</p>
+          <p>We couldn&apos;t check tonight’s plans.</p>
           <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
         </div>
       ) : null}

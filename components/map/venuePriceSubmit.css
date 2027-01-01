@@ -239,13 +239,6 @@
   margin-top: 10px;
 }
 
-.vpsubQuickLabel {
-  margin: 0 0 6px;
-  font-size: var(--text-xs);
-  line-height: 1.35;
-  color: var(--ink-soft);
-}
-
 .vpsubQuick {
   display: flex;
   flex-wrap: wrap;
@@ -481,7 +474,6 @@
 }
 
 .vpsigIntro,
-.vpsigCharacterNote,
 .vpsigError,
 .vpsigSaved,
 .vpsigSignIn {

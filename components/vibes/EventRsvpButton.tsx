@@ -25,7 +25,7 @@ export function EventRsvpButton({ occurrence, onSignIn }: { occurrence: ListingO
   };
   return (
     <div className="eventRsvp">
-      <div className="eventRsvpChoices" role="group" aria-label="Your listing answer" aria-describedby={scopeId} aria-busy={disabled}>
+      <div className="eventRsvpChoices" role="group" aria-label="Your reply" aria-describedby={scopeId} aria-busy={disabled}>
         <Button type="button" variant={selected === "going" ? "secondary" : selected || state.phase === "failed" ? "ghost" : "primary"}
           aria-pressed={selected === "going"} disabled={disabled} onClick={() => choose("going")}>
           {selected === "going" ? <Check aria-hidden="true" size={16} /> : null} Going
@@ -40,7 +40,7 @@ export function EventRsvpButton({ occurrence, onSignIn }: { occurrence: ListingO
         </Button>
       </div>
       {replyLine ? <p aria-live="polite">{replyLine}</p> : null}
-      <p id={scopeId}>Your event reply doesn’t reserve a place or change your Plan reply.</p>
+      <p id={scopeId}>This doesn’t book a place or change your plan reply.</p>
       {state.phase === "failed" ? <p role="alert">{state.message}</p> : null}
       {viewer.signedIn && signedIn ? <ListingNight occurrence={occurrence} /> : null}
     </div>

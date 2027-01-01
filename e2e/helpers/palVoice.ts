@@ -13,7 +13,7 @@ export async function openPalVoice(page: Page) {
 
   // The quick sheet and the full page both use /pal. Only the full page offers voice.
   const sheet = page.getByRole("dialog", { name: "Pub Pal", exact: true });
-  await sheet.getByRole("link", { name: "Your Pal's look and memory", exact: true }).click();
+  await sheet.getByRole("link", { name: "Pal settings", exact: true }).click();
   await expect(page).toHaveURL(/\/pal$/);
   const start = page.getByRole("button", { name: "Start voice chat", exact: true });
   await expect(start).toBeVisible();

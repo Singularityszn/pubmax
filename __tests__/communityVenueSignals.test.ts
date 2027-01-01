@@ -80,7 +80,7 @@ describe("communityVenueSignalText", () => {
         );
         expect(text.primary).toBe("Unknown");
         expect(text.trust).toBe("unknown");
-        expect(text.detail).toContain("Needs a fresh check.");
+        expect(text.detail).toContain("This may have changed.");
       }
     }
     expect(
@@ -92,7 +92,7 @@ describe("communityVenueSignalText", () => {
         NOW,
       ).detail,
     ).toBe(
-      "Older drinker reports said the entrance was step-free. Needs a fresh check.",
+      "Older drinker reports said the entrance was step-free. This may have changed.",
     );
   });
 
@@ -109,7 +109,7 @@ describe("communityVenueSignalText", () => {
     expect(communityVenueSignalText("step-free-toilets", stale, NOW)).toEqual({
       primary: "Unknown",
       detail:
-        "Older drinker reports said the toilets were step-free. Needs a fresh check.",
+        "Older drinker reports said the toilets were step-free. This may have changed.",
       trust: "unknown",
     });
   });

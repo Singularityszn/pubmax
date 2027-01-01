@@ -102,7 +102,7 @@ beforeEach(() => {
         authorization: new Headers(init.headers).get("authorization"),
       });
       return new Response(JSON.stringify(writeStatus === 401
-        ? { status: "sign_in_required", error: "Sign in to contribute." }
+        ? { status: "sign_in_required", error: "Sign in first." }
         : {}), { status: writeStatus, headers: { "content-type": "application/json" } });
     }
     expect(String(input)).toBe("/api/visit-reports?venueId=venue-1");
@@ -127,17 +127,17 @@ describe("mounted Visit Report interactions", () => {
   it("keeps drafts private to each account and closes fields after sign-out", async () => {
     signIn("alice");
     await mount();
-    await click("Write a visit");
+    await click("Add a visit note");
     await edit("textarea", "Alice's quiet corner");
     signIn("bob");
     await mount();
     expect(host.querySelector("textarea")).toBeNull();
-    await click("Write a visit");
+    await click("Add a visit note");
     expect(host.querySelector("textarea")?.value).toBe("");
     await edit("textarea", "Bob's visit");
     signIn("alice");
     await mount();
-    await click("Write a visit");
+    await click("Add a visit note");
     expect(host.querySelector("textarea")?.value).toBe("Alice's quiet corner");
     authState.user = null;
     authState.session = null;
@@ -154,7 +154,7 @@ describe("mounted Visit Report interactions", () => {
     expect(host.querySelectorAll("article")).toHaveLength(2);
     expect(host.querySelector("textarea")).toBeNull();
     expect(host.querySelector(".visitReportFlag")).toBeNull();
-    await click("More on Lore");
+    await click("More in History");
     expect(open).toHaveBeenCalledOnce();
     await mount(true, "full");
     expect(host.querySelectorAll("article")).toHaveLength(3);

@@ -21,7 +21,6 @@ import {
 // With neither, there is no list and the panel leads with search and the map.
 export function LogIntentFallback({
   candidates,
-  categoryPriceIntent = false,
   origin,
   locating = false,
   loading = false,
@@ -34,7 +33,6 @@ export function LogIntentFallback({
   onDismiss,
 }: {
   candidates: LogNearbyCandidate[];
-  categoryPriceIntent?: boolean;
   origin: LogNearbyOriginSource | null;
   locating?: boolean;
   loading?: boolean;
@@ -67,14 +65,12 @@ export function LogIntentFallback({
   // The rows that will answer hold their space while the answer loads, so the
   // phone sheet does not grow under the reader when the pubs arrive.
   const sampling = !listed && (loading || locating) && origin !== null;
-  const destination = categoryPriceIntent ? "price form" : "Pint Drop composer";
-  const choose = `Choose one, search, or tap the map. Then we’ll open the ${destination}.`;
   return (
     <div className="logIntentFallback" role="status" aria-live="polite">
       <div>
         <div className="logIntentHead">
           <strong>
-            {categoryPriceIntent ? "Pick a pub to log a price" : "Pick a pub to log a Pint Drop"}
+            Pick a pub to log a price
           </strong>
           {onDismiss ? (
             <button
@@ -89,14 +85,14 @@ export function LogIntentFallback({
         </div>
         <p className="description">
           {locating
-            ? sampling ? `Finding your location and nearby pubs. ${choose}` : "Finding your location and nearby pubs…"
+            ? "Finding pubs near you…"
             : !listed && !sampling
             ? loading
               ? "Finding nearby pubs…"
-              : `We won’t guess which pub you’re in. Search for it, or tap it on the map. Then we’ll open the ${destination}.`
+              : "Search for the pub or tap it on the map."
             : origin === "user"
-              ? `Nearest pubs to you first. ${choose}`
-              : `Your location is unavailable. Nearest pubs to the map centre. ${choose}`}
+              ? "Nearest first. You can also search or tap the map."
+              : "No location. These are nearest to the map centre."}
         </p>
       </div>
       {sampling ? (
@@ -150,7 +146,7 @@ export function LogIntentFallback({
         </ul>
       ) : null}
       {locationStatus === "unavailable" ? (
-        <p className="description">We couldn’t get your location. Search for your pub instead.</p>
+        <p className="description">Couldn’t get your location. Search for the pub.</p>
       ) : null}
       <div className="logIntentActions">
         <button type="button" className="addStopBtn" onClick={requestLocation} disabled={locationStatus === "requesting"}>

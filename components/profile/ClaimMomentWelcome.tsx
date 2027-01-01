@@ -49,7 +49,7 @@ export default function ClaimMomentWelcome() {
 
   return (
     <p className="claimWelcome" role="status">
-      Your @handle is yours. Everything below is now saved to it, starting with these:
+      Handle saved. Everything below is now on your profile.
     </p>
   );
 }

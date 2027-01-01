@@ -220,17 +220,14 @@ export function resolvePalLocality(
 
 /** House-voice locality line. Grounded answers name the area; London-wide is explicit. */
 export function palLocalityLine(locality: PalLocality): string {
-  if (locality.scope === "reader") return "Near you, from the location you shared.";
+  if (locality.scope === "reader") return "Near you.";
   if (locality.grounded) {
     return locality.scope === "query"
-      ? `${locality.area ? "In" : "Near"} ${locality.label}, the area you named.`
-      : `Around ${locality.label}, the area you last picked.`;
+      ? `${locality.area ? "In" : "Near"} ${locality.label}.`
+      : `Around ${locality.label}, your last area.`;
   }
   if (locality.unplaced) {
-    return `Across London. We couldn't place "${locality.unplaced}", so these aren't ranked by distance.`;
+    return `We couldn't find "${locality.unplaced}", so these are from across London, not sorted by distance.`;
   }
-  if (locality.askedLondon) {
-    return "Across London, as you asked, not ranked by distance.";
-  }
-  return "Across London. No area set, so these aren't ranked by distance.";
+  return "Across London, not sorted by distance.";
 }

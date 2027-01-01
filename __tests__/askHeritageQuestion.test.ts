@@ -31,7 +31,7 @@ describe("typed heritage questions", () => {
       });
       expect(result.degraded).toBe(true);
       expect(result.answerHint).toContain("couldn't check");
-      expect(result.cards[0]?.note).not.toContain("no fuller story on record");
+      expect(result.cards[0]?.note).not.toContain("don't have more history on this pub yet");
     } finally {
       read.mockRestore();
     }
@@ -76,7 +76,7 @@ describe("typed heritage questions", () => {
     expect(result.cards.map((card) => card.venueId)).toEqual(expectedIds);
     expect(result.proposals.map((proposal) => proposal.kind === "open_venue" ? proposal.venueId : null)).toEqual(expectedIds);
     if (expectedIds.length === 0) expect(result.provenance).toEqual([]);
-    if (ambiguous) expect(result.answerHint).toContain("cannot tell which pub");
+    if (ambiguous) expect(result.answerHint).toContain("Which pub do you mean?");
   });
 
   it.each([
@@ -102,7 +102,7 @@ describe("typed heritage questions", () => {
     expect(response.cards).toEqual([]);
     expect(response.proposals).toEqual([]);
     expect(response.sources).toEqual([]);
-    expect(response.answer).toContain("Name a listed pub");
+    expect(response.answer).toContain("Name a pub");
   });
 
   it.each([
@@ -139,7 +139,7 @@ describe("typed heritage questions", () => {
     expect(answer.cards[0]?.note ?? "").not.toContain("pub in Kilburn, London");
     expect(answer.cards[0]?.note ?? "").not.toContain("demolished pub in Blackheath");
     expect(answer.cards).toEqual([]);
-    expect(answer.answerHint).toContain("cannot tell which pub");
+    expect(answer.answerHint).toContain("Which pub do you mean?");
   });
 
   it.each(dataset.cases)("answers $venueName without guessing its identity", async (entry) => {
@@ -163,7 +163,7 @@ describe("typed heritage questions", () => {
       venueId: entry.venueId,
     }));
     if (entry.facts.length === 0) {
-      expect(response.cards[0]?.note).toContain("no fuller story on record");
+      expect(response.cards[0]?.note).toContain("don't have more history on this pub yet");
       expect(response.sources).toEqual([]);
     } else {
       for (const fact of entry.facts) {

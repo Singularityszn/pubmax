@@ -62,7 +62,7 @@ export async function POST(request: Request): Promise<Response> {
       SESSION_ATTEMPT_WINDOW_MS,
     )
   ) {
-    return publicApiError("Too many attempts, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   let body: Record<string, unknown>;

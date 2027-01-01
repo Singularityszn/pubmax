@@ -12,8 +12,8 @@ import {
 import { withWords, wordsKey, wordsOf, type NightWords } from "@/lib/recapNightWords";
 import { discardBody } from "@/lib/responseBody";
 
-const CHECK_FAILED = "We could not check your Memories, so nothing was saved.";
-const ALBUM_FAILED = "The photos could not be opened. Try again.";
+const CHECK_FAILED = "Couldn't check your Memories. Nothing was saved.";
+const ALBUM_FAILED = "Couldn't open the photos. Try again.";
 
 async function memberToken(planId: string): Promise<string> {
   const read = () => parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token;
@@ -58,8 +58,8 @@ export async function keepNight(
     },
     { requiresIdentity: true },
   );
-  if (!response.ok) throw new Error(errorMessageFrom(body, "Could not save this private Memory."));
-  if (!body.kept) throw new Error("The night was saved, but we could not read it back. Try again.");
+  if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't save this Memory."));
+  if (!body.kept) throw new Error("Saved, but we couldn't load it. Try again.");
   // The device copy goes only when the Memory holds the same words.
   const local = readPendingPlanRecap(blank.planId);
   if (local?.completionId === blank.completionId && wordsKey(wordsOf(local)) === wordsKey(body.kept.words)) {

@@ -36,7 +36,7 @@ export default function PlanDraftConflicts({
   const editable = conflicts.some((conflict) => conflict.recoveryAction === "review-existing-plan"
     || conflict.recoveryAction === "review-plan-details");
   return (
-    <section className="planComposer__conflicts" aria-label="Plan changes we kept safe">
+    <section className="planComposer__conflicts" aria-label="Changes to your plan">
       {conflicts.map((conflict, index) => {
         const kept = conflict.kept ? sideParts(conflict.kept, "Your first stop", areaLabel, venues) : [];
         const setAside = conflict.setAside ? sideParts(conflict.setAside, "The pub you picked", areaLabel, venues) : [];
@@ -54,7 +54,7 @@ export default function PlanDraftConflicts({
         );
       })}
       {editable ? (
-        <p className="planComposer__conflictNext">You can change the area, the date and the stops below.</p>
+        <p className="planComposer__conflictNext">Change the area, date and stops below.</p>
       ) : null}
     </section>
   );

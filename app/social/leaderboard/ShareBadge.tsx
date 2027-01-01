@@ -26,7 +26,7 @@ async function badgePhoto(id: string) {
   context.fillRect(0, 0, 720, 720);
   context.drawImage(picture, 40, 40, 640, 640);
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.94));
-  if (!blob) throw new Error("Could not make badge");
+  if (!blob) throw new Error("Couldn't make badge");
   return new File([blob], "badge.jpg", { type: "image/jpeg" });
 }
 
@@ -100,7 +100,7 @@ export default function ShareBadge({ item, mates, handle, owner, onCancel }: Pro
           <Send size={ICON_SIZE.inline} /> {busy ? "Sending…" : `Send to @${recipient}`}
         </Button>
       ) : (
-        <div className="badgeRecipients" aria-label="Choose a mate" role="group">
+        <div className="badgeRecipients" aria-label="Choose a friend" role="group">
           {mates.map(mate => <button type="button" key={mate.handle} onClick={() => setRecipient(mate.handle)}>
             <span className="podiumFace" style={{ backgroundImage: boardFaceImage(faces.get(mate.handle)) }} />
             <span>@{mate.handle}</span>
@@ -109,7 +109,7 @@ export default function ShareBadge({ item, mates, handle, owner, onCancel }: Pro
       )}
       <Button type="button" variant="ghost" shape="pill" disabled={busy}
         onClick={() => { setError(""); if (recipient) setRecipient(undefined); else onCancel(); }}>
-        <ArrowLeft size={ICON_SIZE.inline} /> {recipient ? "Choose another mate" : "Back to badge"}
+        <ArrowLeft size={ICON_SIZE.inline} /> {recipient ? "Choose another friend" : "Back to badge"}
       </Button>
     </div>
   );

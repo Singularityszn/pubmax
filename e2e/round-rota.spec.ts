@@ -31,7 +31,7 @@ for (const theme of ["light", "dark"] as const) {
       } });
     });
     await page.goto("/rounds/BCDFGH?wild=1&wildpreview=round-rota");
-    const tracker = page.getByRole("region", { name: "Your turn order", exact: true });
+    const tracker = page.getByRole("region", { name: "Whose round", exact: true });
     await expect(tracker).toBeVisible();
     await tracker.getByLabel("Add a name", { exact: true }).fill("Sam");
     await tracker.getByLabel("Add a name", { exact: true }).press("Enter");

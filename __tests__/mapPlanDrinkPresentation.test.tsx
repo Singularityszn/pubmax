@@ -120,7 +120,7 @@ describe("Beer round total price coverage", () => {
     expect(container.querySelector(".venuePickerList")?.textContent).toContain("£5.00");
     expect(container.querySelector(".routeMetrics")?.textContent).toContain("£11.15round total");
     await render({ route: [unpricedDuke, hatton], venueSignals });
-    expect(container.querySelector(".routeMetrics")?.textContent).toContain("£5.00known subtotal · 1 of 2 stops priced");
+    expect(container.querySelector(".routeMetrics")?.textContent).toContain("£5.00so far · 1 of 2 stops priced");
   });
 
   it("shows no round total when no stop has a recorded price", async () => {
@@ -206,7 +206,7 @@ describe("selected-drink hand-built Plan", () => {
       drinkPriceStatus: "ready",
     });
     expect(container.textContent).not.toContain("Retry Guinness prices");
-    expect(container.querySelector(".routeMetrics")?.textContent).toContain("£5.82known subtotal · 1 of 2 stops priced");
+    expect(container.querySelector(".routeMetrics")?.textContent).toContain("£5.82so far · 1 of 2 stops priced");
     expect(container.querySelector(".routeList")?.textContent).toContain("Guinness £5.82");
     expect(container.textContent).not.toMatch(/£4\.00|£6\.15/);
   });
@@ -225,10 +225,10 @@ describe("selected-drink hand-built Plan", () => {
       drinkPriceStatus: "ready",
     });
 
-    expect(container.querySelector(".routeMetrics")?.textContent).toContain("£5.70known subtotal · 2 of 3 stops priced");
+    expect(container.querySelector(".routeMetrics")?.textContent).toContain("£5.70so far · 2 of 3 stops priced");
     expect(container.querySelector(".routeList")?.textContent).toContain("Flat White £2.20.");
     expect(container.querySelector(".routeList")?.textContent).toContain("Flat White £3.50.");
-    expect(container.querySelector(".routeList")?.textContent).toContain("no matching coffee price");
+    expect(container.querySelector(".routeList")?.textContent).toContain("no coffee price");
     expect(container.querySelector(".venuePickerList")?.textContent).toContain("Flat White £2.20.");
     expect(container.textContent).not.toMatch(/£6\.15|£12\.30/);
     expect(container.querySelector('[data-testid="alt-style-picker"]')).not.toBeNull();
@@ -252,7 +252,7 @@ describe("selected-drink hand-built Plan", () => {
     expect(container.querySelector('[data-testid="alt-style-picker"]')).toBeNull();
     expect(container.querySelector(".routeMetrics")?.textContent).toContain("Not recordedround total");
     expect(container.querySelector(".routeMetrics")?.textContent).toContain("1wine stop");
-    expect(container.querySelector(".routeList")?.textContent).toContain("no matching wine price");
+    expect(container.querySelector(".routeList")?.textContent).toContain("no wine price");
     expect(container.querySelector(".routeList")?.textContent).not.toMatch(/AMSTEL|£6\.15/);
     expect(container.querySelector(".venuePickerList")?.textContent).not.toContain("£6.15");
   });

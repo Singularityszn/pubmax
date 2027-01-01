@@ -154,7 +154,7 @@ describe("minutesUntilDeparture — evening trains seen from the small hours", (
 describe("buildLastPintShareText", () => {
   it("tells friends to sort another way home when the line is closed", () => {
     expect(buildLastPintShareText({ decision: "train_risk", stationName: "Angel", leaveByClock: null, modeWord: "train" }))
-      .toContain("No last train time from Angel tonight. Check TfL and sort a backup way home.");
+      .toContain("No last train time from Angel tonight. Check TfL and have another way home ready.");
   });
 
   it("names the line, and says when only one direction is left", () => {

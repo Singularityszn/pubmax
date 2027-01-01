@@ -57,11 +57,11 @@ export async function GET(request: Request) {
   try {
     const key = "offer-read:" + (deriveCommunityPriceActor(request) ?? "anon");
     if (await isLimited(key, key, 60, 60_000, { read: true })) {
-      return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+      return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
     }
     const offers = await reports(day, now, nearby);
     return jsonNoStore({ offers: offers.slice(0, 100), partial: offers.length > 100 });
   } catch {
-    return publicApiError("Local deals are unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load local deals. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
 }

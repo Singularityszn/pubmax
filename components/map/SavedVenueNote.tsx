@@ -7,7 +7,7 @@ export default function SavedVenueNote({ savedAt }: { savedAt: string | null }) 
   if (!savedAt) return null;
   return (
     <p className="savedVenueNote" role="status">
-      Offline. Showing what we saved on{" "}
+      Offline. Saved on{" "}
       <time dateTime={savedAt}>{formatObservedDate(new Date(savedAt))}</time>.
     </p>
   );

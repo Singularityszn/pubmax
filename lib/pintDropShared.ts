@@ -100,7 +100,7 @@ export function cleanVisibility(value: unknown): Visibility {
  * leaves the server for an anonymous drop. Kept as one constant so the feed,
  * permalink, ledger, and any future surface agree on the exact string.
  */
-export const ANON_HANDLE_LABEL = "a PUBMAXXER";
+export const ANON_HANDLE_LABEL = "a visitor";
 export const PINT_DROP_MAX_NOTE = 500;
 
 export type PintDrop = {

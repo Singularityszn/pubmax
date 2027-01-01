@@ -297,7 +297,7 @@ describe("installed iPhone email link, relay and App consumer", () => {
     h.getSession.mockImplementation(async () => ({ data: { session: null }, error: new Error("storage unavailable") }));
     let result!: Awaited<ReturnType<AuthContextValue["signInWithEmail"]>>;
     await act(async () => { result = await actions.signInWithEmail("native@example.test"); });
-    expect(result).toEqual({ status: "error", message: "Your sign-in state could not be confirmed. Try again." });
+    expect(result).toEqual({ status: "error", message: "Couldn't check your sign-in. Try again." });
     expect(h.otpBody).toBeNull();
   });
 
@@ -430,7 +430,7 @@ describe("installed iPhone email link, relay and App consumer", () => {
     else localStorage.removeItem(NATIVE_EMAIL_RECEIPT_KEY);
     await openApp(earlier);
     await vi.waitFor(() => expect(container.querySelector("[role=alert]")?.textContent)
-      .toContain("Sign-in could not be completed. The link may be invalid or expired."));
+      .toContain("Couldn't sign you in. The link may have expired."));
     expect(h.tokenRequests).toBe(0);
     expect(container.querySelector("output")?.textContent).toBe("signed-out");
   });
@@ -483,7 +483,7 @@ describe("installed iPhone email link, relay and App consumer", () => {
   it.each(["unresolved", "unavailable"] as const)("does not send native email while auth is %s", async (state) => {
     await act(async () => { setProviderAuthState("supabase", state); });
     await act(async () => {
-      expect(await actions.signInWithEmail("native@example.test")).toEqual({ status: "error", message: "Your sign-in state could not be confirmed. Try again." });
+      expect(await actions.signInWithEmail("native@example.test")).toEqual({ status: "error", message: "Couldn't check your sign-in. Try again." });
     });
     expect(h.otpBody).toBeNull();
     expect(h.canonicalEmail).not.toHaveBeenCalled();
@@ -596,7 +596,7 @@ describe("installed iPhone email link, relay and App consumer", () => {
     const spy = vi.spyOn(crypto.subtle, "digest").mockRejectedValueOnce(new Error("crypto unavailable"));
     try {
       await act(async () => {
-        expect(await actions.signInWithEmail("native@example.test")).toEqual({ status: "error", message: "Sign-in could not be started. Try again." });
+        expect(await actions.signInWithEmail("native@example.test")).toEqual({ status: "error", message: "Couldn't start sign-in. Try again." });
       });
     } finally { spy.mockRestore(); }
     expect(h.otpBody).toBeNull();

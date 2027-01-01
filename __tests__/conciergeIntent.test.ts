@@ -41,7 +41,7 @@ describe("extractExplicitBudget needs money, not just a cap word (LIB-D4)", () =
     "for 6 people, max 3 hours",
     "below 2 stops",
     "under 2 km from Bank",
-    "max 5 mates",
+    "max 5 friends",
     "under £10 mins away",
   ])("reads no budget from %j", (text) => {
     expect(extractExplicitBudget(text)).toBeUndefined();

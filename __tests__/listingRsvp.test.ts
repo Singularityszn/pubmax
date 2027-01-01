@@ -11,7 +11,7 @@ describe("a listing answer keeps the server's last confirmed selection", () => {
     const confirmed = { ...summary, status };
     const pending = transitionListingRsvp({ phase: "ready", summary: confirmed }, { type: "save", status: "going" });
     expect(pending).toEqual({ phase: "saving", summary: confirmed, pendingStatus: "going" });
-    expect(listingReplyLine(pending)).toBe("Saving your event reply…");
+    expect(listingReplyLine(pending)).toBe("Saving…");
     const failed = transitionListingRsvp(pending, { type: "failed", message: "Try again." });
     expect(failed).toEqual({ phase: "failed", summary: confirmed, message: "Try again." });
     expect(listingReplyLine(failed)).toBeNull();

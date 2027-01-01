@@ -45,8 +45,8 @@ export const ONBOARDING_STEPS = [
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 export const BUDGET_QUESTION = {
-  title: "What's a fair pint to you?",
-  why: "We'll count nearby pubs with a pint at or below your limit.",
+  title: "How much for a pint?",
+  why: "We'll find pubs at or below this price.",
   privacy: "Your budget is saved on this device. When you plan a night, it goes in the planner link and to our server.",
 } as const;
 

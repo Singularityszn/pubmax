@@ -124,7 +124,7 @@ export function listStarterPacks(): StarterPack[] {
     slug: FOUNDING_STARTER_PACK_SLUG,
     title: "Founding hundred",
     description:
-      "The first hundred accounts here, in number order. Follow up to 12 in one tap.",
+      "The first hundred accounts here.",
     kind: "founding",
   };
   const boroughs = LONDON_BOROUGHS.map((borough): StarterPack => ({
@@ -307,7 +307,7 @@ export type StarterPackFollowResult = {
 };
 
 /** Copy the surface may print. Visible words live here so two cards cannot drift. */
-export const STARTER_PACKS_TITLE = "Start with your lot";
+export const STARTER_PACKS_TITLE = "People to follow";
 export const STARTER_PACK_FOLLOW_LABEL = "Follow all";
 export const STARTER_PACK_FOUNDING_FOLLOW_LABEL = "Follow up to 12";
 export const STARTER_PACK_FOLLOW_WORKING_LABEL = "Following…";

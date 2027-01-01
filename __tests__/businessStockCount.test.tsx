@@ -44,7 +44,7 @@ const press = async (words: string) => { await act(async () => { [...node.queryS
 const pause = async () => { await act(async () => { await vi.advanceTimersByTimeAsync(600); }); };
 const show = async () => { await act(async () => { document.dispatchEvent(new Event("visibilitychange")); }); };
 /** The one line that says a read the person asked for failed, with its "Try again". */
-const told = () => [...node.querySelectorAll('[role="status"]')].some((status) => status.textContent === "We could not load your stock just now.Try again");
+const told = () => [...node.querySelectorAll('[role="status"]')].some((status) => status.textContent === "We couldn't load your stock.Try again");
 /** The first line's count as the screen shows it: "3.1". */
 const figure = () => [...node.querySelectorAll("output")].slice(0, 2).map((out) => out.textContent).join("");
 
@@ -99,7 +99,7 @@ it("sends a count with no answer again only on Retry, with the same key, and nev
   await pause();
   // The server saved 3.1 as move 6. The answer never arrived.
   await answer(sent("PATCH")[0]!, null);
-  expect(alerts()).toEqual(["We could not confirm this count. Retry"]);
+  expect(alerts()).toEqual(["We couldn't confirm this count. Retry"]);
   // Nothing goes again by itself.
   await pause();
   expect(sent("PATCH")).toHaveLength(1);
@@ -165,17 +165,17 @@ it("keeps the screen, each count that is not saved and each Retry when a read fa
   await answer(sent("GET")[1]!, null);
   await show();
   await answer(sent("GET")[2]!, null);
-  expect(node.textContent).not.toContain("We could not load your stock");
+  expect(node.textContent).not.toContain("We couldn't load your stock");
   // The read after a change to the list fails too. The person made that change, so one line says so. The screen stays.
   await tap("Change the list");
   await answer(sent("GET")[3]!, json(503, {}));
   expect(told()).toBe(true);
   expect(figure()).toBe("3.1");
-  expect(alerts()).toEqual(["We could not confirm this count. Retry", "We could not confirm this count. Retry"]);
+  expect(alerts()).toEqual(["We couldn't confirm this count. Retry", "We couldn't confirm this count. Retry"]);
   // The read that works brings the line as it is now. The count of the old product is dropped, and the other count keeps its Retry.
   await show();
   await answer(sent("GET")[4]!, list(LINE, { ...STOUT, name: "Porter", countTenths: null, countedAt: null, onHandTenths: null, lastMove: 0 }));
-  expect(alerts()).toEqual(["We could not confirm this count. Retry", "That count did not save. Tap again."]);
+  expect(alerts()).toEqual(["We couldn't confirm this count. Retry", "That count did not save. Tap again."]);
   await press("Retry");
   await answer(sent("PATCH")[2]!, json(200, { line: held(31, 6) }));
   expect(alerts()).toEqual(["That count did not save. Tap again."]);
@@ -270,10 +270,10 @@ it("offers no draft while the orders never loaded, says so with Try again, and s
   // Guinness is 2 packs under par, and a sent order covers them. The stock loads. The read of the orders fails.
   await answer(sent("GET")[0]!, list(held(10, 5)));
   await answer(sent("GET", "/api/business/orders")[0]!, null);
-  expect(node.querySelector(".businessOrders")!.textContent).toBe("To orderWe could not load your orders just now.Try again");
+  expect(node.querySelector(".businessOrders")!.textContent).toBe("To orderWe couldn't load your orders.Try again");
   await press("Try again");
   await answer(sent("GET", "/api/business/orders")[1]!, json(200, { ready: true, orders: [ORDER] }));
-  expect(node.querySelector(".businessOrders")!.textContent).not.toContain("We could not load your orders");
+  expect(node.querySelector(".businessOrders")!.textContent).not.toContain("We couldn't load your orders");
   expect([...node.querySelectorAll(".businessOrders article")].map((article) => article.getAttribute("aria-label"))).toEqual([expect.stringContaining("Fennel & Hart, Sent")]);
   expect(drafts()).toEqual([]);
 });

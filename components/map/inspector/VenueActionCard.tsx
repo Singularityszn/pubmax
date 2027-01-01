@@ -205,7 +205,7 @@ export default function VenueActionCard({
           {summonArrivalLine(arrivalTime)}
         </p>
       ) : null}
-      <div className="venueSheetStickyBar venueActionCardActions" role="group" aria-label="Venue actions">
+      <div className="venueSheetStickyBar venueActionCardActions" role="group" aria-label="Pub actions">
         {pub ? (
           <>
             <button

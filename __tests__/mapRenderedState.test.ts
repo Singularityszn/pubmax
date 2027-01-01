@@ -42,7 +42,7 @@ describe("deriveMapRenderedState", () => {
     ]);
   });
 
-  it("names the bands of the UK layer's listed pints beside the venues' own", () => {
+  it("names the bands of the UK layer's pints beside the venues' own", () => {
     const venues: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [feature(0)] };
     const unpriced = { ...feature(0), properties: { id: "venue-uk-n1" } };
     const listed = { ...feature(0), properties: { id: "venue-uk-n2", listedPriceBucket: 1 } };

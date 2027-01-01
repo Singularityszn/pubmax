@@ -38,8 +38,8 @@ export default function StationList({ stations }: { stations: StationLink[] }) {
       <input id={searchId} type="search" value={query} placeholder="Station name"
         onChange={(event) => setQuery(event.target.value)} />
     </div>
-    {nearby ? <Link className="listingLink" prefetch={false} href="/near">Find a pint near me</Link> :
-      searching && !matching.length ? <p>No stations match this search. Try a shorter name.</p> : searching ?
+    {nearby ? <Link className="listingLink" prefetch={false} href="/near">Near me</Link> :
+      searching && !matching.length ? <p>No stations match. Try a shorter name.</p> : searching ?
       <StationLinks stations={matching} /> :
       Array.from(groups, ([initial, group]) => <details key={initial} className="stationGroup">
         <summary>{initial} <span>{group.length} {group.length === 1 ? "station" : "stations"}</span></summary>

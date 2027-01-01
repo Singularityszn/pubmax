@@ -127,7 +127,7 @@ describe("a typed Pal answer that streams in", () => {
     const read = vi.spyOn(chatThread, "readPalChatThread").mockRejectedValueOnce(new Error("Chunk unavailable"));
     const save = vi.spyOn(chatThread, "savePalChatThread");
     await act(async () => { root?.render(createElement(PalChat, { key: "failed-history" })); });
-    expect(container.textContent).toContain("Your earlier conversation could not be restored.");
+    expect(container.textContent).toContain("Couldn't load your last chat. Start a new one.");
     expect(container.querySelector<HTMLInputElement>(".palChatInput")?.disabled).toBe(true);
     expect(save).not.toHaveBeenCalled();
     read.mockResolvedValueOnce(null);
@@ -177,12 +177,12 @@ describe("first-open summaries carry their own receipts", () => {
     await act(async () => root?.render(createElement(PalChat, { key: "receipts" })));
     const tonight = container.querySelector('[aria-label="Tonight at a glance"]');
     const price = container.querySelector('[aria-label="Cheapest pint nearby"]');
-    expect(tonight?.textContent).toContain("In our London listings tonight:");
+    expect(tonight?.textContent).toContain("Tonight in London:");
     expect(tonight?.textContent).toContain("Question One");
     expect(tonight?.textContent).toContain("Venue listing");
-    expect(tonight?.textContent).toContain("Oldest listing observed 11 July 2026");
+    expect(tonight?.textContent).toContain("Checked 11 July 2026");
     expect(tonight?.querySelector('a[href="/tonight"]')).not.toBeNull();
-    expect(price?.textContent).toContain("Cheapest pint among nearby pubs around central London");
+    expect(price?.textContent).toContain("Cheapest pint near central London");
     expect(price?.textContent).toContain("£2.95 at The Cheapside Arms");
     expect(price?.textContent).not.toContain("Pint Prices");
     expect(price?.textContent).not.toContain("Source read");
@@ -207,8 +207,8 @@ describe("an empty Tonight summary", () => {
     whatsOnGlance.mockReturnValue({ status: "empty", rows: [] });
     await act(async () => root?.render(createElement(PalChat, { key: "empty-receipts" })));
     const tonight = container.querySelector('[aria-label="Tonight at a glance"]');
-    expect(tonight?.textContent).toContain("No listings in this view tonight");
-    expect(tonight?.textContent).toContain("No listing sources returned");
+    expect(tonight?.textContent).toContain("Nothing listed tonight");
+    expect(tonight?.textContent).toContain("See prices on the map.");
     expect(tonight?.querySelector('a[href="/tonight"]')).not.toBeNull();
   });
 });

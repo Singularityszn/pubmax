@@ -110,7 +110,7 @@ async function respondWithJourney(
   options: { cache: boolean; exposePoints: boolean; viewerOrigin: boolean; admitted?: boolean },
 ): Promise<Response> {
   if (!options.admitted && await isCityMcpLimited(request)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
       compatibilityFields: { from: null, to: null, journeys: [] },
     });
@@ -215,7 +215,7 @@ async function respondWithCrawlLegs(request: Request, params: URLSearchParams): 
     Array.from({ length: stops.length - 1 }, () => isCityMcpLimited(request)),
   );
   if (verdicts.some(Boolean)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
       compatibilityFields: { legs: [] },
     });
@@ -273,7 +273,7 @@ export const POST = withRouteTiming("citymcp/journey", postHandler);
 
 async function postHandler(request: Request): Promise<Response> {
   if (await isCityMcpLimited(request)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true, compatibilityFields: { from: null, to: null, journeys: [] },
     });
   }

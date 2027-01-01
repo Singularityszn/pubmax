@@ -18,7 +18,7 @@ import { nightSaveInput, type WantedDTO } from "@/lib/wanted";
 
 import "./wanted.css";
 
-const SAVE_RETRY_MESSAGE = "Could not save. Check your connection and try again.";
+const SAVE_RETRY_MESSAGE = "Couldn't save. Check your connection.";
 
 export default function SaveForNightButton({
   venueId,
@@ -51,7 +51,7 @@ export default function SaveForNightButton({
     const from = guestPubSaveReturn(venueId, venueName, null);
     setNext(from ?? undefined);
     setDoor(null);
-    setToast(from ? "Sign in to save for a night." : "Sign in first, then choose the pub again.");
+    setToast(from ? "Sign in to save this pub." : "Sign in first, then choose the pub again.");
   }
 
   function tap() {
@@ -95,7 +95,7 @@ export default function SaveForNightButton({
           setDoor(gate);
         } else if (body.status === "sign_in_required") {
           if (viewerSession.unresolved) offerSignIn();
-          else setToast("Sign in to save for a night.");
+          else setToast("Sign in to save this pub.");
         } else {
           setToast(errorMessageFrom(body, SAVE_RETRY_MESSAGE));
           setCanRetry(true);
@@ -108,7 +108,7 @@ export default function SaveForNightButton({
         hasSourceUrl: false,
       });
       haptic("selection-kept");
-      setToast("Saved for a night.");
+      setToast("Saved.");
       window.setTimeout(() => setToast(null), 2500);
     } catch {
       setToast(SAVE_RETRY_MESSAGE);
@@ -125,9 +125,9 @@ export default function SaveForNightButton({
         className="wantedSaveBtn"
         onClick={tap}
         disabled={busy || saving}
-        aria-label={`Save ${venueName} for a night`}
+        aria-label={`Save ${venueName}`}
       >
-        {busy ? "Saving…" : "Save for a night"}
+        {busy ? "Saving…" : "Save"}
       </button>
       {toast && active ? (
         <p className="wantedCapture__status" role="status">

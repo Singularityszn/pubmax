@@ -167,7 +167,7 @@ export function FindYourLotBody({
 
   async function follow(handle: string) {
     if (!socialFriendsLaunchEnabled || !viewer) {
-      setNotice("Sign in and claim a handle first.");
+      setNotice("Sign in and choose a handle first.");
       return;
     }
     if (normalizeHandle(handle) === viewer) return;
@@ -186,14 +186,14 @@ export function FindYourLotBody({
       );
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as unknown;
-        throw new Error(errorMessageFrom(body, "Could not follow them."));
+        throw new Error(errorMessageFrom(body, "Couldn't follow them. Try again."));
       }
       if (accountRevisionRef.current !== requestRevision || viewerRef.current !== requestViewer) return;
       setFollowByHandle((current) => ({ ...current, [handle]: "done" }));
     } catch (error) {
       if (accountRevisionRef.current !== requestRevision || viewerRef.current !== requestViewer) return;
       setFollowByHandle((current) => ({ ...current, [handle]: "error" }));
-      setNotice(error instanceof Error ? error.message : "Could not follow them.");
+      setNotice(error instanceof Error ? error.message : "Couldn't follow them. Try again.");
     }
   }
 
@@ -252,7 +252,7 @@ export function FindYourLotBody({
           // page they are on already carries the one door. A signed-in
           // drinker with no handle yet is told the one thing missing.
           viewerSession.signedIn ? (
-            <Button asChild variant="ghost"><Link href="/u/you">Claim a handle to follow</Link></Button>
+            <Button asChild variant="ghost"><Link href="/u/you">Choose a handle to follow</Link></Button>
           ) : null
         ) : (
           <button
@@ -277,10 +277,10 @@ export function FindYourLotBody({
       aria-labelledby="find-lot-title"
     >
       <h2 id="find-lot-title" className={searchOnly ? "findLot__title" : "srOnly"}>
-        {searchOnly ? "Find a mate" : "Find your mates"}
+        {searchOnly ? "Find a friend" : "Find friends"}
       </h2>
       <p className="findLot__body">
-        Follow each other to become mates.
+        Follow each other to become friends.
       </p>
 
       <div className="findLot__search">
@@ -294,7 +294,7 @@ export function FindYourLotBody({
             autoComplete="off"
             spellCheck={false}
             inputMode="search"
-            placeholder="Their handle"
+            placeholder="Handle"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             maxLength={100}
@@ -319,26 +319,26 @@ export function FindYourLotBody({
 
       {status === "loading" ? (
         <p className="findLot__muted" role="status">
-          Looking&hellip;
+          Searching&hellip;
         </p>
       ) : null}
       {status === "error" ? (
         <div className="findLot__recovery" role="alert">
-          <p className="findLot__error">Couldn&rsquo;t search right now.</p>
+          <p className="findLot__error">Couldn&rsquo;t search.</p>
           <button
             className="findLot__follow"
             type="button"
             onClick={() => setSearchAttempt((attempt) => attempt + 1)}
           >
-            Try search again
+Try again
           </button>
         </div>
       ) : null}
       {status === "ready" && matches.length === 0 ? (
         <p className="findLot__muted" role="status">
           {viewer && !searchOnly
-            ? "Nobody here has that handle. Check the spelling, or send them your link."
-            : "Nobody here has that handle. Check the spelling."}
+            ? "Nobody found. Check the spelling, or invite them below."
+            : "Nobody found. Check the spelling."}
         </p>
       ) : null}
 
@@ -374,7 +374,7 @@ export function FindYourLotBody({
       {searchOnly ? null : <>
         {viewer ? <FriendHubInvite key={viewerKey} handle={viewer} /> : viewerSession.signedOut ? (
           <Link className="findLot__follow" href="/login?from=%2Fsocial">Sign in to get your link</Link>
-        ) : viewerSession.signedIn ? <Link className="findLot__claimLink" href="/u/you">Claim a handle to get your link</Link> : null}
+        ) : viewerSession.signedIn ? <Link className="findLot__claimLink" href="/u/you">Choose a handle to get your link</Link> : null}
         <StarterPacks compact />
       </>}
 
@@ -399,11 +399,11 @@ export default function FindYourLot({ open: heldOpen, onOpenChange, ...props }: 
   if (!enabled) return null;
   return (
     <>
-      <button className="findLot__follow" type="button" onClick={() => setOpen(true)}>Invite mates</button>
+      <button className="findLot__follow" type="button" onClick={() => setOpen(true)}>Invite friends</button>
       {open ? (
-        <StoryDialog label="Find or invite mates" className="friendHubSheet" onClose={() => setOpen(false)}>
+        <StoryDialog label="Find or invite friends" className="friendHubSheet" onClose={() => setOpen(false)}>
           <header className="friendHubSheet__header">
-            <h2>Find or invite mates</h2>
+            <h2>Find or invite friends</h2>
             <SurfaceNav backLabel={null} homeLabel="Close" onHome={() => setOpen(false)} />
           </header>
           <FindYourLotBody {...props} />

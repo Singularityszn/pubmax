@@ -203,7 +203,7 @@ export default function RoutePanel({
   const stopNoun = drinkPresentation?.stopNoun ?? altStyleStopNoun[altStyle];
   const crawlTitle = drinkPresentation
     ? crawlName || `${drinkPresentation.label} plan`
-    : mode === "build" ? crawlName || "My hand-built crawl" : `${styleLabels[crawlStyle]} crawl`;
+    : mode === "build" ? crawlName || "My crawl" : `${styleLabels[crawlStyle]} crawl`;
 
   // Loop 2 crawl-completion stickiness — localStorage only. Key off crawlId when
   // present, else a stable title slug so hand-built routes still track.

@@ -21,7 +21,7 @@ export const GET = withRouteTiming("citymcp/area", getHandler);
 
 async function getHandler(request: Request): Promise<Response> {
   if (await isCityMcpLimited(request)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
       retryable: true,
       compatibilityFields: { borough: null, averagePintGbp: null, asOf: null },
     });

@@ -8,15 +8,15 @@ export default function KeepNightSheet({ title, reply, onAccount, onClose }: {
   title: string; reply: string; onAccount: () => void; onClose: () => void;
 }) {
   return (
-    <NightSheet title="Keep this night" onClose={onClose} actions={<>
-      <Button size="large" shape="pill" onClick={onAccount}>Sign in or create a free account</Button>
+    <NightSheet title="Save this night" onClose={onClose} actions={<>
+      <Button size="large" shape="pill" onClick={onAccount}>Sign in or join</Button>
       <button type="button" className="nightAction" onClick={onClose}>Continue as a guest</button>
     </>}>
       <div className="nightSheet__card">
         <strong>{title}</strong>
         <p className="nightScreen__soft">{reply}</p>
       </div>
-      <p>Your reply is already in. Save the plan to find it again.</p>
+      <p>Your reply is sent. Sign in to find this plan again.</p>
     </NightSheet>
   );
 }

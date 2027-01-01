@@ -61,17 +61,17 @@ export default function WithTagField({ value, onChange, tagsAllowed, subject = "
       />
       <p id={hintId} className="withTagHint">
         {!tagsAllowed
-          ? "Anonymous drops can't tag anyone. Names still show."
+          ? "Anonymous posts can't tag anyone. Names still show."
           : subject === "diary"
-            ? "Tags appear when you save your diary entry."
-            : "Tags appear when you post your drop."}
+            ? "People are tagged when you save."
+            : "People are tagged when you post."}
       </p>
       {searching ? (
         <div id={listId} className="withTagMatches" role="group" aria-label="People on PUBMAXX">
           {search.status === "loading" ? <p role="status">Searching…</p> : null}
           {search.status === "error" ? <p role="status">{search.error}</p> : null}
           {search.status === "ready" && search.matches.length === 0 ? (
-            <p role="status">Nobody with that handle yet.</p>
+            <p role="status">No one with that handle.</p>
           ) : null}
           {search.matches.map((match) => (
             <button

@@ -179,7 +179,7 @@ function outcomeKeepsOptimistic(
 }
 
 /** Feedback when a tap's route revision or venue no longer matches the current Plan. */
-export const NIGHT_CRAWL_ROUTE_CHANGED_NOTE = "The route changed. Review the stops and try again.";
+export const NIGHT_CRAWL_ROUTE_CHANGED_NOTE = "The route changed. Check the stops and try again.";
 
 /**
  * Honest feedback for a failed or held tap. Confirmed taps need no note because
@@ -194,21 +194,21 @@ export function nightCrawlActionNote(
   void type;
   void venueName;
   if (outcome === "offline" && options?.queued) {
-    return "Held on this phone. We'll try again when you've got signal.";
+    return "Saved on this phone. It sends when you have signal.";
   }
   if (outcome === "forbidden") {
-    return "You do not have permission to update this plan. Ask the host to check in or skip the stop.";
+    return "You can't update this plan. Ask the host to do it.";
   }
   if (outcome === "rejected") {
-    return "That update was rejected. Open the full plan to check the route.";
+    return "Couldn't save that. Check the route in the full plan.";
   }
-  return "That did not save. Try again when you have signal.";
+  return "Couldn't save that. Try again when you have signal.";
 }
 
 /** A held tap that the app removed before the server had it. The next person may read this, so it names no pub. */
 export function nightCrawlLostNote(type: NightCrawlActionType, mayRepeat: boolean): string {
   const [what, again] = type === "arrived" ? ["check-in", "check in"] : ["skip", "skip it"];
-  return `Your ${what} did not go out.${mayRepeat ? ` Please ${again} again.` : ""}`;
+  return `Your ${what} didn't send.${mayRepeat ? ` Please ${again} again.` : ""}`;
 }
 
 /** Resolve temporary action state after the write returns (or is queued). */

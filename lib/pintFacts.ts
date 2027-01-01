@@ -165,7 +165,7 @@ function averageSentence(stats: PintFactStats): string {
 }
 
 export function extremeDescription(evidence: VenuePriceEvidence | null): string {
-  const drink = evidence?.drinkLabel ?? "Pint name unavailable";
+  const drink = evidence?.drinkLabel ?? "Pint name not known";
   const serving = evidence?.servingSize;
   return serving ? `${drink} (${serving}).` : `${drink}.`;
 }

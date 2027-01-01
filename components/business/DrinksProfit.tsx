@@ -26,17 +26,17 @@ function ProfitForDay({ venueId, today }: { venueId: string; today: string }) {
         <input type="date" value={day} min="2000-01-01" max={today} onChange={(event) => choose(event.target.value)} />
       </label>
       {!day || day > today ? <p>Choose today or an earlier day.</p> : failed ? (
-        <p role="status">We could not check your figures. <button type="button" className="businessLink" onClick={refresh}>Try again</button></p>
+        <p role="status">We couldn&apos;t check your figures. <button type="button" className="businessLink" onClick={refresh}>Try again</button></p>
       ) : !profit ? <p role="status">Checking your figures…</p> : (
         <>
-          <p>{profit.source === "till" ? "From your till, including closed tabs." : day === today ? "From closed tabs only. Unconfirmed pours leave costs unknown." : "Closed tabs only. A final till report is needed for waste and profit after waste."}</p>
+          <p>{profit.source === "till" ? "From your till, including closed tabs." : day === today ? "From closed tabs only. Costs are unknown until pours are confirmed." : "From closed tabs only. Add a final till report to see waste and profit after waste."}</p>
           <ul>{rows.map(([label, value]) => <li key={label}><span>{label}</span><strong>{amount(value)}</strong></li>)}</ul>
-          <p>Estimate at {VAT_PERCENT[currency]}% VAT. Costs use invoices up to that day. Excludes wages, rent and overheads.</p>
+          <p>Estimate at {VAT_PERCENT[currency]}% VAT. Costs use invoices up to that day. Leaves out wages, rent and overheads.</p>
           {profit.missing.length > 0 && <p>Check the pours, costs and measures for {profit.missing.join(", ")}.</p>}
-          {profit.review?.length > 0 && <p>Counted during service. Check these lines separately: {profit.review.join(", ")}.</p>}
+          {profit.review?.length > 0 && <p>Counted during service, so check these: {profit.review.join(", ")}.</p>}
           {profit.differences.length > 0 && <>
             <h3>Count differences</h3>
-            <p>Compared with expected stock. These differences stay out of profit.</p>
+            <p>Compared with expected stock. Not included in profit.</p>
             <ul>{profit.differences.map(({ name, pack, tenths }) => (
               <li key={JSON.stringify([name, pack])}><span>{name} · {pack}</span>
                 <strong>{formatTenths(Math.abs(tenths))} {Math.abs(tenths) === 10 ? "pack" : "packs"} {tenths > 0 ? "over" : "short"}</strong>

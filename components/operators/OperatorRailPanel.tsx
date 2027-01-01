@@ -138,14 +138,14 @@ function VenuePanel({ venueId, venueName, venueNoun }: OperatorRailPanelProps) {
       }, { requiresIdentity: true });
       const data = (await res.json().catch(() => ({}))) as { claim?: OperatorClaimDTO; error?: string };
       if (!res.ok) {
-        setClaimFeedback({ kind: "error", text: errorMessageFrom(data, "Could not file your claim just now.") });
+        setClaimFeedback({ kind: "error", text: errorMessageFrom(data, "Couldn’t send your claim. Try again.") });
         return;
       }
       if (data.claim) setClaim(data.claim);
       setEvidenceNote("");
-      setClaimFeedback({ kind: "ok", text: "Claim sent. We'll check it and be in touch." });
+      setClaimFeedback({ kind: "ok", text: "Claim sent. We'll check it and email you." });
     } catch {
-      setClaimFeedback({ kind: "error", text: "Could not reach the server." });
+      setClaimFeedback({ kind: "error", text: "Couldn't reach the server." });
     } finally {
       setSavingClaim(false);
     }
@@ -182,7 +182,7 @@ function VenuePanel({ venueId, venueName, venueNoun }: OperatorRailPanelProps) {
       }, { requiresIdentity: true });
       const data = (await res.json().catch(() => ({}))) as { error?: string; proposal?: { status?: string } };
       if (!res.ok) {
-        setProposalFeedback({ kind: "error", text: errorMessageFrom(data, "Could not send your proposal.") });
+        setProposalFeedback({ kind: "error", text: errorMessageFrom(data, "Couldn’t send that. Try again.") });
         return;
       }
       resetProposalForm();
@@ -190,7 +190,7 @@ function VenuePanel({ venueId, venueName, venueNoun }: OperatorRailPanelProps) {
       if (published) publishedDeal.dispatchEvent(new CustomEvent("publish", { detail: venueId }));
       setProposalFeedback({ kind: "ok", text: published ? "Deal published." : "Sent for review." });
     } catch {
-      setProposalFeedback({ kind: "error", text: "Could not reach the server." });
+      setProposalFeedback({ kind: "error", text: "Couldn't reach the server." });
     } finally {
       setSavingProposal(false);
     }
@@ -234,12 +234,12 @@ function VenuePanel({ venueId, venueName, venueNoun }: OperatorRailPanelProps) {
             <p className="operatorRailBody">Checking your status…</p>
           ) : state === "pending" ? (
             <p className="operatorRailBody" role="status">
-              {`Claim under review. We're checking that you run ${venueName}. Once we approve it, you can propose updates.`}
+              {`We're checking that you run ${venueName}. You can add updates once we approve it.`}
             </p>
           ) : state === "verified" ? (
             <div className="operatorRailForm">
               <p className="operatorRailBody">
-                {`Your claim for ${venueName} is approved. Deals with a date show straight away. We check other updates first.`}
+                {`You run ${venueName}. Deals with a date show straight away. We check other updates first.`}
               </p>
               <label className="operatorRailField">
                 <span>What kind</span>
@@ -354,7 +354,7 @@ function VenuePanel({ venueId, venueName, venueNoun }: OperatorRailPanelProps) {
                 </p>
               ) : (
                 <p className="operatorRailBody">
-                  Tell us how we can check that you run {venueName}. Once we approve your claim, you can propose updates.
+                  Tell us how to check that you run {venueName}. You can add updates once we approve it.
                 </p>
               )}
               <label className="operatorRailField">

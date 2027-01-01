@@ -44,12 +44,12 @@ const IDENTITY_SURFACE = "identity-nudge";
 // Honest, trigger-specific value copy — no dark patterns, no fake urgency.
 const COPY: Record<IdentityNudgeTrigger, { title: string; body: string }> = {
   plan: {
-    title: "Keep your nights",
-    body: "Save this plan to your account and get your crew back together next time.",
+    title: "Save this plan",
+    body: "Sign in to keep it on your account.",
   },
   moment: {
-    title: "Own your memories",
-    body: "Sign in and save your Moments to your account across devices.",
+    title: "Save your photos and notes",
+    body: "Sign in to see them on all your devices.",
   },
 };
 

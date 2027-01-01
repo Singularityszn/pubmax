@@ -38,7 +38,7 @@ export async function isLiveMutual(viewer: MutualViewer, mateHandle: string): Pr
 /** isLiveMutual, but throws when the relationship cannot be read. */
 export async function isLiveMutualOrThrow(viewer: MutualViewer, mateHandle: string): Promise<boolean> {
   const answer = await liveMutualAnswer(viewer, mateHandle);
-  if (answer === "unavailable") throw new Error("Mate relationship unavailable");
+  if (answer === "unavailable") throw new Error("Friend relationship unavailable");
   return answer;
 }
 
@@ -85,7 +85,7 @@ export async function isUnmutedMate(
   if (mate.id === viewer.profileId || socialMemoryBlocked(viewer.profileId, mate.id)) return false;
   if (isSupabaseConfigured()) {
     const relationship = await socialRelationshipBetweenProfiles(viewer.profileId, mate.id);
-    if (relationship === "unavailable") throw new Error("Mate relationship unavailable");
+    if (relationship === "unavailable") throw new Error("Friend relationship unavailable");
     if (relationship !== "mutual") return false;
   }
   return !(await mutes(viewer, handle));
@@ -112,7 +112,7 @@ export async function unmutedMatesAmong(
   handles: readonly string[],
 ): Promise<ReadonlyMap<string, ProfileRecord>> {
   const mutual = await mutualsAmong(viewer, handles);
-  if (!mutual) throw new Error("Mate relationship unavailable");
+  if (!mutual) throw new Error("Friend relationship unavailable");
   const muted = await mutedAmong(viewer.profileId, [...mutual.values()].map((mate) => mate.id), true);
   return new Map([...mutual].filter(([, mate]) => !muted.has(mate.id)));
 }

@@ -61,8 +61,8 @@ export function useMapSearchMiss({
     return () => window.clearTimeout(timer);
   }, [hasResults, miss, readFailed, showEmptyLine, trimmed.length]);
 
-  const missText = pints ? "Nothing matching that. Try a pub, an area or a drink." : "Nothing matching that. Try a pub name or an area.";
-  const message = readFailed ? `We couldn't check ${UNREAD_SEARCH_SUBJECT}.` : missText;
+  const missText = pints ? "No matches. Try a pub, an area or a drink." : "No matches. Try a pub name or an area.";
+  const message = readFailed ? `Couldn't load ${UNREAD_SEARCH_SUBJECT}.` : missText;
   const liveAnnouncement = showEmptyLine && announcedQuery === miss ? message : "";
   return { showEmptyLine, liveAnnouncement, message };
 }

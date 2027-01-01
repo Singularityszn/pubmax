@@ -74,7 +74,7 @@ export default function PintRoulette({
       <button
         type="button"
         className="pintRouletteDice"
-        aria-label="Pint Roulette: pick a pub for me"
+        aria-label="Random pub"
         aria-haspopup="dialog"
         onPointerDown={() => void loadSheet()}
         onClick={() => {

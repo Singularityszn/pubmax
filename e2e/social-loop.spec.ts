@@ -56,7 +56,7 @@ for (const hasDrops of [false, true]) {
     await expectStreamedPageSettled(page);
     const analysisAnchor = page.locator(".discoverAnalysisAnchor");
     await expectHydrated(analysisAnchor);
-    await analysisAnchor.scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.querySelector(".discoverAnalysisAnchor")?.scrollIntoView());
     await expect.poll(() => dropReads).toBeGreaterThan(0);
     const board = page.getByRole("region", { name: "Cheap pints", exact: true });
     if (hasDrops) {

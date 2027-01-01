@@ -21,7 +21,7 @@ import {
   type SocialPubRankingEntry,
 } from "@/lib/socialPubRankings";
 
-const NOT_SAVED = "That pick did not save. Try again.";
+const NOT_SAVED = "Couldn't save that. Try again.";
 
 type Saved = { entries: SocialPubRankingEntry[] } | { rejected: string } | "check";
 
@@ -91,7 +91,7 @@ export default function RankTwoPubs({ entries, onSaved, onLost }: {
   if (!pair) {
     return (
       <EmptyState title="Rank two pubs first" action={<Link<string> prefetch={false} href={myListPath("been")}>Back to my list</Link>}>
-        Pick between them here once two sit side by side on your list.
+        Then you can compare them here.
       </EmptyState>
     );
   }
@@ -126,14 +126,13 @@ export default function RankTwoPubs({ entries, onSaved, onLost }: {
 
   return (
     <section className="rankTwo" aria-labelledby="rank-two-title">
-      <h2 id="rank-two-title">Which would you go back to?</h2>
-      <p>Pick one to move it up your list.</p>
+      <h2 id="rank-two-title">Which do you prefer?</h2>
       <div className="rankTwoPair" aria-busy={busy}>
         <PairCard key={pair.higher.venueId} entry={pair.higher} disabled={busy} onPick={() => void pick(pair.higher)} />
         <span className="rankTwoOr" aria-hidden="true">or</span>
         <PairCard key={pair.lower.venueId} entry={pair.lower} disabled={busy} onPick={() => void pick(pair.lower)} />
       </div>
-      <p className="rankTwoNotice" role="status">{busy ? "Saving your pick…" : notice}</p>
+      <p className="rankTwoNotice" role="status">{busy ? "Saving…" : notice}</p>
       <div className="rankTwoActions">
         {pairs.length > 1 ? (
           <Button type="button" variant="secondary" disabled={busy} onClick={() => { setNotice(""); setTurn(turn + 1); }}>

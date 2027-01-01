@@ -84,7 +84,7 @@ function MyPubs() {
   if (!data || ((data.canReviewClaims || data.shifts?.length) && failed)) {
     return failed ? (
       <div className="businessWait" role="status">
-        <p>We could not load your pubs just now.</p>
+        <p>We couldn&apos;t load your pubs.</p>
         <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
       </div>
     ) : <p className="businessWait" role="status">Opening your pub…</p>;
@@ -136,7 +136,7 @@ function OperatorPubs({ data, refresh, scanned }: { data: Pubs; refresh: () => v
         <Screen
           as="div"
           title={`We’re checking you run ${waitingLine}`}
-          lede="This page opens on its own as soon as we say yes."
+          lede="This page opens once we say yes."
           secondary={addPub}
         />
         {shifts}

@@ -23,11 +23,11 @@ export type ChaosBand = {
 };
 
 export const CHAOS_BANDS: readonly [ChaosBand, ...ChaosBand[]] = [
-  { min: 0, grade: "Quiet", oneLiner: "A quiet one." },
-  { min: 30, grade: "Steady", oneLiner: "A perfectly reasonable night." },
-  { min: 55, grade: "Lively", oneLiner: "Started sensible, didn't stay that way." },
-  { min: 75, grade: "Saga", oneLiner: "You took the scenic route." },
-  { min: 90, grade: "Legendary", oneLiner: "One for the group chat." },
+  { min: 0, grade: "Quiet", oneLiner: "A quiet night." },
+  { min: 30, grade: "Steady", oneLiner: "A steady night." },
+  { min: 55, grade: "Lively", oneLiner: "A lively night." },
+  { min: 75, grade: "Saga", oneLiner: "A big night." },
+  { min: 90, grade: "Legendary", oneLiner: "A very big night." },
 ] as const;
 
 export type ChaosScoreInputs = {

@@ -1,1 +1,1 @@
-export const LOG_PRICE_DOOR_LABEL = "Log what you paid";
+export const LOG_PRICE_DOOR_LABEL = "Log a price";

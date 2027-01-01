@@ -12,7 +12,7 @@
 }
 .slidingDoors h4 { margin: 0; font-size: var(--text-lg); }
 .slidingDoors p { margin-block: var(--space-2); line-height: 1.5; }
-.slidingDoors__heading p, .slidingDoors small { color: var(--ink-soft); }
+.slidingDoors small { color: var(--ink-soft); }
 .slidingDoors__choices { border: 0; padding: 0; margin: var(--space-4) 0 0; min-inline-size: 0; }
 .slidingDoors__choices legend { font-weight: 600; margin-bottom: var(--space-3); }
 .slidingDoors__grid { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-4); }

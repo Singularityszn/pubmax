@@ -591,7 +591,7 @@ export default function VenuePriceSubmit({
         {!logged.missionReceipt && !logged.nonPint && markedProvisionally ? (
           <p className="vpsubStampHint">
             <i className="vpsubStampDot" aria-hidden="true" />
-            Its pin now shows this dot.{" "}
+            This dot now shows on the pub&apos;s pin.{" "}
           </p>
         ) : null}
       </div>
@@ -717,7 +717,7 @@ export default function VenuePriceSubmit({
       <div className="vpsubHead">
         <Tag size={16} aria-hidden="true" />
         <h3 id={titleId} className="vpsubTitle">
-          What&rsquo;s it tonight?
+          What did you pay?
         </h3>
       </div>
 
@@ -773,7 +773,6 @@ export default function VenuePriceSubmit({
 
       {missionLocksCategory ? null : (
         <div className="vpsubQuickBlock">
-          <p className="vpsubQuickLabel">Tap what you paid</p>
           <div className="vpsubQuick" role="group" aria-label="Quick-add price">
             {quickPrices.map((value) => {
               const isRecord = recordChipGbp !== null && value === recordChipGbp;
@@ -783,14 +782,14 @@ export default function VenuePriceSubmit({
                   type="button"
                   className="vpsubQuickChip"
                   disabled={requestPending}
-                  title={isRecord ? "The price on record here" : undefined}
+                  title={isRecord ? "The price here now" : undefined}
                   onClick={() => {
                     enterPrice(formatPriceGbp(value));
                   }}
                 >
                   {formatPrice(value, currency)}
                   {isRecord ? (
-                    <span className="vpsubQuickTag">on record</span>
+                    <span className="vpsubQuickTag">now</span>
                   ) : null}
                 </button>
               );
@@ -806,9 +805,8 @@ export default function VenuePriceSubmit({
 
       {receipt ? null : (
         <p className="vpsubNote">
-          {["Your price shows on this pub’s page straight away.", reachNote].filter(Boolean).join(" ")}{" "}
-          Up to {currencySymbol(currency)}{COMMUNITY_PRICE_MAX_GBP} a drink. It counts under your public
-          handle on the contributor record.
+          {["Your price shows on this pub’s page, under your public handle.", reachNote].filter(Boolean).join(" ")}{" "}
+          Up to {currencySymbol(currency)}{COMMUNITY_PRICE_MAX_GBP} a drink.
         </p>
       )}
       {/* Rank at the moment: under the priced drop's receipt, never over it. */}

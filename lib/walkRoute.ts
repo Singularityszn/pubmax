@@ -162,7 +162,7 @@ export type WalkLegDistance = {
 
 /** What the map, the plan and the live walk say, so one fault has one name. */
 export const WALK_ROUTE_PART_MISSING = "Part of the walking route is missing";
-export const WALK_ROUTE_MISSING = "Walking route unavailable";
+export const WALK_ROUTE_MISSING = "No walking route";
 
 /** True when the drawn line and its dots reach every stop. */
 export function reachesEveryStop({ source, legs }: Pick<WalkRouteResponse, "source"> & { legs?: readonly Partial<WalkLegDistance>[] }): boolean {

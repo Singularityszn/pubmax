@@ -69,7 +69,7 @@ export async function POST(request: Request): Promise<Response> {
       if (action.action === "resume") {
         if (verification.status !== "verified") return publicApiError("Sign in to read a night draft.", "UNAUTHENTICATED", 401);
         const saved = await getPubListNightDraft(verification.identity.id, action.importId);
-        if (!saved) return publicApiError("That night draft is unavailable.", "NOT_FOUND", 404);
+        if (!saved) return publicApiError("We can't find that draft.", "NOT_FOUND", 404);
         const venues = await importedVenuesById(saved.venueIds);
         return jsonNoStore({ restored: true, importId: saved.id, source: saved.source, truncated: false,
           items: venues.map((venue) => ({ rawLine: venue.name, name: venue.name, areaHint: venue.area,
@@ -78,7 +78,7 @@ export async function POST(request: Request): Promise<Response> {
       }
       const venues = await importedVenuesById(action.venueIds);
       if (venues.length !== action.venueIds.length) {
-        return publicApiError("Some pubs are no longer listed. Match the list again.", "IMPORT_VENUES_INVALID", 422);
+        return publicApiError("Some pubs have gone. Match the list again.", "IMPORT_VENUES_INVALID", 422);
       }
       if (action.action === "save") {
         if (verification.status !== "verified") return publicApiError("Sign in to save a night draft.", "UNAUTHENTICATED", 401);
@@ -88,7 +88,7 @@ export async function POST(request: Request): Promise<Response> {
         return jsonNoStore({ draft });
       }
       const index = await readCityVenueIndex(getCity("london"));
-      if (!index?.size) throw new Error("Pub catalogue unavailable.");
+      if (!index?.size) throw new Error("We couldn't load the pub list. Try again.");
       const located = venues.flatMap((venue) => {
         const record = index.get(venue.id)?.venue;
         return venue.layer === "curated" && !venue.closed && record
@@ -103,7 +103,7 @@ export async function POST(request: Request): Promise<Response> {
     return jsonNoStore({ importId: randomUUID(), ...result });
   } catch (error) {
     if (error instanceof RangeError) return publicApiError(error.message, "INVALID_REQUEST", 400);
-    return publicApiError("The import is unavailable. Try again.", "IMPORT_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Imports aren't working right now. Try again.", "IMPORT_UNAVAILABLE", 503, { retryable: true });
   }
 }
 
@@ -118,6 +118,6 @@ export async function GET(request: Request): Promise<Response> {
   try {
     return jsonNoStore({ drafts: await listPubListNightDrafts(auth.identity.id) });
   } catch {
-    return publicApiError("Your night drafts are unavailable. Try again.", "IMPORT_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("We couldn't load your night drafts. Try again.", "IMPORT_UNAVAILABLE", 503, { retryable: true });
   }
 }

@@ -105,18 +105,18 @@ export const CULTURE_CRAWL_CHIPS: ReadonlyArray<{
   query: string;
 }> = [
   { id: "gallery-pint", label: "Gallery then a pint", query: "gallery then a pint in Soho for 2" },
-  { id: "market-kebab", label: "Market wander then a kebab", query: "market wander then a kebab in Camden for 3" },
+  { id: "market-kebab", label: "Market then a kebab", query: "market wander then a kebab in Camden for 3" },
   {
     id: "river-historic",
     label: "River walk then a historic pub",
     query: "riverside then a historic pub in Bermondsey for 2",
   },
-  { id: "sights-quiet", label: "Sights then a quiet one", query: "sights then a quiet one in Victoria for 2" },
+  { id: "sights-quiet", label: "Sights then a quiet pub", query: "sights then a quiet one in Victoria for 2" },
 ];
 
 /** Said when a lane has nothing near the route. Scarcity, not a dead end. */
 export const CULTURE_WAYPOINT_NONE_NOTE =
-  "Nothing near this route we can point you to yet. You can still walk the pubs below.";
+  "Nothing to see near this route yet.";
 
 /**
  * Said beside every waypoint we DO find. The POI layer holds a name, a category
@@ -128,10 +128,10 @@ export const CULTURE_WAYPOINT_NONE_NOTE =
  * which is its own small lie. The split is keyed on the POI's own category.
  */
 export const CULTURE_WAYPOINT_UNKNOWN_NOTE =
-  "Opening times and admission are not recorded. Check before you go.";
+  "Check opening times and entry prices before you go.";
 
 const CULTURE_WAYPOINT_OPEN_AIR_NOTE =
-  "Opening times are not recorded. Check before you go.";
+  "Check opening times before you go.";
 
 const OPEN_AIR_CATEGORIES: readonly PoiCategory[] = ["river", "park", "garden", "viewpoint"];
 

@@ -45,13 +45,13 @@ const MAX_DRINK = 500;
 /** A send from a closed page never answers, so its claim ends by itself. */
 const SENDING_MS = 30_000;
 
-export const HELD_PRICE_INVITE_LINE = "Log it now and it’s saved on this device. A free account puts it on this pub’s page.";
-export const HELD_PRICE_BLOCKED_LINE = "This browser won’t let us save your price. Sign in to post it now.";
-export const HELD_POST_NO_ANSWER = "No answer came back, so we can’t tell if this price went up.";
+export const HELD_PRICE_INVITE_LINE = "Saved on this device. Sign in to put it on this pub’s page. Accounts are free.";
+export const HELD_PRICE_BLOCKED_LINE = "This browser can’t save your price. Sign in to post it.";
+export const HELD_POST_NO_ANSWER = "No answer. We can’t tell if this price was posted.";
 export const HELD_POST_REFUSED = {
-  busy: "This price is already going up. Give it a moment.",
-  gone: "This price has already gone up, or it was removed. Type it again if you paid again.",
-  old: "You typed this price on another day, so it can’t go up as today’s.",
+  busy: "Already posting. Wait a moment.",
+  gone: "Already posted or removed. Paid again? Type a new price.",
+  old: "This price is from another day, so it can’t post as today’s.",
 } as const;
 
 type ValidPrice = Extract<ReturnType<typeof validateCommunityPrice>, { ok: true }>["value"];

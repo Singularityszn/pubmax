@@ -97,12 +97,12 @@ describe("mute and block on a profile", () => {
       body: JSON.stringify({ action: "mute", targetHandle: "bob" }),
     }));
     expect(button("Unmute @bob")).toBeTruthy();
-    expect(container.textContent).toContain("You've muted @bob.");
+    expect(container.textContent).toContain("You muted @bob.");
 
     const callsBeforeBlock = fetchMock.mock.calls.length;
     await click("Block @bob");
     expect(fetchMock.mock.calls.length).toBe(callsBeforeBlock);
-    await click("Keep them");
+    await click("Cancel");
     expect(button("Block @bob")).toBeTruthy();
 
     await click("Block @bob");
@@ -119,10 +119,10 @@ describe("mute and block on a profile", () => {
   it("keeps a refused change visible and the state it had", async () => {
     fetchMock.mockResolvedValueOnce(json({ relationship: { blocked: false, muted: true } }));
     await render();
-    fetchMock.mockResolvedValueOnce(json({ error: "Too many Social changes. Slow down." }, 429));
+    fetchMock.mockResolvedValueOnce(json({ error: "Wait a moment, then try again." }, 429));
     await click("Unmute @bob");
     expect(fetchMock).toHaveBeenLastCalledWith("/api/social/interactions", expect.objectContaining({ method: "DELETE" }));
-    expect(container.querySelector('[role="status"]')?.textContent).toBe("Too many Social changes. Slow down.");
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("Wait a moment, then try again.");
     expect(button("Unmute @bob")).toBeTruthy();
   });
 });

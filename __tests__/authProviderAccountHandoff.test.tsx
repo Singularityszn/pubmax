@@ -195,7 +195,7 @@ describe("an account sign-out that hands the device to the next account", () => 
         window.dispatchEvent(new Event("focus"));
       });
       seen.push(signOutUnconfirmed(), shared());
-      throw new Error("Could not turn off Plan alerts. Try again.");
+      throw new Error("Couldn't turn off plan alerts. Try again.");
     };
     await act(async () => { await expect(actions.signOut("account")).rejects.toThrow(); });
     expect(seen).toEqual([true, before]);
@@ -268,7 +268,7 @@ describe("remembered-account refusal feedback", () => {
     const alerts = document.querySelectorAll<HTMLElement>('[role="alert"]');
     expect(alerts).toHaveLength(1);
     const alert = defined(alerts[0], "ban alert");
-    expect(alert.textContent).toContain("This account has been banned");
+    expect(alert.textContent).toContain("This account is banned");
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     const dismiss = alert.querySelector<HTMLButtonElement>("button")!;
     dismiss.focus();

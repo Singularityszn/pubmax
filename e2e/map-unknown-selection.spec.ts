@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mobileMapShellControl } from "./helpers/mobileMapShell";
-import { ARNOS_ARMS_ID } from "./helpers/arnosArms";
 
 // Honesty for a bogus `?sel=`: show a quiet note, keep the map open, do not
 // open a venue sheet. A real `?sel=` still opens the sheet.
@@ -38,7 +37,7 @@ test.describe("unknown ?sel= honesty", () => {
       timeout: 45_000,
     });
     await expect(page.getByTestId("unknown-map-selection")).toContainText(
-      "That pub is not one we know.",
+      "Couldn't find that pub.",
     );
     await expect(venuePortal(page)).toHaveCount(0);
     await expect.poll(() => new URL(page.url()).searchParams.has("sel")).toBe(false);
@@ -63,12 +62,12 @@ test.describe("unknown ?sel= honesty", () => {
       });
       await page.goto(`/map?sel=${id}`);
       await expect(page.getByTestId("map-selection-lookup-failed")).toContainText(
-        "We could not check that pub right now.", { timeout: 45_000 },
+        "Couldn't check that pub.", { timeout: 45_000 },
       );
       expect(refused).toBeGreaterThan(0);
       await expect(page.getByTestId("unknown-map-selection")).toHaveCount(0);
       await expect(venuePortal(page)).toHaveCount(0);
-      await expect(page.getByText("Loading full venue details…")).toHaveCount(0);
+      await expect(page.locator(".venueSheetSkeletonLabel")).toHaveCount(0);
       expect(new URL(page.url()).searchParams.get("sel")).toBe(id);
 
       const filters = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
@@ -86,7 +85,7 @@ test.describe("unknown ?sel= honesty", () => {
       await page.reload();
       await expect(venuePortal(page)).toBeVisible({ timeout: 45_000 });
       await expect(venuePortal(page)).toContainText("The Half Moon");
-      await expect(page.getByText("Loading full venue details…")).toHaveCount(0);
+      await expect(page.locator(".venueSheetSkeletonLabel")).toHaveCount(0);
       await expect(page.getByTestId("map-selection-lookup-failed")).toHaveCount(0);
       expect(new URL(page.url()).searchParams.get("sel")).toBe(id);
     });

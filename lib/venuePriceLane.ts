@@ -289,9 +289,9 @@ function heldListedDay(lane: HeldPrice): string | null {
   return lane.listedIndex?.observedOn ?? null;
 }
 
-/** The one word a held price wears on every surface: "Listed", or "Price on record". */
+/** The one word a held price wears on every surface: "Listed", or "Last known price". */
 export function heldPriceWord(lane: HeldPrice): string {
-  return heldListedDay(lane) ? trustPillLabel("listed") : "Price on record";
+  return heldListedDay(lane) ? trustPillLabel("listed") : "Last known price";
 }
 
 /**

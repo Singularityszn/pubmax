@@ -51,7 +51,7 @@ it("offers the directory and retry before venue rows and preserves all fallback 
       onSelectVenue: select,
       onRetry: retry,
     })));
-    expect(host.textContent).toContain("The map could not load its tiles. Pick a pub from the list below.");
+    expect(host.textContent).toContain("The map could not load its tiles. Pick a pub below.");
     const browse = host.querySelector<HTMLAnchorElement>(".mapFallbackBrowse")!;
     const retryButton = host.querySelector<HTMLButtonElement>(".mapFallbackRetry")!;
     const firstVenue = host.querySelector<HTMLButtonElement>(".mapFallbackVenue")!;
@@ -76,7 +76,7 @@ it("offers the directory and retry before venue rows and preserves all fallback 
       onSelectVenue: select,
       onRetry: null,
     })));
-    expect(host.textContent).toContain("WebGL is unavailable. Pick a pub from the list below.");
+    expect(host.textContent).toContain("WebGL is unavailable. Pick a pub below.");
     expect(host.querySelector(".mapFallbackRetry")).toBeNull();
     expect(host.querySelector(".mapFallbackBrowse")?.getAttribute("href")).toBe("/pubs");
   } finally {

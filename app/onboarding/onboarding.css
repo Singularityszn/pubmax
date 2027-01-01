@@ -202,8 +202,7 @@
   background: var(--state-selected-surface);
 }
 
-.firstRunPrivacy,
-.firstRunPermissionNote {
+.firstRunPrivacy {
   color: var(--ink-soft);
   font-size: var(--text-xs);
   line-height: 1.45;
@@ -279,10 +278,6 @@
   box-shadow: none;
   color: var(--ink-soft);
   cursor: not-allowed;
-}
-
-.firstRunPermissionNote {
-  margin: 12px 0 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -33,7 +33,7 @@ describe("cheapestGuinnessNearby", () => {
   const edge = at("edge", 0.009);
   const far = at("far", 0.02);
 
-  it("picks the cheapest listed Guinness within about 15 minutes", () => {
+  it("picks the cheapest Guinness within about 15 minutes", () => {
     const prices: NearGuinnessPrice[] = [
       ["near", 6.2, "2026-09-14", "Fixture publisher"],
       ["edge", 5.4, "2026-10-02", "Fixture publisher"],

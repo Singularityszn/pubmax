@@ -15,7 +15,6 @@ import CommentThread from "@/components/pintdrop/CommentThread";
 import ShareBar from "@/components/share/ShareBar";
 import { useIsSample } from "@/components/ui/sample-skeleton-context";
 import { categoryColor } from "@/lib/categoryColors";
-import { computeChaosScore } from "@/lib/chaosScore";
 import { categoryLabel, type DrinkCategory } from "@/lib/drinks";
 import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
 import { drinkMeasureName } from "@/lib/drinkMeasure";
@@ -188,24 +187,6 @@ function FeedCard({
   const sampled = useIsSample();
   const samplePrefetch = sampled ? false : undefined;
 
-  // Chaos Score (issue #30) — cheap, single-drop reading (one stop, this
-  // drop's own vibe tags + posted hour). A full crawl-level score needs a
-  // multi-stop night the feed doesn't model yet (every FeedItem here is one
-  // Pint Drop, not a Round — lib/feed.ts type FeedItemType); showing a badge
-  // only when it clears "Steady" keeps quiet single pints from getting a
-  // score nobody asked for.
-  const dropHour = (() => {
-    const t = Date.parse(item.createdAt);
-    return Number.isFinite(t) ? new Date(t).getHours() : null;
-  })();
-  const chaos = computeChaosScore({
-    stopCount: 1,
-    prices: typeof item.priceGbp === "number" && currencyForVenueId(item.venueId) === "GBP" ? [item.priceGbp] : [],
-    vibeTags: item.vibeTags,
-    lastDropHour: dropHour,
-  });
-  const showChaosBadge = chaos.score >= 30;
-
   // A price in the feed shows no source. Only seeded sample content says so.
   const sampleLabel = item.provenance === "demo" ? PROVENANCE_LABEL.demo : null;
 
@@ -235,7 +216,7 @@ function FeedCard({
     <article
       className={feedCardClassName(hero, categoryResolved, entered)}
       style={catStyle}
-      aria-label={`Pint drop from ${shownHandle}`}
+      aria-label={`Post from ${shownHandle}`}
     >
       {hero ? (
         // Vertical 9:16 full-bleed "Spill" card (issue #36): the photo IS the
@@ -245,7 +226,7 @@ function FeedCard({
           <Image
             className="feedSpillPhoto"
             src={hero}
-            alt={`Pint at ${item.venueName}, shared by ${shownHandle}`}
+            alt={`Photo from ${shownHandle} at ${item.venueName}`}
             width={720}
             height={1280}
             loading="lazy"
@@ -329,7 +310,7 @@ function FeedCard({
               href={barTabPath(item.venueId)}
               prefetch={samplePrefetch}
             >
-              See the bar tab
+              See this pub
             </Link>
           </div>
         </div>
@@ -370,19 +351,18 @@ function FeedCard({
             {sampleLabel ? <span className={`feedProv feedProv-${item.provenance}`}>{sampleLabel}</span> : null}
           </header>
 
-          <div className="feedReceipt" role="img" aria-label="Pint drop receipt">
+          <div className="feedReceipt" role="img" aria-label="Price">
             {/* Category glyph, colour-driven — the drink family's mark presiding
                 over the receipt. Honest fallback: beer/brass when unresolved. */}
             <span className="feedReceiptGlyph" aria-hidden="true">
               <DrinkGlyph category={category} size={34} />
             </span>
-            <span className="feedReceiptEyebrow">Pint Drop</span>
             {typeof item.priceGbp === "number" ? (
               <PriceBadge variant="current" className="feedReceiptPrice" band={priceBandFor(item.priceGbp)}>
                 {priceLabel}
               </PriceBadge>
             ) : (
-              <span className="feedReceiptPrice feedReceiptPriceMuted">A memory</span>
+              <span className="feedReceiptPrice feedReceiptPriceMuted">No price</span>
             )}
             {item.drink ? <span className="feedReceiptDrink">{item.drink}</span> : null}
             {item.era ? <span className="feedReceiptEra">{item.era}</span> : null}
@@ -400,26 +380,13 @@ function FeedCard({
             <span className="feedCatChipLabel">{catLabel}</span>
           </span>
         ) : null}
-        {item.vibeTags.length > 0 || showChaosBadge ? (
-          <ul className="feedVibes" aria-label="Vibe tags">
+        {item.vibeTags.length > 0 ? (
+          <ul className="feedVibes" aria-label="Tags">
             {item.vibeTags.map((tag) => (
               <li key={tag} className="feedVibe">
                 {tag}
               </li>
             ))}
-            {/* Chaos Score badge (issue #30) — reuses .feedVibe's pill styling
-                (no new CSS file needed) so it sits quietly alongside the vibe
-                tags rather than as a separate loud widget. Only shown once a
-                drop actually clears "Steady" — most single pints won't. */}
-            {showChaosBadge ? (
-              <li
-                className="feedVibe feedChaos"
-                title={chaos.oneLiner}
-                aria-label={`Chaos Score ${chaos.score} out of 100, ${chaos.grade}`}
-              >
-                Chaos {chaos.score} · {chaos.grade}
-              </li>
-            ) : null}
           </ul>
         ) : null}
 
@@ -435,7 +402,7 @@ function FeedCard({
             (CommentThread `variant="compact"`) instead of an always-open bar.
             Every action is still one honest tap away. */}
         <div className="feedActionRow">
-          <div className="feedReactions" role="group" aria-label="React to this pint">
+          <div className="feedReactions" role="group" aria-label="React to this post">
             {REACTION_KEYS.map((key) => (
               <ReactionChip
                 key={key}
@@ -454,7 +421,7 @@ function FeedCard({
               type="button"
               className="feedActionIconBtn"
               aria-expanded={moreOpen}
-              aria-label={moreOpen ? "Hide pub actions" : "More pub actions"}
+              aria-label={moreOpen ? "Hide actions" : "More actions"}
               title="More"
               onClick={() => setMoreOpen((v) => !v)}
             >
@@ -466,8 +433,8 @@ function FeedCard({
             className="feedPermalink feedPermalinkIcon"
             href={`/p/${item.id}`}
             prefetch={samplePrefetch}
-            aria-label="Open pint"
-            title="Open pint"
+            aria-label="Open post"
+            title="Open post"
           >
             <OpenGlyph />
           </Link>
@@ -475,10 +442,10 @@ function FeedCard({
           <ShareBar
             compact
             url={`/p/${item.id}`}
-            title={`${shownHandle}'s pint at ${item.venueName}`}
-            text={`${shownHandle} found a pint at ${item.venueName}${
+            title={`${shownHandle} at ${item.venueName}`}
+            text={`${shownHandle} at ${item.venueName}${
               typeof item.priceGbp === "number" ? `, ${formatMoney(item.priceGbp, currencyForVenueId(item.venueId))}` : ""
-            }. Logged on PUBMAXX.`}
+            }.`}
           />
 
           <CommentThread dropId={item.id} variant="compact" />
@@ -531,7 +498,7 @@ function PubOverflowActions({
           href={`${venueMapUrl(venueId)}&log=1` as Route}
           onPointerEnter={onPrefetch}
         >
-          Drop
+          Log a price
         </Link>
       ) : null}
       <Link<string>
@@ -557,7 +524,7 @@ function MoreGlyph() {
 }
 
 // Open-the-permalink glyph — a quiet external-link mark standing in for the
-// old "Open pint" text link, now icon-only in the slim action row.
+// old "Open post" text link, now icon-only in the slim action row.
 function OpenGlyph() {
   return (
     <svg

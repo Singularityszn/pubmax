@@ -10,7 +10,7 @@ const addresses = (locality: string, postcode: string, lat: number, lng: number)
 const pint = (id: string, locality: string | null, postcode: string | null, lat: number, lng: number) =>
   ({ id, name: id, address: "", locality, postcode, lat, lng, priceGbp: 4, drink: "Bass", observedOn: "2026-12-01" });
 
-describe("which town a listed pint belongs to", () => {
+describe("which town a pint price belongs to", () => {
   it("keeps a neighbour's pub off the town page", () => {
     const towns = groupTownPints(
       [place("Cardiff", 51.483, -3.176), place("Newport", 51.589, -2.988)],

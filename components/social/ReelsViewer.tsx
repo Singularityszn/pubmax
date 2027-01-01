@@ -197,14 +197,14 @@ export default function ReelsViewer({
           </section>
         ) : null)}
         {more ? (
-          <section className="reels__slide reels__end" aria-label="End of reels">
+          <section className="reels__slide reels__end" aria-label="No more reels">
             <div role="status">
-              <h2>{posts.length === 0 ? "No reels here yet" : "That is every reel so far"}</h2>
-              <p>{more.loading ? "Looking further back…" : more.failed ? "Older posts could not load." : more.load
-                ? "Older posts in this feed may have more."
-                : "A post with a video shows up here."}</p>
+              <h2>{posts.length === 0 ? "No reels yet" : "No more reels"}</h2>
+              <p>{more.loading ? "Loading…" : more.failed ? "Couldn't load older posts." : more.load
+                ? "There may be more in older posts."
+                : "Posts with a video show here."}</p>
             </div>
-            {more.load ? <button type="button" disabled={more.loading} onClick={more.load}>{more.failed ? "Try again" : "Look further back"}</button> : null}
+            {more.load ? <button type="button" disabled={more.loading} onClick={more.load}>{more.failed ? "Try again" : "Show older"}</button> : null}
           </section>
         ) : null}
       </div>

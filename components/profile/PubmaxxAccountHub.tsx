@@ -120,7 +120,7 @@ function DeviceNightProfileReadout({
         {city} · {patch} · {DAYPART_LABELS[profile.context.daypart]} · {budget} budget
         {profile.context.zeroProof ? " · alcohol-free" : ""}
       </p>
-      <p>Sign in to edit this on your account and sync it across devices.</p>
+      <p>Sign in to use this on all your devices.</p>
     </section>
   );
 }
@@ -152,17 +152,16 @@ function ReferralInviteCard({
   const mark = status?.mark ?? null;
   return (
     <div className="accountHubReferral">
-      <h3>Invite a mate</h3>
+      <h3>Invite a friend</h3>
       <p>
-        A referral counts after your mate signs up and logs their first accepted
-        contribution.
+        An invite counts once your friend signs up and logs a price or visit we accept.
       </p>
       {status ? (
         <p className="accountHubReferralProgress">
           {qualified} {referralLabel}.{" "}
           {status.nextMilestone
-            ? `Next milestone: ${status.nextMilestone}.`
-            : "All three milestones recorded."}
+            ? `Next badge at ${status.nextMilestone}.`
+            : "You have all three badges."}
         </p>
       ) : null}
       {mark ? (
@@ -176,7 +175,7 @@ function ReferralInviteCard({
       <small>{REFERRAL_RECOGNITION_NOTE}</small>
       {!link ? (
         <Button variant="secondary" type="button" disabled={busy} onClick={onInvite}>
-          {busy ? "Getting your link…" : "Invite a mate"}
+          {busy ? "Loading…" : "Invite a friend"}
         </Button>
       ) : (
         <>
@@ -224,7 +223,7 @@ function AccountHandleEditor({
         | null;
       if (controller.signal.aborted) return;
       if (!response.ok) {
-        setMessage(errorMessageFrom(body, "Your handle could not be loaded."));
+        setMessage(errorMessageFrom(body, "Couldn't load your handle."));
         return;
       }
       const owned = body?.handle ?? null;
@@ -232,7 +231,7 @@ function AccountHandleEditor({
       setHandle(owned ?? "");
     }).catch(() => {
       if (!controller.signal.aborted) {
-        setMessage("Your handle could not be loaded.");
+        setMessage("Couldn't load your handle.");
       }
     });
     return () => {
@@ -261,14 +260,14 @@ function AccountHandleEditor({
       };
       if (!active.current) return;
       if (!response.ok || !body.handle) {
-        setMessage(errorMessageFrom(body, "That handle is unavailable."));
+        setMessage(errorMessageFrom(body, "We couldn't change your handle. Try again."));
         return;
       }
       syncDeviceHandle(localStorage, body.handle);
       emitIdentityHandleChanged({ ownerId: auth.userId, handle: body.handle });
       router.push(`/u/${encodeURIComponent(body.handle)}`);
     } catch {
-      if (active.current) setMessage("That handle could not be saved.");
+      if (active.current) setMessage("Couldn't save that handle.");
     }
   }
 
@@ -277,9 +276,9 @@ function AccountHandleEditor({
   if (!currentHandle) {
     return (
       <div>
-        <h3>Claim your @handle</h3>
+        <h3>Choose a handle</h3>
         <p>
-          Finish the setup dialog to claim your public handle.
+          Finish setting up your account to choose one.
         </p>
         {message ? <small role="status">{message}</small> : null}
       </div>
@@ -479,7 +478,7 @@ export default function PubmaxxAccountHub() {
       } else {
         setMergeDeferred(true);
       }
-      setMessage("Your account preferences were left unchanged.");
+      setMessage("Your account preferences didn't change.");
       return;
     }
     const response = await authedActionFetch("/api/me/night-profile", {
@@ -499,7 +498,7 @@ export default function PubmaxxAccountHub() {
       if (response.status === 409 && body.details?.currentProfile !== undefined) {
         setAccountNightProfile(body.details.currentProfile);
       }
-      setMessage(errorMessageFrom(body, "Your night preferences could not be merged."));
+      setMessage(errorMessageFrom(body, "Couldn't merge your night preferences."));
       return;
     }
     setAccountNightProfile(body.profile);
@@ -515,7 +514,7 @@ export default function PubmaxxAccountHub() {
     const confirmed = confirmedPlanRecapClaim(state, choice);
     if (!confirmed.writesAccount) {
       setPlanRecapMergeDeferred(true);
-      setMessage("Your private Memories were left unchanged. The recap stays on this device.");
+      setMessage("The recap stays on this device.");
       return;
     }
     const claimOwnerId = user?.id;
@@ -524,7 +523,7 @@ export default function PubmaxxAccountHub() {
     const isCurrentAccount = () => !signal.aborted && readProviderIdentityRevision() === requestRevision;
     if (!isCurrentAccount()) return;
     if (!claimOwnerId) {
-      setMessage("Sign in again to bring this recap. Your local draft is safe.");
+      setMessage("Sign in again to move this recap. It's still on this device.");
       return;
     }
     const nextIds = new Set(memoryCompletionIds);
@@ -535,7 +534,7 @@ export default function PubmaxxAccountHub() {
         const capability = await restorePlanCapability(recap.planId);
         if (!isCurrentAccount()) return;
         if (!capability?.token) {
-          setMessage("Open the Plan in this browser before bringing the recap. Your local draft is safe.");
+          setMessage("Open the plan in this browser first. The recap is still on this device.");
           return;
         }
         const write = beginRecapWrite(recap);
@@ -554,7 +553,7 @@ export default function PubmaxxAccountHub() {
         if (!isCurrentAccount()) return;
         if (!response.ok || !body.memory?.id || body.memory.ownerId !== claimOwnerId
           || body.memory.planCompletionId !== recap.completionId) {
-          setMessage(errorMessageFrom(body, "Your private recap could not be brought onto your account."));
+          setMessage(errorMessageFrom(body, "Couldn't move your recap to your account."));
           return;
         }
         nextIds.add(recap.completionId);
@@ -569,12 +568,12 @@ export default function PubmaxxAccountHub() {
       setDevicePlanRecaps(listPendingPlanRecaps());
       setMessage(
         confirmed.recaps.length > 1
-          ? "Your device recaps are now private Memories. Nothing was published."
-          : "Your device recap is now a private Memory. Nothing was published.",
+          ? "Your recaps are now in your saved nights. Only you can see them."
+          : "Your recap is now in your saved nights. Only you can see it.",
       );
     } catch {
       if (!isCurrentAccount()) return;
-      setMessage("Your private recap could not be brought onto your account. Your local drafts are safe.");
+      setMessage("Couldn't move your recap. It's still on this device.");
     }
   }
 
@@ -599,7 +598,7 @@ export default function PubmaxxAccountHub() {
         setAccountNightProfile(body.details.currentProfile);
         setNightProfileDraft(nightProfileInput(body.details.currentProfile));
       }
-      setNightProfileSaveMessage({ kind: "error", text: errorMessageFrom(body, "Your night preferences could not be saved.") });
+      setNightProfileSaveMessage({ kind: "error", text: errorMessageFrom(body, "Couldn't save your night preferences.") });
       return;
     }
     const input = nightProfileInput(body.profile);
@@ -627,18 +626,18 @@ export default function PubmaxxAccountHub() {
         error?: unknown;
       } | null;
       if (!response.ok || !body?.url) {
-        setReferralNotice(errorMessageFrom(body, "Your invite link could not be made. Try again."));
+        setReferralNotice(errorMessageFrom(body, "Couldn't make your link. Try again."));
         return;
       }
       if (accountRevisionRef.current !== requestRevision) return;
       setReferralLink(body.url);
-      setReferralNotice("Your invite link is ready. Copy it or share it.");
+      setReferralNotice("Your link is ready.");
     } catch (error) {
       if (accountRevisionRef.current !== requestRevision) return;
       setReferralNotice(
         error instanceof AuthActionSessionError
           ? error.message
-          : "Your invite link could not be made. Try again.",
+          : "Couldn't make your link. Try again.",
       );
     } finally {
       if (accountRevisionRef.current === requestRevision) setReferralBusy(false);
@@ -656,7 +655,7 @@ export default function PubmaxxAccountHub() {
       await navigator.clipboard.writeText(referralLink);
       setReferralNotice("Invite link copied.");
     } catch {
-      setReferralNotice("Copy failed. Select the link above and copy it.");
+      setReferralNotice("Couldn't copy. Select the link above.");
     }
   }
 
@@ -668,13 +667,13 @@ export default function PubmaxxAccountHub() {
     navigator
       .share({
         title: "PUBMAXX",
-        text: "Find pub prices and plan a night with your mates on PUBMAXX.",
+        text: "Find drink prices and plan a night with friends.",
         url: referralLink,
       })
       .then(() => setReferralNotice("Invite link shared."))
       .catch((error: unknown) => {
         if ((error as { name?: unknown })?.name === "AbortError") return;
-        setReferralNotice("Sharing did not open. Copy the link instead.");
+        setReferralNotice("Couldn't share. Copy the link instead.");
       });
   }
 
@@ -686,10 +685,9 @@ export default function PubmaxxAccountHub() {
   // this DEVICE holds, plus the settings a signed-out reader may still change.
   if (viewerSession.signedOut) return (
     <section className="accountHub">
-      <p className="profileSectionKicker">Your PUBMAXX</p>
       <h2>On this device</h2>
       <div className="accountHubSignIn">
-        <p>Been here taps move when you sign in and open your profile. Night preferences and recaps wait for your choice.</p>
+        <p>Pubs you marked Been here move to your account when you sign in. We ask before moving preferences or recaps.</p>
       </div>
       {deviceNightProfile ? <DeviceNightProfileReadout profile={deviceNightProfile} /> : null}
       <div className="accountHubGrid">
@@ -725,41 +723,41 @@ export default function PubmaxxAccountHub() {
       {socialFriendsLaunchEnabled ? <FindYourLot /> : null}
       {mergeState.kind !== "none" ? (
         <div className="accountHubMerge" role="group" aria-labelledby="night-profile-merge-title">
-          <h3 id="night-profile-merge-title">Bring your night preferences?</h3>
+          <h3 id="night-profile-merge-title">Use this device&rsquo;s night preferences?</h3>
           <p>
             {mergeState.kind === "conflict"
-              ? "This device and your account have different night preferences. Nothing changes until you choose."
-              : "This device has night preferences that are not on your account yet. Nothing changes until you choose."}
+              ? "This device and your account don't match. Nothing changes until you choose."
+              : "They aren't on your account yet. Nothing changes until you choose."}
           </p>
           <div className="accountHubActions">
-            <Button variant="secondary" type="button" onClick={() => void confirmProfileMerge(mergeState, "bring-device")}>Bring this device</Button>
+            <Button variant="secondary" type="button" onClick={() => void confirmProfileMerge(mergeState, "bring-device")}>Use this device</Button>
             <Button variant="secondary" type="button" onClick={() => void confirmProfileMerge(mergeState, "keep-account")}>
-              {mergeState.kind === "conflict" ? "Keep account preferences" : "Keep only on this device"}
+              {mergeState.kind === "conflict" ? "Keep account" : "Keep on this device"}
             </Button>
           </div>
         </div>
       ) : null}
       {planRecapMergeState.kind !== "none" ? (
         <div className="accountHubMerge" role="group" aria-labelledby="plan-recap-merge-title">
-          <h3 id="plan-recap-merge-title">Bring tonight&rsquo;s private recap?</h3>
+          <h3 id="plan-recap-merge-title">Save your recap to your account?</h3>
           <p>
             {planRecapMergeState.recaps.length === 1
-              ? "This device has a finished-night recap that is not on your account yet. Bringing it saves one private Memory. Nothing is published."
-              : `This device has ${planRecapMergeState.recaps.length} finished-night recaps that are not on your account yet. Bringing them saves private Memories. Nothing is published.`}
+              ? "It's only on this device. If you save it, only you can see it."
+              : `You have ${planRecapMergeState.recaps.length} recaps on this device only. If you save them, only you can see them.`}
           </p>
           <div className="accountHubActions">
             <Button variant="secondary" type="button" onClick={() => void confirmPlanRecapClaim(planRecapMergeState, "bring-device")}>
-              Bring this device
+              Save to account
             </Button>
             <Button variant="secondary" type="button" onClick={() => void confirmPlanRecapClaim(planRecapMergeState, "keep-device")}>
-              Keep only on this device
+              Keep on this device
             </Button>
           </div>
         </div>
       ) : null}
       {nightProfileError ? (
         <div className="accountHubMerge accountHubNightProfileError" role="status">
-          <p>Your night preferences could not be loaded.</p>
+          <p>Couldn&rsquo;t load your night preferences.</p>
           <div className="accountHubActions">
             <Button
               variant="secondary"
@@ -806,8 +804,8 @@ export default function PubmaxxAccountHub() {
                 nightProfileLoaded
                   ? "Save preferences"
                   : nightProfileError
-                    ? "Preferences not loaded"
-                    : "Loading preferences…"
+                    ? "Couldn't load"
+                    : "Loading…"
               }
               onChange={setNightProfileDraft}
               onSave={() => void saveAccountNightProfile()}
@@ -831,7 +829,7 @@ export default function PubmaxxAccountHub() {
             <div className="accountHubGrid"><AppearancePref /></div>
           </SettingsRow>
           {socialFriendsLaunchEnabled ? (
-            <SettingsRow id="invite-a-mate" title="Invite a mate" detail="Your link and your count">
+            <SettingsRow id="invite-a-mate" title="Invite a friend" detail="Your link and how many joined">
               <div className="accountHubGrid">
                 <ReferralInviteCard
                   status={visibleReferralStatus}

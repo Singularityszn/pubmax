@@ -151,7 +151,7 @@ export function buildVenueClaim(lens: VenueLens, tally: VenueLensTally): string 
   if (tally.underCeiling > 0) {
     const noun = lensNoun(lens, tally.underCeiling !== 1);
     if (!noun) return null;
-    return `${tally.underCeiling} ${noun} near you with a pint under ${PINT_CEILING_GBP} quid`;
+    return `${tally.underCeiling} ${noun} near you with a pint under £${PINT_CEILING_GBP}`;
   }
   const noun = lensNoun(lens, tally.count !== 1);
   if (!noun) return null;

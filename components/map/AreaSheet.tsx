@@ -12,16 +12,15 @@ import CitySwitcher from "@/components/map/CitySwitcher";
 import type { LeaveMap } from "@/components/map/pubmap/useReplaceRouteQuestion";
 
 import type { CityId } from "@/lib/cities";
+import { areaElsewhereOptions, type AreaElsewhereOption } from "@/lib/areaButton";
 import {
   AREA_SHEET_LEAD_ROWS,
-  areaElsewhereOptions,
   areaSheetOverflowLabel,
   cheapestCafesNearPoint,
   cheapestDrinksInArea,
   cheapestDrinksNearPoint,
   type AreaDistanceFrom,
-  type AreaElsewhereOption,
-} from "@/lib/areaButton";
+} from "@/lib/areaDrinks";
 import { drinkLaneLogInvite, drinkLaneNoun } from "@/lib/drinkLanes";
 import { CATEGORY_META, type DrinkCategory } from "@/lib/drinks";
 import type { NightArea } from "@/lib/nightAreas";
@@ -52,7 +51,7 @@ export type AreaSheetPlaceFocus = {
 // Body of the map's Area sheet (the house bottom Sheet the mobile top-bar Area
 // button opens). Two sections: the current area's cheapest pints, and a "go
 // somewhere else" grid of the modelled areas. All the logic lives in
-// lib/areaButton.ts — this is a thin, hermetic render over those models.
+// lib/areaButton.ts and lib/areaDrinks.ts — this is a thin, hermetic render over those models.
 //
 // The price list prints a LEAD of AREA_SHEET_LEAD_ROWS rows, not all ten, so
 // the picker below it stays on the first screen. See that constant for why.
@@ -158,11 +157,11 @@ function areaSheetEmptyNote(input: {
     return "Zoom in to load pubs and prices.";
   }
   if (!input.hasFocus) {
-    return `Pan the map over an area to see its cheapest ${input.drinkPlural}.`;
+    return `Move the map to see the cheapest ${input.drinkPlural}.`;
   }
-  if (input.coverageNote) return "Try somewhere else below.";
+  if (input.coverageNote) return "Pick another area.";
   const where = input.isPlace ? "nearby" : "in this area";
-  return `No ${input.drinkNoun} prices ${where} yet. Try somewhere else below.`;
+  return `No ${input.drinkNoun} prices ${where} yet. Pick another area.`;
 }
 
 function destinationRadius(destination: ReturnType<typeof useDestinationIntent>) {

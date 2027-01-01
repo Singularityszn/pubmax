@@ -47,6 +47,7 @@ import {
 } from "@/lib/concierge/requirements";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { withZoneEstimate } from "@/lib/zonePriceEstimate";
+import { palDraftHint } from "@/lib/palDraft";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import {
   buildWhatsOnAnswer,
@@ -266,7 +267,7 @@ async function toolSearchVenues(
       provenance: [directoryProvenance()],
       cards,
       proposals,
-      answerHint: named ? (cards.length ? `Listed pints of ${named.beer.label}.` : `I couldn’t match a listed pint of ${named.beer.label} to those choices. Try a wider area or a higher limit.`) :
+      answerHint: named ? (cards.length ? `Listed pints of ${named.beer.label}.` : `I couldn’t find ${named.beer.label} like that. Try a wider area or a higher limit.`) :
         requirements.length && (cards.length < limit || coverageGaps.length)
           ? requirementScarcityLine({ requirements, quizWhen: context.quizWhen, found: cards.length, area: intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps, unverified: unverified.length, outdoorSeatingOnly })
           : cards.length > 0
@@ -275,8 +276,8 @@ async function toolSearchVenues(
               cards.length < limit ? `Only ${cards.length} listed ${cards.length === 1 ? "pub matches" : "pubs match"} those choices.` : "",
               place && moods.length === 0 ? nearestPicksLine(ranked.map((row) => row.venue), reader ? null : place.name) : "",
             ].filter(Boolean).join(" ")
-            : reader ? `Nothing listed ${WITHIN_READER_WALK} matches that. Name an area or a station to look further.`
-            : "Nothing listed matches that. Try a nearby area or a broader mood.",
+            : reader ? `Nothing ${WITHIN_READER_WALK} matches that. Name an area or a station to look further.`
+            : "Nothing matches that. Try a nearby area.",
     };
   } catch {
     return {
@@ -286,7 +287,7 @@ async function toolSearchVenues(
       provenance: [],
       cards: [],
       proposals: [],
-      answerHint: "I couldn't load listed venue options.",
+      answerHint: "I couldn't load the pubs. Try again.",
       degraded: true,
     };
   }
@@ -307,7 +308,7 @@ async function toolWhatsOn(
       cards: [],
       proposals: [],
       answerHint:
-        "Ask about quiz nights, live music, sport or deals and I'll check the listings.",
+        "Ask about quizzes, live music, sport or deals.",
     };
   }
   const unavailable = (): AskToolResult => ({
@@ -317,7 +318,7 @@ async function toolWhatsOn(
     provenance: [],
     cards: [],
     proposals: [],
-    answerHint: "I couldn't load sourced listings just now.",
+    answerHint: "I couldn't load what's on. Try again.",
     degraded: true,
   });
   try {
@@ -400,7 +401,7 @@ async function toolVenueHeritage(
       proposals: [],
       answerHint: ambiguous
         ? HERITAGE_AMBIGUOUS_PUB_HINT
-        : "Name a listed pub to ask about its story.",
+        : "Name a pub to ask about its history.",
     };
   }
   const records = await Promise.all(candidates.map(async ({ name, id }) => ({
@@ -414,7 +415,7 @@ async function toolVenueHeritage(
     kind: "heritage",
   });
   const provenance = records.flatMap(({ facts }) => facts.map(sourceFor));
-  const missingStory = "I've got the basics but no fuller story on record yet. I won't make one up.";
+  const missingStory = "I don't have more history on this pub yet.";
   const cards: AskCard[] = records.map(({ venueId, venueName, facts, status }) => ({
     key: venueId,
     venueId,
@@ -472,7 +473,7 @@ async function toolVenuePrices(
       provenance: [],
       cards: [],
       proposals: [],
-      answerHint: "Name a listed pub to check a price.",
+      answerHint: "Name a pub to check a price.",
     };
   }
 
@@ -496,8 +497,8 @@ async function toolVenuePrices(
       : estimate
         ? formatGbp(estimate.priceGbp)
         : pricesUnavailable
-          ? "I couldn't read all recorded pint prices."
-          : "No recorded pint price.",
+          ? "I couldn't load all the pint prices."
+          : "No pint price yet.",
     `${venue.id}:curated`,
   );
   const communityCards: AskCard[] = trusted.map((p, index) => ({
@@ -542,7 +543,7 @@ async function toolVenuePrices(
           : pricesUnavailable
             ? `${venue.name}: recorded pint prices are unavailable.`
             : `${venue.name}: no recorded pint price.`;
-  const answerHint = `${communityRead.degraded ? "Some pint prices could not be read. " : ""}${priceAnswer}`;
+  const answerHint = `${communityRead.degraded ? "I couldn't load some pint prices. " : ""}${priceAnswer}`;
 
   return {
     ok: true,
@@ -627,8 +628,8 @@ async function toolCityStatus(
   } catch (error) {
     const message =
       error instanceof CityMcpError
-        ? "City status is unavailable just now."
-        : "City status is unavailable just now.";
+        ? "I couldn't check tubes and weather. Try again."
+        : "I couldn't check tubes and weather. Try again.";
     return {
       ok: false,
       tool: "city_status",
@@ -661,7 +662,7 @@ async function toolJourney(
       cards: [],
       proposals: [],
       answerHint:
-        "Say where from and which listed pub to head to (or lat,lng points).",
+        "Tell me where you're starting and which pub you want.",
     };
   }
   if (!to) {
@@ -672,7 +673,7 @@ async function toolJourney(
       provenance: [],
       cards: [],
       proposals: [],
-      answerHint: "Name a listed pub (or point) to journey to.",
+      answerHint: "Which pub are you going to?",
     };
   }
 
@@ -729,7 +730,7 @@ async function toolJourney(
       answerHint:
         cards.length > 0
           ? `Found ${cards.length} journey option${cards.length === 1 ? "" : "s"}.`
-          : "No journey options came back for that pair.",
+          : "I couldn't find a route between those.",
     };
   } catch {
     return {
@@ -739,7 +740,7 @@ async function toolJourney(
       provenance: [],
       cards: [],
       proposals: [],
-      answerHint: "I couldn't load a journey just now.",
+      answerHint: "I couldn't load a route. Try again.",
       degraded: true,
     };
   }
@@ -773,7 +774,7 @@ async function toolAreaBuzz(
         : `No average pint figure for ${cityArea.borough} just now.`;
   } catch {
     degraded = true;
-    pintLine = `Couldn't check the average pint for ${area} just now.`;
+    pintLine = `I couldn't check the average pint for ${area}.`;
   }
 
   try {
@@ -788,11 +789,11 @@ async function toolAreaBuzz(
     thingsLine =
       rows.length > 0
         ? `${rows.length} thing${rows.length === 1 ? "" : "s"} to do listed tonight.`
-        : `Nothing listed to do round ${area} tonight.`;
+        : `Nothing listed in ${area} tonight.`;
     if (things.stale) degraded = true;
   } catch {
     degraded = true;
-    thingsLine = "Things to do are unavailable just now.";
+    thingsLine = "I couldn't load things to do. Try again.";
   }
 
   const cards: AskCard[] = [
@@ -885,7 +886,7 @@ async function toolProposePlan(
           ? `I can’t confirm ${stopCount} pubs with ${named.beer.label} at ${formatGbp(cap)} a pint or less. Try a higher limit or another beer.`
           : requirements.length && (pool.length < stopCount || coverageGaps.length) ? requirementScarcityLine({ requirements, quizWhen: context.quizWhen, found: pool.length, area: intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps })
           : pool.length < stopCount
-            ? `No ${stopCount}-stop route meets that ask with the information available.`
+            ? `I couldn't find a ${stopCount}-stop route for that. Change the area, time or budget.`
             : "These pubs are too far apart to walk as one crawl. Pick one to start, or name a smaller area.",
       };
     }
@@ -926,7 +927,7 @@ async function toolProposePlan(
       provenance: [{ label: "On record", kind: "plan" }],
       cards,
       proposals: [proposal, ...openProposals],
-      answerHint: `Proposed draft: ${stopNames.join(" → ")}. Open in Plan to check the route. You decide when to save it.`,
+      answerHint: palDraftHint(stopNames),
     }, ctx, named);
   } catch {
     return {
@@ -936,7 +937,7 @@ async function toolProposePlan(
       provenance: [],
       cards: [],
       proposals: [],
-      answerHint: "I couldn't draft a plan from the listed pubs.",
+      answerHint: "I couldn't make a plan. Try again.",
       degraded: true,
     };
   }
@@ -988,9 +989,9 @@ async function toolProposeMapAction(
       tool: "propose_map_action",
       data: { venueId: venue.id, lat: venue.lat, lng: venue.lng },
       provenance: [directoryProvenance()],
-      cards: [venueCard(venue, "Confirm to open or fly on the map.", undefined)],
+      cards: [venueCard(venue, "Confirm to open the map.", undefined)],
       proposals,
-      answerHint: `Ready to open ${venue.name} on the map when you confirm.`,
+      answerHint: `Open ${venue.name} on the map?`,
     };
   }
 
@@ -1014,7 +1015,7 @@ async function toolProposeMapAction(
           place,
         },
       ],
-      answerHint: `Ready to fly the map to ${place} when you confirm.`,
+      answerHint: `Show ${place} on the map?`,
     };
   }
 
@@ -1025,7 +1026,7 @@ async function toolProposeMapAction(
     provenance: [],
     cards: [],
     proposals: [],
-    answerHint: "Name a listed pub (or coordinates) to propose a map move.",
+    answerHint: "Name a pub or area to show on the map.",
   };
 }
 

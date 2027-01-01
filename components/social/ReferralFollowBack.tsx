@@ -63,7 +63,7 @@ export default function ReferralFollowBack({
         Follow {displayHandle(inviterHandle)}?
       </h2>
       <p className="referralFollowBack__body">
-        They invited you. Once you follow each other, you’re mates.
+        They invited you. You&apos;re friends once they follow you back.
       </p>
       <div className="referralFollowBack__actions">
         <Link

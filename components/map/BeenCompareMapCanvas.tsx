@@ -125,7 +125,7 @@ export default function BeenCompareMapCanvas({ pins, onUnavailable }: {
   return (
     <div className="beenCompareMapFrame">
       <div className="beenCompareMapCanvas maplibreMap" ref={host} role="group" aria-label="Map of both Been lists" />
-      <p className="beenCompareMapLoading" role="status">Loading the streets…</p>
+      <p className="beenCompareMapLoading" role="status">Loading map…</p>
     </div>
   );
 }

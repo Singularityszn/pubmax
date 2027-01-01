@@ -64,11 +64,11 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
     const account = readProviderAnsweredAccountSignal();
     async function resume() {
       try {
-        if (!pub) throw new Error("Invalid pub link");
+        if (!pub) throw new Error("This pub link doesn't work.");
         const response = await fetch(`/api/venue/${encodeURIComponent(pub.venueId)}`, { signal: controller.signal });
         if (!response.ok) {
           discardBody(response);
-          throw new Error("Venue lookup failed");
+          throw new Error("Couldn’t find that pub");
         }
         const body: unknown = await response.json();
         if (controller.signal.aborted) return;
@@ -81,7 +81,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
           const { startRepeatNight } = await import("@/lib/planComposerHandoff");
           if (controller.signal.aborted) return;
           if (account.aborted) throw new Error("Account changed");
-          if (!startRepeatNight(intent, () => window.confirm("Replace your saved draft with a new night at this pub? Cancel to keep your draft."))) {
+          if (!startRepeatNight(intent, () => window.confirm("Replace your draft with a new plan at this pub?"))) {
             router.replace("/plan", { scroll: false });
             // The address change alone does not render this gate again.
             dispatch({ phase: "ready", key: path, pub: venue });
@@ -115,7 +115,7 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
   if (lookup.phase === "failed" && lookup.key === path) return (
     <div className="planAccountGate" role="alert">
       <EmptyState pageHeading title="Couldn’t load this pub." action={<Link href="/plan" prefetch={false}>Open my plan</Link>}>
-        Refresh to try again.
+        Refresh the page.
       </EmptyState>
     </div>
   );

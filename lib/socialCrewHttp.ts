@@ -38,20 +38,20 @@ export function socialCrewPublicJson(body: unknown, init: ResponseInit = {}): Re
 }
 
 export function socialCrewPublicNotFoundResponse(): Response {
-  return publicApiError("Social Crew not found.", "SOCIAL_CREW_NOT_FOUND", 404, {
+  return publicApiError("Group not found.", "SOCIAL_CREW_NOT_FOUND", 404, {
     headers: { "Cache-Control": "no-store" },
   });
 }
 
 export function socialCrewPublicUnavailableResponse(): Response {
-  return publicApiError("Social Crew is unavailable right now.", "SOCIAL_CREW_UNAVAILABLE", 503, {
+  return publicApiError("We couldn't load this group. Try again.", "SOCIAL_CREW_UNAVAILABLE", 503, {
     retryable: true,
     headers: { "Cache-Control": "no-store" },
   });
 }
 
 export function socialCrewInvalidResponse(): Response {
-  return publicApiError("Social Crew request is not valid.", "INVALID_SOCIAL_CREW_REQUEST", 422, { headers: { "Cache-Control": "private, no-store" } });
+  return publicApiError("That didn’t work. Try again.", "INVALID_SOCIAL_CREW_REQUEST", 422, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export function socialCrewHouseError(
@@ -65,11 +65,11 @@ export function socialCrewHouseError(
 }
 
 export function socialCrewNotFoundResponse(): Response {
-  return publicApiError("Social Crew not found.", "SOCIAL_CREW_NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
+  return publicApiError("Group not found.", "SOCIAL_CREW_NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export function socialCrewUnavailableResponse(): Response {
-  return publicApiError("Social Crew is unavailable right now.", "SOCIAL_CREW_UNAVAILABLE", 503, {
+  return publicApiError("We couldn't load this group. Try again.", "SOCIAL_CREW_UNAVAILABLE", 503, {
     retryable: true,
     headers: { "Cache-Control": "private, no-store" },
   });
@@ -101,7 +101,7 @@ export async function socialCrewActor(
     )) {
       return {
         ok: false,
-        response: publicApiError("Too many Social Crew changes. Slow down.", "SOCIAL_CREW_RATE_LIMITED", 429, {
+        response: publicApiError("Wait a moment, then try again.", "SOCIAL_CREW_RATE_LIMITED", 429, {
           retryable: true,
           headers: { "Cache-Control": "private, no-store" },
         }),
@@ -186,7 +186,7 @@ export function socialCrewErrorResponse(error: unknown): Response {
     if (error.code === "CONFLICT") {
       const message = error.reason === "requests_closed" ? "Requests are closed."
         : error.reason === "full" ? "This crawl is full."
-          : error.reason === "too_many_going" ? error.message : "Social Crew changed before this request.";
+          : error.reason === "too_many_going" ? error.message : "The group changed. Check it and try again.";
       return publicApiError(message, "SOCIAL_CREW_CONFLICT", 409, {
         headers: { "Cache-Control": "private, no-store" },
         ...(error.reason ? { details: { reason: error.reason } } : {}),

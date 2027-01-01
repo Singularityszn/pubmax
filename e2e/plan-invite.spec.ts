@@ -94,7 +94,7 @@ test("a signed-out visitor sees the crawl and who's in, replies with a first nam
   // which must never render as if it were a real figure.
   await expect(page.locator(".invite")).not.toContainText("No price");
 
-  // Who's in stays public.
+  // Who's coming stays public.
   await expect(page.locator(".inviteRsvp__who")).toHaveCount(0);
   await expect(page.locator(".inviteRsvp__as")).toHaveCount(0);
 
@@ -110,7 +110,7 @@ test("a signed-out visitor sees the crawl and who's in, replies with a first nam
   // This device knows which reply is its own, so a reload does not ask again.
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "You’re going, Priya" })).toBeVisible();
-  await page.getByRole("button", { name: "Create an account to vote on the plan", exact: true }).click();
+  await page.getByRole("button", { name: "Create an account to vote", exact: true }).click();
   const back = `/invite/${token}?rsvp=going`;
   await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("from") === back);
   expect(posts).toHaveLength(1);
@@ -210,8 +210,8 @@ test("Copy invite link shows for the host's own session and never for an anonymo
   await setFirstPintIn(page, 3 * 60);
   await page.getByRole("button", { name: "Regenerate route" }).click();
   await expect(page.getByText("Route refreshed.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
-  await page.getByRole("button", { name: "Lock it in" }).click();
+  await expect(page.getByRole("button", { name: "Save plan" })).toBeEnabled();
+  await page.getByRole("button", { name: "Save plan" }).click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/);
 
   // Inevitable next step: WhatsApp is the primary CTA after lock-in.
@@ -221,7 +221,7 @@ test("Copy invite link shows for the host's own session and never for an anonymo
   const copyButton = page.getByRole("button", { name: "Copy invite link" });
   await expect(copyButton).toBeVisible();
   await copyButton.click();
-  await expect(page.locator(".planHostInviteLink__status")).toHaveText("Invite link copied.");
+  await expect(page.locator(".planHostInviteLink__status")).toHaveText("Link copied.");
 
   // AND NO FLOATING CONTROL STANDS ON IT AT 390. PlanAstra could not click
   // this control in 30 seconds: Playwright resolved it and reported it
@@ -256,7 +256,8 @@ test("Copy invite link shows for the host's own session and never for an anonymo
   const anonymous = await browser.newContext();
   const anonymousPage = await anonymous.newPage();
   await anonymousPage.goto(page.url().replace(/#.*$/, ""));
-  await expect(anonymousPage.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
+  await expect(anonymousPage.getByRole("button", { name: "Ask for a new link" })).toBeVisible();
+  await expect(anonymousPage.getByRole("heading", { name: /Who.s coming/ })).toHaveCount(0);
   await expect(anonymousPage.getByRole("button", { name: "Copy invite link" })).toHaveCount(0);
   await anonymous.close();
 });
@@ -297,7 +298,7 @@ test("a fresh guest opens the host's private one-use invite and joins the crew",
   const planId: string = (await created.json()).plan.plan.id;
   await page.goto(`/plan/${planId}`);
 
-  const createInvite = page.getByRole("button", { name: "Create private invite" });
+  const createInvite = page.getByRole("button", { name: "Create invite" });
   const inviteLink = page.locator('output[aria-label="Private invite link"]');
   await expect(createInvite).toBeVisible({ timeout: 30_000 });
   await expect(async () => {
@@ -315,14 +316,14 @@ test("a fresh guest opens the host's private one-use invite and joins the crew",
   const guestAccount = await signIn(guestPage);
   await guestPage.goto(inviteUrl);
   await expect(guestPage.getByText(`Joining as @${guestAccount.handle}`, { exact: true })).toBeVisible();
-  await expect(guestPage.getByText("This invite link isn't valid. Ask the host for a fresh one.")).toHaveCount(0);
+  await expect(guestPage.getByRole("button", { name: "Ask for a new link" })).toHaveCount(0);
 
   const [joined] = await Promise.all([
     guestPage.waitForResponse((response) =>
       response.request().method() === "POST"
       && new URL(response.url()).pathname === `/api/plans/${planId}/join`,
     ),
-    guestPage.getByRole("button", { name: "I’m in" }).click(),
+    guestPage.getByRole("button", { name: "Join" }).click(),
   ]);
   // The same unchanged token, accepted by the unchanged join route.
   expect(JSON.parse(joined.request().postData() ?? "{}")).toMatchObject({ inviteToken });

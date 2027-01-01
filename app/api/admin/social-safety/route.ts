@@ -22,11 +22,11 @@ const PRIVATE = { "Cache-Control": "private, no-store" } as const;
 const store = createSocialSafetyStore();
 
 function forbidden(): Response {
-  return publicApiError("Moderator access required.", "FORBIDDEN", 403, { headers: PRIVATE });
+  return publicApiError("Only moderators can do that.", "FORBIDDEN", 403, { headers: PRIVATE });
 }
 
 function unavailable(): Response {
-  return publicApiError("Safety moderation is unavailable.", "UNAVAILABLE", 503, {
+  return publicApiError("This isn't working right now. Try again.", "UNAVAILABLE", 503, {
     retryable: true,
     headers: PRIVATE,
   });
@@ -46,7 +46,7 @@ export async function GET(request: Request): Promise<Response> {
 export async function POST(request: Request): Promise<Response> {
   const limiterKey = `admin-social-safety:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 60)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
   if (!isModerator(request)) return forbidden();
   const staffRoleId = moderatorStaffRoleId(request);
@@ -65,7 +65,7 @@ export async function POST(request: Request): Promise<Response> {
     const result = await store.act(staffRoleId, input);
     if ("evidence" in result) {
       if (!result.evidence) {
-        return publicApiError("That reported evidence is unavailable.", "NOT_FOUND", 404, { headers: PRIVATE });
+        return publicApiError("We can't find that.", "NOT_FOUND", 404, { headers: PRIVATE });
       }
       return Response.json({ evidence: result.evidence }, { headers: PRIVATE });
     }

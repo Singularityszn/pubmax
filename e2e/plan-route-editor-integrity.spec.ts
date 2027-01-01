@@ -82,9 +82,9 @@ async function openEditor(page: Page, suggest = true): Promise<void> {
     page.getByRole("button", { name: /Account options for/ }),
   )).toBeVisible();
   const fullPlan = page.getByRole("dialog", { name: "Night mode" })
-    .getByRole("button", { name: "View full plan", exact: true });
+    .getByRole("button", { name: "Full plan", exact: true });
   const edit = page.getByRole("button", { name: "Edit route" });
-  const preview = page.getByRole("heading", { name: "Route preview" });
+  const preview = page.getByRole("heading", { name: "Edit route" });
   // A tap that lands before React attaches is dropped, so retry the tap
   // itself until the editor answers. A slow answer to a tap that landed
   // leaves no Edit route button, so a retry stops once the editor is open.
@@ -142,8 +142,8 @@ test("the editor opens on the stored route, a save clears the draft, and a secon
   await expect(editorStops(page)).toHaveText([ARNOS.venueName, BOHEMIA.venueName, GEORGE.venueName]);
   expect(await pendingDraft(page, planId)).not.toBeNull();
 
-  await page.getByRole("button", { name: "Save route changes" }).click();
-  await expect(statusLine(page)).toHaveText("Route saved. The new order is the plan's route now.");
+  await page.getByRole("button", { name: "Save route" }).click();
+  await expect(statusLine(page)).toHaveText("Route saved.");
   await expect(alertLine(page)).toHaveCount(0);
   expect(await pendingDraft(page, planId)).toBeNull();
   expect((await storedStops(api, planId, planHost.accessToken)).names).toEqual([ARNOS.venueName, BOHEMIA.venueName, GEORGE.venueName]);
@@ -151,7 +151,7 @@ test("the editor opens on the stored route, a save clears the draft, and a secon
   // Reload: the saved stops, no editor, no recovered draft.
   await page.reload();
   await expect(routeRegion(page)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Route preview" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Edit route" })).toHaveCount(0);
   for (const name of [ARNOS.venueName, BOHEMIA.venueName, GEORGE.venueName]) {
     await expect(routeRegion(page).getByText(name, { exact: true })).toBeVisible();
   }
@@ -163,8 +163,8 @@ test("the editor opens on the stored route, a save clears the draft, and a secon
   // which is no longer in the route once George holds stop 3.
   await page.getByRole("button", { name: `Swap stop 2, currently ${BOHEMIA.venueName}` }).click();
   await expect(editorStops(page)).toHaveText([ARNOS.venueName, ELEPHANT.venueName, GEORGE.venueName]);
-  await page.getByRole("button", { name: "Save route changes" }).click();
-  await expect(statusLine(page)).toHaveText("Route saved. The new order is the plan's route now.");
+  await page.getByRole("button", { name: "Save route" }).click();
+  await expect(statusLine(page)).toHaveText("Route saved.");
 
   // George, saved a moment ago, survives the second save.
   const final = await storedStops(api, planId, planHost.accessToken);
@@ -202,7 +202,7 @@ test("a draft older than the stored route never opens the editor and is cleared"
   await page.goto(`/plan/${planId}`);
   await expect(routeRegion(page)).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit route" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Route preview" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Edit route" })).toHaveCount(0);
   await expect(routeRegion(page).getByText(GEORGE.venueName, { exact: true })).toBeVisible();
   await expect(routeRegion(page).getByText(HAZINE.venueName, { exact: true })).toHaveCount(0);
   await expect.poll(() => pendingDraft(page, planId)).toBeNull();
@@ -226,12 +226,12 @@ test("a stale save re-seeds the editor from the stored route and prints one line
   });
   expect(moved.ok()).toBeTruthy();
 
-  await page.getByRole("button", { name: "Save route changes" }).click();
+  await page.getByRole("button", { name: "Save route" }).click();
   await expect(alertLine(page)).toHaveText(
-    "This route changed in another tab. Nothing was saved. The latest route is shown below.",
+    "This route changed in another tab. Your change wasn't saved. This is the latest route.",
   );
   await expect(statusLine(page)).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Route preview" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Edit route" })).toHaveCount(0);
   await expect(routeRegion(page).getByText(HAZINE.venueName, { exact: true })).toBeVisible();
   await expect(routeRegion(page).getByText(GEORGE.venueName, { exact: true })).toHaveCount(0);
   expect(await pendingDraft(page, planId)).toBeNull();

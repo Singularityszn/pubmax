@@ -80,7 +80,7 @@ test("an active Plan starts a Round with its ordered stops", { tag: "@disposable
     await page.goto(`/plan/${planId}`);
     const nightMode = page.getByRole("dialog", { name: "Night mode" });
     await expect(nightMode).toBeVisible();
-    await nightMode.getByRole("button", { name: "View full plan" }).click();
+    await nightMode.getByRole("button", { name: "Full plan" }).click();
 
     const route = page.getByRole("region", { name: "The route" });
     await expect(route).toBeVisible();
@@ -115,7 +115,7 @@ test("an active Plan starts a Round with its ordered stops", { tag: "@disposable
     await expect(
       page.getByRole("heading", { name: "Active Plan bridge", exact: true }),
     ).toBeVisible();
-    const roundRoute = page.getByRole("region", { name: "The Round's route" });
+    const roundRoute = page.getByRole("region", { name: "Route" });
     await expect(roundRoute).toBeVisible();
     await expect(roundRoute.locator(".roundStopBody > strong")).toHaveText(
       stops.map((stop, index) => stop.venueName + (index === stops.length - 1 ? "Now" : "")),

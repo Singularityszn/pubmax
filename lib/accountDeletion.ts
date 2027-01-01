@@ -14,18 +14,18 @@ export const ACCOUNT_DELETION_LEAVES: readonly string[] = [
   "Your profile, with your profile photo and cover photos. Your profile link stops working.",
   "Your Social posts, comments, quotes and stories, with their photos and videos.",
   "Your follows, cheers, reposts and saves, and the photos you added to pub walls.",
-  "Your memories, with every Moment and photo in them.",
+  "Your saved nights, with every photo and note in them.",
   "Your saved lists, your check-ins and your Pubs to try list.",
   "The words and photos you sent in messages. The people you talked to see Deleted user.",
-  "Your places in plans, crews and leagues.",
+  "Your places in plans, groups and leagues.",
   "The details on your card: display name, bio, favourite drink, interests and workplace.",
 ];
 
 /** What the delete keeps, and why. Each line is a deliberate design decision. */
 export const ACCOUNT_DELETION_STAYS: readonly string[] = [
   "Your handle stays reserved, so nobody else can take it.",
-  `The prices you logged stay on the map. Your handle comes off them and they read as from ${ANON_HANDLE_LABEL}.`,
-  "The rounds you paid for stay in each Round, so everyone's share still adds up. Your name reads as Deleted user.",
+  `The prices you logged stay on the map. Your handle comes off them and they show as from ${ANON_HANDLE_LABEL}.`,
+  "The rounds you paid for stay in each Round, so everyone's share still adds up. Your name shows as Deleted user.",
   "A founding member number stays yours. It is never given to anybody else.",
   "Reports you made, and reports about you, stay with our moderators.",
   "We keep a private copy of your account and what you posted. Only we can read it. We use it for safety, abuse and legal requests.",
@@ -56,7 +56,7 @@ export const ACCOUNT_DELETION_DONE_LINE =
 
 /** Said when the request could not be sent or the server could not answer. */
 export const ACCOUNT_DELETION_FAILED_LINE =
-  "Your account could not be deleted. Try again.";
+  "Couldn't delete your account. Try again.";
 
 /** Said when the browser session went away before the request could be signed. */
 export const ACCOUNT_DELETION_SESSION_LINE =

@@ -52,7 +52,7 @@ export function createNearPriceEvidencePanel(load: MissionLoader): ComponentType
         key={attempt}
         onError={reload}
         fallback={<MissionFocus key="failed" transfer={transfer}><div className="nmnStatus nmnStatusFail" role="alert">
-          <p>Price check could not load.</p>
+          <p>Couldn&apos;t load the price check.</p>
           <ReadyButton type="button" className="nmnRetry" onClick={() => setAttempt((value) => value + 1)}>
             Try again
           </ReadyButton>
@@ -61,7 +61,7 @@ export function createNearPriceEvidencePanel(load: MissionLoader): ComponentType
         {/* Most readers have no price check, so the first wait draws no row
             above the Pint cards. After a retry the wait takes the space the
             failure row held, so nothing moves either way. */}
-        <Suspense fallback={<MissionFocus key="loading" transfer={transfer}><div className={attempt === 0 ? "sr-only" : "nmnStatus"} role="status">Loading price check.</div></MissionFocus>}>
+        <Suspense fallback={<MissionFocus key="loading" transfer={transfer}><div className={attempt === 0 ? "sr-only" : "nmnStatus"} role="status">Loading…</div></MissionFocus>}>
           <MissionFocus key="ready" transfer={transfer}><Mission {...props} /></MissionFocus>
         </Suspense>
       </CrawlPresentationBoundary>

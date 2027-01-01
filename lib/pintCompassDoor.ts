@@ -10,4 +10,4 @@
 export const PINT_COMPASS_HREF = "/compass";
 export const PINT_COMPASS_LABEL = "Pint compass";
 /** The accessible name starts with the visible label, so speech input finds it. */
-export const PINT_COMPASS_DOOR_NAME = "Pint compass: point to the cheapest pint nearby";
+export const PINT_COMPASS_DOOR_NAME = "Pint compass";

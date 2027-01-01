@@ -189,12 +189,12 @@ function ledgerReportLanes(publicPint: LedgerPintPrice | null | undefined) {
 function LedgerPriceStatus({ state, reload }: LedgerLiveValue) {
   if (state.status === "loading") return <p role="status">Loading…</p>;
   if (state.status === "ready") {
-    if (state.log.publicPricePresence === "absent") return <p>No pint price is on record yet.</p>;
-    if (state.log.publicPricePresence === "present") return <p>A public price is on record.</p>;
+    if (state.log.publicPricePresence === "absent") return <p>No pint price yet.</p>;
+    if (state.log.publicPricePresence === "present") return <p>Someone has logged a price here.</p>;
   }
   return (
     <p role="status">
-      The price record did not answer just now.{" "}
+      Couldn’t load prices.{" "}
       <button type="button" className="ledgerMapLink" onClick={reload}>Try again</button>
     </p>
   );
@@ -243,7 +243,7 @@ export function LedgerPriceRecord({ venueId, sourcedPrice, bundle, publishedPric
       <p><PriceBadge>{formatGbp(publicPint.priceGbp)}</PriceBadge>{" "}{displayDrinkName(publicPint.drink) || "Beer"} · Pint</p>
     ) : null}
     <p>
-      <Link className="ledgerMapLink" href={`/p/${encodeURIComponent(publicPint.dropId)}`}>View Pint Drop</Link>
+      <Link className="ledgerMapLink" href={`/p/${encodeURIComponent(publicPint.dropId)}`}>See post</Link>
     </p>
   </> : null;
 
@@ -280,7 +280,6 @@ export function LedgerCommunity({ venueId, venueName, ledgerUrl, curatedClaims }
         <div>
           <VisitReportPanel venueId={venueId} venueName={venueName} onEmptyChange={setVisitsEmpty} />
           <VenuePhotoWall venueId={venueId} venueName={venueName} onEmptyChange={setPhotosEmpty} />
-          <p className="ledgerLaneNote">Public notes go in the logbook. Legacy notes stay at the Family Table below.</p>
           <LedgerLogSections venueName={venueName} ledgerUrl={ledgerUrl} />
         </div>
       </details>
@@ -299,7 +298,7 @@ function ClaimList({ claims }: { claims: VenueClaim[] }) {
   return (
     <section className="ledgerSection" aria-labelledby="ledgerClaimsHeading">
       <h2 id="ledgerClaimsHeading" className="ledgerSectionTitle">
-        The pub&rsquo;s story
+        Stories
       </h2>
       <ul className="ledgerClaimList">
         {claims.map((claim, index) => (
@@ -322,7 +321,7 @@ function LiveStatus({ state, reload }: LedgerLiveValue) {
   if (state.status === "unavailable") {
     return (
       <p className="ledgerEmptyEntries" role="status">
-        The logbook did not answer just now.{" "}
+        Couldn’t load the notes.{" "}
         <button type="button" className="ledgerMapLink" onClick={reload}>
           Try again
         </button>
@@ -331,7 +330,7 @@ function LiveStatus({ state, reload }: LedgerLiveValue) {
   }
   return (
     <p className="ledgerEmptyEntries" role="status">
-      Opening the logbook.
+      Loading notes…
     </p>
   );
 }
@@ -349,20 +348,19 @@ function LedgerLogSections({
   return (
     <>
       <section className="ledgerSection" aria-labelledby="ledgerEntriesHeading">
-        <h2 id="ledgerEntriesHeading" className="ledgerSectionTitle">
-          Logbook
+        <h2 id="ledgerEntriesHeading" className="ledgerSectionTitle"> Notes
         </h2>
         {state.status !== "ready" ? (
           <LiveStatus {...live} />
         ) : state.log.entries.length === 0 ? (
           <p className="ledgerEmptyEntries">
-            No entries logged yet. The first Pint Drop here will open the logbook.
+            No notes yet.
           </p>
         ) : (
-          <ol className="ledgerEntries" aria-label={`Logbook entries for ${venueName}`}>
+          <ol className="ledgerEntries" aria-label={`Notes for ${venueName}`}>
             {state.log.entries.map((entry) => (
               <li className="ledgerEntry" key={entry.id}>
-                <article aria-label={`Logbook entry, ${entry.dateLabel || "undated"}`}>
+                <article aria-label={`Note, ${entry.dateLabel || "undated"}`}>
                   <div className="ledgerEntryMeta">
                     {entry.dateLabel ? (
                       <time className="ledgerEntryDate" dateTime={entry.createdAt}>
@@ -392,23 +390,21 @@ function LedgerLogSections({
 
       <section className="ledgerSection ledgerFamilySection" aria-labelledby="ledgerFamilyHeading">
         <div className="ledgerFamilyHead">
-          <h2 id="ledgerFamilyHeading" className="ledgerSectionTitle">
-            The Family Table
-          </h2>
+          <h2 id="ledgerFamilyHeading" className="ledgerSectionTitle"> Family notes </h2>
           <ShareWithFamilyButton venueName={venueName} url={ledgerUrl} />
         </div>
         <p className="ledgerFamilyIntro">
-          Some stories aren&rsquo;t for the feed. Kept here for whoever in the family reads them next.
+          These stay off the feed.
         </p>
         {state.status !== "ready" ? null : state.log.familyEntries.length === 0 ? (
           <p className="ledgerFamilyEmpty">
-            Some stories are kept for the family table. Log a pint and choose Legacy to leave one.
+            No family notes yet.
           </p>
         ) : (
-          <ol className="ledgerFamilyEntries" aria-label={`Family table entries for ${venueName}`}>
+          <ol className="ledgerFamilyEntries" aria-label={`Family notes for ${venueName}`}>
             {state.log.familyEntries.map((entry) => (
               <li className="ledgerFamilyEntry" key={entry.id}>
-                <article aria-label={`Family table entry, ${entry.dateLabel || "undated"}`}>
+                <article aria-label={`Family note, ${entry.dateLabel || "undated"}`}>
                   <div className="ledgerFamilyEntryMeta">
                     {entry.dateLabel ? (
                       <time className="ledgerFamilyEntryDate" dateTime={entry.createdAt}>
@@ -433,7 +429,7 @@ function LedgerLogSections({
                       ) : null}
                     </>
                   ) : (
-                    <p className="ledgerFamilyEntryNote">A story kept for the family table.</p>
+                    <p className="ledgerFamilyEntryNote">A family note.</p>
                   )}
                 </article>
               </li>

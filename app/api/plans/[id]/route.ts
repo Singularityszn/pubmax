@@ -74,7 +74,7 @@ function checkAnchoredUpgrade(
 function planUpdateError(error: PlanWriteError): Response {
   const unavailable = error === "error";
   return publicApiError(
-    error === "forbidden" ? "That member token cannot edit this Plan." : error === "conflict" ? "That route has changed. Refresh and try again." : unavailable ? "Plan data is temporarily unavailable." : "Could not update the Plan.",
+    error === "forbidden" ? "You can't change this plan." : error === "conflict" ? "That route has changed. Refresh and try again." : unavailable ? "Plans aren't working right now. Try again." : "Could not update the Plan.",
     unavailable ? "PLAN_UPDATE_UNAVAILABLE" : error === "forbidden" ? "PLAN_UPDATE_FORBIDDEN" : error === "not_found" ? "PLAN_NOT_FOUND" : error === "conflict" ? "PLAN_ROUTE_CONFLICT" : "PLAN_UPDATE_INVALID",
     unavailable ? 503 : error === "forbidden" ? 403 : error === "not_found" ? 404 : error === "conflict" ? 409 : 400,
     { retryable: unavailable || error === "conflict" },
@@ -110,7 +110,7 @@ async function safeVibeTally(id: string) {
 /** Map the owner's receipt read onto the envelope. Every refusal is one answer. */
 function nightReceiptResponse(read: OwnedNightReceiptRead): Response {
   if (read.status === "unavailable") {
-    return publicApiError("Plan data is temporarily unavailable.", "PLAN_RECEIPT_UNAVAILABLE", 503, { retryable: true });
+    return publicApiError("Plans aren't working right now. Try again.", "PLAN_RECEIPT_UNAVAILABLE", 503, { retryable: true });
   }
   if (read.status === "refused") return publicApiError("That receipt is private.", "PLAN_RECEIPT_FORBIDDEN", 403);
   return jsonNoStore({ receipt: read.receipt });
@@ -118,7 +118,7 @@ function nightReceiptResponse(read: OwnedNightReceiptRead): Response {
 
 export const GET = withPlanRequestReads(async (request: Request, context: Context): Promise<Response> => {
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const view = new URL(request.url).searchParams.get("view");
   if (view !== null) {
     if (view !== "receipt") return publicApiError("That Plan view doesn't exist.", "PLAN_VIEW_INVALID", 400);
@@ -126,8 +126,8 @@ export const GET = withPlanRequestReads(async (request: Request, context: Contex
   }
   // The tally does not wait for the Plan. It is used only once the Plan is found.
   const [lookup, vibeTally] = await Promise.all([planStateResult(id), safeVibeTally(id)]);
-  if (!lookup.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
-  if (!lookup.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!lookup.ok) return publicApiError("Plans aren't working right now. Try again.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
+  if (!lookup.plan) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   // §4.10: a valid host/guest capability gets the raw PlanState it always did;
   // everyone else gets the redacted preview. The capability is the WHOLE
   // question and there is no second one.
@@ -141,11 +141,11 @@ export const GET = withPlanRequestReads(async (request: Request, context: Contex
 export async function PATCH(request: Request, context: Context): Promise<Response> {
   const limiterKey = `plan-update:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
-    return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, { retryable: true });
   }
 
   const { id } = await context.params;
-  if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  if (!isPlanId(id)) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   let body: Record<string, unknown>;
   try {
     body = requireJsonObject(await boundedJson(request));
@@ -168,8 +168,8 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   let current: PlanState | null = null;
   if (hasStops || editDetails || nightContext) {
     const read = await planStateResult(id);
-    if (!read.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
-    if (!read.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    if (!read.ok) return publicApiError("Plans aren't working right now. Try again.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
+    if (!read.plan) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
     current = read.plan;
     if (editDetails && Number(current.plan.routeRevision ?? 1) !== expectedRouteRevision) {
       return planUpdateError("conflict");
@@ -177,14 +177,14 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   }
   const past = hasStops && current && seat.identity ? pastClosedStops(current, editDetails?.startTime) : [];
   const canonicalStops = hasStops ? await canonicalPlanRoute(body.stops, past).catch(() => "unavailable" as const) : undefined;
-  if (canonicalStops === "unavailable") return publicApiError("Could not check the pubs. Try again.", "UNAVAILABLE", 503, { retryable: true });
+  if (canonicalStops === "unavailable") return publicApiError("We couldn't check the pubs. Try again.", "UNAVAILABLE", 503, { retryable: true });
   if (hasStops && (!canonicalStops || !isPlanStopCount(canonicalStops.length) || expectedRouteRevision === undefined || status)) return publicApiError((canonicalStops ? null : closedStopLine(body.stops, past)) ?? `Choose ${PLAN_STOP_COUNT_RANGE_SENTENCE} different listed stops and use the latest route version.`, "PLAN_ROUTE_INVALID", 400);
   let stops = canonicalStops;
   const startChanged = Boolean(editDetails && current && Date.parse(current.plan.startTime) !== Date.parse(editDetails.startTime));
   let firstStopChanged = false;
   let savedAnchor: string | null = null;
   if (canonicalStops) {
-    if (!current) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    if (!current) return publicApiError("That plan doesn't exist.", "PLAN_NOT_FOUND", 404);
     firstStopChanged = startStopChanged(current.stops, canonicalStops);
     savedAnchor = current.plan.anchorVenueId ?? null;
     stops = (await resolvePlanSelectedDrinkPriceEvidence(canonicalStops, body.stops as unknown[], nightContext ?? current.context))

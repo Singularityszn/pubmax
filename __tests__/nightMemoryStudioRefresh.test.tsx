@@ -113,22 +113,22 @@ it("requires the edited title and opening line to be saved before publication re
   const click = async (label: string) => act(async () => button(label).click());
   await vi.waitFor(() => expect(host.querySelector(".memoryStoryReview__copy")).not.toBeNull());
   await act(async () => host.querySelector<HTMLInputElement>('.memoryStoryReview__moments input[type="checkbox"]')!.click());
-  expect(button("Review publication").disabled).toBe(false);
+  expect(button("Review").disabled).toBe(false);
   await type(host.querySelector(".memoryStoryReview__copy input")!, "Friday");
   await type(host.querySelector(".memoryStoryReview__copy textarea")!, "We went to Soho.");
-  await click("Review publication");
+  await click("Review");
   expect(reviews).toBe(0);
-  await click("Save private preview");
-  expect(button("Review publication").disabled).toBe(true);
+  await click("Save");
+  expect(button("Review").disabled).toBe(true);
   failSave = false;
-  await click("Save private preview");
+  await click("Save");
   expect(story).toMatchObject({ title: "Friday", summary: "We went to Soho." });
-  await click("Review publication");
+  await click("Review");
   expect(reviews).toBe(1);
-  expect(button("Confirm publication")).toBeDefined();
+  expect(button("Publish")).toBeDefined();
   await type(host.querySelector(".memoryStoryReview__copy textarea")!, "Another edit");
-  expect(button("Confirm publication")).toBeUndefined();
-  expect(button("Review publication").disabled).toBe(true);
+  expect(button("Publish")).toBeUndefined();
+  expect(button("Review").disabled).toBe(true);
 });
 
 it("does not show an old owner's late Memory response after the owner changes", async () => {
@@ -142,10 +142,10 @@ it("does not show an old owner's late Memory response after the owner changes", 
   readMemories = async () => Response.json({ memories: [brought] });
   await act(async () => { setProviderIdentity("supabase", "next-memory-owner"); });
   await render(0, "next-memory-owner");
-  await vi.waitFor(() => expect(host.querySelector('[aria-label="Your private Memories"]')?.textContent).toContain(brought.title));
+  await vi.waitFor(() => expect(host.querySelector('[aria-label="Your nights"]')?.textContent).toContain(brought.title));
   expect(staleRequest.signal?.aborted).toBe(true);
   await act(async () => { await stale.finish([first]); });
-  expect(host.querySelector('[aria-label="Your private Memories"]')?.textContent).not.toContain(first.title);
+  expect(host.querySelector('[aria-label="Your nights"]')?.textContent).not.toContain(first.title);
   expect(host.querySelector(".memoryStudioShelf strong")?.textContent).toBe("1");
 });
 
@@ -161,14 +161,14 @@ it("retains a newly created Memory and its selection when an earlier shelf refre
     readMemories = async () => Response.json({ memories: [created, brought, first, selected] });
     return Response.json({ memory: created }, { status: 201 });
   };
-  await type(host.querySelector<HTMLInputElement>('input[placeholder="Friday detour"]')!, created.title);
+  await type(host.querySelector<HTMLInputElement>('input[placeholder="Friday in Soho"]')!, created.title);
   await act(async () => { host.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click(); });
-  await vi.waitFor(() => expect(host.querySelector('[aria-label="Your private Memories"]')?.textContent).toContain(created.title));
+  await vi.waitFor(() => expect(host.querySelector('[aria-label="Your nights"]')?.textContent).toContain(created.title));
 
   await act(async () => { await stale.finish([brought, first, selected]); });
-  expect(host.querySelector('[aria-label="Your private Memories"]')?.textContent).toContain(created.title);
+  expect(host.querySelector('[aria-label="Your nights"]')?.textContent).toContain(created.title);
   expect(host.querySelector<HTMLSelectElement>("select")?.value).toBe(created.id);
-  await vi.waitFor(() => expect(host.querySelector('[aria-label="Your private Memories"]')?.textContent).toContain(brought.title));
+  await vi.waitFor(() => expect(host.querySelector('[aria-label="Your nights"]')?.textContent).toContain(brought.title));
   expect(host.querySelector(".memoryStudioShelf strong")?.textContent).toBe("4");
 });
 
@@ -189,16 +189,16 @@ it("does not resurrect a deleted Memory when an earlier shelf refresh finishes",
     readMemories = async () => Response.json({ memories: [brought, selected] });
     return Response.json({});
   };
-  const row = [...host.querySelectorAll('[aria-label="Your private Memories"] > li')]
+  const row = [...host.querySelectorAll('[aria-label="Your nights"] > li')]
     .find((item) => item.textContent?.includes(first.title))!;
   await act(async () => { row.querySelector<HTMLButtonElement>(".memoryKeepRemove")!.click(); });
   await act(async () => { row.querySelector<HTMLButtonElement>(".memoryKeepConfirm button")!.click(); });
-  await vi.waitFor(() => expect(host.textContent).toContain("Memory removed."));
+  await vi.waitFor(() => expect(host.textContent).toContain("Night removed, with its photos and notes."));
 
   await act(async () => { await stale.finish([first, selected]); });
-  expect(host.querySelector('[aria-label="Your private Memories"]')?.textContent).not.toContain(first.title);
+  expect(host.querySelector('[aria-label="Your nights"]')?.textContent).not.toContain(first.title);
   expect(selection.value).toBe(selected.id);
-  await vi.waitFor(() => expect(host.querySelector('[aria-label="Your private Memories"]')?.textContent).toContain(brought.title));
+  await vi.waitFor(() => expect(host.querySelector('[aria-label="Your nights"]')?.textContent).toContain(brought.title));
   expect(host.querySelector(".memoryStudioShelf strong")?.textContent).toBe("2");
 });
 
@@ -211,14 +211,14 @@ it("saves a named pub as its canonical ID in a private Moment", async () => {
   };
   await render();
   await vi.waitFor(() => expect(host.textContent).toContain(first.title));
-  await type(host.querySelector<HTMLTextAreaElement>('textarea[placeholder="We followed the music and found a tiny basement set."]')!, "A good night");
+  await type(host.querySelector<HTMLTextAreaElement>('textarea[placeholder="We found a band in a basement bar."]')!, "A good night");
   const choose = [...host.querySelectorAll("button")].find((button) => button.textContent === "Choose a pub");
   await act(async () => choose!.click());
   await type(host.querySelector<HTMLInputElement>('input[type="search"]')!, "Blackfriar");
   await vi.waitFor(() => expect(host.textContent).toContain("The Blackfriar"));
   const pub = [...host.querySelectorAll("button")].find((button) => button.textContent?.includes("The Blackfriar"));
   await act(async () => pub!.click());
-  const submit = [...host.querySelectorAll("button")].find((button) => button.textContent === "Save private Moment");
+  const submit = [...host.querySelectorAll("button")].find((button) => button.textContent === "Save note");
   await act(async () => submit!.click());
   await vi.waitFor(() => expect(savedVenue).toBe("venue-123"));
 });
@@ -231,7 +231,7 @@ it("offers a working reload, not an empty shelf, when Memories fail to load", as
   expect(host.textContent).not.toContain("No memories yet");
   readMemories = async () => Response.json({ memories: [first] });
   await act(async () => reload()!.click());
-  await vi.waitFor(() => expect(host.querySelector('[aria-label="Your private Memories"]')?.textContent).toContain(first.title));
+  await vi.waitFor(() => expect(host.querySelector('[aria-label="Your nights"]')?.textContent).toContain(first.title));
   expect(reload()).toBeUndefined();
-  expect(host.textContent).not.toContain("could not be loaded");
+  expect(host.textContent).not.toMatch(/Couldn[’']t load/);
 });

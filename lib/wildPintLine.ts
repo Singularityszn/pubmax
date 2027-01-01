@@ -339,7 +339,7 @@ function draftLabel(stop: PintLineStopInput, maxWidth: number, measure: MeasureT
       }
     }
   } else {
-    for (const text of wrapText(stop.missingText ?? "No price listed", maxWidth, "drink", measure)) {
+    for (const text of wrapText(stop.missingText ?? "No price", maxWidth, "drink", measure)) {
       pushDetail(null, text, true, measure(text, "drink"));
     }
   }

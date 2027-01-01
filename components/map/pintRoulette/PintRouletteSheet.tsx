@@ -43,7 +43,7 @@ function Reel({ names, onLand }: { names: readonly string[]; onLand: () => void 
   );
 }
 
-/** The roulette sheet: the reel, then the pick with its price, Show me and Spin again. */
+/** The roulette sheet: the reel, then the pick with its price, Show me and Pick another. */
 export default function PintRouletteSheet({
   presentation = "sheet",
   session,
@@ -81,7 +81,7 @@ export default function PintRouletteSheet({
   const body = (
       <div className="pintRoulette">
         {session.phase === "empty" || session.phase === "ready" ? (
-          <p className="pintRouletteEmpty">No listed pint{within} of the map centre. Move the map and spin again.</p>
+          <p className="pintRouletteEmpty">No pint price{within} of the map centre. Move the map and try again.</p>
         ) : (
           <>
             <div className="pintRouletteStage" data-landed={landed ? "" : undefined}>
@@ -106,16 +106,16 @@ export default function PintRouletteSheet({
                 Show me
               </Button>
               <Button type="button" variant="secondary" size="large" shape="pill" disabled={!landed || session.spinsLeft <= 0} onClick={onSpin}>
-                Spin again
+                Pick another
               </Button>
             </div>
             <p className="pintRouletteNote">
               {landed ? session.pick.drawPoolSize > 1
                 ? `One of ${session.pick.drawPoolSize} pubs`
                 : session.pick.poolSize === 1 ? "The only pub" : "The only other pub"
-                : "Looking for a pub"} with a listed pint{within}.
+                : "Looking for a pub"} with a pint price{within}.
             </p>
-            {landed && session.spinsLeft === 0 ? <p className="pintRouletteNote">{PINT_ROULETTE_START.spinsLeft} spins per visit.</p> : null}
+            {landed && session.spinsLeft === 0 ? <p className="pintRouletteNote">{PINT_ROULETTE_START.spinsLeft} picks per visit.</p> : null}
           </>
         )}
       </div>
@@ -126,8 +126,8 @@ export default function PintRouletteSheet({
       <div className="pintRouletteDialogBackdrop" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
         <div ref={dialogRef} className="pintRouletteDialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
           <header className="pintRouletteDialogHead">
-            <h2 id={titleId}>Pint Roulette</h2>
-            <IconButton aria-label="Close Pint Roulette" onClick={onClose}>
+            <h2 id={titleId}>Random pub</h2>
+            <IconButton aria-label="Close" onClick={onClose}>
               <X size={ICON_SIZE.control} aria-hidden="true" />
             </IconButton>
           </header>
@@ -139,7 +139,7 @@ export default function PintRouletteSheet({
   }
 
   return (
-    <Sheet kind="roulette" title="Pint Roulette" initialSnap="half" onClose={onClose}>
+    <Sheet kind="roulette" title="Random pub" initialSnap="half" onClose={onClose}>
       {body}
     </Sheet>
   );

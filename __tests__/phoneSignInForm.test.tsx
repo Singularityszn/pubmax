@@ -151,7 +151,7 @@ describe("PhoneSignIn", () => {
     await submit(byTestId<HTMLInputElement>("e2e-login-phone-code").form!);
 
     expect(persisted).not.toHaveBeenCalled();
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("That code did not work");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("That code didn't work");
     expect(byTestId<HTMLInputElement>("e2e-login-phone-code")).toBeTruthy();
   });
 });

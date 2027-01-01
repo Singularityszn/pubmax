@@ -37,7 +37,7 @@ export async function drinkBrandPlaceMetadata(kind: DrinkBrandPlaceKind, { param
   const round = await streetRoundFor(landing);
   const copy = round && streetRoundCopy(round);
   const preview = copy
-    ? { title: copy.title, description: `${copy.totals} Prices listed ${copy.period}.` }
+    ? { title: copy.title, description: `${copy.totals} Prices from ${copy.period}.` }
     : { title, description };
   return {
     title,

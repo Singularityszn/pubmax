@@ -161,7 +161,7 @@ describe("routes distinguish outage (503) from gated/unknown (404)", () => {
       }),
     );
     expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ error: "Comments are unavailable.", code: "UNAVAILABLE", retryable: true });
+    expect(await res.json()).toEqual({ error: "Comments aren't working right now. Try again.", code: "UNAVAILABLE", retryable: true });
   });
 
   it("POST /reactions returns 503 when the visibility lookup is out", async () => {
@@ -173,7 +173,7 @@ describe("routes distinguish outage (503) from gated/unknown (404)", () => {
       }),
     );
     expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ error: "Reactions are unavailable.", code: "UNAVAILABLE", retryable: true });
+    expect(await res.json()).toEqual({ error: "Reactions aren't working right now. Try again.", code: "UNAVAILABLE", retryable: true });
   });
 
   it("GET /comments stays fail-soft (200 + empty) on a visibility outage", async () => {

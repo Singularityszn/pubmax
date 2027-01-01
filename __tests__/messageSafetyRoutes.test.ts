@@ -274,7 +274,7 @@ describe("messaging without an age check", () => {
 });
 
 describe("the happy path is unchanged", () => {
-  it("opens, sends and replies between two mates with no block", async () => {
+  it("opens, sends and replies between two friends with no block", async () => {
     const conversationId = await openPair("ken", "sam");
     asUser("ken");
     expect((await postThread(conversationId, { action: "send", handle: "ken", body: "Pint?" })).status).toBe(201);
@@ -293,7 +293,7 @@ describe("the happy path is unchanged", () => {
   });
 });
 
-describe("a new conversation needs mates", () => {
+describe("a new conversation needs friends", () => {
   it("refuses to open a conversation when the other side does not follow back", async () => {
     await memoryFollowStore.unfollow("sam", "ken");
 
@@ -317,7 +317,7 @@ describe("a new conversation needs mates", () => {
     expect((await res.json()).code).toBe("MESSAGE_MATES_ONLY");
   });
 
-  it("refuses a whole group when the opener is not mates with one member", async () => {
+  it("refuses a whole group when the opener is not friends with one member", async () => {
     await memoryFollowStore.unfollow("max", "ken");
 
     asUser("ken");
@@ -338,7 +338,7 @@ describe("a new conversation needs mates", () => {
     expect((await res.json()).error).toBe(MESSAGE_BLOCKED_LINE);
   });
 
-  it("keeps an existing pair reachable after they stop being mates", async () => {
+  it("keeps an existing pair reachable after they stop being friends", async () => {
     const conversationId = await openPair("ken", "sam");
     await memoryFollowStore.unfollow("sam", "ken");
 

@@ -43,7 +43,7 @@ test("a Step-free route surfaces unknown accessibility evidence instead of claim
   // selected area and stop count while forbidding an accessibility claim.
   await expect(
     planner.getByRole("alert").filter({
-      hasText: /could not verify a \d+-stop route .*step-free access with the information we have/,
+      hasText: /couldn't find a \d+-stop route .*step-free access/,
     }),
   ).toBeVisible({ timeout: 45_000 });
   await expect(planner.locator(".mobilePlannerRouteTotal")).toHaveCount(0);

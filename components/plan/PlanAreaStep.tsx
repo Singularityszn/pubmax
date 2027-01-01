@@ -151,7 +151,7 @@ export default function PlanAreaStep({
     <section className="planArea" aria-labelledby="plan-area-title">
       <div className="planArea__heading">
         <h2 id="plan-area-title" className="planArea__label">Area</h2>
-        {canScrollNext ? <span className="planArea__more">Swipe for all {areas.length}</span> : null}
+        {canScrollNext ? <span className="planArea__more">Swipe for more</span> : null}
         {area && !browsing ? (
           <Button type="button" variant="ghost" className="planArea__change" onClick={() => {
             setBrowsing(true);
@@ -175,11 +175,11 @@ export default function PlanAreaStep({
       {!area ? null : indexStatus === "reading" ? (
         <p className="planArea__status" role="status">Loading pubs…</p>
       ) : indexStatus === "failed" ? null : list.length === 0 ? (
-        <p className="planArea__status" role="status">No pubs listed in {area.name} yet. Find a pub by name.</p>
+        <p className="planArea__status" role="status">No pubs in {area.name} yet. Search by name.</p>
       ) : (
         <>
           {renderPicker(area, list)}
-          <h2 className="planArea__label">Pubs in {area.name} · tap a pin or Add</h2>
+          <h2 className="planArea__label">Pubs in {area.name}</h2>
           <div ref={map} className="planArea__map" style={{ minHeight: minHeight + 2 }}>
             <svg viewBox={`0 0 ${MAP_FRAME.width} ${MAP_FRAME.height}`} preserveAspectRatio="none" aria-hidden="true">
               {routeLine.length > 1 ? <polyline points={routeLine.join(" ")} /> : null}

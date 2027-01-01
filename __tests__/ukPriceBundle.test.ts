@@ -52,7 +52,7 @@ const estimate: UkPriceBundleRow = {
 };
 
 describe("what a bundle row owes", () => {
-  it("omits only null estimate placeholders from listed prices on disk", () => {
+  it("omits only null estimate placeholders from prices on disk", () => {
     const source = { ...listed, name: null, publisher: null, drinkLabel: "Lager", servingSize: "Pint" };
     const withBasis = { ...source, basis: "retained" };
     const withSample = { ...source, sampleSize: 3 };
@@ -272,7 +272,7 @@ describe("which rows a surface may treat as a fact", () => {
     expect(authoritativeBundleRows([valid])).toEqual([valid]);
   });
 
-  it("keeps the Talbot's listed pint when an older bundle also carries its half as a pint", () => {
+  it("keeps the Talbot's pint when an older bundle also carries its half as a pint", () => {
     const half = { ...listed, sourceUrl: "https://www.thetalbotbrockley.co.uk/s/Drinks-Menu.pdf",
       priceGbp: 2.9, observedAt: "2026-09-21T18:28:49.904Z" };
     const pint = { ...half, drinkLabel: "Brockley Brewery Guest Ale", servingSize: "pint", priceGbp: 5.5 };

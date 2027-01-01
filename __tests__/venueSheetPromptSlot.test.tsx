@@ -75,14 +75,14 @@ describe("SaveForNightButton prompt slot", () => {
       handle: null,
       providerAuthState: "unresolved",
     };
-    authedActionFetch.mockRejectedValueOnce(new Error("Still waking your session. Try again."));
+    authedActionFetch.mockRejectedValueOnce(new Error("Still signing you in. Try again."));
     await renderNight(true);
     await act(async () => {
       container.querySelector<HTMLButtonElement>(".wantedSaveBtn")!.click();
     });
     await flush();
     expect(container.querySelector('[role="status"]')?.textContent).toBe(
-      "Could not save. Check your connection and try again.",
+      "Couldn't save. Check your connection.",
     );
     expect(container.textContent).not.toContain("[sign-in control]");
     const retry = Array.from(container.querySelectorAll("button"))
@@ -94,7 +94,7 @@ describe("SaveForNightButton prompt slot", () => {
     await renderNight(true);
     await act(async () => retry!.click());
     await flush();
-    expect(container.querySelector('[role="status"]')?.textContent).toBe("Saved for a night.");
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("Saved.");
     expect(container.textContent).not.toContain("Try again");
   });
 });

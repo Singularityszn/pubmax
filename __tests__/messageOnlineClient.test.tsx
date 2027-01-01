@@ -64,7 +64,7 @@ it("keeps the last saved choice and explains a rate-limit refusal", async () => 
   mocks.fetch.mockResolvedValueOnce(new Response(null, { status: 429 }));
   await act(async () => { host.querySelector("input")!.click(); });
   expect(host.querySelector("input")?.checked).toBe(false);
-  expect(host.textContent).toContain("didn't save");
+  expect(host.textContent).toContain("Couldn't save that");
   expect(host.querySelector("button")?.textContent).toContain("Try again");
   await act(async () => root.unmount());
 });
@@ -84,6 +84,6 @@ it("re-reads an uncertain choice when the person selects Try again", async () =>
   mocks.fetch.mockResolvedValueOnce(Response.json({ available: true, showOnline: true, online: [] }));
   await act(async () => { host.querySelector("button")!.click(); });
   expect(host.querySelector("input")?.checked).toBe(true);
-  expect(host.textContent).not.toContain("Could not confirm");
+  expect(host.querySelector("button")).toBeNull();
   await act(async () => root.unmount());
 });

@@ -32,7 +32,7 @@ import {
 
 const VisitReportPanel = lazyPanel(
   loadVisitReports,
-  "Visit notes did not open. Check your signal.",
+  "Couldn't open notes. Check your signal.",
 );
 
 export default function VenueStoryTab({
@@ -151,7 +151,7 @@ export default function VenueStoryTab({
         <section className="heritageOnRecord" aria-labelledby="on-record-title">
           <div className="inspectorTitle">
             <BookOpen size={16} />
-            <span id="on-record-title">On record</span>
+            <span id="on-record-title">History</span>
           </div>
           <ul className="heritageFactList">
             {heritageFacts.map((fact, index) => (
@@ -212,15 +212,15 @@ export default function VenueStoryTab({
       ) : heritageFacts.length === 0 && heritage.status === "ready" ? (
         <p className="description muted">
           {isPubVenueKind(venue.kind)
-            ? `No history note for ${venue.name} yet. Add a story in Prices.`
-            : `No sourced story has been added for this ${venueNoun}.`}
+            ? `No history for ${venue.name} yet.`
+            : `No history for this ${venueNoun} yet.`}
         </p>
       ) : null}
       {heritage.status !== "ready" ? (
         <p className="description muted" role="status">
           {heritage.status === "degraded"
-            ? "We couldn't check all the history notes. Try again in a moment."
-            : `Checking history notes for this ${venueNoun}.`}
+            ? "Couldn't load all the history. Try again."
+            : `Loading history…`}
         </p>
       ) : null}
       {claims.length > 0 ? (
@@ -246,17 +246,16 @@ export default function VenueStoryTab({
       {ask}
 
       {/* Place stories / Around here (Wave D) — user-facing copy uses
-          "Place stories", never internal corridor jargon. */}
+          "Local history", never internal corridor jargon. */}
       <section className="placeStories" aria-labelledby="place-stories-title">
         <div className="inspectorTitle">
           <BookOpen size={16} />
-          <span id="place-stories-title">Place stories</span>
+          <span id="place-stories-title">Local history</span>
         </div>
-        <p className="placeStoriesLead">What should I know about this place?</p>
         {placeStories.length === 0 ? (
           <p className="description muted">
-            No Place stories pass through {venue.name}{" "}yet. Open Place stories
-            on the map, or ask Pub Pal.
+            Nothing here for {venue.name} yet. Ask Pub Pal, or see Local history
+            on the map.
           </p>
         ) : (
           <div className="placeStoryList">

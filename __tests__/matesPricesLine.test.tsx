@@ -105,12 +105,12 @@ describe("MatesPricesLine", () => {
     ]);
     const rows = [...container.querySelectorAll("li")];
     expect(rows[2]?.querySelector(".priceBadge")?.className).toBe(rows[0]?.querySelector(".priceBadge")?.className);
-    expect(container.querySelector("h4")?.textContent).toBe("Your mates paid");
+    expect(container.querySelector("h4")?.textContent).toBe("Your friends paid");
     // Separate prices, never a sum or an average.
     expect(container.textContent).not.toMatch(/average|your lot pays/i);
   });
 
-  it("leaves no frame when no mate has logged here or the read fails", async () => {
+  it("leaves no frame when no friend has logged here or the read fails", async () => {
     state.respond = async () => json({ prices: [] });
     await renderLine();
     expect(container.innerHTML).toBe("");
@@ -125,7 +125,7 @@ describe("MatesPricesLine", () => {
 describe("matesPriceDay and matesPriceDrink", () => {
   const now = new Date("2026-10-30T20:00:00.000Z");
 
-  it("says the London day the way a mate would", () => {
+  it("says the London day the way a friend would", () => {
     expect(matesPriceDay("2026-10-30T09:00:00.000Z", now)).toBe("today");
     expect(matesPriceDay("2026-10-29T22:00:00.000Z", now)).toBe("yesterday");
     expect(matesPriceDay("2026-10-24T19:00:00.000Z", now)).toBe("on Saturday");

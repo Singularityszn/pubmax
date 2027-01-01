@@ -18,7 +18,7 @@ vi.mock("@/lib/venueWriteTarget.server", () => ({
   resolveWritableVenueId: async (venueId: string) =>
     venueId === "venue-crown" || venueId === "venue-uk-n1"
       ? { ok: true, venueId }
-      : { ok: false, status: 400, error: "Pick a venue from the map." },
+      : { ok: false, status: 400, error: "Pick a pub from the map." },
 }));
 
 vi.mock("@/lib/storedVenue.server", () => ({
@@ -83,7 +83,7 @@ describe("POST /api/venue-corrections", () => {
   it("refuses an anonymous caller with sign_in_required and writes nothing", async () => {
     identityState.resolution = {
       ok: false,
-      body: { status: "sign_in_required", error: "Sign in to contribute." },
+      body: { status: "sign_in_required", error: "Sign in first." },
       httpStatus: 401,
     };
     const res = await POST(post({ venueId: "venue-crown", kind: "closed" }));

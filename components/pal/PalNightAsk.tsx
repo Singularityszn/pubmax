@@ -1,8 +1,7 @@
 "use client";
 
 import { useId, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { ICON_SIZE } from "@/lib/iconScale";
-import { ArrowUp, Coffee } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 
 import { useMessageInputSize } from "@/components/messages/useMessageInputSize";
 import { Button } from "@/components/ui/button";
@@ -35,7 +34,7 @@ export function PalNightChoices({ ask, onAsk, usual, onRetry }: {
 }) {
   const usualId = useId();
   const budget = useSyncExternalStore(noSubscription, savedBudgetLine, () => null);
-  const choice = (key: string, label: string, line: string) => (
+  const choice = (key: string, label: string, line: string, picture?: string) => (
     <Chip
       key={key}
       className="palNightChoice"
@@ -46,6 +45,7 @@ export function PalNightChoices({ ask, onAsk, usual, onRetry }: {
         if (next !== null) onAsk(next);
       }}
     >
+      {picture ? <span aria-hidden="true">{picture}</span> : null}
       <span>{label}</span>
     </Chip>
   );
@@ -54,13 +54,13 @@ export function PalNightChoices({ ask, onAsk, usual, onRetry }: {
     <div className="palNightChoices">
       <div className="palNightChoiceRow">
         <div role="group" aria-label="Add to your night" className="palNightStarters">
-          {PAL_NIGHT_STARTERS.map(({ label, line }) => choice(label, label, line))}
+          {PAL_NIGHT_STARTERS.map(({ label, line, picture }) => choice(label, label, line, picture))}
         </div>
         <Button asChild variant="secondary" shape="pill" className="palNightCoffee">
           {/* A full load: the map reads its drink and area only then. */}
           <a href={discoveryIntentHref("coffee")}>
-            <Coffee size={ICON_SIZE.inline} aria-hidden="true" />
-            Meet for coffee in Shoreditch
+            <span aria-hidden="true">☕</span>
+            Coffee in Shoreditch
           </a>
         </Button>
       </div>
@@ -69,20 +69,19 @@ export function PalNightChoices({ ask, onAsk, usual, onRetry }: {
           <h3 id={usualId}>Your usual</h3>
           {budget || lines.length > 0 ? (
             <>
-              <p>Tap one to add it.</p>
               <div className="palNightChoiceRow">
                 {budget ? choice("budget", budget.replace(/\.$/, ""), budget) : null}
                 {lines.map(({ id, label, line }) => choice(id, label, line))}
               </div>
             </>
           ) : null}
-          {usual?.status === "loading" ? <p role="status">Getting what you saved…</p> : null}
+          {usual?.status === "loading" ? <p role="status">Loading…</p> : null}
           {usual?.status === "ready" && lines.length === 0 && !budget ? (
-            <p>Nothing saved yet. Pal only remembers what you approve.</p>
+            <p>Nothing saved yet.</p>
           ) : null}
           {usual?.status === "failed" ? (
             <p role="status">
-              We couldn&apos;t get what you saved.{" "}
+              Couldn&apos;t load what you saved.{" "}
               <button type="button" className="palNightRetry" onClick={onRetry}>Try again</button>
             </p>
           ) : null}

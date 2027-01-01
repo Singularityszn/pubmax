@@ -48,7 +48,7 @@ export function venueAreaPermissionCases({ actors, truth, attemptAsRole, request
         ('${SOLO_PLAN}', '${PUB}', 'Venue One', 0)`);
       truth(`insert into public.plan_crew_members (plan_id, name, token_hash, user_id, status, membership_revoked_at) values
         ('${PLAN}', 'Zed host', repeat('a', 63) || '1', '${CAROL}', 'in', null),
-        ('${PLAN}', 'Zed mate', repeat('a', 63) || '2', null, 'in', null),
+        ('${PLAN}', 'Zed friend', repeat('a', 63) || '2', null, 'in', null),
         ('${PLAN}', 'Zed gone', repeat('a', 63) || '3', null, 'in', now()),
         ('${DRAFT_PLAN}', 'Zed drafter', repeat('a', 63) || '4', null, 'in', null),
         ('${LATER_PLAN}', 'Zed later', repeat('a', 63) || '5', null, 'in', null),

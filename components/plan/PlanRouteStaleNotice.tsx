@@ -4,8 +4,8 @@
 export type RouteStaleCause = "changed" | "unchecked";
 
 const STALE_REASON: Record<RouteStaleCause, string> = {
-  changed: "You’ve changed the night since we sorted it, so this preview may not fit any more.",
-  unchecked: "We sorted this one earlier. Opening hours may have moved since.",
+  changed: "Your plan changed.",
+  unchecked: "Opening hours may have changed since this route was built.",
 };
 
 export default function PlanRouteStaleNotice({ cause, sorting, disabled, onRegenerate }: {
@@ -17,7 +17,7 @@ export default function PlanRouteStaleNotice({ cause, sorting, disabled, onRegen
   return (
     <div className="planComposer__routeStale" role="group" aria-labelledby="plan-route-stale-title">
       <div>
-        <strong id="plan-route-stale-title">This route needs a refresh</strong>
+        <strong id="plan-route-stale-title">Refresh the route</strong>
         <span>{STALE_REASON[cause]}</span>
       </div>
       <button

@@ -164,15 +164,23 @@ function installPlanEditFetch() {
   };
 }
 
+function findButton(name: string) {
+  return [...container!.querySelectorAll<HTMLButtonElement>("button")]
+    .find((candidate) => {
+      const label = candidate.cloneNode(true) as HTMLButtonElement;
+      label.querySelectorAll('[aria-hidden="true"]').forEach((icon) => icon.remove());
+      return label.textContent?.trim() === name;
+    });
+}
+
 function namedButton(name: string): HTMLButtonElement {
-  const button = [...container!.querySelectorAll<HTMLButtonElement>("button")]
-    .find((candidate) => candidate.textContent?.trim() === name);
+  const button = findButton(name);
   if (!button) throw new Error(`Missing button: ${name}`);
   return button;
 }
 
 async function selectPlanCover(name: string): Promise<void> {
-  const input = container!.querySelector<HTMLInputElement>('input[aria-label="Upload cover photo"]');
+  const input = container!.querySelector<HTMLInputElement>('input[aria-label="Upload photo"]');
   if (!input) throw new Error("Missing cover photo input");
   Object.defineProperty(input, "files", { configurable: true, value: [new File([name], name, { type: "image/png" })] });
   await act(async () => input.dispatchEvent(new Event("change", { bubbles: true })));
@@ -197,7 +205,7 @@ it("tells the host on a device without the host seat that the host is already in
   markPlanInviteRsvpDoorTaken(localStorage, token, "going", Date.now());
   const pending = installFetch();
   await render(inviteElement());
-  await act(async () => pending.find((call) => call.method === "POST")!.resolve(json({ error: "Host is already in this Plan.", code: "PLAN_HOST_CANNOT_RSVP" }, 409)));
+  await act(async () => pending.find((call) => call.method === "POST")!.resolve(json({ error: "You're already in this plan.", code: "PLAN_HOST_CANNOT_RSVP" }, 409)));
   expect(container!.textContent).toContain("You're hosting this plan.");
 });
 
@@ -209,7 +217,7 @@ it("clears a failed replay when a different reply succeeds", async () => {
   await render(invite());
   await act(async () => pending.find((call) => call.method === "POST")!.resolve(json({}, 500)));
   expect(window.location.search).toBe("?rsvp=going");
-  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Maybe")!.click());
+  await act(async () => namedButton("Maybe").click());
   await act(async () => container!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   const posts = pending.filter((call) => call.method === "POST");
   expect(posts).toHaveLength(2);
@@ -260,7 +268,7 @@ it("replies with a first name when signed out, then keeps the reply for sign-in"
   expect(fetches.authedActionFetch).not.toHaveBeenCalled();
   expect(container!.querySelector("h1")?.textContent).toBe("You’re going, Priya");
   expect(document.activeElement).toBe(container!.querySelector("h1"));
-  await act(async () => namedButton("Create an account to vote on the plan").click());
+  await act(async () => namedButton("Create an account to vote").click());
   expect(doors.signIn).toHaveBeenLastCalledWith(`/invite/${token}?rsvp=going`);
   expect(peekPendingPlanInviteRsvp("?rsvp=going", token, localStorage, Date.now())).toBe("going");
 });
@@ -274,6 +282,7 @@ it("accepts a reply only after account bootstrap resolves", async () => {
   await render(inviteElement());
   for (const name of ["Going", "Maybe", "Can't go"]) {
     expect(namedButton(name).disabled).toBe(true);
+    expect(namedButton(name).querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
     await act(async () => namedButton(name).click());
     expect(namedButton(name).getAttribute("aria-pressed")).toBe("false");
   }
@@ -367,7 +376,7 @@ it("clears the selected reply when the account changes", async () => {
   await act(async () => {
     pending.filter((call) => call.method === "GET" && !call.settled).forEach((call) => call.resolve(json({ summary: { counts: {}, mine: [] } })));
   });
-  const going = () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Going");
+  const going = () => findButton("Going");
   await act(async () => going()!.click());
   await act(async () => container!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   await act(async () => {
@@ -393,7 +402,7 @@ it("drops an RSVP result when the account changes before it completes", async ()
   await act(async () => {
     pending.filter((call) => call.method === "GET" && !call.settled).forEach((call) => call.resolve(json({ summary: { counts: {}, mine: [] } })));
   });
-  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.click());
+  await act(async () => namedButton("Going").click());
   await act(async () => container!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   const post = pending.filter((call) => call.method === "POST" && !call.settled);
   expect(post).toHaveLength(1);
@@ -408,7 +417,7 @@ it("drops an RSVP result when the account changes before it completes", async ()
   })));
 
   expect(container!.querySelector("h1")?.textContent).toBe("Friday");
-  expect([...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.getAttribute("aria-pressed")).toBe("false");
+  expect(namedButton("Going").getAttribute("aria-pressed")).toBe("false");
   expect(container!.querySelector(".inviteRsvp__summary")).toBeNull();
 });
 
@@ -416,7 +425,7 @@ it("plays a haptic after a Going reply succeeds", async () => {
   haptics.haptic.mockClear();
   const pending = installFetch();
   await render(inviteElement());
-  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.click());
+  await act(async () => namedButton("Going").click());
   await act(async () => container!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   expect(haptics.haptic).not.toHaveBeenCalled();
   await act(async () => pending.find((call) => call.method === "POST")!.resolve(json({
@@ -443,7 +452,7 @@ it("discards a cancelled cover on reopen and keeps same-attempt retries host-onl
   await act(async () => namedButton("Edit plan").click());
   expect(dialog.open).toBe(true);
   const title = [...container!.querySelectorAll("label")]
-    .find((label) => label.textContent?.includes("Crawl name"))?.querySelector<HTMLInputElement>("input");
+    .find((label) => label.textContent?.includes("Plan name"))?.querySelector<HTMLInputElement>("input");
   if (!title) throw new Error("Missing crawl title input");
   const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
   if (!setValue) throw new Error("Missing input value setter");
@@ -456,16 +465,16 @@ it("discards a cancelled cover on reopen and keeps same-attempt retries host-onl
   expect(api.coverPosts.filter((phase) => phase === "cancelled"), "later title save sent the cancelled cover").toHaveLength(0);
   expect(api.title()).toBe("Host title update");
   expect(container!.querySelector('[role="img"][aria-label="Selected cover"]')).toBeNull();
-  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Plan changes saved.");
+  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Saved. Your invite link is the same.");
 
   await act(async () => namedButton("Done").click());
   await act(async () => namedButton("Edit plan").click());
   await selectPlanCover("retry-cover.png");
   api.setPhase("retry");
   await act(async () => namedButton("Save changes").click());
-  expect(container!.querySelector('[role="status"]')?.textContent).toContain("the cover could not be saved. Try again.");
+  expect(container!.querySelector('[role="status"]')?.textContent).toContain("but not the cover. Try the cover again.");
   await act(async () => namedButton("Save changes").click());
-  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Plan changes saved.");
+  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Saved. Your invite link is the same.");
   expect(api.coverPosts).toEqual(["retry", "retry"]);
 
   capability.token = "guest-session";
@@ -635,9 +644,9 @@ it.each(["PATCH", "POST"])("prevents close and reopen while a cover save waits f
   expect(writes).toBe(heldMethod === "PATCH" ? 1 : 2);
   expect([...container!.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input, textarea, select")].every((input) => input.disabled)).toBe(true);
   expect([...container!.querySelectorAll<HTMLButtonElement>('[aria-label^="Choose "]')].every((button) => button.disabled)).toBe(true);
-  expect(container!.querySelector<HTMLInputElement>('[aria-label="Upload cover photo"]')!.disabled).toBe(true);
+  expect(container!.querySelector<HTMLInputElement>('[aria-label="Upload photo"]')!.disabled).toBe(true);
   await act(async () => finish(json(heldBody)));
-  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Plan changes saved.");
+  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Saved. Your invite link is the same.");
 });
 
 it.each([
@@ -671,7 +680,7 @@ it.each([
   await selectPlanCover("cover-A.png");
   await act(async () => namedButton("Save changes").click());
   await act(async () => vi.advanceTimersByTimeAsync(30_000));
-  expect(container!.querySelector('[role="status"]')?.textContent).toContain("You can close this window.");
+  expect(container!.querySelector('[role="status"]')?.textContent).toContain("You can close this.");
   await act(async () => namedButton("Close").click());
   expect(container!.querySelector<HTMLDialogElement>("dialog")!.open).toBe(false);
   expect(namedButton("Edit plan").disabled).toBe(true);
@@ -688,7 +697,7 @@ it.each([
   await act(async () => namedButton("Save changes").click());
   expect(covers.at(-1)).toBe("cover-B.png");
   expect(covers.filter((name) => name === "cover-A.png")).toHaveLength(heldMethod === "PATCH" && outcome === "rejection" ? 0 : 1);
-  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Plan changes saved.");
+  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Saved. Your invite link is the same.");
 });
 
 it.each([

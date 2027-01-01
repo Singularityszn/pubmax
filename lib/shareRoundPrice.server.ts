@@ -22,7 +22,7 @@ export async function shareRoundPrice(
   if (frozen) return frozen;
   const spend = state?.spends.find((row) => row.id === body.spendId);
   if (!state || !spend || spend.recordedByHandle !== memberHandle) {
-    return publicApiError("Choose a drink you logged in this Round.", "FORBIDDEN", 403);
+    return publicApiError("Choose a drink you logged in this round.", "FORBIDDEN", 403);
   }
   const index = body.lineIndex;
   const measure = statedDrinkMeasure(body.measure);
@@ -31,28 +31,28 @@ export async function shareRoundPrice(
   if (typeof index !== "number" || !item || item.source !== "round" || !measure || (measure === "other" && !label)) {
     return publicApiError("Choose a drink and its serving size.", "INVALID_REQUEST", 400);
   }
-  if (!item.canShare) return publicApiError("This diary entry has no verified sharing owner.", "FORBIDDEN", 403);
+  if (!item.canShare) return publicApiError("You can't share this drink.", "FORBIDDEN", 403);
   const owner = await store.claimSpendPromotionOwner(state.round.code, spend.clientRef, contributor.actor);
   if (!owner.ok) {
     return owner.error === "error"
-      ? publicApiError("Could not check who logged that drink.", "UNAVAILABLE", 503, { retryable: true })
-      : publicApiError("Only the account that logged this drink can share it.", "FORBIDDEN", 403);
+      ? publicApiError("We couldn't check who logged that drink. Try again.", "UNAVAILABLE", 503, { retryable: true })
+      : publicApiError("Only the person who logged this drink can share it.", "FORBIDDEN", 403);
   }
   if (item.promotionStatus === "promoted") return state;
-  if (item.promotionStatus !== "diary_only" && item.promotionStatus !== "share_requested") return publicApiError("This price already has a sharing record.", "CONFLICT", 409);
+  if (item.promotionStatus !== "diary_only" && item.promotionStatus !== "share_requested") return publicApiError("You already shared this price.", "CONFLICT", 409);
 
   const budgetKey = roundPriceActorKey(contributor.actor);
   if (await isLimited(budgetKey, budgetKey, ROUND_PRICE_ACTOR_LIMIT, ROUND_PRICE_WINDOW_MS)) {
-    return publicApiError("Too many price logs, slow down.", "RATE_LIMITED", 429, { retryable: true });
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, { retryable: true });
   }
   const serving = drinkMeasureName(measure, label);
   // Only beer can enter the pint-price index. Other drinks still display their actual serving.
   const storedMeasure = measure === "pint" && item.drinkCategory !== "beer" ? "other" : measure;
   if (item.sharedServing && item.sharedServing !== serving) {
-    return publicApiError(`Retry with the original serving, ${item.sharedServing}.`, "CONFLICT", 409);
+    return publicApiError(`Try again with the size you picked first, ${item.sharedServing}.`, "CONFLICT", 409);
   }
   const requested = await store.markSharedLine(state.round.code, spend, index, contributor.actor, serving, "share_requested");
-  if (!requested.ok) return publicApiError("Could not save your sharing choice. Try again.", "UNAVAILABLE", 503, { retryable: true });
+  if (!requested.ok) return publicApiError("We couldn't save your sharing choice. Try again.", "UNAVAILABLE", 503, { retryable: true });
   const authorityKey = pintDropAuthorityKey(spend.venueId, contributor.accountId);
   try {
     const drop = await pintDropsStore().create({
@@ -74,7 +74,7 @@ export async function shareRoundPrice(
       await store.markSharedLine(state.round.code, spend, index, contributor.actor, serving, "diary_only");
       return publicApiError("You already reported a price at this pub that day.", "CONFLICT", 409);
     }
-    if (error instanceof PintDropReplayConflictError) return publicApiError("This drink was already shared with another serving.", "CONFLICT", 409);
+    if (error instanceof PintDropReplayConflictError) return publicApiError("You already shared this drink with another size.", "CONFLICT", 409);
   }
-  return publicApiError("Could not finish sharing this price. Try again.", "UNAVAILABLE", 503, { retryable: true });
+  return publicApiError("We couldn't share this price. Try again.", "UNAVAILABLE", 503, { retryable: true });
 }

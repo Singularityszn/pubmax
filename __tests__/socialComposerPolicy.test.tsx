@@ -153,7 +153,7 @@ describe("Social composer comment policy", () => {
     await act(async () => button(host, "Edit post").click());
     expect(document.body.querySelector("textarea")?.value).toBe("Unsent caption");
     const audience = [...document.body.querySelectorAll("label")]
-      .find(label => label.textContent?.startsWith("Visibility"))?.querySelector("select");
+      .find(label => label.textContent?.startsWith("Who can see it"))?.querySelector("select");
     expect(audience?.value).toBe("private");
   });
 });

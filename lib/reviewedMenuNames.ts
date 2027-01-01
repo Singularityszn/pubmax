@@ -1,4 +1,4 @@
-import { greenBarMenu } from "@/lib/irishMenuReadings";
+import { cobblersBarMenu, cobblersCoffees, greenBarMenu } from "@/lib/irishMenuReadings";
 import { crownMarnhullMenu, hasReviewedServing, norLoftMenu, princeWilliamMenu, sirHenrysMenu } from "@/lib/menuTerms";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
@@ -13,6 +13,44 @@ type PrintedNames = {
 // The original section establishes drink type for these house names and unusual spellings.
 // Match the exact source, venue and serving so the exception cannot transfer to a different list.
 const names = new Map<string, PrintedNames>([
+  ["venue-uk-n823564051", {
+    source: "https://www.whitehorseinnstaunton.com/menu?location=White+Horse+Inn&menu=desserts-sample-menu",
+    observedAt: "2026-12-31T15:43:35.686Z", category: "coffee", sizes: ["Not stated"],
+    names: ["Cortado - Espresso with Milk", "Floater Coffee with Cream", "Floater Coffee with Cream and an Alcoholic Shot"],
+  }],
+  ["venue-uk-n13845442142", {
+    source: "https://www.corkandcoffee.co.uk/menus?location=North+Terrace&menu=drink-menu",
+    observedAt: "2026-12-31T12:38:29.450Z", category: "coffee", sizes: ["Not stated"],
+    names: ["Dirty Matcha Latte", "Iced Dirty Matcha Latte"],
+  }],
+  ["venue-uk-w276996792", {
+    source: "https://fountainpub.co.uk/admin/resources/fountain-sunday-lunch-menu-6.pdf",
+    observedAt: "2026-12-31T12:46:06.802Z", category: "coffee", sizes: ["Not stated"],
+    names: ["Irish Coffee"],
+  }],
+  ["venue-uk-w251684718", {
+    source: "https://theblueboar.co.uk/menu",
+    observedAt: "2026-12-31T14:05:52.645Z", category: "coffee", sizes: ["Not stated"],
+    names: [
+      "Flavoured Coffee", "Irish Coffee",
+      "Tia Maria Coffee", "Cointreau Coffee", "Baileys Coffee", "Kahlúa Coffee", "Brandy Coffee", "Disaronno Coffee",
+    ],
+  }],
+  ["venue-uk-w857464200", {
+    source: "https://theboundaryhousemethley.co.uk/wp-content/uploads/2026/09/Puddings_2026.docx.pdf",
+    observedAt: "2026-12-31T12:42:12.963Z", category: "coffee", sizes: ["Not stated"],
+    names: ["Liqueur coffee"],
+  }],
+  ["venue-uk-n624518337", {
+    source: "https://www.percivalsrest.com/_files/ugd/995a14_98572b6d56bd4492b158ca9a00f33f4d.pdf",
+    observedAt: "2026-12-31T12:36:37.380Z", category: "coffee", sizes: ["Not stated"],
+    names: ["Cappaccino", "Irish Coffee", "Bailey’s Coffee", "Tia Maria Coffee", "Amaretto Coffee"],
+  }],
+  ["venue-uk-w518013387", {
+    source: "https://www.gargunnockinn.co.uk/_files/ugd/ff43f0_401fde79f2c04554be71745da448c898.pdf",
+    observedAt: "2026-12-31T12:38:15.665Z", category: "coffee", sizes: ["Not stated"],
+    names: ["Black coffee / Americano", "Irish coffee", "Gaelic coffee"],
+  }],
   ["venue-glw-19g4ua", {
     source: "https://thegateglasgow.com",
     observedAt: "2026-12-02T20:02:21.549Z", category: "alcohol-free", sizes: ["Not stated"],
@@ -334,6 +372,13 @@ function isChesterCoffee(row: UkPriceBundleRow, label: string): boolean {
 function isReviewedDecemberCoffee(row: UkPriceBundleRow, label: string): boolean {
   if (row.category !== "coffee" || row.servingSize !== "Not stated" || row.assumedPint ||
       row.observedAt !== "2026-12-31" || label !== row.drinkLabel) return false;
+  if (row.venueId === "venue-ie-n12178833840" && row.publisher === "greatsouthernkillarney.com") {
+    return row.sourceUrl === "https://www.greatsouthernkillarney.com/wp-content/uploads/2026/08/GSK-Brownes-Cocktail-Book-Web-June-2026.pdf" &&
+      (label === "Irish Coffee" || label === "Baileys Coffee") && row.priceGbp === 12;
+  }
+  if (row.venueId === "venue-ie-n5720905122" && row.publisher === "wyatthotel.com") {
+    return row.sourceUrl === cobblersBarMenu && row.priceGbp === 9 && cobblersCoffees.includes(label);
+  }
   if (row.venueId === "venue-ie-w383974974" && row.publisher === "lmulligangrocer.com") {
     return row.sourceUrl === "https://www.lmulligangrocer.com/menu.html" && label === "Irish Coffee" && row.priceGbp === 10.5;
   }

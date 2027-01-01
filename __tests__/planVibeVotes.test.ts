@@ -109,7 +109,7 @@ describe("vibe tally line (share-card copy)", () => {
   const line = (votes: VibeChipId[]) => vibeTallyLine(tallyVibeVotes(votes.map((vibe) => ({ vibe }))));
 
   it("jabs the lone dissenter only when exactly one vote is out of step", () => {
-    expect(line(["bender", "bender", "bender", "quiet"])).toBe("3 of the lot voted Big one tonight, 1 person voted Quiet pint");
+    expect(line(["bender", "bender", "bender", "quiet"])).toBe("3 voted Big one tonight, 1 voted Quiet pint");
   });
 });
 

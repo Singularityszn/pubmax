@@ -44,7 +44,7 @@ export default function SocialAreaField({ area }: { area: SocialPostsShellState[
       setLocating(false);
       const slug = nearestArea(lat, lng);
       if (slug) open(slug);
-      else setNotice("No area near you yet. Pick one from the list.");
+      else setNotice("No area near you. Choose one from the list.");
     }, (error) => {
       setLocating(false);
       setNotice(nearMeLocationMessage(nearMeLocationFailure(error)));

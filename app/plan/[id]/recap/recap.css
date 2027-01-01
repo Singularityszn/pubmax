@@ -393,9 +393,6 @@
     transform-origin: bottom right;
   }
 }
-.recapNight__dot {
-  color: var(--accent-action);
-}
 .recapNight__mates,
 .recapNight__faces,
 .recapNight__doors,

@@ -181,10 +181,10 @@ function pricesEvidence(count: number, asOf: string | null): CityCapabilityEvide
   const availability = availabilityForCount(count, PATCH_EVIDENCE_FLOORS.prices);
   const explanation =
     availability === "available"
-      ? `${count} priced ${plural(count, "pub")} logged in this patch.`
+      ? `${count} priced ${plural(count, "pub")} here.`
       : availability === "limited"
-        ? `Only ${count} priced ${plural(count, "pub")} logged here so far.`
-        : "No priced pubs logged in this patch yet.";
+        ? `Only ${count} priced ${plural(count, "pub")} here so far.`
+        : "No prices here yet.";
   return { availability, asOf: count > 0 ? asOf : null, explanation };
 }
 
@@ -192,10 +192,10 @@ function whatsOnEvidence(count: number, asOf: string | null): CityCapabilityEvid
   const availability = availabilityForCount(count, PATCH_EVIDENCE_FLOORS.whatsOn);
   const explanation =
     availability === "available"
-      ? `${count} listings pinned in this patch tonight.`
+      ? `${count} things on here tonight.`
       : availability === "limited"
-        ? `Thin on listings, ${count} pinned in this patch.`
-        : "No listings pinned in this patch tonight.";
+        ? `Only ${count} on here tonight.`
+        : "Nothing on here tonight.";
   return { availability, asOf: count > 0 ? asOf : null, explanation };
 }
 
@@ -203,10 +203,10 @@ function foodEvidence(count: number, asOf: string | null): CityCapabilityEvidenc
   const availability = availabilityForCount(count, PATCH_EVIDENCE_FLOORS.food);
   const explanation =
     availability === "available"
-      ? `${count} ${plural(count, "pub")} listing food in this patch.`
+      ? `${count} ${plural(count, "pub")} with food here.`
       : availability === "limited"
-        ? `Thin on food, ${count} ${plural(count, "pub")} listing it.`
-        : "No pubs listing food in this patch yet.";
+        ? `Only ${count} ${plural(count, "pub")} with food here.`
+        : "No pubs with food here yet.";
   return { availability, asOf: count > 0 ? asOf : null, explanation };
 }
 
@@ -214,10 +214,10 @@ function transportEvidence(count: number, asOf: string | null): CityCapabilityEv
   const availability = availabilityForCount(count, PATCH_EVIDENCE_FLOORS.transport);
   const explanation =
     availability === "available"
-      ? `${count} pubs here sit within a rated fare zone.`
+      ? `${count} pubs here have a fare zone.`
       : availability === "limited"
-        ? `Only ${count} pubs here carry a rated fare zone.`
-        : "No rated fare-zone anchors in this patch yet.";
+        ? `Only ${count} pubs here have a fare zone.`
+        : "No fare zones here yet.";
   return { availability, asOf: count > 0 ? asOf : null, explanation };
 }
 
@@ -319,13 +319,13 @@ export function summarisePatchEvidence(
   const label = profile.patchLabel;
 
   if (profile.prices.availability === "unavailable") {
-    return `No priced pubs logged around ${label} yet.`;
+    return `No prices around ${label} yet.`;
   }
 
   const head =
     profile.prices.availability === "available"
       ? `${pricedVenues} priced ${plural(pricedVenues, "pub")} around ${label}`
-      : `Only ${pricedVenues} priced ${plural(pricedVenues, "pub")} logged around ${label} yet`;
+      : `Only ${pricedVenues} priced ${plural(pricedVenues, "pub")} around ${label} so far`;
 
   const clauses: string[] = [];
   if (options.includeListings) {

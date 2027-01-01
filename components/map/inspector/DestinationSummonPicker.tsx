@@ -50,9 +50,9 @@ export default function DestinationSummonPicker({
   const pubs = rankedPubs.filter((venue) => isPubVenueKind(venue.kind));
   const selected = pubs.find((venue) => venue.id === selectedId);
   if (selected) return <SummonMatesDialog venue={selected} onClose={onClose} />;
-  const title = `Summon to ${destinationName}`;
+  const title = `Invite friends to ${destinationName}`;
   const content = <>
-      <p className="type-meta">Choose a pub, then choose a time and the mates you want to invite.</p>
+      <p className="type-meta">Choose a pub.</p>
       {pubs.length ? (
         <RowList label={`Pubs near ${destinationName}`}>
           {pubs.map((venue) => (
@@ -63,7 +63,7 @@ export default function DestinationSummonPicker({
             } />
           ))}
         </RowList>
-      ) : <p className="type-meta">No pubs are available for this destination. Choose another area on the map.</p>}
+      ) : <p className="type-meta">No pubs here. Choose another area.</p>}
     </>;
   return desktop ? <DesktopPicker title={title} onClose={onClose}>{content}</DesktopPicker>
     : <Sheet kind="venue-list" title={title} onClose={onClose}>{content}</Sheet>;

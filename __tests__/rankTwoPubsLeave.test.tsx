@@ -20,7 +20,6 @@ vi.mock("@/components/profile/PassportData", () => ({
 }));
 vi.mock("@/components/media/useVisibleVenuePhoto", () => ({ useVisibleVenue: () => undefined, useVisibleVenuePhoto: () => undefined }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
-vi.mock("@/components/social/SocialSectionTabs", () => ({ default: () => null }));
 
 const entry = (venueId: string, venueName: string, place: number) =>
   ({ venueId, venueName, band: "loved", place, score: place === 1 ? 10 : 6.8, listedPrice: null });

@@ -99,7 +99,7 @@ export default function MessagePollCard({
       </p>
       {attempt?.owner === null ? (
         <p className="messagePollError" role="alert">
-          Couldn’t confirm your answer. Try again.
+          Couldn’t save your answer. Try again.
         </p>
       ) : null}
     </div>

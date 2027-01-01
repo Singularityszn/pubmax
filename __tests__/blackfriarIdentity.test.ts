@@ -83,7 +83,7 @@ describe("published Blackfriar identity", () => {
     });
   }
 
-  it("answers a name-only Pal price question with the canonical listed price", async () => {
+  it("answers a name-only Pal price question with the canonical price", async () => {
     const answer = await runAskTool("venue_prices", {}, {
       cityId: "london", query: "How much is a pint at The Black Friar?", skipModel: true,
     });

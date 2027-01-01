@@ -17,7 +17,7 @@ import { nightWhen } from "@/lib/repeatNight";
 
 type Answer = { poll: MessagePollView | null; confirmed: boolean; startTime: string };
 type Action = { starts: string[] } | { vote: number; choice: string } | { withdraw: number; choice: string } | { confirm: number; choice: string };
-const FAILED = "Couldn’t check the vote. Try again.";
+const FAILED = "Couldn’t load the vote. Try again.";
 
 export function useTimeVote(planId: string, invite?: string, enabled = true) {
   const { user, handle, accountRevision, identityResolved, identityUnavailable } = useAuth();
@@ -100,7 +100,7 @@ export function useTimeVote(planId: string, invite?: string, enabled = true) {
   const options = poll ? (
     <section className="planShortlist" aria-label="Meeting time">
       <strong>{host ? "Choose the meeting time" : poll.question}</strong>
-      <p>{host ? "Your choice closes the vote. Everyone must still reply." : "You can change your vote. Reply separately once the host confirms."}</p>
+      <p>{host ? "This closes the vote. Everyone still needs to reply." : "You can change your vote. Reply once the host confirms."}</p>
       <div className="planShortlist__options">
         {poll.options.map(({ index, label, votes }) => {
           const when = nightWhen(label);
@@ -112,7 +112,7 @@ export function useTimeVote(planId: string, invite?: string, enabled = true) {
                 aria-label={host ? `Confirm ${when}` : pollOptionLabel({ index, votes, label: when }, poll.totalVotes)}
                 aria-pressed={host ? undefined : selected}
                 onClick={() => void run(host ? { confirm: index, choice: label } : { vote: index, choice: label })}>
-                {host ? "Confirm this time" : selected ? "Your vote" : "Vote"}
+                {host ? "Confirm" : selected ? "Your vote" : "Vote"}
               </Button> : null}
             </div>
           );
@@ -133,20 +133,20 @@ export function useTimeVote(planId: string, invite?: string, enabled = true) {
 export default function PlanTimeVote({ ballot, startTime }: { ballot: ReturnType<typeof useTimeVote>; startTime: string }) {
   const { data, busy, problem, run, options } = ballot;
   if (options) return options;
-  if (data?.confirmed) return <p role="status">Confirmed for {nightWhen(data.startTime)}. Guests still need to reply.</p>;
+  if (data?.confirmed) return <p role="status">Confirmed for {nightWhen(data.startTime)}. Everyone still needs to reply.</p>;
   return (
     <details className="planShortlist">
-      <summary>Ask the group when to meet</summary>
+      <summary>Vote on a time</summary>
       <form className="planShortlist__fields" onSubmit={event => {
         event.preventDefault();
         const starts = new FormData(event.currentTarget).getAll("start").map(String).filter(Boolean);
         void run({ starts });
       }}>
-        <p>Pick two or three London times before guests reply. The vote lasts up to seven days. The Plan keeps your final choice.</p>
+        <p>Pick two or three London times. The vote lasts up to seven days.</p>
         {[1, 2, 3].map(i => <label key={i}>Time {i}{i === 3 ? " (optional)" : ""}
           <input type="datetime-local" name="start" required={i < 3} defaultValue={i === 1 ? londonDateTimeInputFromIso(startTime) ?? "" : ""} />
         </label>)}
-        <Button variant="secondary" type="submit" disabled={busy}>Start a time vote on the invite</Button>
+        <Button variant="secondary" type="submit" disabled={busy}>Start vote</Button>
         {problem ? <p role="alert">{problem}</p> : null}
       </form>
     </details>

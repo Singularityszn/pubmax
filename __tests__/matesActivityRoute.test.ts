@@ -226,7 +226,7 @@ describe("GET /api/social/mates-activity", () => {
     expect(items[1]).toHaveProperty("venueMapUrl", expect.stringContaining(THE_LAMB));
   });
 
-  it("leaves out a mate the reader muted and a mate blocked either way", async () => {
+  it("leaves out a friend the reader muted and a friend blocked either way", async () => {
     const muted = seed("muted_mate");
     const blocked = seed("blocked_mate");
     const blocker = seed("blocker_mate");
@@ -243,7 +243,7 @@ describe("GET /api/social/mates-activity", () => {
     expect(items.map((item) => item.handle)).toEqual(["kept_mate"]);
   });
 
-  it("excludes a muted mate beyond 500 mutes without hiding a mate who muted the reader", async () => {
+  it("excludes a muted friend beyond 500 mutes without hiding a friend who muted the reader", async () => {
     for (let index = 0; index < 500; index += 1) {
       const unrelated = seed(`muted_other_${index}`);
       setSocialMemoryMute(me.id, unrelated.id, true);
@@ -435,7 +435,7 @@ describe("GET /api/social/mates-activity", () => {
   });
 
   it.each(["private", "muted", "blocked", "blocked-by-mate", "unavailable", "aliases", "undated"])(
-    "omits a challenge finish when the mate or history is %s",
+    "omits a challenge finish when the friend or history is %s",
     async (reason) => {
       const mate = seed("finisher");
       await mutual("finisher");

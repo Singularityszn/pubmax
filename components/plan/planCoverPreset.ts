@@ -24,7 +24,7 @@ async function renderPresetCoverFile(index: number): Promise<File | null> {
     const image = new Image();
     await new Promise<void>((resolve, reject) => {
       image.onload = () => resolve();
-      image.onerror = () => reject(new Error("Could not render the chosen cover."));
+      image.onerror = () => reject(new Error("Couldn't make that cover."));
       image.src = url;
     });
     ctx.drawImage(image, 80, 80, 640, 640);
@@ -44,7 +44,7 @@ async function uploadPendingPlanCover(
 ): Promise<PlanCoverChange> {
   if (pending.kind === "file") return uploadPlanCover(planId, pending.file);
   const file = await renderPresetCoverFile(pending.index);
-  if (!file) return { ok: false, message: "Could not render the chosen cover. Try again." };
+  if (!file) return { ok: false, message: "Couldn't make that cover. Try again." };
   return uploadPlanCover(planId, file);
 }
 
@@ -58,7 +58,7 @@ export async function savePendingPlanCover(
   if (!cover) return;
   const result = await uploadPendingPlanCover(planId, cover);
   if (!result.ok) {
-    throw new Error(`Your plan was created, but its cover could not be saved: ${result.message}`);
+    throw new Error(`Plan saved, but not its cover. ${result.message}`);
   }
   stateRef.current = { cover: null };
 }

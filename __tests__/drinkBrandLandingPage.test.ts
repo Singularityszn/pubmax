@@ -48,7 +48,7 @@ describe("governed drink brand landing page", () => {
     const html = renderToStaticMarkup(page);
 
     expect(html).toContain("Cheapest Guinness pints in London");
-    expect(html).toContain("The cheapest listed Guinness pint in London is <strong>£3.09</strong> at ");
+    expect(html).toContain("The cheapest Guinness pint in London is <strong>£3.09</strong> at ");
     // ?brand= alone: decodeDrinkLens already fills the category from the brand,
     // and PubMap excludes beer from the selected lens, so ?drink=beer would
     // not select a lens. The log destination names the venue the composer opens

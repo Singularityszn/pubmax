@@ -63,7 +63,7 @@ function Poster() {
           A night out
         </div>
         <div style={{ display: "flex", fontSize: 26, color: OG.muted, marginTop: 14 }}>
-          A pub crawl planned on PUBMAXX.
+Planned on PUBMAXX
         </div>
       </div>
       <div style={{ display: "flex", color: OG.muted, fontSize: 24 }}>pubmaxxing.com</div>
@@ -131,7 +131,7 @@ function Card({ card }: { card: OpenCrawlShareCard }) {
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", color: OG.muted, fontSize: 24, letterSpacing: 0.5 }}>
-          Ask to join. The host says yes or no.
+Ask to join
         </div>
         <div style={{ display: "flex", alignItems: "center", color: OG.coral, fontSize: 26, fontWeight: 700 }}>
           <div style={{ width: 44, height: 2, background: OG.coral, marginRight: 16 }} />

@@ -124,7 +124,7 @@ export default async function DrinkBrandLandingPage({ params }: PageProps) {
         </p>
       ) : null}
       <p className="drinkBrandDirectory__context">
-        Choosing with friends? <Link href="/plan#compare-pubs" prefetch={false}>Compare the same order at up to three pubs</Link>.
+        Choosing with friends? <Link href="/plan#compare-pubs" prefetch={false}>Compare up to three pubs</Link>.
       </p>
     </main>
   );
