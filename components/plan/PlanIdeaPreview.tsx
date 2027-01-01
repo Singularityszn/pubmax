@@ -12,9 +12,19 @@ import { routeStopPricePence, walkMinutesBetween, type MeasuredLegMinutes, type 
 
 import "./planIdeaPreview.css";
 
-export default function PlanIdeaPreview({ ideas, selected, stops, measured, mystery, revealed, busy, onSelect, onReveal, onExit, opener, walkFallback }: {
+type PlanIdeaTotal = { amount: string; isPint: boolean } | null;
+
+function ideaSummary(idea: PlanIdea, currency: ReturnType<typeof currencyForVenueId>, total: PlanIdeaTotal): string {
+  const amount = total ? `${total.amount} each for ${total.isPint ? "pints" : "drinks"}`
+    : idea.pricePence === null ? null : `${formatMoneyPence(idea.pricePence, currency)} each for pints`;
+  return [amount, `About ${idea.walkMinutes} min walking`].filter(Boolean).join(" · ");
+}
+
+export default function PlanIdeaPreview({ ideas, selected, total, stops, measured, mystery, revealed, busy, onSelect, onReveal, onExit, opener, walkFallback }: {
   ideas: readonly PlanIdea[];
   selected: number;
+  /** The chosen route's total, as the page shows it. It counts an area estimate, which the server's figure leaves out. */
+  total: PlanIdeaTotal;
   stops: readonly RouteViewStop[];
   measured: MeasuredLegMinutes;
   mystery: boolean;
@@ -35,7 +45,7 @@ export default function PlanIdeaPreview({ ideas, selected, stops, measured, myst
       {ideas.length > 1 && <div className="planIdea__options" role="group" aria-label="Choose a night">
         {ideas.map((idea, index) => <button key={idea.kind} type="button" disabled={busy} aria-pressed={selected === index} onClick={() => onSelect(index)}>
           <span><strong>{PLAN_IDEA_LABELS[idea.kind]}</strong>
-            <small>{idea.pricePence === null ? "Drinks total unknown" : `${formatMoneyPence(idea.pricePence, currency)} each for pints`} · About {idea.walkMinutes} min walking</small>
+            <small>{ideaSummary(idea, currency, selected === index ? total : null)}</small>
           </span>
           {selected === index && <Check size={ICON_SIZE.inline} aria-hidden="true" />}
         </button>)}

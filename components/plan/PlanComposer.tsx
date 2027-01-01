@@ -4100,7 +4100,7 @@ function PlanComposerForm({
               <div className="planResult__route">
                 {resultHeader}
                 {(mystery || currentIdea >= 0) && <PlanIdeaPreview
-                  ideas={routeStale ? [] : ideas.map(option => option.idea!)} selected={currentIdea} stops={summaryStops}
+                  ideas={routeStale ? [] : ideas.map(option => option.idea!)} selected={currentIdea} total={perHead} stops={summaryStops}
                   mystery={mystery} revealed={revealed} measured={measured} busy={lockBusy}
                   onSelect={selectIdea} onReveal={() => setRevealed(!revealed)}
                   onExit={exitMystery}
