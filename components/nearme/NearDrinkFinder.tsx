@@ -41,6 +41,8 @@ function distanceText(km: number): string {
 
 function DrinkRow({ row: { pub, price }, onOpenPub }: { row: NearDrinkRow } & Pick<NearDrinkFinderProps, "onOpenPub">) {
   const [, drink, size] = price;
+  // A lone menu footnote has no legend in this list. Keep grades such as VS***.
+  const label = drink.replace(/(\p{L})\*$/u, "$1");
   const href = isNationalBaseVenueId(pub.id) ? venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng)) : venueMapUrl(pub.id);
   const open = (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -52,7 +54,7 @@ function DrinkRow({ row: { pub, price }, onOpenPub }: { row: NearDrinkRow } & Pi
       <Link<string> prefetch={false} className="nmnDrinkPub" href={href} onClick={open}>
         <span className="nmnDrinkMain">
           <span className="nmnDrinkPubName">{pub.name}</span>
-          <span className="nmnAnythingDrink">{drink}</span>
+          <span className="nmnAnythingDrink">{label}</span>
           <span className="nmnAnythingMeta">{distanceText(pub.km)}{walk}</span>
         </span>
         <span className="nmnDrinkPrice">
