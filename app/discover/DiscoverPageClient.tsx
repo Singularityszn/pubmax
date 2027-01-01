@@ -27,6 +27,7 @@ import DealsTonightLane from "@/components/discovery/DealsTonightLane";
 import GardenTonightCard from "@/components/discovery/GardenTonightCard";
 import ThenVsNowCard from "@/components/discovery/ThenVsNowCard";
 import { CategoryShowcase } from "@/components/drinks/CategoryShowcase";
+import { DrinkGlyph } from "@/components/drinks/DrinkGlyph";
 import { brandsForCategory } from "@/lib/drinkBrands";
 import type { DrinkCategory } from "@/lib/drinks";
 import { KNOWN_CUISINE_TAGS } from "@/lib/cuisineTags";
@@ -396,35 +397,27 @@ export function DiscoverBody({
 
       <section className="discoverSection" aria-labelledby="explore-title">
         <h2 id="explore-title" className="discoverSectionTitle">
-          Choose your drink
+          Find drinks on the map
         </h2>
         <CategoryShowcase
           title=""
           hrefFor={(category) => exploreHref(category, preferredCity)}
-          cardHint="Open on map"
           className="discoverExplore"
           extraItemsPosition="start"
           extraItems={
             <li
-              className="catShowcase__item discoverLowNoItem"
+              className="catShowcase__item"
               style={{ ["--cat" as string]: "var(--pint)" } as React.CSSProperties}
             >
               <Link<string>
                 prefetch={false}
-                className="catShowcase__link discoverLowNoLink"
+                className="catShowcase__link pressable"
                 href={lowNoMapHref}
               >
-                <span
-                  className="catShowcase__swatch discoverLowNoBadge"
-                  style={{ color: "var(--pint)" }}
-                  aria-hidden="true"
-                >
-                  Free
+                <span className="catShowcase__swatch" style={{ color: "var(--pint)" }}>
+                  <DrinkGlyph category="alcohol-free" size={34} inheritColor />
                 </span>
-                <span className="catShowcase__labelWrap">
-                  <span className="catShowcase__label">Low or no alcohol</span>
-                  <span className="catShowcase__hint">Open on map</span>
-                </span>
+                <span className="catShowcase__label">Low or no alcohol</span>
               </Link>
             </li>
           }
