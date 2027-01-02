@@ -11,7 +11,8 @@ const OTHER_CREW_ID = "50000000-0000-4000-8000-000000000002";
 const LAMB = "venue-1yd70c7";
 const OTHER_PUB = "venue-1abc234";
 const NOW = Date.parse("2026-11-17T12:00:00Z");
-const DAY_MS = 86_400_000;
+// 17 Nov is tonight, so the seventh night is 24 Nov and ends at 04:00 the next day.
+const SEVENTH_NIGHT_ENDS = Date.parse("2026-11-25T04:00:00Z");
 const STARTS_AT = "2026-11-19T20:00:00.000Z";
 const SOURCE = "https://www.pint-prices.com/pub/1%20Conduit%20Street/The%20Lamb";
 
@@ -138,8 +139,8 @@ describe("the selected upcoming night", () => {
   it.each([
     ["starts now", NOW, "upcoming"],
     ["started a moment ago", NOW - 1, "missing"],
-    ["starts just inside seven days", NOW + 7 * DAY_MS - 1, "upcoming"],
-    ["starts exactly seven days out", NOW + 7 * DAY_MS, "missing"],
+    ["starts just before the seventh night ends", SEVENTH_NIGHT_ENDS - 1, "upcoming"],
+    ["starts as the seventh night ends", SEVENTH_NIGHT_ENDS, "missing"],
   ])("a night that %s reads as %s", async (_label, startMs, status) => {
     const startsAt = new Date(startMs).toISOString();
     store.readShareCard.mockResolvedValue({ ...shareSource, startsAt });

@@ -62,56 +62,66 @@
 // street address + postcode (hand-verified, same first-party standard as
 // the residency slots themselves), passed into resolveVenueId so its
 // conservative fallback (normalized-name match confirmed by postcode
-// district or <=75m proximity) can fire. HONEST CURRENT STATE: none of the
-// five venues below exists in the canonical pint_prices_app_dataset.json
-// (checked 2026-07-12 — zero normalized-name candidates for any of them),
-// so every row currently ships unresolved; the postcodes are carried so
-// resolution lights up automatically the moment the canonical dataset grows
-// to include these pubs, with no generator change needed. `venueId` is only
-// ever set when resolveVenueId returns non-null.
+// district or <=75m proximity) can fire. A residency may also name its
+// `venueId` outright when our record of the pub gives the same street number
+// and postcode. The Ivy House is the only one (checked 2027-01-02). Skehan's,
+// Ain't Nothin' But and Troubadour are not in our pub data, and our Spice of
+// Life record states no street or postcode, so those rows ship without a pub.
 
 import { nextWeeklyOccurrence } from "./quizParsers.mjs";
 import { resolveVenueId } from "./resolveVenueId.mjs";
 
-// Skehan's own "What's On" / "Live Music" pages, checked 2026-07-12: a full
+// `checkedOn` is the day a person last read the slot's day and start time on the
+// page. It dates every row, and `isPastDated` (lib/whatsOn.ts) hides a programme
+// nobody has read for 30 days. Change it only after reading the page again.
+//
+// Skehan's own "What's On" / "Live Music" pages: a full
 // weekly programme with day + start time stated for every slot below (Friday
 // alternates Karaoke/Rock'n'Roll, ambiguous, so it is NOT included).
 export const SKEHANS_SOURCE = {
   label: "Skehan's — Live Music",
   url: "https://skehans.com/whats-on/",
+  checkedOn: "2027-01-02",
 };
 
-// The Ivy House's own "What's On" page, checked 2026-07-12: "Jazz + Roasts
+// The Ivy House's own "What's On" page: "Jazz + Roasts
 // Sundays" — a recurring Sunday-afternoon jazz session with roast dinners,
-// 4pm start, free entry.
+// 4pm start, free entry. Each coming Sunday is listed there at 16:00.
 export const IVY_HOUSE_SOURCE = {
   label: "The Ivy House — What's On",
   url: "https://www.ivyhousenunhead.com/whats-on",
+  checkedOn: "2027-01-02",
 };
 
-// The Spice of Life's own events page, checked 2026-07-12: two explicitly
+// The Spice of Life's own events page: two explicitly
 // weekly residencies — "DOVE JONES CONNECTION BLUES & JAZZ JAM PARTY … Every
 // Monday Doors at 7pm" and "Jazz Notes Jazz Jam … Every Sunday Doors at 1pm".
 export const SPICE_OF_LIFE_SOURCE = {
   label: "The Spice of Life — Events",
   url: "https://www.spiceoflifesoho.com/events/",
+  checkedOn: "2027-01-02",
 };
 
-// Ain't Nothin' But's own site, checked 2026-07-12: "Our jams are held on
+// Ain't Nothin' But's own site: "Our jams are held on
 // Sunday afternoons and Monday nights" (aintnothinbut.co.uk), with the Monday
 // Blues Jam's own listing on the venue's What's On page stating 8pm-1am.
 // The Sunday jam carries no published start time, so only Monday is emitted.
+// On 2027-01-02 the page named the Monday jam with no start time, so the older
+// check date stands.
 export const AINT_NOTHIN_BUT_SOURCE = {
   label: "Ain't Nothin' But — What's On",
   url: "https://www.aintnothinbut.co.uk/whatson",
+  checkedOn: "2026-07-12",
 };
 
-// The Troubadour's own Sunday Jazz page, checked 2026-07-12: a longstanding
+// The Troubadour's own Sunday Jazz page: a longstanding
 // weekly Jazz Sundays residency directed by Sebastiaan de Krom; doors/table
-// reservations 7:30pm, artists play 8pm-10:30pm.
+// reservations 7:30pm, artists play 8pm-10:30pm. On 2027-01-02 the page gave
+// only the doors time, so the older check date stands.
 export const TROUBADOUR_SOURCE = {
   label: "Troubadour — Sunday Jazz",
   url: "https://www.troubadourlondon.com/sunday-jazz",
+  checkedOn: "2026-07-12",
 };
 
 // Every entry MUST already be a currently-published, unambiguous weekly
@@ -178,10 +188,13 @@ export const MUSIC_RESIDENCIES = [
   {
     id: "ivyhouse-sunday-jazz",
     placeName: "The Ivy House",
+    // Our record of this pub gives 40 Stuart Rd, SE15 3BE, the address its own site states.
+    venueId: "venue-p62pv7",
     address: "40 Stuart Road, Nunhead, London",
     postcode: "SE15 3BE",
     dayName: "Sunday",
     startTime: "16:00",
+    firstDate: "2027-01-10",
     title: "Jazz + Roasts Sundays",
     detail:
       "Live jazz band on the community pub's stage, paired with Sunday roasts. Free entry; booking recommended for food.",
@@ -245,10 +258,11 @@ export const MUSIC_RESIDENCIES = [
 // first-party published programme, not a per-night confirmation that this
 // exact lineup plays this exact week). A residency whose weekly slot cannot
 // be resolved (malformed day/time) is dropped, never guessed.
-export function buildMusicResidencyRows({ residencies, observedAt, venueIndex = null }) {
+export function buildMusicResidencyRows({ residencies, from, venueIndex = null }) {
   const rows = [];
   for (const res of residencies ?? []) {
-    const startsAt = nextWeeklyOccurrence(res?.dayName, res?.startTime, observedAt);
+    const first = `${res?.firstDate}T00:00:00.000Z`;
+    const startsAt = nextWeeklyOccurrence(res?.dayName, res?.startTime, res?.firstDate && first > from ? first : from);
     if (!startsAt) continue;
     if (typeof res.placeName !== "string" || res.placeName.length === 0) continue;
     if (typeof res.id !== "string" || res.id.length === 0) continue;
@@ -258,6 +272,7 @@ export function buildMusicResidencyRows({ residencies, observedAt, venueIndex = 
     if (typeof res.title !== "string" || res.title.length === 0) continue;
     if (typeof res.detail !== "string" || res.detail.length === 0) continue;
 
+    const { checkedOn, ...source } = res.source;
     const row = {
       id: `music-${res.id}`,
       placeName: res.placeName,
@@ -265,11 +280,12 @@ export function buildMusicResidencyRows({ residencies, observedAt, venueIndex = 
       startsAt,
       title: res.title,
       detail: res.detail,
-      source: { ...res.source },
-      observedAt,
+      source,
+      observedAt: `${checkedOn}T00:00:00.000Z`,
       confidence: "listed",
     };
-    if (venueIndex) {
+    if (res.venueId) row.venueId = res.venueId;
+    else if (venueIndex) {
       const resolved = resolveVenueId(
         { name: res.placeName, address: res.address, postcode: res.postcode },
         venueIndex,

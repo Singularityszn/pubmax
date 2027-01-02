@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import LandingPage from "@/components/landing/LandingPage";
 import AppEntryRoute from "@/components/native/AppEntryRoute";
 import { readUkPriceTotals } from "@/lib/ukPriceTotals.server";
+import { landingNight } from "@/lib/landingNight.server";
 import { landingBudgets } from "@/lib/landingBudgetPubs";
 import { loadLandingPourLanes } from "@/lib/landingPourSnapshot.server";
 import { loadLondonPintPool } from "@/lib/londonPintPool.server";
@@ -94,6 +95,7 @@ export default async function Home() {
         pourLanes={pourLanes}
         priceTotals={readUkPriceTotals()}
         budgets={landingBudgets(venues, CENTRAL_PATCH)}
+        night={landingNight(venues)}
         socialFriendsLaunchEnabled={socialFriendsLaunchEnabled}
       />
     </>

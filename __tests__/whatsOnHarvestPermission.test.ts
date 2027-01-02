@@ -190,11 +190,47 @@ describe("what's-on cron: the quiz lane asks the policy table first", () => {
     const page2 = questionOneDirectoryPageUrl(QO_API, 2);
     const fetchImpl = fakeFetch({
       [QO_ROBOTS]: () => new Response("User-agent: *\nDisallow: /wp-admin/\n"),
-      [page1]: directoryPage([], 2),
+      [page1]: directoryPage([
+        { link: "https://questionone.com/venues/a/", title: { rendered: "A" }, acf: { location: { lat: 51.53, lng: -0.11 }, dates: [{ day: "Monday", time: "19:30:00" }] } },
+      ], 2),
       [page2]: directoryPage([], 2),
     });
-    await expect(refreshQuestionOneQuiz(NOW, { fetchImpl })).resolves.toEqual([]);
+    await expect(refreshQuestionOneQuiz(NOW, { fetchImpl })).resolves.toEqual(expect.any(Array));
     expect(fetchedUrls(fetchImpl)).toEqual([QO_ROBOTS, page1, page2]);
+  });
+
+  it.each([
+    ["an empty list", []],
+    ["venues without a quiz night", [{ link: "https://questionone.com/venues/a/", title: { rendered: "A" } }]],
+    ["quiz nights with no place", [{ link: "https://questionone.com/venues/a/", title: { rendered: "A" }, acf: { dates: [{ day: "Monday", time: "19:30:00" }] } }]],
+  ])("refuses a directory that answers with %s", async (_, records) => {
+    const fetchImpl = fakeFetch({
+      [QO_ROBOTS]: () => new Response("", { status: 404 }),
+      [questionOneDirectoryPageUrl(QO_API, 1)]: directoryPage(records, 1),
+    });
+    await expect(refreshQuestionOneQuiz(NOW, { fetchImpl })).rejects.toThrow(/states a quiz night for 0 of/);
+  });
+
+  it("keeps the stored night, with its own check date, of a venue it cannot read this time", async () => {
+    const venue = (slug: string, acf: object) => ({ link: `https://questionone.com/venues/${slug}/`, title: { rendered: slug }, acf });
+    const location = { lat: 51.53, lng: -0.11 };
+    const read = (records: unknown[]) => fakeFetch({
+      [QO_ROBOTS]: () => new Response("", { status: 404 }),
+      [questionOneDirectoryPageUrl(QO_API, 1)]: directoryPage(records, 1),
+    });
+    const good = { location, dates: [{ day: "Monday", time: "19:30" }] };
+    const first = await refreshQuestionOneQuiz(NOW, { fetchImpl: read([venue("a", good), venue("b", good), venue("c", good), venue("d", good), venue("e", good), venue("f", good), venue("g", good)]) });
+    const store = memoryStore(new Map([["quiz", first]]));
+    const later = await refreshQuestionOneQuiz(NOW + 3_600_000, { fetchImpl: read([
+      venue("a", good), venue("d", good), venue("g", good), venue("h", good),
+      venue("b", { location, dates: [{ day: "Monday", time: "TBC" }] }),
+      venue("c", { location, dates: [] }),
+      venue("e", { ...good, location: { lat: 0, lng: 0 } }),
+      { ...venue("f", good), title: { rendered: "" } },
+    ]) }, store);
+    const observed = (rows: WhatsOnRow[]) => Object.fromEntries(rows.map((row) => [row.id, row.observedAt]));
+    expect(Object.keys(observed(later)).sort()).toEqual(["a", "b", "d", "e", "f", "g", "h"].map((slug) => `quiz-qo-${slug}`));
+    for (const id of ["quiz-qo-b", "quiz-qo-e", "quiz-qo-f"]) expect(observed(later)[id]).toBe(observed(first)[id]);
   });
 
   it("refuses a part read: a directory longer than the page cap keeps the stored quiz rows", async () => {

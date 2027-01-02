@@ -67,6 +67,12 @@ describe("Crawls you can join this week", () => {
     const room = listing({ crewId: "50000000-0000-4000-8000-000000000007", memberCount: 7 });
     expect(joinableThisWeek([full, room], NOW).map((row) => row.crewId)).toEqual([room.crewId]);
   });
+
+  it("reaches the end of the seventh night after tonight", () => {
+    const now = Date.parse("2027-01-02T12:00:00Z");
+    const starts = ["2027-01-09T19:00:00Z", "2027-01-10T03:59:00Z", "2027-01-10T04:00:00Z"];
+    expect(joinableThisWeek(starts.map((startTime) => listing({ startTime })), now).map((row) => row.startTime)).toEqual(starts.slice(0, 2));
+  });
 });
 
 describe("Host this on a date: a plan from a story", () => {

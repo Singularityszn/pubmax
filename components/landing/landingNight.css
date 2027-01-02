@@ -1,0 +1,96 @@
+.lpNight {
+  position: relative;
+  container-type: size;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+/* The picture is square and covers any shape from its middle, so streets never stretch and the pins stay on them. */
+.lpNightPicture {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100cqw, 100cqh);
+  aspect-ratio: 1;
+  background: url("/landing/night/wapping-light.webp") center / 100% 100% no-repeat;
+  transform: translate(-50%, -50%);
+}
+
+html[data-theme="dark"] .lpNightPicture { background-image: url("/landing/night/wapping-dark.webp"); }
+
+.lpNightRoute { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.lpNightRoute polyline {
+  fill: none;
+  stroke: var(--accent-action);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lpNightPubs { margin: 0; padding: 0; list-style: none; }
+.lpNightPubs li { position: absolute; }
+
+.lpNightPubs a {
+  position: absolute;
+  bottom: -14px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 44px;
+  color: var(--ink);
+  text-decoration: none;
+  transform: translateX(-50%);
+}
+
+/* Neighbouring labels take turns above and below the walk, so they never meet on a phone. */
+.lpNightPubs .lpNightBelow a { top: -14px; bottom: auto; }
+.lpNightBelow .lpNightDot { order: 0; }
+
+.lpNightDot {
+  order: 3;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--accent-action);
+  color: var(--color-on-accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.lpNightName {
+  order: 1;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* The first and last pubs stand near the sides, so their names lean inwards. */
+.lpNightPubs li:first-child .lpNightName { translate: 30% 0; }
+.lpNightPubs li:last-child .lpNightName { translate: -30% 0; }
+
+.lpNight figcaption {
+  display: contents;
+}
+
+.lpNight figcaption a { position: absolute; min-height: 44px; display: inline-flex; align-items: center; gap: var(--space-2); }
+
+.lpNight figcaption a:first-child {
+  top: var(--space-3);
+  left: var(--space-3);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.lpNight figcaption .lpNightCredit { right: var(--space-3); bottom: 0; color: var(--ink); font-size: var(--text-xs); text-decoration: none; }

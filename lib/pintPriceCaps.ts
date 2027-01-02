@@ -88,11 +88,11 @@ export function nearestPintPriceCap(maxPrice: number): PintPriceCap {
 }
 
 function exactPintPriceCap(value: number): boolean {
-  return Number.isFinite(value) && value >= 3 && value <= 8 && Math.abs(value * 10 - Math.round(value * 10)) < 1e-9;
+  return Number.isFinite(value) && value >= 2 && value < 10 && Math.abs(value * 10 - Math.round(value * 10)) < 1e-9;
 }
 
 /**
- * Preserve £3 to £8 values in 10p steps. Snap other external values to the
+ * Preserve values from £2 to £9.90 in 10p steps. Snap other external values to the
  * nearest base cap. Restore paths use this result so the displayed ceiling
  * matches the applied ceiling.
  */

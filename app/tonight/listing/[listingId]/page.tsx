@@ -23,7 +23,7 @@ async function resolveDate({ params, searchParams }: Props) {
   const { date, publication, now } = await readVibesDate(listingId);
   if (date && (on !== undefined || (at !== undefined && !isVibesListingTime(at)))) return null;
   const moved = date && at !== undefined && Date.parse(at) !== Date.parse(date.event.startsAt);
-  return { listingId, at, on, date, publication, now, moved, importing: query.import === "1", clean: !moved && Object.keys(query).every(key => key === "at") };
+  return { listingId, at, on, night: typeof query.night === "string" ? query.night : undefined, date, publication, now, moved, importing: query.import === "1", clean: !moved && Object.keys(query).every(key => key === "at") };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -41,22 +41,22 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function Page(props: Props) {
   const resolved = await resolveDate(props);
   if (!resolved) notFound();
-  const { listingId, at, on, date, publication, now, clean, importing } = resolved;
+  const { listingId, at, on, night, date, publication, now, clean, importing } = resolved;
   if (publication === "cancelled") return <main className="pageWrap">
     <Screen title="This event was cancelled" primary={<Link href="/tonight">Back to Vibes</Link>} />
   </main>;
   if (date && resolved.moved) return <main className="pageWrap">
     <Screen title="The event time has changed" primary={<Link<string> href={new URL(date.event.url).pathname as Route} prefetch={false}>Check the new time</Link>} />
   </main>;
-  if (!date && publication) notFound();
+  if (!date && publication && publication !== "approved") notFound();
   if (!date) {
-    const listing = await loadVibesListing(listingId, { at, on }, now);
+    const listing = await loadVibesListing(listingId, { at, on, night }, now);
     if (!listing) notFound();
     return <ListingPage listing={listing} imports={importing ? await publicVibesDates(now) : undefined} />;
   }
   const { event, row, venue, index } = date;
   const [listing, pubs, imports] = await Promise.all([
-    presentVibesListing(row, venue, index, now), importing ? [] : meetingPubs(date), importing ? publicVibesDates(now) : undefined,
+    presentVibesListing(row, venue, index, now, night), importing ? [] : meetingPubs(date), importing ? publicVibesDates(now) : undefined,
   ]);
   return <>
     {clean && <JsonLd nonce={(await headers()).get("x-nonce") ?? undefined} data={{

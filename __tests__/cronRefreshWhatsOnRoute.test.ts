@@ -27,6 +27,7 @@ beforeEach(() => {
       { name: "music", kind: "music", rows: 2 },
       { name: "sport", kind: "sport", rows: 1 },
     ],
+    failed: [],
   });
 });
 
@@ -39,5 +40,17 @@ describe("GET /api/cron/refresh-whats-on", () => {
   it("401s without the cron secret", async () => {
     const res = await GET(req("Bearer wrong"));
     expect(res.status).toBe(401);
+  });
+
+  it("names a failed source in the answer and the log while the other rows stand", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(refreshWhatsOnListings).mockResolvedValue({
+      ok: false, mode: "providers", written: 9, observedAt: null, providers: [], kinds: [],
+      failed: ["luma: Luma /discover: page data missing"],
+    });
+    const body = await (await GET(req("Bearer test-secret"))).json();
+    expect(body).toMatchObject({ ok: false, written: 9, failed: ["luma: Luma /discover: page data missing"] });
+    expect(error.mock.calls.flat().join(" ")).toContain("luma: Luma /discover: page data missing");
+    error.mockRestore();
   });
 });

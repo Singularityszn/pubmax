@@ -10,6 +10,7 @@
 // AUTH: CRON_SECRET Bearer (lib/cronAuth).
 
 import { jsonNoStore } from "@/lib/apiResponses";
+import { sendAlert } from "@/lib/alertSink";
 import { assertCronRequest } from "@/lib/cronAuth";
 import { WHATS_ON_FEED_KEY } from "@/lib/freshnessStoreOverlay";
 import { refreshWhatsOnListings } from "@/lib/whatsOnRefresh.server";
@@ -28,6 +29,7 @@ export async function GET(request: Request): Promise<Response> {
   } catch (err) {
     const failure = err instanceof Error ? err.message : String(err);
     console.error("[cron:refresh-whats-on] refresh failed:", failure);
+    sendAlert({ source: "refresh-whats-on", text: "The whole refresh failed. Old rows kept." });
     return jsonNoStore({
       ok: false,
       feed: WHATS_ON_FEED_KEY,
@@ -36,8 +38,15 @@ export async function GET(request: Request): Promise<Response> {
       observedAt: null,
       stamped: false,
       error: failure,
+      failed: ["refresh"],
       kinds: [],
     });
+  }
+
+  if (result.failed.length > 0) {
+    console.error("[cron:refresh-whats-on] sources not refreshed, old rows kept:", result.failed.join(" | "));
+    const names = result.failed.map((failure) => failure.split(":", 1)[0]);
+    sendAlert({ source: "refresh-whats-on", text: `Sources not refreshed: ${[...new Set(names)].join(", ")}` });
   }
 
   if (!result.ok || result.observedAt === null) {
@@ -51,6 +60,7 @@ export async function GET(request: Request): Promise<Response> {
       written: result.written,
       observedAt: null,
       stamped: false,
+      failed: result.failed,
       providers: result.providers,
       kinds: result.kinds,
     });
@@ -66,6 +76,7 @@ export async function GET(request: Request): Promise<Response> {
     written: result.written,
     observedAt: result.observedAt,
     stamped: false,
+    failed: result.failed,
     providers: result.providers,
     kinds: result.kinds,
   });

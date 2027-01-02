@@ -22,17 +22,9 @@
     gap: clamp(12px, 1.4vw, 18px);
     padding-inline: clamp(18px, 2vw, 26px);
   }
-
-  .dpRightPanel {
-    padding: 16px;
-  }
 }
 
 @container pour (width < 64rem) {
-  .dpRouteSummary:empty {
-    min-block-size: 1lh;
-  }
-
   .dpGrid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
@@ -45,37 +37,27 @@
     min-width: 0;
   }
 
-  .dpArchSvg {
-    width: min(100%, 420px);
+  .dpNight {
+    grid-column: 1 / -1;
   }
 
-  .dpRightPanel {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    gap: 16px;
+  /* Tall enough that the square picture never crops a pub's name. */
+  .dpNight .lpNight {
+    min-height: max(420px, 42cqw);
   }
 
-  .dpCrawlTray {
-    grid-column: 1 / -1;
+  .dpStage {
+    width: min(100%, 420px, 82svh * 480 / 790);
   }
 }
 
 @container pour (width < 48rem) {
-  .dpGrid,
-  .dpRightPanel {
+  .dpGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .dpArchSvg {
-    width: min(100%, 360px);
-  }
-}
-
-@container pour (64rem <= width < 75rem) {
-  .dpBudgetAnswer {
-    min-block-size: calc(2.5 * var(--text-md) + 4.2em + var(--space-1));
+  .dpStage {
+    width: min(100%, 360px, 82svh * 480 / 790);
   }
 }
 
@@ -89,34 +71,15 @@
   .dpLeft {
     padding-block-start: var(--space-3);
   }
-
-  .dpDrinkTab {
-    padding-inline: 6px;
-  }
-
-  .dpDrinkTabSub {
-    font-size: var(--text-2xs);
-  }
 }
 
 @media (min-width: 768px) {
   .dpDrinkTab:focus-visible,
-  .dpCtaPrimary:focus-visible,
-  .dpCtaSecondary:focus-visible,
-  .dpAddBtn:focus-visible,
-  .dpCrawlChip:focus-visible,
+  .dpShowPubs:focus-visible,
+  .dpPlan:focus-visible,
   .dpSliderKnob:focus-visible {
     outline: 3px solid var(--dp-ink, #141a18);
     outline-offset: 3px;
-  }
-
-  .dpDrinkTab:focus-visible,
-  .dpCtaPrimary:focus-visible,
-  .dpCtaSecondary:focus-visible,
-  .dpAddBtn:focus-visible,
-  .dpCrawlChip:focus-visible {
-    position: relative;
-    z-index: 1;
   }
 }
 

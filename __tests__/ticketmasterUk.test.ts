@@ -41,7 +41,7 @@ describe("fetchTicketmasterUkRows", () => {
     vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
     const fetchPage = (payload: unknown) => (async () => Response.json(payload)) as typeof fetch;
     await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: fetchPage({ page: { totalPages: 1, totalElements: 1 } }), pause: async () => {} })).rejects.toThrow("event list incomplete");
-    await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: fetchPage({ page: { totalPages: 0, totalElements: 0 } }), pause: async () => {} })).resolves.toEqual([]);
+    await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: fetchPage({ page: { totalPages: 0, totalElements: 0 } }), pause: async () => {} })).resolves.toEqual({ rows: [], unreadIds: [], withdrawnIds: [] });
     const shortPage = discovery(() => ({ events: [tmEvent("short", 55.95, -3.18)], totalElements: 201 }));
     await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: shortPage.fetchImpl, pause: async () => {} })).rejects.toThrow("event list incomplete");
     const changingTotal = discovery((page) => page === 0
@@ -61,11 +61,24 @@ describe("fetchTicketmasterUkRows", () => {
       { ...event, id: "unsupported", classifications: [{ segment: { name: "Other" } }] },
       { ...event, id: "no-url", url: "invalid" },
       { ...event, id: "no-title", name: "" },
+      { ...event, id: "cancelled", dates: { ...event.dates, status: { code: "cancelled" } } },
+      { ...event, id: "postponed", dates: { ...event.dates, status: { code: "postponed" } } },
+      { ...event, id: "cancelled-no-start", dates: { status: { code: "cancelled" } } },
+      { ...event, id: "postponed-no-name", name: "", dates: { status: { code: "postponed" } } },
       { ...event, id: "mixed-kind", classifications: [{ segment: { name: "Music" } }, null] },
     ];
     const site = discovery(() => ({ events: entries, totalElements: entries.length }));
-    const rows = await fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} });
+    const { rows, unreadIds } = await fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} });
     expect(rows.map((row) => row.sourceId)).toEqual(["valid", "mixed-kind"]);
+    expect(unreadIds).toEqual(["no-title"]);
+  });
+
+  it("refuses a page whose events have lost their names and dates", async () => {
+    vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
+    const site = discovery(() => ({ events: [{ id: "a" }, { id: "b" }], totalElements: 2 }));
+    await expect(
+      fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} }),
+    ).rejects.toThrow("Ticketmaster events unreadable");
   });
 
   it("throws on a failed page so a part read never replaces the stored rows", async () => {

@@ -2,9 +2,9 @@ import "server-only";
 
 // What's-On refresh for the Vercel cron. Ticketmaster (every map city,
 // lib/events/ticketmasterUk.server.ts) and Luma (the UK places Luma lists,
-// lib/events/luma.server.ts) are asked for the Out window
-// (today through the later of tomorrow and this weekend). Expired rows are
-// dropped, and each row is stored under the city whose box holds it.
+// lib/events/luma.server.ts) are asked for today and the next 14 days. Weekly
+// nights and fixtures reach NIGHTS_AHEAD_MS. Expired rows are dropped, and
+// each row is stored under the city whose box holds it.
 //
 // A provider that is not configured, or that throws, does not wipe its prior
 // rows. Each provider that answers replaces its own future rows.
@@ -18,9 +18,10 @@ import "server-only";
 
 import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
 import type { CityId } from "@/lib/cities";
-import { createLumaRefreshProvider, LumaRefreshError } from "@/lib/events/luma.server";
+import { createLumaRefreshProvider } from "@/lib/events/luma.server";
+import { RefreshReadError } from "@/lib/events/provider";
 import { createTicketmasterUkRefreshProvider } from "@/lib/events/ticketmasterUk.server";
-import { outDayWindow, type OutLiveProvider } from "@/lib/out/loadOut";
+import type { OutLiveProvider } from "@/lib/out/loadOut";
 import { attachOutVenues, type OutVenueMatchIndex } from "@/lib/out/venueMatch";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import { canonicalOutVenueId } from "@/lib/out/venueId";
@@ -40,10 +41,10 @@ import {
   buildMusicResidencyRows,
   MUSIC_RESIDENCIES,
 } from "../scripts/whatson/musicRefresh.mjs";
-import { dedupeFixtures, fetchLiveSportFixtures, SPORT_FIXTURE_HORIZON_MS } from "@/lib/sport/liveFixtures";
+import { dedupeFixtures, fetchLiveSportFixtures, fixtureLeague, NIGHTS_AHEAD_MS } from "@/lib/sport/liveFixtures";
 import { fetchOpenFootballFixtures } from "@/lib/sport/openFootballFixtures";
 import { buildSportFixtureRows } from "../scripts/whatson/sportFixtures.mjs";
-import { buildQuestionOneRows } from "../scripts/whatson/quizParsers.mjs";
+import { buildQuestionOneRows, DAY_NAMES, nextWeeklyOccurrence } from "../scripts/whatson/quizParsers.mjs";
 import {
   QUESTION_ONE_SOURCE_ID,
   readQuestionOneDirectory,
@@ -90,7 +91,7 @@ type WhatsOnRefreshProvider = {
   name: string;
   isConfigured(): boolean;
   fetchTonight?: OutLiveProvider["fetchTonight"];
-  fetchRefresh?: (ctx: { now: number; window: RefreshWindow }) => Promise<WhatsOnRow[] | { rows: WhatsOnRow[]; privateIds: string[] }>;
+  fetchRefresh?: (ctx: { now: number; window: RefreshWindow }) => Promise<WhatsOnRow[] | { rows: WhatsOnRow[]; withdrawnIds?: string[]; unreadIds?: string[] }>;
 };
 
 export type RefreshOfficialWhatsOnListingsOpts = {
@@ -113,6 +114,10 @@ export type RefreshWhatsOnListingsOpts = RefreshOfficialWhatsOnListingsOpts & {
   refreshers?: Partial<Record<WhatsOnKind, () => Promise<WhatsOnRow[]>>>;
 };
 
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function providerKey(name: string): string {
   return name.trim().toLocaleLowerCase("en-GB");
 }
@@ -133,7 +138,10 @@ type OfficialProviderRefreshEntry = {
   report: OfficialWhatsOnProviderReport;
   rows: WhatsOnRow[];
   cityOf: Map<WhatsOnRow, CityId | "uk">;
-  privateIds?: string[];
+  /** Listings the source says are off or private. They come down even when the rest of the read failed. */
+  withdrawnIds?: string[];
+  /** Listings the source named but we could not read. Their stored rows stand. */
+  unreadIds?: string[];
 };
 
 function refreshed(entry: OfficialProviderRefreshEntry): boolean {
@@ -203,7 +211,7 @@ async function matchProviderRowsForStore(
         cityOf.set(matched, city);
         return matched;
       });
-      return { rows, cityOf, privateIds: entry.privateIds, report: reportVenueMatches(entry, entry.rows.some((row) => {
+      return { rows, cityOf, withdrawnIds: entry.withdrawnIds, unreadIds: entry.unreadIds, report: reportVenueMatches(entry, entry.rows.some((row) => {
         const city = entry.cityOf.get(row);
         return city !== undefined && city !== "uk" && unavailable.has(city);
       }) ? "unavailable" : "ready", rows) };
@@ -212,12 +220,11 @@ async function matchProviderRowsForStore(
 }
 
 function officialRefreshWindow(now: number): RefreshWindow {
-  const today = outDayWindow("today", now);
-  const tomorrow = outDayWindow("tomorrow", now);
-  const weekend = outDayWindow("weekend", now);
+  const today = londonWallParts(new Date(now));
+  const afterHorizon = new Date(Date.UTC(today.year, today.month - 1, today.day + 15));
   return {
-    startMs: today.startMs,
-    endMs: Math.max(tomorrow.endMs, weekend.endMs),
+    startMs: londonWallTimeToUtcMs(today.year, today.month, today.day, 0),
+    endMs: londonWallTimeToUtcMs(afterHorizon.getUTCFullYear(), afterHorizon.getUTCMonth() + 1, afterHorizon.getUTCDate(), 0) - 1000,
   };
 }
 
@@ -255,14 +262,19 @@ async function refreshProvider(
   try {
     const londonOnlyLane = !provider.fetchRefresh;
     let raw: WhatsOnRow[];
-    let privateIds: string[] | undefined;
+    let withdrawnIds: string[] | undefined;
+    let unreadIds: string[] | undefined;
     if (provider.fetchRefresh) {
       const result = await provider.fetchRefresh({ now, window });
       raw = Array.isArray(result) ? result : result.rows;
-      privateIds = Array.isArray(result) ? undefined : result.privateIds;
+      withdrawnIds = Array.isArray(result) ? undefined : result.withdrawnIds;
+      unreadIds = Array.isArray(result) ? undefined : result.unreadIds;
+      if (unreadIds?.length) console.warn(`[whats-on] ${provider.name}: ${unreadIds.length} listings unreadable, old rows kept`);
     }
     else if (provider.fetchTonight) {
-      raw = await provider.fetchTonight({ now, city: "london", window, cache: "bypass" });
+      const result = await provider.fetchTonight({ now, city: "london", window, cache: "bypass" });
+      raw = Array.isArray(result) ? result : result.rows;
+      withdrawnIds = Array.isArray(result) ? undefined : result.withdrawnIds;
     } else raw = [];
     const dateValid = filterNotPast(raw, now);
     const cityOf = new Map<WhatsOnRow, CityId | "uk">();
@@ -291,14 +303,15 @@ async function refreshProvider(
       },
       rows: cityValid,
       cityOf,
-      privateIds,
+      withdrawnIds,
+      unreadIds,
     };
   } catch (err) {
     return {
       report: emptyReport(provider.name, true, err instanceof Error ? err.message : String(err)),
       rows: [],
       cityOf: new Map(),
-      privateIds: err instanceof LumaRefreshError ? err.privateIds : undefined,
+      withdrawnIds: err instanceof RefreshReadError ? err.withdrawnIds : undefined,
     };
   }
 }
@@ -338,16 +351,7 @@ export async function refreshOfficialWhatsOnListings(
   const store = opts.store ?? whatsOnListingStore();
   const providers = opts.providers ?? defaultProviders();
   const window = officialRefreshWindow(now);
-  const today = londonWallParts(new Date(now));
-  const afterHorizon = new Date(Date.UTC(today.year, today.month - 1, today.day + 15));
-  const ticketmasterWindow = {
-    startMs: londonWallTimeToUtcMs(today.year, today.month, today.day, 0),
-    endMs: londonWallTimeToUtcMs(afterHorizon.getUTCFullYear(), afterHorizon.getUTCMonth() + 1, afterHorizon.getUTCDate(), 0) - 1000,
-  };
-
-  const settled = await Promise.all(
-    providers.map((provider) => refreshProvider(provider, now, providerKey(provider.name) === "ticketmaster" ? ticketmasterWindow : window)),
-  );
+  const settled = await Promise.all(providers.map((provider) => refreshProvider(provider, now, window)));
   let reports = settled.map((entry) => entry.report);
   const failed = (): OfficialWhatsOnRefreshResult => ({
     ok: false,
@@ -360,7 +364,7 @@ export async function refreshOfficialWhatsOnListings(
   if (!reports.some((report) => report.configured)) {
     return { ok: false, mode: "no-providers", written: 0, observedAt: null, providers: reports };
   }
-  if (!settled.some((entry) => refreshed(entry) || (providerKey(entry.report.name) === "luma" && entry.privateIds?.length))) return failed();
+  if (!settled.some((entry) => refreshed(entry) || entry.withdrawnIds?.length)) return failed();
 
   const providerMatch = await matchProviderRowsForStore(
     settled,
@@ -374,9 +378,20 @@ export async function refreshOfficialWhatsOnListings(
   const refreshedKeys = new Set(
     providerMatch.entries.filter(refreshed).map((entry) => providerKey(entry.report.name)),
   );
+  const listed = (key: "withdrawnIds" | "unreadIds") => new Set(
+    providerMatch.entries.flatMap((entry) => (entry[key] ?? []).map((id) => `${providerKey(entry.report.name)}|${id}`)));
+  const withdrawn = listed("withdrawnIds");
+  const unread = listed("unreadIds");
+  const sourceKey = (row: WhatsOnRow) => `${providerKey(row.source.label)}|${row.sourceId}`;
   const grouped = new Map<WhatsOnKind, WhatsOnRow[]>();
+  const replacedKinds = new Set<WhatsOnKind>();
   const add = (row: WhatsOnRow) => {
     if (!isWhatsOnKind(row.kind)) return;
+    // Nothing below can put back a listing its source says is off.
+    if (withdrawn.has(sourceKey(row))) {
+      replacedKinds.add(row.kind);
+      return;
+    }
     const current = grouped.get(row.kind) ?? [];
     current.push(row);
     grouped.set(row.kind, current);
@@ -384,14 +399,16 @@ export async function refreshOfficialWhatsOnListings(
   for (const entry of providerMatch.entries) {
     if (refreshed(entry)) entry.rows.forEach(add);
   }
-  const replacedKinds = new Set<WhatsOnKind>(grouped.keys());
-  const privateLumaIds = new Set(providerMatch.entries.filter((entry) => providerKey(entry.report.name) === "luma").flatMap((entry) => entry.privateIds ?? []));
+  for (const kind of grouped.keys()) replacedKinds.add(kind);
   for (const row of previous.rows) {
     const source = providerKey(row.source.label);
+    if (unread.has(sourceKey(row))) {
+      add(row);
+      continue;
+    }
     const start = row.startsAt ? Date.parse(row.startsAt) : NaN;
-    const inTicketmasterWindow = source !== "ticketmaster" || (start >= ticketmasterWindow.startMs && start <= ticketmasterWindow.endMs);
-    const privateLuma = source === "luma" && row.sourceId !== undefined && privateLumaIds.has(row.sourceId);
-    if (privateLuma || (refreshedKeys.has(source) && source !== "luma" && inTicketmasterWindow && !providerMatch.unavailable.has(whatsOnRowCity(row) as CityId))) {
+    const inTicketmasterWindow = source !== "ticketmaster" || (start >= window.startMs && start <= window.endMs);
+    if (refreshedKeys.has(source) && source !== "luma" && inTicketmasterWindow && !providerMatch.unavailable.has(whatsOnRowCity(row) as CityId)) {
       if (isWhatsOnKind(row.kind)) replacedKinds.add(row.kind);
     } else add(row);
   }
@@ -434,6 +451,7 @@ export type QuizRefreshNetwork = {
 export async function refreshQuestionOneQuiz(
   now: number,
   network: QuizRefreshNetwork = {},
+  store?: WhatsOnListingStore,
 ): Promise<WhatsOnRow[]> {
   const permission = permittedHarvestSource(QUESTION_ONE_SOURCE_ID);
   if (!permission.allowed) throw new HarvestRefusal(permission.message);
@@ -441,7 +459,7 @@ export async function refreshQuestionOneQuiz(
 
   const observedAt = new Date(now).toISOString();
   // The walk starts at the ROW's url, never at a constant of this module.
-  const { cards, detailsByUrl } = await readQuestionOneDirectory({
+  const { cards, detailsByUrl, unreadUrls } = await readQuestionOneDirectory({
     sourceUrl: permission.source.url,
     permittedFetch,
     init: () => ({
@@ -451,52 +469,102 @@ export async function refreshQuestionOneQuiz(
   });
 
   const venueIndex = loadCanonicalVenueIndex();
-  return buildQuestionOneRows({ cards, detailsByUrl, observedAt, venueIndex }).rows as WhatsOnRow[];
+  const rows = buildQuestionOneRows({ cards, detailsByUrl, observedAt, venueIndex }).rows as WhatsOnRow[];
+  if (!store || unreadUrls.size === 0) return rows;
+  // A venue it still names, with a slot or place we cannot read, keeps its stored night and that night's check date.
+  const stored = await store.readAll({ kind: "quiz", city: "all" });
+  if (stored.failed) throw new Error("stored quizzes could not be read");
+  const placed = new Set(rows.filter((row) => row.venueId).map((row) => row.id));
+  const kept = stored.rows.filter((row) => unreadUrls.has(row.source.url) && !placed.has(row.id));
+  const keptIds = new Set(kept.map((row) => row.id));
+  return [...rows.filter((row) => !keptIds.has(row.id)), ...kept];
 }
 
-function defaultKindRefreshers(now: number): Record<WhatsOnKind, () => Promise<WhatsOnRow[]>> {
+/** The builders state a weekly slot's next date. This adds its later dates inside the horizon. */
+function weeklyDates(rows: WhatsOnRow[], now: number): WhatsOnRow[] {
+  return rows.flatMap((row) => {
+    const dates = [row];
+    if (!row.startsAt) return dates;
+    const first = londonWallParts(new Date(row.startsAt));
+    const day = DAY_NAMES[new Date(Date.UTC(first.year, first.month - 1, first.day)).getUTCDay()] ?? "";
+    const time = `${first.hour}:${String(first.minute).padStart(2, "0")}`;
+    let next = nextWeeklyOccurrence(day, time, row.startsAt);
+    while (next && Date.parse(next) <= now + NIGHTS_AHEAD_MS) {
+      dates.push({ ...row, startsAt: next });
+      next = nextWeeklyOccurrence(day, time, next);
+    }
+    return dates;
+  });
+}
+
+function defaultKindRefreshers(now: number, failed: string[], store: WhatsOnListingStore): Record<WhatsOnKind, () => Promise<WhatsOnRow[]>> {
   const observedAt = new Date(now).toISOString();
   const venueIndex = loadCanonicalVenueIndex();
   const attributes = Array.isArray(rawSportAttributes.rows) ? rawSportAttributes.rows : [];
 
   return {
     event: async () => [],
-    quiz: () => refreshQuestionOneQuiz(now),
+    quiz: async () => weeklyDates(await refreshQuestionOneQuiz(now, {}, store), now),
     // No deal source is read here, so the refresh clears the kind. Deals come
     // back only from a fresh, permitted harvest.
     deal: async () => [],
     music: async () =>
-      buildMusicResidencyRows({
+      weeklyDates(buildMusicResidencyRows({
         residencies: MUSIC_RESIDENCIES,
-        observedAt,
+        from: observedAt,
         venueIndex,
-      }) as WhatsOnRow[],
+      }) as WhatsOnRow[], now),
     sport: async () => {
       const options = {
         now,
-        endMs: now + SPORT_FIXTURE_HORIZON_MS,
+        endMs: now + NIGHTS_AHEAD_MS,
       };
-      const lanes = await Promise.allSettled([
-        fetchLiveSportFixtures(options),
-        fetchOpenFootballFixtures(options),
-      ]);
-      const fixtures = dedupeFixtures(lanes.flatMap((lane) => lane.status === "fulfilled" ? lane.value : []));
-      if (fixtures.length === 0 && lanes.some((lane) => lane.status === "rejected")) throw new Error("Sport fixtures unavailable");
-      return buildSportFixtureRows({
+      const live = await fetchLiveSportFixtures(options);
+      for (const { competition, reason } of live.failed) failed.push(`football-data.org ${competition}: ${reason}`);
+      if (live.unreadIds.length > 0) console.warn(`[whats-on] football-data.org: ${live.unreadIds.length} matches unreadable, old rows kept`);
+
+      // With a key, football-data.org alone answers for its leagues. The file cannot say a match is off,
+      // so it is the source only when there is no key.
+      const failedLeagues = live.failed.map(({ competition }) => competition);
+      let fixtures = live.fixtures;
+      if (!live.configured) {
+        try {
+          fixtures = dedupeFixtures(await fetchOpenFootballFixtures(options));
+        } catch (error) {
+          failedLeagues.push("Premier League");
+          failed.push(`OpenFootball: ${errorText(error)}`);
+        }
+      }
+      let kept: WhatsOnRow[] = [];
+      if (failedLeagues.length > 0 || live.unreadIds.length > 0) {
+        const stored = await store.readAll({ kind: "sport", city: "all" });
+        if (stored.failed) throw new Error("stored fixtures could not be read");
+        // A match that was read, or is off, has its answer. Its old row would show an old time.
+        const answered = [...live.offIds, ...live.fixtures.map(({ id }) => id)];
+        const isMatch = (row: WhatsOnRow, ids: readonly string[]) => ids.some((id) => row.id.startsWith(`sport-fixture-${id}-`));
+        kept = stored.rows.filter((row) => row.id.startsWith("sport-fixture-") && !isMatch(row, answered) &&
+          (isMatch(row, live.unreadIds) || failedLeagues.includes(fixtureLeague(row.title))));
+      }
+      return [...buildSportFixtureRows({
         attributeRows: attributes,
         fixtures,
         observedAt,
         venueIndex,
-      }) as WhatsOnRow[];
+      }) as WhatsOnRow[], ...kept];
     },
   };
 }
+
+/** Who a failed kind is waiting for, in the alert a person reads. */
+const KIND_SOURCE = { quiz: "Question One", deal: "deals", music: "weekly music", sport: "fixtures store" } as const;
 
 /** The kinds a listings provider writes besides "event" (TICKETMASTER_SEGMENT_KIND). */
 const PROVIDER_LISTED_KINDS: ReadonlySet<WhatsOnKind> = new Set(["music", "sport"]);
 
 export type AllWhatsOnRefreshResult = OfficialWhatsOnRefreshResult & {
   kinds: WhatsOnKindRefreshReport[];
+  /** Each source that could not be read or stored, by name and reason. Its old rows stand. */
+  failed: string[];
 };
 
 export async function refreshWhatsOnListings(
@@ -511,7 +579,11 @@ export async function refreshWhatsOnListings(
     providers,
     loadVenueMatchIndex: opts.loadVenueMatchIndex,
   });
-  const defaults = defaultKindRefreshers(now);
+  const failed = official.providers.flatMap((report) =>
+    report.error !== undefined ? [`${report.name}: ${report.error}`]
+      : report.matchStatus === "unavailable" ? [`${report.name}: pub index unavailable`] : []);
+  if (official.mode === "providers" && !official.ok && failed.length === 0) failed.push("listings store: event write failed");
+  const defaults = defaultKindRefreshers(now, failed, store);
   const refreshers = { ...defaults, ...(opts.refreshers ?? {}) };
   const kinds: WhatsOnKindRefreshReport[] = [];
 
@@ -550,12 +622,13 @@ export async function refreshWhatsOnListings(
         name: kind,
         kind,
         rows: 0,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorText(err),
       });
+      failed.push(`${KIND_SOURCE[kind]}: ${errorText(err)}`);
     }
   }
 
-  const staticFailure = kinds.some((report) => report.error !== undefined);
+  const staticFailure = failed.length > 0 || kinds.some((report) => report.error !== undefined);
   const officialUnavailable = official.mode === "no-providers";
   const ok = !staticFailure && (official.ok || officialUnavailable);
   const successfulWrites = kinds.reduce((sum, report) => sum + report.rows, 0);
@@ -566,5 +639,6 @@ export async function refreshWhatsOnListings(
     observedAt: ok ? new Date(now).toISOString() : null,
     providers: official.providers,
     kinds,
+    failed,
   };
 }

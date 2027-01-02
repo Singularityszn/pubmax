@@ -2,6 +2,7 @@
 // Reads TICKETMASTER_API_KEY at call time. Never logs the key.
 // The shared request policy lives in lib/events/liveProvider.ts.
 
+import { openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { normaliseTicketmasterEvents } from "@/lib/whatson/eventNormalise.mjs";
 import { createLiveEventsProvider, type LiveEventsProvider } from "@/lib/events/liveProvider";
 
@@ -17,7 +18,7 @@ export function createTicketmasterProvider(): LiveEventsProvider {
     envVar: "TICKETMASTER_API_KEY",
     upstreamLabel: "Ticketmaster Discovery API",
     buildUrl: ({ key, geo, window }) => {
-      const url = new URL("https://app.ticketmaster.com/discovery/v2/events.json");
+      const url = openDataSourceUrl("ticketmaster-discovery", "");
       url.search = new URLSearchParams({
         apikey: key,
         countryCode: "GB",

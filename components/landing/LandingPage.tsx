@@ -7,6 +7,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import SiteNav from "@/components/nav/SiteNav";
+import type { LandingNight } from "@/lib/landingNight";
 import type { LandingBudget } from "@/lib/landingBudgetPubs";
 import type { PourLane } from "@/lib/landingPourData";
 import {
@@ -28,11 +29,13 @@ export default function LandingPage({
   pourLanes,
   priceTotals,
   budgets,
+  night,
   socialFriendsLaunchEnabled = true,
 }: {
   pourLanes?: readonly PourLane[];
   priceTotals?: UkPriceTotals | null;
   budgets?: readonly LandingBudget[];
+  night?: LandingNight | null;
   socialFriendsLaunchEnabled?: boolean;
 }) {
   const router = useRouter();
@@ -68,7 +71,7 @@ export default function LandingPage({
       <SiteNav active="home" socialLabel={socialLabel} />
 
       <main id="main">
-        <LandingHero pourLanes={pourLanes} priceTotals={priceTotals} budgets={budgets} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
+        <LandingHero pourLanes={pourLanes} priceTotals={priceTotals} budgets={budgets} night={night} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
         <LandingFaq />
       </main>
 

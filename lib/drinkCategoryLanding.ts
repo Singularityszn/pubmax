@@ -1,5 +1,5 @@
 import { slugifyBorough } from "@/lib/boroughs";
-import { listedPourDrinkLabel, type ListedPourObservation } from "@/lib/landingNonBeerEligibility";
+import { listedPourDrinkLabel, type ListedPourObservation } from "@/lib/listedPourObservation";
 import type { NamedDrink } from "@/lib/namedDrink";
 import {
   publishablePricedRows,

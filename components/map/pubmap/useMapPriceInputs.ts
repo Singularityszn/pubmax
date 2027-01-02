@@ -34,10 +34,11 @@ import { defaultPoiHiddenForViewport } from "@/lib/poiToggleGroups";
 import { defaultVenueKindVisibility } from "@/lib/venueKindFilters";
 import { withCityCameraAttitude, type MapViewportSnapshot, type NearbyMapResult } from "@/lib/mobileShell";
 import { mapListOpenFromSearch } from "@/lib/mapListRoute";
+import { pourLaneFor } from "@/lib/pourBudgetFilter";
 import { drinkIndexStatusFor, mapDrinkLensSelection, mapPlaceContext } from "@/lib/pubMap";
 import { readMapSearchView } from "@/lib/mapSearchView";
 import { usesDrinkPriceList } from "@/lib/mapDrinkList";
-import { useNamedBeerLens } from "@/components/map/pubmap/useNamedBeerLens";
+import { useCiderLens, useNamedBeerLens } from "@/components/map/pubmap/useNamedBeerLens";
 import { useLastOrdersVenueIds } from "@/components/map/pubmap/useLastOrdersVenueIds";
 import { lastOrdersMapRequested } from "@/lib/lastOrdersList";
 import { readSavedVenueIds, currentSearch, useMapLogRequest, type UserLocation } from "@/components/map/pubmap/mapSessionSupport";
@@ -358,7 +359,10 @@ export function useMapPriceInputs(
       communityPrices.noAlcoholIndexStatus,
     ],
   );
-  const namedBeer = useNamedBeerLens(namedPintsAvailable && activeMapDrinkLane === "beer" ? filters.drinkBrand : null);
+  const pintsNameable = namedPintsAvailable && activeMapDrinkLane === "beer";
+  const brandLens = useNamedBeerLens(pintsNameable ? filters.drinkBrand : null);
+  const ciderLens = useCiderLens(pintsNameable && !filters.drinkBrand && pourLaneFor("beer", filters.drinkSubtype) === "cider");
+  const namedBeer = brandLens ?? ciderLens;
   const { retry: retryListedPrices, namedServingBudget, budgetReadStatus, listedStatus, drinkLensPrices, filterVenues: filterDrinkBudgetVenues, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { cityId, drinkSubtype: filters.drinkSubtype, activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, namedBeer, query: filters.query, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
   const drinkIndexStatus = namedBeer?.status ?? combinedDrinkIndexStatus(communityDrinkIndexStatus, listedStatus, namedServingBudget);
   // A phone list opens on the lowest price once the reader names a drink or a limit, until they choose an order.

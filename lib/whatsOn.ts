@@ -343,7 +343,7 @@ export function tonightServiceWindow(now: number = Date.now()): TonightServiceWi
  * so this is the whole interval it may claim. Never derive a clock time from a
  * stated date: an invented start is a fact the listing does not carry.
  */
-function londonEveningWindowForDate(date: string): TonightServiceWindow | null {
+export function londonEveningWindowForDate(date: string): TonightServiceWindow | null {
   if (!isCalendarDate(date)) return null;
   const year = Number(date.slice(0, 4));
   const month = Number(date.slice(5, 7));
@@ -435,22 +435,28 @@ export function rowEffectiveEnd(row: WhatsOnRow): number {
 // Bundled seeds can outlive their fixtures. The default read has no tonight
 // window, so it needs this guard to exclude ended listings too.
 //
-// A deal also goes past once its source read is older than
-// DEAL_SOURCE_MAX_AGE_MS. A deal row is regenerated as "the next occurrence"
-// of a weekly offer, so its window is always tonight-shaped. Only the source
-// read says whether anyone has checked that the offer still runs.
-const DEAL_SOURCE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+// A weekly offer or music night also goes past once its source read is older
+// than WEEKLY_SOURCE_MAX_AGE_MS. Its row is regenerated as "the next
+// occurrence", so its window is always current. Only the source read says
+// whether anyone has checked that it still runs.
+const WEEKLY_SOURCE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+// OpenFootball states no cancellation, so an old file cannot vouch for a match.
 export const OPEN_FOOTBALL_SOURCE_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 
-function isLapsedDealListing(row: WhatsOnRow, now: number): boolean {
-  if (row.kind !== "deal") return false;
+/** Dated by a person's check of the pub's own programme, not by each refresh. */
+export function isWeeklyProgramme(row: WhatsOnRow): boolean {
+  return row.kind === "deal" || row.id.startsWith("music-");
+}
+
+function isLapsedWeekly(row: WhatsOnRow, now: number): boolean {
+  if (!isWeeklyProgramme(row)) return false;
   const observed = Date.parse(row.observedAt);
-  return !Number.isFinite(observed) || now - observed > DEAL_SOURCE_MAX_AGE_MS;
+  return !Number.isFinite(observed) || now - observed > WEEKLY_SOURCE_MAX_AGE_MS;
 }
 
 export function isPastDated(row: WhatsOnRow, now: number = Date.now()): boolean {
   if (row.publication !== undefined && row.publication !== "approved") return true;
-  if (isLapsedDealListing(row, now)) return true;
+  if (isLapsedWeekly(row, now)) return true;
   if (row.kind === "sport" && row.id.startsWith("sport-fixture-of-")) {
     const observed = Date.parse(row.observedAt);
     if (!Number.isFinite(observed) || observed > now || now - observed > OPEN_FOOTBALL_SOURCE_MAX_AGE_MS) return true;
