@@ -71,7 +71,7 @@ type Session = Expiry & {
 };
 
 let session: Session | null = null;
-type Stopping = Expiry & { promise: Promise<Response> | null; retry: ReturnType<typeof setTimeout> | null; seat: LiveLocationSeat; request: Request; ownerSignal: AbortSignal; onOwnerChange: () => void };
+type Stopping = Expiry & { noted: boolean; promise: Promise<Response> | null; retry: ReturnType<typeof setTimeout> | null; seat: LiveLocationSeat; request: Request; ownerSignal: AbortSignal; onOwnerChange: () => void };
 const stopping = new Map<string, Stopping>();
 const OFF_SNAPSHOT: LiveShareSnapshot = { planId: null, status: "off", stopUnconfirmed: false };
 const snapshots = new Map<string, { view: LiveShareSnapshot; seat: LiveLocationSeat | null; ownerSignal: AbortSignal }>();
@@ -426,15 +426,22 @@ export async function stopLiveLocationShare(seat: LiveLocationSeat, deps: Pick<D
     if (pending.retry !== null) clearTimeout(pending.retry);
   }
   if (current) halt(current);
+  // Every share begins with a note on this device.
+  const noted = Boolean(current || pending?.noted || readLiveShareMark(seat.planId));
   amendLiveShareMark(seat.planId, { stopAsked: true });
   const stop: Stopping = {
-    promise: null, retry: null, endsAt: null, expiry: null,
+    noted, promise: null, retry: null, endsAt: null, expiry: null,
     seat: current?.seat ?? pending?.seat ?? seat, request, ownerSignal,
     onOwnerChange: () => {
       if (stopping.get(seat.planId) !== stop) return;
       if (stop.expiry !== null) clearTimeout(stop.expiry);
       if (stop.retry !== null) clearTimeout(stop.retry);
       stopping.delete(seat.planId);
+      // Another tab took the note away with its own confirmed Stop, so the spot is gone.
+      if (stop.noted && !readLiveShareMark(seat.planId) && !safeStorageGet(safeLocalStorage(), LEFT_LIVE_KEY)?.includes(seat.planId)) {
+        publish(seat.planId, "off");
+        return;
+      }
       // The account left before Stop went through, so the spot may still show.
       rememberLeftLive(seat.planId, stop.endsAt);
       publish(seat.planId, "left-live");
