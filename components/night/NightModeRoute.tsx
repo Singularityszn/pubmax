@@ -69,21 +69,22 @@ function NightLink({ id, onCollapse, children }: { id: string; onCollapse: () =>
 
 function RouteStops({ plan, route, entry, canCheckIn, arrivals, onCollapse, children }: Props & { plan: PlanState }) {
   const { stops, currentStop, currentCoord, currentSignal, currentTrain, cursor, nextStop, nextCoord,
-    nextStopWalkMinutes, sharedProgress } = route;
+    nextStopWalkMinutes, sharedProgress, checkedIn } = route;
   const { held, setHeld, unsent, refused, setRefused } = arrivals;
   const status = useNightStops(planVisitedRevealPositions(plan));
-  const { arrive, undo, undoable, arrived } = useNightArrival({
+  const { arrive, undo, undoable } = useNightArrival({
     plan, entry, cursor, shared: sharedProgress, canCheckIn, held, setHeld, setRefused,
   });
   const now = useRef<HTMLElement>(null);
   const here = useRef<HTMLButtonElement>(null);
-  const focusNext = useRef<"now" | "here" | null>(null);
+  const focusNext = useRef<{ target: "now" | "here"; leaves: number } | null>(null);
   const focused = useRef(undoable);
   // A tap moves the row it was on. Focus goes to what it says now, never to the page.
   useLayoutEffect(() => {
     const undoLeft = focused.current && !undoable && document.activeElement === document.body;
     focused.current = undoable;
-    const target = focusNext.current ?? (undoLeft ? "now" : null);
+    const moved = focusNext.current && focusNext.current.leaves !== cursor ? focusNext.current.target : null;
+    const target = moved ?? (undoLeft ? "now" : null);
     if (!target) return;
     focusNext.current = null;
     (target === "here" ? here.current ?? now.current : now.current)?.focus({ preventScroll: true });
@@ -99,18 +100,19 @@ function RouteStops({ plan, route, entry, canCheckIn, arrivals, onCollapse, chil
   const hidden = nextStop && status(nextStop) !== "open";
   const walk = nextStopWalkMinutes !== null ? nextStopWalkDescription(nextStopWalkMinutes) : null;
   const moveOn = async (next: PlanStopDTO) => {
-    if (await arrive(next)) focusNext.current = "now";
+    focusNext.current = { target: "now", leaves: cursor };
+    if (!await arrive(next)) focusNext.current = null;
   };
   const takeBack = () => {
-    if (undo()) focusNext.current = "here";
+    if (undo()) focusNext.current = { target: "here", leaves: cursor };
   };
 
   return <>
     <div className="nightCard__stop">
       <span className="nightCard__marker">{cursor + 1}</span>
       <div className="nightCard__stopBody">
-        <strong ref={now} tabIndex={-1} className="nightCard__now" role={arrived ? "status" : undefined}>
-          {arrived ? `Now at ${currentStop.venueName}` : currentStop.venueName}
+        <strong ref={now} tabIndex={-1} className="nightCard__now">
+          {checkedIn || undoable ? `Now at ${currentStop.venueName}` : currentStop.venueName}
         </strong>
         {currentClosure ? <span className="nightCard__busy">{currentClosure}</span> : <NightStopSignal signal={currentSignal} />}
       </div>

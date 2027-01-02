@@ -11,7 +11,9 @@ import {
   flushPlanMutationOutbox,
   hasPendingPlanMutation,
   listPlanMutationOutbox,
+  releaseUndoableArrivals,
   subscribePlanMutationOutbox,
+  undoHeldArrival,
 } from "@/lib/planMutationOutbox";
 import { PLAN_MUTATION_OUTBOX_KEY } from "@/lib/planHeldCheckIns";
 
@@ -81,6 +83,44 @@ describe("planMutationOutbox", () => {
       }),
     );
     expect(new Headers(vi.mocked(fetch).mock.calls[0]?.[1]?.headers).get("idempotency-key")).toBe("key-1");
+  });
+
+  describe("an arrival from the Night card", () => {
+    const arrive = () => enqueueNightCrawlAction({
+      expectedRouteRevision: 1, planId: "plan-1", type: "arrived", stop,
+      idempotencyKey: "key-1", fingerprint: "fp-1", previousCursor: 0, optimisticCursor: 1, undoable: true,
+    });
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    it("is never sent once it is undone", async () => {
+      const stopFlushing = subscribePlanMutationOutbox(() => void flushPlanMutationOutbox());
+      const row = await arrive();
+      await flushPlanMutationOutbox();
+      expect(undoHeldArrival("plan-1", row.id)?.previousCursor).toBe(0);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(fetch).not.toHaveBeenCalled();
+      stopFlushing();
+    });
+
+    it("is sent once after the wait, and then cannot be undone", async () => {
+      const stopFlushing = subscribePlanMutationOutbox(() => void flushPlanMutationOutbox());
+      const row = await arrive();
+      await arrive();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(fetch).toHaveBeenCalledOnce();
+      expect(undoHeldArrival("plan-1", row.id)).toBeNull();
+      stopFlushing();
+    });
+
+    it("leaves at once when the page goes away", async () => {
+      const stopFlushing = subscribePlanMutationOutbox(() => void flushPlanMutationOutbox());
+      await arrive();
+      releaseUndoableArrivals();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fetch).toHaveBeenCalledOnce();
+      stopFlushing();
+    });
   });
 
   it("keeps pending entries on network failure", async () => {

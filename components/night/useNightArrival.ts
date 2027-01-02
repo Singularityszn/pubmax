@@ -39,7 +39,8 @@ export function useHeldArrivals(planId: string, onPlan: (plan: PlanState) => voi
           else void readAgain();
         }
         setHeld(waiting(planId));
-        setUnsent(results.some((result) => result.outcome === "offline"));
+        setUnsent((before) => results.length
+          ? results.some((result) => result.outcome === "offline") : before && waiting(planId).length > 0);
         const refusal = takeRefusedPlanMutations(planId, (row) => row.undoable === true).at(-1);
         if (!refusal) return;
         setRefused(refusal.routeChanged ? NIGHT_CRAWL_ROUTE_CHANGED_NOTE
@@ -115,5 +116,5 @@ export function useNightArrival({ plan, entry, cursor, shared, canCheckIn, held,
     return true;
   }, [planId, row, setHeld]);
 
-  return { arrive, undo, undoable, arrived: row !== null || undoable };
+  return { arrive, undo, undoable };
 }

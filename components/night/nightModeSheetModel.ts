@@ -36,6 +36,8 @@ export type NightModeSheetRouteModel = {
   stops: PlanStopDTO[];
   cursor: number;
   sharedProgress: boolean;
+  /** Someone checked in at the current stop. */
+  checkedIn: boolean;
   currentStop: PlanStopDTO | null;
   nextStop: PlanStopDTO | null;
   currentSignal: PlanGetInStopDTO | null;
@@ -131,6 +133,7 @@ export function deriveNightModeSheetRouteModel({
     stops,
     cursor,
     sharedProgress: Boolean(progress?.actions.length),
+    checkedIn: progress?.checkedIn ?? false,
     currentStop,
     nextStop,
     currentSignal,
