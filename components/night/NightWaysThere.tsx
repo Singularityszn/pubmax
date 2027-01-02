@@ -19,6 +19,7 @@ import {
   subscribeLegRouteOnMap,
   type NightDirectionsLeg,
 } from "@/lib/legRouteOnMap";
+import { nativePlatform } from "@/lib/nativePlatform";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import "./nightWaysThere.css";
 
@@ -160,7 +161,7 @@ export default function NightWaysThere({ leg }: { leg: NightDirectionsLeg }) {
         <p className="nightWays__source">{legOptionsSourceNote(ask.departure, ask.options)}</p>
       ) : null}
       {nothingDrawn ? (
-        <a className="nightWays__away" href={venueDirectionsUrl(leg.to, null, { mode: "walking" })} target="_blank" rel="noreferrer">
+        <a className="nightWays__away" href={venueDirectionsUrl(leg.to, null, { mode: "walking", platform: nativePlatform() })} target="_blank" rel="noreferrer">
           Open in a maps app
         </a>
       ) : null}

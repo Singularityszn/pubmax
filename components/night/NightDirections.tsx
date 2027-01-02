@@ -11,6 +11,7 @@ import { trackEvent } from "@/lib/analytics";
 import { CITIES, pointInCityBounds } from "@/lib/cities";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { endNightDirections, legKeyFor, openNightDirections, readNightDirections, subscribeLegRouteOnMap } from "@/lib/legRouteOnMap";
+import { nativePlatform } from "@/lib/nativePlatform";
 import type { PlanStopDTO } from "@/lib/plan";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -39,7 +40,7 @@ export function DirectionsButton({ from, fromPoint, to, toPoint, departAt }: {
       <Link<string> prefetch={false} href={venueMapUrl(to.venueId)} aria-label={label} onClick={opened}>{words}</Link>
     </Button>;
   }
-  const away = venueDirectionsUrl(toPoint, null, { mode: "walking" });
+  const away = venueDirectionsUrl(toPoint, null, { mode: "walking", platform: nativePlatform() });
   // Without signal our map cannot open, and a maps app may hold the area.
   if (noSignal || !inLondon(fromPoint) || !inLondon(toPoint)) {
     return <>
