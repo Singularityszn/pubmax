@@ -161,6 +161,7 @@ describe("recapNight", () => {
     { plan: { id: "p", title: "T", startTime: "2026-12-19T19:00:00Z", createdAt: "" }, stops: [], crew: [], actions } as PlanState,
     { routeRevision: 2, routeSnapshot: [stop(0, "a"), stop(1, "b"), stop(2, "c")], qualifyingArrival } as unknown as PlanCompletionDTO,
     [venue(0, "a", pence[0]!, [-0.12, 51.51]), venue(1, "b", pence[1]!, [-0.121, 51.511]), venue(2, "c", pence[2]!, null)],
+    new Set(),
   );
 
   it("counts and prices only the pubs somebody checked in to", () => {

@@ -96,6 +96,33 @@ describe("completed Plan recap promotion", () => {
     expect(retried).not.toHaveProperty("pintUnread");
   });
 
+  it("names everyone who tapped I'm here as checked in, and nobody else", async () => {
+    const created = await planStore().create({
+      title: "Night out", creatorName: "Host", startTime: "2026-07-16T19:00:00.000Z",
+      stops: [{ venueId: "venue-a", venueName: "First Pub" }, { venueId: "venue-b", venueName: "Second Pub" }],
+    });
+    if (!created.ok) throw new Error("fixture failed");
+    const id = created.plan.plan.id;
+    const ana = await planStore().join(id, "Ana", { collaborationAuthorized: true });
+    const ben = await planStore().join(id, "Ben", { collaborationAuthorized: true });
+    if (!ana.ok || !ben.ok) throw new Error("join fixture failed");
+    for (const [token, key] of [[created.memberToken, "host-arrival-key"], [ana.memberToken, "ana-arrival-key-1"]] as const) {
+      expect(await planStore().addAction(id, token, { type: "arrived", stopPosition: 0, idempotencyKey: key })).toMatchObject({ ok: true });
+    }
+    expect(await planStore().addAction(id, ben.memberToken, { type: "skipped", stopPosition: 1, idempotencyKey: "ben-skipped-key-1" })).toMatchObject({ ok: true });
+    expect(await planStore().complete(id, created.memberToken, {
+      expectedRouteRevision: 1, ending: "get_home",
+      endingSelection: { kind: "get_home", optionId: "transport:nearest-station", evidenceSnapshot: { label: "Nearest station", confidence: "unknown" } },
+    })).toMatchObject({ ok: true });
+
+    const read = await READ_RECAP(new Request(`http://localhost/api/plans/${id}/recap`, {
+      headers: { cookie: `pubmax_plan_member_${id}=${encodeURIComponent(ben.memberToken)}` },
+    }), ctx(id));
+    expect((await read.json()).night.mates).toEqual([
+      { name: "Host", here: true }, { name: "Ana", here: true }, { name: "Ben", here: false },
+    ]);
+  });
+
   it("keeps signed-out recaps local and rejects invalid member capabilities", async () => {
     const fixture = await completedPlan();
     const recap = pendingPlanRecapFromCompletion(fixture.completion, "Thursday orbit");
