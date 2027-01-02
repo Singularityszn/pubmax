@@ -447,7 +447,7 @@
 }
 
 .pubPage__section .ledgerSectionTitle {
-  font-family: inherit;
+  font-family: var(--font-display);
   margin-bottom: var(--space-3);
   padding-bottom: 0;
   border-bottom: 0;

@@ -182,7 +182,7 @@ button.zonePintCell:active {
    Design judgement 2026-08-01, finding 2.4. Inside the map's zone picker the
    six amber cells stacked as bordered boxes at the same weight as the seven
    zone squares above them, so nothing ranked. Here they become plain rows:
-   the zone name on the left, the mono figure on the right, hairlines between.
+   the zone name on the left, the tabular figure on the right, hairlines between.
    Scoped to `.isCompact` so the /pint-index page keeps its plaques - there
    the strip IS the content, not a control's footnote. */
 .zonePintIndex.isCompact .zonePintIndexRow {
@@ -249,7 +249,6 @@ button.zonePintCell:active {
   text-transform: none;
 }
 
-/* The figure keeps the mono price idiom and the brass it earned as price data. */
 .zonePintIndex.isCompact .zonePintCellValue {
   font-family: var(--font-data);
   font-size: var(--text-base);

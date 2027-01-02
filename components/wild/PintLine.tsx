@@ -46,7 +46,7 @@ function canvasMeasure(host: Element): MeasureText | null {
   const faces = {
     display: style.getPropertyValue("--font-display").trim() || "sans-serif",
     body: style.getPropertyValue("--font-body").trim() || "sans-serif",
-    data: style.getPropertyValue("--font-data").trim() || "monospace",
+    data: style.getPropertyValue("--font-data").trim() || "sans-serif",
   };
   const cache = new Map<string, number>();
   return (text, font) => {

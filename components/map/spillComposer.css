@@ -885,7 +885,7 @@
   border-radius: 50%;
   background: var(--ink-deep);
   color: var(--color-on-inverse);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
   font-weight: 700;
 }
@@ -915,7 +915,7 @@
 
 .spillPreviewNote {
   margin: 2px 0 0;
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
   line-height: 1.45;
   color: #f3ecdc;

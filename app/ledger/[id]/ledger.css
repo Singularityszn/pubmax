@@ -155,7 +155,7 @@ html[data-theme="dark"] .ledgerMapLink {
 }
 
 .ledgerEntryDate {
-  font-family: var(--serif);
+  font-family: var(--font-body);
   font-style: italic;
   font-size: var(--text-md);
   color: var(--ink-soft);
@@ -248,7 +248,7 @@ html[data-theme="dark"] .ledgerMapLink {
 }
 
 .ledgerFamilyEntryDate {
-  font-family: var(--serif);
+  font-family: var(--font-body);
   font-style: italic;
   font-size: var(--text-md);
   color: var(--ink-soft);
@@ -263,7 +263,7 @@ html[data-theme="dark"] .ledgerMapLink {
    database row. Larger than the public logbook's note for emphasis. */
 .ledgerFamilyEntryNote {
   margin: 0;
-  font-family: var(--serif);
+  font-family: var(--font-body);
   font-size: var(--text-lg);
   line-height: 1.6;
   color: var(--ink);
@@ -271,7 +271,7 @@ html[data-theme="dark"] .ledgerMapLink {
 
 .ledgerFamilyEmpty {
   margin: 0;
-  font-family: var(--serif);
+  font-family: var(--font-body);
   font-size: var(--text-md);
   font-style: italic;
   color: var(--ink-soft);

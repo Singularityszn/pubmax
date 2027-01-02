@@ -161,7 +161,7 @@
   }
 
   .nmnPageBody:has(.nmnScreen) .nmnQuickPatchesLabel {
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--text-md);
     font-weight: 700;
     color: var(--ink);
@@ -188,7 +188,7 @@
     border: 0;
     border-radius: var(--radius-sm);
     background: transparent;
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: var(--text-md);
     font-weight: 600;
     text-align: left;

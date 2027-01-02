@@ -37,7 +37,7 @@
 .mapVenueSign::after {
   content: attr(data-letters);
   margin-top: 4px;
-  font-family: Georgia, serif;
+  font-family: var(--font-body);
   font-size: 18px;
   font-weight: 700;
 }

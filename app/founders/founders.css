@@ -85,7 +85,7 @@
   border-radius: 50%;
   background: var(--panel-raised);
   color: var(--ink-soft);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-weight: 600;
 }
 

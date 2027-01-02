@@ -131,7 +131,7 @@
 .planSummary__editStops li > span:nth-child(2) { min-width: 0; display: grid; gap: 2px; }
 .planSummary__editStops strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .planSummary__editStops small { color: var(--muted); font-size: var(--text-2xs); }
-.planSummary__editMarker { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--badge-border); border-radius: 50%; background: var(--badge-surface); color: var(--ink); font-size: var(--text-xs); font-weight: 850; }
+.planSummary__editMarker { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--badge-border); border-radius: 50%; background: var(--badge-surface); color: var(--ink); font-size: var(--text-xs); font-weight: 800; }
 .planSummary__editorActions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Primary action fill — mobile CTA recipe: --accent-action (#ff5a5f / --brass).
    Not --plan-accent (dark remaps that to night-amber for rails/chips only). */
@@ -168,7 +168,7 @@
 .planCollab > * { min-width: 0; }
 .planCollab__heading { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
 .planCollab__heading h3 { margin: 0; font-family: var(--display, var(--serif)); font-size: var(--text-lg); }
-.planCollab__heading > span { padding: 6px 10px; border-radius: var(--radius-pill); background: var(--panel); color: var(--color-text-muted); font-size: var(--text-2xs); font-weight: 850; text-transform: uppercase; }
+.planCollab__heading > span { padding: 6px 10px; border-radius: var(--radius-pill); background: var(--panel); color: var(--color-text-muted); font-size: var(--text-2xs); font-weight: 800; text-transform: uppercase; }
 .planCollab button,
 .planCollab input,
 .planCollab select,
@@ -177,7 +177,7 @@
 /* White on --plan-accent read 3.41:1 in light and 2.15:1 over the dark theme's
    amber. A coral or amber FILL carries dark ink here, as it does on the landing
    hero and the invite preview. */
-.planCollab button { padding: 9px 13px; border-color: var(--control-secondary-border); background: var(--control-secondary-surface); color: var(--ink); font-size: var(--text-xs); font-weight: 850; cursor: pointer; }
+.planCollab button { padding: 9px 13px; border-color: var(--control-secondary-border); background: var(--control-secondary-surface); color: var(--ink); font-size: var(--text-xs); font-weight: 800; cursor: pointer; }
 .planCollab button:disabled { opacity: 0.55; cursor: wait; }
 .planCollab .planCollab__quiet { border-color: var(--line); background: var(--panel-raised); color: var(--ink-soft); }
 .planCollab__invite { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -188,7 +188,7 @@
 .matchGroupPrefs > * { min-width: 0; }
 .matchGroupPrefs__heading { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 10px; }
 .matchGroupPrefs__heading h4 { margin: 0; font-size: var(--text-base); }
-.matchGroupPrefs__heading > span { padding: 5px 8px; border-radius: var(--radius-pill); background: var(--panel-raised); color: var(--muted); font-size: var(--text-2xs); font-weight: 850; text-transform: uppercase; white-space: nowrap; }
+.matchGroupPrefs__heading > span { padding: 5px 8px; border-radius: var(--radius-pill); background: var(--panel-raised); color: var(--muted); font-size: var(--text-2xs); font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 /* This panel's ground is TINTED (7 per cent of the accent over --panel), which
    lifts it past the surface --muted was tuned against: the tertiary ink read
    4.32:1 there. Body copy on it takes the secondary ink, and the eyebrow takes
@@ -288,7 +288,7 @@
   background: var(--badge-surface);
   color: var(--ink);
   font-size: var(--text-base);
-  font-weight: 850;
+  font-weight: 800;
   box-shadow: 0 0 0 7px var(--panel-raised);
 }
 .planSummary__stops strong { display: block; font-family: var(--display, var(--serif)); font-size: clamp(1.35rem, 3vw, 2.15rem); letter-spacing: -0.035em; }
@@ -485,7 +485,7 @@
   border-color: var(--state-selected-border);
   background: var(--state-selected-surface);
   color: var(--state-selected-ink);
-  font-weight: 850;
+  font-weight: 800;
 }
 
 .planShare > p:not(.planPage__eyebrow) { color: var(--ink-soft); line-height: 1.5; }
@@ -567,11 +567,6 @@
   text-underline-offset: 0.18em;
 }
 
-/* Crew vibe picker (vibe layer, surface 3 wiring; issue #438). Chips keep the
-   Tonight pill silhouette but deliberately stay on the house face: at sidebar
-   density these labels sit far below the 20px+ floor the party accent demands,
-   so the plan surface leaves the Bungee quarantine budget untouched and the
-   register rides the words alone. */
 .planVibe__lede { margin: 12px 0 0; color: var(--ink-soft); line-height: 1.5; font-size: var(--text-sm); }
 .planVibe__row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .planVibe__chip {
@@ -600,7 +595,7 @@
   border-color: var(--state-selected-border);
   background: var(--state-selected-surface);
   color: var(--state-selected-ink);
-  font-weight: 850;
+  font-weight: 800;
 }
 /* The tally is the same line the share card prints (lib/vibeTally), so it
    reads as a caption of the stamp, not another data row. */
@@ -1161,7 +1156,7 @@
   color: var(--ink);
   font: inherit;
   font-size: var(--text-xs);
-  font-weight: 820;
+  font-weight: 800;
   cursor: pointer;
 }
 /* "Use my location" is one way to answer the area question, beside the area
@@ -1803,7 +1798,7 @@ html[data-theme="dark"] .planPage {
    read as one route system.
 
    Numbers: the name is 17/22 (title), the walk and meta lines 13/18, the label
-   floor 12. The summary and every price are mono and tabular. */
+   floor 12. The summary and every price use tabular figures. */
 
 .planComposer .planResult,
 .planComposer[data-result="true"] .planComposer__stops {
@@ -1843,8 +1838,6 @@ html[data-theme="dark"] .planPage {
   color: var(--ink);
   text-wrap: balance;
 }
-/* Prose with figures in it ("3 stops", "each for pints"), so the UI sans with
-   tabular figures: monospace is for figures alone (docs/DESIGN_SYSTEM.md). */
 .planResult__summary {
   min-width: 0;
   margin: 0;

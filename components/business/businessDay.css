@@ -137,7 +137,7 @@
   color: var(--color-text);
 }
 
-/* A count of drinks and what they took are figures (docs/DESIGN_SYSTEM.md, "Monospace is for figures"). */
+/* A count of drinks and what they took are figures (docs/DESIGN_SYSTEM.md, "Tabular figures"). */
 .businessDayMore ol > li > :is(strong, span:last-child) {
   font-family: var(--font-data);
 }

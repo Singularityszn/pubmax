@@ -183,7 +183,7 @@
 }
 
 .a2hsStepNum {
-  font-family: var(--serif);
+  font-family: var(--font-body);
   font-weight: 650;
   font-size: var(--text-sm);
 }

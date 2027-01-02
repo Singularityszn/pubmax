@@ -43,7 +43,7 @@
   font-weight: 400;
 }
 
-/* A price or a count is a figure (docs/DESIGN_SYSTEM.md, "Monospace is for figures"). */
+/* A price or a count is a figure (docs/DESIGN_SYSTEM.md, "Tabular figures"). */
 .businessTabs :is(strong, output, .businessTabsNight li > span:last-child) {
   color: var(--color-text);
   font-family: var(--font-data);

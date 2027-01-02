@@ -207,7 +207,7 @@
   .dpBudgetFigure {
     display: inline-flex;
     align-items: baseline;
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-size: clamp(2.5rem, 4.3vw, 4rem);
     max-width: 100%;
     font-weight: 700;

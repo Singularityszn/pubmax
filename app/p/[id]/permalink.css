@@ -28,7 +28,7 @@
 /* The drinker's own words, printed on the receipt. */
 .permalink__note {
   margin: 0;
-  font-family: var(--serif);
+  font-family: var(--font-body);
   font-style: italic;
   font-size: var(--text-base);
   line-height: var(--leading-normal);

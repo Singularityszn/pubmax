@@ -299,7 +299,7 @@
   border-radius: var(--radius-pill);
   background: var(--accent-action);
   color: var(--color-on-accent-strong);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-weight: 600;
   font-size: var(--text-sm);
   text-decoration: none;

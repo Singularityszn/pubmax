@@ -12,7 +12,7 @@
 
 /* The little "Share" caption reads like a printed label on the strip. */
 .shareBar__label {
-  font-family: var(--serif);
+  font-family: var(--font-body);
   font-style: italic;
   font-size: var(--text-sm);
   letter-spacing: 0.02em;

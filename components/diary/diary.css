@@ -108,7 +108,7 @@
 }
 
 .diaryStreak__count {
-  font: 600 var(--text-xl) / var(--leading-tight) var(--font-display);
+  font: 600 var(--text-xl) / var(--leading-tight) var(--font-body);
   padding-block: var(--space-1);
 }
 

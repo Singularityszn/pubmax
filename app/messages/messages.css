@@ -72,7 +72,7 @@ html[data-theme="dark"] .messagesPage {
 .messagesThreadEmpty h2 {
   margin: 0.25rem 0 0.5rem;
   color: var(--ink);
-  font-family: var(--font-body);
+  font-family: var(--font-display);
   font-weight: 500;
   font-size: clamp(1.5rem, 2vw, 2rem);
 }
@@ -234,7 +234,7 @@ html[data-theme="dark"] .messagesPage {
   border-radius: 50%;
   background: var(--messages-soft-surface, var(--panel));
   color: var(--ink);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: calc(var(--message-avatar-size) * 0.42);
   font-weight: 700;
   line-height: 1;
@@ -1644,7 +1644,7 @@ html[data-theme="dark"] .messageBubblePhoto {
 
 .messagesNewGroupHeading {
   margin: 0;
-  font-family: var(--font-body);
+  font-family: var(--font-display);
   font-size: var(--text-base);
   font-weight: 700;
 }
