@@ -4,6 +4,31 @@ import type { PubPalMemory, PubPalMemoryKind } from "@/lib/pubPal";
 /** The longest question the Pal chat takes (app/api/pub-pal/chat). */
 export const PAL_ASK_LIMIT = 500;
 
+export function subscribePalDraft(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+/** A draft takes precedence over a link that would send an ask immediately. */
+export function linkedPalDraft(url: URL) {
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  const text = (fragment.get("draft") ?? url.searchParams.get("draft"))?.trim();
+  if (text === undefined) return null;
+  return { text: text.length <= PAL_ASK_LIMIT ? text : "", shared: fragment.has("draft") };
+}
+
+/** Consume it once, so another account cannot reopen the same question. */
+export function takePalDraft(): string {
+  const url = new URL(window.location.href);
+  const draft = linkedPalDraft(url);
+  if (!draft) return "";
+  url.searchParams.delete("draft");
+  url.searchParams.delete("ask");
+  if (draft.shared) url.hash = "";
+  window.history.replaceState(window.history.state, "", url);
+  return draft.text;
+}
+
 /** Parts of a night to build the ask from. Each is a whole sentence, so any mix reads as one message. */
 export const PAL_NIGHT_STARTERS = [
   { label: "Three pubs", picture: "🚶", line: "Plan three pubs with short walks." },

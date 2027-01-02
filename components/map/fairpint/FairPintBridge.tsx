@@ -15,7 +15,7 @@ export type Bridge = {
   /** The map's own pub list read has answered in full. */
   venueDataReady?: boolean;
   /** The map shows a recovery notice, which owns the surface while it is up. */
-  standDown?: boolean;
+  standDown?: boolean | "beer";
   onCommit: (pounds: number) => void;
   onRoute: (area: NightAreaSlug | null, stops: readonly TimedPlanStop[], rows: SlimVenue[]) => void;
 };

@@ -1,5 +1,8 @@
-/** The one headline: the homepage h1, its search title, the map's title and the share card. */
+/** The headline a search result, the map's title and the share card show. */
 export const SITE_HEADLINE = "Find the cheapest drink in the UK and Ireland";
+
+/** The homepage h1. The page has a place box and Near me, so it speaks about here. */
+export const HOME_HEADING = "Find the cheapest drinks near you";
 
 /** The public product description, shared by visible About copy and site identity. */
 export const SITE_PRODUCT_DESCRIPTION =

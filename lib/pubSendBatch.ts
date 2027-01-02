@@ -11,6 +11,8 @@ import { safeSessionStorage, safeStorageGet, safeStorageRemove } from "@/lib/saf
 export type PubSendOutcome = "new" | "waiting" | "failed" | "unsure" | "sent";
 type PubSendRow = Readonly<{
   clientMessageId: string; conversationId?: string; outcome: PubSendOutcome; picked: boolean;
+  /** The list name sent with the pub. A repeat must carry the same words. */
+  caption?: string;
 }>;
 export type PubSendBatch = Readonly<Record<string, PubSendRow>>;
 
@@ -63,6 +65,7 @@ function isStoredRow(value: unknown): value is PubSendRow {
   if (!value || typeof value !== "object") return false;
   const row = value as Partial<PubSendRow>;
   return typeof row.clientMessageId === "string" && row.clientMessageId !== "" && typeof row.picked === "boolean" &&
+    (row.caption === undefined || typeof row.caption === "string") &&
     (row.conversationId === undefined || typeof row.conversationId === "string") && STORED_OUTCOMES.includes(row.outcome);
 }
 

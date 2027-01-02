@@ -47,6 +47,38 @@
   font-size: var(--text-base);
 }
 
+.nmnTownSearch {
+  width: 100%;
+}
+
+.nmnTownList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nmnTownList button {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-base);
+  text-align: start;
+  cursor: pointer;
+}
+
+.nmnTownList button:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: -2px;
+}
+
+.nmnTownList span {
+  color: var(--muted);
+}
+
 .nmnPageBody:has(.nmnAreaPicker):not(:has(.nearModeSwitch)) {
   display: block;
   max-width: min(560px, 100%);

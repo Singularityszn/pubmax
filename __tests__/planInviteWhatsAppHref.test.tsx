@@ -102,12 +102,14 @@ import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 let root: Root;
 let container: HTMLDivElement;
 
+const friday = { title: "Friday sorted", stopCount: 2 };
+
 async function renderShare() {
   await act(async () => {
     root.render(createElement(PlanInviteNextStep, {
       planId: PLAN,
       title: "Friday sorted",
-      text: "Friday sorted",
+      invite: friday,
       initialVibeSlug: null,
     }));
   });
@@ -190,7 +192,7 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
   it("accepts an authenticated session whose user has not loaded yet", async () => {
     viewer.user = null;
     viewer.state = "authenticated";
-    await act(async () => root.render(createElement(PlanInviteNextStep, { planId: PLAN, title: "Friday sorted", text: "Friday sorted", initialVibeSlug: null })));
+    await act(async () => root.render(createElement(PlanInviteNextStep, { planId: PLAN, title: "Friday sorted", invite: friday, initialVibeSlug: null })));
     const open = vi.fn().mockReturnValue({} as Window);
     vi.stubGlobal("open", open);
     expect(container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!.href).toContain("https://wa.me/");
@@ -254,7 +256,7 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     expect(parseGuestPlans(readGuestPlansSnapshot()).map((plan) => plan.id)).toEqual([OTHER_PLAN]);
 
     // The other Plan stays with this browser until its person asks, one tap on its own line.
-    await act(async () => root.render(createElement(PlanInviteNextStep, { planId: OTHER_PLAN, title: "Sunday", text: "Sunday", initialVibeSlug: null })));
+    await act(async () => root.render(createElement(PlanInviteNextStep, { planId: OTHER_PLAN, title: "Sunday", invite: { title: "Sunday", stopCount: 1 }, initialVibeSlug: null })));
     expect(container.querySelector(".planInviteNext__ask")?.textContent).toContain("Save this plan to your account?");
     await act(async () => container.querySelector<HTMLButtonElement>(".planInviteNext__ask button")!.click());
     expect(claims).toEqual([`/api/plans/${PLAN}/session`, `/api/plans/${OTHER_PLAN}/session`]);
@@ -263,7 +265,7 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
   it.each(["signin", "signup", "claim"])("resumes a crew guest's Send in the same tab once after %s", async (door) => {
     viewer.user = null;
     viewer.role = "guest";
-    await act(async () => root.render(createElement(PlanInviteNextStep, { planId: PLAN, title: "Friday sorted", text: "Friday sorted", initialVibeSlug: null })));
+    await act(async () => root.render(createElement(PlanInviteNextStep, { planId: PLAN, title: "Friday sorted", invite: friday, initialVibeSlug: null })));
     const open = vi.fn();
     vi.stubGlobal("open", open);
     const anchor = container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!;
@@ -284,7 +286,7 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     window.history.replaceState({}, "", returnTo);
     await renderShare();
     expect(openExternalTab).toHaveBeenCalledExactlyOnceWith(
-      `https://wa.me/?text=${encodeURIComponent(`Friday sorted https://pubmaxxing.com/invite/${TOKEN}`)}`,
+      `https://wa.me/?text=${encodeURIComponent(`Friday sorted. 2 stops. Can you make it? https://pubmaxxing.com/invite/${TOKEN}`)}`,
       "_self",
     );
     expect(open).not.toHaveBeenCalled();
@@ -296,7 +298,7 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     const payload = sharedPayload(anchor!.href);
     expect(payload).toContain(`https://pubmaxxing.com/invite/${TOKEN}`);
     expect(payload).not.toMatch(/(^|\s)\/plan\//);
-    expect(payload.startsWith("Friday sorted ")).toBe(true);
+    expect(payload.startsWith("Friday sorted. 2 stops. Can you make it? ")).toBe(true);
   });
 
   it("opens the same absolute URL on click", () => {
@@ -380,9 +382,9 @@ it("includes the day only after a member Plan read succeeds", async () => {
   root = createRoot(container);
   writePlanInviteToken(PLAN, TOKEN);
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ plan: { id: PLAN, startTime: "2026-07-24T19:00:00Z" }, stops: [] }), { status: 200 })));
-  await act(async () => root.render(createElement(MemberPlanProvider, { planId: PLAN }, createElement(PlanInviteNextStep, { planId: PLAN, title: "Night", text: "A night out · 20:00 · 2 stops. Can you make it?", startClock: "20:00", initialVibeSlug: null }))));
+  await act(async () => root.render(createElement(MemberPlanProvider, { planId: PLAN }, createElement(PlanInviteNextStep, { planId: PLAN, title: "Night", invite: { title: "A night out", startClock: "20:00", stopCount: 2 }, initialVibeSlug: null }))));
   const anchor = container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!;
-  expect(sharedPayload(anchor.href)).toContain("Fri 24 Jul at 20:00");
+  expect(sharedPayload(anchor.href)).toContain("A night out on Fri 24 Jul at 20:00. 2 stops. Can you make it?");
 });
 
 it("asks again for the invite link when the signed-in viewer settles after the first read", async () => {
@@ -407,7 +409,7 @@ describe("inviting particular friends", () => {
     await act(async () => root.unmount());
     root = createRoot(container);
     writePlanInviteToken(PLAN, TOKEN);
-    await act(async () => root.render(createElement(MemberPlanProvider, { planId: PLAN }, createElement(PlanInviteNextStep, { planId: PLAN, title: "Night", text: "Night", initialVibeSlug: null }))));
+    await act(async () => root.render(createElement(MemberPlanProvider, { planId: PLAN }, createElement(PlanInviteNextStep, { planId: PLAN, title: "Night", invite: { title: "Night", stopCount: 1 }, initialVibeSlug: null }))));
   }
   const press = async (name: string, messages = 0) => {
     const button = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === name);

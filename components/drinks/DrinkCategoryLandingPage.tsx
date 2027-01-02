@@ -14,7 +14,7 @@ import "@/components/drinks/drinkBrandDirectory.css";
 
 export function drinkCategoryMetadata(landing: DrinkCategoryLanding): Metadata {
   const title = checkedTitle(drinkCategoryTitle(landing), landing.rows.map((row) => row.observedAt));
-  const description = `${drinkCategoryAnswer(landing).text} ${landing.totalPricedVenues} ${landing.place?.name ?? "London"} pubs list a price for a ${landing.page.serving}.`;
+  const description = `${drinkCategoryAnswer(landing).text} ${landing.totalPricedVenues} ${landing.place?.name ?? "London"} pubs list a price for ${landing.page.article} ${landing.page.serving}.`;
   const canonical = drinkCategoryRoute(landing);
   return {
     title,

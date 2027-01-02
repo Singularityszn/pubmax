@@ -32,7 +32,7 @@ import { shouldOpenPlanningInitially } from "@/lib/mapArrival";
 import { readMobileMapSession, type MapViewportSnapshot } from "@/lib/mobileShell";
 import { buildMapSeed, ukBaseRestoreFor, openingViewportFrom, restoredSessionFrame, type MapSeed } from "@/lib/pubMap";
 import { explicitMapIntent } from "@/lib/explicitMapIntent";
-import { ukPlaceMapView, type UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
+import { ukPlaceMapView, type UkPlaceMapArrival } from "@/lib/ukPlaceMapArrival";
 import { isUkNationalBrowse, UK_NATIONAL_MAP_VIEW } from "@/lib/ukNationalBrowse";
 import { readPlanningIntent } from "@/lib/planningIntent";
 import { currentSearch, subscribeDesktopRailViewport, desktopRailViewportSnapshot, LOCATION_FIRST_ZOOM } from "@/components/map/pubmap/mapSessionSupport";

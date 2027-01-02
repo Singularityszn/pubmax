@@ -53,13 +53,6 @@
   border: 1.5px solid color-mix(in srgb, currentcolor 45%, transparent);
 }
 
-.catShowcase__labelWrap {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
 .catShowcase__label {
   font-family: var(--font-body);
   font-size: var(--text-sm);
@@ -81,7 +74,6 @@
   display: flex;
   gap: var(--space-3);
   overflow-x: auto;
-  touch-action: pan-y;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
@@ -110,6 +102,7 @@
 
 .catShowcase--explore .catShowcase__item {
   flex: 0 0 180px;
+  min-inline-size: min-content;
   padding: 0;
   border: 0;
   background: none;
@@ -163,19 +156,6 @@
 .catShowcase--explore .catShowcase__label {
   color: var(--ink);
   font-size: var(--text-md);
-}
-
-.catShowcase__hint {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-
-.discoverLowNoBadge {
-  font-family: var(--font-body);
-  font-size: var(--text-xs);
-  font-weight: 800;
-  letter-spacing: 0;
 }
 
 /* ── Glyph motion (E5's signature element) ─────────────────────────────────

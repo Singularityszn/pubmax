@@ -123,25 +123,33 @@ candidate sweep and no review route.
   [`questionOneDirectory.mjs`](../scripts/whatson/questionOneDirectory.mjs)
   owns pagination and the page limit. A failed or over-limit read keeps
   the stored quiz rows. Music uses first-party definitions and bundled venue
-  inputs. Sport joins live fixtures to bundled venue attributes.
+  inputs. Each programme keeps the day a person last read it, and lapses 30 days later. Sport joins live fixtures to bundled venue attributes.
   [`openFootballFixtures.ts`](../lib/sport/openFootballFixtures.ts) supplies
   keyless Premier League fixtures through the registered GitHub API source.
   [`liveFixtures.ts`](../lib/sport/liveFixtures.ts) supplies football-data.org fixtures
   when its optional [key](../.env.example) is set.
   TheSportsDB is not fetched, and its stored and bundled sport rows are excluded from serving.
-  Overlapping matches are deduplicated before pub expansion, with licensed
-  fixture attribution retained first.
+  With the key set, football-data.org alone answers for its leagues. OpenFootball is read only
+  without a key, because it cannot say that a match is off.
 
   OpenFootball reads the latest file-change commit and fetches that exact revision.
-  Unverifiable, future-dated or expired source updates produce no fixtures.
+  Unverifiable or future-dated source updates fail that loader.
+  The file changes about once a quarter. An expired file is normal, so it gives
+  no matches and logs a warning. It sends no alert. A round whose matches all
+  share one kickoff has no published times yet, so it is skipped. A postponement after the last file change is not seen.
   Its rows retain the source-update date rather than the cron time.
   [`OPEN_FOOTBALL_SOURCE_MAX_AGE_MS`](../lib/whatsOn.ts) controls source expiry
   during loading and serving. Completed and Saturday blackout matches are excluded.
   The sport grace period keeps eligible ongoing matches in the refresh window.
-  A failed football-data.org competition read rejects that loader when no competition returns usable fixtures.
-  If a fixture loader fails and the combined result is empty, stored sport rows remain unchanged.
-  If both loaders succeed with no fixtures, the refresh clears stored sport rows.
+  A league that could not be read keeps its stored matches. One unreadable match keeps only its own stored rows.
+  A match that is finished, cancelled or postponed is removed in every case.
+  A league that answers with no matches clears its stored rows.
   The [bounded-lane contract](#which-keys-enable-each-job) owns deal handling.
+
+Every lane covers today and the next seven nights. A weekly quiz or residency is
+stored once for each date in that range. The cron answer lists each source that
+failed in `failed`. The cron logs the reasons at error level and sends the source
+names through [`alertSink.ts`](../lib/alertSink.ts). A failed source keeps its old rows.
 
 The events vertical runs in this function too. Ticketmaster
 (`lib/events/ticketmasterUk.server.ts`) and Luma

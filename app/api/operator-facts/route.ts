@@ -23,7 +23,8 @@
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { deriveCommunityPriceActor } from "@/lib/communityPriceActor";
-import { operatorServiceDay, toPublicOperatorFact, venueSheetOperatorFacts } from "@/lib/operatorFacts";
+import { toPublicOperatorFact, venueSheetOperatorFacts } from "@/lib/operatorFacts";
+import { outDates } from "@/lib/out/days";
 import { operatorFactsStore } from "@/lib/operatorFactsStore";
 import { offerDays } from "@/lib/operatorOffers";
 import { isLimited } from "@/lib/pintDrops";
@@ -57,7 +58,7 @@ async function openings(request: Request, day: string, now: number) {
 async function dayFacts(request: Request, day: string, kind: string, rawVenues: string | null): Promise<Response> {
   const now = Date.now();
   // After midnight the night that is still on is yesterday's date.
-  if (!offerDays(now).includes(day) && day !== operatorServiceDay(now)) {
+  if (!offerDays(now).includes(day) && !outDates(now).some((date) => date === day)) {
     return publicApiError("Choose a day this week.", "INVALID_REQUEST", 400);
   }
   if (kind !== "event" && kind !== "offer") return publicApiError("Ask for events or deals.", "INVALID_REQUEST", 400);

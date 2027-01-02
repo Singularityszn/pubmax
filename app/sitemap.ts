@@ -10,6 +10,7 @@ import { stationListedPints } from "@/lib/stationListedPints.server";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { newestReadDate, venueReadTime } from "@/lib/sitemapLastModified";
 import { landmarks } from "@/lib/landmarks";
+import { landmarkPubs } from "@/lib/landmarkPubs.server";
 import { searchPubPages } from "@/lib/searchPubPages.server";
 import { hasOwnHistory, loadHistoricPubs } from "@/lib/historic";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
@@ -440,6 +441,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const landmark of landmarks) {
     entries.push({
       url: `${SITE_URL}/landmark/${landmark.id}`,
+      lastModified: (await landmarkPubs(landmark, stationVenues)).newestRead,
       changeFrequency: "monthly",
       priority: 0.5,
     });

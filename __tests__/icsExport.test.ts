@@ -90,6 +90,14 @@ describe("buildCrawlIcs", () => {
     expect(ics).toContain("UID:crawl-victorian-soho-20260710T180000Z@pubmaxxing");
   });
 
+  it("links back to the latest plan only when given one", () => {
+    expect(ics).not.toMatch(/latest plan|\r\nURL:/);
+    const url = `https://pubmaxxing.com/invite/${"a1".repeat(16)}`;
+    const linked = buildCrawlIcs({ ...sample, url }, { start: START, now: NOW }).replace(/\r\n /g, "");
+    expect(linked).toContain(`\r\nURL:${url}\r\n`);
+    expect(linked).toContain(`\r\nDESCRIPTION:Check the latest plan: ${url}\\n`);
+  });
+
   it("adds a display reminder inside the event only when requested", () => {
     expect(ics).not.toContain("BEGIN:VALARM");
     const withReminder = buildCrawlIcs(sample, { start: START, now: NOW, reminderMinutes: 60 });

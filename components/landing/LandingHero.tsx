@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
-import { readBudget, setLandingFilters, useLandingFilters } from "./useLandingFilters";
+import { laneLimit, readBudget, setLandingFilters, useLandingFilters } from "./useLandingFilters";
 
 import Screen from "@/components/ui/screen";
 import { trackEvent } from "@/lib/analytics";
@@ -13,6 +13,7 @@ import {
   LANDING_PRIMARY_LABEL,
   LANDING_QUIET_DOORS,
 } from "@/lib/landingHero";
+import type { LandingNight } from "@/lib/landingNight";
 import type { LandingBudget } from "@/lib/landingBudgetPubs";
 import { pickPourPreview, POUR_LANES, type PourLane } from "@/lib/landingPourData";
 import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
@@ -21,7 +22,7 @@ import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoice
 import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
 
 import { formatPence } from "@/lib/formatGbp";
-import { SITE_HEADLINE } from "@/lib/siteProductCopy";
+import { HOME_HEADING } from "@/lib/siteProductCopy";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import { Button } from "@/components/ui/button";
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -39,22 +40,25 @@ export default function LandingHero({
   pourLanes,
   priceTotals,
   budgets,
+  night,
   socialFriendsLaunchEnabled,
 }: {
   pourLanes?: readonly PourLane[];
   priceTotals?: UkPriceTotals | null;
   budgets?: readonly LandingBudget[];
+  night?: LandingNight | null;
   socialFriendsLaunchEnabled: boolean;
 }) {
   const filters = useLandingFilters();
   const lanes = pourLanes?.length ? pourLanes : POUR_LANES;
   const lane = lanes.find(item => item.id === filters.get("drink")) ?? lanes.find(item => item.id === "beer");
-  const picked = readBudget(filters, lanes);
+  const asked = readBudget(filters, lanes);
+  const picked = asked !== null && lane ? Math.min(asked, laneLimit(lane)) : asked;
   const budget = picked ?? DEFAULT_MAX_PRICE * 100;
   const shared = lane && (lane.id !== "beer" || (picked !== null && !budgets?.some(item => item.maxPrice * 100 === picked)));
   const rows = shared ? lane.rows.filter(item => item.pricePence <= budget) : [];
   const mapHref = shared || picked !== null
-    ? buildPourMapHref(lane?.id ?? "beer", budget, rows[0]?.venueId)
+    ? buildPourMapHref(lane?.id ?? "beer", budget, lane?.id === "beer" ? undefined : rows[0]?.venueId)
     : LANDING_PRIMARY_HREF;
   const mobile = useRef<HTMLDivElement>(null);
   const restoreWithin = useRef<HTMLElement | null>(null);
@@ -64,7 +68,7 @@ export default function LandingHero({
       const active = document.activeElement;
       restoreWithin.current = group?.contains(active)
         ? mobile.current
-        : active?.closest(".dpRightPanel")?.closest<HTMLElement>(".dpGrid") ?? null;
+        : null;
     }
     window.addEventListener("popstate", rememberFocus, true);
     return () => window.removeEventListener("popstate", rememberFocus, true);
@@ -78,10 +82,6 @@ export default function LandingHero({
     restoreWithin.current = null;
     // Keep the focused pub or control if it survived this history change.
     if (!root || document.activeElement !== document.body) return;
-    if (root !== mobile.current) {
-      root.querySelector<HTMLInputElement>(".dpBudgetFigure input")?.focus();
-      return;
-    }
     const selector = shared ? ".lpBudget button" : '.lpBudgetChips [aria-pressed="true"]';
     const target = root.querySelector<HTMLElement>(selector)
       ?? root.querySelector<HTMLElement>("[data-primary-action] a");
@@ -102,13 +102,13 @@ export default function LandingHero({
 
   return (
     <>
-      <DesktopPourHero lanes={pourLanes} priceTotals={priceTotals} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
+      <DesktopPourHero lanes={pourLanes} night={night} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
       <DiscoveryIntentChoices surface="landing" />
 
       <div ref={mobile} className="lpMobileHeroFallback">
         <Screen
           className="lpHero"
-          title={SITE_HEADLINE}
+          title={HOME_HEADING}
           titleId="hero-title"
           answer={shared ? (
             <div className="lpBudget">

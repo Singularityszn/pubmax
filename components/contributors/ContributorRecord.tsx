@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import EmptyState from "@/components/ui/empty-state";
@@ -49,7 +50,7 @@ export default function ContributorRecord({
           Prices, visit reports and recommendations from public profiles.
         </>
       }
-      primary={<Link href="/map?log=1">Log a price</Link>}
+      primary={<PendingLink href="/map?log=1">Log a price</PendingLink>}
       secondary={<Link href="/map">Open the map</Link>}
     >
       {board.status === "degraded" ? (

@@ -56,14 +56,14 @@ import { safeSessionStorage } from "@/lib/safeStorage";
 import { useAuth } from "@/components/auth/authContext";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { formatPlanStartLabel } from "@/lib/planPresentation";
+import { buildPlanInviteShareText, type PlanInviteShareInput } from "@/lib/shareArtifacts";
 import { useMemberPlanForShare } from "@/components/plan/useMemberPlanForShare";
 import { siteOrigin } from "@/lib/siteUrl";
 
 type PlanInviteNextStepProps = {
   planId: string;
   title: string;
-  text: string;
-  startClock?: string | null;
+  invite: PlanInviteShareInput;
   initialVibeSlug: string | null;
   /** The plan takes no more joins, so nobody is told to find an invite. */
   closed?: boolean;
@@ -88,8 +88,7 @@ function toAbsoluteUrl(url: string): string {
 export default function PlanInviteNextStep({
   planId,
   title,
-  text,
-  startClock,
+  invite,
   initialVibeSlug,
   closed,
   guestSaved,
@@ -134,8 +133,9 @@ export default function PlanInviteNextStep({
   const ballot = useTimeVote(planId, undefined, Boolean(canInvite));
   useShareLanding(Boolean(inviteToken));
   const fullStart = memberPlan ? formatPlanStartLabel(memberPlan.plan.startTime).replace(", ", " at ") : null;
-  const shareText = ballot.options ? `${title}. Vote for a time on the invite.` : fullStart && fullStart !== "Time to be confirmed" && startClock
-    ? text.replace(` · ${startClock} ·`, ` · ${fullStart} ·`) : text;
+  const shareText = ballot.options
+    ? `${title}. Vote for a time on the invite.`
+    : buildPlanInviteShareText(invite, fullStart === "Time to be confirmed" ? null : fullStart);
 
   useEffect(() => {
     if (memberPlan) describeGuestPlan(planId, memberPlan.plan.title, guestPlanExpiresAt(memberPlan.plan));

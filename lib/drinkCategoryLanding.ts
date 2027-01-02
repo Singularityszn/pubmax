@@ -1,6 +1,6 @@
 import { slugifyBorough } from "@/lib/boroughs";
-import { listedPourDrinkLabel, type ListedPourObservation } from "@/lib/landingNonBeerEligibility";
-import type { MapListedIndex } from "@/lib/nonBeerListedRead";
+import { listedPourDrinkLabel, type ListedPourObservation } from "@/lib/listedPourObservation";
+import type { NamedDrink } from "@/lib/namedDrink";
 import {
   publishablePricedRows,
   type PricedLandingCandidate,
@@ -18,13 +18,31 @@ import { median } from "@/lib/zones";
  * drink with a stated serving. Wine is: its eligibility admits a 125, 175 or
  * 250ml glass and nothing else. The cocktail lane still holds liqueurs and
  * sharers, and the alcohol-free lane mixes a spirit measure with a pint, so
- * neither has a page yet.
+ * neither has a page. One cocktail or coffee that is the same drink on every
+ * menu has a page by name instead (`lib/namedDrink.ts`).
  */
-export const DRINK_CATEGORY_PAGES = [
-  { slug: "wine", lane: "wine", label: "Wine", serving: "glass of wine" },
-] as const satisfies ReadonlyArray<{ slug: string; lane: keyof MapListedIndex; label: string; serving: string }>;
+export type DrinkCategoryPage = {
+  slug: string;
+  label: string;
+  /** What one of them is called inside a sentence, and the article it takes. */
+  serving: string;
+  article: "a" | "an";
+} & ({ lane: "wine"; named?: never } | { lane?: never; named: NamedDrink });
 
-export type DrinkCategoryPage = (typeof DRINK_CATEGORY_PAGES)[number];
+export const DRINK_CATEGORY_PAGES: readonly DrinkCategoryPage[] = [
+  { slug: "wine", lane: "wine", label: "Wine", serving: "glass of wine", article: "a" },
+  cocktail("espresso-martini", "Espresso martini", "an", ["espresso martini", "classic espresso martini"]),
+  cocktail("aperol-spritz", "Aperol spritz", "an", ["aperol spritz", "classic aperol spritz"]),
+  cocktail("margarita", "Margarita", "a", ["margarita", "classic margarita", "tommy's margarita"]),
+  cocktail("negroni", "Negroni", "a", ["negroni", "classic negroni"]),
+  cocktail("mojito", "Mojito", "a", ["mojito", "classic mojito"]),
+  { slug: "flat-white", label: "Flat white", serving: "flat white", article: "a", named: { category: "coffee", names: ["flat white"] } },
+];
+
+function cocktail(slug: string, label: string, article: "a" | "an", names: string[]): DrinkCategoryPage {
+  const serving = label.replace(/^(?!Aperol)./, (first) => first.toLowerCase());
+  return { slug, label, serving, article, named: { category: "cocktail", names } };
+}
 
 export type DrinkCategoryLanding = {
   page: DrinkCategoryPage;
@@ -46,10 +64,10 @@ export function findDrinkCategoryPage(slug: string): DrinkCategoryPage | null {
 type Offers = Readonly<Record<string, ListedPourObservation>>;
 type PubOf = (venueId: string, offer: ListedPourObservation) => DrinkCategoryPub | null;
 
-function candidatesFrom(offers: Offers, pubOf: PubOf): PricedLandingCandidate[] {
+function candidatesFrom(page: DrinkCategoryPage, offers: Offers, pubOf: PubOf): PricedLandingCandidate[] {
   return Object.entries(offers).flatMap(([venueId, offer]): PricedLandingCandidate[] => {
-    // A row with no serving cannot say what its price buys, so it ranks nowhere.
-    const priced = Number.isSafeInteger(offer.pricePence) && offer.pricePence > 0 && /\d/.test(offer.servingSize ?? "");
+    // A glass of wine with no size cannot say what its price buys, so it ranks nowhere. A named drink is its own serving.
+    const priced = Number.isSafeInteger(offer.pricePence) && offer.pricePence > 0 && (page.named || /\d/.test(offer.servingSize ?? ""));
     const pub = priced ? pubOf(venueId, offer) : null;
     if (!pub) return [];
     return [{
@@ -83,12 +101,12 @@ function landingFrom(
 }
 
 export function buildDrinkCategoryLanding(page: DrinkCategoryPage, offers: Offers, pubOf: PubOf): DrinkCategoryLanding | null {
-  return landingFrom(page, "drink-category", candidatesFrom(offers, pubOf));
+  return landingFrom(page, "drink-category", candidatesFrom(page, offers, pubOf));
 }
 
 /** One page for each borough over its floor, by slug. None unless the London page publishes. */
 export function buildDrinkCategoryBoroughLandings(page: DrinkCategoryPage, offers: Offers, pubOf: PubOf): DrinkCategoryLanding[] {
-  const candidates = candidatesFrom(offers, pubOf);
+  const candidates = candidatesFrom(page, offers, pubOf);
   if (!landingFrom(page, "drink-category", candidates)) return [];
   const boroughs = new Map<string, PricedLandingCandidate[]>();
   for (const candidate of candidates) {

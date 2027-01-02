@@ -168,6 +168,7 @@
     "build:food-price-updates": "node --conditions=react-server --import tsx scripts/build_food_price_updates.mjs",
     "build:price-bands": "tsx scripts/build_price_bands.mjs",
     "build:discover-board": "node --conditions=react-server --import tsx scripts/build_discover_board.mjs",
+    "build:near-drinks": "node --conditions=react-server --import tsx scripts/build_near_drinks.ts",
     "build:spoons-beer-prices": "node --conditions=react-server --import tsx scripts/build_spoons_beer_prices.ts",
     "build:guinness-zero": "node --conditions=react-server --import tsx scripts/build_guinness_zero.ts",
     "build:uk-town-pints": "node --conditions=react-server --import tsx scripts/build_uk_town_pints.ts",

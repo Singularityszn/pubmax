@@ -4,8 +4,9 @@ import { listEnabledCities, type CityId } from "@/lib/cities";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
 import { londonDayKey } from "@/lib/londonHour";
+import { regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
 import { runtimeBundlePricesForCategory, runtimePintBundleRows } from "@/lib/runtimeBundlePrices";
-import { slimVenueToPin } from "@/lib/slimPins";
+import { slimVenueToPub } from "@/lib/slimPins";
 import { BUNDLE_DEFAULT_CATEGORY, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
@@ -36,14 +37,6 @@ type RegionalPub = {
 
 export type RegionalPubs = { city: CityId; displayName: string; pubs: RegionalPub[] };
 
-/** The window every regional cheapest, average and median outside London reads. The Pint Index keeps its own 30 days. */
-export const REGIONAL_PRICE_WINDOW_DAYS = 90;
-
-/** The first London day inside a window of `days` that ends today, today included across clock changes. */
-export function regionalWindowFirstDay(now: number, days: number): string {
-  return new Date(Date.parse(londonDayKey(now)) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
-}
-
 // Regional detail pages use the slim pin and the UK bundle. A map estimate
 // cannot supply a published pint. An unreadable pack is not an empty city.
 export async function readRegionalPubs({
@@ -69,7 +62,7 @@ export async function readRegionalPubs({
       if (cityIdFromVenueId(id) !== city.id || aliases.canonical(id) !== id || aliases.retired(id)) continue;
       const rows = reader.rowsFor(id);
       if (!rows.length || isVerifiedClosedVenue(id) || confirmedPubClosure(id)) continue;
-      const venue = slimVenueToPin(slimVenue);
+      const venue = slimVenueToPub(slimVenue);
       if (!isPublicRankablePub(venue)) continue;
       const bundle = runtimeBundlePricesForCategory(rows, BUNDLE_DEFAULT_CATEGORY, now);
       const { publishedPint: pint } = ledgerPublishedPrice({ ...venue, sourcedPrice: null }, bundle);

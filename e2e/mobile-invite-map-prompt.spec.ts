@@ -76,7 +76,7 @@ test("a guest replies on a phone, and finds the pubs on the map before and after
   const analytics = await captureAnalytics(page);
   const { token, venues } = await createInvite(browser, baseURL!, ownClientIp);
   const tabs = page.locator(".mobileTabBar");
-  const handoff = page.getByRole("link", { name: "Open on the map" });
+  const handoff = page.getByRole("link", { name: "Open on the map", exact: true });
 
   // An unanswered invite has one job, so the app's own tabs wait.
   await page.goto(`/invite/${token}`);
@@ -154,7 +154,7 @@ test("a Maybe reply waits for the account, and one pub opens on its own on the m
     await page.getByRole("button", { name: "Send reply", exact: true }).click();
 
     await expect(page.getByRole("heading", { level: 1, name: "You might go", exact: true })).toBeVisible();
-    const handoff = page.getByRole("link", { name: "Open on the map", includeHidden: true });
+    const handoff = page.getByRole("link", { name: `${venues[0]!.name}, open on the map`, exact: true, includeHidden: true });
     await expect(handoff).toHaveAttribute("href", `/map?sel=${encodeURIComponent(venues[0]!.id)}`);
   } finally {
     releaseIdentity.resolve();

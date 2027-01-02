@@ -9,6 +9,8 @@ import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { haversineKm } from "@/lib/haversine";
 import { FROM_THE_PUB_LABEL, operatorServiceDay, type PubDayFact, type PubDayKind } from "@/lib/operatorFacts";
 import { offerDayName } from "@/lib/operatorOffers";
+import { outDateLabel } from "@/lib/out/days";
+import type { OutDate } from "@/lib/out/types";
 import { discardBody } from "@/lib/responseBody";
 import { TONIGHT_NEAR_KM } from "@/lib/tonightDestination";
 import type { TonightDestination } from "./useTonightDestinationIntent";
@@ -19,15 +21,17 @@ const NONE: readonly PubDayFact[] = Object.freeze([]);
 
 /**
  * Every pub's own event or deal for one day. `settled` is false while the read is out.
- * A read that fails shows none, and the next day or visit asks again.
+ * A read that fails keeps what it has and says `failed`. `retry` asks again.
  */
-export function usePubDayFacts(day: string | null, kind: PubDayKind): { facts: readonly PubDayFact[]; settled: boolean } {
-  const [read, setRead] = useState<{ key: string; facts: readonly PubDayFact[] } | null>(null);
-  const key = day + ":" + kind;
+export function usePubDayFacts(day: string | null, kind: PubDayKind): { facts: readonly PubDayFact[]; settled: boolean; failed: boolean; retry: () => void } {
+  const [read, setRead] = useState<{ key: string; facts: readonly PubDayFact[]; failed: boolean } | null>(null);
+  const [tries, setTries] = useState(0);
+  const retry = () => setTries((count) => count + 1);
+  const key = day + ":" + kind + ":" + tries;
   useEffect(() => {
     if (!day) return;
     const controller = new AbortController();
-    const settle = (facts: readonly PubDayFact[]) => { if (!controller.signal.aborted) setRead({ key: day + ":" + kind, facts }); };
+    const settle = (facts: readonly PubDayFact[], failed = true) => { if (!controller.signal.aborted) setRead({ key, facts, failed }); };
     void fetch("/api/operator-facts?day=" + encodeURIComponent(day) + "&kind=" + kind, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) {
@@ -35,19 +39,18 @@ export function usePubDayFacts(day: string | null, kind: PubDayKind): { facts: r
           settle(NONE);
           return;
         }
-        const body: { facts?: PubDayFact[] } = await response.json();
-        settle(Array.isArray(body.facts) ? body.facts : NONE);
+        const body: { status?: string; facts?: PubDayFact[] } = await response.json();
+        settle(Array.isArray(body.facts) ? body.facts : NONE, body.status !== "ready");
       })
       .catch(() => settle(NONE));
     return () => controller.abort();
-  }, [day, kind]);
-  if (!day) return { facts: NONE, settled: true };
-  return read && read.key === key ? { facts: read.facts, settled: true } : { facts: NONE, settled: false };
+  }, [day, kind, key]);
+  const settled = !day || read?.key === key;
+  return { ...(day && read?.key === key ? read : { facts: NONE, failed: false }), settled, retry };
 }
 
-/** In the chosen city, or within reach of the chosen spot. No destination takes every place. */
-export function nearDestination(place: { lat: number; lng: number }, destination: TonightDestination | null): boolean {
-  if (!destination) return true;
+/** In the chosen city, or within reach of the chosen spot. */
+export function nearDestination(place: { lat: number; lng: number }, destination: TonightDestination): boolean {
   if (typeof destination === "string") return cityForPoint(place.lat, place.lng) === destination;
   return haversineKm(destination.center, [place.lng, place.lat]) <= TONIGHT_NEAR_KM;
 }
@@ -67,7 +70,7 @@ export default function PubDayFacts({ facts, date, now, picks = false }: {
         <Link<string> href={{ pathname: cityMapShareUrl(cityIdFromVenueId(venueId)), query: { sel: venueId, at: lat + "," + lng } }} prefetch={false} className="pubOfferPub">
           <MapPin size={16} aria-hidden="true" />{name}
         </Link>
-        <p className="pubOfferTime"><time dateTime={date}>{offerDayName(date, now)}</time></p>
+        <p className="pubOfferTime"><time dateTime={date}>{picks ? outDateLabel(date as OutDate, now) : offerDayName(date, now)}</time></p>
         <strong className="pubOfferTitle">{title}</strong>
         {detail && <p className="pubOfferTerms">{detail}</p>}
       </li>)}
@@ -76,11 +79,12 @@ export default function PubDayFacts({ facts, date, now, picks = false }: {
 }
 
 /**
- * The events pubs dated for the night that is on now, in the chosen place. `wanted` is false while a
+ * The events pubs dated for the chosen night, or the one that is on now, in the chosen place. `wanted` is false while a
  * filter hides them, and then nothing is read.
  */
-export function usePubTonightEvents(now: number, destination: TonightDestination | null, wanted: boolean) {
-  const tonight = operatorServiceDay(now);
-  const { facts, settled } = usePubDayFacts(wanted ? tonight : null, "event");
-  return { tonight, events: facts.filter((event) => nearDestination(event, destination)), settled };
+export function usePubTonightEvents(now: number, destination: TonightDestination | null, wanted: boolean, chosen: string | null) {
+  const day = chosen ?? operatorServiceDay(now);
+  const read = usePubDayFacts(wanted ? day : null, "event");
+  // With no place chosen the page lists London.
+  return { ...read, day, events: read.facts.filter((event) => nearDestination(event, destination ?? "london")) };
 }

@@ -14,6 +14,7 @@
 //     2026-07-11: page is now only their office address — no venue finder.)
 // Aggregators (pubquizzers.com etc.) are cross-check only, never ingested.
 
+import { inPubMapBounds } from "../../lib/pubMapBounds.mjs";
 import { resolveVenueId } from "./resolveVenueId.mjs";
 
 const LONDON_TZ = "Europe/London";
@@ -293,11 +294,13 @@ export function parseQuestionOneVenuesApi(json) {
   for (const record of Array.isArray(json) ? json : []) {
     const url = typeof record?.link === "string" ? record.link : "";
     const title = decodeEntities(record?.title?.rendered);
-    if (!url || !title) continue;
+    if (!url) continue;
     const acf = record?.acf && typeof record.acf === "object" ? record.acf : {};
     const location = acf.location && typeof acf.location === "object" ? acf.location : {};
     const address = decodeEntities(location.address) || null;
     const postcode = extractPostcode(location.post_code) ?? extractPostcode(address);
+    const point = finiteNumber(location.lat) !== null && finiteNumber(location.lng) !== null &&
+      inPubMapBounds(location.lat, location.lng);
     detailsByUrl.set(url, {
       // The card carries the slot, so a record with two slots keeps both.
       day: null,
@@ -305,22 +308,25 @@ export function parseQuestionOneVenuesApi(json) {
       ...directoryFee(acf.price),
       address,
       postcode,
-      lat: finiteNumber(location.lat),
-      lng: finiteNumber(location.lng),
+      // A point outside the UK and Ireland, such as 0,0, places no pub.
+      lat: point ? location.lat : null,
+      lng: point ? location.lng : null,
       name: decodeEntities(location.name) || null,
     });
     const slots = (Array.isArray(acf.dates) ? acf.dates : []).map((slot) => ({
       day: titleCaseDay(slot?.day),
       time: directoryClock(slot?.time),
     }));
-    if (slots.length === 0) slots.push({ day: null, time: null });
+    const stated = slots.length > 0;
+    if (!stated) slots.push({ day: null, time: null });
     for (const slot of slots) {
-      const ok = slot.day !== null && slot.time !== null;
+      const ok = Boolean(title) && slot.day !== null && slot.time !== null;
       cards.push({
         url,
         title,
         day: ok ? slot.day : null,
         time: ok ? slot.time : null,
+        ...(stated && !ok ? { unread: true } : {}),
         ...(slots.length > 1 && ok ? { idSuffix: slot.day.toLowerCase() } : {}),
       });
     }

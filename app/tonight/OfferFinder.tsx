@@ -37,7 +37,7 @@ function near(pub: Pick<PubOffer, "lat" | "lng" | "town">, destination: TonightD
 /** A pub that has no listed area is placed by where it is: its city, or within reach of the chosen spot or area. */
 function placedIn(place: { lat: number; lng: number }, area: string, destination: TonightDestination | null) {
   if (area === "all") return true;
-  if (area === "near") return Boolean(destination) && nearDestination(place, destination);
+  if (area === "near") return destination !== null && nearDestination(place, destination);
   return publishedOffers.some((pub) => pub.area === area && haversineKm([pub.lng, pub.lat], [place.lng, place.lat]) <= TONIGHT_NEAR_KM);
 }
 

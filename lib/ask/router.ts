@@ -4,7 +4,7 @@
 import { withRoundHeadcount } from "@/lib/concierge/roundBudget";
 import { askAgainNearReader, wantsPubs, withoutNearReader } from "@/lib/ask/nearReader";
 import { followUpNearReader } from "@/lib/ask/readerPlace";
-import { semanticAskRequest } from "@/lib/ask/requestPolicy";
+import { COFFEE_RE, semanticAskRequest, stripTrailingPunctuation } from "@/lib/ask/requestPolicy";
 import { defaultKnownAreas, deterministicAreaInText, extractExplicitBudget } from "@/lib/concierge/intentPolicy";
 import { extractArea, FOOD_RE, isVenueDiscoveryAsk, requestedVenueCount, resolveAskPriceIntent, routeAskDeterministically, socialTurnKind } from "@/lib/ask/routingPolicy";
 import { venueRequirementsInText } from "@/lib/concierge/requirements";
@@ -89,6 +89,14 @@ export function refineVenueLocalityFollowUp(
   const requirementFollowUp = words.length > 4 && isPlacelessRequirementAsk(request);
   if (words.length > 4 && !requirementFollowUp) return query;
   if (socialTurnKind(text) || socialTurnKind(priorUserContent)) return query;
+  if (COFFEE_RE.test(priorUserContent)) {
+    const place = stripTrailingPunctuation(text).replace(/^(?:in|near|around)\s+/i, "");
+    const area = deterministicAreaInText(place, defaultKnownAreas());
+    if (area && area.toLowerCase() === place.toLowerCase()) {
+      const prior = routeAskDeterministically(priorUserContent);
+      if (prior.length === 1 && prior[0]?.args.kindFilter === "cafe") return `Cafés in ${area}`;
+    }
+  }
   const priorLocality = priorAskLocality(priorUserContents ?? [priorUserContent]);
   const namesPlace = () => Boolean(deterministicAreaInText(request, defaultKnownAreas()) || extractArea(request) || palPlaceInQuery(request));
   if (priorLocality === NEAR_READER_LOCALITY && !sameAreaReference && !namesPlace()) return followUpNearReader(query, request);

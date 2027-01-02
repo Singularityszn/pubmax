@@ -20,13 +20,16 @@ import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { londonDateTimeInputToIso } from "@/lib/planIntake";
 import { isNonPublicVenue } from "@/lib/venueKindFilters";
 import { isRecord } from "@/lib/isRecord";
+import { londonWallTimeToUtcMs } from "@/lib/londonWallTime";
+import { londonNightServiceDate } from "@/lib/nightServiceDay";
+import { NIGHT_SERVICE_END_HOUR } from "@/lib/nightServiceHours";
 
 /** The smallest open crawl worth listing for strangers. */
 export const OPEN_CRAWL_CAPACITY_MIN = 4;
 /** The existing crew cap, never a second number for one idea. */
 export const OPEN_CRAWL_CAPACITY_MAX = CREW_MAX_MEMBERS;
 export const OPEN_CRAWL_DESCRIPTION_MAX = 140;
-/** "Crawls you can join this week" looks this far ahead. */
+/** "Crawls you can join this week" runs to the end of the night this many days ahead. */
 const OPEN_CRAWL_JOIN_WINDOW_DAYS = 7;
 export const OPEN_CRAWL_LIST_LIMIT = 20;
 /** "Host this on a date" offers today to this many days ahead. */
@@ -248,17 +251,24 @@ export function openCrawlPlacesLine(left: number): string {
   return left === 1 ? "1 place left" : `${left} places left`;
 }
 
-/** The window the list asks the store for: from now to seven days ahead. */
+function openCrawlJoinEnd(now: number): number {
+  const tonight = londonNightServiceDate(now);
+  return londonWallTimeToUtcMs(
+    tonight.getUTCFullYear(), tonight.getUTCMonth() + 1, tonight.getUTCDate() + OPEN_CRAWL_JOIN_WINDOW_DAYS + 1, NIGHT_SERVICE_END_HOUR,
+  );
+}
+
+/** The window the list asks the store for: from now to the end of the seventh night after tonight. */
 export function openCrawlJoinWindow(now: number): { from: string; until: string } {
   return {
     from: new Date(now).toISOString(),
-    until: new Date(now + OPEN_CRAWL_JOIN_WINDOW_DAYS * DAY_MS).toISOString(),
+    until: new Date(openCrawlJoinEnd(now)).toISOString(),
   };
 }
 
 /**
- * The rows "Crawls you can join this week" prints: a start inside the next
- * seven days, at least one place left, soonest first. The database already
+ * The rows "Crawls you can join this week" prints: a start before the
+ * seventh night after tonight ends, at least one place left, soonest first. The database already
  * narrows the window; this is the same rule again at the edge, so a row that
  * filled up or slipped out between the read and the render is not offered.
  */
@@ -266,7 +276,7 @@ export function joinableThisWeek(
   rows: readonly OpenCrawlListing[],
   now: number,
 ): OpenCrawlListing[] {
-  const until = now + OPEN_CRAWL_JOIN_WINDOW_DAYS * DAY_MS;
+  const until = openCrawlJoinEnd(now);
   return rows
     .filter((row) => {
       const start = Date.parse(row.startTime);

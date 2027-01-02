@@ -1,9 +1,8 @@
 import { haversineKm } from "@/lib/haversine";
 import type { NearbyMapResult } from "@/lib/mobileShell";
 import { nearbyVenuesForMap } from "@/lib/nearby";
-import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
 import type { Venue } from "@/lib/venues";
-import { LONGEST_SHOWN_WALK_KM } from "@/lib/walkMinutes";
+import { LONGEST_SHOWN_WALK_KM, WALKABLE_RADIUS_KM } from "@/lib/walkMinutes";
 
 /**
  * Near me answers one question: what is around ME, right now.

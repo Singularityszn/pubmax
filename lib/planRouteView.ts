@@ -7,7 +7,7 @@
 
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { currencyForVenueId, formatMoneyPence, type PriceCurrency } from "@/lib/formatGbp";
-import { londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
+import { londonNightsAhead, parseLondonInput } from "@/lib/londonDateTimeInput";
 import { matchingPlanPintPriceEvidence, type PlanPintPriceFields } from "@/lib/planPintPrice";
 import type { SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { legMinutes } from "@/lib/routeLegs";
