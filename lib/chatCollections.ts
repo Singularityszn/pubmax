@@ -1,20 +1,20 @@
 import { visibleShare } from "@/lib/groupPicks";
+import { NOTE_MARK } from "@/lib/messageComposer";
 import type { MessageDTO } from "@/lib/messages";
 import { cleanText } from "@/lib/textClean";
 
 export const COLLECTION_NAME_LIMIT = 48;
-const mark = " · ";
-const prefix = `List${mark}`;
+const prefix = "List · ";
 
 /** A readable caption on the shared pub, never a copy of a member's private lists. */
 export function listCaption(value: string) {
-  const name = cleanText(value.replaceAll("·", " "), COLLECTION_NAME_LIMIT).trim();
+  const name = cleanText(value, COLLECTION_NAME_LIMIT).replace(/\u2063+ · /g, " · ").trim();
   return name ? prefix + name : "";
 }
 
-/** The list a caption names, or null for any other text. Words after the name follow another mark. */
+/** The list a caption names, or null for any other text. */
 export function captionListName(body: string) {
-  const name = body.startsWith(prefix) ? body.slice(prefix.length).split(mark, 1)[0]! : "";
+  const name = body.startsWith(prefix) ? body.slice(prefix.length).split(NOTE_MARK, 1)[0]! : "";
   return name && listCaption(name) === prefix + name ? name : null;
 }
 

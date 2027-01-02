@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/messages/MessageVenueCard", () => ({ default: ({ card }: { card: { name: string } }) => <b>{card.name}</b> }));
 
 import GroupChatPicks from "@/components/messages/GroupChatPicks";
+import { NOTE_MARK } from "@/lib/messageComposer";
 import GroupPassport from "@/components/messages/GroupPassport";
 import type { MessageDTO } from "@/lib/messages";
 
@@ -50,6 +51,17 @@ const type = (field: HTMLInputElement, value: string) => act(async () => {
 });
 const pubs = () => [...document.querySelectorAll("b")].map(name => name.textContent);
 
+it("reads an earlier page again when the chat refreshed before it arrived", async () => {
+  await show([pub(5), row(6)]);
+  let arrive!: (response: Response) => void;
+  read.mockImplementationOnce(() => new Promise<Response>(resolve => { arrive = resolve; }));
+  await press("Load earlier shares");
+  await show([pub(5), row(6)]);
+  read.mockImplementationOnce(page([pub(3), { ...pub(4), unsent: true }]));
+  await act(async () => arrive(await page([pub(3), pub(4)])()));
+  expect(pubs().toSorted()).toEqual(["Pub 3", "Pub 5"]);
+});
+
 it("reads earlier pages again on a refresh, so a withdrawn pub leaves", async () => {
   await show([pub(5), row(6)]);
   read.mockImplementationOnce(page([pub(3), pub(4)], true)).mockImplementationOnce(page([pub(1), pub(2)]));
@@ -89,6 +101,20 @@ it("closes the group passport when consent ends, until it is opened again", asyn
   expect(host.textContent).toBe("Group passport");
 });
 
+it("knows a suggested pub by its id, so a namesake cannot stand in and typed words stay", async () => {
+  const twin = (n: number) => { const message = pub(n); if (message.attachment?.kind === "venue") message.attachment.card!.name = "Twin"; return message; };
+  const options = () => [...document.querySelectorAll<HTMLInputElement>(".composerPollOptions input")];
+  await show([twin(1), pub(2), pub(3)]);
+  await press("Vote on a pub");
+  await show([pub(2), pub(3), twin(4)]);
+  expect(options().map(field => field.value).toSorted()).toEqual(["Pub 2 · Camden", "Pub 3 · Camden"]);
+  await press("Add an option");
+  await type(options().at(-1)!, "Twin · Camden");
+  expect(options()).toHaveLength(3);
+  await show([pub(2), pub(3)]);
+  expect(options().at(-1)!.value).toBe("Twin · Camden");
+});
+
 it("shows photos and polls from an earlier page", async () => {
   await show([pub(4)]);
   read.mockImplementationOnce(page([
@@ -115,7 +141,7 @@ it("drops a withdrawn pub from an unsent poll and keeps what the person wrote", 
 });
 
 it("keeps a half-written poll while the person looks at another list", async () => {
-  await show([{ ...pub(1), body: "List · Birthday" }, { ...pub(2), body: "List · Birthday · see you there" }, { ...pub(3), body: "List · Dinner" }]);
+  await show([{ ...pub(1), body: "List · Birthday" }, { ...pub(2), body: `List · Birthday${NOTE_MARK}see you there` }, { ...pub(3), body: "List · Dinner" }]);
   const select = (name: string) => act(async () => {
     const field = document.querySelector("select")!;
     field.value = name;
@@ -130,4 +156,20 @@ it("keeps a half-written poll while the person looks at another list", async () 
   expect(question()).toBe("Who can make Sunday?");
   await press("Attach poll");
   expect(attachPoll.mock.calls[0]![0].options.toSorted()).toEqual(["Pub 1 · Camden", "Pub 2 · Camden"]);
+});
+
+it("starts a new route when the person opens another list", async () => {
+  await show([["Birthday", 1], ["Birthday", 2], ["Dinner", 3], ["Dinner", 1]]
+    .map(([name, n], i) => ({ ...pub(n as number), id: `s${i}`, visibilitySequence: String(i + 1), body: `List · ${name}` })));
+  const select = (name: string) => act(async () => {
+    const field = document.querySelector("select")!;
+    field.value = name;
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await select("birthday");
+  const stop = () => [...document.querySelectorAll("label")].find(label => label.textContent?.endsWith("Pub 1 · Camden"))!.querySelector("input")!;
+  await act(async () => stop().click());
+  expect(stop().checked).toBe(true);
+  await select("dinner");
+  expect(stop().checked).toBe(false);
 });

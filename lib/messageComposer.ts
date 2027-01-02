@@ -40,10 +40,13 @@ export function messagePhotos(pending: PendingMessageAttachment | null): Message
   return pending?.kind === "photo" ? [pending, ...(pending.remaining ?? [])] : [];
 }
 
+/** Parts a list name from the words after it. It starts with an invisible sign, because a name may hold a dot of its own. */
+export const NOTE_MARK = "\u2063 · ";
+
 /** A list name travels with its pub, before whatever the person wrote. */
 export function composedBody(text: string, attachment: PendingMessageAttachment | null): string {
   const caption = attachment?.kind === "venue" ? attachment.caption : undefined;
-  return [caption, text.trim()].filter(Boolean).join(" · ");
+  return [caption, text.trim()].filter(Boolean).join(NOTE_MARK);
 }
 
 export function pendingMessageLabel(pending: PendingMessageAttachment): string {
