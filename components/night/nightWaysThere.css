@@ -6,6 +6,10 @@
   max-height: min(46dvh, 420px);
   padding-top: 10px;
 }
+/* One thing at the foot of the map: the rest waits until directions close. */
+body:has(.nightDirections) :is(.fairPintCard, .mappedRouteChip, .mapLayersControl) {
+  visibility: hidden;
+}
 .nightDirections__head {
   display: flex;
   align-items: center;
