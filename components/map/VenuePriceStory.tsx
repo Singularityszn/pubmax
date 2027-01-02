@@ -8,7 +8,7 @@ import { formatPrice, type Venue } from "@/lib/venues";
 import { drinkMeasureName, measureFromServingSize } from "@/lib/drinkMeasure";
 import { isPintServingField } from "@/lib/comparablePint.mjs";
 import type { DrinkCategory } from "@/lib/drinks";
-import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
+import { listedPourDrinkLabel } from "@/lib/listedPourObservation";
 import {
   drinkLensEmptyVenueNote,
   drinkLensPriceNoun,
@@ -233,7 +233,7 @@ export default function VenuePriceStory({ venue, drops, emptyMessage, hasDisplay
                   pct,
                 ).toFixed(0)}%) vs earlier price`}
           </span>
-          <span className="srOnly">
+          <span className="sr-only">
             {dir === "flat"
               ? `The price matches the earlier ${formatPrice(baseline!.gbp)} price.`
               : `${dir === "up" ? "Up" : "Down"} ${formatPrice(Math.abs(deltaGbp))} (${Math.abs(

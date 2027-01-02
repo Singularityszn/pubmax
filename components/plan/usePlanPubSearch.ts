@@ -4,9 +4,11 @@ import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import { isPlannablePubId } from "@/lib/repeatNight";
 import { discardBody } from "@/lib/responseBody";
 
-type Answer = { url: string; pubs: PlanVenueOption[] | null };
+/** `town` marks a pub in the town the query names. */
+type Found = PlanVenueOption & { town?: true };
+type Answer = { url: string; pubs: Found[] | null };
 
-/** City repeats stay in that city. On a manual search miss, look across both public lists. */
+/** City repeats stay in that city. A manual search looks across both public lists. */
 export function usePlanPubSearch(query: string, city?: CityId) {
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -24,9 +26,9 @@ export function usePlanPubSearch(query: string, city?: CityId) {
           discardBody(response);
           throw new Error("Pub search unavailable");
         }
-        const { venues } = await response.json() as { venues: { id: string; name: string; area?: string }[] };
+        const { venues } = await response.json() as { venues: { id: string; name: string; area?: string; town?: true }[] };
         const pubs = venues.filter(({ id }) => isPlannablePubId(id))
-          .map(({ id, name, area }) => ({ id, name, address: area }));
+          .map(({ id, name, area, town }) => ({ id, name, address: area, ...(town ? { town } : {}) }));
         if (!signal.aborted) setAnswer({ url, pubs });
       } catch {
         if (!signal.aborted) setAnswer({ url, pubs: null });

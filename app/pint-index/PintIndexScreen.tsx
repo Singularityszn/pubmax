@@ -1,4 +1,4 @@
-import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 import type { ReactNode } from "react";
 
 import Screen from "@/components/ui/screen";
@@ -19,7 +19,7 @@ export default function PintIndexScreen({
       title={title}
       titleId="pintIndexHeading"
       lede={lede}
-      primary={<Link prefetch={false} href="/map">Open the map</Link>}
+      primary={<PendingLink href="/map">Open the map</PendingLink>}
     >
       {children}
     </Screen>

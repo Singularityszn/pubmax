@@ -18,7 +18,7 @@ import type { DrinkCategory } from "@/lib/drinks";
 import { editableStopsFromStored, type EditableStop } from "@/lib/planRouteEditor";
 import { selectedPlanBeer } from "@/lib/planDrinkServing";
 import { savedPlanDrink } from "@/lib/planStopDrinkPrice";
-import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
 import { planEditSaveInFlight, transitionPlanEditSave, type PlanEditSaveEvent, type PlanEditSaveState } from "@/lib/planEditSave";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
 import { Button } from "@/components/ui/button";
@@ -177,7 +177,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
         ? `/api/plans/${planId}/cover?v=${encodeURIComponent(cover.coverId)}`
         : null);
     } catch (error) {
-      if (attempt === attemptRef.current) setNotice(error instanceof Error ? error.message : "Couldn't load the plan.");
+      if (attempt === attemptRef.current) setNotice(caughtErrorMessage(error, "Couldn't load the plan."));
     } finally {
       if (attempt === attemptRef.current) setLoading(false);
     }
@@ -271,7 +271,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
         dispatchSave({ type: "succeeded", scope });
       }
     } catch (error) {
-      if (currentAttempt()) setNotice(error instanceof Error ? error.message : "Couldn't save the plan. Try again.");
+      if (currentAttempt()) setNotice(caughtErrorMessage(error, "Couldn't save the plan. Try again."));
     } finally {
       dispatchSave({ type: "settled", scope });
     }

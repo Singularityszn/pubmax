@@ -75,6 +75,21 @@ export function namesZeroBeer(name: string): boolean {
   return isNonAlcoholicDrink(name) || (ZERO_WORD_BEER.test(name) && !contradictsLowNo(name));
 }
 
+/** Makers that sell only alcohol-free spirits, aperitifs and wines. Menus often print the name alone. */
+const ALCOHOL_FREE_MAKER = /\b(?:free\s?glider|seedlip|lyre['’]?s|clean\s?co|clean [grtv]|everleaf|pentire|ceder['’]?s|atopia|strykk|cale[nñ]o|crossip|feragaia|crodino|aecorn|mother root|three spirits?|sentia|bax botanics|nozeco|noughty(?! bear)|wild idol|oddbird|eins zwei zero)\b|^\s*botivo\b/i;
+
+/** Gin and rum makers also sell a zero bottle. "0 25ml" is a strength, "0.7" is not. */
+const ZERO_SPIRIT = /\b(?:tanqueray|gordon['’]?s|beefeater|warner['’]?s|whitley neill|captain morgan)(?:\s+[a-z]+){0,2}\s+(?:0|zero)(?![\w.,])/i;
+
+/**
+ * A name that cannot stand for the real drink: known alcohol-free, or by a maker of zero spirits and wines.
+ * It only keeps a price out. "Nozeco with gin" matches too, so it never proves a drink is alcohol-free.
+ */
+export function maybeAlcoholFree(name: string): boolean {
+  return isNonAlcoholicDrink(name) || hasPrintedLowStrength(name) || /\bzero[\s-]proof\b/i.test(name) ||
+    ((ALCOHOL_FREE_MAKER.test(name) || ZERO_SPIRIT.test(name)) && !contradictsLowNo(name));
+}
+
 // Does this pub pour at least one non-alcoholic option?
 export function hasNonAlcoholic(pintNames: readonly string[]): boolean {
   return pintNames.some((name) => isNonAlcoholicDrink(name));

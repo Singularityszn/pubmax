@@ -621,7 +621,7 @@ export async function toolFindDesk(
     provenance: [DIRECTORY],
     cards: [],
     proposals: [],
-    answerHint: FIND_DESK_NO_SEAT_DATA,
+    answerHint: args.kindFilter === "cafe" ? "I only have café listings for London." : FIND_DESK_NO_SEAT_DATA,
   };
 }
 

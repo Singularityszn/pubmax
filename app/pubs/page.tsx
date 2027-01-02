@@ -1,6 +1,7 @@
 import GuidePubClicks from "@/components/guides/GuidePubClicks";
 import type { Metadata } from "next";
 import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 
 import PubsGallery from "@/components/pubs/PubsGallery";
 import SiteNav from "@/components/nav/SiteNav";
@@ -86,7 +87,7 @@ export default async function PubsPage({
         title={PUBS_HEADING}
         titleId="pubs-title"
         lede={pubsSubtitle(count)}
-        primary={<Link href="/map" prefetch={false}>Open the map</Link>}
+        primary={<PendingLink href="/map">Open the map</PendingLink>}
         secondary={<>
           <Link href="/near" prefetch={false}>Find my pint</Link>
           <Link href="/plan?shortlist" prefetch={false}>Pub vote</Link>

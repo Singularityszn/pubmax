@@ -7,7 +7,7 @@
 // from the address bar, which can lag the state and can hold keys of the
 // sender's own that the encoder would never write.
 
-import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
+import { listedPourDrinkLabel } from "@/lib/listedPourObservation";
 import type { DrinkCategory } from "@/lib/drinks";
 import { MAP_EXPERIENCE_LENS_URL_PARAM, type MapExperienceLens, type MapLensPrice } from "@/lib/mapExperienceLens";
 

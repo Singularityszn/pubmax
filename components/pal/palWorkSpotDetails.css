@@ -22,6 +22,12 @@
   overflow-wrap: anywhere;
 }
 
+/* A café has one or two facts, which read as lines and not as a list. */
+.palChatWorkSpotFacts--plain {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
 .palChatWorkSpotHours {
   color: var(--ink-soft);
   font-size: var(--text-sm);

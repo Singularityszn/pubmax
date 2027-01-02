@@ -23,6 +23,7 @@ import { PLAN_FIELD_LABEL, PLAN_HEADING } from "@/lib/planCopy";
 import { getNightAreasForCity, type NightAreaSlug } from "@/lib/nightAreas";
 import { inferNightContext, type NightContext } from "@/lib/nightPlanning";
 import type { PlanBudgetSummary, PlanEndingRecommendation, PlanningConfidence, PlanRouteTotals } from "@/lib/planIntelligence";
+import { planStartFromWords } from "@/lib/planWhen";
 import type { MapGeneratedRouteResponse } from "@/lib/mapRouteTransfer";
 import { leaveMapRoute, NEW_PLAN } from "@/lib/mapRouteDoor";
 import { shouldWarmMapIntent } from "@/lib/mapWarmup";
@@ -37,7 +38,7 @@ import {
 } from "@/lib/planStopCount";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { recordKeptAction } from "@/lib/nativeReviewPrompt";
-import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
 import { mapPlanDrinkDefaultContext, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 
 type GeneratedStop = { venueId: string; venueName: string; estimatedPintPricePence?: number | null };
@@ -137,6 +138,7 @@ export function MobilePlanActivation({
     routeTotalLabel: string;
     endings: PlanEndingRecommendation[];
     mapRoute: MapGeneratedRouteResponse;
+    start: string | null;
   } | null>(null);
   const request = JSON.stringify([
     cityId, query.trim(), area, areaTouched, daypart, daypartTouched, groupSize, groupSizeTouched,
@@ -237,6 +239,7 @@ export function MobilePlanActivation({
         endings: generated.endings,
         // Keep the original grounding proof and alternatives for the Plan transfer.
         mapRoute: body,
+        start: planStartFromWords(query),
       });
       if (!user) writeDeviceNightContext(generated.context, cityId, undefined, generated.context);
       // First meaningful plan action (starting a round): arms the daily-brief
@@ -252,7 +255,7 @@ export function MobilePlanActivation({
       startTransition(() => onGenerated(generated));
     } catch (caught) {
       if (controller.signal.aborted) return;
-      setError(caught instanceof Error ? caught.message : "Couldn't build a route. Try another area.");
+      setError(caughtErrorMessage(caught, "Couldn't build a route. Try another area."));
     } finally {
       if (requestRef.current === controller) {
         requestRef.current = null;
@@ -307,7 +310,7 @@ export function MobilePlanActivation({
             </div>
           </div>
           <p className="mobilePlannerRouteTotal">{result.routeTotalLabel}</p>
-          <MapRouteTransferButton response={result.mapRoute} />
+          <MapRouteTransferButton response={result.mapRoute} start={result.start} />
           <p className="mobilePlannerNextStep">Only on this device.</p>
           <details>
             <summary>After the last stop</summary>

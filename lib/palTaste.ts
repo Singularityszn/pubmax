@@ -20,6 +20,7 @@
 import { BEEN_HERE_LIST } from "@/lib/beenHere";
 import { CONCIERGE_MOODS, type ConciergeMood } from "@/lib/concierge/rank";
 import { currencyForVenueId, formatGbp, formatMoney, poundFigureFor, type PriceCurrency } from "@/lib/formatGbp";
+import { recordedDayLabel } from "@/lib/londonHour";
 import { cleanText } from "@/lib/textClean";
 
 export type PalTasteDiaryInput = {
@@ -308,8 +309,7 @@ function listed(items: readonly string[]): string {
 }
 
 function shortDay(day: string): string {
-  const date = new Date(`${day}T12:00:00Z`);
-  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return recordedDayLabel(new Date(`${day}T12:00:00Z`));
 }
 
 const VOICES = {

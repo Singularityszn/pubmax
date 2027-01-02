@@ -26,6 +26,8 @@ export type IcsCrawl = {
   blurb?: string;
   /** Optional per-stop noun, e.g. "coffee stop" (alt styles). Defaults "stop". */
   stopNoun?: string;
+  /** Page with the latest plan. Google Calendar drops URL on import, so the description carries it too. */
+  url?: string;
 };
 
 export type IcsOptions = {
@@ -161,6 +163,7 @@ export function buildCrawlIcs(crawl: IcsCrawl, options: IcsOptions = {}): string
 
   const noun = crawl.stopNoun ?? "stop";
   const descriptionParts: string[] = [];
+  if (crawl.url) descriptionParts.push(`Check the latest plan: ${crawl.url}`);
   if (crawl.blurb) descriptionParts.push(crawl.blurb);
   if (crawl.stops.length) {
     const lines = crawl.stops.map((stop, index) => {
@@ -206,6 +209,7 @@ export function buildCrawlIcs(crawl: IcsCrawl, options: IcsOptions = {}): string
     `SUMMARY:${escapeIcsText(crawl.title)}`,
     `DESCRIPTION:${escapeIcsText(description)}`,
     ...locationLines,
+    ...(crawl.url ? [`URL:${crawl.url}`] : []),
     ...alarmLines,
     "END:VEVENT",
     "END:VCALENDAR",

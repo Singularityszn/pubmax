@@ -16,7 +16,7 @@ import { useMapSearchView } from "@/components/map/pubmap/useMapSearchView";
 
 import { resetMapRefinements } from "@/lib/mapFilterReset";
 import { mapDrinkCoverage } from "@/lib/drinkCoverage";
-import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
+import { WALKABLE_RADIUS_KM } from "@/lib/walkMinutes";
 
 import { CalendarClock, ChevronRight, Compass, List, MapPinned, Navigation2, ShieldCheck } from "lucide-react";
 import { favoriteBeerForMapPrice } from "@/lib/beers";
@@ -28,7 +28,7 @@ import { LandmarkStoryBody, LandmarkStoryHead, LogIntentFallback, MapPlannerPane
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import MapLiveOverlays from "@/components/map/liveOverlays/MapLiveOverlays";
 import { DesktopMapSplitShell, buildDesktopLayersPriceFilter } from "@/components/desktop/DesktopMapSplitShell";
-import { lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
+import { floatingFailure, lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import MapPintDropsUnavailable from "@/components/map/MapPintDropsUnavailable";
 import "@/components/map/venueSheet.css";
 import "@/components/map/mapBannerStaging.css";
@@ -219,7 +219,7 @@ import { useLondonRestaurants, useStableRestaurantList } from "@/components/map/
 import { useFilteredLondonRestaurants } from "@/components/map/useFilteredLondonRestaurants";
 import { useLondonFoodSelection } from "@/components/map/useLondonFoodPlaces";
 import { coffeePilotLensStatus } from "@/lib/coffeePilot";
-import { AreaSheetWait, ChooseAreaDesktopDialog } from "@/components/map/AreaSheetFrame";
+import { AreaSheetWait } from "@/components/map/AreaSheetFrame";
 import { useChooseDestination } from "@/components/map/useChooseDestination";
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
 import type { PlaceSuggestion } from "@/lib/mapSearchSuggest";
@@ -441,6 +441,7 @@ const MapOnboardingOverlay = dynamic(
     })),
   { ssr: false },
 );
+const ChooseAreaDesktopDialog = lazyPanel(() => import("@/components/map/ChooseAreaDesktopDialog"), floatingFailure("The areas didn't load."), null, MAP_CONTROLS_CHUNK_RELOAD_KEY);
 const ZonePicker = dynamic(() => import("@/components/map/ZonePicker"), { ssr: false });
 const AreaSheet = dynamic(() => import("@/components/map/AreaSheet"), {
   ssr: false, loading: () => <AreaSheetWait>Loading nearby pubs…</AreaSheetWait>,
@@ -1136,9 +1137,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     selectedVenueId,
   });
   const drawnLondonRestaurants = useStableRestaurantList(filteredLondonRestaurants);
-  const activeLensLabel = activeLensLabelFor(mapDrinkLensCategory, experienceLens, filters.drinkSubtype);
+  const activeLensLabel = budgetLane === "prosecco" ? "Prosecco" : activeLensLabelFor(mapDrinkLensCategory, experienceLens, filters.drinkSubtype);
   const activeDrinkPick = mapDrinkPickOption(activeMapDrinkPick(filters));
-  const drinkControlLabel = namedBeer?.label ?? activeDrinkPick.label;
+  const drinkControlLabel = namedBeer?.label ?? (budgetLane === "prosecco" ? "Prosecco" : activeDrinkPick.label);
   const activeBand = useMemo(
     () => cityStoryBands.find((band) => band.id === activeBandId),
     [cityStoryBands, activeBandId],
@@ -2082,11 +2083,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   useEffect(() => {
     filteredVenuesRef.current = searchView.matches;
   }, [searchView.matches]);
-  const selectTopSearchMatch = useCallback(() => {
-    const top = filteredVenuesRef.current[0];
-    if (top) selectVenue(top.id);
-  }, [selectVenue]);
-
   const trimmedMapQuery = useMemo(() => filters.query.trim(), [filters.query]);
   const focusMapSearch = useCallback(() => {
     const search = (document.getElementById("mobileMapSearchInput") ?? document.getElementById("mapSearchInput")) as HTMLInputElement | null;
@@ -2646,11 +2642,15 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       pintBudget={(namedBeer || searchView.view.anyPint || localPints) && activeBudgetPence !== null ? { maxPence: activeBudgetPence, clear: clearBudget } : undefined}
       onRetry={namedBeer?.status === "degraded" ? namedBeer.retry : undefined} banded={activeLensPrices === null}
       onSelectVenue={selectVenueFromSearch} onCompare={searchedBrand ? compareSearchedBeer : undefined} /> : null,
+    priceAnswer: {
+      loading: searchView.pricesLoading || Boolean(localPints && (localBeer.waiting || ukBaseStatus === "loading")),
+      ...(localPriceSearch ? { ready: Boolean(localPints && localBeer.prices?.size) }
+        : { ready: Boolean(searchView.priceRows?.length), compare: searchedBrand ? compareSearchedBeer : undefined }),
+    },
     onSelectUkBasePub: selectUkBasePubFromSearch,
     onSelectPlace: selectPlaceFromSearch,
     onSelectCity: selectCityFromSearch, leaveMap,
     onFlyToArea: selectSearchArea,
-    onSubmitQuery: limitedCoverageSearch ? undefined : selectTopSearchMatch,
   } satisfies Omit<MapSearchSuggestProps, "id" | "mode" | "placeholder" | "onClose">;
 
   const applyGeneratedMobilePlan = useCallback((generated: GeneratedMobilePlan) => {
@@ -3562,7 +3562,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         </TabsList>
         <TabsContent value="key" className="mobileLayersPanel">
           {renderClearDrink()}
-          <MapKey legend={activePriceLegend} onTips={mapSurfaceTrail.home} />
+          <MapKey legend={activePriceLegend} tips />
           <MapCredits provider={basemapProvider} />
           <Button asChild variant="secondary"><Link prefetch={false} href="/u/you">Your profile</Link></Button>
         </TabsContent>
@@ -3758,18 +3758,17 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   function renderMapStageFooter() {
     return (
       <>
-      {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive || outsideCuratedBounds} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, stops, rows) => { mergeSlimVenues(rows); loadPlan(stops.map((stop) => stop.venueId), () => { activateGeneratedPlan(area, stops); setActiveCrawl(null); }); }} onCommit={(maxPrice) => setFilters((held) => withPintBudget(held, maxPrice))} /> : null}
+      {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={namedBeer ? "beer" : mapSoftRetryActive || outsideCuratedBounds} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, stops, rows) => { mergeSlimVenues(rows); loadPlan(stops.map((stop) => stop.venueId), () => { activateGeneratedPlan(area, stops); setActiveCrawl(null); }); }} onCommit={(maxPrice) => setFilters((held) => withPintBudget(held, maxPrice))} /> : null}
       {showMapWelcome && !detailOpen && !planningOpen && !explorePin && mapOverlay === "none" ? (
         <MapArrivalCard placeName={mapPlaceName} placeChosen={placeChosen} readerHere={readerInView} onUseLocation={() => runNearMe("arrival")} onChooseArea={() => openChooseArea(null, true)} />
       ) : null}
-      <ChooseAreaDesktopDialog
-        open={!mobileViewport && (mapOverlay === "choose-area" || mapOverlay === "area")}
+      {!mobileViewport && (mapOverlay === "choose-area" || mapOverlay === "area") ? <ChooseAreaDesktopDialog
         area={mapOverlay === "area"}
         opening={chooseAreaOpening}
         onClose={() => changeMapOverlay("none")}
       >
         {mapOverlay === "area" ? renderAreaSheet() : chooseAreaSheet}
-      </ChooseAreaDesktopDialog>
+      </ChooseAreaDesktopDialog> : null}
 
       {/* §4.5 onboarding overlay: a dismissible "Start with a story" card that
           offers curated crawls on a clean first paint. It's the mobile
@@ -3922,7 +3921,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
               />
               <MapNearMe
                 cityId={cityId}
-                filters={nearMeFilters} onListed={setNearMeListed} onClearFilters={clearMobileFilters} livePubs={canvasVenues} signals={venueSignals} zoneIndex={zoneIndex} lensPrices={activeLensPrices} favoriteBeer={favoriteBeer} spoonsValue={Boolean(spoonsValueLane)}
+                filters={nearMeFilters} onListed={setNearMeListed} onClearFilters={clearMobileFilters} livePubs={canvasVenues} signals={venueSignals} zoneIndex={zoneIndex} lensPrices={activeLensPrices} favoriteBeer={favoriteBeer} spoonsValue={Boolean(spoonsValueLane)} drinkPick={activeDrinkPick.pick}
                 near={userLocation} locating={nearbyLoading} onLocate={updateNearMe} pubsLoadedWithin={pubsLoadedWithin}
                 onSelectVenue={selectVenue}
                 onRestoreBasePub={setUkBaseRestore}

@@ -25,6 +25,16 @@ export type EventsProviderContext = {
   cache?: "default" | "bypass";
 };
 
+/** `at` is when the source gave this answer. A cached answer keeps its own time. */
+export type ProviderListings = { rows: WhatsOnRow[]; withdrawnIds: string[]; at?: number };
+
+/** A read that failed part way. What it had already read as off still comes down. */
+export class RefreshReadError extends Error {
+  constructor(error: unknown, readonly withdrawnIds: string[]) {
+    super(error instanceof Error ? error.message : String(error));
+  }
+}
+
 export type EventsProvider = {
   /** Stable, human-readable provider name (also the log/attribution tag). */
   readonly name: string;
@@ -34,7 +44,8 @@ export type EventsProvider = {
    * Fetch this provider's tonight-window rows. MAY throw / reject; the
    * aggregator isolates the failure. MUST return rows in the WhatsOnRow shape
    * with real provenance, already narrowed to what the provider legally may
-   * surface.
+   * surface. `withdrawnIds` names the listings it says are off, so the caller
+   * can take down an older copy.
    */
-  fetchTonight(ctx: EventsProviderContext): Promise<WhatsOnRow[]>;
+  fetchTonight(ctx: EventsProviderContext): Promise<WhatsOnRow[] | ProviderListings>;
 };

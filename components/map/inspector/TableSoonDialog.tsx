@@ -10,6 +10,7 @@ import { discardBody } from "@/lib/responseBody";
 import { tableRequestDayLabel } from "@/lib/tableRequests";
 import type { GuestTable, GuestTables } from "@/lib/tableService";
 import { firstBookingUrl } from "@/lib/bookingUrl";
+import { useDialogEntry } from "@/lib/useDialogEntry";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import type { Venue } from "@/lib/venues";
@@ -80,7 +81,8 @@ export default function TableSoonDialog({ origin, venue, onClose, data, onReques
 } & Refresh) {
   const titleId = useId();
   const dialogRef = useRef<HTMLElement | null>(null);
-  useDismissOnEscape(true, onClose, dialogRef, false, true, true);
+  const leave = useDialogEntry(true, onClose);
+  useDismissOnEscape(true, leave, dialogRef, false, true, true);
   useFocusTrap(true, dialogRef, "strict-modal", origin);
   useEffect(() => {
     dialogRef.current?.focus({ preventScroll: true });
@@ -112,7 +114,7 @@ export default function TableSoonDialog({ origin, venue, onClose, data, onReques
             <TableRequestAlternatives venue={venue} />
           </div>
         ) : null}
-        <Button type="button" variant="ghost" className="tableRequestClose" onClick={onClose}>
+        <Button type="button" variant="ghost" className="tableRequestClose" onClick={leave}>
           Done
         </Button>
       </section>

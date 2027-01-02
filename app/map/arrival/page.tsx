@@ -20,7 +20,7 @@ import {
   hasNationalWalk,
   isUkNationalBrowse,
 } from "@/lib/ukNationalBrowse";
-import { ukPlaceMapUrl, type UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
+import { ukPlaceMapUrl, type UkPlaceMapArrival } from "@/lib/ukPlaceMapArrival";
 
 // The per-request half of `/map`.
 //

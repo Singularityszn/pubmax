@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 
-import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
+import { listedPourDrinkLabel } from "@/lib/listedPourObservation";
 import PriceBadge from "@/components/PriceBadge";
 import { cheaperNearbyFor, laneEvidenceFor } from "@/lib/cheaperNearby";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";

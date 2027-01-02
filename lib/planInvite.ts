@@ -1,8 +1,15 @@
 import { isRecord } from "@/lib/isRecord";
+import { normalizeSearchText } from "@/lib/textSlug";
 // Browser-safe public-invite constants + DTO shapes. NO server imports here
 // (no @/lib/supabase, no node:crypto) so the "use client" invite form and
 // page can share one source of truth with the server store and routes,
 // mirroring the split between lib/reactions.ts and lib/reactionsStore.ts.
+
+export function titleNamesMeetingPub(title: string, venueName: string): boolean {
+  const label = normalizeSearchText(title);
+  const pub = normalizeSearchText(venueName);
+  return !!pub && (label === pub || label.endsWith(` at ${pub}`));
+}
 
 export const RSVP_STATUSES = ["going", "maybe"] as const;
 type PublicRsvpStatus = (typeof RSVP_STATUSES)[number];

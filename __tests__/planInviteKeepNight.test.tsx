@@ -84,7 +84,7 @@ function namedButton(name: string): HTMLButtonElement {
   return button;
 }
 
-async function guestReply(name: string, choice: "Going" | "Maybe" | "Can't go") {
+async function guestReply(name: string, choice: "Going" | "Maybe" | "Can't go", onlyStop = false) {
   const send = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({
     summary: { counts: { going: 0, maybe: 0, declined: 0 }, guests: [] },
   }), { status: 200, headers: { "content-type": "application/json" } }));
@@ -97,7 +97,7 @@ async function guestReply(name: string, choice: "Going" | "Maybe" | "Can't go") 
     planId: "plan-1",
     initialRsvp: { counts: { going: 0, maybe: 0 }, guests: [] },
     title: "Friday",
-    nextPub: { venueId: "venue-1yd70c7", venueName: "The Lamb" },
+    nextPub: { venueId: "venue-1yd70c7", venueName: "The Lamb", onlyStop },
     hostHandle: "@alder",
   })));
   expect(container.querySelector('a[href*="via=repeat"]')).toBeNull();
@@ -126,14 +126,14 @@ it("offers to keep the night after a first-name reply, and keeps the reply on th
 });
 
 it("continues as a guest without an account and does not ask a decline to keep the night", async () => {
-  await guestReply("Priya", "Going");
+  await guestReply("Priya", "Going", true);
   await act(async () => namedButton("Continue as a guest").click());
   expect(container!.querySelector("dialog")).toBeNull();
   expect(container!.querySelector("h1")?.textContent).toBe("You’re going, Priya");
   expect(document.activeElement).toBe(container!.querySelector("h1"));
   expect(doors.signIn).not.toHaveBeenCalled();
   const next = container!.querySelector('a[href*="via=repeat"]');
-  expect(next?.textContent).toBe("Plan a night at The Lamb");
+  expect(next?.textContent).toBe("Plan another night here");
   expect(next?.getAttribute("href")).toBe("/plan?build=1&via=repeat&add=venue-1yd70c7&addCity=london");
   await act(async () => namedButton("Change reply").click());
   expect(container!.querySelector('a[href*="via=repeat"]')).toBeNull();

@@ -12,6 +12,7 @@ import "server-only";
 // window with what one run read, so a part read would remove the events on the
 // pages it did not reach. A throw keeps the stored rows instead.
 
+import { RefreshReadError } from "@/lib/events/provider";
 import { normaliseLumaEntries } from "@/lib/whatson/eventNormalise.mjs";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import {
@@ -27,7 +28,7 @@ const UK_TIMEZONE = "Europe/London";
 const MAX_UK_PLACES = 20;
 const PAGE_PAUSE_MS = 1_000;
 const REQUEST_TIMEOUT_MS = 10_000;
-const NEXT_DATA = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/;
+const NEXT_DATA = /<script\b[^>]*\bid="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/;
 
 type LumaPlace = { slug: string; name: string };
 
@@ -112,14 +113,8 @@ async function readPage(
 export type LumaRefresh = {
   rows: WhatsOnRow[];
   places: string[];
-  privateIds: string[];
+  withdrawnIds: string[];
 };
-
-export class LumaRefreshError extends Error {
-  constructor(error: unknown, readonly privateIds: string[]) {
-    super(error instanceof Error ? error.message : String(error));
-  }
-}
 
 function lumaEntryId(entry: unknown): string | undefined {
   if (!entry || typeof entry !== "object") return undefined;
@@ -155,7 +150,7 @@ export async function refreshLumaEvents(
 
   const observedAt = new Date(now).toISOString();
   const rows = new Map<string, WhatsOnRow>();
-  const privateIds = new Set<string>();
+  const withdrawnIds = new Set<string>();
   try {
     for (const place of places) {
       for (const path of [`/${place.slug}`, `/${place.slug}/map`]) {
@@ -166,21 +161,21 @@ export async function refreshLumaEvents(
         for (const entry of entries) {
           const id = lumaEntryId(entry);
           if (!entry || typeof entry !== "object" || !("event" in entry) || !entry.event || typeof entry.event !== "object" || !("api_id" in entry.event) || typeof entry.event.api_id !== "string" || !entry.event.api_id.trim()) {
-            if (id) privateIds.add(id);
+            if (id) withdrawnIds.add(id);
             malformed = true;
             continue;
           }
           const row = normaliseLumaEntries([entry], { observedAt }).rows[0] as WhatsOnRow | undefined;
           if (row) rows.set(row.sourceId ?? row.id, row);
-          else if (id) privateIds.add(id);
+          else if (id) withdrawnIds.add(id);
         }
         if (malformed) throw new Error(`Luma ${path}: unrecognized event entry`);
       }
     }
   } catch (error) {
-    throw new LumaRefreshError(error, [...privateIds]);
+    throw new RefreshReadError(error, [...withdrawnIds]);
   }
-  return { rows: [...rows.values()].filter((row) => !row.sourceId || !privateIds.has(row.sourceId)), places: places.map((place) => place.slug), privateIds: [...privateIds] };
+  return { rows: [...rows.values()].filter((row) => !row.sourceId || !withdrawnIds.has(row.sourceId)), places: places.map((place) => place.slug), withdrawnIds: [...withdrawnIds] };
 }
 
 /** The refresh-lane provider. Luma needs no key, so it is always configured. */

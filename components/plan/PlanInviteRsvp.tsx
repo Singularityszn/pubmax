@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
+import { offlineOrMessage } from "@/lib/apiErrorMessage";
 import type { PlanState } from "@/lib/plan";
 
 import InvitePassOn from "@/components/plan/InvitePassOn";
@@ -17,6 +18,7 @@ import { captureInviteAccount, type InviteAccountGuard } from "@/lib/inviteAccou
 import { GUEST_HOST_NAME } from "@/lib/guestPlan";
 import { displayHandle } from "@/lib/handleDisplay";
 import { nextNightAtPubHref } from "@/lib/nextNightAtPub";
+import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import { haptic } from "@/lib/nativeHaptics";
 import { planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
 import {
@@ -258,12 +260,15 @@ export function inviteCrewCommittedReceipt(
   return { deliveryToken, participants, routeReady };
 }
 
+const CLOSED_LINE = "This night is over, so replies are closed.";
+
 function replyErrorLine(status: number, code: unknown, hostReply: boolean, isGuest: boolean): string {
   if (isGuest && status === 400) return "Add your first name.";
   if (status === 401) return "Sign in to reply.";
   if (code === "HANDLE_REQUIRED") return "Choose a handle to reply.";
   if (status === 429) return "Too many tries. Wait a minute.";
   if (status === 404) return "This invite link doesn't work.";
+  if (code === "PLAN_CLOSED") return CLOSED_LINE;
   if (status === 409) return hostReply ? "You're hosting this plan." : "This guest list is full.";
   return "Couldn't send your reply. Try again.";
 }
@@ -318,8 +323,20 @@ async function fetchReplies(token: string, signal: AbortSignal): Promise<PlanInv
   }
 }
 
+type NextPub = { venueId: string; venueName: string; onlyStop: boolean };
+
+function nextNightLink({ venueId, venueName, onlyStop }: NextPub) {
+  const href = nextNightAtPubHref(venueId, venueName);
+  return href ? (
+    <Link<string> className="inviteRsvp__textButton" prefetch={false} href={href}>
+      {onlyStop ? "Plan another night here" : `Plan a night at ${venueName}`}
+    </Link>
+  ) : null;
+}
+
 export default function PlanInviteRsvp({
   voting,
+  ended = false,
   startTime,
   onTimeConflict,
   token,
@@ -340,11 +357,13 @@ export default function PlanInviteRsvp({
   title: string;
   hostHandle: string;
   voting?: boolean | "loading";
+  /** The night was over when the page read it, so it takes no more replies. */
+  ended?: boolean;
   startTime?: string;
   onTimeConflict?: () => void;
   initialRsvp: PlanInviteRsvpSummary | null;
   anchorVenueId?: string | null;
-  nextPub?: { venueId: string; venueName: string };
+  nextPub?: NextPub;
   onSaved?: (state: PlanState) => void;
   /** What a person who is coming does next. */
   actions?: ReactNode;
@@ -352,8 +371,11 @@ export default function PlanInviteRsvp({
   canPassOn?: boolean;
   pubs?: ReactNode;
   /** When and where. `directionsBelow` is true while `actions` is on the page. */
-  children?: (directionsBelow: boolean) => ReactNode;
+  children?: (directionsBelow: boolean, answered: boolean) => ReactNode;
 }) {
+  const pastEnd = usePlanScheduledEnd(startTime);
+  // While a time vote is open the night has no fixed time, so it cannot be over.
+  const over = voting !== true && (ended || (pastEnd && !voting));
   const [rsvp, setRsvp] = useState(initialRsvp);
   const [retryingReplies, setRetryingReplies] = useState(false);
   const retryController = useRef<AbortController | null>(null);
@@ -415,7 +437,7 @@ export default function PlanInviteRsvp({
   const { replayTapped, replayMissing, missingReplayNotice, setMissingReplayNotice } = useInviteReplay(token, accountReady, startTime);
   const answered = reply !== null && !changing && !missingReplayNotice ? reply : null;
   const coming = answered !== null && answered.status !== "declined";
-  const nextNight = answered && !isHost && nextPub ? nextNightAtPubHref(nextPub.venueId, nextPub.venueName) : null;
+  const nextNight = answered && !isHost && nextPub ? nextNightLink(nextPub) : null;
 
   // The reply form leaves the page once it is sent, so focus goes to the answer.
   useEffect(() => {
@@ -457,7 +479,7 @@ export default function PlanInviteRsvp({
           };
         });
       } catch {
-        setRemoveError("Couldn't remove that reply. Try again.");
+        setRemoveError(offlineOrMessage("Couldn't remove that reply. Try again."));
       } finally {
         setRemovingId(null);
       }
@@ -551,7 +573,7 @@ export default function PlanInviteRsvp({
         }
       } catch (error) {
         if (!action.same()) return;
-        setRsvpError(error instanceof AuthActionSessionError ? error.message : "Couldn't send your reply. Try again.");
+        setRsvpError(offlineOrMessage(error instanceof AuthActionSessionError ? error.message : "Couldn't send your reply. Try again."));
       } finally {
         setSubmittingRsvp(false);
       }
@@ -571,7 +593,7 @@ export default function PlanInviteRsvp({
   }, [replayMissing]);
   useEffect(() => {
     if (!accountReady || pendingReplyHandled.current || !replayTapped || voting === "loading") return;
-    if (voting) {
+    if (voting || over) {
       pendingReplyHandled.current = true;
       dropPendingReplyFromAddress();
       return;
@@ -580,7 +602,7 @@ export default function PlanInviteRsvp({
     if (!replay.same()) return;
     pendingReplyHandled.current = true;
     void submitRsvpRef.current(replayTapped, replay);
-  }, [accountReady, replayTapped, voting]);
+  }, [accountReady, over, replayTapped, voting]);
 
   const openAccountDoor = useCallback(() => {
     let back = `/invite/${encodeURIComponent(token)}`;
@@ -641,13 +663,13 @@ export default function PlanInviteRsvp({
     <div className="inviteRsvp" data-awaiting-reply={reply || isHost ? undefined : ""}>
       <header>
         <h1 className="invite__title" ref={heading} tabIndex={-1}>{answered ? replyHeading(answered) : title}</h1>
-        {answered ? (
+        {answered && !over ? (
           <button type="button" className="inviteRsvp__textButton" onClick={() => {
             setGuestName((typed) => typed || answered.name || "");
             setChanging(true);
           }}>Change reply</button>
         ) : null}
-        {children?.(Boolean(coming && actions))}
+        {children?.(Boolean(coming && actions), Boolean(answered))}
       </header>
 
       <div className="inviteRsvp__rows">
@@ -664,7 +686,7 @@ export default function PlanInviteRsvp({
 
       {coming && !voting ? actions : null}
       {canPassOn && voting !== "loading" && !isHost && answered?.status === "going" ? <InvitePassOn token={token} rsvp={rsvp} /> : null}
-      {voting || answered || isHost ? null : (
+      {over ? <p className="invite__softNote" role="status">{CLOSED_LINE}</p> : voting || answered || isHost ? null : (
         <InviteReplyForm
           handle={accountReady ? handle : null}
           guest={isGuest ? { name: guestName, onName: setGuestName, onSignIn: openAccountDoor } : null}
@@ -682,7 +704,7 @@ export default function PlanInviteRsvp({
         />
       )}
 
-      {rsvpError || missingReplayNotice ? (
+      {rsvpError || (missingReplayNotice && !over) ? (
         <p className="inviteRsvp__error" role="status">
           {rsvpError ?? "Pick your reply again."}
           {rsvpPlanRecovery ? <> <Link prefetch={false} href={`/plan/${planId}`}>Open the plan</Link></> : null}
@@ -692,16 +714,12 @@ export default function PlanInviteRsvp({
       {memberToken && role === "guest" && !rsvpPlanRecovery ? (
         <Link className="inviteRsvp__textButton" prefetch={false} href={`/plan/${planId}`}>Open the plan</Link>
       ) : null}
-      {(coming && isGuest) || nextNight ? (
+      {(coming && isGuest && !over) || nextNight ? (
         <div className="invite__actions">
-          {coming && isGuest ? (
+          {coming && isGuest && !over ? (
             <button type="button" className="inviteRsvp__textButton" onClick={openAccountDoor}>Create an account to vote</button>
           ) : null}
-          {nextNight && nextPub ? (
-            <Link<string> className="inviteRsvp__textButton" prefetch={false} href={nextNight}>
-              Plan a night at {nextPub.venueName}
-            </Link>
-          ) : null}
+          {nextNight}
         </div>
       ) : null}
       {offerAccount && isGuest && coming ? (

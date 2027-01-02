@@ -4,6 +4,8 @@
 
 /** A Plan is "on tonight" from 3 hours before the first pint. */
 export const ACTIVE_PLAN_PRE_MS = 3 * 60 * 60 * 1000;
+/** Night mode covers a phone by itself from 1 hour before the first pint. Before that it waits behind its button. */
+export const NIGHT_MODE_COVERS_PRE_MS = 60 * 60 * 1000;
 /** Until 8 hours after it (last-train o'clock). This is also the Plan's scheduled end. */
 export const ACTIVE_PLAN_POST_MS = 8 * 60 * 60 * 1000;
 /** Live location also stops at the first 06:00 London time after the window opens (0226). */

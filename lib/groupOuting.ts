@@ -60,6 +60,25 @@ type VerifiedNight = {
   accepted: boolean; committed: boolean; completed: boolean; consented: boolean;
 };
 
+function finished(night: VerifiedNight) {
+  return night.accepted && night.committed && night.completed && Number.isFinite(new Date(night.startedAt).getTime());
+}
+
+type StampCandidate = VerifiedNight & { arrival: Pick<PlanStopDTO, "venueId" | "venueName"> | null };
+
+export function groupPassport(nights: readonly StampCandidate[], groupId: string) {
+  const dates = new Set<string>();
+  return nights.filter((night): night is StampCandidate & { arrival: NonNullable<StampCandidate["arrival"]> } =>
+    !!groupId && night.groupId === groupId && !!night.id && night.consented && finished(night) &&
+    !!night.arrival?.venueId && !!night.arrival.venueName.trim()
+  ).sort((a, b) => b.startedAt - a.startedAt).filter(night => {
+    const day = londonDayKey(night.startedAt);
+    if (dates.has(day)) return false;
+    dates.add(day);
+    return true;
+  });
+}
+
 function verifiedDates(nights: readonly VerifiedNight[]) {
   const groups = new Map<string, Set<string>>();
   const seen = new Map<string, string>();
@@ -70,7 +89,7 @@ function verifiedDates(nights: readonly VerifiedNight[]) {
     seen.set(night.id, night.groupId);
     const dates = groups.get(night.groupId) ?? new Set<string>();
     groups.set(night.groupId, dates);
-    if (!night.accepted || !night.committed || !night.completed || !Number.isFinite(new Date(night.startedAt).getTime())) continue;
+    if (!finished(night)) continue;
     dates.add(londonDayKey(night.startedAt));
   }
   return groups;

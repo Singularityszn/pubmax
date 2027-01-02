@@ -1,4 +1,5 @@
 import { isPlanTerminal } from "@/lib/planTerminal";
+import { nightTakesNoReplies } from "@/lib/planNightOver.server";
 import { readPlanShortlistBeside } from "@/lib/planShortlistStore";
 import "@/components/plan/planShortlist.css";
 import type { Metadata } from "next";
@@ -24,7 +25,7 @@ import { buildPlanPrivacyPreview, type PlanPrivacyPreviewDTO } from "@/lib/planP
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
 import { withPlanPageReads } from "@/lib/planRequestReads.server";
 import { planStore } from "@/lib/planStore";
-import { buildPlanInviteShareText } from "@/lib/shareArtifacts";
+import { buildPlanInviteShareText, type PlanInviteShareInput } from "@/lib/shareArtifacts";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { shareVibeSlug, VIBE_SLUGS } from "@/lib/vibeChips";
 import type { VibeTally } from "@/lib/vibeTally";
@@ -50,12 +51,12 @@ function safePlanTitle(preview: PlanPrivacyPreviewDTO): string {
 }
 
 /** Preview-safe invite text: area + stop count + time, never the title or venues. */
-function previewShareText(preview: PlanPrivacyPreviewDTO): string {
-  return buildPlanInviteShareText({
+function previewInvite(preview: PlanPrivacyPreviewDTO): PlanInviteShareInput {
+  return {
     title: preview.areaName ? `a night out in ${preview.areaName}` : "a night out",
     stopCount: preview.stopCount,
     startClock: preview.startLabel === "Time to be confirmed" ? null : preview.startLabel,
-  });
+  };
 }
 
 type Props = {
@@ -125,7 +126,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // the venue route.
   const preview = buildPlanPrivacyPreview(state, tally);
   const safeTitle = safePlanTitle(preview);
-  const description = previewShareText(preview);
+  const description = buildPlanInviteShareText(previewInvite(preview));
   const vibe = shareVibeSlug(query.vibe, tally?.top ?? null);
   const card = `/api/plan-card?id=${encodeURIComponent(id)}${vibe ? `&vibe=${encodeURIComponent(vibe)}` : ""}`;
   return {
@@ -217,13 +218,13 @@ export default async function PlanPage({ params, searchParams }: Props) {
   // client-side via the capability-gated /api/plans/[id] inside each component.
   const preview = buildPlanPrivacyPreview(state, vibeTally);
   const safeTitle = safePlanTitle(preview);
-  const shareText = previewShareText(preview);
   // A finished night must not still read like it's about to happen. Reflect the
   // server's own completion state so re-opening the plan the morning after
   // acknowledges the night and points onward to the recap, instead of stopping.
   const completed = state.plan.status === "completed" || Boolean(state.ending);
   // An abandoned night takes no more joins either.
   const closed = isPlanTerminal(state.plan.status);
+  const joinsClosed = closed || (await nightTakesNoReplies(state)) !== false;
 
   return (
     <main id="main" className="planPage">
@@ -236,7 +237,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
       {/* Without signal, a member's own copy takes the place of all of this. */}
       <PlanLiveOrSaved planId={id}>
       {completed ? <CompletedPlanHead title={safeTitle} stopCount={preview.stopCount} /> : (
-        <UpcomingPlanHead planId={id} title={safeTitle} stopCount={preview.stopCount} closed={closed} />
+        <UpcomingPlanHead planId={id} title={safeTitle} stopCount={preview.stopCount} closed={joinsClosed} />
       )}
       {/* The plan as one card (PlanAstra 7.4): a member's cover, name, time,
           crew and three actions, before the route. Client-only, because only
@@ -252,7 +253,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
       <PlanMemberNight planId={id} title={safeTitle} completed={completed} />
       {completed ? <CompletedPlanUsualLot /> : null}
       <div className="planPage__grid">
-        <PlanSummary planId={id} initialPreview={preview} closed={closed || completed} />
+        <PlanSummary planId={id} initialPreview={preview} closed={joinsClosed} />
         <aside className="planPage__side">
           <InvitePhoto className="planLeadPhoto" key={leadPhoto?.key}>
             {leadPhoto ? (
@@ -261,12 +262,11 @@ export default async function PlanPage({ params, searchParams }: Props) {
           </InvitePhoto>
           {!completed ? (
             <section className="planShare" aria-labelledby="plan-share-title">
-              <h2 id="plan-share-title">Share plan</h2>
+              <h2 id="plan-share-title" tabIndex={-1}>Share plan</h2>
               <PlanInviteNextStep
                 planId={id}
                 title={safeTitle}
-                text={shareText}
-                startClock={preview.startLabel === "Time to be confirmed" ? null : preview.startLabel}
+                invite={previewInvite(preview)}
                 initialVibeSlug={topVibeSlug}
                 closed={closed}
                 guestSaved={preview.hostDisplayName === GUEST_HOST_NAME}
@@ -274,7 +274,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
               <LastCrewInvite planId={id} planTitle={safeTitle} />
             </section>
           ) : null}
-          <PlanCrew planId={id} hostName={preview.hostDisplayName} closed={closed} />
+          <PlanCrew planId={id} hostName={preview.hostDisplayName} closed={joinsClosed} cancelled={state.plan.status === "abandoned"} />
           <PlanVibe planId={id} initialTally={vibeTally} />
         </aside>
       </div>

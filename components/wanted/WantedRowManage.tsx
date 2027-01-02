@@ -135,7 +135,7 @@ export default function WantedRowManage({ wanted, onChanged, onRemoved }: Props)
                 setEditing(true);
               }}
               disabled={busy !== null}
-              aria-label={`Edit the note on ${name}`}
+              aria-label={`${wanted.note ? "Edit note" : "Add a note"} for ${name}`}
             >
               {wanted.note ? "Edit note" : "Add a note"}
             </button>

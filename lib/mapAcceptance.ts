@@ -25,7 +25,7 @@ import {
   writePlanningIntent,
 } from "@/lib/planningIntent";
 import { browseSelectionUrl, refreshSelectionUrl } from "@/lib/mapSelectionHistory";
-import { londonDateTimeInputToIso } from "@/lib/planIntake";
+import { londonDateTimeInputToIso } from "@/lib/londonDateTimeInput";
 import { summonTimeFromSearch } from "@/lib/summonMates";
 import { summonPlanStart } from "@/lib/summonPlan";
 import type { VenueAcceptedTelemetry } from "@/lib/venueAcceptance";

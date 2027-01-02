@@ -31,6 +31,7 @@ function SharedPostContent({ postId, view }: { postId: string; view: SocialPostV
   const [state, setState] = useState<"loading" | "unavailable" | "error">("loading");
   const [post, setPost] = useState<SocialPostDTO | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [removed, setRemoved] = useState(false);
   const [reelOpener, setReelOpener] = useState<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -57,9 +58,10 @@ function SharedPostContent({ postId, view }: { postId: string; view: SocialPostV
     return () => controller.abort();
   }, [attempt, postId, view]);
 
+  if (removed) return <p role="status">Post deleted.</p>;
   if (post) return (
     <>
-      <SocialPostCard post={post} lane={view === "town" ? "discover" : undefined} interactive onOpenVideo={(_, opener) => setReelOpener(opener)} />
+      <SocialPostCard post={post} lane={view === "town" ? "discover" : undefined} interactive onRemoved={() => setRemoved(true)} onOpenVideo={(_, opener) => setReelOpener(opener)} />
       {reelOpener ? <ReelsViewer posts={[post]} startPostId={post.id} opener={reelOpener} onClose={() => setReelOpener(null)} /> : null}
     </>
   );
@@ -80,7 +82,7 @@ export default function SharedSocialPost({ postId, view = "shared" }: { postId: 
     <main id="main-content" className="socialPage">
       <div className="socialSharedPost">
         <Link<string> href={view === "town" ? "/social?feed=discover" : "/social"} prefetch={false}>{view === "town" ? "Back to Across town" : "Back to Social"}</Link>
-        <h1 className="srOnly">{view === "shared" ? "Shared post" : "Social post"}</h1>
+        <h1 className="sr-only">{view === "shared" ? "Shared post" : "Social post"}</h1>
         {viewer.signedOut ? (
           <Link href={`/login?mode=signin&from=${encodeURIComponent(socialPostPermalink(postId, view))}`}>Sign in to view this post</Link>
         ) : viewer.signedIn ? (

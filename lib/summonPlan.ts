@@ -1,5 +1,5 @@
 import { londonDayKey } from "@/lib/londonHour";
-import { londonDateTimeInputToIso } from "@/lib/planIntake";
+import { londonDateTimeInputToIso } from "@/lib/londonDateTimeInput";
 import { parseSummonTime } from "@/lib/summonMates";
 
 // A summon only names a wall time. Pin its date before showing it to the host.

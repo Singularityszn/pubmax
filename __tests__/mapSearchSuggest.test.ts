@@ -7,10 +7,8 @@ import {
   LOCALITY_FLY_ZOOM,
   mapSearchVenuesLeadAreas,
 } from "@/lib/mapSearchSuggest";
-import {
-  UK_PLACE_MAP_ZOOM,
-  type UkPlace,
-} from "@/lib/ukPlaceSearch";
+import { UK_PLACE_MAP_ZOOM } from "@/lib/ukPlaceMapArrival";
+import { type UkPlace } from "@/lib/ukPlaceSearch";
 import { type Locality } from "@/lib/localities";
 import { getNightArea } from "@/lib/nightAreas";
 import type { Venue } from "@/lib/venues";

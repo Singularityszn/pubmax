@@ -1,4 +1,6 @@
-// GET /api/out?city=london&day=today|tomorrow|weekend
+// GET /api/out?city=london&day=today|tomorrow|weekend|YYYY-MM-DD
+//
+// A date is a London service date, from tonight to seven nights ahead.
 //
 // Public Out listing. Events half is L2 (buildOutResponse: bundled file plus
 // Ticketmaster). Open plans come from list_open_social_crews with
@@ -52,7 +54,8 @@ async function getHandler(request: Request): Promise<Response> {
   }
 
   const { searchParams } = new URL(request.url);
-  const query = parseOutQuery(searchParams);
+  const now = Date.now();
+  const query = parseOutQuery(searchParams, now);
   if (!query) {
     return publicApiError("Unknown city or day.", "INVALID_REQUEST", 400);
   }
@@ -62,7 +65,6 @@ async function getHandler(request: Request): Promise<Response> {
   const eventsOnly =
     query.audience === "vibes" && searchParams.getAll("audience").length === 1 &&
     only.length === 1 && only[0] === "events";
-  const now = Date.now();
   const socialEnabled = isSocialFriendsLaunchEnabled(
     process.env[SOCIAL_FRIENDS_LAUNCH_ENV],
   );

@@ -11,6 +11,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { InviteFace, repliesLine } from "@/components/plan/InviteReplySummary";
 import { NightFact, NightSheet } from "@/components/plan/nightScreen";
 import { canonicalStateFromBody } from "@/components/plan/PlanSummary";
+import { usePlanInviteReplies } from "@/components/plan/usePlanInviteReplies";
 import { useTimeVote } from "@/components/plan/PlanTimeVote";
 import { readPlanMemberResult } from "@/components/plan/usePlanMemberRead";
 import HandleAvatar from "@/components/profile/HandleAvatar";
@@ -25,7 +26,7 @@ import { displayHandle } from "@/lib/handleDisplay";
 import { INVITE_TEXT_MAX, invitedNight, inviteMessageId, mateNames, onAskToInviteMates } from "@/lib/inviteMates";
 import { openExternalTab } from "@/lib/openExternalTab";
 import type { PlanState } from "@/lib/plan";
-import { isPlanInviteRsvpSummary, type PlanInviteRsvpSummary } from "@/lib/planInvite";
+import { titleNamesMeetingPub, type PlanInviteRsvpSummary } from "@/lib/planInvite";
 import { planChatHref } from "@/lib/planChatSent";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { finishPlanActionShare } from "@/lib/planSignIn";
@@ -40,7 +41,6 @@ import "./planInviteMates.css";
 
 const InviteQr = dynamic(() => import("@/components/ui/qr-code"), { ssr: false });
 
-const REPLIES_EVERY_MS = 15_000;
 const LATEST_PLAN_WAIT_MS = 5_000;
 
 type Mates = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; handles: string[] };
@@ -139,27 +139,17 @@ async function sendInvite({ hostId, handle, mate, inviteToken, body, signal, sou
   return false;
 }
 
-/** Who has replied, read again while the sheet is on screen. A failed read keeps the last answer. */
-function useReplies(inviteToken: string): PlanInviteRsvpSummary | null {
-  const [replies, setReplies] = useState<PlanInviteRsvpSummary | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    const read = async () => {
-      if (document.visibilityState === "hidden") return;
-      try {
-        const response = await fetch(`/api/invite/${encodeURIComponent(inviteToken)}/rsvp`, { cache: "no-store", signal: controller.signal });
-        if (!response.ok) return discardBody(response);
-        const { summary } = await response.json() as { summary?: unknown };
-        if (!controller.signal.aborted && isPlanInviteRsvpSummary(summary)) setReplies(summary);
-      } catch {
-        // The next read asks again.
-      }
-    };
-    void read();
-    const timer = setInterval(() => void read(), REPLIES_EVERY_MS);
-    return () => { clearInterval(timer); controller.abort(); };
-  }, [inviteToken]);
-  return replies;
+function InviteDetails({ night, text, timeOpen }: { night: ReturnType<typeof invitedNight>; text: string; timeOpen: boolean }) {
+  const { title, when, where, mapVenueId } = night;
+  const showPlace = !mapVenueId || (!text.includes(where) && !titleNamesMeetingPub(title, where));
+  return (
+    <div className="nightSheet__card">
+      {!text.includes(title) && <strong>{title}</strong>}
+      {!timeOpen && !text.includes(when) && <p>{when}</p>}
+      {showPlace && <p className="nightScreen__soft">{where}</p>}
+      {mapVenueId && <Link<string> className="nightAction inviteMates__map" href={venueMapUrl(mapVenueId)} prefetch={false}>Open on the map</Link>}
+    </div>
+  );
 }
 
 export function InviteSheet({ state: held, inviteToken, link, invited, onInvited, onClose, previous, onShared, voting }: InviteProps & {
@@ -186,7 +176,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
     ? groupNightView({ id: group.id, kind: group.kind, title: group.title ?? null, handles: group.memberHandles }, handle, group.memberHandles)
     : null;
   const choices: Mates = people ? { kind: "ready", handles: people.invitees } : mates;
-  const replies = useReplies(inviteToken);
+  const replies = usePlanInviteReplies(inviteToken);
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
@@ -304,17 +294,12 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
         <button type="button" className="nightAction inviteMates__back" onClick={() => show("mates")}><ArrowLeft size={ICON_SIZE.inline} aria-hidden="true" />Back to friends</button>
         <div className="inviteMates__qr"><InviteQr url={link} label="QR code for your invite link" /></div>
       </> : null}
-      <div className="nightSheet__card">
-        <strong>{night.title}</strong>
-        <p>{timeOpen ? "Time: vote open" : night.when}</p>
-        <p className="nightScreen__soft">{night.where}</p>
-        {night.mapVenueId ? <Link<string> className="nightAction inviteMates__map" href={venueMapUrl(night.mapVenueId)} prefetch={false}>See the pub on the map</Link> : null}
-      </div>
       <Replies replies={replies} />
       <label className="nightSheet__field">
         Your message
         <textarea rows={3} maxLength={INVITE_TEXT_MAX} value={text} disabled={busy} onChange={(event) => setTyped(event.target.value)} />
       </label>
+      <InviteDetails night={night} text={text} timeOpen={timeOpen} />
       {view === "mates" ? <>
         <NightFact icon={QrCode} title="QR code or invite link" onClick={() => show("link")} />
         {previous && <Link<string> prefetch={false} className="nightAction" href={`/plan/${state.plan.id}#share` as Route}>

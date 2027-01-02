@@ -8,6 +8,7 @@ import {
   type WhatsOnRow,
 } from "@/lib/whatsOn";
 import { londonDayKey } from "@/lib/londonHour";
+import type { OutDate, OutDay } from "@/lib/out/types";
 
 const OUT_DAY_WINDOWS = ["tonight", "tomorrow", "weekend"] as const;
 export type OutDayWindow = (typeof OUT_DAY_WINDOWS)[number];
@@ -39,7 +40,7 @@ export function parseOutDayWindow(value: string | null | undefined): OutDayWindo
 }
 
 /** The Out API names tonight as `today`. */
-export function outWindowToApiDay(window: OutDayWindow): "today" | "tomorrow" | "weekend" {
+export function outWindowToApiDay(window: OutDayWindow | OutDate): OutDay {
   return window === "tonight" ? "today" : window;
 }
 

@@ -114,6 +114,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => navigation,
 }));
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) =>
     createElement("a", { href: String(href), ...props }, children),
 }));

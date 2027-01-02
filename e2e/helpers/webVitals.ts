@@ -306,7 +306,7 @@ const PRIMARY_INTERACTIONS: Record<string, PrimaryInteraction> = {
     selector: MARKED_PRIMARY,
     // From 768px the pour hero paints its own primary. The phone hero keeps its
     // marked control in a 1px clipped box, which still counts as visible.
-    desktopSelector: ".dpCtaPrimary",
+    desktopSelector: ".dpShowPubs",
     kind: "click",
     label: "the landing's one painted primary",
   },

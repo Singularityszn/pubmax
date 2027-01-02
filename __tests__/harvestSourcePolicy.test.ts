@@ -119,6 +119,7 @@ describe("every source is a decision with evidence", () => {
 
   it("registers the open-data APIs, and hands their builders only their own host", () => {
     expect(harvestSourcesOfKind("open-data").map((source) => source.id).sort()).toEqual([
+      "football-data-fixtures",
       "fsa-fhrs-api",
       "historic-england-nhle",
       "openfootball-fixtures",
@@ -127,6 +128,7 @@ describe("every source is a decision with evidence", () => {
       "osm-overpass-place-nodes",
       "osm-overpass-train-lines",
       "tfl-unified-api",
+      "ticketmaster-discovery",
       "wikidata-query-service",
     ]);
     for (const source of harvestSourcesOfKind("open-data")) {

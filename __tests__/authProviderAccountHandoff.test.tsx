@@ -73,6 +73,8 @@ vi.mock("@/lib/identityClient", async (original) => ({
 
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropDraft";
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { trackEvent } from "@/lib/analytics";
+import { noteTabSignIn } from "@/lib/guestPlanProof";
 import { readDeviceAccounts, rememberDeviceAccount } from "@/lib/deviceAccountSessions";
 import { setSessionStorageSlot } from "@/lib/browserSessionStore";
 import { SIGN_OUT_MARK_CLEAR, signOutUnconfirmed } from "@/lib/signOutMark";
@@ -407,4 +409,22 @@ describe("a SIGNED_IN that supabase-js sends again when a tab loads or comes to 
   ])("asks and saves in a hidden tab for a different %s", async (_change, next, saved) => {
     expect(await announce(next, "hidden")).toEqual({ reads: 1, saves: [saved], sameSession: false });
   });
+});
+
+it.each(["hidden", "visible"] as const)("counts a sign-in only in the tab that made it, when that tab is %s", async (visibility) => {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue(visibility);
+  const counted = async (madeHere: boolean) => {
+    vi.mocked(trackEvent).mockClear();
+    h.session = null;
+    window.history.replaceState(null, "", "/login");
+    await act(async () => { root.render(createElement(AuthProvider, { key: String(madeHere) }, createElement(Probe))); });
+    await vi.waitFor(() => expect(h.subscriber).not.toBeNull());
+    if (madeHere) noteTabSignIn(sessionStorage, `e30.${btoa(JSON.stringify({ sub: "leaving" }))}.unsigned`);
+    await act(async () => { h.subscriber!("SIGNED_IN", leaving); });
+    expect(container.textContent).toBe("leaving");
+    return vi.mocked(trackEvent).mock.calls.filter(([name]) => name === "user_signed_in").length;
+  };
+  expect(await counted(false)).toBe(0);
+  expect(await counted(true)).toBe(1);
+  vi.restoreAllMocks();
 });

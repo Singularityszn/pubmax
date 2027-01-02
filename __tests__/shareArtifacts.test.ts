@@ -15,7 +15,7 @@ describe("buildPlanInviteShareText", () => {
 
   it("omits the start clause when the start time is unknown — never invented", () => {
     const text = buildPlanInviteShareText({ title: "Friday in Soho", stopCount: 2, startClock: null });
-    expect(text).toBe("Friday in Soho · 2 stops. Can you make it?");
+    expect(text).toBe("Friday in Soho. 2 stops. Can you make it?");
     expect(text).not.toContain("starts");
   });
 
@@ -28,7 +28,7 @@ describe("buildPlanInviteShareText", () => {
         spendBand: { minGbp: 4.5, maxGbp: 6 },
       }),
     ).toBe(
-      "Friday in Soho · 19:00 · 3 stops · £4.50–£6.00 per pint. Can you make it?",
+      "Friday in Soho at 19:00. 3 stops, £4.50–£6.00 per pint. Can you make it?",
     );
   });
 
@@ -45,7 +45,7 @@ describe("buildPlanInviteShareText", () => {
         startClock: "19:00",
         spendBand: planInviteSpendBandFromListedPrices([4.5, null, 6]),
       }),
-    ).toBe("Friday in Soho · 19:00 · 3 stops. Can you make it?");
+    ).toBe("Friday in Soho at 19:00. 3 stops. Can you make it?");
   });
 });
 

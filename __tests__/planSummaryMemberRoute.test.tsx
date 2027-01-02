@@ -297,8 +297,10 @@ describe("the route preview ask", () => {
     const initial = memberState(["The George", "The Swan"], 4);
     const saved = memberState(["The Swan"], 5);
     const write = vi.fn();
+    let server = initial;
     vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (_input, init) => {
-      if (init?.method !== "PATCH") return jsonResponse(initial);
+      if (init?.method !== "PATCH") return jsonResponse(server);
+      server = saved;
       write(JSON.parse(String(init.body)));
       return jsonResponse(saved);
     }));
@@ -477,8 +479,10 @@ describe("the route preview ask", () => {
     const refresh = new Promise<Response>((resolve) => { resolveRefresh = resolve; });
     const saveResponse = new Promise<Response>((resolve) => { resolveSave = resolve; });
     let refreshing = false;
+    let stored = false;
     vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (_input, init) => {
       if (init?.method === "PATCH") return saveResponse;
+      if (stored) return jsonResponse(saved);
       return refreshing ? refresh : jsonResponse(initial);
     }));
     await mountWithMemberRead(initial);
@@ -494,6 +498,7 @@ describe("the route preview ask", () => {
       localStorage.removeItem(key);
       window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: null, storageArea: localStorage }));
     });
+    stored = true;
     await act(async () => resolveSave(jsonResponse(saved)));
     expect(editControl().disabled).toBe(false);
     await act(async () => resolveRefresh(jsonResponse(initial)));
@@ -523,9 +528,11 @@ describe("the route preview ask", () => {
     const initial = memberState(["The George", "The Swan", "The Crown"], 1);
     const saved = { ...memberState(["The George", "The Crown"], 2), context: { nightArea: "soho", stopCount: 2 } };
     const generate = vi.fn().mockResolvedValue(jsonResponse({ stops: [], alternatives: [] }));
+    let server: unknown = initial;
     vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).includes("/api/plans/generate")) return generate(input, init);
-      return Promise.resolve(jsonResponse(init?.method === "PATCH" ? saved : initial));
+      if (init?.method === "PATCH") server = saved;
+      return Promise.resolve(jsonResponse(server));
     }));
     await mountWithMemberRead(initial);
     await act(async () => editControl().click());
@@ -547,7 +554,11 @@ describe("the route preview ask", () => {
     const initial = memberState(["The George", "The Swan", "The Crown"], 1);
     const state = { ...initial, plan: { ...initial.plan, anchorVenueId: "v-the-george", anchorSource: "near", outcome: "route" } };
     const saved = { ...state, plan: { ...state.plan, routeRevision: 2 }, stops: [state.stops[0], state.stops[2]] };
-    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => jsonResponse(init?.method === "PATCH" ? saved : state));
+    let server: unknown = state;
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+      if (init?.method === "PATCH") server = saved;
+      return jsonResponse(server);
+    });
     vi.stubGlobal("fetch", fetchMock);
     await mountWithMemberRead(state);
     await act(async () => editControl().click());
@@ -569,9 +580,11 @@ describe("the route preview ask", () => {
     const initial = memberState(["The George", "The Swan", "The Crown"], 1);
     const state = { ...initial, plan: { ...initial.plan, anchorVenueId: "v-the-george", anchorSource: "near", outcome: "route" } };
     const saved = { ...state, plan: { ...state.plan, routeRevision: 2 }, stops: [state.stops[0], { venueId: "v-the-bell", venueName: "The Bell", position: 2 }, state.stops[2]] };
+    let server: unknown = state;
     const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
       if (String(input).includes("/api/plans/generate")) return jsonResponse({ stops: [state.stops[0], saved.stops[1], { venueId: "v-the-lamb", venueName: "The Lamb" }] });
-      return jsonResponse(init?.method === "PATCH" ? saved : state);
+      if (init?.method === "PATCH") server = saved;
+      return jsonResponse(server);
     });
     vi.stubGlobal("fetch", fetchMock);
     await mountWithMemberRead(state);

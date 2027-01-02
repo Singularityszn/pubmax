@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { isMessageVenueId, sendPubHref } from "@/lib/messageVenueId";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { PubVisitContext } from "@/components/savedpubs/PubVisitContext";
 
@@ -372,6 +374,9 @@ export default function SaveToListControl({
         </p>
       ) : null}
 
+      {user && handle && ready && isPubVenueKind(venueKind) && isMessageVenueId(venueId) ? (
+        <Link<string> href={sendPubHref(venueId)} prefetch={false} className="saveToListClose">Share with friends</Link>
+      ) : null}
       <button type="button" className="saveToListClose" onClick={() => setOpen(false)}>
         Close
       </button>

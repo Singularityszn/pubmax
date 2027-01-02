@@ -85,15 +85,13 @@ export type PlanInviteShareInput = {
   spendBand?: PlanInviteSpendBand | null;
 };
 
-export function buildPlanInviteShareText(input: PlanInviteShareInput): string {
+export function buildPlanInviteShareText(input: PlanInviteShareInput, fullStart?: string | null): string {
   const { title, stopCount, startClock, spendBand } = input;
   // A message opens with a capital: the plan page passes "a night out in Soho".
   const opener = title.charAt(0).toUpperCase() + title.slice(1);
-  const parts = [opener];
-  if (startClock) parts.push(startClock);
-  parts.push(countNoun(stopCount, "stop"));
-  if (spendBand) parts.push(formatPlanInviteSpendBand(spendBand));
-  return `${parts.join(" · ")}. Can you make it?`;
+  const when = !startClock ? "" : fullStart ? ` on ${fullStart}` : ` at ${startClock}`;
+  const price = spendBand ? `, ${formatPlanInviteSpendBand(spendBand)}` : "";
+  return `${opener}${when}. ${countNoun(stopCount, "stop")}${price}. Can you make it?`;
 }
 
 // ── Pint drop ──────────────────────────────────────────────────────────────

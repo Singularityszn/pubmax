@@ -39,11 +39,11 @@ function useListingShare(title: string, href: string) {
   return { share, notice };
 }
 
-export function ListingToolbar({ title, href }: { title: string; href: string }) {
+export function ListingToolbar({ title, href, back }: { title: string; href: string; back: Route }) {
   const { share, notice } = useListingShare(title, href);
   return <>
     <div className="listingTop">
-      <Link className="listingRound pressable" href="/tonight" aria-label="Back to Vibes"><ChevronLeft size={20} aria-hidden="true" /></Link>
+      <Link<string> className="listingRound pressable" href={back} aria-label="Back to Vibes"><ChevronLeft size={20} aria-hidden="true" /></Link>
       <ReadyButton type="button" className="listingRound pressable" aria-label="Share event" onClick={share}><Share size={20} aria-hidden="true" /></ReadyButton>
     </div>
     {notice ? <p className="listingShareNotice" role="status">{notice}</p> : null}

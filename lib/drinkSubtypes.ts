@@ -21,7 +21,9 @@ import { DRINK_CATEGORIES, type DrinkCategory } from "@/lib/drinks";
 import {
   findBrand,
   haystackMatchesBrand,
+  holdsWholeWords,
   normalizeDrinkHaystack,
+  normalizedNeedle,
 } from "@/lib/drinkBrands";
 
 type DrinkSubtypeId = `${DrinkCategory}-${string}`;
@@ -570,35 +572,36 @@ const TOP_SHELF_AGE_STATEMENT = /(^| )\d{2} (years?|yr)( old)?( |$)/;
 // substrings; single tokens match on word boundaries, so "rye" never fires
 // inside "wryest" and "ipa" never inside "tulipa".
 function haystackHasNeedle(hay: string, needle: string): boolean {
-  const n = normalizeDrinkHaystack(needle);
+  const n = normalizedNeedle(needle);
   if (!n || !hay) return false;
   if (n.includes(" ")) return hay.includes(n);
-  return new RegExp(`(^| )${n}( |$)`).test(hay);
+  return holdsWholeWords(hay, n);
 }
 
-function haystackHasSubtypeNeedle(haystack: string, needle: string): boolean {
-  const normalizedNeedle = normalizeDrinkHaystack(needle);
-  if (!normalizedNeedle) return false;
-  if (!normalizedNeedle.includes(" ")) {
-    return haystackHasNeedle(normalizeDrinkHaystack(haystack), normalizedNeedle);
-  }
+/** `hay` is the normalised `haystack`. */
+function haystackHasSubtypeNeedle(haystack: string, hay: string, needle: string): boolean {
+  const n = normalizedNeedle(needle);
+  // Bourbon names the cask for one single malt, Jura. Keep other pours in the list.
+  const maybeCask = n === "bourbon" || n === "single malt";
+  if (!n || !(hay.includes(n) || (maybeCask && hay.includes("bourbon cask")))) return false;
+  if (!maybeCask && !n.includes(" ")) return holdsWholeWords(hay, n);
   // A token deliberately containing a separator, such as
   // "still/sparkling water", keeps its existing behaviour. Other multi-word
   // subtype names cannot bridge separate menu-list items.
-  if (/[&,;+/]/.test(needle)) {
-    return normalizeDrinkHaystack(haystack).includes(normalizedNeedle);
-  }
+  if (/[&,;+/]/.test(needle)) return true;
   return haystack
     .split(/(?:[&,;+/]|\band\b)/i)
     .map(normalizeDrinkHaystack)
-    .some((segment) => segment.includes(normalizedNeedle));
+    .some((segment) => maybeCask
+      ? haystackHasNeedle(segment.replace(/\bjura (?:american )?bourbon cask\b/g, "single malt"), n)
+      : segment.includes(n));
 }
 
 /** True when free text names this subtype. Strict: only the curated tokens. */
 export function haystackMatchesSubtype(haystack: string, subtype: DrinkSubtype): boolean {
   const hay = normalizeDrinkHaystack(haystack);
   if (!hay) return false;
-  return subtype.tokens.some((token) => haystackHasSubtypeNeedle(haystack, token));
+  return subtype.tokens.some((token) => haystackHasSubtypeNeedle(haystack, hay, token));
 }
 
 // Category-relative short forms, derived (never hand-maintained) by stripping
@@ -631,8 +634,8 @@ function subtypeScore(
 ): number {
   let best = 0;
   for (const token of subtype.tokens) {
-    const n = normalizeDrinkHaystack(token);
-    if (n.length > best && haystackHasSubtypeNeedle(drink, token)) best = n.length;
+    const n = normalizedNeedle(token);
+    if (n.length > best && haystackHasSubtypeNeedle(drink, hay, token)) best = n.length;
   }
   if (!pinned) return best;
   for (const token of SHORT_TOKENS.get(subtype.id) ?? []) {

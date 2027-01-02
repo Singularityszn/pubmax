@@ -1,7 +1,7 @@
 import type { CoffeePilotListRow } from "@/lib/coffeePilot";
 import { formatMoneyPence } from "@/lib/formatGbp";
 import { haversineKm } from "@/lib/haversine";
-import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
+import { listedPourDrinkLabel } from "@/lib/listedPourObservation";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import { mapVenueListSortPrice, onlyEuroPubs, type MapVenueListSortMode, type MapVenueListVenueSignals, type UkBasePubListRow } from "@/lib/mapVenueList";
 import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";

@@ -1,4 +1,5 @@
 import { londonWallTimeToUtcMs } from "@/lib/londonWallTime";
+import { isOutDate } from "@/lib/out/days";
 import type { OutDay } from "@/lib/out/types";
 import {
   OPEN_PLAN_LIST_LIMIT,
@@ -144,6 +145,7 @@ function weekendWindow(now = Date.now()): OutPlanWindow {
  * today  = London day from 05:00 to 05:00 next day.
  * tomorrow = next London day from 05:00 to 05:00 next day.
  * weekend = Fri 17:00 through Sun 05:00.
+ * a date = that London day from 05:00 to 05:00 next day.
  */
 export function outPlansWindow(day: OutDay, now: number = Date.now()): OutPlanWindow {
   const clock = londonClock(now);
@@ -168,7 +170,7 @@ export function outPlansWindow(day: OutDay, now: number = Date.now()): OutPlanWi
       }),
     };
   }
-  const today = serviceDate;
+  const today = isOutDate(day) ? londonDate(Number(day.slice(0, 4)), Number(day.slice(5, 7)), Number(day.slice(8)), 0) : serviceDate;
   return {
     from: toIsoWindowFromWallTime({
       year: today.year,

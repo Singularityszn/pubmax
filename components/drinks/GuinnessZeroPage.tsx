@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 
 import PricedLandingRows from "@/components/drinks/PricedLandingRows";
 import GuidePubClicks from "@/components/guides/GuidePubClicks";
@@ -91,7 +92,7 @@ export default function GuinnessZeroPage({ landing }: { landing: GuinnessZeroLan
               {landing.cans.tiedLowest > 1 ? ` ${count(landing.cans.tiedLowest)} pubs list one at that price.` : null}
             </span>
           ) : undefined}
-          primary={<Link prefetch={false} href="/map?drink=alcohol-free">Alcohol-free drinks on the map</Link>}
+          primary={<PendingLink href="/map?drink=alcohol-free">Alcohol-free drinks on the map</PendingLink>}
         >
           <p className="drinkBrandDirectory__summary">
             {count(landing.totalPubs)} pubs list a Guinness 0.0. Servings differ, so each price shows its own.

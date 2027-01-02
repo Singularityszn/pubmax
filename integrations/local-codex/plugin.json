@@ -1,0 +1,94 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pubmaxx",
+  "version": "1.0.3",
+  "description": "Compare coffee, tea, soft drinks, alcohol-free options and other drinks at UK pubs. Check a menu or plan a walk.",
+  "author": {
+    "name": "PubMaxx",
+    "email": "hello@pubmaxxing.com",
+    "url": "https://pubmaxxing.com"
+  },
+  "homepage": "https://pubmaxxing.com",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "PUBMAXX",
+        "developerName": "PubMaxx",
+        "category": "Travel",
+        "shortDescription": "Compare UK drink prices",
+        "longDescription": "Compare coffee, tea, soft drinks, alcohol-free options, pints and more at UK pubs. Check the serving, see a pub’s menu or plan a walk. Coverage varies by place.",
+        "websiteURL": "https://pubmaxxing.com",
+        "supportURL": "https://pubmaxxing.com/about",
+        "privacyPolicyURL": "https://pubmaxxing.com/privacy#ai-assistants",
+        "termsOfServiceURL": "https://pubmaxxing.com/terms",
+        "logo": "./icon-512.png",
+        "composerIcon": "./icon-512.png",
+        "defaultPrompt": [
+          "What’s the cheapest drink in London?",
+          "Where can I get a flat white in Haringey?",
+          "Which soft drinks cost under £3 in London?"
+        ],
+        "capabilities": [
+          "Compare drink prices",
+          "Find pubs",
+          "Plan pub crawls",
+          "Compare boroughs"
+        ]
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Compare the menu",
+              "prompt": "What’s the cheapest drink in London?",
+              "tools_triggered": "find_cheap_drinks",
+              "expected_behavior": "Include hot and soft drinks. Give the lowest listed option found, its serving and the search area. Avoid claiming full coverage."
+            },
+            {
+              "description": "Find a coffee",
+              "prompt": "Where can I get a flat white in Haringey?",
+              "tools_triggered": "find_cheap_drinks",
+              "expected_behavior": "Show matching flat whites with listed prices and pub links. Exclude cocktails."
+            },
+            {
+              "description": "Compare soft drinks",
+              "prompt": "Which soft drinks cost under £3 in London?",
+              "tools_triggered": "find_cheap_drinks",
+              "expected_behavior": "Show only listed soft drinks below £3. Keep the serving with each price."
+            },
+            {
+              "description": "Plan a walk",
+              "prompt": "Plan a £40 crawl in Camden with three stops.",
+              "tools_triggered": "plan_crawl",
+              "expected_behavior": "Show the three stops, total for one pint per stop and map link, or explain why no walk fits."
+            },
+            {
+              "description": "Check hot drinks and a half pint of lemonade at one branch",
+              "prompt": "Find The Salisbury in Haringey. What do a single espresso, English breakfast tea and half a pint of lemonade cost?",
+              "tools_triggered": "pub_details",
+              "expected_behavior": "Match the location before showing the menu and pub page."
+            }
+          ],
+          "negative": [
+            {
+              "prompt": "Book a table for six.",
+              "description": "No booking service. Explain the limit and suggest contacting the pub."
+            },
+            {
+              "prompt": "Where are my friends drinking now?",
+              "description": "No access to private locations. Decline the request."
+            },
+            {
+              "prompt": "What does The Crown charge?",
+              "description": "The name alone cannot identify a branch. Ask for the area before any lookup."
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "Compare hot and cold drinks, check pub menus and plan walks across the UK."
+      }
+    }
+  }
+}

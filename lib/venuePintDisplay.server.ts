@@ -9,7 +9,7 @@ import { comparablePint } from "@/lib/comparablePint.mjs";
 import { pintTrustFor, pintTrustSignalFields } from "@/lib/pintTrust";
 import { priceStandingFor } from "@/lib/priceTier";
 import { heldPricedDropsByVenue, publicPricedDropsByVenue } from "@/lib/publicPintDropPrices.server";
-import { slimVenueToPin } from "@/lib/slimPins";
+import { slimVenueToPub } from "@/lib/slimPins";
 import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp } from "@/lib/venuePriceLane";
@@ -57,7 +57,7 @@ export async function readVenuePintDisplays(
   } else if (heldLogs && logsFailed) throw new Error("Logged pint prices unavailable");
   const beerByVenue = new Map(community?.prices.map((price) => [price.venueId, price]));
   const pins = venues.map((slim) => {
-    const pin = slimVenueToPin(slim);
+    const pin = slimVenueToPub(slim);
     return {
       ...pin,
       cheapestPrice: comparablePint(slim),

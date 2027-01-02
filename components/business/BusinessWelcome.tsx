@@ -7,6 +7,7 @@ import { AskForCall } from "@/components/business/BusinessTalk";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
+import { PRO_PLAN } from "@/lib/businessPlan";
 import { RETURNING_GUESTS_MIN } from "@/lib/businessSummary";
 import { CONTACT_EMAIL } from "@/lib/siteContact";
 
@@ -42,11 +43,15 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
     gets: ["Your pub on our map", "How often people look at it and ask for directions"],
   },
   {
-    name: "Pro",
-    monthly: 9,
-    note: "Your first month is free. We ask before we charge you.",
+    ...PRO_PLAN,
     gets: [
       "Everything in Free",
+      "Tabs for each table",
+      "Stock counts for every line you keep",
+      "What to order from each supplier, with the message written",
+      "Access for your bartenders and managers",
+      "What each drink costs you, and your profit on it",
+      "The middle price nearby for the drinks you sell",
       "Rewards for your regulars",
       "How many plans include your pub, and how many visits you confirmed",
       `How many guests visited in both of the last two full weeks (minimum ${RETURNING_GUESTS_MIN})`,
@@ -57,7 +62,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
     name: "Max",
     monthly: 19,
     note: "Coming later.",
-    gets: ["Everything in Pro", "How you compare with pubs near you", "All your pubs added up"],
+    gets: ["Everything in Pro", "All your pubs added up"],
   },
 ];
 

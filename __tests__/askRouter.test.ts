@@ -36,7 +36,13 @@ describe("routeAskDeterministically", () => {
     { request: "Drink prices in Camden", name: "search_venues", args: { limit: 4 }, queryContext: true },
     { request: "How much is a burger at The Lamb?", name: "venue_drinks", args: { venueName: "The Lamb" }, queryContext: false },
     { request: "What's the buzz in Soho", name: "area_buzz", args: { area: "Soho" }, queryContext: false },
+    { request: "The Angel · Soho. Where can we walk for coffee near Soho?", name: "find_desk", args: { area: "Soho", kindFilter: "cafe" }, queryContext: false },
     { request: "Somewhere to work with wifi in Angel", name: "find_desk", args: { area: "Angel" }, queryContext: false },
+    { request: "Where can we get coffee near Soho?", name: "find_desk", args: { area: "Soho", kindFilter: "cafe" }, queryContext: false },
+    { request: "Find a café in Angel", name: "find_desk", args: { area: "Angel", kindFilter: "cafe" }, queryContext: false },
+    { request: "Where can we get a flat white near me?", name: "find_desk", args: { kindFilter: "cafe" }, queryContext: false },
+    { request: "How much is a coffee at The Lamb?", name: "venue_drinks", args: { venueName: "The Lamb", drinkCategory: "coffee" }, queryContext: false },
+    { request: "Pubs for espresso martinis in Soho", name: "search_venues", args: { limit: 4 }, queryContext: true },
     { request: "What is on right now in Soho tonight", name: "tonight_now", args: { area: "Soho" }, queryContext: false },
     { request: "It's rammed in The Lamb", name: "report_occupancy", args: { venueName: "Lamb", level: "It's rammed in The Lamb" }, queryContext: false },
   ])("keeps semantic routing and raw context for $request", ({ request, name, args, queryContext }) => {
