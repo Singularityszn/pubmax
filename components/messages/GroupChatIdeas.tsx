@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { currentPoll, editPoll, groupPalPrompt, groupMemories, groupStopCity, pubChoice, sharedRoute, wherePoll, type PollDraft } from "@/lib/groupChatIdeas";
+import { currentPoll, distinctPubs, editPoll, groupPalPrompt, groupMemories, groupStopCity, pubChoice, sharedRoute, wherePoll, type PollDraft } from "@/lib/groupChatIdeas";
 import { ICON_SIZE } from "@/lib/iconScale";
 import type { MessageVenueCard } from "@/lib/messageAttachments";
 import type { MessagePollWrite } from "@/lib/messagePoll";
@@ -109,7 +109,7 @@ export default function GroupChatIdeas({ conversationId, messages, list, cards, 
   conversationId: string; messages: readonly MessageDTO[]; list: string; cards: MessageVenueCard[]; shared: MessageVenueCard[]; controls: GroupControls; close: () => void;
 }) {
   const { photos, polls } = groupMemories(conversationId, messages);
-  const eligible = cards.filter(card => groupStopCity(card));
+  const eligible = distinctPubs(cards.filter(card => groupStopCity(card)));
   const attach = controls.attachPoll;
   return <div className="groupChatIdeas">
     {eligible.length > 1 && <ChoosePubs key={list} cards={eligible} close={close} />}

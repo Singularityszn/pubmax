@@ -46,15 +46,17 @@ export function pubChoice(card: MessageVenueCard) {
   return where ? `${card.name} · ${where}` : card.name;
 }
 
+/** Leaves out pubs that our records cannot tell apart by name and place. Each still has its own card. */
+export function distinctPubs(cards: readonly MessageVenueCard[]) {
+  const label = (card: MessageVenueCard) => pubChoice(card).toLowerCase();
+  return cards.filter(card => !cards.some(other => other !== card && label(other) === label(card)));
+}
+
 /** `pubs` holds the venue id behind each option the chat filled in. An option the person wrote has none. */
 export type PollDraft = MessagePollWrite & { pubs: readonly (string | undefined)[] };
 
 export function wherePoll(cards: readonly MessageVenueCard[]): PollDraft | null {
-  const labels = cards.map(pubChoice);
-  const counts = new Map<string, number>();
-  for (const label of labels) counts.set(label.toLowerCase(), (counts.get(label.toLowerCase()) ?? 0) + 1);
-  const clear = cards.filter((_, i) => labels[i]!.length <= POLL_OPTION_MAX && counts.get(labels[i]!.toLowerCase()) === 1)
-    .slice(0, POLL_MAX_OPTIONS);
+  const clear = distinctPubs(cards).filter(card => pubChoice(card).length <= POLL_OPTION_MAX).slice(0, POLL_MAX_OPTIONS);
   const options = clear.map(pubChoice);
   return cleanPollOptions(options) ? { question: "Where shall we meet?", options, pubs: clear.map(card => card.venueId) } : null;
 }
