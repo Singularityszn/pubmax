@@ -19,7 +19,7 @@ export type TonightOutAnswer = {
         Partial<
           Pick<
             OutResponse,
-            "observedAt" | "listingsStatus" | "listingsReason" | "venueMatch"
+            "observedAt" | "listingsStatus" | "listingsReason" | "venueMatch" | "withdrawn"
           >
         >)
     | null;
@@ -100,10 +100,11 @@ export function mergeTonightListingRows(
   outEvents: readonly WhatsOnRow[],
   now: number = Date.now(),
   whatsOnStatus: TonightWhatsOnStatus = whatsOnRows.length > 0 ? "ready" : "empty",
+  withdrawn: readonly string[] = [],
 ): WhatsOnRow[] {
   // Out is a fallback. Wait for the first What's-On answer, including a failed read.
   if (whatsOnStatus === "idle") return [];
   const pubs = whatsOnStatus === "ready" ? filterTonightPubSurfaceRows(whatsOnRows, now) : [];
   const events = filterTonightPubSurfaceRows(outEvents, now);
-  return dedupeRows([...pubs, ...events]).sort((a, b) => compareListingStartState(a, b, now));
+  return dedupeRows([...pubs, ...events]).filter((row) => !withdrawn.includes(row.sourceId ?? "")).sort((a, b) => compareListingStartState(a, b, now));
 }

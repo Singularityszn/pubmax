@@ -403,7 +403,6 @@ describe("live sport for a London reader", () => {
     { licensed: "ready", openFootball: "ready" },
     { licensed: "empty", openFootball: "ready" },
     { licensed: "unconfigured", openFootball: "ready" },
-    { licensed: "failed", openFootball: "ready" },
     { licensed: "ready", openFootball: "empty" },
     { licensed: "ready", openFootball: "failed" },
   ])("stores each match once per pub with its source: %j", async ({ licensed, openFootball }) => {
@@ -453,13 +452,14 @@ describe("live sport for a London reader", () => {
       const pubs = new Set(rows.map((row) => row.source.url));
       for (const pub of pubs) {
         const pubRows = rows.filter((row) => row.source.url === pub);
-        expect(pubRows).toHaveLength(openFootball === "ready" ? (licensed === "ready" ? 6 : 5) : 2);
+        expect(pubRows).toHaveLength(licensed === "ready" ? 2 : 5);
         const arsenal = pubRows.filter((row) => row.title.startsWith("Arsenal") && row.title.endsWith("Premier League") && Date.parse(row.startsAt ?? "") === Date.parse("2026-10-09T19:00:00Z"));
         expect(arsenal).toHaveLength(1);
         expect(defined(arsenal[0]).detail).toContain(
           licensed === "ready" ? "Fixture per football-data.org" : "Fixture per OpenFootball",
         );
-        if (openFootball === "ready") {
+        // football-data.org answers for the whole league, so an older file never adds a moved match.
+        if (licensed !== "ready") {
           expect(pubRows.find((row) => row.title.includes("Bournemouth"))?.detail).toContain("Fixture per OpenFootball");
         }
       }
@@ -473,6 +473,8 @@ describe("live sport for a London reader", () => {
   it.each<{
     licensedFailure: "all" | "PL" | "none";
     openFootballFails: boolean;
+    /** The file still lists a match that football-data.org called off before it went down. */
+    calledOff?: boolean;
     footballKickoff?: string;
     rugbyKickoff?: string;
   }>([
@@ -481,6 +483,7 @@ describe("live sport for a London reader", () => {
     { licensedFailure: "all", openFootballFails: true },
     { licensedFailure: "none", openFootballFails: false },
     { licensedFailure: "PL", openFootballFails: false },
+    { licensedFailure: "PL", openFootballFails: false, calledOff: true },
     { licensedFailure: "PL", openFootballFails: false, footballKickoff: "2026-08-24T17:00:00Z" },
     { licensedFailure: "PL", openFootballFails: false, footballKickoff: "2026-09-04T19:00:00Z" },
     { licensedFailure: "PL", openFootballFails: false, footballKickoff: "2026-08-29T14:00:00Z" },
@@ -489,7 +492,7 @@ describe("live sport for a London reader", () => {
     { licensedFailure: "none", openFootballFails: false, rugbyKickoff: "2026-08-25T19:00:00Z" },
     { licensedFailure: "all", openFootballFails: false, rugbyKickoff: "2026-08-24T17:00:00Z" },
     { licensedFailure: "all", openFootballFails: false, rugbyKickoff: "2026-09-04T19:00:00Z" },
-  ])("preserves stored sport on an empty refresh with a failed loader: %j", async ({ licensedFailure, openFootballFails, footballKickoff, rugbyKickoff }) => {
+  ])("keeps only the failed league's stored matches: %j", async ({ licensedFailure, openFootballFails, calledOff, footballKickoff, rugbyKickoff }) => {
     vi.stubEnv("FOOTBALL_DATA_API_KEY", "test-key");
     vi.stubEnv("THESPORTSDB_API_KEY", rugbyKickoff ? "paid-test-key" : "");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -497,9 +500,10 @@ describe("live sport for a London reader", () => {
       const url = String(input);
       if (url.includes("api.github.com")) {
         if (openFootballFails) throw new Error("provider unavailable");
-        if (url.includes("/contents/")) return new Response(JSON.stringify({ matches: [] }));
+        if (url.includes("/contents/")) return new Response(JSON.stringify({ matches: calledOff
+          ? [{ round: "Matchday 2", date: "2026-08-25", time: "20:00", team1: "Arsenal", team2: "Chelsea" }] : [] }));
         return new Response(JSON.stringify([
-          { sha: "a".repeat(40), commit: { committer: { date: "2026-08-01T10:00:00Z" } } },
+          { sha: "a".repeat(40), commit: { committer: { date: calledOff ? "2026-08-24T10:00:00Z" : "2026-08-01T10:00:00Z" } } },
         ]));
       }
       if (url.includes("football-data.org")) {
@@ -524,8 +528,11 @@ describe("live sport for a London reader", () => {
     }));
     try {
       const store = memoryStore();
-      const previous = kindRow("sport");
-      await store.replaceKind("sport", [previous], GENERATED);
+      const stored = (id: string, title: string): WhatsOnRow => ({ ...kindRow("sport"), id, title, placeName: id });
+      const league = stored("sport-fixture-fd-9-pub", "Leeds v Everton - Premier League");
+      const europe = stored("sport-fixture-fd-8-pub", "Arsenal v Inter - UEFA Champions League");
+      const file = stored("sport-fixture-of-a-pub", "Fulham v Brentford - Premier League");
+      await store.replaceKind("sport", [league, europe, file], GENERATED);
       const result = await refreshWhatsOnListings({
         now: NOW,
         store,
@@ -533,16 +540,22 @@ describe("live sport for a London reader", () => {
         refreshers: { quiz: async () => [], deal: async () => [], music: async () => [] },
       });
       const report = result.kinds.find((kind) => kind.kind === "sport");
-      if (licensedFailure !== "none" || openFootballFails) {
-        expect(report?.error).toBe("Sport fixtures unavailable");
-        expect(result.failed).toEqual(expect.arrayContaining([
-          expect.stringMatching(openFootballFails ? /^OpenFootball: / : /^football-data\.org: /),
-        ]));
-        expect((await store.readAll()).rows).toEqual([previous]);
-      } else {
-        expect(report?.error).toBeUndefined();
-        expect((await store.readAll()).rows).toEqual([]);
-      }
+      expect(report?.error).toBeUndefined();
+      expect(result.ok).toBe(licensedFailure === "none" && !openFootballFails);
+      const named = result.failed.map((entry) => entry.split(":")[0]);
+      expect(named).toEqual([
+        ...(licensedFailure === "none" ? [] : ["football-data.org Premier League"]),
+        ...(licensedFailure === "all" ? ["football-data.org UEFA Champions League", "football-data.org Championship"] : []),
+        ...(openFootballFails && licensedFailure === "none" ? ["OpenFootball"] : []),
+      ]);
+      const after = (await store.readAll()).rows;
+      expect(after.filter((row) => row.title.startsWith("Arsenal v Chelsea") && licensedFailure !== "none")).toEqual([]);
+      const left = after.filter((row) => [league, europe, file].some((old) => old.id === row.id));
+      expect(left).toEqual([
+        ...(licensedFailure === "none" ? [] : [league]),
+        ...(licensedFailure === "all" ? [europe] : []),
+        ...(openFootballFails || licensedFailure !== "none" ? [file] : []),
+      ]);
     } finally {
       warn.mockRestore();
       vi.unstubAllGlobals();

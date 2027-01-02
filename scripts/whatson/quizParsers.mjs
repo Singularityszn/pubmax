@@ -313,7 +313,8 @@ export function parseQuestionOneVenuesApi(json) {
       day: titleCaseDay(slot?.day),
       time: directoryClock(slot?.time),
     }));
-    if (slots.length === 0) slots.push({ day: null, time: null });
+    const stated = slots.length > 0;
+    if (!stated) slots.push({ day: null, time: null });
     for (const slot of slots) {
       const ok = slot.day !== null && slot.time !== null;
       cards.push({
@@ -321,6 +322,7 @@ export function parseQuestionOneVenuesApi(json) {
         title,
         day: ok ? slot.day : null,
         time: ok ? slot.time : null,
+        ...(stated && !ok ? { unread: true } : {}),
         ...(slots.length > 1 && ok ? { idSuffix: slot.day.toLowerCase() } : {}),
       });
     }

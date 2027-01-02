@@ -1,6 +1,7 @@
 import { londonWallClockToIso } from "../../scripts/whatson/sportFixtures.mjs";
 import type { SportFixture } from "../../scripts/whatson/sportFixtures.d.mts";
 import { POINT_ROW_GRACE_MS } from "@/lib/whatsOn";
+import { openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { normaliseFixtureTitle } from "@/lib/sport/fixtureIdentity";
 
 /**
@@ -18,8 +19,13 @@ const FOOTBALL_DATA_SOURCE = {
   url: "https://www.football-data.org/",
 };
 
-/** football-data.org competition codes we care about for pub screens. */
-const FOOTBALL_DATA_COMPETITIONS = ["PL", "CL", "ELC"] as const;
+/** football-data.org competitions we care about for pub screens, with the name its rows carry. */
+const FOOTBALL_DATA_COMPETITIONS = {
+  PL: "Premier League",
+  CL: "UEFA Champions League",
+  ELC: "Championship",
+} as const;
+type CompetitionCode = keyof typeof FOOTBALL_DATA_COMPETITIONS;
 
 /**
  * UK football's Saturday 14:45-17:15 broadcast blackout: no pub can legally
@@ -109,13 +115,13 @@ type FootballDataMatch = {
   id?: number;
   utcDate?: string;
   status?: string;
-  homeTeam?: { name?: string };
-  awayTeam?: { name?: string };
-  competition?: { name?: string };
+  /** A tie with no teams drawn yet names them null. */
+  homeTeam?: { name?: string | null };
+  awayTeam?: { name?: string | null };
   venue?: string;
 };
 
-function normaliseFootballDataMatch(match: FootballDataMatch): SportFixture | null {
+function normaliseFootballDataMatch(match: FootballDataMatch, competition: string): SportFixture | null {
   const utcDate = match.utcDate;
   const home = match.homeTeam?.name;
   const away = match.awayTeam?.name;
@@ -124,7 +130,6 @@ function normaliseFootballDataMatch(match: FootballDataMatch): SportFixture | nu
   if (status === "FINISHED" || status === "CANCELLED" || status === "POSTPONED") return null;
   const wall = londonWallClockFromUtc(utcDate);
   if (!wall || isFootballBlackoutKickoff(wall)) return null;
-  const competition = match.competition?.name ?? "Football";
   const venue = typeof match.venue === "string" && match.venue.length > 0 ? match.venue : "TBC";
   const id = typeof match.id === "number" ? `fd-${match.id}` : `fd-${home}-${away}-${wall.date}`;
   return {
@@ -138,13 +143,12 @@ function normaliseFootballDataMatch(match: FootballDataMatch): SportFixture | nu
   };
 }
 
-async function fetchFootballDataCompetition(
-  opts: LaneOpts,
-  key: string,
-  code: (typeof FOOTBALL_DATA_COMPETITIONS)[number],
-): Promise<SportFixture[]> {
+/** One league's answer. `listed` is false when the publisher has no match at all for these dates. */
+type LeagueRead = { fixtures: SportFixture[]; listed: boolean };
+
+async function fetchFootballDataCompetition(opts: LaneOpts, key: string, code: CompetitionCode): Promise<LeagueRead> {
   const fetchImpl = opts.fetchImpl ?? fetch;
-  const url = new URL(`https://api.football-data.org/v4/competitions/${code}/matches`);
+  const url = openDataSourceUrl("football-data-fixtures", `competitions/${code}/matches`);
   url.searchParams.set("dateFrom", isoDateUtc(opts.startMs));
   url.searchParams.set("dateTo", isoDateUtc(opts.endMs));
   const res = await fetchImpl(url, {
@@ -153,59 +157,54 @@ async function fetchFootballDataCompetition(
       "X-Auth-Token": key,
       "user-agent": "PubmaxxingBot/0.1 (+https://pubmaxxing.com)",
     },
+    redirect: "error",
     signal: opts.signal,
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(
-      `football-data.org ${code} returned ${res.status}${body ? `: ${body.slice(0, 120)}` : ""}`,
-    );
+    throw new Error(`returned ${res.status}${body ? `: ${body.slice(0, 120)}` : ""}`);
   }
-  const payload = (await res.json()) as { matches?: FootballDataMatch[] };
-  const fixtures: SportFixture[] = [];
-  for (const match of payload.matches ?? []) {
-    const fixture = normaliseFootballDataMatch(match);
-    if (fixture) fixtures.push(fixture);
+  const payload = (await res.json()) as { matches?: FootballDataMatch[] } | null;
+  const matches = payload?.matches;
+  if (!Array.isArray(matches) || matches.some((match) =>
+    typeof match?.utcDate !== "string" || match.homeTeam?.name === undefined || match.awayTeam?.name === undefined)) {
+    throw new Error("match list unreadable");
   }
-  return fixtures;
-}
-
-async function settleLeagueReads(
-  reads: Promise<SportFixture[]>[],
-  opts: Pick<LaneOpts, "startMs" | "endMs">,
-): Promise<SportFixture[]> {
-  const settled = await Promise.allSettled(reads);
-  const failures = settled.flatMap((result) =>
-    result.status === "rejected"
-      ? [result.reason instanceof Error ? result.reason.message : String(result.reason)]
-      : [],
-  );
-  const fixtures = dedupeFixtures(
-    settled.flatMap((result) => (result.status === "fulfilled" ? result.value : []))
+  return {
+    fixtures: matches.flatMap((match) => normaliseFootballDataMatch(match, FOOTBALL_DATA_COMPETITIONS[code]) ?? [])
       .filter((fixture) => inWindow(fixture, opts.startMs, opts.endMs)),
-  );
-  if (failures.length > 0 && fixtures.length === 0) throw new Error(failures.join("; "));
-  if (failures.length > 0) {
-    console.warn("[sport] fixture league read failed; serving the other leagues:", failures.join("; "));
-  }
-  return fixtures;
+    listed: matches.length > 0,
+  };
 }
 
-async function fetchFootballDataFixtures(opts: LaneOpts, key: string): Promise<SportFixture[]> {
-  return settleLeagueReads(
-    FOOTBALL_DATA_COMPETITIONS.map((code) => fetchFootballDataCompetition(opts, key, code)),
-    opts,
-  );
-}
+export type LiveSportFixtures = {
+  fixtures: SportFixture[];
+  /** True when football-data.org listed Premier League matches, moved and cancelled ones included. */
+  premierLeagueListed: boolean;
+  /** Leagues that could not be read. Their stored rows stand. */
+  failed: { competition: string; reason: string }[];
+};
 
-export async function fetchLiveSportFixtures(opts: FetchLiveSportFixturesOpts): Promise<SportFixture[]> {
-  const footballKey = readEnvKey("FOOTBALL_DATA_API_KEY");
-  if (!footballKey) return [];
-  return fetchFootballDataFixtures({
-    ...opts,
-    startMs: opts.now - POINT_ROW_GRACE_MS.sport,
-    signal: AbortSignal.timeout(SPORT_LANE_TIMEOUT_MS),
-  }, footballKey);
+export async function fetchLiveSportFixtures(opts: FetchLiveSportFixturesOpts): Promise<LiveSportFixtures> {
+  const key = readEnvKey("FOOTBALL_DATA_API_KEY");
+  const answer: LiveSportFixtures = { fixtures: [], premierLeagueListed: false, failed: [] };
+  if (!key) return answer;
+  const lane = { ...opts, startMs: opts.now - POINT_ROW_GRACE_MS.sport, signal: AbortSignal.timeout(SPORT_LANE_TIMEOUT_MS) };
+  const codes = Object.keys(FOOTBALL_DATA_COMPETITIONS) as CompetitionCode[];
+  const reads = await Promise.allSettled(codes.map((code) => fetchFootballDataCompetition(lane, key, code)));
+  reads.forEach((read, index) => {
+    if (read.status === "fulfilled") {
+      answer.fixtures.push(...read.value.fixtures);
+      if (codes[index] === "PL") answer.premierLeagueListed = read.value.listed;
+    } else {
+      answer.failed.push({
+        competition: FOOTBALL_DATA_COMPETITIONS[codes[index]!],
+        reason: read.reason instanceof Error ? read.reason.message : String(read.reason),
+      });
+    }
+  });
+  answer.fixtures = dedupeFixtures(answer.fixtures);
+  return answer;
 }
 
 export const liveSportFixtureInternals = {

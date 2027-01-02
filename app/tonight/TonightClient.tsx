@@ -94,7 +94,7 @@ function publicListingState({ whatsOn, out }: ReturnType<typeof usePublicTonight
   const outAnswer = (out.pending || out.failed) && held ? held.out : out;
   const listingError = whatsOn.status === "error" || outAnswer.failed || held?.whatsOn === null;
   const loading = !held && (whatsOn.status === "idle" || out.pending);
-  return { rows, events: outAnswer.body?.events ?? [], listingError, loading };
+  return { rows, events: outAnswer.body?.events ?? [], withdrawn: outAnswer.body?.withdrawn, listingError, loading };
 }
 
 function sameNightSeed(seed: InitialVibesListings | undefined, now: number): InitialVibesListings | undefined {
@@ -513,9 +513,9 @@ export default function TonightClient({ opening, pubPhotos = {}, city, to, place
 
   const mates = useMemo(() => new Set(social?.userId === userId ? social?.mates : []), [social, userId]);
   const held = sameNightSeed(initialListings, baseNow);
-  const { rows, events, listingError, loading: tonightLoading } = publicListingState(publicListings, held);
+  const { rows, events, withdrawn, listingError, loading: tonightLoading } = publicListingState(publicListings, held);
   const now = useListingBoundaryClock(rows.concat(events), baseNow);
-  const merged = mergeTonightListingRows(rows, events, now, rows.length ? "ready" : whatsOn.status);
+  const merged = mergeTonightListingRows(rows, events, now, rows.length ? "ready" : whatsOn.status, withdrawn);
   const tonight = merged.filter((row) => isVibesListingForTonight(row, now));
   const nightDate = day ?? outDates(now)[0]!;
   const cityId = listingCity(destination);

@@ -55,7 +55,7 @@ export type MapEventOpts = {
     | null;
 };
 
-export type EventDropReason = "noKind" | "noPlace" | "noStart" | "noUrl" | "noTitle" | "ungrounded";
+export type EventDropReason = "noKind" | "noPlace" | "noStart" | "noUrl" | "noTitle" | "ungrounded" | "withdrawn";
 
 export type EventDropCounts = Record<EventDropReason, number> & { total: number };
 
@@ -88,7 +88,7 @@ export declare function mapTicketmasterEvent(
 export declare function normaliseTicketmasterEvents(
   payload: unknown,
   opts?: MapEventOpts,
-): NormalisedEvents;
+): NormalisedEvents & { withdrawnIds: string[] };
 
 /** Entries of a Luma discover page (`initialData.data.events`) as rows. */
 export declare function normaliseLumaEntries(
