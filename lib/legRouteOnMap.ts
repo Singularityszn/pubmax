@@ -1,7 +1,7 @@
-// The way to the next stop the reader chose in Night Mode ("Ways to get there",
-// components/night/NightWaysThere.tsx), held for the map to draw
-// (components/PubMapCanvas.tsx). One chosen option at a time, in this tab's
-// memory only: it is the reader's own pick for tonight, never stored or sent.
+// Directions to the next stop: the leg the reader opened from the Night card, and
+// the way chosen for it (components/night/NightDirections.tsx), held for the map
+// to draw (components/PubMapCanvas.tsx). In this tab's memory only: it is the
+// reader's own pick for tonight, never stored or sent.
 
 import type { LegOption } from "@/lib/legOptions";
 
@@ -11,8 +11,41 @@ export type LegRouteOnMap = {
   option: LegOption;
 };
 
+type Point = { lat: number; lng: number };
+
+export type NightDirectionsLeg = {
+  legKey: string;
+  venueName: string;
+  from: Point;
+  to: Point;
+  /** The plan's start; asked for only while it is still ahead. */
+  departAt: string | null;
+};
+
 let current: LegRouteOnMap | null = null;
+let directions: NightDirectionsLeg | null = null;
 const listeners = new Set<() => void>();
+
+export function readNightDirections(): NightDirectionsLeg | null {
+  return directions;
+}
+
+export function openNightDirections(leg: NightDirectionsLeg): void {
+  directions = leg;
+  showLegRouteOnMap(current?.legKey === leg.legKey ? current : null);
+}
+
+/** The night moved on: directions for any other leg end. */
+export function keepNightDirectionsFor(legKey: string | null): void {
+  if ((directions ?? current) && (directions ?? current)!.legKey !== legKey) endNightDirections();
+}
+
+/** Close the directions and take their way off the map. */
+export function endNightDirections(): void {
+  if (!directions && !current) return;
+  directions = null;
+  showLegRouteOnMap(null);
+}
 
 export function readLegRouteOnMap(): LegRouteOnMap | null {
   return current;
@@ -37,10 +70,12 @@ export function legKeyFor(fromVenueId: string, toVenueId: string): string {
 
 /**
  * The chosen way, only while its leg is tonight's current leg on the map: from
- * the stop before tonight's next stop to that next stop, in the order the map
- * draws the plan (`routeIds`). Anything else draws nothing: a way kept from a
- * leg the night has left, after the final stop (no next stop), with no plan,
- * or on a crawl the reader built (the map then has no next stop for tonight).
+ * one stop to the one after it, in the order the map draws the plan
+ * (`routeIds`), and not behind tonight's next stop. A leg ahead is drawn: the
+ * card can know of a check-in before the map has read the plan again. Anything
+ * else draws nothing: a way kept from a leg the night has left, after the final
+ * stop (no next stop), with no plan, or on a crawl the reader built (the map
+ * then has no next stop for tonight).
  */
 export function legRouteForCurrentLeg(
   choice: LegRouteOnMap | null,
@@ -48,7 +83,8 @@ export function legRouteForCurrentLeg(
   nextVenueId: string,
 ): LegRouteOnMap | null {
   if (!choice || !nextVenueId) return null;
-  const at = routeIds.indexOf(nextVenueId);
-  if (at < 1) return null;
-  return choice.legKey === legKeyFor(routeIds[at - 1]!, nextVenueId) ? choice : null;
+  const next = routeIds.indexOf(nextVenueId);
+  if (next < 1) return null;
+  const at = routeIds.findIndex((id, index) => index > 0 && choice.legKey === legKeyFor(routeIds[index - 1]!, id));
+  return at >= next ? choice : null;
 }

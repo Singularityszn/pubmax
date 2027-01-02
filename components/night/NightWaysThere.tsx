@@ -1,9 +1,9 @@
 "use client";
 
 import { Bus, Footprints, TrainFront } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import {
   formatLegFare,
   legOptionName,
@@ -17,27 +17,26 @@ import {
   readLegRouteOnMap,
   showLegRouteOnMap,
   subscribeLegRouteOnMap,
+  type NightDirectionsLeg,
 } from "@/lib/legRouteOnMap";
+import { venueDirectionsUrl } from "@/lib/venueJourney";
 import "./nightWaysThere.css";
 
-// "Ways to get there": the walk, the tube and the bus from this stop to the
-// next, each with its time, TfL's fare (or "Fare not listed") and the fastest
-// and the cheapest marked (lib/legOptions.ts, GET /api/leg-options). It asks
-// TfL only when the reader opens it, and a tap on an option draws that exact
-// route on the map (lib/legRouteOnMap.ts). Both ends are pubs on the plan, so
-// no location leaves the device. Before the plan starts, TfL is asked for
-// leaving at the start time.
-
-type Point = { lat: number; lng: number };
+// The walk, the tube and the bus from this stop to the next, each with its
+// time, TfL's fare (or "Fare not listed") and the fastest and the cheapest
+// marked (lib/legOptions.ts, GET /api/leg-options). It asks TfL when Directions
+// opens it, never before. The walk is drawn first, and a tap on another way
+// draws that one (lib/legRouteOnMap.ts). Both ends are pubs on the plan, so no
+// location leaves the device. Before the plan starts, TfL is asked for leaving
+// at the start time.
 
 type Ask =
-  | { state: "closed" }
   | { state: "loading" }
   | { state: "ready"; options: LegOption[]; departure: LegDeparture | null }
   | { state: "none" }
   | { state: "failed" };
 
-function legQuery(from: Point, to: Point, departAt: string | null, now: number): string {
+function legQuery({ from, to, departAt }: NightDirectionsLeg, now: number): string {
   const leg = `from=${from.lat.toFixed(5)},${from.lng.toFixed(5)}&to=${to.lat.toFixed(5)},${to.lng.toFixed(5)}`;
   const at = departAt ? Date.parse(departAt) : Number.NaN;
   return Number.isFinite(at) && at > now ? `${leg}&depart=${encodeURIComponent(new Date(at).toISOString())}` : leg;
@@ -51,92 +50,47 @@ function OptionIcon({ option }: { option: LegOption }) {
   return <TrainFront size={20} aria-hidden="true" />;
 }
 
-export default function NightWaysThere({
-  legKey,
-  from,
-  to,
-  departAt = null,
-}: {
-  legKey: string;
-  from: Point;
-  to: Point;
-  /** The plan's start; asked for only while it is still ahead. */
-  departAt?: string | null;
-}) {
-  const [ask, setAsk] = useState<Ask>({ state: "closed" });
+/** The walk, or the fastest way when TfL plans no walk. An estimate has no street path to draw. */
+function firstShown(options: readonly LegOption[]): LegOption | undefined {
+  const drawn = options.filter((option) => !option.estimate);
+  return drawn.find((option) => option.kind === "walk") ?? drawn.find((option) => option.fastest) ?? drawn[0];
+}
+
+export default function NightWaysThere({ leg }: { leg: NightDirectionsLeg }) {
+  const { legKey } = leg;
+  const [ask, setAsk] = useState<Ask>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
   const onMap = useSyncExternalStore(subscribeLegRouteOnMap, readLegRouteOnMap, () => null);
-  const router = useRouter();
-  const pathname = usePathname();
-  const open = ask.state !== "closed";
-  // The one question in flight. Closing the list, or a new leg, takes it back,
-  // so an answer that lands late can never open the list again.
-  const requestRef = useRef<AbortController | null>(null);
-  const askedAttemptRef = useRef(0);
-  const close = () => {
-    requestRef.current?.abort();
-    requestRef.current = null;
-    setAsk({ state: "closed" });
-  };
+  const { targetRef, press } = useFocusHandoff<HTMLDivElement>();
 
-  // A new leg (the night moved on) starts closed, and its old route leaves the map.
+  // Leaving takes the question back, so a late answer draws nothing.
   useEffect(() => {
-    requestRef.current?.abort();
-    requestRef.current = null;
-    queueMicrotask(() => setAsk({ state: "closed" }));
-    const shown = readLegRouteOnMap();
-    if (shown && shown.legKey !== legKey) showLegRouteOnMap(null);
-  }, [legKey]);
-
-  // Asks once per opening or "Ask again" (`attempt`), never because the leg changed.
-  useEffect(() => {
-    if (attempt === askedAttemptRef.current) return;
-    askedAttemptRef.current = attempt;
     const controller = new AbortController();
-    requestRef.current?.abort();
-    requestRef.current = controller;
-    const current = () => !controller.signal.aborted && requestRef.current === controller;
-    queueMicrotask(() => {
-      if (current()) setAsk({ state: "loading" });
-    });
-    fetch(`/api/leg-options?${legQuery(from, to, departAt, Date.now())}`, { signal: controller.signal, cache: "no-store" })
+    const settle = (next: Ask) => {
+      if (!controller.signal.aborted) setAsk(next);
+    };
+    fetch(`/api/leg-options?${legQuery(leg, Date.now())}`, { signal: controller.signal, cache: "no-store" })
       .then((response) => (response.ok ? (response.json() as Promise<LegOptionsResponse>) : null))
       .then((body) => {
-        if (!current()) return;
-        if (!body) setAsk({ state: "failed" });
-        else if (body.status !== "ok" || body.options.length === 0) setAsk({ state: "none" });
-        else setAsk({ state: "ready", options: body.options, departure: body.departure ?? null });
+        if (controller.signal.aborted) return;
+        if (!body) return settle({ state: "failed" });
+        if (body.status !== "ok" || body.options.length === 0) return settle({ state: "none" });
+        settle({ state: "ready", options: body.options, departure: body.departure ?? null });
+        const option = firstShown(body.options);
+        if (option && readLegRouteOnMap()?.legKey !== legKey) showLegRouteOnMap({ legKey, option });
       })
-      .catch(() => {
-        if (current()) setAsk({ state: "failed" });
-      });
-    // The leg is read when an attempt starts; a new leg takes the question back above.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt]);
-
-  // Leaving takes the question back too.
-  useEffect(() => () => requestRef.current?.abort(), []);
-
-  const toggle = () => {
-    if (open) {
-      close();
-      return;
-    }
-    setAsk({ state: "loading" });
-    setAttempt((count) => count + 1);
-  };
+      .catch(() => settle({ state: "failed" }));
+    return () => controller.abort();
+  }, [attempt, leg, legKey]);
 
   const choose = (option: LegOption) => {
     const shown = onMap?.legKey === legKey && onMap.option.id === option.id;
     showLegRouteOnMap(shown ? null : { legKey, option });
-    if (!shown && pathname !== "/map") router.push("/map");
   };
+  const nothingDrawn = ask.state === "none" || ask.state === "failed" || (ask.state === "ready" && !firstShown(ask.options));
 
   return (
-    <div className="nightWays" data-testid="night-ways-there">
-      <button type="button" className="nightWays__toggle" aria-expanded={open} onClick={toggle}>
-        Ways to get there
-      </button>
+    <div ref={targetRef} tabIndex={-1} className="nightWays" data-testid="night-ways-there">
       {ask.state === "loading" ? <p className="nightWays__note" role="status">Asking TfL…</p> : null}
       {ask.state === "none" ? (
         <p className="nightWays__note" role="status">No TfL route for this part.</p>
@@ -144,7 +98,10 @@ export default function NightWaysThere({
       {ask.state === "failed" ? (
         <p className="nightWays__note" role="status">
           Couldn&apos;t reach TfL.{" "}
-          <button type="button" className="nightWays__retry" onClick={() => setAttempt((count) => count + 1)}>
+          <button type="button" className="nightWays__retry" onClick={(event) => press(event, () => {
+            setAsk({ state: "loading" });
+            setAttempt((count) => count + 1);
+          })}>
             Ask again
           </button>
         </p>
@@ -201,6 +158,11 @@ export default function NightWaysThere({
       ) : null}
       {ask.state === "ready" ? (
         <p className="nightWays__source">{legOptionsSourceNote(ask.departure, ask.options)}</p>
+      ) : null}
+      {nothingDrawn ? (
+        <a className="nightWays__away" href={venueDirectionsUrl(leg.to, null, { mode: "walking" })} target="_blank" rel="noreferrer">
+          Open in a maps app
+        </a>
       ) : null}
     </div>
   );

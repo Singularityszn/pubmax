@@ -1,18 +1,18 @@
 import { ChevronRight, Footprints, PlusCircle, TrainFront } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
 import PlanNightPresentation from "@/components/plan/PlanNightPresentation";
 import { useNightStops } from "@/components/plan/useNightStops";
+import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/ui/empty-state";
-import { setActivePlanStopIndex, type ActivePlanRef } from "@/lib/activePlan";
-import { legKeyFor } from "@/lib/legRouteOnMap";
-import { NIGHT_MODE_HASH } from "@/lib/nightCrawl";
+import type { ActivePlanRef } from "@/lib/activePlan";
+import { nightCrawlActionNote, NIGHT_MODE_HASH } from "@/lib/nightCrawl";
 import { NIGHT_CRAWL_ENGAGE_EVENT } from "@/lib/nightCrawlEngage";
 import { nextStopWalkDescription } from "@/lib/nightPresentation";
-import type { PlanState } from "@/lib/plan";
+import type { PlanState, PlanStopDTO } from "@/lib/plan";
 import type { PlanGetInStopDTO } from "@/lib/planGetIn";
 import { planVisitedRevealPositions } from "@/lib/planPresentation";
 import { planStopsAhead } from "@/lib/planStopsAhead";
@@ -22,7 +22,9 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 import type { NightModeSheetRouteModel } from "./nightModeSheetModel";
-import NightWaysThere from "./NightWaysThere";
+import { DirectionsButton } from "./NightDirections";
+import "./nightNextStop.css";
+import { useNightArrival, type useHeldArrivals } from "./useNightArrival";
 
 type Props = {
   entry: ActivePlanRef;
@@ -30,6 +32,8 @@ type Props = {
   route: NightModeSheetRouteModel;
   settled: boolean;
   memberToken: string;
+  canCheckIn: boolean;
+  arrivals: ReturnType<typeof useHeldArrivals>;
   onCollapse: () => void;
   children: ReactNode;
 };
@@ -63,10 +67,27 @@ function NightLink({ id, onCollapse, children }: { id: string; onCollapse: () =>
   </Link>;
 }
 
-function RouteStops({ plan, route, entry, onCollapse, children }: Props & { plan: PlanState }) {
+function RouteStops({ plan, route, entry, canCheckIn, arrivals, onCollapse, children }: Props & { plan: PlanState }) {
   const { stops, currentStop, currentCoord, currentSignal, currentTrain, cursor, nextStop, nextCoord,
     nextStopWalkMinutes, sharedProgress } = route;
+  const { held, setHeld, unsent, refused, setRefused } = arrivals;
   const status = useNightStops(planVisitedRevealPositions(plan));
+  const { arrive, undo, undoable, arrived } = useNightArrival({
+    plan, entry, cursor, shared: sharedProgress, canCheckIn, held, setHeld, setRefused,
+  });
+  const now = useRef<HTMLElement>(null);
+  const here = useRef<HTMLButtonElement>(null);
+  const focusNext = useRef<"now" | "here" | null>(null);
+  const focused = useRef(undoable);
+  // A tap moves the row it was on. Focus goes to what it says now, never to the page.
+  useLayoutEffect(() => {
+    const undoLeft = focused.current && !undoable && document.activeElement === document.body;
+    focused.current = undoable;
+    const target = focusNext.current ?? (undoLeft ? "now" : null);
+    if (!target) return;
+    focusNext.current = null;
+    (target === "here" ? here.current ?? now.current : now.current)?.focus({ preventScroll: true });
+  });
   if (!currentStop) return null;
   if (status(currentStop) !== "open") return <NightLink id={entry.id} onCollapse={onCollapse}>
     <span className="nightCard__nextAction">Open stop {cursor + 1} in Night mode</span>
@@ -76,49 +97,65 @@ function RouteStops({ plan, route, entry, onCollapse, children }: Props & { plan
   const currentClosure = closures.get(currentStop.position);
   const nextClosure = nextStop && closures.get(nextStop.position);
   const hidden = nextStop && status(nextStop) !== "open";
-  const walk = nextClosure ?? (nextStopWalkMinutes !== null ? nextStopWalkDescription(nextStopWalkMinutes) : null);
-  const openNight = sharedProgress || hidden;
-  const nextRow = nextStop ? <>
-    <span className="nightCard__nextLabel">Next</span>
-    <strong className="nightCard__nextName">{hidden ? `Stop ${cursor + 2}` : nextStop.venueName}</strong>
-    {walk && !hidden ? <span className="nightCard__nextWalk">
-      {!nextClosure ? <Footprints size={16} aria-hidden="true" /> : null}{walk}
-    </span> : null}
-    <span className="nightCard__nextAction">
-      {openNight ? "Night mode" : "Here now"} <ChevronRight size={16} aria-hidden="true" />
-    </span>
-  </> : null;
+  const walk = nextStopWalkMinutes !== null ? nextStopWalkDescription(nextStopWalkMinutes) : null;
+  const moveOn = async (next: PlanStopDTO) => {
+    if (await arrive(next)) focusNext.current = "now";
+  };
+  const takeBack = () => {
+    if (undo()) focusNext.current = "here";
+  };
 
   return <>
     <div className="nightCard__stop">
       <span className="nightCard__marker">{cursor + 1}</span>
       <div className="nightCard__stopBody">
-        <strong className="nightCard__now">{currentStop.venueName}</strong>
+        <strong ref={now} tabIndex={-1} className="nightCard__now" role={arrived ? "status" : undefined}>
+          {arrived ? `Now at ${currentStop.venueName}` : currentStop.venueName}
+        </strong>
         {currentClosure ? <span className="nightCard__busy">{currentClosure}</span> : <NightStopSignal signal={currentSignal} />}
       </div>
       {isVerifiedClosedVenue(currentStop.venueId) ? null : <Link<string> href={venueMapUrl(currentStop.venueId)}
         className="nightCard__logBtn" prefetch={false}>
         <PlusCircle size={16} aria-hidden="true" />Log a price
       </Link>}
+      {undoable ? <button type="button" className="nightCard__undo" aria-label={`Undo, not at ${currentStop.venueName}`}
+        onClick={takeBack}>Undo</button> : null}
     </div>
+    {refused ? <p className="nightCard__endingError" role="alert">{refused}</p>
+      : unsent && !undoable ? <p className="nightCard__endingStatus" role="status">
+        {nightCrawlActionNote("arrived", currentStop.venueName, "offline", { queued: true })}
+      </p> : null}
 
     {currentTrain && (currentTrain.decision?.leaveByIso ? (
       <LastTrainLine decision={currentTrain.decision} stationName={currentTrain.station?.name ?? null} />
     ) : <TrainFallback />)}
 
-    {!nextStop ? children : openNight ? (
-      <NightLink id={entry.id} onCollapse={onCollapse}>{nextRow}</NightLink>
+    {!nextStop ? children : hidden || nextClosure ? (
+      <NightLink id={entry.id} onCollapse={onCollapse}>
+        <span className="nightCard__nextLabel">Next</span>
+        <strong className="nightCard__nextName">{hidden ? `Stop ${cursor + 2}` : nextStop.venueName}</strong>
+        {nextClosure && !hidden ? <span className="nightCard__nextWalk">{nextClosure}</span> : null}
+        <span className="nightCard__nextAction">Night mode <ChevronRight size={16} aria-hidden="true" /></span>
+      </NightLink>
     ) : (
-      <button type="button" className="nightCard__next" aria-label={`Next, ${nextStop.venueName}. ${walk ?? ""} Mark here now.`}
-        onClick={() => setActivePlanStopIndex(cursor + 1)}>
-        {nextRow}
-      </button>
+      <div className="nightCard__nextStop" role="group" aria-label={`Next, ${nextStop.venueName}`}>
+        <span className="nightCard__nextLabel">Next</span>
+        <strong className="nightCard__nextName">{nextStop.venueName}</strong>
+        {walk ? <span className="nightCard__nextWalk"><Footprints size={16} aria-hidden="true" />{walk}</span> : null}
+        <div className="nightCard__nextActions">
+          <DirectionsButton key={nextStop.venueId} from={currentStop} fromPoint={currentCoord} to={nextStop} toPoint={nextCoord}
+            departAt={entry.startTime} />
+          {sharedProgress && !canCheckIn ? (
+            <Button asChild variant="ghost" size="large" shape="pill">
+              <Link<string> prefetch={false} href={`/plan/${encodeURIComponent(entry.id)}${NIGHT_MODE_HASH}` as Route} onClick={onCollapse}>Night mode</Link>
+            </Button>
+          ) : canCheckIn && undoable ? null : (
+            <Button ref={here} type="button" variant="ghost" size="large" shape="pill"
+              aria-label={`I’m here, ${nextStop.venueName}`} onClick={() => void moveOn(nextStop)}>I&rsquo;m here</Button>
+          )}
+        </div>
+      </div>
     )}
-
-    {nextStop && !hidden && currentCoord && nextCoord && !nextClosure ? (
-      <NightWaysThere legKey={legKeyFor(currentStop.venueId, nextStop.venueId)} from={currentCoord}
-        to={nextCoord} departAt={entry.startTime} />
-    ) : null}
   </>;
 }
 

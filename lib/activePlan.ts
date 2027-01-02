@@ -43,6 +43,8 @@ export type ActivePlanRef = {
   startTime: string;
   /** User-advanced "which stop are we at" cursor — never inferred, only tapped. */
   stopIndex: number;
+  /** Where the cursor was before the last "I'm here" tap, so that tap can be undone. */
+  arrivedFrom?: number;
   ownerId?: string | null;
   /** Safe continuity only; never grants host/guest mutation authority. */
   role?: PlanMemberRole | null;
@@ -114,7 +116,11 @@ export function parseActivePlan(raw: string | null | undefined): ActivePlanRef |
   const palContext = rawPal && typeof rawPal.id === "string" && rawPal.id.length <= 120 && typeof rawPal.name === "string" && rawPal.name.length <= 80
     ? { id: rawPal.id, name: rawPal.name }
     : null;
-  return { version: ACTIVE_PLAN_VERSION, ownerId: typeof row.ownerId === "string" && row.ownerId ? row.ownerId : null, id: row.id, startTime: row.startTime, stopIndex: cleanStopIndex(row.stopIndex), role, endingPreview, palContext };
+  return { version: ACTIVE_PLAN_VERSION, ownerId: typeof row.ownerId === "string" && row.ownerId ? row.ownerId : null, id: row.id, startTime: row.startTime, stopIndex: cleanStopIndex(row.stopIndex), ...arrivedFromOf(row.arrivedFrom), role, endingPreview, palContext };
+}
+
+function arrivedFromOf(value: unknown): Pick<ActivePlanRef, "arrivedFrom"> {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? { arrivedFrom: value } : {};
 }
 
 export function serializeActivePlan(ref: ActivePlanRef): string {
@@ -124,6 +130,7 @@ export function serializeActivePlan(ref: ActivePlanRef): string {
     id: ref.id,
     startTime: ref.startTime,
     stopIndex: cleanStopIndex(ref.stopIndex),
+    ...arrivedFromOf(ref.arrivedFrom),
     role: ref.role === "host" || ref.role === "guest" ? ref.role : null,
     endingPreview: ref.endingPreview === "food" || ref.endingPreview === "get_home" || ref.endingPreview === "keep_going" ? ref.endingPreview : null,
     palContext: ref.palContext && ref.palContext.id.length <= 120 && ref.palContext.name.length <= 80 ? ref.palContext : null,
@@ -220,16 +227,31 @@ export function markActivePlan(id: string, startTime: string, now: number = Date
     return;
   }
   const continuity = current && current.id === id
-    ? { stopIndex: current.stopIndex, role: current.role ?? null, endingPreview: current.endingPreview ?? null, palContext: current.palContext ?? null }
+    ? { stopIndex: current.stopIndex, ...arrivedFromOf(current.arrivedFrom), role: current.role ?? null, endingPreview: current.endingPreview ?? null, palContext: current.palContext ?? null }
     : { stopIndex: 0, role: null, endingPreview: null, palContext: null };
   writeActivePlan({ version: ACTIVE_PLAN_VERSION, ownerId, id, startTime, ...continuity });
 }
 
-/** Persist a new stop cursor for the active plan (the "here now" tap). */
+/** Move the cursor to the stop the person says they are at, and remember where it was. */
+export function arriveAtActivePlanStop(planId: string, from: number, to: number): void {
+  const current = readActivePlan();
+  if (!current || current.id !== planId) return;
+  writeActivePlan({ ...current, stopIndex: cleanStopIndex(to), arrivedFrom: cleanStopIndex(from) });
+}
+
+/** Take the last "I'm here" tap back. Any other move of the cursor ends the chance. */
+export function undoActivePlanArrival(planId: string): boolean {
+  const current = readActivePlan();
+  if (!current || current.id !== planId || current.arrivedFrom === undefined) return false;
+  writeActivePlan({ ...current, stopIndex: current.arrivedFrom, arrivedFrom: undefined });
+  return true;
+}
+
+/** Persist a new stop cursor for the active plan. */
 export function setActivePlanStopIndex(index: number): void {
   const current = readActivePlan();
   if (!current) return;
-  writeActivePlan({ ...current, stopIndex: cleanStopIndex(index) });
+  writeActivePlan({ ...current, stopIndex: cleanStopIndex(index), arrivedFrom: undefined });
 }
 
 export function setActivePlanRole(planId: string, role: PlanMemberRole | null): void {

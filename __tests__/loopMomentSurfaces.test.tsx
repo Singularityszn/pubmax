@@ -11,7 +11,7 @@ const STORY = "0b6d6f4e-3f6f-4d0a-9d2e-3c1f0d2a5b7c";
 const sent = vi.hoisted(() => ({ events: [] as [name: string, props?: unknown][] }));
 const story = vi.hoisted(() => ({ visibility: "public" as "public" | "unlisted" }));
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/tonight", notFound: () => { throw new Error("notFound"); } }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/tonight", useRouter: () => ({ push: vi.fn() }), notFound: () => { throw new Error("notFound"); } }));
 vi.mock("@/lib/analytics", () => ({
   trackEvent: (name: string, props?: unknown) => { sent.events.push(props ? [name, props] : [name]); },
   trackMeaningfulCoreAction: (action: string) => { sent.events.push(["meaningful_core_action", action]); },
@@ -28,6 +28,7 @@ vi.mock("@/lib/nightModeHandoff", () => ({
   useNightModeEndingOwner: () => ({ expanded: true, open: vi.fn(), collapse: vi.fn() }),
 }));
 vi.mock("@/lib/planSessionCapability", () => ({
+  PLAN_HTTP_ONLY_SESSION: "http-only-session",
   fetchPlanSeat: (input: string, init?: RequestInit) => fetch(input, init),
   parsePlanCapabilitySnapshot: () => ({ token: "member-token", collaborationAuthorized: true, role: "host" }),
   planCapabilityEvent: (id: string) => `pubmax:plan-capability:${id}`,
@@ -161,11 +162,12 @@ describe("a food read that has not answered, or that failed", () => {
     const landor = () => act(async () => answers[0]!(Response.json({ terminals: [grill] })));
     if (readBefore) await landor();
     const next = await vi.waitFor(() => {
-      const button = container.querySelector<HTMLButtonElement>('[aria-label^="Next, The George"]');
+      const button = container.querySelector<HTMLButtonElement>('[aria-label="I’m here, The George"]');
       expect(button).not.toBeNull();
       return button!;
     });
     await act(async () => next.click());
+    await shows("Find food");
     await tap("Find food");
     await shows("Checking late food");
     expect(container.textContent).not.toContain("The Late Grill");

@@ -10,6 +10,7 @@ import { requestNightModeEndingFromFlush } from "@/lib/nightModeHandoff";
 import {
   applyActivePlanFlushRollbacks,
   flushPlanMutationOutbox,
+  releaseUndoableArrivals,
   subscribePlanMutationOutbox,
 } from "@/lib/planMutationOutbox";
 
@@ -25,10 +26,19 @@ export default function PlanMutationOutboxHost() {
         }
       });
     };
+    // A phone that goes in a pocket may not come back tonight, so what waits leaves now.
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") releaseUndoableArrivals();
+      else flush();
+    };
     flush();
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", releaseUndoableArrivals);
     window.addEventListener("online", flush);
     const unsub = subscribePlanMutationOutbox(flush);
     return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", releaseUndoableArrivals);
       window.removeEventListener("online", flush);
       unsub();
     };

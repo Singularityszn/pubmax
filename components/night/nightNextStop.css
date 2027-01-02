@@ -1,0 +1,49 @@
+/* The next pub on the Night card: get there, or say you are there. */
+.nightCard__nextStop {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.nightCard__nextActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.nightCard__nextActions > :first-child {
+  flex: 1 1 auto;
+}
+
+.nightCard__nextNote {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.nightCard__undo {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.nightCard__undo:focus-visible,
+.nightCard__now:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}

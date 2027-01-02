@@ -1238,7 +1238,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // live plan's stops; planStopsToRouteVenues resolves them (ordered, deduped,
   // real pins only) against the live venue index. Honest-empty: no active plan,
   // or none of its stops on the map, → [] → no overlay.
-  const activePlanStops = useActivePlanRoute();
+  const { stops: activePlanStops, reached } = useActivePlanRoute();
   const activePlanRoute = useMemo(
     () => planStopsToRouteVenues(activePlanStops, venueById),
     [activePlanStops, venueById],
@@ -1257,7 +1257,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   });
   // Tonight's plan is the route on the map, not a crawl the reader is building,
   // and the Pal waits at its next stop.
-  const { routeIsActivePlan, activePlanHref, palNextStop } = useActivePlanPalNextStop(activePlanStops, activePlanRoute, routeMappedActive, venueById);
+  const { routeIsActivePlan, activePlanHref, palNextStop } = useActivePlanPalNextStop(activePlanStops, activePlanRoute, routeMappedActive, venueById, reached);
   const routeInCity = route.every(({ latitude, longitude }) => pointInCityBounds(latitude, longitude, city));
   const {
     byToIndex: journeyByToIndex,

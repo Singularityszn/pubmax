@@ -21,7 +21,7 @@
 import Link from "next/link";
 import { lateFoodNearMapUrl } from "@/lib/lateFoodMap";
 import { watchPlanMember, type PlanMemberResult } from "@/lib/planMemberRead";
-import { newerPlan } from "@/lib/nightProgress";
+import { newerPlan, withHeldActions } from "@/lib/nightProgress";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -53,7 +53,7 @@ import {
 import { authedActionFetch } from "@/lib/authedFetch";
 import { captureProviderAccount } from "@/lib/authProviderRevision";
 import { caughtErrorMessage, errorMessageFrom } from "@/lib/apiErrorMessage";
-import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
+import { keepNightDirectionsFor, legKeyFor } from "@/lib/legRouteOnMap";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { discardBody } from "@/lib/responseBody";
 import type { PlanGetInReportDTO } from "@/lib/planGetIn";
@@ -128,6 +128,10 @@ import {
   type VenueCoord,
 } from "@/components/night/nightModeSheetModel";
 import NightModeRoute from "./NightModeRoute";
+import { NightDirectionsPanel } from "./NightDirections";
+import { useHeldArrivals } from "./useNightArrival";
+import { flushPlanMutationOutbox, releaseUndoableArrivals } from "@/lib/planMutationOutbox";
+import { useFallThroughTap } from "@/lib/useFallThroughTap";
 import "./nightMode.css";
 import PalCheer from "@/components/pal/PalCheer";
 import { Button } from "@/components/ui/button";
@@ -141,6 +145,11 @@ const SWIPE_DISMISS_PX = 72;
 
 function readMemberToken(planId: string): string {
   return parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token;
+}
+
+function mayCheckIn(planId: string): boolean {
+  const { token, collaborationAuthorized } = parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId));
+  return Boolean(token && collaborationAuthorized);
 }
 
 type PlanRouteRevision = string | number;
@@ -387,7 +396,8 @@ export default function NightModeCard() {
 
   // The mobile map already owns the active-plan pill and planner sheet. Keeping
   // this global surface off /map prevents a second fixed sheet from stacking.
-  if (pathname === "/map" || pathname.startsWith("/map/")) return null;
+  // Directions to the next pub are the one part of it that opens there.
+  if (pathname === "/map" || pathname.startsWith("/map/")) return ref ? <NightDirectionsPanel /> : null;
 
   // The web-only marketing landing ("/") owns the fold with its own full-width
   // hero action band ("Find my pint" / "Open the map" / "Plan my night"). A
@@ -521,6 +531,7 @@ function NightModeSheet({
   // Keep-screen-awake toggle. Default OFF for battery honesty; the lock is only
   // held while the card is open and released on close/unmount by the hook.
   const [keepAwake, setKeepAwake] = useState(false);
+  const dropFallThroughTap = useFallThroughTap();
   const wakeLock = useScreenWakeLock(keepAwake);
 
   // Once, on open. The card draws again on a timer, and that must not move the
@@ -585,7 +596,9 @@ function NightModeSheet({
   }, [id, receivePlan]);
   usePlanMemberRead(id, readPlanState);
   useEffect(() => watchPlanMember(id, receivePlan), [id, receivePlan]);
-  usePlanRefreshOnReturn(id, Boolean(plan));
+  const readAgain = usePlanRefreshOnReturn(id, Boolean(plan));
+  const arrivals = useHeldArrivals(id, useCallback((next: PlanState) => setPlan(previous => newerPlan(previous, next)), [setPlan]), readAgain);
+  const shownPlan = useMemo(() => plan && withHeldActions(plan, arrivals.held), [plan, arrivals.held]);
 
   useEffect(
     () =>
@@ -710,13 +723,13 @@ function NightModeSheet({
   const route = useMemo(
     () =>
       deriveNightModeSheetRouteModel({
-        plan,
+        plan: shownPlan,
         report,
         stopIndex,
         coords,
         lastTrain,
       }),
-    [coords, lastTrain, plan, report, stopIndex],
+    [coords, lastTrain, shownPlan, report, stopIndex],
   );
 
   const { stops, cursor, currentStop, nextStop, currentCoord, keepGoingExtensions, currentTrain, arrived } = route;
@@ -724,12 +737,11 @@ function NightModeSheet({
   if (lastTrain && !currentTrain) setLastTrain(null);
 
   usePlanScheduledEnd(plan?.plan.startTime);
-  // At the final stop there is no next leg, so a way chosen for the last one
-  // leaves the map (the map also draws one only for tonight's current leg).
-  const atFinalStop = currentStop !== null && currentStop !== undefined && !nextStop;
+  // Directions are for the next pub only. At the final stop there is none.
+  const legKey = currentStop && nextStop ? legKeyFor(currentStop.venueId, nextStop.venueId) : null;
   useEffect(() => {
-    if (atFinalStop && readLegRouteOnMap()) showLegRouteOnMap(null);
-  }, [atFinalStop]);
+    if (currentStop) keepNightDirectionsFor(legKey);
+  }, [currentStop, legKey]);
 
   const { activeEnding, lateFood, lastTrainLeaveBy, recommendedEnding, endingOptions } = useEndingOptions(plan, route);
 
@@ -789,6 +801,9 @@ function NightModeSheet({
           );
           return;
         }
+        // The plan ends at a pub someone reached, so an arrival that waits for its Undo goes first.
+        releaseUndoableArrivals();
+        await flushPlanMutationOutbox({ planId: id });
         const response = await fetchPlanSeat(`/api/plans/${id}/complete`, {
           method: "POST",
           headers: {
@@ -1188,6 +1203,7 @@ function NightModeSheet({
       aria-label="Tonight's plan"
       role="dialog"
       aria-modal="false"
+      onClickCapture={dropFallThroughTap}
       style={
         dragY
           ? ({ "--night-drag-y": `${dragY}px` } as React.CSSProperties)
@@ -1221,8 +1237,8 @@ function NightModeSheet({
         </button>
       </div>
 
-      <NightModeRoute entry={entry} plan={plan} route={route} settled={routeFetchSettled}
-        memberToken={readMemberToken(id)} onCollapse={onCollapse}>
+      <NightModeRoute entry={entry} plan={shownPlan} route={route} settled={routeFetchSettled}
+        memberToken={readMemberToken(id)} canCheckIn={mayCheckIn(id)} arrivals={arrivals} onCollapse={onCollapse}>
         {currentStop && !nextStop ? renderLastStop(currentStop) : null}
       </NightModeRoute>
 

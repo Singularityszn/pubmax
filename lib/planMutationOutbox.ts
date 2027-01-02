@@ -22,6 +22,8 @@ import { classifyActionOutcome, type NightCrawlOutcome } from "@/lib/nightCrawl"
 
 const MAX_ENTRIES = 50;
 const RETRY_DELAY_MS = 10_000;
+/** How long a tap on the Night card can be undone before it is sent. The server keeps every check-in it gets. */
+const ARRIVAL_UNDO_MS = 10_000;
 
 export type PlanMutationFlushResult = {
   planId: string;
@@ -190,6 +192,7 @@ async function enqueuePlanMutation(input: {
   optimisticCursor: number;
   venueName: string;
   fingerprint: string;
+  undoable?: boolean;
 }): Promise<PlanMutationOutboxEntry> {
   const existing = listPlanMutationOutbox().find(
     (row) => row.scope === input.scope && row.status === "pending",
@@ -220,6 +223,7 @@ async function enqueuePlanMutation(input: {
     createdAt: Date.now(),
     attempts: 0,
     status: "pending",
+    ...(input.undoable ? { undoable: true as const, retryAt: Date.now() + ARRIVAL_UNDO_MS } : {}),
   };
   const others = readAll().filter((row) => row.id !== entry.id);
   // A new tap on the same stop is this person's, whoever made the one before it.
@@ -237,6 +241,8 @@ export async function enqueueNightCrawlAction(input: {
   fingerprint: string;
   previousCursor: number;
   optimisticCursor: number;
+  /** Hold the tap for a moment first, so the person can undo it. */
+  undoable?: boolean;
 }): Promise<PlanMutationOutboxEntry> {
   const scope = nightCrawlIdempotencyScope(input.planId, input.type, input.stop.position);
   return enqueuePlanMutation({
@@ -249,7 +255,27 @@ export async function enqueueNightCrawlAction(input: {
     optimisticCursor: input.optimisticCursor,
     venueName: input.stop.venueName,
     fingerprint: input.fingerprint,
+    undoable: input.undoable,
   });
+}
+
+export function canUndoArrival(row: PlanMutationOutboxEntry): boolean {
+  return row.undoable === true && row.status === "pending" && row.attempts === 0;
+}
+
+/** Take back an arrival that has not been sent. Null when it has, because the server keeps it. */
+export function undoHeldArrival(planId: string, entryId: string): PlanMutationOutboxEntry | null {
+  const row = listPlanMutationOutbox(planId).find((held) => held.id === entryId);
+  if (!row || !canUndoArrival(row)) return null;
+  removePlanMutationOutboxEntry(entryId);
+  return row;
+}
+
+/** Stop waiting for an Undo: the page is going away, and the arrival is real until someone takes it back. */
+export function releaseUndoableArrivals(): void {
+  const rows = readAll();
+  if (!rows.some((row) => isMine(row) && canUndoArrival(row) && row.retryAt)) return;
+  writeAll(rows.map((row) => isMine(row) && canUndoArrival(row) ? { ...row, retryAt: undefined } : row));
 }
 
 function markEntry(
@@ -371,9 +397,9 @@ export function flushPlanMutationOutbox(options?: {
  * a row stays put until Night mode takes it, so a refusal the site-wide
  * host replayed on another page is still shown once when the drinker is back.
  */
-export function takeRefusedPlanMutations(planId: string): PlanMutationFlushResult[] {
+export function takeRefusedPlanMutations(planId: string, mine: (row: PlanMutationOutboxEntry) => boolean = () => true): PlanMutationFlushResult[] {
   const refused = listPlanMutationOutbox(planId).filter(
-    (row): row is PlanMutationOutboxEntry & { status: Exclude<PlanMutationOutboxEntry["status"], "pending"> } => row.status !== "pending",
+    (row): row is PlanMutationOutboxEntry & { status: Exclude<PlanMutationOutboxEntry["status"], "pending"> } => row.status !== "pending" && mine(row),
   );
   if (refused.length === 0) return [];
   writeAll(readAll().filter((row) => !refused.some((gone) => gone.id === row.id)));

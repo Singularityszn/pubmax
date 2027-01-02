@@ -36,6 +36,8 @@ export type PlanMutationOutboxEntry = {
   status: "pending" | "conflict" | "forbidden" | "rejected" | "lost";
   lastHttpStatus?: number;
   retryAt?: number;
+  /** An arrival from the Night card. Until its first send the person can take it back. */
+  undoable?: true;
   /** The replay was refused because the route changed after the tap. */
   routeChanged?: true;
 };

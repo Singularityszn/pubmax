@@ -2,6 +2,7 @@ import { clampStopIndex } from "@/lib/activePlan";
 import { orderedStops, stopDisposition } from "@/lib/nightCrawl";
 import type { PlanState } from "@/lib/plan";
 import { planVisitedActions } from "@/lib/planPresentation";
+import type { PlanMutationOutboxEntry } from "@/lib/planHeldCheckIns";
 import { isPlanTerminal } from "@/lib/planTerminal";
 
 /** A saved cursor is a pending tap on this device. Only a stamped arrival puts the group at a pub. */
@@ -16,6 +17,15 @@ export function nightProgress(plan: PlanState, localCursor = 0, pending = false)
   const meeting = stops[meetingIndex] ?? null;
   const cursor = clampStopIndex(passed < 0 || pending ? Math.max(passed + 1, localCursor) : passed + 1, stops.length);
   return { stops, actions, checkedIn, meetingIndex, meeting, cursor, finishedRoute };
+}
+
+/** The plan as this person sees it: with the check-ins and skips this device still holds. */
+export function withHeldActions(plan: PlanState, held: readonly PlanMutationOutboxEntry[]): PlanState {
+  if (!held.length) return plan;
+  return { ...plan, actions: [...plan.actions ?? [], ...held.map(row => ({
+    id: row.id, type: row.body.type, stopPosition: row.body.stopPosition, ending: null,
+    createdAt: new Date(row.createdAt).toISOString(), routeRevision: row.body.expectedRouteRevision, venueId: row.body.venueId,
+  }))] };
 }
 
 /**

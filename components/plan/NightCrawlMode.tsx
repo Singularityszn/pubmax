@@ -50,6 +50,7 @@ import {
   reconcileNightCrawlAction,
   type NightCrawlActionType,
   type NightCrawlStopView,
+  orderedStops,
 } from "@/lib/nightCrawl";
 import { newerPlan, nightProgress } from "@/lib/nightProgress";
 import { NIGHT_CRAWL_ENGAGE_EVENT, announceNightCrawlStopConfirmed } from "@/lib/nightCrawlEngage";
@@ -502,7 +503,8 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
   usePlanScheduledEnd(plan.plan.startTime);
   const closures = new Map(planStopsAhead(plan, stops).map((stop) => [stop.position, stop.closure]));
   const offlineNote = <CrawlOfflineNote gap={useCrawlOfflinePack((stops.length > 0 ? stops : savedStops).map((stop) => stop.venueId), planId)} />;
-  const { meeting, checkedIn, cursor, actions } = nightProgress(plan, localCursor, Object.keys(optimistic).length > 0);
+  const heldPast = orderedStops(stops).flatMap((stop, index) => optimistic[stop.position] ? [index + 1] : []);
+  const { meeting, checkedIn, cursor, actions } = nightProgress(plan, Math.max(localCursor, ...heldPast), heldPast.length > 0);
   const stack = nightCrawlStack(stops, cursor, actions, optimistic);
   const hero = nightCrawlHero(stops, cursor);
   const changeTarget = !copy && role === "host" && memberToken ? stopChangeTarget(plan, cursor) : null;
