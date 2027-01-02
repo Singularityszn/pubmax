@@ -25,7 +25,7 @@ import {
   captureAccountAuth,
   type AccountAuthSnapshot,
 } from "@/lib/accountBoundFetch";
-import { deferPasswordPrompt } from "@/lib/passwordPrompt";
+import { deferPasswordPrompt } from "@/lib/passwordPromptVisit";
 import { trackEvent } from "@/lib/analytics";
 import {
   checkAccountHandleAvailability,

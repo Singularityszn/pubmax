@@ -65,9 +65,10 @@ import CreatePasswordPrompt from "@/components/auth/CreatePasswordPrompt";
 import { forgetCurrentIdentityRead } from "@/lib/currentIdentityRead";
 import {
   PASSWORD_PROMPT_DESTINATION,
-  deferPasswordPrompt,
   passwordPromptAnsweredKey,
 } from "@/lib/passwordPrompt";
+
+import { deferPasswordPrompt } from "@/lib/passwordPromptVisit";
 
 let container: HTMLDivElement;
 let root: Root;

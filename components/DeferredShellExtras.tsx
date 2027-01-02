@@ -22,7 +22,6 @@ import CellarNotice from "@/components/CellarNotice";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import NativeBackGesture from "@/components/native/NativeBackGesture";
-import { isPlanOrInvite } from "@/lib/planPrompt";
 import { isBusinessPath } from "@/lib/businessRoute";
 import { finishFirstRunJoin } from "@/lib/firstRunJoin";
 import { endGuestPlanAskOutsideItsLogin, guestPlanAsked } from "@/lib/guestPlanAsk";
@@ -48,20 +47,6 @@ const PubPalSummon = nextDynamic(() => import("@/components/pubpal/PubPalSummon"
 const FirstRunTour = nextDynamic(() => import("@/components/onboarding/FirstRunTour").catch(nothing), {
   ssr: false,
 });
-const A2HSInstallPrompt = nextDynamic(() => import("@/components/pwa/A2HSInstallPrompt").catch(nothing), {
-  ssr: false,
-});
-const WebPushPrompt = nextDynamic(() => import("@/components/pwa/WebPushPrompt").catch(nothing), {
-  ssr: false,
-});
-const CheapPintPingPrompt = nextDynamic(
-  () => import("@/components/pwa/CheapPintPingPrompt").catch(nothing),
-  { ssr: false },
-);
-const CreatePasswordPrompt = nextDynamic(
-  () => import("@/components/auth/CreatePasswordPrompt").catch(nothing),
-  { ssr: false },
-);
 const NativeShellChrome = nextDynamic(() => import("@/components/native/NativeShellChrome").catch(nothing), {
   ssr: false,
 });
@@ -143,18 +128,7 @@ export default function DeferredShellExtras() {
   return (
     <>
       {outbox}
-      {ready || endingRequested ? (
-        <NightCards showMorning={ready}>
-          {ready && !isPlanOrInvite(pathname) ? (
-            <>
-              <A2HSInstallPrompt />
-              <WebPushPrompt />
-              <CheapPintPingPrompt />
-              <CreatePasswordPrompt />
-            </>
-          ) : null}
-        </NightCards>
-      ) : null}
+      {ready || endingRequested ? <NightCards showMorning={ready} /> : null}
       {ready ? <PubPalSummon /> : null}
       {ready || tourRequested ? <FirstRunTour /> : null}
       {ready ? (

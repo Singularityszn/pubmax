@@ -32,14 +32,12 @@
 // the caller's own GoTrue session; the prompt sends people there.
 
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+import { PASSWORD_PROMPT_EVENT, notifyPasswordPrompt, passwordPromptAnsweredKey } from "@/lib/passwordPromptVisit";
+
+export { PASSWORD_PROMPT_EVENT, passwordPromptAnsweredKey } from "@/lib/passwordPromptVisit";
 
 /** Prompt-budget id, so this ask cannot stack on another interruption. */
 export const PASSWORD_PROMPT_SURFACE = "create-password";
-
-/** Same-tab notify: a localStorage write raises no `storage` event here. */
-export const PASSWORD_PROMPT_EVENT = "pubmax:create-password-prompt";
-
-const ANSWERED_KEY_PREFIX = "pubmax:create-password-prompt:answered:v1:";
 
 /**
  * Where the ask sends someone. The link opens the Your details row in Settings,
@@ -53,11 +51,6 @@ export const PASSWORD_PROMPT_BODY =
 /** Honest, because the ask is spent either way: this is not "not yet". */
 export const PASSWORD_PROMPT_DECLINE_LABEL = "No thanks";
 export const PASSWORD_PROMPT_ACCEPT_LABEL = "Add one";
-
-/** One marker per account, so a second account on a device meets its own ask. */
-export function passwordPromptAnsweredKey(accountId: string): string {
-  return `${ANSWERED_KEY_PREFIX}${accountId}`;
-}
 
 export type PasswordPromptInputs = {
   /** Whether browser auth is configured on this build at all. */
@@ -91,21 +84,6 @@ export function shouldOfferPasswordPrompt(input: PasswordPromptInputs): boolean 
   return true;
 }
 
-function notify(): void {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new Event(PASSWORD_PROMPT_EVENT));
-}
-
-// Keep the question for another visit. The account settings remain available.
-export function deferPasswordPrompt(accountId: string): void {
-  try {
-    safeSessionStorage()?.setItem(passwordPromptAnsweredKey(accountId), "1");
-  } catch {
-    // A blocked storage write must never interrupt account setup.
-  }
-  notify();
-}
-
 /** A read that cannot run answers "not answered", so the ask is still owed. */
 export function readPasswordPromptAnswered(accountId: string | null): boolean {
   if (!accountId) return false;
@@ -133,7 +111,7 @@ export function markPasswordPromptAnswered(accountId: string | null): void {
     // Private mode: the ask simply does not persist, and the budget still caps
     // it at one interruption a session.
   }
-  notify();
+  notifyPasswordPrompt();
 }
 
 export function subscribePasswordPrompt(
