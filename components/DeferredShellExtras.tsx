@@ -27,6 +27,7 @@ import { isBusinessPath } from "@/lib/businessRoute";
 import { finishFirstRunJoin } from "@/lib/firstRunJoin";
 import { endGuestPlanAskOutsideItsLogin, guestPlanAsked } from "@/lib/guestPlanAsk";
 import { firstRunTourRequested, subscribeFirstRunTourRequest } from "@/lib/firstRunTourRequest";
+import { safeLocalStorage, safeStorageGet } from "@/lib/safeStorage";
 import { ACTIVE_PLAN_CHANGE_EVENT, ACTIVE_PLAN_KEY } from "@/lib/savedPlanKeys";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { nightModeEndingRequested, subscribeNightModeEndingRequest } from "@/lib/nightModeEndingRequest";
@@ -79,13 +80,9 @@ export default function DeferredShellExtras() {
       const nativeRelease = window.setTimeout(release, 0);
       return () => window.clearTimeout(nativeRelease);
     }
-    try {
-      if (window.localStorage.getItem(E2E_DEFER_SHELL_RELEASE_KEY) === "now") {
-        release();
-        return;
-      }
-    } catch (storageError) {
-      void storageError;
+    if (safeStorageGet(safeLocalStorage(), E2E_DEFER_SHELL_RELEASE_KEY) === "now") {
+      release();
+      return;
     }
 
     const fallback = window.setTimeout(release, DEFERRED_SHELL_FALLBACK_MS);
@@ -96,11 +93,7 @@ export default function DeferredShellExtras() {
   // or as soon as this tab or another one saves the Plan.
   useEffect(() => {
     const show = () => {
-      try {
-        if (document.readyState === "complete" && window.localStorage.getItem(ACTIVE_PLAN_KEY)) setPlanHeld(true);
-      } catch {
-        // Blocked storage holds no Plan.
-      }
+      if (document.readyState === "complete" && safeStorageGet(safeLocalStorage(), ACTIVE_PLAN_KEY)) setPlanHeld(true);
     };
     const timer = window.setTimeout(show, 0);
     const events = ["load", ACTIVE_PLAN_CHANGE_EVENT, "storage"];
