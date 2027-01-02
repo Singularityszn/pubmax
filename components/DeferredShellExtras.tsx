@@ -27,6 +27,7 @@ import { isBusinessPath } from "@/lib/businessRoute";
 import { finishFirstRunJoin } from "@/lib/firstRunJoin";
 import { endGuestPlanAskOutsideItsLogin, guestPlanAsked } from "@/lib/guestPlanAsk";
 import { firstRunTourRequested, subscribeFirstRunTourRequest } from "@/lib/firstRunTourRequest";
+import { ACTIVE_PLAN_KEY } from "@/lib/savedPlanKeys";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { nightModeEndingRequested, subscribeNightModeEndingRequest } from "@/lib/nightModeEndingRequest";
 import { liveSharesLeftOwed, subscribeLiveShareNoted } from "@/lib/liveLocationDeparture";
@@ -64,6 +65,7 @@ const LiveLocationLeftNotice = nextDynamic(() => import("@/components/plan/LiveL
 
 export default function DeferredShellExtras() {
   const [ready, setReady] = useState(false);
+  const [planHeld, setPlanHeld] = useState(false);
   const [onlineReady, setOnlineReady] = useState(false);
   const { user, identityResolved } = useAuth();
   const pathname = usePathname();
@@ -89,6 +91,23 @@ export default function DeferredShellExtras() {
     const fallback = window.setTimeout(release, DEFERRED_SHELL_FALLBACK_MS);
     return () => window.clearTimeout(fallback);
   }, []);
+
+  // A person with a Plan on this device gets the way back to it once the page has loaded.
+  useEffect(() => {
+    const show = () => {
+      try {
+        if (window.localStorage.getItem(ACTIVE_PLAN_KEY)) setPlanHeld(true);
+      } catch {
+        // Blocked storage holds no Plan.
+      }
+    };
+    if (document.readyState === "complete") {
+      const timer = window.setTimeout(show, 0);
+      return () => window.clearTimeout(timer);
+    }
+    window.addEventListener("load", show);
+    return () => window.removeEventListener("load", show);
+  }, [pathname]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setOnlineReady(true), DEFERRED_SHELL_FALLBACK_MS);
@@ -125,7 +144,7 @@ export default function DeferredShellExtras() {
   return (
     <>
       {outbox}
-      {ready || endingRequested ? <NightCards showMorning={ready} /> : null}
+      {ready || endingRequested || planHeld ? <NightCards showMorning={ready || planHeld} showPrompts={ready} /> : null}
       {ready ? <PubPalSummon /> : null}
       {ready || tourRequested ? <FirstRunTour /> : null}
       {ready || leftLive ? <LiveLocationLeftNotice /> : null}

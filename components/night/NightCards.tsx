@@ -35,7 +35,7 @@ const NightModeCard = nextDynamic(
 );
 
 // The end-of-night action can open before the rest of the shell is ready.
-export default function NightCards({ showMorning }: { showMorning: boolean }) {
+export default function NightCards({ showMorning, showPrompts }: { showMorning: boolean; showPrompts: boolean }) {
   const { user, accountRevision, loading, supabaseAuthState } = useAuth();
   const pathname = usePathname();
   const plan = useOwnedActivePlan();
@@ -46,7 +46,7 @@ export default function NightCards({ showMorning }: { showMorning: boolean }) {
     const recap = night && readPendingPlanRecap(night.planId);
     return Boolean(recap && isWithinRecapGrace(recap.completedAt, openedAt));
   });
-  const prompts = showMorning && !isPlanOrInvite(pathname) ? (
+  const prompts = showPrompts && !isPlanOrInvite(pathname) ? (
     <>
       <A2HSInstallPrompt />
       <WebPushPrompt />

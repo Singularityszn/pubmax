@@ -51,7 +51,7 @@ afterEach(async () => {
 
 it("keeps the Tonight card on Tonight the morning after", async () => {
   recordCompletedNight({ planId, completedAt, title: "Night out", version: 1 });
-  await act(async () => root.render(<NightCards showMorning />));
+  await act(async () => root.render(<NightCards showMorning showPrompts />));
   expect(host.textContent).toBe("Tonight card");
 });
 
