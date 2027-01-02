@@ -13,6 +13,7 @@ import {
   measureNamedInDrinkText,
   type DrinkMeasure,
 } from "@/lib/drinkMeasure";
+import { recordedDayLabel } from "@/lib/londonHour";
 import { londonDayKey } from "@/lib/pintContributions";
 
 /** The most facts the line ever shows. One per mate, newest first. */
@@ -33,13 +34,6 @@ export type MatesPricesAnswer = { prices: MatesPrice[] };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEKDAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long" });
-const DAY_MONTH = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" });
-const DAY_MONTH_YEAR = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/London",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
 
 function daysBetween(fromKey: string, toKey: string): number {
   return Math.round((Date.parse(`${toKey}T00:00:00Z`) - Date.parse(`${fromKey}T00:00:00Z`)) / DAY_MS);
@@ -60,8 +54,7 @@ export function matesPriceDay(loggedAt: string, now: Date = new Date()): string 
   if (days === 0) return "today";
   if (days === 1) return "yesterday";
   if (days > 1 && days < 7) return `on ${WEEKDAY.format(logged)}`;
-  if (loggedKey.slice(0, 4) === todayKey.slice(0, 4)) return `on ${DAY_MONTH.format(logged)}`;
-  return `on ${DAY_MONTH_YEAR.format(logged)}`;
+  return `on ${recordedDayLabel(logged, now)}`;
 }
 
 /**

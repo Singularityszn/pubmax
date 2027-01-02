@@ -114,6 +114,19 @@ describe("parsePlanDraft", () => {
     expect(arrive("manual", true, "venue-c")).toMatchObject({ active: true, notice: null });
   });
 
+  it("remembers whether the person picked the start, and still opens a draft that never said", () => {
+    const items = new Map<string, string>();
+    const storage = { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => { items.set(key, value); } };
+    const draft = { title: "Crawl", creatorName: "", startTime: "2026-07-24T23:30", conciergeQuery: "", stops: [{ key: 1, venueId: "venue-a", venueName: "A" }] };
+    const now = Date.parse("2026-07-24T18:00:00.000Z");
+    for (const said of [{ startPicked: true }, { startPicked: false }, {}]) {
+      items.clear();
+      expect(writePlanDraftEnvelope({ ...draft, ...said }, "manual", storage, now)).toMatchObject({ v1: true, v2: true });
+      expect(readPlanDraftEnvelope(storage, now)?.draft).toEqual({ ...draft, ...said });
+    }
+    expect(parsePlanDraft(JSON.stringify({ ...draft, startPicked: "yes" }), now)).toEqual(draft);
+  });
+
   it("recovers bounded editable plan fields", () => {
     const draft = parsePlanDraft(JSON.stringify({
       title: "Friday side quest",

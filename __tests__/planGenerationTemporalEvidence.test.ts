@@ -253,6 +253,24 @@ describe("Plan generation temporal evidence", () => {
     }
   });
 
+  it("leaves tonight's events and notes out of a Plan for a later night", async () => {
+    const cited = (body: GeneratedBody) => JSON.stringify([body.nightSignalClaims, body.stops.map((stop) => stop.evidence)]);
+    const tonight = await generate({ query: "Live music tonight in Clapham" });
+    expect(cited(tonight.body)).toContain("Route-wide Monday music");
+    expect(cited(tonight.body)).toContain("signal:venue-4:current");
+    // The words name the night, or the planner sends the start that it took from them.
+    for (const later of [
+      { query: "Live music tomorrow in Clapham" },
+      { query: "Live music in Clapham", planStartIso: "2026-07-21T18:00:00.000Z" },
+    ]) {
+      const { response, body } = await generate(later);
+      expect(response.status, JSON.stringify(body)).toBe(200);
+      expect(cited(body)).not.toMatch(/Monday music|signal:/);
+      // Tonight's safety note is about tonight.
+      expect(body.stops.map((stop) => stop.venueId)).toContain("venue-1");
+    }
+  });
+
   it("keeps partial avoid claims as a conservative fence but rejects partial boosts", () => {
     const claim = (id: string, routeEffect: "avoid" | "boost") => ({
       id,
