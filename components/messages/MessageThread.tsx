@@ -975,9 +975,9 @@ export default function MessageThread({
       return (
         <MessageEventPicker
           onCancel={() => setPicking(null)}
-          onPick={(planId) => {
+          onPick={(planId, invite) => {
             setPicking(null);
-            setPending({ kind: "event", planId });
+            if (planId) setPending({ kind: "event", planId }); else setDraft([draft.trim(), invite].filter(Boolean).join(" "));
           }}
         />
       );
