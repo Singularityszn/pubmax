@@ -24,7 +24,8 @@
 
 import { BUDGET_CHOICES, BUDGET_KEY, budgetCeiling, readBudgetChoice, writeBudgetChoice, type BudgetChoiceId } from "@/lib/budgetChoice";
 export { BUDGET_CHOICES, BUDGET_KEY, budgetCeiling,  readBudgetChoice, writeBudgetChoice, type BudgetChoiceId };
-import { WALKABLE_RADIUS_KM, walkMinutesFromKm, type NearMeCard } from "@/lib/nearMeAnswer";
+import type { NearMeCard } from "@/lib/nearMeAnswer";
+import { WALKABLE_RADIUS_KM, walkMinutesFromKm } from "@/lib/walkMinutes";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { tryGetNightArea, type NightAreaSlug } from "@/lib/nightAreas";
 import { NIGHT_PATCHES } from "@/lib/nightPatches";

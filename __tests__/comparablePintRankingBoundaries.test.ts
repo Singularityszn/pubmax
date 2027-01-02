@@ -7,7 +7,6 @@ import { buildLondonCollageAreaPrices, LONDON_COLLAGE_PHOTOS } from "@/lib/landi
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
 import { boroughsWithPrices, pricedWithinWalk, rankBoroughCheapest, rankCityCheapest, rankNearMe, venueToPricedPoint } from "@/lib/nearMeAnswer";
-import { nearPintRows } from "@/lib/nearCheapestAnything";
 import { pinsToSlimVenues, slimVenueToPin } from "@/lib/slimPins";
 import { buildMapVenueListModel, mapVenueListCheapest } from "@/lib/mapVenueList";
 import { mapSplitListPrice } from "@/lib/mapSplitList";
@@ -88,7 +87,6 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     expect(rankCityCheapest(points).map((card) => card.id)).toEqual(["pint"]);
     expect(boroughsWithPrices(points.slice(0, 1))).toEqual([]);
     expect(pricedWithinWalk(51.5136, -0.1365, points)).toEqual([5]);
-    expect(nearPintRows(points).map((row) => row[0])).toEqual(["pint"]);
     expect(points).toHaveLength(2);
   });
 

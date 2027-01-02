@@ -2,10 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { PIN_MIN_ZOOM as UK_BASE_MIN_ZOOM } from "@/components/map/canvas/buildScene";
 import { CITIES } from "@/lib/cities";
-import {
-  parseUkPlaceMapArrival,
-  ukPlaceMapView,
-} from "@/lib/ukPlaceSearch";
+import { parseUkPlaceMapArrival, ukPlaceMapView } from "@/lib/ukPlaceMapArrival";
 
 describe("UK place map arrival", () => {
   it("validates an uncovered UK place deep link", () => {
