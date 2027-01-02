@@ -1,3 +1,12 @@
+import { COFFEE_HARVEST_WORD_PATTERN } from "@/lib/coffeePricePilot";
+
+export const FIND_DESK_RE =
+  /\b(work from|sit and work|laptop|wi-?fi|desk|co-?working|somewhere to work|plug socket)\b/i;
+
+export const COFFEE_RE = new RegExp(
+  String.raw`${COFFEE_HARVEST_WORD_PATTERN.source}|\b(?:coffees|caf[eé]s?)(?!\p{L})`, "iu",
+);
+
 export const TRANSIT_INTERROGATIVE_PREFIX = String.raw`(?:is|are)\s+(?:there\s+)?(?:(?:any|the)\s+)?(?:tube|transit)\s+(?:(?:services?|lines?|trains?)\s+)?(?:running|operating|working|open|closed|delays?|delayed|disruptions?|disrupted|suspended)\b`;
 export const NON_PINT_DRINK_RE = /\b(?:wine|cocktails?|spirits?|coffee|whisk(?:y|ey)|gin|rum|vodka|shots?|soft drinks?|alcohol[- ]free|non[- ]alcoholic)\b/i;
 export const ITEM_PRICE_RE = /\b(?:how much(?:\s+(?:is|are|does|for))?|prices?(?:\s+(?:of|for))?|costs?(?:\s+(?:of|for))?)\b/i;
