@@ -323,6 +323,17 @@ async function fetchReplies(token: string, signal: AbortSignal): Promise<PlanInv
   }
 }
 
+type NextPub = { venueId: string; venueName: string; onlyStop: boolean };
+
+function nextNightLink({ venueId, venueName, onlyStop }: NextPub) {
+  const href = nextNightAtPubHref(venueId, venueName);
+  return href ? (
+    <Link<string> className="inviteRsvp__textButton" prefetch={false} href={href}>
+      {onlyStop ? "Plan another night here" : `Plan a night at ${venueName}`}
+    </Link>
+  ) : null;
+}
+
 export default function PlanInviteRsvp({
   voting,
   ended = false,
@@ -352,7 +363,7 @@ export default function PlanInviteRsvp({
   onTimeConflict?: () => void;
   initialRsvp: PlanInviteRsvpSummary | null;
   anchorVenueId?: string | null;
-  nextPub?: { venueId: string; venueName: string };
+  nextPub?: NextPub;
   onSaved?: (state: PlanState) => void;
   /** What a person who is coming does next. */
   actions?: ReactNode;
@@ -360,7 +371,7 @@ export default function PlanInviteRsvp({
   canPassOn?: boolean;
   pubs?: ReactNode;
   /** When and where. `directionsBelow` is true while `actions` is on the page. */
-  children?: (directionsBelow: boolean) => ReactNode;
+  children?: (directionsBelow: boolean, answered: boolean) => ReactNode;
 }) {
   const pastEnd = usePlanScheduledEnd(startTime);
   // While a time vote is open the night has no fixed time, so it cannot be over.
@@ -426,7 +437,7 @@ export default function PlanInviteRsvp({
   const { replayTapped, replayMissing, missingReplayNotice, setMissingReplayNotice } = useInviteReplay(token, accountReady, startTime);
   const answered = reply !== null && !changing && !missingReplayNotice ? reply : null;
   const coming = answered !== null && answered.status !== "declined";
-  const nextNight = answered && !isHost && nextPub ? nextNightAtPubHref(nextPub.venueId, nextPub.venueName) : null;
+  const nextNight = answered && !isHost && nextPub ? nextNightLink(nextPub) : null;
 
   // The reply form leaves the page once it is sent, so focus goes to the answer.
   useEffect(() => {
@@ -658,7 +669,7 @@ export default function PlanInviteRsvp({
             setChanging(true);
           }}>Change reply</button>
         ) : null}
-        {children?.(Boolean(coming && actions))}
+        {children?.(Boolean(coming && actions), Boolean(answered))}
       </header>
 
       <div className="inviteRsvp__rows">
@@ -708,11 +719,7 @@ export default function PlanInviteRsvp({
           {coming && isGuest && !over ? (
             <button type="button" className="inviteRsvp__textButton" onClick={openAccountDoor}>Create an account to vote</button>
           ) : null}
-          {nextNight && nextPub ? (
-            <Link<string> className="inviteRsvp__textButton" prefetch={false} href={nextNight}>
-              Plan a night at {nextPub.venueName}
-            </Link>
-          ) : null}
+          {nextNight}
         </div>
       ) : null}
       {offerAccount && isGuest && coming ? (
