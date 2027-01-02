@@ -86,7 +86,7 @@ test.describe("UI empty states and layout fit", () => {
       await expect
         .poll(
           async () =>
-            (await dialog.locator(".nightCard__now").count()) +
+            (await dialog.getByRole("button", { name: /^I.m here, / }).count()) +
             (await dialog.getByText("Couldn't load tonight's route.").count()),
           { message: "the panel shows the route or says it is not open", timeout: 15_000 },
         )
