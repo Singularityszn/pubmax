@@ -1,5 +1,6 @@
 "use client";
 
+import { formFieldValue } from "@/lib/formFieldValue";
 import { FormEvent, useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 
@@ -79,8 +80,6 @@ export default function HandlePasswordSignIn({
   const { configured } = useAuth();
   const passwordId = useId();
   const [open, setOpen] = useState(alone);
-  const [handle, setHandle] = useState("");
-  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [banned, setBanned] = useState(false);
@@ -91,6 +90,8 @@ export default function HandlePasswordSignIn({
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || disabled) return;
+    const handle = formFieldValue(event.currentTarget, "username");
+    const password = formFieldValue(event.currentTarget, "current-password");
     setError(null);
     setBanned(false);
     setBusy(true);
@@ -201,8 +202,6 @@ export default function HandlePasswordSignIn({
           pattern="[A-Za-z0-9_]{3,30}"
           required
           disabled={busy || disabled}
-          value={handle}
-          onChange={(event) => setHandle(event.target.value)}
         />
       </label>
       <div className="loginPageHandlePasswordField">
@@ -219,8 +218,6 @@ export default function HandlePasswordSignIn({
           minLength={MIN_PASSWORD_LENGTH}
           required
           disabled={busy || disabled}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
         />
       </div>
       <div className="loginPageHandlePasswordActions">
@@ -243,7 +240,6 @@ export default function HandlePasswordSignIn({
               setOpen(false);
               setError(null);
               setBanned(false);
-              setPassword("");
             }}
           >
             Back to email link

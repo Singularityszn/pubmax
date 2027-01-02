@@ -47,7 +47,7 @@ export default function InviteReplyForm({ handle, guest, status, onStatus, choic
             <label className="inviteRsvp__name">
               <span>Your first name</span>
               <input
-                value={guest.name}
+                defaultValue={guest.name}
                 onChange={(event) => guest.onName(event.target.value)}
                 autoComplete="given-name"
                 autoCapitalize="words"

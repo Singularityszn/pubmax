@@ -5,6 +5,7 @@ import Link from "next/link";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 import type { PlanState } from "@/lib/plan";
 
+import { formFieldValue } from "@/lib/formFieldValue";
 import InvitePassOn from "@/components/plan/InvitePassOn";
 import InviteReplyForm from "@/components/plan/InviteReplyForm";
 import InviteReplySummary from "@/components/plan/InviteReplySummary";
@@ -487,7 +488,7 @@ export default function PlanInviteRsvp({
 
   const readAccount = useCallback(() => viewerId.current, []);
   const submitRsvp = useCallback(
-    async (chosen: RsvpStatus, started?: InviteAccountGuard) => {
+    async (chosen: RsvpStatus, started?: InviteAccountGuard, replyName = "") => {
       if (submittingRsvp) return;
       const action = started ?? captureInviteAccount(readAccount);
       if (!action.same()) return;
@@ -499,7 +500,7 @@ export default function PlanInviteRsvp({
       setRsvpPlanRecovery(false);
 
       try {
-        const submitted = isGuest ? { response: await postGuestInviteRsvp(token, chosen, guestName, startTime), capability: null } : await submitInviteRsvpAtMembershipBoundary({
+        const submitted = isGuest ? { response: await postGuestInviteRsvp(token, chosen, replyName, startTime), capability: null } : await submitInviteRsvpAtMembershipBoundary({
           planId,
           inviteToken: token,
           status: chosen,
@@ -542,7 +543,7 @@ export default function PlanInviteRsvp({
           }
           hapticForReply(chosen);
           const summary = data.summary;
-          const name = isGuest ? guestName.trim() : handle && displayHandle(handle);
+          const name = isGuest ? replyName.trim() : handle && displayHandle(handle);
           const row = savedRsvpRow(summary, rsvp, kept, name);
           setRsvp(summary);
           setSentReply({ status: chosen, name: isGuest ? name : null });
@@ -574,7 +575,7 @@ export default function PlanInviteRsvp({
         setSubmittingRsvp(false);
       }
     },
-    [guestName, handle, isGuest, kept, memberToken, onTimeConflict, planId, readAccount, role, rsvp, setMissingReplayNotice, startTime, submittingRsvp, token],
+    [handle, isGuest, kept, memberToken, onTimeConflict, planId, readAccount, role, rsvp, setMissingReplayNotice, startTime, submittingRsvp, token],
   );
 
   // Back from sign-in or the handle claim: finish the reply this device tapped,
@@ -623,13 +624,15 @@ export default function PlanInviteRsvp({
         return;
       }
       if (account === "pending" || !isRsvpStatus(status)) return;
-      if (isGuest && !guestName.trim()) {
+      const name = isGuest ? formFieldValue(event.currentTarget, "given-name").trim() : "";
+      if (isGuest && !name) {
         setRsvpError("Add your first name.");
         return;
       }
-      void submitRsvp(status);
+      if (isGuest) setGuestName(name);
+      void submitRsvp(status, undefined, name);
     },
-    [account, guestName, isGuest, openAccountDoor, setMissingReplayNotice, status, submitRsvp],
+    [account, isGuest, openAccountDoor, setMissingReplayNotice, status, submitRsvp],
   );
 
   if (seenAccountId !== signedInAccountId) {
