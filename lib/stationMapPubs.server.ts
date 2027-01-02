@@ -4,7 +4,7 @@ import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { samePremises } from "@/lib/londonBasePubs.server";
 import { isAirportStation, pubNameKey } from "@/lib/stationPages";
-import type { Station } from "@/lib/stationPageStations";
+import type { GuidePoint } from "@/lib/stationPageStations";
 import { ukBasePubsInBounds } from "@/lib/ukBaseIndex";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
@@ -34,7 +34,7 @@ function nameOpensOther(a: string, b: string) {
  * A pin that could be a second record of another pub stays out, because one pub
  * must not appear twice. A shared name only ever removes a pin.
  */
-export async function stationMapPubs(station: Station, curated: readonly Venue[], withinMetres: number): Promise<UkBasePub[]> {
+export async function stationMapPubs(station: GuidePoint, curated: readonly Venue[], withinMetres: number): Promise<UkBasePub[]> {
   if (isAirportStation(station)) return [];
   const { lat, lng } = station;
   const latRange = (withinMetres * 1.1) / METRES_PER_DEGREE;

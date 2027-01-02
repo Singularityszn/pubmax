@@ -92,13 +92,23 @@ figure.landmarkChapterPhoto {
   color: var(--ink-soft);
 }
 
+.landmarkChapterSection {
+  margin-top: 24px;
+}
+
 .landmarkChapterFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
   margin-top: 28px;
   font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
 .landmarkChapterFoot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--ink);
   font-weight: 600;
   text-underline-offset: 3px;

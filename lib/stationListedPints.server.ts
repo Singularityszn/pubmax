@@ -8,7 +8,7 @@ import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/region
 import { stationBasePints } from "@/lib/stationBasePints.server";
 import { stationMapPubs } from "@/lib/stationMapPubs.server";
 import {
-  FEW_LISTED_PINTS, nearbyStationPubs, STATION_RADIUS_METRES, stationPintVenues, stationsByDistance, type Station,
+  FEW_LISTED_PINTS, nearbyStationPubs, STATION_RADIUS_METRES, stationPintVenues, stationsByDistance, type GuidePoint, type Station,
 } from "@/lib/stationPages";
 import type { IndexedVenue } from "@/lib/venueIndex";
 import { venuePriceEvidence } from "@/lib/venuePriceEvidence";
@@ -21,7 +21,7 @@ const NEXT_STATION_METRES = 5000;
 
 type Index = ReadonlyMap<string, IndexedVenue> | null;
 
-function curatedPints(station: Station, details: readonly Venue[], index: Index, withinMetres?: number) {
+function curatedPints(station: GuidePoint, details: readonly Venue[], index: Index, withinMetres?: number) {
   return nearbyStationPubs(station, stationPintVenues(details, index), withinMetres)
     .map((row) => ({ ...row, evidence: venuePriceEvidence(row.venue, row.price, true) }));
 }
@@ -32,7 +32,7 @@ function straightMetres(station: Station, venue: Venue | { lat: number; lng: num
     : haversineMeters(station.lat, station.lng, venue.latitude, venue.longitude);
 }
 
-async function mapPints(station: Station, details: readonly Venue[], metres: number) {
+async function mapPints(station: GuidePoint, details: readonly Venue[], metres: number) {
   return stationBasePints(station, await stationMapPubs(station, details, metres), metres);
 }
 
@@ -41,7 +41,7 @@ async function mapPints(station: Station, details: readonly Venue[], metres: num
  * A guide with enough pubs of its own takes only recent prices from the national map, so an old one never leads it.
  */
 export async function stationListedPints(
-  station: Station, details: readonly Venue[], index: Index, withinMetres = STATION_RADIUS_METRES, now = Date.now(),
+  station: GuidePoint, details: readonly Venue[], index: Index, withinMetres = STATION_RADIUS_METRES, now = Date.now(),
 ) {
   const local = curatedPints(station, details, index, withinMetres);
   const firstDay = local.length > FEW_LISTED_PINTS ? regionalWindowFirstDay(now, REGIONAL_PRICE_WINDOW_DAYS) : "";
