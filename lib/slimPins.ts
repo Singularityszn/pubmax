@@ -12,7 +12,7 @@
 import type { Venue } from "@/lib/venues";
 import { isNationalBaseVenueId, venueCityPrefix } from "@/lib/cityVenueIds";
 import { getVenueAccessibility } from "@/lib/venueAccessibilitySeeds";
-import { displayVenueAddress, slimVenueNameFields } from "@/lib/venueDisplay";
+import { readableVenueAddress, slimVenueNameFields } from "@/lib/venueDisplay";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { omitClosedCuratedVenues, omitVerifiedClosedPubs } from "@/lib/verifiedClosedPubs";
 
@@ -73,7 +73,7 @@ export function slimVenueToPin(slim: SlimVenue): Venue {
   return {
     id: slim.id,
     ...slimVenueNameFields(slim),
-    address: displayVenueAddress(addressFromSlimSearchText(slim)),
+    address: readableVenueAddress(addressFromSlimSearchText(slim)),
     latitude: slim.lat,
     longitude: slim.lng,
     primaryBorough: slim.borough,

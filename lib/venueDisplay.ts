@@ -66,6 +66,7 @@ const TRAILING_UK_POSTCODE = /(?:^|\s)([a-z]{1,2}\d[a-z\d]?)\s*(\d[a-z]{2})$/i;
 const LOWER_JOINING_WORDS = new Set(["on", "upon", "le", "in", "the", "of", "and", "by"]);
 
 function capitalised(word: string, first: boolean): string {
+  if (word === "uk") return "UK";
   if (!first && LOWER_JOINING_WORDS.has(word)) return word;
   return word.replace(/^\p{L}/u, (letter) => letter.toUpperCase());
 }

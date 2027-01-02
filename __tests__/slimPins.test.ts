@@ -36,6 +36,14 @@ describe("slimVenueToPin", () => {
     const pin = slimVenueToPin({ ...slim, cheapestPrice: null });
     expect(pin.cheapestPrice).toBeNull();
   });
+
+  it("writes an address held only as lower-case search text the way a reader writes it", () => {
+    const pin = slimVenueToPin({
+      ...slim, id: "venue-liv-1", name: "Coopers", borough: "Liverpool", locality: undefined,
+      filterHints: { ...slim.filterHints, searchText: "coopers 13, cases street, liverpool, l1 1hw liverpool" },
+    } as SlimVenue);
+    expect(pin.address).toBe("13, Cases Street, Liverpool, L1 1HW");
+  });
 });
 
 describe("slimVenuesToPins", () => {

@@ -105,10 +105,10 @@ describe("the saving line's comparator evidence on /near", () => {
       root?.render(createElement(NearMeNow, { initialPatchId: "", showPriceTrust: true, autoLocate: true }));
     });
     await settle();
-    expect(host.querySelector(".nmnList .nmnCardName")?.textContent).toBe("The Coach & Horses (29 greek st)");
+    expect(host.querySelector(".nmnList .nmnCardName")?.textContent).toBe("The Coach & Horses (29 Greek St)");
     expect(host.querySelector(".nmnCardPriceValue")?.textContent).toBe("£5.70");
     expect(host.querySelector('[data-testid="near-saving-line"]')?.textContent).toBe(
-      "The Coach & Horses (29 greek st) is £0.45 a pint less than Coach & Horses (1 great malborough street), the nearest pub with a price (£6.15, right here).",
+      "The Coach & Horses (29 Greek St) is £0.45 a pint less than Coach & Horses (1 Great Malborough Street), the nearest pub with a price (£6.15, right here).",
     );
   });
 
