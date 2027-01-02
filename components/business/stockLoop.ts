@@ -3,6 +3,7 @@
 // screen, and the words for a line's record.
 
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { recordedDayLabel } from "@/lib/londonHour";
 import { isOpenOrder, ORDER_LINES_MAX, orderTransition, type BusinessOrders, type OrderLine, type SupplierOrder } from "@/lib/pubOrders";
 import { formatTenths, orderDrafts, orderMessage, stockLineKey, type OrderDraft, type StockLine, type StockMoveRecord } from "@/lib/pubStock";
 
@@ -241,9 +242,8 @@ export const onStockList = (line: Pick<OrderLine, "lineKey">, lines: readonly St
 
 // ── Words ────────────────────────────────────────────────────────────────────
 
-const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" });
-/** "21 Dec". */
-export const dayWords = (at: string): string => DAY.format(new Date(at));
+/** "21 Dec", or "21 Dec 2026" once that is not the current year. */
+export const dayWords = (at: string): string => recordedDayLabel(new Date(at));
 
 /** "Saved, not sent", "Sent 21 Dec", "Arrived 23 Dec" or "Cancelled 22 Dec". */
 export function orderStateWords(order: Pick<SupplierOrder, "status" | "sentAt" | "closedAt">): string {

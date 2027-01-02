@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   arrivalsWaiting, attemptKey, isHeld, moveWords, movedOrder, onStockList, orderEntries, orderStateWords, saveGate, stockReads,
@@ -233,6 +233,12 @@ describe("an arrival", () => {
 });
 
 describe("the words of the record", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime("2026-12-24T12:00:00Z");
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
   it("says each entry in plain words, with the order's day and the note as typed", () => {
     const orders = [{ id: "o1", createdAt: "2026-12-21T09:00:00Z" }];
     const say = (kind: string, tenths: number, more: { orderId?: string; note?: string } = {}) =>
@@ -253,6 +259,8 @@ describe("the words of the record", () => {
     expect(orderStateWords({ status: "sent", sentAt: "2026-12-21T23:30:00Z", closedAt: null })).toBe("Sent 21 Dec");
     expect(orderStateWords({ status: "received", sentAt: null, closedAt: "2026-12-23T09:00:00Z" })).toBe("Arrived 23 Dec");
     expect(orderStateWords({ status: "cancelled", sentAt: null, closedAt: "2026-06-30T23:30:00Z" })).toBe("Cancelled 1 Jul");
+    vi.setSystemTime("2027-01-02T12:00:00Z");
+    expect(orderStateWords({ status: "sent", sentAt: "2026-12-21T23:30:00Z", closedAt: null })).toBe("Sent 21 Dec 2026");
   });
 });
 
