@@ -313,12 +313,23 @@
     gap: var(--space-1);
     margin-inline-end: var(--space-1);
     padding-inline-end: 0;
+    /* A row too long for the strip fades out before More, until it is scrolled to its end. */
+    mask: linear-gradient(to right, black calc(100% - var(--space-6)), transparent) no-repeat 0 0 / calc(100% + var(--space-6)) 100%;
+    animation: mapChipStripFade linear both;
+    animation-timeline: scroll(self inline);
+  }
+
+  @keyframes mapChipStripFade {
+    from { mask-size: 100% 100%; }
   }
 
   .mapChipStrip:not(:last-child) .exploreFilter {
     flex-grow: 1;
     gap: var(--space-1);
     padding-inline: var(--space-1);
+
+    & > svg { width: 12px; height: 12px; }
+    & > span { max-width: 64vw; }
   }
 
   .mapChipStrip .mapBudgetShort { display: none; }
