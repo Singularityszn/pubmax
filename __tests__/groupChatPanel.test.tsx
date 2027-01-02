@@ -100,6 +100,20 @@ it("closes the group passport when consent ends, until it is opened again", asyn
   expect(host.textContent).toBe("Group passport");
 });
 
+it("knows a suggested pub by its id, so a namesake cannot stand in and typed words stay", async () => {
+  const twin = (n: number) => { const message = pub(n); if (message.attachment?.kind === "venue") message.attachment.card!.name = "Twin"; return message; };
+  const options = () => [...document.querySelectorAll<HTMLInputElement>(".composerPollOptions input")];
+  await show([twin(1), pub(2), pub(3)]);
+  await press("Vote on a pub");
+  await show([pub(2), pub(3), twin(4)]);
+  expect(options().map(field => field.value).toSorted()).toEqual(["Pub 2 · Camden", "Pub 3 · Camden"]);
+  await press("Add an option");
+  await type(options().at(-1)!, "Twin · Camden");
+  expect(options()).toHaveLength(3);
+  await show([pub(2), pub(3)]);
+  expect(options().at(-1)!.value).toBe("Twin · Camden");
+});
+
 it("shows photos and polls from an earlier page", async () => {
   await show([pub(4)]);
   read.mockImplementationOnce(page([
