@@ -77,7 +77,7 @@ async function history(input: { borough: string; name?: string }) {
     && (pub.dateLabel || pub.listed));
   const selected = input.name ? byName(input.name, local) : local;
   return { borough, results: selected.slice(0, 10).map(pub => ({
-    name: pub.name, date: pub.dateLabel ?? null, listedGrade: pub.listed,
+    name: pub.name, date: pub.dateLabel ?? null, listedGrade: pub.listed ?? null,
     register: pub.listedRef?.match(/^https:\/\/historicengland\.org\.uk\/listing\/the-list\/list-entry\/\d+$/)?.[0] ?? null,
   })) };
 }

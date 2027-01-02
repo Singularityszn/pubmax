@@ -3,8 +3,8 @@ import * as drinks from "@/lib/chatgpt/drinks.server";
 import { POST as directoryPost } from "@/app/api/mcp/openai/route";
 import { POST, GET, OPTIONS } from "@/app/api/mcp/route";
 
-function request(body: unknown, headers: Record<string, string> = {}) {
-  return new Request("http://localhost:38761/api/mcp", { method: "POST", headers: {
+function request(body: unknown, headers: Record<string, string> = {}, path = "/api/mcp") {
+  return new Request("http://localhost:38761" + path, { method: "POST", headers: {
     host: "localhost:38761", "content-type": "application/json", accept: "application/json, text/event-stream", ...headers,
   }, body: JSON.stringify(body) });
 }
@@ -257,8 +257,8 @@ it("keeps bottles and unrecorded servings out of a glass of wine search", async 
 
 describe("OpenAI directory", () => {
   async function rpc(method: string, params: object) {
-    const input = request({ jsonrpc: "2.0", id: 1, method, params });
-    const response = await directoryPost(new Request(input.url + "/openai", input));
+    const input = request({ jsonrpc: "2.0", id: 1, method, params }, { origin: "https://chatgpt.com" }, "/api/mcp/openai");
+    const response = await directoryPost(input);
     expect(response.status).toBe(200);
     return (await response.json()).result;
   }
@@ -275,11 +275,12 @@ describe("OpenAI directory", () => {
     }
   });
 
-  it("returns only recognised items and servings even when a venue miscategorises its menu", async () => {
-    const observedAt = new Date().toISOString();
+  it("returns only recent, recognised items and servings even when a venue miscategorises its menu", async () => {
+    const observedAt = new Date(Date.now() - 40 * 86_400_000).toISOString();
     const safe = { drink: "Latte", measure: "Cup", priceGbp: 3, observedAt };
     const prices = vi.spyOn(drinks, "pricesFor").mockResolvedValue([
       { ...safe, category: "coffee" },
+      { ...safe, category: "coffee", observedAt: new Date(Date.now() - 400 * 86_400_000).toISOString() },
       { ...safe, category: "coffee", drink: "Irish coffee" },
       { ...safe, category: "coffee", drink: "Espresso Martini" },
       { ...safe, category: "soft-drink", drink: "Rum & Coke" },
