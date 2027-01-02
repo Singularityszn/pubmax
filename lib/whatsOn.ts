@@ -440,9 +440,8 @@ export function rowEffectiveEnd(row: WhatsOnRow): number {
 // of a weekly offer, so its window is always tonight-shaped. Only the source
 // read says whether anyone has checked that the offer still runs.
 const DEAL_SOURCE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
-// OpenFootball commits about once a quarter, so a shorter limit hides every
-// fixture. The loader drops rounds that have no broadcast times yet.
-export const OPEN_FOOTBALL_SOURCE_MAX_AGE_MS = 120 * 24 * 60 * 60 * 1000;
+// OpenFootball states no cancellation, so an old file cannot vouch for a match.
+export const OPEN_FOOTBALL_SOURCE_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 
 function isLapsedDealListing(row: WhatsOnRow, now: number): boolean {
   if (row.kind !== "deal") return false;

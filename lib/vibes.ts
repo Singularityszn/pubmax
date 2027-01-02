@@ -1,4 +1,4 @@
-import { londonNightServiceDate } from "@/lib/nightServiceDay";
+import { isBeforeNightServiceEnd, londonNightServiceDate } from "@/lib/nightServiceDay";
 
 export type VibesNight = {
   id: string;
@@ -34,6 +34,13 @@ export function vibesDay(at: string, now: number): { label: string; weekday: str
   const label = day === today ? "Tonight"
     : day === today + 86_400_000 ? "Tomorrow" : DATE.format(serviceDate);
   return { label, weekday: WEEKDAY.format(serviceDate) };
+}
+
+/** The day printed beside a card's own time. After midnight that is the next calendar date, not the night's. */
+export function vibesCardDay(at: string, now: number): string {
+  const { label } = vibesDay(at, now);
+  const date = new Date(at);
+  return label !== "Tonight" && Number.isFinite(date.getTime()) && isBeforeNightServiceEnd(date) ? SHORT_DATE.format(date) : label;
 }
 
 export function vibesWhen(at: string, now: number): string {

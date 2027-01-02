@@ -9,6 +9,8 @@ import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { haversineKm } from "@/lib/haversine";
 import { FROM_THE_PUB_LABEL, operatorServiceDay, type PubDayFact, type PubDayKind } from "@/lib/operatorFacts";
 import { offerDayName } from "@/lib/operatorOffers";
+import { outDateLabel } from "@/lib/out/days";
+import type { OutDate } from "@/lib/out/types";
 import { discardBody } from "@/lib/responseBody";
 import { TONIGHT_NEAR_KM } from "@/lib/tonightDestination";
 import type { TonightDestination } from "./useTonightDestinationIntent";
@@ -67,7 +69,7 @@ export default function PubDayFacts({ facts, date, now, picks = false }: {
         <Link<string> href={{ pathname: cityMapShareUrl(cityIdFromVenueId(venueId)), query: { sel: venueId, at: lat + "," + lng } }} prefetch={false} className="pubOfferPub">
           <MapPin size={16} aria-hidden="true" />{name}
         </Link>
-        <p className="pubOfferTime"><time dateTime={date}>{offerDayName(date, now)}</time></p>
+        <p className="pubOfferTime"><time dateTime={date}>{picks ? outDateLabel(date as OutDate, now) : offerDayName(date, now)}</time></p>
         <strong className="pubOfferTitle">{title}</strong>
         {detail && <p className="pubOfferTerms">{detail}</p>}
       </li>)}

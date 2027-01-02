@@ -336,6 +336,11 @@ describe("buildOutResponse", () => {
       title: "Arsenal v Chelsea", startsAt: "2027-01-05T20:15:00Z",
     }));
     const live = vi.fn(async () => []);
+    const nearest = parseOutQuery(new URLSearchParams({ day: "2027-01-05", audience: "vibes", pubs: "all" }), now)!;
+    const everyPub = await buildOutResponse(nearest, {
+      now, loadBaseline: () => fixtures, loadVenueMatchIndex: async () => buildOutVenueMatchIndex(pubs),
+    });
+    expect(everyPub.events).toHaveLength(40);
     const body = await buildOutResponse({ city: "london", day: "2027-01-05", audience: "vibes" }, {
       now,
       loadBaseline: () => [quiz, { ...quiz, id: "quiz-other-night", startsAt: "2027-01-06T19:30:00Z" }, ...fixtures],

@@ -1,6 +1,6 @@
 import { londonWallParts } from "@/lib/londonWallTime";
 import { isBeforeNightServiceEnd } from "@/lib/nightServiceDay";
-import type { WhatsOnRow } from "@/lib/whatsOn";
+import { normaliseEventTitle, type WhatsOnRow } from "@/lib/whatsOn";
 
 const DATE_PARTS = { timeZone: "Europe/London", day: "numeric" } as const;
 const LONG_DATE = new Intl.DateTimeFormat("en-GB", { ...DATE_PARTS, weekday: "long", month: "long" });
@@ -23,7 +23,14 @@ export function vibesListingPriority(row: WhatsOnRow): number {
   return row.venueId ? 1 : 2;
 }
 
+/** "Pub quiz — Tuesdays 7:30pm": the card prints the day and time itself. */
+const WEEKLY_SLOT = /\s+[-\u2013\u2014]\s+(?:every\s+)?(?:mon|tues|wednes|thurs|fri|satur|sun)days?,?\s+(?:at\s+)?\d{1,2}(?:[:.]\d\d)?\s*(?:am|pm)?\s*$/i;
+
 export function vibesListingDisplayTitle(title: string, occurrence: string | undefined): string {
+  return normaliseEventTitle(withoutOccurrence(title, occurrence).replace(WEEKLY_SLOT, ""));
+}
+
+function withoutOccurrence(title: string, occurrence: string | undefined): string {
   if (!occurrence) return title;
   const date = new Date(occurrence.length === 10 ? `${occurrence}T12:00:00Z` : occurrence);
   if (!Number.isFinite(date.getTime())) return title;

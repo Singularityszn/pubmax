@@ -25,6 +25,7 @@ import {
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import {
   MAX_OUT_EVENTS,
+  MAX_OUT_EVERY_PUB_EVENTS,
   MAX_OUT_NIGHT_EVENTS,
   OUT_DAYS,
   OUT_UNMATCHED_PLACES_SHOWN,
@@ -93,7 +94,8 @@ export function parseOutQuery(params: URLSearchParams, now = Date.now()): OutQue
   const dayRaw = (params.get("day") ?? "today").trim().toLowerCase();
   const day = isNamedDay(dayRaw) ? dayRaw : parseOutDate(dayRaw, now);
   if (!isOutCity(cityRaw) || !day) return null;
-  return { city: cityRaw, day, ...(params.get("audience") === "vibes" ? { audience: "vibes" as const } : {}) };
+  return { city: cityRaw, day, ...(params.get("audience") === "vibes" ? { audience: "vibes" as const } : {}),
+    ...(params.get("pubs") === "all" && isOutDate(day) ? { everyPub: true as const } : {}) };
 }
 
 export function loadBundledOutEvents(city: OutCity): WhatsOnRow[] {
@@ -394,9 +396,8 @@ export async function buildOutResponse(
       !eventIsInCity(row, city, verifiedVenueIds),
     );
     const matchedRows = placed.filter((row) => eventIsInCity(row, city, verifiedVenueIds));
-    const shown = wholeNight
-      ? limitFixturePubs(query.audience === "vibes" ? filterTonightPubSurfaceRows(matchedRows, now) : matchedRows)
-      : matchedRows;
+    const listed = wholeNight && query.audience === "vibes" ? filterTonightPubSurfaceRows(matchedRows, now) : matchedRows;
+    const shown = wholeNight && !query.everyPub ? limitFixturePubs(listed) : listed;
     const events = shown
       .map(fillEventArea)
       .sort(
@@ -406,7 +407,7 @@ export async function buildOutResponse(
             right.startsAt ?? right.startsDate ?? "",
           ) || left.id.localeCompare(right.id),
       )
-      .slice(0, wholeNight ? MAX_OUT_NIGHT_EVENTS : MAX_OUT_EVENTS);
+      .slice(0, query.everyPub ? MAX_OUT_EVERY_PUB_EVENTS : wholeNight ? MAX_OUT_NIGHT_EVENTS : MAX_OUT_EVENTS);
     return {
       folded: folded.length,
       inWindow: inWindow.length,

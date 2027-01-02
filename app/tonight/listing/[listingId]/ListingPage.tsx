@@ -34,14 +34,14 @@ export default function ListingPage({ listing, event, pubs = [], imports }: { li
   const photo = landingPhotoFor({ venueId: venue?.id });
   const displayTitle = vibesListingDisplayTitle(row.title, row.startsAt ?? row.startsDate);
   return <main className="listingPage" aria-labelledby="listing-title">
-    <ListingToolbar title={row.title} href={href} />
+    <ListingToolbar title={displayTitle} href={href} />
     {photo.scope === "pub" ? <div className="listingCover"><LandingPhoto resolved={photo} sizes="(max-width: 768px) 100vw, 640px" priority /></div>
       : <ListingCover name={venue?.name ?? row.placeName} imageUrl={venue?.imageUrl} />}
     <header className="listingHead">
       <h1 id="listing-title">{displayTitle}</h1>
       <p className="listingDate">{dateLine}</p>
     </header>
-    <ListingActions title={row.title} href={href} occurrence={occurrence} sourceHref={sourceHref} pubHref={venue ? `/pubs/${encodeURIComponent(venue.id)}` as Route : null} />
+    <ListingActions title={displayTitle} href={href} occurrence={occurrence} sourceHref={sourceHref} pubHref={venue ? `/pubs/${encodeURIComponent(venue.id)}` as Route : null} />
     {event && <ListingPlan key={event.id + event.startsAt} event={event} pubs={pubs} renderedAt={listing.renderedAt} />}
     <section className="listingBlock" aria-labelledby="listing-where">
       <h2 id="listing-where">Where</h2>

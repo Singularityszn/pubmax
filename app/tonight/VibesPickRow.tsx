@@ -8,6 +8,7 @@ import { PintPriceBadge } from "@/components/PriceBadge";
 import { SourceCredit } from "@/components/out/SourceCredit";
 import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 import { venueRowPint } from "@/lib/venueRowPint";
+import { vibesListingDisplayTitle } from "@/lib/vibesListingPresentation";
 import { vibesListingHref } from "@/lib/vibesHref";
 import { vibesTime } from "@/lib/vibes";
 import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
@@ -28,7 +29,7 @@ export function VibesListingRow({ row, zoneIndex, distance, day }: { row: WhatsO
     <div className="vibesPickLink">
       <VibesCover venueId={row.venueId} title={row.placeName} venue={venue} />
       <div className="vibesRowBody">
-        <h4 className="vibesRowTitle"><Link<string> href={href} prefetch={false}>{row.title}</Link></h4>
+        <h4 className="vibesRowTitle"><Link<string> href={href} prefetch={false}>{vibesListingDisplayTitle(row.title, row.startsAt ?? row.startsDate)}</Link></h4>
         <p className="vibesMeta"><Clock size={14} aria-hidden="true" /><span>{day ? `${day}, ` : ""}{row.startsAt ? vibesTime(row.startsAt) : row.timeEvidence ?? "Time not set yet"}</span></p>
         <div className="vibesMeta vibesMeta--priced"><MapPin size={14} aria-hidden="true" /><span>{row.placeName}</span>{pint ? <PintPriceBadge priceGbp={pint.priceGbp} label={pint.label} venueId={row.venueId} size="compact" /> : null}</div>{distance ? <p className="vibesMeta">{distance}</p> : null}
       </div>

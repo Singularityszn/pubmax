@@ -355,11 +355,12 @@ describe("refreshOfficialWhatsOnListings", () => {
 });
 
 describe("live sport for a London reader", () => {
-  it("fills Saturday to Saturday from weekly nights and a fixture file the league has dated", async () => {
+  it("fills Saturday to Saturday from weekly nights and a fixture file changed this week", async () => {
     const now = Date.parse("2027-01-02T00:10:00Z");
     vi.stubEnv("FOOTBALL_DATA_API_KEY", "");
     vi.stubEnv("THESPORTSDB_API_KEY", "");
-    let matches: unknown[] = [
+    let changed = "2027-01-01T10:00:00Z";
+    const matches = [
       { round: "Matchday 20", date: "2027-01-05", time: "19:30", team1: "Arsenal", team2: "Chelsea" },
       { round: "Matchday 20", date: "2027-01-06", time: "20:15", team1: "Everton", team2: "Fulham" },
       { round: "Matchday 21", date: "2027-01-09", time: "20:00", team1: "Leeds", team2: "Burnley" },
@@ -367,7 +368,7 @@ describe("live sport for a London reader", () => {
     ];
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => new Response(JSON.stringify(
       String(input).includes("/commits?")
-        ? [{ sha: "a".repeat(40), commit: { committer: { date: "2026-09-22T10:00:00Z" } } }]
+        ? [{ sha: "a".repeat(40), commit: { committer: { date: changed } } }]
         : { matches },
     ))));
     try {
@@ -380,12 +381,12 @@ describe("live sport for a London reader", () => {
         "2027-01-02T21:00:00+00:00", "2027-01-09T21:00:00+00:00",
       ]);
       const titles = new Set(rows.filter((row) => row.kind === "sport").map((row) => row.title));
-      expect(titles).toEqual(new Set(["Arsenal v Chelsea - Premier League", "Everton v Fulham - Premier League"]));
+      expect(titles).toEqual(new Set(matches.map(({ team1, team2 }) => `${team1} v ${team2} - Premier League`)));
 
-      matches = matches.slice(2);
-      const second = await refresh();
-      expect(second.failed).toContain("OpenFootball: OpenFootball has no kickoff times for this week");
-      expect((await store.readAll()).rows.filter((row) => row.kind === "sport").length).toBeGreaterThan(0);
+      // An old file cannot vouch for a match, and it is no outage.
+      changed = "2026-09-22T10:00:00Z";
+      expect(await refresh()).toMatchObject({ ok: true, failed: [] });
+      expect((await store.readAll()).rows.filter((row) => row.kind === "sport")).toEqual([]);
     } finally {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();

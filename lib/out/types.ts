@@ -6,6 +6,8 @@ import type { WhatsOnRow } from "@/lib/whatsOn";
 export const MAX_OUT_EVENTS = 100;
 /** One chosen night also carries its quizzes and fixtures. */
 export const MAX_OUT_NIGHT_EVENTS = 200;
+/** A night that carries every pub for each match, so the page can keep the nearest. */
+export const MAX_OUT_EVERY_PUB_EVENTS = 1_500;
 export const OUT_UNMATCHED_PLACES_SHOWN = 6;
 export const OUT_DAYS = ["today", "tomorrow", "weekend"] as const;
 /** One night by its London service date, YYYY-MM-DD. */
@@ -16,6 +18,8 @@ export type OutQuery = {
   city: string;
   day: OutDay;
   audience?: "vibes";
+  /** Every pub that shows a match, not a few. Only a chosen night has this. */
+  everyPub?: true;
 };
 
 /**
