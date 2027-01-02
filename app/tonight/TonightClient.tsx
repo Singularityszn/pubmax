@@ -29,8 +29,7 @@ import { vibesCardDay, vibesDay } from "@/lib/vibes";
 import { outDateLabel, outDates, parseOutDate } from "@/lib/out/days";
 import type { OutDate } from "@/lib/out/types";
 import { londonNightServiceDate } from "@/lib/nightServiceDay";
-import { isVibesListingForTonight } from "@/lib/vibesListingPresentation";
-import type { WhatsOnRow } from "@/lib/whatsOn";
+import { isVibesListingForTonight, oneRowPerShow } from "@/lib/vibesListingPresentation";
 import { listingHasStarted } from "@/lib/listingTiming";
 import { useTonightDestinationIntent, type TonightDestination } from "./useTonightDestinationIntent";
 import { CITIES, parseCityId, type CityId } from "@/lib/cities";
@@ -80,8 +79,9 @@ function category(row: Pick, selected: Category): boolean {
 function filterPicks(ranked: LocatedTonightPick[], selected: Category | null, tag: OpenCrawlTag | null, joinable: boolean) {
   // Community reports can be available even when all operator schedules expire.
   const categories = (Object.keys(LABELS) as Category[]).filter((kind) =>
-    kind === "deal" || ranked.some((pick) => category(pick, kind)));
-  const active = selected && categories.includes(selected) ? selected : null;
+    kind === "deal" || kind === selected || ranked.some((pick) => category(pick, kind)));
+  // A chosen filter stays chosen on a night that has none.
+  const active = selected;
   const filtered = ranked.filter((row) => (!active || category(row, active)) && (!joinable || Boolean(row.crawl)) && (!tag || Boolean(row.crawl && matchesOpenCrawlTag(row.crawl, tag))));
   return { active, categories, filtered, showFilters: categories.length > 0 };
 }
@@ -111,8 +111,13 @@ function placeSearch(destination: TonightDestination | null) {
     ? ukPlaceMapUrl(destination).slice("/map".length) : "";
 }
 
-function signInHref(destination: TonightDestination | null): Route {
-  return `/login?mode=signin&from=${encodeURIComponent("/tonight" + placeSearch(destination))}`;
+/** This page again, for the same place and night. */
+function tonightHref(destination: TonightDestination | null, day: OutDate | null): string {
+  const params = new URLSearchParams(placeSearch(destination));
+  if (typeof destination === "string") params.set("city", destination);
+  else if (destination?.kind === "area") params.set("to", destination.slug);
+  if (day) params.set("day", day);
+  return params.size ? `/tonight?${params}` : "/tonight";
 }
 
 function planHref(destination: TonightDestination | null) {
@@ -237,22 +242,6 @@ function nightOf(at: string): string {
   return Number.isFinite(start) ? londonNightServiceDate(start).toISOString().slice(0, 10) : "";
 }
 
-function latestShows(rows: WhatsOnRow[]) {
-  const shows = new Map<string, WhatsOnRow>();
-  for (const row of rows) {
-    const start = row.startsAt ? Date.parse(row.startsAt) : row.startsDate;
-    if (start === undefined) {
-      shows.set(row.id, row);
-      continue;
-    }
-    const place = row.venueId ?? row.placeName.trim().toLowerCase();
-    const key = JSON.stringify([row.kind, row.title.trim().toLowerCase(), place, start]);
-    const previous = shows.get(key);
-    if (!previous || Date.parse(row.observedAt) > Date.parse(previous.observedAt)) shows.set(key, row);
-  }
-  return Array.from(shows.values());
-}
-
 function NightsHead({ nightsHref, actions, tabs, full, past }: {
   actions: React.ReactNode; nightsHref: Route; tabs: boolean; full: boolean; past: boolean;
 }) {
@@ -271,15 +260,13 @@ function NightsHead({ nightsHref, actions, tabs, full, past }: {
   );
 }
 
-function useNightsSection(nights: ReturnType<typeof useVibesNights>, signedIn: boolean, full: boolean, past: boolean, destination: TonightDestination | null) {
+function useNightsSection(nights: ReturnType<typeof useVibesNights>, signedIn: boolean, full: boolean, past: boolean, vibesHref: Route) {
   const shown = full ? nights.nights : nights.nights.slice(0, 3);
   const list = useRef<HTMLUListElement>(null);
   const wait = useNightsWait(`${full ? "all" : "top"}:${past ? "past" : "upcoming"}`, nights.crewError ? "error" : nights.status, shown.length, list);
   const loading = nights.status === "loading";
   const visible = full || past || shown.length > 0 || (loading && (wait.count === null ? signedIn : wait.count > 0));
-  const placeQuery = placeSearch(destination);
-  const vibesHref = `/tonight${placeQuery}` as Route;
-  const nightsHref = `${vibesHref}${placeQuery ? "&" : "?"}nights=all` as Route;
+  const nightsHref = `${vibesHref}${vibesHref.includes("?") ? "&" : "?"}nights=all` as Route;
   return { shown, list, wait, visible, vibesHref, nightsHref, opening: loading && wait.count === null && !visible };
 }
 
@@ -501,7 +488,7 @@ export default function TonightClient({ opening, pubPhotos = {}, city, to, place
   const { rows, events, listingError, loading: tonightLoading } = publicListingState(publicListings, held);
   const now = useListingBoundaryClock(rows.concat(events), baseNow);
   const merged = mergeTonightListingRows(rows, events, now, rows.length ? "ready" : whatsOn.status);
-  const tonight = latestShows(merged).filter(isVibesListingForTonight);
+  const tonight = oneRowPerShow(merged).filter(isVibesListingForTonight);
   const nightDate = day ?? outDates(now)[0]!;
   const cityId = listingCity(destination);
   const nearSpot = destination !== null && typeof destination !== "string";
@@ -509,7 +496,7 @@ export default function TonightClient({ opening, pubPhotos = {}, city, to, place
   const ownRead = day !== null || cityId !== "london";
   const night = useVibesDay(cityId && (ownRead || nearSpot) ? nightDate : null, now, cityId ?? undefined, nearSpot);
   const loading = night.loading || (!ownRead && tonightLoading);
-  const listings = latestShows([...(ownRead ? [] : tonight), ...night.rows])
+  const listings = oneRowPerShow([...(ownRead ? [] : tonight), ...night.rows])
     .filter((row) => !row.startsAt || nightOf(row.startsAt) <= nightDate);
   const allPicks: Pick[] = [
     ...listings.map((listing) => ({ key: `listing:${listing.id}:${listing.startsAt ?? listing.startsDate ?? ""}`, at: listing.startsAt ?? (listing.startsDate ? `${listing.startsDate}T12:00:00Z` : ""), listing, mate: false })),
@@ -532,10 +519,11 @@ export default function TonightClient({ opening, pubPhotos = {}, city, to, place
     : social?.failed ? "failed" : "ready";
   const matesTonight = (day ? allPicks : ranked).filter((pick) => mateIsOutTonight(pick, now));
 
-  const section = useNightsSection(nights, viewer.signedIn, full, past, destination);
+  const here = tonightHref(destination, day) as Route;
+  const section = useNightsSection(nights, viewer.signedIn, full, past, here);
   const menu = useState(false);
   const signIn = nights.status === "signed-out" ? <p className="vibesSignIn">
-    <Link<string> href={signInHref(destination)} prefetch={false}>Sign in</Link> to see your nights.
+    <Link<string> href={`/login?mode=signin&from=${encodeURIComponent(here)}`} prefetch={false}>Sign in</Link> to see your nights.
   </p> : null;
   const actions = <NightActions menu={menu} hostEnabled={initialListings?.hostEnabled} destination={destination}
     nightsHref={viewer.signedIn && !section.visible ? section.nightsHref : undefined} />;

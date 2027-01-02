@@ -62,13 +62,11 @@
 // street address + postcode (hand-verified, same first-party standard as
 // the residency slots themselves), passed into resolveVenueId so its
 // conservative fallback (normalized-name match confirmed by postcode
-// district or <=75m proximity) can fire. HONEST CURRENT STATE: none of the
-// five venues below exists in the canonical pint_prices_app_dataset.json
-// (checked 2026-07-12 — zero normalized-name candidates for any of them),
-// so every row currently ships unresolved; the postcodes are carried so
-// resolution lights up automatically the moment the canonical dataset grows
-// to include these pubs, with no generator change needed. `venueId` is only
-// ever set when resolveVenueId returns non-null.
+// district or <=75m proximity) can fire. A residency may also name its
+// `venueId` outright when our record of the pub gives the same street number
+// and postcode. The Ivy House is the only one (checked 2027-01-02). Skehan's,
+// Ain't Nothin' But and Troubadour are not in our pub data, and our Spice of
+// Life record states no street or postcode, so those rows ship without a pub.
 
 import { nextWeeklyOccurrence } from "./quizParsers.mjs";
 import { resolveVenueId } from "./resolveVenueId.mjs";
@@ -178,6 +176,8 @@ export const MUSIC_RESIDENCIES = [
   {
     id: "ivyhouse-sunday-jazz",
     placeName: "The Ivy House",
+    // Our record of this pub gives 40 Stuart Rd, SE15 3BE, the address its own site states.
+    venueId: "venue-p62pv7",
     address: "40 Stuart Road, Nunhead, London",
     postcode: "SE15 3BE",
     dayName: "Sunday",
@@ -269,7 +269,8 @@ export function buildMusicResidencyRows({ residencies, observedAt, venueIndex = 
       observedAt,
       confidence: "listed",
     };
-    if (venueIndex) {
+    if (res.venueId) row.venueId = res.venueId;
+    else if (venueIndex) {
       const resolved = resolveVenueId(
         { name: res.placeName, address: res.address, postcode: res.postcode },
         venueIndex,

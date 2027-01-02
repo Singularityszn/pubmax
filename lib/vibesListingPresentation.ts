@@ -17,6 +17,36 @@ export function isVibesListingForTonight(row: WhatsOnRow): boolean {
   return hour >= VIBES_EVENING_START_HOUR || isBeforeNightServiceEnd(new Date(row.startsAt));
 }
 
+const plain = (text: string) => normaliseEventTitle(text).toLowerCase().replace(/^the\s+/, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/**
+ * One row for each show, whichever sources list it and whatever kind they file
+ * it under. The same show has one title, one start and one place. The row that
+ * names a pub on our map wins, then the latest read.
+ */
+export function oneRowPerShow(rows: readonly WhatsOnRow[]): WhatsOnRow[] {
+  const shown: WhatsOnRow[] = [];
+  const shows = new Map<string, number[]>();
+  for (const row of rows) {
+    const start = row.startsAt ? Date.parse(row.startsAt) : row.startsDate;
+    const key = start === undefined ? row.id : `${start}|${plain(row.title)}`;
+    const held = shows.get(key) ?? [];
+    const at = held.find((index) => samePlace(shown[index]!, row));
+    if (at === undefined) {
+      shows.set(key, [...held, shown.push(row) - 1]);
+    } else if (rank(row, shown[at]!) > 0) shown[at] = row;
+  }
+  return shown;
+}
+
+function samePlace(a: WhatsOnRow, b: WhatsOnRow): boolean {
+  return a.venueId && b.venueId ? a.venueId === b.venueId : plain(a.placeName) === plain(b.placeName);
+}
+
+function rank(next: WhatsOnRow, held: WhatsOnRow): number {
+  return Number(Boolean(next.venueId)) - Number(Boolean(held.venueId)) || Date.parse(next.observedAt) - Date.parse(held.observedAt);
+}
+
 /** Pub quiz, music and sport rows lead, then other pub listings, then general events. */
 export function vibesListingPriority(row: WhatsOnRow): number {
   if (row.venueId && (row.kind === "quiz" || row.kind === "music" || row.kind === "sport")) return 0;

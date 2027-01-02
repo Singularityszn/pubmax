@@ -34,7 +34,7 @@ export default function ListingPage({ listing, event, pubs = [], imports }: { li
   const photo = landingPhotoFor({ venueId: venue?.id });
   const displayTitle = vibesListingDisplayTitle(row.title, row.startsAt ?? row.startsDate);
   return <main className="listingPage" aria-labelledby="listing-title">
-    <ListingToolbar title={displayTitle} href={href} />
+    <ListingToolbar title={displayTitle} href={href} back={listing.vibesHref} />
     {photo.scope === "pub" ? <div className="listingCover"><LandingPhoto resolved={photo} sizes="(max-width: 768px) 100vw, 640px" priority /></div>
       : <ListingCover name={venue?.name ?? row.placeName} imageUrl={venue?.imageUrl} />}
     <header className="listingHead">

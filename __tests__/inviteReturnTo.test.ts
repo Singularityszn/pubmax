@@ -27,7 +27,10 @@ describe("invite return navigation", () => {
     const claim = socialHandleClaimHref(target);
     expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${claim}`)).toBe(target);
     expect(defaultEmailAuthNext(`https://pubmaxxing.com${claim}`)).toBe(claim);
-    for (const invalid of ["/tonight?day=weekend&day=tomorrow", "/tonight?occasion=unknown", "/tonight?next=https://evil.test"]) {
+    for (const night of ["/tonight?day=2027-01-05", "/tonight?city=bristol&day=2027-01-05", "/tonight?place=Tywyn&lat=52.5866&lng=-4.0866&day=2027-01-05"]) {
+      expect(safeSocialReturnTo(night)).toBe(night);
+    }
+    for (const invalid of ["/tonight?day=2027-1-5", "/tonight?city=atlantis", "/tonight?day=weekend&day=tomorrow", "/tonight?occasion=unknown", "/tonight?next=https://evil.test"]) {
       expect(safeSocialReturnTo(invalid)).toBeNull();
     }
   });

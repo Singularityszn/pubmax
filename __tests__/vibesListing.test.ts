@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
+import { oneRowPerShow } from "@/lib/vibesListingPresentation";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { __resetWhatsOnListingStore, whatsOnListingStore } from "@/lib/whatsOnListingStore";
 
@@ -57,8 +58,22 @@ it.each([
 it("opens a listing in another city from the store", async () => {
   const at = "2026-12-13T20:30:00.000Z";
   await whatsOnListingStore().replaceKind("music", [outRow({ id: "bristol-1", startsAt: at, lat: 51.4545, lng: -2.5879 })], new Date(NOW).toISOString());
-  expect((await loadVibesListing("bristol-1", { at }, NOW))?.row.id).toBe("bristol-1");
+  const listing = await loadVibesListing("bristol-1", { at }, NOW);
+  expect(listing?.row.id).toBe("bristol-1");
+  expect(listing?.vibesHref).toBe("/tonight?city=bristol&day=2026-12-13");
   __resetWhatsOnListingStore();
+});
+
+it("shows one row for a show that two sources list", () => {
+  const ticketmaster = outRow({ title: "The Jazz Hour", placeName: "The Jazz Cafe", observedAt: "2026-12-10T10:00:00Z" });
+  const luma = outRow({ id: "luma-1", kind: "event", title: "Jazz hour", placeName: "Jazz Cafe", venueId: "venue-jazz", startsAt: "2026-12-10T20:30:00+00:00", observedAt: "2026-12-10T09:00:00Z", source: { label: "Luma", url: "https://lu.ma/1" } });
+  expect(oneRowPerShow([ticketmaster, luma])).toEqual([luma]);
+  const others = [
+    outRow({ id: "late", title: "The Jazz Hour", placeName: "The Jazz Cafe", startsAt: "2026-12-10T22:30:00.000Z" }),
+    outRow({ id: "elsewhere", title: "The Jazz Hour", placeName: "Ronnie Scott's" }),
+    outRow({ id: "upstairs", title: "Comedy upstairs", placeName: "The Jazz Cafe" }),
+  ];
+  expect(oneRowPerShow([ticketmaster, ...others])).toHaveLength(4);
 });
 
 it("does not open an earlier listing that has ended", async () => {

@@ -3,6 +3,9 @@ import "server-only";
 import { getVenueDetail } from "@/lib/venueDetailIndex";
 import { loadServedWhatsOnListingsWithFreshness } from "@/lib/whatsOnListings.server";
 import { loadWhatsOn } from "@/lib/whatsOnStore";
+import type { Route } from "next";
+import { parseCityId } from "@/lib/cities";
+import { whatsOnRowCity } from "@/lib/whatsOnListingStore";
 import { isValidIso, type WhatsOnRow } from "@/lib/whatsOn";
 import { listingHasStarted } from "@/lib/listingTiming";
 import { londonNightServiceDate } from "@/lib/nightServiceDay";
@@ -62,7 +65,16 @@ export async function presentVibesListing(
     renderedAt: now,
     source: credit,
     dateLine: listingDateLine(row),
+    vibesHref: vibesNightHref(row),
   };
+}
+
+/** Vibes on this listing's own night and city. Vibes shows tonight for a night that has gone. */
+function vibesNightHref(row: WhatsOnRow): Route {
+  const day = row.startsAt ? londonNightServiceDate(Date.parse(row.startsAt)).toISOString().slice(0, 10) : row.startsDate;
+  const city = parseCityId(whatsOnRowCity(row));
+  const params = new URLSearchParams({ ...(city && city !== "london" ? { city } : {}), ...(day ? { day } : {}) });
+  return (params.size ? `/tonight?${params}` : "/tonight") as Route;
 }
 
 /** The feeds above answer for London. A link from another city names a row the store holds. */
