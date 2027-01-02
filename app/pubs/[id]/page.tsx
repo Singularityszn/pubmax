@@ -97,6 +97,7 @@ import SearchPageLinks from "./SearchPageLinks";
 import NextPubs, { topCheaper } from "./NextPubs";
 import { pricedTitle } from "./pricedTitle";
 import { pubGuide } from "./pubGuide";
+import PubHours, { BasePubHours, showsOpeningHours } from "./PubHours";
 import { formatRecordedPriceDay, PubPint, type ShownPintRead, type StoredPint } from "./PubPint";
 import { linkedPlanPubId } from "@/lib/venuePlanDoor";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
@@ -117,8 +118,6 @@ type PageProps = {
 };
 
 const BANDS: readonly PriceBand[] = ["cheap", "average", "expensive"];
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const AMENITIES: ReadonlyArray<{ key: keyof Venue["amenities"]; label: string }> = [
   { key: "food", label: "Serves food" },
   { key: "beerGarden", label: "Beer garden" },
@@ -137,12 +136,6 @@ const SHOWN_PINTS = 6;
 function PubMenuHistory({ id }: { id: string }) {
   const dates = earlierEditions(id);
   return dates ? <EarlierMenus key={id} venueId={id} dates={dates} /> : null;
-}
-
-function hoursLine(windows: Array<{ opens: string; closes: string }> | undefined): string {
-  if (windows === undefined) return "Not stated";
-  if (windows.length === 0) return "Closed";
-  return windows.map((window) => `${window.opens} to ${window.closes}`).join(", ");
 }
 
 async function BaseDogPolicy({ id }: { id: string }) {
@@ -345,6 +338,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof b
           {currency === "EUR" && <IrishMenuExtras id={pub.id} />}
           <DrinkPricesUnlessLogged prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} shown={shown} finished={finished} pintAnchor currency={currency} />
           <PubMenuHistory id={pub.id} />
+          <Suspense fallback={null}><BasePubHours id={pub.id} /></Suspense>
           {!pub.unnamed && !planHref ? (
             <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
           ) : null}
@@ -414,7 +408,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   if (zero) summary.push(`Alcohol-free options include ${displayDrinkName(zero.name)}.`);
 
   const actions = [];
-  if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) actions.push("check opening hours");
+  if (showsOpeningHours(venue)) actions.push("check opening hours");
   if (venue.bookingLink) actions.push("book a table");
   if (isPubVenueKind(venue.kind)) actions.push("get walking directions");
   actions.push("compare nearby places on the map", `save this ${venueKindNoun(venue.kind)} to a list`, "share its page");
@@ -664,7 +658,6 @@ async function renderPub(venue: Venue) {
   const { publishedPint: listedPint, publishedLane } = publishedPrice;
   const cheaper = topCheaper(listedPint, nearest, { priced, finished: finishedNearby });
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
-  const hours = venue.openingHours;
   const story = venueStory(venue);
   const priceRecord = <PriceRecordSection venue={priceVenue} bundle={bundle} publishedPrice={publishedPrice} />;
   const isPub = isPubVenueKind(venue.kind);
@@ -751,19 +744,7 @@ async function renderPub(venue: Venue) {
           <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
           {priceRecord}
 
-          {hours ? (
-            <section className="pubPage__section" aria-labelledby="pub-hours-title">
-              <h2 id="pub-hours-title">Opening hours</h2>
-              <dl className="pubPage__hours">
-                {WEEK_ORDER.map((day) => (
-                  <div key={day}>
-                    <dt>{DAYS[day]}</dt>
-                    <dd>{hoursLine(hours[day])}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ) : null}
+          <PubHours venue={venue} />
 
           {amenities.length > 0 ? (
             <section className="pubPage__section" aria-labelledby="pub-here-title">
