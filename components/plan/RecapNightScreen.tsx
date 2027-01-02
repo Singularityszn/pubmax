@@ -99,7 +99,7 @@ export default function RecapNightScreen({ title, night, blank, kept, onRetry }:
       {here.length ? (
         <div className="recapNight__mates">
           <span className="recapNight__faces" aria-hidden="true">
-            {here.slice(0, FACES).map((mate, index) => <span key={index}>{Array.from(mate.name)[0]?.toUpperCase()}</span>)}
+            {here.slice(0, FACES).map((mate, index) => <span key={index}>{Array.from(mate.name.replace(/^@/, ""))[0]?.toUpperCase()}</span>)}
           </span>
           <span className="recapNight__words"><span>Checked in</span><strong>{mateNames(here)}</strong></span>
         </div>

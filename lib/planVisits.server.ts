@@ -1,7 +1,8 @@
 import "server-only";
 
+import { memoryPlans, planMemory } from "@/lib/planMemory.server";
 import { passportDay, type BeenSighting } from "@/lib/profilePassport";
-import { requireSupabaseAdmin } from "@/lib/supabase";
+import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 
 const PAGE = 500;
 const PLANS_AT_ONCE = 100;
@@ -75,6 +76,24 @@ async function finalRouteStarts(
     }
   }
   return starts;
+}
+
+/** The seats that tapped "I'm here" on a plan. Throws when they cannot be read. */
+export async function readArrivedMembers(planId: string): Promise<Set<string>> {
+  if (!isSupabaseConfigured()) {
+    const plan = memoryPlans.get(planId);
+    const arrivals = new Set(plan?.actions.flatMap((action) => action.type === "arrived" ? [action.id] : []));
+    const requests = [...planMemory.actionRequests];
+    return new Set(plan?.crew.flatMap(({ id }) => requests.some(([request, made]) =>
+      request.startsWith(`${planId}:${id}:`) && arrivals.has(made.actionId)) ? [id] : []));
+  }
+  const db = requireSupabaseAdmin();
+  const rows = await readPages((after) => {
+    const query = db.from("plan_actions").select("id, actor_member_id")
+      .eq("plan_id", planId).eq("type", "arrived").order("id", { ascending: true }).limit(PAGE);
+    return after ? query.gt("id", after) : query;
+  });
+  return new Set(rows.flatMap((row) => row.actor_member_id ? [row.actor_member_id] : []));
 }
 
 /**
