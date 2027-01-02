@@ -78,7 +78,7 @@ let container: HTMLDivElement;
 let root: Root;
 let food: () => Response | Promise<Response>;
 let save: (ending: string, endingSelection?: unknown) => Response;
-let checkIn: () => Response;
+let checkIn: () => Response | Promise<Response>;
 let posts: string[];
 let stops: { venueId: string; venueName: string; position: number }[];
 
@@ -184,6 +184,24 @@ describe("a food read that has not answered, or that failed", () => {
     checkIn = () => Response.json({ ...night, stops });
     await tap("Head home");
     await vi.waitFor(() => expect(posts.slice(-2)).toEqual(["actions", "complete"]));
+  });
+
+  it("takes Undo away while the night finishes, because the night would end at the pub it takes back", async () => {
+    stops = [{ venueId: "venue-landor", venueName: "The Landor", position: 0 }, night.stops[0]!];
+    for (const stop of stops) await enqueueNightCrawlAction({
+      planId: PLAN, type: "arrived", stop, expectedRouteRevision: 1,
+      idempotencyKey: stop.venueId, fingerprint: stop.venueId, previousCursor: 0, optimisticCursor: 0, undoable: true,
+    });
+    const signal = Promise.withResolvers<void>();
+    checkIn = async () => { await signal.promise; return Response.json({ ...night, stops }); };
+    await show(<NightModeCard />);
+    await shows("Get home");
+    await tap("Get home");
+    expect(container.querySelector(".nightCard__undo")).not.toBeNull();
+    await tap("Head home");
+    expect(container.querySelector(".nightCard__undo")).toBeNull();
+    signal.resolve();
+    await vi.waitFor(() => expect(posts).toEqual(["actions", "actions", "complete"]));
   });
 
   it.each([

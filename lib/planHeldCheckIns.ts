@@ -71,7 +71,8 @@ function parse(local: CheckInStorage | null): unknown[] {
 }
 
 export function readHeldCheckIns(local: CheckInStorage | null): PlanMutationOutboxEntry[] {
-  return parse(local).filter(isHeldCheckIn);
+  // A row without a time goes first and the server dates it.
+  return parse(local).filter(isHeldCheckIn).map((row) => Number.isFinite(row.createdAt) ? row : { ...row, createdAt: 0 });
 }
 
 /** False when this storage takes nothing. */

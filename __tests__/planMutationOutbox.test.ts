@@ -238,9 +238,9 @@ describe("planMutationOutbox", () => {
   it("carries a route-change conflict through to the night surface", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response(JSON.stringify({
-        error: "The route changed. Review the stops and try again.", code: "PLAN_ROUTE_CHANGED", retryable: false,
-      }), { status: 409 })),
+      vi.fn(async (_url: string, init?: RequestInit) => init?.method === "POST"
+        ? Response.json({ error: "The route changed. Review the stops and try again.", code: "PLAN_ROUTE_CHANGED", retryable: false }, { status: 409 })
+        : Response.json({ plan: { id: "plan-1", routeRevision: 2 }, stops: [{ ...stop, venueId: "another-pub" }] })),
     );
     await enqueueNightCrawlAction({
       expectedRouteRevision: 1,
@@ -254,6 +254,28 @@ describe("planMutationOutbox", () => {
     });
     const results = await flushPlanMutationOutbox({ planId: "plan-1" });
     expect(results[0]).toMatchObject({ outcome: "conflict", routeChanged: true });
+  });
+
+  it("sends a waiting check-in again when the route changed but its pub is still in the plan", async () => {
+    const sent: Array<{ venueId: string; stopPosition: number; expectedRouteRevision: number; key: string | null }> = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
+      const stops = [{ ...stop, venueId: "new-first", position: 0 }, { ...stop, venueId: "pub-b", position: 1 }];
+      const plan = { plan: { id: "plan-1", routeRevision: 2 }, stops };
+      if (init?.method !== "POST") return Response.json(plan);
+      const body = JSON.parse(String(init.body));
+      sent.push({ venueId: body.venueId, stopPosition: body.stopPosition, expectedRouteRevision: body.expectedRouteRevision, key: new Headers(init.headers).get("idempotency-key") });
+      return body.expectedRouteRevision === 2 ? Response.json(plan, { status: 201 }) : Response.json({ code: "PLAN_ROUTE_CHANGED" }, { status: 409 });
+    }));
+    await enqueueNightCrawlAction({
+      expectedRouteRevision: 1, planId: "plan-1", type: "arrived", stop: { ...stop, venueId: "pub-b", position: 0 },
+      idempotencyKey: "key-b", fingerprint: "key-b", previousCursor: 0, optimisticCursor: 1,
+    });
+    expect(await flushPlanMutationOutbox({ planId: "plan-1" })).toMatchObject([{ outcome: "confirmed" }]);
+    expect(sent).toEqual([
+      { venueId: "pub-b", stopPosition: 0, expectedRouteRevision: 1, key: "key-b" },
+      { venueId: "pub-b", stopPosition: 1, expectedRouteRevision: 2, key: "key-b" },
+    ]);
+    expect(listPlanMutationOutbox("plan-1")).toEqual([]);
   });
 
   it("one tap sends one POST when notify re-enters flush during markEntry", async () => {

@@ -142,6 +142,7 @@ import { visitedPubs } from "@/lib/recapNight";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
+const ENDING_WAITS = "Your last check-in hasn’t sent yet, so the night isn’t saved. Try again when you have signal.";
 const SWIPE_DISMISS_PX = 72;
 
 function readMemberToken(planId: string): string {
@@ -489,6 +490,8 @@ function NightModeSheet({
   const [endingSaving, setEndingSaving] = useState(false);
   const endingSavingRef = useRef(false);
   const [endingError, setEndingError] = useState("");
+  // A guest has no ending to choose. The last pub shows them the way home, and it stays when the check-in there does not.
+  const [guestLeaves, setGuestLeaves] = useState(false);
   const [recap, setRecap] = useState<PendingPlanRecap | null>(() =>
     readPendingPlanRecap(id),
   );
@@ -738,7 +741,14 @@ function NightModeSheet({
   );
 
   const isHost = parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(id)).role === "host";
-  const { stops, cursor, currentStop, nextStop, currentCoord, placeCoord, keepGoingExtensions, currentTrain, arrived } = route;
+  const { stops, cursor, currentStop, nextStop, placeCoord, keepGoingExtensions, currentTrain, arrived } = route;
+  const atLastStop = Boolean(currentStop && !nextStop);
+  if (atLastStop && !isHost && !guestLeaves) setGuestLeaves(true);
+  const stayOut = () => {
+    setGuestLeaves(false);
+    if (chosenEnding) setActivePlanEndingPreview(id, null);
+  };
+  const shownEndingError = endingError === ENDING_WAITS && !arrivals.held.length ? "" : endingError;
   // Discard the previous stop's answer even when we return before the next read settles.
   if (lastTrain && !currentTrain) setLastTrain(null);
 
@@ -809,7 +819,7 @@ function NightModeSheet({
         }
         // A finished plan refuses a later check-in, so what this phone holds goes first. The way home does not wait.
         if (!await sendHeldTaps(id)) {
-          setEndingError("Your last check-in hasn’t sent yet, so the night isn’t saved. Try again when you have signal.");
+          setEndingError(ENDING_WAITS);
           return;
         }
         const response = await fetchPlanSeat(`/api/plans/${id}/complete`, {
@@ -1125,18 +1135,7 @@ function NightModeSheet({
 
   function renderLastStop(currentStop: PlanStopDTO) {
     if (activeEnding) return renderCompletedNight(currentStop);
-    const wayHome = {
-      saving: endingSaving,
-      train: currentTrain,
-      venueName: currentStop.venueName,
-      venueLatitude: currentCoord?.lat ?? null,
-      venueLongitude: currentCoord?.lng ?? null,
-    };
-    // Only the host can finish the night, so a guest sees the way home and no finish button.
-    if (!isHost) return <div className="nightCard__ending">
-      <GetHomeEndingConfirmation {...wayHome} />
-      <Link<string> className="nightCard__endingLink" href={lateFoodNearMapUrl(currentStop.venueId)} prefetch={false}>See late food on the map</Link>
-    </div>;
+    if (!isHost) return null;
     return (
       <div className="nightCard__ending">
         <RouteEndingCard
@@ -1151,9 +1150,9 @@ function NightModeSheet({
             Saving…
           </p>
         ) : null}
-        {endingError ? (
+        {shownEndingError ? (
           <p className="nightCard__endingError" role="alert">
-            {endingError}
+            {shownEndingError}
           </p>
         ) : null}
         {chosenEnding === "food" ? (
@@ -1164,9 +1163,6 @@ function NightModeSheet({
             onChoose={onChooseFoodEnding}
           />
         ) : null}
-        {chosenEnding === "get_home" ? (
-          <GetHomeEndingConfirmation {...wayHome} onConfirm={onConfirmGetHomeEnding} />
-        ) : null}
         {chosenEnding === "keep_going" ? (
           <KeepGoingPicker
             extensions={keepGoingExtensions}
@@ -1175,6 +1171,25 @@ function NightModeSheet({
             onChoose={onChooseKeepGoingEnding}
           />
         ) : null}
+      </div>
+    );
+  }
+
+  /** Outside the last stop on purpose: a refused check-in or a changed route moves the card, and these links stay. */
+  function renderWayHome() {
+    const place = currentStop ?? nextStop;
+    if (!place || activeEnding || !(chosenEnding === "get_home" || (!isHost && (guestLeaves || atLastStop)))) return null;
+    return (
+      <div className="nightCard__ending">
+        <GetHomeEndingConfirmation
+          saving={endingSaving}
+          train={currentTrain}
+          venueName={place.venueName}
+          venueLatitude={placeCoord?.lat ?? null}
+          venueLongitude={placeCoord?.lng ?? null}
+          onConfirm={isHost && atLastStop ? onConfirmGetHomeEnding : undefined}
+        />
+        {!isHost && atLastStop ? <Link<string> className="nightCard__endingLink" href={lateFoodNearMapUrl(place.venueId)} prefetch={false}>See late food on the map</Link> : null}
       </div>
     );
   }
@@ -1251,9 +1266,10 @@ function NightModeSheet({
       </div>
 
       <NightModeRoute entry={entry} plan={shownPlan} route={route} settled={routeFetchSettled}
-        memberToken={readMemberToken(id)} canCheckIn={canCheckIn} arrivals={arrivals} onCollapse={onCollapse}>
+        memberToken={readMemberToken(id)} canCheckIn={canCheckIn} arrivals={arrivals} finishing={endingSaving} onUndo={stayOut} onCollapse={onCollapse}>
         {currentStop && !nextStop ? renderLastStop(currentStop) : null}
       </NightModeRoute>
+      {renderWayHome()}
 
       <SafeNightStrip planId={id} />
       {visited ? <RankAfterVisitCard visits={stops.filter((stop) => visited.has(stop.venueId))} /> : null}

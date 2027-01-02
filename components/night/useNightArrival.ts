@@ -45,17 +45,18 @@ export function useHeldArrivals(planId: string, onPlan: (plan: PlanState) => voi
  * moment, and Undo takes it back before it is sent. Without a seat the place is
  * only a cursor on this device, and Undo puts it back.
  */
-export function useNightArrival({ plan, entry, cursor, shared, canCheckIn, held, setRefused }: {
+export function useNightArrival({ plan, entry, cursor, shared, canCheckIn, held, setRefused, finishing }: {
   plan: PlanState;
   entry: ActivePlanRef;
   cursor: number;
   shared: boolean;
   canCheckIn: boolean;
+  finishing: boolean;
 } & Pick<ReturnType<typeof useHeldArrivals>, "held" | "setRefused">) {
   const planId = entry.id;
   const tappedAt = useRef(-SECOND_TAP_MS);
-  const row = held.findLast((item) => item.body.type === "arrived" && canUndoArrival(item)) ?? null;
-  const undoable = row !== null || (!shared && !canCheckIn && entry.arrivedFrom !== undefined);
+  const row = finishing ? null : held.findLast((item) => item.body.type === "arrived" && canUndoArrival(item)) ?? null;
+  const undoable = row !== null || (!finishing && !shared && !canCheckIn && entry.arrivedFrom !== undefined);
 
   const arrive = useCallback(async (stop: PlanStopDTO, index: number): Promise<boolean> => {
     const now = performance.now();

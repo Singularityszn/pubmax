@@ -35,6 +35,9 @@ type Props = {
   memberToken: string;
   canCheckIn: boolean;
   arrivals: ReturnType<typeof useHeldArrivals>;
+  /** The host is finishing the night from this stop, so its check-in stays. */
+  finishing: boolean;
+  onUndo: () => void;
   onCollapse: () => void;
   children: ReactNode;
 };
@@ -73,13 +76,13 @@ function NightLink({ id, onCollapse, children }: { id: string; onCollapse: () =>
   </Link>;
 }
 
-function RouteStops({ plan, route, entry, canCheckIn, arrivals, onCollapse, children }: Props & { plan: PlanState }) {
+function RouteStops({ plan, route, entry, canCheckIn, arrivals, finishing, onUndo, onCollapse, children }: Props & { plan: PlanState }) {
   const { stops, currentStop, currentCoord, currentSignal, currentTrain, cursor, nextStop, nextCoord,
     nextStopWalkMinutes, sharedProgress, checkedIn } = route;
   const { held, unsent, refused, setRefused } = arrivals;
   const status = useNightStops(planVisitedRevealPositions(plan));
   const { arrive, undo, undoable, undoes } = useNightArrival({
-    plan, entry, cursor, shared: sharedProgress, canCheckIn, held, setRefused,
+    plan, entry, cursor, shared: sharedProgress, canCheckIn, held, setRefused, finishing,
   });
   const now = useRef<HTMLElement>(null);
   const here = useRef<HTMLButtonElement>(null);
@@ -109,7 +112,9 @@ function RouteStops({ plan, route, entry, canCheckIn, arrivals, onCollapse, chil
     if (!await arrive(next, stops.indexOf(next))) focusNext.current = null;
   };
   const takeBack = () => {
-    if (undo()) focusNext.current = { target: "here", leaves: currentStop?.venueId };
+    if (!undo()) return;
+    focusNext.current = { target: "here", leaves: currentStop?.venueId };
+    onUndo();
   };
 
   // A friend can be further on, or the host can have replaced the pub, so Undo names the pub of its own tap.

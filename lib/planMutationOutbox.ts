@@ -22,6 +22,8 @@ import { classifyActionOutcome, type NightCrawlOutcome } from "@/lib/nightCrawl"
 
 const MAX_ENTRIES = 50;
 const RETRY_DELAY_MS = 10_000;
+/** A pub's Wi-Fi can take a request and never answer. After this the tap waits for the next try, with the same key. */
+const ANSWER_LIMIT_MS = 15_000;
 /** How long a tap on the Night card can be undone before it is sent. The server keeps every check-in it gets. */
 const ARRIVAL_UNDO_MS = 10_000;
 
@@ -307,6 +309,82 @@ function samePub(left: PlanMutationOutboxEntry, right: PlanMutationOutboxEntry):
   return left.planId === right.planId && left.body.stopPosition === right.body.stopPosition;
 }
 
+class NoAnswerError extends Error {}
+
+/** The limit covers the headers and the body, because either one can stop on the way. */
+async function answerInTime(path: string, init: RequestInit, outer?: AbortSignal, beforeSend?: () => void): Promise<{ response: Response; body: unknown }> {
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  if (outer?.aborted) stop();
+  outer?.addEventListener("abort", stop, { once: true });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new NoAnswerError());
+      stop();
+    }, ANSWER_LIMIT_MS);
+  });
+  const answer = async () => {
+    const response = await fetchPlanSeat(path, { ...init, signal: controller.signal }, { beforeSend });
+    return { response, body: await response.json().catch(() => null) as unknown };
+  };
+  try {
+    return await Promise.race([answer(), limit]);
+  } finally {
+    clearTimeout(timer);
+    outer?.removeEventListener("abort", stop);
+  }
+}
+
+function sendTap(row: PlanMutationOutboxEntry, signal?: AbortSignal) {
+  return answerInTime(row.path, {
+    method: "POST",
+    headers: { "content-type": "application/json", "idempotency-key": row.idempotencyKey },
+    // How long the tap waited here. The server dates the action by it, so a tap before midnight keeps its day.
+    body: JSON.stringify({ ...row.body, tapAgeMs: Date.now() - row.createdAt }),
+    keepalive: true,
+  }, signal, () => { if (!maySend(row)) throw new Error("The person who made this tap has left."); });
+}
+
+function isRouteChange(answer: { response: Response; body: unknown }): boolean {
+  return answer.response.status === 409 && (answer.body as { code?: unknown } | null)?.code === "PLAN_ROUTE_CHANGED";
+}
+
+/**
+ * The route changed, and a tap is about a pub, not about the route. Every waiting tap whose pub is still in the plan
+ * moves to the new route and keeps its key and its time. Returns the row to send again, "refused" when the plan has no
+ * new place for it, or null when nobody can say yet.
+ */
+async function followRoute(row: PlanMutationOutboxEntry, signal?: AbortSignal): Promise<PlanMutationOutboxEntry | "refused" | null> {
+  const { response, body } = await answerInTime(`/api/plans/${row.planId}`, { cache: "no-store" }, signal);
+  const plan = body as Partial<PlanState> | null;
+  const revision = Number(plan?.plan?.routeRevision ?? 1);
+  if (!response.ok || plan?.plan?.id !== row.planId || !Array.isArray(plan.stops) || !maySend(row)) return null;
+  const moved = (held: PlanMutationOutboxEntry): PlanMutationOutboxEntry => {
+    const stop = plan.stops!.find((candidate) => candidate.venueId === held.body.venueId);
+    return stop && held.planId === row.planId && held.status === "pending" && isMine(held) ? {
+      ...held,
+      scope: nightCrawlIdempotencyScope(held.planId, held.body.type, stop.position),
+      body: { ...held.body, stopPosition: stop.position, expectedRouteRevision: revision },
+    } : held;
+  };
+  const next = moved(row);
+  if (next === row || (next.body.stopPosition === row.body.stopPosition && revision === row.body.expectedRouteRevision)) return "refused";
+  writeAll(readAll().map(moved));
+  return next;
+}
+
+/** Null when the tap waits for the next try: nobody can read the new route yet, or it changed again. */
+async function sendOnRoute(row: PlanMutationOutboxEntry, signal?: AbortSignal) {
+  const answer = await sendTap(row, signal);
+  // A new tap at the same stop can have taken the row's place meanwhile.
+  if (!isRouteChange(answer) || !row.body.venueId || !listPlanMutationOutbox().some((held) => held.id === row.id)) return answer;
+  const moved = await followRoute(row, signal);
+  if (!moved || moved === "refused") return moved && answer;
+  const second = await sendTap(moved, signal);
+  return isRouteChange(second) ? null : second;
+}
+
 function markEntry(
   entry: PlanMutationOutboxEntry,
   patch: Partial<PlanMutationOutboxEntry>,
@@ -346,22 +424,18 @@ export function flushPlanMutationOutbox(options?: {
           if (held.slice(0, held.indexOf(row)).some((other) => other.status === "pending" && samePub(other, row))) continue;
           markEntry(entry, { attempts: entry.attempts + 1, lastAttemptAt: Date.now(), retryAt: undefined });
           try {
-            const response = await fetchPlanSeat(entry.path, {
-              method: "POST",
-              headers: {
-                "content-type": "application/json",
-                "idempotency-key": entry.idempotencyKey,
-              },
-              // How long the tap waited here. The server dates the action by it, so a tap before midnight keeps its day.
-              body: JSON.stringify({ ...entry.body, tapAgeMs: Date.now() - entry.createdAt }),
-              keepalive: true,
-              signal: options?.signal,
-            }, { beforeSend: () => { if (!maySend(entry)) throw new Error("The person who made this tap has left."); } });
+            // The row, not the snapshot: a tap before it in this run can have moved it to a new route.
+            const answer = await sendOnRoute(row, options?.signal);
             if (!maySend(entry)) continue;
+            if (!answer) {
+              results.push(resultFromEntry(entry, "offline"));
+              continue;
+            }
+            const { response } = answer;
+            const routeChanged = isRouteChange(answer);
             const status = response.status;
-            const body = (await response.json().catch(() => null)) as PlanState | null;
+            const body = answer.body as PlanState | null;
             if (status === 409) {
-              const routeChanged = (body as { code?: unknown } | null)?.code === "PLAN_ROUTE_CHANGED";
               const refusal = routeChanged ? { routeChanged: true as const } : {};
               markEntry(entry, { status: "conflict", lastHttpStatus: status, ...refusal });
               results.push({ ...resultFromEntry(entry, "conflict"), ...refusal });
@@ -400,8 +474,12 @@ export function flushPlanMutationOutbox(options?: {
             const fallbackRetryAt = status < 500 ? now + RETRY_DELAY_MS : undefined;
             markEntry(entry, { lastHttpStatus: status, retryAt: Number.isFinite(retryAt) && retryAt > now ? retryAt : fallbackRetryAt });
             results.push(resultFromEntry(entry, "offline"));
-          } catch {
+          } catch (error) {
             if (maySend(entry)) results.push(resultFromEntry(entry, "offline"));
+            if (!(error instanceof NoAnswerError)) continue;
+            // Nothing else gets through either, and a person can be waiting for this run.
+            for (const other of pending) tried.add(other.id);
+            break;
           }
         }
         return results;
