@@ -15,9 +15,9 @@ import { liveShareCrewStopSeat, liveShareSnapshot, stopLiveLocationShare } from 
 vi.mock("next/link", () => ({
   default: ({ children, href }: { children: React.ReactNode; href: string }) => createElement("a", { href }, children),
 }));
-vi.mock("next/dynamic", async () => {
+vi.mock("@/components/map/lazyPanel", async () => {
   const { default: Layer } = await import("@/components/map/liveOverlays/CrewLiveLocationLayer");
-  return { default: () => Layer };
+  return { floatingFailure: () => () => null, lazyPanel: () => Layer };
 });
 vi.mock("@/components/ui/button", () => ({
   Button: ({ ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: string }) => {

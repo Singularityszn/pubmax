@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { clearEarlyFairPint, setFairPintSession, supportsFairPint, fairPintArrivalPence, validFairPint } from "@/lib/fairPint";
+import { settleMapLocationAsk } from "@/lib/mapLocationPrompt";
 import { MAP_FIRST_VISIT_ARRIVAL_CHANGE_EVENT, suppressMapFirstVisitPrompts } from "@/lib/mapFirstVisitArrivalGate";
 import { getCity, type CityId } from "@/lib/cities";
 import { boundsForOpeningView } from "@/lib/mapOpeningBounds";
@@ -48,6 +49,7 @@ export function FairPintHost({ children, cityId, priceReader }: { children: Reac
         clearEarlyFairPint();
         dismissMapFirstVisitArrival(undefined, Date.now(), true);
         suppressMapFirstVisitPrompts();
+        settleMapLocationAsk();
       }
     };
     update();

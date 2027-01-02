@@ -1,29 +1,32 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useMemo, useSyncExternalStore, type ComponentProps } from "react";
 
 import type { CrewFocus } from "./CrewMapPicker";
+import { floatingFailure, lazyPanel } from "@/components/map/lazyPanel";
 import { useHasBeenHere } from "@/components/map/beenHere/useBeenHere";
 import type { SunChaserMap } from "@/components/map/sunChaser/SunChaserLayer";
 import { readProviderAccountRevision, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 import { liveLocationNightSnapshot, readLiveLocationNight, subscribeLiveLocationNight } from "@/lib/liveLocationNight";
 import { endLiveWalk, readLiveWalk, subscribeLiveWalk } from "@/lib/liveWalk";
 import type { DrinkCategory } from "@/lib/drinks";
-import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
+import { setTwentyBuysOn, subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
 import type { Venue } from "@/lib/venues";
 
+const nothing = () => null;
+const layerFailed = floatingFailure("Couldn't load this.");
+
 // Sun Chaser's maths and map layer load only once its chip is on.
-const SunChaserLayer = dynamic(() => import("@/components/map/sunChaser/SunChaserLayer"), { ssr: false });
+const SunChaserLayer = lazyPanel(() => import("@/components/map/sunChaser/SunChaserLayer"), nothing);
 // The crew's dots load only for a reader who is in tonight's Plan or Open Crew.
-const CrewLiveLocationLayer = dynamic(() => import("@/components/map/liveOverlays/CrewLiveLocationLayer"), { ssr: false });
+const CrewLiveLocationLayer = lazyPanel(() => import("@/components/map/liveOverlays/CrewLiveLocationLayer"), nothing);
 // The Been here marks load only for a reader whose list holds a pub.
-const BeenHereLayer = dynamic(() => import("@/components/map/beenHere/BeenHereLayer"), { ssr: false });
+const BeenHereLayer = lazyPanel(() => import("@/components/map/beenHere/BeenHereLayer"), nothing);
 // The £20 lens loads only once its chip is on, and only where the map counts one drink.
-const TwentyBuysLayer = dynamic(() => import("@/components/map/twentyBuys/TwentyBuysLayer"), { ssr: false });
+const TwentyBuysLayer = lazyPanel(() => import("@/components/map/twentyBuys/TwentyBuysLayer"), (_, retry) => layerFailed({ onClose: () => setTwentyBuysOn(false) }, retry));
 
 // The walk to a pub loads only once a reader starts one.
-const LiveWalk = dynamic(() => import("@/components/map/liveWalk/LiveWalk"), { ssr: false });
+const LiveWalk = lazyPanel(() => import("@/components/map/liveWalk/LiveWalk"), (_, retry) => layerFailed({ onClose: endLiveWalk }, retry));
 
 /** Mounted only over a live map: while it listens, Directions can stay on our map. */
 function LiveWalkHost({ map, onFocus }: { map: ComponentProps<typeof LiveWalk>["map"]; onFocus?: CrewFocus }) {

@@ -1,7 +1,7 @@
 "use client";
 
 import "./citySuggestBanner.css";
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type MouseEvent } from "react";
 import { LocateFixed, X } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
   settleMapLocationAsk,
   subscribeMapLocationControl,
 } from "@/lib/mapLocationPrompt";
+import { mapSearchControl } from "@/lib/mapSearchControl";
 import { nearMeLocationMessage } from "@/lib/nearMeLocation";
 
 /**
@@ -36,6 +37,11 @@ export default function CitySuggestBanner({
   if (!visible || permission === "reading") return null;
 
   const blocked = permission === "denied";
+  // The strip goes on the press. A key press has no pointer detail, and its focus needs a place to go.
+  const settle = (event: MouseEvent) => {
+    if (event.detail === 0) mapSearchControl()?.focus({ preventScroll: true });
+    settleMapLocationAsk();
+  };
   return (
     <aside className="citySuggestBanner" aria-label="Your location">
       <p className="citySuggestBannerCopy">
@@ -44,8 +50,8 @@ export default function CitySuggestBanner({
       <button
         type="button"
         className={`${buttonVariants({ variant: "secondary" })} citySuggestBannerSwitch`}
-        onClick={() => {
-          settleMapLocationAsk();
+        onClick={(event) => {
+          settle(event);
           (blocked ? onChooseArea : onUseLocation)();
         }}
       >
@@ -55,7 +61,7 @@ export default function CitySuggestBanner({
         type="button"
         className="citySuggestBannerDismiss"
         aria-label="Not now"
-        onClick={settleMapLocationAsk}
+        onClick={settle}
       >
         <X size={ICON_SIZE.control} aria-hidden="true" />
       </button>

@@ -9,6 +9,12 @@ import { lazyPanel, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 vi.mock("@/components/map/pubmap/MapPlannerPanel", () => {
   throw new Error("chunk failed");
 });
+vi.mock("@/components/map/ChooseAreaSheet", () => {
+  throw new Error("chunk failed");
+});
+vi.mock("@/components/map/CitySuggestBanner", () => {
+  throw new Error("chunk failed");
+});
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
   .IS_REACT_ACT_ENVIRONMENT = true;
@@ -71,6 +77,21 @@ describe("lazyPanel", () => {
     expect(failed?.getAttribute("role")).toBe("alert");
     expect(failed?.textContent).toContain("Panel did not open.");
     expect(failed?.querySelector("button")?.textContent).toBe("Try again");
+  });
+
+  it("keeps the page when Try again is pressed with no connection", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const reload = vi.fn();
+    vi.stubGlobal("location", { href: "https://pubmaxxing.com/map", reload });
+    const error = Object.assign(new Error("no connection"), { name: "ChunkLoadError" });
+    const Panel = lazyPanel<{ word: string }>(() => Promise.reject(error), "Panel did not open.");
+    const el = mount(createElement(Panel, { word: "hello" }));
+    await flush();
+    act(() => el.querySelector<HTMLButtonElement>(".lazyPanelFailed button")!.click());
+    await flush();
+    expect(el.querySelector(".lazyPanelFailed")).not.toBeNull();
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it("asks for the import again on Try again, so a recovered network opens the panel", async () => {
@@ -160,5 +181,18 @@ describe("the map's intent panels", () => {
     await flush();
     await flush();
     expect(el.querySelector("main [role=alert]")).not.toBeNull();
+  });
+
+  it("keep the map when the areas or the location question do not arrive", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { ChooseAreaSheet, CitySuggestBanner } = await import("@/components/map/pubmap/tapPanels");
+    const el = mount(createElement("main", null,
+      createElement("canvas"),
+      createElement(ChooseAreaSheet as unknown as () => null),
+      createElement(CitySuggestBanner as unknown as () => null)));
+    await flush();
+    await flush();
+    expect(el.querySelector("canvas")).not.toBeNull();
+    expect([...el.querySelectorAll("[role=alert]")].map((alert) => alert.textContent)).toEqual(["Couldn't load areas.Try again"]);
   });
 });

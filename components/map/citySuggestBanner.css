@@ -14,12 +14,13 @@
   /* Yield to the toolbar and CitySwitcher dropdown so city picks stay tappable. */
   z-index: var(--z-map-suggest);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   max-width: min(420px, calc(100vw - 24px));
   padding: 8px 8px 8px 12px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-lg);
   background: var(--panel-raised);
   color: var(--ink);
   box-shadow: var(--map-overlay-shadow);
@@ -28,7 +29,9 @@
   transform: translateX(-50%);
 }
 
+/* In large text the words take their own row above the buttons. */
 .citySuggestBannerCopy {
+  flex: 1 1 7rem;
   margin: 0;
   min-width: 0;
   overflow-wrap: break-word;
@@ -71,15 +74,8 @@
     top: calc(var(--mobile-map-chrome-full-h) + 8px);
     right: 12px;
     left: 12px;
-    flex-wrap: wrap;
     max-width: none;
-    border-radius: var(--radius-lg);
     transform: none;
-  }
-
-  /* In large text the words take their own row above the buttons. */
-  .citySuggestBannerCopy {
-    flex: 1 1 7rem;
   }
 
   /* The whole walk and Back to Night mode buttons own the first row. */

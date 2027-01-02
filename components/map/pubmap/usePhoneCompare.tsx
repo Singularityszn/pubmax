@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import dynamic from "next/dynamic";
 import { ChevronDown } from "lucide-react";
 
 import type { CompareDrink } from "@/components/map/VenueCompareDrink";
@@ -19,9 +18,8 @@ import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import { mapPinFilters } from "@/lib/pubMap";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { filterVenuesByKind } from "@/lib/venueKindFilters";
+import { DrinkBudgetSheet } from "./tapPanels";
 import type { LiveMapModel } from "./useLiveMap";
-
-const DrinkBudgetSheet = dynamic(() => import("@/components/map/DrinkBudgetSheet"), { ssr: false });
 
 /** The drink discovery controls: the price limit and the two pubs the map compares. */
 export function usePhoneCompare(model: LiveMapModel, { base, euroBudget, pinsRevealed, onOverlay, onHome, onVenue, onBasePub, onPrefetch }: {

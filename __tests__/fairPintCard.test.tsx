@@ -5,6 +5,7 @@ import { expect, it, vi } from "vitest";
 import { fairPence } from "@/lib/fairPintPricing";
 import FairPintCard from "@/components/map/fairpint/FairPintCard";
 import { FAIR_PINT_KEY, readFairPint, writeFairPint } from "@/lib/fairPint";
+import { getMapLocationControlAvailable } from "@/lib/mapLocationPrompt";
 import { appliedPintPriceCap, pintPriceCapsFor } from "@/lib/pintPriceCaps";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -28,6 +29,31 @@ it("updates the slider's spoken price after a keyboard change", () => {
     expect(slider.getAttribute("aria-valuetext")).toBe("5 pounds and 50 pence, 4 pubs in this map area");
   } finally {
     act(() => root.unmount());
+  }
+});
+
+it("counts as the visit's location question, so closing the card brings no second one", () => {
+  // A new visit, seven hours after any card the tests above have shown.
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 7 * 60 * 60 * 1000 });
+  sessionStorage.clear();
+  history.replaceState(null, "", "/map");
+  vi.stubGlobal("navigator", { geolocation: {} });
+  const root = createRoot(document.createElement("div"));
+  const counts = () => ({ phase: "ready" as const, count: 4 });
+  try {
+    expect(getMapLocationControlAvailable()).toBe(true);
+    act(() => root.render(
+      <FairPintCard start={600} area="Soho" counts={counts} drawCounts={counts}
+        located={false} locationOff={false} offline={false} onInput={() => {}}
+        onCommit={() => {}} onLocation={() => {}} onRetry={() => {}} onDraw={() => {}} onClose={() => {}} />,
+    ));
+    act(() => root.unmount());
+    expect(getMapLocationControlAvailable()).toBe(false);
+    expect(sessionStorage.getItem("pubmax:citySuggestDismiss:v1")).not.toBeNull();
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    sessionStorage.clear();
   }
 });
 
