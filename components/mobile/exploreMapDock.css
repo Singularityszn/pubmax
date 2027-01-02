@@ -321,6 +321,14 @@
     padding-inline: var(--space-1);
   }
 
+  .mapChipStrip .mapBudgetShort { display: none; }
+
+  html[data-text-scale="large"] .mapChipStrip {
+    & .mapBudgetFull,
+    & .exploreFilter > span + .lucide-chevron-down { display: none; }
+    & .mapBudgetShort { display: inline; }
+  }
+
   .mapChipStrip::-webkit-scrollbar { display: none; }
 
   .mapChip,
