@@ -7,8 +7,8 @@ type Tap = { at: number; x: number; y: number; on: Element };
 const control = (element: Element) => element.closest("button, a, label, summary, input, select") ?? element;
 
 /**
- * For onClickCapture. The first tap of a double tap can move the page, so the
- * second one lands on whatever is now under the finger. This drops that second tap.
+ * For onClickCapture. The first tap of a double tap can remove its own button, so the
+ * second one lands on whatever was under it. This drops that second tap.
  * A tap time is used because iOS never reports a click count above one.
  */
 export function useFallThroughTap() {
@@ -18,10 +18,10 @@ export function useFallThroughTap() {
     const tap = { at: event.timeStamp, x: event.clientX, y: event.clientY, on: control(event.target) };
     const first = last.current;
     last.current = tap;
-    if (!first || first.on === tap.on || tap.at - first.at > DOUBLE_TAP_MS) return;
+    if (!first || first.on.isConnected || tap.at - first.at > DOUBLE_TAP_MS) return;
     if (Math.hypot(tap.x - first.x, tap.y - first.y) > SAME_SPOT_PX) return;
-    // The browser clicks a label's own field for the same tap.
-    if (first.on instanceof HTMLLabelElement && first.on.control === tap.on) return;
+    // The same control, drawn again, is what the person meant to tap.
+    if (first.on.tagName === tap.on.tagName && first.on.textContent === tap.on.textContent) return;
     event.preventDefault();
     event.stopPropagation();
   };
