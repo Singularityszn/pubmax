@@ -28,7 +28,11 @@ import { LandmarkStoryBody, LandmarkStoryHead, LogIntentFallback, MapPlannerPane
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import MapLiveOverlays from "@/components/map/liveOverlays/MapLiveOverlays";
 import { DesktopMapSplitShell, buildDesktopLayersPriceFilter } from "@/components/desktop/DesktopMapSplitShell";
-import { floatingFailure, lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
+import {
+  AreaSheet, ChooseAreaDesktopDialog, ChooseAreaSheet, CitySuggestBanner, CoffeePilotSheet, LondonFoodPlaceSheet,
+  LondonRestaurantSheet, MapCredits, MapKey, MapLayersControl, MapNearMe, MapOnboardingOverlay, MobileMapFilters, MobilePriceChoices,
+  MobileTflPanel, NearMeSavedDrink, PersonaLensCard, PhoneDrinkSheet, TonightLane, TonightSheet, UnverifiedPubSheet,
+} from "@/components/map/pubmap/tapPanels";
 import MapPintDropsUnavailable from "@/components/map/MapPintDropsUnavailable";
 import "@/components/map/venueSheet.css";
 import "@/components/map/mapBannerStaging.css";
@@ -100,24 +104,9 @@ const SiteNav = dynamic(() => import("@/components/nav/SiteNav"), {
 
 const MobileMapShell = dynamic(loadMobileMapShell, { ssr: false });
 const PintRoulette = dynamic(() => import("@/components/map/pintRoulette/PintRoulette"), { ssr: false });
-const PhoneDrinkSheet = dynamic(() => import("@/components/map/PhoneDrinkSheet"), { ssr: false });
 const DrinkShapeChips = dynamic(() => import("@/components/map/DrinkShapeChips"), {
   ssr: false,
 });
-// A PHONE SHEET KEEPS ITS HEIGHT WHILE ITS BODY'S CHUNK LOADS. The phone sheet
-// is as tall as its content, up to its snap cap (mobileMapShell.css). The Key
-// and Layers tabs are made of the lazy panels below, so without this the sheet
-// grows when the chunks land and a tap pressed on a tab misses it.
-// While a panel loads, this placeholder asks for more than the cap, so the
-// sheet sits at its resting height from its first frame. It is the venue
-// sheet's skeleton reservation (`.venueSheetSkeleton`), without the shimmer.
-// Outside the phone sheet (the desktop Layers popover) it is not drawn.
-function MoreSheetPanelReserve() {
-  return <div className="mobileSheetPanelReserve" aria-hidden="true" />;
-}
-const MapKey = lazyPanel(() => import("@/components/map/MapKey"), "The map key didn't load.", <MoreSheetPanelReserve />, MAP_CONTROLS_CHUNK_RELOAD_KEY);
-const MapCredits = lazyPanel(() => import("@/components/map/MapCredits"), "Map credits didn't load.", <MoreSheetPanelReserve />, MAP_CONTROLS_CHUNK_RELOAD_KEY);
-
 const MapExperienceLensControl = dynamic(
   () => import("@/components/map/MapExperienceLens"),
   { ssr: false },
@@ -125,25 +114,10 @@ const MapExperienceLensControl = dynamic(
 const FavoritePintPicker = dynamic(() => import("@/components/map/FavoritePintPicker"), {
   ssr: false,
 });
-const MobileMapFilters = dynamic(() => import("@/components/map/MobileMapFilters"), { ssr: false });
-const MobilePriceChoices = dynamic(() => import("@/components/map/MobilePriceChoices"), {
-  ssr: false,
-});
 const PersonaLensPicker = dynamic(() => import("@/components/map/PersonaLensPicker"), {
   ssr: false,
 });
-const PersonaLensCard = dynamic(() => import("@/components/map/PersonaLensCard"), {
-  ssr: false,
-});
-// Holds the More sheet at its cap while it loads; see MoreSheetPanelReserve.
-const MapLayersControl = dynamic(() => import("@/components/map/MapLayersControl"), {
-  ssr: false,
-  loading: MoreSheetPanelReserve,
-});
 const TonightArcChips = dynamic(() => import("@/components/map/TonightArcChips"), {
-  ssr: false,
-});
-const MobileTflPanel = dynamic(() => import("@/components/mobile/MobileTflPanel"), {
   ssr: false,
 });
 // Perf (mobile map budget): the planner rail/route panel, venue inspector,
@@ -219,7 +193,6 @@ import { useLondonRestaurants, useStableRestaurantList } from "@/components/map/
 import { useFilteredLondonRestaurants } from "@/components/map/useFilteredLondonRestaurants";
 import { useLondonFoodSelection } from "@/components/map/useLondonFoodPlaces";
 import { coffeePilotLensStatus } from "@/lib/coffeePilot";
-import { AreaSheetWait } from "@/components/map/AreaSheetFrame";
 import { useChooseDestination } from "@/components/map/useChooseDestination";
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
 import type { PlaceSuggestion } from "@/lib/mapSearchSuggest";
@@ -239,6 +212,7 @@ createMapResumeWriter, isPersistableMapResumeViewport, scheduleMapResumeWrite
 } from "@/lib/mapResume";
 import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
 import { FairPintMapBridge, OpenFairPint } from "@/components/map/fairpint/FairPintBridge";
+import { suggestedCrawlsMayOpen } from "@/lib/budgetCardVisit";
 import { supportsFairPint } from "@/lib/fairPint";
 import { mapAmbientBannersVisible, pickMapSurfaceToast } from "@/lib/mapSurfaceChrome";
 import MapSearchEmptyState from "@/components/map/MapSearchEmptyState";
@@ -271,7 +245,6 @@ shouldShowCuratedOnboarding,
 } from "@/lib/bandOnboardingChip";
 import { hasSeenTour } from "@/lib/firstRunTour";
 import {
-locationAllowsInterruptivePrompt,
 subscribePromptBudget,
 } from "@/lib/promptBudget";
 import {
@@ -379,27 +352,6 @@ import { venueActionCardWalk } from "@/lib/venueActionCard";
 const ActiveRoundChip = dynamic(() => import("@/components/map/ActiveRoundChip"), {
   ssr: false,
 });
-// Only ever mounted for a tapped UK base pin, so it stays off the map's
-// critical chunk exactly like the curated inspector above it.
-const UnverifiedPubSheet = dynamic(
-  () => import("@/components/map/UnverifiedPubSheet"),
-  { ssr: false },
-);
-// Only ever mounted for a tapped Shoreditch coffee pilot cafe.
-const CoffeePilotSheet = dynamic(
-  () => import("@/components/map/CoffeePilotSheet"),
-  { ssr: false },
-);
-// Only ever mounted for a tapped London restaurant.
-const LondonRestaurantSheet = dynamic(
-  () => import("@/components/map/LondonRestaurantSheet"),
-  { ssr: false },
-);
-// Only ever mounted for a linked London fast-food counter (the Lucia 🐐 lens).
-const LondonFoodPlaceSheet = dynamic(
-  () => import("@/components/map/LondonFoodPlaceSheet"),
-  { ssr: false },
-);
 // Only ever mounted when the coffee lens could not read the pilot.
 const CoffeePilotLoadFailed = dynamic(
   () => import("@/components/map/CoffeePilotLoadFailed"),
@@ -419,46 +371,18 @@ const MapVenueList = dynamic(() => import("@/components/map/MapVenueListLoader")
   ssr: false,
 });
 
-const CitySuggestBanner = dynamic(
-  () => import("@/components/map/CitySuggestBanner"),
-  { ssr: false },
-);
 const CityStatusBanner = dynamic(
   () => import("@/components/map/CityStatusBanner"),
   { ssr: false },
 );
-const TonightLane = dynamic(() => import("@/components/map/TonightLane"), {
-  ssr: false,
-});
 const MapConciergeAsk = dynamic(
   () => import("@/components/map/MapConciergeAsk"),
   { ssr: false },
 );
-const MapOnboardingOverlay = dynamic(
-  () =>
-    import("@/components/map/pubmap/MapOnboardingOverlay").then((m) => ({
-      default: m.MapOnboardingOverlay,
-    })),
-  { ssr: false },
-);
-const ChooseAreaDesktopDialog = lazyPanel(() => import("@/components/map/ChooseAreaDesktopDialog"), floatingFailure("The areas didn't load."), null, MAP_CONTROLS_CHUNK_RELOAD_KEY);
 const ZonePicker = dynamic(() => import("@/components/map/ZonePicker"), { ssr: false });
-const AreaSheet = dynamic(() => import("@/components/map/AreaSheet"), {
-  ssr: false, loading: () => <AreaSheetWait>Loading nearby pubs…</AreaSheetWait>,
-});
-const ChooseAreaSheet = dynamic(() => import("@/components/map/ChooseAreaSheet"), {
-  ssr: false, loading: () => <AreaSheetWait>Loading areas…</AreaSheetWait>,
-});
 const MapArrivalCard = dynamic(() => import("@/components/map/MapArrivalCard"), {
   ssr: false,
 });
-
-// The "Near me now" instant-answer cards (Cycle 3, Lane 1). Loaded lazily so it
-// never rides in the eager map chunk (perf budget, PR #306) — it only mounts
-// when the Near-me sheet opens, and answers from the already-loaded venues.
-const MapNearMe = dynamic(() => import("@/components/nearme/MapNearMe"), { ssr: false });
-// The saved-drink offer reads the account profile only when the Near me sheet opens.
-const NearMeSavedDrink = dynamic(() => import("@/components/nearme/NearMeSavedDrink"), { ssr: false });
 
 // A same-tab PlanningIntent write raises no `storage` event, so this lane also
 // listens for the writer's own announcement. Without it the accepted-arrival
@@ -658,7 +582,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   }, []);
   const locationAllowsOnboarding = useSyncExternalStore(
     subscribePromptBudget,
-    locationAllowsInterruptivePrompt,
+    suggestedCrawlsMayOpen,
     () => false,
   );
   const drawerSideLaneViewport = useSyncExternalStore(
@@ -3656,7 +3580,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           </TabsContent>
         ) : null}
         <TabsContent value="events">
-          <TonightLane
+          <TonightSheet
             rows={whatsOnTonight.rows}
             status={whatsOnTonight.status}
             onRetry={whatsOnTonight.retry}
@@ -3859,7 +3783,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         }
         tflContent={<MobileTflPanel status={tflStatus} />}
         tonightContent={
-          <TonightLane
+          <TonightSheet
             rows={whatsOnTonight.rows}
             status={whatsOnTonight.status}
             onRetry={whatsOnTonight.retry}
@@ -4154,6 +4078,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   /* Everything that floats over the desktop map: the right rail, the ambient banners,
      the concierge ask, the Tonight lane, the Drop picker fallback and the chips. */
   function renderDesktopMapOverlays() {
+    // The phone map has no lane for the other banners. The location question waits
+    // there for the prices and for a clear map, and stays until it is answered.
+    const locationAskOpen = mobileViewport
+      ? [pinsRevealed, !showMapArrivalCard, !detailOpen, !planningOpen, !explorePin, mapOverlay === "none", !mapCanvasUnavailable].every(Boolean)
+      : ambientBannerLaneOpen;
     return (
       <>
       {/* D3.1/D3.2 desktop right-rail: always-on Conditions + Area news at the
@@ -4168,17 +4097,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       {/* City-wide ambient banners dock under the control bar and step off the
           map when the reader moves the camera. Local news follows the settled
           view. */}
-      {ambientBannerLaneOpen ? (
-        <CitySuggestBanner
-          cityId={cityId} leaveMap={leaveMap} readerInView={readerInView}
-          onLocationFound={(location) => {
-            setNearbyError(null);
-            invalidatePrivateCamera();
-            setUserLocation(location);
-            latchMapReaderLocationWatch();
-          }}
-        />
-      ) : null}
+      {locationAskOpen ? <CitySuggestBanner onUseLocation={() => runNearMe("arrival")} onChooseArea={() => openChooseArea()} /> : null}
       {!mobileViewport && !showMapArrivalCard && isLondon && mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? (
         <CityStatusBanner
           cityId={cityId}

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import dynamic from "next/dynamic";
 import { Dice5 } from "lucide-react";
 import type * as maplibregl from "maplibre-gl";
 
+import { floatingFailure, lazyPanel } from "@/components/map/lazyPanel";
 import { budgetCeiling, readBudgetChoice } from "@/lib/budgetChoice";
 import { ICON_SIZE } from "@/lib/iconScale";
 import {
@@ -21,7 +21,7 @@ import type { Venue } from "@/lib/venues";
 import "./pintRoulette.css";
 
 const loadSheet = () => import("./PintRouletteSheet");
-const PintRouletteSheet = dynamic(loadSheet, { ssr: false });
+const PintRouletteSheet = lazyPanel(loadSheet, floatingFailure("Couldn't load this."));
 
 /** The reel: up to eight other pubs off the wheel, twice round, then the pick. */
 function reelNames(pool: readonly PintRouletteCandidate[], pickName: string): string[] {
@@ -76,7 +76,7 @@ export default function PintRoulette({
         className="pintRouletteDice"
         aria-label="Random pub"
         aria-haspopup="dialog"
-        onPointerDown={() => void loadSheet()}
+        onPointerDown={() => void loadSheet().catch(() => {})}
         onClick={() => {
           setOpen(true);
           spin();

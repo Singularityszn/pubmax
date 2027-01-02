@@ -4,10 +4,10 @@
 // It holds no sun maths: the slider, the status line and the map layer load
 // only once the chip is on (SunChaserPanel.tsx, components/PubMap.tsx).
 
-import dynamic from "next/dynamic";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import { setSunChaserEnabled, useSunChaserEnabled } from "./sunChaserStore";
 
-const SunChaserPanel = dynamic(() => import("./SunChaserPanel"), { ssr: false });
+const SunChaserPanel = lazyPanel(() => import("./SunChaserPanel"), "Couldn't load the sun.");
 
 export default function SunChaserControls() {
   const enabled = useSunChaserEnabled();

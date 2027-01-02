@@ -29,7 +29,7 @@ for (const viewport of [
     // venue drawer. The query still narrows search, but nearby pins stay.
     await expect.poll(async () => Number(await page.locator(".mapCanvasWrap").getAttribute("data-venue-count")))
       .toBeGreaterThan(1);
-    await expect(page.getByText("In another city?", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("complementary", { name: "Your location" })).toHaveCount(0);
 
     const close = page.getByRole("button", { name: "Close pub detail", exact: true });
     await expect(async () => {
@@ -47,7 +47,7 @@ for (const viewport of [
 
     await page.waitForTimeout(1_000);
     await expect(page.locator("#main")).not.toHaveClass(/detail-open/);
-    await expect(page.getByText("In another city?", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("complementary", { name: "Your location" })).toHaveCount(0);
     await page.reload();
     if (viewport.name === "phone") await expectMobileMapShellReady(page);
     await expectMapLoadingFrameReleased(page);
@@ -70,6 +70,6 @@ for (const viewport of [
         (point.kind === "pin" && !point.id.startsWith("venue-uk-") && point.id !== "venue-1vle947")) ?? false;
     })).toBe(true);
     await expect(page).toHaveURL(/\/map\?q=Hatton$/);
-    await expect(page.getByText("In another city?", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("complementary", { name: "Your location" })).toHaveCount(0);
   });
 }
