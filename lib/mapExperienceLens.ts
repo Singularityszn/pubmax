@@ -9,8 +9,7 @@ import { venueAmenityStatus, type Filters, type Venue } from "@/lib/venues";
 
 export type MapExperienceLens = "all" | "no-alcohol" | "food";
 
-/** Shareable map query key for {@link parseMapExperienceLensParam}. */
-export const MAP_EXPERIENCE_LENS_URL_PARAM = "experience";
+export { MAP_EXPERIENCE_LENS_URL_PARAM } from "@/lib/mapExperienceLensParam";
 
 export function parseMapExperienceLensParam(
   value: string | null | undefined,
