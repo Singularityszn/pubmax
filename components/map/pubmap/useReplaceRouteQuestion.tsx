@@ -4,10 +4,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 
 import { lazyPanel } from "@/components/map/lazyPanel";
 import { canonicalMapStops } from "@/components/map/pubmap/useMapPlanCoordinator";
-import { useQuestionEntry } from "@/components/map/pubmap/useQuestionEntry";
 import { nextCameraRequestToken } from "@/lib/cameraIntent";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import { MAP_ROUTE_DOOR_EVENT, NEW_PLAN, type MapRouteDoor } from "@/lib/mapRouteDoor";
+import { useDialogEntry } from "@/lib/useDialogEntry";
 
 const ConfirmDialog = lazyPanel(() => import("@/components/messages/MessageConfirmDialog"), "That didn't open. Check your signal.");
 
@@ -30,7 +30,7 @@ export function useReplaceRouteQuestion({ builtIds, activeCrawl, syncUrl }: {
 }): { replaceRoute: ReplaceRoute; leaveMap: LeaveMap; loadPlan: (venueIds: readonly string[], load: () => void) => void; replaceRouteQuestion: ReactNode } {
   const [asked, setAsked] = useState<{ name: string; load: () => void; opener: Element | null } | null>(null);
   const close = useCallback(() => { syncUrl(); setAsked(null); }, [syncUrl]);
-  const answer = useQuestionEntry(asked !== null, close);
+  const answer = useDialogEntry(asked !== null, close);
   const ownStops = activeCrawl ? 0 : builtIds.length;
   const current = useRef({ ownStops, stops: "" });
   const loaded = useRef<{ name: string; stops: string } | null>(null);

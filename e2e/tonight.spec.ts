@@ -47,6 +47,10 @@ test("an invited person's failed reply stays on the night with a retryable messa
   await page.route("**/api/invite/sample-borough-invite/rsvp", (route) => route.fulfill({ status: 503, json: { error: "Replies aren't working right now. Try again.", code: "UNAVAILABLE", retryable: true } }));
   await page.goto("/tonight");
   await expect(page.getByRole("heading", { name: "Picked for you" })).toBeVisible();
+  await expect(page.locator(".vibesNightCard")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Thursday Soho Pint Crawl" })).toBeVisible();
+  await page.getByRole("link", { name: "See all nights (3) · 1 invite", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Upcoming" })).toBeVisible();
   const card = page.locator(".vibesNightCard").filter({ hasText: "Borough Market Sunday" });
   await expect(card).toBeVisible();
   await expect(card.getByRole("button", { name: "Can't go" })).toBeVisible();
