@@ -6,6 +6,7 @@ import {
   classifyMapSearchIntent,
   intentLooksLikeVenueSearch,
 } from "@/lib/mapSearchIntent";
+import { hotelById, hotelsBeside, searchHotels } from "@/lib/hotelSearch.server";
 import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { recordMapSearchEvent } from "@/lib/mapSearchEvents.server";
@@ -17,6 +18,7 @@ import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 export const runtime = "nodejs";
 
 const MAX_Q = 80;
+const MAX_HOTELS = 6;
 const RATE_LIMIT = 60;
 const RATE_WINDOW_MS = 60_000;
 
@@ -36,7 +38,8 @@ export async function GET(request: Request): Promise<Response> {
     const q = trimTypedSearch(typed) || typed;
     const beerId = url.searchParams.get("beer");
     const linkedPub = url.searchParams.get("opening") === "1" ? url.searchParams.get("sel") : null;
-    if (!beerId && !linkedPub && typed.length < 2) {
+    const hotelId = url.searchParams.get("hotel");
+    if (!beerId && !linkedPub && !hotelId && typed.length < 2) {
       return publicApiError("Add a longer search.", "INVALID_REQUEST", 400);
     }
 
@@ -45,6 +48,16 @@ export async function GET(request: Request): Promise<Response> {
       return publicApiError("Wait a moment, then try again.", "RATE_LIMITED", 429, {
         retryable: true,
       });
+    }
+
+    if (hotelId) {
+      const hotel = hotelById(hotelId);
+      if (!hotel) return publicApiError("We do not know that hotel.", "NOT_FOUND", 404);
+      return Response.json({ hotel }, { headers: { "cache-control": SHIPPED_DATA_CACHE_CONTROL } });
+    }
+
+    if (url.searchParams.get("hotels") === "1") {
+      return Response.json(searchHotels(q, MAX_HOTELS), { headers: { "cache-control": SHIPPED_DATA_CACHE_CONTROL } });
     }
 
     if (beerId) {
@@ -96,6 +109,7 @@ export async function GET(request: Request): Promise<Response> {
       },
       nationalPubs: national.hits,
       nationalStatus: national.status,
+      ...hotelsBeside(q, MAX_HOTELS),
     };
 
     return new Response(JSON.stringify(body), {

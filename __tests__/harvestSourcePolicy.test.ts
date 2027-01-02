@@ -125,6 +125,7 @@ describe("every source is a decision with evidence", () => {
       "openfootball-fixtures",
       "osm-crawl-streets",
       "osm-geofabrik-london-restaurants",
+      "osm-overpass-hotels",
       "osm-overpass-place-nodes",
       "osm-overpass-train-lines",
       "tfl-unified-api",

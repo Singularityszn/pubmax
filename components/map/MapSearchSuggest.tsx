@@ -16,6 +16,7 @@ import { SearchField } from "@/components/ui/search-field";
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
 import { trackEvent } from "@/lib/analytics";
 import type { CityId } from "@/lib/cities";
+import { nearHotelHref } from "@/lib/hotels";
 import type { MapSearchIndexResult } from "@/lib/mapSearchIndex";
 import {
   mapSearchDuplicateVenueQualifier, type MapSearchAreaOption, type PlaceSuggestion, UK_PLACE_SEARCH_GROUP_LABEL,
@@ -36,6 +37,7 @@ import { UNREAD_SEARCH_SUBJECT } from "@/components/map/useMapSearchMiss";
 import MapSearchStatus from "@/components/map/MapSearchStatus";
 import MapSearchDrinkSuggestions, { mapSearchFieldPlaceholder } from "@/components/map/MapSearchDrinkSuggestions";
 
+import HotelSuggestions from "./HotelSuggestions";
 import { PlaceMenuSuggestions } from "./PlaceMenuSuggestions";
 import "./mapSearchSuggest.css";
 
@@ -151,7 +153,7 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
   const options = useMapSearchOptions(props, panelEnabled);
   const {
     items, querySettled, searchIndexLoading, trimmed, nearby, groupOrder, venuesLead, stationGuide,
-    searchIndex, ensureSearchIndex, stationsLoading, missAreaNames, pints, drinks, heading, menuPlaces,
+    searchIndex, ensureSearchIndex, stationsLoading, missAreaNames, pints, drinks, heading, hotelMatches, menuPlaces,
     indexedCities, suggestions, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs,
     pubGroupLabel, duplicateVenueLabels, showPanel, hasResults, searchBusy, readFailed, showEmptyLine,
     liveAnnouncement, message, onPointerDown, retryNational, menusFailed,
@@ -187,14 +189,16 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
       if (entry.type === "pub") {
         onSelectVenue(entry.item.id);
         closeToolbarPanel();
-      } else if (entry.type === "ukBase" || entry.type === "menu") {
+      } else if (entry.type === "ukBase" || entry.type === "menu" || entry.type === "hotel") {
         const follow = (path: string, label: string) => {
           const { href } = new URL(path, window.location.origin);
           const go = () => window.location.assign(href);
           if (leaveMap) leaveMap(label, go);
           else go();
         };
-        if (entry.type === "menu") {
+        if (entry.type === "hotel") {
+          follow(nearHotelHref(entry.item.id), entry.item.name);
+        } else if (entry.type === "menu") {
           follow("/pubs/" + encodeURIComponent(entry.item.id), entry.item.name);
         } else if ("href" in entry.item) {
           follow(entry.item.href, "UK and Ireland");
@@ -471,7 +475,12 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
       active={safeActive} highlight={chooseActiveIndex} optionId={optionId}
       onPick={(item) => activate({ type: "menu", item })} />
   );
-  const groups = { local: localGroups, places: placeGroup, base: ukBaseGroup, menus: menuGroup };
+  const hotelGroup = (
+    <HotelSuggestions matches={hotelMatches} start={items.findIndex((entry) => entry.type === "hotel")}
+      active={safeActive} highlight={chooseActiveIndex} optionId={optionId}
+      onPick={(item) => activate({ type: "hotel", item })} />
+  );
+  const groups = { local: localGroups, places: placeGroup, base: ukBaseGroup, menus: menuGroup, hotels: hotelGroup };
   const field: SearchFieldBinding["input"] = {
     role: "combobox",
     "aria-expanded": showPanel,

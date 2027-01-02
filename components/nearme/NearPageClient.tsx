@@ -97,8 +97,8 @@ function NearPageBody({ areas = [], guinnessPrices, rouletteFacts = [] }: NearPa
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  // The area that the address names: one of ours, or any town in the UK and Ireland.
-  const patchParam = searchParams.get("patch") ?? searchParams.get("place");
+  // The place that the address names: one of our areas, or any town or hotel in the UK and Ireland.
+  const patchParam = searchParams.get("patch") ?? searchParams.get("place") ?? searchParams.get("hotel");
   // The reader stands in another of our cities than the one the page opened with.
   // It stands until they pick an area, also the area that the address already names.
   const [found, setFound] = useState<{ cityId: CityId; at: { lat: number; lng: number }; patchParam: string | null } | null>(null);

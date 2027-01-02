@@ -16,6 +16,8 @@ import {
 } from "@/lib/mapSearchSuggest";
 import { reviewedBaseClub } from "@/lib/ukBaseClubs";
 import { exactPlaceLeads } from "@/lib/ukPlaceSearch";
+import { NO_HOTEL_MATCHES, saysHotel, type Hotel } from "@/lib/hotels";
+import { useHotelMatches } from "@/lib/useHotels";
 import type { MapSearchSuggestProps } from "./MapSearchSuggest";
 import { useMapSearchIndex } from "./useMapSearchIndex";
 import { usePressedMapResults } from "./useMapSearchKeyboard";
@@ -25,13 +27,14 @@ import { includeExactClubs, mapResultOrder, useNationalPubFallback, type Nationa
 
 // A style such as IPA must not offer a pub such as the Municipal Club on Enter.
 const NO_PLACES = {
-  menuFirst: false, menuPlaces: [], indexedCities: [], currentCityVenueItems: [], crossCityIndexedVenues: [], mergedUkBasePubs: [],
+  menuFirst: false, hotelsFirst: false, hotelMatches: NO_HOTEL_MATCHES, menuPlaces: [], indexedCities: [], currentCityVenueItems: [], crossCityIndexedVenues: [], mergedUkBasePubs: [],
   suggestions: { areas: [], pubs: [], places: [], hasResults: false, exactArea: false, origin: "map-centre" as const },
   pubGroupLabel: "", indexedVenueCount: 0,
 };
 
 export type FlatItem =
   | { type: "menu"; item: MenuPlace }
+  | { type: "hotel"; item: Hotel }
   | { type: "drink"; item: Beer }
   | { type: "city"; item: Extract<MapSearchIndexResult, { kind: "city" }> }
   | { type: "indexedVenue"; item: Extract<MapSearchIndexResult, { kind: "venue" }> }
@@ -42,7 +45,7 @@ export type FlatItem =
 
 // Match local names and aliases the same way whether or not menus loaded.
 export function exactSearchOption(row: FlatItem, query: string, venues: MapSearchSuggestProps["venues"], exactArea?: AreaSuggestion) {
-  if (row.type === "drink") return false;
+  if (row.type === "drink" || row.type === "hotel") return false;
   if (isExactMenuName(row.item, query)) return true;
   if (row.type === "area") return row.item === exactArea || !!row.item.stationGuide;
   if (row.type === "indexedVenue") {
@@ -117,6 +120,7 @@ function useQueryMatches({
   return {
     trimmed, deferredTrimmed, querySettled, pints, drinks, heading, nearby,
     newMenuPlaces, national, menuFirst, searchIndexLoading, newMergedUkBasePubs, menusFailed,
+    hotelQuery: panelEnabled && !localLoading && !localMiss && !isMapPostcodeDistrict(menuQuery) && !pubPostalCode(menuQuery) ? menuQuery : "",
   };
 }
 
@@ -231,28 +235,36 @@ export function useMapSearchOptions({
 
   const {
     trimmed, deferredTrimmed, querySettled, pints, drinks, heading, nearby,
-    newMenuPlaces, national, menuFirst, searchIndexLoading, newMergedUkBasePubs, menusFailed,
+    newMenuPlaces, national, menuFirst, searchIndexLoading: pubsLoading, newMergedUkBasePubs, menusFailed, hotelQuery,
   } = useQueryMatches({
     cityId, query, deferredQuery, includeLocalResults, drinkCategory, allowPints, priceResults,
     panelEnabled, localLoading, canSelectBase: Boolean(onSelectUkBasePub), newSuggestions, indexedCount: indexedResults.length,
   });
 
   // A full café name should beat a fuzzy pub result such as The Bell for
-  // The Dell. Keep an exact local pub, area or station ahead of a menu.
+  // The Dell. Keep an exact local pub, area or station ahead of a menu or a hotel.
   const exact = (row: FlatItem) => exactSearchOption(row, trimmed, venues);
-  const localMatch = menuFirst && (newSuggestions.exactArea ||
-    newSuggestions.places.some((item) => exact({ type: "place", item })) ||
+  const localMatch = Boolean(menuFirst || hotelQuery || national.hotels.asked || national.hotels.named) && (newSuggestions.exactArea ||
     [...national.rows, ...newSuggestions.ukBasePubs].some((item) => exact({ type: "ukBase", item })) ||
     newCurrentCityVenueItems.some(exact) ||
     newCrossCityIndexedVenues.some((item) => exact({ type: "indexedVenue", item })));
+  // A town keeps its place above The Dorchester, but the hotel still shows.
+  const placeMatch = !saysHotel(trimmed) && newSuggestions.places.some((item) => exact({ type: "place", item }));
+  // A search the phone can answer in full never leaves it. A miss already asked the server for pubs and hotels together.
+  const { matches: besidePubs, loading: hotelsLoading } = useHotelMatches(localMatch ? "" : hotelQuery);
+  // Enter waits for hotels only when the words ask for one, so a pub still opens at once.
+  const searchIndexLoading = pubsLoading || (hotelsLoading && saysHotel(trimmed));
+  const newHotelMatches = national.hotels.hotels.length ? national.hotels : besidePubs;
   const { rows, onPointerDown } = usePressedMapResults(query, heading ? NO_PLACES : {
-    menuFirst: menuFirst && !localMatch, menuPlaces: newMenuPlaces, indexedCities: newIndexedCities, suggestions: newSuggestions, currentCityVenueItems: newCurrentCityVenueItems,
+    menuFirst: menuFirst && !localMatch && !placeMatch,
+    hotelsFirst: (newHotelMatches.asked || newHotelMatches.named) && !localMatch && !placeMatch, hotelMatches: newHotelMatches,
+    menuPlaces: newMenuPlaces, indexedCities: newIndexedCities, suggestions: newSuggestions, currentCityVenueItems: newCurrentCityVenueItems,
     crossCityIndexedVenues: newCrossCityIndexedVenues, mergedUkBasePubs: newMergedUkBasePubs,
     pubGroupLabel: newMergedUkBasePubs.some((row) => reviewedBaseClub(row.id))
       ? "Places on the map" : national.rows.length ? "Pub results" : UK_BASE_SEARCH_GROUP_LABEL,
     indexedVenueCount: indexedVenues.length,
   });
-  const { menuPlaces, indexedCities, suggestions, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs, pubGroupLabel } = rows;
+  const { hotelMatches, menuPlaces, indexedCities, suggestions, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs, pubGroupLabel } = rows;
 
   const duplicateVenueLabels = useMemo(() => mapSearchDuplicateVenueLabelKeys([
       ...currentCityVenueItems,
@@ -262,8 +274,10 @@ export function useMapSearchOptions({
   const topVenueName = currentCityVenueItems[0]?.item.name ?? crossCityIndexedVenues[0]?.name;
   const placesLead = !suggestions.exactArea && exactPlaceLeads(deferredQuery, suggestions.places, topVenueName);
   const pubOrder = mapResultOrder(placesLead, deferredQuery, mergedUkBasePubs[0]);
-  const groupOrder = useMemo(() => rows.menuFirst ? ["menus", ...pubOrder] as const : [...pubOrder, "menus"] as const,
-    [rows.menuFirst, pubOrder]);
+  const groupOrder = useMemo(() => {
+    const order = rows.menuFirst ? ["menus", ...pubOrder] as const : [...pubOrder, "menus"] as const;
+    return rows.hotelsFirst ? ["hotels", ...order] as const : [...order, "hotels"] as const;
+  }, [rows.hotelsFirst, rows.menuFirst, pubOrder]);
   const venuesLead = mapSearchVenuesLeadAreas({
     query: deferredQuery,
     pubCount: suggestions.pubs.length,
@@ -285,9 +299,9 @@ export function useMapSearchOptions({
     const pubs = [...currentCityVenueItems, ...indexed];
     const local = venuesLead ? [...pubs, ...areas] : [...areas, ...pubs];
     const menus = menuPlaces.map((item) => ({ type: "menu" as const, item }));
-    const groups = { local, places, base: ukBase, menus };
+    const groups = { local, places, base: ukBase, menus, hotels: hotelMatches.hotels.map((item) => ({ type: "hotel" as const, item })) };
     return [...beers, ...cities, ...groupOrder.flatMap<FlatItem>((key) => groups[key])];
-  }, [groupOrder, menuPlaces, drinks, crossCityIndexedVenues, currentCityVenueItems, indexedCities, mergedUkBasePubs, suggestions, venuesLead]);
+  }, [groupOrder, hotelMatches, menuPlaces, drinks, crossCityIndexedVenues, currentCityVenueItems, indexedCities, mergedUkBasePubs, suggestions, venuesLead]);
 
   const stationGuide = querySettled ? suggestions.areas.find(area => area.stationGuide)?.stationGuide : undefined;
   // Keep the panel open for a typed miss.
@@ -297,6 +311,7 @@ export function useMapSearchOptions({
     priceResults !== null ||
     Boolean(heading ?? drinks.length) ||
     suggestions.hasResults ||
+    hotelMatches.hotels.length > 0 ||
     [indexedCities, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs].some((rows) => rows.length > 0);
   const hasResults = hasPlaceResults || menuPlaces.length > 0;
   const searchBusy = !querySettled || searchIndexLoading;
@@ -316,7 +331,7 @@ export function useMapSearchOptions({
 
   return {
     items, querySettled, searchIndexLoading, trimmed, nearby, groupOrder, venuesLead, stationGuide,
-    searchIndex, ensureSearchIndex, stationsLoading, missAreaNames, pints, drinks, heading, menuPlaces,
+    searchIndex, ensureSearchIndex, stationsLoading, missAreaNames, pints, drinks, heading, hotelMatches, menuPlaces,
     indexedCities, suggestions, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs,
     pubGroupLabel, duplicateVenueLabels, showPanel, hasResults, searchBusy, readFailed, showEmptyLine,
     liveAnnouncement, message, onPointerDown, retryNational: national.retry, menusFailed,
