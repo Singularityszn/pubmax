@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import { londonNightServiceDate } from "@/lib/nightServiceDay";
 import type { OutDate, OutDay } from "@/lib/out/types";
 
@@ -16,6 +17,12 @@ export function outDates(now: number): OutDate[] {
 
 export function parseOutDate(value: string | null | undefined, now: number): OutDate | null {
   return outDates(now).find((date) => date === value) ?? null;
+}
+
+/** Plan consumes a London wall time once. Tonight keeps the planner's live default. */
+export function nightPlanHref(day: OutDate | null, now: number, href: Route = "/plan"): Route {
+  if (!day || day <= outDates(now)[0]!) return href;
+  return `${href}${href.includes("?") ? "&" : "?"}start=${day}T18:00` as Route;
 }
 
 export function isOutDate(day: OutDay): day is OutDate {

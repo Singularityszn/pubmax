@@ -1,7 +1,8 @@
 "use client";
 
 import { MapDeals } from "@/components/map/deals/MapDeals";
-import { BudgetContext, mapBudget } from "@/components/map/twentyBuys/BudgetContext";
+import { basePubPint } from "@/lib/loggedPints";
+import { BudgetContext, mapBudget, UnpricedView } from "@/components/map/twentyBuys/BudgetContext";
 import { EuroBudgetContext, type EuroBudget } from "@/components/map/usePintBudgetChoices";
 import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
@@ -119,6 +120,12 @@ type MapAppView = {
   panels: ReactNode;
   controls: MapControls;
 };
+
+function hasNoPintPrices({ viewport, session, filters, pins }: LiveMapModel, app: MapAppView) {
+  if (viewport.mapLoadingActive || viewport.viewShardsLanding || session.venueIndexFailed || pins.ukBaseStatus !== "ready") return false;
+  if (filters.mapDrinkLensCategory || app.localBeerPrices || pins.mapVenueListInput[0].length) return false;
+  return pins.renderedBasePubs.length > 0 && !pins.renderedBasePubs.some(pub => basePubPint(pub) || pub.mapEstimateLabel);
+}
 
 export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppView }) {
   const { cityId } = model;
@@ -312,7 +319,8 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
       london={cityId === "london" && !ukNationalBrowse}
       search={arrivalSearch}
     >
-    <BudgetContext value={mapBudget(renderedBasePubs)}>
+    <BudgetContext value={mapBudget(renderedBasePubs, model.session.ukPlaceArrival?.currency)}>
+    <UnpricedView value={hasNoPintPrices(model, app)}>
     <EuroBudgetContext value={app.euroBudget}>
     <main id="main" className={app.className}>
       {app.navigation}
@@ -331,6 +339,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
       {app.panels}
     </main>
     </EuroBudgetContext>
+    </UnpricedView>
     </BudgetContext>
     </MapDeals>
   );

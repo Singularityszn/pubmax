@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { resolveUkPlaceMapArrival } from "@/lib/ukPlaceIndex.server";
+import { nightPlanHref, parseOutDate } from "@/lib/out/days";
 import { parseCityId } from "@/lib/cities";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { loadTodayOutAnswer, loadTodayWhatsOnAnswer } from "@/lib/todayListings.server";
@@ -50,19 +51,20 @@ export default async function TonightPage(props: { searchParams?: Promise<Record
   if (search?.unsubscribe === "1") {
     return <Unsubscribe />;
   }
+  const now = new Date().getTime();
+  const day = parseOutDate(typeof search?.day === "string" ? search.day : null, now);
   const hostEnabled = canRunHostedOutings();
   if (hostEnabled && typeof search?.gather === "string") {
     const partners = search.gather === "new"
       ? await (await import("@/lib/outingTables.server")).tablePartners().catch(() => []) : [];
-    return <HostedNights partners={partners} key={JSON.stringify([search.gather, search.club, search.registration])}
+    return <HostedNights planHref={nightPlanHref(day, now)} day={day} partners={partners} key={JSON.stringify([search.gather, search.club, search.registration])}
       id={search.gather} club={typeof search.club === "string" ? search.club : undefined}
       embedded={search.registration === "1"} account={isSupabaseConfigured()} />;
   }
-  const now = new Date().getTime();
   if (search?.import === "1") {
     const { publicVibesDates } = await import("@/lib/publicVibesDates.server");
     return <main id="main" className="listingPage">
-      <ListingImport dates={await publicVibesDates(now)} />
+      <ListingImport planHref={nightPlanHref(day, now)} dates={await publicVibesDates(now)} />
       <Link href="/tonight" prefetch={false}>Back to Vibes</Link>
     </main>;
   }

@@ -9,7 +9,7 @@ import { parseCityId } from "@/lib/cities";
 import { eventIsInCity } from "@/lib/out/eventArea";
 import { isValidIso, type WhatsOnRow } from "@/lib/whatsOn";
 import { londonNightServiceDate } from "@/lib/nightServiceDay";
-import { outDates, parseOutDate } from "@/lib/out/days";
+import { nightPlanHref, outDates, parseOutDate } from "@/lib/out/days";
 import { isVibesListingForTonight } from "@/lib/vibesListingPresentation";
 import { listingHasStarted } from "@/lib/listingTiming";
 import { attachPintBefore, placeOutListings, type OutVenueMatchIndex } from "@/lib/out/venueMatch";
@@ -82,12 +82,12 @@ export async function presentVibesListing(
     renderedAt: now,
     source: credit,
     dateLine: listingDateLine(row),
-    vibesHref: vibesNightHref(row, now, night),
+    ...nightLinks(row, now, night),
   };
 }
 
 /** Back to the city and the night the visitor chose, or the night it starts. A past night is left out. */
-function vibesNightHref(row: WhatsOnRow, now: number, night?: string): Route {
+function nightLinks(row: WhatsOnRow, now: number, night?: string) {
   const starts = row.startsAt ? londonNightServiceDate(Date.parse(row.startsAt)).toISOString().slice(0, 10) : row.startsDate;
   const own = parseOutDate(starts, now);
   // The plain Tonight view already shows this evening's shows. An afternoon one needs its whole day.
@@ -95,7 +95,7 @@ function vibesNightHref(row: WhatsOnRow, now: number, night?: string): Route {
   const day = parseOutDate(night, now) ?? (plain ? null : own);
   // London is named too. A bare link opens the last place the visitor chose.
   const params = new URLSearchParams({ city: parseCityId(whatsOnRowCity(row)) ?? "london", ...(day ? { day } : {}) });
-  return `/tonight?${params}` as Route;
+  return { vibesHref: `/tonight?${params}` as Route, planHref: nightPlanHref(day, now) };
 }
 
 const DAY = new Intl.DateTimeFormat("en-GB", {

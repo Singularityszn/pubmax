@@ -102,6 +102,7 @@ html[data-theme="dark"] .vibesPubSky { fill: #4a3622; }
 .vibesNightActions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 .vibesEmpty, .vibesNote { margin: var(--space-2) 0; color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--leading-normal); }
 .vibesNote { color: var(--muted); }
+.vibesEmpty a, .vibesSignIn a { display: inline-flex; align-items: center; min-height: 44px; }
 .vibesEmpty a, .vibesBack { color: var(--ink); text-decoration: underline; text-underline-offset: var(--space-1); }
 .vibesSectionHead:has(.vibesActions) { gap: var(--space-2) var(--space-1); }
 .vibesActions { display: contents; }

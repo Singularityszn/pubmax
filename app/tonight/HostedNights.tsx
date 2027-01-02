@@ -14,6 +14,8 @@ import { signInPageHref } from "@/lib/arrivalWelcome";
 import { holdInvitation, resumeInvitation } from "@/lib/outingInvitationReturn";
 import type { OutingHome, OutingView } from "@/lib/hostedOutings.server";
 import { publicGroups } from "@/lib/publicGroups";
+import type { Route } from "next";
+import type { OutDate } from "@/lib/out/types";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
@@ -219,7 +221,7 @@ function Night({ event, send, embedded, account }: { event: OutingView; send: Se
   </>;
 }
 
-type Props = { id: string; club?: string; embedded: boolean; account: boolean; partners?: Partners };
+type Props = { id: string; planHref?: Route; day?: OutDate | null; club?: string; embedded: boolean; account: boolean; partners?: Partners };
 export default function HostedNights(props: Props) {
   const { user } = useAuth();
   const viewer = useViewerSession();
@@ -227,6 +229,7 @@ export default function HostedNights(props: Props) {
   if (viewer.signedIn && user) return <OutingScreen key={user.id} user={user.id} {...props} />;
   if (viewer.signedOut && props.id === "all" && props.club) return <OutingScreen {...props} visitor />;
   const query = new URLSearchParams({ gather: props.id });
+  if (props.day) query.set("day", props.day);
   if (props.club) query.set("club", props.club);
   if (props.embedded) query.set("registration", "1");
   const path = "/tonight?" + query;
@@ -240,7 +243,7 @@ export default function HostedNights(props: Props) {
   </main>;
 }
 
-function OutingScreen({ id, club, embedded, account, partners, user, visitor = false }: Props & { user?: string; visitor?: boolean }) {
+function OutingScreen({ id, planHref = "/plan", club, embedded, account, partners, user, visitor = false }: Props & { user?: string; visitor?: boolean }) {
   const router = useRouter();
   const [data, setData] = useState<OutingHome | OutingView | null>(null);
   const [error, setError] = useState("");
@@ -343,7 +346,7 @@ function OutingScreen({ id, club, embedded, account, partners, user, visitor = f
           : data ? <Night event={data} send={(action) => void load(action)} embedded={embedded} account={account} />
           : busy && <p role="status">Loading…</p>}
       </fieldset>
-      {id !== "new" && <Link href="/plan" prefetch={false}>Plan a night</Link>}
+      {id !== "new" && <Link<string> href={planHref} prefetch={false}>Plan a night</Link>}
     </div>
   </main>;
 }

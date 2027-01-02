@@ -1,7 +1,7 @@
 "use client";
 
 import { DealsChip } from "@/components/map/deals/MapDeals";
-import { useMapBudget } from "@/components/map/twentyBuys/BudgetContext";
+import { useMapBudget, useShowBudgetControl } from "@/components/map/twentyBuys/BudgetContext";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { useEuroLimit } from "@/components/map/usePintBudgetChoices";
 import { ICON_SIZE } from "@/lib/iconScale";
@@ -15,7 +15,7 @@ import { buildFiltersChip, buildNearMeChip } from "@/lib/mapChromeTiers";
 import { CHOOSE_AREA_OPENING_HEADING, MAP_SHEET_TITLES, type MapOverlay, type MapSheetKind } from "@/lib/mobileShell";
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
-import { formatMoney } from "@/lib/formatGbp";
+import { formatMoney, formatMoneyPence } from "@/lib/formatGbp";
 import { budgetLabel } from "@/lib/drinkBudgetChoices";
 
 import type { MapCompare } from "./MapCompareShelf";
@@ -294,6 +294,7 @@ export default function MobileMapShell({
   });
   const sheetPresentation = contextualSheetPresentation(sheetKind, chooseAreaOpening);
   const budget = useMapBudget();
+  const showBudget = useShowBudgetControl(budgetPence !== null);
   const twentyBuys = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false) && !experienceFilterLabel;
   const drinkLabel = experienceFilterLabel ? "Drinks" : MAP_DRINK_CHIPS.find((chip) => chip.id === drinkChip)?.label ?? drinkLaneLabel;
 
@@ -332,10 +333,11 @@ export default function MobileMapShell({
                   <ChevronDown size={16} aria-hidden="true" />
                 </ExploreFilter>
               )}
-              {budgetContent && (!limitedCoverage || euro) ? (
+              {budgetContent && showBudget && (!limitedCoverage || euro) ? (
                 <ExploreFilter label={`Price per drink: ${budgetLabel(budgetPence, currency)}`}
                   expanded={overlay === "budget"} pressed={budgetPence !== null} onClick={() => set("budget")}>
-                  <span>{budgetLabel(budgetPence, currency)}</span>
+                  <span className="mapBudgetFull">{budgetLabel(budgetPence, currency)}</span>
+                  <span className="mapBudgetShort">{budgetPence === null ? "Any price" : `≤${formatMoneyPence(budgetPence, currency)}`}</span>
                   <ChevronDown size={16} aria-hidden="true" />
                 </ExploreFilter>
               ) : null}

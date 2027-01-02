@@ -101,6 +101,22 @@ describe("Tonight's server listing composition", () => {
     vi.restoreAllMocks();
   });
 
+  it("starts a Plan on each chosen future night and leaves today and past dates to the planner", () => {
+    const initial = window.location.href;
+    try {
+      for (let date = 15; date <= 23; date++) {
+        const day = `2026-10-${date}`;
+        window.history.replaceState(null, "", `/tonight?day=${day}`);
+        const host = document.createElement("div");
+        host.innerHTML = documentFor(whatsOn);
+        const link = host.querySelector<HTMLAnchorElement>(".vibesPlanCard")!;
+        expect(new URL(link.href).searchParams.get("start")).toBe(date > 16 ? `${day}T18:00` : null);
+      }
+    } finally {
+      window.history.replaceState(null, "", initial);
+    }
+  });
+
   it("keeps the visit in an Offers link and never substitutes another night or area", async () => {
     const initial = window.location.href;
     async function open(query: string) {

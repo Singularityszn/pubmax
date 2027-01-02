@@ -15,8 +15,8 @@ type StartDraft = typeof startPlanDraft;
 const loadStartDraft = (): Promise<StartDraft> => import("@/lib/startPlanDraft").then((draft) => draft.startPlanDraft);
 
 /** Opens the planner with these pubs already in it. */
-export default function StartPlanLink({ stops, children, draftTitle, city = "london", train, ...props }: {
-  stops: readonly PlanDraftStop[]; children: ReactNode; className?: string; draftTitle?: string; city?: CityId; train?: TrainCrawl;
+export default function StartPlanLink({ stops, children, draftTitle, planHref = "/plan", city = "london", train, ...props }: {
+  stops: readonly PlanDraftStop[]; children: ReactNode; className?: string; draftTitle?: string; planHref?: Route; city?: CityId; train?: TrainCrawl;
 }) {
   const router = useRouter();
   const [startDraft, setStartDraft] = useState<StartDraft | null>(null);
@@ -39,11 +39,11 @@ export default function StartPlanLink({ stops, children, draftTitle, city = "lon
     event.preventDefault();
     void loadStartDraft().then((run) => {
       const result = draft(run);
-      if (result !== "kept") router.push<string>(result === "unsaved" ? onMap : "/plan");
+      if (result !== "kept") router.push<string>(result === "unsaved" ? onMap : planHref);
     }, () => router.push<string>(onMap));
   }
   return (
-    <PendingLink {...props} href={startDraft ? "/plan" : onMap} onClick={start} onPointerEnter={reach} onPointerDown={reach} onFocus={reach}>
+    <PendingLink {...props} href={startDraft ? planHref : onMap} onClick={start} onPointerEnter={reach} onPointerDown={reach} onFocus={reach}>
       {children}
     </PendingLink>
   );

@@ -220,6 +220,10 @@
   align-items: center;
 }
 
+.spillPriceStep input {
+  min-height: 44px;
+}
+
 .priceStepper input {
   text-align: center;
 }
