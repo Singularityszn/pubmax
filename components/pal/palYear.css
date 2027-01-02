@@ -12,6 +12,25 @@
   /* /year-in-pints lands here (useYearDoor.ts): keep clear of the top edge. */
   scroll-margin-top: var(--space-6);
 }
+/* PalYearAlone.tsx: the year of somebody with no Pal. */
+.palYearAlone {
+  display: grid;
+  gap: var(--space-6);
+  align-content: start;
+}
+.palYearAlone > :is(h1, p, .palYearDoors) {
+  width: min(84rem, 100%);
+  margin-inline: auto;
+}
+.palYearDoors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+.palYearDoors > a {
+  color: var(--ink);
+}
 .palYearHead {
   margin-top: 24px;
   display: flex;
