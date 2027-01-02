@@ -10,6 +10,7 @@ import { trackEvent } from "@/lib/analytics";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { LANDING_NEAR_HREF } from "@/lib/landingHero";
 import type { PourLane, PourLaneId } from "@/lib/landingPourData";
+import { discardBody } from "@/lib/responseBody";
 import { LANDING_FILTERS_CHANGED, pickLandingDrink } from "./useLandingFilters";
 
 type Match = { name: string; area?: string; price?: string; href: Route };
@@ -77,7 +78,10 @@ export default function LandingSearch({ lanes }: { lanes: readonly PourLane[] })
     setAnswer(SEARCHING);
     try {
       const response = await fetch(`/api/map-search?${new URLSearchParams({ opening: "1", q: query })}`, { signal: request.signal });
-      if (!response.ok) throw new Error(`search ${response.status}`);
+      if (!response.ok) {
+        discardBody(response);
+        throw new Error(`search ${response.status}`);
+      }
       const { results, heading } = (await response.json()) as { results: Match[]; heading?: string };
       if (request.signal.aborted) return;
       const only = results.length === 1 ? results[0] : undefined;
