@@ -1,9 +1,8 @@
 import { CITIES } from "@/lib/cities";
-import { PAL_ASK_LIMIT } from "@/lib/palNightAsk";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { visibleShare } from "@/lib/groupPicks";
 import type { MessageVenueCard } from "@/lib/messageAttachments";
-import { cleanPollOptions, POLL_MAX_OPTIONS, POLL_OPTION_MAX } from "@/lib/messagePoll";
+import { cleanPollOptions, POLL_MAX_OPTIONS, POLL_MIN_OPTIONS, POLL_OPTION_MAX, type MessagePollWrite } from "@/lib/messagePoll";
 import type { MessageDTO } from "@/lib/messages";
 import { isPlanStopCount } from "@/lib/planStopCount";
 import { isPlannablePubId } from "@/lib/repeatNight";
@@ -56,17 +55,23 @@ export function wherePoll(cards: readonly MessageVenueCard[]) {
   return options ? { question: "Where shall we meet?", options } : null;
 }
 
-/** Only place labels from the cards the reader chose go into Pal's editable draft. */
+/** `pubs` are the choices the chat filled in. The person wrote everything else. */
+export type PollDraft = { poll: MessagePollWrite; pubs: readonly string[] };
+
+/** A withdrawn pub leaves the unsent poll. A choice the person wrote or changed stays. */
+export function currentPoll({ poll, pubs }: PollDraft, cards: readonly MessageVenueCard[]): MessagePollWrite {
+  const shared = new Set(cards.map(pubChoice));
+  const options = poll.options.filter(option => !pubs.includes(option) || shared.has(option));
+  while (options.length < POLL_MIN_OPTIONS) options.push("");
+  return { ...poll, options };
+}
+
+/** Pal reads the activity from the words, so a pub's name stays out: The Rugby Tavern is not sport. */
 export function groupPalPrompt(cards: readonly MessageVenueCard[], selected: readonly string[]) {
   const route = sharedRoute(cards, selected);
   if (!route) return null;
-  const byId = new Map(cards.map(card => [card.venueId, card]));
-  const stops = route.stops.map(stop => byId.get(stop.id)!);
-  const places = stops.map(pubChoice);
-  if (new Set(places.map(label => label.toLowerCase())).size !== places.length) return null;
   const city = CITIES[route.cityId].displayName;
-  const area = route.cityId === "london" && stops.find(card => card.area.trim() && card.area !== city)?.area;
-  // Pal reads the place from the end of the question.
-  const ask = `${places.join(" then ")}. What's on ${area ? `near ${area}` : `in ${city}`}?`;
-  return ask.length <= PAL_ASK_LIMIT ? ask : null;
+  const area = route.cityId === "london" && selected.map(id => cards.find(card => card.venueId === id)!.area.trim())
+    .find(name => name && name !== city);
+  return `What's on ${area ? `near ${area}` : `in ${city}`}?`;
 }

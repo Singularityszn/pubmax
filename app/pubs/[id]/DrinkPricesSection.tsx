@@ -13,12 +13,15 @@ import { londonDayKey } from "@/lib/londonHour";
 import type { PubPintRow } from "@/lib/pubPintRows";
 import { effectiveBeerServing, isBeerPintBundleRow, isRecordedPintPrice } from "@/lib/beerPintServing";
 import { hasIrishPintSize } from "@/lib/priceRowEligibility.mjs";
-import { currentIrishMenuRows } from "@/lib/iePriceRow";
+import { currentIrishMenuRows, earlierIrishPintLabel } from "@/lib/iePriceRow";
 import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
 import { columnPriceLabel, menuServingLabel } from "@/lib/menuServingLabel";
 import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory, menuCategoryLabel, menuDrinkName, type DrinkCategory } from "@/lib/drinks";
+import { canDisplayMenuDay } from "@/lib/ukBasePintDay.server";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
-import type { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
+import type { ListedPint } from "@/lib/ukBaseListedPrice.mjs";
+import type { UkPriceBundleReadStatus } from "@/lib/ukPriceBundle.server";
+import type { VenueAliasResolver } from "@/lib/venueAliases";
 import { formatPrice } from "@/lib/venues";
 import type { PriceCurrency } from "@/lib/formatGbp";
 
@@ -40,12 +43,13 @@ export type MenuLine = {
   aliases?: string[];
 };
 type Rows = MenuLine[];
+type PublishedId = VenueAliasResolver["canonical"];
 
 // A maker can sell gin and vodka under one name. A shot, on the other
 // hand, can be another listing for the same spirit.
 const namedSpirits = new Set<DrinkCategory>(["gin", "vodka", "rum", "whisky"]);
 
-function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency = "GBP"): Rows {
+function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency = "GBP", publishedId?: PublishedId): Rows {
   const seen = new Map<string, Set<DrinkCategory>>();
   return withoutEarlierMenuCopies(currentIrishMenuRows(prices.filter(isListedMenuRow))).flatMap((row) => {
     const category = isDrinkCategory(row.category) ? row.category : "other";
@@ -68,9 +72,16 @@ function menuRows(prices: readonly UkPriceBundleRow[], currency: PriceCurrency =
     const measured = !row.assumedPint && row.drinkLabel && serving && row.servingSize?.trim() &&
       !/^(unknown|not stated|pint \(assumed\))$/i.test(row.servingSize.trim()) && row.priceColumn === undefined;
     const observedAt = measured && isValidObservedAt(row.observedAt, Date.now()) &&
-      isValidObservedOn(row.observedAt.slice(0, 10), Infinity) ? row.observedAt : undefined;
+      isValidObservedOn(row.observedAt.slice(0, 10), Infinity) && canDisplayMenuDay(row, publishedId) ? row.observedAt : undefined;
     return [{ name, serving, price, category, observedAt, venueId: row.venueId, terms: row.restaurantTerms, abv: row.abv, pintPrice: pint ? row.priceGbp : null }];
   });
+}
+
+/** The drink a listed pint price was read for on that day. A stated pint comes before an assumed one. */
+export function pintNameAt(prices: readonly UkPriceBundleRow[], [pence, observedOn]: ListedPint): string | null {
+  const read = prices.filter((row) => row.standing === "listed" && !row.menuOnly && row.drinkLabel && isBeerPintBundleRow(row)
+    && Math.round(row.priceGbp * 100) === pence && londonDayKey(Date.parse(row.observedAt)) === observedOn);
+  return (read.find((row) => /^(?:pint|568 ?ml)$/i.test(row.servingSize ?? "")) ?? read[0])?.drinkLabel ?? null;
 }
 
 // Match the whole name on individual menus. A brand search can match a
@@ -87,7 +98,11 @@ export function pintsOutsideMenu(prices: readonly UkPriceBundleRow[], pints: Pub
     (isBeerPintBundleRow(row) || (row.servingSize === "unknown" && isRecordedPintPrice(row)) ||
       (row.category === "other" && pourName(row.drinkLabel) === "inch")));
   return pints.filter((pint) => !listed.some((row) => {
-    if (pourName(row.drinkLabel!) !== pourName(pint.name)) return false;
+    const name = pourName(pint.name);
+    if (pourName(row.drinkLabel!) !== name) {
+      const previous = earlierIrishPintLabel(row);
+      if (!previous || pourName(previous) !== name) return false;
+    }
     const serving = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
     const irishSize = hasIrishPintSize(row);
     if (!irishSize && !/^(?:pint|568 ?ml)$/i.test(serving ?? "")) return false;
@@ -101,10 +116,10 @@ export function pintsOutsideMenu(prices: readonly UkPriceBundleRow[], pints: Pub
 
 // The older London price list and the new branch menu can name the same
 // pint. Only a matching pint replaces it. A half pint never hides a full one.
-export function branchMenuWithPints(prices: readonly UkPriceBundleRow[], pints: readonly PubPintRow[]): Rows | null {
+export function branchMenuWithPints(prices: readonly UkPriceBundleRow[], pints: readonly PubPintRow[], publishedId?: PublishedId): Rows | null {
   if (!prices.some((row) => row.lane === "listing-site" && isBranchBeerMenu(row.sourceUrl)
     && isBeerPintBundleRow(row) && isListedMenuRow(row))) return null;
-  const rows = menuRows(prices);
+  const rows = menuRows(prices, "GBP", publishedId);
   if (!pints.length) return rows;
   const key = (name: string) => normalizeBeer(name) ?? name.trim().toLowerCase();
   const listed = prices.filter((row) => row.drinkLabel && !row.menuOnly && isBeerPintBundleRow(row) && isListedMenuRow(row));
@@ -196,20 +211,23 @@ export function DrinkPricesSection({ prices, venueName, branchMenu, mapLink, has
   venueName?: string;
   branchMenu?: Rows;
   mapLink?: { venueName: string; href: Route };
-  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>> | { status: "ready" | "empty" | "unavailable"; rows: UkPriceBundleRow[] };
+  prices: { status: UkPriceBundleReadStatus; rows: readonly UkPriceBundleRow[]; publishedId?: PublishedId };
   /** The page's price record already explains an empty read. */
   hasPriceRecord?: boolean;
   /** No separate pint list is shown, so this menu answers links to it. */
   pintAnchor?: boolean;
   currency?: PriceCurrency;
 }) {
-  const menu = withAnchors(branchMenu ?? menuRows(prices.rows, currency));
+  const menu = withAnchors(branchMenu ?? menuRows(prices.rows, currency, prices.publishedId));
   const { rows, guests } = currency === "GBP" && prices.status === "ready" && menu.length
     ? splitGuestAles(prices.rows, menu) : { rows: menu, guests: null };
   const menuNote = venueMenuNote(prices.rows[0]?.venueId);
   if (prices.status !== "unavailable" && rows.length === 0 && !guests && hasPriceRecord) return null;
   const name = venueName ?? mapLink?.venueName;
-  const example = rows.find((row) => row.observedAt && row.pintPrice !== null) ?? rows.find((row) => row.observedAt);
+  // The cheapest pint of the newest reading, which is how the price at the top of the page is chosen.
+  const day = (row: MenuLine) => londonDayKey(Date.parse(row.observedAt!));
+  const example = rows.filter((row) => row.observedAt && row.pintPrice !== null)
+    .sort((x, y) => day(y).localeCompare(day(x)) || x.pintPrice! - y.pintPrice!)[0] ?? rows.find((row) => row.observedAt);
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
       <h2 id="pub-drinks-title">{name && rows.length ? `Drinks menu at ${name}` : "Drink prices"}</h2>
@@ -248,7 +266,7 @@ async function UnlessLoggedRead({ shown, ...section }: UnlessLoggedProps<Promise
 export function DrinkPricesUnlessLogged({ shown, finished, ...section }: UnlessLoggedProps<Promise<ShownPintRead>> & {
   finished: ShownPintRead | null;
 }) {
-  if (section.prices.status === "unavailable" || menuRows(section.prices.rows, section.currency).length > 0) return <DrinkPricesSection {...section} />;
+  if (section.prices.status === "unavailable" || menuRows(section.prices.rows, section.currency, section.prices.publishedId).length > 0) return <DrinkPricesSection {...section} />;
   if (finished) return <UnlessLogged {...section} shown={finished} />;
   return (
     <Suspense fallback={<div className="pubPage__held" aria-hidden="true"><DrinkPricesSection {...section} /></div>}>

@@ -10,4 +10,6 @@
 .planEditModal__invite { color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
 .planEditModal__currentCover { display: block; width: 100%; max-height: 280px; border: 1px solid var(--line); border-radius: var(--radius-lg); object-fit: cover; }
 .planEditModal__notice { min-height: 1.5em; margin: 0; color: var(--ink); }
+/* The stop cards stack their own layers. They stay under the save bar. */
+.planEditModal .planOwnCrawl { isolation: isolate; }
 .planEditModal__actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: var(--space-3); padding: var(--space-3) 0 max(var(--space-2), env(safe-area-inset-bottom)); background: var(--sheet-material-solid); }

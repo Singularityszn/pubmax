@@ -6,7 +6,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { usePlanCapability } from "@/components/plan/usePlanInviteRsvpState";
 import { Button } from "@/components/ui/button";
-import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { pollOptionLabel, type MessagePollView } from "@/lib/messagePoll";
@@ -64,7 +64,7 @@ export function useTimeVote(planId: string, invite?: string, enabled = true) {
       if (action) changes.current?.postMessage("refresh");
       if (action && "confirm" in action) window.location.reload();
     } catch {
-      if (current()) setProblem(FAILED);
+      if (current()) setProblem(offlineOrMessage(FAILED));
     } finally {
       if (active.current === controller) {
         active.current = null;

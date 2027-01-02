@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { beerPintServing } from "@/lib/beerPintServing";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
-import { offlineOrMessage } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage } from "@/lib/apiErrorMessage";
 import { categoryLabel } from "@/lib/drinks";
 import { comparisonMoney } from "@/lib/pubComparisonPresentation";
 import { shortlistOptionView, type ShortlistOption } from "@/lib/planShortlist";
@@ -30,7 +30,7 @@ function useDrinkPrices(selection: Selection | null) {
       if (!controller.signal.aborted) setResult({ selection, answer });
     }).catch((cause: unknown) => {
       if (!controller.signal.aborted) setResult({
-        selection, error: offlineOrMessage(cause instanceof Error ? cause.message : "Couldn't load prices."),
+        selection, error: caughtErrorMessage(cause, "Couldn't load prices."),
       });
     });
     return () => controller.abort();

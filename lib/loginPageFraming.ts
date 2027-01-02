@@ -1,3 +1,4 @@
+import { isBusinessPath } from "@/lib/businessRoute";
 import type { Route } from "next";
 
 import { safePlanReturnTo } from "@/lib/accountClaimReturnTo";
@@ -206,7 +207,7 @@ export function loginPageHeadCopy({
   }
   const reason = signInReason(from ?? null, pubName);
   if (returning && !(reason.ask === "save" && pubName)) return door;
-  if (reason.ask === "general") return intent === "signup" ? door : { title: LOGIN_FIRST_TIME_TITLE };
+  if (reason.ask === "general" && !isBusinessPath(from?.split(/[?#]/, 1)[0])) return intent === "signup" ? door : { title: LOGIN_FIRST_TIME_TITLE };
   if (intent === "signup" && reason.ask === "save") {
     return { title: door.title, lead: `Choose a handle and we’ll add ${pubName || "this pub"} to your list.` };
   }

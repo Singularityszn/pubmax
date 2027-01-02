@@ -5,7 +5,7 @@ import type { PreparedPhotoUpload } from "@/lib/preparePhotoUpload";
 export type MessagePhotoDraft = PreparedPhotoUpload & { previewUrl: string };
 export type PendingMessageAttachment =
   | (MessagePhotoDraft & { kind: "photo"; remaining?: MessagePhotoDraft[] })
-  | { kind: "venue"; venue: { id: string; name: string; area: string } }
+  | { kind: "venue"; venue: { id: string; name: string; area: string }; caption?: string }
   | { kind: "contact"; handle: string }
   | { kind: "event"; planId: string }
   | { kind: "poll"; poll: MessagePollWrite };
@@ -40,10 +40,16 @@ export function messagePhotos(pending: PendingMessageAttachment | null): Message
   return pending?.kind === "photo" ? [pending, ...(pending.remaining ?? [])] : [];
 }
 
+/** A list name travels with its pub, before whatever the person wrote. */
+export function composedBody(text: string, attachment: PendingMessageAttachment | null): string {
+  const caption = attachment?.kind === "venue" ? attachment.caption : undefined;
+  return [caption, text.trim()].filter(Boolean).join(" · ");
+}
+
 export function pendingMessageLabel(pending: PendingMessageAttachment): string {
   switch (pending.kind) {
     case "photo": return messagePhotos(pending).length > 1 ? `${messagePhotos(pending).length} photos added` : "Photo added";
-    case "venue": return pending.venue.name;
+    case "venue": return pending.caption ? `${pending.venue.name} (${pending.caption})` : pending.venue.name;
     case "contact": return `@${pending.handle}`;
     case "event": return "Plan added";
     case "poll": return pending.poll.question;

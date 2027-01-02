@@ -335,14 +335,12 @@ it("only prepares a walk and poll from current, distinct places and never pulls 
     expect(sharedRoute(cards, ["venue-114", id])).toBeNull();
   }
   expect(wherePoll([card, sameName])?.options).toEqual(["The Angel · Islington", "The Angel · Soho"]);
-  const publicNames = groupPalPrompt(cards, ["venue-116", "venue-114"]);
-  expect(publicNames).toContain("The Angel · Soho");
-  expect(publicNames!.indexOf("Soho")).toBeLessThan(publicNames!.indexOf("Islington"));
-  expect(publicNames).not.toContain("venue-");
-  expect(routeAskDeterministically(publicNames!).map(call => call.name)).toEqual(["whats_on"]);
+  const rugby = { ...card, name: "The Rugby Tavern" };
+  const ask = groupPalPrompt([rugby, sameName], ["venue-114", "venue-116"])!;
+  expect(ask).toBe("What's on near Islington?");
+  expect(routeAskDeterministically(ask).map(call => call.name)).toEqual(["whats_on"]);
+  expect(groupPalPrompt(cards, ["venue-mcr-12"])).toBe("What's on in Manchester?");
   expect(groupPalPrompt(cards, ["venue-143"])).toBeNull();
-  expect(groupPalPrompt([card, { ...sameName, area: "Islington" }], ["venue-114","venue-116"])).toBeNull();
-  expect(groupPalPrompt([{ ...card, name: "long".repeat(125) }], ["venue-114"])).toBeNull();
   expect(wherePoll([card, { ...sameName, area: "Islington" }])).toBeNull();
   const photo: MessageDTO = {
     id: "a", conversationId: "group", senderHandle: "ken", createdAt: "2026-12-01", read: true, flagged: false, body: "",

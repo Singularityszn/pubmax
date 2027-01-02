@@ -29,7 +29,7 @@ export default function LeaderboardTable({
 
   return (
     <table className="leaderboard">
-      <caption className="srOnly">{caption}</caption>
+      <caption className="sr-only">{caption}</caption>
       <thead>
         <tr>
           <th scope="col" className="leaderboardRank">
@@ -48,7 +48,7 @@ export default function LeaderboardTable({
               <span className="leaderboardRankNum" aria-hidden="true">
                 {entry.rank}
               </span>
-              <span className="srOnly">Rank {entry.rank}</span>
+              <span className="sr-only">Rank {entry.rank}</span>
             </td>
             <th scope="row" className="leaderboardName">
               <Link<string> prefetch={false}

@@ -30,16 +30,16 @@ export default function BusinessRequests({ onExit }: { onExit: () => void }) {
     setState(next);
   }
 
-  async function decide(claim: Claim, action: Action) {
+  async function decide(claim: Claim, action: Action, note = "") {
     const name = claim.venueName ?? claim.venueId;
-    if (saving || !window.confirm(`${decisions[action]} for ${name}?`)) return;
+    if (saving || (action === "verify" && !window.confirm(`${decisions[action]} for ${name}?`))) return;
     setSaving(true);
     setNotice(null);
     const unknown = "That may not have saved. Check the latest requests.";
     try {
       const response = await authedActionFetch(path, {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action, id: claim.id, createdAt: claim.createdAt }),
+        body: JSON.stringify({ action, id: claim.id, createdAt: claim.createdAt, ...(note.trim() ? { note: note.trim() } : {}) }),
       }, { requiresIdentity: true });
       const body = await response.json();
       setNotice(response.ok && body.ok
@@ -84,8 +84,11 @@ function Requests({ state, page, saving, move, decide }: {
   page: number;
   saving: boolean;
   move: (page: number) => void;
-  decide: (claim: Claim, action: Action) => Promise<void>;
+  decide: (claim: Claim, action: Action, note?: string) => Promise<void>;
 }) {
+  const [refusing, setRefusing] = useState<{ id: string; action: Action } | null>(null);
+  const [reason, setReason] = useState("");
+  const ask = (id: string, action: Action) => { setReason(""); setRefusing({ id, action }); };
   const { data, failed } = useBusinessRead<{ claims: Claim[]; hasMore: boolean }>(`${path}?state=${state}&page=${page}`, null);
   if (failed) return <p role="alert">We couldn&apos;t load the requests. Check your account and refresh.</p>;
   if (!data) return <p role="status">Loading requests…</p>;
@@ -107,14 +110,25 @@ function Requests({ state, page, saving, move, decide }: {
             {claim.reviewerNote && <p>{claim.reviewerNote}</p>}
             {state === "pending" && claim.own && <p>A moderator must approve your own request.</p>}
           </div>
-          <div className="businessActions">
+          {refusing?.id === claim.id ? (
+            <form className="businessClaim" onSubmit={(event) => { event.preventDefault(); void decide(claim, refusing.action, reason); }}>
+              <label className="businessField">Reason, if you want to give one
+                <input autoFocus maxLength={300} value={reason} disabled={saving} onChange={(event) => setReason(event.target.value)} />
+              </label>
+              <p>The owner sees this on their page.</p>
+              <div className="businessActions">
+                <Button type="submit" shape="pill" variant="danger" disabled={saving}>{decisions[refusing.action]}</Button>
+                <Button type="button" shape="pill" variant="ghost" disabled={saving} onClick={() => setRefusing(null)}>Cancel</Button>
+              </div>
+            </form>
+          ) : <div className="businessActions">
             {state === "pending" && <>
               {!claim.own && <Button shape="pill" disabled={saving} onClick={() => void decide(claim, "verify")}>Approve</Button>}
-              <Button shape="pill" variant="secondary" disabled={saving} onClick={() => void decide(claim, "reject")}>Reject</Button>
+              <Button shape="pill" variant="secondary" disabled={saving} onClick={() => ask(claim.id, "reject")}>Reject</Button>
             </>}
             {state === "verified" && <Button shape="pill" variant="danger" disabled={saving}
-              onClick={() => void decide(claim, "revoke")}>Revoke access</Button>}
-          </div>
+              onClick={() => ask(claim.id, "revoke")}>Revoke access</Button>}
+          </div>}
         </article>
       ))}
       {(page > 0 || data.hasMore) && <div className="businessActions">

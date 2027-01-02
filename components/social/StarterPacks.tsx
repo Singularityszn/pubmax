@@ -220,7 +220,7 @@ export default function StarterPacks({
           return (
             <li key={pack.slug} className="starterPacks__card">
               <h3 className="starterPacks__packTitle">{pack.title}</h3>
-              <p id={descriptionId} className="srOnly">
+              <p id={descriptionId} className="sr-only">
                 {pack.description}
               </p>
 

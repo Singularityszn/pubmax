@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { PLAN_START_PARAM } from "@/lib/planWhen";
 import { transferMapRouteToDraft, type MapGeneratedRouteResponse } from "@/lib/mapRouteTransfer";
 
 const PLAN_HREF = "/plan?src=mobile-route-preview";
@@ -26,12 +27,15 @@ export function carryRouteToPlan(response: MapGeneratedRouteResponse | null): vo
  */
 export function MapRouteTransferButton({
   response,
+  start,
 }: {
   response: MapGeneratedRouteResponse | null;
+  /** The start that the words asked for. */
+  start?: string | null;
 }) {
   return (
     <Button asChild size="large" variant="secondary" className="w-full">
-      <Link<string> href={PLAN_HREF} onClick={() => carryRouteToPlan(response)}>Open in Plan</Link>
+      <Link<string> href={start ? `${PLAN_HREF}&${PLAN_START_PARAM}=${start}` : PLAN_HREF} onClick={() => carryRouteToPlan(response)}>Open in Plan</Link>
     </Button>
   );
 }

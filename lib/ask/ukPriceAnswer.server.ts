@@ -6,7 +6,7 @@ import "server-only";
 import { checkPlanActions } from "@/lib/ask/menuDiscovery.server";
 import { extractArea, resolveAskPriceIntent } from "@/lib/ask/router";
 import type { AskPriceEvidence, AskToolContext, AskToolResult } from "@/lib/ask/toolContract";
-import type { AskCard, AskToolName } from "@/lib/ask/types";
+import { PRICE_SEARCH_CARD_KEY, type AskCard, type AskToolName } from "@/lib/ask/types";
 import { beerPintServing } from "@/lib/beerPintServing";
 import { publicPubsById, searchDrinkPrices, searchPublicPubs } from "@/lib/chatgpt/data.server";
 import { byName } from "@/lib/chatgpt/drinks.server";
@@ -78,7 +78,7 @@ function spoken(price: RecordedPrice): string {
 }
 
 function priceCard(pub: PricedPub, price: RecordedPrice, index: number, title: string): { card: AskCard; evidence: AskPriceEvidence } {
-  const key = `uk-price:${pub.id}:${index}`;
+  const key = `${PRICE_SEARCH_CARD_KEY}${pub.id}:${index}`;
   const category = isDrinkCategory(price.category) ? price.category : drinkCategoryFromText(price.drink) ?? "beer";
   return {
     card: {

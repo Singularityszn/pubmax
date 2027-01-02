@@ -46,7 +46,9 @@ import { accountWithHandle, signedInAs } from "./helpers/inviteRsvpAccount";
 const URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
-async function createPlan(authorization?: string) {
+const tomorrow = () => new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+async function createPlan(authorization?: string, startTime = "2026-07-11T17:30:00.000Z") {
   const response = await CREATE(new Request(URL, {
     method: "POST",
     headers: {
@@ -55,7 +57,7 @@ async function createPlan(authorization?: string) {
     },
     body: JSON.stringify({
       title: "Friday near Bank",
-      startTime: "2026-07-11T17:30:00.000Z",
+      startTime,
       creatorName: "Karan",
       stops: [
         { venueId: "venue-xjf3n0", venueName: "Fabricated client name" },
@@ -111,9 +113,9 @@ describe("Plan public HTTP contract", () => {
   });
 
   it("lists a crawl the account joined next to one it hosted, newest first", async () => {
-    const hosted = await createPlan("Bearer fixture-owner");
+    const hosted = await createPlan("Bearer fixture-owner", tomorrow());
     expect(hosted.response.status).toBe(201);
-    const joined = await createPlan("Bearer fixture-visitor");
+    const joined = await createPlan("Bearer fixture-visitor", tomorrow());
     expect(joined.response.status).toBe(201);
     const memberGet = await GET(
       new Request(`${URL}/${joined.body.plan.plan.id}`, {
@@ -471,7 +473,7 @@ describe("Plan public HTTP contract", () => {
 
   it("joins with the classic multi-use plan invite token from WhatsApp share", async () => {
     const account = await accountWithHandle("priya");
-    const { response: created, body } = await createPlan();
+    const { response: created, body } = await createPlan(undefined, tomorrow());
     expect(created.status).toBe(201);
     const memberGet = await GET(
       new Request(`${URL}/${body.plan.plan.id}`, {

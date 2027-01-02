@@ -5,12 +5,12 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
-import { COLLECTION_NAME_LIMIT, listCaption } from "@/lib/chatCollections";
+import { captionListName, COLLECTION_NAME_LIMIT, listCaption } from "@/lib/chatCollections";
 import { canInviteGroup } from "@/lib/groupNightView";
 import { groupPickStep } from "@/lib/groupPicks";
 import { newMessageClientId } from "@/lib/messageComposer";
 import { conversationRowName } from "@/lib/messages";
-import { keepPubSendBatch, pubSendRow, readPubSendBatch } from "@/lib/pubSendBatch";
+import { isPubSendBatchKept, keepPubSendBatch, pubSendRow, readPubSendBatch } from "@/lib/pubSendBatch";
 import { invalidateMessagesInbox, readMessagesInbox } from "@/lib/messagesInboxClient";
 import { sendPubToChat } from "@/lib/sendPubMessage";
 
@@ -41,7 +41,7 @@ export default function SavePubToGroup({ viewer, account, venueId, name, onClose
   function keep(id: string, clientMessageId: string | null) {
     const rest = Object.entries(readPubSendBatch(groups, venueId)).filter(([chat]) => chat !== id);
     keepPubSendBatch(groups, venueId, Object.fromEntries(clientMessageId
-      ? [...rest, [id, { clientMessageId, outcome: "unsure", picked: true }]] : rest));
+      ? [...rest, [id, { clientMessageId, outcome: "unsure", picked: true, caption }]] : rest));
   }
 
   async function send() {
@@ -75,7 +75,11 @@ export default function SavePubToGroup({ viewer, account, venueId, name, onClose
       {state.step === "choose" && <>
         {state.groups.length ? <strong>Choose a group</strong> : <p>No group chats yet. <Link href="/messages">Open messages</Link></p>}
         {state.groups.map(chat => (
-          <Button key={chat.id} variant="secondary" onClick={() => dispatch({ type: "pick", id: chat.id, key: unsure(chat.id)?.clientMessageId ?? newMessageClientId() })}>
+          <Button key={chat.id} variant="secondary" onClick={() => {
+            const earlier = unsure(chat.id);
+            setList(captionListName(earlier?.caption ?? "") ?? "");
+            dispatch({ type: "pick", id: chat.id, key: earlier?.clientMessageId ?? newMessageClientId() });
+          }}>
             {conversationRowName(chat, viewer)}
           </Button>
         ))}
@@ -86,7 +90,7 @@ export default function SavePubToGroup({ viewer, account, venueId, name, onClose
           <summary>{caption || "Name a shared list"}</summary>
           <label>List name
             <input value={list} onChange={event => setList(event.target.value)}
-              maxLength={COLLECTION_NAME_LIMIT} disabled={state.step !== "confirm"}
+              maxLength={COLLECTION_NAME_LIMIT} disabled={state.step === "sending" || !!unsure(state.chat.id)}
               placeholder="Summer ideas" autoComplete="off" />
           </label>
           <p>The list name appears in the group message.</p>
@@ -96,6 +100,7 @@ export default function SavePubToGroup({ viewer, account, venueId, name, onClose
           {state.step === "sending" ? "Sending…" : state.step === "retry" ? "Try again" : "Send to group"}
         </Button>
       </>}
+      {!isPubSendBatchKept(groups, venueId) && <p className="sendPubNote">Don’t reload until you finish. You could send it twice.</p>}
       <Button variant="ghost" disabled={state.step === "sending"} onClick={onClose}>Cancel</Button>
     </div>
   );
