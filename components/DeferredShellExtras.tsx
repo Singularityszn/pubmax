@@ -29,6 +29,7 @@ import { endGuestPlanAskOutsideItsLogin, guestPlanAsked } from "@/lib/guestPlanA
 import { firstRunTourRequested, subscribeFirstRunTourRequest } from "@/lib/firstRunTourRequest";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { nightModeEndingRequested, subscribeNightModeEndingRequest } from "@/lib/nightModeEndingRequest";
+import { liveSharesLeftOwed, subscribeLiveShareNoted } from "@/lib/liveLocationDeparture";
 
 // A part whose file does not load, such as on a page opened without signal,
 // shows nothing. An error here would replace the whole page.
@@ -67,6 +68,7 @@ export default function DeferredShellExtras() {
   const { user, identityResolved } = useAuth();
   const pathname = usePathname();
   const tourRequested = useSyncExternalStore(subscribeFirstRunTourRequest, firstRunTourRequested, () => false);
+  const leftLive = useSyncExternalStore(subscribeLiveShareNoted, liveSharesLeftOwed, () => false);
   const endingRequested = useSyncExternalStore(subscribeNightModeEndingRequest, nightModeEndingRequested, () => false);
 
   useEffect(() => {
@@ -126,9 +128,9 @@ export default function DeferredShellExtras() {
       {ready || endingRequested ? <NightCards showMorning={ready} /> : null}
       {ready ? <PubPalSummon /> : null}
       {ready || tourRequested ? <FirstRunTour /> : null}
+      {ready || leftLive ? <LiveLocationLeftNotice /> : null}
       {ready ? (
         <>
-          <LiveLocationLeftNotice />
           <NativeShellChrome />
           <NativeSystemBars />
           <NativeDeepLinks />

@@ -754,8 +754,8 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
 
         {offlineNote}
         {copy ? null : <>
-        <PlanTableBeacon planId={planId} memberToken={memberToken} ownerKey={ownerKey} refreshKey={planNightRefreshKey(plan)} />
         <PlanLiveLocation seat={{ planId, via: "plan", memberToken: memberToken ?? undefined }} ownerKey={ownerKey} />
+        <PlanTableBeacon planId={planId} memberToken={memberToken} ownerKey={ownerKey} refreshKey={planNightRefreshKey(plan)} />
         <OutingSteps planId={planId} />
         <details className="nightCrawl__extras">
           <summary>Clues and hidden stops</summary>

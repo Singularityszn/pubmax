@@ -45,6 +45,7 @@ import { PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDr
 import { emptyDraft, giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan, settleLateSave, tabKeepsOwnerPlan } from "@/lib/planOwnerHold";
 import { forgetTabPlan, giveOlderPlan, GUEST_PLAN_CLEARED_KEY, guestPlanFromLink, olderPlanIsOf, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, PUB_IMPORT_REVIEW_KEY, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
 import { claimPubImportReview, putBackPubImportReview, readPubImportReview } from "@/lib/pubImportReview";
+import { LIVE_SHARE_MARK_KEY, warnOfLiveSharesLeft } from "@/lib/liveLocationDeparture";
 import { LAST_MAP_PICTURE_KEY } from "@/lib/lastMapPicture";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { SAVED_CRAWLS_TAB_KEY } from "@/lib/savedCrawlsPlace";
@@ -112,6 +113,8 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
   "pubmax:optimistic-spill-posts:v1",
   // The pub this account last marked "I'm here" at (usePresence): live location.
   "pubmax:presence-mark:v1",
+  // The Plan this account shares its live spot with. Its Stop acts as that account.
+  LIVE_SHARE_MARK_KEY,
   // The group chat each plan was sent to (lib/planChatSent.ts).
   "pubmax:plan-chat-sent:v1",
 ] as const;
@@ -270,6 +273,7 @@ export function clearDeviceAccountArtifacts(
   session: SweepableStorage | null = null,
   keptPlan: Record<string, string> = {},
 ): void {
+  warnOfLiveSharesLeft(local);
   for (const key of DEVICE_IDENTITY_LOCAL_KEYS) {
     // Never removed and written back: another tab could read the gap.
     const kept = keptPlan[key];

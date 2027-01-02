@@ -1,4 +1,5 @@
 import { ACTIVE_PLAN_POST_MS, ACTIVE_PLAN_PRE_MS, LIVE_LOCATION_CUTOFF_HOUR } from "@/lib/nightWindows";
+import { compatiblePalSpecies, type PubPalSpecies } from "@/lib/pubPal";
 
 /** One crew member's latest shared fix. Never a history. */
 export type PlanLiveLocationPerson = {
@@ -8,6 +9,8 @@ export type PlanLiveLocationPerson = {
   longitude: number;
   accuracyM: number | null;
   updatedAt: string;
+  /** The look of their Pal, only when they show it to friends on their plans. */
+  pal?: PubPalSpecies;
 };
 
 export type PlanLiveLocationView = {
@@ -19,6 +22,8 @@ export type PlanLiveLocationView = {
   sharing: boolean;
   /** Everyone else in the night who is sharing. */
   people: PlanLiveLocationPerson[];
+  /** The Plan's own name, so a dialog can say where a share goes. */
+  title?: string;
 };
 
 export type PlanLiveLocationFix = { latitude: number; longitude: number; accuracyM: number | null };
@@ -78,7 +83,8 @@ function person(value: unknown): PlanLiveLocationPerson | null {
   const fix = cleanLiveLocationFix(row);
   if (!fix || typeof row.memberId !== "string" || typeof row.name !== "string" || typeof row.updatedAt !== "string"
     || !Number.isFinite(Date.parse(row.updatedAt))) return null;
-  return { memberId: row.memberId, name: row.name, ...fix, updatedAt: row.updatedAt };
+  const pal = compatiblePalSpecies(row.pal);
+  return { memberId: row.memberId, name: row.name, ...fix, updatedAt: row.updatedAt, ...(pal ? { pal } : {}) };
 }
 
 /** Client guard for the private route's answer. Anything else reads as nothing. */
@@ -90,5 +96,6 @@ export function parsePlanLiveLocationView(value: unknown): PlanLiveLocationView 
   if (view.endsAt !== null && (typeof view.endsAt !== "string" || !Number.isFinite(Date.parse(view.endsAt)))) return null;
   const people = view.people.map(person);
   if (people.some((row) => row === null)) return null;
-  return { visibility: "member", live: view.live, endsAt: view.endsAt as string | null, sharing: view.sharing, people: people as PlanLiveLocationPerson[] };
+  return { visibility: "member", live: view.live, endsAt: view.endsAt as string | null, sharing: view.sharing, people: people as PlanLiveLocationPerson[],
+    ...(typeof view.title === "string" && view.title ? { title: view.title } : {}) };
 }

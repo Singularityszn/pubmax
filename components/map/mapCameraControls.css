@@ -71,3 +71,39 @@
 
 /* The way back to Night mode is a link in the same button shape. */
 .mapCameraControls a.mapRecenterBtn { text-decoration: none; }
+
+/* Friends and Stop sharing join the same stack, so no button can cover another.
+   A phone wraps them into rows. A wide screen gives them a row of their own,
+   which keeps the stack as narrow as the zoom buttons beside it expect. */
+.mapCameraLive:empty { display: none; }
+
+.mapCameraLive {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.mapCameraControls:has(.mapCameraLive > *) { pointer-events: none; }
+.mapCameraControls:has(.mapCameraLive > *) .mapRecenterBtn { pointer-events: auto; }
+
+.liveShareStop__plan {
+  overflow: hidden;
+  max-width: 12em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+}
+
+@media (max-width: 640px) {
+  .appShell .mapStage .mapCameraControls:has(.mapCameraLive > *) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: calc(100vw - 20px);
+  }
+
+  .mapCameraLive:not(:empty) { display: contents; }
+}

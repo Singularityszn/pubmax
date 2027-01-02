@@ -42,6 +42,13 @@
   animation: nativePushPromptFadeIn var(--duration-slow) var(--ease-out-strong) both;
 }
 
+/* Stop sharing stays in reach: the card scrolls before it can reach the map's
+   top controls (two bars and up to three rows of chips, 278px). */
+body:has(.liveShareStop) > .liveLocationSlot .nativePushPrompt__card {
+  max-height: max(160px, calc(100dvh - var(--tabbar-h, 64px) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 278px));
+  overflow-y: auto;
+}
+
 /* Keep the card clear of a mounted phone tab bar. The home-indicator inset
    belongs to the lift, so the card keeps its plain gap. */
 @media (max-width: 640px) {

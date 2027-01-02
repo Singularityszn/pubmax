@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { stopLiveLocationBeforeAccountDeparture } from "@/lib/liveLocationDeparture";
@@ -9,6 +10,7 @@ import { getAccessToken } from "@/lib/authClient";
 vi.mock("@/lib/authClient", () => ({ getAccessToken: vi.fn(async () => "crew-account-token") }));
 
 const SEAT = { planId: "11111111-1111-4111-8111-111111111111", via: "plan" as const };
+const OTHER = "22222222-2222-4222-8222-222222222222";
 
 function fakeGeolocation() {
   let onFix: PositionCallback = () => {};
@@ -69,7 +71,7 @@ describe("sharing a live location from the phone", () => {
     const geo = fakeGeolocation();
     const other = fakeGeolocation();
     const route = fakeRoute();
-    const seat = { planId: "other-plan", via: "crew" as const };
+    const seat = { planId: OTHER, via: "crew" as const };
     const fetcher = vi.fn(async () => new Response("{}"));
     vi.stubGlobal("fetch", fetcher);
     startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request: route.request });
@@ -79,9 +81,7 @@ describe("sharing a live location from the phone", () => {
     expect(liveShareCrewStopSeat()).toEqual(seat);
     await stopLiveLocationBeforeAccountDeparture();
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(fetcher.mock.calls[0]).toEqual([
-      "/api/plans/other-plan/live-location?via=crew", expect.objectContaining({ method: "DELETE" }),
-    ]);
+    expect(fetcher.mock.calls[0]).toEqual([`/api/plans/${OTHER}/live-location?via=crew`, expect.objectContaining({ method: "DELETE" })]);
     expect(geo.spy.clearWatch).toHaveBeenCalledWith(7);
     expect(other.spy.watchPosition).not.toHaveBeenCalled();
     setProviderIdentity("supabase", null);
@@ -135,7 +135,7 @@ describe("sharing a live location from the phone", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(liveShareSnapshot(SEAT.planId)).toMatchObject({ status: "failed", stopUnconfirmed: true });
     setProviderIdentity("supabase", null);
-    expect([liveShareSnapshot(SEAT.planId).status, liveSharesLeftLive()]).toEqual(["left-live", [{ planId: SEAT.planId, endsAt: null }]]);
+    expect([liveShareSnapshot(SEAT.planId).status, liveSharesLeftLive()]).toEqual(["left-live", [{ planId: SEAT.planId, endsAt: expect.any(String) }]]);
   });
 
   it.each(["initial", "moved", "queued", "heartbeat"])("drops a %s fix when hidden during authentication", async (kind) => {
@@ -215,7 +215,7 @@ describe("sharing a live location from the phone", () => {
     await vi.advanceTimersByTimeAsync(120_000);
     expect(geo.spy.watchPosition).toHaveBeenCalledTimes(1);
     expect(route.request).toHaveBeenCalledTimes(status === "asking" ? 0 : 1);
-    const otherSeat = { ...SEAT, planId: "other-plan" };
+    const otherSeat = { ...SEAT, planId: OTHER };
     startLiveLocationShare(otherSeat, { geolocation: geo.geolocation, request: route.request });
     expect(geo.spy.watchPosition).toHaveBeenCalledTimes(2);
     await stopLiveLocationShare(otherSeat);
@@ -231,7 +231,7 @@ describe("sharing a live location from the phone", () => {
     if (confirmation === "deadline") await vi.advanceTimersByTimeAsync(30_000);
     else reconcileLiveLocationShare(SEAT, { visibility: "member", live: false, endsAt, sharing: false, people: [] });
     expect(liveShareSnapshot(SEAT.planId).status).toBe("ended");
-    const otherSeat = { ...SEAT, planId: "other-plan" };
+    const otherSeat = { ...SEAT, planId: OTHER };
     startLiveLocationShare(otherSeat, { geolocation: geo.geolocation, request: fakeRoute().request });
     expect(geo.spy.watchPosition).toHaveBeenCalledTimes(2);
     await stopLiveLocationShare(otherSeat);
@@ -420,7 +420,7 @@ describe("sharing a live location from the phone", () => {
   });
 
   it("refuses another Plan synchronously without stopping or later starting it", async () => {
-    const otherSeat = { ...SEAT, planId: "other-plan" };
+    const otherSeat = { ...SEAT, planId: OTHER };
     const geo = fakeGeolocation();
     const other = fakeGeolocation();
     const route = fakeRoute();
@@ -450,7 +450,7 @@ describe("sharing a live location from the phone", () => {
   });
 
   it.each(["offline", "503"])("blocks both Plans until an unconfirmed stop succeeds after %s", async (failure) => {
-    const otherSeat = { ...SEAT, planId: "other-plan" };
+    const otherSeat = { ...SEAT, planId: OTHER };
     const geo = fakeGeolocation();
     const other = fakeGeolocation();
     const route = fakeRoute();
@@ -483,7 +483,7 @@ describe("sharing a live location from the phone", () => {
   it.each(["active", "paused", "failed"])("keeps a %s Stop unconfirmed after a 404 until the server acknowledges deletion", async (state) => {
     const geo = fakeGeolocation();
     const other = fakeGeolocation();
-    const otherSeat = { ...SEAT, planId: "other-plan" };
+    const otherSeat = { ...SEAT, planId: OTHER };
     const request = fakeRoute(404).request;
     if (state === "active") startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request });
     if (state === "failed") await stopLiveLocationShare(SEAT, { request: fakeRoute(503).request });
@@ -645,8 +645,8 @@ describe("sharing a live location from the phone", () => {
     const stopped = stopLiveLocationShare(seat).catch((error: unknown) => error);
     const duplicate = stopLiveLocationShare(seat).catch((error: unknown) => error);
     await vi.advanceTimersByTimeAsync(8_000);
-    expect(await stopped).toBeInstanceOf(Error);
-    expect(await duplicate).toBeInstanceOf(Error);
+    expect(await stopped).toMatchObject({ name: "TimeoutError" });
+    expect(await duplicate).toMatchObject({ name: "TimeoutError" });
     expect(geo.spy.clearWatch).toHaveBeenCalledWith(7);
     expect(liveShareSnapshot(seat.planId)).toMatchObject({ status: "failed", stopUnconfirmed: true });
     startLiveLocationShare(seat, { geolocation: geo.geolocation });

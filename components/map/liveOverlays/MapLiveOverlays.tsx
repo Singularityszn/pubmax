@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useSyncExternalStore, type ComponentProps } from "react";
+import { useEffect, useSyncExternalStore, type ComponentProps } from "react";
 
 import type { CrewFocus } from "./CrewMapPicker";
+import LiveShareStopGate from "./LiveShareStopGate";
+import { useMapNight } from "@/components/map/useMapNight";
 import { floatingFailure, lazyPanel } from "@/components/map/lazyPanel";
 import { useHasBeenHere } from "@/components/map/beenHere/useBeenHere";
 import type { SunChaserMap } from "@/components/map/sunChaser/SunChaserLayer";
 import { readProviderAccountRevision, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
-import { liveLocationNightSnapshot, readLiveLocationNight, subscribeLiveLocationNight } from "@/lib/liveLocationNight";
 import { endLiveWalk, readLiveWalk, subscribeLiveWalk } from "@/lib/liveWalk";
 import type { DrinkCategory } from "@/lib/drinks";
 import { setTwentyBuysOn, subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
@@ -18,7 +19,7 @@ const layerFailed = floatingFailure("Couldn't load this.");
 
 // Sun Chaser's maths and map layer load only once its chip is on.
 const SunChaserLayer = lazyPanel(() => import("@/components/map/sunChaser/SunChaserLayer"), nothing);
-// The crew's dots load only for a reader who is in tonight's Plan or Open Crew.
+// Friends load only for a reader who is in tonight's Plan or Open Crew.
 const CrewLiveLocationLayer = lazyPanel(() => import("@/components/map/liveOverlays/CrewLiveLocationLayer"), nothing);
 // The Been here marks load only for a reader whose list holds a pub.
 const BeenHereLayer = lazyPanel(() => import("@/components/map/beenHere/BeenHereLayer"), nothing);
@@ -40,9 +41,8 @@ export default function MapLiveOverlays({ map, onCrewFocus, sunChaserOn, venues,
   onCrewFocus?: CrewFocus;
   map: SunChaserMap | null; sunChaserOn: boolean; venues: readonly Venue[]; drink: DrinkCategory | null;
 }) {
-  const snapshot = useSyncExternalStore(subscribeLiveLocationNight, liveLocationNightSnapshot, () => "");
   const owner = useSyncExternalStore(subscribeProviderIdentityRevision, readProviderAccountRevision, () => 0);
-  const night = useMemo(() => readLiveLocationNight(snapshot), [snapshot]);
+  const night = useMapNight();
   const hasBeenHere = useHasBeenHere();
   const twentyBuys = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false);
   return (
@@ -51,6 +51,7 @@ export default function MapLiveOverlays({ map, onCrewFocus, sunChaserOn, venues,
       {sunChaserOn ? <SunChaserLayer map={map} venues={venues} /> : null}
       {hasBeenHere && map ? <BeenHereLayer map={map} /> : null}
       {twentyBuys && drink ? <TwentyBuysLayer map={map} drink={drink} /> : null}
+      <LiveShareStopGate currentPlanId={night?.planId} />
       {night && map ? <CrewLiveLocationLayer key={`${owner}:${night.planId}:${night.via}`} map={map} night={night} onCrewFocus={onCrewFocus} /> : null}
     </>
   );
