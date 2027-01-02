@@ -956,8 +956,7 @@ describe("a pub for a shared list", () => {
   it("sends the list name only with its pub, and never clears typed words", async () => {
     fetchLog.threadConversation = { id: "c1", kind: "group", title: "After work", members: ["ken", "tom", "sam"] };
     fetchLog.threadRows = [{ ...ONE_ROW[0], body: "List · Birthday", attachment: { kind: "venue", venueId: "v1", card: { venueId: "v1", name: "The Blackfriar" } } }];
-    await import("@/components/messages/GroupChatPicks");
-    await mount();
+    await Promise.all([import("@/components/messages/GroupChatPicks"), mount()]);
     await tap(".groupChatHome");
     await act(async () => { await vi.dynamicImportSettled(); });
     await addToList();
