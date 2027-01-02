@@ -4,7 +4,7 @@ import { londonMapCard } from "@/lib/londonMapCard";
 import { getCity, DEFAULT_CITY_ID } from "@/lib/cities";
 import { mapStory } from "@/lib/cityShare";
 import { ogCardRateLimitedResponse } from "@/lib/ogCardRateLimit";
-import { CrossingMark, OG_CACHE_HEADERS } from "@/lib/ogBrand";
+import { CrossingMark, OG_CACHE_HEADERS, OG_BODY_FONT, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { readOgCityPriceBandCounts } from "@/lib/ogCityPriceBands.server";
 import { clampOgText } from "@/lib/ogCardText";
 import {
@@ -30,9 +30,6 @@ const PAPER = "#fff4e8";
 const PAPER_DIM = "#d8cfc2";
 const CORAL = "#ff5a5f";
 const RIVER = "#3f5566";
-
-const display = 'Helvetica, "Helvetica Neue", Arial, sans-serif';
-const body = 'Helvetica, "Helvetica Neue", Arial, sans-serif';
 
 export async function GET(request: Request) {
   const limited = await ogCardRateLimitedResponse(request, "og-city-map-card");
@@ -78,7 +75,7 @@ export async function GET(request: Request) {
           background: `linear-gradient(145deg, ${INK_DEEP} 0%, ${INK} 48%, ${RIVER} 100%)`,
           color: PAPER,
           padding: 64,
-          fontFamily: body,
+          fontFamily: OG_BODY_FONT,
           position: "relative",
         }}
       >
@@ -164,7 +161,7 @@ export async function GET(request: Request) {
             </div>
             <div
               style={{
-                fontFamily: display,
+                fontFamily: OG_HEADING_FONT,
                 fontSize: 42,
                 fontWeight: 700,
                 letterSpacing: 1.5,
@@ -223,7 +220,7 @@ export async function GET(request: Request) {
           <div
             style={{
               display: "flex",
-              fontFamily: display,
+              fontFamily: OG_HEADING_FONT,
               fontSize: cityName.length > 12 ? 88 : 104,
               lineHeight: 1.02,
               fontWeight: 700,
@@ -259,7 +256,6 @@ export async function GET(request: Request) {
             style={{
               color: PAPER_DIM,
               fontSize: 26,
-              fontStyle: "italic",
             }}
           >
             Listed prices on PUBMAXX.

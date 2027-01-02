@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { loadDrinkCategoryLanding } from "@/lib/drinkCategoryLanding.server";
 import { loadDrinkBrandPlaceLanding } from "@/lib/drinkBrandPlaceLanding.server";
 import { formatPence } from "@/lib/formatGbp";
-import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts, priceStamp } from "@/lib/ogBrand";
+import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, priceStamp, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 import { streetRoundFor } from "@/lib/streetRound.server";
 import { streetRoundCopy } from "@/lib/streetRoundCopy";
@@ -40,7 +40,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           {clampOgText(subject, 40)}
         </div>
       </div>
-      <div style={{ display: "flex", fontSize: place.length > 22 ? 60 : 76, fontWeight: 700, color: OG.ink, letterSpacing: -2 }}>
+      <div style={{ display: "flex", fontFamily: OG_HEADING_FONT, fontSize: place.length > 22 ? 60 : 76, fontWeight: 700, color: OG.ink, letterSpacing: -2 }}>
         {clampOgText(place, 30)}
       </div>
       <div style={{ display: "flex", width: "100%" }}>
@@ -61,6 +61,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         <div style={{ display: "flex" }}>{copy ? `Listed ${copy.period}` : "pubmaxxing.com"}</div>
       </div>
     </CardShell>,
-    { ...size, fonts: loadOgFonts(), headers: OG_CACHE_HEADERS },
+    { ...size, headers: OG_CACHE_HEADERS },
   );
 }

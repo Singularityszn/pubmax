@@ -5,10 +5,10 @@ import { loadHomeCardFigures, type HomeCardFigures } from "@/lib/homeCardFigures
 import {
   OG,
   OG_CACHE_HEADERS,
-  OG_FONT_FAMILY,
   OG_SIZE,
   Wordmark,
-  loadOgFonts,
+  OG_BODY_FONT,
+  OG_HEADING_FONT,
 } from "@/lib/ogBrand";
 
 // The homepage OG hero card (Wave S2.5). The route half is
@@ -68,7 +68,7 @@ function HomeOgCard({ figures }: { figures: HomeCardFigures | null }) {
         background: HOME_PALETTE.paper,
         color: HOME_PALETTE.ink,
         padding: 64,
-        fontFamily: OG_FONT_FAMILY,
+        fontFamily: OG_BODY_FONT,
       }}
     >
       {/* Header: wordmark */}
@@ -102,6 +102,7 @@ function HomeOgCard({ figures }: { figures: HomeCardFigures | null }) {
           style={{
             display: "flex",
             flexDirection: "column",
+            fontFamily: OG_HEADING_FONT,
             fontSize: 88,
             fontWeight: 700,
             letterSpacing: -3,
@@ -196,7 +197,6 @@ export async function renderHomeOgCard() {
   // or the preview stays countless after the read recovers.
   return sharePicture(<HomeOgCard figures={figures} />, {
     ...OG_SIZE,
-    fonts: loadOgFonts(),
     headers: figures ? OG_CACHE_HEADERS : { "cache-control": "no-store" },
   });
 }

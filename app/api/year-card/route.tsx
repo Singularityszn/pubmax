@@ -1,7 +1,7 @@
 import { sharePicture } from "@/lib/sharePicture.server";
 
 import { ogCardRateLimitedResponse } from "@/lib/ogCardRateLimit";
-import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
+import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 import { londonDayKey } from "@/lib/pintContributions";
 import {
@@ -95,7 +95,7 @@ export async function GET(request: Request) {
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", fontSize: 64, fontWeight: 700, letterSpacing: -1, lineHeight: 1.02, color: OG.ink }}>
+            <div style={{ display: "flex", fontFamily: OG_HEADING_FONT, fontSize: 64, fontWeight: 700, letterSpacing: -1, lineHeight: 1.02, color: OG.ink }}>
               {heading}
             </div>
             {span ? (
@@ -148,6 +148,6 @@ export async function GET(request: Request) {
         </div>
       </CardShell>
     ),
-    { ...OG_SIZE, fonts: loadOgFonts(), headers: OG_CACHE_HEADERS },
+    { ...OG_SIZE, headers: OG_CACHE_HEADERS },
   );
 }

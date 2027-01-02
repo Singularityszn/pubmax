@@ -11,7 +11,7 @@ import {
 } from "@/lib/openCrawlShareCard";
 import { loadOpenCrawlShareCard } from "@/lib/openCrawlShareCard.server";
 import { isCrewId } from "@/lib/socialCrewsUi";
-import { CardShell, OG, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
+import { CardShell, OG, OG_SIZE, Wordmark, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 import { closedPubLine } from "@/lib/verifiedClosedPubs";
 
@@ -59,7 +59,7 @@ function Poster() {
     <CardShell>
       <Wordmark />
       <div style={{ display: "flex", flexDirection: "column" }}>
-        <div style={{ display: "flex", fontSize: 60, fontWeight: 700, color: OG.ink }}>
+        <div style={{ display: "flex", fontFamily: OG_HEADING_FONT, fontSize: 60, fontWeight: 700, color: OG.ink }}>
           A night out
         </div>
         <div style={{ display: "flex", fontSize: 26, color: OG.muted, marginTop: 14 }}>
@@ -102,6 +102,7 @@ function Card({ card }: { card: OpenCrawlShareCard }) {
         <div
           style={{
             display: "flex",
+            fontFamily: OG_HEADING_FONT,
             fontSize: title.length > 34 ? 54 : 66,
             fontWeight: 700,
             letterSpacing: -1,
@@ -145,7 +146,7 @@ Ask to join
 export default async function Image({ params }: { params: Promise<{ crewId: string }> }) {
   const { crewId } = await params;
   const result = isCrewId(crewId) ? await loadOpenCrawlShareCard(crewId) : null;
-  const options = { ...size, fonts: loadOgFonts(), headers: OPEN_CRAWL_OG_HEADERS };
+  const options = { ...size, headers: OPEN_CRAWL_OG_HEADERS };
   if (!result?.ok) return sharePicture(<Poster />, options);
   return sharePicture(<Card card={result.card} />, options);
 }

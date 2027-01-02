@@ -2,7 +2,7 @@ import { sharePicture } from "@/lib/sharePicture.server";
 
 import { BOROUGH_BINGO_TOTAL, boroughBingoCountLine } from "@/lib/boroughBingo";
 import { readBoroughBingoCard } from "@/lib/boroughBingoShare.server";
-import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
+import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 import { decodeShareParam } from "@/lib/shareCardPresence.server";
 
@@ -33,7 +33,7 @@ export default async function Image({ params }: ImageProps) {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <div style={{ display: "flex", fontSize: 30, fontWeight: 500, color: OG.muted }}>{title}</div>
-          <div style={{ display: "flex", fontSize: 64, fontWeight: 700, color: OG.ink, lineHeight: 1.05 }}>
+          <div style={{ display: "flex", fontFamily: OG_HEADING_FONT, fontSize: 64, fontWeight: 700, color: OG.ink, lineHeight: 1.05 }}>
             {card ? boroughBingoCountLine(filled) : "London boroughs visited"}
           </div>
         </div>
@@ -54,6 +54,6 @@ export default async function Image({ params }: ImageProps) {
         </div>
       </CardShell>
     ),
-    { ...size, fonts: loadOgFonts(), headers: OG_CACHE_HEADERS },
+    { ...size, headers: OG_CACHE_HEADERS },
   );
 }
