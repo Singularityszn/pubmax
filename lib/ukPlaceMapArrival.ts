@@ -6,6 +6,7 @@ import { displayUkPlaceName, isPublishableUkPlaceName } from "@/lib/ukPlaceName.
 // Every page loads this file through the navigation. Keep the place index and its search in ukPlaceSearch.ts.
 
 export type UkPlaceMapArrival = {
+  currency?: "EUR";
   name: string;
   lat: number;
   lng: number;

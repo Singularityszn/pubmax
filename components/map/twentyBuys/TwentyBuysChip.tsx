@@ -1,6 +1,6 @@
 "use client";
 
-import { useMapBudget } from "@/components/map/twentyBuys/BudgetContext";
+import { useMapBudget, useShowBudgetControl } from "@/components/map/twentyBuys/BudgetContext";
 import { useId, useSyncExternalStore } from "react";
 
 import { Chip } from "@/components/ui/chip";
@@ -14,6 +14,7 @@ export default function TwentyBuysChip({ drink }: { drink: DrinkCategory }) {
   const budget = useMapBudget();
   const on = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false);
   const noteId = useId();
+  if (!useShowBudgetControl(on)) return null;
   const many = twentyBuysUnits(drink)[1];
   return (
     <div className="twentyBuysChip">

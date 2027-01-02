@@ -115,5 +115,5 @@ export function resolveUkPlaceMapArrival(
     return distance < closestDistance ? place : closest;
   });
   if (enabledCityContainingPoint(nearest.lat, nearest.lng)) return null;
-  return { name: nearest.name, lat: nearest.lat, lng: nearest.lng };
+  return { name: nearest.name, lat: nearest.lat, lng: nearest.lng, ...(nearest.context === "Ireland" ? { currency: "EUR" } as const : {}) };
 }

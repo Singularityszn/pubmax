@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useContext, useMemo, type ReactNode } from "react";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { List } from "lucide-react";
 
+import { UnpricedView } from "@/components/map/twentyBuys/BudgetContext";
+import { NO_PINT_PRICES } from "@/lib/mapVenueList";
 import { useEuroLimit } from "@/components/map/usePintBudgetChoices";
 import { Chip } from "@/components/ui/chip";
 import { formatMoney } from "@/lib/formatGbp";
@@ -53,6 +55,9 @@ export default function MapCompareShelf({ compare, onList, fallback }: {
   }), [settled]);
   const from = located ? "" : " from map centre";
   const picks = useMemo(() => drinkComparePair(rows, sort), [rows, sort]);
+  if (useContext(UnpricedView)) return <div className="mapCompareShelf">
+    <div className="mapCompareControls mapCompareEmpty"><span role="status">{NO_PINT_PRICES}</span>{fallback}</div>
+  </div>;
   // A pan can wait. Never offer the previous drink or price range during that wait.
   if (picks.length === 0 || settled.pintLabel !== pintLabel || settled.maxPence !== maxPence || settled.limit !== limit) return fallback;
   return (

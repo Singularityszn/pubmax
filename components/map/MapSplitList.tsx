@@ -41,7 +41,7 @@ import { mapPriceAreasStatus, type MapPriceArea } from "@/lib/mapPriceAreas";
 import { useEuroLimit } from "./usePintBudgetChoices";
 import { MAP_SPLIT_LIST_ID } from "@/lib/mapSplitListFocus";
 import {
-  pintOrderNote,
+  NO_PINT_PRICES, pintOrderNote,
   VENUE_LIST_READ_FAILED,
   type LondonRestaurantListModel,
   type UkBasePubListModel,
@@ -603,9 +603,9 @@ export default function MapSplitList({
   const pricesFailed = total === 0 && drinkList && onRetryPrices !== undefined;
   const emptyState = total === 0 ? emptyListState(venueDataFailed, loaded, !busy, ukBaseStatus) : null;
   const areas = useMapPriceAreas(map, emptyState === "zoom" && onSelectPriceArea !== undefined);
-  const notice = sort === "cheapest" && !busy && !venueDataFailed && ukBaseStatus === "ready"
+  const notice = !busy && !venueDataFailed && ukBaseStatus === "ready"
     ? pintOrderNote(groups.orderedRows, (row) => row.price?.rankGbp != null || !!row.price?.figure || isStandaloneAmount(rowTrustLine(row)),
-      (row) => row.basePub?.currency === "EUR") : null;
+      (row) => row.basePub?.currency === "EUR", sort === "cheapest") : null;
   const status = areas.length > 0 ? mapPriceAreasStatus(areas.length)
     : notice ?? listStatusLine(total, emptyState, shownView !== null, order);
 
@@ -709,7 +709,7 @@ export default function MapSplitList({
           onPointerEnter={() => setPointerOnControls(true)}
           onPointerLeave={() => setPointerOnControls(false)}
         >
-          {(drinkList && lensPrices !== null) || emptyState === "zoom" ? null : <div className="mapSplitListSort" role="group" aria-label="Sort the list">
+          {(drinkList && lensPrices !== null) || emptyState === "zoom" || notice === NO_PINT_PRICES ? null : <div className="mapSplitListSort" role="group" aria-label="Sort the list">
             <button
               type="button"
               className="mapSplitListSortChip"
