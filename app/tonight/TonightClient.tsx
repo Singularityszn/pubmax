@@ -49,6 +49,7 @@ import { VibesPhotos, type PubPhotos } from "./VibesCover";
 import type { VibesWalk } from "@/lib/vibesWalks";
 import VibesWalks from "./VibesWalks";
 import VibesDays from "./VibesDays";
+import { useChosenChipInView } from "./useChosenChipInView";
 import { useVibesDay } from "./useVibesDay";
 import VibesNightRow, { hasInvitation } from "./VibesNightRow";
 import VibesNightsWait, { useNightsWait } from "./VibesNightsWait";
@@ -372,6 +373,7 @@ function PickedForYou({ actions, hosted, retainedFields, picks, showFilters, gro
   const visibleCount = visibleState.active === active ? visibleState.count : PICKS_SHOWN;
   const pubNights = usePubTonightEvents(now, destination, active === null && !tag && !joinable, day);
   const results = useRef<HTMLElement>(null);
+  const filters = useChosenChipInView<HTMLFormElement>([showFilters, active, joinable, ...categories].join());
   useEffect(() => { if (!loading) results.current?.style.removeProperty("min-height"); }, [loading, day]);
   let remaining = visibleCount;
   const visibleGroups = [...groups].map(([key, rows]) => {
@@ -395,7 +397,7 @@ function PickedForYou({ actions, hosted, retainedFields, picks, showFilters, gro
             if (results.current) results.current.style.minHeight = `${results.current.offsetHeight}px`;
             onDay(next);
           }} />}
-          {showFilters ? <form className="vibesCategories" aria-label="Filter nights" action="/tonight#vibes-picks-title" method="get"
+          {showFilters ? <form ref={filters} className="vibesCategories" aria-label="Filter nights" action="/tonight#vibes-picks-title" method="get"
             onSubmit={(event) => {
               event.preventDefault();
               const button = (event.nativeEvent as SubmitEvent).submitter;
