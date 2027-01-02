@@ -197,6 +197,11 @@ body:has(.palVoiceBar) {
     padding-bottom: var(--chrome-bottom-clearance);
   }
 
+  /* Keep focused controls above the glass and its fade when text wraps. */
+  html[data-text-scale="large"]:has(.mobileTabBar, .mobileTabBarClearance):not(:has(.mapStage)) {
+    scroll-padding-bottom: var(--chrome-bottom-clearance);
+  }
+
   /* The reserve meets solid paper pages. Social uses the body's full-page wash. */
   html body:has(.mobileTabBar, .mobileTabBarClearance):not(:has(.mapStage, .socialPage)) {
     background: var(--paper);

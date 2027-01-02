@@ -15,7 +15,7 @@ import { buildFiltersChip, buildNearMeChip } from "@/lib/mapChromeTiers";
 import { CHOOSE_AREA_OPENING_HEADING, MAP_SHEET_TITLES, type MapOverlay, type MapSheetKind } from "@/lib/mobileShell";
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
-import { formatMoney } from "@/lib/formatGbp";
+import { formatMoney, formatMoneyPence } from "@/lib/formatGbp";
 import { budgetLabel } from "@/lib/drinkBudgetChoices";
 
 import type { MapCompare } from "./MapCompareShelf";
@@ -335,7 +335,8 @@ export default function MobileMapShell({
               {budgetContent && (!limitedCoverage || euro) ? (
                 <ExploreFilter label={`Price per drink: ${budgetLabel(budgetPence, currency)}`}
                   expanded={overlay === "budget"} pressed={budgetPence !== null} onClick={() => set("budget")}>
-                  <span>{budgetLabel(budgetPence, currency)}</span>
+                  <span className="mapBudgetFull">{budgetLabel(budgetPence, currency)}</span>
+                  <span className="mapBudgetShort">{budgetPence === null ? "Any price" : `≤${formatMoneyPence(budgetPence, currency)}`}</span>
                   <ChevronDown size={16} aria-hidden="true" />
                 </ExploreFilter>
               ) : null}
