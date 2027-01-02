@@ -198,6 +198,17 @@ describe("Night mode action permissions and recovery", () => {
     expect(action("We are here")).toBeUndefined();
   });
 
+  it("makes way for the ending when a read finds the last check-in, once", async () => {
+    vi.mocked(fetch).mockImplementation(async () => Response.json({ ...plan, actions: [
+      { id: "last", type: "arrived", stopPosition: 1, venueId: "second", routeRevision: 1, ending: null, createdAt: new Date().toISOString() },
+    ] }));
+    await render("guest", true);
+    await settle(() => expect(host.querySelector('[role="dialog"]')).toBeNull());
+    await act(async () => action("Night mode")!.click());
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(host.querySelector('[role="dialog"]')).not.toBeNull();
+  });
+
   it.each([403, 400] as const)("rolls back HTTP %s without suggesting a signal retry", async (status) => {
     actionStatus = status;
     await render("host", true);

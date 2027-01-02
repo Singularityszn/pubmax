@@ -546,6 +546,11 @@ html:has(.nightPill) {
   color: var(--ink);
 }
 
+.nightCard__train > svg,
+.nightCard__nextWalk > svg {
+  flex: none;
+}
+
 .nightCard__train[data-urgent] {
   color: var(--color-negative);
   background: color-mix(in srgb, var(--color-negative) 10%, transparent);
