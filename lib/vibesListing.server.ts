@@ -84,7 +84,7 @@ export async function presentVibesListing(
   };
 }
 
-/** Back to the city and the night the visitor chose, or the night it starts. Tonight needs no day. */
+/** Back to the city and the night the visitor chose, or the night it starts. A past night is left out. */
 function vibesNightHref(row: WhatsOnRow, now: number, night?: string): Route {
   const starts = row.startsAt ? londonNightServiceDate(Date.parse(row.startsAt)).toISOString().slice(0, 10) : row.startsDate;
   const day = parseOutDate(night, now) ?? parseOutDate(starts, now);
