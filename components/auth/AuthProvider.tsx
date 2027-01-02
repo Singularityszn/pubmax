@@ -62,7 +62,7 @@ import { beginPlanPushDeparture, forgetDeletedAccountPlanPush, planPushEnabled, 
 import { releaseMessagePush } from "@/lib/messageNotificationLifecycle";
 import { restoreMessagePushAccount } from "@/lib/messageNotificationClient";
 import { stopLiveLocationBeforeAccountDeparture } from "@/lib/liveLocationDeparture";
-import { isUserSignUp } from "@/lib/userSignedUp";
+import { countsSignIn, isUserSignUp } from "@/lib/userSignedUp";
 import {
   authCallbackConfirmationLabel,
   clearLegacyPkceVerifiers,
@@ -853,7 +853,7 @@ export function AuthProvider({
         if (event === "SIGNED_IN" && nextSession?.user) {
           if (signedIn && !sessionRestoreInFlight.current) {
             if (isUserSignUp(nextSession.user, Date.now(), priorOwner, returningAttempt)) trackEvent("user_signed_up");
-            trackEvent("user_signed_in");
+            if (countsSignIn(returningAttempt)) trackEvent("user_signed_in");
             // A GENUINE sign-in transition, which is the only thing that earns
             // a greeting. An ordinary page load with a live session never
             // reaches here, so returning to the map does not re-announce you.
