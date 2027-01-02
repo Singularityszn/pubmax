@@ -8,7 +8,8 @@ const prefix = "List · ";
 
 /** A readable caption on the shared pub, never a copy of a member's private lists. */
 export function listCaption(value: string) {
-  const name = cleanText(value, COLLECTION_NAME_LIMIT).replace(/\u2063+ · /g, " · ").trim();
+  // A name copied from a message can bring the invisible sign of NOTE_MARK with it.
+  const name = cleanText(value.replaceAll("\u2063", ""), COLLECTION_NAME_LIMIT).trim();
   return name ? prefix + name : "";
 }
 

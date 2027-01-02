@@ -1,6 +1,7 @@
 import type { MessageDTO } from "@/lib/messages";
 import type { MessagePollWrite } from "@/lib/messagePoll";
 import type { PreparedPhotoUpload } from "@/lib/preparePhotoUpload";
+import { cleanText } from "@/lib/textClean";
 
 export type MessagePhotoDraft = PreparedPhotoUpload & { previewUrl: string };
 export type PendingMessageAttachment =
@@ -46,6 +47,8 @@ export const NOTE_MARK = "\u2063 · ";
 /** A list name travels with its pub, before whatever the person wrote. */
 export function composedBody(text: string, attachment: PendingMessageAttachment | null): string {
   const caption = attachment?.kind === "venue" ? attachment.caption : undefined;
+  // The server drops some characters, so a note it would empty must not leave a mark behind.
+  if (caption && !cleanText(text, Infinity)) return caption;
   return [caption, text.trim()].filter(Boolean).join(NOTE_MARK);
 }
 

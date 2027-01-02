@@ -86,11 +86,15 @@ export function distinctPubs(cards: readonly MessageVenueCard[]) {
   return cards.filter(card => !cards.some(other => other !== card && label(other) === label(card)));
 }
 
+const clearPubIds = (cards: readonly MessageVenueCard[]) => new Set(distinctPubs(cards).map(card => card.venueId));
+
 /** `pubs` holds the venue id behind each option the chat filled in. An option the person wrote has none. */
 export type PollDraft = MessagePollWrite & { pubs: readonly (string | undefined)[] };
 
-export function wherePoll(cards: readonly MessageVenueCard[]): PollDraft | null {
-  const clear = distinctPubs(cards).filter(card => pubChoice(card).length <= POLL_OPTION_MAX).slice(0, POLL_MAX_OPTIONS);
+/** `shared` is every pub in the chat, because the whole chat reads the poll. */
+export function wherePoll(cards: readonly MessageVenueCard[], shared: readonly MessageVenueCard[]): PollDraft | null {
+  const known = clearPubIds(shared);
+  const clear = cards.filter(card => known.has(card.venueId) && pubChoice(card).length <= POLL_OPTION_MAX).slice(0, POLL_MAX_OPTIONS);
   const options = clear.map(pubChoice);
   return cleanPollOptions(options) ? { question: "Where shall we meet?", options, pubs: clear.map(card => card.venueId) } : null;
 }
@@ -100,9 +104,9 @@ export function editPoll(draft: PollDraft, next: MessagePollWrite): PollDraft {
   return { ...next, pubs: next.options.map((option, i) => option === draft.options[i] ? draft.pubs[i] : undefined) };
 }
 
-/** A withdrawn pub leaves the unsent poll. A choice the person wrote or changed stays. */
+/** A withdrawn pub, or one that a new share made ambiguous, leaves the unsent poll. A choice the person wrote or changed stays. */
 export function currentPoll({ question, options, pubs }: PollDraft, cards: readonly MessageVenueCard[]): PollDraft {
-  const shared = new Set(cards.map(card => card.venueId));
+  const shared = clearPubIds(cards);
   const stays = pubs.map(id => !id || shared.has(id));
   const left = options.filter((_, i) => stays[i]);
   while (left.length < POLL_MIN_OPTIONS) left.push("");

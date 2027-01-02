@@ -257,5 +257,5 @@ it("tells two pubs with one name and area apart by street, and never offers a pa
   expect(cards.map(pubChoice)).toEqual(["The Elephant Inn · 283 Ballards Ln", "The Elephant Inn · Barnet"]);
   const twins = cards.map(card => ({ ...card, street: undefined }));
   expect(distinctPubs(twins)).toEqual([]);
-  expect(wherePoll(twins)).toBeNull();
+  expect(wherePoll(twins, twins)).toBeNull();
 });

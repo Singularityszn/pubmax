@@ -84,7 +84,7 @@ function ChoosePubs({ cards, close, lead }: {
 function GroupPoll({ cards, shared, attach }: { cards: MessageVenueCard[]; shared: MessageVenueCard[]; attach: (poll: MessagePollWrite) => void }) {
   const [held, edit] = useState<PollDraft | null>(null);
   const draft = held && currentPoll(held, shared);
-  const where = wherePoll(cards);
+  const where = wherePoll(cards, shared);
   const start = (poll: MessagePollWrite) => edit({ ...poll, pubs: poll.options.map(() => undefined) });
   return <details name="chat-ideas" className="groupChatIdea">
     <IdeaTitle icon={MessagesSquare}>Ask the group</IdeaTitle>
