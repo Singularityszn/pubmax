@@ -14,8 +14,9 @@ import path from "path";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { firstHttp } from "@/lib/httpUrl";
 import type { FoodCategory } from "@/lib/food";
-import { slimVenueToPin } from "@/lib/slimPins";
+import { slimVenueToPub } from "@/lib/slimPins";
 import { loadVenueAliasResolver, lookupCanonicalVenueId } from "@/lib/venueAliases";
+import { readableVenueAddress } from "@/lib/venueDisplay";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
@@ -120,7 +121,7 @@ export function venueFromDetailArtifact(
   if (artifact.famous) {
     const { seed, slim } = artifact.famous;
     if (seed.id !== expectedId || slim.id !== expectedId) return null;
-    const venue = slimVenueToPin(slim);
+    const venue = slimVenueToPub(slim);
     return {
       ...venue,
       address: seed.address,
@@ -143,7 +144,7 @@ export function venueFromDetailArtifact(
   }
   if (!Array.isArray(artifact.rows) || artifact.rows.length === 0) return null;
   const venue = groupVenuePrices(artifact.rows)[0];
-  return venue?.id === expectedId ? venue : null;
+  return venue?.id === expectedId ? { ...venue, address: readableVenueAddress(venue.address) } : null;
 }
 
 type ManifestRead =
@@ -316,7 +317,7 @@ export async function readVenueDetailBase(
     const venue = (await getFallbackIndex()).get(id);
     if (venue) return { venue: withPinZone(venue) };
   }
-  return cityIdFromVenueId(id) ? { venue: slimVenueToPin(slimVenue) } : null;
+  return cityIdFromVenueId(id) ? { venue: slimVenueToPub(slimVenue) } : null;
 }
 
 export type PricedVenueLookupResult =
