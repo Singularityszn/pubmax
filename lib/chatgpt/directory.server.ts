@@ -6,13 +6,15 @@ import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import { loadHistoricPubsWithStatus } from "@/lib/historic";
 import { londonDayKey } from "@/lib/londonHour";
 import { namedBranches } from "./data.server";
-import { byName, pricedOffers, pricesFor } from "./drinks.server";
+import { byName, createMenuReader, pricedOffers } from "./drinks.server";
 import { NightArchitectError } from "./error";
 import { locate, londonMenus, nearbyFrom } from "./places.server";
 
 const selection = z.enum(["any", "coffee", "flat white", "espresso", "latte", "cappuccino", "americano", "tea", "hot chocolate", "soft drinks", "lemonade", "juice", "water", "cola"]);
 type Selection = z.infer<typeof selection>;
-type Listing = Awaited<ReturnType<typeof pricesFor>>[number];
+// Check the source before the shared price projection removes strength and alcohol type.
+const readPrices = createMenuReader(d => d.alcoholType !== "alcoholic" && (d.abv === undefined || d.abv === 0));
+type Listing = Awaited<ReturnType<typeof readPrices>>[number];
 
 const coffee = /^(?:coffee|flat white|(?:single |double )?espresso|(?:iced )?(?:latte|cappuccino|mocha)|(?:black |white )?americano(?: black| white)?|macchiato)$/;
 const tea = /^(?:pot of )?(?:(?:english breakfast|green|black|peppermint|mint|chamomile|camomile|earl grey|lemon & ginger|cardamom|berry|herbal) )?tea$/;
@@ -49,7 +51,7 @@ async function compare(input: z.output<z.ZodObject<typeof filters>>) {
   const origin = await locate({ place: input.place }, false);
   const london = origin.city?.id === "london" || origin.borough;
   const candidates = london ? await londonMenus(origin, true) : await nearbyFrom(origin);
-  const offers = await pricedOffers(candidates, row => matches(row, input.drink), input);
+  const offers = await pricedOffers(candidates, row => matches(row, input.drink), input, { readPrices });
   return {
     scope: london ? { area: origin.borough ?? "London" } : { radiusKm: origin.radiusKm },
     results: offers.slice(0, 10).map(row => ({
@@ -64,7 +66,7 @@ async function menu(input: { name: string; place: string }) {
   const results = venues.map(({ name, address, primaryBorough }) => ({ name, address, area: primaryBorough }));
   if (venues.length !== 1) return { results, message: venues.length ? "Choose a more specific area." : "No matching venue here." };
   const recent = recentCheapestPintPrice(londonDayKey(Date.now()));
-  const rows = await pricesFor(venues[0]!);
+  const rows = await readPrices(venues[0]!);
   return { results, menu: rows.filter(row => recent(row.observedAt) && matches(row, "any")).map(listing) };
 }
 

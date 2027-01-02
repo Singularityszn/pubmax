@@ -1,5 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-import * as drinks from "@/lib/chatgpt/drinks.server";
+import { pricesFor } from "@/lib/chatgpt/drinks.server";
+import * as places from "@/lib/chatgpt/places.server";
+import * as menus from "@/lib/venueMenu";
 import { POST as directoryPost } from "@/app/api/mcp/openai/route";
 import { POST, GET, OPTIONS } from "@/app/api/mcp/route";
 
@@ -286,17 +288,32 @@ describe("OpenAI directory", () => {
   it("returns only recent, recognised items and servings even when a venue miscategorises its menu", async () => {
     const observedAt = new Date(Date.now() - 40 * 86_400_000).toISOString();
     const safe = { drink: "Latte", measure: "Cup", priceGbp: 3, observedAt };
-    const prices = vi.spyOn(drinks, "pricesFor").mockResolvedValue([
-      { ...safe, category: "coffee" },
-      { ...safe, category: "coffee", observedAt: new Date(Date.now() - 400 * 86_400_000).toISOString() },
-      { ...safe, category: "coffee", drink: "Irish coffee" },
-      { ...safe, category: "coffee", drink: "Espresso Martini" },
-      { ...safe, category: "soft-drink", drink: "Rum & Coke" },
-      { ...safe, category: "other", drink: "Long Island Iced Tea" },
-      { ...safe, category: "beer", drink: "Coffee" },
-      { ...safe, category: "coffee", measure: "Cup with whisky" },
+    const origin = await places.locate({ place: "Haringey" }, false);
+    const branch = (await places.londonMenus(origin, true)).find(row => row.pub.name === "The Salisbury")!;
+    const pub = { ...branch.pub };
+    const venues = vi.spyOn(places, "londonMenus").mockResolvedValue([{ ...branch, pub }]);
+    onTestFinished(() => { venues.mockRestore(); });
+    const cup = { id: "latte", name: "Latte", category: "coffee" as const, servingSize: "Cup", priceGbp: 3,
+      provenance: { source: "Menu", licence: "Test", observedAt } };
+    const menu = vi.spyOn(menus, "venueMenuForInspector").mockReturnValue([
+      cup,
+      { ...cup, provenance: { ...cup.provenance, observedAt: new Date(Date.now() - 400 * 86_400_000).toISOString() } },
+      { ...cup, name: "Irish coffee" },
+      { ...cup, name: "Espresso Martini" },
+      { ...cup, category: "soft-drink", name: "Rum & Coke" },
+      { ...cup, category: "other", name: "Long Island Iced Tea" },
+      { ...cup, category: "beer", name: "Coffee" },
+      { ...cup, servingSize: "Cup with whisky" },
+      { ...cup, name: "Mocha", abv: 4, priceGbp: 1 },
+      { ...cup, name: "Macchiato", alcoholType: "alcoholic", priceGbp: 2 },
+      { ...cup, name: "Lemonade", category: "soft-drink", abv: 0.5 },
     ]);
-    onTestFinished(() => { prices.mockRestore(); });
+    onTestFinished(() => { menu.mockRestore(); });
+    expect((await pricesFor(pub))[0]).toEqual({ ...safe, drink: "Mocha", category: "coffee", priceGbp: 1 });
+    const comparison = await rpc("tools/call", {
+      name: "compare_refreshments", arguments: { place: "Haringey", drink: "coffee" },
+    });
+    expect.soft(comparison.structuredContent.results).toMatchObject([safe]);
     const result = await rpc("tools/call", {
       name: "venue_refreshments", arguments: { name: "The Salisbury", place: "Haringey" },
     });
