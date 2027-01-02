@@ -219,16 +219,18 @@ describe("what's-on cron: the quiz lane asks the policy table first", () => {
       [questionOneDirectoryPageUrl(QO_API, 1)]: directoryPage(records, 1),
     });
     const good = { location, dates: [{ day: "Monday", time: "19:30" }] };
-    const first = await refreshQuestionOneQuiz(NOW, { fetchImpl: read([venue("a", good), venue("b", good), venue("c", good), venue("d", good)]) });
+    const first = await refreshQuestionOneQuiz(NOW, { fetchImpl: read([venue("a", good), venue("b", good), venue("c", good), venue("d", good), venue("e", good), venue("f", good), venue("g", good)]) });
     const store = memoryStore(new Map([["quiz", first]]));
     const later = await refreshQuestionOneQuiz(NOW + 3_600_000, { fetchImpl: read([
-      venue("a", good), venue("d", good),
+      venue("a", good), venue("d", good), venue("g", good), venue("h", good),
       venue("b", { location, dates: [{ day: "Monday", time: "TBC" }] }),
       venue("c", { location, dates: [] }),
+      venue("e", { ...good, location: { lat: 0, lng: 0 } }),
+      { ...venue("f", good), title: { rendered: "" } },
     ]) }, store);
     const observed = (rows: WhatsOnRow[]) => Object.fromEntries(rows.map((row) => [row.id, row.observedAt]));
-    expect(Object.keys(observed(later)).sort()).toEqual(["quiz-qo-a", "quiz-qo-b", "quiz-qo-d"]);
-    expect(observed(later)["quiz-qo-b"]).toBe(observed(first)["quiz-qo-b"]);
+    expect(Object.keys(observed(later)).sort()).toEqual(["a", "b", "d", "e", "f", "g", "h"].map((slug) => `quiz-qo-${slug}`));
+    for (const id of ["quiz-qo-b", "quiz-qo-e", "quiz-qo-f"]) expect(observed(later)[id]).toBe(observed(first)[id]);
   });
 
   it("refuses a part read: a directory longer than the page cap keeps the stored quiz rows", async () => {
