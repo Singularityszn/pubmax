@@ -12,6 +12,19 @@
   border: 1px solid var(--line);
 }
 
+/* On a phone the first pubs stay in sight under the photo. */
+@media (max-width: 640px) {
+  .landmarkChapterPhoto {
+    height: 220px;
+  }
+}
+
+/* The cheapest pub, linked inside the answer sentence. */
+.landmarkChapterPage p a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
 figure.landmarkChapterPhoto {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
