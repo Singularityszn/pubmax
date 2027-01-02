@@ -18,6 +18,7 @@ import { addLinkAwareDestination } from "@/lib/addLink";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 import { bindDeviceAccountOwner, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { saveTransition } from "@/lib/pubSaveReturn";
+import { WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
 import { getSaved, toggleSaveDurable } from "@/lib/savedPubs";
 
 const authedFetch = vi.hoisted(() => vi.fn());
@@ -106,11 +107,11 @@ describe("a pub save through sign-up", () => {
     expect(getSaved()).toEqual([]);
   });
 
-  async function guestTap() {
+  async function guestTap(list = "Date Night") {
     viewer.signedIn = false;
     history.replaceState(null, "", "/map/manchester?sel=venue-1&drink=wine");
     await open();
-    await act(async () => { chip("Date Night").click(); });
+    await act(async () => { chip(list).click(); });
     const from = new URL(viewer.push.mock.calls[0]![0], location.origin).searchParams.get("from")!;
     expect(from).not.toContain("Date");
     const claim = addLinkAwareDestination("signup", from, "/u/you");
@@ -151,6 +152,14 @@ describe("a pub save through sign-up", () => {
     authedActionJson.mockResolvedValue({ response: new Response(), body: { saved: [{ venueId: "venue-1", listType: "Date Night" }] } });
     await arrive(path, false);
     expect(authedActionJson).not.toHaveBeenCalled();
+  });
+
+  it("offers to share a bookmark finished after sign-in, like one made while signed in", async () => {
+    const path = await guestTap(WANT_TO_VISIT_LIST);
+    authedActionJson.mockResolvedValue({ response: new Response(), body: { saved: [{ venueId: "venue-1", listType: WANT_TO_VISIT_LIST }] } });
+    await arrive(path);
+    expect(container.textContent).toBe("Saved for laterShare with friends");
+    expect(container.querySelector("a")?.getAttribute("href")).toBe("/messages?send=venue-1");
   });
 
   it("restores the exact list after claim and cannot replay the same link after a reload", async () => {
