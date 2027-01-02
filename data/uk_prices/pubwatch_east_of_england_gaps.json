@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-26T06:52:57.690Z",
+  "readAt": "2026-12-31T17:17:48.582Z",
   "counts": {
-    "pagesRead": 143,
-    "pricedPages": 119,
+    "pagesRead": 144,
+    "pricedPages": 120,
     "droppedUnnamed": 0,
-    "rows": 362
+    "rows": 363
   },
   "rows": [
     {
@@ -3440,6 +3440,15 @@
       "servingSize": "Pint",
       "priceGbp": 6.95,
       "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-w365149560",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/colchester--the-playhouse--w365149560",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.1,
+      "observedAt": "2026-12-30"
     }
   ]
 }
