@@ -6,9 +6,9 @@
   "author": {
     "name": "PubMaxx",
     "email": "hello@pubmaxxing.com",
-    "url": "https://pubmaxxing.com"
+    "url": "https://pubmaxxing.com/connect/chatgpt"
   },
-  "homepage": "https://pubmaxxing.com",
+  "homepage": "https://pubmaxxing.com/connect/chatgpt",
   "extensions": {
     "com.openai": {
       "interface": {
@@ -17,8 +17,8 @@
         "category": "Travel",
         "shortDescription": "Coffee, tea and local history",
         "longDescription": "Compare prices for coffee, tea, hot chocolate and soft drinks at UK pubs. Check a serving size or look up a building’s history in London. Menu coverage varies. Check entry rules with the venue.",
-        "websiteURL": "https://pubmaxxing.com",
-        "supportURL": "https://pubmaxxing.com/about",
+        "websiteURL": "https://pubmaxxing.com/connect/chatgpt",
+        "supportURL": "https://pubmaxxing.com/connect/chatgpt#support",
         "privacyPolicyURL": "https://pubmaxxing.com/privacy#ai-assistants",
         "termsOfServiceURL": "https://pubmaxxing.com/terms",
         "logo": "./icon-512.png",

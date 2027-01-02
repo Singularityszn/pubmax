@@ -831,6 +831,16 @@
       "requests": 1,
       "lcpMs": 0,
       "redirectsTo": "/pubs/venue-eltcmh"
+    },
+    {
+      "path": "/connect/chatgpt",
+      "readySelector": "main #support",
+      "why": "The ChatGPT setup and support page uses the same reading layout as /about. It serves the plugin instructions and a copy button without loading menus or maps.",
+      "serverRenderMs": 150,
+      "jsDecodedKB": 960,
+      "requests": 43,
+      "lcpMs": 500,
+      "weighedKB": 1104
     }
   ]
 }

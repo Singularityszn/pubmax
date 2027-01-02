@@ -97,11 +97,19 @@ export default function PrivacyPage() {
 
         <h3 id="ai-assistants" className="legalH3">If you use Claude or ChatGPT</h3>
         <p className="legalBody">
-          Your assistant sends the request text and tool arguments it chooses to
-          our MCP server at <code>/api/mcp</code>. These can include a pub, a
-          budget, a postcode or coordinates. We return public pub information,
-          prices and route estimates. The tools have no access to private profiles
-          or saved plans. They don&rsquo;t create an account or save your chat or plan.
+          The PUBMAXX plugin for ChatGPT sends search details to <code>/api/mcp/openai</code>.
+          These can include an area, venue name, refreshment and price limit.
+          We return public menu prices, serving sizes and dates, or facts about London buildings.
+          Give a general area instead of your exact location.
+        </p>
+        <p className="legalBody">
+          Claude and other clients that use the full connector at <code>/api/mcp</code> can
+          send request text, a pub, a budget, a postcode or coordinates.
+          We return public pub information, prices and route estimates.
+        </p>
+        <p className="legalBody">
+          Neither connector can access private profiles or saved plans.
+          Neither creates an account or saves your chat or plan.
         </p>
         <p className="legalBody">
           We use a salted hash of the caller&rsquo;s IP address to limit requests.

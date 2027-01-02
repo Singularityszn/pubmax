@@ -17,6 +17,9 @@ vi.mock("next/navigation", () => ({
 }));
 
 import PrivacyPage from "@/app/privacy/page";
+import ChatGPTPage from "@/app/connect/chatgpt/page";
+import directory from "@/integrations/openai-plugin/plugin.json";
+import connection from "@/integrations/openai-plugin/mcp.json";
 
 // The /privacy + /terms fence. These pages are the only surfaces where the site
 // makes promises about data ON THE RECORD, so the regressions that matter are
@@ -30,6 +33,23 @@ function pageVisibleText(markup: string): string {
 const privacyText = pageVisibleText(renderToStaticMarkup(createElement(PrivacyPage)));
 
 describe("legal content pages", () => {
+  it("keeps ChatGPT setup, support and privacy on the restricted connector", () => {
+    const listing = directory.extensions["com.openai"].interface;
+    const endpoint = connection.mcpServers.pubmaxx.url;
+    const setup = new JSDOM(renderToStaticMarkup(createElement(ChatGPTPage))).window.document;
+    const privacy = new JSDOM(renderToStaticMarkup(createElement(PrivacyPage))).window.document;
+    expect(endpoint).toBe("https://pubmaxxing.com/api/mcp/openai");
+    expect(listing.websiteURL).toBe("https://pubmaxxing.com/connect/chatgpt");
+    expect(directory.homepage).toBe(listing.websiteURL);
+    expect(directory.author.url).toBe(listing.websiteURL);
+    expect(listing.privacyPolicyURL).toBe("https://pubmaxxing.com/privacy#ai-assistants");
+    expect(listing.supportURL).toBe(listing.websiteURL + "#support");
+    expect(setup.querySelector("#support a[href^='mailto:']")).not.toBeNull();
+    expect(setup.querySelector("code")?.textContent).toBe(endpoint);
+    const notice = privacy.querySelector(new URL(listing.privacyPolicyURL).hash);
+    expect(notice?.nextElementSibling?.querySelector("code")?.textContent).toBe(new URL(endpoint).pathname);
+  });
+
   it("discloses account-held Plan public invite RSVPs", () => {
     expect(privacyText).toMatch(/Plan can also publish a separate public invite link/i);
     expect(privacyText).toMatch(/We store the name you type, your RSVP choice, and a salted hash of a random id kept in a cookie/i);

@@ -9,7 +9,7 @@ import "./connect.css";
 const title = "Use PUBMAXX in Claude and ChatGPT";
 const endpoint = "https://pubmaxxing.com/api/mcp";
 const claudeListing = "https://claude.ai/directory/pubmaxx";
-export const metadata = infoPageMetadata("/connect", title, "Compare UK drink prices and plan a crawl from your chat.");
+export const metadata = infoPageMetadata("/connect", "Connect Claude or ChatGPT", "Set up PUBMAXX in ChatGPT or Claude. Each assistant has its own connector.");
 
 export default function ConnectPage() {
   return (
@@ -17,17 +17,18 @@ export default function ConnectPage() {
       <SiteNav />
       <Screen
         title={title}
-        lede="Ask “Where’s the cheapest Guinness near London Bridge?” or “Plan a £40 crawl in Camden.”"
-        answer={<><strong>Connector URL</strong><code className="connectCode">{endpoint}</code></>}
-        primary={<CopyConnector url={endpoint} />}
-        secondary={<Link href="/privacy#ai-assistants" prefetch={false}>What your assistant sends us</Link>}
+        lede="Use ChatGPT to compare refreshments and explore London buildings. Claude has a separate connector."
+        primary={<Link href="/connect/chatgpt" prefetch={false}>Set up ChatGPT</Link>}
+        secondary={<a href="#claude">Set up Claude</a>}
       >
-        <section className="aboutSection">
+        <section className="aboutSection" id="claude">
           <h2 className="aboutH2">Claude on the web or desktop</h2>
           <p className="aboutBody">
             <a className="aboutLink" href={claudeListing} rel="noreferrer">Add PUBMAXX from Claude&rsquo;s directory</a>
           </p>
-          <p className="aboutBody">Or add it by hand:</p>
+          <p className="aboutBody">To connect manually, copy this URL for Claude.</p>
+          <p className="aboutBody"><code className="connectCode">{endpoint}</code></p>
+          <p className="aboutBody"><CopyConnector url={endpoint} assistant="Claude" /></p>
           <ol className="connectSteps">
             <li>Open <strong>Customise</strong>, then <strong>Connectors</strong>.</li>
             <li>Choose <strong>Add</strong>, then <strong>Custom</strong> and <strong>Web</strong>.</li>
@@ -36,23 +37,15 @@ export default function ConnectPage() {
           </ol>
         </section>
         <section className="aboutSection">
-          <h2 className="aboutH2">ChatGPT</h2>
-          <ol className="connectSteps">
-            <li>Open <strong>Plugins</strong> and choose <strong>Add custom MCP server</strong> under the plus button.</li>
-            <li>Enter PUBMAXX, a short description and the connector URL.</li>
-            <li>Choose no authentication and review the permissions.</li>
-            <li>Choose <strong>Create as a plugin</strong> and install it.</li>
-          </ol>
-          <p className="aboutBody">If that option is missing, your workspace may not allow it.</p>
-        </section>
-        <section className="aboutSection">
           <h2 className="aboutH2">Claude Code</h2>
           <p className="aboutBody">Run this command in your project.</p>
           <code className="connectCode">claude mcp add --transport http pubmaxx {endpoint}</code>
         </section>
         <p className="aboutBody">
-          Choose PUBMAXX in a new chat and name a place or station. You don&rsquo;t need a PUBMAXX account.
+          In Claude, choose PUBMAXX in a new chat and name a place or station. You don&rsquo;t need a PUBMAXX account.
         </p>
+        <Link className="aboutLink" href="/privacy#ai-assistants" prefetch={false}>What your assistant sends us</Link>
+        {" · "}
         <Link className="aboutLink" href="/map" prefetch={false}>Open the map</Link>
       </Screen>
     </main>

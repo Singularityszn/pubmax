@@ -1,6 +1,6 @@
 export const LEGAL_REVISION_DATES = {
   terms: "2026-12-28",
-  privacy: "2026-12-28",
+  privacy: "2027-01-02",
   accountDelete: "2026-12-05",
 } as const;
 
