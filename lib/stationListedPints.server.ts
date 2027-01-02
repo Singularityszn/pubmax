@@ -4,7 +4,7 @@ import { stationDisplayName } from "@/lib/stationSearch";
 import { cheapestAnswer } from "@/lib/answerFirst";
 import { priceConfidence } from "@/lib/priceConfidence";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
-import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
+import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
 import { stationBasePints } from "@/lib/stationBasePints.server";
 import { stationMapPubs } from "@/lib/stationMapPubs.server";
 import {

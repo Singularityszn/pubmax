@@ -11,7 +11,7 @@ import { searchableLondonMenus } from "@/lib/londonMenuSearch.server";
 import { mapSearchPostcode } from "@/lib/mapSearchIndex";
 import { NEAR_NAME_OWNER_RADIUS_M } from "@/lib/outerLondonOwnership.mjs";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
-import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
+import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
 import type { SearchPubPage } from "@/lib/searchPubPages.server";
 import { newestReadDate } from "@/lib/sitemapLastModified";
 import { ukBasePubsInBounds } from "@/lib/ukBaseIndex";

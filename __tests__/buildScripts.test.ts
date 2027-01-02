@@ -68,6 +68,7 @@ describe("build scripts", () => {
       "build:uk-base",
       "build:discover-board",
       "build:uk-town-pints",
+      "build:near-drinks",
       "build:spoons-beer-prices",
       "build:guinness-zero",
       "build:map-opening",

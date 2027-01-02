@@ -14,12 +14,8 @@ import {
 } from "@/lib/cityPintLanding";
 import { londonDayKey } from "@/lib/londonHour";
 import { pricedLandingJsonLd, type PricedLandingJsonLd } from "@/lib/pricedLanding";
-import {
-  readRegionalPubs,
-  REGIONAL_PRICE_WINDOW_DAYS,
-  regionalWindowFirstDay,
-  type RegionalPubs,
-} from "@/lib/regionalPubPints.server";
+import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
+import { readRegionalPubs, type RegionalPubs } from "@/lib/regionalPubPints.server";
 import { venueDetailAddress } from "@/lib/venueDetailIndex";
 import { readableVenueAddress } from "@/lib/venueDisplay";
 

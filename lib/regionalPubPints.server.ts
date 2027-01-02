@@ -4,6 +4,7 @@ import { listEnabledCities, type CityId } from "@/lib/cities";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
 import { londonDayKey } from "@/lib/londonHour";
+import { regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
 import { runtimeBundlePricesForCategory, runtimePintBundleRows } from "@/lib/runtimeBundlePrices";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { BUNDLE_DEFAULT_CATEGORY, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -35,14 +36,6 @@ type RegionalPub = {
 };
 
 export type RegionalPubs = { city: CityId; displayName: string; pubs: RegionalPub[] };
-
-/** The window every regional cheapest, average and median outside London reads. The Pint Index keeps its own 30 days. */
-export const REGIONAL_PRICE_WINDOW_DAYS = 90;
-
-/** The first London day inside a window of `days` that ends today, today included across clock changes. */
-export function regionalWindowFirstDay(now: number, days: number): string {
-  return new Date(Date.parse(londonDayKey(now)) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
-}
 
 // Regional detail pages use the slim pin and the UK bundle. A map estimate
 // cannot supply a published pint. An unreadable pack is not an empty city.

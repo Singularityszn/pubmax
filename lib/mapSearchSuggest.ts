@@ -22,10 +22,8 @@ import { listEnabledCities, type CityId } from "@/lib/cities";
 import { buildCityChooserSearchResults } from "@/lib/cityChooserSearch";
 import type { Locality } from "@/lib/localities";
 import { getNightAreasForCity } from "@/lib/nightAreas";
-import {
-  UK_PLACE_MAP_ZOOM,
-  type UkPlace,
-} from "@/lib/ukPlaceSearch";
+import { UK_PLACE_MAP_ZOOM } from "@/lib/ukPlaceMapArrival";
+import { type UkPlace } from "@/lib/ukPlaceSearch";
 import type { Venue, VenueKind } from "@/lib/venues";
 import {
   compactVenueAnchor,
