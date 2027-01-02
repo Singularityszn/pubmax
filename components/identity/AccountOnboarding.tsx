@@ -161,7 +161,7 @@ export function AccountOnboardingForm({
           <p id="account-onboarding-privacy" className="accountOnboardingPrivacy">
             You can add private details in your profile later.
           </p>
-          {error ? (
+          {error && error !== status ? (
             <p className="accountOnboardingError" role="alert">
               {error}
             </p>

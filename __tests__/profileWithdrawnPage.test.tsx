@@ -481,7 +481,7 @@ describe("a withdrawn account's public profile page", () => {
 
   it("keeps a departed alias reserved", async () => {
     aliasResponse = Promise.resolve(json({ status: "gone" }));
-    expect(await visit("departedbob")).toContain("Account deleted");
+    expect(await visit("departedbob")).toContain("Profile unavailable");
     expect(host.querySelector('a[href="/u/you"]')).toBeNull();
   });
 

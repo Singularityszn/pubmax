@@ -147,7 +147,7 @@ export const memoryIdentityHandleStore: IdentityHandleStore = {
     if (isReservedContributorHandle(handle)) {
       return { handle, available: false, reason: "taken" };
     }
-    if (await this.aliasProfileId(handle)) return { handle, available: false, reason: "taken" };
+    if (await this.aliasProfileId(handle) || await this.heldByDeletedAccount(handle)) return { handle, available: false, reason: "taken" };
     const profile = await profileStore().getByHandle(handle);
     return profile
       ? { handle, available: false, reason: "taken" }
@@ -214,7 +214,7 @@ export const memoryIdentityHandleStore: IdentityHandleStore = {
         };
       }
       const existingHandle = await profiles.getByHandle(handle);
-      if (existingHandle) {
+      if (existingHandle || await this.heldByDeletedAccount(handle)) {
         return { ok: false, code: "taken", error: "That handle is already taken." };
       }
       const profile = await profiles.createOwned(handle, ownerId);
@@ -487,7 +487,7 @@ export const supabaseIdentityHandleStore: IdentityHandleStore = {
       return { handle, available: false, reason: "taken" };
     }
     const admin = requireSupabaseAdmin();
-    if (await this.aliasProfileId(handle)) {
+    if (await this.aliasProfileId(handle) || await this.heldByDeletedAccount(handle)) {
       return { handle, available: false, reason: "taken" };
     }
     const { data: profiles, error: profileError } = await admin
@@ -502,7 +502,7 @@ export const supabaseIdentityHandleStore: IdentityHandleStore = {
   },
 
   async claim(ownerId, handle) {
-    if (isReservedContributorHandle(handle)) {
+    if (isReservedContributorHandle(handle) || await this.heldByDeletedAccount(handle)) {
       return { ok: false, code: "taken", error: "That handle isn't available." };
     }
     const { data, error } = await requireSupabaseAdmin().rpc("claim_pubmaxx_handle", {
