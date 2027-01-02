@@ -11,9 +11,23 @@ import {
 } from "@/lib/planSessionCapability";
 import { withWords, wordsKey, wordsOf, type NightWords } from "@/lib/recapNightWords";
 import { discardBody } from "@/lib/responseBody";
+import { EMPTY_COMMENT_DRAFT, readCommentDraft, writeCommentDraft } from "@/lib/socialDrafts";
 
 const CHECK_FAILED = "Couldn't check your Memories. Nothing was saved.";
 const ALBUM_FAILED = "Couldn't open the photos. Try again.";
+
+// A half-written favourite sits with this account's comment drafts, which leave the device at sign-out.
+const favouriteDraft = (blank: PendingPlanRecap) => `night-recap:${blank.completionId}`;
+
+/** The pub and note that this account has not saved yet. */
+export function readFavouriteDraft(accountId: string | null, blank: PendingPlanRecap): { venueId: string | null; note: string } {
+  const { replyTo, body } = readCommentDraft(accountId, favouriteDraft(blank));
+  return { venueId: replyTo, note: body };
+}
+
+export function writeFavouriteDraft(accountId: string | null, blank: PendingPlanRecap, draft: { venueId: string | null; note: string } | null): void {
+  writeCommentDraft(accountId, favouriteDraft(blank), draft ? { body: draft.note, replyTo: draft.venueId, replyBody: "" } : EMPTY_COMMENT_DRAFT);
+}
 
 async function memberToken(planId: string): Promise<string> {
   const read = () => parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token;

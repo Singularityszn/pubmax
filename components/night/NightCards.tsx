@@ -2,10 +2,15 @@
 
 import nextDynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { isPlanOrInvite } from "@/lib/planPrompt";
+import { useState } from "react";
 
+import { useAuth } from "@/components/auth/authContext";
 import MorningReentryCard from "@/components/night/MorningReentryCard";
 import { useOwnedActivePlan } from "@/components/night/useOwnedActivePlan";
+import { isPlanActiveNow, isWithinRecapGrace } from "@/lib/activePlan";
+import { readShowableMorningNight } from "@/lib/morningReentry";
+import { readPendingPlanRecap } from "@/lib/planRecap";
+import { isPlanOrInvite } from "@/lib/planPrompt";
 
 // These prompts can only appear once the shell knows there is no night card.
 const nothing = () => ({ default: () => null });
@@ -31,8 +36,16 @@ const NightModeCard = nextDynamic(
 
 // The end-of-night action can open before the rest of the shell is ready.
 export default function NightCards({ showMorning }: { showMorning: boolean }) {
-  const plan = useOwnedActivePlan();
+  const { user, accountRevision, loading, supabaseAuthState } = useAuth();
   const pathname = usePathname();
+  const plan = useOwnedActivePlan();
+  const [openedAt] = useState(Date.now);
+  const [night] = useState(() => readShowableMorningNight(openedAt));
+  // An unsaved recap opens from the Night card, so the reminder waits for the next visit.
+  const [unsaved] = useState(() => {
+    const recap = night && readPendingPlanRecap(night.planId);
+    return Boolean(recap && isWithinRecapGrace(recap.completedAt, openedAt));
+  });
   const prompts = showMorning && !isPlanOrInvite(pathname) ? (
     <>
       <A2HSInstallPrompt />
@@ -41,10 +54,12 @@ export default function NightCards({ showMorning }: { showMorning: boolean }) {
       <CreatePasswordPrompt />
     </>
   ) : null;
-  return (
-    <>
-      {plan ? <NightModeCard>{prompts}</NightModeCard> : prompts}
-      {showMorning ? <MorningReentryCard /> : null}
-    </>
-  );
+  if (!plan) return prompts;
+  // On Tonight the card itself leads back to a recap that nobody has saved, and hides once it is done.
+  // A completion can arm the morning reminder while Tonight is still in use.
+  if (showMorning && !unsaved && night?.planId === plan.id && !isPlanActiveNow(plan, openedAt)
+    && !loading && user && supabaseAuthState === "authenticated" && pathname !== "/tonight" && !pathname.startsWith("/plan/")) {
+    return <MorningReentryCard key={`${user.id}:${accountRevision}:${plan.id}`} night={night} />;
+  }
+  return <NightModeCard>{prompts}</NightModeCard>;
 }

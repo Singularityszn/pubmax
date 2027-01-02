@@ -6,13 +6,13 @@
 // Never stores raw member tokens - body uses PLAN_HTTP_ONLY_SESSION only.
 // Never throws on storage failure (degrade like analytics outbox).
 
-import { readActivePlan, setActivePlanStopIndex } from "@/lib/activePlan";
+import { endActivePlanUndo, leaveActivePlanEnding, readActivePlan, setActivePlanCheckedInAt, setActivePlanStopIndex } from "@/lib/activePlan";
 import { PLAN_HTTP_ONLY_SESSION, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { providerOwnsSession, readProviderAnsweredAccountSignal, readProviderAuthState, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import { heldSessionAccount, planCopyOwner } from "@/lib/planCopyOwner";
 import {
-  PLAN_MUTATION_OUTBOX_EVENT, PLAN_MUTATION_OUTBOX_KEY, lostCheckIn, readHeldCheckIns, writeHeldCheckIns, type PlanMutationOutboxEntry,
+  PLAN_MUTATION_OUTBOX_EVENT, PLAN_MUTATION_OUTBOX_KEY, lostCheckIn, readHeldCheckIns, samePub, sameTap, writeHeldCheckIns, type PlanMutationOutboxEntry,
 } from "@/lib/planHeldCheckIns";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import type { NightCrawlActionType } from "@/lib/nightCrawl";
@@ -22,6 +22,10 @@ import { classifyActionOutcome, type NightCrawlOutcome } from "@/lib/nightCrawl"
 
 const MAX_ENTRIES = 50;
 const RETRY_DELAY_MS = 10_000;
+/** A pub's Wi-Fi can take a request and never answer. After this the person can try again. */
+const ANSWER_LIMIT_MS = 15_000;
+/** How long a tap on the Night card can be undone before it is sent. The server keeps every check-in it gets. */
+const ARRIVAL_UNDO_MS = 10_000;
 
 export type PlanMutationFlushResult = {
   planId: string;
@@ -35,6 +39,8 @@ export type PlanMutationFlushResult = {
   previousCursor: number;
   optimisticCursor: number;
   venueName: string;
+  /** Made on the Night card, which shows the ending itself. */
+  undoable?: true;
 };
 
 /** A row that only this page holds: storage took none, or the page could not name the account at the tap. */
@@ -49,6 +55,8 @@ type UnsavedRow = {
 };
 let unsaved: UnsavedRow[] = [];
 let flushPromise: Promise<PlanMutationFlushResult[]> | null = null;
+/** The plans whose ending this page is saving. */
+const endingPlans = new Set<string>();
 
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 let subscriberCount = 0;
@@ -138,6 +146,7 @@ export function resultFromEntry(
     previousCursor: entry.previousCursor,
     optimisticCursor: entry.optimisticCursor,
     venueName: entry.venueName,
+    ...(entry.undoable ? { undoable: true as const } : {}),
   };
 }
 
@@ -145,9 +154,9 @@ export function listPlanMutationOutbox(planId?: string): PlanMutationOutboxEntry
   return readAll().filter((row) => isMine(row) && (!planId || row.planId === planId));
 }
 
-export function hasPendingPlanMutation(planId: string, scope?: string): boolean {
+export function hasPendingPlanMutation(planId: string, entryId?: string): boolean {
   return listPlanMutationOutbox(planId).some(
-    (row) => row.status === "pending" && (!scope || row.scope === scope),
+    (row) => row.status === "pending" && (!entryId || row.id === entryId),
   );
 }
 
@@ -190,17 +199,13 @@ async function enqueuePlanMutation(input: {
   optimisticCursor: number;
   venueName: string;
   fingerprint: string;
+  undoable?: boolean;
 }): Promise<PlanMutationOutboxEntry> {
-  const existing = listPlanMutationOutbox().find(
-    (row) => row.scope === input.scope && row.status === "pending",
-  );
-  if (existing && existing.fingerprint === input.fingerprint) {
-    return existing;
-  }
   const entry: PlanMutationOutboxEntry = {
     version: 1,
     owner: planCopyOwner(),
-    id: input.scope,
+    // An answer finds its row by this id, so a late one never reaches the tap that took the row's place.
+    id: `${input.scope}:${input.idempotencyKey}`,
     planId: input.planId,
     scope: input.scope,
     idempotencyKey: input.idempotencyKey,
@@ -220,11 +225,17 @@ async function enqueuePlanMutation(input: {
     createdAt: Date.now(),
     attempts: 0,
     status: "pending",
+    ...(input.undoable ? { undoable: true as const } : {}),
+    ...(endingPlans.has(input.planId) ? { kept: true as const } : input.undoable ? { retryAt: Date.now() + ARRIVAL_UNDO_MS } : {}),
   };
-  const others = readAll().filter((row) => row.id !== entry.id);
-  // A new tap on the same stop is this person's, whoever made the one before it.
-  unsaved = unsaved.filter((held) => held.row.id !== entry.id);
-  writeAll([...others, entry]);
+  const existing = listPlanMutationOutbox().find((row) => sameTap(row, entry) && row.status === "pending");
+  // The night ends with a kept tap, so a new one does not take its place, also when the route moved meanwhile.
+  if (existing && (existing.kept || existing.fingerprint === entry.fingerprint)) return existing;
+  const others = readAll().filter((row) => !sameTap(row, entry));
+  // A new tap at the same pub is this person's, whoever made the one before it.
+  unsaved = unsaved.filter((held) => !sameTap(held.row, entry));
+  // The next tap ends the wait of the arrival before it, so the two leave in order.
+  writeAll([...others.map((row) => row.planId === entry.planId ? released(row) : row), entry]);
   return entry;
 }
 
@@ -237,11 +248,13 @@ export async function enqueueNightCrawlAction(input: {
   fingerprint: string;
   previousCursor: number;
   optimisticCursor: number;
+  /** Hold the tap for a moment first, so the person can undo it. */
+  undoable?: boolean;
 }): Promise<PlanMutationOutboxEntry> {
-  const scope = nightCrawlIdempotencyScope(input.planId, input.type, input.stop.position);
+  if (input.type === "arrived") leaveActivePlanEnding(input.planId, input.stop.venueId);
   return enqueuePlanMutation({
     planId: input.planId,
-    scope,
+    scope: nightCrawlIdempotencyScope(input.planId, input.type, input.stop.position),
     idempotencyKey: input.idempotencyKey,
     path: `/api/plans/${input.planId}/actions`,
     body: { type: input.type, stopPosition: input.stop.position, expectedRouteRevision: input.expectedRouteRevision, venueId: input.stop.venueId },
@@ -249,7 +262,140 @@ export async function enqueueNightCrawlAction(input: {
     optimisticCursor: input.optimisticCursor,
     venueName: input.stop.venueName,
     fingerprint: input.fingerprint,
+    undoable: input.undoable,
   });
+}
+
+export function canUndoArrival(row: PlanMutationOutboxEntry): boolean {
+  return row.undoable === true && !row.kept && row.status === "pending" && row.attempts === 0;
+}
+
+/** Take back an arrival that has not been sent. Null when it has, because the server keeps it. */
+export function undoHeldArrival(planId: string, entryId: string): PlanMutationOutboxEntry | null {
+  const row = listPlanMutationOutbox(planId).find((held) => held.id === entryId);
+  if (!row || !canUndoArrival(row)) return null;
+  removePlanMutationOutboxEntry(entryId);
+  return row;
+}
+
+function released(row: PlanMutationOutboxEntry): PlanMutationOutboxEntry {
+  return isMine(row) && canUndoArrival(row) ? { ...row, retryAt: undefined } : row;
+}
+
+/** Stop waiting for an Undo: signal is back or the page is going away, and the arrival is real until someone takes it back. */
+export function releaseUndoableArrivals(): void {
+  const rows = readAll();
+  if (!rows.some((row) => isMine(row) && canUndoArrival(row) && row.retryAt)) return;
+  writeAll(rows.map(released));
+}
+
+/**
+ * The night ends from here, so the chance to undo ends too. Stored, so a reload or another tab cannot bring it back.
+ * A tap made before the returned function is called is kept as well.
+ */
+export function keepArrivals(planId: string): () => void {
+  endingPlans.add(planId);
+  endActivePlanUndo(planId);
+  const rows = readAll();
+  const ends = (row: PlanMutationOutboxEntry) => row.planId === planId && isMine(row) && canUndoArrival(row);
+  if (rows.some(ends)) writeAll(rows.map((row) => ends(row) ? { ...released(row), kept: true as const } : row));
+  return () => { endingPlans.delete(planId); };
+}
+
+/**
+ * Null until the server has every check-in and skip that this device held for the Plan. Then the server's newest
+ * Plan, when one of them brought it. An empty flush proves nothing: another send can hold the row.
+ */
+export async function sendHeldTaps(planId: string): Promise<{ plan: PlanState | null } | null> {
+  releaseUndoableArrivals();
+  let plan: PlanState | null = null;
+  // The first run can be one that started before the release.
+  for (let run = 0; run < 2; run++) {
+    const results = await flushPlanMutationOutbox({ planId });
+    if (planCopyOwner() === undefined || results.some((result) => result.outcome !== "confirmed")) return null;
+    plan = results.findLast((result) => result.plan)?.plan ?? plan;
+    if (!hasPendingPlanMutation(planId)) return { plan };
+  }
+  return null;
+}
+
+function isDue(row: PlanMutationOutboxEntry): boolean {
+  return !row.retryAt || row.retryAt <= Date.now();
+}
+
+class NoAnswerError extends Error {}
+
+/** The limit covers the headers and the body, because either one can stop on the way. */
+export async function answerInTime(path: string, init: RequestInit, outer?: AbortSignal, options?: Parameters<typeof fetchPlanSeat>[2]): Promise<{ response: Response; body: unknown }> {
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  if (outer?.aborted) stop();
+  outer?.addEventListener("abort", stop, { once: true });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new NoAnswerError());
+      stop();
+    }, ANSWER_LIMIT_MS);
+  });
+  const answer = async () => {
+    const response = await fetchPlanSeat(path, { ...init, signal: controller.signal }, options);
+    return { response, body: await response.json().catch(() => null) as unknown };
+  };
+  try {
+    return await Promise.race([answer(), limit]);
+  } finally {
+    clearTimeout(timer);
+    outer?.removeEventListener("abort", stop);
+  }
+}
+
+function sendTap(row: PlanMutationOutboxEntry, signal?: AbortSignal) {
+  return answerInTime(row.path, {
+    method: "POST",
+    headers: { "content-type": "application/json", "idempotency-key": row.idempotencyKey },
+    // How long the tap waited here. The server dates the action by it, so a tap before midnight keeps its day.
+    body: JSON.stringify({ ...row.body, tapAgeMs: Date.now() - row.createdAt }),
+    keepalive: true,
+  }, signal, { beforeSend: () => { if (!maySend(row)) throw new Error("The person who made this tap has left."); } });
+}
+
+function isRouteChange(answer: { response: Response; body: unknown }): boolean {
+  return answer.response.status === 409 && (answer.body as { code?: unknown } | null)?.code === "PLAN_ROUTE_CHANGED";
+}
+
+/**
+ * The route changed, and a tap is about a pub, not about the route. Every waiting tap whose pub is still in the plan
+ * moves to the new route and keeps its key and its time. Returns the row to send again, "refused" when the plan has no
+ * new place for it, or null when nobody can say yet.
+ */
+async function followRoute(row: PlanMutationOutboxEntry, signal?: AbortSignal): Promise<PlanMutationOutboxEntry | "refused" | null> {
+  const { response, body } = await answerInTime(`/api/plans/${row.planId}`, { cache: "no-store" }, signal);
+  const plan = body as Partial<PlanState> | null;
+  const revision = Number(plan?.plan?.routeRevision ?? 1);
+  if (!response.ok || plan?.plan?.id !== row.planId || !Array.isArray(plan.stops) || !maySend(row)) return null;
+  const moved = (held: PlanMutationOutboxEntry): PlanMutationOutboxEntry => {
+    const stop = plan.stops!.find((candidate) => candidate.venueId === held.body.venueId);
+    return stop && held.planId === row.planId && held.status === "pending" && isMine(held) ? {
+      ...held,
+      body: { ...held.body, stopPosition: stop.position, expectedRouteRevision: revision },
+    } : held;
+  };
+  const next = moved(row);
+  if (next === row || (next.body.stopPosition === row.body.stopPosition && revision === row.body.expectedRouteRevision)) return "refused";
+  writeAll(readAll().map(moved));
+  return next;
+}
+
+/** Null when the tap waits for the next try: nobody can read the new route yet, or it changed again. */
+async function sendOnRoute(row: PlanMutationOutboxEntry, signal?: AbortSignal) {
+  const answer = await sendTap(row, signal);
+  // A new tap at the same pub can have taken the row's place meanwhile.
+  if (!isRouteChange(answer) || !row.body.venueId || !listPlanMutationOutbox().some((held) => held.id === row.id)) return answer;
+  const moved = await followRoute(row, signal);
+  if (!moved || moved === "refused") return moved && answer;
+  const second = await sendTap(moved, signal);
+  return isRouteChange(second) ? null : second;
 }
 
 function markEntry(
@@ -267,8 +413,8 @@ function markEntry(
  *
  * `notify()` during `markEntry` may re-enter flush while a run is in flight; the
  * shared promise keeps that to one POST per idempotency key. After a run, a
- * microtask follow-up flush runs only for pending rows enqueued during that run
- * (not rows left pending after offline/5xx in the opening snapshot).
+ * microtask follow-up flush runs only for rows that became due during that run
+ * (not rows that the run tried and left pending after offline/5xx).
  */
 export function flushPlanMutationOutbox(options?: {
   planId?: string;
@@ -276,34 +422,33 @@ export function flushPlanMutationOutbox(options?: {
 }): Promise<PlanMutationFlushResult[]> {
   if (!flushPromise) {
     flushPromise = Promise.resolve().then(async (): Promise<PlanMutationFlushResult[]> => {
-      let snapshotPendingIds = new Set<string>();
+      const tried = new Set<string>();
       try {
         // Always drain the full queue so concurrent plan-scoped callers share work.
         const pending = listPlanMutationOutbox().filter((row) => row.status === "pending");
-        snapshotPendingIds = new Set(pending.map((row) => row.id));
         const results: PlanMutationFlushResult[] = [];
         for (const entry of pending) {
           if (options?.signal?.aborted) break;
-          if (!listPlanMutationOutbox().some((row) => row.id === entry.id)) continue;
-          if (!maySend(entry) || (entry.retryAt && entry.retryAt > Date.now())) continue;
+          const held = listPlanMutationOutbox();
+          const row = held.find((other) => other.id === entry.id);
+          if (!row || !maySend(row) || !isDue(row)) continue;
+          tried.add(row.id);
+          // Two answers about one pub reach the server in the order of the taps.
+          if (held.slice(0, held.indexOf(row)).some((other) => other.status === "pending" && samePub(other, row))) continue;
           markEntry(entry, { attempts: entry.attempts + 1, lastAttemptAt: Date.now(), retryAt: undefined });
           try {
-            const response = await fetchPlanSeat(entry.path, {
-              method: "POST",
-              headers: {
-                "content-type": "application/json",
-                "idempotency-key": entry.idempotencyKey,
-              },
-              // How long the tap waited here. The server dates the action by it, so a tap before midnight keeps its day.
-              body: JSON.stringify({ ...entry.body, tapAgeMs: Date.now() - entry.createdAt }),
-              keepalive: true,
-              signal: options?.signal,
-            }, { beforeSend: () => { if (!maySend(entry)) throw new Error("The person who made this tap has left."); } });
+            // The row, not the snapshot: a tap before it in this run can have moved it to a new route.
+            const answer = await sendOnRoute(row, options?.signal);
             if (!maySend(entry)) continue;
+            if (!answer) {
+              results.push(resultFromEntry(entry, "offline"));
+              continue;
+            }
+            const { response } = answer;
+            const routeChanged = isRouteChange(answer);
             const status = response.status;
-            const body = (await response.json().catch(() => null)) as PlanState | null;
+            const body = answer.body as PlanState | null;
             if (status === 409) {
-              const routeChanged = (body as { code?: unknown } | null)?.code === "PLAN_ROUTE_CHANGED";
               const refusal = routeChanged ? { routeChanged: true as const } : {};
               markEntry(entry, { status: "conflict", lastHttpStatus: status, ...refusal });
               results.push({ ...resultFromEntry(entry, "conflict"), ...refusal });
@@ -314,6 +459,7 @@ export function flushPlanMutationOutbox(options?: {
             const notAnswered = !body || (status === 401 && typeof entry.owner === "string");
             const outcome = notAnswered ? "offline" : classifyActionOutcome(status);
             if (outcome === "confirmed") {
+              if (entry.body.type === "arrived" && entry.body.venueId) setActivePlanCheckedInAt(entry.planId, entry.body.venueId, entry.createdAt);
               removePlanMutationOutboxEntry(entry.id);
               results.push(
                 resultFromEntry(
@@ -342,8 +488,12 @@ export function flushPlanMutationOutbox(options?: {
             const fallbackRetryAt = status < 500 ? now + RETRY_DELAY_MS : undefined;
             markEntry(entry, { lastHttpStatus: status, retryAt: Number.isFinite(retryAt) && retryAt > now ? retryAt : fallbackRetryAt });
             results.push(resultFromEntry(entry, "offline"));
-          } catch {
+          } catch (error) {
             if (maySend(entry)) results.push(resultFromEntry(entry, "offline"));
+            if (!(error instanceof NoAnswerError)) continue;
+            // Nothing else gets through either, and a person can be waiting for this run.
+            for (const other of pending) tried.add(other.id);
+            break;
           }
         }
         return results;
@@ -351,10 +501,7 @@ export function flushPlanMutationOutbox(options?: {
         flushPromise = null;
         scheduleRetry();
         queueMicrotask(() => {
-          const hasPendingNotInSnapshot = listPlanMutationOutbox().some(
-            (row) => row.status === "pending" && !snapshotPendingIds.has(row.id),
-          );
-          if (hasPendingNotInSnapshot) {
+          if (listPlanMutationOutbox().some((row) => row.status === "pending" && !tried.has(row.id) && maySend(row) && isDue(row))) {
             void flushPlanMutationOutbox();
           }
         });
@@ -371,9 +518,9 @@ export function flushPlanMutationOutbox(options?: {
  * a row stays put until Night mode takes it, so a refusal the site-wide
  * host replayed on another page is still shown once when the drinker is back.
  */
-export function takeRefusedPlanMutations(planId: string): PlanMutationFlushResult[] {
+export function takeRefusedPlanMutations(planId: string, mine: (row: PlanMutationOutboxEntry) => boolean = () => true): PlanMutationFlushResult[] {
   const refused = listPlanMutationOutbox(planId).filter(
-    (row): row is PlanMutationOutboxEntry & { status: Exclude<PlanMutationOutboxEntry["status"], "pending"> } => row.status !== "pending",
+    (row): row is PlanMutationOutboxEntry & { status: Exclude<PlanMutationOutboxEntry["status"], "pending"> } => row.status !== "pending" && mine(row),
   );
   if (refused.length === 0) return [];
   writeAll(readAll().filter((row) => !refused.some((gone) => gone.id === row.id)));
@@ -428,6 +575,7 @@ export function __resetPlanMutationOutboxForTests(): void {
   retryTimer = undefined;
   unsaved = [];
   flushPromise = null;
+  endingPlans.clear();
   if (typeof window !== "undefined") {
     try {
       window.localStorage.removeItem(PLAN_MUTATION_OUTBOX_KEY);

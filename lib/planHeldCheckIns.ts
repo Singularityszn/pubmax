@@ -36,6 +36,10 @@ export type PlanMutationOutboxEntry = {
   status: "pending" | "conflict" | "forbidden" | "rejected" | "lost";
   lastHttpStatus?: number;
   retryAt?: number;
+  /** An arrival from the Night card. Until its first send the person can take it back. */
+  undoable?: true;
+  /** The night is ending from this arrival, so nobody takes it back, in this tab or another. */
+  kept?: true;
   /** The replay was refused because the route changed after the tap. */
   routeChanged?: true;
 };
@@ -59,6 +63,19 @@ function isHeldCheckIn(value: unknown): value is PlanMutationOutboxEntry {
     typeof row.venueName === "string";
 }
 
+/** A tap is about a pub, and the host can move that pub. Only a row that names no pub goes by its place in the route. */
+export function samePub(left: PlanMutationOutboxEntry, right: PlanMutationOutboxEntry): boolean {
+  if (left.planId !== right.planId) return false;
+  return left.body.venueId && right.body.venueId
+    ? left.body.venueId === right.body.venueId
+    : left.body.stopPosition === right.body.stopPosition;
+}
+
+/** A second tap of one kind at one pub takes the place of the first. */
+export function sameTap(left: PlanMutationOutboxEntry, right: PlanMutationOutboxEntry): boolean {
+  return left.body.type === right.body.type && samePub(left, right);
+}
+
 function parse(local: CheckInStorage | null): unknown[] {
   try {
     const rows: unknown = JSON.parse(local?.getItem(PLAN_MUTATION_OUTBOX_KEY) ?? "[]");
@@ -69,7 +86,8 @@ function parse(local: CheckInStorage | null): unknown[] {
 }
 
 export function readHeldCheckIns(local: CheckInStorage | null): PlanMutationOutboxEntry[] {
-  return parse(local).filter(isHeldCheckIn);
+  // A row without a time goes first and the server dates it.
+  return parse(local).filter(isHeldCheckIn).map((row) => Number.isFinite(row.createdAt) ? row : { ...row, createdAt: 0 });
 }
 
 /** False when this storage takes nothing. */
@@ -95,7 +113,7 @@ export function loseGuestCheckIns(local: CheckInStorage | null, userId: string):
   const rows = readHeldCheckIns(local);
   if (!rows.some((row) => row.owner === null)) return;
   const own = rows.filter((row) => row.owner !== null);
-  const lost = rows.filter((row) => row.owner === null && !own.some((other) => other.id === row.id));
+  const lost = rows.filter((row) => row.owner === null && !own.some((other) => sameTap(other, row)));
   if (!writeHeldCheckIns(local, [...own, ...lost.map((row) => lostCheckIn(row, userId))])) return;
   if (typeof window !== "undefined") window.dispatchEvent(new Event(PLAN_MUTATION_OUTBOX_EVENT));
 }

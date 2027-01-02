@@ -92,28 +92,25 @@ describe("action payload + idempotency scope", () => {
   });
 });
 
-describe("classifyActionOutcome + optimistic reconciliation", () => {
+describe("classifyActionOutcome + reconciliation", () => {
   it.each([
     ["arrived", "network"],
     ["skipped", 503],
     ["arrived", 400],
   ] as const)(
-    "rolls back a failed %s action, clears its optimistic mark, and shows honest retry copy",
+    "rolls back a failed %s action and shows honest retry copy",
     (type, statusOrError) => {
       const outcome = classifyActionOutcome(statusOrError);
       const result = reconcileNightCrawlAction({
         outcome,
         type,
         venueName: "The Bull & Last",
-        stopPosition: 0,
         previousCursor: 0,
         optimisticCursor: 1,
-        optimistic: { 0: type },
       });
 
       expect(result).toEqual({
         cursor: 0,
-        optimistic: {},
         note: {
           text: outcome === "forbidden"
             ? "You can't update this plan. Ask the host to do it."
@@ -133,14 +130,11 @@ describe("nightCrawlActionNote (value-first, no apology-first, plain British)", 
       outcome: "offline",
       type: "arrived",
       venueName: "The Bull & Last",
-      stopPosition: 0,
       previousCursor: 0,
       optimisticCursor: 1,
-      optimistic: { 0: "arrived" },
       queued: true,
     });
     expect(result.cursor).toBe(1);
-    expect(result.optimistic).toEqual({ 0: "arrived" });
     expect(result.note?.tone).toBe("pending");
     expect(result.note?.text).not.toMatch(/will sync/i);
   });

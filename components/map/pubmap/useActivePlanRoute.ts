@@ -10,6 +10,7 @@ import {
 import { useAuth } from "@/components/auth/authContext";
 import { useOwnedActivePlan } from "@/components/night/useOwnedActivePlan";
 import { planNextStopVenue } from "@/lib/activePlanRoute";
+import { nightProgress } from "@/lib/nightProgress";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
 import type { Venue } from "@/lib/venues";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
@@ -28,18 +29,25 @@ import { fetchPlanSeat } from "@/lib/planSessionCapability";
 // useActivePlan's own WINDOW_TICK_MS. The window edges are hours wide, so 60s is
 // plenty and stays off the paint/RAF hot path.
 const WINDOW_TICK_MS = 60_000;
-const NO_STOPS: PlanStopDTO[] = [];
+type Tonight = { stops: PlanStopDTO[]; /** The last stop with a check-in or skip, which is the one before the next stop. */ reached: number | null };
+const NOTHING: Tonight = { stops: [], reached: null };
+
+function tonightFrom(body: PlanState | null): Tonight {
+  if (!body || !Array.isArray(body.stops)) return NOTHING;
+  const { stops, actions, next } = nightProgress(body);
+  return { stops: body.stops, reached: actions.length ? (next ? stops.indexOf(next) : stops.length) - 1 : null };
+}
 
 /**
  * Ordered stops of the plan that's on tonight, or [] when nothing is live.
  * SSR-safe: returns [] on the server / first paint (the active-plan pointer is
  * client-only), then upgrades after mount — no hydration mismatch.
  */
-export function useActivePlanRoute(): PlanStopDTO[] {
+export function useActivePlanRoute(): Tonight {
   const ref = useOwnedActivePlan();
   const { getCurrentUserId } = useAuth();
   const source = ref ? `${ref.ownerId ?? ""}:${ref.id}` : null;
-  const [loaded, setLoaded] = useState<{ source: string | null; stops: PlanStopDTO[] } | null>(null);
+  const [loaded, setLoaded] = useState<{ source: string | null; tonight: Tonight } | null>(null);
 
   useEffect(() => {
     if (!source) return;
@@ -70,7 +78,7 @@ export function useActivePlanRoute(): PlanStopDTO[] {
         .then((res) => (res.ok ? res.json() : null))
         .then((body: PlanState | null) => {
           if (!active || controller !== requestController) return;
-          setLoaded({ source, stops: body && Array.isArray(body.stops) ? body.stops : [] });
+          setLoaded({ source, tonight: tonightFrom(body) });
         })
         .catch((error: unknown) => {
           if (!active || controller !== requestController) return;
@@ -92,13 +100,14 @@ export function useActivePlanRoute(): PlanStopDTO[] {
     };
   }, [source, getCurrentUserId]);
 
-  return ref && loaded?.source === source ? loaded.stops : NO_STOPS;
+  return ref && loaded?.source === source ? loaded.tonight : NOTHING;
 }
 
 /**
  * Is the route on the map tonight's plan (not a crawl the reader is building),
- * and the stop after its Night Mode cursor (`ActivePlanRef.stopIndex`, moved
- * only by a tap), where the map Pal waits. The cursor is a plain read of the
+ * and the stop after the one the night is at, where the map Pal waits. A
+ * check-in on the plan says where that is (`reached`). Before the first one it
+ * is the person's own cursor (`ActivePlanRef.stopIndex`, moved only by a tap). The cursor is a plain read of the
  * pointer: unlike useActivePlan it restores nothing on the server, and it is
  * 0 on the server and first paint.
  *
@@ -111,9 +120,10 @@ export function useActivePlanPalNextStop(
   activePlanRoute: readonly Venue[],
   routeMappedActive: boolean,
   venueById: ReadonlyMap<string, Venue>,
+  reached: number | null = null,
 ): { routeIsActivePlan: boolean; activePlanHref: string | null; palNextStop: { venueId: string; name: string } | null } {
   const ref = useOwnedActivePlan();
-  const stopIndex = ref?.stopIndex ?? 0;
+  const stopIndex = reached ?? ref?.stopIndex ?? 0;
   const routeIsActivePlan = Boolean(ref) && !routeMappedActive && activePlanRoute.length > 1;
   const palNextStop = useMemo(() => {
     if (!routeIsActivePlan) return null;

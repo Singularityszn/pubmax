@@ -4,9 +4,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const server = vi.hoisted(() => ({ workspace: {} as unknown, refuse: "", choices: [] as { momentId: string; status: string }[] }));
+const server = vi.hoisted(() => ({ workspace: {} as unknown, refuse: "", offline: false, choices: [] as { momentId: string; status: string }[] }));
 vi.mock("@/lib/authedFetch", () => ({
   authedActionJson: async (url: string, init: { body?: string }) => {
+    if (server.offline) throw new TypeError("Failed to fetch");
     if (!url.endsWith("/consents")) return { response: new Response(null, { status: 200 }), body: server.workspace };
     server.choices.push(JSON.parse(init.body ?? "{}"));
     return server.refuse
@@ -31,11 +32,11 @@ const moment = (id: string, patch: Partial<Moment> = {}): Moment => ({
 let container: HTMLDivElement;
 let root: Root;
 
-async function open(moments: Moment[], story: Partial<StoryWorkspace["story"]> = {}) {
+async function open(moments: Moment[], story: Partial<StoryWorkspace["story"]> = {}, guests: StoryWorkspace["contributors"] = []) {
   server.workspace = {
     story: { id: "story", title: "Friday orbit", summary: "", status: "draft", visibility: "private", publishedMomentIds: [], ...story },
     moments,
-    contributors: [{ handle: "hostx", role: "host", status: "accepted", joinedAt: null, isCaller: true }],
+    contributors: [{ handle: "hostx", role: "host", status: "accepted", joinedAt: null, isCaller: true }, ...guests],
     caller: { role: "host", canEdit: true },
   } satisfies StoryWorkspace;
   await act(async () => root.render(<NightAlbum storyId="story" title="Friday orbit" onClose={() => {}} />));
@@ -83,6 +84,27 @@ it("calls a photo private only while nobody else can see it", async () => {
   await press("See all 3 photos");
   const labels = [...container.querySelectorAll("li button")].map((item) => item.textContent);
   expect(labels).toEqual(["", "Only you", "Only you"]);
+});
+
+it("drops a friend's photos when the album is no longer available on return", async () => {
+  await open([moment("shared", { ownerHandle: "alex", ownedByCaller: false, consent: "approved" })], {}, [
+    { handle: "alex", role: "contributor", status: "accepted", joinedAt: null, isCaller: false },
+  ]);
+  expect(container.textContent).toContain("alex");
+  server.workspace = {};
+  await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  expect(container.textContent).not.toContain("alex");
+  expect(container.textContent).toContain("Try again");
+});
+
+it("keeps the album on screen when the signal drops on return", async () => {
+  await open([moment("shared", { ownerHandle: "alex", ownedByCaller: false, consent: "approved" })], {}, [
+    { handle: "alex", role: "contributor", status: "accepted", joinedAt: null, isCaller: false },
+  ]);
+  server.offline = true;
+  await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  server.offline = false;
+  expect(container.textContent).toContain("alex");
 });
 
 it("lets the owner take a published photo out of the recap and keeps the private photo", async () => {

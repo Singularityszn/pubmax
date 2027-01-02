@@ -20,7 +20,7 @@ const saved: PlanState = {
   stops: [pub("first", "First Arms", 0), pub("second", "Second Arms", 1), pub("third", "Third Arms", 2)],
   crew: [],
   context: { nightArea: "piccadilly-soho", drinkCategory: "beer", stopCount: 3 } as NightContext,
-  actions: [{ id: "a", type: "arrived", stopPosition: 0, ending: null, createdAt: now }],
+  actions: [{ id: "a", type: "arrived", stopPosition: 0, venueId: "first", routeRevision: 3, ending: null, createdAt: now }],
 };
 let host: HTMLDivElement;
 let root: Root;
@@ -43,6 +43,9 @@ beforeEach(() => {
   root = createRoot(host);
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (url.endsWith("/presentation")) return Response.json({
+      routeRevision: server.plan.routeRevision, memberId: "viewer", canEdit: false, mysteryEnabled: false,
+    });
     if (url.endsWith("/generate")) {
       return Response.json({ inferredContext: server.context, stops: server.stops.map((stop) => ({ ...stop, alternatives: stop.position === 1
         ? [{ venueId: "third", venueName: "Third Arms" }, { venueId: "fourth", venueName: "Fourth Arms", estimatedPintPricePence: 615,
@@ -56,8 +59,10 @@ beforeEach(() => {
       return Response.json(server);
     }
     if (url.endsWith("/actions")) {
-      const { type, stopPosition } = JSON.parse(String(init?.body));
-      server = { ...server, actions: [...server.actions!, { id: "b", type, stopPosition, ending: null, createdAt: now }] };
+      const { type, stopPosition, venueId, expectedRouteRevision } = JSON.parse(String(init?.body));
+      server = { ...server, actions: [...server.actions!, {
+        id: "b", type, stopPosition, venueId, routeRevision: expectedRouteRevision, ending: null, createdAt: now,
+      }] };
       return Response.json(server);
     }
     return url.endsWith(`/api/plans/${planId}`) ? Response.json(server) : Response.json({}, { status: 404 });
@@ -75,10 +80,10 @@ const button = (label: string) => [...host.querySelectorAll("button")].find((row
 async function settle(check: () => void) {
   await vi.waitFor(async () => { await act(async () => {}); check(); }, { timeout: 5_000 });
 }
-async function open(role: "host" | "guest") {
+async function open(role: "host" | "guest", next = "Second Arms") {
   writePlanCapability(planId, { token: PLAN_HTTP_ONLY_SESSION, role, collaborationAuthorized: true });
   await act(async () => root.render(createElement(NightCrawlMode, { planId, initialState: server })));
-  await settle(() => expect(host.querySelector(".nightCrawl__heroName")?.textContent).toBe("Second Arms"));
+  await settle(() => expect(host.querySelector(".nightCrawl__heroName")?.textContent).toBe(next));
 }
 async function askForPub() {
   await settle(() => expect(button("Ask Pub Pal")).toBeDefined());
@@ -97,6 +102,12 @@ it("shows the same named beer on both sides of a mid-walk change", async () => {
   expect(host.textContent).toContain("£6.15");
   expect(host.textContent).toContain("Guinness");
   expect(host.textContent).toContain("£0.30 less");
+});
+
+it("does not show an arrival at the pub that replaced a previous stop", async () => {
+  server = { ...saved, actions: saved.actions!.map(action => ({ ...action, venueId: "former", routeRevision: 2 })) };
+  await open("guest", "First Arms");
+  expect(host.textContent).not.toContain("Checked in");
 });
 
 it("changes only the next stop, once, after the host confirms", async () => {
@@ -149,4 +160,37 @@ it("keeps a check-in when a read that began before it answers last", async () =>
   await act(async () => answer(before));
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
   expect(checkedIn()).toEqual(["Checked in", "Checked in"]);
+});
+
+it("shows a guest the pub the host changed while their phone was away", async () => {
+  await open("guest");
+  server = { ...server, plan: { ...server.plan, routeRevision: 4 },
+    stops: server.stops.map((stop) => stop.position === 1 ? pub("fourth", "Fourth Arms", 1) : stop) };
+  await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  await settle(() => expect(host.querySelector(".nightCrawl__heroName")?.textContent).toBe("Fourth Arms"));
+});
+
+it("keeps the next pub's name when the signal drops", async () => {
+  await open("guest");
+  await settle(() => expect(host.querySelector(".planMystery")?.getAttribute("aria-busy")).toBe("false"));
+  vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
+  await act(async () => { window.dispatchEvent(new Event("focus")); });
+  await act(async () => { await new Promise((done) => setTimeout(done)); });
+  expect(fetch).toHaveBeenCalled();
+  expect(host.querySelector(".nightCrawl__heroName")?.textContent).toBe("Second Arms");
+});
+
+it("drops the second tap of a double tap when it lands on a pub link", async () => {
+  await open("host");
+  const tap = (on: Element) => {
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, clientX: 40, clientY: 300 });
+    on.dispatchEvent(event);
+    return event;
+  };
+  await act(async () => { tap(button("We are here")!); });
+  const link = host.querySelector(".nightCrawl__stack a[href^='/pubs/']")!;
+  const reached = vi.fn();
+  link.addEventListener("click", reached);
+  await act(async () => { tap(link); });
+  expect(reached).not.toHaveBeenCalled();
 });

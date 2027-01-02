@@ -258,19 +258,31 @@ export function cleanCreatePlan(input: CreatePlanInput): CleanPlanInput | null {
 const PLAN_TAP_MAX_WAIT_MS = 48 * 60 * 60 * 1000;
 
 /**
- * The time to record for an action that waited on the device: when the person tapped. The device sends how long
- * the tap waited, so a wrong device clock does not move it. The time is never before the Plan, and it stays after
- * every action in the state the caller read, so the order of those actions does not change. Null means the wait is
- * missing or not credible, and the caller records its own time.
+ * The time to record for a check-in or skip. The latest action says where the group is (lib/planBeacon.ts and
+ * plan_table_beacon), and the group is at the furthest pub (lib/nightProgress.ts). So the time stays after every action
+ * at this stop or an earlier one, and before every one at a later stop, whatever order they arrive in. Within that it is
+ * when the person tapped. The device sends how long the tap waited, so a wrong device clock does not move it. With no
+ * credible wait it is now. No two actions share a time.
  */
 export function planActionTapTime(
   now: number,
   tapAgeMs: unknown,
-  state: { plan: { createdAt: string }; actions?: ReadonlyArray<{ createdAt: string }> },
-): string | null {
-  if (typeof tapAgeMs !== "number" || !Number.isSafeInteger(tapAgeMs) || tapAgeMs < 0 || tapAgeMs > PLAN_TAP_MAX_WAIT_MS) return null;
-  const tap = now - tapAgeMs;
-  if (!(tap > Date.parse(state.plan.createdAt))) return null;
-  const at = Math.max(tap, ...(state.actions ?? []).map((action) => Date.parse(action.createdAt) + 1));
-  return at <= now ? new Date(at).toISOString() : null;
+  stopPosition: number | null | undefined,
+  state: { plan: { createdAt: string }; actions?: ReadonlyArray<{ type: string; createdAt: string; stopPosition: number | null }> },
+): string {
+  const credible = typeof tapAgeMs === "number" && Number.isSafeInteger(tapAgeMs) && tapAgeMs >= 0 && tapAgeMs <= PLAN_TAP_MAX_WAIT_MS
+    && now - tapAgeMs > Date.parse(state.plan.createdAt);
+  const actions = (state.actions ?? []).map((action) => ({ ...action, at: Date.parse(action.createdAt) }));
+  const taken = new Set(actions.map((action) => action.at));
+  const position = stopPosition ?? 0;
+  const before = Math.min(...actions.filter((action) => (action.type === "arrived" || action.type === "skipped")
+    && (action.stopPosition ?? 0) > position).map((action) => action.at));
+  const after = actions.filter((action) => (action.stopPosition ?? 0) <= position).map((action) => action.at + 1);
+  let at = Math.min(Math.max(credible ? now - tapAgeMs : now, ...after), now);
+  while (at < before && taken.has(at)) at += 1;
+  if (at >= before) {
+    at = before - 1;
+    while (taken.has(at)) at -= 1;
+  }
+  return new Date(at).toISOString();
 }

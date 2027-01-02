@@ -550,6 +550,8 @@ vocabularies. The column here is the question the event exists to answer.
 | `pal_quest_stamped` | An answer to the quest landed today's stamp in the price passport. |
 | `pal_passport_viewed` | A price passport with at least one stamp was opened on /pal. |
 | `pal_lead_started` | The Pal began to walk the way the reader chose to the next stop. Counted once for each chosen way. |
+| `night_directions_opened` | Directions to the next pub were opened from the Night card, on our map or in a maps app. |
+| `night_arrival_undone` | An "I'm here" tap on the Night card was taken back. |
 | `voice_started` | A Pub Pal voice session connected. See 5.10. |
 | `voice_ended` | A connected voice session ended, and why: the reader stopped it, the page went out of sight, it disconnected, it hit the cap, or it failed. |
 

@@ -1,7 +1,7 @@
 import type { LegOption } from "@/lib/legOptions";
 
-// Pal leads the way: when the reader chooses a way to the next stop in Night
-// Mode ("Ways to get there", lib/legRouteOnMap.ts), their Pal walks that exact
+// Pal leads the way: when the reader opens Directions to the next stop
+// from the Night card (lib/legRouteOnMap.ts), their Pal walks that exact
 // path on the map and says one short line about the choice. Every line reads
 // a mark the list itself shows (fastest, cheapest, a fare TfL did not list, a
 // straight-line estimate), so the Pal never claims anything the data does not.

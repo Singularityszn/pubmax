@@ -1,34 +1,42 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 const SETTLE_MS = 8_000;
-/** Wider than this the share block sits beside the route, which cannot push it (planDetail.css). */
-const STACKED = "(max-width: 900px)";
 const TAKEOVERS = ["pointerdown", "wheel", "touchmove", "keydown", "hashchange"] as const;
+
+function subscribe(listener: () => void) {
+  window.addEventListener("hashchange", listener);
+  window.addEventListener("popstate", listener);
+  return () => {
+    window.removeEventListener("hashchange", listener);
+    window.removeEventListener("popstate", listener);
+  };
+}
 
 /**
  * A save lands on #share. Where the two are stacked, the route loads above it and pushes it away,
  * so the page follows the block until the route has settled or the reader does anything.
  */
-export function useShareLanding(ready: boolean): void {
+export function useShareLanding(ready: boolean): boolean {
+  // Next pushes the address without a fragment navigation, so :target can stay unset.
+  const landing = useSyncExternalStore(subscribe, () => window.location.hash === "#share", () => false);
   const over = useRef(false);
 
   useEffect(() => {
-    if (window.location.hash !== "#share" || !window.matchMedia?.(STACKED).matches) {
-      over.current = true;
-      return;
-    }
+    over.current = !landing;
+    if (!landing) return;
     const takeOver = () => { over.current = true; };
     for (const event of TAKEOVERS) window.addEventListener(event, takeOver, { passive: true });
     return () => { for (const event of TAKEOVERS) window.removeEventListener(event, takeOver); };
-  }, []);
+  }, [landing]);
 
   useEffect(() => {
     if (!ready || over.current) return;
-    document.getElementById("plan-share-title")?.focus({ preventScroll: true });
+    (document.querySelector<HTMLElement>(".savedPlanHeading strong") ?? document.getElementById("plan-share-title"))?.focus({ preventScroll: true });
     const follow = () => {
       if (!over.current) document.getElementById("share")?.scrollIntoView?.({ block: "start", behavior: "instant" });
     };
     follow();
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(follow);
     observer.observe(document.body);
     const settled = setTimeout(() => {
@@ -36,5 +44,6 @@ export function useShareLanding(ready: boolean): void {
       observer.disconnect();
     }, SETTLE_MS);
     return () => { clearTimeout(settled); observer.disconnect(); };
-  }, [ready]);
+  }, [ready, landing]);
+  return landing;
 }

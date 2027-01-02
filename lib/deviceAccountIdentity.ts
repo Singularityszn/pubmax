@@ -38,7 +38,7 @@ import { INVITE_RSVP_DEVICE_PREFIX } from "@/lib/planInvite";
 import { PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX } from "@/lib/planStorageKeys";
 import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
 import { PUB_SEND_BATCH_PREFIX } from "@/lib/pubSendBatch";
-import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
+import { endNightDirections } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestProvedToBe, guestTabIsFromBefore, isGuestTab, isGuestTabOf, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
@@ -296,7 +296,7 @@ export function clearDeviceAccountArtifacts(
 
 /** Clear this tab's private artifacts without changing another tab's shared owner. */
 export function clearDeviceAccountSessionArtifacts(session: SweepableStorage | null, preservePlan = false): void {
-  showLegRouteOnMap(null);
+  endNightDirections();
   if (!preservePlan) removeKey(session, TAB_ACCOUNT_OWNER_KEY);
   for (const key of DEVICE_IDENTITY_SESSION_KEYS) {
     if (preservePlan && (key === PLAN_ONBOARDING_ALTERNATIVE_KEY || key === PLAN_OWNER_HOLD_KEY || PLAN_HANDOFF_SESSION_KEYS.some((item) => key === item))) continue;
@@ -375,7 +375,7 @@ function ownersOwnKeys(owner: string, local: SweepableStorage | null, session: S
 
 function dropGuestPlan(session: SweepableStorage | null, openPage: boolean, kept: readonly string[] = []): void {
   if (openPage) strangerArrivals += 1;
-  showLegRouteOnMap(null);
+  endNightDirections();
   for (const key of [...GUEST_PLAN_SESSION_KEYS, ...prefixedKeys(session, [PLAN_OWNER_HOLD_PREFIX])]) if (!kept.includes(key)) removeKey(session, key);
   if (tabHoldsPriceDraft(session)) {
     writeTabNote(session, GUEST_PRICE_CLEARED_KEY, "1");

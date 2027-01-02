@@ -9,8 +9,8 @@
 // starts its fetch immediately, so this host waits through the current route's
 // useful-state window before it mounts those components.
 //
-// Plan mutation replay mounts immediately because it is startup infrastructure,
-// not optional presentation. Native presentation extras release immediately.
+// The check for a held check-in mounts immediately because it is startup
+// infrastructure, not optional presentation. Native presentation extras release immediately.
 
 import nextDynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
@@ -22,6 +22,7 @@ import CellarNotice from "@/components/CellarNotice";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import NativeBackGesture from "@/components/native/NativeBackGesture";
+import PlanMutationOutboxWake from "@/components/plan/PlanMutationOutboxWake";
 import { isBusinessPath } from "@/lib/businessRoute";
 import { finishFirstRunJoin } from "@/lib/firstRunJoin";
 import { endGuestPlanAskOutsideItsLogin, guestPlanAsked } from "@/lib/guestPlanAsk";
@@ -59,12 +60,6 @@ const NativeDeepLinks = nextDynamic(() => import("@/components/native/NativeDeep
 const LiveLocationLeftNotice = nextDynamic(() => import("@/components/plan/LiveLocationLeftNotice").catch(nothing), {
   ssr: false,
 });
-// Rendered on the server too, so every page names this file, and a pub page
-// saved for a night without signal (public/sw-crawl-pack.js) has it.
-const PlanMutationOutboxHost = nextDynamic(
-  () => import("@/components/plan/PlanMutationOutboxHost").catch(nothing),
-  { loading: () => null },
-);
 
 export default function DeferredShellExtras() {
   const [ready, setReady] = useState(false);
@@ -116,7 +111,7 @@ export default function DeferredShellExtras() {
   const outbox = (
     <>
       <NativeBackGesture />
-      <PlanMutationOutboxHost />
+      <PlanMutationOutboxWake />
       {user && (onlineReady || pathname === "/messages" || pathname?.startsWith("/messages/")) ? <MessageOnlineHeartbeat /> : null}
     </>
   );

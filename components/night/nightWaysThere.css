@@ -1,28 +1,43 @@
-/* Ways to get there (NightWaysThere.tsx): a quiet disclosure under the next
-   stop, then one row per way to go. Ink and tokens only: the card's one coral
-   primary stays the card's own. Rows are 48px or more, read while walking. */
+/* Directions on the map (NightDirections.tsx): the next pub's name, then one row
+   per way to go (NightWaysThere.tsx). Ink and tokens only. Rows are 48px or
+   more, read while walking. */
+.nightCard.nightDirections {
+  /* The route stays in sight above it. */
+  max-height: min(46dvh, 420px);
+  padding-top: 10px;
+}
+/* One thing at the foot of the map: the rest waits until directions close. */
+body:has(.nightDirections) :is(.fairPintCard, .mappedRouteChip, .mapLayersControl) {
+  visibility: hidden;
+}
+.nightDirections__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.nightDirections__title {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.nightDirections__title:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
 .nightWays {
   display: grid;
   gap: 8px;
 }
-.nightWays__toggle {
-  justify-self: start;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
+.nightWays:focus {
+  outline: none;
 }
-.nightWays__toggle[aria-expanded="true"] {
-  border-color: var(--ink);
-}
-.nightWays__toggle:focus-visible,
 .nightWays__option:focus-visible,
-.nightWays__retry:focus-visible {
+.nightWays__retry:focus-visible,
+.nightWays__away:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
 }
@@ -34,6 +49,14 @@
 }
 .nightWays__source {
   font-size: var(--text-xs);
+}
+.nightWays__away {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 700;
 }
 .nightWays__retry {
   min-height: 44px;
@@ -122,6 +145,23 @@
   grid-area: marks;
   display: flex;
   gap: 6px;
+}
+/* Large text: the fare drops a line and the name may wrap, so neither is cut off. */
+.nightWays__list {
+  container-type: inline-size;
+}
+@container (max-width: 18rem) {
+  .nightWays__option {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "icon name time"
+      "icon fare fare"
+      "icon walk walk"
+      "icon marks marks";
+  }
+  .nightWays__name {
+    white-space: normal;
+  }
 }
 .nightWays__mark {
   padding: 1px 8px;

@@ -6,6 +6,7 @@
 // Last Pint card: state the fact and stop, never invent a time, never alarm.
 
 import { clockMinutes } from "@/lib/clock";
+import { londonClockLabel } from "@/lib/londonHour";
 import {
   decisionAt,
   describeLeaveCountdown,
@@ -116,14 +117,14 @@ export function summariseGetHome(
   let trainLine = named
     ? `Last ${lineDisplayLabel(named.lineName)} train from ${stationName} ${named.clock}${named.oneDirection ? ", one direction only" : ""}.`
     : `Last train from ${stationName} ${lastTrain.clock}.`;
-  const countdown = describeLeaveCountdown(
-    minutesUntilLeaveBy(decision?.leaveByIso ?? null, now),
-  );
+  const leaveBy = decision?.leaveByIso ?? null;
+  const minutes = minutesUntilLeaveBy(leaveBy, now);
+  const countdown = describeLeaveCountdown(minutes);
   if (countdown === LEAVE_TIME_PASSED) {
     // Grammar guard: this phrasing is a sentence of its own, not "Leave <x>".
     trainLine = `${trainLine} The time to leave has passed.`;
-  } else if (countdown) {
-    trainLine = `${trainLine} Leave ${countdown}.`;
+  } else if (leaveBy && minutes !== null) {
+    trainLine = `${trainLine} Leave by ${londonClockLabel(new Date(leaveBy))}${countdown ? `, ${countdown}` : ""}.`;
   }
   return { statusLine, trainLine };
 }

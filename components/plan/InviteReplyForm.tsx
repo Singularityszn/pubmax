@@ -32,7 +32,6 @@ export default function InviteReplyForm({ handle, guest, status, onStatus, choic
           <button
             key={choice.status}
             className="inviteRsvp__statusButton"
-            data-primary={choice.status === "going" && !status && !needsHandle ? "" : undefined}
             type="button"
             disabled={choiceDisabled}
             aria-pressed={status === choice.status}

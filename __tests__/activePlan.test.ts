@@ -102,9 +102,10 @@ describe("storage round-trip", () => {
   it("restores safe role, ending preview, and Pal identity without storing authority", () => {
     markActivePlan(PLAN_ID, START);
     setActivePlanRole(PLAN_ID, "guest");
-    setActivePlanEndingPreview(PLAN_ID, "get_home");
+    setActivePlanEndingPreview(PLAN_ID, "get_home", { venueId: "venue-c", venueName: "The Last" });
+    markActivePlan(PLAN_ID, START);
     setActivePlanPalContext({ id: "pal-1", name: "Miso" });
-    expect(readActivePlan()).toMatchObject({ role: "guest", endingPreview: "get_home", palContext: { id: "pal-1", name: "Miso" } });
+    expect(readActivePlan()).toMatchObject({ role: "guest", endingPreview: "get_home", leavingFrom: { venueId: "venue-c", venueName: "The Last" }, palContext: { id: "pal-1", name: "Miso" } });
     const raw = window.localStorage.getItem(ACTIVE_PLAN_KEY) ?? "";
     expect(raw).not.toContain("token");
     expect(raw).not.toContain("location");

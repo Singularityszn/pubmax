@@ -76,6 +76,9 @@ export const ANALYTICS_EVENTS = {
   pal_quest_stamped: [],
   pal_passport_viewed: [],
   pal_lead_started: [],
+  // The Night card's next pub. No props: a pub, a place or a plan would name one night.
+  night_directions_opened: [],
+  night_arrival_undone: [],
   discovery_viewed: ["surface", "daypart"],
   plan_invite_sent: ["channel"],
   plan_invite_opened: ["source"],

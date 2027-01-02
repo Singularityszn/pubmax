@@ -40,7 +40,7 @@ describe("summariseGetHome", () => {
     const summary = summariseGetHome(BASE, new Date("2026-07-17T20:00:00.000Z"));
     expect(summary).toEqual({
       statusLine: "We couldn't check the Victoria line for delays.",
-      trainLine: "Last train from Oxford Circus 00:05.",
+      trainLine: "Last train from Oxford Circus 00:05. Leave by 00:40.",
     });
   });
 
@@ -48,7 +48,7 @@ describe("summariseGetHome", () => {
     const now = new Date("2026-07-17T23:20:00.000Z"); // 20 min before leaveByIso
     const summary = summariseGetHome(BASE, now);
     expect(summary?.trainLine).toBe(
-      "Last train from Oxford Circus 00:05. Leave in 20 min.",
+      "Last train from Oxford Circus 00:05. Leave by 00:40, 20 min left.",
     );
   });
 
@@ -65,11 +65,11 @@ describe("summariseGetHome", () => {
     const line = (now: string) => summariseGetHome({ ...BASE, decision }, new Date(now));
     expect(line("2026-07-17T23:30:00.000Z")).toEqual({
       statusLine: "We couldn't check the Central line for delays.",
-      trainLine: "Last Central line train from Oxford Circus 00:41. Leave in 6 min.",
+      trainLine: "Last Central line train from Oxford Circus 00:41. Leave by 00:36, 6 min left.",
     });
     expect(line("2026-07-17T23:40:00.000Z")).toEqual({
       statusLine: "Victoria line good service.",
-      trainLine: "Last Victoria line train from Oxford Circus 00:52, one direction only. Leave in 7 min.",
+      trainLine: "Last Victoria line train from Oxford Circus 00:52, one direction only. Leave by 00:47, 7 min left.",
     });
   });
 

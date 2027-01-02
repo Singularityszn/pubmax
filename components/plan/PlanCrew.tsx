@@ -573,6 +573,7 @@ export default function PlanCrew({ planId, hostName, closed = false, cancelled =
             <button
               type="button"
               key={status}
+              id={status === "running_late" ? "plan-running-late" : undefined}
               disabled={pending || presencePending?.planId === planId}
               aria-pressed={myStatus === status}
               data-active={myStatus === status ? "" : undefined}

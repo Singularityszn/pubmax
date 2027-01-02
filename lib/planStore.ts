@@ -9,6 +9,7 @@ import { oncePerPlanRequest } from "@/lib/planRequestReads.server";
 import { cleanPlanUsualDrink } from "@/lib/planUsualDrink";
 import { clearMemoryPlanLiveLocation, memoryPlanLiveLocations, memoryPlanLiveLocationStops } from "@/lib/planLiveLocationMemory";
 import { cleanCrewName, CREW_MAX_MEMBERS, isCrewPresenceStatus } from "@/lib/crew";
+import { planVisitedActions } from "@/lib/planPresentation";
 import { canTransitionPlannedNight, cleanCreatePlan, cleanEndingSelection, isPlanId, planActionTapTime, type CleanPlanInput, type CrawlEnding, type CreatePlanInput, type EndingSelection, type PlanActionDTO, type PlanAnchorMetadata, type PlanCompletionDTO, type PlanDTO, type PlanMemberRole, type PlannedNightStatus, type PlanState, type PlanStopDTO } from "@/lib/plan";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 import type { NightContext, PlanEditDetails } from "@/lib/nightPlanning";
@@ -166,6 +167,24 @@ function routeRevisionOf(plan: PlanDTO): number {
   return typeof plan.routeRevision === "number" && Number.isInteger(plan.routeRevision) && plan.routeRevision >= 1
     ? plan.routeRevision
     : 1;
+}
+
+/** The arrivals already at the pub that this action arrives at, while that pub still counts as reached. The same person again adds nothing. */
+function arrivalsThere(plan: PlanState, action: { type: PlanActionDTO["type"]; stopPosition?: number | null; venueId?: string; expectedRouteRevision?: number }): string[] {
+  if (action.type !== "arrived" || plan.plan.status === "completed" || plan.plan.status === "abandoned"
+    || action.expectedRouteRevision !== routeRevisionOf(plan.plan)) return [];
+  const here = planVisitedActions(plan).filter((done) => done.stopPosition === action.stopPosition && done.venueId === action.venueId);
+  return here.at(-1)?.type === "arrived" ? here.filter((done) => done.type === "arrived").map((done) => done.id) : [];
+}
+
+function actionOutOfOrder(mine: PlanActionDTO, actions: readonly PlanActionDTO[]): boolean {
+  const place = (action: PlanActionDTO) => action.type === "arrived" || action.type === "skipped" ? action.stopPosition : null;
+  const at = place(mine);
+  return at !== null && actions.some((other) => {
+    const there = place(other);
+    const gap = Date.parse(other.createdAt) - Date.parse(mine.createdAt);
+    return there !== null && (there > at ? gap <= 0 : there < at && gap >= 0);
+  });
 }
 
 async function revalidatePlanStops(stops: PlanStopDTO[], context?: NightContext | null): Promise<PlanStopDTO[]> {
@@ -506,17 +525,24 @@ export const supabasePlanStore: PlanStore = {
     if (!Number.isInteger(action.stopPosition)) {
       return { ok: false, error: "invalid" };
     }
+    const there = arrivalsThere(currentResult.plan, action);
+    if (there.length > 0) {
+      const { data: mine } = await requireSupabaseAdmin().from(ACTIONS).select("id")
+        .eq("plan_id", id).eq("actor_member_id", identity.memberId).in("id", there).limit(1);
+      if (mine?.length) return { ok: true, plan: currentResult.plan };
+    }
     const key = action.idempotencyKey.trim();
     const requestHash = planRequestDigest({ type: action.type, stopPosition: action.stopPosition ?? null,
       ...(action.expectedRouteRevision !== undefined || action.venueId !== undefined
         ? { expectedRouteRevision: action.expectedRouteRevision, venueId: action.venueId } : {}),
     });
     const now = Date.now();
-    const createdAt = planActionTapTime(now, action.tapAgeMs, currentResult.plan) ?? new Date(now).toISOString();
+    const createdAt = planActionTapTime(now, action.tapAgeMs, action.stopPosition, currentResult.plan);
+    const actionId = planIdempotentUuid(`plan-action:${id}:${identity.memberId}`, key);
     const { data, error } = await requireSupabaseAdmin().rpc("add_plan_action_idempotent_atomic", {
       p_plan_id: id,
       p_token_hash: hashPlanMemberToken(rawToken),
-      p_action_id: planIdempotentUuid(`plan-action:${id}:${identity.memberId}`, key),
+      p_action_id: actionId,
       p_type: action.type,
       p_stop_position: action.stopPosition ?? null,
       p_idempotency_key_hash: planIdempotencyDigest(`plan-action-key:${id}`, key),
@@ -532,7 +558,14 @@ export const supabasePlanStore: PlanStore = {
     if (data === "closed") return { ok: false, error: "closed" };
     if (data === "invalid") return { ok: false, error: "invalid" };
     if (data !== "applied" && data !== "replayed") return { ok: false, error: "error" };
-    const plan = await this.get(id);
+    let plan = await this.get(id);
+    // A friend's check-in can land between the read and the write. Then this one takes its place in the order now.
+    const mine = data === "applied" ? plan?.actions?.find((done) => done.id === actionId) : undefined;
+    if (plan && mine && actionOutOfOrder(mine, plan.actions ?? [])) {
+      const at = planActionTapTime(now, action.tapAgeMs, action.stopPosition, { ...plan, actions: plan.actions?.filter((done) => done !== mine) });
+      const moved = await requireSupabaseAdmin().from(ACTIONS).update({ created_at: at }).eq("id", actionId);
+      if (!moved.error) plan = await this.get(id);
+    }
     return plan ? { ok: true, plan } : { ok: false, error: "error" };
   },
   async getCompletion(id) {
@@ -867,8 +900,14 @@ export const memoryPlanStore: PlanStore = {
     if (!plan.stops.some((stop) => stop.position === action.stopPosition)) {
       return { ok: false, error: "invalid" };
     }
+    const there = arrivalsThere(plan, action);
+    const seat = `${id}:${plan.crew[actorIndex]!.id}:`;
+    if ([...planMemory.actionRequests].some(([request, made]) => request.startsWith(seat) && there.includes(made.actionId))) {
+      return { ok: true, plan: await publicValidatedState(plan) };
+    }
     const actionId = planIdempotentUuid(`plan-action:${id}:${plan.crew[actorIndex]!.id}`, key);
-    plan.actions.push({ id: actionId, type: action.type, stopPosition: action.stopPosition ?? null, ending: action.ending ?? null, createdAt: planActionTapTime(Date.now(), action.tapAgeMs, plan) ?? stamp(), ...(bound ? { routeRevision: action.expectedRouteRevision, venueId: action.venueId } : {}) });
+    plan.actions.push({ id: actionId, type: action.type, stopPosition: action.stopPosition ?? null, ending: action.ending ?? null, createdAt: planActionTapTime(Date.now(), action.tapAgeMs, action.stopPosition, plan), ...(bound ? { routeRevision: action.expectedRouteRevision, venueId: action.venueId } : {}) });
+    plan.actions.sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt));
     planMemory.actionRequests.set(requestId, { requestHash, actionId });
     if (plan.plan.status === "draft" || plan.plan.status === "ready") plan.plan.status = "active";
     return { ok: true, plan: await publicValidatedState(plan) };

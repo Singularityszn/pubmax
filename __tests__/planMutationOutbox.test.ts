@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
-import { markActivePlan, readActivePlan, setActivePlanStopIndex } from "@/lib/activePlan";
+import { markActivePlan, readActivePlan, setActivePlanStopIndex, writeActivePlan } from "@/lib/activePlan";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import {
@@ -10,8 +10,11 @@ import {
   enqueueNightCrawlAction,
   flushPlanMutationOutbox,
   hasPendingPlanMutation,
+  keepArrivals,
   listPlanMutationOutbox,
+  releaseUndoableArrivals,
   subscribePlanMutationOutbox,
+  undoHeldArrival,
 } from "@/lib/planMutationOutbox";
 import { PLAN_MUTATION_OUTBOX_KEY } from "@/lib/planHeldCheckIns";
 
@@ -83,6 +86,85 @@ describe("planMutationOutbox", () => {
     expect(new Headers(vi.mocked(fetch).mock.calls[0]?.[1]?.headers).get("idempotency-key")).toBe("key-1");
   });
 
+  describe("an arrival from the Night card", () => {
+    const arrive = () => enqueueNightCrawlAction({
+      expectedRouteRevision: 1, planId: "plan-1", type: "arrived", stop,
+      idempotencyKey: "key-1", fingerprint: "fp-1", previousCursor: 0, optimisticCursor: 1, undoable: true,
+    });
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    it("is never sent once it is undone", async () => {
+      const stopFlushing = subscribePlanMutationOutbox(() => void flushPlanMutationOutbox());
+      const row = await arrive();
+      await flushPlanMutationOutbox();
+      expect(undoHeldArrival("plan-1", row.id)?.previousCursor).toBe(0);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(fetch).not.toHaveBeenCalled();
+      stopFlushing();
+    });
+
+    it("is sent once after the wait, and then cannot be undone", async () => {
+      const stopFlushing = subscribePlanMutationOutbox(() => void flushPlanMutationOutbox());
+      const row = await arrive();
+      await arrive();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(fetch).toHaveBeenCalledOnce();
+      expect(undoHeldArrival("plan-1", row.id)).toBeNull();
+      stopFlushing();
+    });
+
+    it("leaves at once when the page goes away", async () => {
+      const stopFlushing = subscribePlanMutationOutbox(() => void flushPlanMutationOutbox());
+      await arrive();
+      releaseUndoableArrivals();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fetch).toHaveBeenCalledOnce();
+      stopFlushing();
+    });
+  });
+
+  it.each([
+    ["moved it, and it follows its pub", [stop, { ...stop, venueId: "venue-c", position: 1 }, { ...stop, venueId: "venue-b", position: 2 }], ["venue-b at 1", "venue-b at 2", "venue-c at 1"], []],
+    ["took it away, and the person reads that", [stop, { ...stop, venueId: "venue-c", position: 1 }], ["venue-b at 1", "venue-c at 1"], ["venue-b conflict"]],
+  ])("never gives the place of a waiting check-in to another pub, when the host %s", async (_case, route, saved, left) => {
+    const revisions: Record<string, number> = { "venue-b": 1, "venue-c": 2 };
+    const arrive = (venueId: string) => enqueueNightCrawlAction({
+      expectedRouteRevision: revisions[venueId]!, planId: "plan-1", type: "arrived", stop: { ...stop, venueId, position: 1 },
+      idempotencyKey: venueId, fingerprint: venueId, previousCursor: 0, optimisticCursor: 1,
+    });
+    await arrive("venue-b");
+    await arrive("venue-c");
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (!url.endsWith("/actions")) return Response.json({ plan: { id: "plan-1", routeRevision: 2 }, stops: route });
+      const tap = JSON.parse(String(init?.body));
+      sent.push(`${tap.venueId} at ${tap.stopPosition}`);
+      return tap.expectedRouteRevision === 2 ? Response.json({ stops: route }) : Response.json({ code: "PLAN_ROUTE_CHANGED" }, { status: 409 });
+    }));
+    await flushPlanMutationOutbox();
+    expect(sent).toEqual(saved);
+    expect(listPlanMutationOutbox("plan-1").map((row) => `${row.body.venueId} ${row.status}`)).toEqual(left);
+  });
+
+  it("sends a skip only after the check-in at the same pub has its answer", async () => {
+    const sent: string[] = [];
+    let status = 503;
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)).type);
+      return Response.json({ stops: [stop] }, { status });
+    }));
+    for (const type of ["arrived", "skipped"] as const) await enqueueNightCrawlAction({
+      expectedRouteRevision: 1, planId: "plan-1", type, stop,
+      idempotencyKey: type, fingerprint: type, previousCursor: 0, optimisticCursor: 1,
+    });
+    await flushPlanMutationOutbox();
+    expect(sent).toEqual(["arrived"]);
+    status = 200;
+    await flushPlanMutationOutbox();
+    expect(sent).toEqual(["arrived", "arrived", "skipped"]);
+  });
+
   it("keeps pending entries on network failure", async () => {
     vi.stubGlobal(
       "fetch",
@@ -136,6 +218,51 @@ describe("planMutationOutbox", () => {
     }
   });
 
+  it("keeps the one check-in the night ends with, whatever is tapped while it ends", async () => {
+    const planId = "22222222-2222-4222-8222-222222222222";
+    const bar = { ...stop, position: 2 };
+    const tap = (at: typeof stop, revision: number) => enqueueNightCrawlAction({
+      planId, type: "arrived", stop: at, expectedRouteRevision: revision, previousCursor: 0, optimisticCursor: 1, undoable: true,
+      idempotencyKey: `${at.venueId}-${revision}`, fingerprint: `${at.venueId}-${revision}`,
+    });
+    const kept = await tap(bar, 1);
+    const ended = keepArrivals(planId);
+    // The host moved the pub, so this tap does not look like the first one.
+    expect((await tap({ ...bar, position: 1 }, 2)).id).toBe(kept.id);
+    const next = await tap({ venueId: "venue-2", venueName: "The Crown", position: 2 }, 2);
+    expect(undoHeldArrival(planId, kept.id)).toBeNull();
+    expect(undoHeldArrival(planId, next.id)).toBeNull();
+    expect(listPlanMutationOutbox(planId).map((row) => row.id)).toEqual([kept.id, next.id]);
+    ended();
+    const later = await tap({ venueId: "venue-3", venueName: "The Ship", position: 3 }, 2);
+    expect(undoHeldArrival(planId, later.id)?.id).toBe(later.id);
+  });
+
+  it("the pub this person is at follows their taps, not the order of the answers", async () => {
+    const planId = "22222222-2222-4222-8222-222222222222";
+    markActivePlan(planId, new Date().toISOString());
+    // Saved by an app that kept no time.
+    writeActivePlan({ ...readActivePlan()!, checkedInAt: "venue-0" });
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000);
+    const tap = (venueId: string, position: number) => enqueueNightCrawlAction({
+      planId, type: "arrived", stop: { venueId, venueName: venueId, position }, expectedRouteRevision: 1,
+      idempotencyKey: venueId, fingerprint: venueId, previousCursor: 0, optimisticCursor: position,
+    });
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError("offline"));
+    await tap("venue-b", 1);
+    await flushPlanMutationOutbox();
+    now.mockReturnValue(2_000);
+    await tap("venue-c", 2);
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError("offline"));
+    await flushPlanMutationOutbox();
+    expect(readActivePlan()?.checkedInAt).toBe("venue-c");
+    now.mockReturnValue(60_000);
+    await flushPlanMutationOutbox();
+    now.mockRestore();
+    expect(listPlanMutationOutbox()).toEqual([]);
+    expect(readActivePlan()?.checkedInAt).toBe("venue-c");
+  });
+
   it("marks 409 as conflict without deleting the row", async () => {
     vi.stubGlobal(
       "fetch",
@@ -160,9 +287,9 @@ describe("planMutationOutbox", () => {
   it("carries a route-change conflict through to the night surface", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response(JSON.stringify({
-        error: "The route changed. Review the stops and try again.", code: "PLAN_ROUTE_CHANGED", retryable: false,
-      }), { status: 409 })),
+      vi.fn(async (_url: string, init?: RequestInit) => init?.method === "POST"
+        ? Response.json({ error: "The route changed. Review the stops and try again.", code: "PLAN_ROUTE_CHANGED", retryable: false }, { status: 409 })
+        : Response.json({ plan: { id: "plan-1", routeRevision: 2 }, stops: [{ ...stop, venueId: "another-pub" }] })),
     );
     await enqueueNightCrawlAction({
       expectedRouteRevision: 1,
@@ -176,6 +303,28 @@ describe("planMutationOutbox", () => {
     });
     const results = await flushPlanMutationOutbox({ planId: "plan-1" });
     expect(results[0]).toMatchObject({ outcome: "conflict", routeChanged: true });
+  });
+
+  it("sends a waiting check-in again when the route changed but its pub is still in the plan", async () => {
+    const sent: Array<{ venueId: string; stopPosition: number; expectedRouteRevision: number; key: string | null }> = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
+      const stops = [{ ...stop, venueId: "new-first", position: 0 }, { ...stop, venueId: "pub-b", position: 1 }];
+      const plan = { plan: { id: "plan-1", routeRevision: 2 }, stops };
+      if (init?.method !== "POST") return Response.json(plan);
+      const body = JSON.parse(String(init.body));
+      sent.push({ venueId: body.venueId, stopPosition: body.stopPosition, expectedRouteRevision: body.expectedRouteRevision, key: new Headers(init.headers).get("idempotency-key") });
+      return body.expectedRouteRevision === 2 ? Response.json(plan, { status: 201 }) : Response.json({ code: "PLAN_ROUTE_CHANGED" }, { status: 409 });
+    }));
+    await enqueueNightCrawlAction({
+      expectedRouteRevision: 1, planId: "plan-1", type: "arrived", stop: { ...stop, venueId: "pub-b", position: 0 },
+      idempotencyKey: "key-b", fingerprint: "key-b", previousCursor: 0, optimisticCursor: 1,
+    });
+    expect(await flushPlanMutationOutbox({ planId: "plan-1" })).toMatchObject([{ outcome: "confirmed" }]);
+    expect(sent).toEqual([
+      { venueId: "pub-b", stopPosition: 0, expectedRouteRevision: 1, key: "key-b" },
+      { venueId: "pub-b", stopPosition: 1, expectedRouteRevision: 2, key: "key-b" },
+    ]);
+    expect(listPlanMutationOutbox("plan-1")).toEqual([]);
   });
 
   it("one tap sends one POST when notify re-enters flush during markEntry", async () => {

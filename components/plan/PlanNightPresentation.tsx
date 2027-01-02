@@ -112,7 +112,11 @@ export default function PlanNightPresentation({ planId, memberToken, ownerKey, r
       if (!isPlanPresentation(body) || body.routeRevision !== revision) throw new Error("changed");
       if (mounted && !controller.signal.aborted && version === requestVersion.current) setRead({ scope, value: body, message: null });
     }).catch(() => {
-      if (mounted && active.current && currentScope.current === scope && version === requestVersion.current) setRead({ scope, value: null, message: "Couldn't load hidden stops. You can still see the full route." });
+      if (mounted && active.current && currentScope.current === scope && version === requestVersion.current) {
+        // A failed refresh keeps the answer it has, so stops neither lose their names nor show a hidden one.
+        setRead(held => held?.scope === scope && held.value ? held
+          : { scope, value: null, message: "Couldn't load hidden stops. You can still see the full route." });
+      }
     });
     return () => { mounted = false; controller.abort(); };
   }, [planId, memberToken, scope, revision, saved, tick]);

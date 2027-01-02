@@ -93,6 +93,11 @@ const KEPT_OUT_OF_THE_SHELL = [
   // Live location sharing for a live plan. Sign-out reaches it through
   // lib/liveLocationDeparture.ts, so only the plan and crew surfaces load it.
   "lib/planLiveLocationShare.ts",
+  // The check-in queue. Every page asks whether it is needed
+  // (components/plan/PlanMutationOutboxWake.tsx) and loads it only then.
+  "lib/planMutationOutbox.ts",
+  "lib/activePlan.ts",
+  "lib/nightCrawl.ts",
   // Account overlays only a signed-in reader can see.
   "components/auth/ArrivalWelcome.tsx",
   "components/identity/AccountOnboarding.tsx",
@@ -108,24 +113,6 @@ describe("the root shell's eager import graph", () => {
   it.each(KEPT_OUT_OF_THE_SHELL)("does not reach %s", (file) => {
     const target = join(REPO_ROOT, file);
     expect(existsSync(target), `${file} no longer exists; drop it from the list`).toBe(true);
-    expect(graph.has(target), chainTo(graph, target)).toBe(false);
-  });
-});
-
-// DeferredShellExtras mounts the plan outbox flusher on every route as soon as
-// it hydrates, so its lazy chunk is downloaded by every page too. It needs the
-// active-plan store and the Night Crawl outcome rules, never the planner: one
-// `isPlanId` read through lib/plan.ts took night planning and every area's
-// prose into that chunk.
-describe("the always-mounted plan outbox chunk", () => {
-  const graph = staticGraph("components/plan/PlanMutationOutboxHost.tsx");
-
-  it("still reaches the outbox it flushes", () => {
-    expect(graph.has(join(REPO_ROOT, "lib/planMutationOutbox.ts"))).toBe(true);
-  });
-
-  it.each(["lib/plan.ts", "lib/nightPlanning.ts", "lib/nightAreas.ts"])("does not reach %s", (file) => {
-    const target = join(REPO_ROOT, file);
     expect(graph.has(target), chainTo(graph, target)).toBe(false);
   });
 });

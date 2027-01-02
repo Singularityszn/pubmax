@@ -41,11 +41,30 @@ import {
 } from "@/lib/authProviderRevision";
 import { hasStoredBrowserSession } from "@/lib/authClient";
 import { browserLocalStorage } from "@/components/auth/browserAuthAttempt";
+import { useMemberPlanReach } from "@/components/plan/useMemberPlanForShare";
 import { PLAN_READ_CHANGED, readPlanMember, rereadPlanMember, watchPlanMember, type PlanMemberResult } from "@/lib/planMemberRead";
 
 /** This view's answer, or with "refresh" a new one for a caller that heard of a change. */
 export function readPlanMemberResult(planId: string, mode: "shared" | "refresh" = "shared"): Promise<PlanMemberResult> {
   return mode === "refresh" ? rereadPlanMember(planId) : readPlanMember(planId);
+}
+
+/** A stop or the viewer's place on the plan can change while the page is away. */
+export function usePlanRefreshOnReturn(planId: string, active: boolean) {
+  const refresh = useCallback(() => readPlanMemberResult(planId, "refresh"), [planId]);
+  useEffect(() => {
+    if (!active) return;
+    const onReturn = () => { if (document.visibilityState === "visible") void refresh(); };
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("online", onReturn);
+    window.addEventListener("focus", onReturn);
+    return () => {
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("online", onReturn);
+      window.removeEventListener("focus", onReturn);
+    };
+  }, [active, refresh]);
+  return refresh;
 }
 
 export async function readPlanMemberProjection(planId: string, mode?: "refresh"): Promise<unknown> {
@@ -120,6 +139,7 @@ export function usePlanMemberRead(
  * or slow read never leaves the previous member's Plan on screen.
  */
 export function useAccountScopedState<T>(): [T | null, Dispatch<SetStateAction<T | null>>] {
+  const { reach } = useMemberPlanReach();
   const account = useSyncExternalStore(
     subscribeProviderIdentityRevision,
     readProviderAnsweredAccountSignal,
@@ -134,5 +154,8 @@ export function useAccountScopedState<T>(): [T | null, Dispatch<SetStateAction<T
       return { account: owner, value };
     });
   }, []);
-  return [held.account === account ? held.value : null, set];
+  // A refusal must also erase the cached value before the same account retries.
+  const denied = reach === "gone" || reach === "refused";
+  if (denied && held.value !== null) setHeld({ account, value: null });
+  return [!denied && held.account === account ? held.value : null, set];
 }

@@ -125,6 +125,61 @@ const coords: VenueCoord[] = [
 ];
 
 describe("deriveNightModeSheetRouteModel", () => {
+  it("keeps the last arrival as the way home when the final pub was skipped", () => {
+    const ending: PlanState = {
+      ...plan,
+      actions: stops.map(({ venueId, position }) => ({
+        id: venueId, venueId, type: position === 2 ? "skipped" : "arrived", stopPosition: position,
+        routeRevision: 1, createdAt: NOW, ending: null,
+      })),
+    };
+    const model = deriveNightModeSheetRouteModel({ plan: ending, stopIndex: 2, report, coords, lastTrain: null });
+    expect(model.currentCoord?.id).toBe("venue-b");
+    expect(model.nextStop).toBeNull();
+  });
+
+  it("stays at the last check-in when the pub after it was skipped, and points past the skipped one", () => {
+    const at = (type: "arrived" | "skipped", position: number) => ({
+      id: `${type}-${position}`, type, stopPosition: position, venueId: stops[position]!.venueId, routeRevision: 1, createdAt: NOW, ending: null,
+    });
+    const read = (...actions: ReturnType<typeof at>[]) =>
+      deriveNightModeSheetRouteModel({ plan: { ...plan, actions }, stopIndex: 2, report, coords, lastTrain: null });
+    const model = read(at("arrived", 0), at("skipped", 1));
+    expect([model.currentCoord?.id, model.nextStop?.venueId]).toEqual(["venue-a", "venue-c"]);
+    expect(read(at("arrived", 1)).nextStop?.venueId).toBe("venue-c");
+    expect(read(at("skipped", 0), at("skipped", 1), at("skipped", 2))).toMatchObject({ skippedAll: true, currentStop: null });
+  });
+
+  it("takes a late guest to the checked-in pub after the host replaces the next stop", () => {
+    const changed: PlanState = {
+      ...plan,
+      plan: { ...plan.plan, routeRevision: 2 },
+      stops: [{ position: 2, venueId: "venue-d", venueName: "Replacement" }, ...stops.slice(0, 2)],
+      actions: stops.slice(0, 2).map(({ venueId, position }) => ({
+        id: venueId, venueId, type: "arrived", stopPosition: position, routeRevision: 1, createdAt: NOW, ending: null,
+      })),
+    };
+    for (const stopIndex of [0, 2]) {
+      const model = deriveNightModeSheetRouteModel({ plan: changed, stopIndex, report, coords, lastTrain: null });
+      expect(model.currentStop?.venueId).toBe("venue-b");
+      expect(model.currentCoord?.id).toBe("venue-b");
+      expect(model.nextStop?.venueId).toBe("venue-d");
+    }
+  });
+
+  it.each([true, false])("starts the way home at the pub where it was asked for, after the host removes that pub (host: %s)", (isHost) => {
+    const removed: PlanState = {
+      ...plan, stops: stops.slice(0, 2),
+      actions: [{ id: "b", type: "arrived", stopPosition: 1, venueId: "venue-b", routeRevision: 1, createdAt: NOW, ending: null }],
+    };
+    const saved = { venueId: "venue-c", venueName: "The Last" };
+    const model = deriveNightModeSheetRouteModel({
+      plan: removed, stopIndex: 1, report, coords, leaving: { isHost, getHome: isHost, saved },
+      lastTrain: { venueId: "venue-c", data: { station: { name: "Bank" } } },
+    });
+    expect(model).toMatchObject({ currentStop: { venueId: "venue-b" }, leavingFrom: saved, placeCoord: { id: "venue-c" }, currentTrain: { station: { name: "Bank" } } });
+  });
+
   it.each(["venue-aihlwx", "venue-7qifhm"])("resolves historical stops and a %s train tag without changing stop IDs", (trainVenueId) => {
     const historical = {
       ...plan,

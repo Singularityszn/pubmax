@@ -168,6 +168,7 @@ html:has(.nightPill) {
 
 .nightCard__stop {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
@@ -189,7 +190,7 @@ html:has(.nightPill) {
 }
 
 .nightCard__stopBody {
-  flex: 1 1 auto;
+  flex: 1 1 8rem;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -199,9 +200,7 @@ html:has(.nightPill) {
 .nightCard__now {
   font-size: var(--text-md);
   font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .nightCard__busy {
@@ -448,6 +447,10 @@ html:has(.nightPill) {
   gap: 8px;
 }
 
+.nightCard__recapActions > :first-child {
+  width: 100%;
+}
+
 .nightCard__recapActions .nightCard__endingLink {
   gap: 7px;
   cursor: pointer;
@@ -543,6 +546,11 @@ html:has(.nightPill) {
   color: var(--ink);
 }
 
+.nightCard__train > svg,
+.nightCard__nextWalk > svg {
+  flex: none;
+}
+
 .nightCard__train[data-urgent] {
   color: var(--color-negative);
   background: color-mix(in srgb, var(--color-negative) 10%, transparent);
@@ -570,6 +578,7 @@ html:has(.nightPill) {
   background: var(--paper);
   color: var(--ink);
   font: inherit;
+  text-decoration: none;
   cursor: pointer;
   text-align: left;
 }
@@ -592,9 +601,7 @@ html:has(.nightPill) {
 
 .nightCard__nextName {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   color: var(--ink);
   font-size: var(--text-md);
   font-weight: 700;

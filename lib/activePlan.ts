@@ -43,11 +43,19 @@ export type ActivePlanRef = {
   startTime: string;
   /** User-advanced "which stop are we at" cursor — never inferred, only tapped. */
   stopIndex: number;
+  /** Where the cursor was before the last "I'm here" tap, so that tap can be undone. */
+  arrivedFrom?: number;
+  /** The pub where the server last confirmed this person's own check-in. The plan's log does not say whose a check-in is. */
+  checkedInAt?: string;
+  /** When they tapped there. Answers can come back in another order. */
+  checkedInTapAt?: number;
   ownerId?: string | null;
   /** Safe continuity only; never grants host/guest mutation authority. */
   role?: PlanMemberRole | null;
   /** A preview selection, not a completed ending. Server confirmation remains required. */
   endingPreview?: CrawlEnding | null;
+  /** The pub where this person set off for home. It stays when the check-in there is refused or the host removes the pub. */
+  leavingFrom?: { venueId: string; venueName: string };
   /** Companion identity only. No conversation, memory, voice, or location data. */
   palContext?: { id: string; name: string } | null;
 };
@@ -114,7 +122,22 @@ export function parseActivePlan(raw: string | null | undefined): ActivePlanRef |
   const palContext = rawPal && typeof rawPal.id === "string" && rawPal.id.length <= 120 && typeof rawPal.name === "string" && rawPal.name.length <= 80
     ? { id: rawPal.id, name: rawPal.name }
     : null;
-  return { version: ACTIVE_PLAN_VERSION, ownerId: typeof row.ownerId === "string" && row.ownerId ? row.ownerId : null, id: row.id, startTime: row.startTime, stopIndex: cleanStopIndex(row.stopIndex), role, endingPreview, palContext };
+  return { version: ACTIVE_PLAN_VERSION, ownerId: typeof row.ownerId === "string" && row.ownerId ? row.ownerId : null, id: row.id, startTime: row.startTime, stopIndex: cleanStopIndex(row.stopIndex), ...arrivedFromOf(row.arrivedFrom), ...checkedInAtOf(row), role, endingPreview, ...leavingFromOf(row.leavingFrom), palContext };
+}
+
+function arrivedFromOf(value: unknown): Pick<ActivePlanRef, "arrivedFrom"> {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? { arrivedFrom: value } : {};
+}
+
+function checkedInAtOf({ checkedInAt: pub, checkedInTapAt: tapAt }: { checkedInAt?: unknown; checkedInTapAt?: unknown }): Pick<ActivePlanRef, "checkedInAt" | "checkedInTapAt"> {
+  if (typeof pub !== "string" || !pub || pub.length > 120) return {};
+  return { checkedInAt: pub, ...(typeof tapAt === "number" && Number.isFinite(tapAt) ? { checkedInTapAt: tapAt } : {}) };
+}
+
+function leavingFromOf(value: unknown): Pick<ActivePlanRef, "leavingFrom"> {
+  const { venueId, venueName } = (value ?? {}) as Record<string, unknown>;
+  return typeof venueId === "string" && venueId && venueId.length <= 120 && typeof venueName === "string" && venueName.length <= 200
+    ? { leavingFrom: { venueId, venueName } } : {};
 }
 
 export function serializeActivePlan(ref: ActivePlanRef): string {
@@ -124,8 +147,11 @@ export function serializeActivePlan(ref: ActivePlanRef): string {
     id: ref.id,
     startTime: ref.startTime,
     stopIndex: cleanStopIndex(ref.stopIndex),
+    ...arrivedFromOf(ref.arrivedFrom),
+    ...checkedInAtOf(ref),
     role: ref.role === "host" || ref.role === "guest" ? ref.role : null,
     endingPreview: ref.endingPreview === "food" || ref.endingPreview === "get_home" || ref.endingPreview === "keep_going" ? ref.endingPreview : null,
+    ...leavingFromOf(ref.leavingFrom),
     palContext: ref.palContext && ref.palContext.id.length <= 120 && ref.palContext.name.length <= 80 ? ref.palContext : null,
   });
 }
@@ -220,16 +246,44 @@ export function markActivePlan(id: string, startTime: string, now: number = Date
     return;
   }
   const continuity = current && current.id === id
-    ? { stopIndex: current.stopIndex, role: current.role ?? null, endingPreview: current.endingPreview ?? null, palContext: current.palContext ?? null }
+    ? { stopIndex: current.stopIndex, ...arrivedFromOf(current.arrivedFrom), ...checkedInAtOf(current), role: current.role ?? null, endingPreview: current.endingPreview ?? null, ...leavingFromOf(current.leavingFrom), palContext: current.palContext ?? null }
     : { stopIndex: 0, role: null, endingPreview: null, palContext: null };
   writeActivePlan({ version: ACTIVE_PLAN_VERSION, ownerId, id, startTime, ...continuity });
 }
 
-/** Persist a new stop cursor for the active plan (the "here now" tap). */
+/** Move the cursor to the stop the person says they are at, and remember where it was. */
+export function arriveAtActivePlanStop(planId: string, from: number, to: number): void {
+  const current = readActivePlan();
+  if (!current || current.id !== planId) return;
+  writeActivePlan({ ...current, stopIndex: cleanStopIndex(to), arrivedFrom: cleanStopIndex(from) });
+}
+
+/** Take the last "I'm here" tap back. Any other move of the cursor ends the chance. */
+export function undoActivePlanArrival(planId: string): boolean {
+  const current = readActivePlan();
+  if (!current || current.id !== planId || current.arrivedFrom === undefined) return false;
+  writeActivePlan({ ...current, stopIndex: current.arrivedFrom, arrivedFrom: undefined });
+  return true;
+}
+
+export function endActivePlanUndo(planId: string): void {
+  const current = readActivePlan();
+  if (!current || current.id !== planId || current.arrivedFrom === undefined) return;
+  writeActivePlan({ ...current, arrivedFrom: undefined });
+}
+
+/** Persist a new stop cursor for the active plan. */
 export function setActivePlanStopIndex(index: number): void {
   const current = readActivePlan();
   if (!current) return;
-  writeActivePlan({ ...current, stopIndex: cleanStopIndex(index) });
+  writeActivePlan({ ...current, stopIndex: cleanStopIndex(index), arrivedFrom: undefined });
+}
+
+/** The server has this person's tap at that pub. An earlier tap never takes the place of a later one. */
+export function setActivePlanCheckedInAt(planId: string, venueId: string, tapAt: number): void {
+  const current = readActivePlan();
+  if (!current || current.id !== planId || tapAt < (current.checkedInTapAt ?? -Infinity)) return;
+  writeActivePlan({ ...current, checkedInAt: venueId, checkedInTapAt: tapAt });
 }
 
 export function setActivePlanRole(planId: string, role: PlanMemberRole | null): void {
@@ -238,10 +292,18 @@ export function setActivePlanRole(planId: string, role: PlanMemberRole | null): 
   writeActivePlan({ ...current, role });
 }
 
-export function setActivePlanEndingPreview(planId: string, endingPreview: CrawlEnding | null): void {
+/** The choice, and the pub it was made at. Null takes both away. */
+export function setActivePlanEndingPreview(planId: string, endingPreview: CrawlEnding | null, leavingFrom?: ActivePlanRef["leavingFrom"]): void {
   const current = readActivePlan();
   if (!current || current.id !== planId) return;
-  writeActivePlan({ ...current, endingPreview });
+  writeActivePlan({ ...current, endingPreview, leavingFrom });
+}
+
+/** A check-in at another pub: this person is out again. */
+export function leaveActivePlanEnding(planId: string, venueId: string): void {
+  const current = readActivePlan();
+  if (!current?.leavingFrom || current.id !== planId || current.leavingFrom.venueId === venueId) return;
+  setActivePlanEndingPreview(planId, null);
 }
 
 export function setActivePlanPalContext(palContext: ActivePlanRef["palContext"], accountId: string | null = null): void {

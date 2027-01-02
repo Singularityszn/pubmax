@@ -8,10 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const PLAN = "11111111-1111-4111-8111-111111111111";
 const STORY = "0b6d6f4e-3f6f-4d0a-9d2e-3c1f0d2a5b7c";
-const sent = vi.hoisted(() => ({ events: [] as [name: string, props?: unknown][] }));
+const sent = vi.hoisted(() => ({ role: "host", events: [] as [name: string, props?: unknown][] }));
 const story = vi.hoisted(() => ({ visibility: "public" as "public" | "unlisted" }));
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/tonight", notFound: () => { throw new Error("notFound"); } }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/tonight", useRouter: () => ({ push: vi.fn() }), notFound: () => { throw new Error("notFound"); } }));
 vi.mock("@/lib/analytics", () => ({
   trackEvent: (name: string, props?: unknown) => { sent.events.push(props ? [name, props] : [name]); },
   trackMeaningfulCoreAction: (action: string) => { sent.events.push(["meaningful_core_action", action]); },
@@ -25,11 +25,13 @@ vi.mock("@/components/night/useActivePlan", async () => {
   return { useActivePlan: () => ({ ref: JSON.parse(useSyncExternalStore(subscribeActivePlan, raw)) }) };
 });
 vi.mock("@/lib/nightModeHandoff", () => ({
+  requestNightModeEndingFromFlush: () => false,
   useNightModeEndingOwner: () => ({ expanded: true, open: vi.fn(), collapse: vi.fn() }),
 }));
 vi.mock("@/lib/planSessionCapability", () => ({
+  PLAN_HTTP_ONLY_SESSION: "http-only-session",
   fetchPlanSeat: (input: string, init?: RequestInit) => fetch(input, init),
-  parsePlanCapabilitySnapshot: () => ({ token: "member-token", collaborationAuthorized: true, role: "host" }),
+  parsePlanCapabilitySnapshot: () => ({ token: "member-token", collaborationAuthorized: true, role: sent.role }),
   planCapabilityEvent: (id: string) => `pubmax:plan-capability:${id}`,
   readPlanCapabilitySnapshot: () => "member-token|1|host",
   restorePlanCapability: vi.fn().mockResolvedValue(null),
@@ -52,6 +54,7 @@ import NightModeCard from "@/components/night/NightModeCard";
 import { writeActivePlan } from "@/lib/activePlan";
 import { BRIEFING_PUSH_URL } from "@/lib/briefingArrival";
 import { buildDayGreeting } from "@/lib/dayGreeting";
+import { enqueueNightCrawlAction } from "@/lib/planMutationOutbox";
 
 const night = {
   plan: {
@@ -74,7 +77,9 @@ const grill = {
 let container: HTMLDivElement;
 let root: Root;
 let food: () => Response | Promise<Response>;
-let save: (ending: string, endingSelection?: unknown) => Response;
+let save: (ending: string, endingSelection?: unknown) => Response | Promise<Response>;
+let checkIn: () => Response | Promise<Response>;
+let posts: string[];
 let stops: { venueId: string; venueName: string; position: number }[];
 
 const show = (screen: ReactNode) => act(async () => root.render(screen));
@@ -83,7 +88,10 @@ const moments = (...names: string[]) => sent.events.filter(([name]) => names.inc
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   sent.events = [];
+  sent.role = "host";
   food = () => Response.json({ terminals: [grill] });
+  checkIn = () => Response.json({ ...night, stops });
+  posts = [];
   stops = night.stops;
   writeActivePlan({ id: PLAN, startTime: night.plan.startTime, stopIndex: 0, endingPreview: "food" });
   save = (ending, endingSelection) => Response.json({
@@ -93,11 +101,16 @@ beforeEach(() => {
   });
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (init?.method === "POST") posts.push(url.split("/").at(-1)!);
+    if (url.endsWith("/actions")) return checkIn();
     if (url.includes("/complete")) {
       const { ending, endingSelection } = JSON.parse(String(init?.body));
       return save(ending, endingSelection);
     }
     if (url.includes("/getin")) return Response.json({ planId: PLAN, stops: [] });
+    if (url.endsWith("/presentation")) return Response.json({
+      memberId: "host", canEdit: true, routeRevision: night.plan.routeRevision, mysteryEnabled: false,
+    });
     if (url.includes(`/api/plans/${PLAN}`)) return Response.json({ ...night, stops });
     if (url.includes("/api/late-food")) return food();
     return Response.json({});
@@ -115,6 +128,16 @@ afterEach(async () => {
   window.history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
   vi.useRealTimers();
+});
+
+it("shows a guest the way home at the last stop, and no button that finishes the night", async () => {
+  sent.role = "guest";
+  await show(<NightModeCard />);
+  await vi.waitFor(async () => {
+    await act(async () => undefined);
+    expect(container.textContent).toContain("Getting home");
+  });
+  expect(container.textContent).not.toMatch(/What next|Head home|Keep going/);
 });
 
 describe("a food read that has not answered, or that failed", () => {
@@ -140,7 +163,69 @@ describe("a food read that has not answered, or that failed", () => {
 
     await tap("Get home");
     await tap("Head home");
+    expect(container.querySelector(".nightCard__endingChoices")).toBeNull();
+    expect(container.querySelector('.nightCard__endingResult[data-ending="get_home"] a')).not.toBeNull();
+    expect(document.activeElement?.textContent).toContain("Review recap");
     expect(moments("late_food_viewed", "late_food_added", "plan_completed")).toEqual([["plan_completed", { ending: "get_home" }]]);
+  });
+
+  it("does not finish the night while a check-in is unsent, and finishes it once that is saved", async () => {
+    await enqueueNightCrawlAction({
+      planId: PLAN, type: "arrived", stop: night.stops[0]!, expectedRouteRevision: 1,
+      idempotencyKey: "last-pub", fingerprint: "last-pub", previousCursor: 0, optimisticCursor: 0, undoable: true,
+    });
+    checkIn = () => Response.json({ error: "Down" }, { status: 503 });
+    await show(<NightModeCard />);
+    await shows("Get home");
+    await tap("Get home");
+    await tap("Head home");
+    await shows("Your last check-in hasn’t sent yet");
+    expect(posts).not.toContain("complete");
+    checkIn = () => Response.json({ ...night, stops });
+    await tap("Head home");
+    await vi.waitFor(() => expect(posts.slice(-2)).toEqual(["actions", "complete"]));
+  });
+
+  it("takes Undo away while the night finishes, because the night would end at the pub it takes back", async () => {
+    stops = [{ venueId: "venue-landor", venueName: "The Landor", position: 0 }, night.stops[0]!];
+    for (const stop of stops) await enqueueNightCrawlAction({
+      planId: PLAN, type: "arrived", stop, expectedRouteRevision: 1,
+      idempotencyKey: stop.venueId, fingerprint: stop.venueId, previousCursor: 0, optimisticCursor: 0, undoable: true,
+    });
+    const signal = Promise.withResolvers<void>();
+    checkIn = async () => { await signal.promise; return Response.json({ ...night, stops }); };
+    await show(<NightModeCard />);
+    await shows("Get home");
+    await tap("Get home");
+    expect(container.querySelector(".nightCard__undo")).not.toBeNull();
+    await tap("Head home");
+    expect(container.querySelector(".nightCard__undo")).toBeNull();
+    await show(null);
+    await show(<NightModeCard />);
+    await shows("Head home");
+    expect(container.querySelector(".nightCard__undo")).toBeNull();
+    signal.resolve();
+    await vi.waitFor(() => expect(posts).toEqual(["actions", "actions", "complete"]));
+  });
+
+  it("stops waiting for the answer to a saved ending, and a second try shows the finished night", async () => {
+    const finish = save;
+    const saved: string[] = [];
+    save = (ending) => { saved.push(ending); return new Promise<Response>(() => undefined); };
+    await show(<NightModeCard />);
+    await shows("Get home");
+    await tap("Get home");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await tap("Head home");
+    expect(saved).toEqual(["get_home"]);
+    await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+    vi.useRealTimers();
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Try again.");
+    expect(container.textContent).not.toContain("Nothing changed");
+    save = finish;
+    await tap("Head home");
+    await shows("Review recap");
+    expect(container.querySelector(".nightCard__endingError")).toBeNull();
   });
 
   it.each([
@@ -154,8 +239,13 @@ describe("a food read that has not answered, or that failed", () => {
     await vi.waitFor(() => expect(answers).toHaveLength(1));
     const landor = () => act(async () => answers[0]!(Response.json({ terminals: [grill] })));
     if (readBefore) await landor();
-    const next = await vi.waitFor(() => container.querySelector<HTMLButtonElement>('[aria-label^="Next, The George"]')!);
+    const next = await vi.waitFor(() => {
+      const button = container.querySelector<HTMLButtonElement>('[aria-label="I’m here, The George"]');
+      expect(button).not.toBeNull();
+      return button!;
+    });
     await act(async () => next.click());
+    await shows("Find food");
     await tap("Find food");
     await shows("Checking late food");
     expect(container.textContent).not.toContain("The Late Grill");

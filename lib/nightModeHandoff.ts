@@ -1,20 +1,42 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { nightCrawlHandoffTarget, stopDisposition } from "@/lib/nightCrawl";
+import { nightCrawlHandoffTarget, orderedStops, stopDisposition } from "@/lib/nightCrawl";
 import { announceNightModeEnding, NIGHT_MODE_ENDING_HANDOFF_EVENT } from "@/lib/nightModeEndingRequest";
 import type { PlanState } from "@/lib/plan";
 import { isPlanTerminal } from "@/lib/planTerminal";
 import type { PlanMutationFlushResult } from "@/lib/planMutationOutbox";
+import { safeLocalStorage, safeStorageGet } from "@/lib/safeStorage";
 
 const HANDOFF_KEY_PREFIX = "pubmaxx:night-mode-ending-ready:";
+/** The finish whose ending this device already opened. One slot, because one night is active. */
+const OPENED_KEY = "pubmaxx:night-mode-ending-opened";
 
 function handoffKey(planId: string): string {
   return `${HANDOFF_KEY_PREFIX}${planId}`;
 }
 
+/** The check-in or skip that finished this route. A friend's later check-in there has the same meaning, so the first one names it. */
+function finishedBy(plan: PlanState): string | null {
+  const final = orderedStops(plan.stops).at(-1);
+  const type = final && stopDisposition(plan.actions, final.position);
+  const action = type && plan.actions?.find((row) => row.stopPosition === final.position && row.type === type);
+  return action ? `${plan.plan.id}:${action.id}` : null;
+}
+
+function markEndingOpened(plan: PlanState): void {
+  const finish = finishedBy(plan);
+  try {
+    if (finish) safeLocalStorage()?.setItem(OPENED_KEY, finish);
+  } catch {
+    // A full store can only make the ending open again.
+  }
+}
+
 /** Persist first, then wake any mounted ending owner for this Plan. */
-export function requestNightModeEndingHandoff(planId: string): void {
+export function requestNightModeEndingHandoff(plan: PlanState): void {
   if (typeof window === "undefined") return;
+  const planId = plan.plan.id;
+  markEndingOpened(plan);
   try {
     window.sessionStorage.setItem(handoffKey(planId), "1");
   } catch {
@@ -69,11 +91,13 @@ export function requestNightModeEndingFromFlush(
   ) {
     return false;
   }
-  requestNightModeEndingHandoff(result.planId);
+  // The Night card opened the ending at the tap. If the person has hidden it, it stays hidden.
+  if (result.undoable) markEndingOpened(result.plan);
+  else requestNightModeEndingHandoff(result.plan);
   return true;
 }
 
-/** Recover a missed replay handoff from the canonical Plan action log. */
+/** Recover a missed replay handoff from the canonical Plan action log. Every read calls this, so it opens an ending once. */
 export function requestNightModeEndingFromPlan(plan: PlanState): boolean {
   if (
     plan.ending ||
@@ -81,9 +105,7 @@ export function requestNightModeEndingFromPlan(plan: PlanState): boolean {
   ) {
     return false;
   }
-  const finalStop = [...plan.stops]
-    .sort((left, right) => left.position - right.position)
-    .at(-1);
+  const finalStop = orderedStops(plan.stops).at(-1);
   if (
     !finalStop ||
     !stopDisposition(plan.actions, finalStop.position) ||
@@ -96,7 +118,9 @@ export function requestNightModeEndingFromPlan(plan: PlanState): boolean {
   ) {
     return false;
   }
-  requestNightModeEndingHandoff(plan.plan.id);
+  const finish = finishedBy(plan);
+  if (finish && safeStorageGet(safeLocalStorage(), OPENED_KEY) === finish) return false;
+  requestNightModeEndingHandoff(plan);
   return true;
 }
 

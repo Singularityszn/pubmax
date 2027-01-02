@@ -14,7 +14,7 @@ export function keepGoingDistanceDescription(distanceKm: number): string {
 }
 
 export function nextStopWalkDescription(minutes: number): string {
-  return `about ${minutes} min on foot, straight-line estimate`;
+  return `About ${minutes} min on foot, straight-line estimate`;
 }
 
 type NightAreaCoverageTone = "ready" | "review" | "capture" | "discovery" | "paused";

@@ -487,10 +487,10 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
     const planId = "11111111-1111-4111-8111-111111111111";
     const stops = route.map((v, position) => ({ venueId: v.id, venueName: v.name, position }));
     vi.mocked(fetch).mockImplementation(async (input) => new Response(JSON.stringify(
-      String(input) === `/api/plans/${planId}` ? { stops } : {},
+      String(input) === `/api/plans/${planId}` ? { plan: { id: planId }, stops, crew: [] } : {},
     ), { status: String(input) === `/api/plans/${planId}` ? 200 : 503 }));
     function MapJourney() {
-      const activeStops = useActivePlanRoute();
+      const { stops: activeStops } = useActivePlanRoute();
       const activeRoute = activeStops.map(stop => route.find(v => v.id === stop.venueId)!);
       const { palNextStop } = useActivePlanPalNextStop(activeStops, activeRoute, false, new Map(route.map(v => [v.id, v])));
       return createElement(Fragment, null,

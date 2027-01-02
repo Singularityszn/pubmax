@@ -99,7 +99,7 @@ export default function NightStopChange(props: Props) {
     if (holdsOffer(latest, target.index, offer)) {
       trackEvent("planned_night_action", { type: "swapped" });
       announcePlanRouteChanged(planId);
-      setResult(`${offer.venueName} is now stop ${target.index + 1}.${latest.crew.length > 1 ? " Tell your group." : ""}`);
+      setResult(`${offer.venueName} is now stop ${target.index + 1}.${latest.crew.length > 1 ? " The plan link stays the same." : ""}`);
       return null;
     }
     if (conflict || Number(latest.plan.routeRevision ?? 1) !== revision) {

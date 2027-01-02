@@ -1,20 +1,6 @@
-// Pure logic for the mid-crawl Night-crawl surface (U7). NO React, NO DOM — just
-// the arithmetic and vocabulary the card-stack surface (components/plan/
-// NightCrawlMode) is built from, so every behaviour the brief names (hero
-// advances on arrived, skip advances, done stops carry their disposition, honest
-// failure copy) is unit-testable in the node environment the repo runs vitest in
-// (UI components themselves are covered by the Playwright E2E suite).
-//
-// The surface is a single urgency-ranked stack around one cursor:
-//   • stops BEFORE the cursor are DONE — each shrunk to a quiet row that shows
-//     whether the crew arrived or skipped it (read from the plan's action log).
-//   • the cursor stop is the HERO — the place you're walking to now.
-//   • stops AFTER the cursor are UPCOMING — compact, waiting their turn.
-// The cursor is user-advanced only (a tap on We-are-here / Skip), never guessed.
-
 import { clampStopIndex } from "@/lib/activePlan";
 import { NIGHT_MODE_HASH } from "@/lib/nightModeLink";
-import type { PlanActionDTO, PlanState, PlanStopDTO } from "@/lib/plan";
+import type { PlanActionDTO, PlanStopDTO } from "@/lib/plan";
 
 export { NIGHT_MODE_HASH };
 export type NightCrawlActionType = "arrived" | "skipped";
@@ -31,23 +17,19 @@ export type NightCrawlStopView = {
 };
 
 /** Stops sorted by their stored position — never insertion order. */
-function orderedStops(stops: readonly PlanStopDTO[]): PlanStopDTO[] {
+export function orderedStops(stops: readonly PlanStopDTO[]): PlanStopDTO[] {
   return [...stops].sort((a, b) => a.position - b.position);
 }
 
 /**
- * The latest recorded disposition for a stop position: an optimistic (in-flight,
- * not-yet-confirmed) tap wins over the server log so the row flips on the same
- * frame as the tap; otherwise the last arrived/skipped action for that position
- * is authoritative. Null when the stop was never actioned.
+ * The latest recorded disposition for a stop position, or null when the stop was
+ * never actioned. A tap that the server does not have yet counts once the caller
+ * adds it to the actions (withHeldActions in lib/nightProgress.ts).
  */
 export function stopDisposition(
   actions: readonly PlanActionDTO[] | undefined,
   position: number,
-  optimistic?: Readonly<Record<number, NightCrawlActionType>>,
 ): StopDisposition | null {
-  const pending = optimistic?.[position];
-  if (pending) return pending;
   if (!actions) return null;
   let latest: StopDisposition | null = null;
   for (const action of actions) {
@@ -67,7 +49,6 @@ export function nightCrawlStack(
   stops: readonly PlanStopDTO[],
   cursor: number,
   actions?: readonly PlanActionDTO[],
-  optimistic?: Readonly<Record<number, NightCrawlActionType>>,
 ): NightCrawlStopView[] {
   const ordered = orderedStops(stops);
   if (ordered.length === 0) return [];
@@ -76,7 +57,7 @@ export function nightCrawlStack(
     stop,
     index,
     slot: index < safeCursor ? "done" : index === safeCursor ? "current" : "upcoming",
-    disposition: index < safeCursor ? stopDisposition(actions, stop.position, optimistic) : null,
+    disposition: index < safeCursor ? stopDisposition(actions, stop.position) : null,
   }));
 }
 
@@ -155,7 +136,6 @@ export function nightCrawlHandoffTarget({
 
 export type NightCrawlActionReconciliation = {
   cursor: number;
-  optimistic: Record<number, NightCrawlActionType>;
   note: {
     text: string;
     tone: Exclude<NightCrawlOutcome, "confirmed"> | "pending";
@@ -179,6 +159,9 @@ function outcomeKeepsOptimistic(
   if (outcome === "confirmed") return true;
   return outcome === "offline" && options?.queued === true;
 }
+
+/** Nobody checked in and no pub is left. The Tonight card and Night mode both say what to do. */
+export const NIGHT_SKIPPED_ALL = { title: "Every pub was skipped.", help: "To carry on, the host can add a pub in the full plan." };
 
 /** Feedback when a tap's route revision or venue no longer matches the current Plan. */
 export const NIGHT_CRAWL_ROUTE_CHANGED_NOTE = "The route changed. Check the stops and try again.";
@@ -218,33 +201,24 @@ export function reconcileNightCrawlAction({
   outcome,
   type,
   venueName,
-  stopPosition,
   previousCursor,
   optimisticCursor,
-  optimistic,
   queued = false,
 }: {
   outcome: NightCrawlOutcome;
   type: NightCrawlActionType;
   venueName: string;
-  stopPosition: number;
   previousCursor: number;
   optimisticCursor: number;
-  optimistic: Readonly<Record<number, NightCrawlActionType>>;
   queued?: boolean;
 }): NightCrawlActionReconciliation {
-  const settledOptimistic = { ...optimistic };
-
   if (outcome === "confirmed") {
-    delete settledOptimistic[stopPosition];
-    return { cursor: optimisticCursor, optimistic: settledOptimistic, note: null };
+    return { cursor: optimisticCursor, note: null };
   }
 
   if (outcomeKeepsOptimistic(outcome, { queued })) {
-    // Keep the mark so the done row stays honest as a local hold.
     return {
       cursor: optimisticCursor,
-      optimistic: settledOptimistic,
       note: {
         text: nightCrawlActionNote(type, venueName, outcome, { queued }),
         tone: "pending",
@@ -252,61 +226,11 @@ export function reconcileNightCrawlAction({
     };
   }
 
-  delete settledOptimistic[stopPosition];
   return {
     cursor: previousCursor,
-    optimistic: settledOptimistic,
     note: {
       text: nightCrawlActionNote(type, venueName, outcome, { queued }),
       tone: outcome,
     },
-  };
-}
-
-/** Next stop after the hero, for the mid-crawl glance strip. */
-export function nightCrawlNextStop(
-  stops: readonly PlanStopDTO[],
-  cursor: number,
-): PlanStopDTO | null {
-  const ordered = orderedStops(stops);
-  if (ordered.length === 0) return null;
-  const safe = clampStopIndex(cursor, ordered.length);
-  return ordered[safe + 1] ?? null;
-}
-
-/**
- * Keep the newer of two reads of one plan. A read can start before a check-in
- * and answer after it. Route changes raise the revision and check-ins only
- * append, so a read behind on either is the older one.
- */
-export function newerPlan(held: PlanState | null, read: PlanState): PlanState {
-  if (!held || held.plan.id !== read.plan.id) return read;
-  const revision = (plan: PlanState) => Number(plan.plan.routeRevision ?? 1);
-  const behind = revision(read) < revision(held) || (read.actions?.length ?? 0) < (held.actions?.length ?? 0);
-  return behind ? held : read;
-}
-
-/** Glance copy: the pub just checked in to or the one ahead, the next name, get-home affordance label. */
-export function nightCrawlGlance(input: {
-  /** The last check-in, when the group has not moved on from it. */
-  atName?: string | null;
-  currentName: string | null;
-  nextName: string | null;
-  stopIndex: number;
-  stopCount: number;
-}): { currentLine: string; nextLine: string | null; homeLine: string } {
-  const homeLine = "Get me home";
-  if (input.atName) {
-    return { currentLine: `Checked in · ${input.atName}`, nextLine: input.currentName ? `Next · ${input.currentName}` : null, homeLine };
-  }
-  const currentLine =
-    input.currentName && input.stopCount > 0
-      ? `Now · ${input.currentName}`
-      : "No stops yet";
-  const nextLine = input.nextName ? `Then · ${input.nextName}` : null;
-  return {
-    currentLine,
-    nextLine,
-    homeLine,
   };
 }

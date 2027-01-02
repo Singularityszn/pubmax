@@ -11,10 +11,15 @@ import {
 
 const PLAN_ID = "11111111-1111-4111-8111-111111111111";
 
+const night = (id: string) => ({
+  plan: { id, title: "Test crawl", startTime: "2026-08-30T20:00:00.000Z", createdAt: "2026-08-30T18:00:00.000Z" },
+  stops: [], crew: [], actions: [],
+});
+
 describe("Night Mode ending handoff", () => {
   beforeEach(() => {
     const target = new EventTarget();
-    vi.stubGlobal("window", Object.assign(target, { sessionStorage: memoryStorage() }));
+    vi.stubGlobal("window", Object.assign(target, { localStorage: memoryStorage(), sessionStorage: memoryStorage() }));
   });
 
   afterEach(() => {
@@ -23,7 +28,7 @@ describe("Night Mode ending handoff", () => {
   });
 
   it("keeps a handoff until the ending owner mounts", () => {
-    requestNightModeEndingHandoff(PLAN_ID);
+    requestNightModeEndingHandoff(night(PLAN_ID));
 
     expect(consumeNightModeEndingHandoff(PLAN_ID)).toBe(true);
     expect(consumeNightModeEndingHandoff(PLAN_ID)).toBe(false);
@@ -33,7 +38,7 @@ describe("Night Mode ending handoff", () => {
     const listener = vi.fn();
     const unsubscribe = subscribeNightModeEndingHandoff(PLAN_ID, listener);
 
-    requestNightModeEndingHandoff("22222222-2222-4222-8222-222222222222");
+    requestNightModeEndingHandoff(night("22222222-2222-4222-8222-222222222222"));
 
     expect(listener).not.toHaveBeenCalled();
     expect(consumeNightModeEndingHandoff(PLAN_ID)).toBe(false);
@@ -105,6 +110,10 @@ describe("Night Mode ending handoff", () => {
 
     expect(requestNightModeEndingFromPlan(plan)).toBe(true);
     expect(consumeNightModeEndingHandoff(PLAN_ID)).toBe(true);
+    // A refresh reads the same arrival again, and a friend can check in there too.
+    expect(requestNightModeEndingFromPlan(plan)).toBe(false);
+    expect(requestNightModeEndingFromPlan({ ...plan, actions: [...plan.actions, { ...plan.actions[0]!, id: "friend" }] })).toBe(false);
+    expect(consumeNightModeEndingHandoff(PLAN_ID)).toBe(false);
     expect(
       requestNightModeEndingFromPlan({
         ...plan,
