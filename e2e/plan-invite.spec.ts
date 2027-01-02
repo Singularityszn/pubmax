@@ -188,6 +188,7 @@ test("Copy invite link shows for the host's own session and never for an anonymo
   await signIn(page);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
@@ -214,7 +215,7 @@ test("Copy invite link shows for the host's own session and never for an anonymo
   await page.getByRole("button", { name: "Save plan" }).click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/);
 
-  // Inevitable next step: WhatsApp is the primary CTA after lock-in.
+  // WhatsApp is available alongside the main invite action.
   await expect(page.getByRole("link", { name: "Send on WhatsApp" })).toBeVisible();
 
   // The host's own tab: the control appears once capability + inviteToken resolve.

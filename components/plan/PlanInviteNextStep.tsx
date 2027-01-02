@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 import { MY_CRAWLS_PATH } from "@/lib/authorCrawlList";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
-// Inevitable post-plan next step: Send on WhatsApp first, Copy invite second.
 // Reuses plan_invite_sent / plan_invite_link_copied from the invite loop.
 // The extra share actions stay behind the options button.
 //
@@ -28,6 +28,7 @@ import { useGuestPlans } from "@/components/plan/useGuestPlans";
 import { useShareLanding } from "@/components/plan/useShareLanding";
 import PlanTimeVote, { useTimeVote } from "@/components/plan/PlanTimeVote";
 import "./planInviteNext.css";
+import SavedPlanHeading from "@/components/plan/SavedPlanHeading";
 import PlanChatSend from "@/components/plan/PlanChatSend";
 import PlanInviteMates from "@/components/plan/PlanInviteMates";
 import PlanHostInviteLink from "@/components/plan/PlanHostInviteLink";
@@ -104,7 +105,7 @@ export default function PlanInviteNextStep({
   const [invitingMates, setInvitingMates] = useState(false);
   const [sessionCheckedPlanId, setSessionCheckedPlanId] = useState<string | null>(null);
   const inviteEvent = planInviteTokenEvent(planId);
-  const { state: inviteState, token: inviteToken } = parsePlanInviteTokenSnapshot(
+  const { token: inviteToken } = parsePlanInviteTokenSnapshot(
     useSyncExternalStore(
       (onChange) => {
         window.addEventListener(inviteEvent, onChange);
@@ -132,7 +133,7 @@ export default function PlanInviteNextStep({
   const memberPlan = useMemberPlanForShare(planId, memberToken, `${user?.id ?? "guest"}:${accountRevision ?? 0}`);
   const canInvite = !closed && accountHost && inviteToken && memberPlan;
   const ballot = useTimeVote(planId, undefined, Boolean(canInvite));
-  useShareLanding(Boolean(inviteToken));
+  const landing = useShareLanding(Boolean(inviteToken && memberPlan));
   const fullStart = memberPlan ? formatPlanStartLabel(memberPlan.plan.startTime).replace(", ", " at ") : null;
   const shareText = ballot.options ? `${title}. Vote for a time on the invite.` : fullStart && fullStart !== "Time to be confirmed" && startClock
     ? text.replace(` · ${startClock} ·`, ` · ${fullStart} ·`) : text;
@@ -214,64 +215,70 @@ export default function PlanInviteNextStep({
   }
 
   return (
-    <div className="planInviteNext" id="share">
+    <div className="planInviteNext" id="share" data-landing={landing && role === "host" ? "" : undefined}>
       {dialog}
       <ResumePlanAction ready={Boolean(inviteToken && memberToken)} onReturn={() => openWhatsApp(true)} />
-      {!closed && accountHost ? (
-        <Link<string> className="planInviteNext__more" href={MY_CRAWLS_PATH} prefetch={false}>
-          Plan saved. My crawls
-        </Link>
+      {landing && memberPlan && role === "host" ? (
+        <SavedPlanHeading state={memberPlan} when={ballot.options ? "Vote on a time" : fullStart} />
       ) : null}
-      {canInvite ? (
-        <Fragment key={`${userId ?? "guest"}:${planId}:${inviteToken}`}>
-          <PlanTimeVote ballot={ballot} startTime={memberPlan.plan.startTime} />
-          <PlanInviteMates
-            state={memberPlan}
-            inviteToken={inviteToken}
-            link={toAbsoluteUrl(relativeUrl)}
-            open={invitingMates}
-            voting={!!ballot.options}
-            onOpenChange={setInvitingMates}
-          />
-        </Fragment>
-      ) : null}
-      {inviteToken ? (
-        <a
-          className="planInviteNext__whatsapp"
-          href={signedIn || guestHost ? whatsappShareHref(shareText, toAbsoluteUrl(relativeUrl)) : `/login?from=${encodeURIComponent(`/plan/${planId}#share`)}`}
-          onClick={(event) => {
-            event.preventDefault();
-            openWhatsApp();
-          }}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Send on WhatsApp
-        </a>
-      ) : !memberToken || inviteState === "unknown" ? (
-        <p className="planInviteNext__whatsapp planInviteNext__whatsapp--pending" role="status">
-          Loading your invite…
-        </p>
-      ) : null}
-      {accountHost ? (
-        <PlanChatSend planId={planId} inviteUrl={inviteToken ? toAbsoluteUrl(relativeUrl) : null} />
-      ) : null}
-      {shareError ? (
-        <p className="planInviteNext__error" role="status">
-          {shareError}
-        </p>
-      ) : null}
-      <PlanHostInviteLink planId={planId} />
+      <PlanHostInviteLink planId={planId} title={title} text={shareText} expanded={moreOpen}>
+        {inviteToken ? (
+          <>
+            <Button asChild variant="secondary" size="large" shape="pill">
+              <a
+                className="planInviteNext__whatsapp"
+                href={signedIn || guestHost ? whatsappShareHref(shareText, toAbsoluteUrl(relativeUrl)) : `/login?from=${encodeURIComponent(`/plan/${planId}#share`)}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  openWhatsApp();
+                }}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Send on WhatsApp
+              </a>
+            </Button>
+            {shareError ? (
+              <p className="planInviteNext__error" role="status">
+                {shareError}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              className="planInviteNext__more"
+              aria-expanded={moreOpen}
+              aria-label={moreOpen ? "Fewer options" : "More options"}
+              onClick={() => setMoreOpen((value) => !value)}
+            >
+              {moreOpen ? "Fewer options" : "More options"}
+            </button>
+          </>
+        ) : <p role="status">Loading your invite…</p>}
+      </PlanHostInviteLink>
       {guestHost ? <GuestPlanInvitation planId={planId} /> : null}
-      <button
-        type="button"
-        className="planInviteNext__more"
-        aria-expanded={moreOpen}
-        aria-label={moreOpen ? "Fewer options" : "More options"}
-        onClick={() => setMoreOpen((value) => !value)}
-      >
-        {moreOpen ? "Fewer options" : "More options"}
-      </button>
+      <div className="planInviteNext__tools" hidden={!moreOpen && !invitingMates}>
+        {accountHost ? (
+          <PlanChatSend planId={planId} inviteUrl={inviteToken ? toAbsoluteUrl(relativeUrl) : null} />
+        ) : null}
+        {!closed && accountHost ? (
+          <Link<string> className="planInviteNext__more" href={MY_CRAWLS_PATH} prefetch={false}>
+            My crawls
+          </Link>
+        ) : null}
+        {canInvite ? (
+          <Fragment key={`${userId ?? "guest"}:${planId}:${inviteToken}`}>
+            <PlanTimeVote ballot={ballot} startTime={memberPlan.plan.startTime} />
+            <PlanInviteMates
+              state={memberPlan}
+              inviteToken={inviteToken}
+              link={toAbsoluteUrl(relativeUrl)}
+              open={invitingMates}
+              voting={!!ballot.options}
+              onOpenChange={setInvitingMates}
+            />
+          </Fragment>
+        ) : null}
+      </div>
       {moreOpen ? (
         <PlanInviteShareBar
           planId={planId}

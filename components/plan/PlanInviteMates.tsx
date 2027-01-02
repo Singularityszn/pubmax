@@ -63,7 +63,7 @@ export default function PlanInviteMates({ state, inviteToken, link, open, voting
 
   return (
     <>
-      <Button type="button" variant="secondary" size="large" onClick={() => onOpenChange(true)}>Invite friends</Button>
+      <Button type="button" variant="secondary" size="large" onClick={() => onOpenChange(true)}>Choose friends</Button>
       {open && user ? (
         <InviteSheet
           state={state} inviteToken={inviteToken} link={link} invited={invited} voting={voting}
