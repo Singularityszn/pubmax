@@ -18,6 +18,7 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
 
 import { GET as getProfile, PATCH as patchProfile } from "@/app/api/profiles/[handle]/route";
 import { followStore, __resetMemoryFollows } from "@/lib/followStore";
+import { memoryMessagesStore } from "@/lib/messagesStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetMemoryProfiles, profileStore } from "@/lib/profileStore";
 
@@ -83,6 +84,23 @@ describe("GET /api/profiles/[handle] \u2014 a public account", () => {
     expect(body.projection).toBe("full");
     expect(body.profile?.visibility).toBe("public");
     expect(body.profile?.bio).toBe("Withheld-bio-sentence");
+  });
+});
+
+describe("GET /api/profiles/[handle], the Message door", () => {
+  it("tells only the verified caller that their old chat can open", async () => {
+    await seedOwner();
+    await profileStore().createOwned("old_friend", MATE_USER_ID);
+    await profileStore().createOwned("passer_by", STRANGER_USER_ID);
+    await memoryMessagesStore.openConversation("old_friend", "night_person");
+
+    const asked = async (userId: string | null) => {
+      authState.userId = userId;
+      return ((await (await read("night_person", "old_friend")).json()) as { canMessage?: boolean }).canMessage;
+    };
+    expect(await asked(MATE_USER_ID)).toBe(true);
+    expect(await asked(STRANGER_USER_ID)).toBe(false);
+    expect(await asked(null)).toBeUndefined();
   });
 });
 

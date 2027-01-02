@@ -24,6 +24,24 @@
   white-space: nowrap;
 }
 
+.lazyPanelFailed--floating {
+  position: fixed;
+  z-index: 1001;
+  top: 50%;
+  left: 50%;
+  width: min(420px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--panel-raised);
+  box-shadow: var(--shadow);
+  transform: translate(-50%, -50%);
+}
+
+.lazyPanelFailed--floating .lazyPanelFailedCopy {
+  flex: 1;
+}
+
 /* The room a map panel holds while its code arrives, so the sheet does not open empty. */
 .lazyPanelWait {
   min-height: 12rem;

@@ -335,14 +335,12 @@ it("only prepares a walk and poll from current, distinct places and never pulls 
     expect(sharedRoute(cards, ["venue-114", id])).toBeNull();
   }
   expect(wherePoll([card, sameName])?.options).toEqual(["The Angel · Islington", "The Angel · Soho"]);
-  const publicNames = groupPalPrompt(cards, ["venue-116", "venue-114"]);
-  expect(publicNames).toContain("The Angel · Soho");
-  expect(publicNames!.indexOf("Soho")).toBeLessThan(publicNames!.indexOf("Islington"));
-  expect(publicNames).not.toContain("venue-");
-  expect(routeAskDeterministically(publicNames!).map(call => call.name)).toEqual(["whats_on"]);
+  const rugby = { ...card, name: "The Rugby Tavern" };
+  const ask = groupPalPrompt([rugby, sameName], ["venue-114", "venue-116"])!;
+  expect(ask).toBe("What's on near Islington?");
+  expect(routeAskDeterministically(ask).map(call => call.name)).toEqual(["whats_on"]);
+  expect(groupPalPrompt(cards, ["venue-mcr-12"])).toBe("What's on in Manchester?");
   expect(groupPalPrompt(cards, ["venue-143"])).toBeNull();
-  expect(groupPalPrompt([card, { ...sameName, area: "Islington" }], ["venue-114","venue-116"])).toBeNull();
-  expect(groupPalPrompt([{ ...card, name: "long".repeat(125) }], ["venue-114"])).toBeNull();
   expect(wherePoll([card, { ...sameName, area: "Islington" }])).toBeNull();
   const photo: MessageDTO = {
     id: "a", conversationId: "group", senderHandle: "ken", createdAt: "2026-12-01", read: true, flagged: false, body: "",
@@ -359,13 +357,20 @@ it("only prepares a walk and poll from current, distinct places and never pulls 
   });
   const lead = activity([0, 2, 1]);
   const choice = pollActivity([lead]);
-  expect(choice).toBe("Live music");
+  expect(choice).toEqual({ pollId: "vote", activity: "Live music" });
   const tools = ["whats_on", "whats_on", "find_desk", "search_venues", "search_venues"];
   for (const [index, label] of activityPoll.options.entries()) {
     const ask = groupPalPrompt(cards, ["venue-114"], label)!;
     expect(routeAskDeterministically(ask).map(call => call.name), ask).toEqual([tools[index]]);
   }
+  expect(groupPalPrompt([rugby, sameName], ["venue-114", "venue-116"], "Live music")).toBe("Live music near Islington?");
+  const city = { ...sameName, area: "City of London" };
+  expect(groupPalPrompt([city], ["venue-116"], "Walk and a coffee")).toBeNull();
+  expect(groupPalPrompt([city, card], ["venue-116", "venue-114"], "Walk and a coffee")).toBe("Where can we walk for coffee near Islington?");
   expect(groupPalPrompt(cards, ["venue-mcr-12"], "Walk and a coffee")).toBeNull();
+  const reworded = activity([0, 2]);
+  if (reworded.attachment?.kind === "poll") reworded.attachment.poll.question = "What shall we do on Friday?";
+  expect(pollActivity([reworded, lead])).toBeNull();
   expect(pollActivity([activity([1, 2, 2]), lead])).toBeNull();
   expect(pollActivity([activity([0, 1])])).toBeNull();
   expect(pollActivity([activity([3, 1], ["Private detail", "Walk"])])).toBeNull();

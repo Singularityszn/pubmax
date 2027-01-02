@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { activityPoll, pollActivity, groupPalPrompt, groupMemories, groupStopCity, pubChoice, sharedRoute, wherePoll } from "@/lib/groupChatIdeas";
+import { activityPoll, currentPoll, pollActivity, groupPalPrompt, groupMemories, groupStopCity, pubChoice, sharedRoute, wherePoll, type PollDraft } from "@/lib/groupChatIdeas";
 import { ICON_SIZE } from "@/lib/iconScale";
 import type { MessageVenueCard } from "@/lib/messageAttachments";
 import type { MessagePollWrite } from "@/lib/messagePoll";
@@ -28,17 +28,19 @@ function IdeaTitle({ icon: Icon, children }: { icon: LucideIcon; children: React
   </summary>;
 }
 
-function ChoosePubs({ cards, close, activity }: {
-  cards: MessageVenueCard[]; close: () => void; activity: ReturnType<typeof pollActivity>;
+function ChoosePubs({ cards, close, lead }: {
+  cards: MessageVenueCard[]; close: () => void; lead: ReturnType<typeof pollActivity>;
 }) {
   const router = useRouter();
   const [picked, choose] = useState<string[]>([]);
   const chosen = picked.filter(id => cards.some(card => card.venueId === id));
   const [notice, setNotice] = useState("");
   const route = sharedRoute(cards, chosen);
-  const [asked, ask] = useState<typeof activity>(null);
-  const include = asked === activity;
-  const extra = activity && groupPalPrompt(cards, chosen, activity);
+  // A tick answers for one poll and its winner. A new poll starts unticked.
+  const [asked, ask] = useState<string | null>(null);
+  const vote = lead && `${lead.pollId}:${lead.activity}`;
+  const include = asked === vote;
+  const extra = lead && groupPalPrompt(cards, chosen, lead.activity);
   const prompt = include && extra ? extra : groupPalPrompt(cards, chosen);
   function start() {
     if (!route) return;
@@ -68,8 +70,8 @@ function ChoosePubs({ cards, close, activity }: {
         <p className="messageConfirmLine">Pick pubs in one city for each plan.</p>}
       <Button disabled={!route} onClick={start}>Review plan</Button>
       {extra && <label>
-        <input type="checkbox" checked={include} onChange={event => ask(event.target.checked ? activity : null)} />
-        <span>Ask Pal about the top vote · {activity}</span>
+        <input type="checkbox" checked={include} onChange={event => ask(event.target.checked ? vote : null)} />
+        <span>Ask Pal about the top vote · {lead?.activity}</span>
       </label>}
       {prompt && <Button asChild variant="ghost">
         <Link prefetch={false} href={`/pal/chat#draft=${encodeURIComponent(prompt)}`}>Draft a question for Pal</Link>
@@ -79,16 +81,18 @@ function ChoosePubs({ cards, close, activity }: {
   </details>;
 }
 
-function GroupPoll({ cards, attach }: { cards: MessageVenueCard[]; attach: (poll: MessagePollWrite) => void }) {
-  const [draft, edit] = useState<MessagePollWrite | null>(null);
+function GroupPoll({ cards, shared, attach }: { cards: MessageVenueCard[]; shared: MessageVenueCard[]; attach: (poll: MessagePollWrite) => void }) {
+  const [draft, edit] = useState<PollDraft | null>(null);
   const where = wherePoll(cards);
+  const start = (poll: MessagePollWrite, pubs: readonly string[] = []) => edit({ poll, pubs });
   return <details name="chat-ideas" className="groupChatIdea">
     <IdeaTitle icon={MessagesSquare}>Ask the group</IdeaTitle>
-    {draft ? <MessagePollComposer initial={draft} onPick={attach} onCancel={() => edit(null)} />
+    {draft ? <MessagePollComposer draft={currentPoll(draft, shared)} onDraft={poll => start(poll, draft.pubs)}
+      onPick={attach} onCancel={() => edit(null)} />
       : <div className="groupChatOptions">
-        {where && <Button variant="secondary" onClick={() => edit(where)}>Vote on a pub</Button>}
-        <Button variant="secondary" onClick={() => edit(activityPoll)}>Choose an activity</Button>
-        <Button variant="ghost" onClick={() => edit({ question: "", options: ["", ""] })}>Write a poll</Button>
+        {where && <Button variant="secondary" onClick={() => start(where, where.options)}>Vote on a pub</Button>}
+        <Button variant="secondary" onClick={() => start(activityPoll)}>Choose an activity</Button>
+        <Button variant="ghost" onClick={() => start({ question: "", options: ["", ""] })}>Write a poll</Button>
       </div>}
   </details>;
 }
@@ -106,16 +110,15 @@ function SharedMedia({ title, rows, render }: { title: string; rows: MessageDTO[
   </details>;
 }
 
-export default function GroupChatIdeas({ conversationId, messages, cards, controls, close }: {
-  conversationId: string; messages: readonly MessageDTO[]; cards: MessageVenueCard[]; controls: GroupControls; close: () => void;
+export default function GroupChatIdeas({ conversationId, messages, cards, shared, controls, close }: {
+  conversationId: string; messages: readonly MessageDTO[]; cards: MessageVenueCard[]; shared: MessageVenueCard[]; controls: GroupControls; close: () => void;
 }) {
   const { photos, polls } = groupMemories(conversationId, messages);
   const eligible = cards.filter(card => groupStopCity(card));
-  const activity = pollActivity(polls);
   const attach = controls.attachPoll;
   return <div className="groupChatIdeas">
-    {eligible.length > 1 && <ChoosePubs cards={eligible} activity={activity} close={close} />}
-    {attach && <GroupPoll cards={eligible} attach={poll => { close(); attach(poll); }} />}
+    {eligible.length > 1 && <ChoosePubs cards={eligible} lead={pollActivity(polls)} close={close} />}
+    {attach && <GroupPoll cards={eligible} shared={shared} attach={poll => { close(); attach(poll); }} />}
     <SharedMedia title="Recent polls" rows={polls} render={controls.render} />
     <SharedMedia title="Recent photos" rows={photos} render={controls.render} />
   </div>;

@@ -25,7 +25,6 @@ import MessageAvatar from "@/components/messages/MessageAvatar";
 import { MessageOnlineThreadCount, MessageOnlineText } from "@/components/messages/MessageOnlineLabels";
 import { personLabel, profileHref } from "@/lib/handleDisplay";
 import GroupChatHome from "./GroupChatHome";
-import { captionListName } from "@/lib/chatCollections";
 import GroupChatAvatar from "@/components/messages/GroupChatAvatar";
 import { ThreadLoading, ThreadLoadingShell } from "@/components/messages/MessageLoading";
 import MessageContactCard from "@/components/messages/MessageContactCard";
@@ -113,7 +112,7 @@ import {
 } from "@/lib/softKeyboard";
 
 import { useMessageComposer } from "@/components/messages/useMessageComposer";
-import { messagePhotos, pendingMessageLabel } from "@/lib/messageComposer";
+import { composedBody, messagePhotos, pendingMessageLabel } from "@/lib/messageComposer";
 
 import "@/app/messages/messages.css";
 import "@/components/messages/messagePhotos.css";
@@ -248,6 +247,7 @@ export default function MessageThread({
   const [failedRead, setFailedRead] = useState<ThreadReadKey | null>(null);
   const [picking, setPicking] = useState<OpenPicker>(null);
   const dropFallThroughTap = useFallThroughTap();
+  const [pickingFor, setPickingFor] = useState<{ conversationId: string; caption: string } | null>(null);
   const [identity, setIdentity] = useState<ThreadIdentity | null>(null);
   // The other person's own face and name. A group is not a person, so it asks
   // for nobody; a direct thread falls back to the handle until the card lands.
@@ -567,11 +567,12 @@ export default function MessageThread({
     recovery: sameThreadReadKey(failedRead, conversationId, accountRevision),
   });
 
-  const over = draft.length > MAX_MESSAGE_BODY;
+  const over = Math.max(draft.length, composedBody(draft, pending).length) > MAX_MESSAGE_BODY;
   const hasSomething = draft.trim().length > 0 || pending !== null;
   const composerBusy = sending || preparing;
   const canSend = hasSomething && !over && !composerBusy;
   const openPicker = useCallback((next: Exclude<OpenPicker, null>) => {
+    setPickingFor(null);
     setPicking(current => current === next ? null : next);
   }, []);
   const handleAttachKindSelected = useCallback((kind: MessageAttachKind) => {
@@ -942,20 +943,15 @@ export default function MessageThread({
   const threadName = threadHeaderPrimaryLine(identity, otherHandle, handle, card?.displayName);
   const threadHandle = threadHeaderSecondaryLine(identity, otherHandle, card?.displayName);
 
-  /** A list name belongs to its pub, so it leaves the composer with it. */
-  function dropListCaption(): void {
-    setDraft(text => captionListName(text) ? "" : text);
-  }
-
   /** Whichever picker is open, in the composer dock. One at a time, by design. */
   function renderPicker(): React.JSX.Element | null {
     if (picking === "venue") {
       return (
         <MessageVenuePicker
-          onCancel={() => { setPicking(null); dropListCaption(); }}
+          onCancel={() => setPicking(null)}
           onPick={(venue) => {
             setPicking(null);
-            setPending({ kind: "venue", venue });
+            setPending({ kind: "venue", venue, caption: pickingFor?.conversationId === conversationId ? pickingFor.caption : undefined });
           }}
         />
       );
@@ -1018,7 +1014,7 @@ export default function MessageThread({
               <MapPin size={16} aria-hidden="true" className="composerPendingIcon" />
             )}
             <span className="composerPendingLabel" role="status">{pendingMessageLabel(pending)}</span>
-            <button type="button" className="composerPendingRemove" onClick={() => { clearPending(); dropListCaption(); }}>
+            <button type="button" className="composerPendingRemove" onClick={clearPending}>
               Remove
             </button>
           </div>
@@ -1036,9 +1032,9 @@ export default function MessageThread({
             ? undefined : poll => setPending({ kind: "poll", poll }) }}
           conversationId={conversationId} messages={current ? messages : null} older={!!deletionRead?.hasOlderMessages}
           onAdd={composerBusy || pending || picking || draft.trim() ? undefined : (venue, caption) => {
-            if (caption) setDraft(caption);
-            if (venue) setPending({ kind: "venue", venue });
-            else setPicking("venue");
+            if (venue) return setPending({ kind: "venue", venue, caption });
+            setPickingFor(caption ? { conversationId, caption } : null);
+            setPicking("venue");
           }}>
           <GroupChatAvatar key={`${accountRevision}:${conversationId}:${identity?.photoGeneration}`}
             conversationId={conversationId} generation={identity?.photoGeneration} handle={handle} size={36} />

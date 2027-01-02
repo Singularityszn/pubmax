@@ -3,17 +3,25 @@ const selectedCocktails = "The July 2026 menu shows full prices. Two for one all
 const sameCocktail = "The July 2026 menu shows full prices. Two for one all day, every day. Order two of the same eligible cocktail or mocktail. Sharing serves are excluded.";
 const askAboutCocktails = "The July 2026 menu shows full prices. Ask when two for one applies. Order two of the same eligible cocktail or mocktail. Sharing serves are excluded.";
 
+const wineSizes = "Wine glasses come in 125ml, 175ml or 250ml. A bottle is 750ml and a magnum is 1.5 litres. Ask for a 125ml pour and check the vintage.";
+
 export const decemberMenuNotes: readonly [string, string][] = [
+  ["venue-ie-n13137975585", "Kee’s Hotel published this menu on 7 April 2026. Choose strawberry, mango or passion fruit for the Daiquiri. The menu gives no pour sizes."],
+  ["venue-ie-n6859936150", "J.M. Reidy’s offers this menu daily for guests aged 18 and over. Classic cocktails are available on request. The menu gives no pour sizes."],
+  ["venue-ie-n8986676856", "The Beach House lists Porta Leone Frizzante by the snipe and by the bottle. The menu gives no volumes. Ask the staff for the allergen book."],
   ["venue-ie-n6551427836", "Zozimus says prices can change. The Dublin list gives no currency symbol. We show euros. The two wine prices keep the order on the menu. It gives no sizes for them."],
   ["venue-ie-n12178833840", "The menu calls The Devil’s Punch non-alcoholic but lists blackberry liqueur. Check with the bar before ordering. Paired wine prices follow the menu order without sizes. The first draught price assumes a pint. The menu marks each half pint. It lists “+0.50c” for oat, almond, soya and coconut milk. Confirm the surcharge with the bar."],
   ["venue-ie-n14078952701", "Adega gives its address as 1 Cathedral Square, Waterford, X91 A447. The drinks list linked on 31 December 2026 dates from June 2024. The glass symbols give no volumes. Check prices with the bar."],
+  ["venue-ie-w662919753", "The Bohemian’s wine list is undated. It gives no currency symbol. We show euros. The pub lists glasses and bottles without volumes. Under-18s must be with an adult and leave by 7pm. The pub serves alcohol to people aged 18 and over."],
   ["venue-uk-n823564051", "These are sample dessert prices. The menu changes daily. Check today’s choices and prices. Decaf is available."],
+  ["venue-lla-1d4rqlf", "The Bridge links to a shared Johnny Dough’s drinks list. The page shows an August 2023 update but gives no date for the prices. Check with the bar in Conwy before ordering."],
   ["venue-uk-n13845442142", "Drinks start at 9am. Syrups cost 80p extra. Oat or soya milk also costs 80p extra."],
   ["venue-uk-w237794203", "These prices come from the dessert menu. Switching the Espresso Martini to Baileys costs £1 extra."],
   ["venue-uk-w276996792", "These prices come from the Sunday lunch dessert menu. The Pistachio Espresso Martini contains nuts. Check other days and allergens with the pub."],
   ["venue-uk-n3016494341", "Groups of six or more can decline the 10% service charge. Prices exclude it."],
   ["venue-uk-n3093157304", "Switch to decaf for £0.20 extra. Groups of six or more can decline the 10% service charge. Prices exclude it."],
   ["venue-uk-n14326353382", "These are standard prices. Members get 10% off."],
+  ["venue-uk-n2708759315", "The drinks and wine lists differ on five prices. Ask the bar about Bee Tree, Whispering Angel and The Francophile. Syrup costs £1 extra."],
   ["venue-uk-w176136344", "These are standard prices. The pub also advertises a Friday prosecco offer after 5pm and a Tuesday real ale offer from 6pm."],
   ["venue-uk-n4655439069", "The October menu was checked on 29 December 2026. It gives no effective date. Hot drinks until 9pm. Warmers until 8pm. The cocktail offer excludes Burnley Wallet, Bug In A Rug, Banana Republic, Adventures In Wonderland, The Resurrection, Manhattan and Metropolitan. Mixers come as a dash or “1/2”. The menu gives no unit for “1/2”. House Pours cost £3.50 extra for a double. Coffee is available iced or decaf. A syrup shot for coffee costs £0.80 extra. Ask about 125ml wines and current availability."],
   ["venue-uk-n1455197867", selectedCocktails],
@@ -47,8 +55,13 @@ export const decemberMenuNotes: readonly [string, string][] = [
   ["venue-uk-w118488985", sameCocktail],
   ["venue-uk-n376042680", sameCocktail],
   ["venue-uk-n352650635", askAboutCocktails],
+  ["venue-1aibna", wineSizes],
+  ["venue-17nbxyh", wineSizes],
+  ["venue-fsp3yu", "Wine prices include VAT. You can request a 125ml glass. Ask for the price and vintage. The alcohol-free and soft drinks menu lists an optional 12.5% service charge for tables of four or more."],
+  ["venue-7fc3xi", "The wine list shows one price per wine. Check the size with the pub before ordering."],
   ["venue-mn77vs", askAboutCocktails],
   ["venue-uk-n369119286", askAboutCocktails],
+  ["venue-ie-n11775261500", "The wine list gives no currency symbol. We show euros. Only 21 wines have a glass price. The list also marks a half bottle and a 1.5L magnum. Other sizes are unknown. Prices and vintages can change. All wines contain sulphites."],
   ["venue-liv-1r7f0hm", "Menu checked on 29 December 2026. It gives no effective date. Any service charge is discretionary. A 25ml spirit measure excludes the mixer. Wine prices follow the printed order. The menu offers 125ml glasses without assigning them a price column."],
   ["venue-uk-n4428277809", "The January 2025 menu lists premium cocktails at £8.50 each and classics at £7.50 each. Bombs cost £3.25 each or £5.50 for two. Ask which drinks qualify and whether you can mix them."],
 ];

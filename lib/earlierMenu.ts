@@ -3,6 +3,7 @@ export const EARLIER_PAGE_SIZE = 20;
 export const EARLIER_SEARCH_LENGTH = 80;
 
 export type EarlierView = "drinks" | "offers" | "changes";
+export type EarlierEdition = { date: string; pdfNote?: string };
 export type EarlierChoice = {
   name: string;
   measure: string;

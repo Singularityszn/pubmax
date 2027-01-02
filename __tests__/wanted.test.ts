@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   isWantedPromotable,
+  wantedShareHref,
   wantedLinkHost,
   wantedLinkHref,
 } from "@/lib/wanted";
@@ -23,6 +24,17 @@ describe("Wanted public-list eligibility", () => {
     promotedListType: null,
     promotedAt: null,
   };
+
+  it("prepares just the resolved place for an owner to share", () => {
+    const privateSave = {
+      ...resolved, rawPaste: "private idea", note: "surprise party", sourceUrl: "https://example.org/private",
+    };
+    expect(wantedShareHref(privateSave)).toBe("/messages?send=venue-1");
+    expect(wantedShareHref({ ...privateSave, venueId: "venue-2?note=wrong" })).toBeNull();
+    expect(wantedShareHref({ ...privateSave, venueKind: "pending" })).toBeNull();
+    expect(wantedShareHref({ ...privateSave, venueKind: "uk_base" })).toBeNull();
+    expect(wantedShareHref({ ...privateSave, status: "fulfilled" })).toBeNull();
+  });
 
   it("allows only open resolved Venue Dataset Wanteds", () => {
     expect(isWantedPromotable(resolved)).toBe(true);

@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { listCaption, sharedLists } from "@/lib/chatCollections";
-import { groupPicks, refreshShares, type SharePages } from "@/lib/groupPicks";
+import { firstSequence, groupPicks, refreshShares, replaceEarlier, type SharePages } from "@/lib/groupPicks";
 import { isGroupMember } from "@/lib/messageGroupThread";
 import type { PickedVenue } from "./MessageVenuePicker";
 import type { MessageDTO } from "@/lib/messages";
@@ -64,6 +64,22 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
   const { nights } = all;
   const places = selected ? groupPicks(conversationId, selected.messages).places : all.places;
   const caption = selected ? listCaption(selected.name) : undefined;
+  async function readBefore(before: string, signal: AbortSignal) {
+    const query = new URLSearchParams({ handle: viewer, beforeSequence: before });
+    const result = await authedActionFetch(`/api/messages/${encodeURIComponent(conversationId)}?${query}`, { signal }, { requiresIdentity: true });
+    if (signal.aborted) return discardBody(result);
+    if (!result.ok) {
+      discardBody(result);
+      if ([401, 403, 404].includes(result.status)) return onClose();
+      throw new Error("Unavailable");
+    }
+    const page: { conversation?: { kind: string; members: string[]; id: string }; messages?: MessageDTO[]; hasOlderMessages?: boolean } = await result.json();
+    if (signal.aborted) return;
+    const group = page.conversation;
+    if (group?.kind !== "group" || group.id !== conversationId || !Array.isArray(group.members) || !isGroupMember(group.members, viewer)) return onClose();
+    assertOlderMessagePage(page, before);
+    return page;
+  }
   async function loadEarlier() {
     if (request.current) return;
     const controller = request.current = new AbortController();
@@ -71,28 +87,8 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
     setBusy(true);
     setError(false);
     try {
-      const before = rows.reduce<string | undefined>((old, row) => {
-        const sequence = row.visibilitySequence;
-        if (!sequence || !/^[1-9]\d*$/.test(sequence)) throw new Error("Missing position");
-        return !old || BigInt(sequence) < BigInt(old) ? sequence : old;
-      }, undefined);
-      if (!before) throw new Error("Missing page");
-      const query = new URLSearchParams({ handle: viewer, beforeSequence: before });
-      const result = await authedActionFetch(`/api/messages/${encodeURIComponent(conversationId)}?${query}`, { signal }, { requiresIdentity: true });
-      if (signal.aborted) return discardBody(result);
-      if (!result.ok) {
-        discardBody(result);
-        if ([401, 403, 404].includes(result.status)) return onClose();
-        throw new Error("Unavailable");
-      }
-      const page: { conversation?: { kind: string; members: string[]; id: string }; messages?: MessageDTO[]; hasOlderMessages?: boolean } = await result.json();
-      if (signal.aborted) return;
-      const group = page.conversation;
-      if (group?.kind !== "group" || group.id !== conversationId || !Array.isArray(group.members) || !isGroupMember(group.members, viewer)) return onClose();
-      assertOlderMessagePage(page, before);
-      const earlier = page.messages;
-      const more = page.hasOlderMessages;
-      setPages(now => now.run === extra.run ? { ...now, rows: [...earlier, ...now.rows], more } : now);
+      const page = await readBefore(firstSequence(rows), signal);
+      if (page) setPages(now => now.run === extra.run ? { ...now, rows: [...page.messages, ...now.rows], more: page.hasOlderMessages } : now);
     } catch {
       if (!signal.aborted) setError(true);
     } finally {
@@ -100,6 +96,38 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
       if (!signal.aborted) setBusy(false);
     }
   }
+  // The chat only refreshes its latest page, so each refresh reads the earlier pages again.
+  // If that fails they close, because a pub in them may have been withdrawn.
+  const readAgain = useEffectEvent(async (signal: AbortSignal) => {
+    const { rows: held, run } = extra;
+    if (!held.length) return;
+    try {
+      const last = BigInt(firstSequence(held));
+      const fresh: MessageDTO[] = [];
+      let before = firstSequence(messages);
+      let more = true;
+      while (more && BigInt(before) > last) {
+        const page = await readBefore(before, signal);
+        if (!page) return;
+        fresh.unshift(...page.messages);
+        more = page.hasOlderMessages;
+        if (page.messages.length) before = firstSequence(page.messages);
+      }
+      return { failed: false, next: (now: SharePages) => now.run === run ? replaceEarlier(now, fresh, last) : now };
+    } catch {
+      if (signal.aborted) return;
+      return { failed: true, next: (now: SharePages) => now.run === run ? { ...now, rows: [], more: true, run: run + 1 } : now };
+    }
+  });
+  useEffect(() => {
+    const controller = new AbortController();
+    void readAgain(AbortSignal.any([readProviderAccountSignal(), controller.signal])).then(result => {
+      if (!result || controller.signal.aborted) return;
+      setPages(result.next);
+      if (result.failed) setError(true);
+    });
+    return () => controller.abort();
+  }, [messages]);
 
   return <>
     {lists.size > 0 && <label className="groupCollection">Shared list
@@ -108,7 +136,8 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
         {[...lists].map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}
       </select>
     </label>}
-    <GroupChatIdeas key={collection} messages={messages} conversationId={conversationId} cards={places.map(place => place.card)}
+    <GroupChatIdeas messages={rows} conversationId={conversationId} cards={places.map(place => place.card)}
+      shared={all.places.map(place => place.card)}
       controls={controls} close={onClose} />
     {!!places.length && <h3>Places to try</h3>}
     {!places.length && !nights.length && <p className="messageConfirmLine">Pubs you send in this chat appear here.</p>}

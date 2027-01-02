@@ -22,7 +22,7 @@ import type { MessageVenueCard } from "@/lib/messageAttachments";
 
 type Answer = "ok" | "lost" | "refused" | "fault";
 let answers: Record<string, Answer[]>;
-let sends: { mate: string; id: string; venueId: string }[];
+let sends: { mate: string; id: string; venueId: string; body: string }[];
 let host: HTMLElement;
 let root: Root;
 
@@ -36,7 +36,7 @@ beforeEach(() => {
   post.mockImplementation(async (address: string, body: Record<string, string>) => {
     if (body.action === "open") return Response.json({ conversationId: body.other });
     const mate = address.split("/").at(-1)!;
-    sends.push({ mate, id: body.clientMessageId!, venueId: body.venueId! });
+    sends.push({ mate, id: body.clientMessageId!, venueId: body.venueId!, body: body.body! });
     const answer = answers[mate]?.shift() ?? "ok";
     if (answer === "lost") throw new TypeError("network");
     if (answer === "refused") return Response.json({ error: "You can't message this person." }, { status: 403 });
@@ -144,6 +144,11 @@ it("shares a pub only with the chosen group, after confirmation, without duplica
   expect(host.textContent).not.toContain("Other chat");
   await press("Friday friends");
   expect(sends).toEqual([]);
+  const listName = () => host.querySelector<HTMLInputElement>(".groupCollection input")!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(listName(), "Birthday");
+    listName().dispatchEvent(new Event("input", { bubbles: true }));
+  });
   answers.night = ["lost", "refused", "ok"];
   await press("Send to group", 2);
   expect(sends).toHaveLength(1);
@@ -151,12 +156,30 @@ it("shares a pub only with the chosen group, after confirmation, without duplica
   await reload();
   await press("Save with friends");
   await press("Friday friends");
+  expect([listName().value, listName().disabled]).toEqual(["Birthday", true]);
   await press("Send to group");
+  expect(new Set(sends.map(row => row.body))).toEqual(new Set(["List · Birthday"]));
   expect(sends.map(row => row.mate)).toEqual(["night", "night", "night"]);
   expect(sessionStorage).toHaveLength(0);
   expect(sends[0]!.id).toBeTruthy();
   expect(idsFor("night").size).toBe(1);
   expect(push).toHaveBeenCalledWith("/messages/night");
+});
+
+it("warns against a reload when a group send cannot be remembered", async () => {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+  inbox.mockResolvedValue({ status: 200, conversations: [
+    { id: "blocked-night", title: "Friday friends", kind: "group", memberHandles: ["karan", "maya", "tom"] },
+  ] });
+  answers["blocked-night"] = ["lost"];
+  await show();
+  await press("Save with friends");
+  await press("Friday friends");
+  expect(host.textContent).not.toContain("Don’t reload");
+  await press("Send to group");
+  expect(host.textContent).toContain("Don’t reload until you finish.");
+  await press("Try again");
+  expect(idsFor("blocked-night").size).toBe(1);
 });
 
 it("clears a group confirmation when another account takes over", async () => {

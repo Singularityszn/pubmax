@@ -44,6 +44,9 @@ export type TabChange =
   | { type: "close" }
   | { type: "void" };
 
+/** A drink that a round takes off no stock: it has no cost to say what it is poured from, or that product has no line on the stock list. */
+export type NotInStock = { field: string; why: "no_cost" | "no_line" };
+
 export type SoldDrink = { field: string; name: string; quantity: number; pence: number };
 export type BusinessTabs = {
   /** False until the tabs table exists. */

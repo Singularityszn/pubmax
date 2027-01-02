@@ -191,8 +191,9 @@ export const reviewedVenueIds: ReadonlySet<string> = new Set([
 export async function reviewListings(venueId: string, held: readonly UkPriceBundleRow[]): Promise<ReviewedPub | undefined> {
   if (!reviewedVenueIds.has(venueId)) return undefined;
   const watch = await watchPacksFor(venueId);
-  return {
-    rows: held.flatMap((row, at) => reviewedListing(venueId, row, watch) ? [at] : []),
-    ...(reviewedGuinness.get(venueId)?.fact.dateBasis === "read" ? { guinnessReadOnly: true } : {}),
-  };
+  const rows = held.flatMap((row, at) => reviewedListing(venueId, row, watch) ? [at] : []);
+  // A dated pint can displace the page read while its source record remains.
+  const pageRead = reviewedGuinness.get(venueId)?.fact.dateBasis === "read" &&
+    rows.some((at) => held[at]?.publisher === GUINNDEX_PUBLISHER);
+  return pageRead ? { rows, guinnessReadOnly: true } : { rows };
 }

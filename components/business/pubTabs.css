@@ -11,6 +11,11 @@
   min-width: 0;
 }
 
+/* The line stands in for the button to open a tab, so the two are one height. */
+.businessTabsWait p {
+  min-height: 52px;
+}
+
 .businessTabs :is(h2, h3):focus {
   outline: none;
 }

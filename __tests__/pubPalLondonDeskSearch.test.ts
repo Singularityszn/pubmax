@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { toolFindDesk } from "@/lib/ask/conciergeTools.server";
+import { COFFEE_AREAS } from "@/lib/groupChatIdeas";
 import { loadLondonDeskPack } from "@/lib/ask/deskVenues.server";
 import type { AskToolContext } from "@/lib/ask/toolContract";
 import { palChatResultFromBody } from "@/lib/palChatClient";
@@ -45,6 +46,7 @@ describe("Pub Pal London work spot search", () => {
     expect(answer.cards.length).toBeGreaterThan(0);
     expect(answer.cards.every(card => card.workSpot?.kind === "cafe" && card.price === null)).toBe(true);
     expect((await coffee("Blackfriars Somewhere Else")).cards).toEqual([]);
+    for (const area of COFFEE_AREAS) expect((await coffee(area)).cards.length, area).toBeGreaterThan(0);
   });
 
   it("warns when it does not know which places have Wi-Fi", async () => {
