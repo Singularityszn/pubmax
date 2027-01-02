@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { headers } from "next/headers";
-import localFont from "next/font/local";
 import ConsentAwareVercelAnalytics from "@/components/ConsentAwareVercelAnalytics";
 import ConsentAwareVercelSpeedInsights from "@/components/ConsentAwareVercelSpeedInsights";
 import "./root-shell.css";
@@ -67,66 +66,6 @@ const SPECULATION_RULES = {
     },
   ],
 };
-
-// The display and body faces live in app/brand-faces.css, and every stack is a
-// token in app/globals.css. Only the data face is wired here:
-//  - data: JetBrains Mono — tabular, ticket/till-stamp character for prices,
-//    the price stamp, and other numeric readouts. Deliberately NOT the body
-//    face, so a price reads as "stamped", not just bolded text.
-// It is optional and not preloaded, so it never swaps in late.
-// https://www.w3.org/TR/css-fonts-4/#valdef-font-face-font-display-optional
-//
-// Vendored, not fetched. next/font/google rewrites each face's file URL into a
-// query that Turbopack must parse as exactly one entry, and on 4 Oct 2026 this
-// face failed that parse on hosted CI builds ("next/font/google queries have
-// exactly one entry"), so a build could die on Google's answer. The file is the
-// latin one Google served for both weights (v24), so the bytes do not change.
-const dataMono = localFont({
-  // Google served one variable file for 400 and for 700 and declared two
-  // faces on it. Two faces again, not one 400-700 range: a range would draw
-  // the 550 shorthands at 550, while a 700 face clamps them to 700 as before.
-  src: [
-    { path: "./_fonts/JetBrainsMono-latin-wght-400-700.woff2", weight: "400", style: "normal" },
-    { path: "./_fonts/JetBrainsMono-latin-wght-400-700.woff2", weight: "700", style: "normal" },
-  ],
-  // next/font/local names its faces after this const ("dataMono") unless told
-  // otherwise, but the :root token in app/globals.css asks for "JetBrains Mono",
-  // the family next/font/google declared. Unnamed, no face matched and every
-  // numeral painted in the system monospace.
-  declarations: [{ prop: "font-family", value: "JetBrains Mono" }],
-  variable: "--font-data",
-  display: "optional",
-  // NOT preloaded, like the display and body faces. next/font preloads every
-  // declared face from the document head, so this one cost a request and its
-  // bytes on the critical path of all 35 budgeted routes while no route paints
-  // its largest element in it: it is the price stamp and the numerals, and the
-  // map draws its own glyphs. Measured on the Avrea runner, /pubs asked 69
-  // requests against a ceiling of 68 and /map painted at 952 ms against 900,
-  // both as medians of five samples rather than jitter.
-  preload: false,
-  // The metric-matched fallback is the exact face next/font/google generated
-  // for this family (app/globals.css, "JetBrains Mono Fallback"). Recomputing
-  // it from the vendored file moved size-adjust from 134.59% to 131.49%, which
-  // would shift every numeral that paints in fallback.
-  adjustFontFallback: false,
-  fallback: ["JetBrains Mono Fallback"],
-  // 400 for un-weighted var(--font-data) consumers (globals.css .font-data, the
-  // venue price story), which would otherwise render a synthesised
-  // faux-bold-adjacent fallback, and 700 for the stamped and emphasis numerals.
-  //
-  // 500 is gone because nothing can reach it. CSS picks the nearest available
-  // weight, and for a target ABOVE 500 it searches upward first, so every
-  // stamped rule in the tree - the 550 shorthands on the landing, the legal
-  // pages and the drop strip, and the 600/640/650 ones in Pub Pal chat - lands
-  // on 700 already. Only an exact 500, or a target in (400, 500], could have
-  // used it, and no shipped rule asks for either.
-});
-
-// No party accent (Bungee) webfont is loaded on any route: the vibe chips were
-// its last consumer and left the face on 2026-08-18, so the party-accent token
-// is gone from the app and no route pays for a display font nothing draws.
-// Share cards still stamp Bungee, from the vendored TTF satori reads
-// (lib/ogBrand.tsx), which no browser downloads.
 
 const SITE_TITLE = "PUBMAXX: UK and Ireland pub map and drink prices";
 
@@ -228,11 +167,7 @@ export default async function RootLayout({
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const socialFriendsLaunchEnabled = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]);
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={dataMono.variable}
-    >
+    <html lang="en" suppressHydrationWarning>
       <head>
         {/* Perf (mobile map budget): the WebGL basemap streams its vector tiles,
             glyphs and sprite from tiles.openfreemap.org (see

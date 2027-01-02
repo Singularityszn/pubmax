@@ -175,7 +175,7 @@
   place-items: center;
   cursor: default;
   text-decoration: none;
-  font-family: var(--font-data, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--font-data);
   font-size: var(--text-sm);
   font-weight: 700;
   line-height: 1;
@@ -289,7 +289,7 @@
 }
 
 .prfcFigure {
-  font-family: var(--font-data, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--font-data);
   font-variant-numeric: tabular-nums;
 }
 

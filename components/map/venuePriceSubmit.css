@@ -154,10 +154,6 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--brass) 18%, transparent);
 }
 
-/* The mono data face leaves an exaggerated decimal gap at this size on mobile
-   ("£4. 20"), the same defect venuePriceStory.css documents for its own large
-   prices. Use the app text face with tabular numerals so the figure still
-   aligns column-wise without the gap. */
 .vpsubCurrency {
   font-family: var(--font-body);
   font-variant-numeric: tabular-nums;
@@ -168,6 +164,7 @@
   color: var(--ink-soft);
 }
 
+/* Keep the input at 16px or larger so iOS does not zoom on focus. */
 .vpsubInput {
   flex: 1 1 auto;
   min-width: 0;
@@ -176,8 +173,6 @@
   border: 0;
   background: transparent;
   color: var(--ink);
-  /* Matches .vpsubCurrency: text face, tabular numerals, no mono decimal gap.
-     16px+ keeps iOS from zooming the viewport on focus. */
   font-family: var(--font-body);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1, "kern" 0;

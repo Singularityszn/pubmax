@@ -12,6 +12,7 @@
 // colors below are the design system's light/dark literals rather than the
 // custom properties the rest of the app reads - this page can't pick up the
 // app's own dark-mode toggle, so it follows the OS scheme like the docs say.
+import "./brand-faces.css";
 import Link from "next/link";
 import { useEffect } from "react";
 
@@ -43,8 +44,13 @@ export default function GlobalError({
             padding: 24px;
             background: #ffffff;
             color: #17171a;
-            font-family: system-ui, -apple-system, sans-serif;
+            font-family: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", system-ui, sans-serif;
           }
+          .pubmaxGlobalError h1 {
+            font-family: "Bricolage Grotesque", "Bricolage Grotesque Fallback", system-ui, sans-serif;
+            word-spacing: 0.1em;
+          }
+          .pubmaxGlobalError button { font-family: inherit; }
           .pubmaxGlobalError .lede { color: #3f3f46; }
           .pubmaxGlobalError .reference { color: #666670; }
           .pubmaxGlobalError .retry { background: #0b0b0d; color: #fdfaf2; }

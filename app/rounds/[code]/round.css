@@ -1,6 +1,6 @@
 /* The Round — a group crawl that builds itself live. All selectors are new +
    scoped to this page; values lean on the shared design-system tokens (brass
-   accent, cream paper, serif headings) so the Round inherits the guidebook theme. */
+   accent, cream paper, display headings) so the Round inherits the guidebook theme. */
 
 .roundShell {
   min-height: 100dvh;
@@ -118,7 +118,7 @@
 }
 
 .roundMoneyTurn strong {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   /* A handle is one unit. With overflow-wrap: anywhere, "@qa_scout" broke its
      last letter onto a second line at 390px. It now stays on one line, a size
      down so a normal handle fits whole, and a long one ends in an ellipsis (the
@@ -132,7 +132,7 @@
 
 .roundMoneyLatest > strong:not(.roundMoneyEmpty) {
   color: var(--accent-price-ink);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-data);
   font-variant-numeric: tabular-nums;
 }
 
@@ -259,7 +259,7 @@
   border-radius: var(--radius);
   background: var(--price-plaque-surface);
   color: var(--accent-price-ink);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-data);
   font-size: var(--text-xl);
   font-weight: 800;
 }
@@ -379,7 +379,7 @@
   align-items: center;
   gap: 4px;
   color: var(--accent-price-ink);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-data);
   font-weight: 750;
 }
 
@@ -445,7 +445,7 @@
 .roundSpendTotal {
   flex: 0 0 auto;
   color: var(--accent-price-ink);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-data);
   font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
 }
