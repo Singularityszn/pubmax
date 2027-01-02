@@ -27,7 +27,7 @@ import { isBusinessPath } from "@/lib/businessRoute";
 import { finishFirstRunJoin } from "@/lib/firstRunJoin";
 import { endGuestPlanAskOutsideItsLogin, guestPlanAsked } from "@/lib/guestPlanAsk";
 import { firstRunTourRequested, subscribeFirstRunTourRequest } from "@/lib/firstRunTourRequest";
-import { ACTIVE_PLAN_KEY } from "@/lib/savedPlanKeys";
+import { ACTIVE_PLAN_CHANGE_EVENT, ACTIVE_PLAN_KEY } from "@/lib/savedPlanKeys";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { nightModeEndingRequested, subscribeNightModeEndingRequest } from "@/lib/nightModeEndingRequest";
 import { liveSharesLeftOwed, subscribeLiveShareNoted } from "@/lib/liveLocationDeparture";
@@ -92,22 +92,24 @@ export default function DeferredShellExtras() {
     return () => window.clearTimeout(fallback);
   }, []);
 
-  // A person with a Plan on this device gets the way back to it once the page has loaded.
+  // A person with a Plan on this device gets the way back to it once the page has loaded,
+  // or as soon as this tab or another one saves the Plan.
   useEffect(() => {
     const show = () => {
       try {
-        if (window.localStorage.getItem(ACTIVE_PLAN_KEY)) setPlanHeld(true);
+        if (document.readyState === "complete" && window.localStorage.getItem(ACTIVE_PLAN_KEY)) setPlanHeld(true);
       } catch {
         // Blocked storage holds no Plan.
       }
     };
-    if (document.readyState === "complete") {
-      const timer = window.setTimeout(show, 0);
-      return () => window.clearTimeout(timer);
-    }
-    window.addEventListener("load", show);
-    return () => window.removeEventListener("load", show);
-  }, [pathname]);
+    const timer = window.setTimeout(show, 0);
+    const events = ["load", ACTIVE_PLAN_CHANGE_EVENT, "storage"];
+    events.forEach((name) => window.addEventListener(name, show));
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((name) => window.removeEventListener(name, show));
+    };
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setOnlineReady(true), DEFERRED_SHELL_FALLBACK_MS);
