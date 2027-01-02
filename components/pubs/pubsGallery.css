@@ -279,7 +279,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Words, so the body face; the figure that is not there is not mono. */
 .pubsCardNoPrice {
   color: var(--color-text-muted);
   font-size: var(--text-sm);

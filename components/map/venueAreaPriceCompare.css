@@ -8,6 +8,7 @@
   line-height: 1.35;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 /* Above the folds on a phone, it clears the card under it. */

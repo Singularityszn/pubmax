@@ -26,15 +26,15 @@ colors:
   night-pint: "#5fb389"
 typography:
   display:
-    fontFamily: "Space Grotesk"
+    fontFamily: "Bricolage Grotesque"
     fontWeight: 700
     lineHeight: 1.12
   body:
-    fontFamily: "Inter"
+    fontFamily: "Plus Jakarta Sans"
     fontWeight: 400
     lineHeight: 1.5
   data:
-    fontFamily: "JetBrains Mono"
+    fontFamily: "Plus Jakarta Sans"
     fontWeight: 700
 rounded:
   sm: "6px"
@@ -71,7 +71,7 @@ PUBMAXX is a map-first crawl planner that should feel like planning Saturday wit
 
 Light theme ships **Direction A Candle Coral** (white paper + coral Plan CTA). Dark theme ships **Direction B Night Out** (deep ink + coral Plan CTA + amber route + muted pint green). Field Guide hues (`river` / `pint` / `brick`) keep semantic jobs for pins and prices - they do not steal the primary CTA.
 
-This system explicitly rejects purple-glow SaaS dark, cream+terracotta DTC defaults, card-dashboard first viewports, and Inter-as-display. Strategic context in `PRODUCT.md`; implementation tokens in `app/globals.css` + `app/theme.css`.
+This system explicitly rejects purple-glow SaaS dark, cream+terracotta DTC defaults, card-dashboard first viewports, and the body face as display. Strategic context in `PRODUCT.md`; implementation tokens in `app/globals.css` + `app/theme.css`.
 
 **Key Characteristics:**
 
@@ -79,7 +79,7 @@ This system explicitly rejects purple-glow SaaS dark, cream+terracotta DTC defau
 - One coral accent owns Plan hierarchy in both themes
 - Map plane is the hero surface; sheets support the Plan
 - Semantic roles over decorative rainbow
-- Space Grotesk display + Inter body + JetBrains Mono data
+- Bricolage Grotesque for headings and brand marks, Plus Jakarta Sans for all other text
 - Taste dials: variance ~5, motion ~4–5, density ~6 (product register)
 
 ## 2. Colors
@@ -125,11 +125,10 @@ and TrustPill rendering.
 
 ## 3. Typography
 
-**Display Font:** Space Grotesk (with system sans fallback) — via `--font-display` / legacy alias `--serif`
-**Body Font:** Inter (with system sans fallback) — `--font-body`
-**Label/Mono Font:** JetBrains Mono — `--font-data`
-
-**Character:** Confident geometric display with a big x-height; neutral body that doesn’t compete; mono stamps for prices and route metrics.
+Use Bricolage Grotesque for headings and brand marks (`--font-display`, also called `--serif`).
+Use Plus Jakarta Sans for body copy and controls (`--font-body`).
+For prices and route metrics, `--font-data` uses the body face with tabular figures.
+Each digit has the same width, so a price change keeps the column aligned.
 
 ### Hierarchy
 
@@ -137,11 +136,11 @@ and TrustPill rendering.
 - **Headline** (700, `--text-lg`–`--text-xl`): Section titles.
 - **Title** (600–700, `--text-md`): Card / stop titles.
 - **Body** (400–500, `--text-base` / `--text-sm`): Panel copy, stop meta.
-- **Label / Stamp** (700 mono or caps chip): Price stamps and provenance chips only — uppercase reserved for stamps.
+- **Label / Stamp** uses Plus Jakarta Sans at 700. Reserve uppercase for stamps.
 
 ### Named Rules
 
-**The Inter-Is-Body Rule.** Inter is never the display face. Space Grotesk (or an intentional display substitute documented here) owns headlines.
+**The Jakarta-Is-Body Rule.** Use Bricolage Grotesque for every heading, including those in a sheet, a card or the footer.
 
 **The Caps-Are-Stamps Rule.** Sentence case everywhere except bordered/filled stamp chips.
 
@@ -213,6 +212,6 @@ Full-bleed map plane with colored pins (pint / amber / brick / river by semantic
 - **Don't** ship purple glow / mesh SaaS dark (no violet nebula, no grape bloom stacks).
 - **Don't** default to cream DTC (`#F4F1EA` + terracotta + serif display).
 - **Don't** build card dashboards or equal feature-card grids in the first viewport.
-- **Don't** use Inter (or Roboto / Arial / system) as the display/hero face.
+- **Don't** use Plus Jakarta Sans (or Inter / Roboto / Arial / system) as the display/hero face.
 - **Don't** blend the [locked theme directions](PRODUCT.md#color-decision-locked).
 - **Don't** put floating promo badges or sticker chips on the map hero.

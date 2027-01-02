@@ -5,7 +5,21 @@ import { resolveVenuePermalinkSlug, venueMapUrl } from "@/lib/venueIndex";
 import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./legacyVenueRoutes.mjs";
 
 function missingVenueResponse(): Response {
-  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Pub not found | PUBMAXX</title><style>html{color-scheme:light dark}body{font-family:system-ui,sans-serif;max-width:36rem;margin:12vh auto;padding:0 1.5rem;line-height:1.5}a{display:inline-block;margin:1rem 1rem 0 0;color:inherit}</style></head><body><main><p>PUBMAXX</p><h1>Pub not found</h1><p>We could not find this pub. Search for another pub or open the map.</p><a href="/pubs">Search pubs</a><a href="/map">Open the map</a></main></body></html>`, {
+  // This route has no layout. Use public files here, as import.meta.url resolves to the server's filesystem.
+  return new Response(`<!doctype html><html lang="en"><head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex"><title>Pub not found | PUBMAXX</title>
+    <style>
+      @font-face{font-family:"Bricolage Grotesque";src:url("/fonts/BricolageGrotesque-Bold.ttf") format("truetype");font-weight:700;font-display:optional}
+      @font-face{font-family:"Plus Jakarta Sans";src:url("/fonts/PlusJakartaSans-Medium.ttf") format("truetype");font-weight:500;font-display:optional}
+      html{color-scheme:light dark}
+      body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:500;word-spacing:.06em;max-width:36rem;margin:12vh auto;padding:0 1.5rem;line-height:1.5}
+      h1,main>p:first-child{font:700 1em "Bricolage Grotesque",system-ui,sans-serif;word-spacing:.1em}
+      h1{font-size:2em}
+      a{display:inline-block;margin:1rem 1rem 0 0;color:inherit}
+    </style></head><body><main><p>PUBMAXX</p><h1>Pub not found</h1>
+    <p>We could not find this pub. Search for another pub or open the map.</p>
+    <a href="/pubs">Search pubs</a><a href="/map">Open the map</a></main></body></html>`, {
     status: 404,
     headers: { "Content-Type": "text/html; charset=utf-8" },
   });

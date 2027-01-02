@@ -1,7 +1,6 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useMemo, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import VenueImage from "@/components/media/VenueImage";
 import { beermatArea, stampPlace, stampPubName } from "@/lib/passportStamps";
@@ -9,7 +8,7 @@ import type { PassportVenue } from "@/lib/profilePassport";
 import { warmVenueDetail } from "@/lib/warmVenueDetail";
 import type { Venue } from "@/lib/venues";
 
-import { beermatImageUrl } from "./PassportBeermatArt";
+import { drawBeermat } from "./PassportBeermatArt";
 
 /** The pub's public record, read once its frame is near the screen. Null when there is none to read. */
 export function useStampVenue(slot: RefObject<HTMLElement | null>, venueId: string): Venue | null | undefined {
@@ -34,6 +33,14 @@ export function useStampVenue(slot: RefObject<HTMLElement | null>, venueId: stri
   return read?.venueId === venueId ? read.venue : undefined;
 }
 
+function Beermat({ name, area, className, alt }: { name: string; area: string; className: string; alt: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (canvas.current) void drawBeermat(canvas.current, name, area).catch(() => {});
+  }, [name, area]);
+  return <canvas ref={canvas} className={className} width={320} height={320} role="img" aria-label={alt} aria-hidden={!alt} />;
+}
+
 /** The pub's photo with its beermat laid on the corner. With no photo, the beermat takes the frame. */
 export function StampArt({ visit, venue, sizes }: {
   visit: PassportVenue;
@@ -43,9 +50,8 @@ export function StampArt({ visit, venue, sizes }: {
   const name = venue?.name || stampPubName(visit);
   const area = (venue && beermatArea(visit.venueId, venue)) || stampPlace(visit.venueId)?.name || "";
   const read = venue !== undefined;
-  const mat = useMemo(() => (read ? beermatImageUrl(name, area) : ""), [read, name, area]);
-  const drawn = (className: string, alt: string) => mat ? (
-    <Image unoptimized draggable={false} className={className} src={mat} width={320} height={320} alt={alt} />
+  const drawn = (className: string, alt: string) => read ? (
+    <Beermat key={JSON.stringify([name, area])} name={name} area={area} className={className} alt={alt} />
   ) : null;
   return (
     <div className="passportArt" data-read={read || undefined}>

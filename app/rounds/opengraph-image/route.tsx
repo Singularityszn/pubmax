@@ -1,5 +1,5 @@
 import { vesselArtwork } from "@/components/brand/VesselGlyph";
-import { CardShell, OG, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
+import { CardShell, OG, OG_SIZE, Wordmark, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { sharePicture } from "@/lib/sharePicture.server";
 
 // One picture for every Round, drawn at build. The code opens the Round, so the picture never reads it.
@@ -16,12 +16,12 @@ export function GET() {
       <Wordmark />
       <div style={{ display: "flex", alignItems: "center", gap: 44 }}>
         <img src={PINT} alt="" width={300} height={300} style={{ width: 300, height: 300, borderRadius: 24 }} />
-        <div style={{ display: "flex", flex: 1, fontSize: 76, fontWeight: 700, lineHeight: 1.05, color: OG.ink }}>
+        <div style={{ display: "flex", flex: 1, fontFamily: OG_HEADING_FONT, fontSize: 76, fontWeight: 700, lineHeight: 1.05, color: OG.ink }}>
           You’re invited to a Round
         </div>
       </div>
       <div style={{ display: "flex", color: OG.muted, fontSize: 24 }}>pubmaxxing.com</div>
     </CardShell>,
-    { ...OG_SIZE, fonts: loadOgFonts() },
+    { ...OG_SIZE },
   );
 }

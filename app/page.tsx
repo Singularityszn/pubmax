@@ -19,6 +19,11 @@ import { homeJsonLd } from "@/lib/siteJsonLd";
 // and so previews this head. The description also appears on the share card.
 const HOME_CARD_URL = "/api/home-card?v=uk-ie-20261230";
 
+// Match the coarse-pointer redirect in public/theme-init.js before downloading the home headline.
+const HEADING_FACE = new URL("./_fonts/BricolageGrotesque-latin-wght-200-800.woff2", import.meta.url).toString();
+const HEADING_FACE_SCREENS =
+  "(min-width: 768px) and (min-height: 500px) and ((pointer: fine) or (pointer: none) or (min-height: 768px))";
+
 // The homepage owns its title, description, canonical URL and share card.
 //
 // The card is drawn by /api/home-card, not by a root opengraph-image.tsx file
@@ -88,6 +93,7 @@ export default async function Home() {
 
   return (
     <>
+      <link rel="preload" as="font" type="font/woff2" href={HEADING_FACE} media={HEADING_FACE_SCREENS} crossOrigin="anonymous" />
       <JsonLd data={homeJsonLd} />
       {/* The fallback opens Explore on a shell launch and honours deep links. */}
       <AppEntryRoute />

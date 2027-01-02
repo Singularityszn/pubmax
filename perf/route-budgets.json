@@ -242,7 +242,7 @@
       "jsDecodedKB": 1130,
       "requests": 52,
       "lcpMs": 400,
-      "weighedKB": 1566
+      "weighedKB": 1520
     },
     {
       "path": "/compass",

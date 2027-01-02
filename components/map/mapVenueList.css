@@ -115,7 +115,7 @@
 .mapVenueListTitle {
   margin: 0;
   font-size: var(--text-sm);
-  font-weight: 850;
+  font-weight: 800;
   color: var(--ink);
 }
 
@@ -152,7 +152,7 @@
   margin: 0;
   padding: 12px 16px 4px;
   color: var(--color-text-muted);
-  font-family: var(--font-body);
+  font-family: var(--font-display);
   font-size: var(--text-xs);
   font-weight: 700;
 }

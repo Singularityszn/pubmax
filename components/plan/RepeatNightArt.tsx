@@ -49,8 +49,8 @@ export default function RepeatNightArt({ month, day }: { month: string; day: str
       {[-52, -29, -5, 19, 42].map((x) => (
           <g key={x}><circle cx={x} cy="-63" r="4.5" fill="#d8423f" /><path stroke="#092c28" strokeLinecap="round" strokeWidth="5" d={`M${x}-81v18`} /></g>
         ))}
-      <text x="-4" y="-22" textAnchor="middle" fontFamily="Arial,sans-serif" fontWeight="900" fontSize="16" fill="#17493e" letterSpacing="3">{month}</text>
-      <text x="-6" y="48" textAnchor="middle" fontFamily="Arial,sans-serif" fontWeight="900" fontSize="80" letterSpacing="-5" fill="#10473e">{day}</text>
+      <text x="-4" y="-22" textAnchor="middle" fontFamily="var(--font-body)" fontWeight="800" fontSize="16" fill="#17493e" letterSpacing="3">{month}</text>
+      <text x="-6" y="48" textAnchor="middle" fontFamily="var(--font-body)" fontWeight="800" fontSize="80" letterSpacing="-5" fill="#10473e">{day}</text>
       <path fill="none" stroke="#ec5048" strokeWidth="3.1" strokeLinecap="round" d="M29-17C-9-23-66-5-61 29s67 37 97 17C78 17 49-19 9-17c-31 2-58 12-68 30" />
       </g>
       <g strokeLinecap="round" stroke="#082e30" strokeLinejoin="round" strokeWidth="3">

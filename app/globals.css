@@ -17,19 +17,6 @@
    additive layers — semantic roles, type/spacing/motion scales — never a
    fork of the existing system.
    ──────────────────────────────────────────────────────────────────────── */
-/* The mono face's swap fallback (app/layout.tsx dataMono). These are the
-   metrics next/font/google generated for JetBrains Mono over Arial, kept
-   exactly so a price painted before the webfont lands does not move when it
-   arrives. */
-@font-face {
-  font-family: "JetBrains Mono Fallback";
-  src: local("Arial");
-  ascent-override: 75.79%;
-  descent-override: 22.29%;
-  line-gap-override: 0%;
-  size-adjust: 134.59%;
-}
-
 :root {
   /* — Colour: neutral editorial paper + coral actions. */
   --ink: #17171a;
@@ -252,16 +239,14 @@
   --color-on-accent-strong: #16122a; /* dark text on coral or bright accent */
   --color-on-photo: #ffffff; /* white text on a photo-scrim overlay */
 
-  /* — Type: display + body + data trio (wired via next/font in app/layout.tsx).
-       Each var falls back to a system stack so the tokens degrade gracefully
-       if a font fails to load. Display is Space Grotesk — a modern geometric
-       grotesque with a big x-height (see docs/DESIGN_SYSTEM.md). --serif is
-       kept as a legacy alias so every component that already reads var(--serif)
-       picks up the new display face for free (the name is historical — it is a
-       sans now, not a serif — but renaming ~40 call-sites buys nothing). */
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-data: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* The cold map uses the same stacks without the web faces. See app/face-hold.css. */
+  --font-system: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display-held: "Bricolage Grotesque Fallback", var(--font-system);
+  --font-body-held: "Plus Jakarta Sans Fallback", var(--font-system);
+  --font-display: "Bricolage Grotesque", var(--font-display-held);
+  --font-home-heading: "Bricolage Grotesque Home", var(--font-display-held);
+  --font-body: "Plus Jakarta Sans", var(--font-body-held);
+  --font-data: var(--font-body);
   --serif: var(--font-display);
 
   /* — Type scale: a deliberate step system (~1.22 ratio) rather than ad-hoc
@@ -539,9 +524,9 @@ html:not([data-theme="dark"]) body {
    column of prices lines up. Opt in with class="price-plaque"; the
    PriceBadge resolves every price variant to these tokens. */
 .price-plaque {
-  font-family: var(--font-body);
+  font-family: var(--font-data);
   font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
+  font-kerning: none;
   font-weight: 700;
   letter-spacing: 0;
   /* A plaque is NEUTRAL until a band paints it. The brass tint it used to
@@ -593,11 +578,11 @@ html:not([data-theme="dark"]) body {
 /* ── Typographic hierarchy (3 levels) ──────────────────────────────────────
    Outside prices the audit found nearly everything one weight of the same
    grey. These three role classes give a clear section → card → meta ladder
-   using the loaded stack (Space Grotesk display, Inter body): a display
+   using the loaded stack (Bricolage Grotesque display, Plus Jakarta Sans
+   body): a display
    section title, a tighter card title, and quiet tracked meta. Additive
    utilities so components can adopt the ladder one node at a time. */
 .type-section-title {
-  font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--text-xl);
   line-height: var(--leading-tight);
@@ -605,7 +590,6 @@ html:not([data-theme="dark"]) body {
   color: var(--ink);
 }
 .type-card-title {
-  font-family: var(--font-display);
   font-weight: 600;
   font-size: var(--text-md);
   line-height: var(--leading-snug);
@@ -754,7 +738,7 @@ button {
 .demoDataNote span {
   color: var(--color-text-muted);
   font-size: var(--text-2xs);
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -824,16 +808,14 @@ p {
   margin-top: 0;
 }
 
-/* Display face (Space Grotesk, variable) — explicit weight so headings carry a
-   confident 600, not the light 400 default a variable font falls to when no
-   weight is set. Space Grotesk's big x-height keeps caps and lowercase close in
-   size, so headings read modern and calm rather than shouty. The negative
-   tracking tightens its geometric forms at display sizes. Weight lives in the
-   `font-weight` property (never font-variation-settings, which would clobber
-   the property and defeat per-element weight). */
+h1, h2, h3, h4, h5, h6, [role="heading"],
+.type-section-title, .type-card-title {
+  font-family: var(--font-display);
+  word-spacing: 0.1em;
+}
+
 h1 {
   margin-bottom: 0;
-  font-family: var(--serif);
   font-weight: 600;
   font-size: var(--text-lg);
   line-height: 1.12;
@@ -842,7 +824,6 @@ h1 {
 
 h2 {
   margin-bottom: 0;
-  font-family: var(--serif);
   font-weight: 600;
   font-size: var(--text-md);
   letter-spacing: -0.01em;
@@ -850,7 +831,6 @@ h2 {
 
 h3 {
   margin-bottom: 6px;
-  font-family: var(--serif);
   font-weight: 600;
   font-size: var(--text-md);
   letter-spacing: -0.005em;
@@ -1075,6 +1055,7 @@ h3 {
 .rangeLine strong {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 input[type="range"] {
@@ -1705,7 +1686,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   margin: 2px 0 8px;
   font-family: var(--serif);
   font-weight: 600;
-  font-variation-settings: "SOFT" 0;
   color: var(--ink);
   font-size: var(--text-lg);
 }
@@ -2012,7 +1992,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
-  font-family: var(--serif);
+  font-family: var(--font-body);
   font-weight: 600;
   font-size: var(--text-xs);
   letter-spacing: 0.02em;
@@ -2160,7 +2140,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 .mapFallback strong {
   font-family: var(--serif);
   font-weight: 600;
-  font-variation-settings: "SOFT" 0;
   font-size: var(--text-md);
 }
 
@@ -2254,9 +2233,8 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-on-inverse);
-  font-family: var(--serif);
+  font-family: var(--font-body);
   font-weight: 600;
-  font-variation-settings: "SOFT" 0;
   font-size: var(--text-sm);
   letter-spacing: 0.03em;
   cursor: pointer;
@@ -2383,7 +2361,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--pint) 24%, transparent);
   color: var(--pint);
-  font-family: var(--serif);
+  font-family: var(--font-body);
   font-size: var(--text-lg);
   font-weight: 700;
 }
@@ -2525,7 +2503,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   display: block;
   font-family: var(--serif);
   font-weight: 600;
-  font-variation-settings: "SOFT" 0;
   font-size: var(--text-base);
   line-height: 1.25;
 }

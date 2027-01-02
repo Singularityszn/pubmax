@@ -70,6 +70,7 @@
 .pintReceipt__figure {
   font-family: var(--font-data);
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .pintReceipt__row {

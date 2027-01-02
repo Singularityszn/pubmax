@@ -6,21 +6,6 @@ import { parseRobotsTxt, robotsAllows } from "@/lib/harvest/robots";
 // Layout / page imports pull server-only modules; stub like cityMapMetadata.
 // next/font is not runnable under vitest; stub faces so the root layout can
 // export metadata without constructing real font CSS.
-// The root layout reads each Google face's generated fallback from
-// style.fontFamily, so the stub keeps next/font's "primary, fallback" shape.
-vi.mock("next/font/google", () => {
-  const face = () => ({
-    className: "font-mock",
-    variable: "--font-mock",
-    style: { fontFamily: "'Mock', 'Mock Fallback'" },
-  });
-  return {
-    Bricolage_Grotesque: face,
-    Plus_Jakarta_Sans: face,
-    Space_Grotesk: face,
-    Inter: face,
-  };
-});
 vi.mock("next/font/local", () => ({
   default: () => ({ className: "font-mock", variable: "--font-mock" }),
 }));

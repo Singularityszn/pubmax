@@ -51,6 +51,7 @@ body:has(#fair-pint-lock-form, .fairPintResultFallback) :is(.mappedRouteChip, .p
 .fairPintFigure {
   flex: none;
   font-family: var(--font-data);
+  font-kerning: none;
   font-size: var(--text-md);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -87,6 +88,7 @@ body:has(#fair-pint-lock-form, .fairPintResultFallback) :is(.mappedRouteChip, .p
   align-items: center;
   gap: var(--space-3);
   font: 700 var(--text-sm)/1 var(--font-data);
+  font-kerning: none;
   color: var(--ink-soft);
 }
 .fairPintScale span {
@@ -296,6 +298,7 @@ body:has(#fair-pint-lock-form, .fairPintResultFallback) :is(.mappedRouteChip, .p
 }
 .fairPintStamp {
   font-family: var(--font-data);
+  font-kerning: none;
   font-size: var(--text-sm);
   text-wrap: pretty;
 }

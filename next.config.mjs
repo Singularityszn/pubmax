@@ -139,7 +139,12 @@ function buildTracingIncludes() {
     ...runtimeDataPackIncludes,
     "/": withRuntimeDataPacks("/", ["./public/data/venues_slim.json", "./public/data/pint_prices_app_dataset.json"]),
     "/onboarding": withRuntimeDataPacks("/onboarding", ["./public/data/venues_slim.json"]),
-    "/api/diary": withRuntimeDataPacks("/api/diary", ["./public/data/pint_index/*.json", "./public/fonts/SpaceGrotesk*.ttf"]),
+    "/api/diary": withRuntimeDataPacks("/api/diary", [
+      "./public/data/pint_index/*.json",
+      "./public/fonts/BricolageGrotesque-Bold.ttf",
+      "./public/fonts/PlusJakartaSans-Medium.ttf",
+      "./public/fonts/PlusJakartaSans-Bold.ttf",
+    ]),
     // Every root-layout document executes the canonical pre-paint script, and
     // the map document its engine boot (components/map/MapEngineBoot.tsx).
     "/*": ["./public/theme-init.js", "./public/map-engine-boot.js"],

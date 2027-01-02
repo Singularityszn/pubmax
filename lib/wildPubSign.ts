@@ -92,15 +92,15 @@ export function signSeed(name: string): number {
   return fnv1a(key);
 }
 
-// Advance widths of a classic text serif (Georgia's metrics, rounded), in em.
+// Advance widths in em from the shipped Bricolage Grotesque at 700.
 const WIDTHS: Record<string, number> = {
-  A: 0.67, B: 0.65, C: 0.64, D: 0.73, E: 0.65, F: 0.6, G: 0.73, H: 0.82, I: 0.39, J: 0.51,
-  K: 0.7, L: 0.6, M: 0.93, N: 0.77, O: 0.74, P: 0.61, Q: 0.74, R: 0.7, S: 0.56, T: 0.62,
-  U: 0.76, V: 0.67, W: 1, X: 0.71, Y: 0.62, Z: 0.6,
-  a: 0.5, b: 0.54, c: 0.44, d: 0.55, e: 0.48, f: 0.32, g: 0.49, h: 0.56, i: 0.29, j: 0.27,
-  k: 0.51, l: 0.28, m: 0.84, n: 0.57, o: 0.53, p: 0.55, q: 0.53, r: 0.41, s: 0.42, t: 0.33,
-  u: 0.56, v: 0.48, w: 0.73, x: 0.48, y: 0.48, z: 0.43,
-  " ": 0.24, "&": 0.71, "'": 0.22, "’": 0.22, ".": 0.25, ",": 0.25, "-": 0.37,
+  A: 0.7, B: 0.68, C: 0.68, D: 0.7, E: 0.62, F: 0.59, G: 0.72, H: 0.72, I: 0.29, J: 0.37,
+  K: 0.69, L: 0.51, M: 0.94, N: 0.78, O: 0.72, P: 0.65, Q: 0.72, R: 0.68, S: 0.65, T: 0.57,
+  U: 0.73, V: 0.67, W: 0.99, X: 0.7, Y: 0.64, Z: 0.57,
+  a: 0.59, b: 0.64, c: 0.56, d: 0.64, e: 0.58, f: 0.4, g: 0.6, h: 0.63, i: 0.28, j: 0.28,
+  k: 0.59, l: 0.27, m: 0.95, n: 0.63, o: 0.61, p: 0.64, q: 0.64, r: 0.43, s: 0.54, t: 0.4,
+  u: 0.62, v: 0.57, w: 0.86, x: 0.57, y: 0.6, z: 0.53,
+  " ": 0.23, "&": 0.76, "'": 0.18, "’": 0.2, ".": 0.23, ",": 0.2, "-": 0.35,
 };
 
 /** The estimated width of `text` at 1 unit, letter spacing in em included. */

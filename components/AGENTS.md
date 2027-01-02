@@ -5,7 +5,7 @@ Rendered surfaces: the MapLibre canvas, the sheets and chrome, and the launch pr
 ## Traps
 
 - **Build a launch screen from the launch tokens and the four primitives.** `docs/DESIGN_SYSTEM.md` owns them, and tests fence template patterns. Pick a variant. Do not restyle a primitive in place.
-- **Coral is spent twice.** A selection reads in ink. Monospace is for figures. A fill colour and a text colour are two tokens.
+- **Coral is spent twice.** A selection reads in ink. Use tabular figures for prices and counts. A fill colour and a text colour are two tokens.
 - **Do not grow the hotspot files.** `components/PubMap.tsx`, `components/PubMapCanvas.tsx` and `app/globals.css` are the most-fixed files in the repo. Extract from them. Map tests read some of their source, so move a fence with the code it guards.
 - **A camera move has an owner.** There is one compass.
 - **A pin's figure is the price.** Colour may only hint. A price shows no staleness mark. A cluster reads "from" its cheapest price.

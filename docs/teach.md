@@ -349,7 +349,7 @@ Five state atoms: `mode`, `filters`, `builtIds`, `selectedVenueId`, `rows`. A se
 
 ### Design system
 
-Tokens in `globals.css` (`:root`, light) overridden in `theme.css` (dark): `--ink`/`--paper`/`--panel` families, semantic accents `--pint`/`--amber`/`--brick`/`--river`, and **one brass accent** `--brass` (tuned to WCAG AA on paper). Serif for headlines, Inter for UI. Non-price provenance chips distinguish the origins of claims. Price attribution follows the [price copy rule](VOICE.md#the-mission-said-plainly). `prefers-reduced-motion` respected app-wide; the landing's reveal only hides content behind `(prefers-reduced-motion: no-preference) and (scripting: enabled)` — so reduced-motion *and* no-JS visitors get static, fully-visible content.
+Tokens in `globals.css` (`:root`, light) overridden in `theme.css` (dark): `--ink`/`--paper`/`--panel` families, semantic accents `--pint`/`--amber`/`--brick`/`--river`, and **one brass accent** `--brass` (tuned to WCAG AA on paper). Bricolage Grotesque for headlines, Plus Jakarta Sans for UI. Non-price provenance chips distinguish the origins of claims. Price attribution follows the [price copy rule](VOICE.md#the-mission-said-plainly). `prefers-reduced-motion` respected app-wide; the landing's reveal only hides content behind `(prefers-reduced-motion: no-preference) and (scripting: enabled)` — so reduced-motion *and* no-JS visitors get static, fully-visible content.
 
 ### Testing & delivery
 

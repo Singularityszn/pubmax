@@ -2,7 +2,7 @@ import { sharePicture } from "@/lib/sharePicture.server";
 
 import { BEEN_CARD_COPY, beenCardCountLine, beenCardDay } from "@/lib/beenCard";
 import { readBeenCard } from "@/lib/beenCardShare.server";
-import { OG, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
+import { OG, OG_SIZE, Wordmark, OG_BODY_FONT, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 import { OgPintReceipt } from "@/lib/ogPintReceipt";
 import { decodeShareParam } from "@/lib/shareCardPresence.server";
@@ -34,7 +34,7 @@ export default async function Image({ params }: ImageProps) {
           position: "relative",
           background: `linear-gradient(160deg, ${OG.panel} 0%, ${OG.inkDeep} 100%)`,
           color: OG.ink,
-          fontFamily: '"Space Grotesk"',
+          fontFamily: OG_BODY_FONT,
         }}
       >
         <div
@@ -55,7 +55,7 @@ export default async function Image({ params }: ImageProps) {
               {card ? clampOgText(`@${card.handle}`, 24, BEEN_CARD_COPY.kicker) : BEEN_CARD_COPY.kicker}
             </div>
             {card ? <div style={{ display: "flex", fontSize: 30, color: OG.inkSoft }}>has been to</div> : null}
-            <div style={{ display: "flex", fontSize: card ? 112 : 72, fontWeight: 700, lineHeight: 1.05 }}>
+            <div style={{ display: "flex", fontFamily: OG_HEADING_FONT, fontSize: card ? 112 : 72, fontWeight: 700, lineHeight: 1.05 }}>
               {card ? beenCardCountLine(card.pubs) : "London pubs visited"}
             </div>
           </div>
@@ -89,6 +89,6 @@ export default async function Image({ params }: ImageProps) {
         {receipt ? <OgPintReceipt receipt={receipt} verifiedContributor={card?.verifiedContributor} top={-30} left={640} /> : null}
       </div>
     ),
-    { ...size, fonts: loadOgFonts(), headers: { "Cache-Control": "private, no-store" } },
+    { ...size, headers: { "Cache-Control": "private, no-store" } },
   );
 }

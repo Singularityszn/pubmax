@@ -8,8 +8,8 @@ import {
   OG_CACHE_HEADERS,
   OG_SIZE,
   Wordmark,
-  loadOgFonts,
   priceStamp,
+  OG_HEADING_FONT,
 } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 
@@ -20,7 +20,7 @@ import { clampOgText } from "@/lib/ogCardText";
 // `/api/city-map-card` and attached in generateMetadata only when `?band=` /
 // `?crawl=` is present (opengraph-image.tsx cannot read searchParams).
 //
-// runtime = "nodejs": the slim pack + Space Grotesk fonts are read from the
+// runtime = "nodejs": the slim pack + brand fonts are read from the
 // filesystem (edge-incompatible).
 
 export const runtime = "nodejs";
@@ -155,6 +155,7 @@ export default async function Image({
             <div
               style={{
                 display: "flex",
+                fontFamily: OG_HEADING_FONT,
                 fontSize: nameSize,
                 fontWeight: 700,
                 letterSpacing: -2,
@@ -231,6 +232,6 @@ export default async function Image({
         </div>
       </CardShell>
     ),
-    { ...size, fonts: loadOgFonts(), headers: OG_CACHE_HEADERS },
+    { ...size, headers: OG_CACHE_HEADERS },
   );
 }

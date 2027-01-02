@@ -1,6 +1,6 @@
 import { sharePicture } from "@/lib/sharePicture.server";
 
-import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
+import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { EXAMPLE_PINT_LABEL, splitPintPrice } from "@/lib/pricePulseExplainer";
 import { formatPintMoney } from "@/lib/formatGbp";
 
@@ -22,13 +22,13 @@ export default async function Image() {
         <div style={{ display: "flex", color: OG.coral, fontSize: 22, fontWeight: 700, letterSpacing: 4, textTransform: "uppercase" }}>What’s in a pint price</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", maxWidth: 1000 }}>
-        <div style={{ display: "flex", color: OG.ink, fontSize: 82, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>
+        <div style={{ display: "flex", color: OG.ink, fontFamily: OG_HEADING_FONT, fontSize: 82, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>
           {`Where your ${EXAMPLE_PINT_LABEL} goes`}
         </div>
         <div style={{ display: "flex", color: OG.inkSoft, fontSize: 32, lineHeight: 1.35, marginTop: 26 }}>{line}</div>
       </div>
       <div style={{ display: "flex", color: OG.muted, fontSize: 21 }}>pubmaxxing.com/price-pulse</div>
     </CardShell>,
-    { ...size, fonts: loadOgFonts(), headers: OG_CACHE_HEADERS },
+    { ...size, headers: OG_CACHE_HEADERS },
   );
 }

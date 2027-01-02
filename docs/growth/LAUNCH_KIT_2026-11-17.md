@@ -443,7 +443,7 @@ full width.
 
 Square, at the size Product Hunt asks for (240 by 240 when this was written;
 check on the day). Brand kit from [`POSTER_SPEC.md`](POSTER_SPEC.md): ink deep
-`#060607` ground, the Crossing mark in its coral `#ff5a5f` chip, Space Grotesk
+`#060607` ground, the Crossing mark in its coral `#ff5a5f` chip, Bricolage Grotesque
 Bold.
 
 - **Version A, the figure stamp.** A round stamp in the band colour the hero

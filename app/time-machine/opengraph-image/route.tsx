@@ -1,6 +1,6 @@
 import { sharePicture } from "@/lib/sharePicture.server";
 
-import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
+import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, OG_HEADING_FONT } from "@/lib/ogBrand";
 import {
   pubCountLabel,
   resolveTimeMachineYear,
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 1040 }}>
-          <div style={{ display: "flex", color: OG.ink, fontSize: 88, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>
+          <div style={{ display: "flex", color: OG.ink, fontFamily: OG_HEADING_FONT, fontSize: 88, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>
             {headline}
           </div>
           <div style={{ display: "flex", color: OG.inkSoft, fontSize: 34, lineHeight: 1.3, marginTop: 20 }}>{countLine}</div>
@@ -62,6 +62,6 @@ export async function GET(request: Request) {
         </div>
       </CardShell>
     ),
-    { ...OG_SIZE, fonts: loadOgFonts(), headers: OG_CACHE_HEADERS },
+    { ...OG_SIZE, headers: OG_CACHE_HEADERS },
   );
 }

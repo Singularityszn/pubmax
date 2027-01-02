@@ -1410,8 +1410,8 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
 
 /* A 320px phone gives the strip 248px, and five labels at 7px a side with 2px
    gaps asked 281px, so "Overview" ran 6px past its own pill. Measured again on
-   a production build at 320x844 (17 Sep 2026), against the shipped Inter
-   metrics rather than an estimate: at 3px a side, gap 0 and a 2px strip inset
+   a production build at 320x844 (17 Sep 2026), against the body face
+   of the day rather than an estimate: at 3px a side, gap 0 and a 2px strip inset
    the row asked 256.1px of a 244px line, so Lore wrapped to a second 44px row
    and the strip stood 94px tall.
 
@@ -1427,7 +1427,7 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
    and Prices their own width back. The label's SIZE is what yields here, and
    never the label itself: a tab nobody can read is the section lost again, and
    the strip is the one row on the sheet whose words are all one word long.
-   Inter is bundled, so those widths are the same on every box. */
+   Plus Jakarta Sans sets the labels within 1.5px of those widths (1 Jan 2027). */
 @media (max-width: 360px) {
   .venueTabs {
     gap: 0;

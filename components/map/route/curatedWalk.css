@@ -125,7 +125,7 @@
   cursor: pointer;
 }
 .curatedWalkPubName { min-width: 0; font-size: var(--text-sm); font-weight: 600; text-wrap: pretty; }
-.curatedWalkPubDistance, .curatedWalkPubPrice { font-size: var(--text-sm); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.curatedWalkPubDistance, .curatedWalkPubPrice { font-size: var(--text-sm); font-variant-numeric: tabular-nums; font-kerning: none; text-align: right; white-space: nowrap; }
 .curatedWalkPubDistance { color: var(--muted); }
 .curatedWalkPubPrice { grid-column: 3; color: var(--muted); font-weight: 700; }
 /* At large text a pub's name takes the row, and its distance and price sit under it. */

@@ -1,6 +1,6 @@
 /* Shared native and web push prompt styles.
    Design rubric: one accent (--brass) owns the CTA; --panel-raised card,
-   --radius-lg, --shadow for lift; Inter body, sentence case. Motion animates
+   --radius-lg, --shadow for lift; body-face copy, sentence case. Motion animates
    only transform/opacity, gated behind prefers-reduced-motion (base =
    opacity-only fade; slide-up layered in under no-preference). */
 

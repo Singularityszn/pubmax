@@ -18,9 +18,9 @@ import {
   londonInput,
   londonNightOf,
   londonNightsAhead,
-  londonParts,
   type LondonDateTimeParts,
 } from "@/lib/londonDateTimeInput";
+import { londonWallParts } from "@/lib/londonWallTime";
 import { lastOf } from "@/lib/tuple";
 import { parsePlanExplicitNightContext, parsePlanRouteReference, type StoredPlanDraft } from "@/lib/planDraft";
 import type { CityId } from "@/lib/cities";
@@ -204,7 +204,7 @@ export function resolveFutureLondonStartIso(
     : null;
 }
 
-function londonWallParts(wall: Date): LondonDateTimeParts {
+function utcFields(wall: Date): LondonDateTimeParts {
   return {
     year: wall.getUTCFullYear(),
     month: wall.getUTCMonth() + 1,
@@ -216,11 +216,11 @@ function londonWallParts(wall: Date): LondonDateTimeParts {
 
 /** The next quarter of an hour at least fifteen minutes out, in London wall time. */
 function nextLondonQuarter(now: Date): LondonDateTimeParts {
-  const london = londonParts(now);
+  const london = londonWallParts(now);
   // Wall-clock arithmetic in a zone-free Date: only the fields matter here.
   const wall = new Date(Date.UTC(london.year, london.month - 1, london.day, london.hour, 0));
   wall.setUTCMinutes(Math.ceil((london.minute + 15) / 15) * 15);
-  return londonWallParts(wall);
+  return utcFields(wall);
 }
 
 /**
@@ -231,7 +231,7 @@ function nextLondonQuarter(now: Date): LondonDateTimeParts {
  * which night the reader is standing in.
  */
 function inLondonLateWindow(now: Date): boolean {
-  const london = londonParts(now);
+  const london = londonWallParts(now);
   return london.hour * 60 + london.minute >= LATE_DEFAULT_START_CUTOFF_MINUTES
     || london.hour < LONDON_NIGHT_ENDS_HOUR;
 }
@@ -251,8 +251,8 @@ function inLondonLateWindow(now: Date): boolean {
  */
 export function defaultLondonStartInput(now = new Date()): string {
   if (inLondonLateWindow(now)) {
-    const nextNight = new Date(londonNightOf(londonParts(now)) + DAY_MS);
-    return londonInput({ ...londonWallParts(nextNight), hour: 19, minute: 0 });
+    const nextNight = new Date(londonNightOf(londonWallParts(now)) + DAY_MS);
+    return londonInput({ ...utcFields(nextNight), hour: 19, minute: 0 });
   }
   const quarter = nextLondonQuarter(now);
   return londonInput(quarter.hour < 17 ? { ...quarter, hour: 18, minute: 0 } : quarter);
@@ -275,7 +275,7 @@ export function tonightLondonStartInput(now = new Date()): string | null {
 export function nextLondonOccurrenceIso(windowId: PlanTimeWindowId, now = new Date()): string {
   const option = PLAN_TIME_WINDOWS.find((candidate) => candidate.id === windowId);
   if (!option) return now.toISOString();
-  const today = londonParts(now);
+  const today = londonWallParts(now);
   const [hour, minute] = option.start.split(":").map(Number);
   const todayInput = londonInput({ ...today, hour: hour ?? 0, minute: minute ?? 0 });
   const todayCandidate = londonDateTimeInputToIso(todayInput, now);

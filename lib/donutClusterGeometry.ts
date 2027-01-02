@@ -141,10 +141,8 @@ export const DONUT_CASING_PX = 1.25;
 export const DONUT_RING_PX = 3;
 /** The count under the disc, as a share of the figure's own size. Small enough that the figure stays the claim. */
 const DONUT_CAPTION_SCALE = 0.62;
-/** The figure is set in --font-data (JetBrains Mono) on the donut, where every
- *  glyph advances 600/1000 of an em, and in Noto Sans Bold or Montserrat Medium
- *  on the GL disc, whose glyphs advance no further on average. It keeps this
- *  much paper clear each side. */
+/** Tabular digits in Plus Jakarta Sans advance 0.6em at every weight.
+ *  The GL disc uses its own map glyphs with the same allowance. */
 const DONUT_FIGURE_ADVANCE_EM = 0.6;
 const DONUT_FIGURE_INSET_PX = 1;
 /** The longest figure a disc prints: a price ("£12.50") or a count ("1.5k"). */
@@ -192,7 +190,7 @@ export function buildDonutMarkerSvg(params: DonutMarkerSvgParams): string {
       ? ""
       : `<text x="${outerRadius}" y="${(size + captionSize * 0.9).toFixed(2)}" text-anchor="middle" ` +
         `dominant-baseline="central" fill="${params.textColor}" font-size="${captionSize + 1}" ` +
-        `font-weight="700" ${halo} font-family="sans-serif" data-role="count">` +
+        `font-weight="700" ${halo} font-family="var(--font-data, sans-serif)" data-role="count">` +
         `${formatDonutCount(total)}</text>`;
   return (
     `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="overflow:visible" ` +
@@ -203,7 +201,7 @@ export function buildDonutMarkerSvg(params: DonutMarkerSvgParams): string {
     `stroke="${params.trackColor}" stroke-width="${DONUT_RING_PX}" data-role="ring" />` +
     `<text x="${outerRadius}" y="${outerRadius}" text-anchor="middle" dominant-baseline="central" ` +
     `fill="${params.figure === null ? params.textColor : params.figureColor}" font-size="${fontSize}" font-weight="700" ` +
-    `style="font-family: var(--font-data, ui-monospace, monospace); font-variant-numeric: tabular-nums" ` +
+    `style="font-family: var(--font-data, sans-serif); font-variant-numeric: tabular-nums" ` +
     `data-role="figure">${label}</text>` +
     countMarkup +
     `</svg>`

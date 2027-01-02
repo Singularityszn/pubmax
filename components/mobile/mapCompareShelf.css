@@ -103,6 +103,7 @@
 .mapComparePrice strong {
   font-family: var(--font-data);
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 /* A short phone keeps the map: the chosen order's own pub is enough. */

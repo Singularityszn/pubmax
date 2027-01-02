@@ -15,8 +15,6 @@ beforeEach(() => {
   }) as typeof window.requestIdleCallback;
   const root = document.documentElement;
   delete root.dataset.faceHold;
-  root.style.setProperty("--font-display", "'Space Grotesk', 'Space Grotesk Fallback'");
-  root.style.setProperty("--font-body", "'Inter', 'Inter Fallback'");
 });
 
 describe("warming the held faces", () => {
@@ -31,8 +29,8 @@ describe("warming the held faces", () => {
     expect(load).not.toHaveBeenCalled();
     idle.splice(0).forEach((run) => run());
     expect(load.mock.calls).toEqual([
-      ["1em 'Space Grotesk', 'Space Grotesk Fallback'"],
-      ["1em 'Inter', 'Inter Fallback'"],
+      ['1em "Bricolage Grotesque"'],
+      ['1em "Plus Jakarta Sans"'],
     ]);
   });
 });

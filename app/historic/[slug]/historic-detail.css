@@ -332,7 +332,7 @@
   background: var(--bottle);
   border: 4px double var(--amber);
   border-radius: 48% 48% var(--radius-sm) var(--radius-sm);
-  font: 700 var(--text-xl)/1.1 Georgia, "Times New Roman", serif;
+  font: 700 var(--text-xl)/1.1 var(--font-display);
   text-wrap: balance;
 }
 

@@ -19,6 +19,7 @@
 
 .heldPriceCardPrice strong {
   font-family: var(--font-data);
+  font-kerning: none;
 }
 
 .heldPriceCardActions {

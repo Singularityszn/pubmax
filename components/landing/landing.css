@@ -190,7 +190,7 @@ body:has(.lp) {
 .lpFooterProvenance { margin: 20px 0 0; max-width: 640px; color: var(--ink-soft); font-size: var(--text-sm); line-height: 1.55; text-wrap: pretty; }
 .lpFooterNav { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
 .lpFooterCol { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.lpFooterCol h2 { margin: 0 0 8px; color: var(--muted); font: 650 12px/1 var(--font-body); letter-spacing: .01em; }
+.lpFooterCol h2 { margin: 0 0 8px; color: var(--muted); font: 650 12px/1 var(--font-display); letter-spacing: .01em; }
 .lpFooterCol a { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; color: var(--ink-soft); font-size: var(--text-base); font-weight: 600; text-decoration: none; }
 @media (hover: hover) and (pointer: fine) {
   .lpFooterCol a:hover {
@@ -250,7 +250,9 @@ body:has(.lp) {
 }
 
 @media (max-width: 640px) {
-  .lpFooterInner { grid-template-columns: 1fr; gap: 36px; }
+  .lpFooterInner { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  html[data-text-scale="large"] .lpFooterNav { grid-template-columns: minmax(0, 1fr); }
+  .lpFooterCol a { max-width: 100%; overflow-wrap: anywhere; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -7,7 +7,8 @@ import {
   OG_CACHE_HEADERS,
   OG_SIZE,
   Wordmark,
-  loadOgFonts,
+  OG_BODY_FONT,
+  OG_HEADING_FONT,
 } from "@/lib/ogBrand";
 
 // The homepage OG hero card (Wave S2.5). The route half is
@@ -26,7 +27,7 @@ import {
 // `Wordmark`), never a boxed mark.
 //
 // The route declares runtime = "nodejs": the counts are read from the
-// filesystem and the Space Grotesk fonts are read from public/fonts, both
+// filesystem and the brand fonts are read from public/fonts, both
 // edge-incompatible.
 
 /** The coverage line under the hero. A failed read leaves it empty. */
@@ -67,7 +68,7 @@ function HomeOgCard({ figures }: { figures: HomeCardFigures | null }) {
         background: HOME_PALETTE.paper,
         color: HOME_PALETTE.ink,
         padding: 64,
-        fontFamily: "Space Grotesk",
+        fontFamily: OG_BODY_FONT,
       }}
     >
       {/* Header: wordmark */}
@@ -101,6 +102,7 @@ function HomeOgCard({ figures }: { figures: HomeCardFigures | null }) {
           style={{
             display: "flex",
             flexDirection: "column",
+            fontFamily: OG_HEADING_FONT,
             fontSize: 88,
             fontWeight: 700,
             letterSpacing: -3,
@@ -195,7 +197,6 @@ export async function renderHomeOgCard() {
   // or the preview stays countless after the read recovers.
   return sharePicture(<HomeOgCard figures={figures} />, {
     ...OG_SIZE,
-    fonts: loadOgFonts(),
     headers: figures ? OG_CACHE_HEADERS : { "cache-control": "no-store" },
   });
 }

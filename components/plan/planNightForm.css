@@ -157,7 +157,7 @@
 .planNight__sheet:has(> .planNight__early:not([hidden])) > :not(.planNight__early) { display: none; }
 
 .planNight__stepper { display: flex; align-items: center; justify-content: center; gap: var(--space-6); padding-block: var(--space-6); }
-.planNight__stepper output { min-inline-size: 2ch; font-family: var(--font-display); font-size: var(--text-3xl); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+.planNight__stepper output { min-inline-size: 2ch; font-family: var(--font-body); font-size: var(--text-3xl); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
 
 @media (max-width: 640px) {
   .planPage--composer:has(.planNight):not(:has(.planComposerRecovery)) > .siteNavBar { display: none; }

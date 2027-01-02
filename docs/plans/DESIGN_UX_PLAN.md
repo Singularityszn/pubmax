@@ -65,7 +65,7 @@ The screenshot script is a scratch tool. Step 0.4 makes it a repo command.
   a "Show whole walk" control.
 - **Dark mode.** Deep ink, amber route, coral button. It looks like a night out.
   The Pub Pal art also fits dark mode best.
-- **The base system.** Space Grotesk headings, one coral button, one button
+- **The base system.** Bricolage Grotesque headings, one coral button, one button
   shape, price badges coloured by band, the five-tab dock.
 
 ### Fix these, in the order people see them
@@ -162,7 +162,7 @@ Sizes: S is up to one day, M is two to three days, L is about one week.
 | 0.2b | Find why home and Tonight name a different cheapest pint, and make both pages use one rule. | S |
 | 0.3 | Captain: deploy `main` after 0.1 and 0.2. | Captain |
 | 0.4 | Add a design proof command: one run takes the screenshot sheet for named pages at both widths and both themes. Every design pull request attaches the sheet. | S |
-| 0.5 | Captain picks one answer for each disagreement: (a) price stamp tilt (the map pins still tilt; the page prices do not); (b) the price typeface (the docs say JetBrains Mono, the code uses Inter bold); (c) one motion system (`framer-motion` from #2456, or the house spring code only); (d) the night colours (muted green `#5fb389` or the brighter pint green of the mockups); (e) the venue sheet tab names; (f) the home page primary action. | Captain |
+| 0.5 | Captain picks one answer for each disagreement: (a) price stamp tilt (the map pins still tilt; the page prices do not); (b) one motion system (`framer-motion` from #2456, or the house spring code only); (c) the night colours (muted green `#5fb389` or the brighter pint green of the mockups); (d) the venue sheet tab names; (e) the home page primary action. | Captain |
 | 0.6 | Close the four mobile-native gaps in section 10: the tap flash for the whole app, no pull-to-refresh on the map, the keyboard on Android, and one `82vh` sheet. Check each on a real phone. | S |
 
 ### Phase 1. The first ten seconds: home and map (L, week 1)
