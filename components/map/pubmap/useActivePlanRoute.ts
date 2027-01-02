@@ -29,13 +29,13 @@ import { fetchPlanSeat } from "@/lib/planSessionCapability";
 // useActivePlan's own WINDOW_TICK_MS. The window edges are hours wide, so 60s is
 // plenty and stays off the paint/RAF hot path.
 const WINDOW_TICK_MS = 60_000;
-type Tonight = { stops: PlanStopDTO[]; /** The stop the night is at, once anyone has checked in. */ reached: number | null };
+type Tonight = { stops: PlanStopDTO[]; /** The last stop with a check-in or skip, which is the one before the next stop. */ reached: number | null };
 const NOTHING: Tonight = { stops: [], reached: null };
 
 function tonightFrom(body: PlanState | null): Tonight {
   if (!body || !Array.isArray(body.stops)) return NOTHING;
-  const { actions, meetingIndex } = nightProgress(body);
-  return { stops: body.stops, reached: actions.length ? meetingIndex : null };
+  const { stops, actions, next } = nightProgress(body);
+  return { stops: body.stops, reached: actions.length ? (next ? stops.indexOf(next) : stops.length) - 1 : null };
 }
 
 /**

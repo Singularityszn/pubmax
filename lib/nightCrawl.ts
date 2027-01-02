@@ -166,6 +166,9 @@ function outcomeKeepsOptimistic(
   return outcome === "offline" && options?.queued === true;
 }
 
+/** Nobody checked in and no pub is left. The Tonight card and Night mode both say what to do. */
+export const NIGHT_SKIPPED_ALL = { title: "Every pub was skipped.", help: "To carry on, the host can add a pub in the full plan." };
+
 /** Feedback when a tap's route revision or venue no longer matches the current Plan. */
 export const NIGHT_CRAWL_ROUTE_CHANGED_NOTE = "The route changed. Check the stops and try again.";
 

@@ -23,10 +23,10 @@ export default function NightCards({ showMorning }: { showMorning: boolean }) {
   const [openedAt] = useState(Date.now);
   const [night] = useState(() => readShowableMorningNight(openedAt));
   if (!plan) return null;
+  // On Tonight the card itself leads back to a recap that nobody has saved, and hides once it is done.
   // A completion can arm the morning reminder while Tonight is still in use.
   if (showMorning && night?.planId === plan.id && !isPlanActiveNow(plan, openedAt)
-    && !loading && user && supabaseAuthState === "authenticated" && !pathname.startsWith("/plan/")) {
-    if (pathname === "/tonight") return null;
+    && !loading && user && supabaseAuthState === "authenticated" && pathname !== "/tonight" && !pathname.startsWith("/plan/")) {
     return <MorningReentryCard key={`${user.id}:${accountRevision}:${plan.id}`} night={night} />;
   }
   return <NightModeCard />;

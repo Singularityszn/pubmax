@@ -735,6 +735,7 @@ function NightModeSheet({
     [coords, lastTrain, shownPlan, report, stopIndex],
   );
 
+  const isHost = parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(id)).role === "host";
   const { stops, cursor, currentStop, nextStop, currentCoord, keepGoingExtensions, currentTrain, arrived } = route;
   // Discard the previous stop's answer even when we return before the next read settles.
   if (lastTrain && !currentTrain) setLastTrain(null);
@@ -1120,6 +1121,18 @@ function NightModeSheet({
 
   function renderLastStop(currentStop: PlanStopDTO) {
     if (activeEnding) return renderCompletedNight(currentStop);
+    const wayHome = {
+      saving: endingSaving,
+      train: currentTrain,
+      venueName: currentStop.venueName,
+      venueLatitude: currentCoord?.lat ?? null,
+      venueLongitude: currentCoord?.lng ?? null,
+    };
+    // Only the host can finish the night, so a guest sees the way home and no finish button.
+    if (!isHost) return <div className="nightCard__ending">
+      <GetHomeEndingConfirmation {...wayHome} />
+      <Link<string> className="nightCard__endingLink" href={lateFoodNearMapUrl(currentStop.venueId)} prefetch={false}>See late food on the map</Link>
+    </div>;
     return (
       <div className="nightCard__ending">
         <RouteEndingCard
@@ -1148,14 +1161,7 @@ function NightModeSheet({
           />
         ) : null}
         {chosenEnding === "get_home" ? (
-          <GetHomeEndingConfirmation
-            saving={endingSaving}
-            train={currentTrain}
-            venueName={currentStop.venueName}
-            venueLatitude={currentCoord?.lat ?? null}
-            venueLongitude={currentCoord?.lng ?? null}
-            onConfirm={onConfirmGetHomeEnding}
-          />
+          <GetHomeEndingConfirmation {...wayHome} onConfirm={onConfirmGetHomeEnding} />
         ) : null}
         {chosenEnding === "keep_going" ? (
           <KeepGoingPicker
@@ -1392,7 +1398,8 @@ function GetHomeEndingConfirmation({
   venueName: string;
   venueLatitude: number | null;
   venueLongitude: number | null;
-  onConfirm: () => void;
+  /** Only for the host: it finishes the night. */
+  onConfirm?: () => void;
 }) {
   const handoffVenue =
     venueLatitude !== null &&
@@ -1414,14 +1421,14 @@ function GetHomeEndingConfirmation({
       {handoffVenue ? (
         <GetHomeHandoffRow venue={handoffVenue} decision={train?.decision?.decision ?? null} />
       ) : null}
-      <button
+      {onConfirm ? <button
         type="button"
         className="nightCard__endingLink"
         disabled={saving}
         onClick={onConfirm}
       >
         Head home
-      </button>
+      </button> : null}
       <JourneyPlannerLink train={train} />
     </div>
   );

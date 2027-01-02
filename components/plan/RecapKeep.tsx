@@ -76,6 +76,7 @@ function canAddFavourite(blank: PendingPlanRecap, kept: KeptNight, device: Night
 
 function MemberKeep({ blank, kept: loaded, places, onAlbumChange }: Props & { kept: KeptNight }) {
   const [kept, setKept] = useState(loaded);
+  const [read, setRead] = useState(loaded);
   const [favourite, setFavourite] = useState(false);
   const [album, dispatchAlbum] = useReducer(transitionRecapAlbum, { phase: "closed" });
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -86,6 +87,11 @@ function MemberKeep({ blank, kept: loaded, places, onAlbumChange }: Props & { ke
   const running = useRef(false);
   const left = useRef(new AbortController());
   const device = useDeviceWords(blank);
+  // A later read brings new notes and albums, and leaves an open form alone. A read from before a save is older than it.
+  if (read !== loaded && work === null) {
+    setRead(loaded);
+    if (loaded.memoryId || !kept.memoryId) setKept(loaded);
+  }
 
   useEffect(() => {
     const controller = new AbortController();

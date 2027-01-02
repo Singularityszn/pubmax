@@ -70,8 +70,8 @@ export function legKeyFor(fromVenueId: string, toVenueId: string): string {
 
 /**
  * The chosen way, only while its leg is tonight's current leg on the map: from
- * one stop to the one after it, in the order the map draws the plan
- * (`routeIds`), and not behind tonight's next stop. A leg ahead is drawn: the
+ * one stop to a later one, in the order the map draws the plan (`routeIds`),
+ * because the group can skip a pub between them, and not behind tonight's next stop. A leg ahead is drawn: the
  * card can know of a check-in before the map has read the plan again. Anything
  * else draws nothing: a way kept from a leg the night has left, after the final
  * stop (no next stop), with no plan, or on a crawl the reader built (the map
@@ -85,6 +85,6 @@ export function legRouteForCurrentLeg(
   if (!choice || !nextVenueId) return null;
   const next = routeIds.indexOf(nextVenueId);
   if (next < 1) return null;
-  const at = routeIds.findIndex((id, index) => index > 0 && choice.legKey === legKeyFor(routeIds[index - 1]!, id));
+  const at = routeIds.findIndex((to, index) => routeIds.slice(0, index).some((from) => choice.legKey === legKeyFor(from, to)));
   return at >= next ? choice : null;
 }

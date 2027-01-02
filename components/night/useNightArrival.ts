@@ -5,6 +5,7 @@ import { trackEvent } from "@/lib/analytics";
 import {
   NIGHT_CRAWL_ROUTE_CHANGED_NOTE, nightCrawlActionNote, nightCrawlActionPayload, nightCrawlIdempotencyScope,
 } from "@/lib/nightCrawl";
+import { requestNightModeEndingFromFlush } from "@/lib/nightModeHandoff";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
 import type { PlanMutationOutboxEntry } from "@/lib/planHeldCheckIns";
 import {
@@ -35,6 +36,8 @@ export function useHeldArrivals(planId: string, onPlan: (plan: PlanState) => voi
         if (!active) return;
         for (const result of results) {
           if (result.outcome !== "confirmed") continue;
+          // The last pub's ending is on screen here. This records it as opened, so a later read does not open it again.
+          requestNightModeEndingFromFlush(result);
           if (result.plan) onPlan(result.plan);
           else void readAgain();
         }
@@ -77,13 +80,13 @@ export function useNightArrival({ plan, entry, cursor, shared, canCheckIn, held,
   const row = held.findLast((item) => item.body.type === "arrived") ?? null;
   const undoable = row ? canUndoArrival(row) : !shared && entry.arrivedFrom !== undefined;
 
-  const arrive = useCallback(async (stop: PlanStopDTO): Promise<boolean> => {
+  const arrive = useCallback(async (stop: PlanStopDTO, index: number): Promise<boolean> => {
     const now = performance.now();
     if (now - tappedAt.current < SECOND_TAP_MS) return false;
     tappedAt.current = now;
     setRefused("");
     if (!canCheckIn) {
-      arriveAtActivePlanStop(planId, cursor, cursor + 1);
+      arriveAtActivePlanStop(planId, cursor, index);
       return true;
     }
     const expectedRouteRevision = Number(plan.plan.routeRevision ?? 1);
@@ -91,7 +94,7 @@ export function useNightArrival({ plan, entry, cursor, shared, canCheckIn, held,
     const payload = nightCrawlActionPayload("arrived", stop, expectedRouteRevision);
     try {
       await enqueueNightCrawlAction({
-        planId, type: "arrived", stop, expectedRouteRevision, optimisticCursor: cursor + 1, undoable: true,
+        planId, type: "arrived", stop, expectedRouteRevision, optimisticCursor: index, undoable: true,
         idempotencyKey: await persistentPlanMutationKey(scope, payload),
         fingerprint: `${scope}:${JSON.stringify(payload)}`,
         previousCursor: readActivePlan()?.stopIndex ?? cursor,
@@ -100,7 +103,7 @@ export function useNightArrival({ plan, entry, cursor, shared, canCheckIn, held,
       setRefused(nightCrawlActionNote("arrived", stop.venueName, "offline"));
       return false;
     }
-    setActivePlanStopIndex(cursor + 1);
+    setActivePlanStopIndex(index);
     return true;
   }, [canCheckIn, cursor, plan, planId, setRefused]);
 

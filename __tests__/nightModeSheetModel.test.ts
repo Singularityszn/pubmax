@@ -138,6 +138,18 @@ describe("deriveNightModeSheetRouteModel", () => {
     expect(model.nextStop).toBeNull();
   });
 
+  it("stays at the last check-in when the pub after it was skipped, and points past the skipped one", () => {
+    const at = (type: "arrived" | "skipped", position: number) => ({
+      id: `${type}-${position}`, type, stopPosition: position, venueId: stops[position]!.venueId, routeRevision: 1, createdAt: NOW, ending: null,
+    });
+    const read = (...actions: ReturnType<typeof at>[]) =>
+      deriveNightModeSheetRouteModel({ plan: { ...plan, actions }, stopIndex: 2, report, coords, lastTrain: null });
+    const model = read(at("arrived", 0), at("skipped", 1));
+    expect([model.currentCoord?.id, model.nextStop?.venueId]).toEqual(["venue-a", "venue-c"]);
+    expect(read(at("arrived", 1)).nextStop?.venueId).toBe("venue-c");
+    expect(read(at("skipped", 0), at("skipped", 1), at("skipped", 2))).toMatchObject({ skippedAll: true, currentStop: null });
+  });
+
   it("takes a late guest to the checked-in pub after the host replaces the next stop", () => {
     const changed: PlanState = {
       ...plan,

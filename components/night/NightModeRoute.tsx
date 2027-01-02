@@ -9,7 +9,7 @@ import { useNightStops } from "@/components/plan/useNightStops";
 import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/ui/empty-state";
 import type { ActivePlanRef } from "@/lib/activePlan";
-import { nightCrawlActionNote, NIGHT_MODE_HASH } from "@/lib/nightCrawl";
+import { nightCrawlActionNote, NIGHT_MODE_HASH, NIGHT_SKIPPED_ALL } from "@/lib/nightCrawl";
 import { NIGHT_CRAWL_ENGAGE_EVENT } from "@/lib/nightCrawlEngage";
 import { nextStopWalkDescription } from "@/lib/nightPresentation";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
@@ -41,6 +41,11 @@ type Props = {
 export default function NightModeRoute(props: Props) {
   const { user, accountRevision } = useAuth();
   const { plan, entry, memberToken, route, settled } = props;
+  if (plan && route.skippedAll) return <div className="nightCard__routeEmpty" role="status">
+    <EmptyState title={NIGHT_SKIPPED_ALL.title} action={
+      <Link prefetch={false} href={`/plan/${encodeURIComponent(entry.id)}`}>View full plan</Link>
+    }>{NIGHT_SKIPPED_ALL.help}</EmptyState>
+  </div>;
   if (!plan || !route.currentStop) {
     if (!settled) return <p className="nightCard__loading">Loading tonight&rsquo;s route…</p>;
     return <div className="nightCard__routeEmpty" role="status">
@@ -101,7 +106,7 @@ function RouteStops({ plan, route, entry, canCheckIn, arrivals, onCollapse, chil
   const walk = nextStopWalkMinutes !== null ? nextStopWalkDescription(nextStopWalkMinutes) : null;
   const moveOn = async (next: PlanStopDTO) => {
     focusNext.current = { target: "now", leaves: cursor };
-    if (!await arrive(next)) focusNext.current = null;
+    if (!await arrive(next, stops.indexOf(next))) focusNext.current = null;
   };
   const takeBack = () => {
     if (undo()) focusNext.current = { target: "here", leaves: cursor };
@@ -135,7 +140,7 @@ function RouteStops({ plan, route, entry, canCheckIn, arrivals, onCollapse, chil
     {!nextStop ? children : hidden || nextClosure ? (
       <NightLink id={entry.id} onCollapse={onCollapse}>
         <span className="nightCard__nextLabel">Next</span>
-        <strong className="nightCard__nextName">{hidden ? `Stop ${cursor + 2}` : nextStop.venueName}</strong>
+        <strong className="nightCard__nextName">{hidden ? `Stop ${stops.indexOf(nextStop) + 1}` : nextStop.venueName}</strong>
         {nextClosure && !hidden ? <span className="nightCard__nextWalk">{nextClosure}</span> : null}
         <span className="nightCard__nextAction">Night mode <ChevronRight size={16} aria-hidden="true" /></span>
       </NightLink>
@@ -200,6 +205,7 @@ function LastTrainLine({
   const leaveBy = Date.parse(current.leaveByIso ?? "");
   if (Number.isNaN(leaveBy)) return <TrainFallback />;
   const minsLeft = Math.trunc((leaveBy - now) / 60_000);
+  const lastTrainGone = Boolean(current.finalLeaveByIso) && now >= leaveBy + current.walkMinutesEstimate * 60_000;
   const clock = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/London",
     hour: "2-digit",
@@ -217,7 +223,7 @@ function LastTrainLine({
             Leave by <strong>{clock}</strong>{named ? ` for ${leaveByTarget(named)}` : ""} · {minsLeft}m left
           </>
         ) : (
-          <>{current.finalLeaveByIso ? "The last train time" : "Leave-by time"} has passed. Check TfL</>
+          <>{lastTrainGone ? "The last train time" : "Leave-by time"} has passed. Check TfL</>
         )}
         {stationName ? (
           <span className="nightCard__station"> · {stationName}</span>

@@ -85,8 +85,8 @@ export function planVisitedRevealPositions(state: PlanState): number[] {
   return planVisitedActions(state).flatMap((action) => action.stopPosition === null ? [] : [action.stopPosition]);
 }
 
-/** Where the group goes next: the first stop in route order with no check-in or skip. Vibes reads this. The plan card leads with the last check-in from nightProgress. */
+/** Where the group goes next: the stop after the last check-in or skip. An earlier stop that nobody marked is behind them. Vibes, the Tonight card and Night mode all read this. */
 export function planNextStop<Stop extends Pick<PlanStopDTO, "position">>(state: PlanState, orderedStops: readonly Stop[]): Stop | null {
   const visited = planVisitedRevealPositions(state);
-  return orderedStops.find((stop) => !visited.includes(stop.position)) ?? null;
+  return orderedStops[orderedStops.findLastIndex((stop) => visited.includes(stop.position)) + 1] ?? null;
 }

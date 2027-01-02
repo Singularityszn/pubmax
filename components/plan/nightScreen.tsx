@@ -107,7 +107,13 @@ export function NightSheet({ title, onClose, children, actions }: {
   useLayoutEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
-    return () => dialog?.close();
+    // The browser keeps Tab in a modal dialog. A focus trap around the page under it must not move it.
+    const keepTab = (event: KeyboardEvent) => { if (event.key === "Tab") event.stopPropagation(); };
+    dialog?.addEventListener("keydown", keepTab);
+    return () => {
+      dialog?.removeEventListener("keydown", keepTab);
+      dialog?.close();
+    };
   }, []);
   return (
     <dialog

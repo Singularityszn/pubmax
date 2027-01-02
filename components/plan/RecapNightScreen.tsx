@@ -71,7 +71,9 @@ export default function RecapNightScreen({ title, night, blank, kept, onRetry }:
   const been = night.stops.filter((stop) => stop.visited);
   const currency = planCurrency(been);
   const here = night.mates.filter(mate => mate.here);
-  const [cover, setCover] = useState({ storyId: kept?.albums?.length ? null : kept?.storyId ?? null, version: 0 });
+  const own = kept?.albums?.length ? null : kept?.storyId ?? null;
+  const [cover, setCover] = useState({ own, storyId: own, version: 0 });
+  if (cover.own !== own) setCover({ own, storyId: own, version: cover.version + 1 });
   const pick = night.drink === "Pints" ? "Pint" : night.drink;
   const facts = [
     been.length ? `${been.length} ${been.length === 1 ? "pub" : "pubs"}` : null,
@@ -89,7 +91,7 @@ export default function RecapNightScreen({ title, night, blank, kept, onRetry }:
       actions={
         <>
           <RecapKeep blank={blank} kept={kept} places={been.map((stop) => ({ id: stop.venueId, name: stop.venueName }))} onRetry={onRetry}
-            onAlbumChange={storyId => setCover(old => ({ storyId, version: old.version + 1 }))} />
+            onAlbumChange={storyId => setCover(old => ({ ...old, storyId, version: old.version + 1 }))} />
           <Link className="nightAction" href="/map" prefetch={false}><MapIcon size={ICON_SIZE.inline} aria-hidden="true" />Back to the map</Link>
         </>
       }
