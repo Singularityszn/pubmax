@@ -319,6 +319,7 @@ describe("Map search current-city priority", () => {
       }));
     });
     expect(container.querySelector('[role="option"]')?.textContent).toContain("Ireland");
+    await vi.waitFor(() => expect(container.querySelector("input")!.getAttribute("aria-busy")).toBe("false"));
     act(() => container.querySelector("input")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
     expect(onSelectPlace).toHaveBeenCalledWith(expect.objectContaining({ name: "Dublin" }));
     expect(onSelectVenue).not.toHaveBeenCalled();
