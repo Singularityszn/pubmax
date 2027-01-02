@@ -1,10 +1,12 @@
 import "server-only";
 
 import { getVenueDetail } from "@/lib/venueDetailIndex";
+import { loadServedWhatsOnListingsWithFreshness } from "@/lib/whatsOnListings.server";
 import { loadWhatsOn } from "@/lib/whatsOnStore";
 import { isValidIso, type WhatsOnRow } from "@/lib/whatsOn";
 import { listingHasStarted } from "@/lib/listingTiming";
 import { londonNightServiceDate } from "@/lib/nightServiceDay";
+import { outDates } from "@/lib/out/days";
 import { attachPintBefore, type OutVenueMatchIndex } from "@/lib/out/venueMatch";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
@@ -29,7 +31,9 @@ export async function loadVibesListing(
     candidate.id === listingId && (at
       ? candidate.startsAt && Date.parse(candidate.startsAt) === Date.parse(at)
       : !candidate.startsAt && candidate.startsDate === on);
-  const row = answer.rows.find(sameOccurrence) ?? await loadVibesOutRows(at ?? `${on}T12:00:00Z`, now).then((rows) => rows.find(sameOccurrence));
+  const row = answer.rows.find(sameOccurrence)
+    ?? (await loadStoredRows(listingId, now)).find(sameOccurrence)
+    ?? (await loadVibesOutRows(at ?? `${on}T12:00:00Z`, now)).find(sameOccurrence);
   if (!row || row.publication !== undefined) return null;
   const venue = row.venueId ? await getVenueDetail(row.venueId) : null;
   return presentVibesListing(row, venue, index, now);
@@ -61,12 +65,17 @@ export async function presentVibesListing(
   };
 }
 
+/** The feeds above answer for London. A link from another city names a row the store holds. */
+async function loadStoredRows(listingId: string, now: number): Promise<WhatsOnRow[]> {
+  return (await loadServedWhatsOnListingsWithFreshness({ bundled: [], now, listingId, city: "all" })).rows;
+}
+
 async function loadVibesOutRows(occurrence: string, now: number): Promise<WhatsOnRow[]> {
   const at = Date.parse(occurrence);
   if (!Number.isFinite(at)) return [];
   const daysAhead = (londonNightServiceDate(at).getTime() - londonNightServiceDate(now).getTime()) / 86_400_000;
   // A run that began on an earlier day and is still on is in tonight's feed.
-  const out = await loadTodayOutAnswer(now, daysAhead <= 0 ? "today" : daysAhead === 1 ? "tomorrow" : "weekend");
+  const out = await loadTodayOutAnswer(now, daysAhead <= 0 ? "today" : daysAhead === 1 ? "tomorrow" : outDates(now)[daysAhead] ?? "weekend");
   return mergeTonightListingRows([], out.body?.events ?? [], now, "empty");
 }
 

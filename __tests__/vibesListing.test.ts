@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 import type { WhatsOnRow } from "@/lib/whatsOn";
+import { __resetWhatsOnListingStore, whatsOnListingStore } from "@/lib/whatsOnListingStore";
 
 const NOW = Date.parse("2026-12-10T19:00:00.000Z");
 const AT = "2026-12-10T20:30:00.000Z";
@@ -41,7 +42,8 @@ beforeEach(() => {
 
 it.each([
   ["tomorrow", "tomorrow", "2026-12-11T20:30:00.000Z", undefined, NOW],
-  ["weekend", "weekend", "2026-12-12T20:30:00.000Z", undefined, NOW],
+  ["two nights ahead", "2026-12-12", "2026-12-12T20:30:00.000Z", undefined, NOW],
+  ["six nights ahead", "2026-12-16", "2026-12-16T20:30:00.000Z", undefined, NOW],
   ["ongoing", "today", "2026-12-08T18:00:00.000Z", "2026-12-09T23:00:00.000Z", Date.parse("2026-12-09T19:00:00.000Z")],
   ["ongoing after midnight", "today", "2026-12-08T18:00:00.000Z", "2026-12-10T03:30:00.000Z", Date.parse("2026-12-10T03:00:00.000Z")],
   ["next evening before the 4am rollover", "tomorrow", AT, undefined, Date.parse("2026-12-10T03:59:00.000Z")],
@@ -50,6 +52,13 @@ it.each([
   feeds.outDay = day;
   feeds.out = [outRow({ venueId: "venue-the-dove", startsAt: at, endsAt })];
   expect((await loadVibesListing("out-tm-1", { at }, now))?.row.id).toBe("out-tm-1");
+});
+
+it("opens a listing in another city from the store", async () => {
+  const at = "2026-12-13T20:30:00.000Z";
+  await whatsOnListingStore().replaceKind("music", [outRow({ id: "bristol-1", startsAt: at, lat: 51.4545, lng: -2.5879 })], new Date(NOW).toISOString());
+  expect((await loadVibesListing("bristol-1", { at }, NOW))?.row.id).toBe("bristol-1");
+  __resetWhatsOnListingStore();
 });
 
 it("does not open an earlier listing that has ended", async () => {
