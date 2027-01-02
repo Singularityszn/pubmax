@@ -40,6 +40,7 @@ import { captureAccountAuth } from "@/lib/accountBoundFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { trackEvent } from "@/lib/analytics";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { COFFEE_RE, FIND_DESK_RE } from "@/lib/ask/requestPolicy";
 import type { AskDraftProposal, AskProposal, AskTurn } from "@/lib/ask/types";
 import { occupancyReceiptLine } from "@/lib/occupancy";
 import { confirmPalMemoryProposal } from "@/lib/palMemoryConfirmClient";
@@ -75,6 +76,7 @@ import { palRecall } from "@/lib/palRecall";
 import { PalDrinkRating, PalOpenings } from "./PalMenuActions";
 import { menuSearch } from "@/lib/ask/menuDiscovery";
 import { cardsFromPriceSearch, palLocalityLine, resolvePalLocality, type PalLocality } from "@/lib/palLocality";
+import { PAL_ASK_LIMIT, subscribePalDraft, takePalDraft } from "@/lib/palNightAsk";
 import { PLAN_FIELD_LABEL } from "@/lib/planCopy";
 import { isPalDraft, isPalDraftStopCard, palDraftMessage } from "@/lib/palDraft";
 import { writePlanningIntent } from "@/lib/planningIntent";
@@ -231,6 +233,7 @@ export function AnswerCard({
   onOpen,
   knownVenueIds = null,
   locality,
+  cafeSearch = false,
   showVisits = false,
   tablePartySize = null,
   tableVenueIds = null,
@@ -239,6 +242,7 @@ export function AnswerCard({
   onOpen: (venueId: string) => void;
   knownVenueIds?: ReadonlySet<string> | null;
   locality: PalLocality | null;
+  cafeSearch?: boolean;
   showVisits?: boolean;
   tablePartySize?: number | null;
   tableVenueIds?: ReadonlySet<string> | null;
@@ -266,8 +270,8 @@ export function AnswerCard({
             </span>
           ) : null}
         </VenueLink>
-        {card.workSpot ? <PalWorkSpotDetails workSpot={card.workSpot} /> : null}
-        <div className="palChatCardMeta">
+        {card.workSpot ? <PalWorkSpotDetails workSpot={card.workSpot} cafeSearch={cafeSearch} /> : null}
+        {!cafeSearch && <div className="palChatCardMeta">
           <ProvChip card={card} />
           {card.menuEvidence?.category === "beer" && card.menuEvidence.serving === "pint" && <PalDrinkRating card={card} />}
           {[card.menuEvidence?.caloriesProvenance, card.menuEvidence?.dietaryProvenance].map((field, index) => field ? (
@@ -278,7 +282,7 @@ export function AnswerCard({
           {card.confidence ? (
             <span className="palChatConfidence">{card.confidence}</span>
           ) : null}
-        </div>
+        </div>}
       </div>
       {card.venueId && !card.mapOnly ? (
         <Link<string>
@@ -318,25 +322,24 @@ export default function PalChat() {
 function PalChatBody({ owner }: { owner: string }) {
   const router = useRouter();
   const { user, session, getCurrentUserId, identityResolved, identityUnavailable } = useAuth();
-  const viewerSession = useViewerSession();
   const auth = captureAccountAuth(user?.id ?? null, session);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [query, setQuery] = useState("");
-  const [searchDraft, setSearchDraft] = useState("");
+  const [hasDraft, setHasDraft] = useState<boolean | null>(null);
   useEffect(() => {
-    const shared = new URLSearchParams(window.location.hash.slice(1)).get("draft");
-    const draft = (shared ?? new URLSearchParams(window.location.search).get("draft"))?.trim() ?? "";
-    if (!draft || draft.length > 500) return;
-    const timer = setTimeout(() => {
-      if (shared) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-      setSearchDraft(draft);
-      setQuery((current) => current || draft);
-    }, 0);
-    return () => clearTimeout(timer);
+    let active = true;
+    const receive = () => {
+      if (!active) return;
+      const draft = takePalDraft();
+      if (draft) setQuery(draft);
+      setHasDraft((current) => Boolean(draft || current));
+    };
+    // Next sets the first fragment when it commits the navigation.
+    queueMicrotask(receive);
+    const unsubscribe = subscribePalDraft(receive);
+    return () => { active = false; unsubscribe(); };
   }, []);
   const [threadReady, setThreadReady] = useState(false);
-  const browserReady = useSyncExternalStore(() => () => {}, () => true, () => false);
-  const inputReady = threadReady && browserReady;
   const [pending, setPending] = useState(false);
   // The answer text so far while the Pal is still writing it, "" until it starts.
   const [streamText, setStreamText] = useState("");
@@ -354,7 +357,7 @@ function PalChatBody({ owner }: { owner: string }) {
     readSoftKeyboardOpen,
     serverSoftKeyboardOpen,
   );
-  const canSend = inputReady && !pending && Boolean(query.trim());
+  const canSend = threadReady && !pending && Boolean(query.trim());
   const openingReadRef = useRef(0);
   const sessionRef = useRef<ReturnType<typeof createPalChatSession> | null>(null);
   const sessionControllerRef = useRef<AbortController | null>(null);
@@ -387,7 +390,7 @@ function PalChatBody({ owner }: { owner: string }) {
   }, []);
 
   useEffect(() => {
-    if (!owner || entries.length || sessionRef.current) return;
+    if (hasDraft === null || !owner || entries.length || sessionRef.current) return;
     const request = ++openingReadRef.current;
     let active = true;
     let restoreTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -401,7 +404,7 @@ function PalChatBody({ owner }: { owner: string }) {
         ]);
         if (!active || request !== openingReadRef.current) return;
         setThreadReady(true);
-        if (saved?.entries.length) {
+        if (saved?.entries.length && !(hasDraft && isPalOpening(saved.entries, false))) {
           sessionRef.current = createSession(saved);
           conversationRef.current = { id: saved.conversationId, at: saved.conversationAt };
           counterRef.current = saved.entries.length;
@@ -421,7 +424,7 @@ function PalChatBody({ owner }: { owner: string }) {
       } finally {
         clearTimeout(restoreTimeout);
       }
-      if (owner === "anonymous" || (!identityResolved && !identityUnavailable)) return;
+      if (hasDraft || owner === "anonymous" || (!identityResolved && !identityUnavailable)) return;
       let answer = palOpeningMessage("", { memories: null, taste: null });
       let conversationId = "";
       try {
@@ -441,7 +444,7 @@ function PalChatBody({ owner }: { owner: string }) {
       setEntries([{ kind: "answer", id: nextId(), answer: { status: "empty", message: answer, cards: [] }, locality: null, proposals: [], recall: null }]);
     })();
     return () => { active = false; clearTimeout(restoreTimeout); };
-  }, [owner, identityResolved, identityUnavailable, entries.length, createSession, nextId]);
+  }, [owner, identityResolved, identityUnavailable, entries.length, createSession, nextId, hasDraft]);
 
   useEffect(() => {
     let alive = true;
@@ -476,7 +479,9 @@ function PalChatBody({ owner }: { owner: string }) {
     [knownVenueIds, router],
   );
 
-  const opening = isPalOpening(entries, pending);
+  const atStart = isPalOpening(entries, pending);
+  const reviewing = atStart && hasDraft === true;
+  const opening = atStart && hasDraft === false && threadReady;
 
   // Keep the newest turn in view as the transcript grows. The transcript ends
   // where its content ends (palChat.css), so the PAGE is the scroller and the
@@ -488,7 +493,7 @@ function PalChatBody({ owner }: { owner: string }) {
       revisedRef.current = false;
       return;
     }
-    if (opening || document.activeElement?.matches(".palChatMap")) return;
+    if (atStart || document.activeElement?.matches(".palChatMap")) return;
     const last = entries.at(-1);
     if (!pending && last?.kind === "answer" && (last.answer.cards.length > 0 || last.proposals.some(isPalDraft)) && newestAnswerRef.current?.scrollIntoView) {
       newestAnswerRef.current.scrollIntoView({ block: "start" });
@@ -497,7 +502,7 @@ function PalChatBody({ owner }: { owner: string }) {
     const page = document.documentElement;
     if (page.scrollHeight <= window.innerHeight) return;
     window.scrollTo({ top: page.scrollHeight });
-  }, [opening, entries, pending, streamText, keyboardInset]);
+  }, [atStart, entries, pending, streamText, keyboardInset]);
 
   // "Show me the map", or "next stop" while a planned night is on, is the
   // person asking to GO to the map, so it goes there (the same decision the
@@ -608,6 +613,7 @@ function PalChatBody({ owner }: { owner: string }) {
       // recalls the question it is answering.
       const recall = palRecall(priorAsksRef.current, text);
       priorAsksRef.current = [...priorAsksRef.current, text].slice(-12);
+      if (!options.preserveDraft) setHasDraft(false);
       setEntries((prev) => [...prev, { kind: "user", id: nextId(), text }]);
       setPending(true);
       trackEvent("concierge_ask");
@@ -799,10 +805,10 @@ function PalChatBody({ owner }: { owner: string }) {
     // The one shot is spent inside the deferred callback, so a cleanup that
     // clears the timer (a development StrictMode replay) leaves it for the
     // next run instead of dropping the linked question.
-    if (!owner || !threadReady || autoAskedRef.current) return;
+    if (!owner || !threadReady || hasDraft !== false || autoAskedRef.current) return;
     const preset = new URLSearchParams(window.location.search).get("ask");
     const text = preset?.trim() ?? "";
-    if (!text || text.length > 500) return;
+    if (!text || text.length > PAL_ASK_LIMIT) return;
     // Defer out of the effect body (React 19 idiom, as TonightClient's
     // settle()): ask() sets state, which must not run synchronously here.
     const timer = setTimeout(() => {
@@ -812,7 +818,7 @@ function PalChatBody({ owner }: { owner: string }) {
     }, 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once after owner and history settlement
-  }, [owner, threadReady]);
+  }, [owner, threadReady, hasDraft]);
 
   const mappedAnswer = palChatMapAnswer(entries);
   const mappedAnswerId = mappedAnswer?.answer.cards.some((card) => card.venueId) ? mappedAnswer.id : undefined;
@@ -882,27 +888,18 @@ function PalChatBody({ owner }: { owner: string }) {
   return (
     <>
       <SiteNav />
-      {/* The launch head (docs/design/LAUNCH_SCREENS.md): kicker and heading.
-          This is a form screen, so its ONE painted control is the composer's
-          own submit beside the field (captain's ruling, 7 Sep 2026); a head
-          Send above the transcript was a second door for one action. */}
       <Screen
         as="main"
         id="main"
         className="palChat"
         title="Ask Pub Pal"
         titleId="pal-chat-title"
-        secondary={<Link prefetch={false} href="/pal">Pub Pal settings</Link>}
+        secondary={reviewing ? undefined : <Link prefetch={false} href="/pal">Pub Pal settings</Link>}
       >
 
-      {searchDraft && viewerSession.signedOut ? <p className="palChatSignInNotice" role="status">
-        Sign in to send your question. {" "}
-        <Link href={`/login?mode=signin&from=${encodeURIComponent(`/pal/chat?draft=${encodeURIComponent(query)}`)}`}>Sign in</Link>
-      </p> : null}
+      {hasDraft !== null && !reviewing && <PalChatCompanion owner={owner} state={pending ? streamText ? "speaking" : "thinking" : "idle"} />}
 
-      <PalChatCompanion owner={owner} state={pending ? streamText ? "speaking" : "thinking" : "idle"} />
-
-      {!opening ? <button type="button" className="palChatReset" disabled={pending} onClick={() => {
+      {!atStart ? <button type="button" className="palChatReset" disabled={pending} onClick={() => {
         openingReadRef.current += 1;
         if (owner) clearPalChatThread(owner);
         mapAskRef.current += 1;
@@ -917,11 +914,11 @@ function PalChatBody({ owner }: { owner: string }) {
         counterRef.current = 0;
         setEntries([]);
         setThreadReady(true);
-        setQuery("");
+        if (!hasDraft) setQuery("");
         document.getElementById(inputId)?.focus();
       }}>New chat</button> : null}
 
-      <div className="palChatScroll" ref={scrollRef}>
+      <div className="palChatScroll" ref={scrollRef} hidden={reviewing}>
         <div className="palChatTranscript" aria-live="polite">
           {opening && !entries.length ? (
             <div className="palChatRow palChatRow--pal">
@@ -946,7 +943,7 @@ function PalChatBody({ owner }: { owner: string }) {
                     <Button
                       type="button"
                       variant="ghost"
-                      disabled={!inputReady || pending}
+                      disabled={!threadReady || pending}
                       aria-label={`Ask again: ${entry.retryQuery}`}
                       onClick={() => { if (entry.retryQuery) void ask(entry.retryQuery, { preserveDraft: true }); }}
                     >
@@ -966,6 +963,8 @@ function PalChatBody({ owner }: { owner: string }) {
             const actions = proposals.filter((proposal) => !isPalDraft(proposal) && (proposal.kind !== "open_venue"
               || !answer.cards.some((card) => card.venueId === proposal.venueId)));
             const workSpot = answer.cards.find((card) => card.workSpot)?.workSpot;
+            const cafeSearch = !!workSpot && cards.every(card => card.workSpot?.kind === "cafe")
+              && COFFEE_RE.test(answer.routedQuery ?? request) && !FIND_DESK_RE.test(request);
             return (
               <div key={entry.id} className="palChatRow palChatRow--pal" ref={entry.id === entries.at(-1)?.id ? newestAnswerRef : undefined}>
                 <p
@@ -981,13 +980,8 @@ function PalChatBody({ owner }: { owner: string }) {
                     {recall.line}
                   </p>
                 ) : null}
-                {/* The line scopes the cards or a place the reader named. A reply
-                    with neither, such as a greeting, has nothing to scope. */}
-                {locality &&
-                (answer.cards.length > 0 ||
-                  locality.scope === "query" ||
-                  locality.unplaced ||
-                  locality.askedLondon) ? (
+                {locality && cards.length > 0 &&
+                  !answer.toolsUsed?.some(tool => tool === "whats_on" || tool === "find_desk") ? (
                   <p className="palChatLocality" role="note">
                     {palLocalityLine(locality)}
                   </p>
@@ -1045,6 +1039,7 @@ function PalChatBody({ owner }: { owner: string }) {
                         onOpen={openVenue}
                         knownVenueIds={knownVenueIds}
                         locality={locality}
+                        cafeSearch={cafeSearch}
                         showVisits={QUIET_TERMS.test(request) || SEAT_TERMS.test(request)}
                         tablePartySize={tablePartySize}
                         tableVenueIds={tableVenueIds}
@@ -1055,7 +1050,7 @@ function PalChatBody({ owner }: { owner: string }) {
                 {!drafts.length && answer.toolsUsed?.includes("search_venues") ? (
                   <PalPubChoices cards={cards} query={request} owner={owner} />
                 ) : null}
-                {workSpot ? <DeskDataCredit observedAt={workSpot.observedAt} /> : null}
+                {workSpot ? <DeskDataCredit observedAt={workSpot.observedAt} cafes={cafeSearch} /> : null}
               </div>
             );
           })}
@@ -1087,7 +1082,7 @@ function PalChatBody({ owner }: { owner: string }) {
             {VIBE_CHIPS.map((chip) => (
               <VibeChipButton
                 key={chip.id}
-                disabled={!inputReady || pending}
+                disabled={!threadReady || pending}
                 onClick={() => {
                   trackEvent("tonight_vibe_select", { vibe: chip.id });
                   void ask(chip.ask);
@@ -1163,20 +1158,29 @@ function PalChatBody({ owner }: { owner: string }) {
       <form
         className="palChatComposer"
         onSubmit={onSubmit}
+        data-review={reviewing ? "" : undefined}
         data-keyboard-open={keyboardOpen ? "" : undefined}
         style={{ "--keyboard-inset": `${keyboardInset}px` } as React.CSSProperties}
       >
         <label className="palChatSr" htmlFor={inputId}>
-          {PLAN_FIELD_LABEL}
+          {hasDraft ? "Your question" : PLAN_FIELD_LABEL}
         </label>
         <PalChatInput
           id={inputId}
           value={query}
-          disabled={!inputReady}
+          multiline={!!hasDraft}
+          disabled={!threadReady}
           canSend={canSend}
           onChange={setQuery}
         />
-        <button
+        {reviewing ? <>
+          <Button type="submit" shape="pill" disabled={!canSend} data-primary-action="">Ask</Button>
+          <Button type="button" variant="ghost" onClick={() => {
+            document.getElementById(inputId)?.focus();
+            setHasDraft(false);
+            setQuery("");
+          }}>Clear</Button>
+        </> : <button
           type="submit"
           className="palChatSend pressable"
           data-primary-action=""
@@ -1184,7 +1188,7 @@ function PalChatBody({ owner }: { owner: string }) {
           aria-label="Ask"
         >
           <ArrowUp size={20} aria-hidden="true" />
-        </button>
+        </button>}
       </form>
       </Screen>
     </>

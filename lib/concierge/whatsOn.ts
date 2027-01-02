@@ -299,8 +299,8 @@ export function buildWhatsOnAnswer(
 
   let message: string;
   if (listings.length === 0) {
-    // Honest refusal — no verified rows, so state that plainly and stop.
-    message = `I couldn't find any ${kindNoun(query.kind, true)}${where}${when}.`;
+    const subject = kind === "music" ? "live music" : kindNoun(query.kind, true);
+    message = `I couldn't find any ${subject}${where}${when}.`;
   } else {
     const noun = kindNoun(query.kind, listings.length !== 1);
     message = `Found ${listings.length} ${noun}${where}${when}.`;

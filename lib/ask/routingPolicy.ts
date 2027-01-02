@@ -2,6 +2,8 @@
 
 import {
   askRequestClauses,
+  COFFEE_RE,
+  FIND_DESK_RE,
   GENERIC_MAP_COMMAND_RE,
   ITEM_PRICE_RE,
   navigationIsRefused,
@@ -13,13 +15,14 @@ import {
 } from "@/lib/ask/requestPolicy";
 
 import { namedPintSearch } from "./pintDiscovery";
+import { withoutNearReader } from "./nearReader";
 import { detectWhatsOnIntent } from "@/lib/concierge/whatsOn";
 import { venueRequirementsInText } from "@/lib/concierge/requirements";
 import type { AskToolName } from "@/lib/ask/types";
 import type { DrinkCategory } from "@/lib/drinks";
 import { isKnownAskPlacePhrase } from "@/lib/ask/placePhrases";
 import { palAsksForCurrentMap, palAsksForVenueDiscovery, palMapAskTarget } from "@/lib/palMapAsk";
-import { conciergeConstraintsInText, defaultKnownAreas } from "@/lib/concierge/intentPolicy";
+import { conciergeConstraintsInText, defaultKnownAreas, deterministicAreaInText } from "@/lib/concierge/intentPolicy";
 
 export type RoutedToolCall = {
   name: AskToolName;
@@ -297,8 +300,6 @@ export function recordedDrinkComparison(query: string): RoutedToolCall | null {
     ? { name: "venue_drinks", args: { venueName: intent.venueName, ...(intent.category ? { drinkCategory: intent.category } : {}) } }
     : null;
 }
-const FIND_DESK_RE =
-  /\b(work from|sit and work|laptop|wi-?fi|desk|co-?working|somewhere to work|plug socket)\b/i;
 // "it's quiet" is missing on purpose: quiet is how a drinker asks for a pub,
 // so it stays with the venue search rather than becoming a reporting form.
 const REPORT_OCCUPANCY_RE =
@@ -414,13 +415,20 @@ function reportOccupancyClaim(text: string): ConciergeClaim | null {
   };
 }
 
-function findDeskClaim(text: string): ConciergeClaim | null {
-  const coffeeArea = /\bwalk (?:for|to get) (?:a )?coffee\b/i.test(text) ? extractArea(text) : null;
-  if (coffeeArea) return { name: "find_desk", args: { area: coffeeArea, kindFilter: "cafe" } };
-  if (!FIND_DESK_RE.test(text)) return null;
+function findDeskClaim(text: string, listings: boolean): ConciergeClaim | null {
+  // A shared question can start with the names of the pubs the friends picked.
+  const request = COFFEE_RE.test(text) ? askRequestClauses(text).at(-1) ?? text : text;
+  const coffee = !listings && COFFEE_RE.test(request) && !PLAN_RE.test(request)
+    && !/\b(?:pints?|beers?|stouts?|porters?|ales?|lagers?|cocktails?|martinis?|guinness)\b/i.test(request);
+  if (!coffee && !FIND_DESK_RE.test(request)) return null;
   // A pub or pint ask that happens to mention wifi is still a pub ask.
-  if (PRICE_RE.test(text) || CHEAPEST_NEAR_RE.test(text) || /\bpubs?\b/i.test(text)) {
+  if (PRICE_RE.test(request) || CHEAPEST_NEAR_RE.test(request) || /\bpubs?\b/i.test(request)) {
     return null;
+  }
+  if (coffee) {
+    const place = (withoutNearReader(request) ?? request).replace(/[,\s]+please[.!?]*$/i, "");
+    const area = extractArea(place) ?? deterministicAreaInText(place.replace(COFFEE_RE, "").trim(), defaultKnownAreas());
+    return { name: "find_desk", args: { kindFilter: "cafe", ...(area ? { area } : {}) } };
   }
   const area = extractArea(text);
   return { name: "find_desk", args: area ? { area } : {} };
@@ -477,7 +485,7 @@ function conciergeClaim(
 ): ConciergeClaim | null {
   return (
     reportOccupancyClaim(text) ??
-    findDeskClaim(text) ??
+    findDeskClaim(text, Boolean(whatsOn)) ??
     tonightNowClaim(text, whatsOn?.kind) ??
     venueDrinksClaim(text) ??
     (whatsOn ? null : cheapestNearClaim(text))
