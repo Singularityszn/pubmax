@@ -43,6 +43,9 @@ export function isAskSourceKind(value: unknown): value is AskSource["kind"] {
   return typeof value === "string" && (ASK_SOURCE_KINDS as readonly string[]).includes(value);
 }
 
+/** Starts the key of every card from the price search that covers every town. */
+export const PRICE_SEARCH_CARD_KEY = "uk-price:";
+
 export type AskCard = {
   key: string;
   venueId: string;
