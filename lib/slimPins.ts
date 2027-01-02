@@ -70,11 +70,6 @@ function beforeBorough(rest: string, borough: string): string {
 // from the compact fields the pin paint and fast filters need; every other field carries a
 // safe, inert default so nothing downstream throws before hydration.
 export function slimVenueToPin(slim: SlimVenue): Venue {
-  const pin = recordedPin(slim);
-  return { ...pin, address: readableVenueAddress(pin.address) };
-}
-
-function recordedPin(slim: SlimVenue): Venue {
   return {
     id: slim.id,
     ...slimVenueNameFields(slim),
@@ -147,9 +142,14 @@ function recordedPin(slim: SlimVenue): Venue {
   };
 }
 
-/** Every pin on the map keeps its recorded address: writing thousands out would delay the first pin, and a sheet writes its own. */
+/** One pub for a page or an answer. The map's thousands of pins keep the recorded address, so the first pin is not delayed. */
+export function slimVenueToPub(slim: SlimVenue): Venue {
+  const pin = slimVenueToPin(slim);
+  return { ...pin, address: readableVenueAddress(pin.address) };
+}
+
 export function slimVenuesToPins(slim: SlimVenue[]): Venue[] {
-  return omitVerifiedClosedPubs(omitClosedCuratedVenues(slim)).map(recordedPin);
+  return omitVerifiedClosedPubs(omitClosedCuratedVenues(slim)).map(slimVenueToPin);
 }
 
 /** Re-compact resident pins for the optional last-view resume snapshot. */

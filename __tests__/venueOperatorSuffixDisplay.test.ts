@@ -118,7 +118,7 @@ describe("a slim pin", () => {
     expect(pin.id).toBe("venue-1pf9vt5");
     expect(pin.name).toBe("The Furze Wren");
     expect(pin.sourceName).toBe("The Furze Wren - JD Wetherspoon");
-    expect(pin.address).toBe("Broadway Square, Bexleyheath DA6 7DY, UK");
+    expect(pin.address).toBe("broadway square, bexleyheath da6 7dy, uk");
   });
 });
 

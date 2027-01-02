@@ -1,7 +1,7 @@
 import { readableVenueAddress } from "@/lib/venueDisplay";
 import { describe, it, expect } from "vitest";
 
-import { pinsToSlimVenues, slimVenueToPin, slimVenuesToPins } from "@/lib/slimPins";
+import { pinsToSlimVenues, slimVenueToPin, slimVenueToPub, slimVenuesToPins } from "@/lib/slimPins";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { mergeLazyDetailPins } from "@/lib/lazyVenueDetail";
 import type { SlimVenue } from "@/lib/venuesSlim";
@@ -39,7 +39,7 @@ describe("slimVenueToPin", () => {
   });
 
   it("writes an address held only as lower-case search text the way a reader writes it", () => {
-    const pin = slimVenueToPin({
+    const pin = slimVenueToPub({
       ...slim, id: "venue-liv-1", name: "Coopers", borough: "Liverpool", locality: undefined,
       filterHints: { ...slim.filterHints, searchText: "coopers 13, cases street, liverpool, l1 1hw liverpool" },
     } as SlimVenue);

@@ -12,7 +12,7 @@ import {
   lookupCanonicalVenueWithOsm,
   resetVenueOsmIndexForTests,
 } from "@/lib/venueIndexOsm";
-import { slimVenueToPin } from "@/lib/slimPins";
+import { slimVenueToPub } from "@/lib/slimPins";
 import { applyHarvestWebsiteMenu } from "@/lib/harvestFold";
 import { harvestOverlayStore } from "@/lib/harvestOverlayStore";
 import { applyOfficialMenu, enrichVenueForDetail } from "@/lib/venueMenuEnrichment";
@@ -126,7 +126,7 @@ async function lookupVenueDetailBase(requestedId: string): Promise<VenueDetailLo
   if (venueLookup.status === "unavailable") return { status: "unavailable" };
   if (venueLookup.status === "unknown") {
     const retired = await lookupRetiredIndexedVenue(venueLookup.canonicalId);
-    return retired ? { status: "retired", venue: slimVenueToPin(retired.slimVenue) } : { status: "missing" };
+    return retired ? { status: "retired", venue: slimVenueToPub(retired.slimVenue) } : { status: "missing" };
   }
 
   const base = await readVenueDetailBase(id, venueLookup.slimVenue);

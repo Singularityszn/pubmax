@@ -11,7 +11,7 @@ import { haversineKm } from "@/lib/haversine";
 import { landmarks } from "@/lib/landmarks";
 import { nightAreaForMapQuery, nightAreaOverBorough } from "@/lib/nightAreas";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
-import { slimVenueToPin } from "@/lib/slimPins";
+import { slimVenueToPub } from "@/lib/slimPins";
 import { stationLabels, stationQuery } from "@/lib/stationSearch";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
 import { ukPlacesNamed } from "@/lib/ukPlaceIndex.server";
@@ -124,7 +124,7 @@ async function toVenues(matches: Found[]) {
     const national = isNationalBaseVenueId(venue.id);
     const indexed = national ? null : await lookupCanonicalVenue(venue.id);
     const borough = national ? londonBoroughAt(venue.lat, venue.lng) ?? venue.borough : venue.borough;
-    const pin = slimVenueToPin(indexed?.status === "found" ? indexed.slimVenue : {...venue, borough, cheapestPrice: null});
+    const pin = slimVenueToPub(indexed?.status === "found" ? indexed.slimVenue : {...venue, borough, cheapestPrice: null});
     return {...pin, address: address || pin.address || addresses.get(venue.id) || ""};
   }));
 }

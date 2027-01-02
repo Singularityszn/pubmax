@@ -5,7 +5,7 @@ import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
 import { londonDayKey } from "@/lib/londonHour";
 import { runtimeBundlePricesForCategory, runtimePintBundleRows } from "@/lib/runtimeBundlePrices";
-import { slimVenueToPin } from "@/lib/slimPins";
+import { slimVenueToPub } from "@/lib/slimPins";
 import { BUNDLE_DEFAULT_CATEGORY, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
@@ -69,7 +69,7 @@ export async function readRegionalPubs({
       if (cityIdFromVenueId(id) !== city.id || aliases.canonical(id) !== id || aliases.retired(id)) continue;
       const rows = reader.rowsFor(id);
       if (!rows.length || isVerifiedClosedVenue(id) || confirmedPubClosure(id)) continue;
-      const venue = slimVenueToPin(slimVenue);
+      const venue = slimVenueToPub(slimVenue);
       if (!isPublicRankablePub(venue)) continue;
       const bundle = runtimeBundlePricesForCategory(rows, BUNDLE_DEFAULT_CATEGORY, now);
       const { publishedPint: pint } = ledgerPublishedPrice({ ...venue, sourcedPrice: null }, bundle);
