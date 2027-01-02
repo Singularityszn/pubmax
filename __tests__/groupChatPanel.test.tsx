@@ -50,6 +50,17 @@ const type = (field: HTMLInputElement, value: string) => act(async () => {
 });
 const pubs = () => [...document.querySelectorAll("b")].map(name => name.textContent);
 
+it("reads an earlier page again when the chat refreshed before it arrived", async () => {
+  await show([pub(5), row(6)]);
+  let arrive!: (response: Response) => void;
+  read.mockImplementationOnce(() => new Promise<Response>(resolve => { arrive = resolve; }));
+  await press("Load earlier shares");
+  await show([pub(5), row(6)]);
+  read.mockImplementationOnce(page([pub(3), { ...pub(4), unsent: true }]));
+  await act(async () => arrive(await page([pub(3), pub(4)])()));
+  expect(pubs().toSorted()).toEqual(["Pub 3", "Pub 5"]);
+});
+
 it("reads earlier pages again on a refresh, so a withdrawn pub leaves", async () => {
   await show([pub(5), row(6)]);
   read.mockImplementationOnce(page([pub(3), pub(4)], true)).mockImplementationOnce(page([pub(1), pub(2)]));

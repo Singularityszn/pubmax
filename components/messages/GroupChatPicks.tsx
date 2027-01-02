@@ -55,6 +55,7 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const request = useRef<AbortController | null>(null);
+  const newest = useRef(messages);
   useEffect(() => () => request.current?.abort(), []);
   const rows = [...extra.rows, ...messages];
   const { places, nights } = groupPicks(conversationId, rows);
@@ -81,8 +82,16 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
     setBusy(true);
     setError(false);
     try {
-      const page = await readBefore(firstSequence(rows), signal);
-      if (page) setPages(now => now.run === extra.run ? { ...now, rows: [...page.messages, ...now.rows], more: page.hasOlderMessages } : now);
+      const before = firstSequence(rows);
+      // A reply asked for before a refresh may hold a pub withdrawn since, so ask again.
+      let asked, page;
+      do {
+        asked = newest.current;
+        page = await readBefore(before, signal);
+      } while (page && asked !== newest.current);
+      if (!page) return;
+      const { messages: read, hasOlderMessages: more } = page;
+      setPages(now => now.run === extra.run && now.latest === asked ? { ...now, rows: [...read, ...now.rows], more } : now);
     } catch {
       if (!signal.aborted) setError(true);
     } finally {
@@ -114,6 +123,7 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
     }
   });
   useEffect(() => {
+    newest.current = messages;
     const controller = new AbortController();
     void readAgain(AbortSignal.any([readProviderAccountSignal(), controller.signal])).then(result => {
       if (!result || controller.signal.aborted) return;
