@@ -4,7 +4,7 @@ import { ChartNoAxesColumn, ChevronDown, Images, MessagesSquare, Route, type Luc
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { groupMemories, groupStopCity, pubChoice, sharedRoute, wherePoll } from "@/lib/groupChatIdeas";
+import { currentPoll, groupMemories, groupStopCity, pubChoice, sharedRoute, wherePoll, type PollDraft } from "@/lib/groupChatIdeas";
 import { ICON_SIZE } from "@/lib/iconScale";
 import type { MessageVenueCard } from "@/lib/messageAttachments";
 import type { MessagePollWrite } from "@/lib/messagePoll";
@@ -71,15 +71,17 @@ const preferences: MessagePollWrite = {
 };
 
 function GroupPoll({ cards, attach }: { cards: MessageVenueCard[]; attach: (poll: MessagePollWrite) => void }) {
-  const [draft, edit] = useState<MessagePollWrite | null>(null);
+  const [draft, edit] = useState<PollDraft | null>(null);
   const where = wherePoll(cards);
+  const start = (poll: MessagePollWrite, pubs: readonly string[] = []) => edit({ poll, pubs });
   return <details name="chat-ideas" className="groupChatIdea">
     <IdeaTitle icon={MessagesSquare}>Ask the group</IdeaTitle>
-    {draft ? <MessagePollComposer initial={draft} onPick={attach} onCancel={() => edit(null)} />
+    {draft ? <MessagePollComposer draft={currentPoll(draft, cards)} onDraft={poll => start(poll, draft.pubs)}
+      onPick={attach} onCancel={() => edit(null)} />
       : <div className="groupChatOptions">
-        {where && <Button variant="secondary" onClick={() => edit(where)}>Vote on a pub</Button>}
-        <Button variant="secondary" onClick={() => edit(preferences)}>Choose an activity</Button>
-        <Button variant="ghost" onClick={() => edit({ question: "", options: ["", ""] })}>Write a poll</Button>
+        {where && <Button variant="secondary" onClick={() => start(where, where.options)}>Vote on a pub</Button>}
+        <Button variant="secondary" onClick={() => start(preferences)}>Choose an activity</Button>
+        <Button variant="ghost" onClick={() => start({ question: "", options: ["", ""] })}>Write a poll</Button>
       </div>}
   </details>;
 }

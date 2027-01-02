@@ -120,7 +120,7 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
   }, [messages]);
 
   return <>
-    <GroupChatIdeas messages={messages} conversationId={conversationId} cards={places.map(place => place.card)}
+    <GroupChatIdeas messages={rows} conversationId={conversationId} cards={places.map(place => place.card)}
       controls={controls} close={onClose} />
     {!!places.length && <h3>Places to try</h3>}
     {!places.length && !nights.length && <p className="messageConfirmLine">Pubs you send in this chat appear here.</p>}

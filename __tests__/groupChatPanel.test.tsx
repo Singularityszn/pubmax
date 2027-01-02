@@ -15,11 +15,14 @@ import type { MessageDTO } from "@/lib/messages";
 let host: HTMLElement;
 let root: Root;
 const close = vi.fn();
+const attachPoll = vi.fn();
+const controls = { render: (message: MessageDTO) => <i>{message.id}</i>, attachPoll };
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   read.mockReset();
   close.mockReset();
+  attachPoll.mockReset();
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
 });
@@ -38,9 +41,13 @@ const pub = (n: number) => row(n, { kind: "venue", venueId: `venue-${n}`, card: 
 const page = (messages: MessageDTO[], hasOlderMessages = false) => async () => Response.json({
   conversation: { kind: "group", id: "evening", members: ["ken", "tom", "maya"] }, messages, hasOlderMessages });
 const show = (messages: MessageDTO[]) => act(async () => root.render(
-  <GroupChatPicks title="Evening" viewer="ken" conversationId="evening" messages={messages} older onClose={close} />));
+  <GroupChatPicks controls={controls} title="Evening" viewer="ken" conversationId="evening" messages={messages} older onClose={close} />));
 const press = (text: string) => act(async () =>
   [...document.querySelectorAll("button")].find(button => button.textContent === text)!.click());
+const type = (field: HTMLInputElement, value: string) => act(async () => {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, value);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+});
 const pubs = () => [...document.querySelectorAll("b")].map(name => name.textContent);
 
 it("reads earlier pages again on a refresh, so a withdrawn pub leaves", async () => {
@@ -80,4 +87,29 @@ it("closes the group passport when consent ends, until it is opened again", asyn
   await consent("granted");
   expect(host.querySelector("details")!.open).toBe(false);
   expect(host.textContent).toBe("Group passport");
+});
+
+it("shows photos and polls from an earlier page", async () => {
+  await show([pub(4)]);
+  read.mockImplementationOnce(page([
+    row(2, { kind: "photo", url: "/photo", width: 4, height: 5 }),
+    row(3, { kind: "poll", poll: { question: "When?", options: [], totalVotes: 0, viewerOptionIndex: null } }),
+  ]));
+  await press("Load earlier shares");
+  expect(document.body.textContent).toContain("Recent photos (1)");
+  expect(document.body.textContent).toContain("Recent polls (1)");
+});
+
+it("drops a withdrawn pub from an unsent poll and keeps what the person wrote", async () => {
+  await show([pub(1), pub(2), pub(3)]);
+  await press("Vote on a pub");
+  const field = [...document.querySelectorAll<HTMLInputElement>(".composerPollOptions input")].at(-1)!;
+  const mine = field.value === "Pub 1 · Camden" ? "Pub 2 · Camden" : "Pub 1 · Camden";
+  await type(field, "The river walk");
+  await show([pub(1), pub(2), pub(3)].map(message => message.id === `m${mine[4]}` ? { ...message, unsent: true } : message));
+  await press("Attach poll");
+  const { options } = attachPoll.mock.calls[0]![0];
+  expect(options).toHaveLength(2);
+  expect(options).toContain("The river walk");
+  expect(options).not.toContain(mine);
 });
