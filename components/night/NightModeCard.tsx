@@ -127,7 +127,7 @@ import {
 } from "@/lib/planSessionCapability";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { loadSlimVenues } from "@/lib/venuesSlim";
-import { decisionAt, namedLastTrain, type LastPintDecision, type LastPintDecisionKind } from "@/lib/tfl";
+import { decisionAt, namedLastTrain, type LastPintDecision } from "@/lib/tfl";
 import { leaveByTarget } from "@/lib/tonightGetHome";
 import {
   deriveNightModeSheetRouteModel,
@@ -138,6 +138,8 @@ import {
 import NightWaysThere from "./NightWaysThere";
 import "./nightMode.css";
 import PalCheer from "@/components/pal/PalCheer";
+import { Button } from "@/components/ui/button";
+import { visitedPubs } from "@/lib/recapNight";
 import RankAfterVisitCard from "@/components/pubs/RankAfterVisitCard";
 import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
 import { announcePalMoment } from "@/lib/palMoments";
@@ -390,16 +392,6 @@ function endingOptionsForSignals({
   ];
 }
 
-function confirmedEndingForPlan(
-  plan: PlanState | null,
-  _confirmedChoice: CrawlEnding | null,
-): CrawlEnding | null {
-  // A local selection is only intent. The result becomes visible after the
-  // canonical /complete response returns a persisted ending.
-  void _confirmedChoice;
-  return plan?.ending ?? null;
-}
-
 export default function NightModeCard() {
   const pathname = usePathname();
   const { ref } = useActivePlan();
@@ -512,6 +504,14 @@ function NightModeSheet({
   // Track the live drag distance in a ref too: a fast pointer-up can fire before
   // the dragY state commit, so release must read the ref, not stale state.
   const dragYRef = useRef(0);
+  const focusReview = useRef(false);
+  const review = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (focusReview.current && review.current) {
+      focusReview.current = false;
+      review.current.focus();
+    }
+  }, [plan?.ending, recap]);
   const closeRef = useRef<HTMLButtonElement>(null);
   // Keep-screen-awake toggle. Default OFF for battery honesty; the lock is only
   // held while the card is open and released on close/unmount by the hook.
@@ -749,7 +749,7 @@ function NightModeSheet({
     if (atFinalStop && readLegRouteOnMap()) showLegRouteOnMap(null);
   }, [atFinalStop]);
 
-  const lateFood = useLateFood(plan?.context?.nightArea, currentStop?.venueId, currentCoord);
+  const lateFood = useLateFood(plan?.ending ? null : plan?.context?.nightArea, currentStop?.venueId, currentCoord);
 
   // Only a settled London read can give a train time or direct someone to TfL.
   useEffect(() => {
@@ -850,6 +850,7 @@ function NightModeSheet({
             "Couldn't confirm it saved. Refresh to check.",
           );
         }
+        focusReview.current = true;
         setPlan(canonical);
         // The night really ended: every Pal on screen cheers (lib/palMoments.ts).
         announcePalMoment({ kind: "night-finished", stops: canonical.stops.length });
@@ -996,7 +997,10 @@ function NightModeSheet({
   const onPointerCancel = () => resetDrag();
 
   const lastTrainLeaveBy = currentTrain?.decision?.leaveByIso ?? null;
-  const activeEnding = confirmedEndingForPlan(plan, chosenEnding);
+  const activeEnding = plan?.ending;
+  const visited = plan && activeEnding
+    ? visitedPubs(plan, { routeSnapshot: stops, routeRevision: Number(plan.plan.routeRevision ?? 1) })
+    : null;
   const recommendedEnding = recommendedEndingForPlan(plan, lateFood.terminals?.length ?? 0);
   const endingOptions = endingOptionsForSignals({
     lateFoodCount: lateFood.terminals?.length ?? null,
@@ -1035,24 +1039,18 @@ function NightModeSheet({
   };
   const onSavePrivateRecap = () => void savePrivateRecap();
 
-  function renderCompletedNight(
-    currentStop: PlanStopDTO,
-    activeEnding: CrawlEnding,
-  ) {
+  function renderCompletedNight(currentStop: PlanStopDTO) {
+    if (!plan || !activeEnding) return null;
     return (
-      <>
+      <div className="nightCard__ending">
         <NightEndingResult
           ending={activeEnding}
           currentStop={currentStop}
           chosenFood={savedEnding?.kind === "food" ? savedEnding.evidenceSnapshot : null}
-          stationName={currentTrain?.station?.name ?? null}
-          leaveByIso={lastTrainLeaveBy}
+          train={currentTrain}
           keepGoingExtension={chosenExtension}
-          nightArea={plan?.context?.nightArea ?? null}
+          nightArea={plan.context?.nightArea ?? null}
         />
-        {/* Rank at the moment: the night's stops one by one, under the
-            ending it confirmed. Signed out, it renders nothing. */}
-        <RankAfterVisitCard visits={stops} />
         {recap ? (
           <div className="nightCard__recapInvite">
             <PalCheer moment="night-finished" stops={stops.length} />
@@ -1060,9 +1058,12 @@ function NightModeSheet({
               Save the route and your notes. Only you can see them.
             </p>
             <div className="nightCard__recapActions">
-              <button
+              <Button
                 type="button"
-                className="nightCard__endingLink"
+                ref={review}
+                variant={recapOpen ? "secondary" : "primary"}
+                size="large"
+                shape="pill"
                 onClick={() => {
                   const opening = !recapOpen;
                   setRecapOpen(opening);
@@ -1078,7 +1079,14 @@ function NightModeSheet({
               >
                 <BookOpen size={16} aria-hidden="true" />{" "}
                 {recapOpen ? "Hide recap" : "Review recap"}
-              </button>
+              </Button>
+              <Link
+                className="nightCard__endingLink"
+                href={`/plan/${id}/recap`}
+              >
+                <BookOpen size={16} aria-hidden="true" /> See the full
+                recap
+              </Link>
               <button
                 type="button"
                 className="nightCard__quietButton"
@@ -1092,14 +1100,6 @@ function NightModeSheet({
               >
                 <Trash2 size={16} aria-hidden="true" /> Discard recap
               </button>
-              {/* The crafted morning-after recap page — the full memory, laid out. */}
-              <Link
-                className="nightCard__endingLink"
-                href={`/plan/${id}/recap`}
-              >
-                <BookOpen size={16} aria-hidden="true" /> See the full
-                recap
-              </Link>
             </div>
           </div>
         ) : recapSeeding ? (
@@ -1128,11 +1128,12 @@ function NightModeSheet({
             {recapMessage}
           </p>
         ) : null}
-      </>
+      </div>
     );
   }
 
   function renderLastStop(currentStop: PlanStopDTO) {
+    if (activeEnding) return renderCompletedNight(currentStop);
     return (
       <div className="nightCard__ending">
         <RouteEndingCard
@@ -1152,7 +1153,7 @@ function NightModeSheet({
             {endingError}
           </p>
         ) : null}
-        {chosenEnding === "food" && !activeEnding ? (
+        {chosenEnding === "food" ? (
           <FoodEndingPicker
             lateFood={lateFood}
             lastStopVenueId={currentStop.venueId}
@@ -1160,28 +1161,23 @@ function NightModeSheet({
             onChoose={onChooseFoodEnding}
           />
         ) : null}
-        {chosenEnding === "get_home" && !activeEnding ? (
+        {chosenEnding === "get_home" ? (
           <GetHomeEndingConfirmation
             saving={endingSaving}
-            stationName={currentTrain?.station?.name ?? null}
-            leaveByIso={lastTrainLeaveBy}
+            train={currentTrain}
             venueName={currentStop.venueName}
             venueLatitude={currentCoord?.lat ?? null}
             venueLongitude={currentCoord?.lng ?? null}
-            decision={currentTrain?.decision?.decision ?? null}
             onConfirm={onConfirmGetHomeEnding}
           />
         ) : null}
-        {chosenEnding === "keep_going" && !activeEnding ? (
+        {chosenEnding === "keep_going" ? (
           <KeepGoingPicker
             extensions={keepGoingExtensions}
             priceContext={plan?.context ?? null}
             saving={endingSaving}
             onChoose={onChooseKeepGoingEnding}
           />
-        ) : null}
-        {activeEnding ? (
-          renderCompletedNight(currentStop, activeEnding)
         ) : null}
       </div>
     );
@@ -1335,6 +1331,7 @@ function NightModeSheet({
       ) : null}
 
       <SafeNightStrip planId={id} />
+      {visited ? <RankAfterVisitCard visits={stops.filter((stop) => visited.has(stop.venueId))} /> : null}
       <CrawlBingoCard planId={id} plan={plan} stopIndex={cursor} lastTrainVenueId={lastTrainLeaveBy ? (currentStop?.venueId ?? null) : null} />
 
       {renderAwakeControls()}
@@ -1454,23 +1451,32 @@ function FoodEndingPicker({
   );
 }
 
+function JourneyPlannerLink({ train }: { train: LastTrainSlim | null }) {
+  return (
+    <a
+      className="nightCard__endingLink"
+      href={train ? "https://tfl.gov.uk/plan-a-journey/" : "https://www.google.com/maps/dir/"}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {train ? "Plan on TfL" : "Plan a journey"}
+    </a>
+  );
+}
+
 function GetHomeEndingConfirmation({
   saving,
-  stationName,
-  leaveByIso,
+  train,
   venueName,
   venueLatitude,
   venueLongitude,
-  decision,
   onConfirm,
 }: {
   saving: boolean;
-  stationName: string | null;
-  leaveByIso: string | null;
+  train: LastTrainSlim | null;
   venueName: string;
   venueLatitude: number | null;
   venueLongitude: number | null;
-  decision: LastPintDecisionKind | null;
   onConfirm: () => void;
 }) {
   const handoffVenue =
@@ -1489,9 +1495,9 @@ function GetHomeEndingConfirmation({
   return (
     <div className="nightCard__foodPicker" aria-label="Getting home">
       <strong>Getting home</strong>
-      <p>{getHomeEndingDescription(stationName, leaveByIso)}</p>
+      <p>{getHomeEndingDescription(train?.station?.name ?? null, train?.decision?.leaveByIso ?? null)}</p>
       {handoffVenue ? (
-        <GetHomeHandoffRow venue={handoffVenue} decision={decision} />
+        <GetHomeHandoffRow venue={handoffVenue} decision={train?.decision?.decision ?? null} />
       ) : null}
       <button
         type="button"
@@ -1501,14 +1507,7 @@ function GetHomeEndingConfirmation({
       >
         Head home
       </button>
-      <a
-        className="nightCard__endingLink"
-        href="https://tfl.gov.uk/plan-a-journey/"
-        target="_blank"
-        rel="noreferrer"
-      >
-        Plan on TfL
-      </a>
+      <JourneyPlannerLink train={train} />
     </div>
   );
 }
@@ -1644,8 +1643,7 @@ function NightEndingResult({
   ending,
   currentStop,
   chosenFood,
-  stationName,
-  leaveByIso,
+  train,
   keepGoingExtension,
   nightArea,
 }: {
@@ -1653,8 +1651,7 @@ function NightEndingResult({
   currentStop: PlanStopDTO;
   /** The place in the saved ending, never a new read. */
   chosenFood: EndingSelection["evidenceSnapshot"] | null;
-  stationName: string | null;
-  leaveByIso: string | null;
+  train: LastTrainSlim | null;
   keepGoingExtension: KeepGoingExtension | null;
   nightArea: NightAreaSlug | null;
 }) {
@@ -1699,12 +1696,8 @@ function NightEndingResult({
   return (
     <div className="nightCard__endingResult" data-ending="get_home">
       <strong>Get home</strong>
-      <p>
-        {leaveByIso
-          ? "Leave by the time above."
-          : "Check TfL before you go."}
-        {stationName ? ` Nearest station: ${stationName}.` : ""}
-      </p>
+      {train?.station?.name && !train.decision?.leaveByIso ? <p>Nearest station: {train.station.name}.</p> : null}
+      <JourneyPlannerLink train={train} />
       <NightCalmLine area={nightArea} />
     </div>
   );

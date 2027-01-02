@@ -448,6 +448,10 @@ html:has(.nightPill) {
   gap: 8px;
 }
 
+.nightCard__recapActions > :first-child {
+  width: 100%;
+}
+
 .nightCard__recapActions .nightCard__endingLink {
   gap: 7px;
   cursor: pointer;
