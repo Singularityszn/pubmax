@@ -48,7 +48,7 @@ export default async function Page(props: Props) {
   if (date && resolved.moved) return <main className="pageWrap">
     <Screen title="The event time has changed" primary={<Link<string> href={new URL(date.event.url).pathname as Route} prefetch={false}>Check the new time</Link>} />
   </main>;
-  if (!date && publication) notFound();
+  if (!date && publication && publication !== "approved") notFound();
   if (!date) {
     const listing = await loadVibesListing(listingId, { at, on }, now);
     if (!listing) notFound();

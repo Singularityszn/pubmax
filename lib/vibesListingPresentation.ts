@@ -1,5 +1,6 @@
 import { londonWallParts } from "@/lib/londonWallTime";
 import { isBeforeNightServiceEnd } from "@/lib/nightServiceDay";
+import { listingHasStarted } from "@/lib/listingTiming";
 import { normaliseEventTitle, type WhatsOnRow } from "@/lib/whatsOn";
 
 const DATE_PARTS = { timeZone: "Europe/London", day: "numeric" } as const;
@@ -10,9 +11,14 @@ const SHORT_DATE = new Intl.DateTimeFormat("en-GB", { ...DATE_PARTS, weekday: "s
 const VIBES_EVENING_START_HOUR = 17;
 
 /** Child and family genres come from the listing source's detail, never its title. */
-export function isVibesListingForTonight(row: WhatsOnRow): boolean {
-  if (row.kind === "event" && /\b(child(?:ren)?|family|families|kids?)\b/i.test(row.detail ?? "")) return false;
-  if (!row.startsAt || row.kind === "deal") return true;
+export function isVibesListing(row: WhatsOnRow): boolean {
+  return row.kind !== "event" || !/\b(child(?:ren)?|family|families|kids?)\b/i.test(row.detail ?? "");
+}
+
+/** Tonight also keeps a daytime event that is still on. */
+export function isVibesListingForTonight(row: WhatsOnRow, now: number): boolean {
+  if (!isVibesListing(row)) return false;
+  if (!row.startsAt || row.kind === "deal" || (row.endsAt && listingHasStarted(row, now))) return true;
   const { hour } = londonWallParts(new Date(row.startsAt));
   return hour >= VIBES_EVENING_START_HOUR || isBeforeNightServiceEnd(new Date(row.startsAt));
 }

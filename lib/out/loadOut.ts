@@ -3,29 +3,27 @@ import { isOutDate, outDates, parseOutDate } from "@/lib/out/days";
 import { after } from "next/server";
 import rawEventsLondon from "../../public/data/whats_on/events_london.json";
 import { eventIdentityKey } from "@/lib/whatsOnRowShape.mjs";
-import { LUMA_SOURCE, TICKETMASTER_SOURCE } from "@/lib/whatson/eventNormalise.mjs";
 import type { WhatsOnListingLane } from "@/lib/whatsOnListingStore";
 import { CITIES, parseCityId, type CityId } from "@/lib/cities";
 import type { EventsProvider } from "@/lib/events/provider";
 import { createTicketmasterProvider } from "@/lib/events/ticketmaster";
 import { log } from "@/lib/log";
+import { haversineKm } from "@/lib/haversine";
 import { compareListingStartState } from "@/lib/listingTiming";
 import { filterTonightPubSurfaceRows, limitFixturePubs } from "@/lib/tonightOutListings";
-import { isVibesListingForTonight } from "@/lib/vibesListingPresentation";
+import { isVibesListing, isVibesListingForTonight } from "@/lib/vibesListingPresentation";
 import { eventIsInCity, fillEventArea } from "@/lib/out/eventArea";
 import { outSourceAttribution } from "@/lib/out/attribution";
 import { canonicalOutVenueId } from "@/lib/out/venueId";
 import {
-  attachOutVenues,
-  attachPintBefore,
-  isOutVenueId,
+  OUT_PROVIDER_SOURCES,
+  placeOutListings,
   type OutVenueMatchIndex,
   type OutVenueMatchStatus,
 } from "@/lib/out/venueMatch";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import {
   MAX_OUT_EVENTS,
-  MAX_OUT_EVERY_PUB_EVENTS,
   MAX_OUT_NIGHT_EVENTS,
   OUT_DAYS,
   OUT_UNMATCHED_PLACES_SHOWN,
@@ -94,8 +92,11 @@ export function parseOutQuery(params: URLSearchParams, now = Date.now()): OutQue
   const dayRaw = (params.get("day") ?? "today").trim().toLowerCase();
   const day = isNamedDay(dayRaw) ? dayRaw : parseOutDate(dayRaw, now);
   if (!isOutCity(cityRaw) || !day) return null;
+  const nearRaw = params.get("near");
+  const near = nearRaw === null ? null : /^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(nearRaw);
+  if (nearRaw !== null && (!near || !isOutDate(day))) return null;
   return { city: cityRaw, day, ...(params.get("audience") === "vibes" ? { audience: "vibes" as const } : {}),
-    ...(params.get("pubs") === "all" && isOutDate(day) ? { everyPub: true as const } : {}) };
+    ...(near ? { near: { lat: Number(near[1]), lng: Number(near[2]) } } : {}) };
 }
 
 export function loadBundledOutEvents(city: OutCity): WhatsOnRow[] {
@@ -109,7 +110,7 @@ export type ServedOutEvents = {
   readStatus: "ready" | "degraded";
 };
 
-const OUT_PROVIDER_SOURCES = [TICKETMASTER_SOURCE.label, LUMA_SOURCE.label];
+const NEAR_FIXTURE_PUBS = 12;
 const OUT_LANES: readonly WhatsOnListingLane[] = [
   { kind: "event" },
   { kind: "music", sources: OUT_PROVIDER_SOURCES },
@@ -178,7 +179,9 @@ function rowOverlapsWindow(
   const stated = rowStatedInterval(row);
   if (stated) {
     if (!Number.isFinite(stated.startMs) || !Number.isFinite(stated.endMs)) return false;
-    return stated.startMs < window.endMs && stated.endMs > window.startMs;
+    // With no stated end, a show belongs to the day it starts. Only tonight can have one still running.
+    const endMs = day === "today" || row.endsAt || !row.startsAt ? stated.endMs : stated.startMs + 1;
+    return stated.startMs < window.endMs && endMs > window.startMs;
   }
   if (!row.listedWindow) return false;
   const listed = LISTED_WINDOW_DAY[row.listedWindow];
@@ -222,6 +225,22 @@ function foldBySourceId(rows: readonly WhatsOnRow[]): WhatsOnRow[] {
     byKey.set(key, venueId && winnerVenueId === null ? { ...winner, venueId } : winner);
   }
   return [...byKey.values(), ...noSourceId];
+}
+
+function nearestFirst(rows: readonly WhatsOnRow[], { lat, lng }: NonNullable<OutQuery["near"]>): WhatsOnRow[] {
+  const away = new Map(rows.map((row) => [row, row.lat === undefined || row.lng === undefined
+    ? Infinity : haversineKm([lng, lat], [row.lng, row.lat])]));
+  return [...rows].sort((a, b) => (away.get(a)! - away.get(b)!) || 0);
+}
+
+/** The first rows of each kind. */
+function firstOfEachKind(rows: readonly WhatsOnRow[], limit: number): WhatsOnRow[] {
+  const counts = new Map<string, number>();
+  return rows.filter((row) => {
+    const count = (counts.get(row.kind) ?? 0) + 1;
+    counts.set(row.kind, count);
+    return count <= limit;
+  });
 }
 
 function observedAtBySource(rows: readonly WhatsOnRow[]): Record<string, string> {
@@ -305,6 +324,7 @@ export async function buildOutResponse(
   };
 
   const window = outDayWindow(query.day, now);
+  const day = query.day === outDates(now)[0] ? "today" : query.day;
 
   // The stored listings and every live lane are asked AT ONCE. Each lane
   // carries its own request timeout, so a sequential walk spends them one after
@@ -361,8 +381,8 @@ export async function buildOutResponse(
     const liveRowKeys = new Set(liveRows.map(dedupeKey));
     const folded = dedupeRows(foldBySourceId([...storedRows, ...liveRows]));
     const inWindow = filterNotPast(folded, now).filter((row) =>
-      rowOverlapsWindow(row, window, query.day, now) &&
-      (query.audience !== "vibes" || isVibesListingForTonight(row)),
+      rowOverlapsWindow(row, window, day, now) &&
+      (query.audience !== "vibes" || (day === "today" ? isVibesListingForTonight(row, now) : isVibesListing(row))),
     );
 
     // Match after the window filter and before the cap. An unlocated pub needs
@@ -376,12 +396,7 @@ export async function buildOutResponse(
       const index = await venueIndex;
       if (index) {
         verifiedVenueIds = index.venueIds;
-        // The refresh matched a quiz, residency or fixture with its address, which a name cannot recheck.
-        const matchedByRefresh = (row: WhatsOnRow) =>
-          wholeNight && !OUT_PROVIDER_SOURCES.includes(row.source.label) && isOutVenueId(index, row.venueId);
-        const attached = attachOutVenues(inWindow.filter((row) => !matchedByRefresh(row)), index, (row) => liveRowKeys.has(dedupeKey(row)));
-        placed = attachPintBefore([...attached.rows, ...inWindow.filter(matchedByRefresh)], index.pricedPubs);
-        matchedAtRequest = attached.matchedAtRequest;
+        ({ rows: placed, matchedAtRequest } = placeOutListings(inWindow, index, (row) => liveRowKeys.has(dedupeKey(row))));
       } else {
         venueMatch = "unavailable";
       }
@@ -397,17 +412,18 @@ export async function buildOutResponse(
     );
     const matchedRows = placed.filter((row) => eventIsInCity(row, city, verifiedVenueIds));
     const listed = wholeNight && query.audience === "vibes" ? filterTonightPubSurfaceRows(matchedRows, now) : matchedRows;
-    const shown = wholeNight && !query.everyPub ? limitFixturePubs(listed) : listed;
-    const events = shown
-      .map(fillEventArea)
-      .sort(
-        (left, right) =>
-          compareListingStartState(left, right, now) ||
-          (left.startsAt ?? left.startsDate ?? "").localeCompare(
-            right.startsAt ?? right.startsDate ?? "",
-          ) || left.id.localeCompare(right.id),
-      )
-      .slice(0, query.everyPub ? MAX_OUT_EVERY_PUB_EVENTS : wholeNight ? MAX_OUT_NIGHT_EVENTS : MAX_OUT_EVENTS);
+    const byStart = (rows: readonly WhatsOnRow[]) => [...rows].sort(
+      (left, right) =>
+        compareListingStartState(left, right, now) ||
+        (left.startsAt ?? left.startsDate ?? "").localeCompare(
+          right.startsAt ?? right.startsDate ?? "",
+        ) || left.id.localeCompare(right.id),
+    );
+    // The point is rough, so the page picks its few pubs for a match from a dozen near ones.
+    const shown = query.near ? limitFixturePubs(nearestFirst(listed, query.near), true, NEAR_FIXTURE_PUBS)
+      : byStart(wholeNight ? limitFixturePubs(listed) : listed);
+    const kept = firstOfEachKind(shown, wholeNight ? MAX_OUT_NIGHT_EVENTS : MAX_OUT_EVENTS);
+    const events = byStart(kept).map(fillEventArea);
     return {
       folded: folded.length,
       inWindow: inWindow.length,
@@ -419,6 +435,7 @@ export async function buildOutResponse(
       locationUnverified,
       matchedRows,
       events,
+      more: kept.length < shown.length,
     };
   };
 
@@ -492,6 +509,7 @@ export async function buildOutResponse(
     status,
     listingsStatus: status,
     events,
+    ...(answer.more && { more: true as const }),
     openPlans: [],
     attribution: outSourceAttribution(events),
     observedAt: observedAtBySource(events),
