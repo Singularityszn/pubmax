@@ -11,7 +11,7 @@ export default function VibesDays({ day, now, onDay }: {
 }) {
   const row = useChosenChipInView<HTMLDivElement>(day ?? "");
   return <div ref={row} className="vibesCategories vibesDays" role="group" aria-label="Day">
-    {outDates(now).map((date, offset) => <Chip key={date} variant="category" aria-pressed={offset === 0 ? day === null : day === date}
+    {outDates(now).map((date, offset) => <Chip key={date} variant="category" aria-pressed={day ? day === date : !offset}
       onClick={() => onDay(offset === 0 ? null : date)}>{outDateLabel(date, now)}</Chip>)}
   </div>;
 }

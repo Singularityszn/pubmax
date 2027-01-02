@@ -1,5 +1,5 @@
 import { londonDayKey } from "@/lib/londonHour";
-import { isOutDate, outDates } from "@/lib/out/days";
+import { isOutDate } from "@/lib/out/days";
 import type { OutDay } from "@/lib/out/types";
 import { londonEveningWindowForDate, londonServiceDayBounds, tonightServiceWindow } from "@/lib/whatsOn";
 
@@ -10,9 +10,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const EVENING_PROBE_MS = 4 * 60 * 60 * 1000;
 
 export function outDayWindow(day: OutDay, now: number): { startMs: number; endMs: number } {
-  if (day === "today" || day === outDates(now)[0]) return tonightServiceWindow(now);
+  if (day === "today") return tonightServiceWindow(now);
   if (isOutDate(day)) {
-    // A later day is the whole service day, 04:00 to 04:00 London.
+    // A chosen day is the whole service day, 04:00 to 04:00 London, also when it is today.
     const night = londonEveningWindowForDate(day);
     const before = londonEveningWindowForDate(new Date(Date.parse(day) - DAY_MS).toISOString().slice(0, 10));
     if (!night || !before) throw new RangeError(`Unknown night ${day}`);

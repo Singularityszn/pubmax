@@ -76,6 +76,14 @@ it("opens a listing that only tonight's live read holds", async () => {
   expect((await loadVibesListing("out-tm-1", { at: AT }, NOW))?.row.venueId).toBe("venue-the-dove");
 });
 
+it("opens the live copy when the stored copy of the same show is too old", async () => {
+  const checked = (hours: number) => new Date(NOW - hours * 3_600_000).toISOString();
+  await store(outRow({ observedAt: checked(26) }));
+  expect(await loadVibesListing("out-tm-1", { at: AT }, NOW)).toBeNull();
+  feeds.out = [outRow({ observedAt: checked(0) })];
+  expect((await loadVibesListing("out-tm-1", { at: AT }, NOW))?.row.observedAt).toBe(checked(0));
+});
+
 it("shows one row only when two sources name the same pub and start", () => {
   const show = (partial: Partial<WhatsOnRow>) => ({ listing: outRow({ venueId: "venue-the-dove", ...partial }) });
   const luma = { label: "Luma", url: "https://lu.ma/1" };
@@ -91,10 +99,15 @@ it("shows one row only when two sources name the same pub and start", () => {
     show({ id: "match", kind: "event", confidence: "derived", source: luma }),
   ];
   expect(oneRowPerShow([gig, ...others])).toHaveLength(7);
+  const otherRoom = show({ id: "other-room", title: "Comedy" });
+  expect(oneRowPerShow([sameGig, gig, otherRoom])).toHaveLength(3);
+  const sameTitle = show({ id: "luma-2", kind: "event", title: "live GIG", source: luma });
+  expect(oneRowPerShow([sameTitle, gig, otherRoom])).toEqual([sameTitle, otherRoom]);
 });
 
 it.each([
-  ["its own night", {}, AT, undefined, "/tonight?city=london&day=2026-12-10"],
+  ["tonight, for a show this evening", {}, AT, undefined, "/tonight?city=london"],
+  ["its own night", {}, "2026-12-11T20:30:00.000Z", undefined, "/tonight?city=london&day=2026-12-11"],
   ["the night the visitor chose", { night: "2026-12-12" }, AT, "2026-12-13T23:00:00.000Z", "/tonight?city=london&day=2026-12-12"],
   ["tonight, when it began earlier", {}, "2026-12-08T18:00:00.000Z", "2026-12-13T23:00:00.000Z", "/tonight?city=london"],
 ])("goes back to %s", async (_case, choice, at, endsAt, href) => {
@@ -104,7 +117,7 @@ it.each([
 
 it("goes back to the listing's own city", async () => {
   await store(outRow({ venueId: "venue-the-dove", ...BRISTOL }));
-  expect((await loadVibesListing("out-tm-1", { at: AT }, NOW))?.vibesHref).toBe("/tonight?city=bristol&day=2026-12-10");
+  expect((await loadVibesListing("out-tm-1", { at: AT }, NOW))?.vibesHref).toBe("/tonight?city=bristol");
 });
 
 it("does not open an earlier listing that has ended", async () => {

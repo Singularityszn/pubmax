@@ -46,7 +46,6 @@ vi.mock("@/lib/planStore", () => ({
   planStateResult: vi.fn(async () => ({ ok: true, plan: null })),
 }));
 
-import { mergeTonightListingRows } from "@/lib/tonightOutListings";
 import { GET } from "@/app/api/out/route";
 import { createTicketmasterProvider } from "@/lib/events/ticketmaster";
 import { OUT_OPEN_PLAN_LIMIT, outPlansWindow, type OutOpenPlan } from "@/lib/out";
@@ -67,6 +66,7 @@ import { londonServiceDayBounds } from "@/lib/whatsOn";
 import { filterTonightPubSurfaceRows } from "@/lib/tonightOutListings";
 import type { OutDate, OutResponse } from "@/lib/out/types";
 import type { WhatsOnRow } from "@/lib/whatsOn";
+import { __resetWhatsOnListingStore, memoryWhatsOnListingStore } from "@/lib/whatsOnListingStore";
 import { defined } from "@/__tests__/helpers/defined";
 
 const FIXTURE_NOW = new Date("2026-08-16T17:00:00.000Z");
@@ -310,15 +310,15 @@ describe("buildOutResponse", () => {
     expect(dates).toHaveLength(8);
     expect([dates[0], dates[7]]).toEqual([first, last]);
     expect(dates.map(ask)).toEqual(dates);
-    expect(outDayWindow(first as OutDate, now)).toEqual(outDayWindow("today", now));
     const outside = (date: string, days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
     expect([outside(first, -1), outside(last, 1), "2027-02-31", "tonight", ""].map(ask)).toEqual([null, null, null, null, null]);
   });
 
-  it("keeps tonight's evening window and gives a later day the whole service day, on both sides of a clock change", () => {
+  it("keeps tonight's evening window and gives a chosen day the whole service day, today included, on both sides of a clock change", () => {
     const now = Date.parse("2027-03-26T12:00:00Z");
     const night = (date: OutDate) => Object.values(outDayWindow(date, now)).map((ms) => new Date(ms).toISOString());
-    expect(outDayWindow("2027-03-26", now)).toEqual(outDayWindow("today", now));
+    expect(new Date(outDayWindow("today", now).startMs).getUTCHours()).toBe(16);
+    expect(night("2027-03-26")).toEqual(["2027-03-26T04:00:00.000Z", "2027-03-27T04:00:00.000Z"]);
     expect(night("2027-03-27")).toEqual(["2027-03-27T04:00:00.000Z", "2027-03-28T03:00:00.000Z"]);
     expect(night("2027-03-28")).toEqual(["2027-03-28T03:00:00.000Z", "2027-03-29T03:00:00.000Z"]);
   });
@@ -366,15 +366,16 @@ describe("buildOutResponse", () => {
 
   it("takes down a stored show that a live read says is cancelled, and names it", async () => {
     const shows = [eventRow({ id: "off", sourceId: "tm-off" }), eventRow({ id: "on", sourceId: "tm-on" })];
+    await memoryWhatsOnListingStore.replaceKind("event", shows, FIXTURE_NOW.toISOString());
     const body = await buildOutResponse({ city: "london", day: "today" }, {
       now: FIXTURE_NOW.getTime(),
-      loadBaseline: () => shows,
       liveProviders: [{ name: "ticketmaster", isConfigured: () => true, fetchTonight: async () => ({ rows: [], withdrawnIds: ["tm-off", "tm-unknown"] }) }],
     });
     expect(body.events.map((row) => row.id)).toEqual(["on"]);
-    expect(body.withdrawn).toEqual(["tm-off"]);
-    expect(mergeTonightListingRows(shows.map((row) => ({ ...row, venueId: "venue-1" })), [], FIXTURE_NOW.getTime(), "ready", body.withdrawn)
-      .map((row) => row.id)).toEqual(["on"]);
+    expect(body.withdrawn).toEqual(["tm-off", "tm-unknown"]);
+    // The store drops it too, so a chosen day, a search near a spot and its own page all agree.
+    expect((await memoryWhatsOnListingStore.readAll({ city: "all" })).rows.map((row) => row.id)).toEqual(["on"]);
+    __resetWhatsOnListingStore();
   });
 
   it("windows a date-only row against its own stated evening", async () => {

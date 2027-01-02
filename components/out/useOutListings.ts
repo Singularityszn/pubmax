@@ -43,9 +43,8 @@ export function useOutListings(
   options: { shareCurrentNight?: boolean; vibesOnly?: boolean; near?: string | null; enabled?: boolean } = {},
 ) {
   const apiDay = outWindowToApiDay(window);
-  const audience = options.shareCurrentNight || options.vibesOnly ? "&audience=vibes" : "";
-  const eventsOnly = (window === "tonight" ? options.shareCurrentNight : options.vibesOnly) === true;
-  const url = `/api/out?city=${encodeURIComponent(city)}&day=${apiDay}${audience}${eventsOnly ? "&only=events" : ""}${options.near ? `&near=${options.near}` : ""}`;
+  const eventsOnly = Boolean(options.shareCurrentNight || options.vibesOnly);
+  const url = `/api/out?city=${encodeURIComponent(city)}&day=${apiDay}${eventsOnly ? "&audience=vibes&only=events" : ""}${options.near ? `&near=${options.near}` : ""}`;
   const { accountRevision, providerAuthState } = useAuth();
   const authenticated = providerAuthState === "authenticated";
   const viewer = `${providerAuthState}:${accountRevision}`;

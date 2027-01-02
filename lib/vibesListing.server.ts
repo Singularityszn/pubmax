@@ -9,7 +9,8 @@ import { parseCityId } from "@/lib/cities";
 import { eventIsInCity } from "@/lib/out/eventArea";
 import { isValidIso, type WhatsOnRow } from "@/lib/whatsOn";
 import { londonNightServiceDate } from "@/lib/nightServiceDay";
-import { parseOutDate } from "@/lib/out/days";
+import { outDates, parseOutDate } from "@/lib/out/days";
+import { isVibesListingForTonight } from "@/lib/vibesListingPresentation";
 import { listingHasStarted } from "@/lib/listingTiming";
 import { attachPintBefore, placeOutListings, type OutVenueMatchIndex } from "@/lib/out/venueMatch";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
@@ -19,7 +20,7 @@ import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import { listingOccurrence } from "@/lib/listingRsvpSchema";
 import { canAnswerListing } from "@/lib/listingRsvpStore";
 import { loadTodayOutAnswer } from "@/lib/todayListings.server";
-import { isPubListing } from "@/lib/tonightOutListings";
+import { isPubListing, isTonightCheckedRow } from "@/lib/tonightOutListings";
 
 /**
  * One occurrence, by the rules of the feed: the same city index, pub match and
@@ -34,7 +35,7 @@ export async function loadVibesListing(
   if (at !== undefined && on !== undefined) return null;
   if (at ? !isValidIso(at) : on !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(on)) return null;
   const sameOccurrence = (candidate: WhatsOnRow) =>
-    candidate.id === listingId && !candidate.id.startsWith("sport-fixture-tsdb-") && (at ? candidate.startsAt && Date.parse(candidate.startsAt) === Date.parse(at)
+    candidate.id === listingId && isTonightCheckedRow(candidate, now) && !candidate.id.startsWith("sport-fixture-tsdb-") && (at ? candidate.startsAt && Date.parse(candidate.startsAt) === Date.parse(at)
       : on ? !candidate.startsAt && candidate.startsDate === on
       // Only an approved event has a public link with no time in it.
       : candidate.publication === "approved");
@@ -51,10 +52,11 @@ export async function loadVibesListing(
   return presentVibesListing(placed, venue, index, now, occurrence.night);
 }
 
-/** Tonight in London also shows rows that only a live read holds. */
+/** Tonight in London also shows rows that only a live read holds, or holds a newer check of. */
 async function loadLiveRows(now: number): Promise<WhatsOnRow[]> {
   const [whatsOn, out] = await Promise.all([loadWhatsOn({}, { now }), loadTodayOutAnswer(now)]);
-  return [...whatsOn.rows, ...(out.body?.events ?? [])];
+  const off = new Set(out.body?.withdrawn);
+  return [...(out.body?.events ?? []), ...whatsOn.rows.filter((row) => !off.has(row.sourceId ?? ""))];
 }
 
 export async function presentVibesListing(
@@ -87,7 +89,10 @@ export async function presentVibesListing(
 /** Back to the city and the night the visitor chose, or the night it starts. A past night is left out. */
 function vibesNightHref(row: WhatsOnRow, now: number, night?: string): Route {
   const starts = row.startsAt ? londonNightServiceDate(Date.parse(row.startsAt)).toISOString().slice(0, 10) : row.startsDate;
-  const day = parseOutDate(night, now) ?? parseOutDate(starts, now);
+  const own = parseOutDate(starts, now);
+  // The plain Tonight view already shows this evening's shows. An afternoon one needs its whole day.
+  const plain = own === outDates(now)[0] && isVibesListingForTonight(row, now);
+  const day = parseOutDate(night, now) ?? (plain ? null : own);
   // London is named too. A bare link opens the last place the visitor chose.
   const params = new URLSearchParams({ city: parseCityId(whatsOnRowCity(row)) ?? "london", ...(day ? { day } : {}) });
   return `/tonight?${params}` as Route;

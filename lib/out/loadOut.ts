@@ -94,8 +94,9 @@ export function parseOutQuery(params: URLSearchParams, now = Date.now()): OutQue
   if (!isOutCity(cityRaw) || !day) return null;
   const nearRaw = params.get("near");
   const near = nearRaw === null ? null : /^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(nearRaw);
-  if (nearRaw !== null && (!near || !isOutDate(day))) return null;
-  return { city: cityRaw, day, ...(params.get("audience") === "vibes" ? { audience: "vibes" as const } : {}),
+  const vibes = params.get("audience") === "vibes";
+  if (nearRaw !== null && (!near || !(isOutDate(day) || (vibes && day === "today")))) return null;
+  return { city: cityRaw, day, ...(vibes ? { audience: "vibes" as const } : {}),
     ...(near ? { near: { lat: Number(near[1]), lng: Number(near[2]) } } : {}) };
 }
 
@@ -282,6 +283,13 @@ function unmatchedNoticeMetadata(rows: readonly WhatsOnRow[]): {
   return { places, placeCount: placeKeys.size, sources };
 }
 
+/** The store owns what is on, so a show called off today also leaves every other list and its own page. */
+async function takeDown(listingIds: string[]): Promise<void> {
+  const { takeDownWhatsOnListings } = await import("@/lib/whatsOnListingStore");
+  const done = await takeDownWhatsOnListings(listingIds);
+  log(done ? "info" : "warn", "out.taken_down", { count: listingIds.length, done });
+}
+
 /** The live answer, or null when the deadline passed first. A lapsed read runs on. */
 async function withinLiveDeadline<T>(live: Promise<T>, remainingMs: number): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -307,9 +315,11 @@ export async function buildOutResponse(
 ): Promise<OutResponse> {
   const now = opts.now ?? Date.now();
   const city = query.city as OutCity;
-  const wholeNight = isOutDate(query.day);
+  // Every lane from the store, with no live call: a chosen day, or Vibes tonight in another city or near a spot.
+  // London's own Tonight has What's On and the live lane beside it.
+  const wholeNight = isOutDate(query.day) ||
+    (query.audience === "vibes" && query.day === "today" && (city !== "london" || query.near !== undefined));
 
-  // The refresh stores the coming nights twice a day, so choosing one spends no live call.
   const liveProviders =
     city === "london" && !wholeNight ? (opts.liveProviders ?? [createTicketmasterProvider()]) : [];
   const loadVenueMatchIndex = opts.loadVenueMatchIndex ?? loadOutVenueMatchIndex;
@@ -324,7 +334,7 @@ export async function buildOutResponse(
   };
 
   const window = outDayWindow(query.day, now);
-  const day = query.day === outDates(now)[0] ? "today" : query.day;
+  const { day } = query;
 
   // The stored listings and every live lane are asked AT ONCE. Each lane
   // carries its own request timeout, so a sequential walk spends them one after
@@ -452,9 +462,11 @@ export async function buildOutResponse(
   // A lane nobody waited for has not failed, so it is not reported at all.
   const settled = answered ?? [];
 
-  const off = new Set(settled.flatMap(({ report, withdrawnIds }) => (withdrawnIds ?? []).map((id) => `${report.name}|${id}`)));
+  const withdrawnIds = settled.flatMap((entry) => entry.withdrawnIds ?? []);
+  const off = new Set(settled.flatMap((entry) => (entry.withdrawnIds ?? []).map((id) => `${entry.report.name}|${id}`)));
   const withdrawn = served.rows.filter((row) => off.has(`${row.source.label.toLowerCase()}|${row.sourceId}`));
   const baseline = served.rows.filter((row) => !withdrawn.includes(row));
+  if (withdrawn.length > 0 && !opts.loadBaseline) await takeDown(withdrawn.map((row) => row.id));
   const reports: OutProviderReport[] = settled.map((entry) => entry.report);
   const liveRows: WhatsOnRow[] = settled.flatMap((entry) => entry.rows);
   let status: OutStatus = "ready";
@@ -514,7 +526,7 @@ export async function buildOutResponse(
     listingsStatus: status,
     events,
     ...(answer.more && { more: true as const }),
-    ...(withdrawn.length > 0 && { withdrawn: withdrawn.flatMap((row) => row.sourceId ?? []) }),
+    ...(withdrawnIds.length > 0 && { withdrawn: withdrawnIds }),
     openPlans: [],
     attribution: outSourceAttribution(events),
     observedAt: observedAtBySource(events),

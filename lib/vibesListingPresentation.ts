@@ -35,10 +35,18 @@ function isSameShow(a: WhatsOnRow, b: WhatsOnRow): boolean {
     a.confidence !== "derived" && b.confidence !== "derived";
 }
 
+/** The one show in the other source that this can be. Two at once are told apart by title. */
+function onlyMatch(row: WhatsOnRow, other: WhatsOnRow, rows: readonly WhatsOnRow[]): boolean {
+  let same = rows.filter((next) => next.source.label === other.source.label && isSameShow(row, next));
+  if (same.length > 1) same = same.filter((next) => next.title.toLowerCase() === row.title.toLowerCase());
+  return same.length === 1 && same[0] === other;
+}
+
 /** Run this inside the chosen filter, so a show stays under each kind its sources give it. */
 export function oneRowPerShow<T extends { listing?: WhatsOnRow }>(picks: readonly T[]): T[] {
-  return picks.filter(({ listing }, index) =>
-    !listing || !picks.slice(0, index).some((held) => held.listing && isSameShow(held.listing, listing)));
+  const rows = picks.flatMap((pick) => pick.listing ?? []);
+  return picks.filter(({ listing }) => !listing || !rows.slice(0, rows.indexOf(listing))
+    .some((held) => onlyMatch(held, listing, rows) && onlyMatch(listing, held, rows)));
 }
 
 /** Pub quiz, music and sport rows lead, then other pub listings, then general events. */
