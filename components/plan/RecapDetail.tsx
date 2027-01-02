@@ -32,6 +32,11 @@ function endingLine(view: RecapView): string | null {
   }
 }
 
+/** The night was read, but not what this account keeps of it. */
+function unread(read: RecapRead): boolean {
+  return read.kind === "member" && read.recap.completed && !read.recap.kept;
+}
+
 export default function RecapDetail({ planId }: { planId: string }) {
   const { user, accountRevision, supabaseAuthState, loading, retryIdentity } = useAuth();
   if (supabaseAuthState === "unavailable") return <RecapError planId={planId} retry={retryIdentity} />;
@@ -63,7 +68,7 @@ function ViewerRecap({ planId }: { planId: string }) {
     void readPlanRecap(planId, signal).then(result => {
       if (signal.aborted) return;
       // A lost signal on return keeps the night and any half-written note. Lost access does not.
-      setState(held => result.kind === "unavailable" && held.kind === "member" ? held : result);
+      setState(held => held.kind === "member" && (result.kind === "unavailable" || unread(result)) ? held : result);
       if (result.kind === "member" && result.recap.completed && result.recap.kept
         && readPendingCompletedNight()?.planId === planId) markMorningCardShown(planId);
     });
@@ -124,7 +129,7 @@ function ViewerRecap({ planId }: { planId: string }) {
 
   return (
     <>
-      <RecapNightScreen key={JSON.stringify([recap.blank.completionId, recap.kept?.storyId, recap.kept?.albums?.map(album => album.id)])}
+      <RecapNightScreen key={recap.blank.completionId}
         title={view.title} night={night} blank={recap.blank} kept={recap.kept} onRetry={retry} />
 
       {visited.length > 1 ? (
