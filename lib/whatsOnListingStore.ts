@@ -45,6 +45,7 @@ type WhatsOnListingGeneration = {
   failure?: string;
 };
 
+/** With `failed`, the rows are the kinds that were read whole. */
 export type WhatsOnListingSnapshot = WhatsOnListingGeneration & {
   rows: WhatsOnRow[];
 };
@@ -242,17 +243,24 @@ export const supabaseWhatsOnListingStore: WhatsOnListingStore = {
         failure: errorMessage(error),
       }),
       run: async () => {
-        const [listings, generatedAt] = await Promise.all([
-          readListingRows(query),
+        // One kind that cannot be read must not hide the others. `failed` still
+        // stands, so a refresh write or an approval check stops on it.
+        const [stamp, ...kinds] = await Promise.allSettled([
           readDurableGeneratedAt(),
+          ...listingReads(query),
         ]);
         const parsed: WhatsOnRow[] = [];
-        for (const row of listings) {
+        for (const row of kinds.flatMap((kind) => kind.status === "fulfilled" ? kind.value : [])) {
           if (!isWhatsOnKind(row.kind)) continue;
           const next = fromRow(row);
           if (next && matchesQuery(next, query)) parsed.push(next);
         }
-        return { rows: parsed, generatedAt };
+        const generatedAt = stamp.status === "fulfilled" ? stamp.value : null;
+        const lost = [stamp, ...kinds].find((read) => read.status === "rejected");
+        if (!lost) return { rows: parsed, generatedAt };
+        const failure = errorMessage(lost.reason);
+        console.warn(`[whats-on-listings] some listings could not be read: ${failure}`);
+        return { rows: parsed, generatedAt, failed: true as const, failure };
       },
     });
   },
@@ -283,8 +291,9 @@ async function readDurableGeneratedAt(): Promise<string | null> {
   );
 }
 
-async function readListingRows(query: WhatsOnListingQuery): Promise<ListingRow[]> {
-  if (query.listingId) return readListingPages(queryCity(query), (select) => select.eq("payload->>id", query.listingId!));
+/** One read for each kind asked for. Each is whole or rejected. */
+function listingReads(query: WhatsOnListingQuery): Promise<ListingRow[]>[] {
+  if (query.listingId) return [readListingPages(queryCity(query), (select) => select.eq("payload->>id", query.listingId!))];
   const city = queryCity(query);
   const lanes = query.lanes ?? (query.kind ? [{ kind: query.kind }] : undefined);
   const boundSport = (select: ListingSelect): ListingSelect => {
@@ -308,7 +317,7 @@ async function readListingRows(query: WhatsOnListingQuery): Promise<ListingRow[]
     const before = new Date(query.nonSportStartsBefore + TEXT_BOUND_SLACK_MS).toISOString();
     return select.or(`payload->>startsAt.is.null,payload->>startsAt.lt."${before}"`);
   };
-  const reads = lanes
+  return lanes
     ? lanes.map((lane) =>
         readListingPages(city, (select) => {
           let narrowed = select.eq("kind", lane.kind);
@@ -320,7 +329,6 @@ async function readListingRows(query: WhatsOnListingQuery): Promise<ListingRow[]
         readListingPages(city, (select) => boundOthers(select.neq("kind", "sport"))),
         readListingPages(city, (select) => boundSport(select.eq("kind", "sport"))),
       ];
-  return (await Promise.all(reads)).flat();
 }
 
 function listingPage() {

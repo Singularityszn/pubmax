@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { isVibesListingId } from "@/lib/vibesHref";
 import {
   refreshOfficialWhatsOnListings,
   refreshWhatsOnListings,
@@ -362,14 +363,18 @@ describe("live sport for a London reader", () => {
     let changed = "2027-01-01T10:00:00Z";
     const matches = [
       { round: "Matchday 20", date: "2027-01-05", time: "19:30", team1: "Arsenal", team2: "Chelsea" },
-      { round: "Matchday 20", date: "2027-01-06", time: "20:15", team1: "Everton", team2: "Fulham" },
+      { round: "Matchday 20", date: "2027-01-06", time: "20:15", team1: "Manchester City", team2: "Fulham" },
       { round: "Matchday 21", date: "2027-01-09", time: "20:00", team1: "Leeds", team2: "Burnley" },
-      { round: "Matchday 21", date: "2027-01-09", time: "20:00", team1: "Brentford", team2: "Wolves" },
+      { round: "Matchday 21", date: "2027-01-09", time: "17:30", team1: "Brentford", team2: "Wolves" },
+    ];
+    const noTimesYet = [
+      { round: "Matchday 22", date: "2027-01-08", time: "15:00", team1: "Hull", team2: "Derby" },
+      { round: "Matchday 22", date: "2027-01-08", time: "15:00", team1: "Stoke", team2: "Luton" },
     ];
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => new Response(JSON.stringify(
       String(input).includes("/commits?")
         ? [{ sha: "a".repeat(40), commit: { committer: { date: changed } } }]
-        : { matches },
+        : { matches: [...matches, ...noTimesYet] },
     ))));
     try {
       const store = memoryStore();
@@ -381,6 +386,7 @@ describe("live sport for a London reader", () => {
         "2027-01-02T21:00:00+00:00", "2027-01-09T21:00:00+00:00",
       ]);
       const titles = new Set(rows.filter((row) => row.kind === "sport").map((row) => row.title));
+      expect(rows.filter((row) => !isVibesListingId(row.id)).map((row) => row.id)).toEqual([]);
       expect(titles).toEqual(new Set(matches.map(({ team1, team2 }) => `${team1} v ${team2} - Premier League`)));
 
       // An old file cannot vouch for a match, and it is no outage.

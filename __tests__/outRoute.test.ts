@@ -314,17 +314,18 @@ describe("buildOutResponse", () => {
     expect([outside(first, -1), outside(last, 1), "2027-02-31", "tonight", ""].map(ask)).toEqual([null, null, null, null, null]);
   });
 
-  it("keeps a chosen night at 16:00 to 04:00 London on both sides of a clock change", () => {
+  it("keeps tonight's evening window and gives a later day the whole service day, on both sides of a clock change", () => {
     const now = Date.parse("2027-03-26T12:00:00Z");
     const night = (date: OutDate) => Object.values(outDayWindow(date, now)).map((ms) => new Date(ms).toISOString());
-    expect(night("2027-03-27")).toEqual(["2027-03-27T16:00:00.000Z", "2027-03-28T03:00:00.000Z"]);
-    expect(night("2027-03-28")).toEqual(["2027-03-28T15:00:00.000Z", "2027-03-29T03:00:00.000Z"]);
+    expect(outDayWindow("2027-03-26", now)).toEqual(outDayWindow("today", now));
+    expect(night("2027-03-27")).toEqual(["2027-03-27T04:00:00.000Z", "2027-03-28T03:00:00.000Z"]);
+    expect(night("2027-03-28")).toEqual(["2027-03-28T03:00:00.000Z", "2027-03-29T03:00:00.000Z"]);
   });
 
   it("answers a chosen night with that night's pub listings, a few pubs for each match", async () => {
     const now = Date.parse("2027-01-02T12:00:00Z");
     const pubs = Array.from({ length: 40 }, (_, index) => ({
-      id: `venue-pub${index}`, name: `Pub ${index}`, borough: "Islington", lat: 51.53, lng: -0.11,
+      id: `venue-pub${index}`, name: `Pub ${index}`, borough: "Islington", lat: 51.53 + index / 1_000, lng: -0.11,
     }));
     const quiz = eventRow({
       id: "quiz-qo-1", kind: "quiz", placeName: "Pub 1, Angel", venueId: "venue-pub1", title: "Pub quiz",
@@ -333,17 +334,21 @@ describe("buildOutResponse", () => {
     });
     const fixtures = pubs.map((pub) => ({
       ...quiz, id: `sport-fixture-of-1-${pub.id}`, kind: "sport" as const, placeName: pub.name, venueId: pub.id,
-      title: "Arsenal v Chelsea", startsAt: "2027-01-05T20:15:00Z",
+      lat: pub.lat, lng: pub.lng, title: "Arsenal v Chelsea", startsAt: "2027-01-05T20:15:00Z",
     }));
     const live = vi.fn(async () => []);
-    const nearest = parseOutQuery(new URLSearchParams({ day: "2027-01-05", audience: "vibes", pubs: "all" }), now)!;
-    const everyPub = await buildOutResponse(nearest, {
+    const nearest = parseOutQuery(new URLSearchParams({ day: "2027-01-05", audience: "vibes", near: "51.57,-0.11" }), now)!;
+    const near = await buildOutResponse(nearest, {
       now, loadBaseline: () => fixtures, loadVenueMatchIndex: async () => buildOutVenueMatchIndex(pubs),
     });
-    expect(everyPub.events).toHaveLength(40);
+    expect(near.events.map((row) => row.venueId).sort()).toEqual(pubs.slice(-12).map((pub) => pub.id));
+    expect(parseOutQuery(new URLSearchParams({ day: "today", near: "51.57,-0.11" }), now)).toBeNull();
     const body = await buildOutResponse({ city: "london", day: "2027-01-05", audience: "vibes" }, {
       now,
-      loadBaseline: () => [quiz, { ...quiz, id: "quiz-other-night", startsAt: "2027-01-06T19:30:00Z" }, ...fixtures],
+      loadBaseline: () => [
+        quiz, { ...quiz, id: "quiz-other-night", startsAt: "2027-01-06T19:30:00Z" },
+        { ...quiz, id: "quiz-late-night-before", startsAt: "2027-01-05T03:30:00Z" }, ...fixtures,
+      ],
       liveProviders: [{ name: "ticketmaster", isConfigured: () => true, fetchTonight: live }],
       loadVenueMatchIndex: async () => buildOutVenueMatchIndex(pubs),
     });
@@ -405,7 +410,7 @@ describe("buildOutResponse", () => {
   it("reserves the Vibes cap for eligible evening and late events", async () => {
     const daytime = Array.from({ length: 110 }, (_, index) => eventRow({
       id: `day-${index}`, sourceId: `day-${index}`, title: `Day ${index}`,
-      startsAt: "2026-08-16T14:00:00.000Z", endsAt: "2026-08-16T19:00:00.000Z",
+      startsAt: "2026-08-16T15:30:00.000Z",
     }));
     const evening = eventRow({ id: "evening", sourceId: "evening", startsAt: "2026-08-16T19:00:00.000Z" });
     const late = eventRow({ id: "late", sourceId: "late", startsAt: "2026-08-17T01:00:00.000Z" });
@@ -413,9 +418,16 @@ describe("buildOutResponse", () => {
     const options = { now: FIXTURE_NOW.getTime(), loadBaseline: () => [...daytime, evening, late, family], liveProviders: [] };
     const vibes = await buildOutResponse({ city: "london", day: "today", audience: "vibes" }, options);
     expect(vibes.events.map((row) => row.id)).toEqual(["evening", "late"]);
+    expect(vibes.more).toBeUndefined();
     const general = await buildOutResponse({ city: "london", day: "today" }, options);
     expect(general.events).toHaveLength(MAX_OUT_EVENTS);
+    expect(general.more).toBe(true);
     expect(general.events.slice(0, 3).map((row) => row.id)).toEqual(["evening", "family", "late"]);
+
+    const stillOn = await buildOutResponse({ city: "london", day: "today", audience: "vibes" }, {
+      ...options, loadBaseline: () => [{ ...defined(daytime[0]), endsAt: "2026-08-16T22:00:00.000Z" }],
+    });
+    expect(stillOn.events.map((row) => row.id)).toEqual(["day-0"]);
   });
 });
 
