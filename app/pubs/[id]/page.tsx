@@ -2,7 +2,6 @@ import DogPolicy from "@/components/map/DogPolicy";
 import { placesRecordForVenue } from "@/lib/placesEnrichment.server";
 import { osmFactsForOsmIds } from "@/lib/osmPubFacts.server";
 import { listedZeroDrink } from "@/lib/listedZeroDrink";
-import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
@@ -18,7 +17,7 @@ import { publishedOffers } from "@/lib/publishedOffers";
 import NearbyPubs, { nearbyPubs, pricedNearbyPubs, pubGuides } from "./NearbyPubs";
 import { withinWait } from "@/lib/withinWait";
 
-import earlierDates from "@/data/earlier_menu_dates.json";
+import { earlierEditions } from "@/lib/earlierOperatorMenus.server";
 import EarlierMenus from "./EarlierMenus";
 import { IrishMenuExtras } from "./IrishMenuExtras";
 import { brunchBarAfterMiss } from "@/lib/irishMenuExtras.server";
@@ -63,7 +62,7 @@ import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { log } from "@/lib/log";
 import { slimVenueToPin } from "@/lib/slimPins";
-import { isListedMenuRow } from "@/lib/ukPriceBundle";
+import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { iePriceBundleRowsFor } from "@/lib/iePriceBundle.server";
 import { getListedBuilding } from "@/lib/heritageListings";
@@ -74,6 +73,7 @@ import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { heldPubPrices, withPubSentRows } from "@/lib/pubSentPrices.server";
 import { pintShareCardImageUrl, pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
+import { publishedBasePintDays } from "@/lib/ukBasePintDay.server";
 import { isIrelandBaseId, ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDetailIndex";
@@ -82,7 +82,7 @@ import { presentableVenueDescription } from "@/lib/venueDescription";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { mapSearchPostcode, mapSearchStreet } from "@/lib/mapSearchIndex";
 import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
-import { isCoffeeLabel } from "@/lib/nearCheapestAnything.server";
+import { isCoffeeLabel } from "@/lib/nearDrinkMenu";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
@@ -133,10 +133,9 @@ const AMENITIES: ReadonlyArray<{ key: keyof Venue["amenities"]; label: string }>
   { key: "happyHour", label: "Happy hour" },
 ];
 const SHOWN_PINTS = 6;
-const datedMenus = new Map(Object.entries(earlierDates));
 
 function PubMenuHistory({ id }: { id: string }) {
-  const dates = datedMenus.get(id);
+  const dates = earlierEditions(id);
   return dates ? <EarlierMenus key={id} venueId={id} dates={dates} /> : null;
 }
 
@@ -171,7 +170,7 @@ const sentPrices = cache((venueId: string) => withinWait(heldPubPrices(venueId),
 const resolvePublishedPrice = cache(async (venue: Venue) => {
   const record = await readPublishedPubPrice(venue, await sentPrices(venue.id));
   const recorded = pubPintRows(venue.prices);
-  const branchMenu = branchMenuWithPints(record.prices.rows, recorded);
+  const branchMenu = branchMenuWithPints(record.prices.rows, recorded, record.prices.publishedId);
   const pints = branchMenu ? recorded : pintsOutsideMenu(record.prices.rows, recorded);
   const shownPints = pints.slice(0, SHOWN_PINTS);
   const zero = record.prices.status === "ready" ? listedZeroDrink(record.prices.rows) : null;
@@ -295,7 +294,7 @@ const BASE_PUB_NOTES: Record<string, string> = {
   "venue-ie-n1423559526": "The November 2025 menu has day and late-night prices. Check today’s with the bar.",
 };
 
-async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>> | { status: "ready" | "empty" | "unavailable"; rows: UkPriceBundleRow[] }, page?: SearchPubPage) {
+async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof basePubPrices>>, page?: SearchPubPage) {
   const currency = pub.currency ?? "GBP";
   const zero = prices.status === "ready" ? listedZeroDrink(prices.rows) : null;
   const priceLink = pubPriceLink(prices);
@@ -319,7 +318,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
           dogPolicy={<Suspense fallback={null}><BaseDogPolicy id={pub.id} /></Suspense>}
           price={
             <PubPint venueId={pub.id} place={pub} shown={shown} finished={finished} currency={currency} stored={storedPint(
-              pint && priceGbp !== null ? { priceGbp, pintName: pintNameAt(prices.rows, pint), observedOn: pint[1] } : null, pub.estimate?.priceGbp,
+              pint && priceGbp !== null ? { priceGbp, pintName: pintNameAt(prices.rows, pint), observedOn: prices.displayDay(priceGbp, pint[1]) } : null, pub.estimate?.priceGbp,
             )} />
           }
         >
@@ -399,7 +398,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   const pint = publishedPrice.publishedPint;
   const shown = read.answered ? read.pint : null;
   const day = formatRecordedPriceDay(pint?.observedOn ?? null, true);
-  const listed = day ? listedPintShown(pint, read) : null;
+  const listed = listedPintShown(pint, read);
   const rows = prices.status === "ready" ? prices.rows.filter(isListedMenuRow) : [];
   const hasPints = shownPints.length > 0 || Boolean(pint) || shown?.estimated === false;
   const labels = branchMenu ? [] : shownPints.map((row) => row.name);
@@ -407,7 +406,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   const names = labels.filter(plainDrinkName).slice(0, 2);
 
   const summary = [venue.menuUrl ? `View the menu for ${location}.` : `${location}.`];
-  if (listed) summary.push(`Pint ${formatPrice(listed.priceGbp)} on ${day}.`);
+  if (listed) summary.push(`Pint ${formatPrice(listed.priceGbp)}${day ? ` on ${day}` : ""}.`);
   const examples = menuExamples(rows);
   if (examples.length) summary.push(`See prices for ${englishList.format([...names, ...examples])}.`);
   else if (names.length) summary.push(`See pint prices for ${englishList.format(names)}.`);
@@ -430,11 +429,12 @@ async function pubSearchDetails(venue: Venue, location: string) {
 }
 
 const basePubPrices = cache(async (pub: UkBasePub) => {
-  const [prices, sent] = await Promise.all([
-    isIrelandBaseId(pub.id) ? iePriceBundleRowsFor(pub.id) : ukPriceBundleRowsFor(pub.id),
-    sentPrices(pub.id),
+  const irish = isIrelandBaseId(pub.id);
+  const [prices, sent, dates] = await Promise.all([
+    irish ? iePriceBundleRowsFor(pub.id) : ukPriceBundleRowsFor(pub.id), sentPrices(pub.id),
+    irish ? { displayDay: (_price: number, day: string | null) => day } : publishedBasePintDays(pub),
   ]);
-  return { ...prices, rows: withPubSentRows(pub, prices.rows, sent) };
+  return { ...prices, ...dates, rows: withPubSentRows(pub, prices.rows, sent) };
 });
 const basePint = cache(shownBasePint);
 
@@ -453,13 +453,13 @@ async function basePubSearchDetails(pub: UkBasePub, page: SearchPubPage) {
     title: `${pub.name}, ${area}${page.sharedName ? ` ${postcode}` : ""} | Drink prices`,
     description: `See prices for ${choices} at ${pub.name} in ${area}, London${postcode ? ` ${postcode}` : ""}. Find the pub and nearby stops on the map.`,
   };
-  const [{ rows }, read] = await Promise.all([basePubPrices(pub), basePint(pub)]);
+  const [{ rows, displayDay }, read] = await Promise.all([basePubPrices(pub), basePint(pub)]);
   const pints = rows.filter((row) => row.standing === "listed" && isBeerPintBundleRow(row));
   const beers = [...new Set(pints.map((row) => pintDisplayName(row.drinkLabel ?? "")).filter(plainDrinkName))].slice(0, 2);
   const drinks = [...beers, ...menuExamples(rows)];
   const shown = listedPintShown(pint, read);
-  const listed = shown
-    ? ` Pint ${formatPrice(pint.priceGbp, pub.currency ?? "GBP")} on ${formatRecordedPriceDay(pint.observedOn, true)}.` : "";
+  const day = formatRecordedPriceDay(displayDay(pint.priceGbp, pint.observedOn), true);
+  const listed = shown ? ` Pint ${formatPrice(pint.priceGbp, pub.currency ?? "GBP")}${day ? ` on ${day}` : ""}.` : "";
   return {
     title: shown ? pricedTitle({ name: pub.name, area, postcode, priceGbp: shown.priceGbp })
       : `${pub.name}, ${area} ${postcode} | Pint & drink prices`,

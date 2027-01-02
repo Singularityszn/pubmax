@@ -24,7 +24,7 @@ import { takeEarlyWarmJson } from "@/lib/mapEarlyWarm";
 import { getCity, type CityId, DEFAULT_CITY_ID } from "@/lib/cities";
 import { offlineCache } from "@/lib/offlineCache";
 import { loadSlimGridPack, loadSlimVenuesFromPathResult, mirrorSlimRows, type SlimVenue } from "@/lib/venuesSlim";
-import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
+import { WALKABLE_RADIUS_KM } from "@/lib/walkMinutes";
 import { normalizeRows } from "@/lib/normalizeSlimVenues";
 import { omitClosedCuratedVenues } from "@/lib/verifiedClosedPubs";
 import { transitionSlimGridRead, type SlimGridRead } from "@/lib/slimGridRead";

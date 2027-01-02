@@ -10,7 +10,7 @@ import { getNightArea } from "@/lib/nightAreas";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { explicitPlanCity } from "@/lib/planDestinationCity";
 
-import type { UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
+import type { UkPlaceMapArrival } from "@/lib/ukPlaceMapArrival";
 
 export type TonightDestination = DestinationIntent | CityId | (UkPlaceMapArrival & { kind: "place"; center: [number, number] });
 

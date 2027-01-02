@@ -579,7 +579,7 @@ function haystackHasNeedle(hay: string, needle: string): boolean {
 function haystackHasSubtypeNeedle(haystack: string, needle: string): boolean {
   const normalizedNeedle = normalizeDrinkHaystack(needle);
   if (!normalizedNeedle) return false;
-  if (!normalizedNeedle.includes(" ")) {
+  if (normalizedNeedle !== "bourbon" && !normalizedNeedle.includes(" ")) {
     return haystackHasNeedle(normalizeDrinkHaystack(haystack), normalizedNeedle);
   }
   // A token deliberately containing a separator, such as
@@ -591,7 +591,14 @@ function haystackHasSubtypeNeedle(haystack: string, needle: string): boolean {
   return haystack
     .split(/(?:[&,;+/]|\band\b)/i)
     .map(normalizeDrinkHaystack)
-    .some((segment) => segment.includes(normalizedNeedle));
+    .some((segment) => {
+      // Bourbon names the cask for this single malt. Keep other pours in the list.
+      if (normalizedNeedle === "bourbon" || normalizedNeedle === "single malt") {
+        const text = segment.replace(/\bjura (?:american )?bourbon cask\b/g, "single malt");
+        return haystackHasNeedle(text, normalizedNeedle);
+      }
+      return segment.includes(normalizedNeedle);
+    });
 }
 
 /** True when free text names this subtype. Strict: only the curated tokens. */

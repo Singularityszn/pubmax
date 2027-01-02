@@ -8,17 +8,11 @@
 
 .nightAreaCoverage__head {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 18px;
-}
-
-.nightAreaCoverage__eyebrow {
-  margin: 0 0 6px;
-  color: var(--ink-soft);
-  font-size: var(--text-2xs);
-  font-weight: 800;
-  letter-spacing: 0.01em;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .nightAreaCoverage h2 {
@@ -29,47 +23,52 @@
   text-wrap: balance;
 }
 
-.nightAreaCoverage__intro,
-.nightAreaCoverage__detailsIntro {
-  max-width: 68ch;
-  margin: 12px 0 18px;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  line-height: 1.55;
-}
-
-.nightAreaCoverage__plannerLink,
-/* A text button reads the --control-* row (docs/DESIGN_SYSTEM.md, "Text
-   buttons"): these stood on the discover page at 8px corners in 12px and 13px
-   at weight 800 beside 14px-corner controls at 0.86rem/700, and the ready
-   variant printed the raw coral as a WORD on the light ground, which is
-   2.9:1. The word takes the accent's ink; the planner link keeps its fill. */
-.nightAreaCoverage__action {
+.nightAreaCoverage__plannerLink {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   min-height: var(--control-height);
-  padding: 0 var(--control-pad-x);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--control-radius);
   color: var(--ink);
   font-size: var(--control-font-size);
   font-weight: var(--control-font-weight);
-  text-align: center;
-  text-decoration: none;
-  white-space: nowrap;
+  text-underline-offset: 0.2em;
 }
 
-.nightAreaCoverage__plannerLink {
-  background: transparent;
-  color: var(--color-text);
-  border: 1px solid var(--line);
+.nightAreaCoverage__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0 0 12px;
+  list-style: none;
+}
+
+.nightAreaCoverage__action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: var(--control-height);
+  padding-block: 6px;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.nightAreaCoverage__action strong {
+  overflow-wrap: anywhere;
+  font-weight: var(--control-font-weight);
+}
+
+.nightAreaCoverage__action svg {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .nightAreaCoverage__plannerLink:hover,
-  .nightAreaCoverage__action:hover {
-    filter: brightness(1.05);
+  .nightAreaCoverage__action:hover strong,
+  .nightAreaCoverage summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 }
 
@@ -80,97 +79,7 @@
   outline-offset: 3px;
 }
 
-.nightAreaCoverage__quickRead {
-  padding-top: 2px;
-}
-
-.nightAreaCoverage__list {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.nightAreaCoverage__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--panel);
-}
-
-.nightAreaCoverage__row[data-route-ready="true"] {
-  border-color: color-mix(in srgb, var(--color-positive) 42%, var(--line));
-  background: color-mix(in srgb, var(--color-positive) 7%, var(--panel));
-}
-
-.nightAreaCoverage__rowCopy {
-  min-width: 0;
-}
-
-.nightAreaCoverage__rowTitle {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.nightAreaCoverage__rowTitle strong {
-  color: var(--ink);
-  font-size: var(--text-base);
-  line-height: 1.25;
-}
-
-.nightAreaCoverage__rowCopy p {
-  margin: 4px 0 0;
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-  line-height: 1.4;
-}
-
-.nightAreaCoverage__badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  padding: 3px 7px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  color: var(--ink-soft);
-  font-size: var(--text-2xs);
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.nightAreaCoverage__badge--ready {
-  border-color: color-mix(in srgb, var(--color-positive) 50%, var(--line));
-  color: var(--tint-ink-positive);
-}
-
-.nightAreaCoverage__badge--paused {
-  border-color: color-mix(in srgb, var(--color-negative) 45%, var(--line));
-  color: var(--color-negative);
-}
-
-.nightAreaCoverage__action {
-  flex: 0 0 auto;
-  border-color: var(--control-secondary-border);
-  color: var(--ink);
-}
-
-.nightAreaCoverage__action--ready {
-  border-color: var(--hairline-strong);
-  color: var(--ink);
-}
-
 .nightAreaCoverage__details {
-  margin-top: 14px;
   border-top: 1px solid var(--line);
 }
 
@@ -209,44 +118,10 @@
   content: "−";
 }
 
-.nightAreaCoverage__detailsMeta {
-  margin-left: auto;
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-  font-weight: 700;
-}
-
-.nightAreaCoverage__detailsIntro {
-  margin-top: 0;
-  margin-bottom: 14px;
-  font-size: var(--text-xs);
-}
-
 @media (max-width: 900px) {
   .nightAreaCoverage {
     margin-top: 24px;
     padding: 18px 14px;
     border-radius: var(--radius-lg);
-  }
-
-  .nightAreaCoverage__head {
-    display: grid;
-    gap: 12px;
-  }
-
-  .nightAreaCoverage__plannerLink {
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  .nightAreaCoverage__row {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .nightAreaCoverage__action {
-    width: 100%;
-    box-sizing: border-box;
   }
 }

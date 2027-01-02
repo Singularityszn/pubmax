@@ -48,8 +48,6 @@ export interface CategoryShowcaseProps {
    * categories the map can actually lens.
    */
   hrefFor?: (category: DrinkCategory) => Route;
-  /** Optional sub-label under each category (explore mode), e.g. "Find a pub". */
-  cardHint?: string;
   /** Optional extra <li> cards rendered in the same grid, e.g. Low/No alcohol. */
   extraItems?: CategoryShowcaseExtraItem | CategoryShowcaseExtraItem[];
   /** Whether extra cards appear before or after the canonical drink categories. */
@@ -65,7 +63,6 @@ export function CategoryShowcase({
   glyphSize,
   className,
   hrefFor,
-  cardHint,
   extraItems,
   extraItemsPosition = "end",
   onCategoryActivate,
@@ -144,12 +141,7 @@ export function CategoryShowcase({
             >
               <DrinkGlyph category={category} size={size} inheritColor />
             </span>
-            <span className="catShowcase__labelWrap">
-              <span className="catShowcase__label">{label}</span>
-              {explore && cardHint ? (
-                <span className="catShowcase__hint">{cardHint}</span>
-              ) : null}
-            </span>
+            <span className="catShowcase__label">{label}</span>
           </>
         );
 

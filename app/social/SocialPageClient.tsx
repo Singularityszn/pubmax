@@ -243,13 +243,14 @@ export function SocialAccessBoundary({
  * The Social page's card: the shared card plus the composer for the viewer's
  * own post. Kept under this name so every caller and test reads it unchanged.
  */
-export function SocialPostCard({ post, lane, canEdit = false, draftScope, onEdited, interactive = false, onOpenVideo }: { post: SocialPostDTO; lane?: SocialPostLane; canEdit?: boolean; draftScope?: string | null; onEdited?: (post?: SocialPostDTO) => void; interactive?: boolean; onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void }) {
+export function SocialPostCard({ post, lane, canEdit = false, draftScope, onEdited, interactive = false, onOpenVideo, onRemoved }: { post: SocialPostDTO; onRemoved?: (postId: string) => void; lane?: SocialPostLane; canEdit?: boolean; draftScope?: string | null; onEdited?: (post?: SocialPostDTO) => void; interactive?: boolean; onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void }) {
   return (
     <SharedSocialPostCard
       post={post}
       lane={lane}
       interactive={interactive}
       onOpenVideo={onOpenVideo}
+      onRemoved={onRemoved}
       editor={canEdit && draftScope && onEdited ? <SocialPostEditor key={`${draftScope}:${post.id}`} post={post} draftScope={draftScope} onSaved={onEdited} /> : null}
     />
   );
@@ -341,6 +342,7 @@ function SocialPageAccountState({
   const [findLotOpen, setFindLotOpen] = useState(false);
   const searchMates = (query: string) => { setFindLotQuery(query); setFindLotOpen(true); };
   const [submittedPost, setSubmittedPost] = useState<SocialPostDTO | null>(null);
+  const [removedPostIds, setRemovedPostIds] = useState<ReadonlySet<string>>(() => new Set());
   const [accessAttempt, setAccessAttempt] = useState(0);
   // The account revision the current access answer belongs to. A re-check for
   // that same account keeps the answer on screen until the new one lands, so
@@ -724,6 +726,20 @@ function SocialPageAccountState({
     refreshAfterSave();
   }, [user?.id, accountRevision, refreshAfterSave]);
 
+  const acceptPostRemoval = useCallback((postId: string) => {
+    setRemovedPostIds(current => new Set(current).add(postId));
+    const next = postsRef.current.filter(post => post.id !== postId);
+    postsRef.current = next;
+    setPosts(next);
+    const active = feedData.current;
+    if (active) {
+      const page = { ...active.page, posts: next };
+      feedData.current = { key: active.key, page };
+      writeSurfaceSnapshot(active.key, page, Date.now(), { persist: false, preserveAge: true });
+    }
+    refreshAfterSave();
+  }, [refreshAfterSave]);
+
   const loadMore = useCallback(async () => {
     if (access !== "verified" || !nextCursor || loadingMore || feedPending.current || moreController.current) return;
     const href = socialFeedRequestHref(initialState, nextCursor);
@@ -914,7 +930,7 @@ function SocialPageAccountState({
               <SampleSkeleton label="Loading posts"><SocialFeedLanes feed={initialState.feed} /></SampleSkeleton>
             ) : null}
             {showViewerCards && viewerHandle ? <PintDropRecovery handle={viewerHandle} /> : null}
-            {showViewerCards ? <SocialOutbox draftScope={draftScope} submittedPost={submittedPost} onPostChanged={acceptPostEdit} /> : null}
+            {showViewerCards ? <SocialOutbox draftScope={draftScope} submittedPost={submittedPost} removedPostIds={removedPostIds} onPostChanged={acceptPostEdit} onPostRemoved={acceptPostRemoval} /> : null}
 
           {initialState.tab === "discover" ? (
             <div className="socialDiscoverBody">
@@ -1022,6 +1038,7 @@ function SocialPageAccountState({
                   {posts.map((post) => (
                     <SocialPostCard key={post.id} post={post} lane={initialState.feed ?? undefined} canEdit={post.ownedByViewer} draftScope={draftScope} interactive
                       onOpenVideo={openReel}
+                      onRemoved={acceptPostRemoval}
                       onEdited={acceptPostEdit} />
                   ))}
                 </div>
@@ -1061,7 +1078,7 @@ function SocialPageAccountState({
             {showViewerCards ? (
               <PubRankingPanel
                 key={accountRevision}
-                refreshKey={submittedPost?.id ?? ""}
+                refreshKey={`${submittedPost?.id ?? ""}:${removedPostIds.size}`}
                 ticketTarget={ticketTarget}
                 viewerHandle={viewerHandle}
                 posts={feedStatus === "ready" && !refreshing && !quietFeedFailure ? posts : undefined}
