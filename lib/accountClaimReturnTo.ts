@@ -176,9 +176,15 @@ export function safeSocialReturnTo(raw: string | null | undefined): Route | null
     if (new Set(keys).size !== keys.length) return null;
     if (params.has("gather")) return validOutingReturn(params) ? `/tonight?${params.toString()}` as Route : null;
     for (const [key, value] of params) {
-      if (key === "day" && parseOutDayWindow(value) === value) continue;
+      if (key === "day" && (parseOutDayWindow(value) === value || /^\d{4}-\d\d-\d\d$/.test(value))) continue;
+      if (key === "city" && parseCityId(value) === value) continue;
+      if (key === "to" && /^[a-z-]{1,60}$/.test(value)) continue;
+      if (key === "place" && /^[^<>\\]{1,120}$/.test(value)) continue;
+      if ((key === "lat" || key === "lng") && /^-?\d{1,3}(?:\.\d+)?$/.test(value)) continue;
       if (key === "occasion" && parsePlanOccasionIdFromSearch(params.toString()) === value) continue;
       if (key === "mode" && value === "last-orders") continue;
+      if ((key === "category" || key === "vibe") && /^[a-z-]{1,30}$/.test(value)) continue;
+      if (key === "joinable" && value === "1") continue;
       return null;
     }
     return `/tonight?${params.toString()}` as Route;

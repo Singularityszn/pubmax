@@ -12,6 +12,8 @@ export type QuizCard = {
   time: string | null;
   /** Set when one directory record states more than one weekly slot. */
   idSuffix?: string;
+  /** The directory JSON only: a slot is stated and cannot be read. */
+  unread?: boolean;
 };
 
 export type QuizVenueDetail = {

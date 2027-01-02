@@ -27,6 +27,7 @@ import {
   type VenueResolverIndex,
 } from "@/scripts/whatson/resolveVenueId.mjs";
 import { haversineKm } from "@/lib/haversine";
+import { LUMA_SOURCE, TICKETMASTER_SOURCE } from "@/lib/whatson/eventNormalise.mjs";
 import { isNonPublicVenue } from "@/lib/venueKindFilters";
 import type { VenueRef } from "@/lib/venueIndex";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
@@ -179,6 +180,28 @@ export function attachOutVenues(
     return { ...row, venueId };
   });
   return { rows: out, matchedAtRequest, unmatched };
+}
+
+/** The listings providers. Any other row was matched by the refresh with its address. */
+export const OUT_PROVIDER_SOURCES = [TICKETMASTER_SOURCE.label, LUMA_SOURCE.label];
+
+/**
+ * Each listing at the pub it is really at, or beside a priced pub. The feed and
+ * the event page both ask this, so a card and its page always name one pub.
+ */
+export function placeOutListings(
+  rows: readonly WhatsOnRow[],
+  index: OutVenueMatchIndex,
+  mayMatch: (row: WhatsOnRow) => boolean = () => false,
+): { rows: WhatsOnRow[]; matchedAtRequest: number } {
+  // A name cannot recheck a match that the refresh made with an address.
+  const matchedByRefresh = (row: WhatsOnRow) =>
+    !OUT_PROVIDER_SOURCES.includes(row.source.label) && isOutVenueId(index, row.venueId);
+  const attached = attachOutVenues(rows.filter((row) => !matchedByRefresh(row)), index, mayMatch);
+  return {
+    rows: attachPintBefore([...attached.rows, ...rows.filter(matchedByRefresh)], index.pricedPubs),
+    matchedAtRequest: attached.matchedAtRequest,
+  };
 }
 
 function canSuggest(pub: OutPricedPub): boolean {

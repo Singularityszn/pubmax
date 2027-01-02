@@ -53,7 +53,9 @@ import {
   MAX_OUT_EVENTS,
   buildOutResponse,
   outDayWindow,
+  parseOutQuery,
 } from "@/lib/out/loadOut";
+import { outDates } from "@/lib/out/days";
 import {
   OUT_READY_CACHE_CONTROL,
   OUT_UNSETTLED_CACHE_CONTROL,
@@ -62,8 +64,9 @@ import {
 import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
 import { londonServiceDayBounds } from "@/lib/whatsOn";
 import { filterTonightPubSurfaceRows } from "@/lib/tonightOutListings";
-import type { OutResponse } from "@/lib/out/types";
+import type { OutDate, OutResponse } from "@/lib/out/types";
 import type { WhatsOnRow } from "@/lib/whatsOn";
+import { __resetWhatsOnListingStore, memoryWhatsOnListingStore } from "@/lib/whatsOnListingStore";
 import { defined } from "@/__tests__/helpers/defined";
 
 const FIXTURE_NOW = new Date("2026-08-16T17:00:00.000Z");
@@ -295,6 +298,92 @@ describe("buildOutResponse", () => {
     expect(sundayEvening).toBeLessThan(weekend.endMs);
   });
 
+  it.each([
+    ["before midnight", "2027-01-02T12:00:00Z", "2027-01-02", "2027-01-09"],
+    ["after midnight, before 04:00", "2027-01-03T03:59:00Z", "2027-01-02", "2027-01-09"],
+    ["from 04:00", "2027-01-03T04:00:00Z", "2027-01-03", "2027-01-10"],
+    ["across the year", "2026-12-28T12:00:00Z", "2026-12-28", "2027-01-04"],
+  ])("offers tonight and the next seven nights %s", (_when, at, first, last) => {
+    const now = Date.parse(at);
+    const ask = (day: string) => parseOutQuery(new URLSearchParams({ day }), now)?.day ?? null;
+    const dates = outDates(now);
+    expect(dates).toHaveLength(8);
+    expect([dates[0], dates[7]]).toEqual([first, last]);
+    expect(dates.map(ask)).toEqual(dates);
+    const outside = (date: string, days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
+    expect([outside(first, -1), outside(last, 1), "2027-02-31", "tonight", ""].map(ask)).toEqual([null, null, null, null, null]);
+  });
+
+  it("keeps tonight's evening window and gives a chosen day the whole service day, today included, on both sides of a clock change", () => {
+    const now = Date.parse("2027-03-26T12:00:00Z");
+    const night = (date: OutDate) => Object.values(outDayWindow(date, now)).map((ms) => new Date(ms).toISOString());
+    expect(new Date(outDayWindow("today", now).startMs).getUTCHours()).toBe(16);
+    expect(night("2027-03-26")).toEqual(["2027-03-26T04:00:00.000Z", "2027-03-27T04:00:00.000Z"]);
+    expect(night("2027-03-27")).toEqual(["2027-03-27T04:00:00.000Z", "2027-03-28T03:00:00.000Z"]);
+    expect(night("2027-03-28")).toEqual(["2027-03-28T03:00:00.000Z", "2027-03-29T03:00:00.000Z"]);
+  });
+
+  it("answers a chosen night with that night's pub listings, a few pubs for each match", async () => {
+    const now = Date.parse("2027-01-02T12:00:00Z");
+    const pubs = Array.from({ length: 40 }, (_, index) => ({
+      id: `venue-pub${index}`, name: `Pub ${index}`, borough: "Islington", lat: 51.53 + index / 1_000, lng: -0.11,
+    }));
+    const quiz = eventRow({
+      id: "quiz-qo-1", kind: "quiz", placeName: "Pub 1, Angel", venueId: "venue-pub1", title: "Pub quiz",
+      startsAt: "2027-01-05T19:30:00Z", observedAt: "2027-01-02T05:30:00Z",
+      source: { label: "Question One", url: "https://questionone.com/venues/1" }, sourceId: undefined,
+    });
+    const fixtures = pubs.map((pub) => ({
+      ...quiz, id: `sport-fixture-of-1-${pub.id}`, kind: "sport" as const, placeName: pub.name, venueId: pub.id,
+      lat: pub.lat, lng: pub.lng, title: "Arsenal v Chelsea", startsAt: "2027-01-05T20:15:00Z",
+    }));
+    const live = vi.fn(async () => []);
+    const nearest = parseOutQuery(new URLSearchParams({ day: "2027-01-05", audience: "vibes", near: "51.57,-0.11" }), now)!;
+    const near = await buildOutResponse(nearest, {
+      now, loadBaseline: () => fixtures, loadVenueMatchIndex: async () => buildOutVenueMatchIndex(pubs),
+    });
+    expect(near.events.map((row) => row.venueId).sort()).toEqual(pubs.slice(-12).map((pub) => pub.id));
+    expect(parseOutQuery(new URLSearchParams({ day: "today", near: "51.57,-0.11" }), now)).toBeNull();
+    const body = await buildOutResponse({ city: "london", day: "2027-01-05", audience: "vibes" }, {
+      now,
+      loadBaseline: () => [
+        quiz, { ...quiz, id: "quiz-other-night", startsAt: "2027-01-06T19:30:00Z" },
+        { ...quiz, id: "quiz-late-night-before", startsAt: "2027-01-05T03:30:00Z" }, ...fixtures,
+      ],
+      liveProviders: [{ name: "ticketmaster", isConfigured: () => true, fetchTonight: live }],
+      loadVenueMatchIndex: async () => buildOutVenueMatchIndex(pubs),
+    });
+    expect(live).not.toHaveBeenCalled();
+    expect(body.status).toBe("ready");
+    expect(body.events.filter((row) => row.kind === "quiz").map((row) => [row.id, row.venueId])).toEqual([["quiz-qo-1", "venue-pub1"]]);
+    expect(body.events.filter((row) => row.kind === "sport")).toHaveLength(3);
+
+    const quiet = await buildOutResponse({ city: "bristol", day: "2027-01-05" }, {
+      now, loadBaseline: () => [], loadVenueMatchIndex: async () => buildOutVenueMatchIndex(pubs),
+    });
+    expect(quiet).toMatchObject({ status: "ready", events: [] });
+  });
+
+  it("takes down a stored show that a live read says is cancelled, and names it", async () => {
+    const calledOffAt = FIXTURE_NOW.getTime() - 60_000;
+    // Put back on after the source called it off. The cached answer is the older word.
+    const back = eventRow({ id: "back", sourceId: "tm-back", observedAt: FIXTURE_NOW.toISOString(), title: "Put back on" });
+    const shows = [
+      ...[eventRow({ id: "off", sourceId: "tm-off" }), eventRow({ id: "on", sourceId: "tm-on" })]
+        .map((row) => ({ ...row, observedAt: new Date(calledOffAt - 60_000).toISOString() })), back,
+    ];
+    await memoryWhatsOnListingStore.replaceKind("event", shows, FIXTURE_NOW.toISOString());
+    const body = await buildOutResponse({ city: "london", day: "today" }, {
+      now: FIXTURE_NOW.getTime(),
+      liveProviders: [{ name: "ticketmaster", isConfigured: () => true, fetchTonight: async () => ({ rows: [], withdrawnIds: ["tm-off", "tm-unknown", "tm-back"], at: calledOffAt }) }],
+    });
+    expect(body.events.map((row) => row.id).sort()).toEqual(["back", "on"]);
+    expect(body.withdrawn).toEqual(["tm-off", "tm-unknown"]);
+    // The store drops it too, so a chosen day, a search near a spot and its own page all agree.
+    expect((await memoryWhatsOnListingStore.readAll({ city: "all" })).rows.map((row) => row.id).sort()).toEqual(["back", "on"]);
+    __resetWhatsOnListingStore();
+  });
+
   it("windows a date-only row against its own stated evening", async () => {
     const dateOnly: WhatsOnRow = {
       id: "events-cm-1",
@@ -342,7 +431,7 @@ describe("buildOutResponse", () => {
   it("reserves the Vibes cap for eligible evening and late events", async () => {
     const daytime = Array.from({ length: 110 }, (_, index) => eventRow({
       id: `day-${index}`, sourceId: `day-${index}`, title: `Day ${index}`,
-      startsAt: "2026-08-16T14:00:00.000Z", endsAt: "2026-08-16T19:00:00.000Z",
+      startsAt: "2026-08-16T15:30:00.000Z",
     }));
     const evening = eventRow({ id: "evening", sourceId: "evening", startsAt: "2026-08-16T19:00:00.000Z" });
     const late = eventRow({ id: "late", sourceId: "late", startsAt: "2026-08-17T01:00:00.000Z" });
@@ -350,9 +439,16 @@ describe("buildOutResponse", () => {
     const options = { now: FIXTURE_NOW.getTime(), loadBaseline: () => [...daytime, evening, late, family], liveProviders: [] };
     const vibes = await buildOutResponse({ city: "london", day: "today", audience: "vibes" }, options);
     expect(vibes.events.map((row) => row.id)).toEqual(["evening", "late"]);
+    expect(vibes.more).toBeUndefined();
     const general = await buildOutResponse({ city: "london", day: "today" }, options);
     expect(general.events).toHaveLength(MAX_OUT_EVENTS);
+    expect(general.more).toBe(true);
     expect(general.events.slice(0, 3).map((row) => row.id)).toEqual(["evening", "family", "late"]);
+
+    const stillOn = await buildOutResponse({ city: "london", day: "today", audience: "vibes" }, {
+      ...options, loadBaseline: () => [{ ...defined(daytime[0]), endsAt: "2026-08-16T22:00:00.000Z" }],
+    });
+    expect(stillOn.events.map((row) => row.id)).toEqual(["day-0"]);
   });
 });
 

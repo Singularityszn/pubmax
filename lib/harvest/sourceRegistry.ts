@@ -23,6 +23,7 @@
 // may take, so the permission is as narrow as the decision that granted it.
 
 import { areaNewsSources } from "./areaNewsSources.ts";
+import { eventApiSources } from "./eventApiSources.ts";
 import { pubPintSources } from "./pubPintSources.ts";
 import { transportSources } from "./transportSources.ts";
 
@@ -637,6 +638,7 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     notes: "Read by scripts/build_pubexchange_prices.py into data/uk_prices/pubexchange.json, carried into the bundle as `listing-site` rows.",
   },
   ...areaNewsSources,
+  ...eventApiSources,
   ...pubPintSources,
   ...transportSources,
   {

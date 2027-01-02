@@ -1,4 +1,4 @@
-import { londonNightServiceDate } from "@/lib/nightServiceDay";
+import { isBeforeNightServiceEnd, londonNightServiceDate } from "@/lib/nightServiceDay";
 import { londonDayKey } from "@/lib/londonHour";
 import { ACTIVE_PLAN_POST_MS, NIGHT_MODE_COVERS_PRE_MS } from "@/lib/nightWindows";
 
@@ -38,6 +38,20 @@ export function vibesDay(at: string, now: number): { label: string; weekday: str
   const label = day === today ? "Tonight"
     : day === today + 86_400_000 ? "Tomorrow" : DATE.format(serviceDate);
   return { label, weekday: WEEKDAY.format(serviceDate) };
+}
+
+/** The day printed beside a card's own time. After midnight that is the next calendar date, not the night's. */
+export function vibesCardDay(at: string, now: number): string {
+  const { label } = vibesDay(at, now);
+  const date = new Date(at);
+  return label !== "Tonight" && Number.isFinite(date.getTime()) && isBeforeNightServiceEnd(date) ? SHORT_DATE.format(date) : label;
+}
+
+/** The words before a listing's time under one night. An event from an earlier night keeps its own first day. */
+export function vibesListingDay(at: string, night: string, now: number): string {
+  const start = Date.parse(at);
+  if (Number.isFinite(start) && londonNightServiceDate(start).toISOString().slice(0, 10) < night) return `From ${SHORT_DATE.format(start)}`;
+  return start <= now ? "On now" : vibesCardDay(at, now);
 }
 
 export function vibesWhen(at: string, now: number): string {

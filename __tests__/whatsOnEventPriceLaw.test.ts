@@ -130,7 +130,8 @@ describe("the Tonight page renders no bare ticket price", () => {
   }
 
   it("prints neither a meal nor a ticket figure as the pub pint price", () => {
-    const withDeal = renderTonight([dealRow()]);
+    // Tonight shows no later night, so the deal starts on the real clock too.
+    const withDeal = renderTonight([{ ...dealRow(), startsAt: new Date(Date.now() - 60 * 60 * 1000).toISOString() }]);
     expect(withDeal).toContain("Two for one burgers");
     expect(withDeal).not.toContain("£23.50");
 

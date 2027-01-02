@@ -45,6 +45,7 @@ type WhatsOnListingGeneration = {
   failure?: string;
 };
 
+/** With `failed`, the rows are the kinds that were read whole. */
 export type WhatsOnListingSnapshot = WhatsOnListingGeneration & {
   rows: WhatsOnRow[];
 };
@@ -183,9 +184,19 @@ type GenerationRow = {
   generated_at: string;
 };
 
-function toReplaceInput(row: WhatsOnRow): Json {
+/** A weekly night repeats one listing id, and the table holds each id once. */
+function storedIds(rows: readonly WhatsOnRow[]): string[] {
+  const used = new Set<string>();
+  return rows.map((row) => {
+    const id = used.has(row.id) ? `${row.id}@${row.startsAt ?? row.startsDate ?? ""}` : row.id;
+    used.add(id);
+    return id;
+  });
+}
+
+function toReplaceInput(row: WhatsOnRow, id: string): Json {
   return {
-    id: row.id,
+    id,
     kind: row.kind,
     payload: row,
     observed_at: row.observedAt,
@@ -205,9 +216,10 @@ export const supabaseWhatsOnListingStore: WhatsOnListingStore = {
       message: "replaceKind failed - flagging degraded write",
       onError: () => ({ written: 0, failed: true }),
       run: async () => {
+        const ids = storedIds(rows);
         const { data, error } = await requireSupabaseAdmin().rpc("replace_whats_on_listings", {
           p_kind: kind,
-          p_rows: rows.map(toReplaceInput),
+          p_rows: rows.map((row, index) => toReplaceInput(row, ids[index] ?? row.id)),
           p_generated_at: generatedAt,
         });
         if (error) throw new Error(error.message);
@@ -231,17 +243,24 @@ export const supabaseWhatsOnListingStore: WhatsOnListingStore = {
         failure: errorMessage(error),
       }),
       run: async () => {
-        const [listings, generatedAt] = await Promise.all([
-          readListingRows(query),
+        // One kind that cannot be read must not hide the others. `failed` still
+        // stands, so a refresh write or an approval check stops on it.
+        const [stamp, ...kinds] = await Promise.allSettled([
           readDurableGeneratedAt(),
+          ...listingReads(query),
         ]);
         const parsed: WhatsOnRow[] = [];
-        for (const row of listings) {
+        for (const row of kinds.flatMap((kind) => kind.status === "fulfilled" ? kind.value : [])) {
           if (!isWhatsOnKind(row.kind)) continue;
           const next = fromRow(row);
           if (next && matchesQuery(next, query)) parsed.push(next);
         }
-        return { rows: parsed, generatedAt };
+        const generatedAt = stamp.status === "fulfilled" ? stamp.value : null;
+        const lost = [stamp, ...kinds].find((read) => read.status === "rejected");
+        if (!lost) return { rows: parsed, generatedAt };
+        const failure = errorMessage(lost.reason);
+        console.warn(`[whats-on-listings] some listings could not be read: ${failure}`);
+        return { rows: parsed, generatedAt, failed: true as const, failure };
       },
     });
   },
@@ -272,8 +291,9 @@ async function readDurableGeneratedAt(): Promise<string | null> {
   );
 }
 
-async function readListingRows(query: WhatsOnListingQuery): Promise<ListingRow[]> {
-  if (query.listingId) return readListingPages(queryCity(query), (select) => select.eq("id", query.listingId!));
+/** One read for each kind asked for. Each is whole or rejected. */
+function listingReads(query: WhatsOnListingQuery): Promise<ListingRow[]>[] {
+  if (query.listingId) return [readListingPages(queryCity(query), (select) => select.eq("payload->>id", query.listingId!))];
   const city = queryCity(query);
   const lanes = query.lanes ?? (query.kind ? [{ kind: query.kind }] : undefined);
   const boundSport = (select: ListingSelect): ListingSelect => {
@@ -297,7 +317,7 @@ async function readListingRows(query: WhatsOnListingQuery): Promise<ListingRow[]
     const before = new Date(query.nonSportStartsBefore + TEXT_BOUND_SLACK_MS).toISOString();
     return select.or(`payload->>startsAt.is.null,payload->>startsAt.lt."${before}"`);
   };
-  const reads = lanes
+  return lanes
     ? lanes.map((lane) =>
         readListingPages(city, (select) => {
           let narrowed = select.eq("kind", lane.kind);
@@ -309,7 +329,6 @@ async function readListingRows(query: WhatsOnListingQuery): Promise<ListingRow[]
         readListingPages(city, (select) => boundOthers(select.neq("kind", "sport"))),
         readListingPages(city, (select) => boundSport(select.eq("kind", "sport"))),
       ];
-  return (await Promise.all(reads)).flat();
 }
 
 function listingPage() {
@@ -359,6 +378,29 @@ export function whatsOnListingStore(): WhatsOnListingStore {
     return unavailableProductionWhatsOnListingStore;
   }
   return selectStore(memoryWhatsOnListingStore, supabaseWhatsOnListingStore);
+}
+
+/** Takes down listings their source called off, without waiting for the next refresh. A row read after that time stays. Says whether it worked. */
+export async function takeDownWhatsOnListings(listingIds: readonly string[], calledOffAt: number): Promise<boolean> {
+  const store = whatsOnListingStore();
+  if (store === unavailableProductionWhatsOnListingStore) return false;
+  if (store === memoryWhatsOnListingStore) {
+    for (const [kind, snap] of memoryKinds) {
+      memoryKinds.set(kind, { ...snap, rows: snap.rows.filter((row) => !listingIds.includes(row.id) || Date.parse(row.observedAt) > calledOffAt) });
+    }
+    return true;
+  }
+  return guard({
+    context: "takeDown",
+    message: "takeDown failed - the next refresh removes the listings",
+    onError: () => false,
+    run: async () => {
+      const { error } = await requireSupabaseAdmin().from(TABLE).delete()
+        .in("payload->>id", [...listingIds]).lte("observed_at", new Date(calledOffAt).toISOString());
+      if (error) throw new Error(error.message);
+      return true;
+    },
+  });
 }
 
 export function __resetWhatsOnListingStore(): void {

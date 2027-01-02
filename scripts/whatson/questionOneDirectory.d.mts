@@ -15,4 +15,4 @@ export declare function readQuestionOneDirectory(options: {
   init?: () => RequestInit;
   sleep?: (ms: number) => Promise<void>;
   delayMs?: number;
-}): Promise<{ cards: QuizCard[]; detailsByUrl: Map<string, QuizVenueDetail>; pages: number }>;
+}): Promise<{ cards: QuizCard[]; detailsByUrl: Map<string, QuizVenueDetail>; unreadUrls: Set<string>; pages: number }>;
