@@ -10,6 +10,24 @@ import { useOwnedActivePlan } from "@/components/night/useOwnedActivePlan";
 import { isPlanActiveNow, isWithinRecapGrace } from "@/lib/activePlan";
 import { readShowableMorningNight } from "@/lib/morningReentry";
 import { readPendingPlanRecap } from "@/lib/planRecap";
+import { isPlanOrInvite } from "@/lib/planPrompt";
+
+// These prompts can only appear once the shell knows there is no night card.
+const nothing = () => ({ default: () => null });
+const A2HSInstallPrompt = nextDynamic(() => import("@/components/pwa/A2HSInstallPrompt").catch(nothing), {
+  ssr: false,
+});
+const WebPushPrompt = nextDynamic(() => import("@/components/pwa/WebPushPrompt").catch(nothing), {
+  ssr: false,
+});
+const CheapPintPingPrompt = nextDynamic(
+  () => import("@/components/pwa/CheapPintPingPrompt").catch(nothing),
+  { ssr: false },
+);
+const CreatePasswordPrompt = nextDynamic(
+  () => import("@/components/auth/CreatePasswordPrompt").catch(nothing),
+  { ssr: false },
+);
 
 const NightModeCard = nextDynamic(
   () => import("@/components/night/NightModeCard").catch(() => ({ default: () => null })),
@@ -28,12 +46,20 @@ export default function NightCards({ showMorning }: { showMorning: boolean }) {
     const recap = night && readPendingPlanRecap(night.planId);
     return Boolean(recap && isWithinRecapGrace(recap.completedAt, openedAt));
   });
-  if (!plan) return null;
+  const prompts = showMorning && !isPlanOrInvite(pathname) ? (
+    <>
+      <A2HSInstallPrompt />
+      <WebPushPrompt />
+      <CheapPintPingPrompt />
+      <CreatePasswordPrompt />
+    </>
+  ) : null;
+  if (!plan) return prompts;
   // On Tonight the card itself leads back to a recap that nobody has saved, and hides once it is done.
   // A completion can arm the morning reminder while Tonight is still in use.
   if (showMorning && !unsaved && night?.planId === plan.id && !isPlanActiveNow(plan, openedAt)
     && !loading && user && supabaseAuthState === "authenticated" && pathname !== "/tonight" && !pathname.startsWith("/plan/")) {
     return <MorningReentryCard key={`${user.id}:${accountRevision}:${plan.id}`} night={night} />;
   }
-  return <NightModeCard />;
+  return <NightModeCard>{prompts}</NightModeCard>;
 }

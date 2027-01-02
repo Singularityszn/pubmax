@@ -395,14 +395,14 @@ function endingOptionsForSignals({
   ];
 }
 
-export default function NightModeCard() {
+export default function NightModeCard({ children = null }: { children?: React.ReactNode }) {
   const pathname = usePathname();
   const { ref } = useActivePlan();
 
   // The mobile map already owns the active-plan pill and planner sheet. Keeping
   // this global surface off /map prevents a second fixed sheet from stacking.
   // Directions to the next pub are the one part of it that opens there.
-  if (pathname === "/map" || pathname.startsWith("/map/")) return ref ? <NightDirectionsPanel /> : null;
+  if (pathname === "/map" || pathname.startsWith("/map/")) return ref ? <NightDirectionsPanel>{children}</NightDirectionsPanel> : children;
 
   // The web-only marketing landing ("/") owns the fold with its own full-width
   // hero action band ("Find my pint" / "Open the map" / "Plan my night"). A
@@ -412,9 +412,9 @@ export default function NightModeCard() {
   // padding because the actions are mid-document, not page-bottom. The pill's
   // whole job, resume tonight's plan, is served on every in-app route, so it
   // yields on this one surface rather than cover a primary CTA.
-  if (pathname === "/" || pathname.endsWith("/recap")) return null;
+  if (pathname === "/" || pathname.endsWith("/recap")) return children;
 
-  if (!ref) return null;
+  if (!ref) return children;
   return <NightModeSurface key={ref.id} entry={ref} />;
 }
 

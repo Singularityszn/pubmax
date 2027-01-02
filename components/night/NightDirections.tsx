@@ -3,7 +3,7 @@
 import { Navigation, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import NightWaysThere from "@/components/night/NightWaysThere";
 import { Button } from "@/components/ui/button";
@@ -65,14 +65,15 @@ export function DirectionsButton({ from, fromPoint, to, toPoint, departAt }: {
 }
 
 /** On the map: the ways to the next pub, over the route it draws. */
-export function NightDirectionsPanel() {
+/** `children` take its place while no directions are open. */
+export function NightDirectionsPanel({ children }: { children: ReactNode }) {
   const leg = useSyncExternalStore(subscribeLegRouteOnMap, readNightDirections, () => null);
   const title = useRef<HTMLHeadingElement>(null);
   const legKey = leg?.legKey;
   useEffect(() => {
     if (legKey) title.current?.focus({ preventScroll: true });
   }, [legKey]);
-  if (!leg) return null;
+  if (!leg) return children;
   const close = () => {
     endNightDirections();
     document.querySelector<HTMLElement>(".maplibregl-canvas")?.focus({ preventScroll: true });
