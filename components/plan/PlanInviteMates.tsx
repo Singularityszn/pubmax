@@ -302,7 +302,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
       <InviteDetails night={night} text={text} timeOpen={timeOpen} />
       {view === "mates" ? <>
         <NightFact icon={QrCode} title="QR code or invite link" onClick={() => show("link")} />
-        {previous && <Link<string> prefetch={false} className="nightAction" href={`/plan/${state.plan.id}#share` as Route}>
+        {previous && !repeat.data?.replied && <Link<string> prefetch={false} className="nightAction" href={`/plan/${state.plan.id}#share` as Route}>
           {timeOpen ? "See the time votes" : "Vote on a time first"}
         </Link>}
         {previous?.length ? <details>

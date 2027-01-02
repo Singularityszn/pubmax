@@ -267,7 +267,7 @@ export default function PlanInviteNextStep({
         ) : null}
         {canInvite ? (
           <Fragment key={`${userId ?? "guest"}:${planId}:${inviteToken}`}>
-            <PlanTimeVote ballot={ballot} startTime={memberPlan.plan.startTime} />
+            <PlanTimeVote ballot={ballot} planId={planId} startTime={memberPlan.plan.startTime} />
             <PlanInviteMates
               state={memberPlan}
               inviteToken={inviteToken}

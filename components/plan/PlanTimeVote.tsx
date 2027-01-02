@@ -10,12 +10,13 @@ import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { pollOptionLabel, type MessagePollView } from "@/lib/messagePoll";
+import { askToEditPlan } from "@/lib/planEditAsk";
 import { planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
 import { nightWhen } from "@/lib/repeatNight";
 
-type Answer = { poll: MessagePollView | null; confirmed: boolean; startTime: string };
+type Answer = { poll: MessagePollView | null; confirmed: boolean; startTime: string; /** Someone is Going or Maybe, so the host can no longer start a vote. */ replied?: true };
 type Action = { starts: string[] } | { vote: number; choice: string } | { withdraw: number; choice: string } | { confirm: number; choice: string };
 const FAILED = "Couldn’t load the vote. Try again.";
 
@@ -58,6 +59,9 @@ export function useTimeVote(planId: string, invite?: string, enabled = true) {
       if (!current()) return;
       if (!response.ok || typeof data?.startTime !== "string") {
         setProblem(errorMessageFrom(data, FAILED));
+        if (data?.code === "PLAN_HAS_REPLIES") {
+          setReply(held => held?.scope === scope ? { scope, data: { ...held.data, replied: true } } : held);
+        }
         return;
       }
       setReply({ scope, data });
@@ -130,10 +134,16 @@ export function useTimeVote(planId: string, invite?: string, enabled = true) {
   return { data, busy, problem, run, options };
 }
 
-export default function PlanTimeVote({ ballot, startTime }: { ballot: ReturnType<typeof useTimeVote>; startTime: string }) {
+export default function PlanTimeVote({ ballot, planId, startTime }: { planId: string; ballot: ReturnType<typeof useTimeVote>; startTime: string }) {
   const { data, busy, problem, run, options } = ballot;
   if (options) return options;
   if (data?.confirmed) return <p role="status">Confirmed for {nightWhen(data.startTime)}. Everyone still needs to reply.</p>;
+  if (data?.replied) return (
+    <div className="planShortlist">
+      <p role="status">Someone has already replied, so you can’t start a vote.</p>
+      <Button variant="secondary" onClick={() => askToEditPlan(planId)}>Change the time</Button>
+    </div>
+  );
   return (
     <details className="planShortlist">
       <summary>Vote on a time</summary>

@@ -11,7 +11,7 @@ import { isClassicPlanInviteToken } from "@/lib/planCrewInviteUrl";
 import { RSVP_PLAN_CEILING } from "@/lib/planInvite";
 import { resolveClassicInvitePlan } from "@/lib/planInviteResolve";
 import { inviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
-import { hasMemoryAttendance } from "@/lib/planInviteRsvpStore";
+import { hasMemoryAttendance, rsvpStore } from "@/lib/planInviteRsvpStore";
 import { currentMemoryTimeVote, memoryTimePolls as polls, type TimeVote } from "@/lib/planMemory.server";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { PLAN_SHORTLIST_MAX, PLAN_SHORTLIST_TTL_MS } from "@/lib/planShortlist";
@@ -23,8 +23,16 @@ import { isPlanTerminal } from "@/lib/planTerminal";
 
 export const hasMemoryTimePoll = (id: string) => !!currentMemoryTimeVote(id);
 const closed = () => publicApiError("This vote has closed. Check the plan time.", "CONFLICT", 409);
+const cannotStart = () => publicApiError("You can't start a vote now. Check the plan time.", "CONFLICT", 409);
+const alreadyReplied = () => publicApiError("Someone has already replied. Change the plan time instead.", "PLAN_HAS_REPLIES", 409);
 const unavailable = () => publicApiError("We couldn't check the vote. Try again.", "UNAVAILABLE", 503, { retryable: true });
 const forbidden = () => publicApiError("Only the host can choose the time.", "FORBIDDEN", 403);
+
+/** A Going or Maybe stops a first vote. A failed read claims nothing. */
+async function hasReplies(id: string): Promise<boolean> {
+  const replies = await rsvpStore().summarize(id).catch(() => null);
+  return !!replies && replies.counts.going + replies.counts.maybe > 0;
+}
 
 function startOptions(raw: unknown, now: number) {
   if (!Array.isArray(raw) || raw.length < POLL_MIN_OPTIONS || raw.length > PLAN_SHORTLIST_MAX) return null;
@@ -65,12 +73,12 @@ async function timeAccess(request: Request, id: string) {
 }
 
 async function startVote(id: string, starts: string[], now: number, revision: number, startTime: number, invite: string) {
-  if (polls.has(id) || startTime <= now) return closed();
+  if (polls.has(id) || startTime <= now) return cannotStart();
   const shortlist = await readPlanShortlist(id);
   for (const [key, vote] of polls) if (vote.expires <= now && vote.kind !== "saving") polls.delete(key);
   if (shortlist.status !== "missing" || polls.size >= 1000) return unavailable();
-  if (hasMemoryAttendance(id)) return publicApiError("Guests have already replied. Edit the plan time instead.", "CONFLICT", 409);
-  if (polls.has(id)) return closed();
+  if (hasMemoryAttendance(id)) return alreadyReplied();
+  if (polls.has(id)) return cannotStart();
   const vote: TimeVote = {
     kind: "open", starts, votes: new Map(), startTime, revision, invite,
     expires: Math.min(now + PLAN_SHORTLIST_TTL_MS, Math.max(...starts.map(Date.parse))),
@@ -130,12 +138,13 @@ async function memoryVote(id: string, { writing, hostToken, voter, invite }: Acc
   const current = currentMemoryTimeVote(id);
   if (current?.kind === "saving") return writing ? closed() : unavailable();
   const active = !isPlanTerminal(plan.status) && !lookup.plan.ending && stops.length > 0;
-  const view = (vote?: TimeVote) => jsonNoStore({
+  const view = async (vote?: TimeVote) => jsonNoStore({
+    ...(hostToken && !vote && await hasReplies(id) ? { replied: true } : {}),
     startTime: plan.startTime, confirmed: vote?.kind === "confirmed",
     poll: vote?.kind === "open" ? pollResults("When can you make it?", vote.starts, vote.votes, voter) : null,
   });
   if (action.kind === "read") return view(active ? current : undefined);
-  if (!active) return closed();
+  if (!active) return action.kind === "start" ? cannotStart() : closed();
   if (action.kind === "start") {
     const result = await startVote(id, action.starts, now, revision, startTime, link.inviteToken);
     return result instanceof Response ? result : view(result);
@@ -179,7 +188,10 @@ async function durableVote(id: string, access: Access, action: Action) {
   if (error || !data || typeof data !== "object" || Array.isArray(data)) return unavailable();
   if (data.status === "missing") return publicApiError("This invite doesn't work.", "NOT_FOUND", 404);
   if (data.status === "forbidden") return forbidden();
-  if (data.status === "closed") return closed();
+  if (data.status === "closed") {
+    if (action.kind !== "start") return closed();
+    return await hasReplies(id) ? alreadyReplied() : cannotStart();
+  }
   const { startTime, changed, confirmed, starts, counts, mine } = storedResult.parse(data);
   if ((starts?.length ?? 0) !== counts.length || (mine !== null && mine >= counts.length)) return unavailable();
   const poll = starts && {
@@ -189,7 +201,8 @@ async function durableVote(id: string, access: Access, action: Action) {
     totalVotes: counts.reduce((total, n) => total + n, 0),
   };
   if (changed && action.kind === "confirm") deferPlanEditNotice(id);
-  return jsonNoStore({ startTime: new Date(startTime).toISOString(), confirmed, poll });
+  const replied = access.hostToken && !poll && !confirmed && await hasReplies(id);
+  return jsonNoStore({ startTime: new Date(startTime).toISOString(), confirmed, poll, ...(replied ? { replied } : {}) });
 }
 
 export async function planTimeVote(request: Request, id: string): Promise<Response> {
