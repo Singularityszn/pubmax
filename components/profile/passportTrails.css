@@ -1,0 +1,58 @@
+.passportTrails {
+  border-block: 1px solid var(--control-secondary-border);
+  color: var(--color-text);
+  min-width: 0;
+}
+.passportTrails > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  min-height: 44px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.passportTrails > summary::-webkit-details-marker { display: none; }
+.passportTrails > summary svg:last-child { margin-inline-start: auto; }
+.passportTrails[open] > summary svg:last-child { transform: rotate(180deg); }
+.passportTrailChoice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-1) var(--space-4);
+  overflow-wrap: anywhere;
+}
+.passportTrailChoice label { color: var(--color-text-muted); font-size: var(--text-sm); }
+.passportTrailChoice select {
+  width: 100%;
+  min-height: 48px;
+  display: block;
+  margin-top: var(--space-1);
+  padding-inline: var(--space-2);
+  font: inherit;
+  font-size: var(--text-base);
+  color: var(--color-text);
+  background: var(--control-secondary-surface);
+  border: 1px solid var(--control-secondary-border);
+  border-radius: var(--radius);
+}
+.passportTrailMarks { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.passportTrailMarks span {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  aspect-ratio: 1;
+  color: var(--color-text-muted);
+  border: 1px dashed var(--control-secondary-border);
+  border-radius: 50%;
+}
+.passportTrailMarks [data-earned] { background: var(--color-text); color: var(--color-surface); border-color: var(--color-text); }
+.passportTrailChoice p { margin: 0; }
+.passportTrailChoice p a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-underline-offset: var(--space-1);
+}

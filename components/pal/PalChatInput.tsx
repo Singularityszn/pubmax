@@ -2,6 +2,7 @@
 
 import { useState, type ChangeEvent } from "react";
 import { useMessageInputSize } from "@/components/messages/useMessageInputSize";
+import { PAL_ASK_LIMIT } from "@/lib/palNightAsk";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
 
 type Props = {
@@ -9,13 +10,14 @@ type Props = {
   value: string;
   disabled: boolean;
   canSend: boolean;
+  multiline: boolean;
   onChange: (value: string) => void;
 };
 
-export default function PalChatInput({ id, value, disabled, canSend, onChange }: Props) {
-  const phone = usePhoneLayout();
+export default function PalChatInput({ id, value, disabled, canSend, multiline, onChange }: Props) {
+  const multilineLayout = usePhoneLayout() || multiline;
   // Keep the focused field mounted when rotation changes the layout.
-  const [editingOnPhone, setEditingOnPhone] = useState<boolean | null>(null);
+  const [editingMultiline, setEditingMultiline] = useState<boolean | null>(null);
   const resize = useMessageInputSize(value);
   const field = {
     id,
@@ -24,14 +26,14 @@ export default function PalChatInput({ id, value, disabled, canSend, onChange }:
     disabled,
     onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       onChange(event.currentTarget.value),
-    onFocus: () => setEditingOnPhone(phone),
-    onBlur: () => setEditingOnPhone(null),
+    onFocus: () => setEditingMultiline(multilineLayout),
+    onBlur: () => setEditingMultiline(null),
     placeholder: "Quiet-ish near Bank, not pricey",
-    maxLength: 500,
+    maxLength: PAL_ASK_LIMIT,
     enterKeyHint: "send" as const,
     autoComplete: "off",
   };
-  if (!(editingOnPhone ?? phone)) return <input {...field} />;
+  if (!(editingMultiline ?? multilineLayout)) return <input {...field} />;
 
   return (
     <textarea
