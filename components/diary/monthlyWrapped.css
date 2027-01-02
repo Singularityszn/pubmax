@@ -26,5 +26,5 @@
 }
 .monthlyWrapped__facts { display: grid; gap: var(--space-3); }
 .monthlyWrapped dt { color: var(--color-text-soft); }
-.monthlyWrapped dd { font: 650 var(--text-xl) / var(--leading-tight) var(--font-display); overflow-wrap: anywhere; }
+.monthlyWrapped dd { font: 650 var(--text-xl) / var(--leading-tight) var(--font-body); overflow-wrap: anywhere; }
 .monthlyWrapped__export img { width: 100%; height: auto; border-radius: var(--radius-sm); }

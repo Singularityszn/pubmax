@@ -455,6 +455,7 @@
   color: var(--tint-ink-positive);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
   line-height: var(--leading-tight);
 }
 

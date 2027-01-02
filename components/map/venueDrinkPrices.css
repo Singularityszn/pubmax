@@ -44,6 +44,7 @@
   font-size: var(--text-sm);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .venueDrinkPriceRow .reportBtn,

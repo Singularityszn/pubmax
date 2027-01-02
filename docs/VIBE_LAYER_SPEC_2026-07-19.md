@@ -6,7 +6,7 @@ _2026-07-19 · owner-grilled + two-fork adversarial panel (skeptic + differentia
 
 1. Register: **British sesh + select global hits**. Base is London drinking idiom; "get lit" is the sanctioned global hit.
 2. Placement: **mood chips + concierge quick-asks + push copy ONLY**. Structural copy stays dry-Londoner per the voice spec.
-3. Type: **trio stays** (Space Grotesk / Inter / JetBrains Mono). One accent face added: **Bungee** (next/font, Google). Quarantined.
+3. Use the two [brand faces](DESIGN_SYSTEM.md#type) on vibe chips and share cards.
 4. **Safety amendment 2026-08-22:** use "Big one tonight" and "Live and loud" on public web and share surfaces. The older labels remain retired because they can promote harmful drinking and create store-review risk. This owner-requested MVP recovery work replaces the 2026-07-19 override.
 
 ## Doctrine: chips are the user's voice
@@ -45,22 +45,12 @@ Mechanics: chips map onto the EXISTING `CONCIERGE_MOODS` model (`lib/concierge/r
    - "Big one or quiet one tonight. Either way it's 21 degrees till 9 and we know which gardens catch the sun."
    Facts carry Gen X, register carries Gen Z. Facts are retention, register is the open.
 
-## Accent type: Bungee
+## Vibe chips and share cards
 
-- `next/font` Google import, `--font-party` token. Single 400 weight, caps-only usage.
-- Usage constraint (verbatim from panel, binding): **2-4 words max, 20px+ only, letter-spaced caps; chips, vibe stamps, share headlines — never body, never navigation, never data.** ≤3 component families total.
-- Share cards may use the Bungee Shade layered variant: brass shade under coral face on ink dark; ink on candle paper light.
-- Rejected: Unbounded (crypto register), Archivo Black (redundant vs Space Grotesk 700), Shrikhand (wrong city).
-- **Amended 2026-08-18: the seven vibe chips left this face, and the browser
-  lane went with them.** Bungee draws cap-height glyphs only, so a sentence-case
-  chip label still reached the reader as ALL CAPS. The chips now set
-  `var(--font-display)` in sentence case; `components/vibe/vibeChips.css` owns
-  that skin and the reason. With no consumer left, the `--font-party` token, its
-  `next/font` loader and the /tonight and /pal route wrappers were deleted
-  rather than left shipping a webfont nothing draws. Share cards keep the Bungee
-  stamp and headline through the vendored TTF satori reads (`lib/ogBrand.tsx`),
-  which no browser downloads. Re-adopting the face in the app means re-adding
-  the loader deliberately, not just naming the token.
+Use Plus Jakarta Sans for sentence-case chips and for the stamp on a Plan card.
+Use Bricolage Grotesque for headings and the wordmark. The layered colour and
+tilt distinguish the stamp. The chip styles live in `components/vibe/vibeChips.css`.
+The share cards use the local files registered in `lib/ogBrand.tsx`.
 
 ## Verification bar
 

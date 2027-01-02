@@ -36,7 +36,7 @@
 }
 
 .settingsRowText { display: grid; min-width: 0; gap: 2px; }
-.settingsRowTitle { margin: 0; color: var(--ink); font: inherit; font-weight: 700; }
+.settingsRowTitle { margin: 0; color: var(--ink); font: inherit; font-family: var(--font-display); font-weight: 700; }
 
 .settingsRowDetail {
   overflow-wrap: anywhere;

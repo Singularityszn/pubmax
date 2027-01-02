@@ -1,8 +1,7 @@
+import { canvasFonts, loadCanvasFonts } from "@/lib/canvasFonts";
 import { signSeed } from "@/lib/wildPubSign";
 
 const plate = `<defs>
- <path id="upper" d="M 36 160 A124 124 0 1 1 284 160"/>
- <path id="lower" d="M 25 160 A135 135 0 0 0 295 160"/>
  <path id="gleam" d="M0 -10 Q1 -1 8 0 Q1 1 0 10 Q-1 1 -8 0 Q-1 -1 0 -10Z"/>
  <clipPath id="disc"><circle cx="160" cy="160" r="106"/></clipPath>
  <pattern id="lines" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path d="M0 0v5" stroke="#8a4a15" stroke-width=".8" opacity=".36"/></pattern>
@@ -114,19 +113,29 @@ function motif(name: string, seed: number) {
   return [ship, bell, crown, rose][seed % 4];
 }
 
-function lettering(ctx: CanvasRenderingContext2D, label: string, top: boolean) {
-  const text = label.trim().toUpperCase();
+// An SVG image cannot see the page's font faces. Paint the two arcs on the canvas.
+function lettering(ctx: CanvasRenderingContext2D, label: string, family: string, top: boolean) {
+  const letters = [...label.trim().normalize("NFC").toUpperCase()];
+  const radius = top ? 121 : 136;
   const spacing = top ? 2 : 3;
-  ctx.font = "bold 24px Georgia, serif";
-  const max = top ? 251 : 226;
-  const width = ctx.measureText(text).width + spacing * text.length;
-  const size = Math.min(top ? 23 : 19, 24 * max / width);
-  const escaped = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-  return `<text font-size="${size}" letter-spacing="${spacing * size / 24}">
-    <textPath href="#${top ? "upper" : "lower"}" startOffset="50%">${escaped}</textPath></text>`;
+  ctx.font = `700 24px ${family}`;
+  const advances = letters.map((letter) => ctx.measureText(letter).width + spacing);
+  const width = advances.reduce((sum, value) => sum + value, 0);
+  const scale = Math.min((top ? 22 : 19) / 24, (top ? 251 : 226) / width);
+  let start = -width / 2;
+  for (const [i, advance] of advances.entries()) {
+    ctx.save();
+    ctx.translate(160, 160);
+    ctx.rotate((top ? 1 : -1) * (start + advance / 2) * scale / radius);
+    ctx.translate(0, top ? -radius : radius);
+    ctx.scale(scale, scale);
+    ctx.fillText(letters[i]!, 0, 0);
+    ctx.restore();
+    start += advance;
+  }
 }
 
-function artwork(ctx: CanvasRenderingContext2D, name: string, area: string) {
+function artwork(name: string, area: string) {
   const seed = signSeed(name + " " + area);
   const scene = motif(name, seed);
   const ink = scene === ship ? "#073f37" : scene === bell ? "#45224b" :
@@ -144,12 +153,7 @@ function artwork(ctx: CanvasRenderingContext2D, name: string, area: string) {
     <circle cx="160" cy="160" r="112" fill="#ffe3a3"/>
     <circle cx="160" cy="160" r="109" fill="${ink}"/>
     ${scene}${gilt}
-    <g fill="#fff0c5" font-family="Georgia, serif" font-weight="bold" text-anchor="middle">
-      ${lettering(ctx, name, true)}
-      ${lettering(ctx, area || "PubMaxx", false)}
-      ${area ? `<rect x="127" y="229" width="66" height="19" rx="9" fill="${ink}" stroke="#ffda81"/>
-        <text x="160" y="242" font-size="10" letter-spacing="1">PUBMAXX</text>` : ""}
-    </g>
+    ${area ? `<rect x="127" y="229" width="66" height="19" rx="9" fill="${ink}" stroke="#ffda81"/>` : ""}
   </svg>`;
 }
 
@@ -184,27 +188,30 @@ function archivePostcard(mat: HTMLCanvasElement): string {
   return encoded;
 }
 
-let ruler: CanvasRenderingContext2D | null = null;
-
-/** The beermat as a vector image source, for the passport's small and repeated prints. */
-export function beermatImageUrl(name: string, area: string): string {
-  ruler ??= document.createElement("canvas").getContext("2d");
-  return ruler ? svgImageUrl(ruler, name, area) : "";
-}
-
-function svgImageUrl(ctx: CanvasRenderingContext2D, name: string, area: string): string {
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(artwork(ctx, name, area));
+export async function drawBeermat(canvas: HTMLCanvasElement, name: string, area: string) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable");
+  const fonts = canvasFonts();
+  const image = new Image();
+  image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(artwork(name, area));
+  await Promise.all([image.decode(), loadCanvasFonts(fonts, name, area)]);
+  ctx.setTransform(canvas.width / 320, 0, 0, canvas.height / 320, 0, 0);
+  ctx.clearRect(0, 0, 320, 320);
+  ctx.drawImage(image, 0, 0, 320, 320);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fff0c5";
+  lettering(ctx, name, fonts.display, true);
+  lettering(ctx, area || "PubMaxx", area ? fonts.body : fonts.display, false);
+  if (area) {
+    ctx.font = `700 10px ${fonts.display}`;
+    ctx.fillText("PUBMAXX", 160, 242, 58);
+  }
 }
 
 export async function printBeermat(name: string, area: string, native: boolean) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1280;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas unavailable");
-  const image = new Image();
-  image.src = svgImageUrl(ctx, name, area);
-  await image.decode();
-  ctx.drawImage(image, 0, 0);
+  await drawBeermat(canvas, name, area);
   const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!png) throw new Error("Image unavailable");
   const file = new File([png], "pubmaxx-beermat.png", { type: "image/png" });

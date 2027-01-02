@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { drawPlanReceipt } from "@/components/plan/planReceiptCanvas";
 import { Button } from "@/components/ui/button";
+import { canvasFonts, loadCanvasFonts } from "@/lib/canvasFonts";
 import { planReceipt, type PlanReceipt as Receipt } from "@/lib/planReceipt";
 import { siteOrigin } from "@/lib/siteUrl";
 
@@ -47,9 +48,9 @@ function ReceiptOffer({ title, drinkName, stops, prices }: ReceiptInput) {
 
   async function open() {
     const receipt = planReceipt({ title, drinkName, stops, prices, site: siteOrigin(window.location.href) ?? window.location.origin });
-    const font = getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() || "sans-serif";
-    await document.fonts?.ready;
-    const canvas = drawPlanReceipt(receipt, font);
+    const fonts = canvasFonts();
+    await loadCanvasFonts(fonts, receipt.title, [receipt.drinkLine, ...receipt.rows.map((row) => row.label)].join(" "));
+    const canvas = drawPlanReceipt(receipt, fonts);
     const blob = canvas ? await canvasBlob(canvas) : null;
     if (!blob) {
       setStatus("Couldn't make the receipt on this device.");

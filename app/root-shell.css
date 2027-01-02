@@ -1,4 +1,5 @@
 /* Root-wide styles in their production cascade order. */
+@import "./brand-faces.css";
 @import "./globals.css";
 @import "./theme.css";
 @import "./glass.css";

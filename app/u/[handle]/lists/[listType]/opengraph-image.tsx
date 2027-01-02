@@ -7,8 +7,8 @@ import {
   OG_CACHE_HEADERS,
   OG_SIZE,
   Wordmark,
-  loadOgFonts,
   priceStamp,
+  OG_HEADING_FONT,
 } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 import { formatSavedVenueCount } from "@/lib/savedListPresentation";
@@ -87,6 +87,7 @@ export default async function Image({ params }: ImageProps) {
           <div
             style={{
               display: "flex",
+              fontFamily: OG_HEADING_FONT,
               fontSize: titleSize,
               fontWeight: 700,
               letterSpacing: -1,
@@ -129,6 +130,6 @@ export default async function Image({ params }: ImageProps) {
         </div>
       </CardShell>
     ),
-    { ...size, fonts: loadOgFonts(), headers: OG_CACHE_HEADERS },
+    { ...size, headers: OG_CACHE_HEADERS },
   );
 }

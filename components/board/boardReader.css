@@ -109,6 +109,6 @@
   align-items: baseline;
 }
 .boardReaderEdit, .boardReaderMeta { grid-column: 1 / -1; }
-.boardReaderFigure { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.boardReaderFigure { font-family: var(--font-data); font-kerning: none; font-variant-numeric: tabular-nums; }
 .boardReader :is(summary, .boardReaderTick) { cursor: pointer; padding-block: var(--space-2); }
 .boardReaderPhoto img { display: block; width: 100%; height: auto; }

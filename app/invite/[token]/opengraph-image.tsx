@@ -5,7 +5,7 @@ import { readPlanShortlist } from "@/lib/planShortlistStore";
 import { buildPlanInviteLinkPreview, CANCELLED_INVITE_TITLE } from "@/lib/planInvitePreview.server";
 import { readPlanCoverBytes } from "@/lib/planCoverStore";
 import { proxiedVenueImageUrlAtWidth } from "@/lib/venueImages";
-import { CardShell, OG, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
+import { CardShell, OG, OG_SIZE, Wordmark, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { vesselArtwork } from "@/components/brand/VesselGlyph";
 import { PLAN_COVER_PRESETS } from "@/lib/planCoverPresets";
 
@@ -107,7 +107,7 @@ export default async function Image({ params }: { params: Promise<{ token: strin
           {card.coverCredit ? <div style={{ display: "flex", color: OG.muted, fontSize: 20, marginTop: 8 }}>Photo: pub website</div> : null}
         </div>
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-        <div style={{ display: "flex", fontSize: 54, fontWeight: 700, color: OG.ink }}>
+        <div style={{ display: "flex", fontFamily: OG_HEADING_FONT, fontSize: 54, fontWeight: 700, color: OG.ink }}>
           {preview?.metadataTitle ?? "You’re invited"}
         </div>
         {preview?.details ? (
@@ -119,6 +119,6 @@ export default async function Image({ params }: { params: Promise<{ token: strin
       </div>
       <div style={{ display: "flex", color: OG.muted, fontSize: 24 }}>pubmaxxing.com</div>
     </CardShell>,
-    { ...size, fonts: loadOgFonts(), headers: { "cache-control": "private, no-store" } },
+    { ...size, headers: { "cache-control": "private, no-store" } },
   );
 }

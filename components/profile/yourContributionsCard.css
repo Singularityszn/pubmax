@@ -1,7 +1,7 @@
 /* Your Contributions card (feat/price-drops-v2). The honest "your impact"
    surface: pints mapped and a per-borough tally. Tokens only,
    per docs/DESIGN_SYSTEM.md. The label uses sentence case, numerals are set in
-   the mono data face, borough chips are bordered pills like .questChip/.vibeChip.
+   tabular figures, borough chips are bordered pills like .questChip/.vibeChip.
    Duty of care: copy rewards CONTRIBUTION (mapping prices), never drinking. */
 
 .contribCard {

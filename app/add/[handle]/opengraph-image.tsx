@@ -1,7 +1,7 @@
 import { sharePicture } from "@/lib/sharePicture.server";
 
 import { inviteCardModel } from "@/lib/inviteShare";
-import { CrossingMark, OG_CACHE_HEADERS } from "@/lib/ogBrand";
+import { CrossingMark, OG_CACHE_HEADERS, OG_BODY_FONT, OG_HEADING_FONT } from "@/lib/ogBrand";
 
 // Share card for the crew-invite link (/add/[handle]). When a friend drops
 // their add link in a group chat, this is the preview that lands. Before it
@@ -23,9 +23,6 @@ const CREAM = "#ece3d2"; // warm cream ink
 const CREAM_DIM = "#a99f8b"; // secondary ink
 const BRASS = "#d3a44a"; // single accent
 
-const serif = 'Georgia, "Times New Roman", serif';
-const sans = 'Helvetica, "Helvetica Neue", Arial, sans-serif';
-
 type PageProps = { params: Promise<{ handle: string }> };
 
 export default async function Image({ params }: PageProps) {
@@ -44,7 +41,7 @@ export default async function Image({ params }: PageProps) {
           background: PAPER,
           color: CREAM,
           padding: 68,
-          fontFamily: sans,
+          fontFamily: OG_BODY_FONT,
           position: "relative",
         }}
       >
@@ -89,7 +86,7 @@ export default async function Image({ params }: PageProps) {
             </div>
             <div
               style={{
-                fontFamily: serif,
+                fontFamily: OG_HEADING_FONT,
                 fontSize: 42,
                 fontWeight: 700,
                 letterSpacing: 0.5,
@@ -100,8 +97,6 @@ export default async function Image({ params }: PageProps) {
           </div>
           <div
             style={{
-              fontFamily: serif,
-              fontStyle: "italic",
               color: BRASS,
               fontSize: 24,
               letterSpacing: 2,
@@ -129,7 +124,7 @@ export default async function Image({ params }: PageProps) {
           <div
             style={{
               display: "flex",
-              fontFamily: serif,
+              fontFamily: OG_HEADING_FONT,
               maxWidth: 1000,
               fontSize: model.title.length > 26 ? 74 : 92,
               lineHeight: 1.02,
@@ -164,8 +159,6 @@ export default async function Image({ params }: PageProps) {
           <div
             style={{
               display: "flex",
-              fontFamily: serif,
-              fontStyle: "italic",
               color: CREAM,
               fontSize: 30,
             }}

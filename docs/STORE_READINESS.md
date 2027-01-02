@@ -437,10 +437,10 @@ no-text rule applies to the icon and the splash, which are masked and shown at
 
 It is the one store asset NOT drawn from an SVG master, and that is deliberate.
 librsvg resolves `font-family` through the machine's own font stack, so an SVG
-master asking for Space Grotesk renders in whatever face happens to be
+master asking for Bricolage Grotesque renders in whatever face happens to be
 installed and says nothing about having done so. The banner is rendered by the
 same satori path the OG cards use (`scripts/gen-store-assets.mjs`), which is
-handed the repo's own font file. Do not reintroduce an SVG master for it.
+handed the repo's own font files. Do not reintroduce an SVG master for it.
 
 ---
 

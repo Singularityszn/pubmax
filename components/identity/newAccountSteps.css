@@ -238,7 +238,7 @@
   padding: var(--space-2) var(--space-4);
   border: 2px solid var(--paper);
   border-radius: var(--radius-pill);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--text-xl);
   font-weight: 700;
   box-shadow: var(--shadow-sm);

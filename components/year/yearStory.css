@@ -431,7 +431,7 @@
   background: var(--year-line);
 }
 .yearDay h4 {
-  font-family: var(--font-body);
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   letter-spacing: 0;
 }

@@ -53,7 +53,6 @@
   text-wrap: pretty;
 }
 
-/* A date in the data face: it is a figure, the one thing mono is for. */
 .legalUpdated {
   margin: 0;
   color: var(--muted);

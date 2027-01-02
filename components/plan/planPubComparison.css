@@ -23,7 +23,7 @@
 .pubComparisonOutcome { margin-block: var(--space-4); padding-block: var(--space-4); border-block: 1px solid var(--hairline-strong); }
 .pubComparisonOutcome h3 { margin-block: 0; font-size: var(--text-md); font-weight: 650; }
 .pubComparisonOutcome > p { margin-block: var(--space-2); }
-.pubComparisonBestTotal { font-family: var(--font-data); font-size: var(--text-2xl); font-weight: 700; line-height: var(--leading-tight); }
+.pubComparisonBestTotal { font-family: var(--font-data); font-kerning: none; font-size: var(--text-2xl); font-weight: 700; line-height: var(--leading-tight); }
 .pubComparisonForm fieldset { border: 0; padding: 0; margin: 0 0 var(--space-6); min-width: 0; }
 /* Section heads sit one step under the page title. */
 .pubComparisonForm legend, .pubToolsPage h2 { padding: 0; font-size: var(--text-lg); font-weight: 650; }
@@ -59,13 +59,13 @@
 .pubComparisonChoices button { white-space: normal; text-align: start; height: auto; }
 .pubComparisonSelected li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); border-bottom: 1px solid var(--hairline); }
 .pubComparisonSelected span { min-width: 0; overflow-wrap: anywhere; }
-.pubComparisonAmount { margin-inline-start: auto; font-family: var(--font-data); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pubComparisonAmount { margin-inline-start: auto; font-family: var(--font-data); font-variant-numeric: tabular-nums; font-kerning: none; white-space: nowrap; }
 .pubComparisonResult { border-top: 1px solid var(--hairline-strong); padding-block: var(--space-6); }
 .pubComparisonResult h3 { margin-block: 0; overflow-wrap: anywhere; }
 .pubComparisonMeta { color: var(--ink-soft); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 400; }
 .pubComparisonTotal .pubComparisonMeta { display: inline-block; margin-inline-start: var(--space-2); }
 .pubComparisonStartingLabel { margin-block: 0; color: var(--muted); font-size: var(--text-sm); font-weight: 650; }
-.pubComparisonTotal { font-family: var(--font-data); font-size: var(--text-lg); font-weight: 650; }
+.pubComparisonTotal { font-family: var(--font-data); font-kerning: none; font-size: var(--text-lg); font-weight: 650; }
 .pubComparisonPriceDifference { font-weight: 600; }
 .pubComparisonWalkDifference { color: var(--ink-soft); }
 .pubComparisonResult:first-child { border-top: 0; }

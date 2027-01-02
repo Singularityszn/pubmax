@@ -3,7 +3,7 @@ import "server-only";
 import { sharePicture } from "@/lib/sharePicture.server";
 import type { ReactNode } from "react";
 
-import { loadOgFonts, OG_SIZE } from "@/lib/ogBrand";
+import { OG_SIZE, OG_BODY_FONT, OG_HEADING_FONT } from "@/lib/ogBrand";
 
 /** The bottle-green night palette of the pub share cards. */
 export const NIGHT = {
@@ -37,25 +37,20 @@ function Streets() {
 
 function CardWordmark() {
   return (
-    <div style={{ display: "flex", fontSize: 40, fontWeight: 700, letterSpacing: -2.5, color: NIGHT.cream }}>
+    <div style={{ display: "flex", fontFamily: OG_HEADING_FONT, fontSize: 40, fontWeight: 700, letterSpacing: -2.5, color: NIGHT.cream }}>
       PUBMAX<span style={{ color: NIGHT.pink }}>X</span>
     </div>
   );
 }
 
-/** The card font has no "ŷ" or "ō". The renderer would fetch such a letter from the web, so it is drawn without its accent. */
-function cardLetters(text: string) {
-  return text.replace(/[^\u0000-\u00ff]/g, (letter) => letter.normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC"));
-}
-
 /**
  * Text that wraps by word. The renderer measures the joined "tt" and the kerned "To"
- * of Space Grotesk too wide, which leaves a gap, so each letter is its own box.
+ * of the display face too wide, which leaves a gap, so each letter is its own box.
  */
 export function CardWords({ children, size, stop }: { children: string; size: number; stop?: boolean }) {
-  const words = cardLetters(children).split(" ");
+  const words = children.normalize("NFC").split(" ");
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", columnGap: size * 0.24, color: NIGHT.cream, fontSize: size, fontWeight: 700, letterSpacing: size * -0.04, lineHeight: 1.06 }}>
+    <div style={{ display: "flex", flexWrap: "wrap", columnGap: size * 0.24, color: NIGHT.cream, fontFamily: OG_HEADING_FONT, fontSize: size, fontWeight: 700, letterSpacing: size * -0.04, lineHeight: 1.06 }}>
       {words.map((word, index) => (
         <div key={index} style={{ display: "flex" }}>
           {[...word].map((letter, letterIndex) => <span key={letterIndex}>{letter}</span>)}
@@ -74,7 +69,7 @@ export function CardHeading({ children, size }: { children: string; size: number
 export function CardKicker({ children }: { children: string }) {
   return (
     <div style={{ display: "flex", color: NIGHT.mint, fontSize: 24, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase", marginBottom: 14 }}>
-      {cardLetters(children)}
+      {children.normalize("NFC")}
     </div>
   );
 }
@@ -93,7 +88,7 @@ export function PricePin({ children }: { children: string }) {
 
 export function shareCard(children: ReactNode, headers: Record<string, string>) {
   return sharePicture(
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", position: "relative", padding: "56px 64px", background: NIGHT.ground, fontFamily: "Space Grotesk" }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", position: "relative", padding: "56px 64px", background: NIGHT.ground, fontFamily: OG_BODY_FONT }}>
       <Streets />
       <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, display: "flex", background: "linear-gradient(90deg, #0d322b 38%, rgba(13,50,43,0) 88%)" }} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -102,6 +97,6 @@ export function shareCard(children: ReactNode, headers: Record<string, string>) 
       </div>
       {children}
     </div>,
-    { ...OG_SIZE, fonts: loadOgFonts(), headers },
+    { ...OG_SIZE, headers },
   );
 }

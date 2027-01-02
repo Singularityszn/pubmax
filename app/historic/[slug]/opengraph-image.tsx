@@ -2,7 +2,7 @@ import { sharePicture } from "@/lib/sharePicture.server";
 
 import { getHistoricPubBySlug, loadHistoricPubs } from "@/lib/historic";
 import { creditText, hookCredit, listedBadge } from "@/lib/historicFilter";
-import { CrossingMark, OG_DEPLOY_STABLE_CACHE_HEADERS } from "@/lib/ogBrand";
+import { CrossingMark, OG_DEPLOY_STABLE_CACHE_HEADERS, OG_BODY_FONT, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 
 // Per-pub Historic Pubs OG share card (Next `opengraph-image` convention).
@@ -26,9 +26,6 @@ const PAPER = "#12100c"; // deep charcoal-green paper
 const CREAM = "#ece3d2"; // warm cream ink
 const CREAM_DIM = "#a99f8b"; // faded ink for supporting text
 const BRASS = "#d3a44a"; // single accent
-
-const serif = 'Georgia, "Times New Roman", serif';
-const sans = 'Helvetica, "Helvetica Neue", Arial, sans-serif';
 
 // A bordered brass chip. Only ever rendered for present, cited facts.
 function Chip({ children }: { children: string }) {
@@ -102,7 +99,7 @@ export default async function Image({
           background: PAPER,
           color: CREAM,
           padding: 56,
-          fontFamily: sans,
+          fontFamily: OG_BODY_FONT,
           position: "relative",
         }}
       >
@@ -154,7 +151,7 @@ export default async function Image({
               </div>
               <div
                 style={{
-                  fontFamily: serif,
+                  fontFamily: OG_HEADING_FONT,
                   fontSize: 40,
                   fontWeight: 700,
                   letterSpacing: 0.5,
@@ -165,8 +162,6 @@ export default async function Image({
             </div>
             <div
               style={{
-                fontFamily: serif,
-                fontStyle: "italic",
                 color: BRASS,
                 fontSize: 24,
                 letterSpacing: 2,
@@ -181,7 +176,7 @@ export default async function Image({
             <div
               style={{
                 display: "flex",
-                fontFamily: serif,
+                fontFamily: OG_HEADING_FONT,
                 fontSize: name.length > 22 ? 76 : 92,
                 lineHeight: 1.03,
                 fontWeight: 700,
@@ -208,8 +203,6 @@ export default async function Image({
             <div
               style={{
                 display: "flex",
-                fontFamily: serif,
-                fontStyle: "italic",
                 color: CREAM_DIM,
                 fontSize: 30,
                 lineHeight: 1.4,

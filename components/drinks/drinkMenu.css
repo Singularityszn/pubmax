@@ -58,7 +58,7 @@
     color-mix(in srgb, var(--cat-accent) 12%, transparent) 0%,
     color-mix(in srgb, var(--cat-accent) 4%, transparent) 100%
   );
-  font-family: var(--font-body);
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   font-weight: 700;
   letter-spacing: 0.06em;

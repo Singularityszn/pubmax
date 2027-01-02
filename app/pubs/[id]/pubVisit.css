@@ -40,6 +40,14 @@
   .pubCover__caption {
     grid-area: 1 / 1;
   }
+
+  html[data-text-scale="large"] .pubCover__frame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-text-scale="large"] .pubCover .pubCover__frame > .venueImage.venueImage--header {
+    grid-area: 2 / 1;
+  }
 }
 
 .pubCover__caption .kicker {

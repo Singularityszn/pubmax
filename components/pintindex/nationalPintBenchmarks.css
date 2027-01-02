@@ -39,6 +39,7 @@
   line-height: 1.35;
   /* A price is a number to be compared, so the figures line up. */
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
   /* A price caption never truncates: it wraps (see the phone-chrome rule). */
   overflow-wrap: anywhere;
 }
@@ -61,4 +62,5 @@
   font-size: var(--text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }

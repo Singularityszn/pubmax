@@ -93,6 +93,7 @@
 .restaurantDrinkRow small { display: block; padding-top: 2px; }
 .restaurantDrinkRow strong {
   font-family: var(--font-data);
+  font-kerning: none;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   font-weight: 600;

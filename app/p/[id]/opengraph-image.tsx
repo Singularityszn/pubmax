@@ -1,7 +1,7 @@
 import { sharePicture } from "@/lib/sharePicture.server";
 
 import { getPintDropById } from "@/lib/pintDropLookup";
-import { CrossingMark, OG, OG_CACHE_HEADERS, loadOgFonts } from "@/lib/ogBrand";
+import { CrossingMark, OG, OG_CACHE_HEADERS, OG_BODY_FONT, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { OgPintReceipt, OgVerifiedContributorMark } from "@/lib/ogPintReceipt";
 import { buildPintReceipt } from "@/lib/pintReceipt";
 
@@ -9,8 +9,6 @@ export const runtime = "nodejs";
 export const alt = "A price on PUBMAXX";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-
-const font = '"Space Grotesk"';
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -27,7 +25,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           position: "relative",
           background: `linear-gradient(160deg, ${OG.panel} 0%, ${OG.inkDeep} 100%)`,
           color: OG.ink,
-          fontFamily: font,
+          fontFamily: OG_BODY_FONT,
         }}
       >
         {/* The till's slot the receipt feeds out of. */}
@@ -47,7 +45,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           <div style={{ display: "flex", flexDirection: "column", width: 520, padding: 50, marginLeft: 96,
             alignSelf: "center", background: OG.panel, color: OG.ink, fontSize: 42 }}>
             <div style={{ display: "flex", fontSize: 32 }}>Drinks menu</div>
-            <div style={{ display: "flex", marginTop: 20 }}>{drop.venueName}</div>
+            <div style={{ display: "flex", fontFamily: OG_HEADING_FONT, fontWeight: 700, marginTop: 20 }}>{drop.venueName}</div>
             <div style={{ display: "flex", fontSize: 24, marginTop: 20 }}>{receipt?.drinker}</div>
             {drop.verifiedContributor ? <OgVerifiedContributorMark /> : null}
             <div style={{ display: "flex", marginTop: 32 }}>{drop.menuPrices.length} prices</div>
@@ -92,6 +90,6 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         </div>
       </div>
     ),
-    { ...size, fonts: loadOgFonts(), headers: OG_CACHE_HEADERS },
+    { ...size, headers: OG_CACHE_HEADERS },
   );
 }

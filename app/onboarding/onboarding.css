@@ -388,7 +388,7 @@
 
 .firstRunFigure {
   margin: 0;
-  font: 720 clamp(4rem, 12vw, 9rem)/0.9 var(--font-display);
+  font: 720 clamp(4rem, 12vw, 9rem)/0.9 var(--font-body);
   letter-spacing: -0.06em;
 }
 

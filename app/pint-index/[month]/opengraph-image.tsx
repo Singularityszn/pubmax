@@ -3,7 +3,7 @@ import { sharePicture } from "@/lib/sharePicture.server";
 import { buildLeagueTable, indexSummary } from "@/lib/pintIndex";
 import { pintIndexMonthLabel } from "@/lib/pintIndexArchive";
 import { loadArchivedPintIndexMonth } from "@/lib/pintIndexSnapshot.server";
-import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
+import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { PintIndexDotLegend, PintIndexDotMap } from "@/lib/pintIndexDotMap";
 import { formatPrice } from "@/lib/venues";
 
@@ -32,8 +32,8 @@ export default async function Image({ params }: { params: Promise<{ month: strin
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 560 }}>
-          <div style={{ display: "flex", color: OG.muted, fontSize: 25, fontWeight: 600, letterSpacing: 5, textTransform: "uppercase", marginBottom: 18 }}>The London Pint Index</div>
-          <div style={{ display: "flex", color: OG.ink, fontSize: 64, fontWeight: 700, lineHeight: 1.04, letterSpacing: -2 }}>
+          <div style={{ display: "flex", color: OG.muted, fontSize: 25, fontWeight: 700, letterSpacing: 5, textTransform: "uppercase", marginBottom: 18 }}>The London Pint Index</div>
+          <div style={{ display: "flex", color: OG.ink, fontFamily: OG_HEADING_FONT, fontSize: 64, fontWeight: 700, lineHeight: 1.04, letterSpacing: -2 }}>
             {averageGbp === null ? "No recorded pint price" : `${formatPrice(averageGbp)} a pint on average`}
           </div>
           <div style={{ display: "flex", color: OG.inkSoft, fontSize: 26, lineHeight: 1.35, marginTop: 24 }}>
@@ -49,6 +49,6 @@ export default async function Image({ params }: { params: Promise<{ month: strin
         <PintIndexDotLegend />
       </div>
     </CardShell>,
-    { ...size, fonts: loadOgFonts(), headers: OG_CACHE_HEADERS },
+    { ...size, headers: OG_CACHE_HEADERS },
   );
 }

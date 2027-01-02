@@ -71,6 +71,7 @@
 .choices strong,
 .tariff td {
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
   white-space: nowrap;
 }
 

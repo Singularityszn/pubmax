@@ -16,7 +16,7 @@
   border-radius: 50%;
   background: var(--ink-deep);
   color: var(--color-on-inverse);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-weight: 700;
   object-fit: cover;
 }

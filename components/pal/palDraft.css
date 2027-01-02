@@ -117,6 +117,7 @@
 .palDraftSummary b {
   color: var(--ink);
   font-family: var(--font-data);
+  font-kerning: none;
   font-weight: 600;
 }
 

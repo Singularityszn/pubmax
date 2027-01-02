@@ -48,9 +48,9 @@ dialog.planPick {
   font-weight: 750;
 }
 .planPick__title h2 {
-  font: inherit;
+  font-family: var(--font-display);
   font-size: var(--text-2xl);
-  font-weight: 820;
+  font-weight: 800;
   letter-spacing: -.055em;
   line-height: 1.03;
   max-width: 13ch;
@@ -124,7 +124,7 @@ dialog.planPick {
 }
 .planPick__sign { width: 90%; height: clamp(124px, 21dvh, 186px); justify-self: center; }
 .planPick__name { display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
-.planPick__name strong { font-size: var(--text-lg); font-weight: 820; letter-spacing: -.045em; line-height: 1.06; }
+.planPick__name strong { font-size: var(--text-lg); font-weight: 800; letter-spacing: -.045em; line-height: 1.06; }
 .planPick__name small { font-size: var(--text-sm); font-weight: 550; }
 .planPick__nav { display: flex; align-items: center; }
 .planPick__nav > button[aria-current] {
