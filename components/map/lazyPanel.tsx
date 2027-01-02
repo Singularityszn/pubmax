@@ -85,7 +85,8 @@ export function lazyPanel<P extends object>(
         key={attempt}
         onFailed={(error) => {
           reload();
-          if (attempt === 0 || error.name !== "ChunkLoadError") return;
+          // Offline, a reload would lose the map too.
+          if (attempt === 0 || error.name !== "ChunkLoadError" || navigator.onLine === false) return;
           if (reloadKey) {
             try { sessionStorage.setItem(reloadKey, location.href); } catch {}
           }

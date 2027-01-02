@@ -1,22 +1,17 @@
+import { MAP_LOCATION_EXPOSURE_EVENT, mapLocationAnsweredAt } from "@/lib/mapLocationExposure";
 import { searchHasExplicitMapIntent } from "@/lib/mapUrlIntent";
 
-const CITY_SUGGEST_DISMISS_KEY = "pubmax:citySuggestDismiss:v1";
+const DISMISS_KEY = "pubmax:citySuggestDismiss:v1";
+const CHANGE_EVENT = "pubmax:city-suggest-dismiss";
+/** A phone keeps a tab for weeks, so "Not now" ends by the clock as well as with the tab. */
+const VISIT_MS = 6 * 60 * 60 * 1000;
 
-const CITY_SUGGEST_DISMISS_EVENT = "pubmax:city-suggest-dismiss";
-const DESKTOP_MAP_MEDIA_QUERY = "(min-width: 641px)";
+/** "reading" until the browser answers. "ask" also covers a browser that cannot say. */
+type LocationPermission = "reading" | "ask" | "granted" | "denied";
 
-type CitySuggestClientFlags = {
-  geoAvailable: boolean;
-  saveData: boolean;
-};
-
-const CITY_SUGGEST_SERVER_FLAGS: CitySuggestClientFlags = {
-  geoAvailable: false,
-  saveData: true,
-};
-
-let cachedClientFlags: CitySuggestClientFlags | null = null;
-let citySuggestDismissedInMemory = false;
+let permission: LocationPermission = "reading";
+let permissionRead = false;
+let dismissedAtInMemory: number | null = null;
 
 export function saveDataPreferred(): boolean {
   if (typeof navigator === "undefined") return false;
@@ -29,56 +24,67 @@ export function saveDataPreferred(): boolean {
   return Boolean(conn?.saveData);
 }
 
-function readCitySuggestClientFlags(): CitySuggestClientFlags {
-  if (cachedClientFlags) return cachedClientFlags;
-  if (typeof navigator === "undefined") {
-    cachedClientFlags = CITY_SUGGEST_SERVER_FLAGS;
-    return cachedClientFlags;
-  }
-  cachedClientFlags = {
-    geoAvailable: Boolean(navigator.geolocation),
-    saveData: saveDataPreferred(),
-  };
-  return cachedClientFlags;
-}
-
-function readCitySuggestDismissed(): boolean {
-  if (citySuggestDismissedInMemory) return true;
+function answeredThisVisit(now = Date.now()): boolean {
+  const answeredAt = mapLocationAnsweredAt();
+  if (answeredAt !== null && now - answeredAt < VISIT_MS) return true;
+  if (dismissedAtInMemory !== null && now - dismissedAtInMemory < VISIT_MS) return true;
   if (typeof window === "undefined") return false;
   try {
-    return window.sessionStorage.getItem(CITY_SUGGEST_DISMISS_KEY) === "1";
+    const raw = window.sessionStorage.getItem(DISMISS_KEY);
+    // A bare "1" holds no time, so it lasts as long as the tab.
+    return raw === "1" || (raw !== null && now - Number(raw) < VISIT_MS);
   } catch {
     return false;
   }
 }
 
-export function dismissCitySuggest(): void {
+/** This visit has had its location question. The next visit asks again. */
+export function settleMapLocationAsk(): void {
   if (typeof window === "undefined") return;
-  citySuggestDismissedInMemory = true;
+  dismissedAtInMemory = Date.now();
   try {
-    window.sessionStorage.setItem(CITY_SUGGEST_DISMISS_KEY, "1");
+    window.sessionStorage.setItem(DISMISS_KEY, String(dismissedAtInMemory));
   } catch {
     // Storage may be unavailable while the page remains usable.
   }
-  window.dispatchEvent(new Event(CITY_SUGGEST_DISMISS_EVENT));
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-function isDesktopMap(): boolean {
-  if (typeof window === "undefined" || !window.matchMedia) return false;
-  if (
-    window.location.pathname !== "/map" &&
-    !window.location.pathname.startsWith("/map/")
-  ) {
-    return false;
+function setPermission(next: LocationPermission): void {
+  if (permission === next) return;
+  permission = next;
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+/** Reads the permission once and follows it. It never opens the browser's own question. */
+function followPermission(): void {
+  if (permissionRead) return;
+  permissionRead = true;
+  const query = navigator.permissions?.query?.({ name: "geolocation" });
+  if (!query) {
+    queueMicrotask(() => setPermission("ask"));
+    return;
   }
-  if (searchHasExplicitMapIntent(window.location.search)) return false;
-  return window.matchMedia(DESKTOP_MAP_MEDIA_QUERY).matches;
+  query.then((status) => {
+    const follow = () => setPermission(status.state === "prompt" ? "ask" : status.state);
+    follow();
+    status.addEventListener?.("change", follow);
+  }).catch(() => setPermission("ask"));
 }
 
+export function getMapLocationPermission(): LocationPermission {
+  return permission;
+}
+
+/** The map still owes this visitor its location question, on any screen size. */
 export function getMapLocationControlAvailable(): boolean {
-  if (!isDesktopMap() || readCitySuggestDismissed()) return false;
-  const flags = readCitySuggestClientFlags();
-  return flags.geoAvailable && !flags.saveData;
+  if (typeof window === "undefined" || typeof navigator === "undefined") return false;
+  const path = window.location?.pathname ?? "";
+  return (path === "/map" || path.startsWith("/map/")) &&
+    !searchHasExplicitMapIntent(window.location.search) &&
+    Boolean(navigator.geolocation) &&
+    permission !== "granted" &&
+    !answeredThisVisit();
 }
 
 export function getMapLocationControlServerSnapshot(): boolean {
@@ -89,14 +95,11 @@ export function subscribeMapLocationControl(
   onStoreChange: () => void,
 ): () => void {
   if (typeof window === "undefined") return () => {};
+  followPermission();
   const handler = () => onStoreChange();
-  const media = window.matchMedia?.(DESKTOP_MAP_MEDIA_QUERY);
-  window.addEventListener(CITY_SUGGEST_DISMISS_EVENT, handler);
-  window.addEventListener("popstate", handler);
-  media?.addEventListener("change", handler);
+  const events = [CHANGE_EVENT, MAP_LOCATION_EXPOSURE_EVENT, "popstate"];
+  for (const name of events) window.addEventListener(name, handler);
   return () => {
-    window.removeEventListener(CITY_SUGGEST_DISMISS_EVENT, handler);
-    window.removeEventListener("popstate", handler);
-    media?.removeEventListener("change", handler);
+    for (const name of events) window.removeEventListener(name, handler);
   };
 }

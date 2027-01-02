@@ -27,8 +27,7 @@ export function attachMapReaderPositionWatch(
   let permissionStatus: PermissionStatus | null = null;
   // The permissions query is a promise, so a reader who navigates away before
   // it answers used to get a watch nobody could clear and a listener firing
-  // into an unmounted surface. `components/map/CitySuggestBanner.tsx` guards
-  // its own query the same way.
+  // into an unmounted surface.
   let detached = false;
 
   const stopWatch = () => {

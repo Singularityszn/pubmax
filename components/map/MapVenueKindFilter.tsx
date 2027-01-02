@@ -10,7 +10,7 @@
 // not.
 
 import { SlidersHorizontal } from "lucide-react";
-import dynamic from "next/dynamic";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import MapExperienceLensControl from "@/components/map/MapExperienceLens";
@@ -31,10 +31,7 @@ import "./mapVenueKindFilter.css";
 
 /* The chips ride the reader's own tap, never the map's cold start: the closed
    control is one button, and its panel is what costs a chunk. */
-const TonightArcChips = dynamic(
-  () => import("@/components/map/TonightArcChips"),
-  { ssr: false },
-);
+const TonightArcChips = lazyPanel(() => import("@/components/map/TonightArcChips"), "Couldn't load filters.");
 
 export default function MapVenueKindFilter({
   visibility,

@@ -1,12 +1,13 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { Map as PubMap } from "maplibre-gl";
+import { floatingFailure, lazyPanel } from "@/components/map/lazyPanel";
 import { Chip } from "@/components/ui/chip";
 import { mapAlertReturnArea } from "@/lib/priceAlertIntent";
 
-const Deals = dynamic(() => import("./DealLayer"), { ssr: false });
+const dealsFailed = floatingFailure("Couldn't load deals.");
+const Deals = lazyPanel(() => import("./DealLayer"), (props, retry) => dealsFailed({ onClose: () => props.close(false) }, retry));
 const DealsContext = createContext<{ show: () => void; active: boolean } | null>(null);
 
 export function DealsChip({ mobile = false }: { mobile?: boolean }) {
