@@ -61,7 +61,7 @@ Use `plan_crawl` for a UK budget walk. A budget covers one listed pint at each s
 4. Start a new Codex session and ask PUBMAXX for the cheapest drink in London.
 5. Check that Codex calls `find_cheap_drinks` and returns prices for more than one drink type.
 
-The local marketplace uses the files in `integrations/local-codex/`. Codex CLI 0.179 skips the server if the MCP manifest includes OpenAI’s publisher extension. Only the local build omits that extension.
+The local marketplace intentionally stays at version 1.0.3 with all 16 tools. Its files live in `integrations/local-codex/`. The separate directory ZIP uses version 1.0.4. Codex CLI 0.179 skips the server if the MCP manifest includes OpenAI’s publisher extension. Only the local build omits that extension.
 
 ## Connect Claude
 
@@ -89,10 +89,11 @@ Submit the remote MCP App through the [Claude directory portal](https://claude.c
 2. Inspect `artifacts/pubmaxx.zip`. It contains the two manifests, review cases, skill and icon.
 3. When OpenAI issues a challenge, set `OPENAI_APPS_CHALLENGE_TOKEN` in the approved deployment environment. Keep the token out of Git.
 4. After an authorised release, check the plain text at `https://pubmaxxing.com/.well-known/openai-apps-challenge`. The route returns 404 when unset.
-5. Upload the new ZIP to the existing plugin. Stage the changed MCP URL if the dashboard shows a separate connection update.
-6. Scan the server. Confirm that only `compare_refreshments`, `venue_refreshments` and `venue_history` appear.
-7. Test the five positive cases and three refusals in a new chat. Check that the previous widget, planner and full menu links never appear.
-8. Record the installed plugin on desktop and mobile. Replace the old screenshots and walkthrough before submitting for review.
+5. Verify that the public endpoint responds before uploading. The existing unpublished listing can reject a URL change even with the same server key. If this happens, stop and ask OpenAI Support to enable the change. Never point the public ZIP at the full connector.
+6. Upload the ZIP to the existing plugin and stage the dedicated URL when the dashboard permits the change.
+7. Scan the server. Confirm that only `compare_refreshments`, `venue_refreshments` and `venue_history` appear.
+8. Test the five positive cases and three refusals in a new chat. Check that the previous widget, planner and full menu links never appear.
+9. Record the installed plugin on desktop and mobile. Replace the old screenshots and walkthrough before submitting for review.
 
 Follow the [connection guide](https://developers.openai.com/plugins/deploy/connect-chatgpt) and [ZIP submission instructions](https://developers.openai.com/plugins/deploy/submission). Directory acceptance and ranking are separate from installation.
 

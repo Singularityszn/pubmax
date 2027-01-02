@@ -1,5 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -17,6 +21,7 @@ import {
 import {
   isWantedPromotable,
   wantedPendingLabel,
+  wantedShareHref,
   type WantedDTO,
 } from "@/lib/wanted";
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -353,6 +358,7 @@ function WantedOpenList({
     <ul className="wantedList" aria-label={anonymous ? "Pubs to try on this device" : "Pubs to try"}>
       {wanteds.map((wanted) => {
         const href = mapUrlFor(wanted);
+        const share = anonymous ? null : wantedShareHref(wanted);
         const promotable = !anonymous && (isWantedPromotable(wanted) || Boolean(wanted.promotedListType));
         const title =
           wanted.venueKind === "pending"
@@ -363,33 +369,31 @@ function WantedOpenList({
             <div>
               <p className="wantedRow__name">{title}</p>
               <p className="wantedRow__meta">
-                {wanted.venueKind === "uk_base"
-                  ? "No pint price yet"
-                  : wanted.venueKind === "pending"
-                    ? "Still matching"
-                    : "On the map"}
-                {wanted.sourceUrl ? " · source link saved" : ""}
-                {wanted.note ? ` · ${wanted.note}` : ""}
+                {[wanted.venueKind === "uk_base" ? "No pint price yet" : wanted.venueKind === "curated" ? "On the map" : "",
+                  wanted.sourceUrl && "Link saved", wanted.note].filter(Boolean).join(" · ")}
               </p>
             </div>
-            {!anonymous && onChanged && onRemoved ? (
-              <WantedRowManage wanted={wanted} onChanged={onChanged} onRemoved={onRemoved} />
-            ) : null}
-            {href || promotable ? (
-              <div className="wantedRow__actions">
-                {href ? (
-                  <a className="wantedRow__map" href={href}>
-                    Open map
-                  </a>
-                ) : null}
-                {promotable ? (
-                  <WantedPromotionControl
-                    wantedId={wanted.id}
-                    promotedListType={wanted.promotedListType}
-                  />
-                ) : null}
-              </div>
-            ) : null}
+            <div className="wantedRow__actions">
+              {href && <a className="wantedRow__map" href={href}>Open map</a>}
+              {!anonymous && onChanged && onRemoved && (
+                <details className="wantedOptions">
+                  <summary aria-label={`${share ? "Share or manage" : "Manage"} ${title}`}>
+                    {share ? "Share or manage" : "Manage"}
+                    <ChevronDown size={ICON_SIZE.inline} aria-hidden="true" />
+                  </summary>
+                  <div className="wantedOptions__body">
+                    {share && <div>
+                      <Button asChild variant="secondary" shape="pill">
+                        <Link<string> href={share} prefetch={false}>Share with friends</Link>
+                      </Button>
+                      <p className="wantedRow__meta">Only the place. Your note and saved link stay private.</p>
+                    </div>}
+                    <WantedRowManage wanted={wanted} onChanged={onChanged} onRemoved={onRemoved} />
+                    {promotable && <WantedPromotionControl wantedId={wanted.id} promotedListType={wanted.promotedListType} />}
+                  </div>
+                </details>
+              )}
+            </div>
           </li>
         );
       })}
