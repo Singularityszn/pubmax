@@ -36,6 +36,21 @@ export function restorePhoneOpeningPadding(map: maplibregl.Map): void {
   heldOpeningFrames.add(map);
 }
 
+function poseOf(map: maplibregl.Map): OpeningCameraPose {
+  const { lng, lat } = map.getCenter();
+  return { center: [lng, lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+}
+
+/** True when a move ends where the camera already is. A glide there draws the same map on every frame. */
+export function holdsCamera(map: maplibregl.Map, move: maplibregl.EaseToOptions): boolean {
+  if (!move.center || move.offset) return false;
+  const now = poseOf(map);
+  const { lng, lat } = maplibregl.LngLat.convert(move.center);
+  return sameCameraPose(now, {
+    center: [lng, lat], zoom: move.zoom ?? now.zoom, pitch: move.pitch ?? now.pitch, bearing: move.bearing ?? now.bearing,
+  });
+}
+
 /**
  * The opening frame of a map just built. On a phone, a map built on its city's
  * camera is padded to the free map (lib/phoneOpeningFrame.ts) before its first
@@ -61,18 +76,9 @@ export function holdOpeningFrame(map: maplibregl.Map, view: View, cityView: View
     restorePhoneOpeningPadding(map);
   }
   openUnderLastMapPicture(map);
-  const poseOf = (): OpeningCameraPose => {
-    const centre = map.getCenter();
-    return {
-      center: [centre.lng, centre.lat],
-      zoom: map.getZoom(),
-      pitch: map.getPitch(),
-      bearing: map.getBearing(),
-    };
-  };
-  const constructedPose = poseOf();
+  const constructedPose = poseOf(map);
   prepareOpeningStreets(map, constructedPose);
-  keepLastMapPicture(map, poseOf);
+  keepLastMapPicture(map, () => poseOf(map));
   // Padding moves the picture without moving the centre.
   const paddingOf = () => JSON.stringify(map.getPadding());
   const constructedPadding = paddingOf();
@@ -81,7 +87,7 @@ export function holdOpeningFrame(map: maplibregl.Map, view: View, cityView: View
       stopWatching();
       return;
     }
-    const pose = poseOf();
+    const pose = poseOf(map);
     const samePadding = paddingOf() === constructedPadding;
     if (sameCameraPose(pose, constructedPose) && samePadding) return;
     // The arrival turn only turns the camera, and the preview turns with it

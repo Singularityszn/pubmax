@@ -50,7 +50,8 @@ function SearchCamera({ focused, matchCount, local = false }: { focused: boolean
   const { fitQueryVenues, fitRoute, cinematic } = useMapCamera({
     latestRequestToken: Math.max(coordinator.routeRequestToken, searchToken, selection.token),
     mapRef: useRef({
-      stop: vi.fn(), fitBounds, easeTo, getBearing: () => 0,
+      stop: vi.fn(), fitBounds, easeTo, getBearing: () => 0, getPitch: () => 0,
+      getCenter: () => ({ lng: -0.13, lat: 51.51 }), getZoom: () => 12,
       getContainer: () => ({ clientWidth: 1280, clientHeight: 900,
         getBoundingClientRect: () => ({ top: 0, width: 1280, height: 900 }) }),
     } as unknown as MapLibreMap),

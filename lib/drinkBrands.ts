@@ -200,6 +200,11 @@ export function normalizeDrinkHaystack(value: string): string {
     .replace(/\s+/g, " ");
 }
 
+/** True when a normalised haystack holds a normalised needle as whole words. */
+export function holdsWholeWords(hay: string, needle: string): boolean {
+  return ` ${hay} `.includes(` ${needle} `);
+}
+
 /** All match needles for a brand (id, label, aliases), normalised for haystacks. */
 export function brandMatchNeedles(brand: DrinkBrand): string[] {
   const raw = [brand.id.replace(/-/g, " "), brand.label, ...(brand.aliases ?? [])];
@@ -243,8 +248,7 @@ export function haystackMatchesBrand(haystack: string, brand: DrinkBrand): boole
     // Diet Coke" names two products, not Pepsi Diet. Hyphens and apostrophes
     // remain inside a segment and still normalize to spaces as before.
     if (needle.includes(" ")) return listSegments.some((segment) => segment.includes(needle));
-    const re = new RegExp(`(^| )${needle}( |$)`);
-    return re.test(hay);
+    return holdsWholeWords(hay, needle);
   });
 }
 
@@ -264,8 +268,7 @@ export function haystackMatchesCategory(
     if (!n) return false;
     if (n.includes(" ")) return hay.includes(n);
     // Word-boundary guard so "gin" does not match inside "engineering".
-    const re = new RegExp(`(^| )${n}( |$)`);
-    return re.test(hay);
+    return holdsWholeWords(hay, n);
   });
 }
 
