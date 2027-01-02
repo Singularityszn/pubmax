@@ -15,6 +15,14 @@ export function mapLocationWasExposed(): boolean {
   return typeof window !== "undefined" && (window as ExposureWindow).__pubmaxMapLocationExposed === true;
 }
 
+let askedAt: number | null = null;
+let positionFound = false;
+
+/** When the location offer was last answered here, or null. A position in hand needs no later offer. */
+export function mapLocationAnsweredAt(): number | null {
+  return positionFound ? Infinity : askedAt;
+}
+
 /** True once this tab has asked for the reader's location, in this document or before a reload. */
 export function tabLocationWasAsked(): boolean {
   return mapLocationWasExposed() || safeStorageGet(safeSessionStorage(), TAB_LOCATION_ASKED_KEY) === "1";
@@ -30,6 +38,7 @@ export function withdrawLondonOpening(): void {
 export function markMapLocationExposure(): void {
   if (typeof window === "undefined") return;
   (window as ExposureWindow).__pubmaxMapLocationExposed = true;
+  askedAt = Date.now();
   const storage = safeSessionStorage();
   safeStorageRemove(storage, TAB_VIEW_KEY);
   try { storage?.setItem(TAB_LOCATION_ASKED_KEY, "1"); } catch {
@@ -51,7 +60,7 @@ export function requestCurrentPosition(
   markMapLocationExposure();
   // A request with no time to wait reads the stored position, so the watches can go on.
   if (options?.timeout !== 0) renewLocationWatches();
-  geolocation.getCurrentPosition(success, error, options);
+  geolocation.getCurrentPosition((position) => { positionFound = true; success(position); }, error, options);
 }
 
 const runningWatches = new Set<() => void>();
@@ -69,7 +78,7 @@ export function watchCurrentPosition(
   let heard = false;
   const start = () => {
     id = geolocation.watchPosition(
-      (position) => { heard = true; success(position); },
+      (position) => { heard = true; positionFound = true; success(position); },
       (failure) => {
         heard = true;
         if (failure.code === 1) runningWatches.delete(renew);

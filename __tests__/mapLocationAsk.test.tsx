@@ -76,3 +76,16 @@ it.each([["granted", "/map"], ["prompt", "/map?sel=venue-1"]] as const)("asks no
   await openMap(state, path);
   expect(host.childElementCount).toBe(0);
 });
+
+it.each([["timed out", true], ["was granted", false]] as const)("after a request that %s, the next visit in the same page asks again: %s", async (outcome, asksAgain) => {
+  await openMap();
+  const { mapLocationWasExposed, requestCurrentPosition } = await import("@/lib/mapLocationExposure");
+  getCurrentPosition.mockImplementationOnce((found, failed) => outcome === "timed out" ? failed({ code: 3 }) : found({ coords: {} }));
+  await act(async () => requestCurrentPosition(() => {}, () => {}));
+  expect(host.childElementCount).toBe(0);
+
+  vi.setSystemTime(Date.now() + 7 * 60 * 60 * 1000);
+  await act(async () => window.dispatchEvent(new PopStateEvent("popstate")));
+  expect(button("Use my location") !== undefined).toBe(asksAgain);
+  expect(mapLocationWasExposed()).toBe(true);
+});

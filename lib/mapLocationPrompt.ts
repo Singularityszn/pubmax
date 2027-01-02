@@ -1,4 +1,4 @@
-import { MAP_LOCATION_EXPOSURE_EVENT, mapLocationWasExposed } from "@/lib/mapLocationExposure";
+import { MAP_LOCATION_EXPOSURE_EVENT, mapLocationAnsweredAt } from "@/lib/mapLocationExposure";
 import { searchHasExplicitMapIntent } from "@/lib/mapUrlIntent";
 
 const DISMISS_KEY = "pubmax:citySuggestDismiss:v1";
@@ -24,7 +24,9 @@ export function saveDataPreferred(): boolean {
   return Boolean(conn?.saveData);
 }
 
-function dismissedThisVisit(now = Date.now()): boolean {
+function answeredThisVisit(now = Date.now()): boolean {
+  const answeredAt = mapLocationAnsweredAt();
+  if (answeredAt !== null && now - answeredAt < VISIT_MS) return true;
   if (dismissedAtInMemory !== null && now - dismissedAtInMemory < VISIT_MS) return true;
   if (typeof window === "undefined") return false;
   try {
@@ -82,8 +84,7 @@ export function getMapLocationControlAvailable(): boolean {
     !searchHasExplicitMapIntent(window.location.search) &&
     Boolean(navigator.geolocation) &&
     permission !== "granted" &&
-    !mapLocationWasExposed() &&
-    !dismissedThisVisit();
+    !answeredThisVisit();
 }
 
 export function getMapLocationControlServerSnapshot(): boolean {
