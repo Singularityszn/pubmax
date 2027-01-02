@@ -77,7 +77,7 @@ function begin(planId: string, refresh: boolean, scope: Scope): Read {
       && read.viewer === readSupabaseSessionSignal() && read.page === window.location.pathname
       && read.capability === readPlanCapabilitySnapshot(planId) && read.seatEvents === watched.seatEvents) {
       for (const notify of watched.surfaces) notify(result);
-      if (result.state === "received" && isPlanPreviewProjection(result.body)) {
+      if (result.state === "received") {
         window.dispatchEvent(new CustomEvent(PLAN_READ_CHANGED, { detail: { planId } }));
       }
     }

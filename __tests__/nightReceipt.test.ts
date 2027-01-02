@@ -25,7 +25,7 @@ const durable = vi.hoisted(() => {
         limit: () => query,
         maybeSingle: async () => table === "plans"
           ? state.planReads.shift() ?? { data: { id: "plan" }, error: null }
-          : columns === "user_id" ? state.hostRead : { data: null, error: { message: `unexpected read ${columns}` } },
+          : columns === "user_id,membership_revoked_at" ? state.hostRead : { data: null, error: { message: `unexpected read ${columns}` } },
         then: (resolve: (value: unknown) => unknown) => resolve({ data: state.seats, error: state.seatError }),
       };
       return query;
@@ -411,8 +411,9 @@ describe("the account-bound Night Receipt read", () => {
     });
 
     it("still refuses an unclaimed host or another account's host seat", async () => {
-      for (const userId of [null, ACCOUNT_B]) {
-        durable.state.hostRead = { data: { user_id: userId }, error: null };
+      for (const userId of [null, ACCOUNT_B, ACCOUNT_A]) {
+        const revoked = userId === ACCOUNT_A ? "2026-11-10T13:00:00Z" : null;
+        durable.state.hostRead = { data: { user_id: userId, membership_revoked_at: revoked }, error: null };
         const response = await receiptRead(planId, hostToken);
         expect(response.status, String(userId)).toBe(403);
         expect(await response.json()).not.toHaveProperty("receipt");
