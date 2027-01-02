@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const rows = vi.hoisted(() => ({
   profile_handle_aliases: [] as Record<string, unknown>[],
+  retired_handles: [] as Record<string, unknown>[],
   profiles: [] as Record<string, unknown>[],
 }));
 
@@ -28,6 +29,7 @@ import * as supabase from "@/lib/supabase";
 beforeEach(() => {
   rows.profile_handle_aliases = [];
   rows.profiles = [];
+  rows.retired_handles = [];
 });
 
 afterEach(() => {
@@ -45,6 +47,13 @@ describe("Supabase handle availability", () => {
       handle: "anonymous_night",
       available: false,
       reason: "taken",
+    });
+  });
+
+  it("keeps an erased profile’s handle unavailable without an alias or profile row", async () => {
+    rows.retired_handles = [{ handle: "former_host" }];
+    expect(await supabaseIdentityHandleStore.availability("former_host")).toEqual({
+      handle: "former_host", available: false, reason: "taken",
     });
   });
 

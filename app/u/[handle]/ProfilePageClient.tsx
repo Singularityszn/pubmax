@@ -1208,10 +1208,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
     return (
       <section className="profileGoneState" aria-labelledby="profile-gone-title">
         <p className="profileSectionKicker">@{routeHandle}</p>
-        <h1 id="profile-gone-title">Account deleted</h1>
-        <p className="profileEmpty">
-          Nobody else can take this handle.
-        </p>
+        <h1 id="profile-gone-title">Profile unavailable</h1>
         <p className="profileEmpty">
           <MapDoorLink data-primary-action="">Back to the map</MapDoorLink>
         </p>

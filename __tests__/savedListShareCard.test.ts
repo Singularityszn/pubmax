@@ -33,6 +33,7 @@ beforeEach(() => {
 });
 
 async function saveSix(handle: string): Promise<string[]> {
+  await profileStore().ensure(handle);
   const ids = [...(await getVenueIndex()).keys()].slice(0, 6);
   for (const venueId of ids) {
     await savedPubsStore().toggleSaved({ handle, venueId, listType: "Cheap Pint" });
@@ -89,6 +90,12 @@ describe("the saved list share card", () => {
     await expect(Image(props("gone"))).rejects.toMatchObject(NOT_FOUND);
     await expect(SavedListPage(props("gone"))).rejects.toMatchObject(NOT_FOUND);
     await expect(generateMetadata(props("gone"))).rejects.toMatchObject(NOT_FOUND);
+  });
+
+  it("distinguishes an absent owner from a live owner with an empty list", async () => {
+    await expect(SavedListPage(props("missing"))).rejects.toMatchObject(NOT_FOUND);
+    await profileStore().ensure("empty");
+    expect(await readPublicSavedList("empty", "Cheap%20Pint")).toMatchObject({ status: "ok", venues: [] });
   });
 
   it("still answers a public account's list after the change", async () => {

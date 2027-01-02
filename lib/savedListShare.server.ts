@@ -55,7 +55,7 @@ export async function readPublicSavedList(
   const listType = cleanListType(decodeParam(rawListType)) ?? "";
   if (!ownerHandle || !listType) return { status: "invalid", ownerHandle, listType };
   const profile = await profileStore().getByHandle(ownerHandle);
-  if (isProfileTombstoned(profile) || accountIsPrivate(profile?.visibility)) return { status: "hidden" };
+  if (!profile || isProfileTombstoned(profile) || accountIsPrivate(profile?.visibility)) return { status: "hidden" };
   const saved = await savedPubsStore().listSaved({ handle: ownerHandle });
   return {
     status: "ok",
