@@ -53,7 +53,7 @@ export function visitedPubs(state: Pick<PlanState, "actions">, completion: Pick<
   return visited;
 }
 
-export function recapNight(state: PlanState, completion: PlanCompletionDTO, venues: readonly InviteStop[]): RecapNight {
+export function recapNight(state: PlanState, completion: PlanCompletionDTO, venues: readonly InviteStop[], arrived: ReadonlySet<string>): RecapNight {
   const drink = savedPlanDrink(state);
   const visited = visitedPubs(state, completion);
   const known = new Map(venues.map((venue) => [venue.venueId, venue]));
@@ -82,7 +82,7 @@ export function recapNight(state: PlanState, completion: PlanCompletionDTO, venu
   return {
     startTime: state.plan.startTime,
     mates: state.crew
-      .map((mate) => ({ name: mate.name.trim(), here: crewPresence(mate.status).arrived }))
+      .map((mate) => ({ name: mate.name.trim(), here: arrived.has(mate.id) || crewPresence(mate.status).arrived }))
       .filter((mate) => mate.name),
     drink: planDrinkName(drink),
     stops,

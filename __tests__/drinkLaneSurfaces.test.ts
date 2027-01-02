@@ -109,7 +109,7 @@ describe("VenuePriceSubmit", () => {
       'aria-label="Price of a beer at The Crown, in euros"',
     );
     expect(html).toContain("€5.00");
-    expect(html).toContain("Up to €30 a drink");
+    expect(html).toContain("Up to €20 a drink");
     expect(html).not.toContain("£");
   });
 });

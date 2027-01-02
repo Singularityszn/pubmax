@@ -40,6 +40,9 @@ describe("legal content pages", () => {
     const privacy = new JSDOM(renderToStaticMarkup(createElement(PrivacyPage))).window.document;
     expect(endpoint).toBe("https://pubmaxxing.com/api/mcp/openai");
     expect(listing.websiteURL).toBe("https://pubmaxxing.com/connect/chatgpt");
+    expect(directory.homepage).toBe(listing.websiteURL);
+    expect(directory.author.url).toBe(listing.websiteURL);
+    expect(listing.privacyPolicyURL).toBe("https://pubmaxxing.com/privacy#ai-assistants");
     expect(listing.supportURL).toBe(listing.websiteURL + "#support");
     expect(setup.querySelector("#support a[href^='mailto:']")).not.toBeNull();
     expect(setup.querySelector("code")?.textContent).toBe(endpoint);

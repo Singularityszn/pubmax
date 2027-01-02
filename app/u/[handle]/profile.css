@@ -8,11 +8,6 @@
   min-height: 100dvh;
 }
 
-.profilePage .siteNavBar {
-  position: relative;
-  z-index: var(--z-nav);
-}
-
 /* ── Main scaffolding ────────────────────────────────────────────────── */
 .profilePage .profileMain {
   width: 100%;

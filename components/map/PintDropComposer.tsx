@@ -47,8 +47,7 @@ import { safeLocalStorage } from "@/lib/safeStorage";
 import { heldPostRefusal, heldPriceHasMark, HELD_POST_REFUSED, HELD_PRICE_BLOCKED_LINE, holdPrice, markHeldPriceInTab } from "@/lib/heldPrice";
 import { pintComposerReturn, pintDoorPrice } from "@/lib/heldPriceDoor";
 import { validateCommunityPrice } from "@/lib/communityPrice";
-import { currencyForVenueId, currencySymbol } from "@/lib/formatGbp";
-import { PINT_DROP_MAX_PRICE } from "@/lib/pintDropShared";
+import { loggedPriceMax } from "@/lib/loggedPriceMax";
 import { DEFAULT_DRINK_MEASURE } from "@/lib/drinkMeasure";
 import HeldPriceCard, { HeldPriceNote } from "@/components/map/HeldPriceCard";
 import { useHeldPrice } from "@/components/map/useHeldPrice";
@@ -342,10 +341,7 @@ function AccountPintDropComposer({
 
   /** The price as it will be posted, or why it cannot be. */
   function checkedPrice() {
-    const symbol = currencySymbol(currencyForVenueId(venueId));
-    return Number(dropForm.price) > PINT_DROP_MAX_PRICE
-      ? { ok: false as const, error: `${symbol}${PINT_DROP_MAX_PRICE} is the most for one drink. Check the price.` }
-      : validateCommunityPrice({ venueId, drinkCategory: "beer", priceGbp: dropForm.price });
+    return validateCommunityPrice({ venueId, drinkCategory: "beer", priceGbp: dropForm.price }, loggedPriceMax("beer"));
   }
 
   function savePriceOnDevice() {

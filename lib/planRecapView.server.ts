@@ -12,6 +12,7 @@ import { pintDropsStore } from "@/lib/pintDropsStore";
 import { loadInviteStops } from "@/lib/planInvitePreview.server";
 import { pendingPlanRecapFromCompletion, type PendingPlanRecap } from "@/lib/planRecap";
 import { planCompletionResult, planStore } from "@/lib/planStore";
+import { readArrivedMembers } from "@/lib/planVisits.server";
 import { recapNight, type RecapNight } from "@/lib/recapNight";
 import type { LastPintDecisionKind } from "@/lib/tfl";
 import {
@@ -100,10 +101,13 @@ export async function assembleMemberRecap(id: string): Promise<RecapAssemblyResu
   const canonicalStops = completion.routeSnapshot.slice().sort((left, right) => left.position - right.position);
   const venueNames = new Map(canonicalStops.map((stop) => [stop.venueId, stop.venueName] as const));
   const fallbackVenueId = canonicalStops.at(-1)?.venueId ?? null;
-  const [{ pints, lastTrain, pintUnread }, venues] = await Promise.all([
+  const [{ pints, lastTrain, pintUnread }, venues, arrived] = await Promise.all([
     resolveFinalPint(completion.finalPintDropId, completion.terminalVenueId, fallbackVenueId, venueNames),
     loadInviteStops(canonicalStops, state.context),
+    readArrivedMembers(id).catch(() => null),
   ]);
+  // A failed read never says that a friend was not there.
+  if (!arrived) return { status: "unavailable" };
 
   const view = composeRecapFromCompletion({
     title: state.plan.title,
@@ -117,6 +121,6 @@ export async function assembleMemberRecap(id: string): Promise<RecapAssemblyResu
 
   return {
     status: "ready",
-    assembly: { completed: true, stopCount: canonicalStops.length, view, night: recapNight(state, completion, venues), blank: pendingPlanRecapFromCompletion(completion, state.plan.title), ...(pintUnread ? { pintUnread } : {}) },
+    assembly: { completed: true, stopCount: canonicalStops.length, view, night: recapNight(state, completion, venues, arrived), blank: pendingPlanRecapFromCompletion(completion, state.plan.title), ...(pintUnread ? { pintUnread } : {}) },
   };
 }
