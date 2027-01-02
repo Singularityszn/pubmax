@@ -4,43 +4,15 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/authContext";
 import { Button } from "@/components/ui/button";
-import { readInvitationChats } from "@/components/plan/PlanInvitationChats";
 import { usePlanChatSent } from "@/components/plan/PlanChatSend";
-import { analyticsCollectionAllowed, analyticsConsentDecision, subscribeAnalyticsConsent } from "@/lib/analytics";
+import { groupHistoryAllowed as allowed, verifiedNight } from "./verifiedNight";
+import { subscribeAnalyticsConsent } from "@/lib/analytics";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
-import { CREW_NIGHT_MIN_PARTICIPANTS } from "@/lib/crew";
 import { groupNightTotals } from "@/lib/groupOuting";
-import { planRouteReady, type PlanState, type PlanCompletionDTO } from "@/lib/plan";
 import { planChatHref, recentChatPlans } from "@/lib/planChatSent";
-import { fetchPlanSeat, parsePlanCapabilitySnapshot, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
-import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage } from "@/lib/safeStorage";
 
-const allowed = () => analyticsConsentDecision() === "granted" && analyticsCollectionAllowed();
 const unknown = "Couldn’t count this group’s nights.";
-
-async function verifiedNight(id: string, groupId: string, handle: string, signal: AbortSignal) {
-  const chats = await readInvitationChats(id, handle, signal);
-  if (chats.length !== 1 || chats[0]?.id !== groupId) return null;
-  const seat = parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(id)).token;
-  const read = async (suffix: string) => {
-    const response = await fetchPlanSeat(`/api/plans/${id}${suffix}`, { cache: "no-store", signal }, { seat });
-    if (!response.ok) {
-      discardBody(response);
-      throw new Error("Plan unavailable");
-    }
-    return response.json();
-  };
-  const night: PlanState = await read("");
-  if (night?.plan?.id !== id || !Array.isArray(night.crew) || !Array.isArray(night.stops)) return null;
-  const { plan, crew, stops } = night;
-  const accepted = planRouteReady(plan, stops.length);
-  const committed = crew.length >= CREW_NIGHT_MIN_PARTICIPANTS;
-  if (plan.status === "completed" && committed && !accepted) return null;
-  const completion: PlanCompletionDTO | null = plan.status === "completed" ? (await read("/complete")).completion : null;
-  if (plan.status === "completed" && (!completion?.qualifyingArrival || completion.planId !== id)) return null;
-  return { id, groupId, accepted, committed, completed: !!completion, consented: allowed(), startedAt: Date.parse(plan.startTime) };
-}
 
 export default function GroupNightHistory({ planId }: { planId: string }) {
   const { user, handle, identityResolved, identityUnavailable, accountRevision } = useAuth();
@@ -71,7 +43,7 @@ function Count({ owner, handle, planId, groupId }: { owner: string; handle: stri
       const nights = [];
       for (const id of recentChatPlans(safeLocalStorage(), owner, groupId, planId)) {
         if (signal.aborted || !allowed()) return;
-        const night = await verifiedNight(id, groupId, handle, signal);
+        const night = await verifiedNight(id, groupId, handle, signal, "this-device");
         if (!night) return setLine(unknown);
         nights.push(night);
       }

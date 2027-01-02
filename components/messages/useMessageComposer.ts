@@ -6,7 +6,7 @@ import { postMessage } from "@/lib/postMessage";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { MESSAGE_PHOTO_FAILED_LINE } from "@/lib/messageAttachments";
-import { messagePhotos, newMessageClientId, transitionComposerActivity, type ComposerActivity, type MessagePhotoDraft, type OutboxMessage, type PendingMessageAttachment } from "@/lib/messageComposer";
+import { composedBody, messagePhotos, newMessageClientId, transitionComposerActivity, type ComposerActivity, type MessagePhotoDraft, type OutboxMessage, type PendingMessageAttachment } from "@/lib/messageComposer";
 import { messageSendPayload, retainedMessageSendKey, type MessageSendAttempt } from "@/lib/messageSendAttempt";
 import { MAX_MESSAGE_BODY, type MessageDTO } from "@/lib/messages";
 import { normalizeHandle } from "@/lib/profiles";
@@ -179,7 +179,8 @@ export function useMessageComposer(options: Options) {
   const sendBody = useCallback(async (source: string, attached: PendingMessageAttachment | null) => {
     const handle = normalizeHandle(authHandle ?? "") || normalizeHandle(safeLocalStorage()?.getItem("pubmax_handle") ?? "");
     const bodyText = source.trim();
-    if (inFlight.current || preparing || !user || !handle || source.length > MAX_MESSAGE_BODY || (!bodyText && !attached)) return;
+    const sentText = composedBody(source, attached);
+    if (inFlight.current || preparing || !user || !handle || source.length > MAX_MESSAGE_BODY || sentText.length > MAX_MESSAGE_BODY || (!bodyText && !attached)) return;
     inFlight.current = true;
     const revision = scope.current;
     const signal = readProviderAccountSignal();
@@ -188,7 +189,7 @@ export function useMessageComposer(options: Options) {
     const jobs: Array<PendingMessageAttachment | null> = photos.length ? photos.map(photo => ({ kind: "photo", ...photo, remaining: undefined })) : [attached];
     const rows = jobs.map((attachment, index): OutboxMessage => ({
       id: `outbox-${newMessageClientId()}`, conversationId, senderHandle: handle,
-      body: index === 0 ? bodyText : "", createdAt: new Date().toISOString(), read: false, flagged: false,
+      body: index === 0 ? sentText : "", createdAt: new Date().toISOString(), read: false, flagged: false,
       ...(attachment?.kind === "photo" ? { pendingPhoto: attachment } : {}), queued: index > 0,
     }));
     if (photos.length) rememberMessagePhotos(owner, {

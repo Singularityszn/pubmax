@@ -10,6 +10,12 @@
 // membership is still its own pair columns, nothing was backfilled into the
 // members table, and every refusal a 1:1 made it still makes.
 
+import { listCaption, sharedLists } from "@/lib/chatCollections";
+import { composedBody } from "@/lib/messageComposer";
+import { groupPicks, refreshShares } from "@/lib/groupPicks";
+import { activityPoll, currentPoll, pollActivity, sharedRoute, wherePoll, groupMemories, groupPalPrompt } from "@/lib/groupChatIdeas";
+import { routeAskDeterministically } from "@/lib/ask/router";
+import type { MessageDTO } from "@/lib/messages";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -289,4 +295,118 @@ describe("the group door", () => {
     const res = await post({ action: "open-group", handle: "ken", participants: ["sam", "jen"] });
     expect(res.status).toBe(401);
   });
+});
+
+it("keeps earlier shares through a refresh and starts again after a gap or a removed message", () => {
+  const row = (n: number) => ({ id: `m${n}`, visibilitySequence: String(n) }) as MessageDTO;
+  const ids = (pages: { rows: readonly MessageDTO[] }) => pages.rows.map(({ id }) => id);
+  const held = { rows: [row(7), row(8)], latest: [row(9), row(10), row(11)], more: true, run: 0 };
+  const moved = refreshShares(held, [row(10), row(11), row(12)], true);
+  expect([ids(moved), moved.run]).toEqual([["m7", "m8", "m9"], 0]);
+  expect(ids(refreshShares(held, [row(8), row(9), row(11)], true))).toEqual(["m7"]);
+  expect(refreshShares(held, [row(20), row(21), row(22)], true)).toMatchObject({ rows: [], more: true, run: 1 });
+});
+
+it("counts distinct senders for the same resolved pub without restoring hidden messages or other chats", () => {
+  const card = { venueId: "venue-angel", name: "The Angel", area: "Islington", priceGbp: null, mapUrl: "/map" } as const;
+  const shared: MessageDTO = {
+    id: "a", conversationId: "group", senderHandle: "ken", createdAt: "2026-12-01", read: true, flagged: false, body: "",
+    attachment: { kind: "venue", venueId: "old-angel", card },
+  };
+  const result = groupPicks("group", [
+    shared, { ...shared, id: "b", senderHandle: "KEN" },
+    { ...shared, id: "c", senderHandle: "tom", attachment: { kind: "venue", venueId: card.venueId, card } },
+    { ...shared, id: "d", senderHandle: "ana", flagged: true },
+    { ...shared, id: "e", senderHandle: "sue", unsent: true },
+    { ...shared, id: "f", senderHandle: "sam", conversationId: "other" },
+    { ...shared, id: "g", senderHandle: "jo", attachment: { kind: "venue", venueId: "closed", card: null } },
+  ]);
+  expect(result.places).toEqual([{ card, people: new Set(["ken", "tom"]) }]);
+  expect(result.nights).toEqual([]);
+});
+
+it("only prepares a walk and poll from current, distinct places and never pulls in an unrelated chat photo", () => {
+  const card = { venueId: "venue-114", name: "The Angel", area: "Islington", priceGbp: null, mapUrl: "/map", planUrl: "/plan" } as const;
+  const sameName = { ...card, venueId: "venue-116", area: "Soho" };
+  const otherCity = { ...card, venueId: "venue-mcr-12" };
+  const closed = { ...card, venueId: "venue-143", planUrl: undefined };
+  const cards = [card, sameName, otherCity, closed];
+  expect(sharedRoute(cards, ["venue-116", "venue-114"])?.stops.map(stop => stop.id)).toEqual(["venue-116", "venue-114"]);
+  for (const id of ["venue-143", "venue-100", "venue-mcr-12", "venue-114"]) {
+    expect(sharedRoute(cards, ["venue-114", id])).toBeNull();
+  }
+  const ballot = wherePoll([card, sameName], [card, sameName])!;
+  expect(ballot.options).toEqual(["The Angel · Islington", "The Angel · Soho"]);
+  // A third pub that reads the same as one choice arrives while the poll is open.
+  expect(currentPoll(ballot, [card, sameName, { ...card, venueId: "venue-117" }]).options).toEqual(["The Angel · Soho", ""]);
+  const rugby = { ...card, name: "The Rugby Tavern" };
+  const ask = groupPalPrompt([rugby, sameName], ["venue-114", "venue-116"])!;
+  expect(ask).toBe("What's on near Islington?");
+  expect(routeAskDeterministically(ask).map(call => call.name)).toEqual(["whats_on"]);
+  expect(groupPalPrompt(cards, ["venue-mcr-12"])).toBe("What's on in Manchester?");
+  expect(groupPalPrompt(cards, ["venue-143"])).toBeNull();
+  expect(wherePoll([card, sameName], [card, sameName, { ...sameName, venueId: "venue-118" }])).toBeNull();
+  const photo: MessageDTO = {
+    id: "a", conversationId: "group", senderHandle: "ken", createdAt: "2026-12-01", read: true, flagged: false, body: "",
+    attachment: { kind: "photo", url: "/api/messages/abc", width: 300, height: 300 },
+  };
+  const rows: MessageDTO[] = [photo, { ...photo, id: "b", flagged: true }, { ...photo, id: "c", unsent: true },
+    { ...photo, id: "d", conversationId: "other" }];
+  expect(groupMemories("group", rows).photos).toEqual([photo]);
+  const activity = (votes: number[], labels: readonly string[] = activityPoll.options, question: string = activityPoll.question): MessageDTO => ({
+    ...photo, id: "vote", attachment: { kind: "poll", poll: {
+      question, totalVotes: votes.reduce((sum, count) => count + sum, 0), viewerOptionIndex: 0,
+      options: labels.map((label, index) => ({ index, label, votes: votes[index] ?? 0 })),
+    } },
+  });
+  const lead = activity([0, 2, 1]);
+  const choice = pollActivity([lead]);
+  expect(choice).toEqual({ pollId: "vote", activity: "Live music" });
+  const tools = ["whats_on", "whats_on", "find_desk", "search_venues", "search_venues"];
+  for (const [index, label] of activityPoll.options.entries()) {
+    const ask = groupPalPrompt(cards, ["venue-114"], label)!;
+    expect(routeAskDeterministically(ask).map(call => call.name), ask).toEqual([tools[index]]);
+  }
+  expect(groupPalPrompt([rugby, sameName], ["venue-114", "venue-116"], "Live music")).toBe("Live music near Islington?");
+  const city = { ...sameName, area: "City of London" };
+  expect(groupPalPrompt([city], ["venue-116"], "Walk and a coffee")).toBeNull();
+  expect(groupPalPrompt([city, card], ["venue-116", "venue-114"], "Walk and a coffee")).toBe("Where can we walk for coffee near Islington?");
+  expect(groupPalPrompt(cards, ["venue-mcr-12"], "Walk and a coffee")).toBeNull();
+  expect(pollActivity([activity([0, 2], activityPoll.options, "What shall we do on Friday?"), lead])).toBeNull();
+  expect(pollActivity([activity([3, 0], ["Lunch", "Dinner"], "Which meal should we skip?"), lead])).toEqual(choice);
+  expect(pollActivity([activity([3, 0], ["Lunch", "Dinner"]), lead])).toBeNull();
+  expect(pollActivity([activity([1, 2, 2]), lead])).toBeNull();
+  expect(pollActivity([activity([0, 1])])).toBeNull();
+  expect(pollActivity([activity([3, 1], ["Private detail", "Walk"])])).toBeNull();
+  expect(pollActivity(groupMemories("group", [{ ...lead, unsent: true }, { ...lead, flagged: true },
+    { ...lead, conversationId: "another" }]).polls)).toBeNull();
+});
+
+it("keeps list names and distinct supporters with the same visible pub card and group", () => {
+  const card = { venueId: "venue-114", name: "The Angel", area: "Islington", priceGbp: null, mapUrl: "/map" } as const;
+  const saved: MessageDTO = {
+    id: "a", conversationId: "group", senderHandle: "ken", createdAt: "2026-12-01", read: true, flagged: false,
+    body: listCaption("  Summer  ideas  "), attachment: { kind: "venue", venueId: card.venueId, card },
+  };
+  const rows: MessageDTO[] = [saved,
+    { ...saved, id: "b", body: listCaption("SUMMER ideas"), senderHandle: "jo" },
+    { ...saved, id: "c", body: listCaption("Other group"), conversationId: "other" },
+    { ...saved, id: "d", body: listCaption("Old"), unsent: true },
+    { ...saved, id: "e", body: listCaption("Text"), attachment: undefined },
+    { ...saved, id: "f", body: listCaption("Hidden"), flagged: true },
+    { ...saved, id: "g", body: "Fancy summer ideas?", senderHandle: "sam" },
+  ];
+  expect(listCaption(" ")).toBe("");
+  const named = (...bodies: string[]) => [...sharedLists("group", bodies.map((body, i) => ({ ...saved, id: `n${i}`, body }))).values()].map(list => list.name);
+  expect(named("List · Birthday", "List · Birthday · Sunday", "List · Lunch·Dinner")).toEqual(["Birthday", "Birthday · Sunday", "Lunch·Dinner"]);
+  const noted = (note: string, caption: string) => composedBody(note, { kind: "venue", venue: { id: "v", name: "V", area: "" }, caption });
+  const marked = noted("Bring cash · and a coat", listCaption("Birthday · Sunday"));
+  expect(named("List · Birthday", marked)).toEqual(["Birthday", "Birthday · Sunday"]);
+  expect(listCaption("Birthday\u2063")).toBe(listCaption("Birthday"));
+  expect(noted("<", "List · Birthday")).toBe("List · Birthday");
+  const lists = sharedLists("group", rows);
+  expect([...lists.keys()]).toEqual(["summer ideas"]);
+  expect(lists.get("summer ideas")?.name).toBe("Summer ideas");
+  expect(groupPicks("group", lists.get("summer ideas")!.messages).places[0]?.people.size).toBe(2);
+  expect(groupPicks("group", rows).places[0]?.people.size).toBe(3);
 });

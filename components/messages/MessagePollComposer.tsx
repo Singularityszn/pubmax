@@ -31,16 +31,22 @@ import {
 } from "@/lib/messagePoll";
 
 export default function MessagePollComposer({
+  draft,
+  onDraft,
   onPick,
   onCancel,
 }: {
+  /** The owner keeps the draft when it passes one. */
+  draft?: MessagePollWrite;
+  onDraft?: (poll: MessagePollWrite) => void;
   onPick: (poll: MessagePollWrite) => void;
   onCancel: () => void;
 }): React.JSX.Element {
-  const [question, setQuestion] = useState("");
-  const [options, setOptions] = useState<string[]>(
-    Array.from({ length: POLL_MIN_OPTIONS }, () => ""),
+  const [own, setOwn] = useState<MessagePollWrite>(
+    () => ({ question: "", options: Array.from({ length: POLL_MIN_OPTIONS }, () => "") }),
   );
+  const { question, options } = draft ?? own;
+  const edit = onDraft ?? setOwn;
   const [refused, setRefused] = useState(false);
   const questionRef = useRef<HTMLInputElement | null>(null);
   const fieldId = useId();
@@ -71,7 +77,7 @@ export default function MessagePollComposer({
         maxLength={POLL_QUESTION_MAX}
         placeholder={POLL_QUESTION_PLACEHOLDER}
         onChange={(event) => {
-          setQuestion(event.target.value);
+          edit({ question: event.target.value, options });
           setRefused(false);
         }}
         onKeyDown={(event) => {
@@ -96,7 +102,7 @@ export default function MessagePollComposer({
               maxLength={POLL_OPTION_MAX}
               onChange={(event) => {
                 const next = event.target.value;
-                setOptions((rows) => rows.map((row, i) => (i === index ? next : row)));
+                edit({ question, options: options.map((row, i) => (i === index ? next : row)) });
                 setRefused(false);
               }}
               onKeyDown={(event) => {
@@ -114,7 +120,7 @@ export default function MessagePollComposer({
         <button
           type="button"
           className="composerPendingRemove"
-          onClick={() => setOptions((rows) => [...rows, ""])}
+          onClick={() => edit({ question, options: [...options, ""] })}
         >
           {POLL_ADD_OPTION_LABEL}
         </button>
