@@ -11,6 +11,7 @@
 // read the board or ask at the bar.
 
 import type { PriceEvidenceMissionReason } from "@/lib/priceEvidenceMissions";
+import { recordedDayLabel } from "@/lib/londonHour";
 import { londonDayKey } from "@/lib/pintContributions";
 
 export type PalQuestStamp = {
@@ -118,11 +119,10 @@ export function palQuestDoneLine(venueName: string): string {
   return `Done. ${venueName.trim() || "This pub"} is stamped.`;
 }
 
-/** A stamp's date as the stamp prints it: "30 Oct". */
+/** A stamp's date as the stamp prints it: "30 Oct", with the year once it is not this one. */
 export function palQuestStampDate(day: string): string {
   if (!DAY.test(day)) return "";
-  const date = new Date(`${day}T12:00:00Z`);
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(date);
+  return recordedDayLabel(new Date(`${day}T12:00:00Z`));
 }
 
 // The price passport: the stamp book as one page per London area, each page

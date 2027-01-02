@@ -1,3 +1,4 @@
+import { londonClockLabel, recordedDayLabel } from "@/lib/londonHour";
 import type { NightStoryInboxItem } from "@/lib/nightMemoryStore";
 
 export type RecapAlbum = { id: string; title: string; host: boolean; hint?: string };
@@ -13,12 +14,9 @@ function shortReference(id: string, others: RecapAlbum[]) {
 }
 
 export function recapAlbums(joined: Pick<NightStoryInboxItem, "id" | "title" | "createdAt" | "membership">[]): RecapAlbum[] {
-  const time = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
-  });
   const albums = joined.map(({ id, title, membership, createdAt }) => {
     const timestamp = Date.parse(createdAt);
-    const started = Number.isFinite(timestamp) ? time.format(timestamp) : null;
+    const started = Number.isFinite(timestamp) ? `${recordedDayLabel(timestamp)}, ${londonClockLabel(timestamp)}` : null;
     return { id, title, host: membership.role === "host", started };
   });
   return albums.map(({ id, title, host, started }) => {

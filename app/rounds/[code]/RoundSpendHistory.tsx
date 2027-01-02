@@ -1,5 +1,6 @@
 import { ReceiptText } from "lucide-react";
 import { categoryLabel } from "@/lib/drinks";
+import { londonClockLabel, recordedDayLabel } from "@/lib/londonHour";
 import type { RoundSpendDTO } from "@/lib/rounds";
 import { formatPrice } from "@/lib/venues";
 import { RoundSharePrice, type RoundPriceSharing } from "./RoundSharePrice";
@@ -8,13 +9,7 @@ import { personLabel } from "@/lib/handleDisplay";
 function roundDateLabel(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "No date";
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(date);
+  return `${recordedDayLabel(date)}, ${londonClockLabel(date)}`;
 }
 
 function diaryOnlyCaption(diaryOnly: number): string {

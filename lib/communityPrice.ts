@@ -26,6 +26,7 @@ import { cleanVenueId } from "@/lib/cleanVenueId";
 import { DAY_MS } from "@/lib/dayMs";
 import { DEFAULT_DRINK_MEASURE, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { currencyForVenueId, currencySymbol, formatMoney, type PriceCurrency } from "@/lib/formatGbp";
+import { recordedDayLabel } from "@/lib/londonHour";
 import { londonDayKey } from "@/lib/pintContributions";
 import { priceBandBucket, type PriceBandArea } from "@/lib/priceBand";
 import type { Venue } from "@/lib/venues";
@@ -744,10 +745,6 @@ export function formatPriceDay(submittedAt: number, now: number = Date.now()): s
   // long across a clock change, so now - DAY_MS can land two days back or none.
   const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10);
   if (submittedDay === yesterday) return "yesterday";
-  return new Date(submittedAt).toLocaleDateString("en-GB", {
-    timeZone: "Europe/London",
-    day: "numeric",
-    month: "short",
-  });
+  return recordedDayLabel(submittedAt, now);
 }
 
