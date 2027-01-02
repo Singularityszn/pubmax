@@ -1,4 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
+import * as drinks from "@/lib/chatgpt/drinks.server";
+import { POST as directoryPost } from "@/app/api/mcp/openai/route";
 import { POST, GET, OPTIONS } from "@/app/api/mcp/route";
 
 function request(body: unknown, headers: Record<string, string> = {}) {
@@ -52,6 +54,7 @@ describe("public MCP HTTP boundary", () => {
 
 async function callPageTool(name: string, args: Record<string, string> = {}) {
   const response = await POST(request({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } }));
+  expect(response.status).toBe(200);
   const { result } = await response.json();
   expect(result.isError, result.content[0]?.text).not.toBe(true);
   expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent);
@@ -250,4 +253,46 @@ it("keeps bottles and unrecorded servings out of a glass of wine search", async 
       category: "wine", measure: expect.stringMatching(/^(?:125|175|250)\s?ml$/i), status: "recorded",
     }]);
   }
+});
+
+describe("OpenAI directory", () => {
+  async function rpc(method: string, params: object) {
+    const input = request({ jsonrpc: "2.0", id: 1, method, params });
+    const response = await directoryPost(new Request(input.url + "/openai", input));
+    expect(response.status).toBe(200);
+    return (await response.json()).result;
+  }
+
+  it("exposes only menu comparison and local history, including for direct tool calls", async () => {
+    const { tools } = await rpc("tools/list", {});
+    expect(tools.map((t: { name: string }) => t.name).sort()).toEqual(["compare_refreshments", "venue_history", "venue_refreshments"]);
+    for (const [name, args] of [
+      ["plan_crawl", { place: "Camden", stops: 3, budgetGbp: 40 }],
+      ["find_cheap_pints", { place: "London" }],
+      ["compare_refreshments", { place: "London", drink: "beer" }],
+    ]) {
+      expect((await rpc("tools/call", { name, arguments: args })).isError).toBe(true);
+    }
+  });
+
+  it("returns only recognised items and servings even when a venue miscategorises its menu", async () => {
+    const observedAt = new Date().toISOString();
+    const safe = { drink: "Latte", measure: "Cup", priceGbp: 3, observedAt };
+    const prices = vi.spyOn(drinks, "pricesFor").mockResolvedValue([
+      { ...safe, category: "coffee" },
+      { ...safe, category: "coffee", drink: "Irish coffee" },
+      { ...safe, category: "coffee", drink: "Espresso Martini" },
+      { ...safe, category: "soft-drink", drink: "Rum & Coke" },
+      { ...safe, category: "other", drink: "Long Island Iced Tea" },
+      { ...safe, category: "beer", drink: "Coffee" },
+      { ...safe, category: "coffee", measure: "Cup with whisky" },
+    ]);
+    onTestFinished(() => { prices.mockRestore(); });
+    const result = await rpc("tools/call", {
+      name: "venue_refreshments", arguments: { name: "The Salisbury", place: "Haringey" },
+    });
+    expect(result.structuredContent.menu).toEqual([safe]);
+    expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent);
+    expect(result.structuredContent.results[0]).not.toHaveProperty("url");
+  });
 });

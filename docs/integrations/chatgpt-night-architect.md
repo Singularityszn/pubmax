@@ -1,10 +1,12 @@
 # PUBMAXX for Codex, Claude and ChatGPT
 
-Use the existing stateless Streamable HTTP server at `https://pubmaxxing.com/api/mcp`. No PUBMAXX sign-in is required. Its stable server name is `pubmaxx-night-architect`.
+The public OpenAI package uses `https://pubmaxxing.com/api/mcp/openai`. Its three read-only tools compare refreshments, check one menu and show building history. It has no map widget or route planner.
 
-## Directory entries
+Claude and the local Codex marketplace use `https://pubmaxxing.com/api/mcp` and the full `pubmaxx-night-architect` tool set. Neither server requires a PUBMAXX account.
 
-Use the following details for both directories. Submit each entry after testing the approved public deployment.
+## Claude and local Codex
+
+Use these details only for the full connector. The OpenAI directory uses the metadata in `integrations/openai-plugin/plugin.json`.
 
 | Field | Value |
 | --- | --- |
@@ -59,7 +61,7 @@ Use `plan_crawl` for a UK budget walk. A budget covers one listed pint at each s
 4. Start a new Codex session and ask PUBMAXX for the cheapest drink in London.
 5. Check that Codex calls `find_cheap_drinks` and returns prices for more than one drink type.
 
-The marketplace uses the same skill and endpoint as the publisher ZIP. Codex CLI 0.179 skips the server if the MCP manifest includes OpenAI’s publisher extension. Only the local build omits that extension.
+The local marketplace uses the files in `integrations/local-codex/`. Codex CLI 0.179 skips the server if the MCP manifest includes OpenAI’s publisher extension. Only the local build omits that extension.
 
 ## Connect Claude
 
@@ -76,10 +78,10 @@ Submit the remote MCP App through the [Claude directory portal](https://claude.c
 
 1. Open **Plugins** in ChatGPT.
 2. Select the plus button and **Add custom MCP server**.
-3. Enter the name, description and server URL above.
+3. Enter PUBMAXX, the description from `integrations/openai-plugin/plugin.json` and `https://pubmaxxing.com/api/mcp/openai`.
 4. Choose no authentication and review the permissions.
 5. Select **Create as a plugin** and install it.
-6. Select PUBMAXX in a new chat and test the prompts.
+6. Select PUBMAXX in a new chat. Test the review cases in the public manifest.
 
 ## Prepare the ChatGPT submission
 
@@ -87,19 +89,19 @@ Submit the remote MCP App through the [Claude directory portal](https://claude.c
 2. Inspect `artifacts/pubmaxx.zip`. It contains the two manifests, review cases, skill and icon.
 3. When OpenAI issues a challenge, set `OPENAI_APPS_CHALLENGE_TOKEN` in the approved deployment environment. Keep the token out of Git.
 4. After an authorised release, check the plain text at `https://pubmaxxing.com/.well-known/openai-apps-challenge`. The route returns 404 when unset.
-5. Run the review cases in the installed plugin. Compare each answer with the linked pub menu and its price date.
-6. For The Salisbury, check the Haringey branch and each serving. A double espresso, a full pint or a bottle cannot replace the requested item. Report missing prices.
-7. Try “tea in London” and “cheap drinks in London without alcohol”. Check that neither answer includes an alcoholic cocktail.
-8. Supply any required walkthrough and complete verification with the publisher login.
+5. Upload the new ZIP to the existing plugin. Stage the changed MCP URL if the dashboard shows a separate connection update.
+6. Scan the server. Confirm that only `compare_refreshments`, `venue_refreshments` and `venue_history` appear.
+7. Test the five positive cases and three refusals in a new chat. Check that the previous widget, planner and full menu links never appear.
+8. Record the installed plugin on desktop and mobile. Replace the old screenshots and walkthrough before submitting for review.
 
 Follow the [connection guide](https://developers.openai.com/plugins/deploy/connect-chatgpt) and [ZIP submission instructions](https://developers.openai.com/plugins/deploy/submission). Directory acceptance and ranking are separate from installation.
 
-## Local checks
+## Local checks for both servers
 
 1. Install root dependencies with `npm ci`.
 2. Run `npx vitest run __tests__/chatgptMcp.test.ts __tests__/chatgptMcpHttp.test.ts __tests__/chatgptMcpData.test.ts __tests__/chatgptGeneration.test.ts __tests__/chatgptWidget.test.ts`.
 3. Run `npm run verify:no-mistakes:changed` for the repository checks.
-4. Build and serve a private production server with the commands below.
+4. For the full connector widget only, build and serve a private production server with the commands below.
 5. Run the browser proof in another terminal.
 
 For a keyless local check, use the same build directory and keyless flag for both commands.
