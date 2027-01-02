@@ -51,11 +51,11 @@ export default function DeletePostDialog({ postId, mutationVersion, opener, onRe
         headers: { "Content-Type": "application/json", "Idempotency-Key": request.key },
         body: JSON.stringify({ action: "remove", expectedMutationVersion: request.version }),
       }, { requiresIdentity: true });
+      const answer = await readApiJson(response);
       if (!response.ok && response.status !== 404) {
-        setError(errorMessageFrom(await readApiJson(response), FAILED));
+        setError(errorMessageFrom(answer, FAILED));
         return;
       }
-      discardBody(response);
       if (response.status === 404) {
         // The server says "not found" for a changed post too. Read it to tell the two apart.
         const latest = await authedActionFetch(path, { cache: "no-store" }, { requiresIdentity: true });
