@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/messages/MessageVenueCard", () => ({ default: ({ card }: { card: { name: string } }) => <b>{card.name}</b> }));
 
 import GroupChatPicks from "@/components/messages/GroupChatPicks";
+import GroupPassport from "@/components/messages/GroupPassport";
 import type { MessageDTO } from "@/lib/messages";
 
 let host: HTMLElement;
@@ -58,4 +59,25 @@ it("reads earlier pages again on a refresh, so a withdrawn pub leaves", async ()
   expect(pubs()).toEqual(["Pub 5"]);
   expect(document.body.textContent).toContain("Try again");
   expect(close).not.toHaveBeenCalled();
+});
+
+it("closes the group passport when consent ends, until it is opened again", async () => {
+  const consent = (newValue: string) => act(async () => {
+    const key = "pubmaxx:analytics-consent:v1";
+    localStorage.setItem(key, newValue);
+    window.dispatchEvent(new StorageEvent("storage", { key, newValue, storageArea: localStorage }));
+  });
+  await consent("granted");
+  await act(async () => root.render(<GroupPassport viewer="ken" groupId="evening" nights={[]} />));
+  await act(async () => {
+    const passport = host.querySelector("details")!;
+    passport.open = true;
+    passport.dispatchEvent(new Event("toggle"));
+  });
+  expect(host.textContent).toContain("No completed nights");
+  await consent("denied");
+  expect(host.textContent).toBe("");
+  await consent("granted");
+  expect(host.querySelector("details")!.open).toBe(false);
+  expect(host.textContent).toBe("Group passport");
 });
