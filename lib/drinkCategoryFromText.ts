@@ -225,8 +225,8 @@ function knownBeerLabel(text: string): boolean {
  * "", "the usual") yields null so the caller falls back honestly.
  */
 function categoryFromKeywords(drink: string): DrinkCategory | null {
-  // Menus also write a 0.0 beer as "0,0" and "0-0".
-  const label = drink.trim().toLowerCase().replace(/(?<![a-z0-9])0[,-]0(?![a-z0-9])/g, "0.0");
+  // Menus also write a 0.0 beer as "0,0", "0-0" and "0'0".
+  const label = drink.trim().toLowerCase().replace(/(?<![a-z0-9])0[^a-z0-9]0(?![a-z0-9])/g, "0.0");
   if (!label) return null;
   if (knownBeerLabel(label)) return "beer";
 
