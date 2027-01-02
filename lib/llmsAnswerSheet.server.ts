@@ -9,6 +9,8 @@ import { cityDrinkLandingRoute, cityLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
+import { drinkCategoryRoute } from "@/lib/drinkCategoryLanding";
+import { loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { answerSheetText, type AnswerSheetInput, type SheetPint } from "@/lib/llmsAnswerSheet";
 import { loadLondonDrinkExamples } from "@/lib/londonDrinkExamples.server";
@@ -65,12 +67,13 @@ function rowPint(row: PricedLandingRow): SheetPint {
 
 /** The answer sheet, read from the shipped data. Throws on an empty dataset so a cache keeps its last good copy. */
 export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<string> {
-  const [venues, index, boroughs, areas, drinks, zones, priced, regions, cityPages, townPages, snapshot] = await Promise.all([
+  const [venues, index, boroughs, areas, drinks, otherDrinks, zones, priced, regions, cityPages, townPages, snapshot] = await Promise.all([
     loadPintPriceLandingVenuesOrThrow(),
     readCityVenueIndex(getCity("london")),
     getBoroughSummaries(),
     loadAreaLandings(),
     loadDrinkBrandLandings(),
+    loadDrinkCategoryLandings(now.getTime()),
     loadZonePintIndex(),
     loadPricedPubCount().catch(() => null),
     loadRegionalPubPints({ now: now.getTime(), days: REGIONAL_PRICE_WINDOW_DAYS }),
@@ -151,6 +154,13 @@ export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<strin
       slug: row.slug,
       pricedPubs: row.totalPricedVenues,
       cheapest: rowPint(row.rows[0]),
+    })),
+    otherDrinks: otherDrinks.map((landing) => ({
+      label: landing.page.label,
+      path: drinkCategoryRoute(landing),
+      pricedPubs: landing.totalPricedVenues,
+      medianPence: landing.medianPence,
+      cheapest: rowPint(landing.rows[0]),
     })),
     londonDrinks: await loadLondonDrinkExamples(now.getTime()),
     cities: (regions ?? []).flatMap((region) => {
