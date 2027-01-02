@@ -1,3 +1,4 @@
+import type { PintDropServing } from "@/lib/pintDropServing";
 import "server-only";
 
 // Both storage backends implement PintDropStore. A durable write failure must reach the route.
@@ -297,7 +298,7 @@ export type PintDropStore = {
   listOwnVenueIdsInCities(authorHandle: string, cities: readonly CityId[]): Promise<string[]>;
   cheapestOwnPublicPint(authorHandle: string): Promise<BeenCardDrop | null>;
   listOwnContributions(authorHandle: string, window?: ReadWindow): Promise<OwnDropContribution[]>;
-  latestOwnDrink(authorHandle: string): Promise<string | null>;
+  latestOwnDrink(authorHandle: string): Promise<PintDropServing | null>;
   /**
    * The LEGACY (family/heirloom) lane for one venue — the ledger-only capability
    * issue #27 (Family Table) can adopt (issue #29 exposes it, doesn't build its
@@ -1050,7 +1051,7 @@ export const memoryPintDropStore: PintDropStore = {
     const latest = asAuthorDrops(listAllStoredPintDrops(), author)
       .filter((drop) => drop.status === "visible" && !contributorHasRetired(drop.authorRetiredAt) && drop.drink.trim())
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-    return latest?.drink.trim() || null;
+    return latest ? { drink: latest.drink.trim(), measure: cleanDrinkMeasure(latest.measure), measureLabel: latest.measureLabel ?? "" } : null;
   },
   async listOwnContributions(authorHandle, window) {
     const author = await resolveAuthor(authorHandle, (h) => memoryIdentityHandleStore.wornHandles(h));
@@ -1644,7 +1645,7 @@ const durablePintDropStore: PintDropStore = {
     const author = await resolveAuthor(authorHandle, (h) => supabaseIdentityHandleStore.wornHandles(h));
     if (!author) return null;
     const { data, error } = await admin().from(TABLE)
-      .select("drink")
+      .select("drink, measure, measure_label")
       .in("handle", wornHandleList(author))
       .eq("status", "visible")
       .is("author_retired_at", null)
@@ -1652,7 +1653,9 @@ const durablePintDropStore: PintDropStore = {
       .order("created_at", { ascending: false })
       .limit(1);
     if (error) throw new Error(error.message);
-    return data?.[0]?.drink?.trim() || null;
+    const latest = data?.[0];
+    const drink = latest?.drink?.trim();
+    return drink ? { drink, measure: cleanDrinkMeasure(latest?.measure), measureLabel: cleanDrinkMeasureLabel(latest?.measure_label) } : null;
   },
   async listOwnContributions(authorHandle, window) {
     const author = await resolveAuthor(authorHandle, (h) => supabaseIdentityHandleStore.wornHandles(h));

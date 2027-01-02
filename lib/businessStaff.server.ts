@@ -1,6 +1,7 @@
 import "server-only";
 
 import { profilePublicPresence } from "@/lib/accountPublicAccess.server";
+import { accountIsPrivate } from "@/lib/accountVisibility";
 import { comparisonPubs } from "@/lib/comparisonPubs.server";
 import { profileStore } from "@/lib/profileStore";
 import type { Shift, StaffAction, StaffMember } from "@/lib/pubStaff";
@@ -29,7 +30,15 @@ export async function myShifts(accountId: string): Promise<Shift[]> {
   });
 }
 
-export async function changeStaff(venueId: string, actor: string, change: StaffAction) {
+/**
+ * Why an invitation was not made. `unknown` covers a missing, closed, withdrawn or blocked account alike: the owner must
+ * not learn which. A private account can be invited. It is `unknown` only when it already runs this pub, because
+ * `operator` would tell the owner what that person keeps private.
+ */
+export type InviteProblem = "self" | "listed" | "operator" | "unknown";
+
+/** True when it is saved, false when the pub or the invitation has changed, or what was wrong with the invitation. */
+export async function changeStaff(venueId: string, actor: string, change: StaffAction): Promise<boolean | InviteProblem> {
   const store = pubStaffStore();
   if (change.action === "accept" || change.action === "leave") {
     const held = (await store.read({ accountId: actor, venueId }))?.find((row) => row.id === change.id);
@@ -40,11 +49,15 @@ export async function changeStaff(venueId: string, actor: string, change: StaffA
   if (owner?.verificationState !== "verified") return false;
   if (change.action !== "invite") return store.change(venueId, actor, change.action, change.id);
   const [member, sender] = await Promise.all([profileStore().getByHandle(change.handle), profileStore().getByUserId(actor)]);
-  if (!member?.userId || member.handle !== change.handle || member.userId === actor || await profilePublicPresence(member) !== "visible") return false;
+  if (!member?.userId || member.handle !== change.handle) return "unknown";
+  if (member.userId === actor) return "self";
+  // The owner's own staff list already shows these people, so this tells them nothing new.
+  if ((await store.read({ venueId, accountId: member.userId }))?.length) return "listed";
+  if (await profilePublicPresence(member) !== "visible") return "unknown";
   if (sender) {
     const blocked = await selectStore(async () => socialMemoryBlocked, () => readSocialBlocksBetween([sender.id], [member.id]))();
-    if (blocked(sender.id, member.id)) return false;
+    if (blocked(sender.id, member.id)) return "unknown";
   }
-  if (await venueOperatorsStore().isVerifiedOperator(member.userId, venueId)) return false;
+  if (await venueOperatorsStore().isVerifiedOperator(member.userId, venueId)) return accountIsPrivate(member.visibility) ? "unknown" : "operator";
   return store.invite(venueId, owner, member.userId, change.role);
 }

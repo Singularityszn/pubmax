@@ -5,6 +5,7 @@ import { Minus, Plus } from "lucide-react";
 import { useVisiblePriceEntry } from "@/components/map/useVisiblePriceEntry";
 import { hasPositivePrice } from "@/lib/pintDropReceipt";
 import { trackEvent } from "@/lib/analytics";
+import { currencyForVenueId, currencySymbol } from "@/lib/formatGbp";
 import MeasureChips from "@/components/map/composer/MeasureChips";
 import { takeLogIntentReveal } from "@/lib/logIntentReveal";
 import { formatPriceChipGbp, stepPrice } from "@/lib/spill";
@@ -48,6 +49,8 @@ export function ComposerPriceStep({
     }
     setDropForm({ ...dropForm, price });
   }
+  /** "£5,20" is a price people type. The checks and the server read 5.20. */
+  const typedPrice = (text: string) => text.trimStart().replace(currencySymbol(currencyForVenueId(venueId)), "").replace(",", ".");
   const stepRef = useVisiblePriceEntry(venueId, true, () => trackEvent("pint_drop_price_opened"));
 
   // `?log=1` asks for this step before the composer exists, and the step
@@ -90,7 +93,7 @@ export function ComposerPriceStep({
             ref={priceInputRef}
             id={priceInputId}
             value={dropForm.price}
-            onChange={(event) => enterPrice(event.target.value)}
+            onChange={(event) => enterPrice(typedPrice(event.target.value))}
             placeholder="£"
             inputMode="decimal"
           />
