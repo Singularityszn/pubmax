@@ -5,8 +5,9 @@ let warmed = false;
 
 /**
  * Once the priced pins are drawn on a cold map visit, fetch the held display
- * and body faces so the next visit paints them from the cache. The hold stays
- * for this document: a late swap would move text the reader is reading.
+ * and body faces, then show them together. The fallbacks carry the same
+ * measures (app/brand-faces.css), so the change moves almost nothing. If a
+ * face cannot load, the hold stays and the next visit tries again.
  */
 export function warmHeldFaces(): void {
   if (warmed || typeof document === "undefined") return;
@@ -16,7 +17,11 @@ export function warmHeldFaces(): void {
   if (!fonts || typeof fonts.load !== "function") return;
   warmed = true;
   const load = () => {
-    for (const family of HELD_FACES) fonts.load(`1em "${family}"`).catch(() => {});
+    Promise.all(HELD_FACES.map((family) => fonts.load(`1em "${family}"`)))
+      .then((faces) => {
+        if (faces.every((loaded) => loaded.length > 0)) delete root.dataset.faceHold;
+      })
+      .catch(() => {});
   };
   if (typeof window.requestIdleCallback === "function") {
     window.requestIdleCallback(load, { timeout: 10_000 });
