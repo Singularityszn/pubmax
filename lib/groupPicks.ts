@@ -46,6 +46,21 @@ export function refreshShares(held: SharePages, latest: readonly MessageDTO[], o
   return { ...held, latest, rows: [...held.rows, ...held.latest].filter(row => position(row) < first) };
 }
 
+/** Where a page starts. The server reads the page before it from here. */
+export function firstSequence(rows: readonly MessageDTO[]): string {
+  const first = rows.reduce<string>((low, { visibilitySequence: at }) => {
+    if (!at || !/^[1-9]\d*$/.test(at)) throw new Error("Missing position");
+    return !low || BigInt(at) < BigInt(low) ? at : low;
+  }, "");
+  if (!first) throw new Error("Missing page");
+  return first;
+}
+
+/** Puts a new read of the earlier pages in place of the held one. A page loaded meanwhile, before `from`, stays. */
+export function replaceEarlier(held: SharePages, fresh: readonly MessageDTO[], from: bigint): SharePages {
+  return { ...held, rows: [...held.rows.filter(row => position(row) < from), ...fresh.filter(row => position(row) >= from)] };
+}
+
 type Pick = { card: MessageVenueCard; people: Set<string> };
 
 // Only cards still visible to this member count. A share is not a visit.

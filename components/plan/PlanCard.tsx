@@ -16,7 +16,7 @@ import PlanCoverPicker from "@/components/plan/PlanCoverPicker";
 import PlanCoverArtwork from "@/components/plan/PlanCoverArtwork";
 import { canonicalStateFromBody } from "@/components/plan/PlanSummary";
 import PlanRoundForecast from "@/components/plan/PlanRoundForecast";
-import { AccountTools } from "@/components/plan/useGuestPlans";
+import { AccountTools, useAccountlessSeat } from "@/components/plan/useGuestPlans";
 import { readPlanMemberProjection, readPlanMemberResult, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { Button } from "@/components/ui/button";
 import { isPlanActiveNow, subscribeActivePlan } from "@/lib/activePlan";
@@ -24,7 +24,7 @@ import { NIGHT_CRAWL_ENGAGE_EVENT, NIGHT_CRAWL_STOP_CONFIRMED_EVENT } from "@/li
 import { askToInviteMates } from "@/lib/inviteMates";
 import type { PlanState } from "@/lib/plan";
 import { planChatHref } from "@/lib/planChatSent";
-import { planNewYearHoursNote, planVisitedRevealPositions } from "@/lib/planPresentation";
+import { planNewYearHoursNote, planNextStop, planVisitedRevealPositions } from "@/lib/planPresentation";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { planStopsAhead } from "@/lib/planStopsAhead";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
@@ -276,7 +276,9 @@ export default function PlanCard({ planId, completed = false }: { planId: string
       window.removeEventListener(NIGHT_CRAWL_STOP_CONFIRMED_EVENT, onConfirmed);
     };
   }, [planId, readPlan]);
-  const tonight = usePlanOnTonight(planId, state?.plan.startTime ?? null);
+  const nightOn = usePlanOnTonight(planId, state?.plan.startTime ?? null);
+  // Night mode needs an account (AccountTools), so a seat without one keeps the invite as its main button.
+  const tonight = useAccountlessSeat(planId) ? "off" : nightOn;
   usePlanScheduledEnd(state?.plan.startTime);
   const onTonight = tonight === "on";
   const sentChatId = usePlanChatSent(planId);
@@ -285,7 +287,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
   // Once every stop is done it stays on the last one and says nothing more.
   const orderedStops = state ? planStopsAhead(state, state.stops) : [];
   const visited = state ? planVisitedRevealPositions(state) : [];
-  const openStop = orderedStops.find((stop) => !visited.includes(stop.position)) ?? null;
+  const openStop = state ? planNextStop(state, orderedStops) : null;
   const firstStop = orderedStops[0] ?? null;
   const cover = usePlanCover(firstStop?.venueId ?? null);
   const directionId = openStop && !openStop.closure ? openStop.venueId : null;

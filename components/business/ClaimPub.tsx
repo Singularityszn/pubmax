@@ -42,14 +42,47 @@ function usePubSearch(wanted: string) {
   return wanted.length >= MIN_QUERY && found?.query === wanted ? found : null;
 }
 
+const sentDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" });
+
+/** Pubs we are checking. We promise no time, so this says what happens and where the answer shows. */
+export function PubsWaiting({ pubs }: { pubs: readonly BusinessPub[] }) {
+  if (pubs.length === 0) return null;
+  return (
+    <section className="businessClaimState" role="status" aria-label="Pubs we’re checking">
+      {pubs.map((pub) => (
+        <p key={pub.venueId}><strong>{pub.name}</strong>, {pub.area}{pub.sentAt ? `, sent ${sentDay.format(new Date(pub.sentAt))}` : ""}. We’re checking what you sent.</p>
+      ))}
+      <p>Our answer shows on this page. If it’s yes, your pub opens here. If it’s no, you can send something else.</p>
+    </section>
+  );
+}
+
+/** Pubs we said no to, with the reviewer's reason when there is one. */
+export function PubsRefused({ pubs, onRetry }: { pubs: readonly BusinessPub[]; onRetry?: (pub: BusinessPub) => void }) {
+  if (pubs.length === 0) return null;
+  return (
+    <section className="businessClaimState" aria-label="Pubs we couldn’t confirm">
+      {pubs.map((pub) => (
+        <div key={pub.venueId}>
+          <p>{pub.state === "revoked" ? <>You no longer have access to <strong>{pub.name}</strong>, {pub.area}.</> : <>We couldn’t confirm you run <strong>{pub.name}</strong>, {pub.area}.</>}</p>
+          <p>{pub.reason ? `Reason: ${pub.reason}` : "Email us to ask why."}</p>
+          {onRetry ? <button type="button" className="businessLink" aria-label={`Send something else for ${pub.name}, ${pub.area}`} onClick={() => onRetry(pub)}>Send something else</button> : null}
+        </div>
+      ))}
+    </section>
+  );
+}
+
 /** Two steps: which pub, then one way for us to check. */
-export default function ClaimPub({ refused, onSent, onCancel }: {
+export default function ClaimPub({ refused, again, onSent, onCancel }: {
   refused: readonly BusinessPub[];
+  /** A pub we said no to, when the owner chose to send something else for it. */
+  again?: BusinessPub | null;
   onSent: () => void;
   onCancel?: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const [pub, setPub] = useState<FoundPub | null>(null);
+  const [pub, setPub] = useState<FoundPub | null>(() => (again ? { id: again.venueId, name: again.name, area: again.area } : null));
   const search = usePubSearch(query.trim());
   const back = onCancel ? <Button shape="pill" type="button" variant="ghost" onClick={onCancel}>Back</Button> : null;
 
@@ -57,9 +90,7 @@ export default function ClaimPub({ refused, onSent, onCancel }: {
   return (
     <section className="businessClaim">
       <h1>Which pub or bar do you run?</h1>
-      {refused.length > 0 ? (
-        <p>We couldn’t confirm {refused.map((row) => row.name).join(" and ")}. Choose it again to send us something else to check.</p>
-      ) : null}
+      <PubsRefused pubs={refused} onRetry={(row) => setPub({ id: row.venueId, name: row.name, area: row.area })} />
       <SearchField label="Find your pub or bar" placeholder="Name, postcode or Eircode" value={query} onChange={setQuery} autoComplete="off" autoFocus />
       {search?.pubs?.length ? (
         <RowList label="Pubs">
@@ -84,7 +115,8 @@ export default function ClaimPub({ refused, onSent, onCancel }: {
 
 function ProveIt({ pub, onSent, onBack }: { pub: FoundPub; onSent: () => void; onBack: () => void }) {
   const [kind, setKind] = useState<OperatorEvidenceKind>("email-domain");
-  const [note, setNote] = useState("");
+  const [notes, setNotes] = useState<Partial<Record<OperatorEvidenceKind, string>>>({});
+  const note = notes[kind] ?? "";
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -125,7 +157,7 @@ function ProveIt({ pub, onSent, onBack }: { pub: FoundPub; onSent: () => void; o
       </fieldset>
       <label className="businessField">
         {PROOF[kind].label}
-        <input key={kind} type={PROOF[kind].type} value={note} onChange={(event) => setNote(event.target.value)} required maxLength={500} />
+        <input key={kind} type={PROOF[kind].type} value={note} onChange={(event) => setNotes({ ...notes, [kind]: event.target.value })} required maxLength={500} />
       </label>
       {error ? <p role="alert">{error}</p> : null}
       <div className="businessActions">

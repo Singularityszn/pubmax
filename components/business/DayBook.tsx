@@ -70,9 +70,8 @@ function detail({ tabs, stock, nights }: Book) {
 
 /**
  * The pub's day in one look: what the bar took, what is open, who waits, and what needs a person now.
- * A part that did not answer shows no figure, never a zero. THERE IS NO SECTION UNTIL THERE IS SOMETHING IN IT: not
- * while the first read is out, and not for a pub whose parts have nothing to show, as before the tabs and stock
- * tables exist. Only the pub's operator ever sees this.
+ * A part that did not answer shows no figure, never a zero. THERE IS NO SECTION WITH NOTHING IN IT, as before the
+ * tabs and stock tables exist. Only a first read that is slow keeps its place, so the rest of Tonight does not move. Only the pub's operator ever sees this.
  */
 export default function DayBook({ read, onGo }: {
   read: DayRead;
@@ -85,8 +84,8 @@ export default function DayBook({ read, onGo }: {
       <p>We couldn&apos;t load today.</p>
       <Button shape="pill" type="button" variant="secondary" size="sm" onClick={read.refresh}>Try again</Button>
     </div>
-  ) : null;
-  if (!day || (book && !shows(book))) return null;
+  ) : <p className="businessDayWait" role="status">Checking today…</p>;
+  if (book && !shows(book)) return null;
   return (
     <section className="businessDay" aria-labelledby="business-day">
       <h2 id="business-day">Today</h2>

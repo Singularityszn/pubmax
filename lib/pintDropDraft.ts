@@ -5,6 +5,7 @@ import {
   cleanDrinkMeasure,
   cleanDrinkMeasureLabel,
   DEFAULT_DRINK_MEASURE,
+  statedDrinkMeasure,
   type DrinkMeasure,
 } from "@/lib/drinkMeasure";
 import { noteTypedWork } from "@/lib/tabNotes";
@@ -104,12 +105,11 @@ function emptyPintDropDraftForm(): PintDropDraftForm {
 export function seededPintDropDraftForm(
   draftForm: PintDropDraftForm | null,
   priceSeed: string | null,
-  drinkSeed: string | null = null,
   servingSeed: PintDropServing | null = null,
 ): PintDropDraftForm | null {
   if (!draftForm) {
-    if (!priceSeed && !drinkSeed && !servingSeed) return null;
-    return { ...emptyPintDropDraftForm(), price: priceSeed ?? "", drink: drinkSeed ?? "", ...servingSeed };
+    if (!priceSeed && !servingSeed) return null;
+    return { ...emptyPintDropDraftForm(), price: priceSeed ?? "", ...servingSeed };
   }
   if (draftForm.price || !priceSeed) return draftForm;
   return { ...draftForm, price: priceSeed };
@@ -258,21 +258,29 @@ export function restorePintDropDraft(storage: Storage | null, venueId: string, d
 
 const LAST_LOGGED_DRINK_KEY = "pubmax:last-logged-drink:v1";
 
-export function readLastLoggedDrink(storage: Pick<Storage, "getItem"> | null, accountId: string | null): string | null {
+/** A drink with its measure, or null. A drink alone would be taken for a pint. */
+export function readLoggedDrink(value: unknown): PintDropServing | null {
+  const raw = value as Partial<Record<keyof PintDropServing, unknown>> | null | undefined;
+  const drink = typeof raw?.drink === "string" ? raw.drink.trim().slice(0, MAX_FIELD_LENGTH) : "";
+  const measure = statedDrinkMeasure(raw?.measure);
+  return drink && measure ? { drink, measure, measureLabel: measure === "other" ? cleanDrinkMeasureLabel(raw?.measureLabel) : "" } : null;
+}
+
+export function readLastLoggedDrink(storage: Pick<Storage, "getItem"> | null, accountId: string | null): PintDropServing | null {
   if (!storage || !accountId) return null;
   try {
     const saved = JSON.parse(storage.getItem(LAST_LOGGED_DRINK_KEY) ?? "null");
-    return saved?.accountId === accountId && typeof saved.drink === "string" && saved.drink.trim()
-      ? saved.drink.slice(0, MAX_FIELD_LENGTH) : null;
+    return saved?.accountId === accountId ? readLoggedDrink(saved) : null;
   } catch {
     return null;
   }
 }
 
-export function writeLastLoggedDrink(storage: Pick<Storage, "setItem"> | null, accountId: string | null, drink: string): void {
-  if (!storage || !accountId || !drink.trim()) return;
+export function writeLastLoggedDrink(storage: Pick<Storage, "setItem"> | null, accountId: string | null, serving: PintDropServing): void {
+  const logged = readLoggedDrink(serving);
+  if (!storage || !accountId || !logged) return;
   try {
-    storage.setItem(LAST_LOGGED_DRINK_KEY, JSON.stringify({ accountId, drink: drink.trim().slice(0, MAX_FIELD_LENGTH) }));
+    storage.setItem(LAST_LOGGED_DRINK_KEY, JSON.stringify({ accountId, ...logged }));
   } catch { /* Storage may be unavailable. */ }
 }
 

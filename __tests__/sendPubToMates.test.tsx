@@ -159,6 +159,22 @@ it("shares a pub only with the chosen group, after confirmation, without duplica
   expect(push).toHaveBeenCalledWith("/messages/night");
 });
 
+it("warns against a reload when a group send cannot be remembered", async () => {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+  inbox.mockResolvedValue({ status: 200, conversations: [
+    { id: "blocked-night", title: "Friday friends", kind: "group", memberHandles: ["karan", "maya", "tom"] },
+  ] });
+  answers["blocked-night"] = ["lost"];
+  await show();
+  await press("Save with friends");
+  await press("Friday friends");
+  expect(host.textContent).not.toContain("Don’t reload");
+  await press("Send to group");
+  expect(host.textContent).toContain("Don’t reload until you finish.");
+  await press("Try again");
+  expect(idsFor("blocked-night").size).toBe(1);
+});
+
 it("clears a group confirmation when another account takes over", async () => {
   inbox.mockResolvedValue({ status: 200, conversations: [
     { id: "night", title: "Friday friends", kind: "group", memberHandles: ["karan", "maya", "tom"] },

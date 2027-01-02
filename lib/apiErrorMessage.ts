@@ -12,6 +12,15 @@ export function offlineOrMessage(onlineMessage: string): string {
   return isBrowserOffline() ? OFFLINE_RETRY_MESSAGE : onlineMessage;
 }
 
+/**
+ * What a person reads when a request throws. Only our own errors carry words for
+ * them: a browser's text for a lost request, a cut answer or a timeout does not.
+ */
+export function caughtErrorMessage(caught: unknown, fallback: string): string {
+  const ours = caught instanceof Error && !(caught instanceof TypeError || caught instanceof SyntaxError || caught instanceof DOMException);
+  return offlineOrMessage(ours ? caught.message : fallback);
+}
+
 function safeFallback(fallback: string): string {
   return typeof fallback === "string" && fallback.trim()
     ? fallback.trim()

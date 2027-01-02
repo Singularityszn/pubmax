@@ -1,6 +1,5 @@
 import { trackPlanCreation } from "@/lib/planAnalytics";
 import { laneSourceFromSearch, trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
-import { offlineOrMessage } from "@/lib/apiErrorMessage";
 import type { GeneratedPlanAnchor } from "@/components/plan/PlanComposer";
 import type { PlanningIntentSource } from "@/lib/planningIntent";
 
@@ -8,12 +7,6 @@ export type ServerPlanCreationAttribution = {
   created: boolean;
   grounded: boolean;
 };
-
-/** What the person reads when the save fails. A request that never got an answer throws a TypeError whose own text is the browser's, not ours. */
-export function planLockFailureText(caught: unknown): string {
-  if (caught instanceof TypeError) return offlineOrMessage("Couldn't save the plan. Try again.");
-  return caught instanceof Error ? caught.message : "Couldn't create the plan. Try again.";
-}
 
 /** Validate attribution returned by POST /api/plans; never source it from draft storage. */
 export function serverPlanCreationAttribution(value: unknown): ServerPlanCreationAttribution | null {

@@ -73,7 +73,7 @@ export default function ThenVsNowCard({ item }: ThenVsNowCardProps) {
             ? "No change"
             : `${dir === "up" ? "+" : "−"}${formatPrice(abs)} (${pctAbs.toFixed(0)}%)`}
         </span>
-        <span className="srOnly">{movementLabel}</span>
+        <span className="sr-only">{movementLabel}</span>
       </p>
     </article>
   );
