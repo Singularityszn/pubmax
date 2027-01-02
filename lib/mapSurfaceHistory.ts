@@ -12,7 +12,7 @@ import {
 export const MAP_SURFACE_HISTORY_KEY = "pubmaxMapSurface";
 const LEGACY_SURFACE_HISTORY_KEY = "pubmaxSurfaceDepth";
 const MAP_SURFACE_HISTORY_VERSION = 1 as const;
-const MAP_QUESTION_KEY = "pubmaxMapQuestion";
+const DIALOG_KEY = "pubmaxDialogs";
 
 type MapSurfaceHistory<S> = {
   version: typeof MAP_SURFACE_HISTORY_VERSION;
@@ -64,8 +64,8 @@ export function stampMapSurfaceHistory<S>(
 ): Record<string, unknown> {
   const base = historyStateRecord(state);
   delete base[LEGACY_SURFACE_HISTORY_KEY];
-  // The entry of a question stays marked for as long as it lives. A new entry over it is not a question.
-  if (aboveRoot !== (readEntriesAboveRoot(state) ?? aboveRoot)) delete base[MAP_QUESTION_KEY];
+  // The entry of a dialog stays marked for as long as it lives. A new entry over it is not a dialog.
+  if (aboveRoot !== (readEntriesAboveRoot(state) ?? aboveRoot)) delete base[DIALOG_KEY];
   base[MAP_SURFACE_HISTORY_KEY] = {
     version: MAP_SURFACE_HISTORY_VERSION,
     stack: stack.map((entry) => ({ ...entry })),
@@ -83,16 +83,18 @@ export function stampMapSurfaceHistory<S>(
   return base;
 }
 
-/** The entry of a question asked over the Map: the same trail, one entry further from the root. */
-export function questionEntryState(state: unknown): Record<string, unknown> {
+/** The entry of a dialog over the page: the same Map trail, one entry further from the root. */
+export function dialogEntryState(state: unknown): Record<string, unknown> {
   const base = historyStateRecord(state);
   const above = readEntriesAboveRoot(state);
   if (above !== null) base[MAP_SURFACE_HISTORY_KEY] = { ...(base[MAP_SURFACE_HISTORY_KEY] as object), aboveRoot: above + 1 };
-  return { ...base, [MAP_QUESTION_KEY]: true };
+  return { ...base, [DIALOG_KEY]: dialogEntryDepth(state) + 1 };
 }
 
-export function isQuestionEntry(state: unknown): boolean {
-  return historyStateRecord(state)[MAP_QUESTION_KEY] === true;
+/** How many dialog entries end at this one. A dialog can open over another. */
+export function dialogEntryDepth(state: unknown): number {
+  const depth = historyStateRecord(state)[DIALOG_KEY];
+  return typeof depth === "number" ? depth : 0;
 }
 
 export type MapSurfaceOpenTransition<S> = {

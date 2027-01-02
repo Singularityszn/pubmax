@@ -1,6 +1,8 @@
 import { clampStopIndex } from "@/lib/activePlan";
+import { NIGHT_MODE_HASH } from "@/lib/nightModeLink";
 import type { PlanActionDTO, PlanStopDTO } from "@/lib/plan";
 
+export { NIGHT_MODE_HASH };
 export type NightCrawlActionType = "arrived" | "skipped";
 export type StopDisposition = NightCrawlActionType;
 type NightCrawlSlot = "done" | "current" | "upcoming";
@@ -246,6 +248,3 @@ export function reconcileNightCrawlAction({
     },
   };
 }
-
-/** On the plan page's address, opens Night mode at once while the night is on. */
-export const NIGHT_MODE_HASH = "#night";
