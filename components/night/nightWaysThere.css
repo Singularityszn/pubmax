@@ -146,6 +146,23 @@ body:has(.nightDirections) :is(.fairPintCard, .mappedRouteChip, .mapLayersContro
   display: flex;
   gap: 6px;
 }
+/* Large text: the fare drops a line and the name may wrap, so neither is cut off. */
+.nightWays__list {
+  container-type: inline-size;
+}
+@container (max-width: 18rem) {
+  .nightWays__option {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "icon name time"
+      "icon fare fare"
+      "icon walk walk"
+      "icon marks marks";
+  }
+  .nightWays__name {
+    white-space: normal;
+  }
+}
 .nightWays__mark {
   padding: 1px 8px;
   border: 1px solid var(--ink);
