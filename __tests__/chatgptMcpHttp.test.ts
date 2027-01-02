@@ -1,8 +1,12 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { pricesFor } from "@/lib/chatgpt/drinks.server";
+import * as places from "@/lib/chatgpt/places.server";
+import * as menus from "@/lib/venueMenu";
+import { POST as directoryPost } from "@/app/api/mcp/openai/route";
 import { POST, GET, OPTIONS } from "@/app/api/mcp/route";
 
-function request(body: unknown, headers: Record<string, string> = {}) {
-  return new Request("http://localhost:38761/api/mcp", { method: "POST", headers: {
+function request(body: unknown, headers: Record<string, string> = {}, path = "/api/mcp") {
+  return new Request("http://localhost:38761" + path, { method: "POST", headers: {
     host: "localhost:38761", "content-type": "application/json", accept: "application/json, text/event-stream", ...headers,
   }, body: JSON.stringify(body) });
 }
@@ -52,6 +56,7 @@ describe("public MCP HTTP boundary", () => {
 
 async function callPageTool(name: string, args: Record<string, string> = {}) {
   const response = await POST(request({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } }));
+  expect(response.status).toBe(200);
   const { result } = await response.json();
   expect(result.isError, result.content[0]?.text).not.toBe(true);
   expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent);
@@ -250,4 +255,80 @@ it("keeps bottles and unrecorded servings out of a glass of wine search", async 
       category: "wine", measure: expect.stringMatching(/^(?:125|175|250)\s?ml$/i), status: "recorded",
     }]);
   }
+});
+
+describe("OpenAI directory", () => {
+  async function rpc(method: string, params: object) {
+    const input = request({ jsonrpc: "2.0", id: 1, method, params }, { origin: "https://chatgpt.com" }, "/api/mcp/openai");
+    const response = await directoryPost(input);
+    expect(response.status).toBe(200);
+    return (await response.json()).result;
+  }
+
+  it("exposes only menu comparison and local history, including for direct tool calls", async () => {
+    const list = { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} };
+    const foreign = await directoryPost(request(list, { origin: "https://attacker.example" }, "/api/mcp/openai"));
+    expect(foreign.status).toBe(403);
+    expect(foreign.headers.has("Access-Control-Allow-Origin")).toBe(false);
+
+    const { tools } = await rpc("tools/list", {});
+    const direct = await directoryPost(request(list, {}, "/api/mcp/openai"));
+    expect(direct.status).toBe(200);
+    expect((await direct.json()).result.tools).toEqual(tools);
+    expect(tools.map((t: { name: string }) => t.name).sort()).toEqual(["compare_refreshments", "venue_history", "venue_refreshments"]);
+    for (const [name, args] of [
+      ["plan_crawl", { place: "Camden", stops: 3, budgetGbp: 40 }],
+      ["find_cheap_pints", { place: "London" }],
+      ["compare_refreshments", { place: "London", drink: "beer" }],
+    ]) {
+      expect((await rpc("tools/call", { name, arguments: args })).isError).toBe(true);
+    }
+  });
+
+  it("returns only recent, recognised items and servings even when a venue miscategorises its menu", async () => {
+    const observedAt = new Date(Date.now() - 40 * 86_400_000).toISOString();
+    const safe = { drink: "Latte", measure: "Cup", priceGbp: 3, observedAt };
+    const origin = await places.locate({ place: "Haringey" }, false);
+    const branch = (await places.londonMenus(origin, true)).find(row => row.pub.name === "The Salisbury")!;
+    const pub = { ...branch.pub };
+    const venues = vi.spyOn(places, "londonMenus").mockResolvedValue([{ ...branch, pub }]);
+    onTestFinished(() => { venues.mockRestore(); });
+    const cup = { id: "latte", name: "Latte", category: "coffee" as const, servingSize: "Cup", priceGbp: 3,
+      provenance: { source: "Menu", licence: "Test", observedAt } };
+    const menu = vi.spyOn(menus, "venueMenuForInspector").mockReturnValue([
+      cup,
+      { ...cup, provenance: { ...cup.provenance, observedAt: new Date(Date.now() - 400 * 86_400_000).toISOString() } },
+      { ...cup, name: "House Special", priceGbp: 1.25 },
+      { ...cup, name: "Irish coffee", priceGbp: 1.5 },
+      { ...cup, category: "soft-drink", name: "Mystery cooler", priceGbp: 1.75 },
+      { ...cup, name: "Espresso Martini" },
+      { ...cup, category: "soft-drink", name: "Rum & Coke" },
+      { ...cup, category: "other", name: "Long Island Iced Tea" },
+      { ...cup, category: "beer", name: "Coffee" },
+      { ...cup, servingSize: "Cup with whisky" },
+      { ...cup, name: "Mocha", abv: 4, priceGbp: 1 },
+      { ...cup, name: "Macchiato", alcoholType: "alcoholic", priceGbp: 2 },
+      { ...cup, name: "Lemonade", category: "soft-drink", abv: 0.5 },
+    ]);
+    onTestFinished(() => { menu.mockRestore(); });
+    expect((await pricesFor(pub))[0]).toEqual({ ...safe, drink: "Mocha", category: "coffee", priceGbp: 1 });
+    for (const query of [
+      { place: "Haringey" },
+      { place: "Haringey", drink: "coffee" },
+      { place: "Haringey", drink: "latte", maxPriceGbp: 3 },
+    ]) {
+      const comparison = await rpc("tools/call", { name: "compare_refreshments", arguments: query });
+      expect(comparison.structuredContent.results).toMatchObject([safe]);
+    }
+    const softDrinks = await rpc("tools/call", {
+      name: "compare_refreshments", arguments: { place: "Haringey", drink: "soft drinks" },
+    });
+    expect(softDrinks.structuredContent.results).toEqual([]);
+    const result = await rpc("tools/call", {
+      name: "venue_refreshments", arguments: { name: "The Salisbury", place: "Haringey" },
+    });
+    expect(result.structuredContent.menu).toEqual([safe]);
+    expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent);
+    expect(result.structuredContent.results[0]).not.toHaveProperty("url");
+  });
 });

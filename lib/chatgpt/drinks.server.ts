@@ -12,7 +12,7 @@ import { drinkCategoryFromText, drinkKeywordSpans } from "@/lib/drinkCategoryFro
 import { measureFromServingSize } from "@/lib/drinkMeasure";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { DRINK_SUBTYPES, drinkSubtypeFromText, haystackMatchesSubtype } from "@/lib/drinkSubtypes";
-import { DRINK_CATEGORIES, isDemoDrinkProvenance } from "@/lib/drinks";
+import { DRINK_CATEGORIES, isDemoDrinkProvenance, type Drink } from "@/lib/drinks";
 import { genuineTeaListing } from "@/lib/genuineTea";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { namedBundleMenuUpdates, venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
@@ -36,34 +36,40 @@ export function identity(pub: Venue) {
   return { id: pub.id, name: pub.name, address: pub.address || null, borough: pub.primaryBorough, url: site + "/pubs/" + encodeURIComponent(pub.id) };
 }
 
-async function menu(pub: Venue) {
+type MenuFilter = (drink: Drink) => boolean;
+
+async function menu(pub: Venue, include?: MenuFilter) {
   const [updates, bundle] = await Promise.all([venuePriceUpdatesFor(venueMenuLookupKeys(pub)), ukPriceBundleRowsFor(pub.id)]);
   if (!updates || bundle.status === "unavailable") throw new Error("Missing price data");
-  return listedMenu(pub, updates.drink, bundle.rows);
+  return listedMenu(pub, updates.drink, bundle.rows, include);
 }
 
-export function listedMenu(pub: Venue, updates: readonly DrinkPriceUpdate[], rows: readonly UkPriceBundleRow[]) {
+export function listedMenu(pub: Venue, updates: readonly DrinkPriceUpdate[], rows: readonly UkPriceBundleRow[], include?: MenuFilter) {
   const additional = namedBundleMenuUpdates(rows.filter(row => row.lane !== "site-harvest"));
   // A pub's own menu can file a hot tea under coffee. Read it as tea under the same menu checks.
   const teaFiledAsCoffee = venueDisplayMenuUpdates(rows.flatMap(row =>
     row.lane === "site-harvest" && row.category === "coffee" && !row.menuOnly && row.priceColumn === undefined &&
       genuineTeaListing(row) ? [{ ...row, category: "other" }] : []));
   const prices = venueMenuForInspector(pub, [...updates, ...additional, ...teaFiledAsCoffee])
-    .filter(d => !isDemoDrinkProvenance(d.provenance) && Number.isFinite(d.priceGbp) && d.priceGbp > 0)
+    .filter(d => !isDemoDrinkProvenance(d.provenance) && Number.isFinite(d.priceGbp) && d.priceGbp > 0 && (!include || include(d)))
     .map(d => ({ drink: d.name, category: String(d.category), priceGbp: d.priceGbp,
       measure: d.servingSize || null, observedAt: d.provenance.observedAt || null }));
   return prices.sort((a,b) => a.priceGbp - b.priceGbp);
 }
 
 // Only IDs from the shipped catalogue enter this cache. Never cache a location or a failed read.
-const menus = new WeakMap<Venue, ReturnType<typeof menu>>();
-export function pricesFor(pub: Venue) {
-  const cached = menus.get(pub);
-  if (cached) return cached;
-  const read = menu(pub).catch(error => { menus.delete(pub); throw error; });
-  menus.set(pub, read);
-  return read;
+export function createMenuReader(include?: MenuFilter) {
+  const menus = new WeakMap<Venue, ReturnType<typeof menu>>();
+  return (pub: Venue) => {
+    const cached = menus.get(pub);
+    if (cached) return cached;
+    const read = menu(pub, include).catch(error => { menus.delete(pub); throw error; });
+    menus.set(pub, read);
+    return read;
+  };
 }
+
+export const pricesFor = createMenuReader();
 
 type Price = Awaited<ReturnType<typeof menu>>[number];
 
@@ -279,7 +285,7 @@ export async function offers(input: OfferQuery) {
   const ranked = city && kind === "pints"
     ? await cityPints(city, input)
     : await pricedOffers(city || origin.borough ? await londonMenus(origin, includeNational) : await nearbyFrom(origin),
-      match, input, kind === "groups");
+      match, input, { byGroup: kind === "groups" });
   const pubs = [];
   for (const pub of ranked) {
     const priceObservedAt = pintObservationTime(pub.observedAt, now);
@@ -306,14 +312,14 @@ export async function offers(input: OfferQuery) {
 
 type Offer = Price & ReturnType<typeof identity> & { distanceMetres: number };
 
-export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyFrom>>, match = pintPrice, budget: Budget = {}, byGroup = false) {
+export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyFrom>>, match = pintPrice, budget: Budget = {},
+  { byGroup = false, readPrices = pricesFor }: { byGroup?: boolean; readPrices?: typeof pricesFor } = {}) {
   const recent = recentCheapestPintPrice(londonDayKey(Date.now()));
-  const menus = await Promise.all(candidates.map(({ pub }) => pricesFor(pub)));
+  const menus = await Promise.all(candidates.map(({ pub }) => readPrices(pub)));
   const best = new Map<string, Offer>();
   for (const [index, candidate] of candidates.entries()) {
     const { pub, distanceMetres } = candidate;
     for (const price of menus[index]!) {
-      if (budget.maxPriceGbp !== undefined && price.priceGbp > budget.maxPriceGbp) break;
       if (!withinBudget(price.priceGbp, budget)) continue;
       if ("supplementalMenu" in candidate && candidate.supplementalMenu &&
           (price.category === "alcohol-free" || !nonAlcoholic(price))) continue;
