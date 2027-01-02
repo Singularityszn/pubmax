@@ -370,6 +370,8 @@ it("only prepares a walk and poll from current, distinct places and never pulls 
   expect(groupPalPrompt([city, card], ["venue-116", "venue-114"], "Walk and a coffee")).toBe("Where can we walk for coffee near Islington?");
   expect(groupPalPrompt(cards, ["venue-mcr-12"], "Walk and a coffee")).toBeNull();
   expect(pollActivity([activity([0, 2], activityPoll.options, "What shall we do on Friday?"), lead])).toBeNull();
+  expect(pollActivity([activity([3, 0], ["Lunch", "Dinner"], "Which meal should we skip?"), lead])).toEqual(choice);
+  expect(pollActivity([activity([3, 0], ["Lunch", "Dinner"]), lead])).toBeNull();
   expect(pollActivity([activity([1, 2, 2]), lead])).toBeNull();
   expect(pollActivity([activity([0, 1])])).toBeNull();
   expect(pollActivity([activity([3, 1], ["Private detail", "Walk"])])).toBeNull();

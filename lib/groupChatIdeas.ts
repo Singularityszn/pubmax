@@ -24,7 +24,6 @@ export const activityPoll = {
   options: ["Pub quiz", "Live music", "Walk and a coffee", "Dinner", "Alcohol-free evening"],
 } as const;
 type Activity = typeof activityPoll.options[number];
-const activityLabels: ReadonlySet<string> = new Set(activityPoll.options);
 
 /** Words Pal already answers from its own records. */
 const activityQuestion: Record<Activity, string> = {
@@ -35,16 +34,16 @@ const activityQuestion: Record<Activity, string> = {
   "Alcohol-free evening": "Which pubs serve alcohol-free drinks",
 };
 
-/** Only the latest unedited activity ballot counts. Do not carry a chat label into Pal. */
+/** Only the latest activity ballot counts, and only unedited. A ballot that shares neither its question nor its choices is another poll. Do not carry a chat label into Pal. */
 export function pollActivity(polls: readonly MessageDTO[]): { pollId: string; activity: Activity } | null {
   for (const { id, attachment } of polls) {
     if (attachment?.kind !== "poll") continue;
     const { question, options, totalVotes } = attachment.poll;
-    const edited = question !== activityPoll.question;
-    if (edited && !options.some(option => activityLabels.has(option.label))) continue;
-    if (edited || options.length !== activityPoll.options.length ||
-        options.some(({ index, label, votes }, i) => index !== i || label !== activityPoll.options[i] ||
-          !Number.isSafeInteger(votes) || votes < 0) ||
+    const asked = question === activityPoll.question;
+    const offered = options.length === activityPoll.options.length &&
+      options.every(({ label }, i) => label === activityPoll.options[i]);
+    if (!asked && !offered) continue;
+    if (!asked || !offered || options.some(({ index, votes }, i) => index !== i || !Number.isSafeInteger(votes) || votes < 0) ||
         options.reduce((sum, option) => sum + option.votes, 0) !== totalVotes) return null;
     const best = Math.max(...options.map(option => option.votes));
     const winners = options.filter(option => option.votes === best);
