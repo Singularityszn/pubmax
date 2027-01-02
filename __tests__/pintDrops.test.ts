@@ -368,7 +368,7 @@ describe("GET /api/pint-drops (own latest drink)", () => {
       const response = await GET(new Request(`${URL_BASE}?ownLatestDrink=1&author=another_drinker&city=london`));
       expect(response.status).toBe(200);
       expect(response.headers.get("Cache-Control")).toBe("no-store");
-      expect(await response.json()).toEqual({ latestDrink: "Guinness" });
+      expect(await response.json()).toEqual({ latestDrink: { drink: "Guinness", measure: "pint", measureLabel: "" } });
     },
   );
 

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
+import { recordedDayLabel } from "@/lib/londonHour";
 import { loggedPricesSentence } from "@/lib/pintDropAgreement";
 import type { PriceBandPlace } from "@/lib/priceBand";
 import { pintDisplayName } from "@/lib/pubPintRows";
@@ -22,10 +23,7 @@ export function formatRecordedPriceDay(day: string | null, full = false): string
   const date = new Date(`${day}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return null;
   if (full) return formatObservedDate(date);
-  const year = date.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
-  return date.toLocaleDateString("en-GB", {
-    timeZone: "Europe/London", day: "numeric", month: "short", year,
-  });
+  return recordedDayLabel(date);
 }
 
 /** With `room` the lines keep their height and hold no text, so no reader joins an old drink or day to a new price. */

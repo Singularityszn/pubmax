@@ -179,12 +179,19 @@ describe("post-callback handle claim routing", () => {
     "/tonight",
     // The Plan that "Save plan" asked to save.
     "/plan?resumePlanAction=50000000-0000-4000-8000-000000000001",
+    "/add/night_owl",
   ])("returns a new account to the route it opened: %s", async (door) => {
     const destination = await handleClaimRouteAfterSignIn(
       SESSION, door, storageWith(new Map()), requestAnswering(null),
     );
     expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
     expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+  });
+
+  it("leaves a new pub owner on the business page", async () => {
+    expect(await handleClaimRouteAfterSignIn(
+      SESSION, "/business", storageWith(new Map()), requestAnswering(null),
+    )).toBeNull();
   });
 
   it("keeps a single pub save through sign-in and handle setup", async () => {
@@ -346,7 +353,6 @@ describe("post-callback handle claim routing", () => {
   });
 
   it.each([
-    "/add/karan?auto=1",
     "/plan/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     "/map?sel=venue-a&table=8",
     "/social/leagues/join/ABCDEFG0",

@@ -4,7 +4,7 @@ import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson } from "@/lib/boundedRequest.server";
 import { businessCaller, operatedPub } from "@/lib/businessAccess.server";
-import { changeStaff, myShifts, staffList } from "@/lib/businessStaff.server";
+import { changeStaff, myShifts, staffList, type InviteProblem } from "@/lib/businessStaff.server";
 import { isBusinessAdmin } from "@/lib/businessReview.server";
 import { readBusinessPubs } from "@/lib/businessPubs.server";
 import { log } from "@/lib/log";
@@ -13,6 +13,13 @@ import { staffNotReady } from "@/lib/pubStaffStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 
 assertServerEnv();
+
+const INVITE_PROBLEMS: Record<InviteProblem, string> = {
+  self: "That’s you. Invite someone else.",
+  listed: "They’re already on your staff list.",
+  operator: "They already run this pub, so they don’t need an invitation.",
+  unknown: "We can’t find anyone to invite with that handle. Check the spelling with them.",
+};
 
 export async function GET(request: Request): Promise<Response> {
   const caller = await businessCaller(request, "business-pubs", 30, { read: true });
@@ -42,6 +49,9 @@ export async function POST(request: Request) {
   const raw = await boundedJson(request, 2048).catch(() => null);
   const body = (raw ?? {}) as Record<string, unknown>;
   const change = staffAction(body);
+  if (!change && body.action === "invite" && typeof body.handle === "string") {
+    return publicApiError("A handle has only letters, numbers and _, and up to 30 of them.", "INVALID_HANDLE", 400);
+  }
   if (!change || typeof body.venueId !== "string" || !body.venueId) {
     return publicApiError("Check the pub, handle and role.", "INVALID_REQUEST", 400);
   }
@@ -52,9 +62,11 @@ export async function POST(request: Request) {
     venueId = pub.venueId;
   }
   try {
-    return await changeStaff(venueId, caller.accountId, change)
+    const answer = await changeStaff(venueId, caller.accountId, change);
+    if (typeof answer === "string") return publicApiError(INVITE_PROBLEMS[answer], "STAFF_CHANGED", 409);
+    return answer
       ? jsonNoStore({ saved: true })
-      : publicApiError(change.action === "invite" ? "Check the handle and your staff list." : "That invitation or role is no longer available.", "STAFF_CHANGED", 409);
+      : publicApiError(change.action === "invite" ? "We couldn’t invite them. Check your staff list." : "That invitation or role is no longer available.", "STAFF_CHANGED", 409);
   } catch (error) {
     if (staffNotReady(error)) return publicApiError("Staff access is not ready yet.", "STAFF_NOT_READY", 503);
     return publicApiError("We couldn't save that change. Check your staff list.", "STORE_UNAVAILABLE", 503);
