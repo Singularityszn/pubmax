@@ -115,7 +115,8 @@ export default function ClaimPub({ refused, again, onSent, onCancel }: {
 
 function ProveIt({ pub, onSent, onBack }: { pub: FoundPub; onSent: () => void; onBack: () => void }) {
   const [kind, setKind] = useState<OperatorEvidenceKind>("email-domain");
-  const [note, setNote] = useState("");
+  const [notes, setNotes] = useState<Partial<Record<OperatorEvidenceKind, string>>>({});
+  const note = notes[kind] ?? "";
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -156,7 +157,7 @@ function ProveIt({ pub, onSent, onBack }: { pub: FoundPub; onSent: () => void; o
       </fieldset>
       <label className="businessField">
         {PROOF[kind].label}
-        <input key={kind} type={PROOF[kind].type} value={note} onChange={(event) => setNote(event.target.value)} required maxLength={500} />
+        <input key={kind} type={PROOF[kind].type} value={note} onChange={(event) => setNotes({ ...notes, [kind]: event.target.value })} required maxLength={500} />
       </label>
       {error ? <p role="alert">{error}</p> : null}
       <div className="businessActions">
