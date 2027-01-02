@@ -502,7 +502,7 @@ export const supabaseIdentityHandleStore: IdentityHandleStore = {
   },
 
   async claim(ownerId, handle) {
-    if (isReservedContributorHandle(handle) || await this.heldByDeletedAccount(handle)) {
+    if (isReservedContributorHandle(handle)) {
       return { ok: false, code: "taken", error: "That handle isn't available." };
     }
     const { data, error } = await requireSupabaseAdmin().rpc("claim_pubmaxx_handle", {
