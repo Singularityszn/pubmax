@@ -44,13 +44,8 @@ export default function GlobalError({
             padding: 24px;
             background: #ffffff;
             color: #17171a;
-            font-family: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", system-ui, sans-serif;
+            font-family: system-ui, sans-serif;
           }
-          .pubmaxGlobalError h1 {
-            font-family: "Bricolage Grotesque", "Bricolage Grotesque Fallback", system-ui, sans-serif;
-            word-spacing: 0.1em;
-          }
-          .pubmaxGlobalError button { font-family: inherit; }
           .pubmaxGlobalError .lede { color: #3f3f46; }
           .pubmaxGlobalError .reference { color: #666670; }
           .pubmaxGlobalError .retry { background: #0b0b0d; color: #fdfaf2; }

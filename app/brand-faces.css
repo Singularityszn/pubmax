@@ -97,3 +97,14 @@ textarea {
   font-variant-numeric: tabular-nums;
   word-spacing: 0.06em;
 }
+
+/* The root error boundary renders without the layout's font tokens. */
+body.pubmaxGlobalError,
+.pubmaxGlobalError button {
+  font-family: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", system-ui, sans-serif;
+}
+
+.pubmaxGlobalError h1 {
+  font-family: "Bricolage Grotesque", "Bricolage Grotesque Fallback", system-ui, sans-serif;
+  word-spacing: 0.1em;
+}
