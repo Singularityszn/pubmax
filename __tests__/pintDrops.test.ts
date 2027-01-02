@@ -1013,7 +1013,7 @@ describe("POST /api/pint-drops — a retry resends its first clientRequestId", (
     expect((await post({ ...body, clientRequestId: KEY })).status).toBe(201);
     const next = await post({ ...body, clientRequestId: "client-request-0002" });
     expect(next.status).toBe(409);
-    expect((await next.json()).code).toBe("CONFLICT");
+    expect((await next.json()).code).toBe("DAILY_PRICE_LIMIT");
     expect((await (await get(body.venueId)).json()).drops).toHaveLength(1);
   });
 

@@ -11,6 +11,7 @@ vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ handle: "al
 vi.mock("@/lib/authClient", () => ({ getAccessToken: async () => "test-token" }));
 vi.mock("@/components/map/composer/proposeWithTags", () => ({ proposeWithTagsForDrop: vi.fn() }));
 
+import PintDropRecovery from "@/app/social/PintDropRecovery";
 import { useOptimisticSpillRetry } from "@/components/feed/useOptimisticSpillRetry";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { publishAuthActionState } from "@/lib/authedFetch";
@@ -157,6 +158,34 @@ it("rejects duplicate retries and permits independent requests and later retries
     await retry.pending;
   });
   expect(readOptimisticSpills(localStorage).find((entry) => entry.clientRequestId === "request-1")?.drop.id).toBe("saved-1");
+});
+
+it.each([["DAILY_PRICE_LIMIT", 409, false], ["INVALID_REQUEST", 400, false], ["RATE_LIMITED", 429, true]] as const)(
+  "after a %s retry, keeps the price to send again only if that can work", async (code, status, canRetry) => {
+    const { pending } = await start();
+    await act(async () => {
+      defined(requests[0]).resolve(Response.json({ error: "Not today.", code }, { status }));
+      await pending;
+    });
+    const held = readOptimisticSpills(localStorage).find((entry) => entry.clientRequestId === "request-1")?.drop.optimistic;
+    expect(held).toMatchObject({ state: "failed", message: "Not today.", canRetry });
+    expect(Boolean(held?.refused)).toBe(!canRetry);
+  },
+);
+
+it.each(["writable", "blocked"])("lists each refused price once when storage is %s", async (storage) => {
+  for (const id of ["request-1", "request-2"]) {
+    writeOptimisticSpills(localStorage, failOptimisticSpill(readOptimisticSpills(localStorage), id, `No to ${id}.`, false));
+  }
+  const setItem = vi.spyOn(Storage.prototype, "setItem");
+  if (storage === "blocked") setItem.mockImplementation(() => { throw new DOMException("full", "QuotaExceededError"); });
+  try {
+    await act(async () => { root.render(createElement(PintDropRecovery, { handle: "alice" })); });
+    const reasons = [...container.querySelectorAll('[role="alert"]')].map((line) => line.textContent);
+    expect(reasons.toSorted()).toEqual(["No to request-1.", "No to request-2."]);
+  } finally {
+    setItem.mockRestore();
+  }
 });
 
 it("sends a conflicted retry as a new drop under one fresh key that later retries keep", async () => {

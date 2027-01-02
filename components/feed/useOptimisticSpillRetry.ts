@@ -20,7 +20,7 @@ import {
   writeOptimisticSpills,
 } from "@/lib/optimisticSpillPost";
 import { takeBackPintDropDraft } from "@/lib/pintDropDraft";
-import { pintDropFailureFallback, PINT_DROP_UNCONFIRMED, startPintDropSubmission, transitionPintDropSubmission } from "@/lib/pintDropSubmission";
+import { canResendPintDrop, pintDropFailureFallback, PINT_DROP_UNCONFIRMED, startPintDropSubmission, transitionPintDropSubmission } from "@/lib/pintDropSubmission";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
@@ -49,6 +49,7 @@ export function useOptimisticSpillRetry() {
     const submittedAccountRevision = readProviderAccountRevision();
     let submission = startPintDropSubmission(clientRequestId, submittedAccountRevision);
     let keySpent = false;
+    let canRetry = true;
     retriesInFlight.current.add(clientRequestId);
 
     try {
@@ -66,6 +67,7 @@ export function useOptimisticSpillRetry() {
         throw new Error("This post was already saved with other details. Try again to post it as new.");
       }
       if (!response.ok || !data.drop) {
+        canRetry = canResendPintDrop(data);
         throw new Error(errorMessageFrom(data, pintDropFailureFallback(response.status, "Couldn't save that post. Try again.")));
       }
       submission = transitionPintDropSubmission(submission, {
@@ -98,7 +100,7 @@ export function useOptimisticSpillRetry() {
           : PINT_DROP_UNCONFIRMED;
       submission = transitionPintDropSubmission(submission, {
         type: "failed", requestId: clientRequestId,
-        accountRevision: readProviderAccountRevision(), message, canRetry: true,
+        accountRevision: readProviderAccountRevision(), message, canRetry,
       });
       if (submission.phase !== "failed") return;
       const current = readOptimisticSpills(window.localStorage);
@@ -107,6 +109,7 @@ export function useOptimisticSpillRetry() {
           keySpent ? rotateOptimisticSpillRetryKey(current, clientRequestId, newOptimisticSpillClientId()) : current,
           clientRequestId,
           submission.message,
+          submission.canRetry,
         ),
       );
     } finally {

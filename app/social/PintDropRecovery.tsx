@@ -17,18 +17,35 @@ import {
 import { normalizeHandle } from "@/lib/profileHandle";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
-function removeUnsent(clientRequestId: string) {
+function removeUnsent(...clientRequestIds: string[]) {
   writeOptimisticSpills(window.localStorage, readOptimisticSpills(window.localStorage)
-    .filter((entry) => entry.clientRequestId !== clientRequestId));
+    .filter((entry) => !clientRequestIds.includes(entry.clientRequestId)));
   emitOptimisticSpillChange();
+}
+
+function isBy(entry: StoredOptimisticSpill, handle: string) {
+  return normalizeHandle(entry.retry?.handle ?? entry.drop.handle) === normalizeHandle(handle);
 }
 
 export default function PintDropRecovery({ handle }: { handle: string }) {
   const [entries, setEntries] = useState<StoredOptimisticSpill[]>([]);
+  const [refused, setRefused] = useState<StoredOptimisticSpill[]>([]);
   const retry = useOptimisticSpillRetry();
 
   useEffect(() => {
-    const read = () => setEntries(readOptimisticSpills(window.localStorage));
+    // Removing one reads the list again, and full storage keeps it, so each is taken once.
+    const taken = new Set<string>();
+    const read = () => {
+      const stored = readOptimisticSpills(window.localStorage);
+      setEntries(stored);
+      // A refused price says why once, here. It cannot be sent again, so it does not stay.
+      const shown = stored.filter((entry) => entry.drop.optimistic?.refused && isBy(entry, handle) && !taken.has(entry.clientRequestId));
+      if (!shown.length) return;
+      const ids = shown.map(({ clientRequestId }) => clientRequestId);
+      ids.forEach((id) => taken.add(id));
+      setRefused((current) => [...shown, ...current]);
+      removeUnsent(...ids);
+    };
     void Promise.resolve().then(read);
     window.addEventListener(OPTIMISTIC_SPILL_EVENT, read);
     window.addEventListener("storage", read);
@@ -36,7 +53,7 @@ export default function PintDropRecovery({ handle }: { handle: string }) {
       window.removeEventListener(OPTIMISTIC_SPILL_EVENT, read);
       window.removeEventListener("storage", read);
     };
-  }, []);
+  }, [handle]);
 
   // Read again once a send that is on screen has run out of time.
   useEffect(() => {
@@ -45,12 +62,25 @@ export default function PintDropRecovery({ handle }: { handle: string }) {
     return () => window.clearTimeout(timer);
   }, [entries]);
 
-  const unsent = entries.filter((entry) => entry.drop.optimistic
-    && normalizeHandle(entry.retry?.handle ?? entry.drop.handle) === normalizeHandle(handle));
-  if (!unsent.length) return null;
+  const unsent = entries.filter((entry) => entry.drop.optimistic && !entry.drop.optimistic.refused && isBy(entry, handle));
+  const notPosted = refused.filter((entry) => isBy(entry, handle));
 
-  return (
-    <section className="socialOutbox" aria-label="Unsent prices">
+  return <>
+    {notPosted.length ? (
+      <section className="socialOutbox" aria-label="Not posted">
+        <h2>Not posted</h2>
+        <ul>
+          {notPosted.map(({ clientRequestId, drop }) => (
+            <li key={clientRequestId} className="socialOutboxItem">
+              <Link<string> prefetch={false} href={venueMapUrl(drop.venueId)}>{drop.venueName || "View pub"}</Link>
+              <p>{drop.drink}</p>
+              <p role="alert">{drop.optimistic?.message}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null}
+    {unsent.length ? <section className="socialOutbox" aria-label="Unsent prices">
       <h2>Unsent prices</h2>
       <ul>
         {unsent.map(({ clientRequestId, drop }) => (
@@ -73,6 +103,6 @@ export default function PintDropRecovery({ handle }: { handle: string }) {
           </li>
         ))}
       </ul>
-    </section>
-  );
+    </section> : null}
+  </>;
 }
