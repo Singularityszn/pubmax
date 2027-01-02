@@ -280,3 +280,22 @@ describe("host, guest and door on the same Vibes date", () => {
     expect(run("owner", { type: "read" })?.roster?.totals.arrived).toBe(1);
   });
 });
+
+it("finds the next public date by interest and keeps unrelated hosts and private meetings apart", async () => {
+  const { publicGroups } = await import("@/lib/publicGroups");
+  const { store } = setup();
+  const one = store.create("one", { ...details, visibility: "public" }, "one")!;
+  store.create("two", { ...details, visibility: "public" }, "two");
+  const home = store.home("visitor");
+  const publicDate = home.publicDates.find(date => date.id === one.id)!;
+  const groups = publicGroups([
+    { ...publicDate, id: "cancelled", cancelled: true },
+    { ...publicDate, id: "hidden", visibility: "private" },
+    { ...publicDate, id: "last", start: "2024-01-01T12:00Z" },
+    ...home.publicDates.toReversed(),
+  ], "  sunday WALK ", early);
+  expect(groups).toHaveLength(2);
+  expect(groups.find(group => group.next.id === one.id)?.later).toHaveLength(2);
+  expect(publicGroups(home.publicDates, "concert", early)).toEqual([]);
+  expect(publicGroups(home.publicDates, "walk", early)).toHaveLength(2);
+});

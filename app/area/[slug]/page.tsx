@@ -19,7 +19,7 @@ import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import {
   pricedLandingCountLabel,
 } from "@/lib/pricedLanding";
-import { REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
+import { REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPriceWindow";
 import { stations } from "@/lib/stationPageStations";
 import { stationLabels, stationQuery, stationSlug } from "@/lib/stationSearch";
 import { slugifyVenueName } from "@/lib/venuePermalinkSlug";

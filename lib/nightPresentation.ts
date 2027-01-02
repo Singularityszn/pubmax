@@ -1,12 +1,5 @@
 import { isNightAreaRouteReady, type NightArea } from "@/lib/nightAreas";
 
-export function nightAreaCoverageDetail(area: NightArea, now: Date): string {
-  if (isNightAreaRouteReady(area, now)) {
-    return "You can plan a night here now.";
-  }
-  return "Check opening times and travel before you go.";
-}
-
 export function getHomeEndingDescription(
   stationName: string | null,
   leaveByIso: string | null,

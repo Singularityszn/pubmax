@@ -45,6 +45,7 @@
 .outingWrap ul { list-style: none; padding: 0; }
 .outingWrap li { padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
 .outingWrap li a { display: block; text-decoration: none; }
+.outingWrap li a.outingDateLink { display: flex; align-items: center; min-height: 44px; text-decoration: underline; }
 .outingWrap li span { display: block; }
 .outingWrap li .outingButtons { margin-top: var(--space-2); }
 .outingWrap :is(p, li span) { color: var(--ink-soft); }

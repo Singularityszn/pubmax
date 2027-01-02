@@ -18,6 +18,7 @@ export const REGION_HARVEST_FILES = [
   "london_scrape.jsonl",
   "towns_scrape.jsonl",
   "operator_menus_2026_12.jsonl",
+  "operator_menus_2027_01.jsonl",
   "london_restaurant_menus_2026_12.jsonl",
   "london_cafe_club_menus_2026_12.jsonl",
   "uk_place_menus_2026_12.jsonl",

@@ -8,6 +8,7 @@ import { searchablePintPub } from "@/lib/searchPubPagesBuild.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukBasePubsInBounds } from "@/lib/ukBaseIndex";
 import { PUBLIC_UPDATES } from "@/lib/publicUpdates";
+import { submitIndexNow } from "@/scripts/indexnow";
 import type { MetadataRoute } from "next";
 
 const NEWEST_UPDATE = PUBLIC_UPDATES.map((update) => update.date).toSorted().at(-1)!;
@@ -92,6 +93,18 @@ describe("sitemap()", () => {
   it("lists the credits page", () => {
     expect(urls).toContain(`${SITE}${DATA_CREDITS_PATH}`);
   });
+
+  it("accepts every sitemap page in an IndexNow dry run", async () => {
+    expect(urls).toContain(`${SITE}/historic?listed=1`);
+    await expect(submitIndexNow(urls)).resolves.toEqual({ pages: urls.length, submitted: 0 });
+  });
+
+  it.each(["listed=0", "listed=1&token=private", "listed=1#map"])(
+    "rejects the whole batch for a noncanonical historic query %s",
+    async (query) => {
+      await expect(submitIndexNow([SITE, `${SITE}/historic?${query}`])).rejects.toThrow("canonical public");
+    },
+  );
 
   it("advertises no token / UGC / auth surface", () => {
     for (const url of urls) {
