@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NightCrawlMode from "@/components/plan/NightCrawlMode";
+import PlanMutationOutboxWake from "@/components/plan/PlanMutationOutboxWake";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
 import { markActivePlan, readActivePlan, setActivePlanEndingPreview } from "@/lib/activePlan";
@@ -16,6 +17,12 @@ import type { PlanState } from "@/lib/plan";
 import type { OutingStepsBridge } from "@/lib/nativeOutingSteps";
 
 const native = vi.hoisted(() => ({ bridge: null as OutingStepsBridge | null }));
+const queueFile = vi.hoisted(() => ({ missing: false, asked: 0 }));
+vi.mock("@/components/plan/PlanMutationOutboxHost", async (original) => {
+  queueFile.asked += 1;
+  if (queueFile.missing) throw new Error("ChunkLoadError");
+  return original();
+});
 vi.mock("@/lib/nativeOutingSteps", () => ({ loadOutingStepsBridge: async () => native.bridge }));
 
 const planId = "11111111-1111-4111-8111-111111111111";
@@ -282,6 +289,24 @@ describe("Night mode action permissions and recovery", () => {
     await render("host", true);
     await act(async () => action("Get home")!.click());
     await settle(() => expect(wayHome()).toContain("From Second Arms"));
+  });
+
+  it("sends a held check-in from any page, also when the queue's own file does not load at first", async () => {
+    actionStatus = "network";
+    await render("host", true);
+    await tap("We are here");
+    await settle(() => expect(listPlanMutationOutbox(planId)[0]?.status).toBe("pending"));
+    queueFile.missing = true;
+    await act(async () => root.render(createElement(PlanMutationOutboxWake)));
+    await settle(() => expect(queueFile.asked).toBe(1));
+    actionStatus = 200;
+    actionCalls = 0;
+    queueFile.missing = false;
+    await act(async () => window.dispatchEvent(new Event("online")));
+    await settle(() => {
+      expect(actionCalls).toBe(1);
+      expect(listPlanMutationOutbox(planId)).toEqual([]);
+    });
   });
 
   it.each(["removed", "removed, and the server has it", "for a replaced pub", "unstamped", "a guest's, and an account signs in", "a guest's, and the page opens again"])("a held check-in that is %s", async (how) => {

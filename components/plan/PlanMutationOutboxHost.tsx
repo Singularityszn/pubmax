@@ -3,6 +3,7 @@
 // Site-wide Night Crawl outbox flusher. NightCrawlMode also flushes while the
 // plan page is open; this host keeps held arrive/skip mutations moving when the
 // drinker leaves /plan/[id] and signal returns elsewhere in the app.
+// PlanMutationOutboxWake loads it on any page that has something to send.
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
