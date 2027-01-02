@@ -7,7 +7,6 @@ import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import type { PricedVenue } from "@/lib/priceUpdates";
 import { LONGEST_SHOWN_WALK_KM, WALKABLE_RADIUS_KM, walkMinutesFromKm } from "@/lib/walkMinutes";
 import { addressFromSlimSearchText } from "@/lib/slimPins";
-import { readableVenueAddress } from "@/lib/venueDisplay";
 
 // Pure ranking core for the "Near me now" instant answer (Cycle 3, Lane 1).
 //
@@ -204,7 +203,7 @@ export function nearestListedPub(
 }
 
 function toBranchNamed(point: PricedPoint): BranchNamed {
-  const address = readableVenueAddress(point.address?.trim() || addressFromSlimSearchText(point));
+  const address = point.address?.trim() || addressFromSlimSearchText(point);
   return {
     id: point.id,
     name: point.name,
