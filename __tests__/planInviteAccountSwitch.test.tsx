@@ -268,7 +268,7 @@ it("replies with a first name when signed out, then keeps the reply for sign-in"
   expect(fetches.authedActionFetch).not.toHaveBeenCalled();
   expect(container!.querySelector("h1")?.textContent).toBe("You’re going, Priya");
   expect(document.activeElement).toBe(container!.querySelector("h1"));
-  await act(async () => namedButton("Create an account to vote").click());
+  await act(async () => namedButton("Sign in or join").click());
   expect(doors.signIn).toHaveBeenLastCalledWith(`/invite/${token}?rsvp=going`);
   expect(peekPendingPlanInviteRsvp("?rsvp=going", token, localStorage, Date.now())).toBe("going");
 });

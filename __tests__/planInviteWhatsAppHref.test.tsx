@@ -71,7 +71,7 @@ vi.mock("@/components/plan/PlanVibe", () => ({
 }));
 
 vi.mock("@/components/plan/PlanHostInviteLink", () => ({
-  default: () => null,
+  default: ({ children }: { children: React.ReactNode }) => children,
   INVITE_TOKEN_MISSING_LINE: "missing",
   INVITE_TOKEN_UNAVAILABLE_LINE: "unavailable",
   NOT_IN_CREW_LINE: "not in crew",
@@ -449,7 +449,7 @@ describe("inviting particular friends", () => {
 
   it("sends nothing until the host presses Invite, and a retry reaches only the friend who was missed, under the same key", async () => {
     await renderMember();
-    await press("Invite friends");
+    await press("Choose friends");
     await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
     for (const box of [...container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")].slice(0, 2)) await act(async () => box.click());
     expect(sends).toEqual([]);
@@ -467,7 +467,7 @@ describe("inviting particular friends", () => {
   });
 
   async function inviteTom(messages = 1) {
-    await press("Invite friends");
+    await press("Choose friends");
     await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
     await act(async () => container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")[1]!.click());
     await press("Invite @tom", messages);
@@ -476,7 +476,7 @@ describe("inviting particular friends", () => {
 
   it("clears a previous selection when the host changes group and sends only to the ticked member", async () => {
     await renderMember();
-    await press("Invite friends");
+    await press("Choose friends");
     await press("Pick from a group chat");
     const choose = async (group: string) => {
       const picker = container.querySelector<HTMLSelectElement>("dialog select")!;
@@ -569,12 +569,12 @@ describe("inviting particular friends", () => {
     viewer.state = "signed-out";
     await renderMember();
     expect(sharedPayload(container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!.href)).toContain(`/invite/${TOKEN}`);
-    expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain("Invite friends");
+    expect([...container.querySelectorAll("button")].map((button) => button.textContent)).not.toContain("Choose friends");
   });
 
   it("shows an accessible QR code and copies or shares the invite message with its absolute link", async () => {
     await renderMember();
-    await press("Invite friends");
+    await press("Choose friends");
     await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
     const linkView = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent?.includes("QR code or invite link"));
     await act(async () => linkView!.click());

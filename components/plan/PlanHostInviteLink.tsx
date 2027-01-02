@@ -3,12 +3,14 @@
 import { Button } from "@/components/ui/button";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import { useAuth } from "@/components/auth/authContext";
 import { finishPlanActionShare } from "@/lib/planSignIn";
 import { safeSessionStorage } from "@/lib/safeStorage";
 
+import { isNativeApp } from "@/lib/nativePlatform";
+import { shareLinkViaSheet } from "@/lib/shareSheet";
 import { trackEvent } from "@/lib/analytics";
 import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
 import {
@@ -52,7 +54,13 @@ const NOT_IN_CREW_LINE = "Only people on the plan can share it.";
 /** Not an answer: the read did not run, which is a different thing to say. */
 const INVITE_TOKEN_UNAVAILABLE_LINE = "Couldn’t load your invite link.";
 
-export default function PlanHostInviteLink({ planId }: { planId: string }) {
+export default function PlanHostInviteLink({ planId, title, text, expanded, children }: {
+  planId: string;
+  title: string;
+  text: string;
+  expanded: boolean;
+  children: ReactNode;
+}) {
   const { user, accountRevision } = useAuth();
   const tokenEvent = planCapabilityEvent(planId);
   const capabilitySnapshot = useSyncExternalStore(
@@ -78,6 +86,8 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
       () => "unknown|",
     ),
   );
+  const sharing = useRef(false);
+  const [sheetFailed, setSheetFailed] = useState(false);
   const [status, setStatus] = useState("");
   const [retrying, setRetrying] = useState(false);
   const [rotating, setRotating] = useState(false);
@@ -147,31 +157,44 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
     );
   }
 
-  async function copyLink() {
-    if (!requireAccount()) return;
+  const url = planInviteShareUrl(inviteToken, window.location.href) ?? `${window.location.origin}/invite/${inviteToken}`;
+  const useSheet = !sheetFailed && (isNativeApp() || (
+    typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare({ title, text, url }))
+  ));
+  async function sendLink(sheet: boolean) {
+    if (sharing.current || rotating || !requireAccount()) return;
     const snapshot = readPlanInviteTokenSnapshot(planId);
     if (parsePlanInviteTokenSnapshot(snapshot).token !== inviteToken) return;
-    // The one link every share button sends, with its canonical host.
-    const url = planInviteShareUrl(inviteToken, window.location.href)
-      ?? `${window.location.origin}/invite/${inviteToken}`;
+    const owner = rotations.current;
+    const isCurrent = () => rotations.current === owner && readPlanInviteTokenSnapshot(planId) === snapshot;
+    sharing.current = true;
     setStatus("");
     try {
+      if (sheet) {
+        const result = await shareLinkViaSheet({ title, text, url, surface: "plan" }, { isCurrent });
+        if (!isCurrent()) return;
+        if (result === "shared") finishPlanActionShare(safeSessionStorage(), user?.id, planId);
+        if (result === "failed") setSheetFailed(true);
+        return;
+      }
       if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
       await navigator.clipboard.writeText(url);
-      if (readPlanInviteTokenSnapshot(planId) !== snapshot) return;
+      if (!isCurrent()) return;
       finishPlanActionShare(safeSessionStorage(), user?.id, planId);
       setStatus("Link copied.");
       trackEvent("plan_invite_link_copied");
     } catch {
-      if (readPlanInviteTokenSnapshot(planId) !== snapshot) return;
+      if (!isCurrent()) return;
       setStatus(
         offlineOrMessage("Couldn't copy the link. Try again.")
       );
+    } finally {
+      sharing.current = false;
     }
   }
 
   async function rotateLink() {
-    if (rotating) return;
+    if (sharing.current || rotating) return;
     if (
       typeof window !== "undefined" &&
       !window.confirm(
@@ -215,27 +238,24 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
   }
 
   return (
-    <div className="planHostInviteLink">
-      <div className="planHostInviteLink__row">
-        <button type="button" className="planHostInviteLink__cta pressable" onClick={() => void copyLink()}>
-          Copy invite link
-        </button>
-        {isHost ? (
-          <button
-            type="button"
-            className="planHostInviteLink__rotate pressable"
-            disabled={rotating}
-            onClick={() => void rotateLink()}
-          >
-            {rotating ? "Making new link…" : "New link"}
-          </button>
-        ) : null}
+    <>
+      <div className="planHostInviteLink">
+        <Button type="button" size="large" shape="pill" disabled={rotating} onClick={() => void sendLink(useSheet)}>
+          {useSheet ? "Invite friends" : "Copy invite link"}
+        </Button>
+        <p className="planHostInviteLink__status" role="status">{status}</p>
       </div>
-      {status ? (
-        <p className="planHostInviteLink__status" role="status">
-          {status}
-        </p>
+      {children}
+      {expanded && useSheet ? (
+        <Button type="button" variant="secondary" disabled={rotating} onClick={() => void sendLink(false)}>
+          Copy invite link
+        </Button>
       ) : null}
-    </div>
+      {expanded && isHost ? (
+        <Button type="button" variant="secondary" disabled={rotating} onClick={() => void rotateLink()}>
+          {rotating ? "Making new link…" : "New link"}
+        </Button>
+      ) : null}
+    </>
   );
 }

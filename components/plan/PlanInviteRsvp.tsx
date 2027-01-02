@@ -8,7 +8,6 @@ import type { PlanState } from "@/lib/plan";
 import InvitePassOn from "@/components/plan/InvitePassOn";
 import InviteReplyForm from "@/components/plan/InviteReplyForm";
 import InviteReplySummary from "@/components/plan/InviteReplySummary";
-import KeepNightSheet from "@/components/plan/KeepNightSheet";
 import PlanEditModal from "@/components/plan/PlanEditModal";
 import { useInviteAccount, useInviteReplay, usePlanCapability } from "@/components/plan/usePlanInviteRsvpState";
 import { discardBody } from "@/lib/responseBody";
@@ -411,7 +410,6 @@ export default function PlanInviteRsvp({
   const [rsvpPlanRecovery, setRsvpPlanRecovery] = useState(false);
   const [sentReply, setSentReply] = useState<Reply | null>(null);
   const [changing, setChanging] = useState(false);
-  const [offerAccount, setOfferAccount] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const viewerId = useRef<string | null>(user?.id ?? null);
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -549,8 +547,6 @@ export default function PlanInviteRsvp({
           setRsvp(summary);
           setSentReply({ status: chosen, name: isGuest ? name : null });
           setChanging(false);
-          // Asked once, after the reply is safely in. It never stands in the way of replying.
-          setOfferAccount(isGuest && !kept && chosen !== "declined");
           setMissingReplayNotice(false);
           if (chosen === "declined") keepDeviceRsvp(planId, deviceStorage(), "declined");
           else if (row) keepDeviceRsvp(planId, deviceStorage(), row.id);
@@ -652,17 +648,11 @@ export default function PlanInviteRsvp({
     setUnsavedReply(null);
   }
 
-  const keepAsGuest = () => {
-    setOfferAccount(false);
-    heading.current?.focus();
-    // A closing dialog restores focus to the opener it replaced after this handler.
-    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => heading.current?.focus());
-  };
-
   return (
     <div className="inviteRsvp" data-awaiting-reply={reply || isHost ? undefined : ""}>
       <header>
         <h1 className="invite__title" ref={heading} tabIndex={-1}>{answered ? replyHeading(answered) : title}</h1>
+        {answered ? <p className="invite__softNote">{title}</p> : null}
         {answered && !over ? (
           <button type="button" className="inviteRsvp__textButton" onClick={() => {
             setGuestName((typed) => typed || answered.name || "");
@@ -672,6 +662,7 @@ export default function PlanInviteRsvp({
         {children?.(Boolean(coming && actions), Boolean(answered))}
       </header>
 
+      {coming && !voting ? actions : null}
       <div className="inviteRsvp__rows">
         {pubs}
         <InviteReplySummary
@@ -684,7 +675,6 @@ export default function PlanInviteRsvp({
 
       {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} onSaved={onSaved} /> : null}
 
-      {coming && !voting ? actions : null}
       {canPassOn && voting !== "loading" && !isHost && answered?.status === "going" ? <InvitePassOn token={token} rsvp={rsvp} /> : null}
       {over ? <p className="invite__softNote" role="status">{CLOSED_LINE}</p> : voting || answered || isHost ? null : (
         <InviteReplyForm
@@ -717,13 +707,10 @@ export default function PlanInviteRsvp({
       {(coming && isGuest && !over) || nextNight ? (
         <div className="invite__actions">
           {coming && isGuest && !over ? (
-            <button type="button" className="inviteRsvp__textButton" onClick={openAccountDoor}>Create an account to vote</button>
+            <button type="button" className="inviteRsvp__textButton" onClick={openAccountDoor}>Sign in or join</button>
           ) : null}
           {nextNight}
         </div>
-      ) : null}
-      {offerAccount && isGuest && coming ? (
-        <KeepNightSheet title={title} reply={replyHeading(answered)} onAccount={openAccountDoor} onClose={keepAsGuest} />
       ) : null}
     </div>
   );

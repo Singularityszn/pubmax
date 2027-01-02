@@ -64,6 +64,8 @@ test("M04: rotating the invite link re-points the WhatsApp share href", { tag: "
   const before = inviteTokenFromHref(await share.getAttribute("href"));
   expect(before, "the share href carries an invite token before rotating").toBeTruthy();
 
+  await expect(page.getByRole("button", { name: "New link" })).toBeHidden();
+  await page.getByRole("button", { name: "More options", exact: true }).click();
   page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "New link" }).click();
   await expect(page.locator(".planHostInviteLink__status")).toHaveText(

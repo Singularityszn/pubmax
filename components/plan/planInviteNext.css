@@ -1,6 +1,55 @@
-/* A save lands on the share block. The "Share plan" heading above stays on screen, and the first button is clear of the top edge. */
-.planInviteNext {
-  scroll-margin-top: calc(var(--space-12) + var(--space-6));
+/* On a save, keep the invite ahead of the crew and the route at every width. */
+.planPage__grid:has(.planInviteNext[data-landing]):not(:has(> .invitePreview)) .planPage__side {
+  display: contents;
+}
+.planPage__grid:not(:has(> .invitePreview)) .planShare:has(.planInviteNext[data-landing]) {
+  grid-column: 1 / -1;
+  order: -1;
+  width: min(100%, 560px);
+  justify-self: center;
+  border: 0;
+  padding: 0;
+}
+.planShare:has(.planInviteNext[data-landing]) > h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.planShare .planInviteNext[data-landing] {
+  min-height: 100svh;
+  align-content: start;
+  margin-top: 0;
+  padding-block: max(var(--space-6), 14svh) var(--space-8);
+  scroll-margin-top: 0;
+}
+.planInviteNext__tools:not([hidden]) {
+  display: grid;
+  gap: var(--space-3);
+}
+.savedPlanHeading {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.savedPlanHeading__cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-3);
+}
+.savedPlanHeading strong {
+  font-size: clamp(1.625rem, 6.5vw, 2.25rem);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}
+.savedPlanHeading p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-weight: 600;
 }
 /* The block's own top stays the scroll anchor while its tools load. A tool that loads late must not push the block off screen. */
 .planInviteNext > * {
