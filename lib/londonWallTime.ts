@@ -60,7 +60,7 @@ export function londonWallClockDate(base: Date): Date {
 // London's UTC offset (ms) at a given instant, derived by comparing the London
 // wall-clock reading of `base` to `base` itself. +3600000 in summer (BST),
 // 0 in winter (GMT).
-function londonOffsetMs(base: Date): number {
+export function londonOffsetMs(base: Date): number {
   const p = londonWallParts(base);
   const asIfUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
   return asIfUtc - Math.floor(base.getTime() / 1000) * 1000;

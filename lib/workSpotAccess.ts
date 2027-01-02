@@ -1,5 +1,5 @@
 import type { VerifiedWorkAccessEvidence } from "@/lib/nearDesk";
-import { londonDateTimeInputToIso } from "@/lib/planIntake";
+import { londonDateTimeInputToIso } from "@/lib/londonDateTimeInput";
 
 const observedAt = "2026-12-12";
 const spitalfields = "https://secondhome.io/coworking-space-london/east-london/";
