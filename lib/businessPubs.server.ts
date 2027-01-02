@@ -23,6 +23,8 @@ export async function readBusinessPubs(accountId: string): Promise<BusinessPub[]
       name: lookup.venue.name,
       area: lookup.address || lookup.venue.borough,
       state: current.verificationState,
+      sentAt: current.createdAt,
+      ...(current.reviewerNote && (current.verificationState === "rejected" || current.verificationState === "revoked") ? { reason: current.reviewerNote } : {}),
     });
   }
   return [...pubs.values()];

@@ -190,7 +190,7 @@ export default function ReelsViewer({
               <SocialPubTicket post={post} onMedia />
             </div>
             <div className="reels__actions">
-              <SocialPostActions postId={post.id} commentsLocked={post.commentPolicy === "locked"}
+              <SocialPostActions postId={post.id} ownPost={post.ownedByViewer} commentsLocked={post.commentPolicy === "locked"}
                 shareable={post.visibility !== "private" && (!post.moderationState || post.moderationState === "approved")}
                 thread={<SocialPostThreadLead post={post} />} />
             </div>

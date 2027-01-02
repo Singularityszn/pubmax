@@ -2,21 +2,21 @@
 
 import { ReadyButton } from "@/components/ui/ready-button";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { samePathWithQuery } from "@/lib/appLink";
-import { replaceAnswerUrl } from "@/lib/pendingNavigation";
+import { replaceAnswerUrl, stayOnPage } from "@/lib/pendingNavigation";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ChevronRight, Footprints, LocateFixed, MapPin } from "lucide-react";
 
 import { trackEvent } from "@/lib/analytics";
 import type { NearAnswerSource } from "@/lib/analyticsEvents";
 import { CITIES, DEFAULT_CITY_ID, enabledCityContainingPoint, type CityId } from "@/lib/cities";
-import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { mapHrefForCity } from "@/lib/cityPreference";
 import { nearMePlace, OUTSIDE_MAP_COPY, type NearMePlace } from "@/lib/nearMePlace";
 import { nearPriceTrustObservedAt } from "@/lib/nearPriceTrust";
+import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
 import { acceptNearVenue, VENUE_ACCEPTANCE_STORAGE_ERROR, type RawAcceptedArea } from "@/lib/venueAcceptance";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { readLocalPints } from "./useUncoveredPubs";
@@ -66,16 +66,11 @@ import {
   type NearPriceTrustView,
 } from "@/components/nearme/useNearPriceTrust";
 import NearPriceEvidencePanel from "@/components/nearme/NearPriceEvidencePanel";
-import NearCheapestAnything from "@/components/nearme/NearCheapestAnything";
+import NearDrinks, { type NearDrinkFinderProps } from "@/components/nearme/NearDrinks";
 import NearMeEmptyAnswer, { NearMeFilterNote, type NearMeFilterView, type PressHandler } from "@/components/nearme/NearMeEmptyAnswer";
 import { useAnswerHandoff } from "@/components/nearme/useAnswerHandoff";
 import { useNearMeLocate, type NearMeHostLocate, type NearMeUpdate } from "@/components/nearme/useNearMeLocate";
 import NearMeUpdateButton, { NearMeUpdateNote, nearMeUpdateLine } from "@/components/nearme/NearMeUpdateButton";
-import {
-  nearGuinnessRows,
-  type NearDrinkLanes,
-  type NearDrinkPoint,
-} from "@/lib/nearCheapestAnything";
 import SharePintButton from "@/components/share/SharePintButton";
 import { nearTopPintShare } from "@/lib/venuePintShare";
 import { markPriceAnswerMoment } from "@/lib/priceAnswerMoment";
@@ -162,19 +157,8 @@ export type NearMeNowProps = {
    * 15 minutes" line (launch review B3). Absent in the map's sheet.
    */
   guinnessPrices?: readonly NearGuinnessPrice[];
-  /**
-   * `/near` only: the listed wine, cola, coffee and alcohol-free rows behind
-   * the Cheapest anything chips (lib/nearCheapestAnything.server.ts). Absent
-   * in the map's sheet, which shows no chip row.
-   */
-  drinkLanes?: NearDrinkLanes;
-};
-
-/** What the Cheapest anything chips rank from: the answer's own centre. */
-type NearDrinksView = {
-  centre: { lat: number; lng: number };
-  venues: readonly NearDrinkPoint[];
-  lanes: NearDrinkLanes;
+  /** Map mode: the drink on the map now, and how to open a pub in place. */
+  drinkSearch?: Omit<NearDrinkFinderProps, "centre">;
 };
 
 /** The answer's headline, as a heading of its own or the host's plain line. */
@@ -226,7 +210,7 @@ function AnswerCards({
   accept,
   priceTrust,
   guinness = null,
-  drinks = null,
+  drinks,
 }: {
   cards: NearMeCard[];
   onOpen: (id: string) => void;
@@ -234,7 +218,7 @@ function AnswerCards({
   accept: boolean;
   priceTrust?: NearPriceTrustView;
   guinness?: NearGuinnessAnswer | null;
-  drinks?: NearDrinksView | null;
+  drinks: ReactNode;
 }) {
   const guinnessLine = cards.length > 0 ? <NearGuinnessLine answer={guinness} /> : null;
   return (
@@ -248,12 +232,8 @@ function AnswerCards({
         onAccept={accept ? onAccept : undefined}
         priceTrust={priceTrust}
       />
-      {cards.length > 0 && drinks ? (
-        <NearCheapestAnything
-          centre={drinks.centre} venues={drinks.venues} lanes={drinks.lanes}
-          guinnessLine={guinnessLine}
-        />
-      ) : guinnessLine}
+      {guinnessLine}
+      {drinks}
     </>
   );
 }
@@ -351,7 +331,7 @@ export default function NearMeNow({
   titledByHost = false,
   showPriceTrust = false,
   guinnessPrices,
-  drinkLanes,
+  drinkSearch,
 }: NearMeNowProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -390,23 +370,13 @@ export default function NearMeNow({
   );
   // Walk times need the reader's own position or a patch they picked.
   const [drinkCentre, setDrinkCentre] = useState<{ lat: number; lng: number } | null>(null);
-  const [drinkVenues, setDrinkVenues] = useState<readonly NearDrinkPoint[]>([]);
   const setNearDrinks = useCallback(
     (centre: { lat: number; lng: number } | null, slim: PricedPoint[]) => {
       setDrinkCentre(centre);
-      setDrinkVenues(centre ? slim : []);
       setGuinness(centre ? answerGuinness(centre.lat, centre.lng, slim) : null);
     },
     [answerGuinness],
   );
-  const drinkLanesWithGuinness = useMemo<NearDrinkLanes | null>(
-    () => (drinkLanes ? { ...drinkLanes, guinness: nearGuinnessRows(guinnessPrices) } : null),
-    [drinkLanes, guinnessPrices],
-  );
-  const drinks: NearDrinksView | null =
-    drinkCentre && drinkLanesWithGuinness
-      ? { centre: drinkCentre, venues: drinkVenues, lanes: drinkLanesWithGuinness }
-      : null;
   const slimRef = useRef<PricedPoint[] | null>(venues ?? null);
   const loadingSlimRef = useRef<Promise<PricedPoint[] | null> | null>(null);
   /** The pub list or the price list did not answer, which is not an empty list. */
@@ -443,6 +413,9 @@ export default function NearMeNow({
     answerContext?.generation ?? null,
   );
   useEffect(() => { if (state === "ready" && !pintsUnread) onListed?.([...cards, nearestPub].flatMap((pub) => pub?.id ?? [])); }, [cards, nearestPub, onListed, pintsUnread, state]);
+  const drinks = drinkCentre
+    ? <NearDrinks {...drinkSearch} centre={drinkCentre} page={{ failed: pintsUnread && cards.length === 0, answer: activeAnswerGeneration }} />
+    : null;
   const savingLine = showPriceTrust ? nearSavingLine(cards, nearest) : null;
 
   const resolvedMapHref = mapHref ?? mapHrefForCity(cityId);
@@ -515,7 +488,7 @@ export default function NearMeNow({
               );
               params.set("patch", next.id);
               const query = params.toString();
-              replaceAnswerUrl(router, samePathWithQuery(pathname, query));
+              replaceAnswerUrl(samePathWithQuery(pathname, query));
             } catch {
               // URL sync is best-effort — never block the answer.
             }
@@ -533,7 +506,7 @@ export default function NearMeNow({
           setState("ready");
         });
     },
-    [beginAnswer, loadRanked, ownsAnswer, pathname, router, setNearDrinks, syncPatchToUrl],
+    [beginAnswer, loadRanked, ownsAnswer, pathname, setNearDrinks, syncPatchToUrl],
   );
 
   const pickBorough = useCallback(
@@ -592,12 +565,12 @@ export default function NearMeNow({
       setActiveAnswerGeneration(generation);
       setNearest(null);
       setNearestPub(null);
-      const answer = rankNearMe(lat, lng, ranked);
+      const answer = rankNearMe(lat, lng, ranked, { compareFrom: regionalWindowFirstDay(Date.now(), REGIONAL_PRICE_WINDOW_DAYS) });
       const closest = nearestListedPub(lat, lng, ranked === slim ? slim : [...slim, ...pubsOnlyIn(ranked, slim)], answerPubIds(answer));
       setNearestPub(closest && (pubsLoadedWithin?.(lat, lng, closest.distanceKm) ?? true) ? closest : null);
       if (answer.scope === "none" && !closest && !loadPints && !unread && (!city || city === DEFAULT_CITY_ID)) {
         setCards([]);
-        setNearDrinks(null, []);
+        setNearDrinks({ lat, lng }, []);
         setBorough(null);
         setPatch(null);
         setPatchProfile(null);
@@ -608,8 +581,7 @@ export default function NearMeNow({
         return;
       }
       setCards(answer.cards);
-      // The extra drink lanes and their budget filters come from the city pack.
-      setNearDrinks(answer.cards.some((card) => isNationalBaseVenueId(card.id)) ? null : { lat, lng }, slim);
+      setNearDrinks({ lat, lng }, slim);
       setScope(answer.scope);
       setNearest(answer.nearest);
       setState("ready");
@@ -762,10 +734,14 @@ export default function NearMeNow({
   const headline = landedHeadline(cards.length, { scope, borough, patchLabel: patch?.label }, areaLabel, filter, pintsUnread, emptyLine);
   const { sectionRef, press, announcement } = useAnswerHandoff(answerContext?.generation ?? 0, headline);
   const onRetryPints: PressHandler | null = pintsUnread ? (event) => press(event, refreshAnswer) : null;
-  const onUpdate: PressHandler = (event) => press(event, locate);
+  const stay = () => { if (syncPatchToUrl) stayOnPage(); };
+  const choosePatch = (next: NightPatch) => { stay(); pickPatch(next); };
+  const chooseBorough = (name: string) => { stay(); pickBorough(name); };
+  const tapLocate = () => { stay(); locate(); };
+  const onUpdate: PressHandler = (event) => press(event, tapLocate);
   // An update that found no position keeps the answer and still offers another area.
   const areaPicker = update && update !== "waiting"
-    ? <AreaPicker activeLabel="" loadSlim={loadSlim} onPickPatch={pickPatch} onPickBorough={pickBorough} /> : null;
+    ? <AreaPicker activeLabel="" loadSlim={loadSlim} onPickPatch={choosePatch} onPickBorough={chooseBorough} /> : null;
   const onClearFilters: PressHandler = (event) => press(event, () => filter?.onClear());
 
   return (
@@ -773,8 +749,8 @@ export default function NearMeNow({
       <p className="sr-only" role="status">{nearMeUpdateLine(update) || announcement}</p>
       {state === "idle" ? (
         <NearMeIdleIntro
-          onLocate={locate}
-          onPickPatch={pickPatch}
+          onLocate={tapLocate}
+          onPickPatch={choosePatch}
           titledByHost={titledByHost}
         />
       ) : null}
@@ -799,7 +775,8 @@ export default function NearMeNow({
         <NearMeOutsideCoverage
           {...outsideCoverage}
           mapHref={resolvedMapHref}
-          onPickPatch={pickPatch}
+          onPickPatch={choosePatch}
+          drinks={drinks}
           update={update}
           onUpdate={onUpdate}
         />
@@ -852,9 +829,9 @@ export default function NearMeNow({
           guinness={guinness}
           drinks={drinks}
           loadSlim={loadSlim}
-          onPickPatch={pickPatch}
-          onPickBorough={pickBorough}
-          onLocate={locate}
+          onPickPatch={choosePatch}
+          onPickBorough={chooseBorough}
+          onLocate={tapLocate}
         />
       ) : null}
     </section>
@@ -963,6 +940,7 @@ function NearMeOutsideCoverage({
   note,
   mapHref,
   onPickPatch,
+  drinks,
   update,
   onUpdate,
 }: {
@@ -970,6 +948,7 @@ function NearMeOutsideCoverage({
   note: string | null;
   mapHref: string;
   onPickPatch: (patch: NightPatch) => void;
+  drinks: ReactNode;
   update: NearMeUpdate;
   onUpdate: PressHandler;
 }) {
@@ -982,6 +961,7 @@ function NearMeOutsideCoverage({
         onMap={note === UNCOVERED_NOTE.uncovered}
         onPickPatch={onPickPatch}
       />
+      {drinks}
       <footer className="nmnFoot nmnFootArea">
         <a className="nmnRetry" href={mapHref}>
           <MapPin size={16} aria-hidden="true" /> Open the full map
@@ -1103,7 +1083,7 @@ function NearMeLocatedAnswer({
   acceptanceError: string;
   priceTrust?: NearPriceTrustView;
   guinness: NearGuinnessAnswer | null;
-  drinks: NearDrinksView | null;
+  drinks: ReactNode;
   resolvedMapHref: string;
   areaPicker: ReactNode;
   update: NearMeUpdate;
@@ -1207,7 +1187,7 @@ function NearMeAreaAnswer({
   acceptanceError: string;
   priceTrust?: NearPriceTrustView;
   guinness: NearGuinnessAnswer | null;
-  drinks: NearDrinksView | null;
+  drinks: ReactNode;
   loadSlim: () => Promise<PricedPoint[] | null>;
   onPickPatch: (patch: NightPatch) => void;
   onPickBorough: (name: string) => void;

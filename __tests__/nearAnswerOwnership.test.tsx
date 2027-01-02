@@ -7,7 +7,9 @@ import NearPageClient from "@/components/nearme/NearPageClient";
 import { PREFERRED_CITY_KEY } from "@/lib/cityPreference";
 import NearMeNow from "@/components/nearme/NearMeNow";
 import NearDeskNow from "@/components/nearme/NearDeskNow";
+import NearDrinkFinder from "@/components/nearme/NearDrinkFinder";
 import { londonDayKey } from "@/lib/londonHour";
+import { noteNavigationStart } from "@/lib/pendingNavigation";
 import { readRememberedArea, writeRememberedArea } from "@/lib/nightPatches";
 import type { PricedPoint } from "@/lib/nearMeAnswer";
 import type { DeskVenueLoad } from "@/lib/nearDeskVenues";
@@ -95,6 +97,8 @@ function render(mode: "pint" | "desk", patch = "soho", strict = false, autoLocat
   act(() => root?.render(strict ? createElement(StrictMode, null, surface) : surface));
 }
 
+const address = () => window.location.pathname + window.location.search;
+
 async function completeRead() {
   await act(async () => {
     slimRead.resolve(pints);
@@ -141,6 +145,33 @@ it("answers for the city that the person stands in, until they pick an area", as
 
 const inSoho = { initialLocation: { lat: 51.5136, lng: -0.1365 } };
 
+it("shows the nearest pub first when a new drink is outside the walk", async () => {
+  const centre = { lat: 52.7077, lng: -2.7541 };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    const coke = String(url).includes("/coke/");
+    const price = (pence: number) => [[pence, coke ? "Coke" : "Lager", coke ? "330 ml" : "Pint", "2026-12-01"]];
+    return Response.json({ cells: [], pubs: [
+      ["nearer", "Nearer pub", coke ? 52.667 : 52.707, centre.lng, price(450)],
+      ["further", "Further pub", coke ? 52.572 : 52.703, centre.lng, price(350)],
+    ] });
+  });
+  const first = () => host.querySelector(".nmnDrinkPubName")?.textContent;
+  const pick = async (name: string) => {
+    const button = Array.from(host.querySelectorAll("button")).find((item) => item.textContent === name);
+    expect(button).toBeDefined();
+    await act(async () => button!.click());
+  };
+  await act(async () => root?.render(<NearDrinkFinder centre={centre} />));
+  expect(first()).toBe("Nearer pub");
+  await pick("Show cheapest first");
+  expect(first()).toBe("Further pub");
+  await pick("Coke");
+  expect(host.textContent).toContain("The nearest is 4.5 km away");
+  expect(first()).toBe("Nearer pub");
+  await pick("Pint");
+  expect(first()).toBe("Further pub");
+});
+
 it.each([
   ["the location", inSoho, "near you"],
   ["the area", { initialPatchId: "soho" }, "around Soho"],
@@ -156,6 +187,39 @@ it.each([
   expect(host.querySelector(".nmnList")?.textContent).toContain("Test Pub");
   expect(host.textContent).not.toContain("Couldn't load");
   expect(geolocate).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["one tap recovers both", true, "pint"],
+  ["a drink read that fails again keeps its own message", false, "guinness"],
+] as const)("shows one error when the pints and the drinks both fail: %s", async (_, drinksRecover, drink) => {
+  let online = false;
+  const drinkArea = { cells: ["206_-1"], pubs: [["test-pub", "Drink Pub", 51.5137, -0.1365, [[450, "Test Lager", "Pint", "2026-12-01"]]]] };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (!online || !String(url).includes("/api/near-drinks/")) throw new Error("offline");
+    return Response.json(drinkArea);
+  });
+  boundary.slim.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(pints);
+  const retries = () => Array.from(host.querySelectorAll("button")).filter((button) => button.textContent?.trim() === "Try again");
+  await act(async () => root?.render(createElement(NearMeNow, { ...inSoho, drinkSearch: { drink } })));
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(globalThis.fetch).toHaveBeenCalled();
+  });
+  expect(host.textContent?.match(/could ?n.t|could not/gi)).toHaveLength(1);
+  expect(retries()).toHaveLength(1);
+
+  online = drinksRecover;
+  await act(async () => retries()[0]?.click());
+  if (!drinksRecover) {
+    await vi.waitFor(async () => { await act(async () => {}); expect(host.textContent).toMatch(/Couldn’t load \S+ prices\./); });
+    expect(host.querySelector(".nmnList")?.textContent).toContain("Test Pub");
+    expect(retries()).toHaveLength(1);
+    online = true;
+    await act(async () => retries()[0]?.click());
+  }
+  await vi.waitFor(async () => { await act(async () => {}); expect(host.textContent).toContain("Test Lager"); });
+  expect(retries()).toHaveLength(0);
 });
 
 it("answers a remembered borough again after a failed read", async () => {
@@ -206,7 +270,7 @@ it("answers in Dublin without reading a London list or asking for location again
     id: "venue-ie-w294962764", name: "The Temple Bar", kind: "pub", ...at,
     address: "Temple Bar, Dublin", currency: "EUR", listedPint: [863, londonDayKey(Date.now())],
   }]);
-  await act(async () => root?.render(createElement(NearMeNow, { initialLocation: at, drinkLanes: {} })));
+  await act(async () => root?.render(createElement(NearMeNow, { initialLocation: at })));
   expect(host.querySelector(".nmnList")?.textContent).toContain("€8.63");
   expect(host.textContent).not.toContain("£");
   expect(boundary.slim).not.toHaveBeenCalled();
@@ -284,9 +348,7 @@ describe("pint answer telemetry", () => {
     expect(boundary.track).not.toHaveBeenCalled();
     await completeRead();
     expect(readRememberedArea()).toEqual({ kind: "patch", id: "camden" });
-    expect(boundary.replace.mock.calls).toEqual([
-      ["/near?src=poster&patch=camden", { scroll: false }],
-    ]);
+    expect(address()).toBe("/near?src=poster&patch=camden");
     expect(boundary.track.mock.calls).toEqual([
       ["near_answer_ready", { source: "picked-area", resultBand: "1-3" }],
     ]);
@@ -308,12 +370,8 @@ describe("pint answer telemetry", () => {
     expect(boundary.track.mock.calls).toEqual([
       ["near_answer_ready", { source: "picked-area", resultBand: "4+" }],
     ]);
-    expect(boundary.replace).toHaveBeenCalledWith(
-      "/near?src=poster&patch=soho", { scroll: false },
-    );
-    window.history.replaceState(null, "", "/near?src=poster&patch=soho");
+    expect(address()).toBe("/near?src=poster&patch=soho");
     render("pint", "soho");
-    expect(boundary.replace).toHaveBeenCalledOnce();
     expect(boundary.track).toHaveBeenCalledOnce();
     const venueButton = Array.from(host.querySelectorAll("button"))
       .find((button) => button.textContent?.includes("Pub 2"));
@@ -344,7 +402,7 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
     }
     await completeRead();
     expect(readRememberedArea()).toBeNull();
-    expect(boundary.replace).not.toHaveBeenCalled();
+    expect(address()).toBe(exit === "unmount" ? "/near?src=poster" : "/");
     expect(boundary.track).not.toHaveBeenCalled();
     expect(host.textContent).not.toContain(mode === "pint" ? "Test Pub" : "Test Desk");
   });
@@ -354,11 +412,36 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
     await completeRead();
     expect(host.textContent).toContain(mode === "pint" ? "Test Pub" : "Test Desk");
     expect(readRememberedArea()).toEqual({ kind: "patch", id: "soho" });
-    expect(boundary.replace).toHaveBeenCalledWith(
-      mode === "pint" ? "/near?src=poster&patch=soho" : "/near?src=poster&mode=desk&patch=soho",
-      { scroll: false },
-    );
+    expect(address()).toBe(mode === "pint" ? "/near?src=poster&patch=soho" : "/near?src=poster&mode=desk&patch=soho");
     expect(boundary.track).toHaveBeenCalledOnce();
+  });
+
+  it("lets a late answer leave a page on its way alone, and a newer tap here cancel it, without asking for this page again", async () => {
+    const leave = () => {
+      window.history.replaceState({ __NA: true }, "", window.location.href);
+      noteNavigationStart("/social");
+    };
+    leave();
+    render(mode, "soho");
+    await completeRead();
+    expect(address()).toContain("patch=soho");
+    expect(window.history.state).toEqual({ __NA: true });
+
+    await act(async () => {
+      const chip = [...host.querySelectorAll("button")].find((entry) => entry.textContent === "Camden");
+      const menu = host.querySelector("select");
+      if (menu) menu.value = "camden";
+      if (mode === "pint") chip?.click();
+      else menu?.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(address()).toContain("patch=camden");
+    expect(window.history.state).toBeNull();
+
+    leave();
+    await act(async () => [...host.querySelectorAll("button")].find((entry) => /my location/.test(entry.textContent ?? ""))?.click());
+    expect(geolocate).toHaveBeenCalledOnce();
+    expect(window.history.state).toBeNull();
+    expect(boundary.replace).not.toHaveBeenCalled();
   });
 
   it.each(["success", "denied", "unavailable"] as const)("ignores late geolocation %s before and after cleanup", async (outcome) => {
@@ -375,7 +458,7 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
       expect(boundary.slim).not.toHaveBeenCalled();
       expect(boundary.desks).not.toHaveBeenCalled();
       expect(readRememberedArea()).toBeNull();
-      expect(boundary.replace).not.toHaveBeenCalled();
+      expect(address()).toBe("/");
       expect(boundary.track).not.toHaveBeenCalled();
       if (root) act(() => root?.unmount());
       root = createRoot(host);
@@ -396,10 +479,10 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
     expect(boundary.track).toHaveBeenCalledOnce();
     if (outcome === "success") {
       expect(readRememberedArea()).toBeNull();
-      expect(boundary.replace).not.toHaveBeenCalled();
+      expect(address()).toBe("/near?src=poster");
     } else {
       expect(readRememberedArea()).toEqual({ kind: "patch", id: "central" });
-      expect(boundary.replace).toHaveBeenCalledOnce();
+      expect(address()).toContain("patch=central");
     }
   });
 
@@ -436,7 +519,7 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
     act(() => completeLocation("denied"));
     await completeRead();
     expect(readRememberedArea()).toEqual({ kind: "patch", id: "soho" });
-    expect(boundary.replace).toHaveBeenCalledOnce();
+    expect(address()).toContain("patch=soho");
     expect(boundary.track).toHaveBeenCalledOnce();
   });
 
@@ -448,7 +531,7 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
     await completeRead();
     expect(host.textContent).not.toContain(mode === "pint" ? "Test Pub" : "Test Desk");
     expect(boundary.track).not.toHaveBeenCalled();
-    expect(boundary.replace).not.toHaveBeenCalled();
+    expect(address()).toBe("/");
     expect(readRememberedArea()).toBeNull();
   });
 
@@ -459,10 +542,7 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
     await completeRead();
     expect(host.textContent).toContain(mode === "pint" ? "Test Pub" : "Test Desk");
     expect(readRememberedArea()).toEqual({ kind: "patch", id: "soho" });
-    expect(boundary.replace).toHaveBeenCalledWith(
-      mode === "pint" ? "/near?src=poster&patch=soho" : "/near?src=poster&mode=desk&patch=soho",
-      { scroll: false },
-    );
+    expect(address()).toBe(mode === "pint" ? "/near?src=poster&patch=soho" : "/near?src=poster&mode=desk&patch=soho");
   });
 
   it("leaves bare Near idle and lets an explicit patch beat auto-location", async () => {
@@ -505,7 +585,7 @@ it.each(["a recent row", "no recent rows"])("keeps the embedded Map answer brows
   if (rows.length > 0) expect(list).toContain("Recent Pub");
   else expect(host.textContent).toContain("No recent pint prices near you");
   expect(geolocate).not.toHaveBeenCalled();
-  expect(boundary.replace).not.toHaveBeenCalled();
+  expect(address()).toBe("/map");
   expect(readRememberedArea()).toBeNull();
 });
 
@@ -516,7 +596,7 @@ it("keeps a remembered borough fallback without syncing a patch URL", async () =
   await completeRead();
   expect(host.textContent).toContain("Test Pub");
   expect(readRememberedArea()).toEqual({ kind: "borough", name: "Westminster" });
-  expect(boundary.replace).not.toHaveBeenCalled();
+  expect(address()).toBe("/near?src=poster");
   expect(boundary.track).toHaveBeenCalledOnce();
 });
 

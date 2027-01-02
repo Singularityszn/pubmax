@@ -97,7 +97,7 @@ describe("public discovery access", () => {
       Object.assign(viewer, account);
       const html = await renderPage();
       expect(html).toContain("Pubs and pints");
-      expect(html).toContain("Browse");
+      expect(html).toContain('href="/map/manchester?q=Manchester+city+centre"');
       expect(html).toContain("socialDiscoverBody");
       expect(html).not.toContain("social-gate-title");
       expect(html).not.toContain("Choose a handle");

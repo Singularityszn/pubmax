@@ -19,7 +19,7 @@ import { useShownPlace } from "@/lib/shownPlaceName";
 import type { CityId } from "@/lib/cities";
 import { DEFAULT_CITY_ID, getCity } from "@/lib/cities";
 import { ONBOARDING_DISMISSED_KEY } from "@/lib/onboardingDismissal";
-import type { UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
+import type { UkPlaceMapArrival } from "@/lib/ukPlaceMapArrival";
 import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
 import type { ZonePintIndex } from "@/lib/zones";
 // PubMap and PubMapCanvas load side by side from this shell: the canvas is

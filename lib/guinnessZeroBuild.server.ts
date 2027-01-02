@@ -14,7 +14,7 @@ import {
 } from "@/lib/guinnessZero";
 import { isPublicHttpUrl } from "@/lib/harvest/sourcePolicy";
 import { londonDayKey } from "@/lib/londonHour";
-import { REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
+import { REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPriceWindow";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
 import { UK_OSM_PUBS_FILE } from "@/lib/ukOsmPubsFile.mjs";
