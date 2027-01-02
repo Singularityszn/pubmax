@@ -12,7 +12,7 @@ export {
   type NightAreaSlug,
 } from "@/lib/nightAreaSlugs";
 
-export type CoverageStatus = "discovered" | "captured" | "reviewed" | "route_ready" | "paused";
+type CoverageStatus = "discovered" | "captured" | "reviewed" | "route_ready" | "paused";
 
 const ROUTE_READY_GATE_CODES = [
   "venue_density", "identity_conflict", "price_coverage", "amenity_coverage", "opening_hours",

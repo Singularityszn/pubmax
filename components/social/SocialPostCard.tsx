@@ -9,6 +9,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode, type Ref } from 
 import PriceBadge from "@/components/PriceBadge";
 
 import HandleAvatar from "@/components/profile/HandleAvatar";
+import { DeletePostDialog } from "@/components/social/DeleteOwnPost";
 import SocialPostActions, { type SocialPostReactionActions } from "@/components/social/SocialPostActions";
 import SocialMediaReview from "@/components/social/SocialMediaReview";
 import SocialPostMedia, { socialPostHasMedia } from "@/components/social/SocialPostMedia";
@@ -62,7 +63,7 @@ export type SocialPostCardPost = Pick<
   author: { handle: string | null; avatarUrl?: string };
 } & Partial<Pick<
   SocialPostDTO,
-  "tags" | "ownedByViewer" | "venueId" | "venueName" | "venueProjected" | "pintPrice" | "review" | "video" | "extraPhotos" | "commentPolicy" | "moderationState"
+  "tags" | "mutationVersion" | "ownedByViewer" | "venueId" | "venueName" | "venueProjected" | "pintPrice" | "review" | "video" | "extraPhotos" | "commentPolicy" | "moderationState"
 >>;
 
 /**
@@ -112,8 +113,14 @@ function PostActionRow({ post, interactive, reactionRef, previewComment, caption
   ) : caption;
 }
 
-/** The three dots on a post: why it is here, and the way to report it. */
-function PostOptions({ why, onReport }: { why: ReactNode; onReport?: (opener: HTMLElement | null) => void }) {
+/** The three dots on a post: why it is here, then delete on your own post or report on somebody else's. */
+function PostOptions({ post, why, onReport, onRemoved }: {
+  post: SocialPostCardPost;
+  why: ReactNode;
+  onReport?: (opener: HTMLElement | null) => void;
+  onRemoved?: (postId: string) => void;
+}) {
+  const [deleting, setDeleting] = useState<{ opener: HTMLElement | null } | null>(null);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -131,17 +138,31 @@ function PostOptions({ why, onReport }: { why: ReactNode; onReport?: (opener: HT
       document.removeEventListener("keydown", close);
     };
   }, [open]);
-  if (!why && !onReport) return null;
+  const version = post.ownedByViewer && onRemoved ? post.mutationVersion : undefined;
+  const report = post.ownedByViewer ? undefined : onReport;
+  if (!why && !report && version === undefined) return null;
+  const choose = (act: (opener: HTMLElement | null) => void) => {
+    const summary = ref.current?.querySelector("summary") ?? null;
+    setOpen(false);
+    summary?.focus();
+    act(summary);
+  };
   return (
-    <details ref={ref} className="socialPostOptions" open={open} onToggle={(event) => {
-      if (event.target === event.currentTarget) setOpen(event.currentTarget.open);
-    }}>
-      <summary aria-label="Post options"><Ellipsis size={ICON_SIZE.control} aria-hidden="true" /></summary>
-      <div className="socialPostOptions__panel">
-        {why}
-        {onReport ? <button type="button" onClick={() => { setOpen(false); onReport(ref.current?.querySelector("summary") ?? null); }}>Report this post</button> : null}
-      </div>
-    </details>
+    <>
+      <details ref={ref} className="socialPostOptions" open={open} onToggle={(event) => {
+        if (event.target === event.currentTarget) setOpen(event.currentTarget.open);
+      }}>
+        <summary aria-label="Post options"><Ellipsis size={ICON_SIZE.control} aria-hidden="true" /></summary>
+        <div className="socialPostOptions__panel">
+          {why}
+          {report ? <button type="button" onClick={() => choose(report)}>Report this post</button> : null}
+          {version === undefined ? null : <button type="button" onClick={() => choose((opener) => setDeleting({ opener }))}>Delete post</button>}
+        </div>
+      </details>
+      {deleting && onRemoved && version !== undefined ? (
+        <DeletePostDialog postId={post.id} mutationVersion={version} opener={deleting.opener} onRemoved={onRemoved} onClose={() => setDeleting(null)} />
+      ) : null}
+    </>
   );
 }
 
@@ -260,13 +281,13 @@ function PostTime({ post }: { post: SocialPostCardPost }) {
   return (
     <p className="socialPostTime">
       {when ? <time dateTime={post.createdAt}>{when}</time> : null}
-      {post.visibility === "public" ? null : <span>{post.visibility === "friends" ? "Mates only" : "Only you"}</span>}
+      {post.visibility === "public" ? null : <span>{post.visibility === "friends" ? "Friends only" : "Only you"}</span>}
       {post.editedAt ? <span>Edited</span> : null}
     </p>
   );
 }
 
-export default function SocialPostCard({ post, lane, editor = null, interactive = false, onOpenVideo }: { post: SocialPostCardPost; lane?: SocialPostLane; editor?: ReactNode; interactive?: boolean; onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void }) {
+export default function SocialPostCard({ post, lane, editor = null, interactive = false, onOpenVideo, onRemoved }: { post: SocialPostCardPost; lane?: SocialPostLane; editor?: ReactNode; interactive?: boolean; onRemoved?: (postId: string) => void; onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void }) {
   const reactionRef = useRef<SocialPostReactionActions>(null);
   const area = tryGetNightArea(post.area);
   const exactVenueId = post.venueProjected ? post.venueId ?? null : null;
@@ -290,7 +311,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
   return (
     <article className="socialPostCard">
       <PostHeader post={post} area={area} venueId={exactVenueId} venueName={venueName} score={visual ? null : score}
-        options={<PostOptions why={lane ? <PostWhy lane={lane} post={post} areaName={area?.name ?? null} /> : null}
+        options={<PostOptions post={post} onRemoved={onRemoved} why={lane ? <PostWhy lane={lane} post={post} areaName={area?.name ?? null} /> : null}
           onReport={interactive ? (opener) => reactionRef.current?.openReport(opener) : undefined} />} />
       {post.kind === "feature_request" ? (
         <p className="socialPostKind">App idea</p>

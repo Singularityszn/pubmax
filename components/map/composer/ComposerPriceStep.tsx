@@ -140,7 +140,7 @@ export function ComposerPriceStep({
       </div>
 
       <MeasureChips
-        beerFirst={beerReport}
+        beerFirst
         measure={dropForm.measure}
         measureLabel={dropForm.measureLabel}
         onChange={(next) => setDropForm({ ...dropForm, ...next })}
