@@ -23,11 +23,3 @@ export function isUserSignUp(
   const claimed = claimedAuthAttemptId(safeLocalStorage(), now);
   return claimed ? claimed === returningAttempt : priorOwner !== user.id;
 }
-
-/**
- * One sign-in reaches every open tab, and each announces it. The tab the person
- * is looking at counts it, or the tab that handled the email link.
- */
-export function countsSignIn(returningAttempt: string | null): boolean {
-  return returningAttempt !== null || document.visibilityState === "visible";
-}

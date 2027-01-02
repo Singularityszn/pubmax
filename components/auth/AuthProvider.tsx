@@ -32,7 +32,7 @@ import AuthAccountBannedNotice from "@/components/auth/AuthAccountBannedNotice";
 import { useOwnerPlanHold } from "@/components/auth/useOwnerPlanHold";
 import { useUnconfirmedSignOut } from "@/components/auth/useUnconfirmedSignOut";
 import { afterGuestPlanCheck, guestPlanCheckedFirst } from "@/lib/guestPlanCheck";
-import { addressHash } from "@/lib/guestPlanProof";
+import { addressHash, tabMadeSignIn } from "@/lib/guestPlanProof";
 import IdentityNudge from "@/components/identity/IdentityNudge";
 import { LOGIN_ADD_ACCOUNT_PARAM, markArrival, parseAddAccount, takeChosenIntent } from "@/lib/arrivalWelcome";
 import { forgetCurrentIdentityRead } from "@/lib/currentIdentityRead";
@@ -62,7 +62,7 @@ import { beginPlanPushDeparture, forgetDeletedAccountPlanPush, planPushEnabled, 
 import { releaseMessagePush } from "@/lib/messageNotificationLifecycle";
 import { restoreMessagePushAccount } from "@/lib/messageNotificationClient";
 import { stopLiveLocationBeforeAccountDeparture } from "@/lib/liveLocationDeparture";
-import { countsSignIn, isUserSignUp } from "@/lib/userSignedUp";
+import { isUserSignUp } from "@/lib/userSignedUp";
 import {
   authCallbackConfirmationLabel,
   clearLegacyPkceVerifiers,
@@ -796,8 +796,9 @@ export function AuthProvider({
           lostSessionUserId.current = null;
         }
         if (mayChangeIdentity(event) && !unseen) forgetCurrentIdentityRead();
-        // Read the shared owner before updateSession binds it in this tab.
+        // Read both before updateSession binds this tab. Every open tab hears a sign-in, but only the tab that made it counts it.
         const priorOwner = event === "SIGNED_IN" ? deviceAccountOwner(browserLocalStorage()) : null;
+        const madeHere = tabMadeSignIn(browserSessionStorage(), nextSession?.user.id ?? "");
         const signedIn = updateSession(heldSession ?? null, event, undecided);
         if (undecided) {
           if (previousUserId) recoverLostSession(previousUserId);
@@ -853,10 +854,9 @@ export function AuthProvider({
         if (event === "SIGNED_IN" && nextSession?.user) {
           if (signedIn && !sessionRestoreInFlight.current) {
             if (isUserSignUp(nextSession.user, Date.now(), priorOwner, returningAttempt)) trackEvent("user_signed_up");
-            if (countsSignIn(returningAttempt)) trackEvent("user_signed_in");
-            // A GENUINE sign-in transition, which is the only thing that earns
-            // a greeting. An ordinary page load with a live session never
-            // reaches here, so returning to the map does not re-announce you.
+            if (madeHere) trackEvent("user_signed_in");
+            // Only a GENUINE sign-in earns a greeting. A page load with a live
+            // session never reaches here, so the map does not re-announce you.
             // The email-link callback lands here too: establishAuthCallbackSession
             // calls setSession, which fires SIGNED_IN through this subscription.
             markArrival(
