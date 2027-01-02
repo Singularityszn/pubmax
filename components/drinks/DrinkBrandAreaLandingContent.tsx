@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 
 import Screen from "@/components/ui/screen";
 
@@ -55,7 +56,7 @@ export default function DrinkBrandAreaLandingContent({
       kicker={<><Link prefetch={false} href="/map">London map</Link> · <Link href={`/drink/${encodeURIComponent(landing.brandSlug)}`}>{landing.brandLabel}</Link> · {landing.radiusKm} km radius</>}
       title={`Cheapest ${landing.brandLabel} pints in ${landing.areaName}`}
       answer={<AreaPintAnswer landing={landing} />}
-      primary={<Link<string> href={arrival.href}>{arrival.label}</Link>}
+      primary={<PendingLink href={arrival.href}>{arrival.label}</PendingLink>}
       secondary={nightHref ? <Link<string> prefetch={false} href={nightHref} data-guide-plan>Plan a night</Link> : undefined}
     >
         <LandingPhoto

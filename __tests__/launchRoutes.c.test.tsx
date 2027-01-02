@@ -186,7 +186,7 @@ describe("launch routes (group c) carry one primary action", () => {
     );
     expect(primaryCount(rendered)).toBe(1);
     expect(rendered).toMatch(
-      /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map"[^>]*>Open the map<\/a>/,
+      /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map"[^>]*>Open the map</,
     );
     expect(rendered).toMatch(/class="screenSecondary"><a[^>]*href="\/crawls"[^>]*>See crawl routes<\/a>/);
   });
@@ -210,7 +210,7 @@ describe("launch routes (group c) carry one primary action", () => {
     const rendered = renderToStaticMarkup(await PintIndexPage({}));
     expect(primaryCount(rendered)).toBe(1);
     expect(rendered).toMatch(
-      /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map"[^>]*>Open the map<\/a>/,
+      /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map"[^>]*>Open the map</,
     );
     expect(rendered).not.toMatch(/\bdownload\b|\bcsv\b|DataDownload|"distribution"/i);
     expect(rendered).toContain("Regional Pint Index");

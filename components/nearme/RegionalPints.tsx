@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
-import { CITIES } from "@/lib/cities";
+import { CITIES, enabledCityContainingPoint } from "@/lib/cities";
 import { mapHrefForCity } from "@/lib/cityPreference";
 import type { NearArea } from "@/lib/nearAreas.server";
 import { ukPlaceMapUrl } from "@/lib/ukPlaceMapArrival";
@@ -60,5 +60,11 @@ function TownPints({ query }: { query: Query }) {
   );
   if (status !== "ready") return <section className="nmn"><p role="status">Finding the town…</p></section>;
   const town = indexedUkPlace(query, places);
-  return <PlacePints place={town ? { label: town.name, centre: town, map: { href: ukPlaceMapUrl(town), label: town.name } } : null} />;
+  if (!town) return <PlacePints place={null} />;
+  // The town map refuses a place inside one of our cities, so Didsbury opens Manchester.
+  const city = enabledCityContainingPoint(town.lat, town.lng);
+  return <PlacePints place={{
+    label: town.name, centre: town,
+    map: city ? { href: mapHrefForCity(city.id), label: city.displayName } : { href: ukPlaceMapUrl(town), label: town.name },
+  }} />;
 }

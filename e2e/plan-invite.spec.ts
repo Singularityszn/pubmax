@@ -146,7 +146,7 @@ test("a signed-out visitor sees the crawl and who's in, replies with a first nam
   expect(posts.at(-1)?.guestAccount).toBe(true);
   await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Maybe");
 
-  const mapLink = page.getByRole("link", { name: "Open on the map", includeHidden: true });
+  const mapLink = page.getByRole("link", { name: "Open on the map", exact: true, includeHidden: true });
   const mapUrl = new URL((await mapLink.getAttribute("href")) ?? "", "http://localhost");
   expect(mapUrl.searchParams.get("pubs")).toBe(venues.map((venue) => venue.id).join(","));
 

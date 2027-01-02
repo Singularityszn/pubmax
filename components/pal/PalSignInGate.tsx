@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
@@ -70,7 +70,7 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
           {draft && !linked?.shared ? <p role="status">We&apos;ll keep this until you sign in.</p> : null}
         </div>
       }
-      primary={<Link<string> prefetch={false} href={signInHref} onClick={keepDraft}>Sign in</Link>}
+      primary={<PendingLink href={signInHref} onClick={keepDraft}>Sign in</PendingLink>}
       primaryShape="pill"
       secondary={onDismiss
         ? <button type="button" onClick={onDismiss}>Not now</button>

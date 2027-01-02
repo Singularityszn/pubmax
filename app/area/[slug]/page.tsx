@@ -1,6 +1,7 @@
 import GuidePubClicks from "@/components/guides/GuidePubClicks";
 import type { Metadata } from "next";
 import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Fragment } from "react";
 
@@ -128,7 +129,7 @@ export default async function AreaPage({ params }: PageProps) {
         kicker={<><Link prefetch={false} href="/map">London map</Link> · {landing.areaName}</>}
         title={`Cheapest pints in ${landing.areaName}`}
         answer={<AreaPintAnswer landing={landing} />}
-        primary={<Link<string> prefetch={false} href={mapAreaHref(area)}>Open {landing.areaName} on the map</Link>}
+        primary={<PendingLink href={mapAreaHref(area)}>Open {landing.areaName} on the map</PendingLink>}
         secondary={nightHref ? <Link<string> prefetch={false} href={nightHref} data-guide-plan>Plan a night</Link> : undefined}
       >
         <section className="drinkBrandDirectory__prices" aria-labelledby="area-price-heading">
