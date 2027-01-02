@@ -8,7 +8,7 @@ import { cleanSelectedDrinkPriceEvidence, selectedDrinkPriceDescription } from "
 import { savedPlanDrink, type PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import { isPlanTerminal } from "@/lib/planTerminal";
 import { eventTimings } from "@/lib/planEventSchedule";
-import { planMeetingStop, planStopsAhead } from "@/lib/planStopsAhead";
+import { isNightOver, planMeetingStop, planStopsAhead } from "@/lib/planStopsAhead";
 
 export type InviteStop = {
   venueId: string;
@@ -72,6 +72,7 @@ export function inviteDetails(state: PlanState, venues: readonly InviteStop[], s
     drink,
     costPence: inviteCost(state, stops)?.pence ?? null,
     alcoholOptionalLine: planAlcoholOptionalInviteLine({ title, context: state.context }),
+    over: isNightOver(state),
     canAddToCalendar: !isPlanTerminal(status) && Date.parse(startTime) > Date.now(),
   };
 }

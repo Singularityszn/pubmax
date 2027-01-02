@@ -5,7 +5,7 @@ import { asRecord } from "@/lib/isRecord";
 import type { RememberedArea } from "@/lib/nightPatches";
 import type { PalAnswer } from "@/lib/palChat";
 import { palChatResultFromBody } from "@/lib/palChatClient";
-import { resolvePalLocality, type PalLocality } from "@/lib/palLocality";
+import { cardsFromPriceSearch, resolvePalLocality, type PalLocality } from "@/lib/palLocality";
 import { recentPalSessionTurns } from "@/lib/palSessionTurns";
 import type { PalRecall } from "@/lib/palRecall";
 import { isPubPalConversationId, PUB_PAL_CONVERSATION_IDLE_MS } from "@/lib/pubPalConversationId";
@@ -104,7 +104,7 @@ function restoreAnswer(entry: Record<string, unknown>, id: string, query: string
   const recall = asRecord(entry.recall);
   const originalScope = asRecord(entry.locality)?.scope;
   const heldLocality = resolvePalLocality("", remembered);
-  const locality: PalLocality | null = menuSearch(query ?? "") ? null : heldLocality.grounded && (originalScope === "query" || originalScope === "remembered") ? { ...heldLocality, scope: originalScope } : routedQuery ? resolvePalLocality(routedQuery, null, result.toolsUsed ?? [], result.cards.length) : null;
+  const locality: PalLocality | null = menuSearch(query ?? "") ? null : heldLocality.grounded && (originalScope === "query" || originalScope === "remembered") ? { ...heldLocality, scope: originalScope } : routedQuery ? resolvePalLocality(routedQuery, null, result.toolsUsed ?? [], result.cards.length, cardsFromPriceSearch(result)) : null;
   return { kind: "answer", id, answer: { ...result, routedQuery }, locality, proposals: result.proposals,
     recall: typeof recall?.line === "string" && typeof recall.topic === "string" ? { line: text(recall.line, 1000), topic: text(recall.topic, 200) } : null };
 }

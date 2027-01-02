@@ -28,7 +28,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { readPlanOwnerHold, readServerPlanOwnerHold, subscribePlanOwnerHold } from "@/lib/planOwnerHold";
-import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, venueNightArea, planIntakePatchCity } from "@/lib/planDestinationCity";
+import { explicitPlanArea, explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, venueNightArea, planIntakePatchCity } from "@/lib/planDestinationCity";
 import PlanRequestQuestion, { PlanInterruptedSwitch, PlanSwitchOffer } from "@/components/plan/PlanRequestQuestion";
 import { changedAnswers, editsTheArea, generatedRouteFeedback, NO_NIGHT_EDITS, noteNightEdit, type RouteNightLink } from "@/components/plan/generatedRouteFeedback";
 import { planRouteHasDetails } from "@/components/plan/planRouteHasDetails";
@@ -60,10 +60,10 @@ import PlanWhen from "@/components/plan/PlanWhen";
 import { matchingEvent, matchingEventEnd } from "@/lib/planWhen";
 import { goesByTrain } from "@/components/plan/planWalkLeg";
 import { trackPlanStopAddition } from "@/lib/planAnalytics";
-import { planLockFailureText, serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
+import { serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
 import PlanNightForm, { PlanNightDescription } from "@/components/plan/PlanNightForm";
 import { planNightPlace } from "@/components/plan/planNightPlace";
-import { EMPTY_PLAN_NIGHT, planNightIntake, planNightTitle, type PlanNightAnswers } from "@/lib/planNight";
+import { EMPTY_PLAN_NIGHT, isPlanNightIntake, planNightIntake, planNightTitle, savedPlanNight, type PlanNightAnswers } from "@/lib/planNight";
 import PourLine from "@/components/plan/PourLine";
 import { composerEntryMode, composerRouteStaleForSave, isUneditedRoute, recoveredComposerRequest } from "@/components/plan/composerDraftSaveFields";
 import { stopZoneEstimate, usePlanDrinkPrices, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
@@ -186,7 +186,7 @@ import { markPalRouteActivation } from "@/lib/pubPal";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { clearPersistentPlanMutationKey, preparePlanMutationKey, rememberPlanMutationKey, type StoredMutationKey } from "@/lib/planMutationKey";
 import { writeDeviceNightContext } from "@/lib/nightProfileClient";
-import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import {
   buildPlanGenerationIntakeBody,
@@ -2115,7 +2115,11 @@ function PlanComposerForm({
   const [draftSaveFailure, setDraftSaveFailure] = useState<ComposerDraftSaveFailure>(null);
   const [wizardChosen, setWizardChosen] = useState(recoveredDraft?.entryMode === "wizard");
   const [entryMode, setEntryMode] = useState<"describe" | "wizard">(initialEntryMode);
-  const [ownCrawl, setOwnCrawl] = useState((manualMapArrival && recoveredDraft?.entryMode !== "wizard") || (recoveredDraft?.entryMode === "manual" && !urlAsk && !uneditedRoute));
+  const nightFromAnotherTab = hasDurableIntakeDraft && !recoveredDraft && !recoveredRouteDraft && !heldVenueId && !urlAsk
+    && isPlanNightIntake(planIntake, recoveredIntent.explicitNightContext?.nightArea);
+  // A link that names an area is newer than the area another tab saved.
+  const [linkArea] = useState(() => nightFromAnotherTab && canPersist ? explicitPlanArea(window.location.search) : null);
+  const [ownCrawl, setOwnCrawl] = useState(nightFromAnotherTab || (manualMapArrival && recoveredDraft?.entryMode !== "wizard") || (recoveredDraft?.entryMode === "manual" && !urlAsk && !uneditedRoute));
   const [suggestionsOpened, setSuggestionsOpened] = useState(
     Boolean(handoff || recoveredDraft || recoveredRouteDraft || hasDurableIntakeDraft || urlAsk),
   );
@@ -2126,12 +2130,7 @@ function PlanComposerForm({
   // One door, one sheet: a blank start is the builder itself (issue #3913).
   // It becomes the reader's own crawl, and reads the pub list, on first use.
   const building = ownCrawl || showPlanEntry;
-  const [night, setNight] = useState<PlanNightAnswers>(() => ownCrawl && !urlAsk ? {
-    area: recoveredIntent.explicitNightContext?.nightArea ?? null,
-    groupSize: planIntake.answers.groupSize,
-    budgetLimitPence: planIntake.answers.budgetLimitPence,
-    description: conciergeQuery,
-  } : EMPTY_PLAN_NIGHT);
+  const [night, setNight] = useState(() => ownCrawl && !urlAsk ? savedPlanNight(planIntake, linkArea ?? recoveredIntent.explicitNightContext?.nightArea, conciergeQuery) : EMPTY_PLAN_NIGHT);
   const [pickingOwn, setPickingOwn] = useState(ownCrawl && (stops.length > 1 || isOwnCrawlTitle(title)));
   function startOwnCrawl() {
     if (!showPlanEntry || !canPersist) return;
@@ -2164,6 +2163,7 @@ function PlanComposerForm({
   const recoveredExplicitNightContext = recoveredIntent.explicitNightContext;
   const [explicitNightContext, setExplicitNightContext] = useState<Partial<NightContext> | undefined>(() => {
     if (urlAsk) return {};
+    if (linkArea) return { ...recoveredExplicitNightContext, nightArea: linkArea, areaFocus: undefined };
     const drink = manualArrival.intent?.drinkCategory;
     if (!drink || recoveredDraft || recoveredRouteDraft || hasDurableIntakeDraft) return recoveredExplicitNightContext;
     const zeroProof = drink === "alcohol-free";
@@ -3369,7 +3369,7 @@ function PlanComposerForm({
       if (signal.aborted) return;
       trackEvent("plan_step", { step: "generation_failed" });
       givePalDraftBack(requestOwner.current);
-      const message = caught instanceof Error ? caught.message : "Couldn't build a route. Try another area or filter.";
+      const message = caughtErrorMessage(caught, "Couldn't build a route. Try another area or filter.");
       if (areaMismatchMessage) {
         if (editsTheArea(routeNightLink.current.edits)) {
           if (!routeSorted) setRouteStatus("");
@@ -3568,7 +3568,7 @@ function PlanComposerForm({
     } catch (caught) {
       if (signal.aborted) return;
       trackEvent("plan_step", { step: "save_failed" });
-      setError(planLockFailureText(caught));
+      setError(caughtErrorMessage(caught, "Couldn't save the plan. Try again."));
       // The save bar is pinned and the message is not. A refused save must never look like a dead tap.
       setRouteRevealTick((tick) => tick + 1);
     } finally {

@@ -29,9 +29,9 @@ export default function PubRankCompareModal({ compact = false, canRank, unavaila
     );
   }
   if (compact) return (
-    <button type="button" className="socialBarButton socialBarButton--labelled" title="Log a pub visit" onClick={askToRankAPub}>
+    <button type="button" className="socialBarButton socialBarButton--labelled" onClick={askToRankAPub}>
       <Beer size={ICON_SIZE.large} aria-hidden="true" />
-      <span>Log visit</span>
+      <span>Rank a pub</span>
     </button>
   );
   return (
