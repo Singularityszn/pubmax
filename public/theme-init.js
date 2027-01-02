@@ -219,11 +219,21 @@
 
 (function () {
   try {
+    var root = document.documentElement;
+    var fonts = document.fonts;
+    if (!fonts || !fonts.load) return;
+    root.dataset.faceHold = "on";
     var capacitor = window.Capacitor;
-    if (capacitor && typeof capacitor.isNativePlatform === "function" && capacitor.isNativePlatform() === true) return;
+    var native = capacitor && typeof capacitor.isNativePlatform === "function" && capacitor.isNativePlatform() === true;
     var path = window.location.pathname;
-    if (path !== "/map" && path.indexOf("/map/") !== 0) return;
-    if (localStorage.getItem("pubmax:first-pins-seen:v1") === "1") return;
-    document.documentElement.dataset.faceHold = "on";
+    var pinsSeen = true;
+    try { pinsSeen = localStorage.getItem("pubmax:first-pins-seen:v1") === "1"; } catch {}
+    // A cold map draws its priced pins first. lib/faceHold.ts shows the faces after them.
+    if (!native && !pinsSeen && (path === "/map" || path.indexOf("/map/") === 0)) return;
+    document.addEventListener("DOMContentLoaded", function () {
+      Promise.all([fonts.load('1em "Bricolage Grotesque"'), fonts.load('1em "Plus Jakarta Sans"')]).then(function (faces) {
+        if (faces[0].length && faces[1].length) delete root.dataset.faceHold;
+      }, function () {});
+    });
   } catch {}
 })();

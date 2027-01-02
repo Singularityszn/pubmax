@@ -1,5 +1,4 @@
-/* A cold map visit holds the display and body faces on their matched
-   fallbacks (public/theme-init.js, lib/faceHold.ts). */
+/* A page starts on matched fallbacks until both brand faces are here (public/theme-init.js, lib/faceHold.ts). */
 html[data-face-hold="on"] {
   --font-display: var(--font-display-held);
   --font-body: var(--font-body-held);
