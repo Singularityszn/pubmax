@@ -64,7 +64,6 @@ test("completed Plan recap stays inside 320px viewport and explicit discard surv
     }, { id: planId, start: startTime, ownerId: host.userId });
 
     await page.goto("/tonight");
-    await page.getByRole("dialog", { name: "Add a password?", exact: true }).getByRole("button", { name: "No thanks", exact: true }).click();
     await page.getByRole("button", { name: "Show tonight's plan" }).click();
     const sheet = page.getByRole("dialog", { name: "Tonight's plan" });
     await expect(sheet).toBeVisible();
