@@ -110,8 +110,8 @@ it("keeps the two Coach and Horses streets through the published slim loader and
   expect(branches).toHaveLength(2);
   for (const points of [branches, branches.map(slimVenueToPin).map(venueToPricedPoint)]) {
     const answer = rankNearMe(51.5149, -0.137432, points, { minAnswers: 1, maxAnswers: 1 });
-    expect(answer.cards[0]?.name).toBe("The Coach & Horses (29 Greek St)");
-    expect(answer.nearest?.name).toBe("Coach & Horses (1 Great Malborough Street)");
+    expect(answer.cards[0]?.name).toBe("The Coach & Horses (29 greek st)");
+    expect(answer.nearest?.name).toBe("Coach & Horses (1 great malborough street)");
     expect(nearSavingLine(answer.cards, answer.nearest)).toContain("£0.45 a pint less than");
     expect(answer.cards[0]?.cheapestPrice).toBe(5.7);
     expect(answer.nearest?.cheapestPrice).toBe(6.15);
