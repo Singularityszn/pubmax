@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { canvasFonts } from "@/lib/canvasFonts";
 import { formatPence } from "@/lib/formatGbp";
 import { priceBandClass } from "@/lib/priceBand";
 import { prefersReducedMotion } from "@/lib/reducedMotion";
@@ -42,12 +43,8 @@ import "./pintLine.css";
 function canvasMeasure(host: Element): MeasureText | null {
   const context = document.createElement("canvas").getContext("2d");
   if (!context) return null;
-  const style = getComputedStyle(host);
-  const faces = {
-    display: style.getPropertyValue("--font-display").trim() || "sans-serif",
-    body: style.getPropertyValue("--font-body").trim() || "sans-serif",
-    data: style.getPropertyValue("--font-data").trim() || "sans-serif",
-  };
+  const fonts = canvasFonts(host);
+  const faces = { ...fonts, data: fonts.body };
   const cache = new Map<string, number>();
   return (text, font) => {
     const key = `${font}\u0000${text}`;
