@@ -195,17 +195,19 @@ async function persist(
 }
 
 async function redeem(request: Request): Promise<Response> {
-  if (await limited(request, "redeem", REDEEM_LIMIT, LIMIT_WINDOW_MS)) {
-    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, {
-      retryable: true,
-    });
-  }
   const payload = cookiePayload(request);
   if (!payload?.refreshToken) {
     const masked = maskEmail(payload?.email);
     return jsonNoStore(
       masked ? { status: "expired", maskedEmail: masked } : { status: "none" },
     );
+  }
+  // Only a request with a token to spend counts. Every signed-out page load asks here, and one
+  // address can be a whole pub or phone network: counting those left everyone on it with no Sign in button.
+  if (await limited(request, "redeem", REDEEM_LIMIT, LIMIT_WINDOW_MS)) {
+    return publicApiError("Too many tries. Try again later.", "RATE_LIMITED", 429, {
+      retryable: true,
+    });
   }
   const config = supabaseAuthConfig();
   if (!config) return jsonNoStore({ status: "unavailable" });

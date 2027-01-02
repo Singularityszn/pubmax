@@ -319,9 +319,54 @@ describe("Map search current-city priority", () => {
       }));
     });
     expect(container.querySelector('[role="option"]')?.textContent).toContain("Ireland");
+    await vi.waitFor(() => expect(container.querySelector("input")!.getAttribute("aria-busy")).toBe("false"));
     act(() => container.querySelector("input")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
     expect(onSelectPlace).toHaveBeenCalledWith(expect.objectContaining({ name: "Dublin" }));
     expect(onSelectVenue).not.toHaveBeenCalled();
+  });
+
+  it("shows the drink on Enter unless a pub here has that whole name", async () => {
+    const pub = (id: string, name: string, cityId: "london" | "manchester") => ({ id, name, area: "", cityId, venueKind: "pub" as const });
+    const bar = pub("venue-bri-bar", "The Guinness Bar", "manchester");
+    const away = pub("venue-away", "The Corona", "manchester");
+    const here = pub("venue-here", "The Corona", "london");
+    const compare = vi.fn();
+    const onSelectVenue = vi.fn();
+    const enter = async (query: string, venues: typeof here[], loading = false, ready = true) => {
+      act(() => root?.unmount());
+      container?.remove();
+      vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({ cities: SEARCH_INDEX.cities, venues });
+      container = document.body.appendChild(document.createElement("div"));
+      const render = (waiting: boolean) => act(async () => {
+        root!.render(createElement(MapSearchSuggest, {
+          id: "map-search", mode: "overlay", cityId: "london", query, onQueryChange: vi.fn(), venues: [], localities: [],
+          userLocation: null, mapCenter: [-0.1, 51.5], placeholder: "Search", onSelectVenue, onFlyToArea: vi.fn(),
+          priceResults: "Cheapest", priceAnswer: { loading: waiting, ready: ready && !waiting, compare },
+        }));
+      });
+      root = createRoot(container);
+      await render(loading);
+      await act(async () => { await vi.dynamicImportSettled(); });
+      act(() => container.querySelector("input")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+      if (loading) {
+        expect(compare).not.toHaveBeenCalled();
+        await render(false);
+      }
+    };
+    await enter("guinness", [bar]);
+    expect(compare).toHaveBeenCalledTimes(1);
+    await enter("corona", [away]);
+    expect(compare).toHaveBeenCalledTimes(2);
+    expect(onSelectVenue).not.toHaveBeenCalled();
+    await enter("corona", [here]);
+    expect(onSelectVenue).toHaveBeenCalledExactlyOnceWith("venue-here", "london");
+    compare.mockClear();
+    await enter("guinness", [bar], true);
+    expect(compare).toHaveBeenCalledTimes(1);
+    // No prices for the beer: the names are the only answer.
+    await enter("guinness", [bar], false, false);
+    expect(onSelectVenue).toHaveBeenLastCalledWith("venue-bri-bar", "manchester");
+    expect(compare).toHaveBeenCalledTimes(1);
   });
 
   it("opens the new pub when Enter arrives before its suggestions", async () => {

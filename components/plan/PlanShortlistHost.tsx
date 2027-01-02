@@ -6,7 +6,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { trackEvent } from "@/lib/analytics";
-import { errorMessageFrom, offlineOrMessage, readApiJson } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
 import { formatGbp } from "@/lib/formatGbp";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
 import { watchInviteRotations } from "@/lib/planInviteTokenClient";
@@ -55,7 +55,7 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
       setOrigin(window.location.origin);
       setMessage("");
     }).catch((error: unknown) => {
-      if (!signal?.aborted && version.current === current) setMessage(offlineOrMessage(error instanceof Error ? error.message : "Couldn't load the vote. Try again."));
+      if (!signal?.aborted && version.current === current) setMessage(caughtErrorMessage(error, "Couldn't load the vote. Try again."));
     });
   }, [endpoint, identityResolved, planId, withdrawIfRefused]);
 
@@ -121,7 +121,7 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
       setHost({ ...host, token: result.token });
       setMessage("New link ready");
     } catch (error) {
-      if (isCurrent()) setMessage(offlineOrMessage(error instanceof Error ? error.message : "Couldn't make a new link. Try again."));
+      if (isCurrent()) setMessage(caughtErrorMessage(error, "Couldn't make a new link. Try again."));
     } finally {
       finishWrite(isCurrent);
     }
@@ -155,7 +155,7 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
       setMessage("Pub and time confirmed");
       if (result.changed) trackEvent("plan_shortlist_confirmed");
     } catch (error) {
-      if (isCurrent()) setMessage(offlineOrMessage(error instanceof Error ? error.message : "Couldn't confirm. Try again."));
+      if (isCurrent()) setMessage(caughtErrorMessage(error, "Couldn't confirm. Try again."));
     } finally {
       finishWrite(isCurrent);
     }

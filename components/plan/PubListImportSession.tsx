@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, type RefObject, type ComponentProps } from "react";
 
+import { caughtErrorMessage } from "@/lib/apiErrorMessage";
 import type { ViewerSession } from "@/components/auth/useViewerSession";
 import { probeWebGl2 } from "@/components/map/canvas/webgl";
 import { Button } from "@/components/ui/button";
@@ -89,7 +90,7 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
     setMessage("");
     try { await work(); }
     catch (error) {
-      if (!abort.current?.signal.aborted) setMessage(error instanceof Error ? error.message : "Couldn't do that. Try again.");
+      if (!abort.current?.signal.aborted) setMessage(caughtErrorMessage(error, "Couldn't do that. Try again."));
     } finally { gate.current = false; setBusy(false); }
   }
 

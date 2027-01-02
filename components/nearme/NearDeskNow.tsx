@@ -8,14 +8,14 @@ import { ReadyButton } from "@/components/ui/ready-button";
 import { Chip } from "@/components/ui/chip";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { LocateFixed } from "lucide-react";
 
 import ReadUnavailable from "@/components/ui/read-unavailable";
 import Screen from "@/components/ui/screen";
 import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import { samePathWithQuery } from "@/lib/appLink";
-import { replaceAnswerUrl } from "@/lib/pendingNavigation";
+import { replaceAnswerUrl, stayOnPage } from "@/lib/pendingNavigation";
 import { trackEvent } from "@/lib/analytics";
 import {
   DESK_KIND_FILTERS,
@@ -215,7 +215,6 @@ export default function NearDeskNow({
   initialPatchId?: string | null;
   syncPatchToUrl?: boolean;
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const bootPatch = resolveNightPatch(initialPatchId);
   const [state, setState] = useState<LocateState>("idle");
@@ -320,13 +319,13 @@ export default function NearDeskNow({
             typeof window !== "undefined" ? window.location.search : "",
             next.id,
           );
-          replaceAnswerUrl(router, samePathWithQuery(pathname, query));
+          replaceAnswerUrl(samePathWithQuery(pathname, query));
         } catch {
           // URL sync is best-effort.
         }
       }
     });
-  }, [applyAnswer, beginAnswer, loadPack, ownsAnswer, pathname, router, syncPatchToUrl]);
+  }, [applyAnswer, beginAnswer, loadPack, ownsAnswer, pathname, syncPatchToUrl]);
 
   const answerWithoutFix = useCallback((reason: Exclude<PatchReason, null>) => {
     const remembered = readRememberedArea();
@@ -423,6 +422,9 @@ export default function NearDeskNow({
 
   const { targetRef: sectionRef, press: pressRetry } = useFocusHandoff<HTMLElement>();
   const areaLabel = patch?.label ?? null;
+  const stay = () => { if (syncPatchToUrl) stayOnPage(); };
+  const choosePatch = (next: NightPatch) => { stay(); pickPatch(next); };
+  const tapLocate = () => { stay(); locate(); };
   const headline = answer && answer.scope !== "none"
     ? deskAnswerHeadline({ scope: answer.scope, patchLabel: areaLabel, kindFilter })
     : null;
@@ -446,7 +448,7 @@ export default function NearDeskNow({
           title={deskIntroLede()}
           titleId="near-title"
           primary={
-            <ReadyButton type="button" onClick={locate}>
+            <ReadyButton type="button" onClick={tapLocate}>
               <LocateFixed size={16} aria-hidden="true" /> Find a work spot
             </ReadyButton>
           }
@@ -456,7 +458,7 @@ export default function NearDeskNow({
             kindFilter={kindFilter}
             onKindFilterChange={changeKindFilter}
             patch={patch}
-            onPatchChange={pickPatch}
+            onPatchChange={choosePatch}
           />
         </Screen>
       ) : null}
@@ -485,14 +487,14 @@ export default function NearDeskNow({
             kindFilter={kindFilter}
             onKindFilterChange={changeKindFilter}
             patch={patch}
-            onPatchChange={pickPatch}
+            onPatchChange={choosePatch}
           />
           <div className="nmnHead">
             <h2>{deskEmptyLine(kindFilter, areaLabel)}</h2>
             {patchMessage ? <p className="nmnSub">{patchMessage}</p> : null}
           </div>
           <footer className="nmnFoot">
-            <NearMeUpdateButton label="Use my location" icon={LocateFixed} update={update} onPress={locate} />
+            <NearMeUpdateButton label="Use my location" icon={LocateFixed} update={update} onPress={tapLocate} />
             <NearMeUpdateNote update={update} />
           </footer>
         </div>
@@ -513,13 +515,13 @@ export default function NearDeskNow({
             kindFilter={kindFilter}
             onKindFilterChange={changeKindFilter}
             patch={patch}
-            onPatchChange={pickPatch}
+            onPatchChange={choosePatch}
           />
           <DeskHero card={answer.hero} hoursFresh={hoursFresh} />
           <DeskCardList cards={answer.cards} hoursFresh={hoursFresh} />
           <DeskDataCredit observedAt={answer.hoursObservedAt} />
           <footer className="nmnFoot">
-            <NearMeUpdateButton label={patch ? "Use my location" : "Update location"} update={update} onPress={locate} />
+            <NearMeUpdateButton label={patch ? "Use my location" : "Update location"} update={update} onPress={tapLocate} />
             <NearMeUpdateNote update={update} />
           </footer>
         </>

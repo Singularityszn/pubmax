@@ -47,8 +47,9 @@ export async function GET(
   if (result.status === "unavailable") {
     return publicApiError("We couldn't load the pubs. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
+  const { sourceAddress: _sourceAddress, ...pub } = result.pub;
   return NextResponse.json(
-    result.pub.id === id ? { pub: result.pub } : { pub: result.pub, formerId: id },
+    pub.id === id ? { pub } : { pub, formerId: id },
     {
       status: 200,
       headers: {

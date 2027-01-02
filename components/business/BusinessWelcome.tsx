@@ -46,6 +46,12 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
     ...PRO_PLAN,
     gets: [
       "Everything in Free",
+      "Tabs for each table",
+      "Stock counts for every line you keep",
+      "What to order from each supplier, with the message written",
+      "Access for your bartenders and managers",
+      "What each drink costs you, and your profit on it",
+      "The middle price nearby for the drinks you sell",
       "Rewards for your regulars",
       "How many plans include your pub, and how many visits you confirmed",
       `How many guests visited in both of the last two full weeks (minimum ${RETURNING_GUESTS_MIN})`,
@@ -56,7 +62,7 @@ const PLANS: readonly { name: string; monthly: number; note?: string; gets: read
     name: "Max",
     monthly: 19,
     note: "Coming later.",
-    gets: ["Everything in Pro", "How you compare with pubs near you", "All your pubs added up"],
+    gets: ["Everything in Pro", "All your pubs added up"],
   },
 ];
 

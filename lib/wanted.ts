@@ -7,6 +7,7 @@
 
 import { presentableNightOutPlaceDescription as presentableDescription } from "@/lib/nightOutPlaceContract.mjs";
 import { cleanText } from "@/lib/textClean";
+import { isMessageVenueId, sendPubHref } from "@/lib/messageVenueId";
 import { UK_BASE_ID_PREFIX } from "@/lib/cityVenueIds";
 
 export const MAX_WANTED_NOTE = 140;
@@ -53,6 +54,12 @@ export type Wanted = WantedFields & {
 };
 
 export type WantedDTO = Wanted;
+
+/** Friends get a public place card. The save, note and pasted link stay with the owner. */
+export function wantedShareHref(wanted: WantedDTO) {
+  return wanted.status === "open" && wanted.venueKind === "curated" && isMessageVenueId(wanted.venueId)
+    ? sendPubHref(wanted.venueId) : null;
+}
 
 export function isWantedPromotable(wanted: WantedDTO): boolean {
   return (

@@ -38,6 +38,39 @@ function selection(rows: UkPriceBundleRow[], review = group) {
 }
 
 describe("complete readings of a published price group", () => {
+  it("keeps the two Boosh cocktail pages distinct without pricing unlisted flavour options", async () => {
+    const id = "venue-uk-n2139089231";
+    const { rows } = await ukPriceBundleRowsFor(id);
+    const menu = basePubMenu(id, rows);
+    expect(menu).toHaveLength(23);
+    expect(new Set(menuBasketItems(id, [], menu).map(item => item.id)).size).toBe(23);
+    expect(menu.every(item => item.category === "cocktail" && item.servingSize === "Not stated")).toBe(true);
+    expect(menu.filter(item => item.priceGbp === 9.75).map(item => item.name).sort())
+      .toEqual(["Long Island Iced Tea", "Pornstar Martini"]);
+    expect(menu.filter(item => item.priceGbp === 9.5)).toHaveLength(21);
+    expect(menu.filter(item => /argarita$/.test(item.name)).map(item => item.name).sort())
+      .toEqual(["Largarita", "Margarita"]);
+  });
+
+  it("counts each Long Bar serving once across the drinks and wine lists", async () => {
+    const id = "venue-uk-n2708759315";
+    const { rows } = await ukPriceBundleRowsFor(id);
+    const menu = basePubMenu(id, rows);
+    expect(menu).toHaveLength(256);
+    expect(new Set(menuBasketItems(id, [], menu).map(item => item.id)).size).toBe(256);
+    expect(menu.filter(item => item.name === "Fever-Tree Mexican Lime"))
+      .toMatchObject([{ priceGbp: 3.75, servingSize: "200ml" }]);
+    expect(menu.filter(item => item.name === "Peroni Nastro Azzurro")
+      .map(item => [item.servingSize, item.priceGbp]).sort()).toEqual([["Half pint", 3.9], ["Pint", 7.5]]);
+    expect(menu.filter(item => item.name.startsWith("Dom Pérignon")).map(item => item.name).sort())
+      .toEqual(["Dom Pérignon Brut 2013", "Dom Pérignon, Brut 2015"]);
+    const beeTree = menu.filter(item => item.name.startsWith("Blanc de Noirs, Bee Tree"));
+    expect(beeTree).toMatchObject([{ priceGbp: 14.9, servingSize: "125ml" }]);
+    const coffee = rows.find(row => row.drinkLabel === "Irish Coffee")!;
+    expect(venueDisplayMenuUpdates([coffee])).toMatchObject([{ priceGbp: 13, menuOnly: true }]);
+    expect(venueDisplayMenuUpdates([{ ...coffee, priceGbp: 14 }])).toHaveLength(0);
+  });
+
   it("requires every printed column and retains other wines and the original records", () => {
     const neighbour = { ...old, drinkLabel: "12% glass" };
     const original = [old, a, neighbour, b];
@@ -197,6 +230,23 @@ describe("published measures and restrictions", () => {
         expect(basket).toContainEqual(expect.objectContaining({ name, serving: "Pot", unitPence: 350 }));
       }
     }
+  });
+
+  it("keeps distinct measures at The Bridge without repeating the earlier Conwy prices", async () => {
+    const id = "venue-lla-1d4rqlf";
+    const { rows } = await ukPriceBundleRowsFor(id);
+    expect(rows.filter(row => row.publisher === "johnnydoughs.com" && row.menuOnly)).toHaveLength(85);
+    const menu = basePubMenu(id, rows);
+    expect(menu).toHaveLength(90);
+    expect(new Set(menuBasketItems(id, [], menu).map(item => item.id)).size).toBe(90);
+    expect(menu.filter(item => item.servingSize === "Pint")).toHaveLength(3);
+    const pinot = menu.filter(item => item.name === "Pinot Grigio, Alpha Zeta");
+    expect(pinot.map(item => [item.servingSize, item.priceGbp]).sort()).toEqual([
+      ["175ml", 4.75], ["250ml", 6.25], ["Bottle", 18],
+    ]);
+    expect(menu.find(item => item.name === "Snowdon Craft Porter"))
+      .toMatchObject({ servingSize: "Bottle", priceGbp: 3.95 });
+    expect(venueMenuNote(id)).toContain("August 2023");
   });
 
   it("keeps membership, service, printed hours and exclusions with the right menus", () => {

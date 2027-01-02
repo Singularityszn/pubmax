@@ -912,7 +912,7 @@ export function usePintDrops(
           return;
         }
         heldPricePosted(clientRequestId);
-        writeLastLoggedDrink(safeLocalStorage(), user?.id ?? null, submittedDrink);
+        writeLastLoggedDrink(safeLocalStorage(), user?.id ?? null, { drink: submittedDrink, ...submittedMeasure });
         const unsaved = unsavedPartLine(submittedRating, data);
         if (data.communityPriceSaved) onPubPriceSaved(venueId);
         const savedPriceGbp = (data.drop as { priceGbp?: unknown } | null | undefined)?.priceGbp;
