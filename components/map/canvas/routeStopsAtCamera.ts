@@ -53,6 +53,7 @@ export function showRouteStopsAtCamera(
   if ("leadId" in change) shown.leadId = change.leadId;
   const source = map.getSource("route-stops") as maplibregl.GeoJSONSource | undefined;
   if (!shown.stops || !source) return;
+  if (!change.stops && shown.stops.features.length === 0 && source === shown.source) return;
   const view = orientRouteStopLabels(
     mergeCrowdedRouteStops(shown.stops, liveRouteStopCamera(map), shown.leadId),
     (point) => map.project(point).x,

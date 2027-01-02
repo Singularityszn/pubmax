@@ -708,16 +708,14 @@ export function reactiveLogIntentActive(
 /**
  * Is a suggested crawl worth building?
  *
- * A Drop arrival is asking to log a price, not to be handed a route, so the
- * suggestion waits until the reader opens the planner or maps one themselves.
+ * Only the open planner and a mapped route show one.
  */
 export function suggestedRouteWanted(input: {
   hasFixedWalk?: boolean;
-  hasReactiveLogIntent: boolean;
   planningOpen: boolean;
   routeMapped: boolean;
 }): boolean {
-  return !input.hasFixedWalk && (!input.hasReactiveLogIntent || input.planningOpen || input.routeMapped);
+  return !input.hasFixedWalk && (input.planningOpen || input.routeMapped);
 }
 
 /**

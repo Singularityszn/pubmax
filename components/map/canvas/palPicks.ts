@@ -73,6 +73,7 @@ export function installPalPicks(map: maplibregl.Map, { frame, open }: PalPicksOp
   };
 
   const position = () => {
+    if (pins.length === 0) return;
     const container = map.getContainer();
     const offsets = palRecommendationPinOffsets(pins.map(({ pick }) => map.project([pick.lng, pick.lat])), {
       left: 22, right: container.clientWidth - 22,
