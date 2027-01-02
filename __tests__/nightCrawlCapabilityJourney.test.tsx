@@ -10,7 +10,7 @@ import { DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
 import { markActivePlan, readActivePlan } from "@/lib/activePlan";
 import { NIGHT_CRAWL_ROUTE_CHANGED_NOTE } from "@/lib/nightCrawl";
 import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION, writePlanCapability } from "@/lib/planSessionCapability";
-import { __resetPlanMutationOutboxForTests, listPlanMutationOutbox } from "@/lib/planMutationOutbox";
+import { __resetPlanMutationOutboxForTests, enqueueNightCrawlAction, listPlanMutationOutbox } from "@/lib/planMutationOutbox";
 import { keepHeldCheckIns, loseGuestCheckIns } from "@/lib/planHeldCheckIns";
 import type { PlanState } from "@/lib/plan";
 import type { OutingStepsBridge } from "@/lib/nativeOutingSteps";
@@ -196,6 +196,20 @@ describe("Night mode action permissions and recovery", () => {
     await tap("Skip it");
     await settle(() => expect(host.textContent).toContain("Every pub was skipped."));
     expect(action("We are here")).toBeUndefined();
+  });
+
+  it("skips the next pub, not the one that the card is still holding a check-in for", async () => {
+    await render("host", true);
+    await act(async () => void await enqueueNightCrawlAction({
+      planId, type: "arrived", stop: plan.stops[0]!, expectedRouteRevision: 1,
+      idempotencyKey: "card-tap", fingerprint: "card-tap", previousCursor: 0, optimisticCursor: 1, undoable: true,
+    }));
+    await settle(() => expect(host.querySelector(".nightCrawl__heroName")?.textContent).toBe("Second Arms"));
+    await tap("Skip it");
+    await settle(() => expect(actionCalls).toBe(2));
+    const sent = vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith("/actions"))
+      .map(([, init]) => JSON.parse(String(init?.body)));
+    expect(sent).toMatchObject([{ type: "arrived", venueId: "first" }, { type: "skipped", venueId: "second" }]);
   });
 
   it("makes way for the ending when a read finds the last check-in, once", async () => {

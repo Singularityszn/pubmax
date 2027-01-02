@@ -23,7 +23,8 @@ const inLondon = (point: Point | null): point is Point =>
 
 /** TfL plans London, so our map shows the way there. Anywhere else, a maps app does. */
 export function DirectionsButton({ from, fromPoint, to, toPoint, departAt }: {
-  from: PlanStopDTO;
+  /** Null before the first check-in. A maps app then starts where the phone is. */
+  from: PlanStopDTO | null;
   fromPoint: Point | null;
   to: PlanStopDTO;
   toPoint: Point | null;
@@ -42,7 +43,7 @@ export function DirectionsButton({ from, fromPoint, to, toPoint, departAt }: {
   }
   const away = venueDirectionsUrl(toPoint, null, { mode: "walking", platform: nativePlatform() });
   // Without signal our map cannot open, and a maps app may hold the area.
-  if (noSignal || !inLondon(fromPoint) || !inLondon(toPoint)) {
+  if (noSignal || !from || !inLondon(fromPoint) || !inLondon(toPoint)) {
     return <>
       <Button asChild size="large" shape="pill">
         <a href={away} target="_blank" rel="noreferrer" aria-label={`${label}, opens a maps app`} onClick={noSignal ? undefined : opened}>{words}</a>

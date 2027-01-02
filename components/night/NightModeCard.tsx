@@ -131,7 +131,7 @@ import {
 import NightModeRoute from "./NightModeRoute";
 import { NightDirectionsPanel } from "./NightDirections";
 import { useHeldArrivals } from "./useNightArrival";
-import { flushPlanMutationOutbox, releaseUndoableArrivals } from "@/lib/planMutationOutbox";
+import { sendHeldTaps } from "@/lib/planMutationOutbox";
 import { useFallThroughTap } from "@/lib/useFallThroughTap";
 import "./nightMode.css";
 import PalCheer from "@/components/pal/PalCheer";
@@ -723,20 +723,22 @@ function NightModeSheet({
     };
   }, []);
 
+  const canCheckIn = !accountless && mayCheckIn(id);
   const route = useMemo(
     () =>
       deriveNightModeSheetRouteModel({
         plan: shownPlan,
         report,
         stopIndex,
+        canCheckIn,
         coords,
         lastTrain,
       }),
-    [coords, lastTrain, shownPlan, report, stopIndex],
+    [canCheckIn, coords, lastTrain, shownPlan, report, stopIndex],
   );
 
   const isHost = parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(id)).role === "host";
-  const { stops, cursor, currentStop, nextStop, currentCoord, keepGoingExtensions, currentTrain, arrived } = route;
+  const { stops, cursor, currentStop, nextStop, currentCoord, placeCoord, keepGoingExtensions, currentTrain, arrived } = route;
   // Discard the previous stop's answer even when we return before the next read settles.
   if (lastTrain && !currentTrain) setLastTrain(null);
 
@@ -744,16 +746,16 @@ function NightModeSheet({
   // Directions are for the next pub only. At the final stop there is none.
   const legKey = currentStop && nextStop ? legKeyFor(currentStop.venueId, nextStop.venueId) : null;
   useEffect(() => {
-    if (currentStop) keepNightDirectionsFor(legKey);
-  }, [currentStop, legKey]);
+    if (currentStop ?? nextStop) keepNightDirectionsFor(legKey);
+  }, [currentStop, legKey, nextStop]);
 
   const { activeEnding, lateFood, lastTrainLeaveBy, recommendedEnding, endingOptions } = useEndingOptions(plan, route);
 
   // Only a settled London read can give a train time or direct someone to TfL.
   useEffect(() => {
-    if (!currentCoord || !pointInCityBounds(currentCoord.lat, currentCoord.lng, CITIES.london)) return;
-    const venueId = currentCoord.id;
-    const url = lastRideFetchUrl("london", currentCoord.lat, currentCoord.lng);
+    if (!placeCoord || !pointInCityBounds(placeCoord.lat, placeCoord.lng, CITIES.london)) return;
+    const venueId = placeCoord.id;
+    const url = lastRideFetchUrl("london", placeCoord.lat, placeCoord.lng);
     if (!url) return;
     const controller = new AbortController();
     fetch(url, { signal: controller.signal })
@@ -765,7 +767,7 @@ function NightModeSheet({
         setLastTrain({ venueId, data });
       });
     return () => controller.abort();
-  }, [currentCoord, serviceEnd]);
+  }, [placeCoord, serviceEnd]);
 
   // Fire night_mode_active once per plan per mount-session, when the card has a
   // real plan to show (R3 metrics rail — event already typed in lib/analytics).
@@ -805,9 +807,11 @@ function NightModeSheet({
           );
           return;
         }
-        // The plan ends at a pub someone reached, so an arrival that waits for its Undo goes first.
-        releaseUndoableArrivals();
-        await flushPlanMutationOutbox({ planId: id });
+        // A finished plan refuses a later check-in, so what this phone holds goes first. The way home does not wait.
+        if (!await sendHeldTaps(id)) {
+          setEndingError("Your last check-in hasn’t sent yet, so the night isn’t saved. Try again when you have signal.");
+          return;
+        }
         const response = await fetchPlanSeat(`/api/plans/${id}/complete`, {
           method: "POST",
           headers: {
@@ -1247,7 +1251,7 @@ function NightModeSheet({
       </div>
 
       <NightModeRoute entry={entry} plan={shownPlan} route={route} settled={routeFetchSettled}
-        memberToken={readMemberToken(id)} canCheckIn={!accountless && mayCheckIn(id)} arrivals={arrivals} onCollapse={onCollapse}>
+        memberToken={readMemberToken(id)} canCheckIn={canCheckIn} arrivals={arrivals} onCollapse={onCollapse}>
         {currentStop && !nextStop ? renderLastStop(currentStop) : null}
       </NightModeRoute>
 

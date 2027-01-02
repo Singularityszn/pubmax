@@ -37,6 +37,8 @@ export type PlanMutationFlushResult = {
   previousCursor: number;
   optimisticCursor: number;
   venueName: string;
+  /** Made on the Night card, which shows the ending itself. */
+  undoable?: true;
 };
 
 /** A row that only this page holds: storage took none, or the page could not name the account at the tap. */
@@ -140,6 +142,7 @@ export function resultFromEntry(
     previousCursor: entry.previousCursor,
     optimisticCursor: entry.optimisticCursor,
     venueName: entry.venueName,
+    ...(entry.undoable ? { undoable: true as const } : {}),
   };
 }
 
@@ -203,7 +206,8 @@ async function enqueuePlanMutation(input: {
   const entry: PlanMutationOutboxEntry = {
     version: 1,
     owner: planCopyOwner(),
-    id: input.scope,
+    // An answer finds its row by this id, so a late one never reaches the tap that took the row's place.
+    id: `${input.scope}:${input.idempotencyKey}`,
     planId: input.planId,
     scope: input.scope,
     idempotencyKey: input.idempotencyKey,
@@ -225,10 +229,11 @@ async function enqueuePlanMutation(input: {
     status: "pending",
     ...(input.undoable ? { undoable: true as const, retryAt: Date.now() + ARRIVAL_UNDO_MS } : {}),
   };
-  const others = readAll().filter((row) => row.id !== entry.id);
+  const others = readAll().filter((row) => row.scope !== entry.scope);
   // A new tap on the same stop is this person's, whoever made the one before it.
-  unsaved = unsaved.filter((held) => held.row.id !== entry.id);
-  writeAll([...others, entry]);
+  unsaved = unsaved.filter((held) => held.row.scope !== entry.scope);
+  // The next tap ends the wait of the arrival before it, so the two leave in order.
+  writeAll([...others.map((row) => row.planId === entry.planId ? released(row) : row), entry]);
   return entry;
 }
 
@@ -271,11 +276,35 @@ export function undoHeldArrival(planId: string, entryId: string): PlanMutationOu
   return row;
 }
 
-/** Stop waiting for an Undo: the page is going away, and the arrival is real until someone takes it back. */
+function released(row: PlanMutationOutboxEntry): PlanMutationOutboxEntry {
+  return isMine(row) && canUndoArrival(row) ? { ...row, retryAt: undefined } : row;
+}
+
+/** Stop waiting for an Undo: signal is back or the page is going away, and the arrival is real until someone takes it back. */
 export function releaseUndoableArrivals(): void {
   const rows = readAll();
   if (!rows.some((row) => isMine(row) && canUndoArrival(row) && row.retryAt)) return;
-  writeAll(rows.map((row) => isMine(row) && canUndoArrival(row) ? { ...row, retryAt: undefined } : row));
+  writeAll(rows.map(released));
+}
+
+/** True once the server has every check-in and skip that this device held for the Plan. An empty flush proves nothing: another send can hold the row. */
+export async function sendHeldTaps(planId: string): Promise<boolean> {
+  releaseUndoableArrivals();
+  // The first run can be one that started before the release.
+  for (let run = 0; run < 2; run++) {
+    const results = await flushPlanMutationOutbox({ planId });
+    if (planCopyOwner() === undefined || results.some((result) => result.outcome !== "confirmed")) return false;
+    if (!hasPendingPlanMutation(planId)) return true;
+  }
+  return false;
+}
+
+function isDue(row: PlanMutationOutboxEntry): boolean {
+  return !row.retryAt || row.retryAt <= Date.now();
+}
+
+function samePub(left: PlanMutationOutboxEntry, right: PlanMutationOutboxEntry): boolean {
+  return left.planId === right.planId && left.body.stopPosition === right.body.stopPosition;
 }
 
 function markEntry(
@@ -293,8 +322,8 @@ function markEntry(
  *
  * `notify()` during `markEntry` may re-enter flush while a run is in flight; the
  * shared promise keeps that to one POST per idempotency key. After a run, a
- * microtask follow-up flush runs only for pending rows enqueued during that run
- * (not rows left pending after offline/5xx in the opening snapshot).
+ * microtask follow-up flush runs only for rows that became due during that run
+ * (not rows that the run tried and left pending after offline/5xx).
  */
 export function flushPlanMutationOutbox(options?: {
   planId?: string;
@@ -302,16 +331,19 @@ export function flushPlanMutationOutbox(options?: {
 }): Promise<PlanMutationFlushResult[]> {
   if (!flushPromise) {
     flushPromise = Promise.resolve().then(async (): Promise<PlanMutationFlushResult[]> => {
-      let snapshotPendingIds = new Set<string>();
+      const tried = new Set<string>();
       try {
         // Always drain the full queue so concurrent plan-scoped callers share work.
         const pending = listPlanMutationOutbox().filter((row) => row.status === "pending");
-        snapshotPendingIds = new Set(pending.map((row) => row.id));
         const results: PlanMutationFlushResult[] = [];
         for (const entry of pending) {
           if (options?.signal?.aborted) break;
-          if (!listPlanMutationOutbox().some((row) => row.id === entry.id)) continue;
-          if (!maySend(entry) || (entry.retryAt && entry.retryAt > Date.now())) continue;
+          const held = listPlanMutationOutbox();
+          const row = held.find((other) => other.id === entry.id);
+          if (!row || !maySend(row) || !isDue(row)) continue;
+          tried.add(row.id);
+          // Two answers about one pub reach the server in the order of the taps.
+          if (held.slice(0, held.indexOf(row)).some((other) => other.status === "pending" && samePub(other, row))) continue;
           markEntry(entry, { attempts: entry.attempts + 1, lastAttemptAt: Date.now(), retryAt: undefined });
           try {
             const response = await fetchPlanSeat(entry.path, {
@@ -377,10 +409,7 @@ export function flushPlanMutationOutbox(options?: {
         flushPromise = null;
         scheduleRetry();
         queueMicrotask(() => {
-          const hasPendingNotInSnapshot = listPlanMutationOutbox().some(
-            (row) => row.status === "pending" && !snapshotPendingIds.has(row.id),
-          );
-          if (hasPendingNotInSnapshot) {
+          if (listPlanMutationOutbox().some((row) => row.status === "pending" && !tried.has(row.id) && maySend(row) && isDue(row))) {
             void flushPlanMutationOutbox();
           }
         });

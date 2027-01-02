@@ -23,16 +23,20 @@ function finishedBy(plan: PlanState): string | null {
   return action ? `${plan.plan.id}:${action.id}` : null;
 }
 
-/** Persist first, then wake any mounted ending owner for this Plan. */
-export function requestNightModeEndingHandoff(plan: PlanState): void {
-  if (typeof window === "undefined") return;
-  const planId = plan.plan.id;
+function markEndingOpened(plan: PlanState): void {
   const finish = finishedBy(plan);
   try {
     if (finish) safeLocalStorage()?.setItem(OPENED_KEY, finish);
   } catch {
     // A full store can only make the ending open again.
   }
+}
+
+/** Persist first, then wake any mounted ending owner for this Plan. */
+export function requestNightModeEndingHandoff(plan: PlanState): void {
+  if (typeof window === "undefined") return;
+  const planId = plan.plan.id;
+  markEndingOpened(plan);
   try {
     window.sessionStorage.setItem(handoffKey(planId), "1");
   } catch {
@@ -87,7 +91,9 @@ export function requestNightModeEndingFromFlush(
   ) {
     return false;
   }
-  requestNightModeEndingHandoff(result.plan);
+  // The Night card opened the ending at the tap. If the person has hidden it, it stays hidden.
+  if (result.undoable) markEndingOpened(result.plan);
+  else requestNightModeEndingHandoff(result.plan);
   return true;
 }
 

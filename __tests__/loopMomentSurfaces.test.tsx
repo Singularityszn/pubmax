@@ -54,6 +54,7 @@ import NightModeCard from "@/components/night/NightModeCard";
 import { writeActivePlan } from "@/lib/activePlan";
 import { BRIEFING_PUSH_URL } from "@/lib/briefingArrival";
 import { buildDayGreeting } from "@/lib/dayGreeting";
+import { enqueueNightCrawlAction } from "@/lib/planMutationOutbox";
 
 const night = {
   plan: {
@@ -77,6 +78,8 @@ let container: HTMLDivElement;
 let root: Root;
 let food: () => Response | Promise<Response>;
 let save: (ending: string, endingSelection?: unknown) => Response;
+let checkIn: () => Response;
+let posts: string[];
 let stops: { venueId: string; venueName: string; position: number }[];
 
 const show = (screen: ReactNode) => act(async () => root.render(screen));
@@ -87,6 +90,8 @@ beforeEach(() => {
   sent.events = [];
   sent.role = "host";
   food = () => Response.json({ terminals: [grill] });
+  checkIn = () => Response.json({ ...night, stops });
+  posts = [];
   stops = night.stops;
   writeActivePlan({ id: PLAN, startTime: night.plan.startTime, stopIndex: 0, endingPreview: "food" });
   save = (ending, endingSelection) => Response.json({
@@ -96,6 +101,8 @@ beforeEach(() => {
   });
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (init?.method === "POST") posts.push(url.split("/").at(-1)!);
+    if (url.endsWith("/actions")) return checkIn();
     if (url.includes("/complete")) {
       const { ending, endingSelection } = JSON.parse(String(init?.body));
       return save(ending, endingSelection);
@@ -160,6 +167,23 @@ describe("a food read that has not answered, or that failed", () => {
     expect(container.querySelector('.nightCard__endingResult[data-ending="get_home"] a')).not.toBeNull();
     expect(document.activeElement?.textContent).toContain("Review recap");
     expect(moments("late_food_viewed", "late_food_added", "plan_completed")).toEqual([["plan_completed", { ending: "get_home" }]]);
+  });
+
+  it("does not finish the night while a check-in is unsent, and finishes it once that is saved", async () => {
+    await enqueueNightCrawlAction({
+      planId: PLAN, type: "arrived", stop: night.stops[0]!, expectedRouteRevision: 1,
+      idempotencyKey: "last-pub", fingerprint: "last-pub", previousCursor: 0, optimisticCursor: 0, undoable: true,
+    });
+    checkIn = () => Response.json({ error: "Down" }, { status: 503 });
+    await show(<NightModeCard />);
+    await shows("Get home");
+    await tap("Get home");
+    await tap("Head home");
+    await shows("Your last check-in hasn’t sent yet");
+    expect(posts).not.toContain("complete");
+    checkIn = () => Response.json({ ...night, stops });
+    await tap("Head home");
+    await vi.waitFor(() => expect(posts.slice(-2)).toEqual(["actions", "complete"]));
   });
 
   it.each([

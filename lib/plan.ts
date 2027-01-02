@@ -254,17 +254,23 @@ const PLAN_TAP_MAX_WAIT_MS = 48 * 60 * 60 * 1000;
 /**
  * The time to record for an action that waited on the device: when the person tapped. The device sends how long
  * the tap waited, so a wrong device clock does not move it. The time is never before the Plan, and it stays after
- * every action in the state the caller read, so the order of those actions does not change. Null means the wait is
- * missing or not credible, and the caller records its own time.
+ * every action at this stop or an earlier one in the state the caller read. It can be before an action at a later
+ * stop: the latest action says where the group is, and a late tap must not call the group back. No two actions share
+ * a time. Null means the wait is missing or not credible, and the caller records its own time.
  */
 export function planActionTapTime(
   now: number,
   tapAgeMs: unknown,
-  state: { plan: { createdAt: string }; actions?: ReadonlyArray<{ createdAt: string }> },
+  stopPosition: number | null | undefined,
+  state: { plan: { createdAt: string }; actions?: ReadonlyArray<{ createdAt: string; stopPosition: number | null }> },
 ): string | null {
   if (typeof tapAgeMs !== "number" || !Number.isSafeInteger(tapAgeMs) || tapAgeMs < 0 || tapAgeMs > PLAN_TAP_MAX_WAIT_MS) return null;
   const tap = now - tapAgeMs;
   if (!(tap > Date.parse(state.plan.createdAt))) return null;
-  const at = Math.max(tap, ...(state.actions ?? []).map((action) => Date.parse(action.createdAt) + 1));
+  const taken = new Set((state.actions ?? []).map((action) => Date.parse(action.createdAt)));
+  let at = Math.max(tap, ...(state.actions ?? [])
+    .filter((action) => (action.stopPosition ?? 0) <= (stopPosition ?? 0))
+    .map((action) => Date.parse(action.createdAt) + 1));
+  while (taken.has(at)) at += 1;
   return at <= now ? new Date(at).toISOString() : null;
 }

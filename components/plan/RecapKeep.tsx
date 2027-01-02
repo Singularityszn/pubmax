@@ -6,6 +6,7 @@ import { ICON_SIZE } from "@/lib/iconScale";
 import { BookOpen, Heart, Images, LockKeyhole, Send, UsersRound } from "lucide-react";
 import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 
+import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { NightAlbumLayer } from "@/components/memories/NightAlbumDoor";
 import { NightFact, NightNote, NightSheet } from "@/components/plan/nightScreen";
@@ -15,7 +16,7 @@ import { trackEvent } from "@/lib/analytics";
 import { type AlbumPlace, failureLine } from "@/lib/nightAlbum";
 import type { KeptNight } from "@/lib/planKeptNight.server";
 import { subscribePendingPlanRecap, type PendingPlanRecap } from "@/lib/planRecap";
-import { deviceWords, keepNight, makeAlbum, readKept } from "@/lib/planRecapKeep.client";
+import { deviceWords, keepNight, makeAlbum, readFavouriteDraft, readKept, writeFavouriteDraft } from "@/lib/planRecapKeep.client";
 import { type AlbumAction, transitionRecapAlbum } from "@/lib/recapAlbum";
 import { repeatNightPath } from "@/lib/repeatNight";
 import { firstWordChoices, wordsLeftOut, wordsOf, wordsKey, type NightWords } from "@/lib/recapNightWords";
@@ -77,7 +78,8 @@ function canAddFavourite(blank: PendingPlanRecap, kept: KeptNight, device: Night
 function MemberKeep({ blank, kept: loaded, places, onAlbumChange }: Props & { kept: KeptNight }) {
   const [kept, setKept] = useState(loaded);
   const [read, setRead] = useState(loaded);
-  const [favourite, setFavourite] = useState(false);
+  const accountId = useAuth().user?.id ?? null;
+  const [favourite, setFavourite] = useState<ReturnType<typeof readFavouriteDraft> | null>(null);
   const [album, dispatchAlbum] = useReducer(transitionRecapAlbum, { phase: "closed" });
   const opener = useRef<HTMLButtonElement | null>(null);
   const [work, setWork] = useState<Work | "repair" | null>(null);
@@ -125,7 +127,7 @@ function MemberKeep({ blank, kept: loaded, places, onAlbumChange }: Props & { ke
     if (signal.aborted) return;
     setKept(now);
     if (favourite && !canAddFavourite(blank, now, deviceWords(blank))) {
-      setFavourite(false);
+      setFavourite(null);
       return setProblem("Your notes changed. Check them before saving.");
     }
     // A mate's album opens without a Memory of your own. Any other album hangs on one.
@@ -137,8 +139,9 @@ function MemberKeep({ blank, kept: loaded, places, onAlbumChange }: Props & { ke
       if (signal.aborted) return;
       setKept(now);
       if (favourite) {
-        setFavourite(false);
+        setFavourite(null);
         if (wordsKey(now.words) !== wordsKey(words)) setProblem("This night was already saved. Your new note wasn’t added.");
+        else writeFavouriteDraft(accountId, blank, null);
       }
     }
     setAsked(null);
@@ -191,7 +194,7 @@ function MemberKeep({ blank, kept: loaded, places, onAlbumChange }: Props & { ke
           <Images size={ICON_SIZE.inline} aria-hidden="true" />{work === "photos" ? "Opening…" : kept.storyId ? "Open album" : "Start an album"}
         </button>
         {checkedIn.length && canAddFavourite(blank, kept, device) ? (
-          <button type="button" className="nightAction" disabled={busy} aria-haspopup="dialog" onClick={() => { setProblem(""); setFavourite(true); }}>
+          <button type="button" className="nightAction" disabled={busy} aria-haspopup="dialog" onClick={() => { setProblem(""); setFavourite(readFavouriteDraft(accountId, blank)); }}>
             <Heart size={ICON_SIZE.inline} aria-hidden="true" />Favourite moment
           </button>
         ) : null}
@@ -210,8 +213,11 @@ function MemberKeep({ blank, kept: loaded, places, onAlbumChange }: Props & { ke
         </>
       ) : <KeepButton disabled={busy} saving={!favourite && work === "keep"} onClick={() => void run("keep")} />}
       {favourite ? (
-        <NightSheet title="Favourite moment" onClose={() => { if (!busy) setFavourite(false); }}>
-          <form className="nightSheet__form" onSubmit={event => {
+        <NightSheet title="Favourite moment" onClose={() => { if (!busy) setFavourite(null); }}>
+          <form className="nightSheet__form" onInput={event => {
+            const data = new FormData(event.currentTarget);
+            writeFavouriteDraft(accountId, blank, { venueId: data.get("pub")?.toString() ?? null, note: String(data.get("note") ?? "") });
+          }} onSubmit={event => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
             const stop = checkedIn.find(item => item.venueId === data.get("pub"));
@@ -224,13 +230,13 @@ function MemberKeep({ blank, kept: loaded, places, onAlbumChange }: Props & { ke
               <legend>Favourite pub</legend>
               {checkedIn.map(stop => (
                 <label key={stop.venueId}>
-                  <input type="radio" name="pub" value={stop.venueId} required />
+                  <input type="radio" name="pub" value={stop.venueId} defaultChecked={stop.venueId === favourite.venueId} required />
                   {stop.venueName}
                 </label>
               ))}
             </fieldset>
             <label className="nightSheet__field">What happened? (optional)
-              <textarea name="note" disabled={busy} rows={3} maxLength={500} />
+              <textarea name="note" disabled={busy} rows={3} maxLength={500} defaultValue={favourite.note} />
             </label>
             <NightNote icon={LockKeyhole}>Only you can see this in Memories.</NightNote>
             {failed}

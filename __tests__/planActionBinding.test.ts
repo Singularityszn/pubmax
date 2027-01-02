@@ -84,6 +84,16 @@ it("replays an accepted arrival after a safe revision and rejects a different bi
   expect(planBeaconLocation(state, new Date()).current).toBeNull();
 });
 
+it("keeps one arrival when the same person taps again at a pub, and still adds a friend's", async () => {
+  const n = await night();
+  const last = { type: "arrived", stopPosition: 2, expectedRouteRevision: 1, venueId: "c" };
+  expect((await n.submit(last, "first-tap")).status).toBe(201);
+  expect((await n.submit(last, "second-tap")).status).toBe(201);
+  expect((await memoryPlanStore.get(n.id))!.actions).toHaveLength(1);
+  expect((await memoryPlanStore.addAction(n.id, n.host, { ...last, type: "arrived", idempotencyKey: "host-tap" })).ok).toBe(true);
+  expect((await memoryPlanStore.get(n.id))!.actions).toHaveLength(2);
+});
+
 it("keeps legacy action retries compatible without treating them as bound venue evidence", async () => {
   const n = await night();
   const body = { type: "arrived", stopPosition: 1 };

@@ -22,18 +22,14 @@ export function orderedStops(stops: readonly PlanStopDTO[]): PlanStopDTO[] {
 }
 
 /**
- * The latest recorded disposition for a stop position: an optimistic (in-flight,
- * not-yet-confirmed) tap wins over the server log so the row flips on the same
- * frame as the tap; otherwise the last arrived/skipped action for that position
- * is authoritative. Null when the stop was never actioned.
+ * The latest recorded disposition for a stop position, or null when the stop was
+ * never actioned. A tap that the server does not have yet counts once the caller
+ * adds it to the actions (withHeldActions in lib/nightProgress.ts).
  */
 export function stopDisposition(
   actions: readonly PlanActionDTO[] | undefined,
   position: number,
-  optimistic?: Readonly<Record<number, NightCrawlActionType>>,
 ): StopDisposition | null {
-  const pending = optimistic?.[position];
-  if (pending) return pending;
   if (!actions) return null;
   let latest: StopDisposition | null = null;
   for (const action of actions) {
@@ -53,7 +49,6 @@ export function nightCrawlStack(
   stops: readonly PlanStopDTO[],
   cursor: number,
   actions?: readonly PlanActionDTO[],
-  optimistic?: Readonly<Record<number, NightCrawlActionType>>,
 ): NightCrawlStopView[] {
   const ordered = orderedStops(stops);
   if (ordered.length === 0) return [];
@@ -62,7 +57,7 @@ export function nightCrawlStack(
     stop,
     index,
     slot: index < safeCursor ? "done" : index === safeCursor ? "current" : "upcoming",
-    disposition: index < safeCursor ? stopDisposition(actions, stop.position, optimistic) : null,
+    disposition: index < safeCursor ? stopDisposition(actions, stop.position) : null,
   }));
 }
 
@@ -141,7 +136,6 @@ export function nightCrawlHandoffTarget({
 
 export type NightCrawlActionReconciliation = {
   cursor: number;
-  optimistic: Record<number, NightCrawlActionType>;
   note: {
     text: string;
     tone: Exclude<NightCrawlOutcome, "confirmed"> | "pending";
@@ -207,33 +201,24 @@ export function reconcileNightCrawlAction({
   outcome,
   type,
   venueName,
-  stopPosition,
   previousCursor,
   optimisticCursor,
-  optimistic,
   queued = false,
 }: {
   outcome: NightCrawlOutcome;
   type: NightCrawlActionType;
   venueName: string;
-  stopPosition: number;
   previousCursor: number;
   optimisticCursor: number;
-  optimistic: Readonly<Record<number, NightCrawlActionType>>;
   queued?: boolean;
 }): NightCrawlActionReconciliation {
-  const settledOptimistic = { ...optimistic };
-
   if (outcome === "confirmed") {
-    delete settledOptimistic[stopPosition];
-    return { cursor: optimisticCursor, optimistic: settledOptimistic, note: null };
+    return { cursor: optimisticCursor, note: null };
   }
 
   if (outcomeKeepsOptimistic(outcome, { queued })) {
-    // Keep the mark so the done row stays honest as a local hold.
     return {
       cursor: optimisticCursor,
-      optimistic: settledOptimistic,
       note: {
         text: nightCrawlActionNote(type, venueName, outcome, { queued }),
         tone: "pending",
@@ -241,10 +226,8 @@ export function reconcileNightCrawlAction({
     };
   }
 
-  delete settledOptimistic[stopPosition];
   return {
     cursor: previousCursor,
-    optimistic: settledOptimistic,
     note: {
       text: nightCrawlActionNote(type, venueName, outcome, { queued }),
       tone: outcome,

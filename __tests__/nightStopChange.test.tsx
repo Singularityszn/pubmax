@@ -80,10 +80,10 @@ const button = (label: string) => [...host.querySelectorAll("button")].find((row
 async function settle(check: () => void) {
   await vi.waitFor(async () => { await act(async () => {}); check(); }, { timeout: 5_000 });
 }
-async function open(role: "host" | "guest") {
+async function open(role: "host" | "guest", next = "Second Arms") {
   writePlanCapability(planId, { token: PLAN_HTTP_ONLY_SESSION, role, collaborationAuthorized: true });
   await act(async () => root.render(createElement(NightCrawlMode, { planId, initialState: server })));
-  await settle(() => expect(host.querySelector(".nightCrawl__heroName")?.textContent).toBe("Second Arms"));
+  await settle(() => expect(host.querySelector(".nightCrawl__heroName")?.textContent).toBe(next));
 }
 async function askForPub() {
   await settle(() => expect(button("Ask Pub Pal")).toBeDefined());
@@ -106,8 +106,8 @@ it("shows the same named beer on both sides of a mid-walk change", async () => {
 
 it("does not show an arrival at the pub that replaced a previous stop", async () => {
   server = { ...saved, actions: saved.actions!.map(action => ({ ...action, venueId: "former", routeRevision: 2 })) };
-  await open("guest");
-  expect(host.querySelector(".nightCrawl__done")?.textContent).not.toContain("Checked in");
+  await open("guest", "First Arms");
+  expect(host.textContent).not.toContain("Checked in");
 });
 
 it("changes only the next stop, once, after the host confirms", async () => {

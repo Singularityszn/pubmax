@@ -47,7 +47,7 @@ export default function NightModeRoute(props: Props) {
       <Link prefetch={false} href={`/plan/${encodeURIComponent(entry.id)}`}>View full plan</Link>
     }>{NIGHT_SKIPPED_ALL.help}</EmptyState>
   </div>;
-  if (!plan || !route.currentStop) {
+  if (!plan || !(route.currentStop ?? route.nextStop)) {
     if (!settled) return <p className="nightCard__loading">Loading tonight&rsquo;s route…</p>;
     return <div className="nightCard__routeEmpty" role="status">
       <EmptyState title="Couldn’t load tonight’s route." action={
@@ -76,49 +76,53 @@ function NightLink({ id, onCollapse, children }: { id: string; onCollapse: () =>
 function RouteStops({ plan, route, entry, canCheckIn, arrivals, onCollapse, children }: Props & { plan: PlanState }) {
   const { stops, currentStop, currentCoord, currentSignal, currentTrain, cursor, nextStop, nextCoord,
     nextStopWalkMinutes, sharedProgress, checkedIn } = route;
-  const { held, setHeld, unsent, refused, setRefused } = arrivals;
+  const { held, unsent, refused, setRefused } = arrivals;
   const status = useNightStops(planVisitedRevealPositions(plan));
-  const { arrive, undo, undoable } = useNightArrival({
-    plan, entry, cursor, shared: sharedProgress, canCheckIn, held, setHeld, setRefused,
+  const { arrive, undo, undoable, undoes } = useNightArrival({
+    plan, entry, cursor, shared: sharedProgress, canCheckIn, held, setRefused,
   });
   const now = useRef<HTMLElement>(null);
   const here = useRef<HTMLButtonElement>(null);
-  const focusNext = useRef<{ target: "now" | "here"; leaves: number } | null>(null);
+  const focusNext = useRef<{ target: "now" | "here"; leaves: string | undefined } | null>(null);
   const focused = useRef(undoable);
   // A tap moves the row it was on. Focus goes to what it says now, never to the page.
   useLayoutEffect(() => {
     const undoLeft = focused.current && !undoable && document.activeElement === document.body;
     focused.current = undoable;
-    const moved = focusNext.current && focusNext.current.leaves !== cursor ? focusNext.current.target : null;
+    const moved = focusNext.current && focusNext.current.leaves !== currentStop?.venueId ? focusNext.current.target : null;
     const target = moved ?? (undoLeft ? "now" : null);
     if (!target) return;
     focusNext.current = null;
-    (target === "here" ? here.current ?? now.current : now.current)?.focus({ preventScroll: true });
+    (target === "here" ? here.current ?? now.current : now.current ?? here.current)?.focus({ preventScroll: true });
   });
-  if (!currentStop) return null;
-  if (status(currentStop) !== "open") return <NightLink id={entry.id} onCollapse={onCollapse}>
+  if (currentStop && status(currentStop) !== "open") return <NightLink id={entry.id} onCollapse={onCollapse}>
     <span className="nightCard__nextAction">Open stop {cursor + 1} in Night mode</span>
   </NightLink>;
 
   const closures = new Map(planStopsAhead(plan, stops).map(stop => [stop.position, stop.closure]));
-  const currentClosure = closures.get(currentStop.position);
+  const currentClosure = currentStop && closures.get(currentStop.position);
   const nextClosure = nextStop && closures.get(nextStop.position);
   const hidden = nextStop && status(nextStop) !== "open";
   const walk = nextStopWalkMinutes !== null ? nextStopWalkDescription(nextStopWalkMinutes) : null;
   const moveOn = async (next: PlanStopDTO) => {
-    focusNext.current = { target: "now", leaves: cursor };
+    focusNext.current = { target: "now", leaves: currentStop?.venueId };
     if (!await arrive(next, stops.indexOf(next))) focusNext.current = null;
   };
   const takeBack = () => {
-    if (undo()) focusNext.current = { target: "here", leaves: cursor };
+    if (undo()) focusNext.current = { target: "here", leaves: currentStop?.venueId };
   };
 
+  // A friend can be further on, or the host can have replaced the pub, so Undo names the pub of its own tap.
+  const undoName = undoes?.venueName ?? currentStop?.venueName;
+  const undoButton = undoable ? <button type="button" className="nightCard__undo" aria-label={`Undo, not at ${undoName}`}
+    onClick={takeBack}>{undoes && undoes.venueId !== currentStop?.venueId ? `Undo ${undoName}` : "Undo"}</button> : null;
+
   return <>
-    <div className="nightCard__stop">
+    {currentStop ? <div className="nightCard__stop">
       <span className="nightCard__marker">{cursor + 1}</span>
       <div className="nightCard__stopBody">
         <strong ref={now} tabIndex={-1} className="nightCard__now">
-          {checkedIn || undoable ? `Now at ${currentStop.venueName}` : currentStop.venueName}
+          {checkedIn || (undoable && !undoes) ? `Now at ${currentStop.venueName}` : currentStop.venueName}
         </strong>
         {currentClosure ? <span className="nightCard__busy">{currentClosure}</span> : <NightStopSignal signal={currentSignal} />}
       </div>
@@ -126,12 +130,11 @@ function RouteStops({ plan, route, entry, canCheckIn, arrivals, onCollapse, chil
         className="nightCard__logBtn" prefetch={false}>
         <PlusCircle size={16} aria-hidden="true" />Log a price
       </Link>}
-      {undoable ? <button type="button" className="nightCard__undo" aria-label={`Undo, not at ${currentStop.venueName}`}
-        onClick={takeBack}>Undo</button> : null}
-    </div>
+      {undoButton}
+    </div> : undoButton}
     {refused ? <p className="nightCard__endingError" role="alert">{refused}</p>
       : unsent && !undoable ? <p className="nightCard__endingStatus" role="status">
-        {nightCrawlActionNote("arrived", currentStop.venueName, "offline", { queued: true })}
+        {nightCrawlActionNote("arrived", "", "offline", { queued: true })}
       </p> : null}
 
     {currentTrain && (currentTrain.decision?.leaveByIso ? (
@@ -150,6 +153,7 @@ function RouteStops({ plan, route, entry, canCheckIn, arrivals, onCollapse, chil
         <span className="nightCard__nextLabel">Next</span>
         <strong className="nightCard__nextName">{nextStop.venueName}</strong>
         {walk ? <span className="nightCard__nextWalk"><Footprints size={16} aria-hidden="true" />{walk}</span> : null}
+        {currentStop ? null : <NightStopSignal signal={currentSignal} />}
         <div className="nightCard__nextActions">
           <DirectionsButton key={nextStop.venueId} from={currentStop} fromPoint={currentCoord} to={nextStop} toPoint={nextCoord}
             departAt={entry.startTime} />

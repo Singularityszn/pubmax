@@ -213,7 +213,10 @@ describe("NightCrawlMode failed action reconciliation", () => {
 
 describe("NightCrawlMode final-stop handoff", () => {
   it("opens the existing ending owner after the final Stop action confirms", async () => {
-    harness.activeCursor = 1;
+    const firstArrival = {
+      id: "first-arrival", type: "arrived" as const, stopPosition: 0, venueId: "venue-0", routeRevision: 1,
+      ending: null, createdAt: "2026-08-30T21:00:00.000Z",
+    };
     harness.enqueue.mockResolvedValue({
       id: `night-crawl-action:${PLAN_ID}:arrived:1`,
     });
@@ -225,6 +228,7 @@ describe("NightCrawlMode final-stop handoff", () => {
         plan: {
           ...PLAN,
           actions: [
+            firstArrival,
             {
               id: "final-arrival",
               type: "arrived",
@@ -239,7 +243,7 @@ describe("NightCrawlMode final-stop handoff", () => {
       },
     ]);
 
-    const firstRender = renderMode();
+    const firstRender = renderMode({ ...PLAN, actions: [firstArrival] });
     const arrive = findElement(
       firstRender,
       (element) => element.type === "button" && textOf(element).includes("We are here"),

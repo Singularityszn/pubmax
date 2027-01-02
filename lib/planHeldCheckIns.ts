@@ -97,7 +97,7 @@ export function loseGuestCheckIns(local: CheckInStorage | null, userId: string):
   const rows = readHeldCheckIns(local);
   if (!rows.some((row) => row.owner === null)) return;
   const own = rows.filter((row) => row.owner !== null);
-  const lost = rows.filter((row) => row.owner === null && !own.some((other) => other.id === row.id));
+  const lost = rows.filter((row) => row.owner === null && !own.some((other) => other.scope === row.scope));
   if (!writeHeldCheckIns(local, [...own, ...lost.map((row) => lostCheckIn(row, userId))])) return;
   if (typeof window !== "undefined") window.dispatchEvent(new Event(PLAN_MUTATION_OUTBOX_EVENT));
 }

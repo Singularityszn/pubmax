@@ -42,6 +42,8 @@ export type NightModeSheetRouteModel = {
   skippedAll: boolean;
   currentStop: PlanStopDTO | null;
   nextStop: PlanStopDTO | null;
+  /** Where the train and the crowd are read: the current pub, or the next one while nobody has reached any. */
+  placeCoord: VenueCoord | null;
   currentSignal: PlanGetInStopDTO | null;
   currentCoord: VenueCoord | null;
   /** Where the next stop is, for its ways to get there (NightWaysThere). */
@@ -74,42 +76,48 @@ function rankKeepGoingExtensions(
     .slice(0, 2);
 }
 
-/** The group is where somebody last checked in. Before any check-in, the card leads with the pub to meet at. */
-function cardStops(plan: PlanState | null, progress: ReturnType<typeof nightProgress> | null, stopIndex: number) {
+/**
+ * The group is where somebody last checked in, and the next pub follows from the same records. Before any check-in
+ * a person who can check in has no current pub. Anyone else has the place they marked on this device.
+ */
+function cardStops(plan: PlanState | null, progress: ReturnType<typeof nightProgress> | null, stopIndex: number, canCheckIn: boolean) {
   if (!progress) return { stops: [], cursor: 0, currentStop: null, nextStop: null };
   const { stops, actions, reached, next } = progress;
-  const currentStop = (actions.length ? reached ?? next : stops[clampStopIndex(stopIndex, stops.length)]) ?? null;
+  const marked = !actions.length && (!canCheckIn || plan?.ending) ? stops[clampStopIndex(stopIndex, stops.length)] : undefined;
+  const currentStop = reached ?? marked ?? null;
   const cursor = currentStop ? stops.indexOf(currentStop) : 0;
-  return { stops, cursor, currentStop, nextStop: plan?.ending ? null : (reached ? next : stops[cursor + 1]) ?? null };
+  return { stops, cursor, currentStop, nextStop: plan?.ending ? null : (marked ? stops[cursor + 1] : next) ?? null };
 }
 
 export function deriveNightModeSheetRouteModel({
   plan,
   report,
   stopIndex,
+  canCheckIn = false,
   coords,
   lastTrain,
 }: {
   plan: PlanState | null;
   report: PlanGetInReportDTO | null;
   stopIndex: number;
+  canCheckIn?: boolean;
   coords: readonly VenueCoord[] | null;
   lastTrain: TaggedLastTrain | null;
 }): NightModeSheetRouteModel {
   const progress = plan ? nightProgress(plan) : null;
-  const { stops, cursor, currentStop, nextStop } = cardStops(plan, progress, stopIndex);
+  const { stops, cursor, currentStop, nextStop } = cardStops(plan, progress, stopIndex, canCheckIn);
   const signals = new Map(
     (report?.stops ?? []).map((signal) => [canonicalBundledVenueId(signal.venueId), signal]),
   );
-  const currentSignal = currentStop
-    ? (signals.get(canonicalBundledVenueId(currentStop.venueId)) ?? null)
-    : null;
+  const place = currentStop ?? nextStop;
+  const currentSignal = place ? (signals.get(canonicalBundledVenueId(place.venueId)) ?? null) : null;
   const currentCoord = currentStop
     ? (coords?.find((venue) => canonicalBundledVenueId(venue.id) === canonicalBundledVenueId(currentStop.venueId)) ?? null)
     : null;
   const nextCoord = nextStop
     ? (coords?.find((venue) => canonicalBundledVenueId(venue.id) === canonicalBundledVenueId(nextStop.venueId)) ?? null)
     : null;
+  const placeCoord = currentStop ? currentCoord : nextCoord;
   const nextStopWalkMinutes =
     currentCoord && nextCoord
       ? legMinutes(
@@ -129,7 +137,7 @@ export function deriveNightModeSheetRouteModel({
         )
       : [];
   const currentTrain =
-    currentCoord && lastTrain && canonicalBundledVenueId(lastTrain.venueId) === canonicalBundledVenueId(currentCoord.id)
+    placeCoord && lastTrain && canonicalBundledVenueId(lastTrain.venueId) === canonicalBundledVenueId(placeCoord.id)
       ? lastTrain.data
       : null;
   const arrived = (plan?.crew ?? []).filter((member) => {
@@ -145,6 +153,7 @@ export function deriveNightModeSheetRouteModel({
     skippedAll: progress?.skippedAll ?? false,
     currentStop,
     nextStop,
+    placeCoord,
     currentSignal,
     currentCoord,
     nextCoord,

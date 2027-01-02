@@ -123,6 +123,44 @@ describe("planMutationOutbox", () => {
     });
   });
 
+  it("keeps a check-in at a replacement pub when the answer about the pub before it comes late", async () => {
+    const answers: Array<(response: Response) => void> = [];
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { answers.push(resolve); })));
+    const arrive = (venueId: string, key: string) => enqueueNightCrawlAction({
+      expectedRouteRevision: 1, planId: "plan-1", type: "arrived", stop: { ...stop, venueId },
+      idempotencyKey: key, fingerprint: key, previousCursor: 0, optimisticCursor: 1,
+    });
+    await arrive("replaced", "key-old");
+    const first = flushPlanMutationOutbox();
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+    await arrive("replacement", "key-new");
+    answers[0]!(Response.json({ code: "PLAN_ROUTE_CHANGED" }, { status: 409 }));
+    await first;
+    expect(listPlanMutationOutbox("plan-1")).toMatchObject([{ status: "pending", body: { venueId: "replacement" } }]);
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    answers[1]!(Response.json({ stops: [stop] }));
+    await vi.waitFor(() => expect(listPlanMutationOutbox("plan-1")).toEqual([]));
+    expect(new Headers(vi.mocked(fetch).mock.calls[1]?.[1]?.headers).get("idempotency-key")).toBe("key-new");
+  });
+
+  it("sends a skip only after the check-in at the same pub has its answer", async () => {
+    const sent: string[] = [];
+    let status = 503;
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)).type);
+      return Response.json({ stops: [stop] }, { status });
+    }));
+    for (const type of ["arrived", "skipped"] as const) await enqueueNightCrawlAction({
+      expectedRouteRevision: 1, planId: "plan-1", type, stop,
+      idempotencyKey: type, fingerprint: type, previousCursor: 0, optimisticCursor: 1,
+    });
+    await flushPlanMutationOutbox();
+    expect(sent).toEqual(["arrived"]);
+    status = 200;
+    await flushPlanMutationOutbox();
+    expect(sent).toEqual(["arrived", "arrived", "skipped"]);
+  });
+
   it("keeps pending entries on network failure", async () => {
     vi.stubGlobal(
       "fetch",
