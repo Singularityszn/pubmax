@@ -10,7 +10,7 @@ import {
   cityGeo,
   type EventDropCounts,
 } from "@/lib/whatson/eventNormalise.mjs";
-import type { EventsProvider, EventsProviderContext } from "@/lib/events/provider";
+import type { EventsProvider, EventsProviderContext, ProviderListings } from "@/lib/events/provider";
 import { log } from "@/lib/log";
 import { londonServiceDayBounds, type WhatsOnRow } from "@/lib/whatsOn";
 
@@ -36,10 +36,10 @@ export type LiveProviderDescriptor = {
   normalise(
     payload: unknown,
     opts: { observedAt: string },
-  ): { rows: WhatsOnRow[]; dropped?: EventDropCounts };
+  ): { rows: WhatsOnRow[]; dropped?: EventDropCounts; withdrawnIds: string[] };
 };
 
-type CacheEntry = { at: number; rows: WhatsOnRow[] };
+type CacheEntry = ProviderListings & { at: number };
 
 export type LiveEventsProvider = EventsProvider & {
   /** Drop the memo. Tests and a key change both need this. */
@@ -72,16 +72,16 @@ export function createLiveEventsProvider(
 ): LiveEventsProvider {
   const cache = new Map<string, CacheEntry>();
 
-  async function fetchTonight(ctx: EventsProviderContext): Promise<WhatsOnRow[]> {
+  async function fetchTonight(ctx: EventsProviderContext): Promise<ProviderListings> {
     const key = readKey(descriptor.envVar);
-    if (!key) return [];
+    if (!key) return { rows: [], withdrawnIds: [] };
 
     const city = ctx.city ?? "london";
     const window = providerWindow(ctx);
     const cacheKey = `${city}|${window.startIso}|${window.endIso}`;
     const held = cache.get(cacheKey);
     if (ctx.cache !== "bypass" && held && ctx.now - held.at < CACHE_TTL_MS) {
-      return held.rows;
+      return held;
     }
 
     const fetchImpl = ctx.fetchImpl ?? fetch;
@@ -97,7 +97,7 @@ export function createLiveEventsProvider(
       throw new Error(`${descriptor.upstreamLabel} returned ${res.status}`);
     }
     const payload = await res.json();
-    const { rows, dropped } = descriptor.normalise(payload, {
+    const { rows, dropped, withdrawnIds } = descriptor.normalise(payload, {
       observedAt: new Date(ctx.now).toISOString(),
     });
     // A row the mapper cannot name is DROPPED, and a drop is never silent - the
@@ -114,10 +114,11 @@ export function createLiveEventsProvider(
       });
     }
     cache.delete(cacheKey);
-    cache.set(cacheKey, { at: ctx.now, rows });
+    const answer = { at: ctx.now, rows, withdrawnIds };
+    cache.set(cacheKey, answer);
     const [oldest] = cache.keys();
     if (oldest && cache.size > MAX_CACHED_WINDOWS) cache.delete(oldest);
-    return rows;
+    return answer;
   }
 
   return {

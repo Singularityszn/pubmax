@@ -46,6 +46,7 @@ vi.mock("@/lib/planStore", () => ({
   planStateResult: vi.fn(async () => ({ ok: true, plan: null })),
 }));
 
+import { mergeTonightListingRows } from "@/lib/tonightOutListings";
 import { GET } from "@/app/api/out/route";
 import { createTicketmasterProvider } from "@/lib/events/ticketmaster";
 import { OUT_OPEN_PLAN_LIMIT, outPlansWindow, type OutOpenPlan } from "@/lib/out";
@@ -361,6 +362,19 @@ describe("buildOutResponse", () => {
       now, loadBaseline: () => [], loadVenueMatchIndex: async () => buildOutVenueMatchIndex(pubs),
     });
     expect(quiet).toMatchObject({ status: "ready", events: [] });
+  });
+
+  it("takes down a stored show that a live read says is cancelled, and names it", async () => {
+    const shows = [eventRow({ id: "off", sourceId: "tm-off" }), eventRow({ id: "on", sourceId: "tm-on" })];
+    const body = await buildOutResponse({ city: "london", day: "today" }, {
+      now: FIXTURE_NOW.getTime(),
+      loadBaseline: () => shows,
+      liveProviders: [{ name: "ticketmaster", isConfigured: () => true, fetchTonight: async () => ({ rows: [], withdrawnIds: ["tm-off", "tm-unknown"] }) }],
+    });
+    expect(body.events.map((row) => row.id)).toEqual(["on"]);
+    expect(body.withdrawn).toEqual(["tm-off"]);
+    expect(mergeTonightListingRows(shows.map((row) => ({ ...row, venueId: "venue-1" })), [], FIXTURE_NOW.getTime(), "ready", body.withdrawn)
+      .map((row) => row.id)).toEqual(["on"]);
   });
 
   it("windows a date-only row against its own stated evening", async () => {

@@ -64,6 +64,8 @@ export type OutResponse = {
   events: WhatsOnRow[];
   /** A limit left some listings out. */
   more?: true;
+  /** Source ids of stored listings that a live read says are off. */
+  withdrawn?: string[];
   openPlans: OutOpenPlan[] | null;
   openPlansStatus?: OutOpenPlansStatus;
   attribution: OutSourceCredit[];

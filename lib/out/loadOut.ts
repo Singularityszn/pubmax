@@ -338,7 +338,7 @@ export async function buildOutResponse(
   venueIndex.catch(() => {});
   const live = Promise.all(
     liveProviders.map(
-      async (provider): Promise<{ report: OutProviderReport; rows: WhatsOnRow[] }> => {
+      async (provider): Promise<{ report: OutProviderReport; rows: WhatsOnRow[]; withdrawnIds?: string[] }> => {
         if (!provider.isConfigured()) {
           return {
             report: { name: provider.name, configured: false, rows: 0, status: "not-configured" },
@@ -349,10 +349,12 @@ export async function buildOutResponse(
           // The provider is asked for the window this answer will KEEP, so a
           // tomorrow or weekend request never spends an upstream call on rows
           // the filter below would discard.
-          const rows = await provider.fetchTonight({ now, city, window });
+          const answer = await provider.fetchTonight({ now, city, window });
+          const { rows, withdrawnIds } = Array.isArray(answer) ? { rows: answer, withdrawnIds: [] } : answer;
           return {
             report: { name: provider.name, configured: true, rows: rows.length, status: "ready" },
             rows,
+            withdrawnIds,
           };
         } catch (err) {
           // The upstream message is a server-side diagnostic. The public body
@@ -450,7 +452,9 @@ export async function buildOutResponse(
   // A lane nobody waited for has not failed, so it is not reported at all.
   const settled = answered ?? [];
 
-  const baseline = served.rows;
+  const off = new Set(settled.flatMap(({ report, withdrawnIds }) => (withdrawnIds ?? []).map((id) => `${report.name}|${id}`)));
+  const withdrawn = served.rows.filter((row) => off.has(`${row.source.label.toLowerCase()}|${row.sourceId}`));
+  const baseline = served.rows.filter((row) => !withdrawn.includes(row));
   const reports: OutProviderReport[] = settled.map((entry) => entry.report);
   const liveRows: WhatsOnRow[] = settled.flatMap((entry) => entry.rows);
   let status: OutStatus = "ready";
@@ -460,8 +464,8 @@ export async function buildOutResponse(
     reason = "Couldn't check some events.";
   }
 
-  // With no live row the stored answer is already the whole answer.
-  const answer = alone && liveRows.length === 0 ? alone : await prepare(baseline, liveRows);
+  // With nothing live to add or take away, the stored answer is already the whole answer.
+  const answer = alone && liveRows.length === 0 && withdrawn.length === 0 ? alone : await prepare(baseline, liveRows);
   const { venueMatch, matchedRows, unmatched, events } = answer;
   if (answer.matchError !== undefined) {
     log("warn", "out.venue_match_unavailable", { city, day: query.day, error: answer.matchError });
@@ -510,6 +514,7 @@ export async function buildOutResponse(
     listingsStatus: status,
     events,
     ...(answer.more && { more: true as const }),
+    ...(withdrawn.length > 0 && { withdrawn: withdrawn.flatMap((row) => row.sourceId ?? []) }),
     openPlans: [],
     attribution: outSourceAttribution(events),
     observedAt: observedAtBySource(events),

@@ -80,9 +80,10 @@ function readPage(payload: DiscoveryPage, page: number, expectedTotal?: number):
   return { totalPages, totalElements };
 }
 
-/** An entry without a name or a date block is not a listing we can read, whatever its id says. */
-function unreadableIds(payload: DiscoveryPage): string[] {
-  const events = (payload._embedded?.events ?? []) as { id: string; name?: unknown; dates?: { start?: unknown } }[];
+/** An entry without a name or a date block is not a listing we can read. A cancelled one needs neither. */
+function unreadableIds(payload: DiscoveryPage, withdrawnIds: readonly string[]): string[] {
+  const events = ((payload._embedded?.events ?? []) as { id: string; name?: unknown; dates?: { start?: unknown } }[])
+    .filter((event) => !withdrawnIds.includes(event.id.trim()));
   const ids = events.filter((event) => typeof event.name !== "string" || !event.name.trim() || !event.dates?.start).map((event) => event.id);
   if (ids.length > 0 && ids.length * 2 >= events.length) throw new Error("Ticketmaster events unreadable");
   return ids;
@@ -135,8 +136,8 @@ export async function fetchTicketmasterUkRows(
         await readWindow({ startMs: (middle + 1) * 1000, endMs: end * 1000 });
         return;
       }
-      unreadIds.push(...unreadableIds(payload));
-      const { rows } = normaliseTicketmasterEvents(payload, { observedAt });
+      const { rows, withdrawnIds } = normaliseTicketmasterEvents(payload, { observedAt });
+      unreadIds.push(...unreadableIds(payload, withdrawnIds));
       for (const row of rows as WhatsOnRow[]) {
         if (typeof row.lat === "number" && typeof row.lng === "number") byId.set(row.id, row);
       }

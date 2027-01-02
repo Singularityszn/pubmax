@@ -25,6 +25,8 @@ export type EventsProviderContext = {
   cache?: "default" | "bypass";
 };
 
+export type ProviderListings = { rows: WhatsOnRow[]; withdrawnIds: string[] };
+
 export type EventsProvider = {
   /** Stable, human-readable provider name (also the log/attribution tag). */
   readonly name: string;
@@ -34,7 +36,8 @@ export type EventsProvider = {
    * Fetch this provider's tonight-window rows. MAY throw / reject; the
    * aggregator isolates the failure. MUST return rows in the WhatsOnRow shape
    * with real provenance, already narrowed to what the provider legally may
-   * surface.
+   * surface. `withdrawnIds` names the listings it says are off, so the caller
+   * can take down an older copy.
    */
-  fetchTonight(ctx: EventsProviderContext): Promise<WhatsOnRow[]>;
+  fetchTonight(ctx: EventsProviderContext): Promise<WhatsOnRow[] | ProviderListings>;
 };

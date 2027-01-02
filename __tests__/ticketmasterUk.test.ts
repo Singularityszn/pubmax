@@ -63,6 +63,8 @@ describe("fetchTicketmasterUkRows", () => {
       { ...event, id: "no-title", name: "" },
       { ...event, id: "cancelled", dates: { ...event.dates, status: { code: "cancelled" } } },
       { ...event, id: "postponed", dates: { ...event.dates, status: { code: "postponed" } } },
+      { ...event, id: "cancelled-no-start", dates: { status: { code: "cancelled" } } },
+      { ...event, id: "postponed-no-name", name: "", dates: { status: { code: "postponed" } } },
       { ...event, id: "mixed-kind", classifications: [{ segment: { name: "Music" } }, null] },
     ];
     const site = discovery(() => ({ events: entries, totalElements: entries.length }));
