@@ -17,6 +17,11 @@
   max-width: 40rem;
 }
 
+/* As tall as a usual day. */
+.businessDayWait {
+  min-height: 12rem;
+}
+
 .businessMain .businessDay h3 {
   margin: 0;
   font-family: var(--font-display);

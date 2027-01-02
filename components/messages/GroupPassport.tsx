@@ -15,13 +15,17 @@ const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "
 
 export default function GroupPassport(props: Props) {
   const allowed = useSyncExternalStore(subscribeAnalyticsConsent, groupHistoryAllowed, () => false);
+  // Leaves the page when consent ends, so it comes back closed.
+  return allowed ? <Passport {...props} /> : null;
+}
+
+function Passport(props: Props) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const close = () => { if (document.hidden) setOpen(false); };
     document.addEventListener("visibilitychange", close);
     return () => document.removeEventListener("visibilitychange", close);
   }, []);
-  if (!allowed) return null;
   return (
     <details className="chatPassport" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>Group passport</summary>

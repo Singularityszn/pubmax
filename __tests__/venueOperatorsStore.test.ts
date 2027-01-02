@@ -147,6 +147,14 @@ describe.each([
     expect(await store.setState(seen.id, "verified", refiled.createdAt)).toBe(true);
   });
 
+  it("keeps a note with its own decision, never with the next one", async () => {
+    const claim = await store.claim(fields());
+    await store.setState(claim.id, "verified", claim.createdAt, "Rang the bar");
+    expect((await store.getForAccountVenue("acct-1", "venue-1"))?.reviewerNote).toBe("Rang the bar");
+    await store.setState(claim.id, "revoked", claim.createdAt, "");
+    expect((await store.getForAccountVenue("acct-1", "venue-1"))?.reviewerNote).toBeUndefined();
+  });
+
   it("does not overwrite another moderator's decision", async () => {
     const claim = await store.claim(fields());
     expect(await store.setState(claim.id, "rejected", claim.createdAt)).toBe(true);

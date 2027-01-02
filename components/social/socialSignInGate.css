@@ -24,6 +24,9 @@
 
 .socialGatePreview {
   display: grid;
+  /* The longest name sets the first column, so every line starts level. */
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -31,9 +34,9 @@
 
 .socialGatePreview li {
   display: grid;
-  grid-template-columns: minmax(min-content, 4.5rem) minmax(0, 1fr);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: baseline;
-  column-gap: var(--space-3);
   padding-block: var(--space-3);
   color: var(--color-text);
 }
@@ -112,7 +115,6 @@
   .socialGate--preview .socialGatePreview { margin-block: var(--space-3); }
 
   .socialGate--preview .socialGatePreview li {
-    grid-template-columns: 6.5rem minmax(0, 1fr);
     padding-block: var(--space-6);
   }
 

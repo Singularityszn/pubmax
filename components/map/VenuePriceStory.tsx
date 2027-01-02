@@ -233,7 +233,7 @@ export default function VenuePriceStory({ venue, drops, emptyMessage, hasDisplay
                   pct,
                 ).toFixed(0)}%) vs earlier price`}
           </span>
-          <span className="srOnly">
+          <span className="sr-only">
             {dir === "flat"
               ? `The price matches the earlier ${formatPrice(baseline!.gbp)} price.`
               : `${dir === "up" ? "Up" : "Down"} ${formatPrice(Math.abs(deltaGbp))} (${Math.abs(

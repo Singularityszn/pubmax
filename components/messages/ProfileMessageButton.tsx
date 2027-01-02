@@ -9,6 +9,8 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
+import { isMutual, type FollowRelation } from "@/lib/followRelation";
+import { MESSAGE_FOLLOW_FIRST_LINE } from "@/lib/messageSafety";
 import { normalizeHandle } from "@/lib/profileHandle";
 
 import "@/app/messages/messages.css";
@@ -26,9 +28,15 @@ import "@/app/messages/messages.css";
 export default function ProfileMessageButton({
   targetHandle,
   viewerHandle,
+  relation,
+  canMessage = false,
 }: {
   targetHandle: string;
   viewerHandle: string;
+  /** Where the two stand. Null while unread. Leave it out where the host lists friends only. */
+  relation?: FollowRelation | null;
+  /** The server says that a chat can open, for example an old one. */
+  canMessage?: boolean;
 }): React.JSX.Element | null {
   const router = useRouter();
   const { user, handle: authHandle, configured } = useAuth();
@@ -52,7 +60,8 @@ export default function ProfileMessageButton({
     );
   }
 
-  if (!effectiveViewer) return null;
+  if (!effectiveViewer || relation === null) return null;
+  if (relation && !isMutual(relation) && !canMessage) return <p className="profileMessageHint">{MESSAGE_FOLLOW_FIRST_LINE}</p>;
 
   async function open() {
     setBusy(true);

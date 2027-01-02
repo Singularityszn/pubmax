@@ -74,7 +74,7 @@ import { TABLE_REQUEST_ACTION_LABEL } from "@/lib/tableRequests";
 import { palRecall } from "@/lib/palRecall";
 import { PalDrinkRating, PalOpenings } from "./PalMenuActions";
 import { menuSearch } from "@/lib/ask/menuDiscovery";
-import { palLocalityLine, resolvePalLocality, type PalLocality } from "@/lib/palLocality";
+import { cardsFromPriceSearch, palLocalityLine, resolvePalLocality, type PalLocality } from "@/lib/palLocality";
 import { PLAN_FIELD_LABEL } from "@/lib/planCopy";
 import { isPalDraft, isPalDraftStopCard, palDraftMessage } from "@/lib/palDraft";
 import { writePlanningIntent } from "@/lib/planningIntent";
@@ -633,7 +633,7 @@ function PalChatBody({ owner }: { owner: string }) {
         ]);
         return;
       }
-      const locality = menuSearch(text) ? null : resolvePalLocality(result.routedQuery ?? text, readRememberedArea(), result.toolsUsed ?? [], result.cards.length);
+      const locality = menuSearch(text) ? null : resolvePalLocality(result.routedQuery ?? text, readRememberedArea(), result.toolsUsed ?? [], result.cards.length, cardsFromPriceSearch(result));
       const proposals =
         result.status === "answered" || result.status === "empty"
           ? result.proposals ?? []

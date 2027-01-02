@@ -195,7 +195,7 @@ describe("SummonMatesDialog", () => {
     expect(button(/^Send$/).disabled).toBe(true);
     act(() => document.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
     state.answer = { sent: ["bo"], failed: [] };
-    await act(async () => button(/Send to 1 mate/).click());
+    await act(async () => button(/Send to 1 friend/).click());
     expect(document.querySelector('[data-summon-outcome="sent"]')).not.toBeNull();
     state.phase = "signed-out";
     await act(async () => { setProviderIdentity("supabase", null); });
@@ -213,7 +213,7 @@ describe("SummonMatesDialog", () => {
     if (operation === "send") {
       state.send = () => pending;
       act(() => document.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
-      await act(async () => button(/Send to 1 mate/).click());
+      await act(async () => button(/Send to 1 friend/).click());
     }
     state.read = null;
     state.mates = ["bo"];
@@ -241,7 +241,7 @@ describe("SummonMatesDialog", () => {
     await act(async () => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
     if (operation === "send") {
       act(() => document.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
-      await act(async () => button(/Send to 1 mate/).click());
+      await act(async () => button(/Send to 1 friend/).click());
     }
     expect(document.querySelector('[data-gate]')?.getAttribute("data-gate")).toBe(gate);
   });
@@ -257,9 +257,9 @@ describe("SummonMatesDialog", () => {
     act(() => boxes[0]!.click());
     act(() => boxes[2]!.click());
     const time = document.querySelector<HTMLInputElement>('input[type="time"]')!;
-    expect(button(/Send to 2 mates/).disabled).toBe(false);
+    expect(button(/Send to 2 friends/).disabled).toBe(false);
 
-    act(() => button(/Send to 2 mates/).click());
+    act(() => button(/Send to 2 friends/).click());
     await until(() => document.querySelector('[data-summon-outcome="sent"]'));
 
     expect(state.posted).toEqual([{ venueId: "pub-lamb", time: time.value, mates: ["ann", "cy"] }]);
@@ -430,7 +430,7 @@ describe("SummonMatesDialog", () => {
     await act(async () => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
     expect(preview()).toContain(PRICE_SENTENCE);
     act(() => document.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
-    await act(async () => button(/Send to 1 mate/).click());
+    await act(async () => button(/Send to 1 friend/).click());
 
     expect(state.posted).toEqual([{ venueId: "pub-lamb", time: expect.stringMatching(/^\d{2}:\d{2}$/), mates: ["ann"] }]);
   });

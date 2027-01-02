@@ -9,7 +9,7 @@ import { canInviteGroup } from "@/lib/groupNightView";
 import { groupPickStep } from "@/lib/groupPicks";
 import { newMessageClientId } from "@/lib/messageComposer";
 import { conversationRowName } from "@/lib/messages";
-import { keepPubSendBatch, pubSendRow, readPubSendBatch } from "@/lib/pubSendBatch";
+import { isPubSendBatchKept, keepPubSendBatch, pubSendRow, readPubSendBatch } from "@/lib/pubSendBatch";
 import { invalidateMessagesInbox, readMessagesInbox } from "@/lib/messagesInboxClient";
 import { sendPubToChat } from "@/lib/sendPubMessage";
 
@@ -84,6 +84,7 @@ export default function SavePubToGroup({ viewer, account, venueId, name, onClose
           {state.step === "sending" ? "Sending…" : state.step === "retry" ? "Try again" : "Send to group"}
         </Button>
       </>}
+      {!isPubSendBatchKept(groups, venueId) && <p className="sendPubNote">Don’t reload until you finish. You could send it twice.</p>}
       <Button variant="ghost" disabled={state.step === "sending"} onClick={onClose}>Cancel</Button>
     </div>
   );

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import ReviewStars from "@/components/social/ReviewStars";
 import { authedFetch } from "@/lib/authedFetch";
+import { recordedDayLabel } from "@/lib/londonHour";
 import { discardBody } from "@/lib/responseBody";
 import { formatSocialReviewRating, type PublicSocialLotVenueReview } from "@/lib/socialPostReviews";
 
@@ -12,7 +13,7 @@ type Answer = { reviews: PublicSocialLotVenueReview[]; summary: { average: numbe
 
 function reviewDate(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return Number.isNaN(date.getTime()) ? "" : recordedDayLabel(date);
 }
 
 /**
