@@ -181,7 +181,7 @@ export async function GET(request: Request): Promise<Response> {
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
           <div style={{ display: "flex", color: OG.ink, fontSize: 26, fontWeight: 700 }}>
-            Open the link · tap I&rsquo;m in
+            Open the plan
           </div>
           <div style={{ display: "flex", alignItems: "center", color: OG.coral, fontSize: 24, fontWeight: 700, letterSpacing: 1 }}>
             <div style={{ width: 40, height: 2, background: OG.coral, marginRight: 14 }} />
