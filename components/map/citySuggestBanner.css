@@ -71,18 +71,20 @@
     top: calc(var(--mobile-map-chrome-full-h) + 8px);
     right: 12px;
     left: 12px;
+    flex-wrap: wrap;
     max-width: none;
     border-radius: var(--radius-lg);
     transform: none;
   }
 
+  /* In large text the words take their own row above the buttons. */
   .citySuggestBannerCopy {
-    flex: 1 1 auto;
+    flex: 1 1 7rem;
   }
 
   /* The whole walk and Back to Night mode buttons own the first row. */
   body:has(.mapCameraControls .mapRecenterBtn) .citySuggestBanner {
-    top: calc(var(--mobile-map-chrome-full-h) + 60px);
+    top: calc(var(--mobile-map-chrome-full-h) + 64px);
   }
 
   body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) .citySuggestBanner {
