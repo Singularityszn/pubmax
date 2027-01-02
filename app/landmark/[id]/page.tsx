@@ -24,7 +24,6 @@ import { stationsByDistance, stationSlug } from "@/lib/stationPages";
 import { stationDisplayName } from "@/lib/stationSearch";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { formatPrice } from "@/lib/venues";
-import { walkMinutesFromKm } from "@/lib/walkMinutes";
 import { median } from "@/lib/zones";
 
 import "./landmark.css";
@@ -59,7 +58,6 @@ function startCrawlHref(pubIds: string[]): Route {
 // Google cuts a title near 60 characters, and the layout adds " | PUBMAXX".
 const TITLE_ROOM = 60 - " | PUBMAXX".length;
 const NEAR_STATIONS = 3;
-const OLDER_PRICE = " Check this older price at the bar.";
 
 const guideFor = cache(async (id: string) => {
   const landmark = landmarkById(id);
@@ -70,11 +68,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { id } = await params;
   const guide = await guideFor(id);
   if (!guide) return { title: "Landmark", robots: { index: false, follow: false } };
-  const { landmark, place, cheapest, lead, total, km } = guide;
+  const { landmark, place, cheapest, lead, pubs } = guide;
   const plain = `Pubs near ${place}`;
-  const priced = lead && !lead.stale ? `${plain} - pints from ${formatPrice(lead.price)}` : plain;
+  const priced = lead ? `${plain} - pints from ${formatPrice(lead.price)}` : plain;
   const description = cheapest
-    ? `${cheapest.text}${lead?.stale ? OLDER_PRICE : ""} See ${total === 1 ? "1 pub" : `${total} pubs`} within ${km} km, nearest first.`
+    ? `${cheapest.text} See the ${pubs.length === 1 ? "nearest pub" : `${pubs.length} nearest pubs`} with a pint price.`
     : landmark.history.slice(0, 155);
   return infoPageMetadata(`/landmark/${landmark.id}`, priced.length <= TITLE_ROOM ? priced : plain, description);
 }
@@ -94,16 +92,17 @@ export default async function LandmarkPage({ params }: PageProps) {
   const near = stationsByDistance({ name: landmark.id, lat, lng }).slice(0, NEAR_STATIONS);
   const nearest = pubs[0];
   const typical = median(pubs.map(({ price }) => price));
+  const showTypical = typical !== null && pubs.length >= 3;
   const faq = cheapest && nearest ? [
     {
       question: `What is the nearest pub to ${place} with a pint price?`,
-      answer: `${nearest.venue.name}, about ${walkMinutesFromKm(nearest.distanceMetres / 1000)} min on foot. A pint is ${formatPrice(nearest.price)}.`,
+      answer: `${nearest.venue.name}, ${formatLogNearbyDistance(nearest.distanceMetres / 1000)} away in a straight line. A pint is ${formatPrice(nearest.price)}.`,
     },
     { question: `What is the cheapest pint near ${place}?`, answer: cheapest.text },
-    ...(typical === null || pubs.length < 3 ? [] : [{
+    ...(showTypical ? [{
       question: `How much is a pint near ${place}?`,
       answer: `The middle price is ${formatPrice(typical)}, from the ${pubs.length} nearest pubs with a price.`,
-    }]),
+    }] : []),
   ] : [];
 
   return (
@@ -131,7 +130,7 @@ export default async function LandmarkPage({ params }: PageProps) {
       <Screen
         kicker="London landmark"
         title={title}
-        lede={cheapest ? <><CheapestAnswerText answer={cheapest} />{lead?.stale ? OLDER_PRICE : null}</> : undefined}
+        lede={cheapest && lead ? <CheapestAnswerText answer={cheapest} venueHref={`/pubs/${encodeURIComponent(lead.venueId)}` as Route} /> : undefined}
         primary={crawlIds.length > 0 ? <a href={startCrawlHref(crawlIds)}>Plan a night</a> : <a href={mapHref}>Open on the map</a>}
         secondary={crawlIds.length > 0 ? <a href={mapHref}>Open on the map</a> : undefined}
       >
@@ -152,7 +151,7 @@ export default async function LandmarkPage({ params }: PageProps) {
             Nearest first
           </h2>
           <p className="landmarkChapterCaveat">
-            {total > pubs.length ? `The ${pubs.length} nearest of ${total} pubs` : `${total} ${total === 1 ? "pub" : "pubs"}`} with a pint price within {km} km. {STORY_PUBS_DISTANCE_CAVEAT}
+            {total > pubs.length ? `The ${pubs.length} nearest of ${total} pubs` : `${total} ${total === 1 ? "pub" : "pubs"}`} with a pint price within {km} km.{showTypical ? ` The middle price is ${formatPrice(typical)}.` : ""} {STORY_PUBS_DISTANCE_CAVEAT}
           </p>
           <RowList label={title}>
             {pubs.map(({ venue, price, distanceMetres, evidence }) => (
@@ -160,7 +159,7 @@ export default async function LandmarkPage({ params }: PageProps) {
                 key={venue.id}
                 href={`/pubs/${encodeURIComponent(venue.id)}` as Route}
                 title={venue.name}
-                meta={`${walkMinutesFromKm(distanceMetres / 1000)} min · ${formatLogNearbyDistance(distanceMetres / 1000)}${evidence?.drinkLabel ? ` · ${evidence.drinkLabel}` : ""}`}
+                meta={`${formatLogNearbyDistance(distanceMetres / 1000)}${evidence?.drinkLabel ? ` · ${evidence.drinkLabel}` : ""}`}
                 trailing={formatPrice(price)}
               />
             ))}

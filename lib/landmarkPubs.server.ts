@@ -5,8 +5,10 @@ import { getCity } from "@/lib/cities";
 import type { Landmark } from "@/lib/landmarks";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { priceConfidence } from "@/lib/priceConfidence";
+import { newestReadDate } from "@/lib/sitemapLastModified";
 import { stationListedPints } from "@/lib/stationListedPints.server";
 import { readCityVenueIndex } from "@/lib/venueIndex";
+import type { Venue } from "@/lib/venues";
 
 const RADII_METRES = [1000, 2000, 3000] as const;
 /** Fewer pubs than this compare nothing, so the guide looks further out. */
@@ -33,9 +35,12 @@ function landmarkPlaceName(landmark: Pick<Landmark, "id" | "name">): string {
   return PLACE_NAMES[landmark.id] ?? landmark.name;
 }
 
-/** The pubs with a listed pint around a landmark, nearest first, and the cheapest of them as a sentence. */
-export async function landmarkPubs(landmark: Landmark) {
-  const [details, index] = await Promise.all([
+/**
+ * The pubs with a listed pint around a landmark, nearest first, and the cheapest of them as a sentence.
+ * A caller that reads every landmark passes venues it has already merged once with `stationPintVenues`.
+ */
+export async function landmarkPubs(landmark: Landmark, merged?: readonly Venue[]) {
+  const [details, index] = merged ? [merged, null] : await Promise.all([
     loadPintPriceLandingVenuesOrThrow(), readCityVenueIndex(getCity("london")),
   ]);
   const [lng, lat] = landmark.coordinates;
@@ -44,15 +49,15 @@ export async function landmarkPubs(landmark: Landmark) {
   const point = { name: landmark.id, lat, lng };
   let radius: number = RADII_METRES[0];
   let found: Awaited<ReturnType<typeof stationListedPints>> = [];
+  const now = Date.now();
+  // The page names its nearest and its cheapest pub as facts, so a pub with only an old price is left out of both.
+  const isCurrent = ({ evidence }: (typeof found)[number]) =>
+    Boolean(evidence?.observedAt) && priceConfidence({ priceObservedAt: Date.parse(evidence!.observedAt!) }, now).state !== "stale";
   for (radius of RADII_METRES) {
-    found = await stationListedPints(point, details, index, radius);
+    found = (await stationListedPints(point, details, index, radius)).filter(isCurrent);
     if (found.length >= ENOUGH_PUBS) break;
   }
-  const now = Date.now();
-  const isStale = (observedAt: string | null | undefined) =>
-    !observedAt || priceConfidence({ priceObservedAt: Date.parse(observedAt) }, now).state === "stale";
-  // The rows arrive cheapest first. An old price never leads while a newer one exists.
-  const lead = found.find(({ evidence }) => !isStale(evidence?.observedAt)) ?? found[0];
+  const lead = found[0];
   const place = landmarkPlaceName(landmark);
   const km = radius / 1000;
   const cheapest = lead ? cheapestAnswer(`pint within ${km} km of ${place}`, {
@@ -66,7 +71,8 @@ export async function landmarkPubs(landmark: Landmark) {
     km,
     total: found.length,
     pubs: found.toSorted((a, b) => a.distanceMetres - b.distanceMetres).slice(0, SHOWN_PUBS),
-    lead: lead ? { price: lead.price, venueId: lead.venue.id, stale: isStale(lead.evidence?.observedAt) } : null,
+    lead: lead ? { price: lead.price, venueId: lead.venue.id } : null,
+    newestRead: newestReadDate(found.map(({ evidence }) => evidence?.observedAt), now),
     cheapest,
   };
 }
