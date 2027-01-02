@@ -86,7 +86,7 @@ describe("live sport fixtures", () => {
       throw new Error(`unexpected fetch ${url}`);
     });
 
-    const fixtures = await fetchLiveSportFixtures({
+    const { fixtures } = await fetchLiveSportFixtures({
       now: NOW,
       endMs: NOW + NIGHTS_AHEAD_MS,
       fetchImpl,

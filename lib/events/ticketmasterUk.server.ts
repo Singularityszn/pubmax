@@ -12,6 +12,7 @@ import "server-only";
 // it is split into two smaller date windows until each fits. The call count
 // follows UK listing volume. Calls run one at a time, 250 ms apart.
 
+import { openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { normaliseTicketmasterEvents } from "@/lib/whatson/eventNormalise.mjs";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
@@ -44,7 +45,7 @@ function pageUrl(
   window: { startMs: number; endMs: number },
   page: number,
 ): URL {
-  const url = new URL("https://app.ticketmaster.com/discovery/v2/events.json");
+  const url = openDataSourceUrl("ticketmaster-discovery", "");
   url.search = new URLSearchParams({
     apikey: key,
     countryCode: "GB",
@@ -79,23 +80,33 @@ function readPage(payload: DiscoveryPage, page: number, expectedTotal?: number):
   return { totalPages, totalElements };
 }
 
+/** An entry without a name or a date block is not a listing we can read, whatever its id says. */
+function unreadableIds(payload: DiscoveryPage): string[] {
+  const events = (payload._embedded?.events ?? []) as { id: string; name?: unknown; dates?: { start?: unknown } }[];
+  const ids = events.filter((event) => typeof event.name !== "string" || !event.name.trim() || !event.dates?.start).map((event) => event.id);
+  if (ids.length > 0 && ids.length * 2 >= events.length) throw new Error("Ticketmaster events unreadable");
+  return ids;
+}
+
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * Every UK listing with a point for the window. A failed page throws, so a
- * part read never replaces the stored rows.
+ * part read never replaces the stored rows. A few unreadable entries are named,
+ * so the refresh keeps what it stored for them.
  */
 export async function fetchTicketmasterUkRows(
   ctx: { now: number; window: { startMs: number; endMs: number } },
   network: TicketmasterUkNetwork = {},
-): Promise<WhatsOnRow[]> {
+): Promise<{ rows: WhatsOnRow[]; unreadIds: string[] }> {
   const apiKey = readKey();
-  if (!apiKey) return [];
+  if (!apiKey) return { rows: [], unreadIds: [] };
   const key: string = apiKey;
   const fetchImpl = network.fetchImpl ?? fetch;
   const pause = network.pause ?? sleep;
   const observedAt = new Date(ctx.now).toISOString();
   const byId = new Map<string, WhatsOnRow>();
+  const unreadIds: string[] = [];
   let first = true;
 
   async function readWindow(window: { startMs: number; endMs: number }): Promise<void> {
@@ -105,6 +116,7 @@ export async function fetchTicketmasterUkRows(
       first = false;
       const res = await fetchImpl(pageUrl(key, window, page), {
         headers: { accept: "application/json", "user-agent": "PUBMAXX-whats-on/1" },
+        redirect: "error",
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       if (!res.ok) {
@@ -123,6 +135,7 @@ export async function fetchTicketmasterUkRows(
         await readWindow({ startMs: (middle + 1) * 1000, endMs: end * 1000 });
         return;
       }
+      unreadIds.push(...unreadableIds(payload));
       const { rows } = normaliseTicketmasterEvents(payload, { observedAt });
       for (const row of rows as WhatsOnRow[]) {
         if (typeof row.lat === "number" && typeof row.lng === "number") byId.set(row.id, row);
@@ -132,7 +145,7 @@ export async function fetchTicketmasterUkRows(
     throw new Error("Ticketmaster window exceeds page limit");
   }
   await readWindow(ctx.window);
-  return [...byId.values()];
+  return { rows: [...byId.values()], unreadIds };
 }
 
 /** The refresh-lane provider. Configured when the key is set. */

@@ -55,7 +55,7 @@ export type MapEventOpts = {
     | null;
 };
 
-export type EventDropReason = "noKind" | "noPlace" | "noStart" | "noUrl" | "noTitle" | "ungrounded";
+export type EventDropReason = "noKind" | "noPlace" | "noStart" | "noUrl" | "noTitle" | "ungrounded" | "withdrawn";
 
 export type EventDropCounts = Record<EventDropReason, number> & { total: number };
 

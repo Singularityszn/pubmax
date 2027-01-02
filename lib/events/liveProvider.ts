@@ -88,6 +88,7 @@ export function createLiveEventsProvider(
     const url = descriptor.buildUrl({ key, geo: cityGeo(city), window });
     const res = await fetchImpl(url, {
       headers: { accept: "application/json", "user-agent": "PUBMAXX-out/1" },
+      redirect: "error",
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!res.ok) {

@@ -190,11 +190,24 @@ describe("what's-on cron: the quiz lane asks the policy table first", () => {
     const page2 = questionOneDirectoryPageUrl(QO_API, 2);
     const fetchImpl = fakeFetch({
       [QO_ROBOTS]: () => new Response("User-agent: *\nDisallow: /wp-admin/\n"),
-      [page1]: directoryPage([], 2),
+      [page1]: directoryPage([
+        { link: "https://questionone.com/venues/a/", title: { rendered: "A" }, acf: { dates: [{ day: "Monday", time: "19:30:00" }] } },
+      ], 2),
       [page2]: directoryPage([], 2),
     });
-    await expect(refreshQuestionOneQuiz(NOW, { fetchImpl })).resolves.toEqual([]);
+    await expect(refreshQuestionOneQuiz(NOW, { fetchImpl })).resolves.toEqual(expect.any(Array));
     expect(fetchedUrls(fetchImpl)).toEqual([QO_ROBOTS, page1, page2]);
+  });
+
+  it.each([
+    ["an empty list", []],
+    ["venues without a quiz night", [{ link: "https://questionone.com/venues/a/", title: { rendered: "A" } }]],
+  ])("refuses a directory that answers with %s", async (_, records) => {
+    const fetchImpl = fakeFetch({
+      [QO_ROBOTS]: () => new Response("", { status: 404 }),
+      [questionOneDirectoryPageUrl(QO_API, 1)]: directoryPage(records, 1),
+    });
+    await expect(refreshQuestionOneQuiz(NOW, { fetchImpl })).rejects.toThrow(/states a quiz night for 0 of/);
   });
 
   it("refuses a part read: a directory longer than the page cap keeps the stored quiz rows", async () => {

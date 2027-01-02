@@ -33,6 +33,9 @@ export async function fetchOpenFootballFixtures(opts: {
   if (!response.ok) throw new Error(`OpenFootball fixtures returned ${response.status}`);
   const payload = await response.json() as { matches?: unknown };
   if (!Array.isArray(payload.matches)) throw new Error("OpenFootball fixtures are invalid");
+  if (payload.matches.length > 0 && !(payload.matches as Match[]).some((match) => typeof match?.date === "string" && typeof match.team1 === "string")) {
+    throw new Error("OpenFootball fixtures are unreadable");
+  }
   return (payload.matches as Match[]).flatMap((match) => {
     if (typeof match.date !== "string" || typeof match.time !== "string" || typeof match.team1 !== "string" || typeof match.team2 !== "string" || match.score != null) return [];
     const kickoff = londonWallClockToIso(match.date, match.time);
