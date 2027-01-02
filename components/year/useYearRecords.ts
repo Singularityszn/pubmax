@@ -7,6 +7,7 @@ import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { authedFetch } from "@/lib/authedFetch";
 import { readContributionDoor } from "@/lib/contributionGateStatus";
 import { readProgress } from "@/lib/crawlCompletion";
+import { deviceNightsAreSomebodyElses } from "@/lib/deviceAccountIdentity";
 import type { DiaryEntryDTO } from "@/lib/diary";
 import type { PintDropDTO } from "@/lib/feed";
 import { readNightsKept } from "@/lib/nightsKept";
@@ -88,14 +89,16 @@ export type YearRead = {
   missing: boolean;
 };
 
-function deviceRecords() {
+function deviceRecords(userId: string | null) {
   const storage = safeLocalStorage();
+  const hidden = deviceNightsAreSomebodyElses(storage, userId);
   const today = londonDayKey(new Date());
   return {
+    hidden,
     today,
     year: Number(today.slice(0, 4)),
-    nightsKeptDays: readNightsKept(storage).days,
-    crawls: Object.values(readProgress(storage).crawls),
+    nightsKeptDays: hidden ? [] : readNightsKept(storage).days,
+    crawls: hidden ? [] : Object.values(readProgress(storage).crawls),
   };
 }
 
@@ -107,7 +110,8 @@ export function useYearRecords({ near, readsAccount, storyOpen }: {
 }): { read: YearRead | null; retry: () => void } {
   const handle = useViewerHandle();
   const { user, identityResolved } = useAuth();
-  const owner = user?.id ?? "device";
+  const userId = user?.id ?? null;
+  const owner = userId ?? "device";
   const scope = `${owner}:${handle ?? ""}`;
   const [device, setDevice] = useState<{ owner: string; scope: string; records: ReturnType<typeof deviceRecords>; mapped: Contributions | null } | null>(null);
   const [account, setAccount] = useState<(Account & { scope: string }) | null>(null);
@@ -117,13 +121,13 @@ export function useYearRecords({ near, readsAccount, storyOpen }: {
 
   useEffect(() => {
     const controller = new AbortController();
-    const records = deviceRecords();
+    const records = deviceRecords(userId);
     void (async () => {
-      const mapped = handle ? await readContributions(handle, records.year, controller.signal) : null;
+      const mapped = handle && !records.hidden ? await readContributions(handle, records.year, controller.signal) : null;
       if (!controller.signal.aborted) setDevice({ owner, scope, records, mapped });
     })();
     return () => controller.abort();
-  }, [handle, owner, scope]);
+  }, [handle, owner, scope, userId]);
 
   const wantsAccount = readsAccount && signedIn;
   useEffect(() => {

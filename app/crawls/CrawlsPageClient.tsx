@@ -8,7 +8,6 @@ import { Check, Copy, MapPin } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { decodeCrawlStory, totalGbp, type CrawlStory } from "@/lib/crawlStory";
 import { curatedCrawls, curatedCrawlMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
-import { landmarks } from "@/lib/landmarks";
 import { namedRoutePathForCrawl } from "@/lib/namedRoutes";
 import { getRoutePack, routePacks } from "@/lib/routePacks";
 import { formatGbp } from "@/lib/formatGbp";
@@ -34,15 +33,6 @@ import {
 import CrawlsYouCanJoin from "./CrawlsYouCanJoin";
 import "@/components/listing/listing.css";
 import "./crawls.css";
-
-// The landmark a crawl starts at (story 27) — "starts at Big Ben"-style chip.
-// Undefined when the crawl carries no startLandmarkId, or it points at an id
-// that isn't a real landmark (defensive: never crash the crawls page over a
-// stale reference).
-function startLandmarkName(crawl: CuratedCrawl): string | undefined {
-  if (!crawl.startLandmarkId) return undefined;
-  return landmarks.find((lm) => lm.id === crawl.startLandmarkId)?.name;
-}
 
 // Turn a camelCase CrawlStyle ("writerTrail") into a human badge label
 // ("Writer trail"). Single-word styles ("heritage") just get capitalised.
@@ -113,8 +103,10 @@ function crawlMapHref(story: CrawlStory): Route {
   return `/map?${params.toString()}`;
 }
 
-export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = null, featuredWalkPubCount = 0, cityCrawlGroups = [], curatedCrawlIds }: {
+export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = null, featuredWalkPubCount = 0, cityCrawlGroups = [], curatedCrawlIds, startNames = {} }: {
   curatedCrawlIds?: string[];
+  /** The landmark each crawl starts at, by crawl id, looked up on the server to keep the landmark list out of this page. */
+  startNames?: Readonly<Record<string, string>>;
   /** Pubs beside the featured walk's line, counted on the server. Zero prints nothing. */
   featuredWalkPubCount?: number;
   cityCrawlGroups?: CityCrawlGroup[];
@@ -266,7 +258,7 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
             {featuredCrawl?.walk ? (
               <CuratedWalkCard crawl={featuredCrawl} walk={featuredCrawl.walk} pubCount={featuredWalkPubCount} />
             ) : featuredCrawl ? (
-              <FeaturedCrawlCard crawl={featuredCrawl} slimById={slimById} photo={featuredPhoto} priceStatus={venueIndexStatus} />
+              <FeaturedCrawlCard crawl={featuredCrawl} originName={startNames[featuredCrawl.id]} slimById={slimById} photo={featuredPhoto} priceStatus={venueIndexStatus} />
             ) : null}
 
             {compactGroups.length ? (
@@ -285,7 +277,7 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
                     </h3>
                     <RowList className="crawlCompactList" label={`${groupLabel} crawls`}>
                       {crawlsInGroup.map((crawl) => (
-                        <CompactCrawlRow key={crawl.id} crawl={crawl} slimById={slimById} priceStatus={venueIndexStatus} />
+                        <CompactCrawlRow key={crawl.id} crawl={crawl} originName={startNames[crawl.id]} slimById={slimById} priceStatus={venueIndexStatus} />
                       ))}
                     </RowList>
                   </section>
@@ -355,16 +347,17 @@ function CrawlPriceEvidence({ range, status }: {
 // A route with no honest photograph gets none, never a stand-in.
 function FeaturedCrawlCard({
   crawl,
+  originName,
   slimById,
   photo,
   priceStatus,
 }: {
   crawl: CuratedCrawl;
+  originName: string | undefined;
   slimById: ReadonlyMap<string, SlimVenue>;
   photo: PlacePhotoData | null;
   priceStatus: "loading" | "ready" | "error";
 }) {
-  const originName = startLandmarkName(crawl);
   const routePath = namedRoutePathForCrawl(crawl.id);
   const routeSummary = buildCrawlRouteSummary(crawl.venueIds, slimById);
   const priceRange = priceStatus === "ready" ? crawlPriceRange(crawl.venueIds, slimById) : undefined;
@@ -430,14 +423,15 @@ function FeaturedCrawlCard({
 
 function CompactCrawlRow({
   crawl,
+  originName,
   slimById,
   priceStatus,
 }: {
   crawl: CuratedCrawl;
+  originName: string | undefined;
   slimById: ReadonlyMap<string, SlimVenue>;
   priceStatus: "loading" | "ready" | "error";
 }) {
-  const originName = startLandmarkName(crawl);
   const priceRange = priceStatus === "ready" ? crawlPriceRange(crawl.venueIds, slimById) : undefined;
   const stopCount = crawl.venueIds.length;
   const hostStops = curatedStops(crawl, slimById);

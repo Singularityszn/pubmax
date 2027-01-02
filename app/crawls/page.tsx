@@ -4,6 +4,7 @@ import { getCity } from "@/lib/cities";
 import { curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { loadCityCrawlGroups } from "@/lib/cityCrawlDirectory.server";
 import { decodeCrawlStory } from "@/lib/crawlStory";
+import { landmarkById } from "@/lib/landmarks";
 import { curatedWalkPubCount } from "@/lib/curatedWalkPubCount.server";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
@@ -87,7 +88,11 @@ export default async function CrawlsPage({
   // An unread dataset counts no pubs, and the card then prints no count.
   const featuredWalkPubCount = featured?.walk ? await curatedWalkPubCount(featured.walk) : 0;
   const cityCrawlGroups = story ? [] : await loadCityCrawlGroups();
+  const startNames = Object.fromEntries(visibleCrawls.flatMap(({ id, startLandmarkId }) => {
+    const name = startLandmarkId ? landmarkById(startLandmarkId)?.name : undefined;
+    return name ? [[id, name]] : [];
+  }));
   return (
-    <CrawlsPageClient pack={pack} encodedStory={encodedStory} featuredPhoto={featuredPhoto} featuredWalkPubCount={featuredWalkPubCount} cityCrawlGroups={cityCrawlGroups} curatedCrawlIds={visibleCrawls.map((crawl) => crawl.id)} />
+    <CrawlsPageClient pack={pack} encodedStory={encodedStory} featuredPhoto={featuredPhoto} featuredWalkPubCount={featuredWalkPubCount} cityCrawlGroups={cityCrawlGroups} curatedCrawlIds={visibleCrawls.map((crawl) => crawl.id)} startNames={startNames} />
   );
 }

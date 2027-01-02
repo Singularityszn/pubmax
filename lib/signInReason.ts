@@ -48,6 +48,9 @@ export function signInReason(from: string | null, pubName: string | null = null)
   if (isBusinessPath(pathname)) {
     return { ask: "general", title: "Sign in to run your pub", lead: "Then tell us which pub you run." };
   }
+  if (path === "/pal#year-in-pints") {
+    return { ask: "general", title: "Sign in to see your year", lead: "We add your diary and the prices you logged." };
+  }
   if (under(pathname, ["/pal"])) {
     return { ask: "pal", title: "Sign in to ask Pal", lead: "Pal finds pubs and plans your night." };
   }

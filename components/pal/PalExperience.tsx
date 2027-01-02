@@ -47,6 +47,7 @@ import PalSignInGate from "./PalSignInGate";
 import SiteNav from "@/components/nav/SiteNav";
 import PalQuestStamps from "./PalQuestStamps";
 import PalYear from "./PalYear";
+import PalYearAlone from "./PalYearAlone";
 import { useYearDoor } from "./useYearDoor";
 import { palGenomeFor } from "@/lib/palGenome";
 import { pubPalMascotModelSrc } from "@/lib/pubPalMascot";
@@ -162,8 +163,6 @@ function PalMeetingScreen({
   pending?: boolean;
 }) {
   const clientReady = useClientReady();
-  const yearDoor = useYearDoor();
-  const speech = palMeetingSpeech(yearDoor);
   const meet = (
     <button type="button" onClick={onMeet} disabled={!clientReady || pending} aria-busy={pending || undefined}>
       Set up Pub Pal
@@ -176,12 +175,10 @@ function PalMeetingScreen({
         className="palMeetingStage"
         title="Pub Pal"
         titleId="pal-meeting-title"
-        lede={yearDoor
-          ? "See your nights, pubs and prices this year."
-          : "Say where you want to go and what you want to spend."}
+        lede="Say where you want to go and what you want to spend."
         answer={
           <>
-            <PalMeetingAsk question={speech} />
+            <PalMeetingAsk question="What do you want to do tonight?" />
             {pending ? <p role="status">Loading…</p> : null}
           </>
         }
@@ -208,11 +205,6 @@ function PalMeetingScreen({
       </Screen>
     </main>
   );
-}
-
-/** The Pal asks only what the screen gives a way to answer. */
-function palMeetingSpeech(yearDoor: boolean): string {
-  return yearDoor ? "Do you want to see your year?" : "What do you want to do tonight?";
 }
 
 type PalControlPatch = Partial<Pick<PubPal, "muted" | "hidden" | "crewVisible" | "appearance">>;
@@ -376,6 +368,10 @@ export default function PalExperience() {
   const [anonymousOwner] = useState(anonymousPalDraftOwner);
   const [draftOwner, setDraftOwner] = useState("");
   const [mode, setMode] = useState<"meeting" | "onboarding" | "home">("meeting");
+  const yearDoor = useYearDoor();
+  // Somebody who came for their year sees it with no Pal, until they ask to set one up.
+  const [settingUp, setSettingUp] = useState(false);
+  const yearAlone = yearDoor && (mode === "meeting" || !settingUp);
   const [step, setStep] = useState<number>(PAL_FIRST_STEP);
   const [draft, setDraft] = useState<PubPalDraft>(DEFAULT_PAL_DRAFT);
   const [privacy, setPrivacy] = useState<PrivacyState>(DEFAULT_PRIVACY);
@@ -450,7 +446,7 @@ export default function PalExperience() {
   useStepHistory(Math.max(step, PAL_FIRST_STEP) as (typeof PAL_SETUP_STEPS)[number], setStep, {
     steps: PAL_SETUP_STEPS,
     first: PAL_FIRST_STEP,
-    enabled: mode === "onboarding",
+    enabled: mode === "onboarding" && !yearAlone,
   });
 
   useEffect(() => {
@@ -838,7 +834,18 @@ export default function PalExperience() {
     activeOwnerId !== (user?.id ?? "") ||
     draftOwner !== (user?.id ?? anonymousOwner)
   );
-  if (loading || !ready || ownerTransitioning) {
+  const settled = !(loading || !ready || ownerTransitioning);
+  const atHome = settled && mode === "home" && pal && user && pal.ownerId === user.id;
+  if (yearAlone && !atHome) {
+    const signedOut = showPalAccountGate && !user;
+    return (
+      <>
+        <SiteNav showSignIn={!signedOut} />
+        <PalYearAlone settled={settled} signedOut={signedOut} onMeet={() => { setSettingUp(true); setMode("onboarding"); }} />
+      </>
+    );
+  }
+  if (!settled) {
     return (
       <>
         <SiteNav />
@@ -851,7 +858,7 @@ export default function PalExperience() {
     );
   }
 
-  if (mode === "home" && pal && user && pal.ownerId === user.id) {
+  if (atHome) {
     return (
       <>
         <SiteNav />

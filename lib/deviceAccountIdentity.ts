@@ -116,6 +116,20 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
   "pubmax:plan-chat-sent:v1",
 ] as const;
 
+/**
+ * The nights and crawls of whoever uses this device. They go when an account
+ * leaves. With no account they belong to the guest, who keeps them, also
+ * through a first sign-in.
+ */
+const DEVICE_NIGHT_KEYS = [
+  // lib/nightsKept.ts
+  "pubmax:nights-kept:v1",
+  // lib/crawlCompletion.ts
+  "pubmax_crawl_progress",
+  "pubmax_crawl_celebration",
+  "pubmax_crawl_quest",
+] as const;
+
 /** The sessionStorage half of the same set. */
 export const DEVICE_IDENTITY_SESSION_KEYS = [
   TAB_VIEW_KEY,
@@ -261,6 +275,9 @@ export function clearDeviceAccountArtifacts(
     const kept = keptPlan[key];
     if (kept === undefined) removeKey(local, key);
     else writeKey(local, key, kept);
+  }
+  if (readKey(local, DEVICE_ACCOUNT_OWNER_KEY) !== null) {
+    for (const key of DEVICE_NIGHT_KEYS) removeKey(local, key);
   }
   removeKey(local, LAST_CREW_STORAGE_KEY);
   // The map can draw what this account saved or logged. Not an identity key: each
@@ -611,6 +628,15 @@ export function readTabOwnedAskPlanDraft(
 export function deviceAccountOwner(local: WritableStorage | null): string | null {
   const owner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   return owner ? owner : null;
+}
+
+/**
+ * The nights and crawls here belong to an account that is not the one in front of us. A session that ended
+ * by itself leaves its owner's stamp and records on the device. With no stamp they are the guest's own.
+ */
+export function deviceNightsAreSomebodyElses(local: WritableStorage | null, userId: string | null): boolean {
+  const owner = deviceAccountOwner(local);
+  return owner !== null && owner !== userId;
 }
 
 /** Nobody is signed in here: the ordinary Plan keys now belong to a visitor. */
