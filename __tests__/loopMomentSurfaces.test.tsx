@@ -143,6 +143,9 @@ describe("a food read that has not answered, or that failed", () => {
 
     await tap("Get home");
     await tap("Head home");
+    expect(container.querySelector(".nightCard__endingChoices")).toBeNull();
+    expect(container.querySelector('.nightCard__endingResult[data-ending="get_home"] a')).not.toBeNull();
+    expect(document.activeElement?.textContent).toContain("Review recap");
     expect(moments("late_food_viewed", "late_food_added", "plan_completed")).toEqual([["plan_completed", { ending: "get_home" }]]);
   });
 

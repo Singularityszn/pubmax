@@ -38,6 +38,8 @@ export type StoredPlanDraft = {
   title: string;
   creatorName: string;
   startTime: string;
+  /** The person picked `startTime`, so words that name a day leave it alone. Absent in a draft that never said. */
+  startPicked?: boolean;
   conciergeQuery: string;
   stops: Array<{ key: number; venueId: string; venueName: string }>;
   /** Stop 1 belongs to a request that has no generated route yet. */
@@ -154,7 +156,7 @@ function parseAcceptedArea(area: unknown): PlanningIntentArea | undefined {
 }
 
 const OPTIONAL_DRAFT_KEYS = [
-  "requestedStopCount", "requestedStopCountSource", "routeReference", "explicitNightContext", "requestIntake", "eventSchedule", "trainCrawl",
+  "requestedStopCount", "requestedStopCountSource", "routeReference", "explicitNightContext", "requestIntake", "eventSchedule", "trainCrawl", "startPicked",
   "entryMode", "provisionalStop", "provisionalSavedAt", "handPickedVenueId", "handPickedSource", "cityId", "acceptedAnchor",
 ];
 
@@ -255,6 +257,7 @@ function parseStoredPlanDraft(value: unknown, exactKeys: boolean, now: number): 
     title,
     creatorName,
     startTime,
+    ...(typeof value.startPicked === "boolean" && { startPicked: value.startPicked }),
     conciergeQuery,
     stops: stops as StoredPlanDraft["stops"],
     ...parseRequestOptions(value, now),

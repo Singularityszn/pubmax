@@ -130,6 +130,7 @@ import {
 import NightModeRoute from "./NightModeRoute";
 import "./nightMode.css";
 import PalCheer from "@/components/pal/PalCheer";
+import { Button } from "@/components/ui/button";
 import RankAfterVisitCard from "@/components/pubs/RankAfterVisitCard";
 import { announcePalMoment } from "@/lib/palMoments";
 import { visitedPubs } from "@/lib/recapNight";
@@ -508,6 +509,14 @@ function NightModeSheet({
   // Track the live drag distance in a ref too: a fast pointer-up can fire before
   // the dragY state commit, so release must read the ref, not stale state.
   const dragYRef = useRef(0);
+  const focusReview = useRef(false);
+  const review = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (focusReview.current && review.current) {
+      focusReview.current = false;
+      review.current.focus();
+    }
+  }, [plan?.ending, recap]);
   const closeRef = useRef<HTMLButtonElement>(null);
   // Keep-screen-awake toggle. Default OFF for battery honesty; the lock is only
   // held while the card is open and released on close/unmount by the hook.
@@ -819,6 +828,7 @@ function NightModeSheet({
             "Couldn't confirm it saved. Refresh to check.",
           );
         }
+        focusReview.current = true;
         setPlan(canonical);
         // The night really ended: every Pal on screen cheers (lib/palMoments.ts).
         announcePalMoment({ kind: "night-finished", stops: canonical.stops.length });
@@ -964,6 +974,9 @@ function NightModeSheet({
   };
   const onPointerCancel = () => resetDrag();
 
+  const visited = plan && activeEnding
+    ? visitedPubs(plan, { routeSnapshot: stops, routeRevision: Number(plan.plan.routeRevision ?? 1) })
+    : null;
   const onChooseFoodEnding = (terminal: LateFoodTerminal) => {
     if (!currentStop) return;
     return completeEnding(
@@ -996,7 +1009,6 @@ function NightModeSheet({
 
   function renderCompletedNight(currentStop: PlanStopDTO) {
     if (!plan || !activeEnding) return null;
-    const visited = visitedPubs(plan, { routeSnapshot: stops, routeRevision: Number(plan.plan.routeRevision ?? 1) });
     return (
       <div className="nightCard__ending">
         <NightEndingResult
@@ -1014,9 +1026,12 @@ function NightModeSheet({
               Save the route and your notes. Only you can see them.
             </p>
             <div className="nightCard__recapActions">
-              <button
+              <Button
                 type="button"
-                className="nightCard__endingLink"
+                ref={review}
+                variant={recapOpen ? "secondary" : "primary"}
+                size="large"
+                shape="pill"
                 onClick={() => {
                   const opening = !recapOpen;
                   setRecapOpen(opening);
@@ -1032,7 +1047,14 @@ function NightModeSheet({
               >
                 <BookOpen size={16} aria-hidden="true" />{" "}
                 {recapOpen ? "Hide recap" : "Review recap"}
-              </button>
+              </Button>
+              <Link
+                className="nightCard__endingLink"
+                href={`/plan/${id}/recap`}
+              >
+                <BookOpen size={16} aria-hidden="true" /> See the full
+                recap
+              </Link>
               <button
                 type="button"
                 className="nightCard__quietButton"
@@ -1046,14 +1068,6 @@ function NightModeSheet({
               >
                 <Trash2 size={16} aria-hidden="true" /> Discard recap
               </button>
-              {/* The crafted morning-after recap page — the full memory, laid out. */}
-              <Link
-                className="nightCard__endingLink"
-                href={`/plan/${id}/recap`}
-              >
-                <BookOpen size={16} aria-hidden="true" /> See the full
-                recap
-              </Link>
             </div>
           </div>
         ) : recapSeeding ? (
@@ -1082,7 +1096,6 @@ function NightModeSheet({
             {recapMessage}
           </p>
         ) : null}
-        <RankAfterVisitCard visits={stops.filter((stop) => visited.has(stop.venueId))} />
       </div>
     );
   }
@@ -1214,6 +1227,7 @@ function NightModeSheet({
       </NightModeRoute>
 
       <SafeNightStrip planId={id} />
+      {visited ? <RankAfterVisitCard visits={stops.filter((stop) => visited.has(stop.venueId))} /> : null}
       <CrawlBingoCard planId={id} plan={plan} stopIndex={cursor} lastTrainVenueId={lastTrainLeaveBy ? (currentStop?.venueId ?? null) : null} />
 
       {renderAwakeControls()}

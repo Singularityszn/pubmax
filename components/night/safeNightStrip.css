@@ -62,6 +62,7 @@
 }
 
 .nightSafe__tel {
+  min-width: 44px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
