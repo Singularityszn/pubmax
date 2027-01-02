@@ -19,6 +19,7 @@ import {
   MESSAGE_EVENT_PICK_PLACEHOLDER,
   readMessageEventPlanId,
 } from "@/lib/messageAttachments";
+import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
 
 /** The id out of `/plan/<id>`, a bare id, or null when there is neither. */
 function readPlanIdFromPaste(value: string): string | null {
@@ -32,11 +33,17 @@ function readPlanIdFromPaste(value: string): string | null {
   return match ? readMessageEventPlanId(match[1]) : null;
 }
 
+/** An invite link out of a paste, as its own address. A card made from it would lose the invite. */
+function readInviteFromPaste(value: string): string | null {
+  const token = value.match(/(?:\/invite\/|#invite=)([0-9a-f]{32})(?![0-9a-f])/i)?.[1];
+  return token ? planInviteShareUrl(token, window.location.href) : null;
+}
+
 export default function MessageEventPicker({
   onPick,
   onCancel,
 }: {
-  onPick: (planId: string) => void;
+  onPick: (planId: string | null, invite?: string) => void;
   onCancel: () => void;
 }): React.JSX.Element {
   const [typed, setTyped] = useState("");
@@ -47,8 +54,11 @@ export default function MessageEventPicker({
     inputRef.current?.focus();
   }, []);
 
-  const planId = readPlanIdFromPaste(typed);
-  const unreadable = typed.trim().length > 0 && !planId;
+  const invite = readInviteFromPaste(typed);
+  const planId = invite ? null : readPlanIdFromPaste(typed);
+  const ready = Boolean(invite || planId);
+  const unreadable = typed.trim().length > 0 && !ready;
+  const pick = () => (invite ? onPick(null, invite) : planId && onPick(planId));
 
   return (
     <div className="composerVenuePicker">
@@ -73,9 +83,9 @@ export default function MessageEventPicker({
             onCancel();
             return;
           }
-          if (event.key === "Enter" && planId) {
+          if (event.key === "Enter" && ready) {
             event.preventDefault();
-            onPick(planId);
+            pick();
           }
         }}
       />
@@ -88,8 +98,8 @@ export default function MessageEventPicker({
         <button
           type="button"
           className="composerVenueResult"
-          disabled={!planId}
-          onClick={() => planId && onPick(planId)}
+          disabled={!ready}
+          onClick={pick}
         >
           Share this plan
         </button>
