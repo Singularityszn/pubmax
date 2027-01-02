@@ -37,7 +37,7 @@ export default function NearAreaPicker({ areas, value, town, onChoose }: {
   const go = (chosen: Record<string, string>) => {
     if (!pathname) return;
     const params = new URLSearchParams(window.location.search);
-    for (const key of ["locate", "patch", "place", "lat", "lng"]) params.delete(key);
+    for (const key of ["locate", "patch", "place", "hotel", "lat", "lng"]) params.delete(key);
     params.set("mode", "pint");
     for (const [key, text] of Object.entries(chosen)) params.set(key, text);
     // One transition, so the page does not answer for the old address in between.
@@ -49,12 +49,13 @@ export default function NearAreaPicker({ areas, value, town, onChoose }: {
   };
   return (
     <div className="nmnAreaPicker">
-      {searching ? <span>Town or village</span> : <label htmlFor={id}>Town or area</label>}
+      {searching ? <span>Town, village or hotel</span> : <label htmlFor={id}>Town or area</label>}
       <Button type="button" variant="ghost" onClick={() => setSearching(!searching)}>
-        {searching ? "Choose from a list" : "Find a town"}
+        {searching ? "Choose from a list" : "Find a town or hotel"}
       </Button>
       {searching ? (
-        <NearTownSearch onChoose={({ name, lat, lng }) => go({ place: name, lat: String(lat), lng: String(lng) })} />
+        <NearTownSearch onChooseHotel={({ id }) => go({ hotel: id })}
+          onChoose={({ name, lat, lng }) => go({ place: name, lat: String(lat), lng: String(lng) })} />
       ) : (
         <select id={id} className="uiChip" value={value} onChange={(event) => go({ patch: event.target.value })}>
           <option disabled value="">{town ?? here?.name ?? "Choose an area"}</option>

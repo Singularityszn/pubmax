@@ -25,6 +25,7 @@ data/osm/uk/
   uk_osm_unnamed_pubs.json              # amenity=pub elements with a position and no name tag
   dedupe_report.json                    # overlap vs curated London + city packs
   uk_place_nodes.json                   # named UK and Irish places: [name, lat, lng, kind, people]
+  uk_hotels.json                        # hotels, hostels and guest houses: [ref, name, where, lat, lng, kind, other search words]. A hostel enters only with proof that it takes travellers, so no shelter is listed
 ```
 
 `npm run build:uk-names` cuts `uk_place_nodes.json` into `public/data/uk_place_names/`,

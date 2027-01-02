@@ -220,6 +220,13 @@
   opacity: 0.85;
 }
 
+.mapSearchSuggestGroupNote {
+  margin: 0;
+  padding: 0 14px 6px;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
 .mapSearchSuggestRow {
   display: flex;
   align-items: center;
@@ -269,7 +276,7 @@
 }
 
 .mapSearchSuggestBorough {
-  flex: none;
+  min-width: 0;
   font-size: var(--text-xs);
   color: var(--color-text-muted);
 }

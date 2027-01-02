@@ -6,6 +6,9 @@ import { join } from "node:path";
 import { enabledCityContainingPoint, listEnabledCities } from "@/lib/cities";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { comparablePint } from "@/lib/comparablePint.mjs";
+import { CHAIN_ONLY_COPY, NO_HOTEL_MATCHES, nearHotelHref } from "@/lib/hotels";
+import { hotelWords } from "@/lib/hotelWords.mjs";
+import { hotelsBeside } from "@/lib/hotelSearch.server";
 import { listedBeerPrices } from "@/lib/listedBeerPrices.server";
 import { mapAreaHref } from "@/lib/mapAreaArrival";
 import { loadOpeningIndex, openingVenueRows, type OpeningSearchRow } from "@/lib/mapOpeningSearch.server";
@@ -36,7 +39,7 @@ const pubHref = (id: string) => `/pubs/${encodeURIComponent(id)}`;
 const PRICE_WORDS = new Set(["beer", "beers", "cheap", "cheapest", "pint", "pints"]);
 const FILLER_WORDS = new Set(["a", "best", "for", "in", "london", "of", "pub", "pubs", "the"]);
 const PUB_WORDS = new Set(["pub", "pubs"]);
-const NEAR_ME = /\b(?:near me|nearby|around here|near here)$/;
+const NEAR_ME = /\b(?:near me|near my hotel|nearby|around here|near here)$/;
 const NEAR_WORD = /\s+(?:in|near|around)$/;
 
 export type OpeningSearchAnswer = {
@@ -150,6 +153,28 @@ function townRows(query: string): OpeningSearchRow[] {
     .map((place) => ({ name: place.name, area: [place.kind === "city" || place.kind === "town" ? "Town" : place.kind === "place" ? "Map" : "Village or suburb", place.context].filter(Boolean).join(" · "), href: ukPlaceMapUrl(place) }));
 }
 
+type HotelRows = { rows: OpeningSearchRow[]; lead: boolean; chainOnly: boolean };
+/** Hotels shown above other answers, so "the savoy" still offers The Savoy Tap. */
+const HOTELS_ABOVE = 4;
+
+/** "castle hotel manchester" is the whole name and place of the Castle Hotel, a Manchester pub. */
+function namesRow(text: string, { name, area }: OpeningSearchRow): boolean {
+  const words = (value: string) => hotelWords(value).filter((word) => word !== "the");
+  const typed = words(text);
+  const own = words(name);
+  const held = new Set([...own, ...words(area)]);
+  return own.every((word) => typed.includes(word)) && typed.every((word) => held.has(word));
+}
+
+/** A hotel can lead, but never ahead of a row they typed in full. */
+function withHotels(text: string, rows: OpeningSearchRow[], hotels: HotelRows): OpeningSearchRow[] {
+  const exact = hotels.chainOnly ? [] : rows.filter((row) => namesRow(text, row));
+  const first = hotels.lead ? exact : rows;
+  const rest = rows.filter((row) => !first.includes(row));
+  const above = rest.length ? hotels.rows.slice(0, HOTELS_ABOVE) : hotels.rows;
+  return [...first, ...above, ...rest].slice(0, LIMIT);
+}
+
 function orderSearchRows(text: string, places: OpeningSearchRow[], towns: OpeningSearchRow[], pubs: OpeningSearchRow[]) {
   if (exactPlaceLeads(text, towns, pubs[0]?.name)) return [...towns, ...pubs];
   return [...places, ...pubs, ...towns];
@@ -227,15 +252,26 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
     return drinks.length ? { results, defaultIndex: defaultSearchIndex(results.length, drinks.length) } : { results };
   };
   // "lager" is no pub's name, so a pub called The Villager is no answer to it.
-  if (matchesHere.length > 0 || isDrinkQuestion(query)) return { ...suggestions(matchesHere), ...partial };
+  if (isDrinkQuestion(query)) return { ...suggestions(matchesHere), ...partial };
+  const stays = drinks.length ? NO_HOTEL_MATCHES : hotelsBeside(query, LIMIT);
+  const hotels: HotelRows = {
+    rows: stays.hotels.map(({ id, name, area }) => ({ name, area, href: nearHotelHref(id) })),
+    // Waterloo is a station before it is a hotel in Newport.
+    lead: stays.asked || (stays.named && places.length + towns.length + station.exact.length === 0),
+    chainOnly: stays.chainOnly,
+  };
+  const heading = stays.chainOnly ? { heading: CHAIN_ONLY_COPY } : {};
+  if (matchesHere.length > 0) return { ...suggestions(withHotels(text, matchesHere, hotels)), ...heading, ...partial };
 
   const national = searchUkNationalPubs(query, LIMIT, undefined, true, "map");
   if (national.status !== "ready") {
-    if (drinks.length) return { ...suggestions([]), partial: true };
+    if (drinks.length || hotels.rows.length) return { ...suggestions(hotels.rows), partial: true };
     throw new Error("opening search: the UK pub index could not be read");
   }
+  // A hotel that only shares the words needs a choice, so Enter does not open it.
+  if (!national.hits.length && hotels.rows.length && !hotels.lead) return { ...suggestions(hotels.rows), defaultIndex: -1 };
   const ukPubs = national.hits.map(({ id, name, address }) => ({ name, area: address, href: pubHref(id) }));
-  return suggestions(ukPubs);
+  return { ...suggestions(withHotels(text, ukPubs, hotels)), ...heading };
 }
 
 function isDrinkQuestion(query: string): boolean {

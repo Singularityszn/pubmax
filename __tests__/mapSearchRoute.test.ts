@@ -52,6 +52,15 @@ describe("GET /api/map-search", () => {
     expect((await ask("cheapest guinness near me?")).results[0].href).toBe("/near");
     expect((await ask("the")).heading).toBeUndefined();
     expect((await ask("New Inn Hornsea")).results[0].href).toBe("/pubs/venue-uk-n429269516");
+
+    // A hotel opens the pubs closest to it, and never pushes a pub, area or station with that name down.
+    for (const q of ["the savoy", "pubs near the savoy hotel"]) {
+      expect((await ask(q)).results[0]).toEqual({ name: "Savoy Hotel", area: "Hotel · Strand, London", href: "/near?mode=pint&hotel=w95199889" });
+    }
+    expect((await ask("Mayflower")).results[0].name).toBe("The Mayflower");
+    expect((await ask("Waterloo")).results[0].name).toBe("Waterloo station");
+    for (const q of ["Bromley", "Haringey", "Heston"]) expect((await ask(q)).results.every((row: { area: string }) => !/Blackpool|Thurles/.test(row.area))).toBe(true);
+    expect((await ask("Soho")).results.some((row: { href: string }) => row.href.startsWith("/near"))).toBe(false);
   });
 
   it("answers a beer search with the price each pub's own page prints", async () => {

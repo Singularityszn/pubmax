@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { NO_HOTEL_MATCHES, readHotelMatches, type HotelMatches } from "@/lib/hotels";
 import type { UkBasePubSuggestion } from "@/lib/ukBasePubSearch";
 import { reviewedBaseClub, reviewedClubs } from "@/lib/ukBaseClubs";
 import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
@@ -62,7 +63,7 @@ function suggestions(data: unknown): NationalSuggestion[] | null {
 /** Only search outside the viewport after the local search has settled with no results. */
 export function useNationalPubFallback(miss: string) {
   const query = miss.length >= 3 && !isMapPostcodeDistrict(miss) ? miss : "";
-  const [answer, setAnswer] = useState<{ query: string; rows: NationalSuggestion[] | null } | null>(null);
+  const [answer, setAnswer] = useState<{ query: string; rows: NationalSuggestion[] | null; hotels?: HotelMatches } | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!query) return;
@@ -76,8 +77,8 @@ export function useNationalPubFallback(miss: string) {
       }, 4000);
       try {
         const response = await fetch(`/api/map-search?q=${encodeURIComponent(query)}`, { signal });
-        const rows = response.ok ? suggestions(await response.json()) : null;
-        if (!signal.aborted) setAnswer({ query, rows });
+        const body: unknown = response.ok ? await response.json() : null;
+        if (!signal.aborted) setAnswer({ query, rows: suggestions(body), hotels: readHotelMatches(body) });
       } catch {
         if (!signal.aborted) setAnswer({ query, rows: null });
       } finally {
@@ -97,6 +98,7 @@ export function useNationalPubFallback(miss: string) {
   const current = query && answer?.query === query ? answer : null;
   return {
     rows: current?.rows ?? EMPTY,
+    hotels: current?.hotels ?? NO_HOTEL_MATCHES,
     loading: !!query && !current,
     failed: current?.rows === null,
     retry,

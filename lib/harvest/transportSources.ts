@@ -68,4 +68,21 @@ export const transportSources: readonly HarvestSource[] = [
     notes:
       "Read by scripts/fetch_uk_place_nodes.mjs into data/osm/uk/uk_place_nodes.json: one query for each of six bands of latitude, 8 seconds apart, sent by hand. The permission covers this host only, so the script never uses the shared client's mirrors. /credits shows the attribution.",
   },
+  {
+    id: "osm-overpass-hotels",
+    label: "OpenStreetMap hotels via the Overpass API",
+    url: "https://overpass-api.de/api/interpreter",
+    kind: "open-data",
+    firstParty: false,
+    nonFirstPartyException:
+      "OSM hotels, hostels, motels and guest houses only: the name, point, and town, street or postcode. Publish under ODbL with attribution. Never a pub, a price, a rating or a contact detail.",
+    access: {
+      allowed: true,
+      evidence:
+        "Read live on 2 Jan 2027: openstreetmap.org/copyright says the data is free to copy, distribute, transmit and adapt with credit, under ODbL. The Overpass API manual (dev.overpass-api.de/overpass-doc/en/preface/commons.html) expects at most about 10,000 requests a day from one user. The host's robots.txt disallows /api/ for crawlers. A run is six queries sent by hand to the documented API, so the licence and the manual govern it.",
+      checkedOn: "2027-01-02",
+    },
+    notes:
+      "Read by scripts/fetch_uk_hotels.mjs into data/osm/uk/uk_hotels.json: one query for each of six bands of latitude, 8 seconds apart, sent by hand. The permission covers this host only, so the script never uses the shared client's mirrors. /credits shows the attribution.",
+  },
 ];
