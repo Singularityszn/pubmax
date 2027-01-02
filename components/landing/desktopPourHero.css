@@ -237,6 +237,7 @@
     color: inherit;
     font: inherit;
     font-variant-numeric: tabular-nums;
+    font-kerning: none;
     appearance: textfield;
   }
 
@@ -348,6 +349,7 @@
 
   .dpKnobPriceText {
     font-family: var(--font-data);
+    font-kerning: none;
     font-size: 14px;
     font-weight: 700;
   }

@@ -151,6 +151,7 @@
 .pintLine__price {
   fill: currentColor;
   font-family: var(--font-data);
+  font-kerning: none;
 }
 
 .pintLine__drink {

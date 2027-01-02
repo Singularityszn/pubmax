@@ -52,6 +52,7 @@
 
 .planDryRound__price {
   font-family: var(--font-data);
+  font-kerning: none;
   font-size: var(--text-sm);
   color: var(--ink);
 }

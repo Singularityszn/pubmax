@@ -130,6 +130,7 @@
   font-size: 2.35rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
   line-height: 1;
   color: var(--ink-soft);
   font-style: italic;

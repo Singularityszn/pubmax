@@ -380,6 +380,7 @@
   gap: 4px;
   color: var(--accent-price-ink);
   font-family: var(--font-data);
+  font-kerning: none;
   font-weight: 750;
 }
 
@@ -448,6 +449,7 @@
   font-family: var(--font-data);
   font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .roundSpendStamp {

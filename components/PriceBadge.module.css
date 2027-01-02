@@ -19,7 +19,7 @@
   font-size: var(--control-font-size);
   font-weight: var(--control-font-weight);
   font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1, "kern" 0;
+  font-kerning: none;
   line-height: 1;
   letter-spacing: 0;
   text-align: left;

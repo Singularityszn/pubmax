@@ -129,6 +129,7 @@
   font-size: var(--text-sm);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
   color: var(--ink);
 }
 
@@ -141,6 +142,7 @@
   font-size: var(--text-sm);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .vpsDelta-up {

@@ -275,6 +275,7 @@
   font-family: var(--font-data);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .crawlPriceEvidence {
@@ -457,6 +458,7 @@
   font-size: var(--text-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
   white-space: nowrap;
 }
 
@@ -552,6 +554,7 @@
   font-size: var(--text-base);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 /* --- the total -------------------------------------------------------------- */

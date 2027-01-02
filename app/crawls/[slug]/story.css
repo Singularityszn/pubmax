@@ -208,6 +208,7 @@
   flex: 0 0 auto;
   font-family: var(--font-data);
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
   font-size: var(--text-base);
   font-weight: 700;
   color: var(--ink);

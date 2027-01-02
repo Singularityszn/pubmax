@@ -171,6 +171,7 @@ html[data-theme="dark"] .ledgerMapLink {
 .ledgerEntryPrice {
   margin: 10px 0 0;
   font-family: var(--font-data);
+  font-kerning: none;
   font-size: var(--text-md);
   color: var(--ink-soft);
 }

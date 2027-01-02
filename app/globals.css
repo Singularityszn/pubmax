@@ -526,7 +526,7 @@ html:not([data-theme="dark"]) body {
 .price-plaque {
   font-family: var(--font-data);
   font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1, "kern" 0;
+  font-kerning: none;
   font-weight: 700;
   letter-spacing: 0;
   /* A plaque is NEUTRAL until a band paints it. The brass tint it used to
