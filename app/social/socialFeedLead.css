@@ -109,6 +109,38 @@
   outline-offset: 1px;
 }
 
+.socialSearchResults {
+  overflow-wrap: anywhere;
+}
+
+.socialSearchResults h2 {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.socialSearchResults p {
+  margin: var(--space-1) 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.socialSearchResults ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.socialSearchResults a {
+  min-height: 52px;
+}
+
+.socialSearchPubs {
+  display: flex;
+  align-items: center;
+  color: var(--color-text);
+}
+
 .socialRankCard {
   display: flex;
   align-items: center;

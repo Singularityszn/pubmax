@@ -36,7 +36,7 @@ export default function RegionalPintIndex({ regions }: { regions: readonly Regio
         The median is the middle price. Each area includes nearby places. Drinks vary by pub. Estimates are left out.
       </p>
       <table className="pintIndexTable regionalIndex">
-        <caption className="srOnly">Median pint price by map area, number of prices and their dates</caption>
+        <caption className="sr-only">Median pint price by map area, number of prices and their dates</caption>
         <thead>
           <tr>
             <th scope="col">Area and dates</th>
