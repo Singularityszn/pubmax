@@ -31,7 +31,7 @@
 // place a password is set is components/auth/SetAccountPassword.tsx, bound to
 // the caller's own GoTrue session; the prompt sends people there.
 
-import { safeLocalStorage } from "@/lib/safeStorage";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 /** Prompt-budget id, so this ask cannot stack on another interruption. */
 export const PASSWORD_PROMPT_SURFACE = "create-password";
@@ -96,13 +96,22 @@ function notify(): void {
   window.dispatchEvent(new Event(PASSWORD_PROMPT_EVENT));
 }
 
+// Keep the question for another visit. The account settings remain available.
+export function deferPasswordPrompt(accountId: string): void {
+  try {
+    safeSessionStorage()?.setItem(passwordPromptAnsweredKey(accountId), "1");
+  } catch {
+    // A blocked storage write must never interrupt account setup.
+  }
+  notify();
+}
+
 /** A read that cannot run answers "not answered", so the ask is still owed. */
 export function readPasswordPromptAnswered(accountId: string | null): boolean {
   if (!accountId) return false;
-  const storage = safeLocalStorage();
-  if (!storage) return false;
+  const key = passwordPromptAnsweredKey(accountId);
   try {
-    return storage.getItem(passwordPromptAnsweredKey(accountId)) === "1";
+    return safeSessionStorage()?.getItem(key) === "1" || safeLocalStorage()?.getItem(key) === "1";
   } catch {
     return false;
   }

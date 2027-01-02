@@ -11,11 +11,11 @@ const NightModeCard = nextDynamic(
 );
 
 // The end-of-night action can open before the rest of the shell is ready.
-export default function NightCards({ showMorning }: { showMorning: boolean }) {
+export default function NightCards({ showMorning, children }: { showMorning: boolean; children?: React.ReactNode }) {
   const plan = useOwnedActivePlan();
   return (
     <>
-      {plan ? <NightModeCard /> : null}
+      {plan ? <NightModeCard>{children}</NightModeCard> : children}
       {showMorning ? <MorningReentryCard /> : null}
     </>
   );

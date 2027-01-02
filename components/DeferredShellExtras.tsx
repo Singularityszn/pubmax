@@ -22,6 +22,7 @@ import CellarNotice from "@/components/CellarNotice";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import NativeBackGesture from "@/components/native/NativeBackGesture";
+import { isPlanOrInvite } from "@/lib/planPrompt";
 import { isBusinessPath } from "@/lib/businessRoute";
 import { finishFirstRunJoin } from "@/lib/firstRunJoin";
 import { endGuestPlanAskOutsideItsLogin, guestPlanAsked } from "@/lib/guestPlanAsk";
@@ -142,15 +143,22 @@ export default function DeferredShellExtras() {
   return (
     <>
       {outbox}
-      {ready || endingRequested ? <NightCards showMorning={ready} /> : null}
+      {ready || endingRequested ? (
+        <NightCards showMorning={ready}>
+          {ready && !isPlanOrInvite(pathname) ? (
+            <>
+              <A2HSInstallPrompt />
+              <WebPushPrompt />
+              <CheapPintPingPrompt />
+              <CreatePasswordPrompt />
+            </>
+          ) : null}
+        </NightCards>
+      ) : null}
       {ready ? <PubPalSummon /> : null}
       {ready || tourRequested ? <FirstRunTour /> : null}
       {ready ? (
         <>
-          <A2HSInstallPrompt />
-          <WebPushPrompt />
-          <CheapPintPingPrompt />
-          <CreatePasswordPrompt />
           <LiveLocationLeftNotice />
           <NativeShellChrome />
           <NativeSystemBars />

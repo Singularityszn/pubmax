@@ -17,6 +17,16 @@
   pointer-events: none;
 }
 
+:is(main, .nightCrawl__stack, .nightCard) > .liveLocationSlot {
+  flex: none;
+  width: 100%;
+}
+
+:is(main, .nightCrawl__stack, .nightCard) > .liveLocationSlot .nativePushPrompt {
+  position: static;
+  padding-inline: 0;
+}
+
 /* Permission choices remain above an active map sheet. */
 .nativePushPrompt--permission { z-index: calc(var(--z-tabbar) + 2); }
 

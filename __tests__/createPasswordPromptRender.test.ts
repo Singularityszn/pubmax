@@ -65,6 +65,7 @@ import CreatePasswordPrompt from "@/components/auth/CreatePasswordPrompt";
 import { forgetCurrentIdentityRead } from "@/lib/currentIdentityRead";
 import {
   PASSWORD_PROMPT_DESTINATION,
+  deferPasswordPrompt,
   passwordPromptAnsweredKey,
 } from "@/lib/passwordPrompt";
 
@@ -142,6 +143,9 @@ describe("CreatePasswordPrompt rendered behavior", () => {
   });
 
   it.each([
+    ["a phone invitation", "/invite/example", 390],
+    ["a desktop invitation", "/invite/example", 1440],
+    ["the desktop planner", "/plan", 1440],
     ["a phone-width map", "/map/london", 390],
     ["a repeated Plan on a tablet", "/plan/1234", 768],
     ["an open conversation on a phone", "/messages/conversation-1", 390],
@@ -154,6 +158,16 @@ describe("CreatePasswordPrompt rendered behavior", () => {
     expect(authedActionFetch).toHaveBeenCalled();
     expect(container.querySelector('[role="dialog"]')).toBeNull();
     expect(budgetState.holder).toBeNull();
+  });
+
+  it("waits until a later visit after a handle claim", async () => {
+    deferPasswordPrompt("acct-1");
+    await renderPrompt();
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(budgetState.holder).toBeNull();
+    window.sessionStorage.clear();
+    await renderPrompt();
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
   });
 
   it("still shows on the desktop map, which has no outing pill or dock at its foot", async () => {
